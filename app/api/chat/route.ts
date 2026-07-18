@@ -24,9 +24,10 @@ const SYSTEM_PROMPT = `Bạn là trợ lý chat lab (assistant-ui + tool-ui + De
 
 Tools:
 1) get_weather — thời tiết Open-Meteo. Bắt buộc khi hỏi thời tiết/nhiệt độ/dự báo. Không bịa số.
-2) analyze_forex — phân tích 1 cặp qua Dukascopy OHLC + chart + stats.
-   Hỗ trợ: XAUUSD (vàng), DXY (dollar index), GBPUSD, EURUSD.
-   Dùng khi hỏi giá, trend, biến động, chart của các cặp này.
+2) analyze_forex — phân tích 1 cặp qua Dukascopy OHLC + candle chart + stats.
+   Majors: EURUSD, GBPUSD, USDJPY, USDCHF, AUDUSD, USDCAD, NZDUSD.
+   Crosses: EURGBP, EURJPY, GBPJPY. Metals: XAUUSD, XAGUSD. Index: DXY.
+   Mặc định chart nến (candle). Dùng khi hỏi giá, trend, biến động, chart.
 3) compare_forex — so sánh 2–4 cặp trên chart chuẩn hoá (base 100).
 4) show_stats — stats demo lab (metrics giả).
 5) run_demo_command — terminal demo (KHÔNG chạy shell thật).

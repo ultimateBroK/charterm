@@ -4,19 +4,37 @@ import { z } from "zod";
 import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
 import { SerializableStatsDisplaySchema } from "@/components/tool-ui/stats-display/schema";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
-import { listForexSymbols } from "@/lib/forex/instruments";
+import { listForexSymbols, supportedPairsHelp } from "@/lib/forex/instruments";
 import {
   multiSeriesNormalizedChart,
+  seriesToCandleChart,
   seriesToCloseChart,
   seriesToOhlcRangeChart,
 } from "@/lib/forex/to-chart";
 
 const TimeframeSchema = z.enum(["m15", "m30", "h1", "h4", "d1"]);
 
+const CandleChartSchema = z.object({
+  kind: z.literal("candle"),
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  data: z.array(
+    z.object({
+      t: z.string(),
+      open: z.number(),
+      high: z.number(),
+      low: z.number(),
+      close: z.number(),
+      isUp: z.boolean(),
+    }),
+  ),
+});
+
 const AnalyzeInputSchema = z.object({
   symbol: z
     .string()
-    .describe("Forex/metal symbol: XAUUSD, DXY, GBPUSD, or EURUSD"),
+    .describe(`Forex symbol. Supported: ${supportedPairsHelp()}`),
   timeframe: TimeframeSchema.optional().describe("Candle size. Default h1"),
   lookbackDays: z
     .number()
@@ -26,9 +44,11 @@ const AnalyzeInputSchema = z.object({
     .optional()
     .describe("How many days of history. Default 7"),
   chartStyle: z
-    .enum(["close", "range"])
+    .enum(["candle", "close", "range"])
     .optional()
-    .describe("close = single close line; range = high/low/close. Default close"),
+    .describe(
+      "candle = OHLC candlestick (default); close = close line; range = high/low/close lines",
+    ),
 });
 
 const AnalyzeOutputSchema = z.object({
@@ -49,19 +69,17 @@ const AnalyzeOutputSchema = z.object({
     trend: z.enum(["up", "down", "sideways"]),
     bars: z.number(),
   }),
-  chart: SerializableChartSchema,
+  chart: z.union([CandleChartSchema, SerializableChartSchema]),
   stats: SerializableStatsDisplaySchema,
   source: z.literal("dukascopy-node"),
+  cached: z.boolean().optional(),
 });
 
-/**
- * Analyze one major pair/metal via Dukascopy OHLC + chart + stats.
- */
 export const analyzeForexTool = tool({
   description:
-    "Analyze a typical forex/metal pair with Dukascopy historical OHLC data and charts. " +
-    "Supported: XAUUSD (gold), DXY (dollar index), GBPUSD, EURUSD. " +
-    "Use when the user asks about price, trend, volatility, or chart for these symbols.",
+    "Analyze a forex/metal pair with Dukascopy historical OHLC + candlestick chart + stats. " +
+    `Supported: ${supportedPairsHelp()}. ` +
+    "Use for price, trend, volatility, or chart questions. Prefer chartStyle=candle.",
   inputSchema: zodSchema(AnalyzeInputSchema),
   outputSchema: zodSchema(
     z.union([
@@ -80,17 +98,20 @@ export const analyzeForexTool = tool({
       return { error: result.error, symbol };
     }
 
+    const style = chartStyle ?? "candle";
     const chart =
-      chartStyle === "range"
-        ? seriesToOhlcRangeChart(result)
-        : seriesToCloseChart(result);
+      style === "close"
+        ? seriesToCloseChart(result)
+        : style === "range"
+          ? seriesToOhlcRangeChart(result)
+          : seriesToCandleChart(result);
 
     const a = result.analysis;
     const stats = {
       id: `stats-${result.symbol}-${Date.now()}`,
       role: "information" as const,
       title: `${result.symbol} snapshot`,
-      description: `${result.timeframe} · ${a.bars} bars · Dukascopy`,
+      description: `${result.timeframe} · ${a.bars} bars · Dukascopy${result.cached ? " · cache" : ""}`,
       stats: [
         {
           key: "last",
@@ -102,7 +123,11 @@ export const analyzeForexTool = tool({
           key: "change",
           label: "Change %",
           value: a.changePct / 100,
-          format: { kind: "percent" as const, decimals: 2, basis: "fraction" as const },
+          format: {
+            kind: "percent" as const,
+            decimals: 2,
+            basis: "fraction" as const,
+          },
           diff: {
             value: a.changePct / 100,
             decimals: 2,
@@ -113,7 +138,11 @@ export const analyzeForexTool = tool({
           key: "range",
           label: "Range %",
           value: a.rangePct / 100,
-          format: { kind: "percent" as const, decimals: 2, basis: "fraction" as const },
+          format: {
+            kind: "percent" as const,
+            decimals: 2,
+            basis: "fraction" as const,
+          },
         },
         {
           key: "vol",
@@ -144,6 +173,7 @@ export const analyzeForexTool = tool({
       chart,
       stats,
       source: "dukascopy-node" as const,
+      cached: result.cached ?? false,
     };
   },
 });
@@ -153,18 +183,17 @@ const CompareInputSchema = z.object({
     .array(z.string())
     .min(2)
     .max(4)
-    .describe("2–4 symbols to compare, e.g. [\"XAUUSD\",\"DXY\",\"EURUSD\"]"),
+    .describe(
+      `2–4 symbols to compare. Supported: ${listForexSymbols().join(", ")}`,
+    ),
   timeframe: TimeframeSchema.optional(),
   lookbackDays: z.number().int().min(1).max(90).optional(),
 });
 
-/**
- * Compare multiple pairs on a normalized performance chart.
- */
 export const compareForexTool = tool({
   description:
     "Compare 2–4 forex/metal symbols on a normalized performance chart (base 100). " +
-    `Supported: ${listForexSymbols().join(", ")}. Use for relative strength, e.g. gold vs DXY vs EURUSD.`,
+    `Supported: ${supportedPairsHelp()}.`,
   inputSchema: zodSchema(CompareInputSchema),
   outputSchema: zodSchema(
     z.union([
@@ -186,7 +215,9 @@ export const compareForexTool = tool({
       ),
     );
 
-    const ok = results.filter((r): r is Exclude<typeof r, { error: string }> => !("error" in r));
+    const ok = results.filter(
+      (r): r is Exclude<typeof r, { error: string }> => !("error" in r),
+    );
     const errors = results.filter((r): r is { error: string } => "error" in r);
 
     if (ok.length < 2) {

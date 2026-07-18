@@ -102,7 +102,9 @@ export function SettingsSheet({
               <code className="text-foreground">run_demo_command</code>.
             </p>
             <p>
-              Forex: XAUUSD · DXY · GBPUSD · EURUSD via dukascopy-node.
+              Forex majors/crosses/metals (XAUUSD, DXY, USDJPY…) via
+              dukascopy-node + candle charts. Lịch sử chat: SQLite
+              (data/chat-lab.sqlite).
             </p>
             <p>Weather: Open-Meteo (no API key).</p>
           </section>

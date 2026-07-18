@@ -14,6 +14,12 @@ describe("resolveForexSymbol", () => {
     assert.equal(resolveForexSymbol("cable"), "GBPUSD");
   });
 
+  it("resolves majors and crosses", () => {
+    assert.equal(resolveForexSymbol("usdjpy"), "USDJPY");
+    assert.equal(resolveForexSymbol("EURJPY"), "EURJPY");
+    assert.equal(resolveForexSymbol("silver"), "XAGUSD");
+  });
+
   it("rejects unknown", () => {
     assert.equal(resolveForexSymbol("BTCUSD"), null);
   });

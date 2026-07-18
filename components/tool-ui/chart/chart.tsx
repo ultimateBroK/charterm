@@ -95,6 +95,31 @@ export const Chart = memo(function Chart({
 
   const ChartComponent = type === "bar" ? BarChart : LineChart;
 
+  /** Auto domain for numeric series — prevents flat charts (e.g. XAUUSD ~4000 with Y from 0). */
+  const yDomain = useMemo((): [number, number] | ["auto", "auto"] => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const row of data) {
+      for (const s of series) {
+        const v = row[s.key];
+        if (typeof v === "number" && Number.isFinite(v)) {
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+      }
+    }
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return ["auto", "auto"];
+    if (min === max) {
+      const pad = Math.abs(min) * 0.01 || 1;
+      return [min - pad, max + pad];
+    }
+    // If range is small relative to absolute level, pad 8%; never force 0 baseline for prices
+    const pad = (max - min) * 0.1;
+    return [min - pad, max + pad];
+  }, [data, series]);
+
+  const sparseDots = data.length > 40;
+
   const chartContent = (
     <ChartContainer
       config={chartConfig}
@@ -108,8 +133,18 @@ export const Chart = memo(function Chart({
           tickLine={false}
           tickMargin={10}
           axisLine={false}
+          minTickGap={28}
         />
-        <YAxis tickLine={false} axisLine={false} tickMargin={10} />
+        <YAxis
+          domain={yDomain}
+          tickLine={false}
+          axisLine={false}
+          tickMargin={10}
+          width={56}
+          tickFormatter={(v: number) =>
+            Math.abs(v) >= 1000 ? String(Math.round(v)) : String(v)
+          }
+        />
         <ChartTooltip content={<ChartTooltipContent />} />
         {showLegend && <ChartLegend content={<ChartLegendContent />} />}
 
@@ -135,9 +170,9 @@ export const Chart = memo(function Chart({
               type="monotone"
               stroke={seriesColors[i]}
               strokeWidth={2}
-              dot={{ r: 4, cursor: onDataPointClick ? "pointer" : undefined }}
+              dot={sparseDots ? false : { r: 3, cursor: onDataPointClick ? "pointer" : undefined }}
               activeDot={{
-                r: 6,
+                r: 5,
                 cursor: onDataPointClick ? "pointer" : undefined,
                 // Recharts types are incorrect - onClick receives (event, dotData) at runtime
                 onClick: ((

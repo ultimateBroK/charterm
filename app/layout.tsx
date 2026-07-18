@@ -7,9 +7,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Chat Lab · Emerald AMOLED",
+  title: "Chat Lab · Forex + assistant-ui",
   description:
-    "assistant-ui + tool-ui charts, DeepSeek V4 Flash, Dukascopy forex, Open-Meteo",
+    "assistant-ui + tool-ui charts, DeepSeek V4 Flash, Dukascopy forex candles, Open-Meteo",
 };
 
 export default function RootLayout({
@@ -18,17 +18,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className="dark" suppressHydrationWarning>
-      <body className="h-dvh bg-black text-foreground antialiased">
+    <html lang="vi" suppressHydrationWarning>
+      <body className="h-dvh bg-background text-foreground antialiased">
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
-          enableSystem={false}
-          forcedTheme="dark"
+          enableSystem
+          storageKey="chat-lab-theme"
         >
           <TooltipProvider delayDuration={200}>
             {children}
-            <Toaster richColors position="top-center" theme="dark" />
+            <Toaster richColors position="top-center" />
           </TooltipProvider>
         </ThemeProvider>
       </body>

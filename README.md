@@ -31,7 +31,7 @@ Mở [http://localhost:3000](http://localhost:3000).
 
 | Tool | UI | Nguồn |
 |------|-----|--------|
-| `analyze_forex` | Chart + StatsDisplay | Dukascopy OHLC (XAUUSD, DXY, GBPUSD, EURUSD) |
+| `analyze_forex` | **Candle** / line + Stats | Dukascopy OHLC (majors, crosses, XAU/XAG, DXY) |
 | `compare_forex` | Chart (normalized) | So sánh 2–4 cặp |
 | `get_weather` | WeatherWidget | Open-Meteo |
 | `show_stats` | StatsDisplay | Demo metrics |
@@ -39,9 +39,9 @@ Mở [http://localhost:3000](http://localhost:3000).
 
 ### Prompt demo
 
-- `Phân tích XAUUSD timeframe h1 7 ngày gần nhất: trend, biến động và chart close.`
+- `Phân tích XAUUSD timeframe h1 7 ngày, dùng chart nến (candle).`
+- `Phân tích USDJPY h1 5 ngày với candle chart.`
 - `So sánh DXY và EURUSD trên chart chuẩn hoá 14 ngày timeframe h1.`
-- `Phân tích GBPUSD 5 ngày h1, dùng chart range high/low/close.`
 - `Thời tiết Hà Nội hôm nay và 5 ngày tới như thế nào?`
 
 ## Scripts
@@ -68,9 +68,15 @@ streamText(deepseek-v4-flash)
 
 ## UI
 
-- **Background:** React Bits–style Aurora (WebGL/`ogl`), palette emerald AMOLED, `prefers-reduced-motion` fallback.
-- **Charts:** tool-ui Chart (Recharts 2.15) + emerald series colors.
-- Theme forced dark for AMOLED black.
+- **Background:** Emerald Aurora (dark) / soft emerald gradient (light); theme toggle light/dark.
+- **Charts:** Candlestick (auto Y-domain) + tool-ui line charts (no zero baseline).
+- **Sidebar:** collapse + resizable width (persisted).
+- **History:** SQLite (`data/chat-lab.sqlite`) via `/api/storage` + auto thread titles from first user message.
+
+### Cache
+
+- App-level OHLC cache: `.cache/dukascopy/`
+- dukascopy-node raw cache: `.cache/dukascopy-raw/`
 
 ## Settings
 

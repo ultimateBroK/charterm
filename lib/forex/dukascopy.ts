@@ -10,9 +10,11 @@ import {
   type ForexAnalysis,
   type OhlcBar,
 } from "./analyze";
+import { cacheGet, cacheSet, ttlForTimeframe } from "./cache";
 import {
   FOREX_PAIRS,
   resolveForexSymbol,
+  supportedPairsHelp,
   type ForexSymbol,
 } from "./instruments";
 
@@ -30,6 +32,7 @@ export type ForexSeriesResult = {
   to: string;
   bars: OhlcBar[];
   analysis: ForexAnalysis;
+  cached?: boolean;
 };
 
 const TIMEFRAME_MS: Record<ForexTimeframe, number> = {
@@ -61,24 +64,57 @@ function toBars(items: JsonItem[]): OhlcBar[] {
     .sort((a, b) => a.timestamp - b.timestamp);
 }
 
+function cacheKey(opts: {
+  instrument: string;
+  timeframe: string;
+  lookbackDays: number;
+  priceType: string;
+}) {
+  // Bucket "to" by hour so cache hits across requests in the same hour
+  const hourBucket = new Date().toISOString().slice(0, 13);
+  return [
+    opts.instrument,
+    opts.timeframe,
+    opts.lookbackDays,
+    opts.priceType,
+    hourBucket,
+  ].join(":");
+}
+
 export async function fetchForexSeries(options: {
   symbol: string;
   timeframe?: ForexTimeframe;
   lookbackDays?: number;
   priceType?: "bid" | "ask";
+  bypassCache?: boolean;
 }): Promise<ForexSeriesResult | { error: string }> {
   const symbol = resolveForexSymbol(options.symbol);
   if (!symbol) {
     return {
-      error: `Cặp không hỗ trợ: “${options.symbol}”. Dùng XAUUSD, DXY, GBPUSD, hoặc EURUSD.`,
+      error: `Cặp không hỗ trợ: “${options.symbol}”. Hỗ trợ: ${supportedPairsHelp()}.`,
     };
   }
 
   const meta = FOREX_PAIRS[symbol];
   const timeframe: ForexTimeframe = options.timeframe ?? "h1";
   const lookbackDays = Math.min(Math.max(options.lookbackDays ?? 7, 1), 90);
+  const priceType = options.priceType ?? "bid";
   const to = new Date();
   const from = new Date(to.getTime() - lookbackDays * 24 * 60 * 60 * 1000);
+
+  const key = cacheKey({
+    instrument: meta.instrument,
+    timeframe,
+    lookbackDays,
+    priceType,
+  });
+
+  if (!options.bypassCache) {
+    const hit = cacheGet<ForexSeriesResult>(key);
+    if (hit) {
+      return { ...hit, cached: true };
+    }
+  }
 
   try {
     const raw = await getHistoricalRates({
@@ -86,9 +122,10 @@ export async function fetchForexSeries(options: {
       dates: { from, to },
       timeframe,
       format: "json",
-      priceType: options.priceType ?? "bid",
+      priceType,
       volumes: true,
-      // Avoid flooding Dukascopy when LLM calls tools in parallel
+      useCache: true,
+      cacheFolderPath: ".cache/dukascopy-raw",
       batchSize: 15,
       pauseBetweenBatchesMs: 50,
       retryCount: 2,
@@ -105,18 +142,19 @@ export async function fetchForexSeries(options: {
       return { error: `Dữ liệu ${symbol} rỗng sau khi chuẩn hoá OHLC.` };
     }
 
-    // Cap points for chart UI performance
-    const maxPoints = 180;
+    // Cap points for chart UI (candles stay readable)
+    const maxPoints = 120;
     const step = Math.max(1, Math.ceil(bars.length / maxPoints));
     const sampled =
-      step === 1 ? bars : bars.filter((_, i) => i % step === 0 || i === bars.length - 1);
+      step === 1
+        ? bars
+        : bars.filter((_, i) => i % step === 0 || i === bars.length - 1);
 
     const analysis = analyzeBars(sampled);
     if (!analysis) {
       return { error: `Không phân tích được ${symbol}.` };
     }
 
-    // Round prices for display consistency
     const decimals = meta.decimals;
     const roundedBars = sampled.map((b) => ({
       ...b,
@@ -126,7 +164,7 @@ export async function fetchForexSeries(options: {
       close: formatPrice(b.close, decimals),
     }));
 
-    return {
+    const result: ForexSeriesResult = {
       symbol,
       label: meta.label,
       instrument: meta.instrument,
@@ -147,7 +185,11 @@ export async function fetchForexSeries(options: {
         rangePct: formatPrice(analysis.rangePct, 3),
         volatilityPct: formatPrice(analysis.volatilityPct, 3),
       },
+      cached: false,
     };
+
+    cacheSet(key, result, ttlForTimeframe(timeframe));
+    return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { error: `Dukascopy lỗi khi lấy ${symbol}: ${message}` };
@@ -160,9 +202,8 @@ export function formatBarLabel(
 ): string {
   const d = new Date(timestamp);
   if (timeframe === "d1") {
-    return d.toISOString().slice(5, 10); // MM-DD
+    return d.toISOString().slice(5, 10);
   }
-  // HH:mm for intraday; include day when span is multi-day
   const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
   const dd = String(d.getUTCDate()).padStart(2, "0");
   const hh = String(d.getUTCHours()).padStart(2, "0");

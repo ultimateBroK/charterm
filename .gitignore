@@ -23,6 +23,10 @@
 *.pem
 codedb.snapshot
 
+# local data & caches
+/data
+/.cache
+
 # debug
 npm-debug.log*
 yarn-debug.log*

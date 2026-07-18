@@ -1,3 +1,5 @@
+import type { CandlestickChartProps } from "@/components/charts/candlestick-chart";
+import { barsToCandleData } from "@/components/charts/candlestick-chart";
 import type { SerializableChart } from "@/components/tool-ui/chart/schema";
 
 import type { ForexSeriesResult } from "./dukascopy";
@@ -10,47 +12,101 @@ const EMERALD_PALETTE = [
   "#10b981",
   "#a7f3d0",
   "#059669",
+  "#2dd4bf",
+  "#5eead4",
 ];
+
+/** Auto Y domain for line charts — avoid flattening around 0 */
+export function computeLineDomain(
+  data: Array<Record<string, unknown>>,
+  keys: string[],
+  paddingRatio = 0.08,
+): [number, number] | ["auto", "auto"] {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const row of data) {
+    for (const k of keys) {
+      const v = row[k];
+      if (typeof v === "number" && Number.isFinite(v)) {
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+  }
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return ["auto", "auto"];
+  if (min === max) {
+    const pad = Math.abs(min) * 0.01 || 1;
+    return [min - pad, max + pad];
+  }
+  const pad = (max - min) * paddingRatio;
+  return [min - pad, max + pad];
+}
+
+export type CandleChartPayload = {
+  kind: "candle";
+  id: string;
+  title: string;
+  description: string;
+  data: CandlestickChartProps["data"];
+};
+
+export function seriesToCandleChart(
+  series: ForexSeriesResult,
+  options?: { id?: string },
+): CandleChartPayload {
+  const data = barsToCandleData(series.bars, (ts) =>
+    formatBarLabel(ts, series.timeframe),
+  );
+  return {
+    kind: "candle",
+    id:
+      options?.id ??
+      `candle-${series.symbol}-${series.timeframe}-${Date.now()}`,
+    title: `${series.symbol} · ${series.label}`,
+    description: `${series.timeframe.toUpperCase()} candles · ${series.from.slice(0, 10)} → ${series.to.slice(0, 10)} · Dukascopy${series.cached ? " · cached" : ""}`,
+    data,
+  };
+}
 
 export function seriesToCloseChart(
   series: ForexSeriesResult,
   options?: { id?: string },
-): SerializableChart {
+): SerializableChart & { yDomain?: [number, number] } {
   const data = series.bars.map((b) => ({
     t: formatBarLabel(b.timestamp, series.timeframe),
     close: b.close,
-    high: b.high,
-    low: b.low,
   }));
+  const yDomain = computeLineDomain(data, ["close"]);
 
   return {
     id: options?.id ?? `chart-${series.symbol}-${series.timeframe}-${Date.now()}`,
     role: "information",
     type: "line",
     title: `${series.symbol} · ${series.label}`,
-    description: `${series.timeframe.toUpperCase()} close · ${series.from.slice(0, 10)} → ${series.to.slice(0, 10)} · via Dukascopy`,
+    description: `${series.timeframe.toUpperCase()} close · ${series.from.slice(0, 10)} → ${series.to.slice(0, 10)} · Dukascopy${series.cached ? " · cached" : ""}`,
     data,
     xKey: "t",
-    series: [
-      { key: "close", label: "Close", color: EMERALD_PALETTE[0] },
-    ],
+    series: [{ key: "close", label: "Close", color: EMERALD_PALETTE[0] }],
     colors: EMERALD_PALETTE,
     showLegend: true,
     showGrid: true,
+    ...(Array.isArray(yDomain) && typeof yDomain[0] === "number"
+      ? { yDomain: yDomain as [number, number] }
+      : {}),
   };
 }
 
 export function seriesToOhlcRangeChart(
   series: ForexSeriesResult,
   options?: { id?: string },
-): SerializableChart {
-  // Represent high/low as two lines for tool-ui line chart (no native candle type)
+): SerializableChart & { yDomain?: [number, number] } {
   const data = series.bars.map((b) => ({
     t: formatBarLabel(b.timestamp, series.timeframe),
     high: b.high,
     low: b.low,
     close: b.close,
   }));
+  const yDomain = computeLineDomain(data, ["high", "low", "close"]);
 
   return {
     id:
@@ -70,10 +126,12 @@ export function seriesToOhlcRangeChart(
     colors: EMERALD_PALETTE,
     showLegend: true,
     showGrid: true,
+    ...(Array.isArray(yDomain) && typeof yDomain[0] === "number"
+      ? { yDomain: yDomain as [number, number] }
+      : {}),
   };
 }
 
-/** Normalize each series to 100 at first bar for multi-pair comparison. */
 export function multiSeriesNormalizedChart(
   seriesList: ForexSeriesResult[],
   options?: { id?: string },
@@ -82,7 +140,6 @@ export function multiSeriesNormalizedChart(
     return { error: "Cần ít nhất 1 series để vẽ chart." };
   }
 
-  // Align by index after resampling to the shortest length
   const minLen = Math.min(...seriesList.map((s) => s.bars.length));
   if (minLen < 2) {
     return { error: "Không đủ điểm dữ liệu để so sánh." };
