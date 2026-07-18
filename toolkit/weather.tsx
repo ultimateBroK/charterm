@@ -6,6 +6,7 @@ import {
   WeatherWidget,
   type WeatherWidgetProps,
 } from "@/components/tool-ui/weather-widget/runtime";
+import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
 import { safeParseWeatherWidgetPayload } from "@/lib/weather/schema";
 
 function WeatherToolRender({
@@ -22,7 +23,7 @@ function WeatherToolRender({
   if (status?.type === "running" || result == null) {
     return (
       <div className="my-2 flex items-center gap-3 rounded-xl border border-border/60 bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-        <DotMatrixLoader className="size-8 shrink-0 text-primary" />
+        <DotMatrixLoader className="size-8 shrink-0" label="Fetching weather" />
         <span>
           Đang lấy thời tiết
           {args?.location ? (
@@ -66,53 +67,11 @@ function WeatherToolRender({
   );
 }
 
-/**
- * Client toolkit: map backend tool `get_weather` → WeatherWidget.
- * Register via `Tools({ toolkit: weatherToolkit })` in useAui.
- */
+/** Backend tool UI for get_weather → WeatherWidget */
 export const weatherToolkit: Toolkit = {
   get_weather: {
-    // Client-side backend tool entry: description/parameters live on the server tool only.
     type: "backend",
     display: "standalone",
     render: WeatherToolRender,
   },
 };
-
-/** Minimal CSS-only dot-matrix-inspired loader (quiet, no deps). */
-function DotMatrixLoader({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      aria-hidden
-      role="img"
-    >
-      <style>{`
-        @keyframes dm-pulse {
-          0%, 100% { opacity: 0.25; }
-          50% { opacity: 1; }
-        }
-        .dm-dot {
-          fill: currentColor;
-          animation: dm-pulse 1.2s ease-in-out infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .dm-dot { animation: none; opacity: 0.7; }
-        }
-      `}</style>
-      {[0, 1, 2].map((row) =>
-        [0, 1, 2].map((col) => (
-          <circle
-            key={`${row}-${col}`}
-            className="dm-dot"
-            cx={6 + col * 6}
-            cy={6 + row * 6}
-            r={1.6}
-            style={{ animationDelay: `${(row * 3 + col) * 0.08}s` }}
-          />
-        )),
-      )}
-    </svg>
-  );
-}
