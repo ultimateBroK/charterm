@@ -8,7 +8,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:weather": "tsx --test lib/weather/map-condition.test.ts"
+    "test:weather": "tsx --test lib/weather/map-condition.test.ts",
+    "test:forex": "tsx --test lib/forex/instruments.test.ts",
+    "test": "tsx --test lib/weather/map-condition.test.ts lib/forex/instruments.test.ts"
   },
   "dependencies": {
     "@ai-sdk/deepseek": "^3.0.12",
@@ -20,13 +22,16 @@
     "ansi-to-react": "^6.2.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "dukascopy-node": "^1.49.0",
     "lucide-react": "^1.24.0",
     "motion": "^12.42.2",
     "next": "^16.2.10",
     "next-themes": "^0.4.6",
+    "ogl": "^1.0.11",
     "radix-ui": "^1.6.2",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
+    "recharts": "2.15.4",
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
