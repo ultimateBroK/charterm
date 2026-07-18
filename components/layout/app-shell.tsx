@@ -22,11 +22,6 @@ import { EmeraldAurora } from "@/components/effects/emerald-aurora";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/components/ui/resizable";
-import {
   Sheet,
   SheetContent,
   SheetHeader,
@@ -45,16 +40,21 @@ const MODEL_ID =
   process.env.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-v4-flash";
 
 const SIDEBAR_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
-const SIDEBAR_SIZE_KEY = "chat-lab:sidebar-size";
+const SIDEBAR_WIDTH_KEY = "chat-lab:sidebar-width-px";
+const DEFAULT_WIDTH = 256;
+const MIN_WIDTH = 200;
+const MAX_WIDTH = 420;
+const COLLAPSED_WIDTH = 48;
 
-function SidebarBrand() {
+function SidebarBrand({ compact }: { compact?: boolean }) {
+  if (compact) return null;
   return (
-    <div className="mb-3 px-2">
+    <div className="mb-3 min-w-0 px-2">
       <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
         Threads
       </p>
-      <h1 className="mt-1 text-sm font-semibold">Chat Lab</h1>
-      <p className="mt-0.5 text-xs text-muted-foreground">
+      <h1 className="mt-1 truncate text-sm font-semibold">Chat Lab</h1>
+      <p className="mt-0.5 truncate text-xs text-muted-foreground">
         Forex · Weather · history
       </p>
     </div>
@@ -72,14 +72,15 @@ function ChatBody({
   const isDark = resolvedTheme !== "light";
 
   const [collapsed, setCollapsed] = useState(false);
-  const [sidebarSize, setSidebarSize] = useState(18);
+  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_WIDTH);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     try {
       setCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
-      const size = Number(localStorage.getItem(SIDEBAR_SIZE_KEY));
-      if (Number.isFinite(size) && size >= 12 && size <= 40) {
-        setSidebarSize(size);
+      const w = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY));
+      if (Number.isFinite(w) && w >= MIN_WIDTH && w <= MAX_WIDTH) {
+        setSidebarWidth(w);
       }
     } catch {
       /* ignore */
@@ -98,19 +99,46 @@ function ChatBody({
     });
   };
 
+  useEffect(() => {
+    if (!dragging) return;
+    const onMove = (e: MouseEvent) => {
+      const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, e.clientX));
+      setSidebarWidth(next);
+    };
+    const onUp = () => {
+      setDragging(false);
+      try {
+        localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
+      } catch {
+        /* ignore */
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+  }, [dragging, sidebarWidth]);
+
   const aui = useAui({
     tools: Tools({ toolkit: labToolkit }),
     suggestions: Suggestions([
       {
-        title: "XAUUSD candle",
-        label: "nến vàng 7 ngày",
+        title: "XAUUSD H1 nến",
+        label: "7 ngày",
         prompt:
           "Phân tích XAUUSD timeframe h1 7 ngày, dùng chart nến (candle).",
       },
       {
-        title: "USDJPY",
-        label: "phân tích major",
-        prompt: "Phân tích USDJPY h1 5 ngày với candle chart.",
+        title: "XAUUSD M15",
+        label: "từ 13/7 → nay",
+        prompt:
+          "Nghiên cứu chiến lược giao dịch vàng sắp tới dựa trên nến M15 từ ngày 13/7 đến mới nhất của XAUUSD. Dùng analyze_forex với timeframe m15, fromDate năm hiện tại, intent=strategy, chartStyle=candle.",
       },
       {
         title: "DXY vs EURUSD",
@@ -126,154 +154,133 @@ function ChatBody({
     ]),
   });
 
-  const shell = (
-    <div
-      className={cn(
-        "relative flex h-full min-h-0 w-full",
-        isDark ? "bg-black" : "bg-background",
-      )}
-    >
-      {isDark ? (
-        <>
-          <EmeraldAurora className="z-0 opacity-90" />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-black/40 via-black/55 to-black/85"
-          />
-        </>
-      ) : (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_top,_oklch(0.95_0.04_160)_0%,_oklch(0.98_0.01_160)_45%,_white_100%)]"
-        />
-      )}
+  const openWidth = sidebarWidth;
+  const currentWidth = collapsed ? COLLAPSED_WIDTH : openWidth;
 
-      {/* Desktop layout */}
-      <div className="relative z-10 hidden h-full min-h-0 w-full md:flex">
-        {collapsed ? (
+  return (
+    <AuiProvider value={aui}>
+      <div
+        className={cn(
+          "relative flex h-full min-h-0 w-full",
+          isDark ? "bg-black" : "bg-background",
+        )}
+      >
+        {isDark ? (
           <>
-            <div className="flex w-12 shrink-0 flex-col items-center border-r border-border/50 bg-background/60 py-3 backdrop-blur-xl">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                onClick={toggleCollapsed}
-                aria-label="Mở sidebar"
-              >
-                <PanelLeftOpenIcon className="size-4" />
-              </Button>
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <ShellHeader
-                collapsed={collapsed}
-                onToggleSidebar={toggleCollapsed}
-                settings={settings}
-                onSettingsChange={onSettingsChange}
-                showDesktopToggle={false}
-              />
-              <main className="min-h-0 flex-1 bg-transparent [&_.aui-thread-root]:bg-transparent">
-                <Thread components={{ Welcome: ChatWelcome }} />
-              </main>
-            </div>
+            <EmeraldAurora className="z-0 opacity-90" />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-black/40 via-black/55 to-black/85"
+            />
           </>
         ) : (
-          <ResizablePanelGroup
-            orientation="horizontal"
-            className="h-full w-full"
-            onLayoutChanged={(layout) => {
-              const first = Object.values(layout)[0];
-              const s =
-                typeof first === "number"
-                  ? first
-                  : typeof first === "string"
-                    ? Number(first)
-                    : NaN;
-              if (Number.isFinite(s) && s >= 12 && s <= 40) {
-                setSidebarSize(s);
-                try {
-                  localStorage.setItem(SIDEBAR_SIZE_KEY, String(s));
-                } catch {
-                  /* ignore */
-                }
-              }
-            }}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_top,_oklch(0.95_0.04_160)_0%,_oklch(0.98_0.01_160)_45%,_white_100%)]"
+          />
+        )}
+
+        {/* Desktop: animated width sidebar */}
+        <div className="relative z-10 hidden h-full min-h-0 w-full md:flex">
+          <aside
+            className={cn(
+              "relative flex h-full shrink-0 flex-col overflow-hidden border-r border-border/50 bg-background/60 backdrop-blur-xl",
+              !dragging &&
+                "transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            )}
+            style={{ width: currentWidth }}
+            aria-label="Sidebar threads"
           >
-            <ResizablePanel
-              defaultSize={`${sidebarSize}`}
-              minSize="12"
-              maxSize="36"
-              className="border-r border-border/50 bg-background/60 backdrop-blur-xl"
+            <div
+              className={cn(
+                "flex h-full flex-col p-3",
+                collapsed && "items-center px-1.5",
+              )}
             >
-              <div className="flex h-full flex-col p-3">
-                <div className="mb-1 flex items-start justify-between gap-1">
-                  <SidebarBrand />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-8 shrink-0"
-                    onClick={toggleCollapsed}
-                    aria-label="Thu nhỏ sidebar"
-                  >
+              <div
+                className={cn(
+                  "mb-1 flex items-start gap-1",
+                  collapsed ? "justify-center" : "justify-between",
+                )}
+              >
+                {!collapsed ? <SidebarBrand /> : null}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 shrink-0"
+                  onClick={toggleCollapsed}
+                  aria-label={collapsed ? "Mở sidebar" : "Thu nhỏ sidebar"}
+                  aria-expanded={!collapsed}
+                >
+                  {collapsed ? (
+                    <PanelLeftOpenIcon className="size-4" />
+                  ) : (
                     <PanelLeftCloseIcon className="size-4" />
-                  </Button>
-                </div>
-                <div className="min-h-0 flex-1 overflow-y-auto">
+                  )}
+                </Button>
+              </div>
+              <div
+                className={cn(
+                  "min-h-0 flex-1 overflow-y-auto overflow-x-hidden transition-opacity duration-200",
+                  collapsed
+                    ? "pointer-events-none opacity-0"
+                    : "opacity-100 delay-100",
+                )}
+              >
+                <div className="min-w-[200px]">
                   <ThreadList />
                 </div>
               </div>
-            </ResizablePanel>
-            <ResizableHandle withHandle className="bg-border/40" />
-            <ResizablePanel defaultSize={`${100 - sidebarSize}`} minSize="50">
-              <div className="flex h-full min-h-0 flex-col">
-                <ShellHeader
-                  collapsed={collapsed}
-                  onToggleSidebar={toggleCollapsed}
-                  settings={settings}
-                  onSettingsChange={onSettingsChange}
-                  showDesktopToggle={false}
-                />
-                <main className="min-h-0 flex-1 bg-transparent [&_.aui-thread-root]:bg-transparent">
-                  <Thread components={{ Welcome: ChatWelcome }} />
-                </main>
-              </div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        )}
-      </div>
+            </div>
 
-      {/* Mobile */}
-      <div className="relative z-10 flex h-full min-h-0 w-full flex-col md:hidden">
-        <ShellHeader
-          collapsed={collapsed}
-          onToggleSidebar={toggleCollapsed}
-          settings={settings}
-          onSettingsChange={onSettingsChange}
-          showDesktopToggle={false}
-          mobileMenu
-        />
-        <main className="min-h-0 flex-1 bg-transparent [&_.aui-thread-root]:bg-transparent">
-          <Thread components={{ Welcome: ChatWelcome }} />
-        </main>
+            {/* Drag handle — only when open */}
+            {!collapsed ? (
+              <button
+                type="button"
+                aria-label="Resize sidebar"
+                className="absolute top-0 right-0 z-20 h-full w-1.5 cursor-col-resize bg-transparent hover:bg-emerald-500/30 active:bg-emerald-500/40"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+              />
+            ) : null}
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <ShellHeader
+              settings={settings}
+              onSettingsChange={onSettingsChange}
+            />
+            <main className="min-h-0 flex-1 bg-transparent [&_.aui-thread-root]:bg-transparent">
+              <Thread components={{ Welcome: ChatWelcome }} />
+            </main>
+          </div>
+        </div>
+
+        {/* Mobile */}
+        <div className="relative z-10 flex h-full min-h-0 w-full flex-col md:hidden">
+          <ShellHeader
+            settings={settings}
+            onSettingsChange={onSettingsChange}
+            mobileMenu
+          />
+          <main className="min-h-0 flex-1 bg-transparent [&_.aui-thread-root]:bg-transparent">
+            <Thread components={{ Welcome: ChatWelcome }} />
+          </main>
+        </div>
       </div>
-    </div>
+    </AuiProvider>
   );
-
-  return <AuiProvider value={aui}>{shell}</AuiProvider>;
 }
 
 function ShellHeader({
   settings,
   onSettingsChange,
-  onToggleSidebar,
-  collapsed,
-  showDesktopToggle,
   mobileMenu,
 }: {
   settings: LabSettings;
   onSettingsChange: (next: LabSettings) => void;
-  onToggleSidebar: () => void;
-  collapsed: boolean;
-  showDesktopToggle: boolean;
   mobileMenu?: boolean;
 }) {
   return (
@@ -301,22 +308,6 @@ function ShellHeader({
               </div>
             </SheetContent>
           </Sheet>
-        ) : null}
-
-        {showDesktopToggle ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hidden size-8 md:inline-flex"
-            onClick={onToggleSidebar}
-            aria-label={collapsed ? "Mở sidebar" : "Thu nhỏ sidebar"}
-          >
-            {collapsed ? (
-              <PanelLeftOpenIcon className="size-4" />
-            ) : (
-              <PanelLeftCloseIcon className="size-4" />
-            )}
-          </Button>
         ) : null}
 
         <div className="flex items-center gap-2">

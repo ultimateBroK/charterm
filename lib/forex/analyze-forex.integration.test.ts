@@ -13,7 +13,6 @@ import { barsToCandleData, candleYDomain } from "./candle";
 import { seriesToCandleChart, seriesToCloseChart } from "./to-chart";
 import { fetchForexSeries } from "./dukascopy";
 import { analyzeForexTool } from "../tools/analyze-forex";
-import { SerializableStatsDisplaySchema } from "../../components/tool-ui/stats-display/schema";
 import { z } from "zod";
 
 /** Detect Next.js client directive at top of file (not comments later). */
@@ -124,6 +123,7 @@ describe("seriesToCandleChart payload", () => {
         low: 3990 + i,
         close: 4005 + i,
       })),
+      analysisBars: 20,
       analysis: {
         last: 4024,
         open: 4000,
@@ -185,19 +185,33 @@ describe("analyze_forex tool execute (live Dukascopy)", () => {
       `candle schema: ${JSON.stringify(candle.error?.issues)}`,
     );
 
-    const stats = SerializableStatsDisplaySchema.safeParse(r.stats);
-    assert.equal(
-      stats.success,
-      true,
-      `stats schema: ${JSON.stringify(stats.error?.issues)}`,
-    );
+    const snap = (r as { snapshot?: { kind?: string; from?: string } })
+      .snapshot;
+    assert.equal(snap?.kind, "forex_snapshot");
 
     assert.ok(r.analysis.last > 0);
-    // Domain sanity on real gold prices
     const data = candle.data!.data;
     const [ymin, ymax] = candleYDomain(data);
     assert.ok(ymin > 1000, `gold ymin should be >> 0, got ${ymin}`);
     assert.ok(ymax > ymin);
+  });
+
+  it("respects fromDate for M15 range", async () => {
+    const to = new Date();
+    const from = new Date(to.getTime() - 5 * 24 * 60 * 60 * 1000);
+    const fromDate = from.toISOString().slice(0, 10);
+    const r = await fetchForexSeries({
+      symbol: "XAUUSD",
+      timeframe: "m15",
+      fromDate,
+    });
+    assert.equal("error" in r, false, JSON.stringify(r));
+    if (!("error" in r)) {
+      // from should be on/after requested date (within a day)
+      assert.ok(r.from.slice(0, 10) >= fromDate || r.from.startsWith(fromDate.slice(0, 7)));
+      assert.equal(r.timeframe, "m15");
+      assert.ok(r.analysisBars > 0);
+    }
   });
 
   it("fetchForexSeries supports majors without client-boundary errors", async () => {

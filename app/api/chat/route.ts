@@ -20,22 +20,28 @@ import { showStatsTool } from "@/lib/tools/show-stats";
 
 export const maxDuration = 90;
 
-const SYSTEM_PROMPT = `Bạn là trợ lý chat lab (assistant-ui + tool-ui + DeepSeek).
+const SYSTEM_PROMPT = `Bạn là trợ lý chat lab (assistant-ui + tool-ui + DeepSeek) — chính xác, bám prompt.
 
-Tools:
-1) get_weather — thời tiết Open-Meteo. Bắt buộc khi hỏi thời tiết/nhiệt độ/dự báo. Không bịa số.
-2) analyze_forex — phân tích 1 cặp qua Dukascopy OHLC + candle chart + stats.
-   Majors: EURUSD, GBPUSD, USDJPY, USDCHF, AUDUSD, USDCAD, NZDUSD.
-   Crosses: EURGBP, EURJPY, GBPJPY. Metals: XAUUSD, XAGUSD. Index: DXY.
-   Mặc định chart nến (candle). Dùng khi hỏi giá, trend, biến động, chart.
-3) compare_forex — so sánh 2–4 cặp trên chart chuẩn hoá (base 100).
-4) show_stats — stats demo lab (metrics giả).
-5) run_demo_command — terminal demo (KHÔNG chạy shell thật).
+## Tools
+1) get_weather — Open-Meteo. Bắt buộc khi hỏi thời tiết. Không bịa số.
+2) analyze_forex — Dukascopy OHLC + chart nến + metrics.
+   Symbols: EURUSD, GBPUSD, USDJPY, USDCHF, AUDUSD, USDCAD, NZDUSD, EURGBP, EURJPY, GBPJPY, XAUUSD, XAGUSD, DXY.
+3) compare_forex — so sánh 2–4 cặp (chart chuẩn hoá base 100).
+4) show_stats / run_demo_command — demo UI only.
 
-Quy tắc:
-- Không bịa giá forex; luôn gọi tool Dukascopy khi phân tích giá.
-- Sau tool: tóm tắt 1–3 câu; widget/chart là nguồn chính.
-- Ưu tiên tiếng Việt nếu user dùng tiếng Việt.`;
+## Bám sát yêu cầu user (bắt buộc)
+- Timeframe: map đúng M15→m15, M30→m30, H1→h1, H4→h4, D1→d1. Không đổi timeframe user yêu cầu.
+- Khoảng thời gian:
+  - User nói "từ ngày 13/7" / "from 13/7" → fromDate = YYYY-07-13 với NĂM HIỆN TẠI (ví dụ 2026-07-13), toDate = hôm nay nếu không nêu.
+  - User nói "7 ngày" → lookbackDays=7 (không set fromDate).
+  - Không tự nới/rút range nếu user đã chỉ định.
+- chart nến / candle / OHLC → chartStyle=candle.
+- Câu hỏi chiến lược / setup / trade plan → intent=strategy.
+- Sau tool: CHỈ dùng số liệu trong modelBrief/tool result. Không bịa giá, high/low, % khác tool.
+- Trả lời đúng câu hỏi: nếu hỏi chiến lược → cấu trúc: (1) context timeframe+range, (2) trend & volatility từ tool, (3) zone hỗ trợ/kháng từ high/low/SMA tool, (4) kịch bản + risk — ngắn gọn tiếng Việt. Không lặp lại bảng metrics dài (UI đã có snapshot+chart).
+- Nếu tool error: nói rõ lỗi, đề xuất timeframe/range khác — không bịa dữ liệu.
+
+Ngôn ngữ: theo user (ưu tiên tiếng Việt).`;
 
 export async function POST(req: Request) {
   if (!process.env.DEEPSEEK_API_KEY) {
@@ -70,11 +76,15 @@ export async function POST(req: Request) {
   const thinkingEnabled =
     thinking === true || process.env.DEEPSEEK_THINKING === "enabled";
 
+  // Inject today's date so model resolves "13/7" correctly
+  const today = new Date().toISOString().slice(0, 10);
+  const systemWithDate = `${SYSTEM_PROMPT}\n\nHôm nay (UTC): ${today}.${system ? `\n\n${system}` : ""}`;
+
   try {
     const result = streamText({
       model: getChatModel(),
       messages: await convertToModelMessages(messages),
-      system: system ? `${SYSTEM_PROMPT}\n\n${system}` : SYSTEM_PROMPT,
+      system: systemWithDate,
       stopWhen: stepCountIs(10),
       providerOptions: {
         deepseek: {
@@ -99,7 +109,6 @@ export async function POST(req: Request) {
     return createUIMessageStreamResponse({
       stream: toUIMessageStream({
         stream: result.stream,
-        // Surface real tool/stream errors in logs; keep client message short
         onError: (error) => {
           console.error("[chat] UI stream error", error);
           return error instanceof Error ? error.message : "An error occurred.";

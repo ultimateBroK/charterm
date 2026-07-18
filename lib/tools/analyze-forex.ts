@@ -2,9 +2,13 @@ import { tool, zodSchema } from "ai";
 import { z } from "zod";
 
 import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
-import { SerializableStatsDisplaySchema } from "@/components/tool-ui/stats-display/schema";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
-import { listForexSymbols, supportedPairsHelp } from "@/lib/forex/instruments";
+import {
+  FOREX_PAIRS,
+  listForexSymbols,
+  resolveForexSymbol,
+  supportedPairsHelp,
+} from "@/lib/forex/instruments";
 import {
   multiSeriesNormalizedChart,
   seriesToCandleChart,
@@ -31,23 +35,58 @@ const CandleChartSchema = z.object({
   ),
 });
 
+/** Compact snapshot for UI (not full tool-ui StatsDisplay). */
+const SnapshotSchema = z.object({
+  kind: z.literal("forex_snapshot"),
+  symbol: z.string(),
+  label: z.string(),
+  timeframe: z.string(),
+  from: z.string(),
+  to: z.string(),
+  bars: z.number(),
+  last: z.number(),
+  changePct: z.number(),
+  rangePct: z.number(),
+  volatilityPct: z.number(),
+  sma: z.number(),
+  trend: z.enum(["up", "down", "sideways"]),
+  decimals: z.number(),
+  cached: z.boolean().optional(),
+});
+
 const AnalyzeInputSchema = z.object({
   symbol: z
     .string()
     .describe(`Forex symbol. Supported: ${supportedPairsHelp()}`),
-  timeframe: TimeframeSchema.optional().describe("Candle size. Default h1"),
+  timeframe: TimeframeSchema.optional().describe(
+    "Candle size from user prompt: m15/m30/h1/h4/d1. Default h1",
+  ),
+  fromDate: z
+    .string()
+    .optional()
+    .describe(
+      "Start date YYYY-MM-DD when user specifies a start (e.g. 13/7 → 2026-07-13). Prefer this over lookbackDays.",
+    ),
+  toDate: z
+    .string()
+    .optional()
+    .describe("End date YYYY-MM-DD (default: now). Use when user specifies end."),
   lookbackDays: z
     .number()
     .int()
     .min(1)
     .max(90)
     .optional()
-    .describe("How many days of history. Default 7"),
+    .describe("Days back from now if fromDate is not set. Default 7."),
   chartStyle: z
     .enum(["candle", "close", "range"])
     .optional()
+    .describe("Default candle. Use candle for nến/OHLC strategy questions."),
+  intent: z
+    .enum(["overview", "strategy", "levels", "compare_context"])
+    .optional()
     .describe(
-      "candle = OHLC candlestick (default); close = close line; range = high/low/close lines",
+      "overview = snapshot; strategy = trading plan from data; levels = S/R focus",
     ),
 });
 
@@ -55,6 +94,8 @@ const AnalyzeOutputSchema = z.object({
   symbol: z.string(),
   label: z.string(),
   timeframe: z.string(),
+  from: z.string(),
+  to: z.string(),
   analysis: z.object({
     last: z.number(),
     open: z.number(),
@@ -70,16 +111,21 @@ const AnalyzeOutputSchema = z.object({
     bars: z.number(),
   }),
   chart: z.union([CandleChartSchema, SerializableChartSchema]),
-  stats: SerializableStatsDisplaySchema,
+  snapshot: SnapshotSchema,
+  intent: z.string().optional(),
   source: z.literal("dukascopy-node"),
   cached: z.boolean().optional(),
+  /** Short facts for the model to ground the reply */
+  modelBrief: z.string(),
 });
 
 export const analyzeForexTool = tool({
   description:
-    "Analyze a forex/metal pair with Dukascopy historical OHLC + candlestick chart + stats. " +
-    `Supported: ${supportedPairsHelp()}. ` +
-    "Use for price, trend, volatility, or chart questions. Prefer chartStyle=candle.",
+    "Fetch Dukascopy OHLC and return candlestick chart + compact metrics. " +
+    `Symbols: ${supportedPairsHelp()}. ` +
+    "ALWAYS set timeframe exactly as user asked (m15 for M15, h1 for H1). " +
+    "If user gives a start date (e.g. from 13/7), set fromDate=YYYY-MM-DD for CURRENT year. " +
+    "Do not invent prices — only use tool output. For strategy questions set intent=strategy.",
   inputSchema: zodSchema(AnalyzeInputSchema),
   outputSchema: zodSchema(
     z.union([
@@ -87,11 +133,22 @@ export const analyzeForexTool = tool({
       z.object({ error: z.string(), symbol: z.string().optional() }),
     ]),
   ),
-  execute: async ({ symbol, timeframe, lookbackDays, chartStyle }) => {
+  execute: async ({
+    symbol,
+    timeframe,
+    fromDate,
+    toDate,
+    lookbackDays,
+    chartStyle,
+    intent,
+  }) => {
+    const tf = (timeframe ?? "h1") as ForexTimeframe;
     const result = await fetchForexSeries({
       symbol,
-      timeframe: (timeframe ?? "h1") as ForexTimeframe,
-      lookbackDays: lookbackDays ?? 7,
+      timeframe: tf,
+      fromDate,
+      toDate,
+      lookbackDays: fromDate ? undefined : (lookbackDays ?? 7),
     });
 
     if ("error" in result) {
@@ -107,73 +164,76 @@ export const analyzeForexTool = tool({
           : seriesToCandleChart(result);
 
     const a = result.analysis;
-    const stats = {
-      id: `stats-${result.symbol}-${Date.now()}`,
-      role: "information" as const,
-      title: `${result.symbol} snapshot`,
-      description: `${result.timeframe} · ${a.bars} bars · Dukascopy${result.cached ? " · cache" : ""}`,
-      stats: [
-        {
-          key: "last",
-          label: "Last",
-          value: a.last,
-          format: { kind: "number" as const, decimals: 5 },
-        },
-        {
-          key: "change",
-          label: "Change %",
-          value: a.changePct / 100,
-          format: {
-            kind: "percent" as const,
-            decimals: 2,
-            basis: "fraction" as const,
-          },
-          diff: {
-            value: a.changePct / 100,
-            decimals: 2,
-            upIsPositive: true,
-          },
-        },
-        {
-          key: "range",
-          label: "Range %",
-          value: a.rangePct / 100,
-          format: {
-            kind: "percent" as const,
-            decimals: 2,
-            basis: "fraction" as const,
-          },
-        },
-        {
-          key: "vol",
-          label: "Vol (σ %)",
-          value: a.volatilityPct,
-          format: { kind: "number" as const, decimals: 3 },
-        },
-        {
-          key: "sma",
-          label: "SMA",
-          value: a.sma,
-          format: { kind: "number" as const, decimals: 5 },
-        },
-        {
-          key: "trend",
-          label: "Trend",
-          value: a.trend,
-          format: { kind: "text" as const },
-        },
-      ],
+    const resolved = resolveForexSymbol(symbol);
+    const decimals = resolved ? FOREX_PAIRS[resolved].decimals : 5;
+
+    const snapshot = {
+      kind: "forex_snapshot" as const,
+      symbol: result.symbol,
+      label: result.label,
+      timeframe: result.timeframe,
+      from: result.from,
+      to: result.to,
+      bars: result.analysisBars,
+      last: a.last,
+      changePct: a.changePct,
+      rangePct: a.rangePct,
+      volatilityPct: a.volatilityPct,
+      sma: a.sma,
+      trend: a.trend,
+      decimals,
+      cached: result.cached ?? false,
     };
+
+    const modelBrief = [
+      `${result.symbol} ${result.timeframe.toUpperCase()}`,
+      `range ${result.from.slice(0, 10)} → ${result.to.slice(0, 10)}`,
+      `bars=${result.analysisBars}`,
+      `last=${a.last}`,
+      `open=${a.open} high=${a.high} low=${a.low}`,
+      `change=${a.changePct}%`,
+      `range%=${a.rangePct}`,
+      `volσ=${a.volatilityPct}%`,
+      `sma=${a.sma}`,
+      `trend=${a.trend}`,
+      intent ? `intent=${intent}` : null,
+    ]
+      .filter(Boolean)
+      .join(" | ");
 
     return {
       symbol: result.symbol,
       label: result.label,
       timeframe: result.timeframe,
-      analysis: a,
+      from: result.from,
+      to: result.to,
+      analysis: { ...a, bars: result.analysisBars },
       chart,
-      stats,
+      snapshot,
+      intent: intent ?? "overview",
       source: "dukascopy-node" as const,
       cached: result.cached ?? false,
+      modelBrief,
+    };
+  },
+  toModelOutput: ({ output }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output) };
+    }
+    if ("error" in output) {
+      return {
+        type: "text",
+        value: `Tool error: ${(output as { error: string }).error}`,
+      };
+    }
+    const o = output as { modelBrief?: string; intent?: string };
+    const guide =
+      o.intent === "strategy"
+        ? " Trả lời chiến lược dựa CHỈ vào số liệu này: nêu vùng high/low, trend, volatility; gợi ý zone hỗ trợ/kháng cự từ high/low/SMA; risk rõ ràng. Không bịa số khác."
+        : " Tóm tắt bám đúng timeframe + khoảng ngày trong modelBrief. Chỉ dùng số liệu tool.";
+    return {
+      type: "text",
+      value: `${o.modelBrief ?? JSON.stringify(output)}.${guide}`,
     };
   },
 });
@@ -187,31 +247,41 @@ const CompareInputSchema = z.object({
       `2–4 symbols to compare. Supported: ${listForexSymbols().join(", ")}`,
     ),
   timeframe: TimeframeSchema.optional(),
+  fromDate: z.string().optional(),
+  toDate: z.string().optional(),
   lookbackDays: z.number().int().min(1).max(90).optional(),
 });
 
 export const compareForexTool = tool({
   description:
     "Compare 2–4 forex/metal symbols on a normalized performance chart (base 100). " +
-    `Supported: ${supportedPairsHelp()}.`,
+    `Supported: ${supportedPairsHelp()}. Respect timeframe and fromDate/toDate from user.`,
   inputSchema: zodSchema(CompareInputSchema),
   outputSchema: zodSchema(
     z.union([
       z.object({
         symbols: z.array(z.string()),
         timeframe: z.string(),
+        from: z.string(),
+        to: z.string(),
         chart: SerializableChartSchema,
         source: z.literal("dukascopy-node"),
+        modelBrief: z.string(),
       }),
       z.object({ error: z.string() }),
     ]),
   ),
-  execute: async ({ symbols, timeframe, lookbackDays }) => {
+  execute: async ({ symbols, timeframe, fromDate, toDate, lookbackDays }) => {
     const tf = (timeframe ?? "h1") as ForexTimeframe;
-    const days = lookbackDays ?? 14;
     const results = await Promise.all(
       symbols.map((symbol) =>
-        fetchForexSeries({ symbol, timeframe: tf, lookbackDays: days }),
+        fetchForexSeries({
+          symbol,
+          timeframe: tf,
+          fromDate,
+          toDate,
+          lookbackDays: fromDate ? undefined : (lookbackDays ?? 14),
+        }),
       ),
     );
 
@@ -233,11 +303,39 @@ export const compareForexTool = tool({
       return { error: chart.error };
     }
 
+    const from = ok[0]!.from;
+    const to = ok[0]!.to;
+    const modelBrief = ok
+      .map(
+        (s) =>
+          `${s.symbol}: last=${s.analysis.last} chg=${s.analysis.changePct}% trend=${s.analysis.trend}`,
+      )
+      .join(" · ");
+
     return {
       symbols: ok.map((s) => s.symbol),
       timeframe: tf,
+      from,
+      to,
       chart,
       source: "dukascopy-node" as const,
+      modelBrief: `${tf.toUpperCase()} ${from.slice(0, 10)}→${to.slice(0, 10)} | ${modelBrief}`,
+    };
+  },
+  toModelOutput: ({ output }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output) };
+    }
+    if ("error" in output) {
+      return {
+        type: "text",
+        value: `Tool error: ${(output as { error: string }).error}`,
+      };
+    }
+    const o = output as { modelBrief?: string };
+    return {
+      type: "text",
+      value: `${o.modelBrief}. So sánh relative strength theo chart chuẩn hoá; không bịa số.`,
     };
   },
 });
