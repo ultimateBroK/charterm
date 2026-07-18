@@ -94,11 +94,17 @@ export function SettingsSheet({
 
           <section className="space-y-2 text-xs text-muted-foreground">
             <p>
-              Tools sẵn có: <code className="text-foreground">get_weather</code>,{" "}
+              Tools:{" "}
+              <code className="text-foreground">analyze_forex</code>,{" "}
+              <code className="text-foreground">compare_forex</code>,{" "}
+              <code className="text-foreground">get_weather</code>,{" "}
               <code className="text-foreground">show_stats</code>,{" "}
               <code className="text-foreground">run_demo_command</code>.
             </p>
-            <p>Weather data: Open-Meteo (no API key).</p>
+            <p>
+              Forex: XAUUSD · DXY · GBPUSD · EURUSD via dukascopy-node.
+            </p>
+            <p>Weather: Open-Meteo (no API key).</p>
           </section>
         </div>
       </SheetContent>

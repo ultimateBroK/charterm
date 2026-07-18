@@ -31,16 +31,18 @@ Mở [http://localhost:3000](http://localhost:3000).
 
 | Tool | UI | Nguồn |
 |------|-----|--------|
-| `get_weather` | WeatherWidget | Open-Meteo thật |
+| `analyze_forex` | Chart + StatsDisplay | Dukascopy OHLC (XAUUSD, DXY, GBPUSD, EURUSD) |
+| `compare_forex` | Chart (normalized) | So sánh 2–4 cặp |
+| `get_weather` | WeatherWidget | Open-Meteo |
 | `show_stats` | StatsDisplay | Demo metrics |
 | `run_demo_command` | Terminal | Mock command (không chạy shell) |
 
 ### Prompt demo
 
+- `Phân tích XAUUSD timeframe h1 7 ngày gần nhất: trend, biến động và chart close.`
+- `So sánh DXY và EURUSD trên chart chuẩn hoá 14 ngày timeframe h1.`
+- `Phân tích GBPUSD 5 ngày h1, dùng chart range high/low/close.`
 - `Thời tiết Hà Nội hôm nay và 5 ngày tới như thế nào?`
-- `Cho tôi xem stats demo của lab (latency, tool calls, uptime).`
-- `Chạy demo command kiểm tra health của chat lab.`
-- `What's the weather in Tokyo right now and the next few days?`
 
 ## Scripts
 
@@ -54,14 +56,21 @@ pnpm test:weather   # unit tests WMO map + payload schema
 ## Architecture
 
 ```
-Browser  AppShell → useChatRuntime + Tools(labToolkit)
+Browser  AppShell (Emerald AMOLED Aurora) → Tools(labToolkit)
    │  POST /api/chat  { messages, thinking? }
    ▼
 streamText(deepseek-v4-flash)
-   ├─ get_weather        → Open-Meteo → WeatherWidget
-   ├─ show_stats         → StatsDisplay
-   └─ run_demo_command   → Terminal
+   ├─ analyze_forex / compare_forex → dukascopy-node → Chart + Stats
+   ├─ get_weather                   → Open-Meteo → WeatherWidget
+   ├─ show_stats                    → StatsDisplay
+   └─ run_demo_command              → Terminal
 ```
+
+## UI
+
+- **Background:** React Bits–style Aurora (WebGL/`ogl`), palette emerald AMOLED, `prefers-reduced-motion` fallback.
+- **Charts:** tool-ui Chart (Recharts 2.15) + emerald series colors.
+- Theme forced dark for AMOLED black.
 
 ## Settings
 
