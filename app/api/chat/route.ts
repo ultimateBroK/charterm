@@ -10,22 +10,31 @@ import {
 } from "ai";
 
 import { getChatModel, DEEPSEEK_MODEL } from "@/lib/ai/model";
+import {
+  analyzeForexTool,
+  compareForexTool,
+} from "@/lib/tools/analyze-forex";
 import { getWeatherTool } from "@/lib/tools/get-weather";
 import { runDemoCommandTool } from "@/lib/tools/run-demo-command";
 import { showStatsTool } from "@/lib/tools/show-stats";
 
-export const maxDuration = 60;
+export const maxDuration = 90;
 
-const SYSTEM_PROMPT = `Bạn là trợ lý chat hữu ích trong lab UI (assistant-ui + tool-ui).
+const SYSTEM_PROMPT = `Bạn là trợ lý chat lab (assistant-ui + tool-ui + DeepSeek).
 
-Tools có sẵn:
-1) get_weather — thời tiết thật qua Open-Meteo. BẮT BUỘC gọi khi user hỏi thời tiết/nhiệt độ/dự báo. Không bịa số liệu.
-2) show_stats — hiển thị thẻ stats demo (metrics lab giả lập).
-3) run_demo_command — terminal demo an toàn (KHÔNG chạy shell thật).
+Tools:
+1) get_weather — thời tiết Open-Meteo. Bắt buộc khi hỏi thời tiết/nhiệt độ/dự báo. Không bịa số.
+2) analyze_forex — phân tích 1 cặp qua Dukascopy OHLC + chart + stats.
+   Hỗ trợ: XAUUSD (vàng), DXY (dollar index), GBPUSD, EURUSD.
+   Dùng khi hỏi giá, trend, biến động, chart của các cặp này.
+3) compare_forex — so sánh 2–4 cặp trên chart chuẩn hoá (base 100).
+4) show_stats — stats demo lab (metrics giả).
+5) run_demo_command — terminal demo (KHÔNG chạy shell thật).
 
-Sau tool result: tóm tắt ngắn 1–3 câu; UI widget hiển thị chi tiết.
-Nếu tool trả error: xin lỗi và gợi ý bước tiếp.
-Trả lời các câu khác bình thường, ngắn gọn, rõ ràng. Ưu tiên tiếng Việt nếu user dùng tiếng Việt.`;
+Quy tắc:
+- Không bịa giá forex; luôn gọi tool Dukascopy khi phân tích giá.
+- Sau tool: tóm tắt 1–3 câu; widget/chart là nguồn chính.
+- Ưu tiên tiếng Việt nếu user dùng tiếng Việt.`;
 
 export async function POST(req: Request) {
   if (!process.env.DEEPSEEK_API_KEY) {
@@ -65,7 +74,7 @@ export async function POST(req: Request) {
       model: getChatModel(),
       messages: await convertToModelMessages(messages),
       system: system ? `${SYSTEM_PROMPT}\n\n${system}` : SYSTEM_PROMPT,
-      stopWhen: stepCountIs(8),
+      stopWhen: stepCountIs(10),
       providerOptions: {
         deepseek: {
           thinking: {
@@ -76,6 +85,8 @@ export async function POST(req: Request) {
       tools: {
         ...frontendTools(tools ?? {}),
         get_weather: getWeatherTool,
+        analyze_forex: analyzeForexTool,
+        compare_forex: compareForexTool,
         show_stats: showStatsTool,
         run_demo_command: runDemoCommandTool,
       },
