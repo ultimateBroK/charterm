@@ -1,10 +1,10 @@
 # Chat Lab — assistant-ui · tool-ui · DeepSeek V4 Flash
 
-Lab chat UI để test generative UI: **assistant-ui** (chat runtime) + **tool-ui Weather Widget** + **DeepSeek V4 Flash** + **Open-Meteo**.
+Lab chat UI để test generative UI: **assistant-ui** (chat runtime) + **tool-ui** widgets + **DeepSeek V4 Flash** + **Open-Meteo**.
 
-Kế hoạch chi tiết: [`PLAN.md`](./PLAN.md)
+Kế hoạch: [`PLAN.md`](./PLAN.md)
 
-## Stack (bản mới nhất lúc scaffold)
+## Stack
 
 | Layer | Package / Source |
 |-------|------------------|
@@ -12,48 +12,35 @@ Kế hoạch chi tiết: [`PLAN.md`](./PLAN.md)
 | Chat UI | `@assistant-ui/react` + CLI components |
 | AI bridge | `@assistant-ui/react-ai-sdk` + AI SDK **v7** |
 | Model | `@ai-sdk/deepseek` → `deepseek-v4-flash` |
-| Tool UI | `@tool-ui/weather-widget` (shadcn registry) |
+| Tool UI | weather-widget, stats-display, terminal |
 | Weather | Open-Meteo (không API key) |
 | Styling | Tailwind CSS 4 + shadcn |
 
 ## Setup
 
-### 1. Cài dependencies
-
 ```bash
 pnpm install
-```
-
-### 2. Environment
-
-```bash
 cp .env.example .env.local
-```
-
-Điền key từ [DeepSeek Platform](https://platform.deepseek.com/api_keys):
-
-```env
-DEEPSEEK_API_KEY=sk-...
-# optional:
-# DEEPSEEK_MODEL=deepseek-v4-flash
-# DEEPSEEK_THINKING=disabled
-```
-
-### 3. Chạy dev
-
-```bash
+# DEEPSEEK_API_KEY=sk-...  from https://platform.deepseek.com/api_keys
 pnpm dev
 ```
 
 Mở [http://localhost:3000](http://localhost:3000).
 
+## Tools
+
+| Tool | UI | Nguồn |
+|------|-----|--------|
+| `get_weather` | WeatherWidget | Open-Meteo thật |
+| `show_stats` | StatsDisplay | Demo metrics |
+| `run_demo_command` | Terminal | Mock command (không chạy shell) |
+
 ### Prompt demo
 
 - `Thời tiết Hà Nội hôm nay và 5 ngày tới như thế nào?`
+- `Cho tôi xem stats demo của lab (latency, tool calls, uptime).`
+- `Chạy demo command kiểm tra health của chat lab.`
 - `What's the weather in Tokyo right now and the next few days?`
-- `Cho tôi biết nhiệt độ và khả năng mưa ở TP. Hồ Chí Minh.`
-
-Agent sẽ gọi tool `get_weather` → Open-Meteo → render **WeatherWidget** (tool-ui).
 
 ## Scripts
 
@@ -64,40 +51,40 @@ pnpm typecheck      # tsc --noEmit
 pnpm test:weather   # unit tests WMO map + payload schema
 ```
 
-## Architecture (MVP)
+## Architecture
 
 ```
-Browser  useChatRuntime + Tools(weatherToolkit)
-   │  POST /api/chat
+Browser  AppShell → useChatRuntime + Tools(labToolkit)
+   │  POST /api/chat  { messages, thinking? }
    ▼
 streamText(deepseek-v4-flash)
-   └─ tool get_weather
-         ├─ geocoding-api.open-meteo.com
-         ├─ api.open-meteo.com/v1/forecast
-         └─ map WMO → WeatherWidgetPayload v3.1
-   ▼
-Client render WeatherWidget (standalone tool UI)
+   ├─ get_weather        → Open-Meteo → WeatherWidget
+   ├─ show_stats         → StatsDisplay
+   └─ run_demo_command   → Terminal
 ```
 
-## Cài thêm component tool-ui
+## Settings
 
-Registry đã cấu hình trong `components.json` (`@tool-ui`):
+Trong UI (icon bánh răng):
+
+- **Thinking mode** — gửi `thinking: true` lên API → DeepSeek thinking on/off
+- **Theme** — light / dark
+
+## Cài thêm tool-ui
 
 ```bash
 pnpm dlx shadcn@latest add @tool-ui/chart
 pnpm dlx shadcn@latest add @tool-ui/approval-card
-# …
 ```
 
-Cập nhật assistant-ui packages:
+Cập nhật assistant-ui:
 
 ```bash
 npx assistant-ui@latest update
 ```
 
-## Ghi chú
+## Ghi chú bảo mật
 
-- API key **chỉ** dùng server-side (`app/api/chat/route.ts`).
-- Thinking mode DeepSeek mặc định **disabled** (demo tool nhanh); bật bằng `DEEPSEEK_THINKING=enabled`.
-- File generated WebGL của weather widget có `// @ts-nocheck` (minified).
-- Phase UI polish (ReUI / React Bits / EvilCharts / full dot-matrix set) xem `PLAN.md` Phase 2–3.
+- **Không commit** `.env.local` (đã ignore).
+- API key chỉ dùng server-side trong `app/api/chat/route.ts`.
+- `run_demo_command` **không** thực thi shell thật.

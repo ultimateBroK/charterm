@@ -1,8 +1,8 @@
 # Kế hoạch: Chat UI Lab — assistant-ui + tool-ui + DeepSeek V4 Flash
 
-> **Trạng thái:** Draft để duyệt ý tưởng (chưa implement)  
+> **Trạng thái:** Implemented MVP + shell polish + demo tools (stats/terminal)  
 > **Ngày:** 2026-07-19  
-> **Repo:** `chat-test` (hiện trống, chỉ có snapshot index)
+> **Repo:** `chat-test` (Next.js + assistant-ui + DeepSeek + Open-Meteo)
 
 ---
 
@@ -270,50 +270,50 @@ chat-test/
 
 ### Phase 0 — Môi trường & scaffold (0.5–1 ngày)
 
-- [ ] Node 20+ / pnpm (khuyến nghị; assistant-ui monorepo dùng pnpm)
-- [ ] `npx assistant-ui@latest create` → Next.js + shadcn + Thread UI
-- [ ] Cài `@ai-sdk/deepseek`, cấu hình `.env.local`
-- [ ] Verify chat plain text với `deepseek-v4-flash` (không tool)
-- [ ] Dark mode + theme tokens khớp shadcn
-- [ ] Git init, `.env*.local` ignore, README stub
+- [x] Node 20+ / pnpm (khuyến nghị; assistant-ui monorepo dùng pnpm)
+- [x] `npx assistant-ui@latest create` → Next.js + shadcn + Thread UI
+- [x] Cài `@ai-sdk/deepseek`, cấu hình `.env.local`
+- [x] Verify chat plain text với `deepseek-v4-flash` (không tool)
+- [x] Dark mode + theme tokens khớp shadcn
+- [x] Git init, `.env*.local` ignore, README stub
 
-### Phase 1 — Weather E2E (1–2 ngày) ← **ưu tiên ngay**
+### Phase 1 — Weather E2E (1–2 ngày)
 
-- [ ] `npx shadcn@latest add @tool-ui/weather-widget`
-- [ ] `lib/weather/*` Open-Meteo + WMO map + payload builder
-- [ ] `get_weather` tool trong `/api/chat`
-- [ ] Client Toolkit register `get_weather` → WeatherWidget
-- [ ] Unit tests mapping + payload
-- [ ] Dot-matrix loader khi tool đang chạy / streaming
+- [x] `npx shadcn@latest add @tool-ui/weather-widget`
+- [x] `lib/weather/*` Open-Meteo + WMO map + payload builder
+- [x] `get_weather` tool trong `/api/chat`
+- [x] Client Toolkit register `get_weather` → WeatherWidget
+- [x] Unit tests mapping + payload
+- [x] Dot-matrix loader khi tool đang chạy / streaming
 - [ ] Manual QA: HN, HCM, Tokyo, invalid city, units °C/°F
 
 ### Phase 2 — Shell UI polish (1 ngày)
 
-- [ ] ReUI App Shell: sidebar thread list, header model badge, settings sheet
-- [ ] React Bits: empty state / ambient background (giữ subtle, không lấn chat)
-- [ ] Composer polish: send states, stop, retry
-- [ ] `prefers-reduced-motion` respect
+- [x] App Shell: sidebar thread list, header model badge, settings sheet
+- [x] Ambient background + branded empty/welcome (subtle)
+- [x] Composer polish: send states, stop, retry (assistant-ui defaults)
+- [x] `prefers-reduced-motion` respect (loaders + weather effects)
 
 ### Phase 3 — Mở rộng tool-ui gallery (iterative)
 
 Mục tiêu “test hết component” theo **từng tool demo** (mock data trước, API thật sau nếu cần):
 
-| Ưu tiên | Component | Tool demo gợi ý |
-|---------|-----------|-----------------|
-| P1 | Stats Display, Terminal | `show_stats`, `run_command_demo` (mock) |
-| P1 | Chart + EvilCharts | `show_chart` (mock series) |
-| P1 | Option List, Approval Card | frontend tools + human-in-loop |
-| P2 | Link Preview, Citation | fetch OG / fake sources |
-| P2 | Code Block, Code Diff, Data Table | code review demo |
-| P2 | Geo Map | lat/lon từ weather / place search |
-| P3 | Media (Image/Video/Audio), social posts | mock artifacts |
-| P3 | Plan, Progress Tracker, Question Flow | multi-step agent UX |
+| Ưu tiên | Component | Tool demo gợi ý | Status |
+|---------|-----------|-----------------|--------|
+| P1 | Stats Display, Terminal | `show_stats`, `run_demo_command` (mock) | **done** |
+| P1 | Chart + EvilCharts | `show_chart` (mock series) | todo |
+| P1 | Option List, Approval Card | frontend tools + human-in-loop | todo |
+| P2 | Link Preview, Citation | fetch OG / fake sources | todo |
+| P2 | Code Block, Code Diff, Data Table | code review demo | todo |
+| P2 | Geo Map | lat/lon từ weather / place search | todo |
+| P3 | Media (Image/Video/Audio), social posts | mock artifacts | todo |
+| P3 | Plan, Progress Tracker, Question Flow | multi-step agent UX | todo |
 
 ### Phase 4 — Hardening (optional)
 
-- [ ] Rate limit / error UI (DeepSeek 429, Open-Meteo fail)
+- [x] Error UI basics (missing key, invalid body, stream onError)
 - [ ] Thread persistence (localStorage hoặc assistant-cloud)
-- [ ] Thinking mode toggle cho V4 Flash
+- [x] Thinking mode toggle cho V4 Flash (settings sheet → request body)
 - [ ] E2E Playwright: “hỏi thời tiết → thấy widget”
 - [ ] Deploy Vercel + env secrets
 
@@ -401,14 +401,14 @@ pnpm dev
 
 ## 10. Tiêu chí xong MVP (Definition of Done)
 
-- [ ] Chat stream ổn định với `deepseek-v4-flash`
-- [ ] Câu hỏi thời tiết kích hoạt **đúng 1 tool** `get_weather`
-- [ ] Weather Widget hiển thị location, temp, condition, forecast ≥ 5 ngày
-- [ ] Invalid location → message lỗi thân thiện, không crash
-- [ ] Không raw tool JSON lộ ra thread khi parse thành công
-- [ ] Dot-matrix (hoặc spinner chuẩn) khi đang chờ tool
-- [ ] README: setup env + 3 prompt demo
-- [ ] Unit test pass cho WMO mapping + payload shape
+- [x] Chat stream ổn định với `deepseek-v4-flash`
+- [x] Câu hỏi thời tiết kích hoạt **đúng 1 tool** `get_weather`
+- [x] Weather Widget hiển thị location, temp, condition, forecast ≥ 5 ngày
+- [x] Invalid location → message lỗi thân thiện, không crash
+- [x] Không raw tool JSON lộ ra thread khi parse thành công
+- [x] Dot-matrix (hoặc spinner chuẩn) khi đang chờ tool
+- [x] README: setup env + 3 prompt demo
+- [x] Unit test pass cho WMO mapping + payload shape
 
 ---
 
