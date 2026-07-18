@@ -36,6 +36,7 @@
   ],
   "exclude": [
     "node_modules",
-    "components/tool-ui/weather-widget/generated/**"
+    "components/tool-ui/weather-widget/generated/**",
+    "**/*.test.ts"
   ]
 }

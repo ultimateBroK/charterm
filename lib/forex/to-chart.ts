@@ -1,7 +1,6 @@
-import type { CandlestickChartProps } from "@/components/charts/candlestick-chart";
-import { barsToCandleData } from "@/components/charts/candlestick-chart";
 import type { SerializableChart } from "@/components/tool-ui/chart/schema";
 
+import { barsToCandleData, type CandleDatum } from "./candle";
 import type { ForexSeriesResult } from "./dukascopy";
 import { formatBarLabel } from "./dukascopy";
 import { FOREX_PAIRS } from "./instruments";
@@ -47,7 +46,7 @@ export type CandleChartPayload = {
   id: string;
   title: string;
   description: string;
-  data: CandlestickChartProps["data"];
+  data: CandleDatum[];
 };
 
 export function seriesToCandleChart(

@@ -9,8 +9,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:weather": "tsx --test lib/weather/map-condition.test.ts",
-    "test:forex": "tsx --test lib/forex/instruments.test.ts",
-    "test": "tsx --test lib/weather/map-condition.test.ts lib/forex/instruments.test.ts"
+    "test:forex": "tsx --test lib/forex/instruments.test.ts lib/forex/analyze-forex.integration.test.ts",
+    "test": "tsx --test lib/weather/map-condition.test.ts lib/forex/instruments.test.ts lib/forex/analyze-forex.integration.test.ts"
   },
   "dependencies": {
     "@ai-sdk/deepseek": "^3.0.12",

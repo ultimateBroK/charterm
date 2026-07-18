@@ -97,7 +97,14 @@ export async function POST(req: Request) {
     });
 
     return createUIMessageStreamResponse({
-      stream: toUIMessageStream({ stream: result.stream }),
+      stream: toUIMessageStream({
+        stream: result.stream,
+        // Surface real tool/stream errors in logs; keep client message short
+        onError: (error) => {
+          console.error("[chat] UI stream error", error);
+          return error instanceof Error ? error.message : "An error occurred.";
+        },
+      }),
     });
   } catch (error) {
     console.error("[chat] request failed", error);
