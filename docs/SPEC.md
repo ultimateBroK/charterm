@@ -1,18 +1,20 @@
-# Đặc tả kỹ thuật — Forex Analysis Lab
+# Đặc tả kỹ thuật — Research Desk + Forex Lab
 
-> **Phiên bản:** 1.1 · **Repo:** `chat-test`  
-> **Phạm vi:** Công cụ phân tích forex/kim loại trong chat lab (assistant-ui + DeepSeek).  
-> **Tính chất:** Giáo dục / heuristic — **không phải hệ thống tín hiệu giao dịch**.
+> **Phiên bản:** 1.2 · **Repo:** `chat-test`  
+> **Phạm vi:** Research Desk (App Router) + chat lab (assistant-ui + DeepSeek V4 Flash).  
+> **Tính chất:** Giáo dục / heuristic — **không phải hệ thống tín hiệu giao dịch**.  
+> **Desk IA / API:** [DASHBOARD.md](./DASHBOARD.md)
 
 ---
 
 ## 1. Mục tiêu hệ thống
 
-Cho phép người dùng hỏi bằng ngôn ngữ tự nhiên (tiếng Việt/Anh) và nhận:
+1. **Desk lean** — xem OHLC snapshot, calendar, sessions, SMC **không** qua LLM (`GET /api/desk/*`).
+2. **Chat** — hỏi ngôn ngữ tự nhiên; tool-calling + generative UI.
+3. **Số liệu thật** — Dukascopy OHLC, Forex Factory week.
+4. **modelBrief** — model không được bịa giá/levels/tin.
 
-1. **Số liệu thật** từ Dukascopy (OHLC) và Forex Factory (lịch tuần).
-2. **UI sinh động** (chart nến, panel SMC, session, calendar, correlation).
-3. **Tóm tắt bám tool** (`modelBrief`) — model không được bịa giá/levels/tin.
+**Defaults product:** focus symbol **XAUUSD**; thinking ON; `reasoningEffort: max`.
 
 ---
 
@@ -20,13 +22,14 @@ Cho phép người dùng hỏi bằng ngôn ngữ tự nhiên (tiếng Việt/An
 
 ```
 ┌────────────────────────── Browser ──────────────────────────┐
-│  AppShell · Thread · Composer · Toolkit (labToolkit)        │
-│  forex_full → SMC + Session + Calendar panels (stacked)     │
+│  DashboardShell (nav · DualClock UTC/UTC+7 · settings)      │
+│  ├─ Desk pages → GET /api/desk/* → lib/desk → lib/forex     │
+│  └─ /chat ChatWorkspace · labToolkit · AssistantRuntime     │
 └────────────────────────────┬────────────────────────────────┘
                              │ POST /api/chat
 ┌────────────────────────────▼────────────────────────────────┐
 │  streamText(deepseek-v4-flash)                              │
-│  system: SYSTEM_PROMPT + "Hôm nay (UTC): …"                 │
+│  thinking.enabled + reasoningEffort=max (default)           │
 │  stopWhen: stepCountIs(10) · maxDuration: 90s               │
 │  tools: analyze_forex | compare_forex | economic_calendar   │
 │         forex_session | forex_smc | forex_full              │
@@ -39,10 +42,14 @@ Cho phép người dùng hỏi bằng ngôn ngữ tự nhiên (tiếng Việt/An
 
 | Lớp | Trách nhiệm |
 |-----|-------------|
-| **Route** `app/api/chat/route.ts` | Model, system prompt, đăng ký tools |
+| **Desk UI** `app/(desk)/*`, `components/desk/*` | Overview, watchlist, analyze, calendar, sessions, corr |
+| **Desk API** `app/api/desk/*` | Lean REST · no-store prefs/watchlist |
+| **Desk domain** `lib/desk/*` | Watchlist, series, smc, corr, prefs, session-now |
+| **Chat route** `app/api/chat/route.ts` | Model, system prompt, tools |
 | **Tools** `lib/tools/*` | Zod input/output, `execute`, `toModelOutput` |
 | **Domain** `lib/forex/*` | Fetch, indicator, SMC, session, calendar, corr |
 | **Toolkit** `toolkit/forex.tsx` | Map tool result → React panels |
+| **Time** `lib/time/display.ts` | UTC + UTC+7 formatting |
 
 ---
 

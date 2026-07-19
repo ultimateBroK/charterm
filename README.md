@@ -1,8 +1,8 @@
-# Chat Lab — assistant-ui · tool-ui · DeepSeek V4 Flash
+# Chat Lab — Research Desk · DeepSeek V4 Flash
 
-Lab chat UI để test generative UI: **assistant-ui** (chat runtime) + **tool-ui** widgets + **DeepSeek V4 Flash** + **Open-Meteo**.
+**Research Desk** cá nhân: Overview / Watchlist / Analyze / Calendar / Sessions + tab **Chat** (assistant-ui + tool-ui + **DeepSeek V4 Flash**, thinking **ON**, `reasoningEffort: max`).
 
-Kế hoạch: [`PLAN.md`](./PLAN.md)
+Kế hoạch: [`PLAN.md`](./PLAN.md) · Dashboard: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md) · Brand: [`docs/BRAND.md`](./docs/BRAND.md)
 
 ## Stack
 
@@ -11,9 +11,10 @@ Kế hoạch: [`PLAN.md`](./PLAN.md)
 | Framework | Next.js 16 (App Router) |
 | Chat UI | `@assistant-ui/react` + CLI components |
 | AI bridge | `@assistant-ui/react-ai-sdk` + AI SDK **v7** |
-| Model | `@ai-sdk/deepseek` → `deepseek-v4-flash` |
+| Model | `@ai-sdk/deepseek` → `deepseek-v4-flash` + **reasoning max** |
 | Tool UI | weather-widget, stats-display, terminal |
 | Weather | Open-Meteo (không API key) |
+| Brand | `lib/brand` presets · `ProductLogo` |
 | Styling | Tailwind CSS 4 + shadcn |
 
 ## Setup
@@ -22,10 +23,25 @@ Kế hoạch: [`PLAN.md`](./PLAN.md)
 pnpm install
 cp .env.example .env.local
 # DEEPSEEK_API_KEY=sk-...  from https://platform.deepseek.com/api_keys
+# Optional brand: NEXT_PUBLIC_BRAND_ID=fx-desk  (see docs/BRAND.md)
 pnpm dev
 ```
 
-Mở [http://localhost:3000](http://localhost:3000).
+Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: [http://localhost:3000/chat](http://localhost:3000/chat).
+
+## Desk routes
+
+| Path | Mô tả |
+|------|--------|
+| `/` | Overview dashboard |
+| `/watchlist` | Multi-pair table + editable prefs (SQLite) |
+| `/analyze` | Candle + SMC (split / tabs) |
+| `/correlation` | Pearson log-return matrix |
+| `/calendar` | Economic calendar scopes |
+| `/sessions` | Session / killzone clock |
+| `/chat` | Full AI chat + forex tools |
+
+Desk data: `GET /api/desk/*` (không cần chat). Multi-platform UI: bottom tabs mobile, resizable analyze desktop. Chi tiết: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md).
 
 ## Tools
 
@@ -46,19 +62,21 @@ Mở [http://localhost:3000](http://localhost:3000).
 | Doc | Nội dung |
 |-----|----------|
 | [`docs/README.md`](./docs/README.md) | Mục lục tài liệu |
-| [`docs/USER_GUIDE.md`](./docs/USER_GUIDE.md) | Hướng dẫn dùng chat (ẩn dụ đời sống) |
-| [`docs/PROMPT_EXAMPLES.md`](./docs/PROMPT_EXAMPLES.md) | 12 tình huống + prompt copy-paste |
+| [`docs/DASHBOARD.md`](./docs/DASHBOARD.md) | Research Desk IA, APIs, sessions, prefs |
+| [`docs/USER_GUIDE.md`](./docs/USER_GUIDE.md) | Hướng dẫn desk + chat |
+| [`docs/PROMPT_EXAMPLES.md`](./docs/PROMPT_EXAMPLES.md) | Tình huống + prompt copy-paste |
 | [`docs/FOREX_WORKFLOW.md`](./docs/FOREX_WORKFLOW.md) | Pipeline tool A–F |
 | [`docs/SPEC.md`](./docs/SPEC.md) | Đặc tả kỹ thuật |
+| [`docs/BRAND.md`](./docs/BRAND.md) | Logo presets + packaging |
 
 ### Prompt demo
 
-- `Full ICT EURUSD m15: Silver Bullet + multi-TF h1 + tin 24h.`
+- `Full ICT XAUUSD m15: Silver Bullet + multi-TF h1 + tin 24h.`
 - `Phân tích XAUUSD h1 14 ngày: modules ema+pivot_fib+sr; chart nến.`
 - `Lịch kinh tế upcoming high impact USD (scope upcoming_high).`
-- `EURUSD m5: Silver Bullet NY AM range hôm nay?`
-- `GBPUSD H1 + htfTimeframe h4: liquidity, premium/discount, multi-TF.`
-- `Correlation EURUSD, GBPUSD, USDJPY, DXY h1 30 ngày.`
+- `XAUUSD m5: Silver Bullet NY AM range hôm nay?`
+- `XAUUSD H1 + htfTimeframe h4: liquidity, premium/discount, multi-TF.`
+- `Correlation XAUUSD, EURUSD, GBPUSD, DXY h1 30 ngày.`
 - `Thời tiết Hà Nội hôm nay và 5 ngày tới?`
 
 > Forex tools mang tính giáo dục (heuristic). Không phải lời khuyên đầu tư.
@@ -69,31 +87,42 @@ Mở [http://localhost:3000](http://localhost:3000).
 pnpm dev            # Next.js dev server
 pnpm build          # production build
 pnpm typecheck      # tsc --noEmit
-pnpm test:weather   # unit tests WMO map + payload schema
+pnpm test           # unit + forex tests
+pnpm db:clean       # wipe SQLite chat + re-seed XAUUSD watchlist
+pnpm package:brand  # list 6 logo/brand presets
+pnpm package:check  # brand + model + path hygiene
+pnpm package:dist   # production build + dist-meta/product.json
+```
+
+### Docker (personal packaging)
+
+```bash
+docker build -t chat-lab:local .
+docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 ```
 
 ## Architecture
 
 ```
-Browser  AppShell (Emerald AMOLED Aurora) → Tools(labToolkit)
-   │  POST /api/chat  { messages, thinking? }
-   ▼
-streamText(deepseek-v4-flash)
-   ├─ analyze_forex / compare_forex → dukascopy + EMA/pivot/S/R
-   ├─ economic_calendar             → FF week + scopes
-   ├─ forex_session                 → Sessions + KZ + Silver Bullet
-   ├─ forex_smc                     → FVG/OB/Liq/PD + optional HTF
-   ├─ forex_full                    → smc ∥ session ∥ calendar
-   ├─ forex_correlation             → Pearson log-return matrix
-   ├─ get_weather / demos           → Open-Meteo / mock UI
+Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
+   ├─ Desk pages (/ · /watchlist · /analyze · /calendar · /sessions · /correlation)
+   │      GET /api/desk/*  → lib/desk → lib/forex (lean, no LLM)
+   └─ /chat  ChatWorkspace + AssistantRuntime + labToolkit
+          POST /api/chat  { messages, thinking? }  # default thinking=true
+          streamText(deepseek-v4-flash, reasoningEffort=max)
+            tools: analyze_forex, forex_smc, forex_full, …
 ```
 
 ## UI
 
-- **Background:** Emerald Aurora (dark) / soft emerald gradient (light); theme toggle light/dark.
-- **Charts:** Candlestick (auto Y-domain) + tool-ui line charts (no zero baseline).
-- **Sidebar:** collapse + resizable width (persisted).
-- **History:** SQLite (`data/chat-lab.sqlite`) via `/api/storage` + auto thread titles from first user message.
+- **Desk nav:** Overview · Watchlist · Analyze · Corr · Calendar · Sessions · Chat.
+- **Focus default:** **XAUUSD** (analyze, watchlist order, chat suggestions).
+- **Clocks:** UTC + UTC+7 on topbar, sessions hero, calendar events.
+- **Sessions:** hero strip · 24h day map with hour axis · progress windows.
+- **Brand:** 6 presets — `NEXT_PUBLIC_BRAND_ID` ([docs/BRAND.md](./docs/BRAND.md)).
+- **Background:** Static emerald AMOLED; optional aurora `NEXT_PUBLIC_DESK_AURORA=1`.
+- **Loaders:** Dot-matrix 5×5 ([dot/matrix](https://dot-matrix-animations.vercel.app/)).
+- **SQLite:** chat history + watchlist prefs (`pnpm db:clean` to reset).
 
 ### Cache
 
@@ -104,7 +133,7 @@ streamText(deepseek-v4-flash)
 
 Trong UI (icon bánh răng):
 
-- **Thinking mode** — gửi `thinking: true` lên API → DeepSeek thinking on/off
+- **Thinking mode** — **mặc định bật**; server dùng `reasoningEffort: max` (đổi bằng `DEEPSEEK_REASONING_EFFORT`)
 - **Theme** — light / dark
 
 ## Cài thêm tool-ui

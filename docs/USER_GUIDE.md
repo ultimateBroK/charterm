@@ -1,6 +1,6 @@
-# Hướng dẫn sử dụng — Chat Lab Forex
+# Hướng dẫn sử dụng — Research Desk + Chat
 
-Tài liệu dành cho **người dùng cuối**: cách hỏi chat để nhận phân tích rõ, đúng tool, dễ đọc.
+Tài liệu dành cho **người dùng cuối**: dùng **desk** (dashboard) và **chat** để nghiên cứu rõ, đúng tool.
 
 > **Lưu ý an toàn:** Mọi phân tích chỉ mang tính **học / demo**. Không phải lời khuyên đầu tư. Không vào lệnh chỉ vì bot “nói xanh”.
 
@@ -8,15 +8,28 @@ Tài liệu dành cho **người dùng cuối**: cách hỏi chat để nhận p
 
 ## 1. Lab này làm gì?
 
-Hãy tưởng tượng bạn có **một trợ lý đứng cạnh màn hình TradingView**:
+Bạn có **research desk** + **trợ lý chat** cạnh màn hình:
 
-- Mở chart đúng cặp, đúng khung giờ bạn nói  
-- Đo vài chỉ báo (EMA, pivot, hỗ trợ/kháng cự)  
-- Ghi chú “cấu trúc ICT” (khoảng trống giá, block lệnh, vùng premium/discount)  
-- Xem **đồng hồ phiên** (London/NY) và **lịch tin** (NFP, CPI…)  
-- So hai–ba cặp “ai chạy nhanh hơn” hoặc “chúng có đi cùng nhau không”
+### Desk (không cần AI)
 
-Bạn **không** cần biết tên tool kỹ thuật. Chỉ cần **nói rõ ý định** như nói với đồng nghiệp.
+| Tab | Dùng khi |
+|-----|----------|
+| **Overview** | Nhìn nhanh focus **XAUUSD**, movers, session, tin 24h |
+| **Watchlist** | Sửa list cặp (lưu SQLite) · tap → Analyze |
+| **Analyze** | Chart nến + SMC một cặp (mặc định XAUUSD) |
+| **Calendar** | Cột Actual / Forecast / Previous |
+| **Sessions** | Đồng hồ **UTC + UTC+7**, map 24h, killzone, Silver Bullet |
+| **Corr** | Ma trận tương quan |
+
+### Chat
+
+- Mở chart / ICT / tin bằng ngôn ngữ tự nhiên  
+- Tools: `analyze_forex`, `forex_smc`, `forex_full`, `economic_calendar`…  
+- DeepSeek V4 Flash · thinking **max** (có thể tắt trong Settings)
+
+Bạn **không** cần nhớ tên tool. Nói rõ **cặp · TF · mục đích**.
+
+IA chi tiết: [DASHBOARD.md](./DASHBOARD.md).
 
 ---
 
@@ -28,12 +41,23 @@ cp .env.example .env.local   # DEEPSEEK_API_KEY=...
 pnpm dev
 ```
 
-Mở [http://localhost:3000](http://localhost:3000).
+Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: `/chat`.
 
 | Cài đặt UI | Ý nghĩa |
 |------------|---------|
-| Theme | Sáng / tối |
-| Thinking mode | Bật reasoning DeepSeek (chậm hơn, đôi khi cẩn thận hơn) |
+| Theme | Sáng / tối (dark = emerald AMOLED) |
+| Thinking mode | **Mặc định bật** — reasoning effort **max**. Tắt nếu cần nhanh hơn. |
+| Top bar clock | **UTC · UTC+7** (giờ Việt Nam) song song |
+
+### Watchlist không giữ thay đổi?
+
+1. **Edit** → chọn cặp → **Save** (cần thấy toast success).  
+2. API prefs **no-store** — tránh cache cũ.  
+3. Reset sạch DB (xóa chat + prefs):
+
+```bash
+pnpm db:clean
+```
 
 ---
 
