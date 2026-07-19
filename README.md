@@ -31,18 +31,37 @@ Mở [http://localhost:3000](http://localhost:3000).
 
 | Tool | UI | Nguồn |
 |------|-----|--------|
-| `analyze_forex` | **Candle** / line + Stats | Dukascopy OHLC (majors, crosses, XAU/XAG, DXY) |
-| `compare_forex` | Chart (normalized) | So sánh 2–4 cặp |
+| `analyze_forex` | Candle + Snapshot + Levels | Dukascopy m5–d1; modules ema/pivot_fib/sr/session |
+| `compare_forex` | Chart (normalized, timestamp-aligned) | So sánh 2–4 cặp |
+| `economic_calendar` | Calendar panel | FF week; scopes today/tomorrow/next_24h/upcoming_high |
+| `forex_session` | Session panel | Phiên + Killzones (UTC) + Silver Bullet (NY); **default m15** |
+| `forex_smc` | SMC panel | FVG/OB + Liquidity + PD/OTE (direction-aware) + HTF |
+| `forex_full` | SMC + Session + Calendar | One-shot ICT workflow (parallel) |
+| `forex_correlation` | Correlation matrix | Pearson log-returns, **timestamp-aligned** |
 | `get_weather` | WeatherWidget | Open-Meteo |
-| `show_stats` | StatsDisplay | Demo metrics |
-| `run_demo_command` | Terminal | Mock command (không chạy shell) |
+| `show_stats` / `run_demo_command` | Demo UI | Mock |
+
+### Tài liệu
+
+| Doc | Nội dung |
+|-----|----------|
+| [`docs/README.md`](./docs/README.md) | Mục lục tài liệu |
+| [`docs/USER_GUIDE.md`](./docs/USER_GUIDE.md) | Hướng dẫn dùng chat (ẩn dụ đời sống) |
+| [`docs/PROMPT_EXAMPLES.md`](./docs/PROMPT_EXAMPLES.md) | 12 tình huống + prompt copy-paste |
+| [`docs/FOREX_WORKFLOW.md`](./docs/FOREX_WORKFLOW.md) | Pipeline tool A–F |
+| [`docs/SPEC.md`](./docs/SPEC.md) | Đặc tả kỹ thuật |
 
 ### Prompt demo
 
-- `Phân tích XAUUSD timeframe h1 7 ngày, dùng chart nến (candle).`
-- `Phân tích USDJPY h1 5 ngày với candle chart.`
-- `So sánh DXY và EURUSD trên chart chuẩn hoá 14 ngày timeframe h1.`
-- `Thời tiết Hà Nội hôm nay và 5 ngày tới như thế nào?`
+- `Full ICT EURUSD m15: Silver Bullet + multi-TF h1 + tin 24h.`
+- `Phân tích XAUUSD h1 14 ngày: modules ema+pivot_fib+sr; chart nến.`
+- `Lịch kinh tế upcoming high impact USD (scope upcoming_high).`
+- `EURUSD m5: Silver Bullet NY AM range hôm nay?`
+- `GBPUSD H1 + htfTimeframe h4: liquidity, premium/discount, multi-TF.`
+- `Correlation EURUSD, GBPUSD, USDJPY, DXY h1 30 ngày.`
+- `Thời tiết Hà Nội hôm nay và 5 ngày tới?`
+
+> Forex tools mang tính giáo dục (heuristic). Không phải lời khuyên đầu tư.
 
 ## Scripts
 
@@ -60,10 +79,13 @@ Browser  AppShell (Emerald AMOLED Aurora) → Tools(labToolkit)
    │  POST /api/chat  { messages, thinking? }
    ▼
 streamText(deepseek-v4-flash)
-   ├─ analyze_forex / compare_forex → dukascopy-node → Chart + Stats
-   ├─ get_weather                   → Open-Meteo → WeatherWidget
-   ├─ show_stats                    → StatsDisplay
-   └─ run_demo_command              → Terminal
+   ├─ analyze_forex / compare_forex → dukascopy + EMA/pivot/S/R
+   ├─ economic_calendar             → FF week + scopes
+   ├─ forex_session                 → Sessions + KZ + Silver Bullet
+   ├─ forex_smc                     → FVG/OB/Liq/PD + optional HTF
+   ├─ forex_full                    → smc ∥ session ∥ calendar
+   ├─ forex_correlation             → Pearson log-return matrix
+   ├─ get_weather / demos           → Open-Meteo / mock UI
 ```
 
 ## UI
