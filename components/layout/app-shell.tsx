@@ -1,33 +1,43 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FC } from "react";
 import {
   AssistantRuntimeProvider,
   AuiProvider,
   Suggestions,
   Tools,
   useAui,
+  useAuiState,
 } from "@assistant-ui/react";
 import { AssistantChatTransport } from "@assistant-ui/react-ai-sdk";
 import {
   MenuIcon,
-  PanelLeftCloseIcon,
-  PanelLeftOpenIcon,
+  PanelLeftIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Thread } from "@/components/assistant-ui/thread";
-import { ThreadList } from "@/components/assistant-ui/thread-list";
+import {
+  ThreadList,
+  ThreadListItems,
+  ThreadListNew,
+  ThreadListRoot,
+  ThreadListSearch,
+} from "@/components/assistant-ui/thread-list";
+import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { EmeraldAurora } from "@/components/effects/emerald-aurora";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
-  SheetHeader,
-  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useLabChatRuntime } from "@/hooks/use-lab-chat-runtime";
 import { cn } from "@/lib/utils";
 import { labToolkit } from "@/toolkit";
@@ -40,26 +50,176 @@ const MODEL_ID =
   process.env.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-v4-flash";
 
 const SIDEBAR_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
-const SIDEBAR_WIDTH_KEY = "chat-lab:sidebar-width-px";
-const DEFAULT_WIDTH = 256;
-const MIN_WIDTH = 200;
-const MAX_WIDTH = 420;
-const COLLAPSED_WIDTH = 48;
 
-function SidebarBrand({ compact }: { compact?: boolean }) {
-  if (compact) return null;
+const Logo: FC<{ className?: string }> = ({ className }) => {
   return (
-    <div className="mb-3 min-w-0 px-2">
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        Threads
-      </p>
-      <h1 className="mt-1 truncate text-sm font-semibold">Chat Lab</h1>
-      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-        Forex · Weather · history
-      </p>
+    <div className={cn("flex items-center gap-2 text-sm font-medium", className)}>
+      <span
+        aria-hidden
+        className="size-5 shrink-0 rounded-md bg-gradient-to-br from-emerald-400 to-emerald-700 shadow-[0_0_12px_-2px_rgba(16,185,129,0.7)]"
+      />
+      <span className="text-foreground/90">Chat Lab</span>
     </div>
   );
-}
+};
+
+const Sidebar: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
+  const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0);
+  const [search, setSearch] = useState("");
+
+  return (
+    <aside
+      className={cn(
+        "relative z-10 flex h-full flex-col overflow-hidden transition-all duration-200",
+        collapsed ? "w-12" : "w-65",
+      )}
+    >
+      <div
+        className={cn(
+          "mt-2 flex h-12 shrink-0 items-center transition-[padding] duration-200",
+          collapsed ? "px-3.5" : "px-6",
+        )}
+      >
+        <span
+          aria-hidden
+          className="size-5 shrink-0 rounded-md bg-gradient-to-br from-emerald-400 to-emerald-700 shadow-[0_0_12px_-2px_rgba(16,185,129,0.7)]"
+        />
+        <span
+          className={cn(
+            "text-foreground/90 ml-2 text-sm font-medium whitespace-nowrap transition-opacity duration-200",
+            collapsed && "opacity-0",
+          )}
+        >
+          Chat Lab
+        </span>
+      </div>
+      <ThreadListRoot
+        className={cn(
+          "relative flex-1 overflow-y-auto transition-[padding,width] duration-200",
+          collapsed ? "w-12 px-2 pt-1" : "w-65 p-3",
+        )}
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <ThreadListNew
+              className={cn(
+                "overflow-hidden transition-all duration-200",
+                collapsed
+                  ? "w-8 gap-0 px-2 has-[>svg]:px-2"
+                  : "w-full gap-2 px-2.5 has-[>svg]:px-2.5",
+              )}
+              labelClassName={cn(
+                "overflow-hidden transition-all duration-200",
+                collapsed ? "max-w-0 opacity-0" : "max-w-24 opacity-100",
+              )}
+            />
+          </TooltipTrigger>
+          {collapsed && (
+            <TooltipContent side="right">New Thread</TooltipContent>
+          )}
+        </Tooltip>
+        <div
+          aria-hidden={collapsed}
+          className={cn(
+            "transition-[opacity,transform] duration-150",
+            collapsed
+              ? "pointer-events-none opacity-0 delay-50"
+              : "translate-x-0 opacity-100",
+          )}
+        >
+          {hasThreads && !collapsed ? (
+            <ThreadListSearch value={search} onValueChange={setSearch} />
+          ) : null}
+          <ThreadListItems searchQuery={hasThreads ? search : ""} />
+        </div>
+      </ThreadListRoot>
+    </aside>
+  );
+};
+
+const MobileSidebar: FC = () => {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8 shrink-0 md:hidden"
+        >
+          <MenuIcon className="size-4" />
+          <span className="sr-only">Toggle menu</span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        className="flex w-70 flex-col border-border/40 bg-background/95 p-0 backdrop-blur-xl dark:bg-black/90"
+      >
+        <div className="flex h-12 shrink-0 items-center px-4">
+          <Logo />
+        </div>
+        <div className="relative flex-1 overflow-y-auto p-3">
+          <ThreadList />
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+};
+
+const ThreadTitle: FC = () => {
+  const title = useAuiState(
+    (s) =>
+      s.threads.threadItems.find((t) => t.id === s.threads.mainThreadId)?.title,
+  );
+
+  return (
+    <span className="min-w-0 truncate text-sm font-medium">
+      {title ?? "New Chat"}
+    </span>
+  );
+};
+
+const Header: FC<{
+  sidebarCollapsed: boolean;
+  onToggleSidebar: () => void;
+  settings: LabSettings;
+  onSettingsChange: (next: LabSettings) => void;
+}> = ({ sidebarCollapsed, onToggleSidebar, settings, onSettingsChange }) => {
+  return (
+    <header className="flex h-12 shrink-0 items-center gap-2 px-4">
+      <MobileSidebar />
+      <TooltipIconButton
+        variant="ghost"
+        size="icon"
+        tooltip={sidebarCollapsed ? "Show sidebar" : "Hide sidebar"}
+        side="bottom"
+        onClick={onToggleSidebar}
+        className="hidden size-8 md:flex"
+      >
+        <PanelLeftIcon className="size-4" />
+      </TooltipIconButton>
+      <ThreadTitle />
+      {settings.thinking ? (
+        <Badge variant="secondary" className="hidden text-[10px] sm:inline-flex">
+          thinking
+        </Badge>
+      ) : null}
+      <div className="ml-auto flex items-center gap-1">
+        <Badge
+          variant="outline"
+          className="hidden font-mono text-[10px] sm:inline-flex"
+        >
+          {MODEL_ID}
+        </Badge>
+        <ThemeToggle />
+        <SettingsSheet
+          settings={settings}
+          onChange={onSettingsChange}
+          modelId={MODEL_ID}
+        />
+      </div>
+    </header>
+  );
+};
 
 function ChatBody({
   settings,
@@ -72,16 +232,10 @@ function ChatBody({
   const isDark = resolvedTheme !== "light";
 
   const [collapsed, setCollapsed] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_WIDTH);
-  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     try {
       setCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
-      const w = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY));
-      if (Number.isFinite(w) && w >= MIN_WIDTH && w <= MAX_WIDTH) {
-        setSidebarWidth(w);
-      }
     } catch {
       /* ignore */
     }
@@ -99,239 +253,81 @@ function ChatBody({
     });
   };
 
-  useEffect(() => {
-    if (!dragging) return;
-    const onMove = (e: MouseEvent) => {
-      const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, e.clientX));
-      setSidebarWidth(next);
-    };
-    const onUp = () => {
-      setDragging(false);
-      try {
-        localStorage.setItem(SIDEBAR_WIDTH_KEY, String(sidebarWidth));
-      } catch {
-        /* ignore */
-      }
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-  }, [dragging, sidebarWidth]);
-
   const aui = useAui({
     tools: Tools({ toolkit: labToolkit }),
     suggestions: Suggestions([
       {
-        title: "XAUUSD H1 nến",
-        label: "7 ngày",
+        title: "GBPUSD multi-TF",
+        label: "H1 + HTF H4",
         prompt:
-          "Phân tích XAUUSD timeframe h1 7 ngày, dùng chart nến (candle).",
+          "GBPUSD: forex_smc timeframe h1 lookbackDays 14, htfTimeframe h4 — liquidity, premium/discount, confluence.",
       },
       {
-        title: "XAUUSD M15",
-        label: "từ 13/7 → nay",
+        title: "Silver Bullet",
+        label: "EURUSD m5",
         prompt:
-          "Nghiên cứu chiến lược giao dịch vàng sắp tới dựa trên nến M15 từ ngày 13/7 đến mới nhất của XAUUSD. Dùng analyze_forex với timeframe m15, fromDate năm hiện tại, intent=strategy, chartStyle=candle.",
+          "EURUSD m5: forex_session includeSilverBullet — Silver Bullet NY AM range hôm nay?",
       },
       {
-        title: "DXY vs EURUSD",
-        label: "so sánh",
+        title: "Upcoming news",
+        label: "USD high",
         prompt:
-          "So sánh DXY và EURUSD trên chart chuẩn hoá 14 ngày timeframe h1.",
+          "economic_calendar scope=upcoming_high currencies USD — tin high impact sắp tới?",
       },
       {
-        title: "Thời tiết Hà Nội",
-        label: "Open-Meteo",
-        prompt: "Thời tiết Hà Nội hôm nay và 5 ngày tới như thế nào?",
+        title: "Correlation",
+        label: "majors + DXY",
+        prompt:
+          "forex_correlation symbols EURUSD,GBPUSD,USDJPY,DXY timeframe h1 lookbackDays 30.",
       },
     ]),
   });
-
-  const openWidth = sidebarWidth;
-  const currentWidth = collapsed ? COLLAPSED_WIDTH : openWidth;
 
   return (
     <AuiProvider value={aui}>
       <div
         className={cn(
-          "relative flex h-full min-h-0 w-full",
-          isDark ? "bg-black" : "bg-background",
+          "relative flex h-full w-full overflow-hidden",
+          isDark ? "bg-black" : "bg-muted/30",
         )}
       >
+        {/* React Bits Aurora — emerald AMOLED; pure black base keeps pixels off */}
         {isDark ? (
-          <>
-            <EmeraldAurora className="z-0 opacity-90" />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-black/40 via-black/55 to-black/85"
-            />
-          </>
-        ) : (
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_top,_oklch(0.95_0.04_160)_0%,_oklch(0.98_0.01_160)_45%,_white_100%)]"
+          <EmeraldAurora
+            className="z-0"
+            colorStops={["#022c22", "#10b981", "#34d399"]}
+            amplitude={1.05}
+            blend={0.55}
+            speed={0.85}
           />
-        )}
+        ) : null}
 
-        {/* Desktop: animated width sidebar */}
-        <div className="relative z-10 hidden h-full min-h-0 w-full md:flex">
-          <aside
+        <div className="relative z-10 hidden md:block">
+          <Sidebar collapsed={collapsed} />
+        </div>
+
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden p-2 md:pl-0">
+          <div
             className={cn(
-              "relative flex h-full shrink-0 flex-col overflow-hidden border-r border-border/50 bg-background/60 backdrop-blur-xl",
-              !dragging &&
-                "transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "flex flex-1 flex-col overflow-hidden rounded-lg border border-border/40 shadow-sm",
+              isDark
+                ? "border-emerald-500/10 bg-black/40 shadow-[0_0_0_1px_rgba(16,185,129,0.04)] backdrop-blur-md"
+                : "bg-background",
             )}
-            style={{ width: currentWidth }}
-            aria-label="Sidebar threads"
           >
-            <div
-              className={cn(
-                "flex h-full flex-col p-3",
-                collapsed && "items-center px-1.5",
-              )}
-            >
-              <div
-                className={cn(
-                  "mb-1 flex items-start gap-1",
-                  collapsed ? "justify-center" : "justify-between",
-                )}
-              >
-                {!collapsed ? <SidebarBrand /> : null}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 shrink-0"
-                  onClick={toggleCollapsed}
-                  aria-label={collapsed ? "Mở sidebar" : "Thu nhỏ sidebar"}
-                  aria-expanded={!collapsed}
-                >
-                  {collapsed ? (
-                    <PanelLeftOpenIcon className="size-4" />
-                  ) : (
-                    <PanelLeftCloseIcon className="size-4" />
-                  )}
-                </Button>
-              </div>
-              <div
-                className={cn(
-                  "min-h-0 flex-1 overflow-y-auto overflow-x-hidden transition-opacity duration-200",
-                  collapsed
-                    ? "pointer-events-none opacity-0"
-                    : "opacity-100 delay-100",
-                )}
-              >
-                <div className="min-w-[200px]">
-                  <ThreadList />
-                </div>
-              </div>
-            </div>
-
-            {/* Drag handle — only when open */}
-            {!collapsed ? (
-              <button
-                type="button"
-                aria-label="Resize sidebar"
-                className="absolute top-0 right-0 z-20 h-full w-1.5 cursor-col-resize bg-transparent hover:bg-emerald-500/30 active:bg-emerald-500/40"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                }}
-              />
-            ) : null}
-          </aside>
-
-          <div className="flex min-w-0 flex-1 flex-col">
-            <ShellHeader
+            <Header
+              sidebarCollapsed={collapsed}
+              onToggleSidebar={toggleCollapsed}
               settings={settings}
               onSettingsChange={onSettingsChange}
             />
-            <main className="min-h-0 flex-1 bg-transparent [&_.aui-thread-root]:bg-transparent">
+            <main className="min-h-0 flex-1 overflow-hidden [&_.aui-thread-root]:bg-transparent">
               <Thread components={{ Welcome: ChatWelcome }} />
             </main>
           </div>
         </div>
-
-        {/* Mobile */}
-        <div className="relative z-10 flex h-full min-h-0 w-full flex-col md:hidden">
-          <ShellHeader
-            settings={settings}
-            onSettingsChange={onSettingsChange}
-            mobileMenu
-          />
-          <main className="min-h-0 flex-1 bg-transparent [&_.aui-thread-root]:bg-transparent">
-            <Thread components={{ Welcome: ChatWelcome }} />
-          </main>
-        </div>
       </div>
     </AuiProvider>
-  );
-}
-
-function ShellHeader({
-  settings,
-  onSettingsChange,
-  mobileMenu,
-}: {
-  settings: LabSettings;
-  onSettingsChange: (next: LabSettings) => void;
-  mobileMenu?: boolean;
-}) {
-  return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/50 bg-background/50 px-3 backdrop-blur-xl">
-      <div className="flex items-center gap-2">
-        {mobileMenu ? (
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                aria-label="Mở danh sách thread"
-              >
-                <MenuIcon className="size-4" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-3">
-              <SheetHeader className="px-1 text-left">
-                <SheetTitle className="text-sm">Threads</SheetTitle>
-              </SheetHeader>
-              <div className="mt-2">
-                <SidebarBrand />
-                <ThreadList />
-              </div>
-            </SheetContent>
-          </Sheet>
-        ) : null}
-
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium">Chat</span>
-          <Badge variant="outline" className="font-mono text-[10px]">
-            {MODEL_ID}
-          </Badge>
-          {settings.thinking ? (
-            <Badge variant="secondary" className="text-[10px]">
-              thinking
-            </Badge>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-1">
-        <ThemeToggle />
-        <SettingsSheet
-          settings={settings}
-          onChange={onSettingsChange}
-          modelId={MODEL_ID}
-        />
-      </div>
-    </header>
   );
 }
 

@@ -17,6 +17,10 @@ export type ForexSnapshotProps = {
   trend: "up" | "down" | "sideways";
   decimals?: number;
   cached?: boolean;
+  ema21?: number | null;
+  ema34?: number | null;
+  ema89?: number | null;
+  emaAlignment?: string;
   className?: string;
 };
 
@@ -49,6 +53,10 @@ export function ForexSnapshot({
   trend,
   decimals = 2,
   cached,
+  ema21,
+  ema34,
+  ema89,
+  emaAlignment,
   className,
 }: ForexSnapshotProps) {
   const up = changePct >= 0;
@@ -56,6 +64,8 @@ export function ForexSnapshot({
     from && to
       ? `${shortDate(from)} → ${shortDate(to)}`
       : `${timeframe.toUpperCase()} · ${bars} bars`;
+
+  const hasEma = ema21 != null || ema34 != null || ema89 != null;
 
   const items: Array<{ k: string; v: React.ReactNode }> = [
     { k: "Last", v: fmt(last, decimals) },
@@ -89,6 +99,12 @@ export function ForexSnapshot({
     },
   ];
 
+  if (hasEma) {
+    if (ema21 != null) items.push({ k: "EMA21", v: fmt(ema21, decimals) });
+    if (ema34 != null) items.push({ k: "EMA34", v: fmt(ema34, decimals) });
+    if (ema89 != null) items.push({ k: "EMA89", v: fmt(ema89, decimals) });
+  }
+
   return (
     <div
       className={cn(
@@ -105,6 +121,12 @@ export function ForexSnapshot({
         <span>{rangeLabel}</span>
         <span className="opacity-40">·</span>
         <span>{bars} bars</span>
+        {emaAlignment ? (
+          <>
+            <span className="opacity-40">·</span>
+            <span className="text-emerald-400/90">{emaAlignment}</span>
+          </>
+        ) : null}
         {cached ? (
           <>
             <span className="opacity-40">·</span>
@@ -112,7 +134,14 @@ export function ForexSnapshot({
           </>
         ) : null}
       </div>
-      <div className="grid grid-cols-3 gap-x-3 gap-y-1.5 sm:grid-cols-6">
+      <div
+        className={cn(
+          "grid gap-x-3 gap-y-1.5",
+          hasEma
+            ? "grid-cols-3 sm:grid-cols-4 lg:grid-cols-9"
+            : "grid-cols-3 sm:grid-cols-6",
+        )}
+      >
         {items.map((it) => (
           <div key={it.k} className="min-w-0">
             <div className="text-[10px] tracking-wide text-muted-foreground uppercase">

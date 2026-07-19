@@ -93,39 +93,49 @@
   --sidebar-ring: oklch(0.705 0.015 286.067);
 }
 
-/* Emerald AMOLED dark palette — pure black + emerald accents */
+/* Emerald AMOLED dark palette — pure black + emerald accents.
+   True black background keeps OLED pixels off; translucent cards sit over aurora. */
 .dark {
   --background: oklch(0 0 0);
   --foreground: oklch(0.95 0.02 160);
-  --card: oklch(0.12 0.02 160 / 0.85);
+  --card: oklch(0.08 0.02 160 / 0.72);
   --card-foreground: oklch(0.95 0.02 160);
-  --popover: oklch(0.1 0.02 160);
+  --popover: oklch(0.08 0.02 160 / 0.92);
   --popover-foreground: oklch(0.95 0.02 160);
   --primary: oklch(0.78 0.17 160);
   --primary-foreground: oklch(0.12 0.04 160);
-  --secondary: oklch(0.2 0.04 160);
+  --secondary: oklch(0.16 0.035 160);
   --secondary-foreground: oklch(0.92 0.03 160);
-  --muted: oklch(0.18 0.03 160);
+  --muted: oklch(0.16 0.03 160);
   --muted-foreground: oklch(0.72 0.05 160);
-  --accent: oklch(0.22 0.06 160);
+  --accent: oklch(0.2 0.05 160);
   --accent-foreground: oklch(0.95 0.03 160);
   --destructive: oklch(0.65 0.2 25);
-  --border: oklch(0.78 0.17 160 / 18%);
-  --input: oklch(0.78 0.17 160 / 22%);
+  --border: oklch(0.78 0.17 160 / 14%);
+  --input: oklch(0.78 0.17 160 / 18%);
   --ring: oklch(0.72 0.15 160);
   --chart-1: oklch(0.78 0.17 160);
   --chart-2: oklch(0.7 0.12 170);
   --chart-3: oklch(0.85 0.12 150);
   --chart-4: oklch(0.65 0.1 145);
   --chart-5: oklch(0.55 0.08 180);
-  --sidebar: oklch(0 0 0 / 70%);
+  --sidebar: transparent;
   --sidebar-foreground: oklch(0.95 0.02 160);
   --sidebar-primary: oklch(0.78 0.17 160);
   --sidebar-primary-foreground: oklch(0.12 0.04 160);
-  --sidebar-accent: oklch(0.2 0.05 160);
+  --sidebar-accent: oklch(0.18 0.04 160 / 0.8);
   --sidebar-accent-foreground: oklch(0.95 0.02 160);
-  --sidebar-border: oklch(0.78 0.17 160 / 15%);
+  --sidebar-border: oklch(0.78 0.17 160 / 12%);
   --sidebar-ring: oklch(0.72 0.15 160);
+}
+
+/* Hide scrollbars on suggestion chips row (base.tsx scrollbar-none) */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 @layer base {

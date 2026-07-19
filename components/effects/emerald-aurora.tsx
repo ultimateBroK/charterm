@@ -1,5 +1,9 @@
 "use client";
 
+/**
+ * React Bits Aurora background (https://reactbits.dev/backgrounds/aurora)
+ * Source aligned with DavidHDev/react-bits Aurora.tsx + emerald AMOLED palette.
+ */
 import { Color, Mesh, Program, Renderer, Triangle } from "ogl";
 import { useEffect, useRef, useState } from "react";
 
@@ -100,40 +104,51 @@ void main() {
   float height = snoise(vec2(uv.x * 2.0 + uTime * 0.1, uTime * 0.25)) * 0.5 * uAmplitude;
   height = exp(height);
   height = (uv.y * 2.0 - height + 0.2);
-  float intensity = 0.55 * height;
+  float intensity = 0.6 * height;
 
-  float midPoint = 0.18;
+  float midPoint = 0.20;
   float auroraAlpha = smoothstep(midPoint - uBlend * 0.5, midPoint + uBlend * 0.5, intensity);
 
   vec3 auroraColor = intensity * rampColor;
-  fragColor = vec4(auroraColor * auroraAlpha, auroraAlpha * 0.85);
+
+  fragColor = vec4(auroraColor * auroraAlpha, auroraAlpha);
 }
 `;
 
+/** Emerald AMOLED stops (deep forest → neon emerald → mint) */
+const DEFAULT_STOPS = ["#022c22", "#10b981", "#6ee7b7"] as const;
+
 export type EmeraldAuroraProps = {
   className?: string;
-  /** Default emerald AMOLED palette */
   colorStops?: string[];
   amplitude?: number;
   blend?: number;
+  time?: number;
   speed?: number;
 };
 
 /**
- * React Bits–style Aurora background (WebGL via ogl), tuned for emerald AMOLED.
- * Falls back to static CSS gradient when prefers-reduced-motion.
+ * React Bits Aurora, emerald-tuned for AMOLED.
+ * Keeps official shader math; only adds reduced-motion fallback + tab pause.
  */
 export function EmeraldAurora({
   className,
-  colorStops = ["#022c22", "#10b981", "#6ee7b7"],
-  amplitude = 1.05,
-  blend = 0.55,
-  speed = 0.7,
+  colorStops = [...DEFAULT_STOPS],
+  amplitude = 1.0,
+  blend = 0.5,
+  speed = 0.8,
+  ...rest
 }: EmeraldAuroraProps) {
-  const ctnRef = useRef<HTMLDivElement>(null);
-  const propsRef = useRef({ colorStops, amplitude, blend, speed });
-  propsRef.current = { colorStops, amplitude, blend, speed };
+  const propsRef = useRef<EmeraldAuroraProps>({
+    colorStops,
+    amplitude,
+    blend,
+    speed,
+    ...rest,
+  });
+  propsRef.current = { colorStops, amplitude, blend, speed, ...rest };
 
+  const ctnRef = useRef<HTMLDivElement>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -146,21 +161,26 @@ export function EmeraldAurora({
 
   useEffect(() => {
     if (reducedMotion) return;
+
     const ctn = ctnRef.current;
     if (!ctn) return;
 
+    // dpr must stay 1: fragment shader divides gl_FragCoord by CSS-sized uResolution
+    // (React Bits Aurora does the same — raising dpr warps UVs and "breaks" the band)
     const renderer = new Renderer({
       alpha: true,
       premultipliedAlpha: true,
       antialias: true,
+      dpr: 1,
     });
     const gl = renderer.gl;
     gl.clearColor(0, 0, 0, 0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.canvas.style.backgroundColor = "transparent";
+    gl.canvas.style.display = "block";
     gl.canvas.style.width = "100%";
     gl.canvas.style.height = "100%";
-    gl.canvas.style.display = "block";
 
     let program: Program | undefined;
 
@@ -168,6 +188,7 @@ export function EmeraldAurora({
       if (!ctn) return;
       const width = ctn.offsetWidth;
       const height = ctn.offsetHeight;
+      if (width < 1 || height < 1) return;
       renderer.setSize(width, height);
       if (program) {
         program.uniforms.uResolution.value = [width, height];
@@ -182,8 +203,10 @@ export function EmeraldAurora({
 
     const toRgb = (hex: string) => {
       const c = new Color(hex);
-      return [c.r, c.g, c.b];
+      return [c.r, c.g, c.b] as [number, number, number];
     };
+
+    const colorStopsArray = colorStops.map(toRgb);
 
     program = new Program(gl, {
       vertex: VERT,
@@ -191,7 +214,7 @@ export function EmeraldAurora({
       uniforms: {
         uTime: { value: 0 },
         uAmplitude: { value: amplitude },
-        uColorStops: { value: colorStops.map(toRgb) },
+        uColorStops: { value: colorStopsArray },
         uResolution: { value: [ctn.offsetWidth, ctn.offsetHeight] },
         uBlend: { value: blend },
       },
@@ -201,35 +224,58 @@ export function EmeraldAurora({
     ctn.appendChild(gl.canvas);
 
     let animateId = 0;
+    let pageVisible = !document.hidden;
+
     const update = (t: number) => {
       animateId = requestAnimationFrame(update);
-      if (!program) return;
+      if (!program || !pageVisible) return;
+
       const p = propsRef.current;
-      program.uniforms.uTime.value = t * 0.01 * p.speed * 0.1;
-      program.uniforms.uAmplitude.value = p.amplitude;
-      program.uniforms.uBlend.value = p.blend;
-      program.uniforms.uColorStops.value = p.colorStops.map(toRgb);
+      const time = p.time ?? t * 0.01;
+      const spd = p.speed ?? 1.0;
+      program.uniforms.uTime.value = time * spd * 0.1;
+      program.uniforms.uAmplitude.value = p.amplitude ?? 1.0;
+      program.uniforms.uBlend.value = p.blend ?? 0.5;
+      const stops = p.colorStops ?? colorStops;
+      program.uniforms.uColorStops.value = stops.map(toRgb);
       renderer.render({ scene: mesh });
     };
     animateId = requestAnimationFrame(update);
     resize();
 
+    // ResizeObserver catches flex/layout size changes window resize misses
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => resize())
+        : null;
+    ro?.observe(ctn);
+
+    const onVisibility = () => {
+      pageVisible = !document.hidden;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
       cancelAnimationFrame(animateId);
       window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVisibility);
+      ro?.disconnect();
       if (gl.canvas.parentNode === ctn) {
         ctn.removeChild(gl.canvas);
       }
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     };
-  }, [reducedMotion, amplitude, blend, colorStops]);
+    // Match React Bits: only remount when amplitude identity changes; live props via ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amplitude, reducedMotion]);
 
   if (reducedMotion) {
     return (
       <div
         aria-hidden
         className={cn(
-          "pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_#064e3b_0%,_#000_55%,_#000_100%)]",
+          "pointer-events-none absolute inset-0",
+          "bg-[radial-gradient(ellipse_80%_55%_at_50%_-10%,_#065f46_0%,_#022c22_35%,_#000_70%)]",
           className,
         )}
       />
@@ -241,9 +287,13 @@ export function EmeraldAurora({
       ref={ctnRef}
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-0 overflow-hidden bg-black [&_canvas]:h-full [&_canvas]:w-full",
+        // React Bits .aurora-container → full bleed
+        "pointer-events-none absolute inset-0 h-full w-full overflow-hidden bg-black",
         className,
       )}
     />
   );
 }
+
+/** Alias matching React Bits export name */
+export default EmeraldAurora;

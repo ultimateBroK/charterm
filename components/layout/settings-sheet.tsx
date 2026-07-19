@@ -97,16 +97,17 @@ export function SettingsSheet({
               Tools:{" "}
               <code className="text-foreground">analyze_forex</code>,{" "}
               <code className="text-foreground">compare_forex</code>,{" "}
-              <code className="text-foreground">get_weather</code>,{" "}
-              <code className="text-foreground">show_stats</code>,{" "}
-              <code className="text-foreground">run_demo_command</code>.
+              <code className="text-foreground">economic_calendar</code>,{" "}
+              <code className="text-foreground">forex_session</code>,{" "}
+              <code className="text-foreground">forex_smc</code>,{" "}
+              <code className="text-foreground">forex_correlation</code>,{" "}
+              <code className="text-foreground">get_weather</code>, demos.
             </p>
             <p>
-              Forex majors/crosses/metals (XAUUSD, DXY, USDJPY…) via
-              dukascopy-node + candle charts. Lịch sử chat: SQLite
-              (data/chat-lab.sqlite).
+              Forex Phase F: Liquidity, Premium/Discount, multi-TF, m5 Silver
+              Bullet, correlation. Calendar scopes. Chat: SQLite.
             </p>
-            <p>Weather: Open-Meteo (no API key).</p>
+            <p>Weather: Open-Meteo (no API key). Phân tích mang tính giáo dục.</p>
           </section>
         </div>
       </SheetContent>
