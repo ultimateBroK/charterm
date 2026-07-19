@@ -17,6 +17,7 @@
 
 # production
 /build
+/dist-meta
 
 # misc
 .DS_Store

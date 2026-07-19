@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.cache
+data
+dist-meta
+coverage
+*.md
+!docs/BRAND.md
+.env
+.env*.local
+codedb.snapshot
+tsconfig.tsbuildinfo
+.dirac-symbol-index

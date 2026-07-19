@@ -8,6 +8,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "package:check": "tsx scripts/package-product.mts check",
+    "package:brand": "tsx scripts/package-product.mts brand",
+    "package:dist": "tsx scripts/package-product.mts dist",
+    "db:clean": "tsx scripts/clean-db.mts",
     "test:weather": "tsx --test lib/weather/map-condition.test.ts",
     "test:forex": "tsx --test lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/analyze-forex.integration.test.ts",
     "test": "tsx --test lib/weather/map-condition.test.ts lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/analyze-forex.integration.test.ts"
@@ -25,6 +29,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dukascopy-node": "^1.49.0",
+    "lightweight-charts": "^5.2.0",
     "lucide-react": "^1.24.0",
     "motion": "^12.42.2",
     "next": "^16.2.10",

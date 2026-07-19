@@ -3,13 +3,17 @@ import { ThemeProvider } from "next-themes";
 import { Toaster } from "sonner";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { getBrand } from "@/lib/brand";
 
 import "./globals.css";
 
+const brand = getBrand();
+
 export const metadata: Metadata = {
-  title: "Chat Lab · Forex + assistant-ui",
+  title: brand.title,
   description:
-    "assistant-ui + tool-ui charts, DeepSeek V4 Flash, Dukascopy forex candles, Open-Meteo",
+    brand.description ||
+    "Research desk: overview, watchlist, analyze, calendar, sessions + AI chat",
 };
 
 export default function RootLayout({
