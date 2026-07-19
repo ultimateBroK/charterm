@@ -9,7 +9,12 @@ import {
   toUIMessageStream,
 } from "ai";
 
-import { getChatModel, DEEPSEEK_MODEL } from "@/lib/ai/model";
+import {
+  getChatModel,
+  DEEPSEEK_MODEL,
+  getDeepSeekProviderOptions,
+  getReasoningEffort,
+} from "@/lib/ai/model";
 import {
   analyzeForexTool,
   compareForexTool,
@@ -25,7 +30,7 @@ import { showStatsTool } from "@/lib/tools/show-stats";
 
 export const maxDuration = 90;
 
-const SYSTEM_PROMPT = `Bạn là trợ lý chat lab (assistant-ui + tool-ui + DeepSeek) — chính xác, bám dữ liệu tool.
+const SYSTEM_PROMPT = `Bạn là trợ lý chat lab (assistant-ui + tool-ui + DeepSeek V4 Flash, reasoning max) — chính xác, bám dữ liệu tool.
 Phân tích forex mang tính **giáo dục / heuristic** — **không phải lời khuyên đầu tư**, không bảo đảm lợi nhuận.
 
 ## Tools (routing matrix)
@@ -121,8 +126,17 @@ export async function POST(req: Request) {
     return Response.json({ error: "messages must be an array" }, { status: 400 });
   }
 
+  // Default: thinking ON + reasoningEffort max (product default).
+  // Client can pass thinking:false; env DEEPSEEK_THINKING=disabled forces off.
+  const envThinking = process.env.DEEPSEEK_THINKING;
   const thinkingEnabled =
-    thinking === true || process.env.DEEPSEEK_THINKING === "enabled";
+    envThinking === "disabled"
+      ? false
+      : envThinking === "enabled"
+        ? true
+        : thinking !== false;
+
+  const reasoningEffort = getReasoningEffort();
 
   // Inject today's date so model resolves "13/7" correctly
   const today = new Date().toISOString().slice(0, 10);
@@ -134,13 +148,7 @@ export async function POST(req: Request) {
       messages: await convertToModelMessages(messages),
       system: systemWithDate,
       stopWhen: stepCountIs(10),
-      providerOptions: {
-        deepseek: {
-          thinking: {
-            type: thinkingEnabled ? "enabled" : "disabled",
-          },
-        },
-      },
+      providerOptions: getDeepSeekProviderOptions(thinkingEnabled),
       tools: {
         ...frontendTools(tools ?? {}),
         get_weather: getWeatherTool,
@@ -155,7 +163,10 @@ export async function POST(req: Request) {
         run_demo_command: runDemoCommandTool,
       },
       onError: ({ error }) => {
-        console.error(`[chat] stream error model=${DEEPSEEK_MODEL}`, error);
+        console.error(
+          `[chat] stream error model=${DEEPSEEK_MODEL} thinking=${thinkingEnabled} effort=${reasoningEffort}`,
+          error,
+        );
       },
     });
 

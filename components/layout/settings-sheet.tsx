@@ -55,10 +55,13 @@ export function SettingsSheet({
             </p>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
               <div>
-                <p className="text-sm font-medium">DeepSeek</p>
+                <p className="text-sm font-medium">DeepSeek V4 Flash</p>
                 <p className="text-xs text-muted-foreground">{modelId}</p>
+                <p className="text-[10px] text-muted-foreground/80 mt-0.5">
+                  reasoningEffort: max (server)
+                </p>
               </div>
-              <Badge variant="secondary">flash</Badge>
+              <Badge variant="secondary">flash · max</Badge>
             </div>
           </section>
 
@@ -69,7 +72,9 @@ export function SettingsSheet({
               <div className="space-y-0.5">
                 <Label htmlFor="thinking">Thinking mode</Label>
                 <p className="text-xs text-muted-foreground">
-                  Bật chain-of-thought DeepSeek V4 (chậm hơn, chi tiết hơn).
+                  Mặc định bật. Chain-of-thought DeepSeek V4 với effort{" "}
+                  <strong className="text-foreground/80">max</strong> (chậm hơn,
+                  kỹ hơn).
                 </p>
               </div>
               <Switch
