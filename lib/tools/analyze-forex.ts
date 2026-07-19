@@ -4,11 +4,19 @@ import { z } from "zod";
 import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
 import {
+  computeEmaPack,
+  computePivotFib,
+  computeSupportResistance,
+  defaultSwingLength,
+} from "@/lib/forex/indicators";
+import {
   FOREX_PAIRS,
   listForexSymbols,
   resolveForexSymbol,
   supportedPairsHelp,
 } from "@/lib/forex/instruments";
+import { analyzeSessions } from "@/lib/forex/sessions";
+import { analysisBarsOf } from "@/lib/forex/series-bars";
 import {
   multiSeriesNormalizedChart,
   seriesToCandleChart,
@@ -16,7 +24,8 @@ import {
   seriesToOhlcRangeChart,
 } from "@/lib/forex/to-chart";
 
-const TimeframeSchema = z.enum(["m15", "m30", "h1", "h4", "d1"]);
+const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h4", "d1"]);
+const ModuleSchema = z.enum(["ema", "pivot_fib", "sr", "session"]);
 
 const CandleChartSchema = z.object({
   kind: z.literal("candle"),
@@ -52,6 +61,36 @@ const SnapshotSchema = z.object({
   trend: z.enum(["up", "down", "sideways"]),
   decimals: z.number(),
   cached: z.boolean().optional(),
+  ema21: z.number().nullable().optional(),
+  ema34: z.number().nullable().optional(),
+  ema89: z.number().nullable().optional(),
+  emaAlignment: z.string().optional(),
+});
+
+const LevelsSchema = z.object({
+  kind: z.literal("forex_levels"),
+  pivot: z
+    .object({
+      method: z.literal("fibonacci"),
+      pivot: z.number(),
+      r1: z.number(),
+      r2: z.number(),
+      r3: z.number(),
+      s1: z.number(),
+      s2: z.number(),
+      s3: z.number(),
+      basis: z.object({
+        high: z.number(),
+        low: z.number(),
+        close: z.number(),
+        period: z.string(),
+      }),
+    })
+    .nullable()
+    .optional(),
+  supports: z.array(z.number()).optional(),
+  resistances: z.array(z.number()).optional(),
+  srMethod: z.string().optional(),
 });
 
 const AnalyzeInputSchema = z.object({
@@ -59,7 +98,7 @@ const AnalyzeInputSchema = z.object({
     .string()
     .describe(`Forex symbol. Supported: ${supportedPairsHelp()}`),
   timeframe: TimeframeSchema.optional().describe(
-    "Candle size from user prompt: m15/m30/h1/h4/d1. Default h1",
+    "Candle size from user prompt: m5/m15/m30/h1/h4/d1. Default h1. m5 max ~7d.",
   ),
   fromDate: z
     .string()
@@ -77,7 +116,9 @@ const AnalyzeInputSchema = z.object({
     .min(1)
     .max(90)
     .optional()
-    .describe("Days back from now if fromDate is not set. Default 7."),
+    .describe(
+      "Days back from now if fromDate is not set. Default 7; use ≥14 when modules include ema (EMA89).",
+    ),
   chartStyle: z
     .enum(["candle", "close", "range"])
     .optional()
@@ -86,7 +127,14 @@ const AnalyzeInputSchema = z.object({
     .enum(["overview", "strategy", "levels", "compare_context"])
     .optional()
     .describe(
-      "overview = snapshot; strategy = trading plan from data; levels = S/R focus",
+      "overview = snapshot; strategy = trading plan from data; levels = S/R + pivot focus",
+    ),
+  modules: z
+    .array(ModuleSchema)
+    .optional()
+    .describe(
+      "Optional analysis packs: ema (21/34/89), pivot_fib, sr (support/resistance), session. " +
+        "For strategy/levels default to ema+pivot_fib+sr if omitted.",
     ),
 });
 
@@ -112,20 +160,87 @@ const AnalyzeOutputSchema = z.object({
   }),
   chart: z.union([CandleChartSchema, SerializableChartSchema]),
   snapshot: SnapshotSchema,
+  levels: LevelsSchema.optional(),
+  ema: z
+    .object({
+      ema21: z.number().nullable(),
+      ema34: z.number().nullable(),
+      ema89: z.number().nullable(),
+      alignment: z.string(),
+      priceVsEma: z.object({
+        above21: z.boolean().nullable(),
+        above34: z.boolean().nullable(),
+        above89: z.boolean().nullable(),
+      }),
+      warnings: z.array(z.string()),
+    })
+    .optional(),
+  sessionSummary: z
+    .object({
+      activeSessions: z.array(z.string()),
+      activeKillzones: z.array(z.string()),
+      dayKey: z.string(),
+    })
+    .optional(),
   intent: z.string().optional(),
+  modules: z.array(z.string()).optional(),
   source: z.literal("dukascopy-node"),
   cached: z.boolean().optional(),
   /** Short facts for the model to ground the reply */
   modelBrief: z.string(),
 });
 
+function resolveModules(
+  modules: Array<"ema" | "pivot_fib" | "sr" | "session"> | undefined,
+  intent: string | undefined,
+): Array<"ema" | "pivot_fib" | "sr" | "session"> {
+  if (modules && modules.length > 0) return [...new Set(modules)];
+  if (intent === "strategy" || intent === "levels") {
+    return ["ema", "pivot_fib", "sr"];
+  }
+  return [];
+}
+
+/**
+ * Minimum lookback days so EMA89 has enough bars (≈89 periods).
+ * Server still caps m5 ≤7d, m15/m30 ≤30d, else ≤90d.
+ */
+export function minLookbackDaysForEma(tf: ForexTimeframe): number {
+  switch (tf) {
+    case "m5":
+      return 2; // 89×5m ≈ 7.4h; 2d plenty within cap
+    case "m15":
+      return 3;
+    case "m30":
+      return 5;
+    case "h1":
+      return 14;
+    case "h4":
+      return 30; // 89×4h ≈ 15 trading days
+    case "d1":
+      return 90;
+    default:
+      return 14;
+  }
+}
+
+function defaultLookbackForAnalyze(
+  tf: ForexTimeframe,
+  needEma: boolean,
+): number {
+  if (needEma) return minLookbackDaysForEma(tf);
+  return tf === "m5" ? 3 : 7;
+}
+
 export const analyzeForexTool = tool({
   description:
-    "Fetch Dukascopy OHLC and return candlestick chart + compact metrics. " +
+    "Fetch Dukascopy OHLC + candlestick chart + metrics. " +
+    "Optional modules: ema (21/34/89), pivot_fib, sr, session. " +
     `Symbols: ${supportedPairsHelp()}. ` +
     "ALWAYS set timeframe exactly as user asked (m15 for M15, h1 for H1). " +
     "If user gives a start date (e.g. from 13/7), set fromDate=YYYY-MM-DD for CURRENT year. " +
-    "Do not invent prices — only use tool output. For strategy questions set intent=strategy.",
+    "Do not invent prices. For EMA/S/R/pivot set modules or intent=strategy|levels. " +
+    "For ICT FVG/OB/BOS use forex_smc; for killzones detail use forex_session; for news use economic_calendar.",
   inputSchema: zodSchema(AnalyzeInputSchema),
   outputSchema: zodSchema(
     z.union([
@@ -141,14 +256,25 @@ export const analyzeForexTool = tool({
     lookbackDays,
     chartStyle,
     intent,
+    modules: modulesIn,
   }) => {
     const tf = (timeframe ?? "h1") as ForexTimeframe;
+    const mods = resolveModules(modulesIn, intent);
+    const needEma = mods.includes("ema");
+    const defaultLookback = defaultLookbackForAnalyze(tf, needEma);
+    // If user passed short lookback with ema, bump to min for EMA89
+    let effectiveLookback = lookbackDays ?? defaultLookback;
+    if (needEma && !fromDate) {
+      const minEma = minLookbackDaysForEma(tf);
+      if (effectiveLookback < minEma) effectiveLookback = minEma;
+    }
+
     const result = await fetchForexSeries({
       symbol,
       timeframe: tf,
       fromDate,
       toDate,
-      lookbackDays: fromDate ? undefined : (lookbackDays ?? 7),
+      lookbackDays: fromDate ? undefined : effectiveLookback,
     });
 
     if ("error" in result) {
@@ -166,6 +292,35 @@ export const analyzeForexTool = tool({
     const a = result.analysis;
     const resolved = resolveForexSymbol(symbol);
     const decimals = resolved ? FOREX_PAIRS[resolved].decimals : 5;
+    const full = analysisBarsOf(result);
+
+    let emaPack: ReturnType<typeof computeEmaPack> | undefined;
+    let pivot: ReturnType<typeof computePivotFib> | undefined;
+    let sr: ReturnType<typeof computeSupportResistance> | undefined;
+    let sessionSummary:
+      | { activeSessions: string[]; activeKillzones: string[]; dayKey: string }
+      | undefined;
+
+    if (mods.includes("ema")) {
+      emaPack = computeEmaPack(full, { decimals });
+    }
+    if (mods.includes("pivot_fib")) {
+      pivot = computePivotFib(full, { decimals, period: "prior_day" }) ?? undefined;
+    }
+    if (mods.includes("sr")) {
+      sr = computeSupportResistance(full, {
+        decimals,
+        swingLength: defaultSwingLength(tf),
+      });
+    }
+    if (mods.includes("session")) {
+      const sess = analyzeSessions(full, { decimals, lastDayOnly: true });
+      sessionSummary = {
+        activeSessions: sess.activeSessions,
+        activeKillzones: sess.activeKillzones,
+        dayKey: sess.dayKey,
+      };
+    }
 
     const snapshot = {
       kind: "forex_snapshot" as const,
@@ -183,7 +338,22 @@ export const analyzeForexTool = tool({
       trend: a.trend,
       decimals,
       cached: result.cached ?? false,
+      ema21: emaPack?.ema21 ?? undefined,
+      ema34: emaPack?.ema34 ?? undefined,
+      ema89: emaPack?.ema89 ?? undefined,
+      emaAlignment: emaPack?.alignment,
     };
+
+    const levels =
+      pivot || sr
+        ? {
+            kind: "forex_levels" as const,
+            pivot: pivot ?? null,
+            supports: sr?.supports,
+            resistances: sr?.resistances,
+            srMethod: sr?.method,
+          }
+        : undefined;
 
     const modelBrief = [
       `${result.symbol} ${result.timeframe.toUpperCase()}`,
@@ -197,6 +367,22 @@ export const analyzeForexTool = tool({
       `sma=${a.sma}`,
       `trend=${a.trend}`,
       intent ? `intent=${intent}` : null,
+      mods.length ? `modules=${mods.join("+")}` : null,
+      emaPack
+        ? `EMA21=${emaPack.ema21} EMA34=${emaPack.ema34} EMA89=${emaPack.ema89} stack=${emaPack.alignment} priceVs={21:${emaPack.priceVsEma.above21} 34:${emaPack.priceVsEma.above34} 89:${emaPack.priceVsEma.above89}}`
+        : null,
+      emaPack?.warnings?.length
+        ? `emaWarnings=${emaPack.warnings.join(";")}`
+        : null,
+      pivot
+        ? `FibP=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
+        : null,
+      sr
+        ? `S=[${sr.supports.join(",")}] R=[${sr.resistances.join(",")}]`
+        : null,
+      sessionSummary
+        ? `KZ=[${sessionSummary.activeKillzones.join(",") || "—"}] sess=[${sessionSummary.activeSessions.join(",") || "—"}]`
+        : null,
     ]
       .filter(Boolean)
       .join(" | ");
@@ -210,7 +396,20 @@ export const analyzeForexTool = tool({
       analysis: { ...a, bars: result.analysisBars },
       chart,
       snapshot,
+      levels,
+      ema: emaPack
+        ? {
+            ema21: emaPack.ema21,
+            ema34: emaPack.ema34,
+            ema89: emaPack.ema89,
+            alignment: emaPack.alignment,
+            priceVsEma: emaPack.priceVsEma,
+            warnings: emaPack.warnings,
+          }
+        : undefined,
+      sessionSummary,
       intent: intent ?? "overview",
+      modules: mods,
       source: "dukascopy-node" as const,
       cached: result.cached ?? false,
       modelBrief,
@@ -228,9 +427,9 @@ export const analyzeForexTool = tool({
     }
     const o = output as { modelBrief?: string; intent?: string };
     const guide =
-      o.intent === "strategy"
-        ? " Trả lời chiến lược dựa CHỈ vào số liệu này: nêu vùng high/low, trend, volatility; gợi ý zone hỗ trợ/kháng cự từ high/low/SMA; risk rõ ràng. Không bịa số khác."
-        : " Tóm tắt bám đúng timeframe + khoảng ngày trong modelBrief. Chỉ dùng số liệu tool.";
+      o.intent === "strategy" || o.intent === "levels"
+        ? " Trả lời dựa CHỈ vào modelBrief: trend, EMA stack, pivot fib, S/R; risk rõ. Không bịa levels."
+        : " Tóm tắt bám timeframe + range trong modelBrief. Chỉ dùng số liệu tool.";
     return {
       type: "text",
       value: `${o.modelBrief ?? JSON.stringify(output)}.${guide}`,
@@ -305,6 +504,10 @@ export const compareForexTool = tool({
 
     const from = ok[0]!.from;
     const to = ok[0]!.to;
+    const partial =
+      errors.length > 0
+        ? ` | partial_fail=${errors.map((e) => e.error).join(";")}`
+        : "";
     const modelBrief = ok
       .map(
         (s) =>
@@ -319,7 +522,7 @@ export const compareForexTool = tool({
       to,
       chart,
       source: "dukascopy-node" as const,
-      modelBrief: `${tf.toUpperCase()} ${from.slice(0, 10)}→${to.slice(0, 10)} | ${modelBrief}`,
+      modelBrief: `${tf.toUpperCase()} ${from.slice(0, 10)}→${to.slice(0, 10)} | ${modelBrief}${partial}`,
     };
   },
   toModelOutput: ({ output }) => {

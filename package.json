@@ -9,8 +9,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:weather": "tsx --test lib/weather/map-condition.test.ts",
-    "test:forex": "tsx --test lib/forex/instruments.test.ts lib/forex/analyze-forex.integration.test.ts",
-    "test": "tsx --test lib/weather/map-condition.test.ts lib/forex/instruments.test.ts lib/forex/analyze-forex.integration.test.ts"
+    "test:forex": "tsx --test lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/analyze-forex.integration.test.ts",
+    "test": "tsx --test lib/weather/map-condition.test.ts lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/analyze-forex.integration.test.ts"
   },
   "dependencies": {
     "@ai-sdk/deepseek": "^3.0.12",
@@ -38,6 +38,7 @@
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
+    "trading-signals": "^7.4.3",
     "tw-shimmer": "^0.4.12",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"

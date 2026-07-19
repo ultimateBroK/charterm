@@ -20,7 +20,7 @@ import {
 
 export type ForexTimeframe = Extract<
   TimeframeType,
-  "m15" | "m30" | "h1" | "h4" | "d1"
+  "m5" | "m15" | "m30" | "h1" | "h4" | "d1"
 >;
 
 export type ForexSeriesResult = {
@@ -30,7 +30,13 @@ export type ForexSeriesResult = {
   timeframe: ForexTimeframe;
   from: string;
   to: string;
+  /** Sampled bars for chart rendering (≤ ~120) */
   bars: OhlcBar[];
+  /**
+   * Full OHLC series for indicators/SMC (server-side only — do not stream raw to model).
+   * May be omitted on cache hits from older cache entries.
+   */
+  fullBars?: OhlcBar[];
   /** Full unsampled bars for analysis (may equal bars) */
   analysisBars: number;
   analysis: ForexAnalysis;
@@ -124,8 +130,10 @@ export async function fetchForexSeries(options: {
     return { error: "fromDate phải trước toDate." };
   }
 
-  // Cap range ~90 days
-  const maxSpanMs = 90 * 24 * 60 * 60 * 1000;
+  // Cap range: m5 is dense — keep short windows
+  const maxDays =
+    timeframe === "m5" ? 7 : timeframe === "m15" || timeframe === "m30" ? 30 : 90;
+  const maxSpanMs = maxDays * 24 * 60 * 60 * 1000;
   if (to.getTime() - from.getTime() > maxSpanMs) {
     from = new Date(to.getTime() - maxSpanMs);
   }
@@ -196,6 +204,14 @@ export async function fetchForexSeries(options: {
       close: formatPrice(b.close, decimals),
     }));
 
+    const fullRounded = bars.map((b) => ({
+      ...b,
+      open: formatPrice(b.open, decimals),
+      high: formatPrice(b.high, decimals),
+      low: formatPrice(b.low, decimals),
+      close: formatPrice(b.close, decimals),
+    }));
+
     const result: ForexSeriesResult = {
       symbol,
       label: meta.label,
@@ -204,6 +220,7 @@ export async function fetchForexSeries(options: {
       from: fromIso,
       to: toIso,
       bars: roundedBars,
+      fullBars: fullRounded,
       analysisBars: bars.length,
       analysis: {
         ...analysisFull,

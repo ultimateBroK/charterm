@@ -131,6 +131,10 @@ export function seriesToOhlcRangeChart(
   };
 }
 
+/**
+ * Align multiple series by shared timestamps, then normalize each to base 100
+ * at the first common bar (not by index slice — avoids holiday/gap skew).
+ */
 export function multiSeriesNormalizedChart(
   seriesList: ForexSeriesResult[],
   options?: { id?: string },
@@ -139,26 +143,39 @@ export function multiSeriesNormalizedChart(
     return { error: "Cần ít nhất 1 series để vẽ chart." };
   }
 
-  const minLen = Math.min(...seriesList.map((s) => s.bars.length));
-  if (minLen < 2) {
-    return { error: "Không đủ điểm dữ liệu để so sánh." };
+  const maps = seriesList.map((s) => {
+    const m = new Map<number, number>();
+    for (const b of s.bars) m.set(b.timestamp, b.close);
+    return m;
+  });
+
+  const base = seriesList[0]!;
+  const commonTs: number[] = [];
+  for (const b of base.bars) {
+    const ts = b.timestamp;
+    if (maps.every((m) => m.has(ts))) commonTs.push(ts);
   }
 
-  const trimmed = seriesList.map((s) => ({
-    ...s,
-    bars: s.bars.slice(-minLen),
-  }));
-
-  const base = trimmed[0]!;
-  const data = base.bars.map((b, i) => {
-    const row: Record<string, string | number> = {
-      t: formatBarLabel(b.timestamp, base.timeframe),
+  if (commonTs.length < 2) {
+    return {
+      error:
+        "Không đủ nến timestamp chung để so sánh (các series lệch lịch/gap).",
     };
-    for (const s of trimmed) {
-      const bar = s.bars[i]!;
-      const first = s.bars[0]!.close;
+  }
+
+  // First close per symbol on common timeline (for base-100)
+  const firstClose = seriesList.map((s, i) => maps[i]!.get(commonTs[0]!)!);
+
+  const data = commonTs.map((ts) => {
+    const row: Record<string, string | number> = {
+      t: formatBarLabel(ts, base.timeframe),
+    };
+    for (let i = 0; i < seriesList.length; i++) {
+      const s = seriesList[i]!;
+      const close = maps[i]!.get(ts)!;
+      const first = firstClose[i]!;
       row[s.symbol] =
-        first === 0 ? 100 : Number(((bar.close / first) * 100).toFixed(3));
+        first === 0 ? 100 : Number(((close / first) * 100).toFixed(3));
     }
     return row;
   });
@@ -167,13 +184,13 @@ export function multiSeriesNormalizedChart(
     id: options?.id ?? `chart-compare-${Date.now()}`,
     role: "information",
     type: "line",
-    title: `So sánh ${trimmed.map((s) => s.symbol).join(" · ")}`,
-    description: "Chuẩn hoá 100 tại điểm đầu · Dukascopy",
+    title: `So sánh ${seriesList.map((s) => s.symbol).join(" · ")}`,
+    description: `Chuẩn hoá 100 tại điểm đầu · ${commonTs.length} bars timestamp-aligned · Dukascopy`,
     data,
     xKey: "t",
-    series: trimmed.map((s, i) => ({
+    series: seriesList.map((s, i) => ({
       key: s.symbol,
-      label: `${s.symbol} (${FOREX_PAIRS[s.symbol].label})`,
+      label: `${s.symbol} (${FOREX_PAIRS[s.symbol as keyof typeof FOREX_PAIRS]?.label ?? s.symbol})`,
       color: EMERALD_PALETTE[i % EMERALD_PALETTE.length],
     })),
     colors: EMERALD_PALETTE,

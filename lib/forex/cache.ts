@@ -55,6 +55,8 @@ export function cacheSet<T>(key: string, value: T, ttlMs: number) {
 /** TTL: shorter for intraday, longer for daily */
 export function ttlForTimeframe(timeframe: string): number {
   switch (timeframe) {
+    case "m5":
+      return 60 * 1000;
     case "m15":
     case "m30":
       return 2 * 60 * 1000;
