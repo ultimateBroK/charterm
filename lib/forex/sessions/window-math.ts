@@ -1,0 +1,105 @@
+import type { SessionWindow } from "./definitions";
+import { isInWindow } from "./definitions";
+
+const DAY = 24 * 60;
+
+/** HH:MM from minute-of-day */
+export function minToHhMm(min: number): string {
+  const m = ((min % DAY) + DAY) % DAY;
+  const h = Math.floor(m / 60);
+  const mm = m % 60;
+  return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+}
+
+/** Shift minute-of-day by offset hours (e.g. +7 for UTC+7) */
+export function shiftMin(min: number, hours: number): number {
+  return (((min + hours * 60) % DAY) + DAY) % DAY;
+}
+
+export function windowDurationMin(win: Pick<SessionWindow, "startMin" | "endMin">): number {
+  const { startMin, endMin } = win;
+  if (startMin === endMin) return DAY;
+  if (startMin < endMin) return endMin - startMin;
+  return DAY - startMin + endMin;
+}
+
+/**
+ * Progress 0–1 through window at `minuteOfDay` (UTC).
+ * Outside window → null.
+ */
+export function windowProgress(
+  minuteOfDay: number,
+  win: Pick<SessionWindow, "startMin" | "endMin">,
+): number | null {
+  if (!isInWindow(minuteOfDay, win as SessionWindow)) return null;
+  const { startMin, endMin } = win;
+  let elapsed: number;
+  if (startMin < endMin) {
+    elapsed = minuteOfDay - startMin;
+  } else {
+    // wraps midnight
+    elapsed =
+      minuteOfDay >= startMin
+        ? minuteOfDay - startMin
+        : DAY - startMin + minuteOfDay;
+  }
+  const dur = windowDurationMin(win);
+  return Math.min(1, Math.max(0, elapsed / dur));
+}
+
+/** Minutes remaining in window; null if inactive */
+export function windowRemainingMin(
+  minuteOfDay: number,
+  win: Pick<SessionWindow, "startMin" | "endMin">,
+): number | null {
+  const p = windowProgress(minuteOfDay, win);
+  if (p == null) return null;
+  return Math.round(windowDurationMin(win) * (1 - p));
+}
+
+export function formatRemaining(mins: number): string {
+  if (mins < 60) return `${mins}m left`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h}h ${m}m left` : `${h}h left`;
+}
+
+/** Dual label for a UTC clock range */
+export function formatRangeDual(
+  startMin: number,
+  endMin: number,
+): { utc: string; utc7: string } {
+  return {
+    utc: `${minToHhMm(startMin)}–${minToHhMm(endMin)}`,
+    utc7: `${minToHhMm(shiftMin(startMin, 7))}–${minToHhMm(shiftMin(endMin, 7))}`,
+  };
+}
+
+/** Segments for 24h timeline (handles overnight wrap as 1–2 segments) */
+export function windowSegments(
+  win: Pick<SessionWindow, "startMin" | "endMin">,
+): Array<{ leftPct: number; widthPct: number }> {
+  const { startMin, endMin } = win;
+  if (startMin === endMin) {
+    return [{ leftPct: 0, widthPct: 100 }];
+  }
+  if (startMin < endMin) {
+    return [
+      {
+        leftPct: (startMin / DAY) * 100,
+        widthPct: ((endMin - startMin) / DAY) * 100,
+      },
+    ];
+  }
+  // wraps: [start, 1440) + [0, end)
+  return [
+    {
+      leftPct: (startMin / DAY) * 100,
+      widthPct: ((DAY - startMin) / DAY) * 100,
+    },
+    {
+      leftPct: 0,
+      widthPct: (endMin / DAY) * 100,
+    },
+  ];
+}

@@ -18,7 +18,11 @@ function TerminalToolRender({
   if (status?.type === "running" || result == null) {
     return (
       <div className="my-2 flex items-center gap-3 rounded-xl border border-border/60 bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-        <DotMatrixLoader className="size-7 shrink-0" label="Running command" />
+        <DotMatrixLoader
+          pattern="stream"
+          className="size-7 shrink-0 text-emerald-400"
+          label="Running command"
+        />
         <span>
           Đang chạy{" "}
           <code className="text-foreground">

@@ -23,7 +23,11 @@ function WeatherToolRender({
   if (status?.type === "running" || result == null) {
     return (
       <div className="my-2 flex items-center gap-3 rounded-xl border border-border/60 bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-        <DotMatrixLoader className="size-8 shrink-0" label="Fetching weather" />
+        <DotMatrixLoader
+          pattern="pulse"
+          className="size-8 shrink-0 text-emerald-400"
+          label="Fetching weather"
+        />
         <span>
           Đang lấy thời tiết
           {args?.location ? (

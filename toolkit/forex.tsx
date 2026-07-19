@@ -16,7 +16,11 @@ import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
 function LoadingRow({ label }: { label: string }) {
   return (
     <div className="my-2 flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-background/60 px-4 py-3 text-sm text-muted-foreground">
-      <DotMatrixLoader className="size-7 shrink-0 text-emerald-400" label={label} />
+      <DotMatrixLoader
+        pattern="stream"
+        className="size-7 shrink-0 text-emerald-400"
+        label={label}
+      />
       <span>{label}</span>
     </div>
   );
@@ -270,6 +274,7 @@ function EconomicCalendarRender({
   return (
     <div className="my-2">
       <CalendarPanel
+        variant="compact"
         events={r.events}
         from={r.from}
         to={r.to}
