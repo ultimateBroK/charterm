@@ -1,0 +1,127 @@
+import {
+  fetchEconomicCalendar,
+  filterCalendarEvents,
+  type CalendarEvent,
+} from "@/lib/forex/calendar";
+
+import type { DeskCalendarResponse } from "./types";
+
+export type DeskCalendarScope =
+  | "week"
+  | "today"
+  | "tomorrow"
+  | "next_24h"
+  | "upcoming_high";
+
+function startOfUtcDay(d: Date): Date {
+  return new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
+  );
+}
+
+function applyScope(
+  events: CalendarEvent[],
+  scope: DeskCalendarScope,
+): { events: CalendarEvent[]; scopeLabel: string } {
+  const now = Date.now();
+
+  if (scope === "week") {
+    return { events, scopeLabel: "week" };
+  }
+
+  if (scope === "today") {
+    const start = startOfUtcDay(new Date(now)).getTime();
+    const end = start + 24 * 3600_000;
+    return {
+      events: events.filter((e) => {
+        const t = new Date(e.at).getTime();
+        return t >= start && t < end;
+      }),
+      scopeLabel: "today(UTC)",
+    };
+  }
+
+  if (scope === "tomorrow") {
+    const start = startOfUtcDay(new Date(now)).getTime() + 24 * 3600_000;
+    const end = start + 24 * 3600_000;
+    return {
+      events: events.filter((e) => {
+        const t = new Date(e.at).getTime();
+        return t >= start && t < end;
+      }),
+      scopeLabel: "tomorrow(UTC)",
+    };
+  }
+
+  if (scope === "next_24h") {
+    const end = now + 24 * 3600_000;
+    return {
+      events: events.filter((e) => {
+        const t = new Date(e.at).getTime();
+        return t >= now && t < end;
+      }),
+      scopeLabel: "next_24h",
+    };
+  }
+
+  // upcoming_high
+  const upcoming = events
+    .filter((e) => new Date(e.at).getTime() >= now && e.impact === "high")
+    .slice(0, 20);
+  return { events: upcoming, scopeLabel: "upcoming_high" };
+}
+
+export function parseCalendarScope(raw?: string | null): DeskCalendarScope {
+  const v = (raw ?? "next_24h").toLowerCase().trim();
+  if (
+    v === "week" ||
+    v === "today" ||
+    v === "tomorrow" ||
+    v === "next_24h" ||
+    v === "upcoming_high"
+  ) {
+    return v;
+  }
+  return "next_24h";
+}
+
+export async function buildDeskCalendar(options?: {
+  scope?: DeskCalendarScope;
+  currencies?: string[];
+  limit?: number;
+}): Promise<DeskCalendarResponse> {
+  const scope = options?.scope ?? "next_24h";
+  const limit = options?.limit ?? 40;
+  const week = await fetchEconomicCalendar();
+  if ("error" in week) {
+    throw new Error(week.error);
+  }
+  let events = week.events;
+  if (options?.currencies?.length) {
+    events = filterCalendarEvents(events, {
+      currencies: options.currencies,
+    });
+  }
+  const scoped = applyScope(events, scope);
+  const sliced = scoped.events.slice(0, limit);
+  const highImpactCount = sliced.filter((e) => e.impact === "high").length;
+
+  return {
+    events: sliced.map((e) => ({
+      title: e.title,
+      currency: e.currency,
+      at: e.at,
+      impact: e.impact,
+      forecast: e.forecast,
+      previous: e.previous,
+      actual: e.actual,
+    })),
+    scope,
+    scopeLabel: scoped.scopeLabel,
+    from: week.from,
+    to: week.to,
+    highImpactCount,
+    cached: week.cached,
+    fetchedAt: new Date().toISOString(),
+  };
+}

@@ -1,0 +1,257 @@
+"use client";
+
+import {
+  FOREX_SESSIONS,
+  ICT_KILLZONES,
+  type SessionWindow,
+} from "@/lib/forex/sessions/definitions";
+import { shiftMin, windowSegments } from "@/lib/forex/sessions/window-math";
+import { LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
+import { cn } from "@/lib/utils";
+
+const SESSION_COLORS: Record<string, string> = {
+  sydney: "bg-sky-500/55",
+  tokyo: "bg-violet-500/50",
+  london: "bg-amber-500/50",
+  new_york: "bg-emerald-500/55",
+};
+
+const KZ_COLOR = "bg-red-500/45";
+
+/** Labels under map — every 3 hours + end of day */
+const MAJOR_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24] as const;
+const MINOR_HOURS = Array.from({ length: 25 }, (_, i) => i);
+
+function hourPct(h: number) {
+  return (h / 24) * 100;
+}
+
+function pad2(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+function tickTransform(h: number): string {
+  if (h === 0) return "translateX(0)";
+  if (h === 24) return "translateX(-100%)";
+  return "translateX(-50%)";
+}
+
+/**
+ * Shared hour ruler under both session tracks.
+ * Major labels every 3h; minor ticks every 1h; second row = UTC+7.
+ */
+function HourAxis() {
+  return (
+    <div className="select-none px-0.5">
+      {/* ticks aligned to bar width */}
+      <div className="relative h-3 border-t border-white/[0.08] pt-0">
+        {MINOR_HOURS.map((h) => {
+          const major = h % 3 === 0;
+          return (
+            <div
+              key={h}
+              className="absolute top-0"
+              style={{
+                left: `${hourPct(h)}%`,
+                transform: tickTransform(h),
+              }}
+            >
+              <div
+                className={cn(
+                  "mx-auto w-px",
+                  major
+                    ? "h-3 bg-white/45"
+                    : "h-1.5 bg-white/18",
+                )}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* UTC labels */}
+      <div className="relative mt-1 h-4">
+        {MAJOR_HOURS.map((h) => (
+          <span
+            key={`u-${h}`}
+            className={cn(
+              "absolute font-mono text-[11px] font-semibold tabular-nums leading-none",
+              h === 0 || h === 12 || h === 24
+                ? "text-foreground/90"
+                : "text-muted-foreground",
+            )}
+            style={{
+              left: `${hourPct(h)}%`,
+              transform: tickTransform(h),
+            }}
+          >
+            {h === 24 ? "24" : pad2(h)}
+          </span>
+        ))}
+      </div>
+      <p className="mt-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+        {LABEL_UTC}{" "}
+        <span className="font-normal normal-case tracking-normal text-muted-foreground/60">
+          · nhãn mỗi 3 giờ · vạch mỗi 1 giờ
+        </span>
+      </p>
+
+      {/* UTC+7 labels under same ticks */}
+      <div className="relative mt-2.5 h-3.5 border-t border-dashed border-emerald-500/15 pt-1.5">
+        {MAJOR_HOURS.map((h) => {
+          const local =
+            h === 24 ? 7 : Math.floor(shiftMin(h * 60, 7) / 60);
+          return (
+            <span
+              key={`v-${h}`}
+              className="absolute font-mono text-[10px] font-medium tabular-nums leading-none text-emerald-400/90"
+              style={{
+                left: `${hourPct(h)}%`,
+                transform: tickTransform(h),
+              }}
+            >
+              {pad2(local)}
+            </span>
+          );
+        })}
+      </div>
+      <p className="mt-0.5 text-[10px] font-medium tracking-wide text-emerald-500/75 uppercase">
+        {LABEL_UTC7}{" "}
+        <span className="font-normal normal-case tracking-normal text-muted-foreground/55">
+          · cùng vị trí trên thanh
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function Track({
+  label,
+  windows,
+  minuteOfDay,
+  kind,
+}: {
+  label: string;
+  windows: SessionWindow[];
+  minuteOfDay: number;
+  kind: "session" | "killzone";
+}) {
+  const nowPct = (minuteOfDay / (24 * 60)) * 100;
+  const nowH = Math.floor(minuteOfDay / 60);
+  const nowM = minuteOfDay % 60;
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+          {label}
+        </span>
+        <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+          now{" "}
+          <span className="font-semibold text-foreground/90">
+            {pad2(nowH)}:{pad2(nowM)}
+          </span>{" "}
+          <span className="text-muted-foreground/70">{LABEL_UTC}</span>
+        </span>
+      </div>
+
+      <div className="relative h-9 rounded-lg border border-white/[0.08] bg-black/55">
+        {MINOR_HOURS.map((h) => {
+          if (h === 0 || h === 24) return null;
+          const major = h % 3 === 0;
+          return (
+            <div
+              key={h}
+              className={cn(
+                "pointer-events-none absolute inset-y-0 w-px",
+                major ? "bg-white/[0.14]" : "bg-white/[0.05]",
+              )}
+              style={{ left: `${hourPct(h)}%` }}
+            />
+          );
+        })}
+
+        {windows.map((w) =>
+          windowSegments(w).map((seg, i) => (
+            <div
+              key={`${w.id}-${i}`}
+              title={w.label}
+              className={cn(
+                "absolute top-1.5 bottom-1.5 rounded-sm",
+                kind === "session"
+                  ? (SESSION_COLORS[w.id] ?? "bg-emerald-500/40")
+                  : KZ_COLOR,
+              )}
+              style={{
+                left: `${seg.leftPct}%`,
+                width: `${Math.max(seg.widthPct, 0.4)}%`,
+              }}
+            />
+          )),
+        )}
+
+        <div
+          className="absolute inset-y-0 z-10 w-0.5 bg-white shadow-[0_0_10px_rgba(255,255,255,0.55)]"
+          style={{ left: `calc(${nowPct}% - 1px)` }}
+        />
+        <div
+          className="absolute -top-0.5 z-10 size-2 -translate-x-1/2 rounded-full bg-white ring-2 ring-black/50"
+          style={{ left: `${nowPct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function SessionTimeline({
+  minuteOfDay,
+  className,
+}: {
+  minuteOfDay: number;
+  className?: string;
+}) {
+  return (
+    <div className={cn("space-y-3", className)}>
+      <Track
+        label="Sessions"
+        windows={FOREX_SESSIONS}
+        minuteOfDay={minuteOfDay}
+        kind="session"
+      />
+      <Track
+        label="Killzones"
+        windows={ICT_KILLZONES}
+        minuteOfDay={minuteOfDay}
+        kind="killzone"
+      />
+
+      {/* One shared hour ruler under both bars */}
+      <HourAxis />
+
+      <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-white/[0.04] pt-2">
+        {FOREX_SESSIONS.map((s) => (
+          <span
+            key={s.id}
+            className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"
+          >
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                SESSION_COLORS[s.id] ?? "bg-emerald-500",
+              )}
+            />
+            {s.label}
+          </span>
+        ))}
+        <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-red-500/70" />
+          Killzone
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+          <span className="h-2.5 w-0.5 rounded-full bg-white" />
+          Now
+        </span>
+      </div>
+    </div>
+  );
+}

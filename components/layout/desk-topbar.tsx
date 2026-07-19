@@ -1,0 +1,135 @@
+"use client";
+
+import { useState } from "react";
+import { MenuIcon, PanelLeftIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+
+import { DualClock } from "@/components/desk/dual-clock";
+import { ProductLogo } from "@/components/brand/product-logo";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+
+import { AppNav, DESK_NAV } from "./app-nav";
+import { SettingsSheet, type LabSettings } from "./settings-sheet";
+import { ThemeToggle } from "./theme-toggle";
+
+const MODEL_ID =
+  process.env.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-v4-flash";
+
+function pageTitle(pathname: string) {
+  const hit = DESK_NAV.find(
+    (n) =>
+      n.href === pathname ||
+      (n.href !== "/" && pathname.startsWith(n.href)),
+  );
+  return hit?.label ?? "Desk";
+}
+
+type DeskTopbarProps = {
+  navCollapsed: boolean;
+  onToggleNav: () => void;
+  settings: LabSettings;
+  onSettingsChange: (next: LabSettings) => void;
+  /** Extra trailing content (e.g. chat thread title) */
+  trailing?: React.ReactNode;
+  className?: string;
+};
+
+export function DeskTopbar({
+  navCollapsed,
+  onToggleNav,
+  settings,
+  onSettingsChange,
+  trailing,
+  className,
+}: DeskTopbarProps) {
+  const pathname = usePathname() || "/";
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <header
+      className={cn(
+        "flex h-12 shrink-0 items-center gap-2 border-b border-border/40 px-3 md:px-4",
+        className,
+      )}
+    >
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0 md:hidden"
+            aria-label="Open menu"
+          >
+            <MenuIcon className="size-4" />
+          </Button>
+        </SheetTrigger>
+        <SheetContent
+          side="left"
+          className="flex w-72 flex-col border-border/40 bg-background/95 p-0 backdrop-blur-xl dark:bg-black/90"
+        >
+          <SheetHeader className="border-b border-border/40 px-4 py-3">
+            <SheetTitle className="sr-only">Navigation</SheetTitle>
+            <ProductLogo />
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto p-3">
+            <AppNav onNavigate={() => setMobileOpen(false)} />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Button
+        variant="ghost"
+        size="icon"
+        className="hidden size-8 md:flex"
+        onClick={onToggleNav}
+        aria-label={navCollapsed ? "Expand nav" : "Collapse nav"}
+      >
+        <PanelLeftIcon className="size-4" />
+      </Button>
+
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate text-sm font-semibold tracking-tight">
+          {pageTitle(pathname)}
+        </h1>
+      </div>
+
+      {trailing}
+
+      <DualClock variant="topbar" live />
+
+      {settings.thinking ? (
+        <Badge
+          variant="secondary"
+          className="hidden text-[10px] sm:inline-flex"
+        >
+          thinking · max
+        </Badge>
+      ) : null}
+
+      <Badge
+        variant="outline"
+        className="hidden font-mono text-[10px] lg:inline-flex"
+      >
+        {MODEL_ID}
+      </Badge>
+
+      <ThemeToggle />
+      <SettingsSheet
+        settings={settings}
+        onChange={onSettingsChange}
+        modelId={MODEL_ID}
+      />
+    </header>
+  );
+}
+
+export { MODEL_ID };

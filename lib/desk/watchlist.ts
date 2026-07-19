@@ -1,0 +1,165 @@
+import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
+import {
+  FOREX_PAIRS,
+  resolveForexSymbol,
+  type ForexSymbol,
+} from "@/lib/forex/instruments";
+import { analysisBarsOf } from "@/lib/forex/series-bars";
+
+import {
+  DEFAULT_WATCHLIST,
+  DEFAULT_WATCHLIST_TF,
+  DESK_LOOKBACK_DAYS,
+  MAX_WATCHLIST,
+} from "./defaults";
+import type { DeskSnapshotRow, WatchlistResponse } from "./types";
+
+function emptyRow(
+  symbol: ForexSymbol,
+  label: string,
+  timeframe: ForexTimeframe,
+  decimals: number,
+  error: string,
+): DeskSnapshotRow {
+  return {
+    symbol,
+    label,
+    timeframe,
+    last: 0,
+    changePct: 0,
+    rangePct: 0,
+    volatilityPct: 0,
+    sma: 0,
+    trend: "sideways",
+    decimals,
+    bars: 0,
+    from: "",
+    to: "",
+    spark: [],
+    error,
+  };
+}
+
+function sparkFromCloses(closes: number[], max = 36): number[] {
+  if (closes.length === 0) return [];
+  if (closes.length <= max) return closes;
+  const step = closes.length / max;
+  const out: number[] = [];
+  for (let i = 0; i < max; i++) {
+    out.push(closes[Math.min(closes.length - 1, Math.floor(i * step))]!);
+  }
+  return out;
+}
+
+async function mapPool<T, R>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let idx = 0;
+  async function worker() {
+    while (idx < items.length) {
+      const i = idx++;
+      results[i] = await fn(items[i]!);
+    }
+  }
+  const n = Math.min(concurrency, Math.max(1, items.length));
+  await Promise.all(Array.from({ length: n }, () => worker()));
+  return results;
+}
+
+export function parseWatchlistSymbols(
+  raw?: string | null,
+): ForexSymbol[] {
+  if (!raw?.trim()) return [...DEFAULT_WATCHLIST];
+  const parts = raw
+    .split(/[,;\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const out: ForexSymbol[] = [];
+  for (const p of parts) {
+    const sym = resolveForexSymbol(p);
+    if (sym && !out.includes(sym)) out.push(sym);
+    if (out.length >= MAX_WATCHLIST) break;
+  }
+  return out.length > 0 ? out : [...DEFAULT_WATCHLIST];
+}
+
+export function parseTimeframe(
+  raw?: string | null,
+  fallback: ForexTimeframe = DEFAULT_WATCHLIST_TF,
+): ForexTimeframe {
+  const v = (raw ?? "").toLowerCase().trim();
+  if (
+    v === "m5" ||
+    v === "m15" ||
+    v === "m30" ||
+    v === "h1" ||
+    v === "h4" ||
+    v === "d1"
+  ) {
+    return v;
+  }
+  return fallback;
+}
+
+export async function buildWatchlist(options?: {
+  symbols?: ForexSymbol[];
+  timeframe?: ForexTimeframe;
+}): Promise<WatchlistResponse> {
+  const symbols = (options?.symbols ?? DEFAULT_WATCHLIST).slice(
+    0,
+    MAX_WATCHLIST,
+  );
+  const timeframe = options?.timeframe ?? DEFAULT_WATCHLIST_TF;
+  const lookbackDays = DESK_LOOKBACK_DAYS[timeframe];
+
+  const items = await mapPool(symbols, 3, async (symbol): Promise<DeskSnapshotRow> => {
+    const meta = FOREX_PAIRS[symbol];
+    try {
+      const series = await fetchForexSeries({
+        symbol,
+        timeframe,
+        lookbackDays,
+      });
+      if ("error" in series) {
+        return emptyRow(symbol, meta.label, timeframe, meta.decimals, series.error);
+      }
+      const bars = analysisBarsOf(series);
+      const closes = bars.map((b) => b.close);
+      const a = series.analysis;
+      return {
+        symbol,
+        label: meta.label,
+        timeframe,
+        last: a.last,
+        changePct: a.changePct,
+        rangePct: a.rangePct,
+        volatilityPct: a.volatilityPct,
+        sma: a.sma,
+        trend: a.trend,
+        decimals: meta.decimals,
+        bars: a.bars,
+        from: series.from,
+        to: series.to,
+        cached: series.cached,
+        spark: sparkFromCloses(closes),
+      };
+    } catch (err) {
+      return emptyRow(
+        symbol,
+        meta.label,
+        timeframe,
+        meta.decimals,
+        err instanceof Error ? err.message : "fetch failed",
+      );
+    }
+  });
+
+  return {
+    items,
+    timeframe,
+    fetchedAt: new Date().toISOString(),
+  };
+}

@@ -1,0 +1,205 @@
+import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
+import {
+  FOREX_PAIRS,
+  resolveForexSymbol,
+  type ForexSymbol,
+} from "@/lib/forex/instruments";
+import { defaultSwingLength } from "@/lib/forex/indicators";
+import { analyzeMtfStructure, analyzeSmc, smcModelBrief } from "@/lib/forex/smc";
+import { analysisBarsOf } from "@/lib/forex/series-bars";
+
+import { DESK_LOOKBACK_DAYS } from "./defaults";
+import { parseAnalyzeSymbol } from "./series";
+import { parseTimeframe } from "./watchlist";
+
+export type DeskSmcResponse = {
+  kind: "forex_smc";
+  symbol: string;
+  label: string;
+  timeframe: string;
+  from: string;
+  to: string;
+  last: number;
+  decimals: number;
+  swingLength: number;
+  bars: number;
+  structure: Array<{
+    type: "bos" | "choch";
+    direction: "bull" | "bear";
+    level: number;
+  }>;
+  fvg: Array<{
+    direction: "bull" | "bear";
+    top: number;
+    bottom: number;
+    mitigated: boolean;
+  }>;
+  orderBlocks: Array<{
+    direction: "bull" | "bear";
+    top: number;
+    bottom: number;
+    status: "active" | "breaker" | "invalidated";
+  }>;
+  liquidity: Array<{
+    side: "buy_side" | "sell_side";
+    level: number;
+    swept: boolean;
+    members: number;
+  }>;
+  premiumDiscount: {
+    zone: "premium" | "discount" | "equilibrium";
+    position: number;
+    equilibrium: number;
+    dealingRangeHigh: number;
+    dealingRangeLow: number;
+    impulse?: "up" | "down";
+    levels: {
+      ote618: number;
+      ote705: number;
+      fib50: number;
+    };
+  } | null;
+  nearestLevels: { support?: number; resistance?: number };
+  mtf?: {
+    htfTimeframe: string;
+    htfBias: string;
+    ltfBias: string;
+    confluence: string;
+    narrative?: string;
+  };
+  modelBrief: string;
+  fetchedAt: string;
+};
+
+const HTF_DEFAULT: Partial<Record<ForexTimeframe, ForexTimeframe>> = {
+  m5: "h1",
+  m15: "h1",
+  m30: "h4",
+  h1: "h4",
+  h4: "d1",
+};
+
+export async function buildDeskSmc(options?: {
+  symbol?: string;
+  timeframe?: string;
+  htfTimeframe?: string | null;
+  lookbackDays?: number;
+}): Promise<DeskSmcResponse> {
+  const symbol = parseAnalyzeSymbol(options?.symbol);
+  const timeframe = parseTimeframe(options?.timeframe, "h1");
+  const htfRaw = options?.htfTimeframe;
+  const htfTimeframe =
+    htfRaw === "none" || htfRaw === ""
+      ? null
+      : htfRaw
+        ? parseTimeframe(htfRaw, HTF_DEFAULT[timeframe] ?? "h4")
+        : (HTF_DEFAULT[timeframe] ?? null);
+
+  const defaultLb =
+    options?.lookbackDays ??
+    (timeframe === "m5" ? 3 : DESK_LOOKBACK_DAYS[timeframe] ?? 14);
+
+  const series = await fetchForexSeries({
+    symbol,
+    timeframe,
+    lookbackDays: defaultLb,
+  });
+  if ("error" in series) throw new Error(series.error);
+
+  const resolved = resolveForexSymbol(symbol) as ForexSymbol;
+  const decimals = FOREX_PAIRS[resolved].decimals;
+  const bars = analysisBarsOf(series);
+  const L = defaultSwingLength(timeframe);
+  const smc = analyzeSmc(bars, { swingLength: L, decimals });
+
+  let mtf: DeskSmcResponse["mtf"];
+  if (htfTimeframe && htfTimeframe !== timeframe) {
+    const htfLb =
+      htfTimeframe === "d1" ? 60 : htfTimeframe === "h4" ? 30 : 21;
+    const htfSeries = await fetchForexSeries({
+      symbol,
+      timeframe: htfTimeframe,
+      lookbackDays: htfLb,
+    });
+    if (!("error" in htfSeries)) {
+      const m = analyzeMtfStructure({
+        htfBars: analysisBarsOf(htfSeries),
+        ltfBars: bars,
+        htfTimeframe,
+        ltfTimeframe: timeframe,
+        htfSwingLength: defaultSwingLength(htfTimeframe),
+        ltfSwingLength: L,
+        decimals,
+      });
+      mtf = {
+        htfTimeframe,
+        htfBias: m.htf.bias,
+        ltfBias: m.ltf.bias,
+        confluence: m.confluence,
+        narrative: m.narrative,
+      };
+    }
+  }
+
+  let modelBrief = smcModelBrief(smc, series.symbol, series.timeframe, {
+    last: series.analysis.last,
+  });
+  if (mtf?.narrative) modelBrief = `${modelBrief} || MTF: ${mtf.narrative}`;
+
+  const pd = smc.premiumDiscount;
+
+  return {
+    kind: "forex_smc",
+    symbol: series.symbol,
+    label: series.label,
+    timeframe: series.timeframe,
+    from: series.from,
+    to: series.to,
+    last: series.analysis.last,
+    decimals,
+    swingLength: smc.swingLength,
+    bars: smc.bars,
+    structure: smc.structure.map((s) => ({
+      type: s.type,
+      direction: s.direction,
+      level: s.level,
+    })),
+    fvg: smc.fvg.map((f) => ({
+      direction: f.direction,
+      top: f.top,
+      bottom: f.bottom,
+      mitigated: f.mitigated,
+    })),
+    orderBlocks: smc.orderBlocks.map((o) => ({
+      direction: o.direction,
+      top: o.top,
+      bottom: o.bottom,
+      status: o.status,
+    })),
+    liquidity: smc.liquidity.map((l) => ({
+      side: l.side,
+      level: l.level,
+      swept: l.swept,
+      members: l.members,
+    })),
+    premiumDiscount: pd
+      ? {
+          zone: pd.zone,
+          position: pd.position,
+          equilibrium: pd.equilibrium,
+          dealingRangeHigh: pd.dealingRangeHigh,
+          dealingRangeLow: pd.dealingRangeLow,
+          impulse: pd.impulse,
+          levels: {
+            ote618: pd.levels.ote618,
+            ote705: pd.levels.ote705,
+            fib50: pd.levels.fib50,
+          },
+        }
+      : null,
+    nearestLevels: smc.nearestLevels,
+    mtf,
+    modelBrief,
+    fetchedAt: new Date().toISOString(),
+  };
+}
