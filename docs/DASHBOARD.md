@@ -8,9 +8,9 @@ App **Research Desk** cá nhân (không thương mại): product nav + data page
 
 | Path | Nội dung |
 |------|----------|
-| `/` | **Overview** — KPI focus (default **XAUUSD**), watchlist, session strip, calendar dense |
+| `/` | **Command desk** — focus hero (XAUUSD), session pulse 24h, market board, status rail |
 | `/watchlist` | Bảng H1 + **Edit** symbols (SQLite prefs) |
-| `/analyze?symbol=&tf=` | Candle + **SMC** (tabs mobile · resizable split desktop) |
+| `/analyze?symbol=&tf=` | Zoomable chart (~1000 bars) + **indicator toggles** (default EMA21/89 + S/R) + structure map |
 | `/correlation` | Pearson log-return matrix 2–6 pairs |
 | `/calendar` | FF calendar · cột **Actual \| Forecast \| Previous** |
 | `/sessions` | Dual clock UTC/UTC+7 · day map · window lists · SB ET |
@@ -26,17 +26,54 @@ App **Research Desk** cá nhân (không thương mại): product nav + data page
 | Model | `deepseek-v4-flash` |
 | Thinking | ON (client + server) |
 | Reasoning effort | `max` (`DEEPSEEK_REASONING_EFFORT`) |
-| Background | Static emerald AMOLED (`NEXT_PUBLIC_DESK_AURORA=1` bật WebGL) |
+| Background | Dual-theme canvas + optional WebGL aurora (`NEXT_PUBLIC_DESK_AURORA=1`) |
+| Surfaces | **Liquid Glass** + dual palette in `app/globals.css` |
+
+## Dual-theme palette
+
+Contrast-first tokens in `app/globals.css` (not raw Tailwind emerald/red).
+
+| Mode | Canvas | Primary | Market |
+|------|--------|---------|--------|
+| **Dark** | AMOLED black | Soft mint `oklch(0.78 0.13 168)` | brighter bull/bear |
+| **Light** | Cool paper | Deep teal `oklch(0.4 0.1 170)` | darker bull/bear |
+
+Utilities: `text-bull`, `text-bear`, `text-warn`, `text-info`, `bg-primary-soft`, `bg-bull/10`…  
+Prefer these over `text-emerald-*` / `text-red-*` so light + dark stay readable.
+
+## Liquid Glass
+
+| Utility | Use for |
+|---------|---------|
+| `glass-surface` | Cards, panels (`DeskCard` default) |
+| `glass-elevated` | Sheets, composer, hero / AI cards |
+| `glass-nav` | Sidebar, topbar, bottom nav, sticky headers |
+| `glass-inset` | Nested wells inside a surface |
+| `glass-chip` | Segmented controls, pills, select chrome |
+| `glass-solid` | Chart card underlay (readability) |
+
+- Chart **canvas** stays solid; chrome uses glass.
+- `prefers-reduced-transparency: reduce` → solid `--card`.
+
+## Analyze IA
+
+Focus stack (top → bottom):
+
+1. **Hero KPI** — Last · Change · Trend · Zone (4 only)
+2. **Chart** — primary stage · presets Clean / Trend / SMC · overlays on demand
+3. **AI signal** — narrative layer
+4. **Deep dive tabs** — Bias (default) · Levels · EMA · Structure
 
 ## Multi-platform UI
 
-- **Desktop:** left rail · resizable Analyze · dense tables  
+- **Desktop:** left rail · full-width Analyze · dense tables  
 - **Tablet:** collapsible rail  
 - **Mobile:** bottom tab bar · hamburger full nav · safe-area · touch ≥44px  
 - **Loaders:** [dot/matrix](https://dot-matrix-animations.vercel.app/) 5×5 (`loading` · `thinking` · `radar` · `scan` · `stream` · `pulse`)  
 - **Calendar:** table (desk) / compact chips (chat + overview)  
 - **Time:** always show **UTC + UTC+7** (`Asia/Ho_Chi_Minh`) where clocks appear  
-- **a11y:** `prefers-reduced-motion` freezes loaders; aurora off when reduced-motion  
+- **a11y:** `prefers-reduced-motion` freezes loaders; aurora off when reduced-motion; reduced-transparency solidifies glass  
+
 
 ## Sessions tab (logic)
 

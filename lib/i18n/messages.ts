@@ -58,6 +58,15 @@ export type Messages = {
     appearanceHint: string;
     language: string;
     languageHint: string;
+    dataSource: string;
+    dataSourceHint: string;
+    dataSourceDuka: string;
+    dataSourceDukaHint: string;
+    dataSourceGate: string;
+    dataSourceGateHint: string;
+    dataSourceSaving: string;
+    dataSourceSaved: string;
+    dataSourceError: string;
     phaseNote: string;
     weatherNote: string;
     lightMode: string;
@@ -75,6 +84,63 @@ export type Messages = {
     seriesUnavailable: string;
     smcUnavailable: string;
     smcTitle: string;
+    indicators: string;
+    indLevels: string;
+    emaTitle: string;
+    emaBull: string;
+    emaBear: string;
+    emaMixed: string;
+    emaInsufficient: string;
+    priceAbove: string;
+    priceBelow: string;
+    biasTitle: string;
+    levelsTitle: string;
+    structureTitle: string;
+    modelBrief: string;
+    aiTitle: string;
+    aiDescription: string;
+    aiRun: string;
+    aiRerun: string;
+    aiLoading: string;
+    aiLoadingHint: string;
+    aiIdleHint: string;
+    aiFailed: string;
+    aiDisclaimer: string;
+    signalBuy: string;
+    signalSell: string;
+    signalWait: string;
+    confidence: string;
+    confidenceLow: string;
+    confidenceMedium: string;
+    confidenceHigh: string;
+    reasons: string;
+    risks: string;
+    rawTech: string;
+    mtfHtf: string;
+    mtfLtf: string;
+    mtfConfluence: string;
+    mtfHtfZone: string;
+    mtfHtfStruct: string;
+    mtfLtfStruct: string;
+    obActive: string;
+    obBreaker: string;
+    heroZone: string;
+    presetClean: string;
+    presetTrend: string;
+    presetSmc: string;
+    overlays: string;
+    profileSaveAs: string;
+    profileSave: string;
+    profileUpdate: string;
+    profileDelete: string;
+    profileName: string;
+    profileEdited: string;
+    detailsTitle: string;
+    detailsDescription: string;
+    tabBias: string;
+    tabLevels: string;
+    tabEma: string;
+    tabStructure: string;
   };
   snapshot: {
     last: string;
@@ -114,6 +180,7 @@ export type Messages = {
     loading: string;
     watchlistTitle: string;
     watchlistDesc: string;
+    marketBoardDesc: string;
     watchlistUnavailable: string;
     loadingWatchlist: string;
     sessionsTitle: string;
@@ -121,7 +188,26 @@ export type Messages = {
     loadingSession: string;
     calendarTitle: string;
     calendarUpcoming: string;
+    calendarEmpty: string;
     highImpactCount: string;
+    heroFocus: string;
+    heroLoading: string;
+    heroAnalyze: string;
+    heroChat: string;
+    heroAi: string;
+    heroSpark: string;
+    heroSessionQuiet: string;
+    pulseTitle: string;
+    pulseNow: string;
+    remaining: string;
+    sessionActive: string;
+    sessionElapsed: string;
+    sessionOff: string;
+    nextHigh: string;
+    moverUp: string;
+    moverDown: string;
+    moverUpHint: string;
+    moverDownHint: string;
     calendarUnavailable: string;
     loadingCalendar: string;
   };
@@ -191,6 +277,40 @@ export type Messages = {
     colImpact: string;
     colCcy: string;
     colEvent: string;
+    nextUp: string;
+    nextHigh: string;
+    noUpcoming: string;
+    inScope: string;
+    window: string;
+    impactFilter: string;
+    allImpact: string;
+    highOnly: string;
+    medPlus: string;
+    impactLow: string;
+    impactMed: string;
+    impactHigh: string;
+    currencyFilter: string;
+    allCurrencies: string;
+    majors: string;
+    noEvents: string;
+    noMatchFilter: string;
+    footerNote: string;
+    released: string;
+    due: string;
+    live: string;
+    upcoming: string;
+    past: string;
+    inMins: string;
+    inHours: string;
+    agoMins: string;
+    agoHours: string;
+    now: string;
+    moreEvents: string;
+    source: string;
+    sourceFx: string;
+    sourceFfNoActual: string;
+    pending: string;
+    surprise: string;
   };
   sessions: {
     title: string;
@@ -299,6 +419,16 @@ const en: Messages = {
     appearanceHint: "Light or dark theme",
     language: "Language",
     languageHint: "Switch the entire desk interface language",
+    dataSource: "Market data",
+    dataSourceHint:
+      "OHLC provider for desk charts, watchlist, SMC, and chat tools",
+    dataSourceDuka: "Dukascopy",
+    dataSourceDukaHint: "Free bank history · bid/ask · DXY supported",
+    dataSourceGate: "Gate TradFi",
+    dataSourceGateHint: "CFD live book · majors/XAU · no DXY",
+    dataSourceSaving: "Saving…",
+    dataSourceSaved: "Saved",
+    dataSourceError: "Could not save data source",
     phaseNote:
       "Forex Phase F: liquidity, premium/discount, multi-TF, Silver Bullet, correlation. Chat uses SQLite.",
     weatherNote:
@@ -308,7 +438,7 @@ const en: Messages = {
   },
   analyze: {
     title: "Analyze",
-    description: "Chart and market structure · educational only.",
+    description: "Zoomable chart · indicators on demand · structure · educational only.",
     tabChart: "Chart",
     tabSmc: "SMC",
     tabSplit: "Split",
@@ -318,6 +448,65 @@ const en: Messages = {
     seriesUnavailable: "Price series unavailable",
     smcUnavailable: "SMC unavailable",
     smcTitle: "SMC / ICT",
+    indicators: "Indicators",
+    indLevels: "Levels",
+    emaTitle: "EMA stack",
+    emaBull: "Bullish stack",
+    emaBear: "Bearish stack",
+    emaMixed: "Mixed stack",
+    emaInsufficient: "Insufficient data",
+    priceAbove: "above",
+    priceBelow: "below",
+    biasTitle: "Bias & range",
+    levelsTitle: "Pivot & S/R",
+    structureTitle: "Structure map",
+    modelBrief: "Model brief",
+    aiTitle: "AI signal",
+    aiDescription: "Plain-language read + educational bias · not financial advice.",
+    aiRun: "Run AI signal",
+    aiRerun: "Re-run AI",
+    aiLoading: "AI is reading the structure…",
+    aiLoadingHint: "Usually a few seconds · DeepSeek",
+    aiIdleHint:
+      "Press the button to get a plain-language market read and a buy / sell / wait bias.",
+    aiFailed: "AI interpretation failed",
+    aiDisclaimer:
+      "Educational heuristic only — not investment advice. Markets can reverse quickly; manage your own risk.",
+    signalBuy: "Lean long (buy bias)",
+    signalSell: "Lean short (sell bias)",
+    signalWait: "Wait — no clear edge",
+    confidence: "Confidence",
+    confidenceLow: "low",
+    confidenceMedium: "medium",
+    confidenceHigh: "high",
+    reasons: "Why",
+    risks: "Risks / invalidation",
+    rawTech: "Show raw technical brief (advanced)",
+    mtfHtf: "Higher timeframe",
+    mtfLtf: "This timeframe",
+    mtfConfluence: "Alignment",
+    mtfHtfZone: "HTF price zone",
+    mtfHtfStruct: "HTF last structure",
+    mtfLtfStruct: "LTF last structure",
+    obActive: "active",
+    obBreaker: "broken",
+    heroZone: "Zone",
+    presetClean: "Clean",
+    presetTrend: "Trend",
+    presetSmc: "SMC",
+    overlays: "Overlays",
+    profileSaveAs: "Save",
+    profileSave: "OK",
+    profileUpdate: "Update",
+    profileDelete: "Delete profile",
+    profileName: "Profile name",
+    profileEdited: "Edited",
+    detailsTitle: "Deep dive",
+    detailsDescription: "Open one section at a time — bias first.",
+    tabBias: "Bias",
+    tabLevels: "Levels",
+    tabEma: "EMA",
+    tabStructure: "Structure",
   },
   snapshot: {
     last: "Last",
@@ -353,11 +542,12 @@ const en: Messages = {
     down: "Down",
   },
   overview: {
-    title: "Research overview",
-    description: "Focus desk · sessions · calendar · educational only.",
+    title: "Command desk",
+    description: "Focus gold · live session · calendar · educational only.",
     loading: "Loading desk snapshot…",
-    watchlistTitle: "Watchlist",
+    watchlistTitle: "Market board",
     watchlistDesc: "H1 · focus pair",
+    marketBoardDesc: "Tap a pair to open Analyze · sorted by move",
     watchlistUnavailable: "Watchlist unavailable",
     loadingWatchlist: "Loading watchlist…",
     sessionsTitle: "Sessions",
@@ -365,9 +555,28 @@ const en: Messages = {
     loadingSession: "Loading session clock…",
     calendarTitle: "Calendar · 24h",
     calendarUpcoming: "Upcoming",
+    calendarEmpty: "No events in this window.",
     highImpactCount: "{n} high impact",
     calendarUnavailable: "Calendar unavailable",
     loadingCalendar: "Loading calendar…",
+    heroFocus: "Focus instrument",
+    heroLoading: "Waiting for market snapshot…",
+    heroAnalyze: "Open chart",
+    heroChat: "Ask chat",
+    heroAi: "AI signal",
+    heroSpark: "Recent path",
+    heroSessionQuiet: "No active session window",
+    pulseTitle: "24h map · UTC",
+    pulseNow: "Now",
+    remaining: "left",
+    sessionActive: "Active now",
+    sessionElapsed: "of session done",
+    sessionOff: "closed",
+    nextHigh: "Next high impact",
+    moverUp: "Strongest up",
+    moverDown: "Weakest",
+    moverUpHint: "Best H1 move on board",
+    moverDownHint: "Softest H1 move on board",
   },
   kpi: {
     focusGold: "Focus · Gold",
@@ -417,11 +626,12 @@ const en: Messages = {
   },
   calendar: {
     title: "Economic calendar",
-    description: "Columns: Actual · Forecast · Previous · Forex Factory (UTC).",
+    description:
+      "Forex Factory week · Actual · Forecast · Previous · dual time UTC / UTC+7.",
     next24h: "Next 24h",
     today: "Today",
     tomorrow: "Tomorrow",
-    highImpact: "High impact",
+    highImpact: "High",
     week: "Week",
     error: "Calendar error",
     loading: "Loading calendar…",
@@ -436,6 +646,41 @@ const en: Messages = {
     colImpact: "Impact",
     colCcy: "Ccy",
     colEvent: "Event",
+    nextUp: "Next up",
+    nextHigh: "Next high",
+    noUpcoming: "No upcoming events in this scope",
+    inScope: "In scope",
+    window: "Window",
+    impactFilter: "Impact",
+    allImpact: "All",
+    highOnly: "High",
+    medPlus: "Med+",
+    impactLow: "Low",
+    impactMed: "Med",
+    impactHigh: "High",
+    currencyFilter: "Currency",
+    allCurrencies: "All",
+    majors: "Majors",
+    noEvents: "No events in this scope.",
+    noMatchFilter: "No events match the current filters.",
+    footerNote:
+      "Times UTC + UTC+7 · Source prefers FXEmpire (with Actual) · FF weekly fallback has no Actual · Educational only",
+    released: "Released",
+    due: "Due",
+    live: "Live",
+    upcoming: "Upcoming",
+    past: "Past",
+    inMins: "in {n}m",
+    inHours: "in {h}h {m}m",
+    agoMins: "{n}m ago",
+    agoHours: "{h}h {m}m ago",
+    now: "now",
+    moreEvents: "+{n} more",
+    source: "Calendar",
+    sourceFx: "FXEmpire · Actual · Forecast · Previous",
+    sourceFfNoActual: "FF weekly has no Actual — forecast/previous only",
+    pending: "pending",
+    surprise: "vs F",
   },
   sessions: {
     title: "Sessions & killzones",
@@ -445,7 +690,7 @@ const en: Messages = {
     sessionsCard: "Sessions",
     sessionsCardDesc: "Fixed UTC · dual labels",
     killzonesCard: "Killzones",
-    killzonesCardDesc: "ICT · fixed UTC",
+    killzonesCardDesc: "ICT · America/New_York",
     silverBulletCard: "Silver Bullet",
     silverBulletDesc: "America/New_York · DST-aware",
     sessionLabel: "Session",
@@ -457,7 +702,7 @@ const en: Messages = {
     dayMapTitle: "UTC day map",
     dayMapDesc: "White needle = now · hour axis UTC + UTC+7 below",
     footerNote:
-      "Session & KZ clocks are UTC-fixed · Silver Bullet uses NY local time · Display also shows UTC+7",
+      "FX sessions UTC · ICT killzones America/New_York (AIO) · Silver Bullet NY · Display also shows UTC+7",
   },
   watchlistExtra: {
     reset: "Reset",
@@ -546,6 +791,16 @@ const vi: Messages = {
     appearanceHint: "Sáng hoặc tối",
     language: "Ngôn ngữ",
     languageHint: "Chuyển toàn bộ giao diện desk sang ngôn ngữ đã chọn",
+    dataSource: "Nguồn dữ liệu",
+    dataSourceHint:
+      "Nguồn OHLC cho chart desk, watchlist, SMC và chat tools",
+    dataSourceDuka: "Dukascopy",
+    dataSourceDukaHint: "Lịch sử bank miễn phí · bid/ask · có DXY",
+    dataSourceGate: "Gate TradFi",
+    dataSourceGateHint: "CFD live · majors/XAU · không DXY",
+    dataSourceSaving: "Đang lưu…",
+    dataSourceSaved: "Đã lưu",
+    dataSourceError: "Không lưu được nguồn dữ liệu",
     phaseNote:
       "Forex Phase F: thanh khoản, premium/discount, đa khung, Silver Bullet, tương quan. Chat dùng SQLite.",
     weatherNote:
@@ -555,7 +810,7 @@ const vi: Messages = {
   },
   analyze: {
     title: "Phân tích",
-    description: "Biểu đồ và cấu trúc thị trường · chỉ mang tính giáo dục.",
+    description: "Biểu đồ zoom · bật chỉ báo khi cần · cấu trúc · chỉ mang tính giáo dục.",
     tabChart: "Biểu đồ",
     tabSmc: "SMC",
     tabSplit: "Song song",
@@ -565,6 +820,66 @@ const vi: Messages = {
     seriesUnavailable: "Không lấy được chuỗi giá",
     smcUnavailable: "Không lấy được SMC",
     smcTitle: "SMC / ICT",
+    indicators: "Chỉ báo",
+    indLevels: "Mức",
+    emaTitle: "Stack EMA",
+    emaBull: "Stack tăng",
+    emaBear: "Stack giảm",
+    emaMixed: "Stack lẫn",
+    emaInsufficient: "Thiếu dữ liệu",
+    priceAbove: "trên",
+    priceBelow: "dưới",
+    biasTitle: "Bias & range",
+    levelsTitle: "Pivot & S/R",
+    structureTitle: "Bản đồ cấu trúc",
+    modelBrief: "Tóm tắt model",
+    aiTitle: "Tín hiệu AI",
+    aiDescription:
+      "Đọc thị trường bằng lời thường + thiên hướng mua/bán · mang tính giáo dục.",
+    aiRun: "Chạy tín hiệu AI",
+    aiRerun: "Chạy lại AI",
+    aiLoading: "AI đang đọc cấu trúc…",
+    aiLoadingHint: "Thường vài giây · DeepSeek",
+    aiIdleHint:
+      "Bấm nút để nhận phân tích dễ hiểu và thiên hướng mua / bán / chờ.",
+    aiFailed: "Không tạo được phân tích AI",
+    aiDisclaimer:
+      "Chỉ mang tính giáo dục / heuristic — không phải lời khuyên đầu tư. Thị trường có thể đảo chiều nhanh; tự quản trị rủi ro.",
+    signalBuy: "Thiên mua (long)",
+    signalSell: "Thiên bán (short)",
+    signalWait: "Chờ — chưa rõ edge",
+    confidence: "Độ tin cậy",
+    confidenceLow: "thấp",
+    confidenceMedium: "trung bình",
+    confidenceHigh: "cao",
+    reasons: "Lý do",
+    risks: "Rủi ro / hủy kịch bản",
+    rawTech: "Hiện tóm tắt kỹ thuật thô (nâng cao)",
+    mtfHtf: "Khung lớn hơn",
+    mtfLtf: "Khung hiện tại",
+    mtfConfluence: "Đồng pha",
+    mtfHtfZone: "Vùng giá khung lớn",
+    mtfHtfStruct: "Cấu trúc gần nhất (khung lớn)",
+    mtfLtfStruct: "Cấu trúc gần nhất (khung này)",
+    obActive: "còn hiệu lực",
+    obBreaker: "đã phá",
+    heroZone: "Vùng",
+    presetClean: "Sạch",
+    presetTrend: "Xu hướng",
+    presetSmc: "SMC",
+    overlays: "Lớp phủ",
+    profileSaveAs: "Lưu",
+    profileSave: "OK",
+    profileUpdate: "Cập nhật",
+    profileDelete: "Xóa profile",
+    profileName: "Tên profile",
+    profileEdited: "Đã sửa",
+    detailsTitle: "Chi tiết",
+    detailsDescription: "Mở từng mục — ưu tiên bias trước.",
+    tabBias: "Bias",
+    tabLevels: "Mức",
+    tabEma: "EMA",
+    tabStructure: "Cấu trúc",
   },
   snapshot: {
     last: "Giá",
@@ -600,11 +915,12 @@ const vi: Messages = {
     down: "Giảm",
   },
   overview: {
-    title: "Tổng quan nghiên cứu",
-    description: "Desk ưu tiên cặp focus · phiên · lịch · chỉ mang tính giáo dục.",
+    title: "Command desk",
+    description: "Focus vàng · phiên live · lịch · chỉ mang tính giáo dục.",
     loading: "Đang tải snapshot desk…",
-    watchlistTitle: "Danh mục",
+    watchlistTitle: "Bảng thị trường",
     watchlistDesc: "H1 · cặp ưu tiên",
+    marketBoardDesc: "Chạm cặp để mở Analyze · xếp theo biến động",
     watchlistUnavailable: "Không tải được danh mục",
     loadingWatchlist: "Đang tải danh mục…",
     sessionsTitle: "Phiên",
@@ -612,9 +928,28 @@ const vi: Messages = {
     loadingSession: "Đang tải đồng hồ phiên…",
     calendarTitle: "Lịch · 24 giờ",
     calendarUpcoming: "Sắp tới",
+    calendarEmpty: "Không có sự kiện trong cửa sổ này.",
     highImpactCount: "{n} tin high impact",
     calendarUnavailable: "Không tải được lịch",
     loadingCalendar: "Đang tải lịch…",
+    heroFocus: "Cặp ưu tiên",
+    heroLoading: "Đang chờ snapshot thị trường…",
+    heroAnalyze: "Mở biểu đồ",
+    heroChat: "Hỏi chat",
+    heroAi: "Tín hiệu AI",
+    heroSpark: "Đường giá gần đây",
+    heroSessionQuiet: "Không có phiên đang mở",
+    pulseTitle: "Bản đồ 24h · UTC",
+    pulseNow: "Hiện tại",
+    remaining: "còn lại",
+    sessionActive: "Đang mở",
+    sessionElapsed: "phiên đã trôi",
+    sessionOff: "đóng",
+    nextHigh: "Tin high impact kế tiếp",
+    moverUp: "Tăng mạnh nhất",
+    moverDown: "Yếu nhất",
+    moverUpHint: "Biến động H1 tốt nhất trên board",
+    moverDownHint: "Biến động H1 yếu nhất trên board",
   },
   kpi: {
     focusGold: "Focus · Vàng",
@@ -665,11 +1000,12 @@ const vi: Messages = {
   },
   calendar: {
     title: "Lịch kinh tế",
-    description: "Cột: Thực tế · Dự báo · Trước đó · Forex Factory (UTC).",
-    next24h: "24 giờ tới",
+    description:
+      "Tuần Forex Factory · Thực tế · Dự báo · Trước đó · giờ kép UTC / UTC+7.",
+    next24h: "24h tới",
     today: "Hôm nay",
     tomorrow: "Ngày mai",
-    highImpact: "High impact",
+    highImpact: "High",
     week: "Tuần",
     error: "Lỗi lịch",
     loading: "Đang tải lịch…",
@@ -684,6 +1020,41 @@ const vi: Messages = {
     colImpact: "Mức",
     colCcy: "Tiền tệ",
     colEvent: "Sự kiện",
+    nextUp: "Sắp tới",
+    nextHigh: "High tiếp theo",
+    noUpcoming: "Không còn sự kiện trong phạm vi này",
+    inScope: "Trong phạm vi",
+    window: "Khung",
+    impactFilter: "Mức độ",
+    allImpact: "Tất cả",
+    highOnly: "High",
+    medPlus: "Med+",
+    impactLow: "Low",
+    impactMed: "Med",
+    impactHigh: "High",
+    currencyFilter: "Tiền tệ",
+    allCurrencies: "Tất cả",
+    majors: "Majors",
+    noEvents: "Không có sự kiện trong phạm vi này.",
+    noMatchFilter: "Không có sự kiện khớp bộ lọc hiện tại.",
+    footerNote:
+      "Giờ UTC + UTC+7 · Ưu tiên FXEmpire (có Actual) · FF tuần fallback không có Actual · Chỉ mang tính giáo dục",
+    released: "Đã ra",
+    due: "Sắp ra",
+    live: "Đang ra",
+    upcoming: "Sắp tới",
+    past: "Đã qua",
+    inMins: "còn {n}p",
+    inHours: "còn {h}g {m}p",
+    agoMins: "{n}p trước",
+    agoHours: "{h}g {m}p trước",
+    now: "hiện tại",
+    moreEvents: "+{n} nữa",
+    source: "Lịch",
+    sourceFx: "FXEmpire · Thực tế · Dự báo · Trước đó",
+    sourceFfNoActual: "FF tuần không có Actual — chỉ forecast/previous",
+    pending: "chờ",
+    surprise: "vs F",
   },
   sessions: {
     title: "Phiên & killzone",
@@ -694,7 +1065,7 @@ const vi: Messages = {
     sessionsCard: "Phiên",
     sessionsCardDesc: "UTC cố định · nhãn kép",
     killzonesCard: "Killzone",
-    killzonesCardDesc: "ICT · UTC cố định",
+    killzonesCardDesc: "ICT · America/New_York",
     silverBulletCard: "Silver Bullet",
     silverBulletDesc: "America/New_York · có DST",
     sessionLabel: "Phiên",
@@ -706,7 +1077,7 @@ const vi: Messages = {
     dayMapTitle: "Bản đồ ngày UTC",
     dayMapDesc: "Kim trắng = hiện tại · trục giờ UTC + UTC+7 bên dưới",
     footerNote:
-      "Đồng hồ phiên & killzone theo UTC cố định · Silver Bullet theo giờ NY · Hiển thị kèm UTC+7",
+      "Phiên FX theo UTC · Killzone ICT theo America/New_York (AIO) · Silver Bullet NY · Hiển thị kèm UTC+7",
   },
   watchlistExtra: {
     reset: "Đặt lại",
@@ -746,11 +1117,20 @@ export const MESSAGES: Record<Locale, Messages> = { en, vi };
 /** Localize common bias / confluence tokens from SMC payloads. */
 export function localizeBias(raw: string, bias: Messages["bias"]): string {
   const s = raw.toLowerCase().trim();
+  // Prefer full confluence tokens before bare bull/bear matches
+  if (s.includes("aligned") && s.includes("bull")) {
+    return `${bias.aligned} · ${bias.bullish}`;
+  }
+  if (s.includes("aligned") && s.includes("bear")) {
+    return `${bias.aligned} · ${bias.bearish}`;
+  }
+  if (s.includes("mix") || s.includes("conflict")) return bias.mixed;
   if (s.includes("bull")) return bias.bullish;
   if (s.includes("bear")) return bias.bearish;
-  if (s.includes("mix") || s.includes("conflict")) return bias.mixed;
-  if (s.startsWith("aligned") || s.includes("aligned")) return bias.aligned;
+  if (s.includes("aligned")) return bias.aligned;
   if (s.includes("neutral")) return bias.neutral;
+  // Never surface pipe dumps / key=value machine briefs in UI
+  if (s.includes("=") || s.includes("|")) return bias.neutral;
   return raw;
 }
 
