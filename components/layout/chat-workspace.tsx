@@ -37,6 +37,7 @@ import { useLabChatRuntime } from "@/hooks/use-lab-chat-runtime";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import {
   DEFAULT_LAB_SETTINGS,
+  fetchServerDataSource,
   loadLabSettings,
   saveLabSettings,
   type LabSettings,
@@ -132,9 +133,9 @@ const MobileThreadSheet: FC = () => {
     </SheetTrigger>
     <SheetContent
       side="left"
-      className="flex w-72 flex-col border-border/40 bg-background/95 p-0 backdrop-blur-xl dark:bg-black/90"
+      className="glass-elevated flex w-72 flex-col p-0"
     >
-      <div className="flex h-12 items-center border-b border-border/40 px-4 text-sm font-medium">
+      <div className="flex h-12 items-center border-b glass-hairline px-4 text-sm font-medium">
         {t.chat.threads}
       </div>
       <div className="relative flex-1 overflow-y-auto p-3">
@@ -247,8 +248,8 @@ function ChatInner({
           </div>
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-2 md:pl-0">
             {q ? (
-              <div className="mb-2 shrink-0 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100/90">
-                <span className="font-medium text-emerald-300">
+              <div className="mb-2 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-primary">
+                <span className="font-medium text-primary">
                   {t.chat.fromDesk} ·{" "}
                 </span>
                 <span className="line-clamp-2 text-muted-foreground sm:line-clamp-1">
@@ -261,9 +262,7 @@ function ChatInner({
             ) : null}
             <div
               className={cn(
-                "flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border/40 shadow-sm",
-                "bg-background dark:border-emerald-500/10 dark:bg-black/40",
-                "dark:shadow-[0_0_0_1px_rgba(16,185,129,0.04)] dark:backdrop-blur-md",
+                "glass-surface glass-accent-ring flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl",
               )}
             >
               <main className="min-h-0 flex-1 overflow-hidden [&_.aui-thread-root]:bg-transparent">
@@ -285,8 +284,17 @@ export function ChatWorkspace() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setSettings(loadLabSettings());
+    const local = loadLabSettings();
+    setSettings(local);
     setReady(true);
+    void fetchServerDataSource().then((dataSource) => {
+      setSettings((prev) => {
+        if (prev.dataSource === dataSource) return prev;
+        const next = { ...prev, dataSource };
+        saveLabSettings(next);
+        return next;
+      });
+    });
   }, []);
 
   const onSettingsChange = (next: LabSettings) => {

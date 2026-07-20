@@ -1,49 +1,57 @@
 import {
   getHistoricalRates,
   type JsonItem,
-  type TimeframeType,
 } from "dukascopy-node";
 
-import {
-  analyzeBars,
-  formatPrice,
-  type ForexAnalysis,
-  type OhlcBar,
-} from "./analyze";
+import { buildSeriesResultFromBars } from "./build-series-result";
 import { cacheGet, cacheSet, ttlForTimeframe } from "./cache";
+import type { ForexDataSource } from "./data-source";
+import { fetchGateTradfiSeries } from "./gate-tradfi";
 import {
   FOREX_PAIRS,
   resolveForexSymbol,
   supportedPairsHelp,
-  type ForexSymbol,
 } from "./instruments";
+import { resolveServerDataSource } from "./resolve-source";
+import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 
-export type ForexTimeframe = Extract<
-  TimeframeType,
-  "m5" | "m15" | "m30" | "h1" | "h4" | "d1"
->;
+export type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 
-export type ForexSeriesResult = {
-  symbol: ForexSymbol;
-  label: string;
+function parseDateInput(value: string, endOfDay = false): Date | null {
+  const raw = value.trim();
+  if (!raw) return null;
+  const d = new Date(
+    raw.length <= 10
+      ? `${raw}T${endOfDay ? "23:59:59" : "00:00:00"}.000Z`
+      : raw,
+  );
+  if (Number.isNaN(d.getTime())) return null;
+  return d;
+}
+
+function cacheKey(opts: {
   instrument: string;
-  timeframe: ForexTimeframe;
-  from: string;
-  to: string;
-  /** Sampled bars for chart rendering (≤ ~120) */
-  bars: OhlcBar[];
-  /**
-   * Full OHLC series for indicators/SMC (server-side only — do not stream raw to model).
-   * May be omitted on cache hits from older cache entries.
-   */
-  fullBars?: OhlcBar[];
-  /** Full unsampled bars for analysis (may equal bars) */
-  analysisBars: number;
-  analysis: ForexAnalysis;
-  cached?: boolean;
-};
+  timeframe: string;
+  fromIso: string;
+  toIso: string;
+  priceType: string;
+  maxChartBars: number;
+}) {
+  const hourBucket = new Date().toISOString().slice(0, 13);
+  return [
+    "duka",
+    opts.instrument,
+    opts.timeframe,
+    opts.fromIso.slice(0, 13),
+    opts.toIso.slice(0, 13),
+    opts.priceType,
+    `mcb${opts.maxChartBars}`,
+    "tail",
+    hourBucket,
+  ].join(":");
+}
 
-function toBars(items: JsonItem[]): OhlcBar[] {
+function toBars(items: JsonItem[]) {
   return items
     .filter(
       (b) =>
@@ -64,34 +72,7 @@ function toBars(items: JsonItem[]): OhlcBar[] {
     .sort((a, b) => a.timestamp - b.timestamp);
 }
 
-function parseDateInput(value: string, endOfDay = false): Date | null {
-  const raw = value.trim();
-  if (!raw) return null;
-  // YYYY-MM-DD or full ISO
-  const d = new Date(raw.length <= 10 ? `${raw}T${endOfDay ? "23:59:59" : "00:00:00"}.000Z` : raw);
-  if (Number.isNaN(d.getTime())) return null;
-  return d;
-}
-
-function cacheKey(opts: {
-  instrument: string;
-  timeframe: string;
-  fromIso: string;
-  toIso: string;
-  priceType: string;
-}) {
-  const hourBucket = new Date().toISOString().slice(0, 13);
-  return [
-    opts.instrument,
-    opts.timeframe,
-    opts.fromIso.slice(0, 13),
-    opts.toIso.slice(0, 13),
-    opts.priceType,
-    hourBucket,
-  ].join(":");
-}
-
-export async function fetchForexSeries(options: {
+export type FetchForexSeriesOptions = {
   symbol: string;
   timeframe?: ForexTimeframe;
   /** Prefer this over lookbackDays when user gives an explicit start date */
@@ -100,7 +81,22 @@ export async function fetchForexSeries(options: {
   lookbackDays?: number;
   priceType?: "bid" | "ask";
   bypassCache?: boolean;
-}): Promise<ForexSeriesResult | { error: string }> {
+  /**
+   * Max OHLC points returned in `bars` (chart payload).
+   * Full series always kept in `fullBars` for indicators.
+   * Default 120 (chat tools); desk analyze uses ~1000.
+   */
+  maxChartBars?: number;
+  /**
+   * Override market data provider. When omitted, callers should pass
+   * the user preference (desk prefs) or DEFAULT_FOREX_DATA_SOURCE.
+   */
+  source?: ForexDataSource;
+};
+
+export async function fetchDukascopySeries(
+  options: FetchForexSeriesOptions,
+): Promise<ForexSeriesResult | { error: string }> {
   const symbol = resolveForexSymbol(options.symbol);
   if (!symbol) {
     return {
@@ -111,6 +107,10 @@ export async function fetchForexSeries(options: {
   const meta = FOREX_PAIRS[symbol];
   const timeframe: ForexTimeframe = options.timeframe ?? "h1";
   const priceType = options.priceType ?? "bid";
+  const maxChartBars = Math.min(
+    Math.max(options.maxChartBars ?? 120, 20),
+    2000,
+  );
 
   const to =
     (options.toDate && parseDateInput(options.toDate, true)) || new Date();
@@ -118,11 +118,18 @@ export async function fetchForexSeries(options: {
   if (options.fromDate) {
     const parsed = parseDateInput(options.fromDate, false);
     if (!parsed) {
-      return { error: `fromDate không hợp lệ: “${options.fromDate}”. Dùng YYYY-MM-DD.` };
+      return {
+        error: `fromDate không hợp lệ: “${options.fromDate}”. Dùng YYYY-MM-DD.`,
+      };
     }
     from = parsed;
   } else {
-    const lookbackDays = Math.min(Math.max(options.lookbackDays ?? 7, 1), 90);
+    const lookbackCap =
+      timeframe === "m5" ? 7 : timeframe === "d1" ? 500 : 120;
+    const lookbackDays = Math.min(
+      Math.max(options.lookbackDays ?? 7, 1),
+      lookbackCap,
+    );
     from = new Date(to.getTime() - lookbackDays * 24 * 60 * 60 * 1000);
   }
 
@@ -130,9 +137,14 @@ export async function fetchForexSeries(options: {
     return { error: "fromDate phải trước toDate." };
   }
 
-  // Cap range: m5 is dense — keep short windows
   const maxDays =
-    timeframe === "m5" ? 7 : timeframe === "m15" || timeframe === "m30" ? 30 : 90;
+    timeframe === "m5"
+      ? 7
+      : timeframe === "m15" || timeframe === "m30"
+        ? 45
+        : timeframe === "d1"
+          ? 500
+          : 120;
   const maxSpanMs = maxDays * 24 * 60 * 60 * 1000;
   if (to.getTime() - from.getTime() > maxSpanMs) {
     from = new Date(to.getTime() - maxSpanMs);
@@ -147,12 +159,13 @@ export async function fetchForexSeries(options: {
     fromIso,
     toIso,
     priceType,
+    maxChartBars,
   });
 
   if (!options.bypassCache) {
     const hit = cacheGet<ForexSeriesResult>(key);
     if (hit) {
-      return { ...hit, cached: true };
+      return { ...hit, cached: true, source: "dukascopy" };
     }
   }
 
@@ -178,65 +191,18 @@ export async function fetchForexSeries(options: {
     }
 
     const bars = toBars(raw as JsonItem[]);
-    if (bars.length === 0) {
-      return { error: `Dữ liệu ${symbol} rỗng sau khi chuẩn hoá OHLC.` };
-    }
-
-    // Analyze on FULL series; sample only for chart rendering
-    const analysisFull = analyzeBars(bars);
-    if (!analysisFull) {
-      return { error: `Không phân tích được ${symbol}.` };
-    }
-
-    const maxPoints = 120;
-    const step = Math.max(1, Math.ceil(bars.length / maxPoints));
-    const sampled =
-      step === 1
-        ? bars
-        : bars.filter((_, i) => i % step === 0 || i === bars.length - 1);
-
-    const decimals = meta.decimals;
-    const roundedBars = sampled.map((b) => ({
-      ...b,
-      open: formatPrice(b.open, decimals),
-      high: formatPrice(b.high, decimals),
-      low: formatPrice(b.low, decimals),
-      close: formatPrice(b.close, decimals),
-    }));
-
-    const fullRounded = bars.map((b) => ({
-      ...b,
-      open: formatPrice(b.open, decimals),
-      high: formatPrice(b.high, decimals),
-      low: formatPrice(b.low, decimals),
-      close: formatPrice(b.close, decimals),
-    }));
-
-    const result: ForexSeriesResult = {
+    const result = buildSeriesResultFromBars({
       symbol,
-      label: meta.label,
       instrument: meta.instrument,
       timeframe,
-      from: fromIso,
-      to: toIso,
-      bars: roundedBars,
-      fullBars: fullRounded,
-      analysisBars: bars.length,
-      analysis: {
-        ...analysisFull,
-        last: formatPrice(analysisFull.last, decimals),
-        open: formatPrice(analysisFull.open, decimals),
-        high: formatPrice(analysisFull.high, decimals),
-        low: formatPrice(analysisFull.low, decimals),
-        sma: formatPrice(analysisFull.sma, decimals),
-        change: formatPrice(analysisFull.change, decimals),
-        changePct: formatPrice(analysisFull.changePct, 3),
-        range: formatPrice(analysisFull.range, decimals),
-        rangePct: formatPrice(analysisFull.rangePct, 3),
-        volatilityPct: formatPrice(analysisFull.volatilityPct, 3),
-      },
-      cached: false,
-    };
+      fromIso,
+      toIso,
+      bars,
+      maxChartBars,
+      source: "dukascopy",
+    });
+
+    if ("error" in result) return result;
 
     cacheSet(key, result, ttlForTimeframe(timeframe));
     return result;
@@ -244,6 +210,20 @@ export async function fetchForexSeries(options: {
     const message = error instanceof Error ? error.message : String(error);
     return { error: `Dukascopy lỗi khi lấy ${symbol}: ${message}` };
   }
+}
+
+/**
+ * Unified market series fetch. Dispatches to Dukascopy or Gate TradFi.
+ * When `source` is omitted, uses desk preference (SQLite) then Dukascopy.
+ */
+export async function fetchForexSeries(
+  options: FetchForexSeriesOptions,
+): Promise<ForexSeriesResult | { error: string }> {
+  const source = options.source ?? resolveServerDataSource();
+  if (source === "gate") {
+    return fetchGateTradfiSeries(options);
+  }
+  return fetchDukascopySeries(options);
 }
 
 export function formatBarLabel(

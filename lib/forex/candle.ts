@@ -5,12 +5,19 @@
 
 export type CandleDatum = {
   t: string;
+  /** Unix time in seconds (for interactive charts / lightweight-charts) */
+  time?: number;
   open: number;
   high: number;
   low: number;
   close: number;
   isUp: boolean;
 };
+
+/** Normalize dukascopy / ms timestamps → unix seconds */
+export function toUnixSeconds(timestamp: number): number {
+  return timestamp > 1e12 ? Math.floor(timestamp / 1000) : Math.floor(timestamp);
+}
 
 export function barsToCandleData(
   bars: Array<{
@@ -24,6 +31,7 @@ export function barsToCandleData(
 ): CandleDatum[] {
   return bars.map((b) => ({
     t: labelFn(b.timestamp),
+    time: toUnixSeconds(b.timestamp),
     open: b.open,
     high: b.high,
     low: b.low,

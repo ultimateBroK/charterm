@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { I18nProvider } from "@/lib/i18n";
 import {
   DEFAULT_LAB_SETTINGS,
+  fetchServerDataSource,
   loadLabSettings,
   saveLabSettings,
   type LabSettings,
@@ -20,8 +21,18 @@ export function DeskProviders({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    setSettings(loadLabSettings());
+    const local = loadLabSettings();
+    setSettings(local);
     setReady(true);
+    // Server prefs are authoritative for market data provider
+    void fetchServerDataSource().then((dataSource) => {
+      setSettings((prev) => {
+        if (prev.dataSource === dataSource) return prev;
+        const next = { ...prev, dataSource };
+        saveLabSettings(next);
+        return next;
+      });
+    });
   }, []);
 
   const onSettingsChange = useCallback((next: LabSettings) => {

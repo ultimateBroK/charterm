@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { dataSourceLabel } from "@/lib/forex/data-source";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
@@ -62,7 +63,7 @@ export function DeskTopbar({
   return (
     <header
       className={cn(
-        "flex h-12 shrink-0 items-center gap-2 border-b border-border/40 px-3 md:px-4",
+        "flex h-12 shrink-0 items-center gap-2 border-b glass-nav glass-hairline px-3 md:px-4",
         className,
       )}
     >
@@ -79,9 +80,9 @@ export function DeskTopbar({
         </SheetTrigger>
         <SheetContent
           side="left"
-          className="flex w-72 flex-col border-border/40 bg-background/95 p-0 backdrop-blur-xl dark:bg-black/90"
+          className="glass-elevated flex w-72 flex-col p-0"
         >
-          <SheetHeader className="border-b border-border/40 px-4 py-3">
+          <SheetHeader className="border-b glass-hairline px-4 py-3">
             <SheetTitle className="sr-only">{t.common.navigation}</SheetTitle>
             <ProductLogo />
           </SheetHeader>
@@ -121,6 +122,14 @@ export function DeskTopbar({
           {t.settings.thinkingBadge}
         </Badge>
       ) : null}
+
+      <Badge
+        variant="outline"
+        className="hidden text-[10px] sm:inline-flex"
+        title={t.settings.dataSourceHint}
+      >
+        {dataSourceLabel(settings.dataSource)}
+      </Badge>
 
       <Badge
         variant="outline"

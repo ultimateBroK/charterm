@@ -30,3 +30,19 @@ export const DESK_LOOKBACK_DAYS: Record<ForexTimeframe, number> = {
   h4: 21,
   d1: 90,
 };
+
+/**
+ * Analyze page lookback — aim for ~800–1200 chartable bars
+ * (H1 ≈ 24×5/week → ~70 calendar days ≈ 1000 sessions).
+ */
+export const DESK_ANALYZE_LOOKBACK: Record<ForexTimeframe, number> = {
+  m5: 5,
+  m15: 14,
+  m30: 28,
+  h1: 70,
+  h4: 120,
+  d1: 400,
+};
+
+/** Max candle points on Analyze chart (zoomable) */
+export const DESK_ANALYZE_MAX_BARS = 1000;

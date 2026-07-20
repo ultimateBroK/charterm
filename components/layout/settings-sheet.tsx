@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Settings2Icon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -16,12 +17,19 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import {
+  FOREX_DATA_SOURCES,
+  type ForexDataSource,
+} from "@/lib/forex/data-source";
+import {
   LOCALES,
   LOCALE_LABEL,
   useI18n,
   type Locale,
 } from "@/lib/i18n";
-import type { LabSettings } from "@/lib/lab-settings";
+import {
+  persistDataSourceToServer,
+  type LabSettings,
+} from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
 import { ThemeToggle } from "./theme-toggle";
@@ -40,6 +48,28 @@ export function SettingsSheet({
   modelId,
 }: SettingsSheetProps) {
   const { t } = useI18n();
+  const [sourceStatus, setSourceStatus] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const [sourceError, setSourceError] = useState<string | null>(null);
+
+  const setDataSource = async (dataSource: ForexDataSource) => {
+    if (dataSource === settings.dataSource) return;
+    const next = { ...settings, dataSource };
+    onChange(next);
+    setSourceStatus("saving");
+    setSourceError(null);
+    try {
+      await persistDataSourceToServer(dataSource);
+      setSourceStatus("saved");
+      window.setTimeout(() => setSourceStatus("idle"), 1500);
+    } catch (err) {
+      setSourceStatus("error");
+      setSourceError(
+        err instanceof Error ? err.message : t.settings.dataSourceError,
+      );
+    }
+  };
 
   return (
     <Sheet>
@@ -53,7 +83,7 @@ export function SettingsSheet({
           <Settings2Icon className="size-4" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-full sm:max-w-md">
+      <SheetContent className="glass-elevated w-full sm:max-w-md">
         <SheetHeader>
           <SheetTitle>{t.settings.title}</SheetTitle>
           <SheetDescription>{t.settings.description}</SheetDescription>
@@ -64,7 +94,7 @@ export function SettingsSheet({
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
               {t.settings.model}
             </p>
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
+            <div className="glass-inset flex items-center justify-between gap-3 rounded-lg px-3 py-2">
               <div>
                 <p className="text-sm font-medium">DeepSeek V4 Flash</p>
                 <p className="text-xs text-muted-foreground">{modelId}</p>
@@ -116,7 +146,7 @@ export function SettingsSheet({
                 id="locale"
                 role="radiogroup"
                 aria-label={t.settings.language}
-                className="flex rounded-lg border border-border/50 bg-background/40 p-0.5 dark:border-white/[0.08] dark:bg-black/30"
+                className="glass-chip flex rounded-lg p-0.5"
               >
                 {LOCALES.map((loc) => {
                   const active = settings.locale === loc;
@@ -135,7 +165,7 @@ export function SettingsSheet({
                       className={cn(
                         "flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors touch-manipulation",
                         active
-                          ? "bg-emerald-500/15 text-emerald-300 shadow-sm"
+                          ? "bg-primary-soft text-primary shadow-sm"
                           : "text-muted-foreground hover:text-foreground/80",
                       )}
                     >
@@ -147,6 +177,76 @@ export function SettingsSheet({
                   );
                 })}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="space-y-0.5">
+                <Label id="data-source-label">{t.settings.dataSource}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t.settings.dataSourceHint}
+                </p>
+              </div>
+              <div
+                role="radiogroup"
+                aria-labelledby="data-source-label"
+                className="space-y-2"
+              >
+                {FOREX_DATA_SOURCES.map((src) => {
+                  const active = settings.dataSource === src;
+                  const title =
+                    src === "gate"
+                      ? t.settings.dataSourceGate
+                      : t.settings.dataSourceDuka;
+                  const hint =
+                    src === "gate"
+                      ? t.settings.dataSourceGateHint
+                      : t.settings.dataSourceDukaHint;
+                  return (
+                    <button
+                      key={src}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      disabled={sourceStatus === "saving"}
+                      onClick={() => void setDataSource(src)}
+                      className={cn(
+                        "w-full rounded-lg border px-3 py-2.5 text-left transition-colors touch-manipulation",
+                        active
+                          ? "border-primary/40 bg-primary-soft/60"
+                          : "border-border/60 hover:bg-muted/30",
+                        sourceStatus === "saving" && "opacity-70",
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium">{title}</span>
+                        {active ? (
+                          <Badge variant="secondary" className="text-[10px]">
+                            active
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {hint}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+              {sourceStatus === "saving" ? (
+                <p className="text-[11px] text-muted-foreground">
+                  {t.settings.dataSourceSaving}
+                </p>
+              ) : null}
+              {sourceStatus === "saved" ? (
+                <p className="text-[11px] text-primary">
+                  {t.settings.dataSourceSaved}
+                </p>
+              ) : null}
+              {sourceStatus === "error" ? (
+                <p className="text-[11px] text-destructive" role="alert">
+                  {sourceError ?? t.settings.dataSourceError}
+                </p>
+              ) : null}
             </div>
           </section>
 

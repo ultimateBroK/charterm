@@ -1,0 +1,130 @@
+import {
+  analyzeBars,
+  formatPrice,
+  type OhlcBar,
+} from "./analyze";
+import type { ForexDataSource } from "./data-source";
+import { FOREX_PAIRS, type ForexSymbol } from "./instruments";
+import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
+
+/**
+ * Shared OHLC → ForexSeriesResult packaging (chart sample + fullBars + analysis).
+ */
+export function buildSeriesResultFromBars(options: {
+  symbol: ForexSymbol;
+  instrument: string;
+  timeframe: ForexTimeframe;
+  fromIso: string;
+  toIso: string;
+  bars: OhlcBar[];
+  maxChartBars: number;
+  source: ForexDataSource;
+  cached?: boolean;
+}): ForexSeriesResult | { error: string } {
+  const {
+    symbol,
+    instrument,
+    timeframe,
+    fromIso,
+    toIso,
+    bars,
+    maxChartBars,
+    source,
+    cached = false,
+  } = options;
+
+  if (bars.length === 0) {
+    return { error: `Dữ liệu ${symbol} rỗng sau khi chuẩn hoá OHLC.` };
+  }
+
+  const analysisFull = analyzeBars(bars);
+  if (!analysisFull) {
+    return { error: `Không phân tích được ${symbol}.` };
+  }
+
+  const sampled =
+    bars.length <= maxChartBars ? bars : bars.slice(bars.length - maxChartBars);
+
+  const decimals = FOREX_PAIRS[symbol].decimals;
+  const roundBar = (b: OhlcBar): OhlcBar => ({
+    ...b,
+    open: formatPrice(b.open, decimals),
+    high: formatPrice(b.high, decimals),
+    low: formatPrice(b.low, decimals),
+    close: formatPrice(b.close, decimals),
+  });
+
+  return {
+    symbol,
+    label: FOREX_PAIRS[symbol].label,
+    instrument,
+    timeframe,
+    from: fromIso,
+    to: toIso,
+    bars: sampled.map(roundBar),
+    fullBars: bars.map(roundBar),
+    analysisBars: bars.length,
+    source,
+    analysis: {
+      ...analysisFull,
+      last: formatPrice(analysisFull.last, decimals),
+      open: formatPrice(analysisFull.open, decimals),
+      high: formatPrice(analysisFull.high, decimals),
+      low: formatPrice(analysisFull.low, decimals),
+      sma: formatPrice(analysisFull.sma, decimals),
+      change: formatPrice(analysisFull.change, decimals),
+      changePct: formatPrice(analysisFull.changePct, 3),
+      range: formatPrice(analysisFull.range, decimals),
+      rangePct: formatPrice(analysisFull.rangePct, 3),
+      volatilityPct: formatPrice(analysisFull.volatilityPct, 3),
+    },
+    cached,
+  };
+}
+
+/** Aggregate lower-TF bars into higher TF (e.g. 1m → 5m, 15m → 30m). */
+export function aggregateOhlcBars(
+  bars: OhlcBar[],
+  periodMs: number,
+): OhlcBar[] {
+  if (bars.length === 0 || periodMs <= 0) return [];
+  const sorted = [...bars].sort((a, b) => a.timestamp - b.timestamp);
+  const groups = new Map<number, OhlcBar[]>();
+
+  for (const bar of sorted) {
+    const bucket = Math.floor(bar.timestamp / periodMs) * periodMs;
+    const list = groups.get(bucket);
+    if (list) list.push(bar);
+    else groups.set(bucket, [bar]);
+  }
+
+  const out: OhlcBar[] = [];
+  for (const [bucket, group] of [...groups.entries()].sort(
+    (a, b) => a[0] - b[0],
+  )) {
+    if (group.length === 0) continue;
+    const first = group[0]!;
+    const last = group[group.length - 1]!;
+    let high = first.high;
+    let low = first.low;
+    let volume = 0;
+    let hasVol = false;
+    for (const g of group) {
+      if (g.high > high) high = g.high;
+      if (g.low < low) low = g.low;
+      if (typeof g.volume === "number") {
+        volume += g.volume;
+        hasVol = true;
+      }
+    }
+    out.push({
+      timestamp: bucket,
+      open: first.open,
+      high,
+      low,
+      close: last.close,
+      volume: hasVol ? volume : undefined,
+    });
+  }
+  return out;
+}

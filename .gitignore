@@ -27,6 +27,7 @@ codedb.snapshot
 # local data & caches
 /data
 /.cache
+/indi-pine/1.pine
 
 # debug
 npm-debug.log*
