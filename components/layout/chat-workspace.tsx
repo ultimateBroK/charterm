@@ -34,28 +34,37 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useLabChatRuntime } from "@/hooks/use-lab-chat-runtime";
+import { I18nProvider, useI18n } from "@/lib/i18n";
+import {
+  DEFAULT_LAB_SETTINGS,
+  loadLabSettings,
+  saveLabSettings,
+  type LabSettings,
+} from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 import { labToolkit } from "@/toolkit";
 
 import { ChatWelcome } from "./chat-welcome";
 import { DashboardShell } from "./dashboard-shell";
-import type { LabSettings } from "./settings-sheet";
 
 const THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
 
 const ThreadTitle: FC = () => {
+  const { t } = useI18n();
   const title = useAuiState(
     (s) =>
-      s.threads.threadItems.find((t) => t.id === s.threads.mainThreadId)?.title,
+      s.threads.threadItems.find((th) => th.id === s.threads.mainThreadId)
+        ?.title,
   );
   return (
     <span className="hidden min-w-0 max-w-[12rem] truncate text-xs text-muted-foreground sm:inline md:max-w-xs">
-      {title ?? "New Chat"}
+      {title ?? t.chat.newChat}
     </span>
   );
 };
 
 const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
+  const { t } = useI18n();
   const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0);
   const [search, setSearch] = useState("");
 
@@ -88,7 +97,7 @@ const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
             />
           </TooltipTrigger>
           {collapsed && (
-            <TooltipContent side="right">New Thread</TooltipContent>
+            <TooltipContent side="right">{t.chat.newChat}</TooltipContent>
           )}
         </Tooltip>
         <div
@@ -108,7 +117,9 @@ const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
   );
 };
 
-const MobileThreadSheet: FC = () => (
+const MobileThreadSheet: FC = () => {
+  const { t } = useI18n();
+  return (
   <Sheet>
     <SheetTrigger asChild>
       <Button
@@ -116,7 +127,7 @@ const MobileThreadSheet: FC = () => (
         size="sm"
         className="h-8 gap-1.5 px-2 text-xs md:hidden"
       >
-        Threads
+        {t.chat.threads}
       </Button>
     </SheetTrigger>
     <SheetContent
@@ -124,14 +135,15 @@ const MobileThreadSheet: FC = () => (
       className="flex w-72 flex-col border-border/40 bg-background/95 p-0 backdrop-blur-xl dark:bg-black/90"
     >
       <div className="flex h-12 items-center border-b border-border/40 px-4 text-sm font-medium">
-        Threads
+        {t.chat.threads}
       </div>
       <div className="relative flex-1 overflow-y-auto p-3">
         <ThreadList />
       </div>
     </SheetContent>
   </Sheet>
-);
+  );
+};
 
 function ChatInner({
   settings,
@@ -140,6 +152,7 @@ function ChatInner({
   settings: LabSettings;
   onSettingsChange: (next: LabSettings) => void;
 }) {
+  const { t } = useI18n();
   const [railCollapsed, setRailCollapsed] = useState(false);
   const searchParams = useSearchParams();
   const q = searchParams.get("q");
@@ -194,7 +207,7 @@ function ChatInner({
       ...(q
         ? [
             {
-              title: "From desk",
+              title: t.chat.fromDesk,
               label: "Prefill",
               prompt: q,
             },
@@ -215,7 +228,9 @@ function ChatInner({
             <TooltipIconButton
               variant="ghost"
               size="icon"
-              tooltip={railCollapsed ? "Show threads" : "Hide threads"}
+              tooltip={
+                railCollapsed ? t.chat.showThreads : t.chat.hideThreads
+              }
               side="bottom"
               onClick={toggleRail}
               className="hidden size-8 md:flex"
@@ -233,12 +248,14 @@ function ChatInner({
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-2 md:pl-0">
             {q ? (
               <div className="mb-2 shrink-0 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100/90">
-                <span className="font-medium text-emerald-300">From desk · </span>
+                <span className="font-medium text-emerald-300">
+                  {t.chat.fromDesk} ·{" "}
+                </span>
                 <span className="line-clamp-2 text-muted-foreground sm:line-clamp-1">
                   {q}
                 </span>
                 <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                  Use suggestion “From desk” below, or paste into composer.
+                  {t.chat.fromDeskHint}
                 </span>
               </div>
             ) : null}
@@ -264,7 +281,18 @@ function ChatInner({
  * Full chat tab: AI runtime + thread list + thread UI inside DashboardShell.
  */
 export function ChatWorkspace() {
-  const [settings, setSettings] = useState<LabSettings>({ thinking: true });
+  const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setSettings(loadLabSettings());
+    setReady(true);
+  }, []);
+
+  const onSettingsChange = (next: LabSettings) => {
+    setSettings(next);
+    saveLabSettings(next);
+  };
 
   const transport = useMemo(
     () =>
@@ -278,10 +306,18 @@ export function ChatWorkspace() {
   );
 
   const runtime = useLabChatRuntime({ transport });
+  const locale = ready ? settings.locale : DEFAULT_LAB_SETTINGS.locale;
 
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
-      <ChatInner settings={settings} onSettingsChange={setSettings} />
-    </AssistantRuntimeProvider>
+    <I18nProvider
+      locale={locale}
+      onLocaleChange={(nextLocale) =>
+        onSettingsChange({ ...settings, locale: nextLocale })
+      }
+    >
+      <AssistantRuntimeProvider runtime={runtime}>
+        <ChatInner settings={settings} onSettingsChange={onSettingsChange} />
+      </AssistantRuntimeProvider>
+    </I18nProvider>
   );
 }

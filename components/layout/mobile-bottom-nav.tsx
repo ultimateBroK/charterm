@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { DESK_NAV } from "./app-nav";
@@ -13,6 +14,7 @@ import { DESK_NAV } from "./app-nav";
  */
 export function MobileBottomNav() {
   const pathname = usePathname() || "/";
+  const { t } = useI18n();
   // Keep 5 items for thumb reach: Overview, Watchlist, Analyze, Corr via watchlist, Chat last
   const items = DESK_NAV.filter((n) =>
     ["/", "/watchlist", "/analyze", "/calendar", "/chat"].includes(n.href),
@@ -20,7 +22,7 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t.nav.primary}
       className={cn(
         "fixed inset-x-0 bottom-0 z-40 border-t border-border/50 bg-background/90 backdrop-blur-xl md:hidden",
         "pb-[env(safe-area-inset-bottom,0px)]",
@@ -33,6 +35,7 @@ export function MobileBottomNav() {
               ? pathname === item.href
               : pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
+          const label = t.nav[item.key];
           return (
             <li key={item.href}>
               <Link
@@ -46,7 +49,7 @@ export function MobileBottomNav() {
                 )}
               >
                 <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} />
-                <span className="truncate px-0.5">{item.label}</span>
+                <span className="truncate px-0.5">{label}</span>
               </Link>
             </li>
           );

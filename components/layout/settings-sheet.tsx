@@ -15,12 +15,18 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import {
+  LOCALES,
+  LOCALE_LABEL,
+  useI18n,
+  type Locale,
+} from "@/lib/i18n";
+import type { LabSettings } from "@/lib/lab-settings";
+import { cn } from "@/lib/utils";
 
 import { ThemeToggle } from "./theme-toggle";
 
-export type LabSettings = {
-  thinking: boolean;
-};
+export type { LabSettings };
 
 type SettingsSheetProps = {
   settings: LabSettings;
@@ -33,31 +39,36 @@ export function SettingsSheet({
   onChange,
   modelId,
 }: SettingsSheetProps) {
+  const { t } = useI18n();
+
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-8" aria-label="Cài đặt">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          aria-label={t.settings.ariaLabel}
+        >
           <Settings2Icon className="size-4" />
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Cài đặt lab</SheetTitle>
-          <SheetDescription>
-            Tùy chọn hiển thị và model. API key chỉ nằm server-side.
-          </SheetDescription>
+          <SheetTitle>{t.settings.title}</SheetTitle>
+          <SheetDescription>{t.settings.description}</SheetDescription>
         </SheetHeader>
 
         <div className="mt-6 space-y-6 px-4">
           <section className="space-y-2">
             <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Model
+              {t.settings.model}
             </p>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
               <div>
                 <p className="text-sm font-medium">DeepSeek V4 Flash</p>
                 <p className="text-xs text-muted-foreground">{modelId}</p>
-                <p className="text-[10px] text-muted-foreground/80 mt-0.5">
+                <p className="mt-0.5 text-[10px] text-muted-foreground/80">
                   reasoningEffort: max (server)
                 </p>
               </div>
@@ -70,11 +81,9 @@ export function SettingsSheet({
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <Label htmlFor="thinking">Thinking mode</Label>
+                <Label htmlFor="thinking">{t.settings.thinking}</Label>
                 <p className="text-xs text-muted-foreground">
-                  Mặc định bật. Chain-of-thought DeepSeek V4 với effort{" "}
-                  <strong className="text-foreground/80">max</strong> (chậm hơn,
-                  kỹ hơn).
+                  {t.settings.thinkingHint}
                 </p>
               </div>
               <Switch
@@ -88,10 +97,56 @@ export function SettingsSheet({
 
             <div className="flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <Label>Giao diện</Label>
-                <p className="text-xs text-muted-foreground">Sáng / tối theo hệ thống</p>
+                <Label>{t.settings.appearance}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t.settings.appearanceHint}
+                </p>
               </div>
               <ThemeToggle />
+            </div>
+
+            <div className="space-y-2">
+              <div className="space-y-0.5">
+                <Label htmlFor="locale">{t.settings.language}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t.settings.languageHint}
+                </p>
+              </div>
+              <div
+                id="locale"
+                role="radiogroup"
+                aria-label={t.settings.language}
+                className="flex rounded-lg border border-border/50 bg-background/40 p-0.5 dark:border-white/[0.08] dark:bg-black/30"
+              >
+                {LOCALES.map((loc) => {
+                  const active = settings.locale === loc;
+                  return (
+                    <button
+                      key={loc}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() =>
+                        onChange({
+                          ...settings,
+                          locale: loc as Locale,
+                        })
+                      }
+                      className={cn(
+                        "flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors touch-manipulation",
+                        active
+                          ? "bg-emerald-500/15 text-emerald-300 shadow-sm"
+                          : "text-muted-foreground hover:text-foreground/80",
+                      )}
+                    >
+                      <span className="font-mono text-[10px] uppercase opacity-70">
+                        {loc}
+                      </span>
+                      <span className="ml-1.5">{LOCALE_LABEL[loc]}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </section>
 
@@ -108,11 +163,8 @@ export function SettingsSheet({
               <code className="text-foreground">forex_correlation</code>,{" "}
               <code className="text-foreground">get_weather</code>, demos.
             </p>
-            <p>
-              Forex Phase F: Liquidity, Premium/Discount, multi-TF, m5 Silver
-              Bullet, correlation. Calendar scopes. Chat: SQLite.
-            </p>
-            <p>Weather: Open-Meteo (no API key). Phân tích mang tính giáo dục.</p>
+            <p>{t.settings.phaseNote}</p>
+            <p>{t.settings.weatherNote}</p>
           </section>
         </div>
       </SheetContent>

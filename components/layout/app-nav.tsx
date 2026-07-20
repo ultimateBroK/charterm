@@ -13,11 +13,15 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { useI18n } from "@/lib/i18n";
+import type { Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+export type NavKey = keyof Messages["nav"];
 
 export type NavItem = {
   href: string;
-  label: string;
+  key: Exclude<NavKey, "desk">;
   icon: LucideIcon;
   match?: "exact" | "prefix";
   /** Hide from desktop side rail if needed */
@@ -25,13 +29,13 @@ export type NavItem = {
 };
 
 export const DESK_NAV: NavItem[] = [
-  { href: "/", label: "Overview", icon: LayoutDashboardIcon, match: "exact" },
-  { href: "/watchlist", label: "Watchlist", icon: ListIcon },
-  { href: "/analyze", label: "Analyze", icon: CandlestickChartIcon },
-  { href: "/correlation", label: "Corr", icon: GitCompareArrowsIcon },
-  { href: "/calendar", label: "Calendar", icon: CalendarIcon },
-  { href: "/sessions", label: "Sessions", icon: ClockIcon },
-  { href: "/chat", label: "Chat", icon: MessageSquareIcon },
+  { href: "/", key: "overview", icon: LayoutDashboardIcon, match: "exact" },
+  { href: "/watchlist", key: "watchlist", icon: ListIcon },
+  { href: "/analyze", key: "analyze", icon: CandlestickChartIcon },
+  { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon },
+  { href: "/calendar", key: "calendar", icon: CalendarIcon },
+  { href: "/sessions", key: "sessions", icon: ClockIcon },
+  { href: "/chat", key: "chat", icon: MessageSquareIcon },
 ];
 
 function isActive(pathname: string, item: NavItem) {
@@ -47,18 +51,20 @@ type AppNavProps = {
 
 export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
   const pathname = usePathname() || "/";
+  const { t } = useI18n();
 
   return (
     <nav className={cn("flex flex-col gap-0.5", className)} aria-label="Desk">
       {DESK_NAV.map((item) => {
         const active = isActive(pathname, item);
         const Icon = item.icon;
+        const label = t.nav[item.key];
         return (
           <Link
             key={item.href}
             href={item.href}
             onClick={onNavigate}
-            title={item.label}
+            title={label}
             className={cn(
               "flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm transition-colors",
               "min-h-11 touch-manipulation",
@@ -70,9 +76,9 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
           >
             <Icon className="size-4 shrink-0" />
             {!collapsed ? (
-              <span className="truncate font-medium">{item.label}</span>
+              <span className="truncate font-medium">{label}</span>
             ) : (
-              <span className="sr-only">{item.label}</span>
+              <span className="sr-only">{label}</span>
             )}
           </Link>
         );

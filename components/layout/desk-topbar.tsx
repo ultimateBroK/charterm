@@ -15,22 +15,25 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useI18n } from "@/lib/i18n";
+import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
 import { AppNav, DESK_NAV } from "./app-nav";
-import { SettingsSheet, type LabSettings } from "./settings-sheet";
+import { SettingsSheet } from "./settings-sheet";
 import { ThemeToggle } from "./theme-toggle";
 
 const MODEL_ID =
   process.env.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-v4-flash";
 
-function pageTitle(pathname: string) {
+function usePageTitle(pathname: string) {
+  const { t } = useI18n();
   const hit = DESK_NAV.find(
     (n) =>
       n.href === pathname ||
       (n.href !== "/" && pathname.startsWith(n.href)),
   );
-  return hit?.label ?? "Desk";
+  return hit ? t.nav[hit.key] : t.nav.desk;
 }
 
 type DeskTopbarProps = {
@@ -53,6 +56,8 @@ export function DeskTopbar({
 }: DeskTopbarProps) {
   const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { t } = useI18n();
+  const title = usePageTitle(pathname);
 
   return (
     <header
@@ -67,7 +72,7 @@ export function DeskTopbar({
             variant="ghost"
             size="icon"
             className="size-8 shrink-0 md:hidden"
-            aria-label="Open menu"
+            aria-label={t.common.openMenu}
           >
             <MenuIcon className="size-4" />
           </Button>
@@ -77,7 +82,7 @@ export function DeskTopbar({
           className="flex w-72 flex-col border-border/40 bg-background/95 p-0 backdrop-blur-xl dark:bg-black/90"
         >
           <SheetHeader className="border-b border-border/40 px-4 py-3">
-            <SheetTitle className="sr-only">Navigation</SheetTitle>
+            <SheetTitle className="sr-only">{t.common.navigation}</SheetTitle>
             <ProductLogo />
           </SheetHeader>
           <div className="flex-1 overflow-y-auto p-3">
@@ -91,14 +96,16 @@ export function DeskTopbar({
         size="icon"
         className="hidden size-8 md:flex"
         onClick={onToggleNav}
-        aria-label={navCollapsed ? "Expand nav" : "Collapse nav"}
+        aria-label={
+          navCollapsed ? t.common.expandNav : t.common.collapseNav
+        }
       >
         <PanelLeftIcon className="size-4" />
       </Button>
 
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-sm font-semibold tracking-tight">
-          {pageTitle(pathname)}
+          {title}
         </h1>
       </div>
 
@@ -111,7 +118,7 @@ export function DeskTopbar({
           variant="secondary"
           className="hidden text-[10px] sm:inline-flex"
         >
-          thinking · max
+          {t.settings.thinkingBadge}
         </Badge>
       ) : null}
 

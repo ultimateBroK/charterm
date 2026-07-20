@@ -1,23 +1,63 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+
+import { I18nProvider } from "@/lib/i18n";
+import {
+  DEFAULT_LAB_SETTINGS,
+  loadLabSettings,
+  saveLabSettings,
+  type LabSettings,
+} from "@/lib/lab-settings";
 
 import { DashboardShell } from "./dashboard-shell";
-import type { LabSettings } from "./settings-sheet";
 
 /**
  * Desk route group: shell + settings state without AI chat runtime.
  */
 export function DeskProviders({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<LabSettings>({ thinking: true });
+  const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setSettings(loadLabSettings());
+    setReady(true);
+  }, []);
+
+  const onSettingsChange = useCallback((next: LabSettings) => {
+    setSettings(next);
+    saveLabSettings(next);
+  }, []);
+
+  // Avoid flashing wrong locale before hydration
+  if (!ready) {
+    return (
+      <I18nProvider locale={DEFAULT_LAB_SETTINGS.locale}>
+        <DashboardShell
+          contentMode="desk"
+          settings={DEFAULT_LAB_SETTINGS}
+          onSettingsChange={onSettingsChange}
+        >
+          {children}
+        </DashboardShell>
+      </I18nProvider>
+    );
+  }
 
   return (
-    <DashboardShell
-      contentMode="desk"
-      settings={settings}
-      onSettingsChange={setSettings}
+    <I18nProvider
+      locale={settings.locale}
+      onLocaleChange={(locale) =>
+        onSettingsChange({ ...settings, locale })
+      }
     >
-      {children}
-    </DashboardShell>
+      <DashboardShell
+        contentMode="desk"
+        settings={settings}
+        onSettingsChange={onSettingsChange}
+      >
+        {children}
+      </DashboardShell>
+    </I18nProvider>
   );
 }

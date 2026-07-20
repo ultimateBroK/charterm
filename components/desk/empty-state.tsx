@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function EmptyState({
@@ -17,6 +20,7 @@ export function EmptyState({
   action?: ReactNode;
   className?: string;
 }) {
+  const { t } = useI18n();
   const href = chatQuery
     ? `/chat?q=${encodeURIComponent(chatQuery)}`
     : "/chat";
@@ -37,7 +41,7 @@ export function EmptyState({
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {action}
         <Button asChild variant="outline" size="sm">
-          <Link href={href}>Ask in Chat</Link>
+          <Link href={href}>{t.empty.askInChat}</Link>
         </Button>
       </div>
     </div>

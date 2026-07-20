@@ -6,12 +6,13 @@ import { useTheme } from "next-themes";
 import { ProductLogo } from "@/components/brand/product-logo";
 import { DeskBackground } from "@/components/effects/desk-background";
 import { EmeraldAurora } from "@/components/effects/emerald-aurora";
+import { useI18n } from "@/lib/i18n";
+import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
 import { AppNav } from "./app-nav";
 import { DeskTopbar } from "./desk-topbar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
-import type { LabSettings } from "./settings-sheet";
 
 const NAV_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
 
@@ -36,6 +37,7 @@ export function DashboardShell({
   onSettingsChange,
 }: DashboardShellProps) {
   const { resolvedTheme } = useTheme();
+  const { t } = useI18n();
   const isDark = resolvedTheme !== "light";
   const [collapsed, setCollapsed] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -116,7 +118,7 @@ export function DashboardShell({
             collapsed && "hidden",
           )}
         >
-          Educational heuristics · not trading advice
+          {t.common.educational}
         </p>
       </aside>
 
