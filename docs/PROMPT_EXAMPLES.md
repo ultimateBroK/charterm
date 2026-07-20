@@ -72,7 +72,8 @@ Giải thích ngắn như "giờ cao điểm giao thông".
 - activeSessions / activeKillzones  
 - H/L/range từng session  
 - SB windows + activeNow  
-- Note: KZ theo UTC; SB theo giờ New York  
+- Note: ICT killzones theo **America/New_York** (AIO); phiên FX market theo UTC; SB theo giờ New York  
+ 
 
 ---
 
@@ -233,7 +234,8 @@ Bạn lái xe đường dài, cần **cột mốc** (pivot R/S) chứ chưa cầ
 ```
 XAUUSD H1, ít nhất 14 ngày (đủ EMA89):
 intent strategy, modules ema + pivot_fib + sr, chart nến.
-Nêu: stack EMA, giá đang trên/dưới EMA nào, Fib pivot P/R1-R3/S1-S3, S/R gần giá.
+Nêu: stack EMA, giá đang trên/dưới EMA nào,
+Fib pivot Auto (H1 → weekly) P/R1-R3/S1-S3, S/R pattern gần giá.
 2 kịch bản if-then + invalidation. Giáo dục only.
 ```
 
@@ -242,8 +244,10 @@ Nêu: stack EMA, giá đang trên/dưới EMA nào, Fib pivot P/R1-R3/S1-S3, S/R
 
 ### Kỳ vọng
 - emaWarnings nếu có  
-- R3/S3 trong brief  
+- R3/S3 trong brief; pivot_fib = Fibonacci + Auto TF  
+- S/R = AIO pattern (fallback swing)  
 - Không gọi forex_smc trừ khi user xin ICT  
+ 
 
 ---
 

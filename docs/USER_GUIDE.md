@@ -14,11 +14,11 @@ Bạn có **research desk** + **trợ lý chat** cạnh màn hình:
 
 | Tab | Dùng khi |
 |-----|----------|
-| **Overview** | Nhìn nhanh focus **XAUUSD**, movers, session, tin 24h |
+| **Overview** | Nhìn nhanh focus **XAUUSD**, movers, session pulse, tin 24h |
 | **Watchlist** | Sửa list cặp (lưu SQLite) · tap → Analyze |
-| **Analyze** | Chart nến + SMC một cặp (mặc định XAUUSD) |
-| **Calendar** | Cột Actual / Forecast / Previous |
-| **Sessions** | Đồng hồ **UTC + UTC+7**, map 24h, killzone, Silver Bullet |
+| **Analyze** | Chart nến zoom/scroll · presets Clean/Trend/SMC · AI signal giáo dục |
+| **Calendar** | Actual / Forecast / Previous · timeline |
+| **Sessions** | Đồng hồ **UTC + UTC+7**, map 24h, phiên FX (UTC), killzone **NY**, Silver Bullet |
 | **Corr** | Ma trận tương quan |
 
 ### Chat
@@ -47,6 +47,7 @@ Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: `/ch
 |------------|---------|
 | Theme | Sáng / tối (dark = emerald AMOLED) |
 | Thinking mode | **Mặc định bật** — reasoning effort **max**. Tắt nếu cần nhanh hơn. |
+| Data source | **Dukascopy** (mặc định) hoặc **Gate** (TradFi) — Settings |
 | Top bar clock | **UTC · UTC+7** (giờ Việt Nam) song song |
 
 ### Watchlist không giữ thay đổi?
@@ -61,9 +62,49 @@ pnpm db:clean
 
 ---
 
-## 3. Cách hỏi cho “ra đúng ý” (công thức 4 mảnh)
+## 3. Analyze — chart & presets
 
-Giống đặt món ở quán: càng rõ, càng ít nhầm.
+Mở `/analyze` (mặc định **XAUUSD · m15**).
+
+| Preset | Bật sẵn |
+|--------|---------|
+| **Clean** | Chỉ nến |
+| **Trend** | **EMA 21** + **S/R** |
+| **SMC** | Range / FVG / OB / Liquidity |
+
+**Overlays** (nút More): bật/tắt EMA 34/89, **Fib** pivots, S/R, SMC layers.
+
+### Fib pivots (khi bật “Fib”)
+
+Giống indicator AIO trên TradingView: **type Fibonacci**, **timeframe Auto**:
+
+- Chart M5/M15 → pivot **theo ngày**  
+- M30/H1/H4 → pivot **theo tuần**  
+- D1 → pivot **theo tháng**  
+
+Trên chart: nhiều đoạn P (cam) / R (xanh) / S (đỏ) theo từng kỳ — không chỉ một đường ngang vô hạn.
+
+### Mẹo chart
+
+- Scroll / pinch để pan-zoom.  
+- Đổi Clean ↔ Trend ↔ SMC **không** được làm mất nến (viewport giữ).  
+- Lựa chọn overlay được nhớ trên trình duyệt (`localStorage`).
+
+---
+
+## 4. Sessions — giờ phiên vs killzone
+
+| Lớp | Đồng hồ |
+|-----|---------|
+| Phiên FX (Sydney / Tokyo / London / NY) | **UTC** cố định |
+| ICT Killzones (Asia, London, NY AM/Lunch/PM) | **America/New_York** (có DST) — map vẽ trên trục UTC |
+| Silver Bullet | **America/New_York** 03–04 · 10–11 · 14–15 |
+
+UI luôn hiện **UTC + UTC+7** để đối chiếu giờ VN.
+
+---
+
+## 5. Cách hỏi chat cho “ra đúng ý” (công thức 4 mảnh)
 
 | Mảnh | Ví dụ đời sống | Trong forex |
 |------|----------------|-------------|
@@ -74,159 +115,104 @@ Giống đặt món ở quán: càng rõ, càng ít nhầm.
 
 **Mẫu câu tốt:**
 
-> “Phân tích **vàng XAUUSD khung H1**, 14 ngày gần đây, kiểu **chiến lược TA** (EMA + pivot + S/R), vẽ **nến**.”
+> “Phân tích **vàng XAUUSD khung H1**, 14 ngày gần đây, kiểu **chiến lược TA** (EMA + Fib pivot + S/R), vẽ **nến**.”
 
-**Mẫu câu mơ hồ (bot dễ tóm tắt nông):**
+**Mẫu câu mơ hồ:**
 
 > “Vàng sao rồi?”  
 > → Bổ sung: khung giờ + muốn overview hay setup ICT.
 
 ---
 
-## 4. Các “gói dịch vụ” (không cần nhớ tên tool)
+## 6. Các “gói dịch vụ” (không cần nhớ tên tool)
 
-### 4.1 Nhìn nhanh giá — như check nhiệt độ ngoài trời
-
-**Khi nào:** Sáng mở máy, chỉ muốn biết “nóng/lạnh” thế nào.
-
-**Bạn hỏi kiểu:**
+### 6.1 Nhìn nhanh giá
 
 - “EURUSD H1 tuần này thế nào, tóm tắt nhanh.”  
 - “Giá vàng H1 7 ngày: last, % đổi, trend.”
 
-**Bạn sẽ thấy:** Chart + snapshot (last, change%, trend).  
-**Ẩn dụ:** Xem nhiệt kế — chưa cần dự báo mưa bão.
+### 6.2 Chiến lược TA cổ điển
 
----
-
-### 4.2 Chiến lược TA cổ điển — như đọc bản đồ đường phố
-
-**Khi nào:** Muốn biết xu hướng “đường trung bình” và các “ngã tư” giá (S/R, pivot).
-
-**Bạn hỏi kiểu:**
-
-- “XAUUSD H1 strategy: EMA 21/34/89 + Fibonacci pivot + support resistance, chart nến.”  
+- “XAUUSD H1 strategy: EMA + Fibonacci pivot + support resistance, chart nến.”  
 - “GBPUSD từ 13/7 tới nay H1, levels quan trọng.”
 
-**Ẩn dụ:**  
-- **EMA** = làn đường trung bình dòng xe (giá hay “chạy trên/dưới làn”).  
-- **Pivot / S/R** = cột mốc km trên cao tốc — chỗ hay phanh hoặc tăng tốc.
+| Khái niệm | Ẩn dụ |
+|-----------|--------|
+| **EMA** | Làn đường trung bình dòng xe |
+| **Fib pivot Auto** | Cột mốc km theo ngày/tuần (đổi theo zoom camera) |
+| **S/R pattern** | Vùng “phanh / tăng tốc” theo mẫu AIO |
 
----
+### 6.3 Full ICT / Silver Bullet
 
-### 4.3 Full ICT / Silver Bullet — như kế hoạch “giờ cao điểm + điểm đón”
-
-**Khi nào:** Học ICT, cần cấu trúc + phiên + tin cùng lúc.
-
-**Bạn hỏi kiểu:**
-
-- “Full ICT EURUSD M15, multi-TF H1, Silver Bullet, tin 24h tới.”  
+- “Full ICT XAUUSD M15, multi-TF H1, Silver Bullet, tin 24h tới.”  
 - “GBPUSD H1 + HTF H4: FVG, order block, liquidity, premium/discount.”
-
-**Ẩn dụ đời sống:**
 
 | Khái niệm lab | Giống như… |
 |---------------|------------|
-| **Premium / Discount** | Mua “đắt” (premium) hay “rẻ hơn vùng cân bằng” (discount) — như mua vé concert full giá vs sale |
-| **FVG (fair value gap)** | Khoảng trống trên kệ siêu thị sau cơn “cướp sale” — giá hay quay lại “lấp” |
-| **Order block** | Vùng “đại gia để lệnh” — như chỗ taxi hay đón khách |
-| **Liquidity** | Cụm stop loss — như hàng người xếp hàng trước cửa hàng; giá có thể “quét” rồi mới đi |
-| **Killzone / Silver Bullet** | **Giờ cao điểm** giao thông (London open, NY) — biến động hay dồn vào khung giờ đó |
-| **Multi-TF** | Bản đồ quốc gia (H4) vs bản đồ phường (M15) — đi xa nhìn lớn, vào ngã tư nhìn nhỏ |
+| **Premium / Discount** | Mua đắt vs rẻ hơn vùng cân bằng |
+| **FVG** | Khoảng trống sau “cướp sale” — hay quay lại lấp |
+| **Order block** | Vùng “đại gia để lệnh” |
+| **Liquidity** | Cụm stop — giá có thể quét rồi mới đi |
+| **Killzone / Silver Bullet** | **Giờ cao điểm** (theo giờ NY cho KZ/SB) |
+| **Multi-TF** | Bản đồ tỉnh (H4) vs phường (M15) |
 
-Bot nên gọi **`forex_full`** (1 phát đủ 3 lớp) hoặc song song SMC + session + calendar.
+Bot nên gọi **`forex_full`** hoặc song song SMC + session + calendar.
 
----
-
-### 4.4 Lịch tin — như xem lịch họp quan trọng trước khi ra đường
-
-**Khi nào:** Trước NFP/CPI, hoặc “hôm nay có tin USD không?”
-
-**Bạn hỏi kiểu:**
+### 6.4 Lịch tin
 
 - “24h tới có tin high impact USD không?”  
-- “Lịch kinh tế tuần này cho EUR và USD.”  
 - “Upcoming high impact liên quan XAUUSD.”
 
-**Ẩn dụ:** Biết **có đám cưới chặn đường** (tin lớn) thì không cố “chạy nhanh” qua đoạn đó — giảm size hoặc đứng ngoài.
+**Giới hạn:** Feed tuần hiện tại (FF free). Không full history nhiều tuần.
 
-**Giới hạn:** Lịch chỉ **tuần Forex Factory hiện tại** (feed free). Không có full history nhiều tuần.
+### 6.5 So sánh & correlation
 
----
+- “So sánh XAUUSD, EURUSD, GBPUSD H1 14 ngày.”  
+- “Correlation XAUUSD, EURUSD, GBPUSD, DXY H1 30 ngày.”
 
-### 4.5 So sánh cặp — như so tốc độ 3 xe trên đường đua
-
-**Khi nào:** “EUR hay GBP mạnh hơn tuần này?”
-
-**Bạn hỏi kiểu:**
-
-- “So sánh EURUSD, GBPUSD, USDJPY H1 14 ngày (chuẩn hoá base 100).”
-
-**Ẩn dụ:** Cả 3 xuất phát mốc 100; ai lên cao hơn = **relative strength** mạnh hơn trong cửa sổ đó — không nói “sẽ thắng mãi”.
+**n/a** trên correlation ≠ “r = 0” — thường là thiếu mẫu / zero variance.
 
 ---
 
-### 4.6 Correlation — như xem hai bạn có hay đi chơi cùng không
-
-**Khi nào:** Basket risk, hedge thô, DXY vs EUR.
-
-**Bạn hỏi kiểu:**
-
-- “Correlation EURUSD, GBPUSD, USDJPY, DXY H1 30 ngày.”
-
-**Ẩn dụ:**
-
-| Pearson (gần đúng) | Đời sống |
-|--------------------|----------|
-| **+0.9** | Hai người hay **cùng lúc** tới quán (đồng biến) |
-| **−0.9** | Một người tới thì người kia **vắng** (nghịch — hay gặp EUR vs DXY) |
-| **~0 hoặc n/a** | Không rõ quan hệ / không đủ dữ liệu — **n/a ≠ “không liên quan chắc chắn”** |
-
----
-
-## 5. Timeframe — chọn “zoom camera”
+## 7. Timeframe — chọn “zoom camera”
 
 | TF | Giống camera | Dùng khi |
 |----|--------------|----------|
-| **M5 / M15** | Zoom sát mặt đường | Silver Bullet, scalp học ICT |
-| **H1** | Zoom quận | Daily plan phổ biến |
-| **H4 / D1** | Zoom thành phố / tỉnh | Bias lớn, ít nhiễu |
+| **M5 / M15** | Zoom sát mặt đường | Silver Bullet, scalp học ICT; Fib Auto = **daily** |
+| **H1** | Zoom quận | Daily plan; Fib Auto = **weekly** |
+| **H4 / D1** | Zoom thành phố / tỉnh | Bias lớn; D1 Fib Auto = **monthly** |
 
 **Quy tắc lab:** Bạn nói M15 → bot **không** tự đổi sang H1.
 
 ---
 
-## 6. Đọc câu trả lời của bot (checklist)
+## 8. Đọc câu trả lời (checklist)
 
-1. **Context** — đúng cặp + TF + khoảng ngày chưa?  
+1. **Context** — đúng cặp + TF + khoảng ngày?  
 2. **Bias** — trend/EMA hoặc HTF+LTF có **mixed** không?  
-3. **Levels** — số có khớp panel UI không? (không tự bịa thêm)  
-4. **Tin / phiên** — có high-impact sắp tới không?  
+3. **Levels** — số khớp panel/chart không?  
+4. **Tin / phiên** — high-impact / killzone NY / SB?  
 5. **Confidence** — cao / TB / thấp?  
-6. **Disclaimer** — giáo dục, không phải lệnh mua bán  
+6. **Disclaimer** — giáo dục, không phải lệnh  
 
-Nếu tool lỗi (mạng Dukascopy, cache…): bot phải **nói lỗi**, không bịa số thay.
+Nếu tool lỗi (mạng data, cache…): bot phải **nói lỗi**, không bịa số.
 
 ---
 
-## 7. Mẹo thực dụng
+## 9. Mẹo thực dụng
 
 | Nên | Tránh |
 |-----|--------|
 | Nêu symbol + TF + mục đích | “Trade giúp tôi, vào long” |
 | Một câu một intent chính | Trộn 10 yêu cầu không ưu tiên |
-| “Full ICT” khi cần setup | Ép bot đoán tin ngoài tuần FF |
+| “Full ICT” khi cần setup | Ép bot đoán tin ngoài feed tuần |
 | Xác nhận trên platform của bạn | Copy SL/TP mù quáng |
 
-**Follow-up tốt:**
-
-- “Chỉ tóm tắt risk tin, bỏ chart.”  
-- “Đổi sang M5 cho Silver Bullet NY AM.”  
-- “Thêm correlation với DXY.”
+**Follow-up tốt:** “Chỉ risk tin”, “Đổi M5 cho SB NY AM”, “Thêm correlation DXY”.
 
 ---
 
-## 8. Demo tools (không phải forex)
+## 10. Demo tools (không phải forex)
 
 | Hỏi | Tool |
 |-----|------|
@@ -235,27 +221,34 @@ Nếu tool lỗi (mạng Dukascopy, cache…): bot phải **nói lỗi**, không
 
 ---
 
-## 9. Tài liệu liên quan
+## 11. Tài liệu liên quan
 
 | File | Nội dung |
 |------|----------|
-| [PROMPT_EXAMPLES.md](./PROMPT_EXAMPLES.md) | Tình huống đời thực + prompt copy-paste |
+| [DASHBOARD.md](./DASHBOARD.md) | Routes, APIs, presets, sessions |
+| [PROMPT_EXAMPLES.md](./PROMPT_EXAMPLES.md) | Tình huống + prompt copy-paste |
 | [FOREX_WORKFLOW.md](./FOREX_WORKFLOW.md) | Pipeline kỹ thuật A–F |
 | [SPEC.md](./SPEC.md) | Đặc tả kỹ thuật cho dev |
 | [README.md](../README.md) | Setup & stack |
 
 ---
 
-## 10. FAQ ngắn
+## 12. FAQ ngắn
 
 **Q: Bot có đặt lệnh giúp tôi không?**  
-A: Không. Chỉ phân tích trong chat.
+A: Không. Chỉ phân tích trong chat / desk.
 
-**Q: Sao không có tin tuần sau?**  
-A: Feed free FF = **tuần này**. Cuối tuần / ngoài tuần có thể trống.
+**Q: Sao killzone khác giờ UTC trên map?**  
+A: KZ theo **giờ New York** (DST); map vẽ sau khi chiếu sang UTC.
+
+**Q: Trend preset có pivot không?**  
+A: Không — chỉ EMA 21 + S/R. Bật **Fib** trong Overlays nếu cần.
 
 **Q: EMA89 null?**  
-A: Thiếu nến (lookback ngắn hoặc TF lớn). Hỏi lại với cửa sổ dài hơn (lab đã auto-bump nhiều trường hợp).
+A: Thiếu nến — hỏi cửa sổ dài hơn (lab đã auto-bump nhiều TF).
 
 **Q: Correlation n/a?**  
-A: Không tính được (biến thiên 0 / mẫu mỏng) — **không** hiểu là “r = 0”.
+A: Không tính được — **không** hiểu là “r = 0”.
+
+**Q: Đổi nguồn dữ liệu?**  
+A: Settings → data source Dukascopy / Gate (lưu SQLite prefs).

@@ -33,24 +33,24 @@ Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: [htt
 
 | Path | Mô tả |
 |------|--------|
-| `/` | Overview dashboard |
+| `/` | Overview — hero XAUUSD, session pulse, market board |
 | `/watchlist` | Multi-pair table + editable prefs (SQLite) |
-| `/analyze` | Candle + SMC (split / tabs) |
+| `/analyze` | TradingChart + presets Clean/Trend/SMC + AI signal + SMC tabs |
 | `/correlation` | Pearson log-return matrix |
-| `/calendar` | Economic calendar scopes |
-| `/sessions` | Session / killzone clock |
+| `/calendar` | Economic calendar + timeline |
+| `/sessions` | FX sessions (UTC) · ICT killzones (**NY**) · Silver Bullet (NY) |
 | `/chat` | Full AI chat + forex tools |
 
-Desk data: `GET /api/desk/*` (không cần chat). Multi-platform UI: bottom tabs mobile, resizable analyze desktop. Chi tiết: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md).
+Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Dukascopy** (default) hoặc **Gate** (Settings). Chi tiết: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md).
 
 ## Tools
 
 | Tool | UI | Nguồn |
 |------|-----|--------|
-| `analyze_forex` | Candle + Snapshot + Levels | Dukascopy m5–d1; modules ema/pivot_fib/sr/session |
+| `analyze_forex` | Candle + Snapshot + Levels | OHLC m5–d1; modules ema / **pivot_fib (Fib Auto)** / **sr (AIO)** / session |
 | `compare_forex` | Chart (normalized, timestamp-aligned) | So sánh 2–4 cặp |
-| `economic_calendar` | Calendar panel | FF week; scopes today/tomorrow/next_24h/upcoming_high |
-| `forex_session` | Session panel | Phiên + Killzones (UTC) + Silver Bullet (NY); **default m15** |
+| `economic_calendar` | Calendar panel | FF week (+ FXEmpire domain); scopes today/tomorrow/next_24h/upcoming_high |
+| `forex_session` | Session panel | Phiên **UTC** + Killzones **NY (AIO)** + Silver Bullet **NY**; **default m15** |
 | `forex_smc` | SMC panel | FVG/OB + Liquidity + PD/OTE (direction-aware) + HTF |
 | `forex_full` | SMC + Session + Calendar | One-shot ICT workflow (parallel) |
 | `forex_correlation` | Correlation matrix | Pearson log-returns, **timestamp-aligned** |
@@ -106,7 +106,8 @@ docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 ```
 Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
    ├─ Desk pages (/ · /watchlist · /analyze · /calendar · /sessions · /correlation)
-   │      GET /api/desk/*  → lib/desk → lib/forex (lean, no LLM)
+   │      GET /api/desk/*  → lib/desk → lib/forex (lean)
+   │      POST /api/desk/interpret → educational AI signal (analyze)
    └─ /chat  ChatWorkspace + AssistantRuntime + labToolkit
           POST /api/chat  { messages, thinking? }  # default thinking=true
           streamText(deepseek-v4-flash, reasoningEffort=max)
@@ -117,16 +118,17 @@ Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
 
 - **Desk nav:** Overview · Watchlist · Analyze · Corr · Calendar · Sessions · Chat.
 - **Focus default:** **XAUUSD** (analyze, watchlist order, chat suggestions).
+- **Analyze presets:** Clean · Trend (**EMA21 + S/R**) · SMC; Fib Auto overlays on demand.
 - **Clocks:** UTC + UTC+7 on topbar, sessions hero, calendar events.
-- **Sessions:** hero strip · 24h day map with hour axis · progress windows.
+- **Sessions:** FX sessions **UTC** · ICT killzones **America/New_York (AIO)** · Silver Bullet **NY**.
 - **Brand:** 6 presets — `NEXT_PUBLIC_BRAND_ID` ([docs/BRAND.md](./docs/BRAND.md)).
 - **Background:** Static emerald AMOLED; optional aurora `NEXT_PUBLIC_DESK_AURORA=1`.
 - **Loaders:** Dot-matrix 5×5 ([dot/matrix](https://dot-matrix-animations.vercel.app/)).
-- **SQLite:** chat history + watchlist prefs (`pnpm db:clean` to reset).
+- **SQLite:** chat history + watchlist + dataSource prefs (`pnpm db:clean` to reset).
 
 ### Cache
 
-- App-level OHLC cache: `.cache/dukascopy/`
+- App-level OHLC cache: `.cache/dukascopy/` (and provider-specific caches as used)
 - dukascopy-node raw cache: `.cache/dukascopy-raw/`
 
 ## Settings
@@ -135,6 +137,7 @@ Trong UI (icon bánh răng):
 
 - **Thinking mode** — **mặc định bật**; server dùng `reasoningEffort: max` (đổi bằng `DEEPSEEK_REASONING_EFFORT`)
 - **Theme** — light / dark
+- **Data source** — Dukascopy (default) · Gate TradFi
 
 ## Cài thêm tool-ui
 
