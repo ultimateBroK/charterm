@@ -1,4 +1,5 @@
 import { cacheGet, cacheSet } from "../cache";
+import { fetchFxEmpireCalendar } from "./fxempire-client";
 import {
   FfRawEventSchema,
   normalizeImpact,
@@ -12,7 +13,8 @@ const CACHE_KEY = "ff_calendar_thisweek_v1";
 const TTL_MS = 30 * 60 * 1000; // 30 minutes — respect FF rate limits
 
 export type EconomicCalendarResult = {
-  source: "forexfactory-weekly";
+  /** fxempire preferred (has Actual); FF weekly has no Actual field */
+  source: "fxempire" | "forexfactory-weekly";
   fetchedAt: string;
   cached: boolean;
   from: string;
@@ -70,7 +72,7 @@ function parseEvents(raw: unknown): CalendarEvent[] {
   return out.sort((a, b) => a.at.localeCompare(b.at));
 }
 
-export async function fetchEconomicCalendar(options?: {
+async function fetchForexFactoryWeek(options?: {
   bypassCache?: boolean;
 }): Promise<EconomicCalendarResult | { error: string }> {
   if (!options?.bypassCache) {
@@ -117,6 +119,36 @@ export async function fetchEconomicCalendar(options?: {
   } finally {
     inflight = null;
   }
+}
+
+/**
+ * Preferred: FXEmpire (includes Actual after release).
+ * Fallback: Forex Factory weekly JSON (Forecast + Previous only — no Actual).
+ */
+export async function fetchEconomicCalendar(options?: {
+  bypassCache?: boolean;
+}): Promise<EconomicCalendarResult | { error: string }> {
+  const primary = await fetchFxEmpireCalendar({
+    bypassCache: options?.bypassCache,
+  });
+  if (!("error" in primary)) {
+    return {
+      source: "fxempire",
+      fetchedAt: primary.fetchedAt,
+      cached: primary.cached,
+      from: primary.from,
+      to: primary.to,
+      events: primary.events,
+      totalRaw: primary.totalRaw,
+    };
+  }
+
+  const fallback = await fetchForexFactoryWeek(options);
+  if (!("error" in fallback)) return fallback;
+
+  return {
+    error: `${primary.error} · fallback: ${fallback.error}`,
+  };
 }
 
 export function filterCalendarEvents(
@@ -171,11 +203,12 @@ export function calendarModelBrief(events: CalendarEvent[], label?: string): str
   const lines = head.map(
     (e) =>
       `${e.at.slice(0, 16)} ${e.currency} ${e.impact.toUpperCase()} ${e.title}` +
+      (e.actual ? ` a=${e.actual}` : "") +
       (e.forecast ? ` f=${e.forecast}` : "") +
       (e.previous ? ` p=${e.previous}` : ""),
   );
   return [
-    label ?? "Economic calendar (FF week)",
+    label ?? "Economic calendar",
     `events=${events.length} high=${high.length}`,
     ...lines,
   ].join(" | ");

@@ -4,6 +4,7 @@ export {
   calendarModelBrief,
   type EconomicCalendarResult,
 } from "./ff-client";
+export { fetchFxEmpireCalendar } from "./fxempire-client";
 export {
   type CalendarEvent,
   type CalendarImpact,

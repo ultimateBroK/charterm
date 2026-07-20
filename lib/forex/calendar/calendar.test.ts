@@ -10,6 +10,14 @@ describe("mapCountryToCurrency", () => {
     assert.equal(mapCountryToCurrency("USD"), "USD");
     assert.equal(mapCountryToCurrency("eur"), "EUR");
   });
+
+  it("maps FXEmpire country slugs", () => {
+    assert.equal(mapCountryToCurrency("united-states"), "USD");
+    assert.equal(mapCountryToCurrency("euro-area"), "EUR");
+    assert.equal(mapCountryToCurrency("united-kingdom"), "GBP");
+    assert.equal(mapCountryToCurrency("new-zealand"), "NZD");
+    assert.equal(mapCountryToCurrency("germany"), "EUR");
+  });
 });
 
 describe("currenciesForSymbol", () => {

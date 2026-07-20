@@ -6,6 +6,25 @@ import {
 
 import type { DeskCalendarResponse } from "./types";
 
+/** Desk calendar only shows G7 + CHF + CNY (no exotic/minor FX noise). */
+export const DESK_MAJOR_CURRENCIES = [
+  "USD",
+  "EUR",
+  "GBP",
+  "JPY",
+  "CAD",
+  "AUD",
+  "NZD",
+  "CHF",
+  "CNY",
+] as const;
+
+const MAJOR_SET = new Set<string>(DESK_MAJOR_CURRENCIES);
+
+function isMajorCurrency(ccy: string): boolean {
+  return MAJOR_SET.has(ccy.toUpperCase());
+}
+
 export type DeskCalendarScope =
   | "week"
   | "today"
@@ -96,11 +115,15 @@ export async function buildDeskCalendar(options?: {
   if ("error" in week) {
     throw new Error(week.error);
   }
-  let events = week.events;
+  let events = week.events.filter((e) => isMajorCurrency(e.currency));
   if (options?.currencies?.length) {
-    events = filterCalendarEvents(events, {
-      currencies: options.currencies,
-    });
+    // Intersect requested list with majors only
+    const allowed = options.currencies
+      .map((c) => c.toUpperCase())
+      .filter((c) => isMajorCurrency(c));
+    if (allowed.length) {
+      events = filterCalendarEvents(events, { currencies: allowed });
+    }
   }
   const scoped = applyScope(events, scope);
   const sliced = scoped.events.slice(0, limit);
@@ -123,5 +146,6 @@ export async function buildDeskCalendar(options?: {
     highImpactCount,
     cached: week.cached,
     fetchedAt: new Date().toISOString(),
+    source: week.source,
   };
 }

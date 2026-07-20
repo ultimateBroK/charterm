@@ -41,9 +41,9 @@ export type CalendarPanelProps = {
 function impactClass(impact: CalendarEventRow["impact"]) {
   switch (impact) {
     case "high":
-      return "border-red-500/40 bg-red-500/15 text-red-300";
+      return "border-red-500/40 bg-bear/15 text-bear";
     case "medium":
-      return "border-amber-500/40 bg-amber-500/10 text-amber-300";
+      return "border-amber-500/40 bg-warn/10 text-warn";
     case "holiday":
       return "border-border bg-muted/50 text-muted-foreground";
     default:
@@ -59,7 +59,7 @@ function formatWhenDual(iso: string) {
         {p.utc}{" "}
         <span className="text-muted-foreground/70">{LABEL_UTC}</span>
       </span>
-      <span className="block text-emerald-400/85">
+      <span className="block text-primary">
         {p.utc7}{" "}
         <span className="text-muted-foreground/70">{LABEL_UTC7}</span>
       </span>
@@ -75,7 +75,7 @@ function formatTimeShortDual(iso: string) {
         {p.utc}{" "}
         <span className="text-[9px] tracking-wide">{LABEL_UTC}</span>
       </span>
-      <span className="block text-emerald-400/90">
+      <span className="block text-primary">
         {p.utc7}{" "}
         <span className="text-[9px] tracking-wide text-muted-foreground">
           {LABEL_UTC7}
@@ -106,7 +106,7 @@ function MetricCell({
       className={cn(
         "min-w-0 rounded-md border px-2 py-1.5",
         emphasis
-          ? "border-emerald-500/25 bg-emerald-500/10"
+          ? "border-primary/25 bg-primary-soft"
           : "border-border/40 bg-muted/20",
       )}
     >
@@ -119,7 +119,7 @@ function MetricCell({
           empty
             ? "text-muted-foreground/70"
             : emphasis
-              ? "font-semibold text-emerald-300"
+              ? "font-semibold text-primary"
               : "text-foreground/90",
         )}
       >
@@ -147,7 +147,7 @@ function HeaderBar({
       {highImpactCount != null ? (
         <>
           <span className="opacity-40">·</span>
-          <span className="text-red-400">
+          <span className="text-bear">
             {t.calendar.highCount.replace("{n}", String(highImpactCount))}
           </span>
         </>
@@ -163,7 +163,7 @@ function HeaderBar({
       {cached ? (
         <>
           <span className="opacity-40">·</span>
-          <span className="text-emerald-500/80">{t.snapshot.cache}</span>
+          <span className="text-primary">{t.snapshot.cache}</span>
         </>
       ) : null}
     </div>
@@ -204,7 +204,7 @@ function CompactList({
               "rounded-lg border border-border/30 bg-background/30 text-xs dark:border-white/[0.05] dark:bg-white/[0.02]",
               dense ? "px-2 py-1.5" : "px-2.5 py-2",
               e.impact === "high" &&
-                "border-red-500/25 bg-red-500/[0.04] dark:border-red-500/20",
+                "border-bear/25 bg-bear/5 dark:border-bear/25",
             )}
           >
             <div className="flex flex-wrap items-start gap-1.5">
@@ -266,7 +266,7 @@ function TableView({
         )}
       >
         <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-          <thead className="sticky top-0 z-[1] bg-card/95 backdrop-blur dark:bg-black/80">
+          <thead className="glass-nav sticky top-0 z-[1]">
             <tr className="border-b border-border/50 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
               <th className="px-2 py-2.5 font-medium">
                 {t.calendar.colTime} · {LABEL_UTC} / {LABEL_UTC7}
@@ -295,7 +295,7 @@ function TableView({
                   key={`${e.at}-${e.title}-${i}`}
                   className={cn(
                     "border-b border-border/30 last:border-0 hover:bg-muted/25",
-                    e.impact === "high" && "bg-red-500/[0.03]",
+                    e.impact === "high" && "bg-bear/5",
                   )}
                 >
                   <td className="whitespace-nowrap px-2 py-2.5 align-top">
@@ -325,7 +325,7 @@ function TableView({
                       "px-2 py-2.5 text-right font-mono text-xs tabular-nums",
                       actual === "—"
                         ? "text-muted-foreground/70"
-                        : "font-semibold text-emerald-300",
+                        : "font-semibold text-primary",
                     )}
                   >
                     {actual}
@@ -368,6 +368,15 @@ function TableView({
   );
 }
 
+function EmptyCalendarMessage() {
+  const { t } = useI18n();
+  return (
+    <p className="px-1 py-4 text-xs text-muted-foreground">
+      {t.calendar.noMatchFilter}
+    </p>
+  );
+}
+
 /**
  * Economic calendar panel — desk table or compact chat card.
  * Actual / Forecast / Previous always labeled (never only a/f/p).
@@ -387,11 +396,12 @@ export function CalendarPanel({
   return (
     <div
       className={cn(
-        "w-full rounded-lg border border-border/60 bg-card/70 px-3 py-2 backdrop-blur",
+        "glass-surface w-full rounded-lg px-3 py-2",
         variant === "table" &&
-          "max-w-none border-0 bg-transparent p-0 shadow-none backdrop-blur-none",
+          "max-w-none border-0 bg-transparent p-0 shadow-none [backdrop-filter:none] [-webkit-backdrop-filter:none]",
         variant === "compact" && "max-w-2xl",
-        dense && "border-0 bg-transparent p-0 shadow-none backdrop-blur-none",
+        dense &&
+          "border-0 bg-transparent p-0 shadow-none [backdrop-filter:none] [-webkit-backdrop-filter:none]",
         className,
       )}
       data-slot="economic-calendar"
@@ -407,9 +417,7 @@ export function CalendarPanel({
       ) : null}
 
       {events.length === 0 ? (
-        <p className="px-1 py-4 text-xs text-muted-foreground">
-          Không có sự kiện khớp filter.
-        </p>
+        <EmptyCalendarMessage />
       ) : variant === "table" ? (
         <TableView events={events} maxHeightClassName={maxHeightClassName} />
       ) : (

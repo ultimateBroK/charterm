@@ -1,0 +1,791 @@
+"use client";
+
+import { useMemo } from "react";
+
+import type { CalendarEventRow } from "@/components/forex/calendar-panel";
+import { fill, useI18n, type Messages } from "@/lib/i18n";
+import {
+  formatEventTimePair,
+  formatEventTimeShortPair,
+  formatInZone,
+  LABEL_UTC,
+  LABEL_UTC7,
+  TZ_UTC,
+  TZ_UTC7,
+} from "@/lib/time/display";
+import { cn } from "@/lib/utils";
+
+/** Multi-select impact levels (Low / Med / High) */
+export type ImpactLevel = "low" | "medium" | "high";
+
+export type ImpactFilter = Set<ImpactLevel>;
+
+type Enriched = CalendarEventRow & {
+  ts: number;
+  status: "past" | "live" | "upcoming";
+  hasActual: boolean;
+  isNext: boolean;
+  isNextHigh: boolean;
+};
+
+/** G7 + CHF + CNY — desk majors (non-majors stripped server-side) */
+export const MAJOR_CURRENCIES = [
+  "USD",
+  "EUR",
+  "GBP",
+  "JPY",
+  "CAD",
+  "AUD",
+  "NZD",
+  "CHF",
+  "CNY",
+] as const;
+
+const CCY_ORDER: string[] = [...MAJOR_CURRENCIES];
+
+/** Default: Med + High */
+export function createDefaultImpactFilter(): ImpactFilter {
+  return new Set<ImpactLevel>(["medium", "high"]);
+}
+
+/** Default currencies: USD, EUR, GBP */
+export function createDefaultCurrencySet(): Set<string> {
+  return new Set(["USD", "EUR", "GBP"]);
+}
+
+export function eventImpactLevel(
+  impact: CalendarEventRow["impact"],
+): ImpactLevel {
+  if (impact === "high") return "high";
+  if (impact === "medium") return "medium";
+  return "low"; // low | holiday | unknown
+}
+
+/** Live window: ±15 min around release for "hot" styling */
+const LIVE_MS = 15 * 60_000;
+
+export function formatRelativeMs(
+  deltaMs: number,
+  t: Messages["calendar"],
+): string {
+  const abs = Math.abs(deltaMs);
+  const totalMins = Math.round(abs / 60_000);
+  if (totalMins < 1) return t.now;
+  if (totalMins < 60) {
+    return deltaMs >= 0
+      ? fill(t.inMins, { n: totalMins })
+      : fill(t.agoMins, { n: totalMins });
+  }
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  return deltaMs >= 0
+    ? fill(t.inHours, { h, m })
+    : fill(t.agoHours, { h, m });
+}
+
+function impactDotClass(impact: CalendarEventRow["impact"]) {
+  switch (impact) {
+    case "high":
+      return "bg-bear shadow-[0_0_8px_color-mix(in_oklab,var(--bear)_45%,transparent)]";
+    case "medium":
+      return "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.4)]";
+    case "holiday":
+      return "bg-sky-400/70";
+    case "low":
+      return "bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.45)]";
+    default:
+      return "bg-sky-400/55";
+  }
+}
+
+function impactBadgeClass(impact: CalendarEventRow["impact"]) {
+  switch (impact) {
+    case "high":
+      return "border-red-500/35 bg-bear/15 text-bear";
+    case "medium":
+      return "border-amber-500/35 bg-amber-500/12 text-warn";
+    case "holiday":
+      return "border-sky-500/25 bg-sky-500/10 text-sky-200/90";
+    case "low":
+      return "border-sky-500/35 bg-sky-500/15 text-sky-200";
+    default:
+      return "border-sky-500/25 bg-sky-500/10 text-sky-200/85";
+  }
+}
+
+function cell(value?: string) {
+  const v = value?.trim();
+  return v && v.length > 0 ? v : "—";
+}
+
+/** Best-effort numeric parse for surprise (Actual vs Forecast). */
+function parseMetricNum(raw?: string): number | null {
+  if (!raw?.trim()) return null;
+  const cleaned = raw
+    .replace(/,/g, "")
+    .replace(/\s/g, "")
+    .replace(/[^\d.+\-eE%KkMmBb]/g, "")
+    .replace(/%$/, "");
+  let mult = 1;
+  const last = cleaned.slice(-1).toLowerCase();
+  let body = cleaned;
+  if (last === "k") {
+    mult = 1e3;
+    body = cleaned.slice(0, -1);
+  } else if (last === "m") {
+    mult = 1e6;
+    body = cleaned.slice(0, -1);
+  } else if (last === "b") {
+    mult = 1e9;
+    body = cleaned.slice(0, -1);
+  }
+  const n = Number(body);
+  return Number.isFinite(n) ? n * mult : null;
+}
+
+function actualTone(
+  actual?: string,
+  forecast?: string,
+): "actual" | "beat" | "miss" | "muted" | "default" {
+  if (!actual?.trim()) return "muted";
+  const a = parseMetricNum(actual);
+  const f = parseMetricNum(forecast);
+  if (a == null || f == null) return "actual";
+  if (a > f) return "beat";
+  if (a < f) return "miss";
+  return "actual";
+}
+
+function Metric({
+  label,
+  value,
+  tone,
+  placeholder,
+}: {
+  label: string;
+  value?: string;
+  tone?: "actual" | "beat" | "miss" | "muted" | "default";
+  /** Shown when value empty (e.g. pending for past events) */
+  placeholder?: string;
+}) {
+  const display = value?.trim() ? value.trim() : (placeholder ?? "—");
+  const empty = !value?.trim();
+  return (
+    <div className="min-w-0">
+      <div className="text-[9px] font-medium tracking-wide text-muted-foreground/80 uppercase">
+        {label}
+      </div>
+      <div
+        className={cn(
+          "mt-0.5 font-mono text-[11px] tabular-nums sm:text-xs",
+          empty && "text-muted-foreground/55",
+          !empty && tone === "actual" && "font-semibold text-primary",
+          !empty && tone === "beat" && "font-semibold text-primary",
+          !empty && tone === "miss" && "font-semibold text-bear",
+          !empty && tone === "muted" && "text-muted-foreground",
+          !empty && (!tone || tone === "default") && "text-foreground/90",
+        )}
+      >
+        {display}
+      </div>
+    </div>
+  );
+}
+
+function dayKey(iso: string): string {
+  return iso.slice(0, 10);
+}
+
+function dayHeading(iso: string): { utc: string; utc7: string } {
+  const opts: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  };
+  return {
+    utc: formatInZone(iso, TZ_UTC, opts),
+    utc7: formatInZone(iso, TZ_UTC7, opts),
+  };
+}
+
+export function enrichEvents(
+  events: CalendarEventRow[],
+  nowMs: number,
+): Enriched[] {
+  const sorted = [...events].sort(
+    (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime(),
+  );
+
+  let nextIdx = -1;
+  let nextHighIdx = -1;
+  for (let i = 0; i < sorted.length; i++) {
+    const ts = new Date(sorted[i]!.at).getTime();
+    if (ts >= nowMs - LIVE_MS) {
+      if (nextIdx < 0) nextIdx = i;
+      if (nextHighIdx < 0 && sorted[i]!.impact === "high") nextHighIdx = i;
+    }
+  }
+  // Prefer pure upcoming (>= now) for "next" markers
+  for (let i = 0; i < sorted.length; i++) {
+    const ts = new Date(sorted[i]!.at).getTime();
+    if (ts >= nowMs) {
+      nextIdx = i;
+      break;
+    }
+  }
+  for (let i = 0; i < sorted.length; i++) {
+    const ts = new Date(sorted[i]!.at).getTime();
+    if (ts >= nowMs && sorted[i]!.impact === "high") {
+      nextHighIdx = i;
+      break;
+    }
+  }
+
+  return sorted.map((e, i) => {
+    const ts = new Date(e.at).getTime();
+    const hasActual = Boolean(e.actual?.trim());
+    let status: Enriched["status"] = "upcoming";
+    if (ts < nowMs - LIVE_MS) status = "past";
+    else if (Math.abs(ts - nowMs) <= LIVE_MS) status = "live";
+    return {
+      ...e,
+      ts,
+      status,
+      hasActual,
+      isNext: i === nextIdx,
+      isNextHigh: i === nextHighIdx,
+    };
+  });
+}
+
+export function filterEvents(
+  events: Enriched[],
+  impacts: ImpactFilter,
+  currencies: Set<string>,
+): Enriched[] {
+  return events.filter((e) => {
+    if (impacts.size === 0) return false;
+    if (!impacts.has(eventImpactLevel(e.impact))) return false;
+    // Empty currency set = nothing selected → no rows
+    if (currencies.size === 0) return false;
+    if (!currencies.has(e.currency.toUpperCase())) return false;
+    return true;
+  });
+}
+
+export function uniqueCurrencies(events: CalendarEventRow[]): string[] {
+  const set = new Set(events.map((e) => e.currency).filter(Boolean));
+  return [...set].sort((a, b) => {
+    const ia = CCY_ORDER.indexOf(a);
+    const ib = CCY_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+}
+
+/** Always list desk majors (feed is already majors-only server-side). */
+export function filterCurrencyOptions(_events?: CalendarEventRow[]): string[] {
+  return [...MAJOR_CURRENCIES];
+}
+
+export function CalendarHero({
+  events,
+  nowMs,
+  highImpactCount,
+  from,
+  to,
+  cached,
+}: {
+  events: Enriched[];
+  nowMs: number;
+  highImpactCount: number;
+  from?: string;
+  to?: string;
+  cached?: boolean;
+}) {
+  const { t } = useI18n();
+  const next = events.find((e) => e.isNext);
+  const nextHigh = events.find((e) => e.isNextHigh) ?? null;
+  const focus = nextHigh ?? next ?? null;
+  const highInList = events.filter((e) => e.impact === "high").length;
+
+  return (
+    <div
+      className={cn(
+        "glass-elevated overflow-hidden rounded-2xl",
+      )}
+    >
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12">
+        {/* Next focus */}
+        <div className="min-w-0 border-b glass-hairline px-3.5 py-3.5 sm:col-span-2 sm:border-b-0 lg:col-span-6 lg:border-r sm:px-4">
+          <p className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+            {nextHigh ? t.calendar.nextHigh : t.calendar.nextUp}
+          </p>
+          {focus ? (
+            <div className="mt-1.5 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase",
+                    impactBadgeClass(focus.impact),
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      impactDotClass(focus.impact),
+                    )}
+                  />
+                  {focus.impact}
+                </span>
+                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-foreground/90">
+                  {focus.currency}
+                </span>
+                <span
+                  className={cn(
+                    "rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
+                    focus.status === "live"
+                      ? "bg-amber-500/20 text-warn"
+                      : focus.status === "past"
+                        ? "bg-muted/40 text-muted-foreground"
+                        : "bg-primary-soft text-primary",
+                  )}
+                >
+                  {formatRelativeMs(focus.ts - nowMs, t.calendar)}
+                </span>
+              </div>
+              <p className="truncate text-[15px] font-semibold tracking-tight text-foreground sm:text-base">
+                {focus.title}
+              </p>
+              <p className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                {(() => {
+                  const p = formatEventTimePair(focus.at);
+                  return (
+                    <>
+                      <span className="text-foreground/80">{p.utc}</span>{" "}
+                      <span className="text-muted-foreground/70">
+                        {LABEL_UTC}
+                      </span>
+                      <span className="mx-1.5 opacity-30">·</span>
+                      <span className="text-primary">{p.utc7}</span>{" "}
+                      <span className="text-muted-foreground/70">
+                        {LABEL_UTC7}
+                      </span>
+                    </>
+                  );
+                })()}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {t.calendar.noUpcoming}
+            </p>
+          )}
+        </div>
+
+        {/* KPIs */}
+        <div className="grid grid-cols-3 sm:col-span-2 lg:col-span-6">
+          <KpiCell
+            label={t.calendar.inScope}
+            value={String(events.length)}
+            sub={fill(t.calendar.highCount, { n: highInList || highImpactCount })}
+            accent="emerald"
+          />
+          <KpiCell
+            label={t.calendar.highImpact}
+            value={String(highInList || highImpactCount)}
+            sub={
+              nextHigh
+                ? formatRelativeMs(nextHigh.ts - nowMs, t.calendar)
+                : "—"
+            }
+            accent="red"
+            border
+          />
+          <KpiCell
+            label={t.calendar.window}
+            value={
+              from && to
+                ? `${from.slice(5, 10)} → ${to.slice(5, 10)}`
+                : "—"
+            }
+            sub={
+              cached ? (
+                <span className="text-primary">{t.snapshot.cache}</span>
+              ) : (
+                t.calendar.sourceFx
+              )
+            }
+            mono
+            border
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function KpiCell({
+  label,
+  value,
+  sub,
+  accent,
+  border,
+  mono,
+}: {
+  label: string;
+  value: string;
+  sub?: React.ReactNode;
+  accent?: "emerald" | "red";
+  border?: boolean;
+  mono?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex min-w-0 flex-col justify-center gap-1 px-3 py-3 sm:px-4",
+        border && "border-l border-white/[0.05]",
+      )}
+    >
+      <p
+        className={cn(
+          "text-[10px] font-medium tracking-[0.08em] uppercase",
+          accent === "emerald" && "text-primary",
+          accent === "red" && "text-bear/80",
+          !accent && "text-muted-foreground",
+        )}
+      >
+        {label}
+      </p>
+      <p
+        className={cn(
+          "truncate text-lg font-semibold tracking-tight tabular-nums sm:text-xl",
+          mono && "font-mono text-sm sm:text-base",
+          accent === "red" ? "text-bear" : "text-foreground/90",
+        )}
+      >
+        {value}
+      </p>
+      {sub != null ? (
+        <div className="truncate text-[11px] text-muted-foreground">{sub}</div>
+      ) : null}
+    </div>
+  );
+}
+
+export function CalendarFilterBar({
+  impacts,
+  onToggleImpact,
+  currencies,
+  selected,
+  onToggleCurrency,
+}: {
+  impacts: ImpactFilter;
+  onToggleImpact: (level: ImpactLevel) => void;
+  currencies: string[];
+  selected: Set<string>;
+  onToggleCurrency: (c: string) => void;
+}) {
+  const { t } = useI18n();
+  const impactOpts: {
+    id: ImpactLevel;
+    label: string;
+    activeClass: string;
+  }[] = [
+    {
+      id: "low",
+      label: t.calendar.impactLow,
+      // Stronger than muted gray — sky so Low is obvious when pressed
+      activeClass:
+        "bg-sky-500/20 text-sky-200 shadow-sm ring-1 ring-inset ring-sky-400/40",
+    },
+    {
+      id: "medium",
+      label: t.calendar.impactMed,
+      activeClass:
+        "bg-amber-500/20 text-warn shadow-sm ring-1 ring-inset ring-amber-400/35",
+    },
+    {
+      id: "high",
+      label: t.calendar.impactHigh,
+      activeClass:
+        "bg-bear/15 text-bear shadow-sm ring-1 ring-inset ring-bear/40",
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-2.5 sm:gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+          {t.calendar.impactFilter}
+        </span>
+        <div
+          className="glass-chip flex rounded-lg p-0.5"
+          role="group"
+          aria-label={t.calendar.impactFilter}
+        >
+          {impactOpts.map((opt) => {
+            const active = impacts.has(opt.id);
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onToggleImpact(opt.id)}
+                className={cn(
+                  "rounded-md px-2.5 py-1.5 text-[11px] font-semibold touch-manipulation transition-colors",
+                  active
+                    ? opt.activeClass
+                    : "text-muted-foreground/70 hover:text-foreground/80",
+                )}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {currencies.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+            {t.calendar.currencyFilter}
+          </span>
+          {currencies.map((c) => {
+            const active = selected.has(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onToggleCurrency(c)}
+                className={cn(
+                  "rounded-md border px-2 py-1 font-mono text-[11px] font-semibold touch-manipulation transition-colors",
+                  active
+                    ? "border-primary/35 bg-primary-soft text-primary"
+                    : "border-border/40 text-muted-foreground hover:border-border/60 hover:text-foreground/80",
+                )}
+              >
+                {c}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
+  const { t } = useI18n();
+  const short = formatEventTimeShortPair(e.at);
+  const rel = formatRelativeMs(e.ts - nowMs, t.calendar);
+  const statusLabel =
+    e.hasActual && e.status === "past"
+      ? t.calendar.released
+      : e.status === "live"
+        ? t.calendar.live
+        : e.status === "past"
+          ? t.calendar.past
+          : e.isNext
+            ? t.calendar.due
+            : t.calendar.upcoming;
+
+  return (
+    <li
+      id={e.isNext ? "cal-next" : e.isNextHigh ? "cal-next-high" : undefined}
+      className={cn(
+        "group relative grid gap-2 border-b border-white/[0.04] px-3 py-2.5 last:border-0 sm:grid-cols-[7.5rem_1fr_auto] sm:items-start sm:gap-3 sm:px-3.5 sm:py-3",
+        e.status === "past" && !e.isNext && "opacity-55",
+        e.isNext &&
+          "bg-primary/5 ring-1 ring-inset ring-primary/20",
+        e.impact === "high" &&
+          !e.isNext &&
+          e.status !== "past" &&
+          "bg-bear/5",
+      )}
+    >
+      {/* Left accent */}
+      <span
+        aria-hidden
+        className={cn(
+          "absolute top-2 bottom-2 left-0 w-0.5 rounded-full",
+          e.isNext && "bg-primary",
+          !e.isNext && e.impact === "high" && "bg-bear/70",
+          !e.isNext && e.impact === "medium" && "bg-amber-400/50",
+          !e.isNext &&
+            e.impact !== "high" &&
+            e.impact !== "medium" &&
+            "bg-sky-400/55",
+        )}
+      />
+
+      {/* Time */}
+      <div className="min-w-0 pl-1.5 sm:pl-1">
+        <div className="font-mono text-[11px] leading-tight tabular-nums">
+          <div className="text-foreground/85">
+            {short.utc}{" "}
+            <span className="text-[9px] text-muted-foreground/70">
+              {LABEL_UTC}
+            </span>
+          </div>
+          <div className="text-primary">
+            {short.utc7}{" "}
+            <span className="text-[9px] text-muted-foreground/70">
+              {LABEL_UTC7}
+            </span>
+          </div>
+        </div>
+        <div
+          className={cn(
+            "mt-1 inline-flex rounded px-1 py-px text-[10px] font-medium tabular-nums",
+            e.status === "live"
+              ? "bg-warn/15 text-warn"
+              : e.isNext
+                ? "bg-primary-soft text-primary"
+                : "text-muted-foreground/80",
+          )}
+        >
+          {rel}
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="min-w-0 pl-1.5 sm:pl-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase",
+              impactBadgeClass(e.impact),
+            )}
+          >
+            <span
+              className={cn("size-1.5 rounded-full", impactDotClass(e.impact))}
+            />
+            {e.impact}
+          </span>
+          <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[11px] font-semibold tracking-wide">
+            {e.currency}
+          </span>
+          <span className="text-[10px] text-muted-foreground/70">
+            {statusLabel}
+          </span>
+        </div>
+        <p
+          className="mt-1 truncate text-[13px] font-medium tracking-tight text-foreground/90"
+          title={e.title}
+        >
+          {e.title}
+        </p>
+      </div>
+
+      {/* Metrics — Actual first & emphasized when released */}
+      <div
+        className={cn(
+          "grid grid-cols-3 gap-3 border-t border-white/[0.04] pt-2 pl-1.5 sm:min-w-[14rem] sm:border-0 sm:pt-0 sm:pl-0 sm:text-right",
+          e.hasActual &&
+            "rounded-md bg-primary/5 sm:bg-transparent sm:ring-0",
+        )}
+      >
+        <div
+          className={cn(
+            e.hasActual &&
+              "rounded-md sm:bg-primary-soft sm:px-1.5 sm:py-0.5 sm:ring-1 sm:ring-primary/25",
+          )}
+        >
+          <Metric
+            label={t.calendar.actual}
+            value={e.actual}
+            tone={actualTone(e.actual, e.forecast)}
+            placeholder={
+              e.status === "past" || e.status === "live"
+                ? t.calendar.pending
+                : "—"
+            }
+          />
+        </div>
+        <Metric label={t.calendar.forecast} value={e.forecast} />
+        <Metric label={t.calendar.previous} value={e.previous} tone="muted" />
+      </div>
+    </li>
+  );
+}
+
+export function CalendarTimeline({
+  events,
+  nowMs,
+  emptyLabel,
+}: {
+  events: Enriched[];
+  nowMs: number;
+  emptyLabel: string;
+}) {
+  const { t } = useI18n();
+  const groups = useMemo(() => {
+    const map = new Map<string, Enriched[]>();
+    for (const e of events) {
+      const k = dayKey(e.at);
+      const list = map.get(k);
+      if (list) list.push(e);
+      else map.set(k, [e]);
+    }
+    return [...map.entries()].map(([key, list]) => ({
+      key,
+      heading: dayHeading(list[0]!.at),
+      events: list,
+      highCount: list.filter((x) => x.impact === "high").length,
+    }));
+  }, [events]);
+
+  if (events.length === 0) {
+    return (
+      <p className="px-1 py-10 text-center text-sm text-muted-foreground">
+        {emptyLabel}
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {groups.map((g) => (
+        <section
+          key={g.key}
+          className={cn(
+            "glass-surface overflow-hidden rounded-2xl",
+          )}
+        >
+          <header className="glass-nav sticky top-0 z-[1] flex items-center justify-between gap-2 border-b glass-hairline px-3 py-2 sm:px-3.5">
+            <div className="min-w-0">
+              <h3 className="text-[13px] font-semibold tracking-tight">
+                {g.heading.utc}
+                <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
+                  {LABEL_UTC}
+                </span>
+              </h3>
+              <p className="text-[11px] text-primary">
+                {g.heading.utc7}{" "}
+                <span className="text-muted-foreground/70">{LABEL_UTC7}</span>
+              </p>
+            </div>
+            <div className="shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">
+              <span className="text-foreground/80">{g.events.length}</span>
+              {g.highCount > 0 ? (
+                <span className="ml-1.5 text-bear">
+                  · {fill(t.calendar.highCount, { n: g.highCount })}
+                </span>
+              ) : null}
+            </div>
+          </header>
+          <ul>
+            {g.events.map((e, i) => (
+              <EventRow
+                key={`${e.at}-${e.currency}-${e.title}-${i}`}
+                e={e}
+                nowMs={nowMs}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
