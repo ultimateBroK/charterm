@@ -70,8 +70,8 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
               "min-h-11 touch-manipulation",
               collapsed && "justify-center px-2",
               active
-                ? "bg-emerald-500/15 text-emerald-300 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.15)]"
-                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                ? "bg-primary-soft text-primary shadow-[inset_0_0_0_1px_var(--glass-border-accent)]"
+                : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
             )}
           >
             <Icon className="size-4 shrink-0" />

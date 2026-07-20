@@ -64,8 +64,8 @@ export function WatchlistTable({
                 key={row.symbol}
                 className={cn(
                   "border-b border-border/20 transition-colors last:border-0 dark:border-white/[0.03]",
-                  "hover:bg-emerald-500/[0.04]",
-                  focus && "bg-emerald-500/[0.06]",
+                  "hover:bg-primary/5",
+                  focus && "bg-primary/5",
                 )}
               >
                 <td className="py-2 pr-3">
@@ -75,13 +75,13 @@ export function WatchlistTable({
                   >
                     <span
                       className={cn(
-                        "text-[13px] font-semibold tracking-tight group-hover:text-emerald-400",
-                        focus && "text-emerald-300",
+                        "text-[13px] font-semibold tracking-tight group-hover:text-bull",
+                        focus && "text-primary",
                       )}
                     >
                       {row.symbol}
                       {focus ? (
-                        <span className="ml-1.5 text-[9px] font-medium tracking-wide text-emerald-500/80 uppercase">
+                        <span className="ml-1.5 text-[9px] font-medium tracking-wide text-primary uppercase">
                           {t.common.focus}
                         </span>
                       ) : null}
@@ -105,8 +105,8 @@ export function WatchlistTable({
                     dead
                       ? "text-muted-foreground"
                       : up
-                        ? "text-emerald-400"
-                        : "text-red-400",
+                        ? "text-bull"
+                        : "text-bear",
                   )}
                 >
                   {dead

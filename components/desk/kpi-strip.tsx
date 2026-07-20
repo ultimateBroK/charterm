@@ -29,9 +29,9 @@ function Kpi({
 }) {
   const ring =
     accent === "emerald"
-      ? "dark:border-emerald-500/20"
+      ? "dark:border-primary/20"
       : accent === "red"
-        ? "dark:border-red-500/20"
+        ? "dark:border-bear/25"
         : accent === "amber"
           ? "dark:border-amber-500/20"
           : "dark:border-white/[0.06]";
@@ -39,8 +39,8 @@ function Kpi({
   const body = (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-xl border border-border/40 bg-card/60 px-3.5 py-3 transition-colors",
-        "dark:bg-black/40 dark:hover:border-emerald-500/25",
+        "glass-surface group relative overflow-hidden rounded-xl px-3.5 py-3 transition-[box-shadow,border-color]",
+        "hover:glass-accent-ring",
         ring,
         href && "cursor-pointer",
         className,
@@ -64,7 +64,7 @@ function Kpi({
     return (
       <Link
         href={href}
-        className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+        className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       >
         {body}
       </Link>

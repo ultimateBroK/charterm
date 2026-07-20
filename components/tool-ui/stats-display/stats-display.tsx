@@ -121,7 +121,7 @@ function DeltaValue({ diff }: DeltaValueProps) {
   const colorClass = isGood
     ? "text-green-600 dark:text-green-400"
     : isBad
-      ? "text-red-600 dark:text-red-500"
+      ? "text-red-600 dark:text-primary-foreground0"
       : "text-muted-foreground";
 
   const bgClass = isGood

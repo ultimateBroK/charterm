@@ -21,6 +21,9 @@ type DualClockProps = {
 
 /**
  * Show UTC and UTC+7 (Asia/Ho_Chi_Minh) side by side.
+ *
+ * Live clocks defer the first paint until mount so SSR HTML never
+ * differs from the client's first render by a second (hydration mismatch).
  */
 export function DualClock({
   at,
@@ -28,19 +31,89 @@ export function DualClock({
   className,
   live = !at,
 }: DualClockProps) {
-  const [now, setNow] = useState(() =>
-    at != null ? new Date(at).getTime() : Date.now(),
+  // Fixed `at` is stable across SSR/CSR. Live clocks start unset and fill in after mount.
+  const fixedMs = at != null ? new Date(at).getTime() : null;
+  const [now, setNow] = useState<number | null>(() =>
+    live && fixedMs == null ? null : (fixedMs ?? null),
   );
 
   useEffect(() => {
-    if (at != null) {
-      setNow(new Date(at).getTime());
-      if (!live) return;
+    if (fixedMs != null && !live) {
+      setNow(fixedMs);
+      return;
     }
+    // Client-only: set current time then tick when live
+    setNow(Date.now());
     if (!live) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [at, live]);
+  }, [fixedMs, live]);
+
+  // Placeholder keeps layout stable until client mount (live clocks only).
+  if (now == null) {
+    if (variant === "topbar") {
+      return (
+        <span
+          className={cn(
+            "hidden items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted-foreground sm:inline-flex lg:text-[11px]",
+            className,
+          )}
+          aria-hidden
+        >
+          <span>
+            <span className="text-foreground/80">-- ---, --:--:--</span>
+            <span className="ml-1 text-muted-foreground/70">{LABEL_UTC}</span>
+          </span>
+          <span className="text-muted-foreground/40">·</span>
+          <span>
+            <span className="text-primary">-- ---, --:--:--</span>
+            <span className="ml-1 text-muted-foreground/70">{LABEL_UTC7}</span>
+          </span>
+        </span>
+      );
+    }
+    if (variant === "inline") {
+      return (
+        <span
+          className={cn(
+            "font-mono text-[11px] tabular-nums text-muted-foreground",
+            className,
+          )}
+          aria-hidden
+        >
+          --:--:-- {LABEL_UTC}
+          <span className="mx-1 opacity-40">·</span>
+          --:--:-- {LABEL_UTC7}
+        </span>
+      );
+    }
+    return (
+      <div
+        className={cn(
+          "flex flex-wrap items-end justify-between gap-x-4 gap-y-1",
+          className,
+        )}
+        aria-hidden
+      >
+        <div className="min-w-0">
+          <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+            {LABEL_UTC}
+          </p>
+          <p className="font-mono text-xl font-semibold tracking-tight tabular-nums text-foreground/90">
+            --:--:--
+          </p>
+        </div>
+        <div className="min-w-0 text-right">
+          <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+            {LABEL_UTC7}
+          </p>
+          <p className="font-mono text-xl font-semibold tracking-tight tabular-nums text-primary/95">
+            --:--:--
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (variant === "topbar") {
     const pair = formatDateTimePair(now);
@@ -58,7 +131,7 @@ export function DualClock({
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span>
-          <span className="text-emerald-400/90">{pair.utc7}</span>
+          <span className="text-primary">{pair.utc7}</span>
           <span className="ml-1 text-muted-foreground/70">{LABEL_UTC7}</span>
         </span>
       </span>
@@ -102,7 +175,7 @@ export function DualClock({
         <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
           {LABEL_UTC7}
         </p>
-        <p className="font-mono text-xl font-semibold tracking-tight tabular-nums text-emerald-300/95">
+        <p className="font-mono text-xl font-semibold tracking-tight tabular-nums text-primary/95">
           {pair.utc7}
         </p>
       </div>

@@ -34,13 +34,13 @@ function cellStyle(r: number | null, diagonal: boolean): string {
     return "bg-muted/30 text-muted-foreground/60";
   }
   if (r >= 0.7)
-    return "bg-emerald-500/45 text-emerald-50 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.25)]";
-  if (r >= 0.4) return "bg-emerald-500/28 text-emerald-100";
-  if (r >= 0.15) return "bg-emerald-500/14 text-emerald-200/90";
+    return "bg-bull/45 text-primary-foreground shadow-[inset_0_0_0_1px_rgba(16,185,129,0.25)]";
+  if (r >= 0.4) return "bg-bull/30 text-primary";
+  if (r >= 0.15) return "bg-bull/15 text-primary/90";
   if (r > -0.15) return "bg-white/[0.03] text-muted-foreground";
-  if (r > -0.4) return "bg-red-500/14 text-red-200/90";
-  if (r > -0.7) return "bg-red-500/28 text-red-100";
-  return "bg-red-500/45 text-red-50 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.25)]";
+  if (r > -0.4) return "bg-bear/15 text-bear";
+  if (r > -0.7) return "bg-bear/30 text-bear";
+  return "bg-bear/45 text-primary-foreground shadow-[inset_0_0_0_1px_rgba(248,113,113,0.25)]";
 }
 
 export function CorrelationPanel({
@@ -74,7 +74,7 @@ export function CorrelationPanel({
       className={cn(
         "w-full",
         !isDesk &&
-          "max-w-2xl rounded-lg border border-teal-500/20 bg-card/70 px-3 py-2 backdrop-blur",
+          "glass-surface max-w-2xl rounded-lg px-3 py-2",
         className,
       )}
       data-slot="forex-correlation"
@@ -188,7 +188,7 @@ export function CorrelationPanel({
         )}
       >
         <div className="flex min-w-[12rem] flex-1 items-center gap-2 sm:min-w-[16rem] sm:max-w-sm">
-          <span className="shrink-0 text-[10px] text-red-300/90">
+          <span className="shrink-0 text-[10px] text-bear/90">
             {t.correlation.legendStrongNeg}
           </span>
           <div
@@ -199,7 +199,7 @@ export function CorrelationPanel({
             }}
             aria-hidden
           />
-          <span className="shrink-0 text-[10px] text-emerald-300/90">
+          <span className="shrink-0 text-[10px] text-primary/90">
             {t.correlation.legendStrongPos}
           </span>
         </div>
@@ -232,8 +232,8 @@ export function CorrelationPanel({
                       ? "px-2.5 py-1.5 text-[12px]"
                       : "px-2 py-0.5 text-[11px]",
                     pos
-                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-200"
-                      : "border-red-500/25 bg-red-500/10 text-red-200",
+                      ? "border-primary/25 bg-primary-soft text-primary"
+                      : "border-bear/25 bg-bear/10 text-bear",
                   )}
                 >
                   <span className="text-foreground/85">

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const TIMEFRAMES: ForexTimeframe[] = ["m5", "m15", "m30", "h1", "h4", "d1"];
 
 const selectClass =
-  "h-8 appearance-none rounded-md border border-border/50 bg-background/80 pl-2.5 pr-7 text-[12px] font-medium text-foreground outline-none transition-colors hover:border-border focus-visible:border-emerald-500/40 focus-visible:ring-1 focus-visible:ring-emerald-500/30 dark:border-white/[0.08] dark:bg-black/40 dark:hover:border-white/[0.14]";
+  "glass-chip h-8 appearance-none rounded-md pl-2.5 pr-7 text-[12px] font-medium text-foreground outline-none transition-colors hover:border-[color:var(--glass-border-accent)] focus-visible:border-primary/40 focus-visible:ring-1 focus-visible:ring-primary/30";
 
 export function PairPicker({
   symbol,

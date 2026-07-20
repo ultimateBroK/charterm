@@ -54,12 +54,12 @@ export function WatchlistEditor({
               className={cn(
                 "rounded-md border px-2.5 py-1.5 text-xs font-medium touch-manipulation transition-colors",
                 on
-                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                  ? "border-primary/40 bg-primary-soft text-primary"
                   : "border-border/60 text-muted-foreground hover:bg-muted/40",
               )}
             >
               {order != null ? (
-                <span className="mr-1 text-[10px] text-emerald-500/80">
+                <span className="mr-1 text-[10px] text-primary">
                   {order}.
                 </span>
               ) : null}

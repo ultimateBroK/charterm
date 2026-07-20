@@ -16,7 +16,7 @@ export function ChatWelcome() {
   return (
     <div className="aui-thread-welcome-root mx-auto mb-6 flex w-full max-w-(--thread-max-width) flex-col items-center px-4 text-center">
       <div
-        className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-emerald-400/20 bg-black/40 backdrop-blur-sm"
+        className="glass-elevated glass-accent-ring mb-4 flex size-14 items-center justify-center rounded-2xl"
         style={{
           boxShadow: `0 0 32px -12px ${brand.glow}`,
         }}
@@ -34,19 +34,19 @@ export function ChatWelcome() {
         {brand.tagline}
       </p>
       <ul className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
-        <li className="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 dark:border-emerald-500/20 dark:bg-black/35">
-          <CoinsIcon className="size-3.5 text-emerald-400" />
+        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1">
+          <CoinsIcon className="size-3.5 text-bull" />
           analyze_forex
         </li>
-        <li className="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 dark:border-emerald-500/20 dark:bg-black/35">
+        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1">
           <ChartLineIcon className="size-3.5 text-violet-300" />
           forex_smc
         </li>
-        <li className="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 dark:border-emerald-500/20 dark:bg-black/35">
-          <CloudSunIcon className="size-3.5 text-amber-300" />
+        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1">
+          <CloudSunIcon className="size-3.5 text-warn" />
           calendar
         </li>
-        <li className="text-muted-foreground inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1 dark:border-emerald-500/20 dark:bg-black/35">
+        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1">
           <TerminalIcon className="size-3.5 text-sky-300" />
           sessions
         </li>

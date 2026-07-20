@@ -140,7 +140,7 @@ function TerminalOutput({
             </div>
           )}
           {stderr && (
-            <div className="mt-2 whitespace-pre text-red-500 dark:text-red-400">
+            <div className="mt-2 whitespace-pre text-primary-foreground0 dark:text-red-400">
               <Ansi>{stderr}</Ansi>
             </div>
           )}

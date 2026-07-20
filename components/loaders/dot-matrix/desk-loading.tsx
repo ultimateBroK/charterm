@@ -17,8 +17,7 @@ export function DeskLoadingState({
   return (
     <div
       className={cn(
-        "flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-border/40 bg-muted/10 px-4 py-10",
-        "dark:border-emerald-500/10 dark:bg-black/25",
+        "glass-surface flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl px-4 py-10",
         className,
       )}
       role="status"

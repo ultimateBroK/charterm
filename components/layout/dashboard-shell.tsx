@@ -73,33 +73,30 @@ export function DashboardShell({
     <div
       className={cn(
         "relative flex h-full w-full overflow-hidden",
-        isDark ? "bg-black" : "bg-muted/30",
+        isDark ? "bg-black" : "bg-background",
       )}
     >
-      {isDark ? (
-        showAurora ? (
-          <EmeraldAurora
-            className="z-0"
-            colorStops={["#022c22", "#10b981", "#34d399"]}
-            amplitude={contentMode === "chat" ? 1.05 : 0.55}
-            blend={contentMode === "chat" ? 0.55 : 0.35}
-            speed={0.55}
-          />
-        ) : (
-          <DeskBackground variant={contentMode === "chat" ? "chat" : "desk"} />
-        )
-      ) : null}
+      {isDark && showAurora ? (
+        <EmeraldAurora
+          className="z-0"
+          colorStops={["#022c22", "#10b981", "#5eead4"]}
+          amplitude={contentMode === "chat" ? 1.05 : 0.55}
+          blend={contentMode === "chat" ? 0.55 : 0.35}
+          speed={0.55}
+        />
+      ) : (
+        <DeskBackground variant={contentMode === "chat" ? "chat" : "desk"} />
+      )}
 
       <aside
         className={cn(
-          "relative z-10 hidden h-full shrink-0 flex-col border-r border-border/30 transition-[width] duration-200 md:flex",
-          isDark ? "bg-black/40 backdrop-blur-sm" : "bg-background/70",
+          "relative z-10 hidden h-full shrink-0 flex-col border-r glass-nav glass-hairline transition-[width] duration-200 md:flex",
           collapsed ? "w-14" : "w-52 lg:w-56",
         )}
       >
         <div
           className={cn(
-            "flex h-12 shrink-0 items-center border-b border-border/30",
+            "flex h-12 shrink-0 items-center border-b glass-hairline",
             collapsed ? "justify-center px-2" : "px-4",
           )}
         >

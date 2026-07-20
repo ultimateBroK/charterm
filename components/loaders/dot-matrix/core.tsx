@@ -38,7 +38,7 @@ export function DotMatrixCore({
       viewBox={`0 0 ${VIEW} ${VIEW}`}
       width={size}
       height={size}
-      className={cn("shrink-0 text-emerald-400", className)}
+      className={cn("shrink-0 text-bull", className)}
       role="img"
       aria-label={label}
     >

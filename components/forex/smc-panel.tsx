@@ -71,8 +71,8 @@ function DirBadge({ dir }: { dir: "bull" | "bear" }) {
       className={cn(
         "rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
         dir === "bull"
-          ? "bg-emerald-500/15 text-emerald-400"
-          : "bg-red-500/15 text-red-400",
+          ? "bg-primary-soft text-bull"
+          : "bg-bear/15 text-bear",
       )}
     >
       {dir === "bull" ? "bull" : "bear"}
@@ -94,9 +94,9 @@ function BiasPill({
       className={cn(
         "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px]",
         tone === "bull" &&
-          "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
-        tone === "bear" && "border-red-500/25 bg-red-500/10 text-red-300",
-        tone === "mix" && "border-amber-500/30 bg-amber-500/10 text-amber-300",
+          "border-primary/25 bg-primary-soft text-primary",
+        tone === "bear" && "border-bear/25 bg-bear/10 text-bear",
+        tone === "mix" && "border-warn/30 bg-warn/10 text-warn",
         (tone === "neutral" || !tone) &&
           "border-border/50 bg-background/40 text-muted-foreground",
       )}
@@ -158,7 +158,7 @@ export function SmcPanel({
     <div
       className={cn(
         !embedded &&
-          "w-full max-w-2xl rounded-lg border border-violet-500/20 bg-card/70 px-3 py-2 backdrop-blur",
+          "glass-surface w-full max-w-2xl rounded-lg px-3 py-2",
         embedded && "w-full",
         className,
       )}
@@ -209,7 +209,7 @@ export function SmcPanel({
 
       {/* Dealing range position meter */}
       {premiumDiscount ? (
-        <div className="mb-3 rounded-xl border border-border/40 bg-background/30 p-2.5 dark:border-white/[0.06] dark:bg-black/30">
+        <div className="glass-inset mb-3 rounded-xl p-2.5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <BiasPill
               label={t.smc.zone}
@@ -266,18 +266,18 @@ export function SmcPanel({
         <div className="mb-3 flex flex-wrap gap-3 text-[11px]">
           {nearestLevels.support != null ? (
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-emerald-400/80" />
+              <span className="size-1.5 rounded-full bg-primary/80" />
               <span className="text-muted-foreground">{t.smc.nearS}</span>
-              <span className="font-mono tabular-nums text-emerald-400">
+              <span className="font-mono tabular-nums text-bull">
                 {fmt(nearestLevels.support, decimals)}
               </span>
             </span>
           ) : null}
           {nearestLevels.resistance != null ? (
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-red-400/80" />
+              <span className="size-1.5 rounded-full bg-bear/80" />
               <span className="text-muted-foreground">{t.smc.nearR}</span>
-              <span className="font-mono tabular-nums text-red-400">
+              <span className="font-mono tabular-nums text-bear">
                 {fmt(nearestLevels.resistance, decimals)}
               </span>
             </span>
@@ -323,13 +323,17 @@ export function SmcPanel({
                   <DirBadge dir={o.direction} />
                   <span
                     className={cn(
-                      "rounded px-1 text-[10px] uppercase",
+                      "rounded px-1 text-[10px]",
                       o.status === "breaker"
-                        ? "bg-amber-500/15 text-amber-400"
+                        ? "bg-warn/15 text-warn"
                         : "bg-muted/80 text-muted-foreground",
                     )}
                   >
-                    {o.status}
+                    {o.status === "breaker"
+                      ? t.analyze.obBreaker
+                      : o.status === "active"
+                        ? t.analyze.obActive
+                        : o.status}
                   </span>
                   <span className="ml-auto font-mono text-[12px] tabular-nums">
                     {fmt(o.bottom, decimals)} – {fmt(o.top, decimals)}
@@ -347,8 +351,8 @@ export function SmcPanel({
                     className={cn(
                       "rounded px-1.5 text-[10px] font-semibold uppercase",
                       l.side === "buy_side"
-                        ? "bg-emerald-500/15 text-emerald-400"
-                        : "bg-red-500/15 text-red-400",
+                        ? "bg-primary-soft text-bull"
+                        : "bg-bear/15 text-bear",
                     )}
                   >
                     {l.side === "buy_side" ? "BSL" : "SSL"}
@@ -396,7 +400,7 @@ function PositionMeter({
 
   return (
     <div>
-      <div className="relative h-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-500/25 via-muted/40 to-red-500/25">
+      <div className="relative h-2 overflow-hidden rounded-full bg-gradient-to-r from-bull/25 via-muted/40 to-bear/25">
         {/* EQ marker */}
         <div
           className="absolute top-0 bottom-0 w-px bg-foreground/40"
@@ -465,7 +469,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-border/30 bg-background/20 px-2 py-1.5 dark:border-white/[0.04] dark:bg-black/20">
+    <div className="glass-inset rounded-lg px-2 py-1.5">
       <div className="mb-1 flex items-center justify-between px-0.5">
         <span className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
           {title}

@@ -55,7 +55,7 @@ export function CorrelationPage() {
           <>
             {/* TF segmented control */}
             <div
-              className="flex rounded-lg border border-border/50 bg-background/40 p-0.5 dark:border-white/[0.08] dark:bg-black/30"
+              className="glass-chip flex rounded-lg p-0.5"
               role="group"
               aria-label={t.common.timeframe}
             >
@@ -69,7 +69,7 @@ export function CorrelationPage() {
                     className={cn(
                       "rounded-md px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase touch-manipulation transition-colors",
                       active
-                        ? "bg-emerald-500/15 text-emerald-300 shadow-sm"
+                        ? "bg-primary-soft text-primary shadow-sm"
                         : "text-muted-foreground hover:text-foreground/80",
                     )}
                   >
@@ -95,7 +95,7 @@ export function CorrelationPage() {
               asChild
               size="sm"
               variant="secondary"
-              className="h-8 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+              className="h-8 bg-primary-soft text-primary hover:bg-primary/25"
             >
               <Link href={`/chat?q=${encodeURIComponent(chatQ)}`}>
                 <MessageSquareIcon className="size-3.5" />
@@ -135,7 +135,7 @@ export function CorrelationPage() {
                   "rounded-lg border px-2.5 py-1.5 font-mono text-[12px] font-medium touch-manipulation transition-colors",
                   "min-h-9 sm:min-h-8",
                   on
-                    ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-200 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.08)]"
+                    ? "border-primary/35 bg-primary-soft text-primary shadow-[inset_0_0_0_1px_rgba(16,185,129,0.08)]"
                     : atMax
                       ? "cursor-not-allowed border-border/30 text-muted-foreground/40"
                       : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground/85 dark:border-white/[0.08]",

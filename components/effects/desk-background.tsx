@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Static emerald AMOLED backdrop — no WebGL, no continuous animation.
- * True black base keeps OLED pixels off; soft emerald glows for brand tone.
+ * Static dual-theme backdrop — no WebGL, no continuous animation.
+ * Dark: true black + soft mint glows. Light: cool paper wash.
  */
 export function DeskBackground({
   className,
@@ -22,15 +22,15 @@ export function DeskBackground({
         className,
       )}
     >
-      {/* OLED pure black */}
-      <div className="absolute inset-0 bg-black" />
-      {/* Top emerald wash */}
+      {/* Base — pure black in dark; inherits light canvas from parent otherwise */}
+      <div className="absolute inset-0 bg-background dark:bg-black" />
+      {/* Top brand wash */}
       <div
         className="absolute inset-0"
         style={{
           background: strong
-            ? "radial-gradient(ellipse 90% 55% at 50% -10%, rgba(16,185,129,0.18), transparent 55%)"
-            : "radial-gradient(ellipse 85% 50% at 50% -8%, rgba(16,185,129,0.12), transparent 52%)",
+            ? "radial-gradient(ellipse 90% 55% at 50% -10%, var(--glow-primary), transparent 55%)"
+            : "radial-gradient(ellipse 85% 50% at 50% -8%, var(--glow-primary), transparent 52%)",
         }}
       />
       {/* Side accent */}
@@ -38,13 +38,13 @@ export function DeskBackground({
         className="absolute inset-0"
         style={{
           background: strong
-            ? "radial-gradient(ellipse 50% 70% at 100% 40%, rgba(52,211,153,0.08), transparent 50%)"
-            : "radial-gradient(ellipse 45% 60% at 100% 30%, rgba(52,211,153,0.05), transparent 48%)",
+            ? "radial-gradient(ellipse 50% 70% at 100% 40%, var(--glow-secondary), transparent 50%)"
+            : "radial-gradient(ellipse 45% 60% at 100% 30%, var(--glow-secondary), transparent 48%)",
         }}
       />
-      {/* Soft vignette */}
+      {/* Soft vignette (dark only) */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 hidden dark:block"
         style={{
           background:
             "radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, rgba(0,0,0,0.55) 100%)",

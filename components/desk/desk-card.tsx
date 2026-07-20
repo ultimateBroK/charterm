@@ -10,6 +10,7 @@ export function DeskCard({
   className,
   bodyClassName,
   flush,
+  variant = "glass",
 }: {
   title?: string;
   description?: string;
@@ -19,19 +20,27 @@ export function DeskCard({
   bodyClassName?: string;
   /** Tighter, sleeker chrome for overview density */
   flush?: boolean;
+  /**
+   * `glass` — Liquid Glass panel (default).
+   * `elevated` — stronger blur for hero / AI cards.
+   * `solid` — denser underlay (e.g. chart chrome).
+   */
+  variant?: "glass" | "elevated" | "solid";
 }) {
   return (
     <section
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl border border-border/40 bg-card/50 shadow-sm backdrop-blur-sm",
-        "dark:border-white/[0.06] dark:bg-black/45 dark:shadow-[0_0_0_1px_rgba(16,185,129,0.04)]",
+        "flex flex-col overflow-hidden rounded-2xl",
+        variant === "glass" && "glass-surface",
+        variant === "elevated" && "glass-elevated",
+        variant === "solid" && "glass-solid",
         className,
       )}
     >
       {(title || action) && (
         <header
           className={cn(
-            "flex items-center justify-between gap-2 border-b border-border/30 dark:border-white/[0.04]",
+            "flex flex-col gap-2 border-b glass-hairline sm:flex-row sm:items-center sm:justify-between sm:gap-3",
             flush ? "px-3 py-2 sm:px-3.5" : "px-3 py-2.5 sm:px-4 sm:py-3",
           )}
         >
@@ -42,12 +51,16 @@ export function DeskCard({
               </h3>
             ) : null}
             {description ? (
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                 {description}
               </p>
             ) : null}
           </div>
-          {action ? <div className="shrink-0">{action}</div> : null}
+          {action ? (
+            <div className="min-w-0 shrink sm:max-w-[min(100%,46rem)] sm:justify-end">
+              {action}
+            </div>
+          ) : null}
         </header>
       )}
       <div

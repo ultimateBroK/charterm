@@ -82,7 +82,7 @@ export function ForexSnapshot({
       k: t.snapshot.chg,
       accent: true,
       v: (
-        <span className={up ? "text-emerald-400" : "text-red-400"}>
+        <span className={up ? "text-bull" : "text-bear"}>
           {up ? "+" : ""}
           {changePct.toFixed(2)}%
         </span>
@@ -98,9 +98,9 @@ export function ForexSnapshot({
         <span
           className={
             trend === "up"
-              ? "text-emerald-400"
+              ? "text-bull"
               : trend === "down"
-                ? "text-red-400"
+                ? "text-bear"
                 : "text-muted-foreground"
           }
         >
@@ -123,10 +123,10 @@ export function ForexSnapshot({
   return (
     <div
       className={cn(
-        "w-full backdrop-blur",
+        "glass-surface w-full",
         isDesk
-          ? "rounded-xl border border-border/40 bg-card/50 px-3 py-2.5 dark:border-white/[0.06] dark:bg-black/40 sm:px-4"
-          : "max-w-2xl rounded-lg border border-border/60 bg-card/70 px-3 py-2",
+          ? "rounded-xl px-3 py-2.5 sm:px-4"
+          : "max-w-2xl rounded-lg px-3 py-2",
         className,
       )}
       data-slot="forex-snapshot"
@@ -148,13 +148,13 @@ export function ForexSnapshot({
         {emaAlignment ? (
           <>
             <span className="opacity-30">·</span>
-            <span className="text-emerald-400/90">{emaAlignment}</span>
+            <span className="text-primary">{emaAlignment}</span>
           </>
         ) : null}
         {cached ? (
           <>
             <span className="opacity-30">·</span>
-            <span className="rounded-full bg-emerald-500/10 px-1.5 py-px text-[10px] text-emerald-500/90">
+            <span className="rounded-full bg-primary-soft px-1.5 py-px text-[10px] text-primary">
               {t.snapshot.cache}
             </span>
           </>

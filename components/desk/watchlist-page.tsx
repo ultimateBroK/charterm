@@ -152,14 +152,14 @@ export function WatchlistPage() {
               {" · "}
               <Link
                 href="/analyze"
-                className="text-emerald-400 hover:underline"
+                className="text-bull hover:underline"
               >
                 Analyze
               </Link>
               {" · "}
               <Link
                 href="/correlation"
-                className="text-emerald-400 hover:underline"
+                className="text-bull hover:underline"
               >
                 Correlation
               </Link>

@@ -24,7 +24,7 @@ export function MobileBottomNav() {
     <nav
       aria-label={t.nav.primary}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 border-t border-border/50 bg-background/90 backdrop-blur-xl md:hidden",
+        "fixed inset-x-0 bottom-0 z-40 border-t glass-nav glass-hairline md:hidden",
         "pb-[env(safe-area-inset-bottom,0px)]",
       )}
     >
@@ -44,7 +44,7 @@ export function MobileBottomNav() {
                   "flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium",
                   "desk-touch-target w-full",
                   active
-                    ? "text-emerald-400"
+                    ? "text-primary"
                     : "text-muted-foreground active:text-foreground",
                 )}
               >
