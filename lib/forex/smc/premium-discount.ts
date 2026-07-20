@@ -93,10 +93,12 @@ export function computePremiumDiscount(
 
   const range = high - low;
   const eq = low + range * 0.5;
+  // Raw position can exceed [0,1] when price breaks beyond dealing-range swings
   const position = (last - low) / range;
   let zone: PremiumDiscountResult["zone"] = "equilibrium";
-  if (position > 0.52) zone = "premium";
-  else if (position < 0.48) zone = "discount";
+  // Zone from last vs range (extended premium/discount still tags correctly)
+  if (last > eq + range * 0.02) zone = "premium";
+  else if (last < eq - range * 0.02) zone = "discount";
 
   /**
    * Direction-aware fibs:

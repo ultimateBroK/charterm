@@ -18,6 +18,33 @@ import { cn } from "@/lib/utils";
 
 export type { CandleDatum };
 
+export type ChartLevel = {
+  price: number;
+  label?: string;
+  color?: string;
+  /** dashed default for reference lines */
+  dashed?: boolean;
+  /** show label on right edge */
+  showLabel?: boolean;
+};
+
+export type ChartBand = {
+  top: number;
+  bottom: number;
+  color?: string;
+  opacity?: number;
+  label?: string;
+};
+
+export type ChartOverlaySeries = {
+  key: string;
+  label?: string;
+  color: string;
+  /** Parallel to candle data; null/undefined skips the point */
+  values: Array<number | null | undefined>;
+  strokeWidth?: number;
+};
+
 export type CandlestickChartProps = {
   id: string;
   title?: string;
@@ -32,6 +59,16 @@ export type CandlestickChartProps = {
    * `bare` — plot only, for embedding inside DeskCard (no double borders).
    */
   variant?: "card" | "bare";
+  /** Horizontal reference lines (pivot, S/R, liquidity…) */
+  levels?: ChartLevel[];
+  /** Filled price zones (FVG, order blocks, dealing range) */
+  bands?: ChartBand[];
+  /** Line overlays aligned to candle index (EMA…) */
+  overlays?: ChartOverlaySeries[];
+  /** Expand Y domain to include overlay/level extremes */
+  fitOverlays?: boolean;
+  /** Show last OHLC read-out under chart */
+  showLegend?: boolean;
 };
 
 function formatTick(v: number) {
@@ -40,8 +77,43 @@ function formatTick(v: number) {
   return v.toPrecision(4);
 }
 
+function domainWithExtras(
+  data: CandleDatum[],
+  levels: ChartLevel[] | undefined,
+  bands: ChartBand[] | undefined,
+  overlays: ChartOverlaySeries[] | undefined,
+  fitOverlays: boolean,
+): [number, number] {
+  let [yMin, yMax] = candleYDomain(data);
+  if (!fitOverlays) return [yMin, yMax];
+
+  const push = (v: number | null | undefined) => {
+    if (typeof v === "number" && Number.isFinite(v)) {
+      yMin = Math.min(yMin, v);
+      yMax = Math.max(yMax, v);
+    }
+  };
+
+  for (const l of levels ?? []) push(l.price);
+  for (const b of bands ?? []) {
+    push(b.top);
+    push(b.bottom);
+  }
+  for (const o of overlays ?? []) {
+    for (const v of o.values) push(v);
+  }
+
+  if (yMin === yMax) {
+    const pad = Math.abs(yMin) * 0.01 || 1;
+    return [yMin - pad, yMax + pad];
+  }
+  const pad = (yMax - yMin) * 0.06;
+  return [yMin - pad, yMax + pad];
+}
+
 /**
- * Pure SVG candlestick chart with auto Y-domain (fixes flat charts when price >> 0).
+ * Pure SVG candlestick chart with auto Y-domain, optional EMA overlays,
+ * horizontal levels, and zone bands.
  */
 export function CandlestickChart({
   id,
@@ -53,13 +125,21 @@ export function CandlestickChart({
   downColor = "#f87171",
   height = 280,
   variant = "card",
+  levels,
+  bands,
+  overlays,
+  fitOverlays = true,
+  showLegend = true,
 }: CandlestickChartProps) {
   const { t } = useI18n();
   const gid = useId();
-  const [yMin, yMax] = useMemo(() => candleYDomain(data), [data]);
+  const [yMin, yMax] = useMemo(
+    () => domainWithExtras(data, levels, bands, overlays, fitOverlays),
+    [data, levels, bands, overlays, fitOverlays],
+  );
 
-  const pad = { top: 10, right: 10, bottom: 26, left: 48 };
-  const width = 640;
+  const pad = { top: 12, right: levels?.some((l) => l.showLabel !== false) ? 56 : 12, bottom: 28, left: 52 };
+  const width = 720;
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
 
@@ -72,12 +152,12 @@ export function CandlestickChart({
 
   const yTicks = 5;
   const ticks = Array.from({ length: yTicks }, (_, i) => {
-    const t = yMin + ((yMax - yMin) * i) / (yTicks - 1);
-    return t;
+    return yMin + ((yMax - yMin) * i) / (yTicks - 1);
   });
 
-  // sparse x labels
-  const xLabelEvery = Math.max(1, Math.ceil(n / 6));
+  const xLabelEvery = Math.max(1, Math.ceil(n / 7));
+
+  const last = data.length ? data[data.length - 1] : null;
 
   const plot = (
     <>
@@ -89,12 +169,19 @@ export function CandlestickChart({
       >
         <defs>
           <linearGradient id={`${gid}-grid`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0.03" />
+            <stop offset="0%" stopColor="currentColor" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0.02" />
           </linearGradient>
+          <clipPath id={`${gid}-clip`}>
+            <rect
+              x={pad.left}
+              y={pad.top}
+              width={innerW}
+              height={innerH}
+            />
+          </clipPath>
         </defs>
 
-        {/* subtle plot fill */}
         <rect
           x={pad.left}
           y={pad.top}
@@ -104,9 +191,33 @@ export function CandlestickChart({
           rx={4}
         />
 
-        {/* grid + y ticks */}
-        {ticks.map((t, i) => {
-          const y = yScale(t);
+        {/* Zone bands (behind candles) */}
+        <g clipPath={`url(#${gid}-clip)`}>
+          {(bands ?? []).map((b, i) => {
+            const top = Math.min(b.top, b.bottom);
+            const bot = Math.max(b.top, b.bottom);
+            const y1 = yScale(bot);
+            const y2 = yScale(top);
+            const h = Math.max(y2 - y1, 1);
+            return (
+              <rect
+                key={`band-${i}`}
+                x={pad.left}
+                y={y1}
+                width={innerW}
+                height={h}
+                fill={b.color ?? "#a78bfa"}
+                opacity={b.opacity ?? 0.12}
+              >
+                {b.label ? <title>{b.label}</title> : null}
+              </rect>
+            );
+          })}
+        </g>
+
+        {/* Grid + y ticks */}
+        {ticks.map((tick, i) => {
+          const y = yScale(tick);
           return (
             <g key={i}>
               <line
@@ -115,7 +226,7 @@ export function CandlestickChart({
                 y1={y}
                 y2={y}
                 stroke="currentColor"
-                strokeOpacity={0.12}
+                strokeOpacity={0.1}
                 strokeDasharray="3 4"
               />
               <text
@@ -127,48 +238,133 @@ export function CandlestickChart({
                 opacity={0.55}
                 className="tabular-nums"
               >
-                {formatTick(t)}
+                {formatTick(tick)}
               </text>
             </g>
           );
         })}
 
-        {/* candles */}
-        {data.map((d, i) => {
-          const cx = pad.left + slot * i + slot / 2;
-          const yHigh = yScale(d.high);
-          const yLow = yScale(d.low);
-          const yOpen = yScale(d.open);
-          const yClose = yScale(d.close);
-          const top = Math.min(yOpen, yClose);
-          const h = Math.max(Math.abs(yClose - yOpen), 1);
-          const color = d.isUp ? upColor : downColor;
+        {/* Horizontal levels */}
+        <g clipPath={`url(#${gid}-clip)`}>
+          {(levels ?? []).map((lvl, i) => {
+            if (!Number.isFinite(lvl.price)) return null;
+            if (lvl.price < yMin || lvl.price > yMax) return null;
+            const y = yScale(lvl.price);
+            const color = lvl.color ?? "#94a3b8";
+            return (
+              <g key={`lvl-${i}`}>
+                <line
+                  x1={pad.left}
+                  x2={width - pad.right}
+                  y1={y}
+                  y2={y}
+                  stroke={color}
+                  strokeWidth={1}
+                  strokeOpacity={0.85}
+                  strokeDasharray={lvl.dashed === false ? undefined : "4 3"}
+                />
+              </g>
+            );
+          })}
+        </g>
+
+        {/* Level labels (outside clip, right rail) */}
+        {(levels ?? []).map((lvl, i) => {
+          if (lvl.showLabel === false) return null;
+          if (!Number.isFinite(lvl.price)) return null;
+          if (lvl.price < yMin || lvl.price > yMax) return null;
+          const y = yScale(lvl.price);
+          const color = lvl.color ?? "#94a3b8";
           return (
-            <g key={i}>
-              <line
-                x1={cx}
-                x2={cx}
-                y1={yHigh}
-                y2={yLow}
-                stroke={color}
-                strokeWidth={1.25}
-                strokeOpacity={0.9}
-              />
-              <rect
-                x={cx - bodyW / 2}
-                y={top}
-                width={bodyW}
-                height={h}
-                fill={color}
-                rx={1}
-              >
-                <title>{`${d.t} O:${d.open} H:${d.high} L:${d.low} C:${d.close}`}</title>
-              </rect>
-            </g>
+            <text
+              key={`llab-${i}`}
+              x={width - pad.right + 4}
+              y={y + 3}
+              fontSize={8}
+              fill={color}
+              opacity={0.9}
+              className="tabular-nums"
+            >
+              {lvl.label ?? formatTick(lvl.price)}
+            </text>
           );
         })}
 
-        {/* x labels */}
+        {/* Candles */}
+        <g clipPath={`url(#${gid}-clip)`}>
+          {data.map((d, i) => {
+            const cx = pad.left + slot * i + slot / 2;
+            const yHigh = yScale(d.high);
+            const yLow = yScale(d.low);
+            const yOpen = yScale(d.open);
+            const yClose = yScale(d.close);
+            const top = Math.min(yOpen, yClose);
+            const h = Math.max(Math.abs(yClose - yOpen), 1);
+            const color = d.isUp ? upColor : downColor;
+            return (
+              <g key={i}>
+                <line
+                  x1={cx}
+                  x2={cx}
+                  y1={yHigh}
+                  y2={yLow}
+                  stroke={color}
+                  strokeWidth={1.25}
+                  strokeOpacity={0.9}
+                />
+                <rect
+                  x={cx - bodyW / 2}
+                  y={top}
+                  width={bodyW}
+                  height={h}
+                  fill={color}
+                  rx={1}
+                >
+                  <title>{`${d.t} O:${d.open} H:${d.high} L:${d.low} C:${d.close}`}</title>
+                </rect>
+              </g>
+            );
+          })}
+        </g>
+
+        {/* Overlay lines (EMA) */}
+        <g clipPath={`url(#${gid}-clip)`} fill="none">
+          {(overlays ?? []).map((series) => {
+            const parts: string[] = [];
+            let started = false;
+            for (let i = 0; i < data.length; i++) {
+              const v = series.values[i];
+              if (typeof v !== "number" || !Number.isFinite(v)) {
+                started = false;
+                continue;
+              }
+              const x = pad.left + slot * i + slot / 2;
+              const y = yScale(v);
+              if (!started) {
+                parts.push(`M ${x} ${y}`);
+                started = true;
+              } else {
+                parts.push(`L ${x} ${y}`);
+              }
+            }
+            if (parts.length === 0) return null;
+            return (
+              <path
+                key={series.key}
+                d={parts.join(" ")}
+                stroke={series.color}
+                strokeWidth={series.strokeWidth ?? 1.35}
+                strokeOpacity={0.92}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              >
+                <title>{series.label ?? series.key}</title>
+              </path>
+            );
+          })}
+        </g>
+
+        {/* X labels */}
         {data.map((d, i) => {
           if (i % xLabelEvery !== 0 && i !== data.length - 1) return null;
           const cx = pad.left + slot * i + slot / 2;
@@ -188,25 +384,43 @@ export function CandlestickChart({
         })}
       </svg>
 
-      <div className="mt-1.5 flex items-center justify-center gap-4 text-[10px] text-muted-foreground/80">
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className="inline-block size-2 rounded-[2px]"
-            style={{ background: upColor }}
-          />
-          {t.chart.up}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className="inline-block size-2 rounded-[2px]"
-            style={{ background: downColor }}
-          />
-          {t.chart.down}
-        </span>
-        <span className="tabular-nums opacity-60">
-          Y {formatTick(yMin)}–{formatTick(yMax)}
-        </span>
-      </div>
+      {showLegend ? (
+        <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[10px] text-muted-foreground/80">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="inline-block size-2 rounded-[2px]"
+              style={{ background: upColor }}
+            />
+            {t.chart.up}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="inline-block size-2 rounded-[2px]"
+              style={{ background: downColor }}
+            />
+            {t.chart.down}
+          </span>
+          {(overlays ?? []).map((o) => (
+            <span key={o.key} className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block h-0.5 w-3 rounded-full"
+                style={{ background: o.color }}
+              />
+              {o.label ?? o.key}
+            </span>
+          ))}
+          {last ? (
+            <span className="tabular-nums opacity-60">
+              O {formatTick(last.open)} · H {formatTick(last.high)} · L{" "}
+              {formatTick(last.low)} · C {formatTick(last.close)}
+            </span>
+          ) : (
+            <span className="tabular-nums opacity-60">
+              Y {formatTick(yMin)}–{formatTick(yMax)}
+            </span>
+          )}
+        </div>
+      ) : null}
     </>
   );
 
@@ -225,7 +439,7 @@ export function CandlestickChart({
   return (
     <Card
       className={cn(
-        "w-full min-w-80 border-emerald-500/20 bg-card/80 backdrop-blur",
+        "glass-surface w-full min-w-80",
         className,
       )}
       data-tool-ui-id={id}

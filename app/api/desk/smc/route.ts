@@ -11,8 +11,10 @@ export async function GET(req: Request) {
       timeframe: url.searchParams.get("timeframe") ?? undefined,
       htfTimeframe: url.searchParams.get("htfTimeframe"),
       lookbackDays: (() => {
-        const n = Number(url.searchParams.get("lookbackDays"));
-        return Number.isFinite(n) ? n : undefined;
+        const raw = url.searchParams.get("lookbackDays");
+        if (raw == null || raw === "") return undefined;
+        const n = Number(raw);
+        return Number.isFinite(n) && n > 0 ? n : undefined;
       })(),
     });
     return Response.json(data, {

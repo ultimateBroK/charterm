@@ -8,7 +8,7 @@ import { defaultSwingLength } from "@/lib/forex/indicators";
 import { analyzeMtfStructure, analyzeSmc, smcModelBrief } from "@/lib/forex/smc";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 
-import { DESK_LOOKBACK_DAYS } from "./defaults";
+import { DESK_ANALYZE_LOOKBACK } from "./defaults";
 import { parseAnalyzeSymbol } from "./series";
 import { parseTimeframe } from "./watchlist";
 
@@ -65,7 +65,20 @@ export type DeskSmcResponse = {
     htfBias: string;
     ltfBias: string;
     confluence: string;
+    /** Machine brief for tools/AI — do not render raw in desk UI */
     narrative?: string;
+    htfLastStructure?: {
+      type: "bos" | "choch";
+      direction: "bull" | "bear";
+      level: number;
+    };
+    ltfLastStructure?: {
+      type: "bos" | "choch";
+      direction: "bull" | "bear";
+      level: number;
+    };
+    htfZone?: "premium" | "discount" | "equilibrium";
+    htfPosition?: number;
   };
   modelBrief: string;
   fetchedAt: string;
@@ -96,13 +109,13 @@ export async function buildDeskSmc(options?: {
         : (HTF_DEFAULT[timeframe] ?? null);
 
   const defaultLb =
-    options?.lookbackDays ??
-    (timeframe === "m5" ? 3 : DESK_LOOKBACK_DAYS[timeframe] ?? 14);
+    options?.lookbackDays ?? DESK_ANALYZE_LOOKBACK[timeframe] ?? 70;
 
   const series = await fetchForexSeries({
     symbol,
     timeframe,
     lookbackDays: defaultLb,
+    maxChartBars: 1000,
   });
   if ("error" in series) throw new Error(series.error);
 
@@ -137,6 +150,22 @@ export async function buildDeskSmc(options?: {
         ltfBias: m.ltf.bias,
         confluence: m.confluence,
         narrative: m.narrative,
+        htfLastStructure: m.htf.lastStructure
+          ? {
+              type: m.htf.lastStructure.type,
+              direction: m.htf.lastStructure.direction,
+              level: m.htf.lastStructure.level,
+            }
+          : undefined,
+        ltfLastStructure: m.ltf.lastStructure
+          ? {
+              type: m.ltf.lastStructure.type,
+              direction: m.ltf.lastStructure.direction,
+              level: m.ltf.lastStructure.level,
+            }
+          : undefined,
+        htfZone: m.htf.premiumDiscount?.zone,
+        htfPosition: m.htf.premiumDiscount?.position,
       };
     }
   }

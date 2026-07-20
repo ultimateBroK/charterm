@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 export type LevelsPanelProps = {
   pivot?: {
     method: string;
+    anchor?: string;
     pivot: number;
     r1: number;
     r2: number;
@@ -12,7 +13,13 @@ export type LevelsPanelProps = {
     s1: number;
     s2: number;
     s3: number;
-    basis?: { high: number; low: number; close: number; period: string };
+    basis?: {
+      high: number;
+      low: number;
+      close: number;
+      period: string;
+      periodKey?: string;
+    };
   } | null;
   supports?: number[];
   resistances?: number[];
@@ -36,64 +43,97 @@ export function LevelsPanel({
 }: LevelsPanelProps) {
   if (!pivot && !supports?.length && !resistances?.length) return null;
 
+  const embedded = className?.includes("border-0");
+
   return (
     <div
       className={cn(
-        "w-full max-w-2xl rounded-lg border border-border/60 bg-card/70 px-3 py-2 backdrop-blur",
+        "w-full",
+        !embedded && "glass-surface max-w-2xl rounded-lg px-3 py-2",
         className,
       )}
       data-slot="forex-levels"
     >
-      <div className="mb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-        Levels
-        {pivot ? (
-          <span className="ml-1.5 font-normal normal-case opacity-70">
-            · Pivot Fib ({pivot.basis?.period ?? "prior"})
-          </span>
-        ) : null}
-      </div>
-
       {pivot ? (
-        <div className="mb-2 grid grid-cols-4 gap-x-2 gap-y-1 sm:grid-cols-7">
-          {(
-            [
-              ["R3", pivot.r3, "text-red-400"],
-              ["R2", pivot.r2, "text-red-400/90"],
-              ["R1", pivot.r1, "text-red-400/80"],
-              ["P", pivot.pivot, "text-foreground"],
-              ["S1", pivot.s1, "text-emerald-400/80"],
-              ["S2", pivot.s2, "text-emerald-400/90"],
-              ["S3", pivot.s3, "text-emerald-400"],
-            ] as const
-          ).map(([k, v, color]) => (
-            <div key={k} className="min-w-0">
-              <div className="text-[10px] text-muted-foreground uppercase">{k}</div>
-              <div className={cn("truncate text-xs font-medium tabular-nums", color)}>
-                {fmt(v, decimals)}
+        <div className="mb-2.5">
+          <div className="mb-1.5 text-[10px] tracking-wide text-muted-foreground/80 uppercase">
+            Pivot Fib · Auto
+            {pivot.anchor ? ` → ${pivot.anchor}` : ""}
+            {pivot.basis ? (
+              <span className="ml-1.5 font-normal normal-case text-muted-foreground/60">
+                {pivot.basis.period}
+                {pivot.basis.periodKey ? ` · ${pivot.basis.periodKey}` : ""} · H{" "}
+                {fmt(pivot.basis.high, decimals)} · L{" "}
+                {fmt(pivot.basis.low, decimals)} · C{" "}
+                {fmt(pivot.basis.close, decimals)}
+              </span>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {(
+              [
+                ["R3", pivot.r3, "text-bear"],
+                ["R2", pivot.r2, "text-bear/90"],
+                ["R1", pivot.r1, "text-bear/80"],
+                ["P", pivot.pivot, "text-foreground"],
+                ["S1", pivot.s1, "text-bull/80"],
+                ["S2", pivot.s2, "text-primary"],
+                ["S3", pivot.s3, "text-bull"],
+              ] as const
+            ).map(([k, v, color]) => (
+              <div
+                key={k}
+                className={cn(
+                  "rounded-md border border-border/25 px-2 py-1.5 dark:border-white/[0.05]",
+                  k === "P" && "border-primary/20 bg-primary/5",
+                )}
+              >
+                <div className="text-[10px] font-medium text-muted-foreground uppercase">
+                  {k}
+                </div>
+                <div
+                  className={cn(
+                    "mt-0.5 font-mono text-[12px] font-semibold tabular-nums tracking-tight",
+                    color,
+                  )}
+                >
+                  {fmt(v, decimals)}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+        </div>
+      ) : !embedded ? (
+        <div className="mb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          Levels
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-1.5">
-        {resistances?.map((r) => (
-          <span
-            key={`r-${r}`}
-            className="rounded-md border border-red-500/25 bg-red-500/10 px-2 py-0.5 text-[11px] tabular-nums text-red-300"
-          >
-            R {fmt(r, decimals)}
-          </span>
-        ))}
-        {supports?.map((s) => (
-          <span
-            key={`s-${s}`}
-            className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] tabular-nums text-emerald-300"
-          >
-            S {fmt(s, decimals)}
-          </span>
-        ))}
-      </div>
+      {supports?.length || resistances?.length ? (
+        <div>
+          <div className="mb-1 text-[10px] tracking-wide text-muted-foreground/80 uppercase">
+            Swing S/R
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {resistances?.map((r) => (
+              <span
+                key={`r-${r}`}
+                className="rounded-md border border-bear/25 bg-bear/10 px-2 py-1 font-mono text-[11px] tabular-nums text-bear"
+              >
+                R {fmt(r, decimals)}
+              </span>
+            ))}
+            {supports?.map((s) => (
+              <span
+                key={`s-${s}`}
+                className="rounded-md border border-primary/25 bg-primary-soft px-2 py-1 font-mono text-[11px] tabular-nums text-primary"
+              >
+                S {fmt(s, decimals)}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

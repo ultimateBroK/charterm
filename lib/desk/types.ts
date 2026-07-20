@@ -1,3 +1,4 @@
+import type { ForexDataSource } from "@/lib/forex/data-source";
 import type { ForexTimeframe } from "@/lib/forex/dukascopy";
 import type { CandleChartPayload } from "@/lib/forex/to-chart";
 
@@ -51,6 +52,8 @@ export type DeskCalendarResponse = {
   highImpactCount: number;
   cached?: boolean;
   fetchedAt: string;
+  /** fxempire includes Actual; forexfactory-weekly does not */
+  source?: "fxempire" | "forexfactory-weekly";
 };
 
 export type DeskActiveWindow = {
@@ -74,12 +77,86 @@ export type DeskSessionResponse = {
   fetchedAt: string;
 };
 
+export type DeskEmaOverlayPoint = {
+  ema21?: number;
+  ema34?: number;
+  ema89?: number;
+};
+
+export type DeskSeriesIndicators = {
+  ema: {
+    ema21: number | null;
+    ema34: number | null;
+    ema89: number | null;
+    alignment: "bullish_stack" | "bearish_stack" | "mixed" | "insufficient";
+    priceVsEma: {
+      above21: boolean | null;
+      above34: boolean | null;
+      above89: boolean | null;
+    };
+    /** Parallel to candle.data — values for chart overlays */
+    overlay: DeskEmaOverlayPoint[];
+  };
+  pivot: {
+    method: string;
+    /** Resolved Auto anchor: daily | weekly | monthly */
+    anchor?: string;
+    pivot: number;
+    r1: number;
+    r2: number;
+    r3: number;
+    s1: number;
+    s2: number;
+    s3: number;
+    r4?: number;
+    s4?: number;
+    r5?: number;
+    s5?: number;
+    basis: {
+      high: number;
+      low: number;
+      close: number;
+      period: string;
+      periodKey?: string;
+    };
+    /** Historical Fib segments (TV/AIO style period boxes) */
+    history?: Array<{
+      periodKey: string;
+      startTs: number;
+      endTs: number;
+      levels: {
+        pivot: number;
+        r1: number;
+        r2: number;
+        r3: number;
+        s1: number;
+        s2: number;
+        s3: number;
+      };
+      basis: {
+        high: number;
+        low: number;
+        close: number;
+        fromKey: string;
+      };
+    }>;
+  } | null;
+  sr: {
+    supports: number[];
+    resistances: number[];
+    method: string;
+    swingLength: number;
+  };
+};
+
 export type DeskSeriesResponse = {
   symbol: string;
   label: string;
   timeframe: ForexTimeframe;
   from: string;
   to: string;
+  /** Market data provider used for this series */
+  source?: ForexDataSource;
   snapshot: {
     kind: "forex_snapshot";
     symbol: string;
@@ -96,7 +173,12 @@ export type DeskSeriesResponse = {
     trend: "up" | "down" | "sideways";
     decimals: number;
     cached?: boolean;
+    ema21?: number | null;
+    ema34?: number | null;
+    ema89?: number | null;
+    emaAlignment?: string;
   };
   candle: CandleChartPayload;
+  indicators: DeskSeriesIndicators;
   fetchedAt: string;
 };
