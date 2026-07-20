@@ -1,3 +1,6 @@
+// Must load before node:sqlite so the experimental notice is filtered.
+import "./suppress-sqlite-warning";
+
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
