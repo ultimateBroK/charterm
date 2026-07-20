@@ -15,6 +15,7 @@ import {
 } from "@/lib/forex/sessions/definitions";
 import { SILVER_BULLET_WINDOWS } from "@/lib/forex/sessions/silver-bullet";
 import { DEFAULT_FOCUS_SYMBOL } from "@/lib/desk/defaults";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { DeskCard } from "./desk-card";
@@ -28,6 +29,7 @@ import {
 } from "./session-window-list";
 
 export function SessionsPage() {
+  const { t } = useI18n();
   const { data, error, loading, refetch } =
     useDeskFetch<DeskSessionResponse>("/api/desk/session");
 
@@ -42,8 +44,8 @@ export function SessionsPage() {
   return (
     <div>
       <PageHeader
-        title="Sessions & Killzones"
-        description="24h UTC map · dual clocks · progress · SB in America/New_York."
+        title={t.sessions.title}
+        description={t.sessions.description}
         actions={
           <>
             <Button
@@ -56,7 +58,7 @@ export function SessionsPage() {
               <RefreshCwIcon
                 className={cn("size-3.5", loading && "animate-spin")}
               />
-              Refresh
+              {t.common.refresh}
             </Button>
             <Button asChild size="sm" variant="secondary" className="h-8">
               <Link
@@ -65,7 +67,7 @@ export function SessionsPage() {
                 )}`}
               >
                 <MessageSquareIcon className="size-3.5" />
-                <span className="hidden sm:inline">Chat OHLC</span>
+                <span className="hidden sm:inline">{t.common.chat} OHLC</span>
               </Link>
             </Button>
           </>
@@ -73,33 +75,30 @@ export function SessionsPage() {
       />
 
       {error ? (
-        <EmptyState title="Session error" description={error} />
+        <EmptyState title={t.sessions.error} description={error} />
       ) : loading && !data ? (
         <DeskLoadingState
           pattern="radar"
-          label="Loading sessions…"
+          label={t.sessions.loading}
           className="min-h-48"
         />
       ) : (
         <div className="space-y-3">
-          {/* Unified status strip — clocks + session/KZ/SB in one band */}
           <SessionHero />
 
-          {/* 24h timeline */}
           <DeskCard
             flush
-            title="UTC day map"
-            description="White needle = now · hour axis UTC + UTC+7 below"
+            title={t.sessions.dayMapTitle}
+            description={t.sessions.dayMapDesc}
           >
             <SessionTimeline minuteOfDay={minuteOfDay} />
           </DeskCard>
 
-          {/* Three columns of windows */}
           <div className="grid gap-3 lg:grid-cols-3">
             <DeskCard
               flush
-              title="Sessions"
-              description="Fixed UTC · dual labels"
+              title={t.sessions.sessionsCard}
+              description={t.sessions.sessionsCardDesc}
             >
               <SessionWindowList
                 windows={FOREX_SESSIONS}
@@ -110,8 +109,8 @@ export function SessionsPage() {
 
             <DeskCard
               flush
-              title="Killzones"
-              description="ICT · fixed UTC"
+              title={t.sessions.killzonesCard}
+              description={t.sessions.killzonesCardDesc}
             >
               <SessionWindowList
                 windows={ICT_KILLZONES}
@@ -122,8 +121,8 @@ export function SessionsPage() {
 
             <DeskCard
               flush
-              title="Silver Bullet"
-              description="America/New_York · DST-aware"
+              title={t.sessions.silverBulletCard}
+              description={t.sessions.silverBulletDesc}
             >
               <SilverBulletList
                 windows={SILVER_BULLET_WINDOWS}
@@ -133,8 +132,7 @@ export function SessionsPage() {
           </div>
 
           <p className="text-center text-[10px] text-muted-foreground/70">
-            Session & KZ clocks are UTC-fixed · Silver Bullet uses NY local time
-            · Display also shows UTC+7
+            {t.sessions.footerNote}
           </p>
         </div>
       )}

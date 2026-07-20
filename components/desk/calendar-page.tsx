@@ -10,34 +10,36 @@ import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import type { DeskCalendarScope } from "@/lib/desk/calendar";
+import { fill, useI18n } from "@/lib/i18n";
 
 import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 
-const SCOPES: { id: DeskCalendarScope; label: string }[] = [
-  { id: "next_24h", label: "Next 24h" },
-  { id: "today", label: "Today" },
-  { id: "tomorrow", label: "Tomorrow" },
-  { id: "upcoming_high", label: "High impact" },
-  { id: "week", label: "Week" },
-];
-
 export function CalendarPage() {
+  const { t } = useI18n();
   const [scope, setScope] = useState<DeskCalendarScope>("next_24h");
   const { data, error, loading, refetch } = useDeskFetch<DeskCalendarResponse>(
     `/api/desk/calendar?scope=${scope}&limit=50`,
   );
 
+  const scopes: { id: DeskCalendarScope; label: string }[] = [
+    { id: "next_24h", label: t.calendar.next24h },
+    { id: "today", label: t.calendar.today },
+    { id: "tomorrow", label: t.calendar.tomorrow },
+    { id: "upcoming_high", label: t.calendar.highImpact },
+    { id: "week", label: t.calendar.week },
+  ];
+
   return (
     <div>
       <PageHeader
-        title="Economic Calendar"
-        description="Columns: Actual · Forecast · Previous · Forex Factory (UTC)."
+        title={t.calendar.title}
+        description={t.calendar.description}
         actions={
           <>
             <div className="flex flex-wrap gap-1">
-              {SCOPES.map((s) => (
+              {scopes.map((s) => (
                 <Button
                   key={s.id}
                   size="sm"
@@ -58,13 +60,14 @@ export function CalendarPage() {
               <RefreshCwIcon
                 className={`size-3.5 ${loading ? "animate-spin" : ""}`}
               />
+              <span className="hidden sm:inline">{t.common.refresh}</span>
             </Button>
             <Button asChild size="sm" variant="secondary">
               <Link
                 href={`/chat?q=${encodeURIComponent(`economic_calendar scope=${scope}`)}`}
               >
                 <MessageSquareIcon className="size-3.5" />
-                Chat
+                {t.common.chat}
               </Link>
             </Button>
           </>
@@ -75,17 +78,20 @@ export function CalendarPage() {
         title={data?.scopeLabel ?? scope}
         description={
           data
-            ? `${data.events.length} events · ${data.highImpactCount} high`
+            ? fill(t.calendar.eventsCount, {
+                n: data.events.length,
+                h: data.highImpactCount,
+              })
             : undefined
         }
         bodyClassName="p-3 sm:p-4"
       >
         {error ? (
-          <EmptyState title="Calendar error" description={error} />
+          <EmptyState title={t.calendar.error} description={error} />
         ) : loading && !data ? (
           <DeskLoadingState
             pattern="loading"
-            label="Loading calendar…"
+            label={t.calendar.loading}
             className="min-h-56 border-0 bg-transparent"
           />
         ) : data ? (

@@ -9,6 +9,7 @@ import type {
   WatchlistResponse,
 } from "@/lib/desk";
 import { DEFAULT_FOCUS_SYMBOL } from "@/lib/desk/defaults";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 function Kpi({
@@ -61,7 +62,10 @@ function Kpi({
 
   if (href) {
     return (
-      <Link href={href} className="block outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 rounded-xl">
+      <Link
+        href={href}
+        className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+      >
         {body}
       </Link>
     );
@@ -80,6 +84,16 @@ function focusRow(
   );
 }
 
+function trendLabel(
+  trend: string,
+  t: { up: string; down: string; sideways: string },
+) {
+  if (trend === "up") return t.up;
+  if (trend === "down") return t.down;
+  if (trend === "sideways") return t.sideways;
+  return trend;
+}
+
 export function KpiStrip({
   watchlist,
   session,
@@ -91,10 +105,11 @@ export function KpiStrip({
   calendar?: DeskCalendarResponse | null;
   className?: string;
 }) {
+  const { t } = useI18n();
   const focus = focusRow(watchlist);
   const up = focus ? focus.changePct >= 0 : true;
   const sessionLabel =
-    session?.sessions.map((s) => s.label).join(" · ") || "Quiet";
+    session?.sessions.map((s) => s.label).join(" · ") || t.common.quiet;
   const nextHigh = calendar?.events.find((e) => e.impact === "high");
   const sb = session?.silverBullets.find((s) => s.active);
 
@@ -106,7 +121,7 @@ export function KpiStrip({
       )}
     >
       <Kpi
-        label="Focus · Gold"
+        label={t.kpi.focusGold}
         value={
           focus
             ? `${focus.symbol} ${up ? "+" : ""}${focus.changePct.toFixed(2)}%`
@@ -116,8 +131,8 @@ export function KpiStrip({
           focus
             ? `${focus.last.toLocaleString(undefined, {
                 maximumFractionDigits: focus.decimals,
-              })} · ${focus.trend}`
-            : "Loading…"
+              })} · ${trendLabel(focus.trend, t.trend)}`
+            : t.common.loading
         }
         href={
           focus
@@ -127,25 +142,25 @@ export function KpiStrip({
         accent={focus ? (up ? "emerald" : "red") : "neutral"}
       />
       <Kpi
-        label="Session"
+        label={t.kpi.session}
         value={sessionLabel}
         hint={
           sb
-            ? `SB: ${sb.label.replace(" Silver Bullet", "")} · now`
+            ? `SB: ${sb.label.replace(" Silver Bullet", "")} · ${t.common.now}`
             : session?.killzones[0]
-              ? `KZ: ${session.killzones[0].label}`
-              : "No killzone"
+              ? `KZ: ${session.killzones[0].label.replace(" Killzone", "")}`
+              : t.kpi.noKillzone
         }
         href="/sessions"
         accent="emerald"
       />
       <Kpi
-        label="High impact"
+        label={t.kpi.highImpact}
         value={String(calendar?.highImpactCount ?? "—")}
         hint={
           nextHigh
             ? `${nextHigh.currency} · ${nextHigh.title.slice(0, 22)}`
-            : "Next 24h"
+            : t.kpi.next24h
         }
         href="/calendar"
         accent={
@@ -153,11 +168,11 @@ export function KpiStrip({
         }
       />
       <Kpi
-        label="Watchlist"
+        label={t.kpi.watchlist}
         value={String(watchlist?.items.length ?? "—")}
         hint={
           watchlist
-            ? `${watchlist.timeframe.toUpperCase()} · ${DEFAULT_FOCUS_SYMBOL} first`
+            ? `${watchlist.timeframe.toUpperCase()} · ${DEFAULT_FOCUS_SYMBOL} ${t.kpi.focusFirst}`
             : "H1"
         }
         href="/watchlist"

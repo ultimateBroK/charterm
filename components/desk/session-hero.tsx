@@ -16,6 +16,7 @@ import {
   formatRemaining,
   windowRemainingMin,
 } from "@/lib/forex/sessions/window-math";
+import { useI18n } from "@/lib/i18n";
 import {
   formatTimePair,
   LABEL_UTC,
@@ -71,6 +72,7 @@ function Divider() {
  * Replaces the sparse dual-clock + floating active-session layout.
  */
 export function SessionHero({ className }: { className?: string }) {
+  const { t } = useI18n();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -123,7 +125,7 @@ export function SessionHero({ className }: { className?: string }) {
 
         {/* Active session */}
         <Cell
-          label="Session"
+          label={t.sessions.sessionLabel}
           accent="emerald"
           className="col-span-2 border-t border-white/[0.05] sm:col-span-1 sm:flex-1 sm:border-t-0"
         >
@@ -136,7 +138,7 @@ export function SessionHero({ className }: { className?: string }) {
             >
               {sessions.length
                 ? sessions.map((s) => s.label).join(" · ")
-                : "Quiet"}
+                : t.common.quiet}
             </p>
             {remaining != null ? (
               <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-300/90">
@@ -150,7 +152,7 @@ export function SessionHero({ className }: { className?: string }) {
 
         {/* Killzone */}
         <Cell
-          label="Killzone"
+          label={t.sessions.killzoneLabel}
           accent={killzones.length ? "amber" : "neutral"}
           className="border-t border-white/[0.05] sm:min-w-[8rem] sm:flex-none sm:border-t-0"
         >
@@ -162,7 +164,7 @@ export function SessionHero({ className }: { className?: string }) {
           >
             {killzones.length
               ? killzones.map((k) => k.label.replace(" Killzone", "")).join(" · ")
-              : "None"}
+              : t.common.none}
           </p>
         </Cell>
 
@@ -170,7 +172,7 @@ export function SessionHero({ className }: { className?: string }) {
 
         {/* Silver Bullet */}
         <Cell
-          label="Silver Bullet · ET"
+          label={t.sessions.silverBulletLabel}
           accent={sbActive.length ? "violet" : "neutral"}
           className="border-t border-white/[0.05] sm:min-w-[9rem] sm:flex-none sm:border-t-0"
         >
@@ -183,7 +185,7 @@ export function SessionHero({ className }: { className?: string }) {
                   key={w.id}
                   className="rounded-md bg-violet-500/85 px-1.5 py-0.5 text-[11px] font-semibold text-white"
                 >
-                  {w.label.replace(" Silver Bullet", "")} · now
+                  {w.label.replace(" Silver Bullet", "")} · {t.common.now}
                 </span>
               ))
             )}
@@ -193,7 +195,7 @@ export function SessionHero({ className }: { className?: string }) {
                   key={w.id}
                   className="text-[11px] text-muted-foreground/60"
                 >
-                  next windows on map
+                  {t.sessions.nextOnMap}
                 </span>
               ))}
           </div>

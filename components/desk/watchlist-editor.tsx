@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { listForexSymbols } from "@/lib/forex/instruments";
 import { MAX_WATCHLIST } from "@/lib/desk/defaults";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function WatchlistEditor({
@@ -16,6 +17,7 @@ export function WatchlistEditor({
   onSave: (next: string[]) => Promise<void> | void;
   className?: string;
 }) {
+  const { t } = useI18n();
   const all = listForexSymbols();
   const [selected, setSelected] = useState<string[]>(() => [...symbols]);
   const [saving, setSaving] = useState(false);
@@ -81,13 +83,15 @@ export function WatchlistEditor({
             try {
               await onSave([...selected]);
             } catch (e) {
-              setError(e instanceof Error ? e.message : "Save failed");
+              setError(
+                e instanceof Error ? e.message : t.watchlist.saveFailed,
+              );
             } finally {
               setSaving(false);
             }
           }}
         >
-          {saving ? "Saving…" : "Save watchlist"}
+          {saving ? t.common.saving : t.watchlist.saveWatchlist}
         </Button>
         <Button
           size="sm"
@@ -98,7 +102,7 @@ export function WatchlistEditor({
             setSelected([...symbols]);
           }}
         >
-          Reset
+          {t.watchlistExtra.reset}
         </Button>
         <span className="text-[11px] text-muted-foreground">
           {selected.length}/{MAX_WATCHLIST}

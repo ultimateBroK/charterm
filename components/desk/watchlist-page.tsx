@@ -14,6 +14,7 @@ import {
   DEFAULT_WATCHLIST,
 } from "@/lib/desk/defaults";
 import type { DeskWatchlistPrefs } from "@/lib/desk/prefs";
+import { useI18n } from "@/lib/i18n";
 
 import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
@@ -22,6 +23,7 @@ import { WatchlistEditor } from "./watchlist-editor";
 import { WatchlistTable } from "./watchlist-table";
 
 export function WatchlistPage() {
+  const { t } = useI18n();
   const [edit, setEdit] = useState(false);
   const [prefs, setPrefs] = useState<DeskWatchlistPrefs | null>(null);
   const [prefsError, setPrefsError] = useState<string | null>(null);
@@ -36,7 +38,9 @@ export function WatchlistPage() {
       setPrefs(json as DeskWatchlistPrefs);
       setPrefsError(null);
     } catch (e) {
-      setPrefsError(e instanceof Error ? e.message : "Prefs load failed");
+      setPrefsError(
+        e instanceof Error ? e.message : "Prefs load failed",
+      );
     }
   }, []);
 
@@ -56,8 +60,8 @@ export function WatchlistPage() {
   return (
     <div>
       <PageHeader
-        title="Watchlist"
-        description="Configurable majors · H1 · persisted on server (SQLite)."
+        title={t.watchlist.title}
+        description={t.watchlist.description}
         actions={
           <>
             <Button
@@ -67,7 +71,7 @@ export function WatchlistPage() {
             >
               <Settings2Icon className="size-3.5" />
               <span className="hidden sm:inline">
-                {edit ? "Done" : "Edit"}
+                {edit ? t.common.done : t.common.edit}
               </span>
             </Button>
             <Button
@@ -82,14 +86,14 @@ export function WatchlistPage() {
               <RefreshCwIcon
                 className={`size-3.5 ${loading ? "animate-spin" : ""}`}
               />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{t.common.refresh}</span>
             </Button>
           </>
         }
       />
 
       {edit ? (
-        <DeskCard title="Edit symbols" className="mb-4">
+        <DeskCard title={t.watchlist.editSymbols} className="mb-4">
           {prefsError ? (
             <p className="mb-2 text-xs text-destructive">{prefsError}</p>
           ) : null}
@@ -107,16 +111,15 @@ export function WatchlistPage() {
               if (!res.ok) {
                 throw new Error(
                   (json as { error?: string })?.error ||
-                    `Save failed (HTTP ${res.status})`,
+                    `${t.watchlist.saveFailed} (HTTP ${res.status})`,
                 );
               }
               const saved = json as DeskWatchlistPrefs;
               setPrefs(saved);
               setEdit(false);
-              // Force fresh table after prefs write
               refetch();
               toast.success(
-                `Saved ${saved.symbols.length} symbols: ${saved.symbols.join(", ")}`,
+                `${t.common.save}: ${saved.symbols.length} — ${saved.symbols.join(", ")}`,
               );
             }}
           />
@@ -126,25 +129,25 @@ export function WatchlistPage() {
       <DeskCard>
         {error ? (
           <EmptyState
-            title="Could not load watchlist"
+            title={t.watchlist.loadFailed}
             description={error}
             chatQuery={`analyze_forex ${DEFAULT_ANALYZE_SYMBOL} h1 overview`}
           />
         ) : loading && !data ? (
           <DeskLoadingState
             pattern="scan"
-            label="Loading watchlist…"
+            label={t.watchlist.loading}
             className="min-h-48 border-0 bg-transparent"
           />
         ) : data ? (
           <>
             <WatchlistTable items={data.items} />
             <p className="mt-3 text-[11px] text-muted-foreground">
-              Fetched {new Date(data.fetchedAt).toLocaleString()} · TF{" "}
+              {new Date(data.fetchedAt).toLocaleString()} ·{" "}
               {data.timeframe.toUpperCase()}
               {prefs?.updatedAt &&
               prefs.updatedAt !== new Date(0).toISOString()
-                ? ` · prefs ${new Date(prefs.updatedAt).toLocaleString()}`
+                ? ` · ${new Date(prefs.updatedAt).toLocaleString()}`
                 : ""}
               {" · "}
               <Link

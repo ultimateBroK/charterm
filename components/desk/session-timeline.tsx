@@ -6,6 +6,7 @@ import {
   type SessionWindow,
 } from "@/lib/forex/sessions/definitions";
 import { shiftMin, windowSegments } from "@/lib/forex/sessions/window-math";
+import { useI18n } from "@/lib/i18n";
 import { LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
@@ -210,16 +211,17 @@ export function SessionTimeline({
   minuteOfDay: number;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <div className={cn("space-y-3", className)}>
       <Track
-        label="Sessions"
+        label={t.sessions.timelineSessions}
         windows={FOREX_SESSIONS}
         minuteOfDay={minuteOfDay}
         kind="session"
       />
       <Track
-        label="Killzones"
+        label={t.sessions.timelineKillzones}
         windows={ICT_KILLZONES}
         minuteOfDay={minuteOfDay}
         kind="killzone"
