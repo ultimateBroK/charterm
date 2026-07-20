@@ -5,7 +5,7 @@ import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
 import {
   computeEmaPack,
-  computePivotFib,
+  computePivotPoints,
   computeSupportResistance,
   defaultSwingLength,
 } from "@/lib/forex/indicators";
@@ -71,7 +71,7 @@ const LevelsSchema = z.object({
   kind: z.literal("forex_levels"),
   pivot: z
     .object({
-      method: z.literal("fibonacci"),
+      method: z.string(),
       pivot: z.number(),
       r1: z.number(),
       r2: z.number(),
@@ -79,6 +79,10 @@ const LevelsSchema = z.object({
       s1: z.number(),
       s2: z.number(),
       s3: z.number(),
+      r4: z.number().optional(),
+      s4: z.number().optional(),
+      r5: z.number().optional(),
+      s5: z.number().optional(),
       basis: z.object({
         high: z.number(),
         low: z.number(),
@@ -184,7 +188,7 @@ const AnalyzeOutputSchema = z.object({
     .optional(),
   intent: z.string().optional(),
   modules: z.array(z.string()).optional(),
-  source: z.literal("dukascopy-node"),
+  source: z.enum(["dukascopy", "gate", "dukascopy-node"]),
   cached: z.boolean().optional(),
   /** Short facts for the model to ground the reply */
   modelBrief: z.string(),
@@ -295,7 +299,7 @@ export const analyzeForexTool = tool({
     const full = analysisBarsOf(result);
 
     let emaPack: ReturnType<typeof computeEmaPack> | undefined;
-    let pivot: ReturnType<typeof computePivotFib> | undefined;
+    let pivot: ReturnType<typeof computePivotPoints> | undefined;
     let sr: ReturnType<typeof computeSupportResistance> | undefined;
     let sessionSummary:
       | { activeSessions: string[]; activeKillzones: string[]; dayKey: string }
@@ -305,12 +309,20 @@ export const analyzeForexTool = tool({
       emaPack = computeEmaPack(full, { decimals });
     }
     if (mods.includes("pivot_fib")) {
-      pivot = computePivotFib(full, { decimals, period: "prior_day" }) ?? undefined;
+      // Fibonacci + Auto TF (Pine AIO)
+      pivot =
+        computePivotPoints(full, {
+          method: "fibonacci",
+          anchor: "auto",
+          chartTimeframe: tf,
+          decimals,
+        }) ?? undefined;
     }
     if (mods.includes("sr")) {
       sr = computeSupportResistance(full, {
         decimals,
         swingLength: defaultSwingLength(tf),
+        method: "aio_pattern",
       });
     }
     if (mods.includes("session")) {
@@ -375,7 +387,7 @@ export const analyzeForexTool = tool({
         ? `emaWarnings=${emaPack.warnings.join(";")}`
         : null,
       pivot
-        ? `FibP=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
+        ? `Pivot(${pivot.method})=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
         : null,
       sr
         ? `S=[${sr.supports.join(",")}] R=[${sr.resistances.join(",")}]`
@@ -410,7 +422,7 @@ export const analyzeForexTool = tool({
       sessionSummary,
       intent: intent ?? "overview",
       modules: mods,
-      source: "dukascopy-node" as const,
+      source: result.source ?? "dukascopy",
       cached: result.cached ?? false,
       modelBrief,
     };
@@ -428,7 +440,7 @@ export const analyzeForexTool = tool({
     const o = output as { modelBrief?: string; intent?: string };
     const guide =
       o.intent === "strategy" || o.intent === "levels"
-        ? " Trả lời dựa CHỈ vào modelBrief: trend, EMA stack, pivot fib, S/R; risk rõ. Không bịa levels."
+        ? " Trả lời dựa CHỈ vào modelBrief: trend, EMA stack, Fib pivot, S/R pattern; risk rõ. Không bịa levels."
         : " Tóm tắt bám timeframe + range trong modelBrief. Chỉ dùng số liệu tool.";
     return {
       type: "text",
@@ -464,7 +476,7 @@ export const compareForexTool = tool({
         from: z.string(),
         to: z.string(),
         chart: SerializableChartSchema,
-        source: z.literal("dukascopy-node"),
+        source: z.enum(["dukascopy", "gate", "dukascopy-node"]),
         modelBrief: z.string(),
       }),
       z.object({ error: z.string() }),
@@ -521,7 +533,7 @@ export const compareForexTool = tool({
       from,
       to,
       chart,
-      source: "dukascopy-node" as const,
+      source: ok[0]!.source ?? "dukascopy",
       modelBrief: `${tf.toUpperCase()} ${from.slice(0, 10)}→${to.slice(0, 10)} | ${modelBrief}${partial}`,
     };
   },
