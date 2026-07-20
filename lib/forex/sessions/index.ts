@@ -4,8 +4,11 @@ export {
   ICT_KILLZONES,
   activeWindows,
   formatWindowLabel,
+  isInSessionWindow,
   isInWindow,
   utcMinuteOfDay,
+  windowMinuteOfDay,
+  type SessionTimezone,
   type SessionWindow,
 } from "./definitions";
 export {

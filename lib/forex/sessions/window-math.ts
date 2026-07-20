@@ -1,7 +1,52 @@
 import type { SessionWindow } from "./definitions";
-import { isInWindow } from "./definitions";
+import { isInWindow, utcMinuteOfDay } from "./definitions";
+import { nyMinuteOfDay } from "./silver-bullet";
 
 const DAY = 24 * 60;
+
+/**
+ * NY→UTC minute offset for `at` (handles DST via Intl).
+ * utcMin ≈ (nyMin + offset) mod 1440
+ */
+export function nyUtcOffsetMin(at: Date = new Date()): number {
+  const utcMin = utcMinuteOfDay(at);
+  const nyMin = nyMinuteOfDay(at);
+  let offset = utcMin - nyMin;
+  if (offset > 12 * 60) offset -= DAY;
+  if (offset < -12 * 60) offset += DAY;
+  return offset;
+}
+
+/** Map a local minute-of-day in the window's timezone onto the UTC day clock. */
+export function toUtcClockMin(
+  localMin: number,
+  win: Pick<SessionWindow, "tz">,
+  at: Date = new Date(),
+): number {
+  if (win.tz !== "America/New_York") {
+    return ((localMin % DAY) + DAY) % DAY;
+  }
+  const capped = localMin >= DAY ? 0 : localMin;
+  return (((capped + nyUtcOffsetMin(at)) % DAY) + DAY) % DAY;
+}
+
+/**
+ * Project a session window onto the UTC 24h map for drawing.
+ * Killzones defined in America/New_York are shifted by the current NY offset.
+ */
+export function toUtcClockWindow(
+  win: SessionWindow,
+  at: Date = new Date(),
+): Pick<SessionWindow, "startMin" | "endMin"> {
+  if (win.tz !== "America/New_York") {
+    return { startMin: win.startMin, endMin: win.endMin };
+  }
+  const startMin = toUtcClockMin(win.startMin, win, at);
+  // endMin 1440 or 0 → midnight NY → map 0 NY to UTC
+  const endLocal = win.endMin >= DAY || win.endMin === 0 ? 0 : win.endMin;
+  const endMin = toUtcClockMin(endLocal, win, at);
+  return { startMin, endMin };
+}
 
 /** HH:MM from minute-of-day */
 export function minToHhMm(min: number): string {
@@ -57,11 +102,17 @@ export function windowRemainingMin(
   return Math.round(windowDurationMin(win) * (1 - p));
 }
 
-export function formatRemaining(mins: number): string {
-  if (mins < 60) return `${mins}m left`;
+/** Human duration only (e.g. "6h 5m") — callers add "left" / localized suffix if needed. */
+export function formatDuration(mins: number): string {
+  if (mins < 60) return `${mins}m`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return m ? `${h}h ${m}m left` : `${h}h left`;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+/** @deprecated Prefer formatDuration + UI label; kept for existing call sites */
+export function formatRemaining(mins: number): string {
+  return `${formatDuration(mins)} left`;
 }
 
 /** Dual label for a UTC clock range */
@@ -102,4 +153,12 @@ export function windowSegments(
       widthPct: (endMin / DAY) * 100,
     },
   ];
+}
+
+/** UTC-map segments for any window (projects NY killzones onto UTC). */
+export function windowSegmentsOnUtcMap(
+  win: SessionWindow,
+  at: Date = new Date(),
+): Array<{ leftPct: number; widthPct: number }> {
+  return windowSegments(toUtcClockWindow(win, at));
 }

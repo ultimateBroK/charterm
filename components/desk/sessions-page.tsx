@@ -33,13 +33,15 @@ export function SessionsPage() {
   const { data, error, loading, refetch } =
     useDeskFetch<DeskSessionResponse>("/api/desk/session");
 
-  const [now, setNow] = useState(() => Date.now());
+  // null until mount — same clock pattern as DualClock / SessionHero
+  const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  const minuteOfDay = utcMinuteOfDay(now);
+  const minuteOfDay = utcMinuteOfDay(now ?? 0);
 
   return (
     <div>
@@ -126,7 +128,7 @@ export function SessionsPage() {
             >
               <SilverBulletList
                 windows={SILVER_BULLET_WINDOWS}
-                at={now}
+                at={now ?? Date.now()}
               />
             </DeskCard>
           </div>

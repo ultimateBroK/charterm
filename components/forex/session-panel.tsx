@@ -66,7 +66,7 @@ export function SessionPanel({
   return (
     <div
       className={cn(
-        "w-full max-w-2xl rounded-lg border border-sky-500/20 bg-card/70 px-3 py-2 backdrop-blur",
+        "glass-surface w-full max-w-2xl rounded-lg px-3 py-2",
         className,
       )}
       data-slot="forex-session"
@@ -93,7 +93,7 @@ export function SessionPanel({
         {activeKillzones.map((k) => (
           <span
             key={k}
-            className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-300"
+            className="rounded-md border border-warn/30 bg-warn/10 px-2 py-0.5 text-[11px] text-warn"
           >
             KZ {k}
           </span>
@@ -150,7 +150,7 @@ export function SessionPanel({
                   {w.changePct != null ? (
                     <span
                       className={
-                        w.changePct >= 0 ? " text-emerald-400" : " text-red-400"
+                        w.changePct >= 0 ? " text-bull" : " text-bear"
                       }
                     >
                       {" "}
@@ -166,7 +166,7 @@ export function SessionPanel({
       ) : null}
 
       <p className="mt-1.5 text-[10px] text-muted-foreground">
-        Killzones UTC cố định · Silver Bullet America/New_York (DST).
+        Killzones ICT America/New_York (AIO) · Silver Bullet NY (DST).
       </p>
     </div>
   );
@@ -207,7 +207,7 @@ function StatTable({
               H {fmt(r.high, decimals)} · L {fmt(r.low, decimals)} ·{" "}
               <span
                 className={
-                  r.changePct >= 0 ? "text-emerald-400" : "text-red-400"
+                  r.changePct >= 0 ? "text-bull" : "text-bear"
                 }
               >
                 {r.changePct >= 0 ? "+" : ""}

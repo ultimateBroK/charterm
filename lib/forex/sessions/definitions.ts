@@ -1,57 +1,86 @@
 /**
- * Forex sessions & ICT killzones in fixed UTC (smartmoneyconcepts defaults).
- * Times are half-open windows on clock minutes of the day [start, end).
- * Windows that wrap midnight (start > end) span across UTC day boundary.
+ * Forex sessions (standard UTC market hours) + ICT killzones from AIO Pine
+ * (indi-pine/1.pine) — America/New_York session windows with DST awareness.
+ *
+ * Pine defaults (timezone America/New_York):
+ *   Asia     20:00–00:00
+ *   London   02:00–05:00
+ *   NY AM    08:30–11:00
+ *   NY Lunch 12:00–13:00
+ *   NY PM    13:30–16:00
  */
+
+import { nyMinuteOfDay } from "./silver-bullet";
+
+export type SessionTimezone = "UTC" | "America/New_York";
 
 export type SessionWindow = {
   id: string;
   label: string;
-  /** Minutes from 00:00 UTC */
+  /** Minutes from 00:00 in `tz` (half-open [start, end); end=1440 = midnight) */
   startMin: number;
   endMin: number;
   kind: "session" | "killzone";
+  /** Clock used for start/end. Default UTC. Killzones use America/New_York. */
+  tz?: SessionTimezone;
 };
 
 function hm(h: number, m = 0): number {
   return h * 60 + m;
 }
 
+/** Classic FX market sessions — fixed UTC (not from the AIO indicator). */
 export const FOREX_SESSIONS: SessionWindow[] = [
-  { id: "sydney", label: "Sydney", startMin: hm(21), endMin: hm(6), kind: "session" },
-  { id: "tokyo", label: "Tokyo", startMin: hm(0), endMin: hm(9), kind: "session" },
-  { id: "london", label: "London", startMin: hm(7), endMin: hm(16), kind: "session" },
-  { id: "new_york", label: "New York", startMin: hm(13), endMin: hm(22), kind: "session" },
+  { id: "sydney", label: "Sydney", startMin: hm(21), endMin: hm(6), kind: "session", tz: "UTC" },
+  { id: "tokyo", label: "Tokyo", startMin: hm(0), endMin: hm(9), kind: "session", tz: "UTC" },
+  { id: "london", label: "London", startMin: hm(7), endMin: hm(16), kind: "session", tz: "UTC" },
+  { id: "new_york", label: "New York", startMin: hm(13), endMin: hm(22), kind: "session", tz: "UTC" },
 ];
 
+/**
+ * ICT killzones from AIO Pine (`show_kz` defaults).
+ * Times are America/New_York local (DST-aware via Intl).
+ */
 export const ICT_KILLZONES: SessionWindow[] = [
   {
-    id: "asian_kz",
-    label: "Asian Killzone",
-    startMin: hm(0),
-    endMin: hm(4),
+    id: "asia",
+    label: "Asia",
+    startMin: hm(20),
+    endMin: hm(24), // Pine session 2000-0000 → through midnight
     kind: "killzone",
+    tz: "America/New_York",
   },
   {
-    id: "london_open_kz",
-    label: "London Open Killzone",
-    startMin: hm(6),
-    endMin: hm(9),
+    id: "london_kz",
+    label: "London",
+    startMin: hm(2),
+    endMin: hm(5),
     kind: "killzone",
+    tz: "America/New_York",
   },
   {
-    id: "new_york_kz",
-    label: "New York Killzone",
-    startMin: hm(11),
-    endMin: hm(14),
+    id: "ny_am",
+    label: "NY AM",
+    startMin: hm(8, 30),
+    endMin: hm(11),
     kind: "killzone",
+    tz: "America/New_York",
   },
   {
-    id: "london_close_kz",
-    label: "London Close Killzone",
-    startMin: hm(14),
+    id: "ny_lunch",
+    label: "NY Lunch",
+    startMin: hm(12),
+    endMin: hm(13),
+    kind: "killzone",
+    tz: "America/New_York",
+  },
+  {
+    id: "ny_pm",
+    label: "NY PM",
+    startMin: hm(13, 30),
     endMin: hm(16),
     kind: "killzone",
+    tz: "America/New_York",
   },
 ];
 
@@ -60,35 +89,60 @@ export const ALL_WINDOWS: SessionWindow[] = [
   ...ICT_KILLZONES,
 ];
 
-/** True if minute-of-day is inside window (handles overnight wrap). */
+export function utcMinuteOfDay(ts: number | Date): number {
+  const d = typeof ts === "number" ? new Date(ts) : ts;
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+
+/** Minute-of-day in the window's timezone. */
+export function windowMinuteOfDay(
+  ts: number | Date,
+  win: Pick<SessionWindow, "tz">,
+): number {
+  return win.tz === "America/New_York" ? nyMinuteOfDay(ts) : utcMinuteOfDay(ts);
+}
+
+/**
+ * True if minute-of-day is inside window (handles overnight wrap).
+ * endMin === 1440 means end of day (24:00).
+ */
 export function isInWindow(minuteOfDay: number, win: SessionWindow): boolean {
-  const { startMin, endMin } = win;
+  const startMin = win.startMin;
+  let endMin = win.endMin;
+  // Normalize midnight-end encodings
+  if (endMin === 0 && startMin > 0) endMin = 24 * 60;
   if (startMin === endMin) return true;
   if (startMin < endMin) {
     return minuteOfDay >= startMin && minuteOfDay < endMin;
   }
-  // wraps midnight
+  // wraps midnight (e.g. Sydney 21–06)
   return minuteOfDay >= startMin || minuteOfDay < endMin;
 }
 
-export function utcMinuteOfDay(ts: number | Date): number {
-  const d = typeof ts === "number" ? new Date(ts) : ts;
-  return d.getUTCHours() * 60 + d.getUTCMinutes();
+/** True if timestamp falls inside the session window (timezone-aware). */
+export function isInSessionWindow(
+  ts: number | Date,
+  win: SessionWindow,
+): boolean {
+  return isInWindow(windowMinuteOfDay(ts, win), win);
 }
 
 export function activeWindows(
   at: number | Date = Date.now(),
   pool: SessionWindow[] = ALL_WINDOWS,
 ): SessionWindow[] {
-  const m = utcMinuteOfDay(at);
-  return pool.filter((w) => isInWindow(m, w));
+  return pool.filter((w) => isInSessionWindow(at, w));
 }
 
 export function formatWindowLabel(win: SessionWindow): string {
   const fmt = (min: number) => {
-    const h = Math.floor(min / 60);
-    const m = min % 60;
+    const capped = min >= 24 * 60 ? 0 : min;
+    const h = Math.floor(capped / 60) % 24;
+    const m = capped % 60;
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   };
-  return `${win.label} ${fmt(win.startMin)}–${fmt(win.endMin)} UTC`;
+  const tzTag = win.tz === "America/New_York" ? "NY" : "UTC";
+  const endLabel =
+    win.endMin === 24 * 60 || win.endMin === 0 ? "00:00" : fmt(win.endMin);
+  return `${win.label} ${fmt(win.startMin)}–${endLabel} ${tzTag}`;
 }

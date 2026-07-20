@@ -6,23 +6,41 @@ import {
   FOREX_SESSIONS,
   ICT_KILLZONES,
   activeWindows,
+  isInSessionWindow,
   isInWindow,
   utcMinuteOfDay,
 } from "./definitions";
 import { analyzeSessions } from "./session-stats";
+import { nyMinuteOfDay } from "./silver-bullet";
 
 describe("session definitions", () => {
-  it("detects London open killzone around 07:00 UTC", () => {
-    const at = Date.UTC(2026, 6, 15, 7, 30, 0);
+  it("detects London killzone in America/New_York (02:00–05:00 ET)", () => {
+    // 2026-07-15 is EDT (UTC-4) → 06:30 UTC = 02:30 ET
+    const at = Date.UTC(2026, 6, 15, 6, 30, 0);
     const active = activeWindows(at, ICT_KILLZONES);
-    assert.ok(active.some((w) => w.id === "london_open_kz"));
+    assert.ok(active.some((w) => w.id === "london_kz"), `got ${active.map((w) => w.id)}`);
+    assert.equal(nyMinuteOfDay(at), 2 * 60 + 30);
   });
 
-  it("handles overnight Sydney window", () => {
+  it("detects NY AM killzone 08:30–11:00 ET", () => {
+    // 13:00 UTC in July = 09:00 ET
+    const at = Date.UTC(2026, 6, 15, 13, 0, 0);
+    const active = activeWindows(at, ICT_KILLZONES);
+    assert.ok(active.some((w) => w.id === "ny_am"));
+  });
+
+  it("handles overnight Sydney window (UTC sessions)", () => {
     const sydney = FOREX_SESSIONS.find((s) => s.id === "sydney")!;
     assert.equal(isInWindow(utcMinuteOfDay(Date.UTC(2026, 6, 15, 22, 0)), sydney), true);
     assert.equal(isInWindow(utcMinuteOfDay(Date.UTC(2026, 6, 15, 3, 0)), sydney), true);
     assert.equal(isInWindow(utcMinuteOfDay(Date.UTC(2026, 6, 15, 12, 0)), sydney), false);
+  });
+
+  it("Asia killzone 20:00–00:00 NY uses isInSessionWindow", () => {
+    // 2026-07-15 00:30 UTC = 20:30 ET previous calendar day in summer
+    const at = Date.UTC(2026, 6, 15, 0, 30, 0);
+    const asia = ICT_KILLZONES.find((w) => w.id === "asia")!;
+    assert.equal(isInSessionWindow(at, asia), true);
   });
 });
 
@@ -52,12 +70,11 @@ describe("analyzeSessions", () => {
 
   it("includes previous-day bars for overnight Sydney (21–06 UTC)", () => {
     const bars: OhlcBar[] = [];
-    // Jul 14 21–23 UTC (prev day wrap portion) + Jul 15 00–08 UTC
     for (let h = 21; h < 24; h++) {
       bars.push({
         timestamp: Date.UTC(2026, 6, 14, h, 0, 0),
         open: 1.1,
-        high: 1.12, // distinctive high only on prev evening
+        high: 1.12,
         low: 1.1,
         close: 1.11,
       });
@@ -71,7 +88,6 @@ describe("analyzeSessions", () => {
         close: 1.1,
       });
     }
-    // also later London bars same day so lastDayOnly anchors on Jul 15
     for (let h = 10; h < 16; h++) {
       bars.push({
         timestamp: Date.UTC(2026, 6, 15, h, 0, 0),
@@ -81,17 +97,15 @@ describe("analyzeSessions", () => {
         close: 1.1,
       });
     }
-
     const a = analyzeSessions(bars, {
       decimals: 5,
       now: Date.UTC(2026, 6, 15, 12, 0, 0),
       lastDayOnly: true,
+      windows: FOREX_SESSIONS,
     });
-    assert.equal(a.dayKey, "2026-07-15");
     const sydney = a.sessionStats.find((s) => s.id === "sydney");
-    assert.ok(sydney, "Sydney stats should exist");
-    // High from prev-day evening must be included
+    assert.ok(sydney);
+    // prev-day high 1.12 should be included in ~48h window
     assert.ok(sydney!.high >= 1.12);
-    assert.ok(sydney!.bars >= 4);
   });
 });

@@ -35,15 +35,15 @@ function WindowRow({
 }) {
   const bar =
     accent === "emerald"
-      ? "bg-emerald-400"
+      ? "bg-primary"
       : accent === "amber"
         ? "bg-amber-400"
         : "bg-violet-400";
   const ring = active
     ? accent === "emerald"
-      ? "border-emerald-500/35 bg-emerald-500/[0.08]"
+      ? "border-primary/35 bg-primary/10"
       : accent === "amber"
-        ? "border-amber-500/30 bg-amber-500/[0.07]"
+        ? "border-warn/30 bg-amber-500/[0.07]"
         : "border-violet-500/35 bg-violet-500/[0.1]"
     : "border-white/[0.05] bg-white/[0.02]";
 
@@ -69,8 +69,8 @@ function WindowRow({
               <span
                 className={cn(
                   "rounded px-1.5 py-px text-[9px] font-semibold tracking-wide uppercase",
-                  accent === "emerald" && "bg-emerald-500/20 text-emerald-300",
-                  accent === "amber" && "bg-amber-500/20 text-amber-300",
+                  accent === "emerald" && "bg-primary-soft text-primary",
+                  accent === "amber" && "bg-amber-500/20 text-warn",
                   accent === "violet" && "bg-violet-500/25 text-violet-200",
                 )}
               >
@@ -83,7 +83,7 @@ function WindowRow({
               {rangeUtc}{" "}
               <span className="text-muted-foreground/60">{LABEL_UTC}</span>
             </span>
-            <span className="text-emerald-400/85">
+            <span className="text-primary">
               {rangeUtc7}{" "}
               <span className="text-muted-foreground/60">{LABEL_UTC7}</span>
             </span>

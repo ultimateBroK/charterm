@@ -57,7 +57,7 @@ export function SessionClock({
               <Badge
                 key={s.id}
                 variant="secondary"
-                className="rounded-md border-0 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300"
+                className="rounded-md border-0 bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary"
               >
                 {s.label}
               </Badge>
@@ -67,7 +67,7 @@ export function SessionClock({
             <Badge
               key={s.id}
               variant="outline"
-              className="rounded-md border-amber-500/30 px-2 py-0.5 text-[11px] text-amber-300"
+              className="rounded-md border-warn/30 px-2 py-0.5 text-[11px] text-warn"
             >
               {s.label.replace(" Killzone", " KZ")}
             </Badge>

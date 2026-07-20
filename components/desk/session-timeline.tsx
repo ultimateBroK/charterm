@@ -5,7 +5,10 @@ import {
   ICT_KILLZONES,
   type SessionWindow,
 } from "@/lib/forex/sessions/definitions";
-import { shiftMin, windowSegments } from "@/lib/forex/sessions/window-math";
+import {
+  shiftMin,
+  windowSegmentsOnUtcMap,
+} from "@/lib/forex/sessions/window-math";
 import { useI18n } from "@/lib/i18n";
 import { LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
@@ -14,10 +17,10 @@ const SESSION_COLORS: Record<string, string> = {
   sydney: "bg-sky-500/55",
   tokyo: "bg-violet-500/50",
   london: "bg-amber-500/50",
-  new_york: "bg-emerald-500/55",
+  new_york: "bg-primary/55",
 };
 
-const KZ_COLOR = "bg-red-500/45";
+const KZ_COLOR = "bg-bear/45";
 
 /** Labels under map — every 3 hours + end of day */
 const MAJOR_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24] as const;
@@ -98,14 +101,14 @@ function HourAxis() {
       </p>
 
       {/* UTC+7 labels under same ticks */}
-      <div className="relative mt-2.5 h-3.5 border-t border-dashed border-emerald-500/15 pt-1.5">
+      <div className="relative mt-2.5 h-3.5 border-t border-dashed border-primary/15 pt-1.5">
         {MAJOR_HOURS.map((h) => {
           const local =
             h === 24 ? 7 : Math.floor(shiftMin(h * 60, 7) / 60);
           return (
             <span
               key={`v-${h}`}
-              className="absolute font-mono text-[10px] font-medium tabular-nums leading-none text-emerald-400/90"
+              className="absolute font-mono text-[10px] font-medium tabular-nums leading-none text-primary"
               style={{
                 left: `${hourPct(h)}%`,
                 transform: tickTransform(h),
@@ -116,7 +119,7 @@ function HourAxis() {
           );
         })}
       </div>
-      <p className="mt-0.5 text-[10px] font-medium tracking-wide text-emerald-500/75 uppercase">
+      <p className="mt-0.5 text-[10px] font-medium tracking-wide text-primary uppercase">
         {LABEL_UTC7}{" "}
         <span className="font-normal normal-case tracking-normal text-muted-foreground/55">
           · cùng vị trí trên thanh
@@ -173,14 +176,14 @@ function Track({
         })}
 
         {windows.map((w) =>
-          windowSegments(w).map((seg, i) => (
+          windowSegmentsOnUtcMap(w).map((seg, i) => (
             <div
               key={`${w.id}-${i}`}
               title={w.label}
               className={cn(
                 "absolute top-1.5 bottom-1.5 rounded-sm",
                 kind === "session"
-                  ? (SESSION_COLORS[w.id] ?? "bg-emerald-500/40")
+                  ? (SESSION_COLORS[w.id] ?? "bg-primary/40")
                   : KZ_COLOR,
               )}
               style={{
@@ -239,7 +242,7 @@ export function SessionTimeline({
             <span
               className={cn(
                 "size-1.5 rounded-full",
-                SESSION_COLORS[s.id] ?? "bg-emerald-500",
+                SESSION_COLORS[s.id] ?? "bg-primary",
               )}
             />
             {s.label}

@@ -59,8 +59,9 @@ const InputSchema = z.object({
 
 export const forexSessionTool = tool({
   description:
-    "Analyze forex by trading session (Sydney/Tokyo/London/NY) and ICT Killzones " +
-    "(Asian/London Open/NY/London Close — fixed UTC) plus ICT Silver Bullet windows " +
+    "Analyze forex by trading session (Sydney/Tokyo/London/NY — UTC) and ICT Killzones " +
+    "from AIO Pine (Asia 20-00, London 02-05, NY AM 08:30-11, NY Lunch 12-13, NY PM 13:30-16 " +
+    "America/New_York) plus ICT Silver Bullet windows " +
     "(London 03-04, NY AM 10-11, NY PM 14-15 America/New_York). " +
     "Default timeframe m15; use m5 for finer Silver Bullet detail. " +
     `Symbols: ${supportedPairsHelp()}.`,

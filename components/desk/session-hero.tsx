@@ -45,7 +45,7 @@ function Cell({
       <p
         className={cn(
           "text-[10px] font-medium tracking-[0.08em] uppercase",
-          accent === "emerald" && "text-emerald-500/80",
+          accent === "emerald" && "text-primary",
           accent === "amber" && "text-amber-500/80",
           accent === "violet" && "text-violet-400/80",
           (!accent || accent === "neutral") && "text-muted-foreground",
@@ -73,30 +73,35 @@ function Divider() {
  */
 export function SessionHero({ className }: { className?: string }) {
   const { t } = useI18n();
-  const [now, setNow] = useState(() => Date.now());
+  // null until mount — avoids SSR/client second mismatch (hydration error)
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  const pair = formatTimePair(now);
-  const minute = utcMinuteOfDay(now);
-  const sessions = FOREX_SESSIONS.filter((w) => isInWindow(minute, w));
-  const killzones = ICT_KILLZONES.filter((w) => isInWindow(minute, w));
+  const instant = now ?? 0;
+  const pair = now != null ? formatTimePair(now) : { utc: "--:--:--", utc7: "--:--:--" };
+  const minute = utcMinuteOfDay(instant);
+  const sessions =
+    now != null ? FOREX_SESSIONS.filter((w) => isInWindow(minute, w)) : [];
+  const killzones =
+    now != null ? ICT_KILLZONES.filter((w) => isInWindow(minute, w)) : [];
   const primary = sessions[0] ?? null;
   const remaining =
     primary != null ? windowRemainingMin(minute, primary) : null;
-  const sbActive = activeSilverBullets(now);
-  const sbIdle = SILVER_BULLET_WINDOWS.filter(
-    (w) => !sbActive.some((a) => a.id === w.id),
-  );
+  const sbActive = now != null ? activeSilverBullets(now) : [];
+  const sbIdle =
+    now != null
+      ? SILVER_BULLET_WINDOWS.filter((w) => !sbActive.some((a) => a.id === w.id))
+      : SILVER_BULLET_WINDOWS;
 
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-2xl border border-white/[0.07] bg-gradient-to-b from-white/[0.04] to-black/40",
-        "shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]",
+        "glass-elevated overflow-hidden rounded-2xl",
         className,
       )}
     >
@@ -116,7 +121,7 @@ export function SessionHero({ className }: { className?: string }) {
           accent="emerald"
           className="sm:min-w-[7.5rem] sm:flex-none"
         >
-          <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-emerald-300 sm:text-[1.65rem]">
+          <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-primary sm:text-[1.65rem]">
             {pair.utc7}
           </p>
         </Cell>
@@ -133,7 +138,7 @@ export function SessionHero({ className }: { className?: string }) {
             <p
               className={cn(
                 "truncate text-lg font-semibold tracking-tight",
-                primary ? "text-emerald-300" : "text-muted-foreground",
+                primary ? "text-primary" : "text-muted-foreground",
               )}
             >
               {sessions.length
@@ -141,7 +146,7 @@ export function SessionHero({ className }: { className?: string }) {
                 : t.common.quiet}
             </p>
             {remaining != null ? (
-              <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-300/90">
+              <span className="rounded-md bg-primary-soft px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary/90">
                 {formatRemaining(remaining)}
               </span>
             ) : null}
@@ -159,7 +164,7 @@ export function SessionHero({ className }: { className?: string }) {
           <p
             className={cn(
               "truncate text-sm font-semibold tracking-tight",
-              killzones.length ? "text-amber-300" : "text-muted-foreground/80",
+              killzones.length ? "text-warn" : "text-muted-foreground/80",
             )}
           >
             {killzones.length

@@ -2,8 +2,7 @@ import type { OhlcBar } from "../analyze";
 import {
   ALL_WINDOWS,
   activeWindows,
-  isInWindow,
-  utcMinuteOfDay,
+  isInSessionWindow,
   type SessionWindow,
 } from "./definitions";
 
@@ -21,6 +20,8 @@ export type WindowStats = {
   bars: number;
   startUtc: string;
   endUtc: string;
+  /** Midpoint of killzone / session range (Pine show_midpoints) */
+  mid?: number;
 };
 
 export type SessionAnalysis = {
@@ -29,7 +30,7 @@ export type SessionAnalysis = {
   activeKillzones: string[];
   sessionStats: WindowStats[];
   killzoneStats: WindowStats[];
-  /** Prefer today's (UTC) bars for session stats when possible */
+  /** Prefer today's bars for session stats when possible */
   dayKey: string;
 };
 
@@ -42,7 +43,7 @@ function statsForWindow(
   win: SessionWindow,
   decimals: number,
 ): WindowStats | null {
-  const filtered = bars.filter((b) => isInWindow(utcMinuteOfDay(b.timestamp), win));
+  const filtered = bars.filter((b) => isInSessionWindow(b.timestamp, win));
   if (filtered.length === 0) return null;
   const first = filtered[0]!;
   const last = filtered[filtered.length - 1]!;
@@ -66,13 +67,16 @@ function statsForWindow(
     bars: filtered.length,
     startUtc: new Date(first.timestamp).toISOString(),
     endUtc: new Date(last.timestamp).toISOString(),
+    mid: round((high + low) / 2, decimals),
   };
 }
 
 /**
  * Session + killzone stats.
- * When lastDayOnly: keep the latest UTC day PLUS previous-day bars that fall
- * in overnight wrap windows (e.g. Sydney 21–06 UTC) so H/L is not split.
+ * When lastDayOnly: keep the latest calendar day PLUS previous-day bars that
+ * fall in overnight wrap windows so H/L is not split.
+ *
+ * Killzones use America/New_York day boundaries (Pine AIO); sessions use UTC.
  */
 export function analyzeSessions(
   bars: OhlcBar[],
@@ -95,24 +99,9 @@ export function analyzeSessions(
   if (bars.length > 0 && lastDayOnly) {
     const lastTs = bars[bars.length - 1]!.timestamp;
     dayKey = new Date(lastTs).toISOString().slice(0, 10);
-    const prevDayKey = new Date(lastTs - 24 * 3600_000).toISOString().slice(0, 10);
-    const wrapWindows = windows.filter((w) => w.startMin > w.endMin);
-
-    work = bars.filter((b) => {
-      const d = new Date(b.timestamp).toISOString().slice(0, 10);
-      if (d === dayKey) return true;
-      // Previous UTC day: keep minutes that belong to overnight wrap sessions
-      if (d === prevDayKey && wrapWindows.length > 0) {
-        const m = utcMinuteOfDay(b.timestamp);
-        return wrapWindows.some((w) => m >= w.startMin);
-      }
-      return false;
-    });
-    // Fallback if filter emptied (sparse): use last ~36h of series
-    if (work.length === 0) {
-      const cutoff = lastTs - 36 * 3600_000;
-      work = bars.filter((b) => b.timestamp >= cutoff);
-    }
+    // Keep ~48h so NY Asia (20:00) + overnight sessions are complete
+    const cutoff = lastTs - 48 * 3600_000;
+    work = bars.filter((b) => b.timestamp >= cutoff);
     if (work.length === 0) work = bars;
   }
 
@@ -120,7 +109,7 @@ export function analyzeSessions(
     .map((w) => statsForWindow(work, w, decimals))
     .filter((s): s is WindowStats => s != null);
 
-  const active = activeWindows(now);
+  const active = activeWindows(now, windows);
   return {
     nowUtc: new Date(now).toISOString(),
     activeSessions: active.filter((w) => w.kind === "session").map((w) => w.label),
