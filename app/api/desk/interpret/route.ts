@@ -28,6 +28,7 @@ export async function POST(req: Request) {
         body.changePct != null ? Number(body.changePct) : undefined,
       trend: body.trend,
       locale: body.locale === "en" ? "en" : "vi",
+      bars: Array.isArray(body.bars) ? body.bars : undefined,
       indicators: body.indicators,
       smc: body.smc,
     });

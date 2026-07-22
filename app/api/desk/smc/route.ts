@@ -6,6 +6,12 @@ export const maxDuration = 90;
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
+    const bypassCache =
+      url.searchParams.get("bypassCache") === "true" ||
+      url.searchParams.has("_t") ||
+      req.headers.get("cache-control")?.includes("no-cache") ||
+      false;
+
     const data = await buildDeskSmc({
       symbol: url.searchParams.get("symbol") ?? undefined,
       timeframe: url.searchParams.get("timeframe") ?? undefined,
@@ -16,9 +22,14 @@ export async function GET(req: Request) {
         const n = Number(raw);
         return Number.isFinite(n) && n > 0 ? n : undefined;
       })(),
+      bypassCache,
     });
     return Response.json(data, {
-      headers: { "Cache-Control": "private, max-age=45" },
+      headers: {
+        "Cache-Control": bypassCache
+          ? "no-store, no-cache, must-revalidate"
+          : "private, max-age=45",
+      },
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "SMC failed";

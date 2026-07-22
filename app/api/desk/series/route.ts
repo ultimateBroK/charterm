@@ -11,6 +11,12 @@ export async function GET(req: Request) {
     const lookbackRaw = url.searchParams.get("lookbackDays");
     const lookbackDays = lookbackRaw ? Number(lookbackRaw) : undefined;
 
+    const bypassCache =
+      url.searchParams.get("bypassCache") === "true" ||
+      url.searchParams.has("_t") ||
+      req.headers.get("cache-control")?.includes("no-cache") ||
+      false;
+
     const data = await buildDeskSeries({
       symbol,
       timeframe,
@@ -18,10 +24,13 @@ export async function GET(req: Request) {
         lookbackDays && Number.isFinite(lookbackDays)
           ? lookbackDays
           : undefined,
+      bypassCache,
     });
     return Response.json(data, {
       headers: {
-        "Cache-Control": "private, max-age=30",
+        "Cache-Control": bypassCache
+          ? "no-store, no-cache, must-revalidate"
+          : "private, max-age=30",
       },
     });
   } catch (err) {

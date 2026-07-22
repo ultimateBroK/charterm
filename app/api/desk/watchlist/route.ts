@@ -18,6 +18,12 @@ const NO_STORE = {
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
+    const bypassCache =
+      url.searchParams.get("bypassCache") === "true" ||
+      url.searchParams.has("_t") ||
+      req.headers.get("cache-control")?.includes("no-cache") ||
+      false;
+
     const raw = url.searchParams.get("symbols");
     // Prefer explicit query; else SQLite prefs (fresh each request)
     const prefs = getWatchlistPrefs();
@@ -25,7 +31,7 @@ export async function GET(req: Request) {
       ? parseWatchlistSymbols(raw)
       : parseWatchlistSymbols(prefs.symbols.join(","));
     const timeframe = parseTimeframe(url.searchParams.get("timeframe"));
-    const data = await buildWatchlist({ symbols, timeframe });
+    const data = await buildWatchlist({ symbols, timeframe, bypassCache });
     return Response.json(
       {
         ...data,
