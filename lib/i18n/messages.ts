@@ -10,6 +10,7 @@ export type Messages = {
     overview: string;
     watchlist: string;
     analyze: string;
+    backtest: string;
     corr: string;
     calendar: string;
     sessions: string;
@@ -86,6 +87,7 @@ export type Messages = {
     smcTitle: string;
     indicators: string;
     indLevels: string;
+    indOsc: string;
     emaTitle: string;
     emaBull: string;
     emaBear: string;
@@ -93,6 +95,23 @@ export type Messages = {
     emaInsufficient: string;
     priceAbove: string;
     priceBelow: string;
+    rsiOverbought: string;
+    rsiOversold: string;
+    rsiNeutral: string;
+    macdBullCross: string;
+    macdBearCross: string;
+    macdNoCross: string;
+    adxWeak: string;
+    adxModerate: string;
+    adxStrong: string;
+    adxVeryStrong: string;
+    adxBiasBull: string;
+    adxBiasBear: string;
+    adxBiasNeutral: string;
+    atrHint: string;
+    bbAbove: string;
+    bbBelow: string;
+    bbInside: string;
     biasTitle: string;
     levelsTitle: string;
     structureTitle: string;
@@ -109,12 +128,32 @@ export type Messages = {
     signalBuy: string;
     signalSell: string;
     signalWait: string;
+    signalBuyShort: string;
+    signalSellShort: string;
+    signalWaitShort: string;
     confidence: string;
     confidenceLow: string;
     confidenceMedium: string;
     confidenceHigh: string;
     reasons: string;
     risks: string;
+    confluence: string;
+    tradePlan: string;
+    planBias: string;
+    planEntry: string;
+    planInvalidation: string;
+    planTargets: string;
+    planManage: string;
+    dataUsed: string;
+    dataMissing: string;
+    deskScore: string;
+    stanceBull: string;
+    stanceBear: string;
+    stanceNeutral: string;
+    stanceMixed: string;
+    watchLevels: string;
+    showDetails: string;
+    hideDetails: string;
     rawTech: string;
     mtfHtf: string;
     mtfLtf: string;
@@ -127,7 +166,12 @@ export type Messages = {
     heroZone: string;
     presetClean: string;
     presetTrend: string;
+    presetWave: string;
+    presetLevels: string;
+    presetPa: string;
     presetSmc: string;
+    presetFull: string;
+    indPa: string;
     overlays: string;
     profileSaveAs: string;
     profileSave: string;
@@ -140,6 +184,7 @@ export type Messages = {
     tabBias: string;
     tabLevels: string;
     tabEma: string;
+    tabOsc: string;
     tabStructure: string;
   };
   snapshot: {
@@ -363,6 +408,67 @@ export type Messages = {
     mixed: string;
     aligned: string;
   };
+  backtest: {
+    title: string;
+    description: string;
+    saveSignal: string;
+    savedSignal: string;
+    winRate: string;
+    totalTrades: string;
+    winCount: string;
+    lossCount: string;
+    beCount: string;
+    pendingCount: string;
+    avgRR: string;
+    confidenceAccuracy: string;
+    highConfAccuracy: string;
+    medConfAccuracy: string;
+    lowConfAccuracy: string;
+    filterSymbol: string;
+    filterTF: string;
+    filterSignal: string;
+    filterStatus: string;
+    searchPlaceholder: string;
+    addManual: string;
+    exportJSON: string;
+    importJSON: string;
+    clearAll: string;
+    markWin: string;
+    markLoss: string;
+    markBE: string;
+    markCanceled: string;
+    statusPending: string;
+    statusFilled: string;
+    statusWin: string;
+    statusLoss: string;
+    statusBE: string;
+    statusCanceled: string;
+    emptyState: string;
+    emptyStateHint: string;
+    tabAll: string;
+    tabAi: string;
+    tabManual: string;
+    autoTrack: string;
+    autoTracking: string;
+    demoAccount: string;
+    balance: string;
+    growth: string;
+    entryMode: string;
+    touchEntry: string;
+    midpointEntry: string;
+    marketEntry: string;
+    lotSize: string;
+    pnlAmount: string;
+    resetDemo: string;
+    profitTrackingTitle: string;
+    orderTrackingTitle: string;
+    profitFactor: string;
+    totalProfit: string;
+    avgWinLoss: string;
+    largestWinLoss: string;
+    manageOptions: string;
+    entryDateTime: string;
+  };
 };
 
 const en: Messages = {
@@ -370,6 +476,7 @@ const en: Messages = {
     overview: "Overview",
     watchlist: "Watchlist",
     analyze: "Analyze",
+    backtest: "Backtest",
     corr: "Correlation",
     calendar: "Calendar",
     sessions: "Sessions",
@@ -450,6 +557,7 @@ const en: Messages = {
     smcTitle: "SMC / ICT",
     indicators: "Indicators",
     indLevels: "Levels",
+    indOsc: "Osc",
     emaTitle: "EMA stack",
     emaBull: "Bullish stack",
     emaBear: "Bearish stack",
@@ -457,30 +565,68 @@ const en: Messages = {
     emaInsufficient: "Insufficient data",
     priceAbove: "above",
     priceBelow: "below",
+    rsiOverbought: "Overbought",
+    rsiOversold: "Oversold",
+    rsiNeutral: "Neutral",
+    macdBullCross: "Bull cross",
+    macdBearCross: "Bear cross",
+    macdNoCross: "No cross",
+    adxWeak: "Weak trend",
+    adxModerate: "Emerging",
+    adxStrong: "Strong trend",
+    adxVeryStrong: "Very strong",
+    adxBiasBull: "Bullish DI",
+    adxBiasBear: "Bearish DI",
+    adxBiasNeutral: "No DI bias",
+    atrHint: "Volatility · true range",
+    bbAbove: "Above upper band",
+    bbBelow: "Below lower band",
+    bbInside: "Inside bands",
     biasTitle: "Bias & range",
     levelsTitle: "Pivot & S/R",
     structureTitle: "Structure map",
     modelBrief: "Model brief",
-    aiTitle: "AI signal",
-    aiDescription: "Plain-language read + educational bias · not financial advice.",
-    aiRun: "Run AI signal",
-    aiRerun: "Re-run AI",
-    aiLoading: "AI is reading the structure…",
-    aiLoadingHint: "Usually a few seconds · DeepSeek",
+    aiTitle: "AI trade signal",
+    aiDescription:
+      "Multi-layer confluence · trader logic · educational only.",
+    aiRun: "Generate signal",
+    aiRerun: "Refresh signal",
+    aiLoading: "Cross-checking layers…",
+    aiLoadingHint: "Linking MTF · EMA · oscillators · SMC structure",
     aiIdleHint:
-      "Press the button to get a plain-language market read and a buy / sell / wait bias.",
+      "Run the desk: AI links trend, location, and timing layers into one educational buy / sell / wait call.",
     aiFailed: "AI interpretation failed",
     aiDisclaimer:
       "Educational heuristic only — not investment advice. Markets can reverse quickly; manage your own risk.",
-    signalBuy: "Lean long (buy bias)",
-    signalSell: "Lean short (sell bias)",
-    signalWait: "Wait — no clear edge",
+    signalBuy: "LONG bias",
+    signalSell: "SHORT bias",
+    signalWait: "WAIT — no clean edge",
+    signalBuyShort: "BUY",
+    signalSellShort: "SELL",
+    signalWaitShort: "WAIT",
     confidence: "Confidence",
     confidenceLow: "low",
     confidenceMedium: "medium",
     confidenceHigh: "high",
-    reasons: "Why",
-    risks: "Risks / invalidation",
+    reasons: "Why this call",
+    risks: "Invalidation / risks",
+    confluence: "Layer confluence",
+    tradePlan: "Trade plan",
+    planBias: "Bias",
+    planEntry: "Entry zone",
+    planInvalidation: "Invalidation",
+    planTargets: "Targets",
+    planManage: "Management",
+    dataUsed: "Data used",
+    dataMissing: "Not available",
+    deskScore: "Desk score",
+    stanceBull: "Bull",
+    stanceBear: "Bear",
+    stanceNeutral: "Neutral",
+    stanceMixed: "Mixed",
+    watchLevels: "Watch levels",
+    showDetails: "Show detailed indicator breakdown & factors",
+    hideDetails: "Hide detailed breakdown",
     rawTech: "Show raw technical brief (advanced)",
     mtfHtf: "Higher timeframe",
     mtfLtf: "This timeframe",
@@ -493,7 +639,12 @@ const en: Messages = {
     heroZone: "Zone",
     presetClean: "Clean",
     presetTrend: "Trend",
+    presetWave: "Wave & MACD",
+    presetLevels: "Key Levels",
+    presetPa: "Price Action",
     presetSmc: "SMC",
+    presetFull: "Full",
+    indPa: "Price Action (Pinbar/Engulfing)",
     overlays: "Overlays",
     profileSaveAs: "Save",
     profileSave: "OK",
@@ -506,6 +657,7 @@ const en: Messages = {
     tabBias: "Bias",
     tabLevels: "Levels",
     tabEma: "EMA",
+    tabOsc: "Osc",
     tabStructure: "Structure",
   },
   snapshot: {
@@ -734,6 +886,67 @@ const en: Messages = {
     mixed: "mixed",
     aligned: "aligned",
   },
+  backtest: {
+    title: "Backtest & Trade Journal",
+    description: "Track saved AI signals, record trade outcomes, evaluate signal accuracy & win rate.",
+    saveSignal: "Save to Backtest",
+    savedSignal: "Saved in Backtest",
+    winRate: "Win Rate",
+    totalTrades: "Total Trades",
+    winCount: "Wins",
+    lossCount: "Losses",
+    beCount: "Breakevens",
+    pendingCount: "Pending",
+    avgRR: "Avg R:R",
+    confidenceAccuracy: "Accuracy by Confidence",
+    highConfAccuracy: "High Confidence",
+    medConfAccuracy: "Medium Confidence",
+    lowConfAccuracy: "Low Confidence",
+    filterSymbol: "All Symbols",
+    filterTF: "All Timeframes",
+    filterSignal: "All Signals",
+    filterStatus: "All Statuses",
+    searchPlaceholder: "Search symbol, headline, notes...",
+    addManual: "Add Manual Trade",
+    exportJSON: "Export JSON",
+    importJSON: "Import JSON",
+    clearAll: "Clear History",
+    markWin: "Win",
+    markLoss: "Loss",
+    markBE: "Breakeven",
+    markCanceled: "Cancel",
+    statusPending: "Pending",
+    statusFilled: "Filled / Active",
+    statusWin: "Win",
+    statusLoss: "Loss",
+    statusBE: "Breakeven",
+    statusCanceled: "Canceled",
+    emptyState: "No backtest trades recorded yet",
+    emptyStateHint: "Run an AI trade signal on the Analyze page and click 'Save to Backtest', or add a manual trade.",
+    tabAll: "All Trades",
+    tabAi: "AI Signals",
+    tabManual: "Manual Trades",
+    autoTrack: "Auto-Track Dukascopy",
+    autoTracking: "Scanning Dukascopy bars…",
+    demoAccount: "$10K Demo Portfolio",
+    balance: "Balance",
+    growth: "Growth",
+    entryMode: "Entry Execution Mode",
+    touchEntry: "Touch Zone (Limit)",
+    midpointEntry: "Midpoint Zone (Limit)",
+    marketEntry: "Market (Signal Price)",
+    lotSize: "Lot Size",
+    pnlAmount: "PnL ($)",
+    resetDemo: "Reset $10K Demo",
+    profitTrackingTitle: "Profit & PnL Performance",
+    orderTrackingTitle: "Order Status & Execution",
+    profitFactor: "Profit Factor",
+    totalProfit: "Total Win / Loss",
+    avgWinLoss: "Avg Win / Loss",
+    largestWinLoss: "Largest Win / Loss",
+    manageOptions: "More Options",
+    entryDateTime: "Entry Date & Time",
+  },
 };
 
 const vi: Messages = {
@@ -741,6 +954,7 @@ const vi: Messages = {
     overview: "Tổng quan",
     watchlist: "Danh mục",
     analyze: "Phân tích",
+    backtest: "Backtest",
     corr: "Tương quan",
     calendar: "Lịch",
     sessions: "Phiên",
@@ -822,6 +1036,7 @@ const vi: Messages = {
     smcTitle: "SMC / ICT",
     indicators: "Chỉ báo",
     indLevels: "Mức",
+    indOsc: "Dao động",
     emaTitle: "Stack EMA",
     emaBull: "Stack tăng",
     emaBear: "Stack giảm",
@@ -829,31 +1044,68 @@ const vi: Messages = {
     emaInsufficient: "Thiếu dữ liệu",
     priceAbove: "trên",
     priceBelow: "dưới",
+    rsiOverbought: "Quá mua",
+    rsiOversold: "Quá bán",
+    rsiNeutral: "Trung tính",
+    macdBullCross: "Cắt tăng",
+    macdBearCross: "Cắt giảm",
+    macdNoCross: "Chưa cắt",
+    adxWeak: "Xu hướng yếu",
+    adxModerate: "Đang hình thành",
+    adxStrong: "Xu hướng mạnh",
+    adxVeryStrong: "Rất mạnh",
+    adxBiasBull: "DI tăng",
+    adxBiasBear: "DI giảm",
+    adxBiasNeutral: "DI trung tính",
+    atrHint: "Biến động · true range",
+    bbAbove: "Trên band trên",
+    bbBelow: "Dưới band dưới",
+    bbInside: "Trong dải BB",
     biasTitle: "Bias & range",
     levelsTitle: "Pivot & S/R",
     structureTitle: "Bản đồ cấu trúc",
     modelBrief: "Tóm tắt model",
-    aiTitle: "Tín hiệu AI",
+    aiTitle: "Tín hiệu giao dịch AI",
     aiDescription:
-      "Đọc thị trường bằng lời thường + thiên hướng mua/bán · mang tính giáo dục.",
-    aiRun: "Chạy tín hiệu AI",
-    aiRerun: "Chạy lại AI",
-    aiLoading: "AI đang đọc cấu trúc…",
-    aiLoadingHint: "Thường vài giây · DeepSeek",
+      "Confluence đa lớp · logic trader · chỉ mang tính giáo dục.",
+    aiRun: "Tạo tín hiệu",
+    aiRerun: "Làm mới tín hiệu",
+    aiLoading: "Đang đối chiếu các lớp…",
+    aiLoadingHint: "Liên hệ MTF · EMA · dao động · cấu trúc SMC",
     aiIdleHint:
-      "Bấm nút để nhận phân tích dễ hiểu và thiên hướng mua / bán / chờ.",
+      "Chạy desk: AI liên kết xu hướng, vị thế giá và timing thành một lệnh mua / bán / chờ mang tính giáo dục.",
     aiFailed: "Không tạo được phân tích AI",
     aiDisclaimer:
       "Chỉ mang tính giáo dục / heuristic — không phải lời khuyên đầu tư. Thị trường có thể đảo chiều nhanh; tự quản trị rủi ro.",
-    signalBuy: "Thiên mua (long)",
-    signalSell: "Thiên bán (short)",
-    signalWait: "Chờ — chưa rõ edge",
+    signalBuy: "Thiên LONG",
+    signalSell: "Thiên SHORT",
+    signalWait: "CHỜ — chưa rõ edge",
+    signalBuyShort: "MUA",
+    signalSellShort: "BÁN",
+    signalWaitShort: "CHỜ",
     confidence: "Độ tin cậy",
     confidenceLow: "thấp",
     confidenceMedium: "trung bình",
     confidenceHigh: "cao",
-    reasons: "Lý do",
-    risks: "Rủi ro / hủy kịch bản",
+    reasons: "Vì sao gọi vậy",
+    risks: "Hủy kịch bản / rủi ro",
+    confluence: "Confluence các lớp",
+    tradePlan: "Kế hoạch giao dịch",
+    planBias: "Bias",
+    planEntry: "Vùng vào",
+    planInvalidation: "Hủy lệnh",
+    planTargets: "Mục tiêu",
+    planManage: "Quản trị",
+    dataUsed: "Dữ liệu dùng",
+    dataMissing: "Thiếu",
+    deskScore: "Điểm desk",
+    stanceBull: "Tăng",
+    stanceBear: "Giảm",
+    stanceNeutral: "Trung tính",
+    stanceMixed: "Lẫn",
+    watchLevels: "Mức theo dõi",
+    showDetails: "Xem chi tiết 15 lớp chỉ báo hợp lưu & phân tích sâu",
+    hideDetails: "Thu gọn chi tiết chỉ báo",
     rawTech: "Hiện tóm tắt kỹ thuật thô (nâng cao)",
     mtfHtf: "Khung lớn hơn",
     mtfLtf: "Khung hiện tại",
@@ -866,7 +1118,12 @@ const vi: Messages = {
     heroZone: "Vùng",
     presetClean: "Sạch",
     presetTrend: "Xu hướng",
+    presetWave: "Sóng & MACD",
+    presetLevels: "Mốc giá",
+    presetPa: "Price Action",
     presetSmc: "SMC",
+    presetFull: "Full",
+    indPa: "Price Action (Nến & Mô hình)",
     overlays: "Lớp phủ",
     profileSaveAs: "Lưu",
     profileSave: "OK",
@@ -879,6 +1136,7 @@ const vi: Messages = {
     tabBias: "Bias",
     tabLevels: "Mức",
     tabEma: "EMA",
+    tabOsc: "Osc",
     tabStructure: "Cấu trúc",
   },
   snapshot: {
@@ -1109,6 +1367,67 @@ const vi: Messages = {
     neutral: "trung lập",
     mixed: "hỗn hợp",
     aligned: "đồng pha",
+  },
+  backtest: {
+    title: "Backtest & Nhật ký Trade",
+    description: "Lưu tín hiệu AI, đối chiếu kết quả giao dịch, theo dõi tỷ lệ thắng (Win Rate) và độ chính xác.",
+    saveSignal: "Lưu vào Backtest",
+    savedSignal: "Đã lưu Backtest",
+    winRate: "Tỷ lệ thắng",
+    totalTrades: "Tổng số lệnh",
+    winCount: "Lệnh Thắng",
+    lossCount: "Lệnh Thua",
+    beCount: "Hòa (BE)",
+    pendingCount: "Đang chờ",
+    avgRR: "R:R Trung bình",
+    confidenceAccuracy: "Độ chính xác theo Độ tin cậy",
+    highConfAccuracy: "Tin cậy Cao (High)",
+    medConfAccuracy: "Tin cậy Vừa (Medium)",
+    lowConfAccuracy: "Tin cậy Thấp (Low)",
+    filterSymbol: "Tất cả Cặp tiền",
+    filterTF: "Tất cả Khung thời gian",
+    filterSignal: "Tất cả Tín hiệu",
+    filterStatus: "Tất cả Trạng thái",
+    searchPlaceholder: "Tìm theo cặp tiền, tiêu đề, ghi chú...",
+    addManual: "Thêm lệnh thủ công",
+    exportJSON: "Xuất JSON",
+    importJSON: "Nhập JSON",
+    clearAll: "Xóa lịch sử",
+    markWin: "Thắng (Win)",
+    markLoss: "Thua (Loss)",
+    markBE: "Hòa (BE)",
+    markCanceled: "Hủy lệnh",
+    statusPending: "Chờ khớp",
+    statusFilled: "Đã khớp lệnh",
+    statusWin: "Thắng (Win)",
+    statusLoss: "Thua",
+    statusBE: "Hòa",
+    statusCanceled: "Đã hủy",
+    emptyState: "Chưa có dữ liệu backtest",
+    emptyStateHint: "Tạo tín hiệu AI ở trang Phân tích và nhấn 'Lưu vào Backtest', hoặc bấm 'Thêm lệnh thủ công' để bắt đầu.",
+    tabAll: "Tất cả Lệnh",
+    tabAi: "Tín hiệu AI",
+    tabManual: "Thủ công",
+    autoTrack: "Auto-Track Dukascopy",
+    autoTracking: "Đang quét nến Dukascopy…",
+    demoAccount: "Tài khoản Demo $10,000",
+    balance: "Số dư",
+    growth: "Tăng trưởng",
+    entryMode: "Chế độ khớp Entry",
+    touchEntry: "Chạm biên vùng (Limit)",
+    midpointEntry: "Điểm giữa vùng (Mid Limit)",
+    marketEntry: "Khớp ngay theo Giá tín hiệu",
+    lotSize: "Khối lượng (Lot)",
+    pnlAmount: "Lợi nhuận ($ USD)",
+    resetDemo: "Reset Demo $10k",
+    profitTrackingTitle: "Theo Dõi Lợi Nhuận ($)",
+    orderTrackingTitle: "Theo Dõi Trạng Thái Lệnh",
+    profitFactor: "Hệ Số Lợi Nhuận (PF)",
+    totalProfit: "Tổng Thắng / Thua ($)",
+    avgWinLoss: "Thắng / Thua Trung Bình",
+    largestWinLoss: "Thắng / Thua Lớn Nhất",
+    manageOptions: "Tùy Chọn Khác",
+    entryDateTime: "Thời gian vào lệnh",
   },
 };
 
