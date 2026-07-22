@@ -112,9 +112,9 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
   return (
     <ThreadPrimitive.Root
-      className="aui-root aui-thread-root @container flex h-full flex-col bg-transparent"
+      className="aui-root aui-thread-root @container flex h-full min-h-0 flex-col bg-transparent"
       style={{
-        ["--thread-max-width" as string]: "44rem",
+        ["--thread-max-width" as string]: "56rem",
         ["--composer-bg" as string]:
           "color-mix(in oklab, var(--color-muted) 30%, var(--color-background))",
         ["--composer-radius" as string]: "1.5rem",
@@ -122,44 +122,54 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
       }}
     >
       <ThreadPrimitive.Viewport
-        turnAnchor="top"
         data-slot="aui_thread-viewport"
         className={cn(
-          "relative flex flex-1 flex-col overflow-x-auto overflow-y-scroll scroll-smooth px-4 pt-4",
+          // overflow-y-auto (not scroll): no ghost scrollbar when content fits.
+          // No turnAnchor="top" — its reserve spacer left empty scroll room after full replies.
+          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-4 pt-4 pb-2",
           isEmpty && "justify-center",
         )}
       >
         <AuiIf condition={isNewChatView}>
-          <Welcome />
+          <div className="my-auto flex w-full flex-col items-center justify-center py-6">
+            <Welcome />
+          </div>
         </AuiIf>
 
+        {/* flex-1 docks the composer to the bottom when short; grows with content when long */}
         <div
           data-slot="aui_message-group"
-          className="mb-14 flex flex-col gap-y-6 empty:hidden"
+          className={cn(
+            "mx-auto flex w-full max-w-(--thread-max-width) flex-col gap-y-6 empty:hidden",
+            !isEmpty && "min-h-0 flex-1",
+          )}
         >
           <ThreadPrimitive.Messages>
             {() => <ThreadMessage />}
           </ThreadPrimitive.Messages>
         </div>
-
-        <ThreadPrimitive.ViewportFooter
-          className={cn(
-            "aui-thread-viewport-footer mx-auto flex w-full max-w-(--thread-max-width) flex-col gap-4 overflow-visible bg-transparent pb-4 md:pb-6",
-            !isEmpty && "sticky bottom-0 mt-auto rounded-t-(--composer-radius)",
-          )}
-        >
-          <ThreadScrollToBottom />
-          <ThreadFollowupSuggestions />
-          <Composer />
-          <AuiIf condition={isNewChatView}>
-            <div className="aui-thread-welcome-suggestions-shell min-h-19">
-              <AuiIf condition={(s) => s.composer.isEmpty}>
-                <ThreadSuggestions />
-              </AuiIf>
-            </div>
-          </AuiIf>
-        </ThreadPrimitive.ViewportFooter>
       </ThreadPrimitive.Viewport>
+
+      <ThreadPrimitive.ViewportFooter
+        className={cn(
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1.5 overflow-visible px-4 pb-1.5 pt-2 bg-background/80 backdrop-blur-md border-t border-border/30 rounded-b-xl",
+          isEmpty && "border-t-0 bg-transparent backdrop-blur-none",
+        )}
+      >
+        <ThreadScrollToBottom />
+        <ThreadFollowupSuggestions />
+        <AuiIf condition={isNewChatView}>
+          <div className="aui-thread-welcome-suggestions-shell">
+            <AuiIf condition={(s) => s.composer.isEmpty}>
+              <ThreadSuggestions />
+            </AuiIf>
+          </div>
+        </AuiIf>
+        <Composer />
+        <p className="text-muted-foreground/50 select-none text-center text-[11px] pt-0.5">
+          DeepSeek V4 Flash · AI Assistant can make mistakes. Verify important information.
+        </p>
+      </ThreadPrimitive.ViewportFooter>
     </ThreadPrimitive.Root>
   );
 };

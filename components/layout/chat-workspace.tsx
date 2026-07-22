@@ -246,7 +246,7 @@ function ChatInner({
           <div className="hidden h-full md:block">
             <ThreadRail collapsed={railCollapsed} />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-2 md:pl-0">
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-2 pb-1 md:pl-0 md:pb-1 md:pr-2">
             {q ? (
               <div className="mb-2 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-primary">
                 <span className="font-medium text-primary">
