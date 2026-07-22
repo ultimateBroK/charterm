@@ -3,8 +3,18 @@ import {
   type JsonItem,
 } from "dukascopy-node";
 
-import { buildSeriesResultFromBars } from "./build-series-result";
-import { cacheGet, cacheSet, ttlForTimeframe } from "./cache";
+import type { OhlcBar } from "./analyze";
+import {
+  buildSeriesResultFromBars,
+  mergeM5IntoSeries,
+} from "./build-series-result";
+import {
+  cacheGet,
+  cacheSet,
+  ttlForTimeframe,
+  normalizeBucketTime,
+  periodMsForTimeframe,
+} from "./cache";
 import type { ForexDataSource } from "./data-source";
 import { fetchGateTradfiSeries } from "./gate-tradfi";
 import {
@@ -37,21 +47,21 @@ function cacheKey(opts: {
   priceType: string;
   maxChartBars: number;
 }) {
-  const hourBucket = new Date().toISOString().slice(0, 13);
+  const normFrom = normalizeBucketTime(new Date(opts.fromIso), opts.timeframe);
+  const normTo = normalizeBucketTime(new Date(opts.toIso), "m5");
   return [
     "duka",
     opts.instrument,
     opts.timeframe,
-    opts.fromIso.slice(0, 13),
-    opts.toIso.slice(0, 13),
+    normFrom,
+    normTo,
     opts.priceType,
     `mcb${opts.maxChartBars}`,
-    "tail",
-    hourBucket,
+    "v3",
   ].join(":");
 }
 
-function toBars(items: JsonItem[]) {
+function toBars(items: JsonItem[]): OhlcBar[] {
   return items
     .filter(
       (b) =>
@@ -170,7 +180,10 @@ export async function fetchDukascopySeries(
   }
 
   try {
-    const raw = await getHistoricalRates({
+    const fromM5 = new Date(to.getTime() - 2 * 24 * 60 * 60 * 1000);
+    const needM5 = timeframe !== "m5";
+
+    const fetchMain = getHistoricalRates({
       instrument: meta.instrument,
       dates: { from, to },
       timeframe,
@@ -184,13 +197,36 @@ export async function fetchDukascopySeries(
       retryCount: 2,
     });
 
-    if (!Array.isArray(raw) || raw.length === 0) {
+    const fetchM5 = needM5
+      ? getHistoricalRates({
+          instrument: meta.instrument,
+          dates: { from: fromM5, to },
+          timeframe: "m5",
+          format: "json",
+          priceType,
+          volumes: true,
+          useCache: true,
+          cacheFolderPath: ".cache/dukascopy-raw",
+          batchSize: 15,
+          pauseBetweenBatchesMs: 50,
+          retryCount: 2,
+        }).catch(() => [])
+      : Promise.resolve([]);
+
+    const [rawMain, rawM5] = await Promise.all([fetchMain, fetchM5]);
+
+    if (!Array.isArray(rawMain) || rawMain.length === 0) {
       return {
         error: `Không có dữ liệu ${symbol} (${timeframe}, ${fromIso.slice(0, 10)}→${toIso.slice(0, 10)}).`,
       };
     }
 
-    const bars = toBars(raw as JsonItem[]);
+    let bars = toBars(rawMain as JsonItem[]);
+    if (needM5 && Array.isArray(rawM5) && rawM5.length > 0) {
+      const m5Bars = toBars(rawM5 as JsonItem[]);
+      bars = mergeM5IntoSeries(bars, m5Bars, periodMsForTimeframe(timeframe));
+    }
+
     const result = buildSeriesResultFromBars({
       symbol,
       instrument: meta.instrument,

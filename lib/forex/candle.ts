@@ -29,15 +29,31 @@ export function barsToCandleData(
   }>,
   labelFn: (ts: number) => string,
 ): CandleDatum[] {
-  return bars.map((b) => ({
-    t: labelFn(b.timestamp),
-    time: toUnixSeconds(b.timestamp),
-    open: b.open,
-    high: b.high,
-    low: b.low,
-    close: b.close,
-    isUp: b.close >= b.open,
-  }));
+  if (!Array.isArray(bars)) return [];
+  return bars
+    .filter(
+      (b) =>
+        b != null &&
+        typeof b.timestamp === "number" &&
+        Number.isFinite(b.timestamp) &&
+        typeof b.open === "number" &&
+        Number.isFinite(b.open) &&
+        typeof b.high === "number" &&
+        Number.isFinite(b.high) &&
+        typeof b.low === "number" &&
+        Number.isFinite(b.low) &&
+        typeof b.close === "number" &&
+        Number.isFinite(b.close),
+    )
+    .map((b) => ({
+      t: labelFn(b.timestamp),
+      time: toUnixSeconds(b.timestamp),
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+      isUp: b.close >= b.open,
+    }));
 }
 
 export function candleYDomain(

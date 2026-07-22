@@ -1,6 +1,16 @@
 import type { OhlcBar } from "./analyze";
-import { aggregateOhlcBars, buildSeriesResultFromBars } from "./build-series-result";
-import { cacheGet, cacheSet, ttlForTimeframe } from "./cache";
+import {
+  aggregateOhlcBars,
+  buildSeriesResultFromBars,
+  mergeM5IntoSeries,
+} from "./build-series-result";
+import {
+  cacheGet,
+  cacheSet,
+  ttlForTimeframe,
+  normalizeBucketTime,
+  periodMsForTimeframe,
+} from "./cache";
 import type { ForexDataSource } from "./data-source";
 import {
   FOREX_PAIRS,
@@ -79,15 +89,16 @@ function cacheKey(opts: {
   toIso: string;
   maxChartBars: number;
 }) {
-  const hourBucket = new Date().toISOString().slice(0, 13);
+  const normFrom = normalizeBucketTime(new Date(opts.fromIso), opts.timeframe);
+  const normTo = normalizeBucketTime(new Date(opts.toIso), "m5");
   return [
     "gate",
     opts.instrument,
     opts.timeframe,
-    opts.fromIso.slice(0, 13),
-    opts.toIso.slice(0, 13),
+    normFrom,
+    normTo,
     `mcb${opts.maxChartBars}`,
-    hourBucket,
+    "v3",
   ].join(":");
 }
 
@@ -281,16 +292,33 @@ export async function fetchGateTradfiSeries(options: {
   }
 
   try {
-    const raw = await fetchGateKlines({
+    const needM5 = timeframe !== "m5";
+    const fetchMain = fetchGateKlines({
       symbol: instrument,
       klineType,
       fromSec: Math.floor(from.getTime() / 1000),
       toSec: Math.floor(to.getTime() / 1000),
     });
 
-    let bars = toBars(raw);
+    const fetchM5 = needM5
+      ? fetchGateKlines({
+          symbol: instrument,
+          klineType: "15m",
+          fromSec: Math.floor(Math.max(from.getTime(), to.getTime() - 2 * 24 * 60 * 60 * 1000) / 1000),
+          toSec: Math.floor(to.getTime() / 1000),
+        }).catch(() => [])
+      : Promise.resolve([]);
+
+    const [rawMain, rawM5] = await Promise.all([fetchMain, fetchM5]);
+
+    let bars = toBars(rawMain);
     if (aggregateFactor > 1) {
       bars = aggregateOhlcBars(bars, periodMs);
+    }
+
+    if (needM5 && Array.isArray(rawM5) && rawM5.length > 0) {
+      const m5Bars = toBars(rawM5);
+      bars = mergeM5IntoSeries(bars, m5Bars, periodMsForTimeframe(timeframe));
     }
 
     // Clip to requested window after aggregation

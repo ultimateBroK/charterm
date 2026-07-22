@@ -128,3 +128,46 @@ export function aggregateOhlcBars(
   }
   return out;
 }
+
+/**
+ * Merge fine-grained (M5) bars into a higher timeframe series (H1, H4, D1, etc.)
+ * to ensure that unclosed/in-progress candles contain up-to-the-minute prices.
+ */
+export function mergeM5IntoSeries(
+  mainBars: OhlcBar[],
+  m5Bars: OhlcBar[],
+  periodMs: number,
+): OhlcBar[] {
+  if (!m5Bars || m5Bars.length === 0) return mainBars;
+  if (periodMs <= 5 * 60 * 1000) return mainBars;
+
+  const barMap = new Map<number, OhlcBar>();
+  for (const b of mainBars) {
+    const bucketTs = Math.floor(b.timestamp / periodMs) * periodMs;
+    barMap.set(bucketTs, { ...b, timestamp: bucketTs });
+  }
+
+  for (const m of m5Bars) {
+    const bucketTs = Math.floor(m.timestamp / periodMs) * periodMs;
+    const existing = barMap.get(bucketTs);
+    if (!existing) {
+      barMap.set(bucketTs, {
+        timestamp: bucketTs,
+        open: m.open,
+        high: m.high,
+        low: m.low,
+        close: m.close,
+        volume: m.volume,
+      });
+    } else {
+      existing.high = Math.max(existing.high, m.high);
+      existing.low = Math.min(existing.low, m.low);
+      existing.close = m.close;
+      if (m.volume != null) {
+        existing.volume = (existing.volume || 0) + m.volume;
+      }
+    }
+  }
+
+  return Array.from(barMap.values()).sort((a, b) => a.timestamp - b.timestamp);
+}

@@ -1,5 +1,14 @@
 export { computeEmaPack, type EmaPack } from "./ema";
 export {
+  computeClassicPack,
+  type AdxPack,
+  type AtrPack,
+  type BollingerPack,
+  type ClassicIndicatorPack,
+  type MacdPack,
+  type RsiPack,
+} from "./classic";
+export {
   computePivotFib,
   computePivotPoints,
   resolvePivotAnchor,

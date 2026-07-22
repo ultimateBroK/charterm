@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { OhlcBar } from "../analyze";
+import { computeClassicPack } from "./classic";
 import { computeEmaPack } from "./ema";
 import {
   computePivotFib,
@@ -49,6 +50,60 @@ describe("computeEmaPack", () => {
     const pack = computeEmaPack(makeBars(10));
     assert.equal(pack.ema89, null);
     assert.ok(pack.warnings.length > 0);
+  });
+});
+
+describe("computeClassicPack", () => {
+  it("computes RSI/MACD/ADX/ATR/BB on long series", () => {
+    const bars = makeBars(120);
+    const pack = computeClassicPack(bars, { decimals: 5 });
+    assert.ok(pack.rsi.value != null);
+    assert.ok(pack.rsi.value! >= 0 && pack.rsi.value! <= 100);
+    assert.ok(pack.rsi.series.length > 0);
+    assert.ok(pack.macd.macd != null);
+    assert.ok(pack.macd.signal != null);
+    assert.ok(pack.macd.histogram != null);
+    assert.ok(pack.macd.series.length > 0);
+    assert.ok(pack.adx.adx != null);
+    assert.notEqual(pack.adx.strength, "insufficient");
+    assert.ok(pack.atr.value != null && pack.atr.value! > 0);
+    assert.ok(pack.atr.pct != null);
+    assert.ok(pack.bollinger.upper != null);
+    assert.ok(pack.bollinger.middle != null);
+    assert.ok(pack.bollinger.lower != null);
+    assert.ok(pack.bollinger.upper! > pack.bollinger.lower!);
+    assert.ok(pack.bollinger.series.length > 0);
+  });
+
+  it("warns and returns nulls on short series", () => {
+    const pack = computeClassicPack(makeBars(8));
+    assert.equal(pack.rsi.value, null);
+    assert.ok(pack.rsi.warnings.length > 0);
+    assert.equal(pack.macd.macd, null);
+    assert.ok(pack.macd.warnings.length > 0);
+    assert.equal(pack.adx.adx, null);
+    assert.equal(pack.atr.value, null);
+    assert.equal(pack.bollinger.upper, null);
+  });
+
+  it("marks RSI overbought on strong uptrend closes", () => {
+    const bars: OhlcBar[] = [];
+    const t0 = Date.UTC(2026, 6, 1, 0, 0, 0);
+    let p = 100;
+    for (let i = 0; i < 40; i++) {
+      p += 1.2;
+      bars.push({
+        timestamp: t0 + i * 3600_000,
+        open: p - 0.5,
+        high: p + 0.3,
+        low: p - 0.8,
+        close: p,
+      });
+    }
+    const pack = computeClassicPack(bars);
+    assert.ok(pack.rsi.value != null);
+    assert.ok(pack.rsi.value! > 70);
+    assert.equal(pack.rsi.zone, "overbought");
   });
 });
 
