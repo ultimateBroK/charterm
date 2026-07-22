@@ -79,6 +79,8 @@
  */
 :root {
   --radius: 0.75rem;
+  /* Chat column + embedded tool panels (thread can override) */
+  --thread-max-width: 56rem;
 
   --background: oklch(0.985 0.005 240);
   --foreground: oklch(0.2 0.02 255);

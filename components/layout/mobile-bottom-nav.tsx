@@ -17,7 +17,7 @@ export function MobileBottomNav() {
   const { t } = useI18n();
   // Keep 5 items for thumb reach: Overview, Watchlist, Analyze, Corr via watchlist, Chat last
   const items = DESK_NAV.filter((n) =>
-    ["/", "/watchlist", "/analyze", "/calendar", "/chat"].includes(n.href),
+    ["/", "/watchlist", "/analyze", "/backtest", "/chat"].includes(n.href),
   );
 
   return (

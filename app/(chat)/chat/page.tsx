@@ -8,7 +8,7 @@ export default function ChatRoute() {
     <Suspense
       fallback={
         <div className="flex h-full items-center justify-center p-8">
-          <Skeleton className="h-full w-full max-w-5xl rounded-xl" />
+          <Skeleton className="h-full w-full max-w-[56rem] rounded-xl" />
         </div>
       }
     >
