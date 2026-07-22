@@ -74,7 +74,7 @@ export function CorrelationPanel({
       className={cn(
         "w-full",
         !isDesk &&
-          "glass-surface max-w-2xl rounded-lg px-3 py-2",
+          "glass-surface max-w-(--thread-max-width) rounded-lg px-3 py-2",
         className,
       )}
       data-slot="forex-correlation"

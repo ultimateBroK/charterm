@@ -143,7 +143,7 @@ function ChartFromResult({ result }: { result: unknown }) {
   }
 
   return (
-    <div className="my-2 flex w-full max-w-2xl flex-col gap-2">
+    <div className="my-2 flex w-full max-w-(--thread-max-width) flex-col gap-2">
       {snap ? <ForexSnapshot {...snap} /> : null}
       {levels ? (
         <LevelsPanel
@@ -545,7 +545,7 @@ function ForexFullRender({
     errors?: string[];
   };
   return (
-    <div className="my-2 flex w-full max-w-2xl flex-col gap-2">
+    <div className="my-2 flex w-full max-w-(--thread-max-width) flex-col gap-2">
       {r.errors?.length ? (
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
           Partial: {r.errors.join(" · ")}

@@ -66,7 +66,7 @@ export function SessionPanel({
   return (
     <div
       className={cn(
-        "glass-surface w-full max-w-2xl rounded-lg px-3 py-2",
+        "glass-surface w-full max-w-(--thread-max-width) rounded-lg px-3 py-2",
         className,
       )}
       data-slot="forex-session"

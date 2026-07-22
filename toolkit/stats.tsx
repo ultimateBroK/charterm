@@ -36,7 +36,7 @@ function StatsToolRender({
   }
 
   return (
-    <div className="my-2 w-full max-w-2xl">
+    <div className="my-2 w-full max-w-(--thread-max-width)">
       <StatsDisplay {...parsed} />
     </div>
   );

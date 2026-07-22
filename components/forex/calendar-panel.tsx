@@ -399,7 +399,7 @@ export function CalendarPanel({
         "glass-surface w-full rounded-lg px-3 py-2",
         variant === "table" &&
           "max-w-none border-0 bg-transparent p-0 shadow-none [backdrop-filter:none] [-webkit-backdrop-filter:none]",
-        variant === "compact" && "max-w-2xl",
+        variant === "compact" && "max-w-(--thread-max-width)",
         dense &&
           "border-0 bg-transparent p-0 shadow-none [backdrop-filter:none] [-webkit-backdrop-filter:none]",
         className,

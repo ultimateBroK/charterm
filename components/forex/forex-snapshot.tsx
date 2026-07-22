@@ -24,7 +24,7 @@ export type ForexSnapshotProps = {
   emaAlignment?: string;
   className?: string;
   /**
-   * `compact` — chat tools (max-w-2xl).
+   * `compact` — chat tools (follows --thread-max-width).
    * `desk` — full-width Analyze strip, denser chrome.
    */
   variant?: "compact" | "desk";
@@ -126,7 +126,7 @@ export function ForexSnapshot({
         "glass-surface w-full",
         isDesk
           ? "rounded-xl px-3 py-2.5 sm:px-4"
-          : "max-w-2xl rounded-lg px-3 py-2",
+          : "max-w-(--thread-max-width) rounded-lg px-3 py-2",
         className,
       )}
       data-slot="forex-snapshot"
