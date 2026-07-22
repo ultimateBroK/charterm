@@ -10,6 +10,8 @@ import {
   type TradingCandle,
   type TradingLevel,
   type TradingLine,
+  type TradingMarker,
+  type TradingPane,
 } from "@/components/charts/trading-chart";
 import { DeskLoadingState } from "@/components/loaders/dot-matrix";
 import { Button } from "@/components/ui/button";
@@ -106,9 +108,23 @@ export function AnalyzePage() {
 
   // Candles only depend on series — keep stable when toggling overlays
   const candles = useMemo((): TradingCandle[] => {
-    if (!series.data) return [];
+    if (!series.data?.candle?.data) return [];
     return series.data.candle.data
-      .filter((d) => typeof d.time === "number" && d.time > 0)
+      .filter(
+        (d) =>
+          d != null &&
+          typeof d.time === "number" &&
+          Number.isFinite(d.time) &&
+          d.time > 0 &&
+          typeof d.open === "number" &&
+          Number.isFinite(d.open) &&
+          typeof d.high === "number" &&
+          Number.isFinite(d.high) &&
+          typeof d.low === "number" &&
+          Number.isFinite(d.low) &&
+          typeof d.close === "number" &&
+          Number.isFinite(d.close),
+      )
       .map((d) => ({
         time: d.time as number,
         open: d.open,
@@ -123,12 +139,14 @@ export function AnalyzePage() {
       return {
         lines: [] as TradingLine[],
         levels: [] as TradingLevel[],
+        panes: [] as TradingPane[],
       };
     }
 
     const candleData = series.data.candle.data;
     const ind = series.data.indicators;
     const overlay = ind.ema.overlay;
+    const classicOverlay = ind.classic.overlay;
     const lines: TradingLine[] = [];
 
     const pushEma = (
@@ -151,6 +169,24 @@ export function AnalyzePage() {
     pushEma("ema21", "#38bdf8", indicators.ema21);
     pushEma("ema34", "#a78bfa", indicators.ema34);
     pushEma("ema89", "#fbbf24", indicators.ema89);
+
+    // Bollinger Bands (price overlay)
+    if (indicators.bb) {
+      const upper: Array<{ time: number; value: number }> = [];
+      const middle: Array<{ time: number; value: number }> = [];
+      const lower: Array<{ time: number; value: number }> = [];
+      for (let i = 0; i < candleData.length; i++) {
+        const row = classicOverlay[i];
+        const t = candleData[i]?.time;
+        if (typeof t !== "number") continue;
+        if (typeof row?.bbUpper === "number") upper.push({ time: t, value: row.bbUpper });
+        if (typeof row?.bbMiddle === "number") middle.push({ time: t, value: row.bbMiddle });
+        if (typeof row?.bbLower === "number") lower.push({ time: t, value: row.bbLower });
+      }
+      if (upper.length) lines.push({ key: "bb-upper", color: "rgba(148,163,184,0.7)", data: upper, lineWidth: 1 });
+      if (middle.length) lines.push({ key: "bb-mid", color: "rgba(148,163,184,0.95)", data: middle, lineWidth: 1 });
+      if (lower.length) lines.push({ key: "bb-lower", color: "rgba(148,163,184,0.7)", data: lower, lineWidth: 1 });
+    }
 
     const levels: TradingLevel[] = [];
 
@@ -293,8 +329,289 @@ export function AnalyzePage() {
       }
     }
 
-    return { lines, levels };
+    // Oscillator panes under price
+    const panes: TradingPane[] = [];
+
+    if (indicators.rsi) {
+      const data: Array<{ time: number; value: number }> = [];
+      for (let i = 0; i < candleData.length; i++) {
+        const v = classicOverlay[i]?.rsi;
+        const t = candleData[i]?.time;
+        if (typeof v === "number" && typeof t === "number") {
+          data.push({ time: t, value: v });
+        }
+      }
+      if (data.length) {
+        panes.push({
+          id: "rsi",
+          label: "RSI",
+          stretch: 1,
+          series: [
+            {
+              key: "rsi",
+              color: "#f472b6",
+              data,
+              lineWidth: 2,
+              lastValueVisible: true,
+            },
+          ],
+          refs: [
+            { value: 70, color: "rgba(248,113,113,0.55)", title: "70" },
+            { value: 50, color: "rgba(148,163,184,0.35)", title: "50" },
+            { value: 30, color: "rgba(52,211,153,0.55)", title: "30" },
+          ],
+        });
+      }
+    }
+
+    if (indicators.macd) {
+      const macdLine: Array<{ time: number; value: number }> = [];
+      const signalLine: Array<{ time: number; value: number }> = [];
+      const hist: Array<{ time: number; value: number; color?: string }> = [];
+      for (let i = 0; i < candleData.length; i++) {
+        const row = classicOverlay[i];
+        const t = candleData[i]?.time;
+        if (typeof t !== "number") continue;
+        if (typeof row?.macd === "number") macdLine.push({ time: t, value: row.macd });
+        if (typeof row?.macdSignal === "number") signalLine.push({ time: t, value: row.macdSignal });
+        if (typeof row?.macdHist === "number") {
+          hist.push({
+            time: t,
+            value: row.macdHist,
+            color:
+              row.macdHist >= 0
+                ? "rgba(52,211,153,0.65)"
+                : "rgba(248,113,113,0.65)",
+          });
+        }
+      }
+      if (macdLine.length || hist.length) {
+        panes.push({
+          id: "macd",
+          label: "MACD",
+          stretch: 1.1,
+          series: [
+            ...(hist.length
+              ? [
+                  {
+                    key: "macd-hist",
+                    color: "rgba(52,211,153,0.65)",
+                    data: hist,
+                    kind: "histogram" as const,
+                  },
+                ]
+              : []),
+            ...(macdLine.length
+              ? [
+                  {
+                    key: "macd-line",
+                    color: "#38bdf8",
+                    data: macdLine,
+                    lineWidth: 2 as const,
+                    lastValueVisible: true,
+                  },
+                ]
+              : []),
+            ...(signalLine.length
+              ? [
+                  {
+                    key: "macd-signal",
+                    color: "#fbbf24",
+                    data: signalLine,
+                    lineWidth: 1 as const,
+                  },
+                ]
+              : []),
+          ],
+          refs: [{ value: 0, color: "rgba(148,163,184,0.4)", title: "0" }],
+        });
+      }
+    }
+
+    if (indicators.adx) {
+      const adx: Array<{ time: number; value: number }> = [];
+      const pdi: Array<{ time: number; value: number }> = [];
+      const mdi: Array<{ time: number; value: number }> = [];
+      for (let i = 0; i < candleData.length; i++) {
+        const row = classicOverlay[i];
+        const t = candleData[i]?.time;
+        if (typeof t !== "number") continue;
+        if (typeof row?.adx === "number") adx.push({ time: t, value: row.adx });
+        if (typeof row?.plusDi === "number") pdi.push({ time: t, value: row.plusDi });
+        if (typeof row?.minusDi === "number") mdi.push({ time: t, value: row.minusDi });
+      }
+      if (adx.length) {
+        panes.push({
+          id: "adx",
+          label: "ADX",
+          stretch: 1,
+          series: [
+            {
+              key: "adx",
+              color: "#fbbf24",
+              data: adx,
+              lineWidth: 2,
+              lastValueVisible: true,
+            },
+            ...(pdi.length
+              ? [{ key: "plus-di", color: "#34d399", data: pdi, lineWidth: 1 as const }]
+              : []),
+            ...(mdi.length
+              ? [{ key: "minus-di", color: "#f87171", data: mdi, lineWidth: 1 as const }]
+              : []),
+          ],
+          refs: [
+            { value: 25, color: "rgba(251,191,36,0.45)", title: "25" },
+            { value: 50, color: "rgba(248,113,113,0.4)", title: "50" },
+          ],
+        });
+      }
+    }
+
+    if (indicators.atr) {
+      const data: Array<{ time: number; value: number }> = [];
+      for (let i = 0; i < candleData.length; i++) {
+        const v = classicOverlay[i]?.atr;
+        const t = candleData[i]?.time;
+        if (typeof v === "number" && typeof t === "number") {
+          data.push({ time: t, value: v });
+        }
+      }
+      if (data.length) {
+        panes.push({
+          id: "atr",
+          label: "ATR",
+          stretch: 0.9,
+          series: [
+            {
+              key: "atr",
+              color: "#a78bfa",
+              data,
+              lineWidth: 2,
+              lastValueVisible: true,
+            },
+          ],
+        });
+      }
+    }
+
+    return { lines, levels, panes };
   }, [series.data, smc.data, indicators]);
+
+  // Institutional Price Action markers on candlestick chart (Decisive Reversals at Key Zones only)
+  const paMarkers = useMemo(() => {
+    if (!indicators.pa || !candles.length || candles.length < 10) return [];
+    const markers: TradingMarker[] = [];
+    const levels = chartModel.levels || [];
+
+    // Helper: check if price is near any S/R level within 0.35%
+    const isNearLevel = (price: number) => {
+      if (!levels.length) return false;
+      return levels.some((lvl) => Math.abs(price - lvl.price) / lvl.price <= 0.0035);
+    };
+
+    const LOOKBACK = 6;
+
+    for (let i = LOOKBACK; i < candles.length; i++) {
+      const c = candles[i]!;
+      const prev = candles[i - 1]!;
+      const range = c.high - c.low;
+      if (range <= 0) continue;
+
+      const body = Math.abs(c.close - c.open);
+      const upperShadow = c.high - Math.max(c.open, c.close);
+      const lowerShadow = Math.min(c.open, c.close) - c.low;
+      const isBullish = c.close >= c.open;
+      const lowerPct = lowerShadow / range;
+      const upperPct = upperShadow / range;
+      const bodyPct = body / range;
+
+      // Local swing extreme check (past LOOKBACK bars)
+      let isLocalLow = true;
+      let isLocalHigh = true;
+      for (let k = 1; k <= LOOKBACK; k++) {
+        const past = candles[i - k]!;
+        if (c.low > past.low) isLocalLow = false;
+        if (c.high < past.high) isLocalHigh = false;
+      }
+
+      // --- 1. Bullish Pinbar / Rejection ---
+      // Strict criteria: Lower shadow >= 50% of range, upper shadow <= 20%, body <= 35%
+      // Must occur at a local low OR near a Support level
+      const isBullishPinbar = lowerPct >= 0.50 && upperPct <= 0.20 && bodyPct <= 0.35;
+      if (isBullishPinbar && (isLocalLow || isNearLevel(c.low))) {
+        markers.push({
+          time: c.time,
+          position: "belowBar",
+          color: "#34d399",
+          shape: "arrowUp",
+          text: "Pinbar",
+        });
+        continue;
+      }
+
+      // --- 2. Bearish Pinbar / Rejection ---
+      // Strict criteria: Upper shadow >= 50% of range, lower shadow <= 20%, body <= 35%
+      // Must occur at a local high OR near a Resistance level
+      const isBearishPinbar = upperPct >= 0.50 && lowerPct <= 0.20 && bodyPct <= 0.35;
+      if (isBearishPinbar && (isLocalHigh || isNearLevel(c.high))) {
+        markers.push({
+          time: c.time,
+          position: "aboveBar",
+          color: "#f87171",
+          shape: "arrowDown",
+          text: "Pinbar",
+        });
+        continue;
+      }
+
+      // --- 3. Bullish Engulfing ---
+      // Previous candle was bearish, current candle engulfs previous body (>= 1.1x) and closes above prev high/open
+      // Must occur at a local low OR near Support
+      const prevBody = Math.abs(prev.close - prev.open);
+      const prevIsBearish = prev.close < prev.open;
+      const isBullishEngulfing =
+        isBullish &&
+        prevIsBearish &&
+        c.close >= prev.open &&
+        c.open <= prev.close &&
+        body >= prevBody * 1.1;
+
+      if (isBullishEngulfing && (isLocalLow || isNearLevel(c.low))) {
+        markers.push({
+          time: c.time,
+          position: "belowBar",
+          color: "#38bdf8",
+          shape: "arrowUp",
+          text: "Engulfing",
+        });
+        continue;
+      }
+
+      // --- 4. Bearish Engulfing ---
+      // Previous candle was bullish, current candle engulfs previous body (>= 1.1x) and closes below prev low/open
+      // Must occur at a local high OR near Resistance
+      const prevIsBullish = prev.close > prev.open;
+      const isBearishEngulfing =
+        !isBullish &&
+        prevIsBullish &&
+        c.close <= prev.open &&
+        c.open >= prev.close &&
+        body >= prevBody * 1.1;
+
+      if (isBearishEngulfing && (isLocalHigh || isNearLevel(c.high))) {
+        markers.push({
+          time: c.time,
+          position: "aboveBar",
+          color: "#fb7185",
+          shape: "arrowDown",
+          text: "Engulfing",
+        });
+        continue;
+      }
+    }
+    return markers;
+  }, [indicators.pa, candles, chartModel.levels]);
 
   const chartBars = series.data?.candle.data.length ?? 0;
   const totalBars = series.data?.snapshot.bars ?? 0;
@@ -368,7 +685,7 @@ export function AnalyzePage() {
 
           <DeskCard
             title={`${series.data.symbol} · ${series.data.timeframe.toUpperCase()}`}
-            description={`${chartBars}${totalBars !== chartBars ? `/${totalBars}` : ""} bars · scroll/zoom`}
+            description={`${chartBars}${totalBars !== chartBars ? `/${totalBars}` : ""} ${t.snapshot.bars}`}
             flush
             variant="solid"
             action={
@@ -379,14 +696,19 @@ export function AnalyzePage() {
                 labels={{
                   title: t.analyze.indicators,
                   ema: "EMA",
+                  osc: t.analyze.indOsc,
                   levels: t.analyze.indLevels,
                   smc: "SMC",
                   clean: t.analyze.presetClean,
                   trend: t.analyze.presetTrend,
+                  wave: t.analyze.presetWave,
+                  levelsPreset: t.analyze.presetLevels,
+                  presetPa: t.analyze.presetPa,
                   smcPreset: t.analyze.presetSmc,
+                  full: t.analyze.presetFull,
                   more: t.analyze.overlays,
                 }}
-                className="max-w-[min(100%,48rem)] justify-end"
+                className="max-w-[min(100%,56rem)] justify-end"
               />
             }
             bodyClassName="pt-1 sm:pt-1.5"
@@ -395,6 +717,8 @@ export function AnalyzePage() {
               candles={candles}
               lines={chartModel.lines}
               levels={chartModel.levels}
+              markers={indicators.pa ? paMarkers : undefined}
+              panes={chartModel.panes}
               height={480}
               decimals={series.data.snapshot.decimals}
               visibleBars={140}
@@ -420,6 +744,7 @@ export function AnalyzePage() {
               smc={smc.data}
               last={series.data.snapshot.last}
               decimals={series.data.snapshot.decimals}
+              bars={candles}
               changePct={series.data.snapshot.changePct}
               trend={series.data.snapshot.trend}
             />

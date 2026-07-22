@@ -293,6 +293,7 @@ export function CandlestickChart({
         {/* Candles */}
         <g clipPath={`url(#${gid}-clip)`}>
           {data.map((d, i) => {
+            if (!d || typeof d.open !== "number" || !Number.isFinite(d.open)) return null;
             const cx = pad.left + slot * i + slot / 2;
             const yHigh = yScale(d.high);
             const yLow = yScale(d.low);

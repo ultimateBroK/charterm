@@ -1,6 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import {
+  TrendingUpIcon,
+  TrendingDownIcon,
+  MinusIcon,
+  LayersIcon,
+  TargetIcon,
+  ShieldAlertIcon,
+  ActivityIcon,
+  BarChart2Icon,
+  ZapIcon,
+  ClockIcon,
+} from "lucide-react";
 
 import { LevelsPanel } from "@/components/forex/levels-panel";
 import { localizeBias, useI18n } from "@/lib/i18n";
@@ -9,6 +21,7 @@ import type { DeskSmcResponse } from "@/lib/desk/smc";
 import { cn } from "@/lib/utils";
 
 import { AiSignalCard } from "./ai-signal-card";
+import { AiPredictionHistory } from "./ai-prediction-history";
 import { DeskCard } from "./desk-card";
 
 function fmt(n: number, decimals: number) {
@@ -38,16 +51,16 @@ function TonePill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px]",
-        tone === "bull" && "border-bull/25 bg-bull/10 text-bull",
-        tone === "bear" && "border-bear/25 bg-bear/10 text-bear",
-        tone === "mix" && "border-warn/30 bg-warn/10 text-warn",
+        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold",
+        tone === "bull" && "border-bull/30 bg-bull/15 text-bull",
+        tone === "bear" && "border-bear/30 bg-bear/15 text-bear",
+        tone === "mix" && "border-warn/30 bg-warn/15 text-warn",
         (tone === "neutral" || !tone) &&
           "border-border/50 bg-muted/40 text-muted-foreground",
       )}
     >
-      {label ? <span className="opacity-60">{label}</span> : null}
-      <span className="font-medium">{value}</span>
+      {label ? <span className="opacity-70 font-sans">{label}:</span> : null}
+      <span>{value}</span>
     </span>
   );
 }
@@ -63,11 +76,7 @@ function EmaPanel({
 }) {
   const { t } = useI18n();
   const { ema } = indicators;
-  const rows: Array<{
-    k: string;
-    v: number | null;
-    above: boolean | null;
-  }> = [
+  const rows = [
     { k: "EMA 21", v: ema.ema21, above: ema.priceVsEma.above21 },
     { k: "EMA 34", v: ema.ema34, above: ema.priceVsEma.above34 },
     { k: "EMA 89", v: ema.ema89, above: ema.priceVsEma.above89 },
@@ -92,42 +101,214 @@ function EmaPanel({
           : t.analyze.emaInsufficient;
 
   return (
-    <div>
-      <div className="mb-2.5">
-        <TonePill value={alignLabel} tone={alignTone} />
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <TonePill label="Stack Alignment" value={alignLabel} tone={alignTone} />
+        <span className="font-mono text-xs font-bold text-foreground">
+          Last: {fmt(last, decimals)}
+        </span>
       </div>
-      <div className="space-y-1">
+
+      <div className="grid gap-2 sm:grid-cols-3">
         {rows.map((r) => (
           <div
             key={r.k}
-            className="glass-inset flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5"
+            className="rounded-xl border border-border/50 bg-muted/20 p-2.5 space-y-1"
           >
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {r.k}
-            </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-bold text-muted-foreground">{r.k}</span>
               {r.above != null ? (
                 <span
                   className={cn(
-                    "text-[10px] font-medium uppercase tracking-wide",
-                    r.above ? "text-bull" : "text-bear",
+                    "text-[10px] font-extrabold uppercase px-1.5 py-0.2 rounded",
+                    r.above ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear",
                   )}
                 >
-                  {r.above ? t.analyze.priceAbove : t.analyze.priceBelow}
+                  {r.above ? "Above ↑" : "Below ↓"}
                 </span>
               ) : null}
-              <span className="font-mono text-[12px] font-semibold tabular-nums">
-                {r.v != null ? fmt(r.v, decimals) : "—"}
-              </span>
+            </div>
+            <div className="font-mono text-sm font-bold text-foreground">
+              {r.v != null ? fmt(r.v, decimals) : "—"}
             </div>
           </div>
         ))}
       </div>
-      <div className="mt-2.5 flex items-baseline justify-between text-[11px] text-muted-foreground">
-        <span>{t.snapshot.last}</span>
-        <span className="font-mono tabular-nums text-foreground">
-          {fmt(last, decimals)}
+    </div>
+  );
+}
+
+function MetricRow({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: "bull" | "bear" | "mix" | "neutral";
+}) {
+  return (
+    <div className="rounded-xl border border-border/40 bg-muted/20 px-3 py-2 flex items-center justify-between gap-2">
+      <div className="min-w-0">
+        <span className="text-xs font-semibold text-foreground/90">
+          {label}
         </span>
+        {hint ? (
+          <p className="truncate text-[10px] text-muted-foreground/80 font-medium">{hint}</p>
+        ) : null}
+      </div>
+      <span
+        className={cn(
+          "shrink-0 font-mono text-xs font-bold tabular-nums",
+          tone === "bull" && "text-bull",
+          tone === "bear" && "text-bear",
+          tone === "mix" && "text-warn",
+        )}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function OscillatorsPanel({
+  indicators,
+  decimals,
+}: {
+  indicators: DeskSeriesIndicators;
+  decimals: number;
+}) {
+  const { t } = useI18n();
+  const { classic } = indicators;
+  const { rsi, macd, adx, atr, bollinger } = classic;
+
+  const rsiTone =
+    rsi.zone === "overbought"
+      ? "bear"
+      : rsi.zone === "oversold"
+        ? "bull"
+        : "neutral";
+  const rsiZoneLabel =
+    rsi.zone === "overbought"
+      ? t.analyze.rsiOverbought
+      : rsi.zone === "oversold"
+        ? t.analyze.rsiOversold
+        : rsi.zone === "neutral"
+          ? t.analyze.rsiNeutral
+          : t.analyze.emaInsufficient;
+
+  const macdTone =
+    macd.cross === "bullish"
+      ? "bull"
+      : macd.cross === "bearish"
+        ? "bear"
+        : "neutral";
+  const macdCrossLabel =
+    macd.cross === "bullish"
+      ? t.analyze.macdBullCross
+      : macd.cross === "bearish"
+        ? t.analyze.macdBearCross
+        : macd.cross === "none"
+          ? t.analyze.macdNoCross
+          : t.analyze.emaInsufficient;
+
+  const adxStrengthLabel =
+    adx.strength === "weak"
+      ? t.analyze.adxWeak
+      : adx.strength === "moderate"
+        ? t.analyze.adxModerate
+        : adx.strength === "strong"
+          ? t.analyze.adxStrong
+          : adx.strength === "very_strong"
+            ? t.analyze.adxVeryStrong
+            : t.analyze.emaInsufficient;
+
+  const adxBiasTone =
+    adx.bias === "bullish"
+      ? "bull"
+      : adx.bias === "bearish"
+        ? "bear"
+        : "neutral";
+
+  const adxBiasLabel =
+    adx.bias === "bullish"
+      ? t.analyze.adxBiasBull
+      : adx.bias === "bearish"
+        ? t.analyze.adxBiasBear
+        : adx.bias === "neutral"
+          ? t.analyze.adxBiasNeutral
+          : t.analyze.emaInsufficient;
+
+  const bbPosLabel =
+    bollinger.position === "above_upper"
+      ? t.analyze.bbAbove
+      : bollinger.position === "below_lower"
+        ? t.analyze.bbBelow
+        : bollinger.position === "inside"
+          ? t.analyze.bbInside
+          : t.analyze.emaInsufficient;
+
+  return (
+    <div className="space-y-3">
+      {/* QUICK SUMMARY BADGES */}
+      <div className="flex flex-wrap gap-1.5">
+        <TonePill label="RSI" value={rsiZoneLabel} tone={rsiTone} />
+        <TonePill label="MACD" value={macdCrossLabel} tone={macdTone} />
+        <TonePill
+          label="ADX Trend"
+          value={`${adxStrengthLabel} · ${adxBiasLabel}`}
+          tone={adxBiasTone}
+        />
+      </div>
+
+      {/* METRICS GRID */}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <MetricRow
+          label={`RSI (${rsi.period ?? 14})`}
+          value={rsi.value != null ? rsi.value.toFixed(1) : "—"}
+          hint={rsiZoneLabel}
+          tone={rsiTone}
+        />
+        <MetricRow
+          label="MACD (Line / Signal)"
+          value={
+            macd.macd != null
+              ? `${fmt(macd.macd, Math.min(decimals + 1, 5))} / ${macd.signal != null ? fmt(macd.signal, Math.min(decimals + 1, 5)) : "—"}`
+              : "—"
+          }
+          hint={`Hist ${macd.histogram != null ? fmt(macd.histogram, Math.min(decimals + 1, 5)) : "—"} · ${macdCrossLabel}`}
+          tone={macdTone}
+        />
+        <MetricRow
+          label="ADX (+DI / −DI)"
+          value={
+            adx.adx != null
+              ? `${adx.adx.toFixed(1)} (${adx.plusDi?.toFixed(1) ?? "—"} / ${adx.minusDi?.toFixed(1) ?? "—"})`
+              : "—"
+          }
+          hint={`${adxStrengthLabel} · ${adxBiasLabel}`}
+          tone={adxBiasTone}
+        />
+        <MetricRow
+          label="ATR Volatility"
+          value={
+            atr.value != null
+              ? `${fmt(atr.value, decimals)}${atr.pct != null ? ` (${atr.pct}%)` : ""}`
+              : "—"
+          }
+          hint={t.analyze.atrHint}
+        />
+        <MetricRow
+          label="Bollinger Bands"
+          value={
+            bollinger.middle != null
+              ? `${fmt(bollinger.lower ?? 0, decimals)} - ${fmt(bollinger.upper ?? 0, decimals)}`
+              : "—"
+          }
+          hint={`%B ${bollinger.percentB ?? "—"} · BW ${bollinger.bandwidth ?? "—"}% · ${bbPosLabel}`}
+        />
       </div>
     </div>
   );
@@ -139,11 +320,12 @@ function BiasPanel({ smc }: { smc: DeskSmcResponse }) {
   const pd = smc.premiumDiscount;
 
   return (
-    <div>
+    <div className="space-y-3.5">
+      {/* HIGH-LEVEL BIAS BADGES */}
       {mtf ? (
-        <div className="mb-3 flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <TonePill
-            label={`HTF ${mtf.htfTimeframe.toUpperCase()}`}
+            label={`HTF (${mtf.htfTimeframe.toUpperCase()})`}
             value={localizeBias(mtf.htfBias, t.bias)}
             tone={biasTone(mtf.htfBias)}
           />
@@ -153,15 +335,17 @@ function BiasPanel({ smc }: { smc: DeskSmcResponse }) {
             tone={biasTone(mtf.ltfBias)}
           />
           <TonePill
+            label="Confluence"
             value={localizeBias(mtf.confluence, t.bias)}
             tone={biasTone(mtf.confluence)}
           />
         </div>
       ) : null}
 
+      {/* RANGE METER & ZONE */}
       {pd ? (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-2.5">
+          <div className="flex items-center justify-between">
             <TonePill
               label={t.smc.zone}
               value={
@@ -179,103 +363,83 @@ function BiasPanel({ smc }: { smc: DeskSmcResponse }) {
                     : "mix"
               }
             />
-            <span className="text-[11px] tabular-nums text-muted-foreground">
-              {t.smc.pos}{" "}
-              {pd.position > 1 || pd.position < 0
-                ? `ext ${(pd.position * 100).toFixed(0)}%`
-                : `${(pd.position * 100).toFixed(0)}%`}
-              {pd.impulse ? (
-                <span className="ml-1.5 opacity-70">
-                  · {t.smc.impulse} {pd.impulse}
-                </span>
-              ) : null}
+            <span className="text-xs font-mono font-bold text-foreground">
+              Range Pos: {(pd.position * 100).toFixed(0)}%
+              {pd.impulse ? ` · ${pd.impulse}` : ""}
             </span>
           </div>
 
           <RangeMeter position={pd.position} />
 
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 sm:grid-cols-3">
-            <MiniMetric
-              k={t.smc.equilibrium}
-              v={fmt(pd.equilibrium, smc.decimals)}
-            />
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 pt-1">
+            <MiniMetric k="Equilibrium" v={fmt(pd.equilibrium, smc.decimals)} />
             <MiniMetric k="OTE .618" v={fmt(pd.levels.ote618, smc.decimals)} />
             <MiniMetric k="OTE .705" v={fmt(pd.levels.ote705, smc.decimals)} />
-            <MiniMetric k="Fib 50" v={fmt(pd.levels.fib50, smc.decimals)} />
-            <MiniMetric
-              k={t.smc.rangeLow}
-              v={fmt(pd.dealingRangeLow, smc.decimals)}
-            />
-            <MiniMetric
-              k={t.smc.rangeHigh}
-              v={fmt(pd.dealingRangeHigh, smc.decimals)}
-            />
+            <MiniMetric k="Fib 50%" v={fmt(pd.levels.fib50, smc.decimals)} />
+            <MiniMetric k="Range Low" v={fmt(pd.dealingRangeLow, smc.decimals)} />
+            <MiniMetric k="Range High" v={fmt(pd.dealingRangeHigh, smc.decimals)} />
           </div>
         </div>
-      ) : (
-        <p className="text-[12px] text-muted-foreground">{t.smc.emptyTitle}</p>
-      )}
+      ) : null}
 
-      {mtf ? <MtfHumanSummary mtf={mtf} decimals={smc.decimals} /> : null}
-    </div>
-  );
-}
+      {/* VISUAL MULTI-TF CARDS (REPLACES TEXT PARAGRAPHS) */}
+      {mtf ? (
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {/* HTF CARD */}
+          <div className="rounded-xl border border-border/50 bg-background p-3 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                High Timeframe ({mtf.htfTimeframe.toUpperCase()})
+              </span>
+              <span
+                className={cn(
+                  "px-2 py-0.5 rounded text-[10px] font-black uppercase",
+                  biasTone(mtf.htfBias) === "bull" && "bg-bull/15 text-bull",
+                  biasTone(mtf.htfBias) === "bear" && "bg-bear/15 text-bear",
+                  biasTone(mtf.htfBias) === "mix" && "bg-warn/15 text-warn",
+                )}
+              >
+                {localizeBias(mtf.htfBias, t.bias)}
+              </span>
+            </div>
+            {mtf.htfLastStructure ? (
+              <div className="font-mono text-xs font-semibold text-foreground flex items-center justify-between pt-1">
+                <span>Struct: {mtf.htfLastStructure.type.toUpperCase()}</span>
+                <span className={mtf.htfLastStructure.direction === "bull" ? "text-bull" : "text-bear"}>
+                  @{fmt(mtf.htfLastStructure.level, smc.decimals)}
+                </span>
+              </div>
+            ) : null}
+          </div>
 
-function MtfHumanSummary({
-  mtf,
-  decimals,
-}: {
-  mtf: NonNullable<DeskSmcResponse["mtf"]>;
-  decimals: number;
-}) {
-  const { t } = useI18n();
-  const lines: string[] = [];
-
-  lines.push(
-    `${t.analyze.mtfHtf} (${mtf.htfTimeframe.toUpperCase()}): ${localizeBias(mtf.htfBias, t.bias)}`,
-  );
-  lines.push(`${t.analyze.mtfLtf}: ${localizeBias(mtf.ltfBias, t.bias)}`);
-  lines.push(
-    `${t.analyze.mtfConfluence}: ${localizeBias(mtf.confluence, t.bias)}`,
-  );
-
-  if (mtf.htfZone) {
-    const zoneLabel =
-      mtf.htfZone === "premium"
-        ? t.smc.premium
-        : mtf.htfZone === "discount"
-          ? t.smc.discount
-          : t.smc.equilibrium;
-    const pos =
-      mtf.htfPosition != null
-        ? ` · ${t.smc.pos} ${Math.round(Math.min(1.5, Math.max(-0.5, mtf.htfPosition)) * 100)}%`
-        : "";
-    lines.push(`${t.analyze.mtfHtfZone}: ${zoneLabel}${pos}`);
-  }
-
-  if (mtf.htfLastStructure) {
-    const s = mtf.htfLastStructure;
-    lines.push(
-      `${t.analyze.mtfHtfStruct}: ${s.type.toUpperCase()} ${s.direction === "bull" ? t.bias.bullish : t.bias.bearish} @ ${fmt(s.level, decimals)}`,
-    );
-  }
-  if (mtf.ltfLastStructure) {
-    const s = mtf.ltfLastStructure;
-    lines.push(
-      `${t.analyze.mtfLtfStruct}: ${s.type.toUpperCase()} ${s.direction === "bull" ? t.bias.bullish : t.bias.bearish} @ ${fmt(s.level, decimals)}`,
-    );
-  }
-
-  return (
-    <div className="mt-3 space-y-1 border-t glass-hairline pt-2.5">
-      {lines.map((line) => (
-        <p
-          key={line}
-          className="text-[12px] leading-relaxed text-muted-foreground"
-        >
-          {line}
-        </p>
-      ))}
+          {/* LTF CARD */}
+          <div className="rounded-xl border border-border/50 bg-background p-3 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Low Timeframe (Current)
+              </span>
+              <span
+                className={cn(
+                  "px-2 py-0.5 rounded text-[10px] font-black uppercase",
+                  biasTone(mtf.ltfBias) === "bull" && "bg-bull/15 text-bull",
+                  biasTone(mtf.ltfBias) === "bear" && "bg-bear/15 text-bear",
+                  biasTone(mtf.ltfBias) === "mix" && "bg-warn/15 text-warn",
+                )}
+              >
+                {localizeBias(mtf.ltfBias, t.bias)}
+              </span>
+            </div>
+            {mtf.ltfLastStructure ? (
+              <div className="font-mono text-xs font-semibold text-foreground flex items-center justify-between pt-1">
+                <span>Struct: {mtf.ltfLastStructure.type.toUpperCase()}</span>
+                <span className={mtf.ltfLastStructure.direction === "bull" ? "text-bull" : "text-bear"}>
+                  @{fmt(mtf.ltfLastStructure.level, smc.decimals)}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -287,38 +451,33 @@ function RangeMeter({ position }: { position: number }) {
   return (
     <div>
       <div
-        className="relative h-2.5 overflow-hidden rounded-full"
+        className="relative h-2.5 overflow-hidden rounded-full border border-border/40"
         style={{
           background:
             "linear-gradient(90deg, color-mix(in oklab, var(--bull) 35%, transparent), var(--muted), color-mix(in oklab, var(--bear) 35%, transparent))",
         }}
       >
         <div
-          className="absolute top-0 bottom-0 w-px bg-foreground/35"
+          className="absolute top-0 bottom-0 w-px bg-foreground/40"
           style={{ left: "50%" }}
         />
         <div
-          className="absolute top-0 bottom-0 w-px bg-info/60"
-          style={{ left: "38.2%", background: "var(--info)" }}
+          className="absolute top-0 bottom-0 w-0.5 bg-info"
+          style={{ left: "38.2%" }}
           title="OTE zone"
         />
         <div
           className={cn(
-            "absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background shadow",
+            "absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background shadow-md",
             !extended && "bg-foreground",
           )}
           style={{
             left: `${pct}%`,
             ...(extended ? { background: "var(--warn)" } : null),
           }}
-          title={
-            extended
-              ? `Extended ${(position * 100).toFixed(0)}% of range`
-              : `${pct.toFixed(0)}% of range`
-          }
         />
       </div>
-      <div className="mt-1 flex justify-between text-[9px] tracking-wide text-muted-foreground/70 uppercase">
+      <div className="mt-1 flex justify-between text-[9px] font-semibold text-muted-foreground uppercase">
         <span>{t.smc.discount}</span>
         <span>{t.smc.equilibrium}</span>
         <span>{t.smc.premium}</span>
@@ -329,26 +488,29 @@ function RangeMeter({ position }: { position: number }) {
 
 function MiniMetric({ k, v }: { k: string; v: string }) {
   return (
-    <div className="min-w-0">
-      <div className="text-[9px] tracking-wide text-muted-foreground/80 uppercase">
+    <div className="rounded-lg border border-border/40 bg-background/80 px-2.5 py-1.5 font-mono text-xs">
+      <div className="text-[9px] font-sans font-medium text-muted-foreground uppercase">
         {k}
       </div>
-      <div className="truncate font-mono text-[11px] tabular-nums text-foreground/90">
-        {v}
-      </div>
+      <div className="font-bold text-foreground mt-0.5">{v}</div>
     </div>
   );
 }
 
-function StructurePanel({ smc }: { smc: DeskSmcResponse }) {
+function SmcStructurePanel({
+  smc,
+  decimals,
+}: {
+  smc: DeskSmcResponse;
+  decimals: number;
+}) {
   const { t } = useI18n();
-  const decimals = smc.decimals;
-  const structure = smc.structure.slice(0, 6);
-  const fvg = smc.fvg.filter((f) => !f.mitigated).slice(0, 6);
+  const structure = smc.structure.slice(0, 4);
+  const fvg = smc.fvg.filter((f) => !f.mitigated).slice(0, 4);
   const obs = smc.orderBlocks
     .filter((o) => o.status === "active" || o.status === "breaker")
-    .slice(0, 6);
-  const liq = smc.liquidity.filter((l) => !l.swept).slice(0, 6);
+    .slice(0, 4);
+  const liq = smc.liquidity.filter((l) => !l.swept).slice(0, 4);
 
   const sections = [
     {
@@ -357,11 +519,11 @@ function StructurePanel({ smc }: { smc: DeskSmcResponse }) {
       empty: structure.length === 0,
       body: structure.map((s, i) => (
         <Row key={`st-${i}`}>
-          <span className="w-11 font-mono text-[11px] uppercase tracking-wide text-info">
+          <span className="w-10 font-mono text-[10px] font-bold uppercase text-info">
             {s.type}
           </span>
           <DirBadge dir={s.direction} />
-          <span className="ml-auto font-mono text-[12px] tabular-nums">
+          <span className="ml-auto font-mono text-[11px] font-bold text-foreground">
             {fmt(s.level, decimals)}
           </span>
         </Row>
@@ -374,7 +536,7 @@ function StructurePanel({ smc }: { smc: DeskSmcResponse }) {
       body: fvg.map((z, i) => (
         <Row key={`fvg-${i}`}>
           <DirBadge dir={z.direction} />
-          <span className="ml-auto font-mono text-[12px] tabular-nums">
+          <span className="ml-auto font-mono text-[11px] font-bold text-foreground">
             {fmt(z.bottom, decimals)} – {fmt(z.top, decimals)}
           </span>
         </Row>
@@ -389,19 +551,15 @@ function StructurePanel({ smc }: { smc: DeskSmcResponse }) {
           <DirBadge dir={o.direction} />
           <span
             className={cn(
-              "rounded px-1 text-[10px]",
+              "rounded px-1.5 py-0.2 text-[9px] font-bold uppercase",
               o.status === "breaker"
-                ? "bg-warn/10 text-warn"
-                : "bg-muted/80 text-muted-foreground",
+                ? "bg-warn/15 text-warn"
+                : "bg-muted text-muted-foreground",
             )}
           >
-            {o.status === "breaker"
-              ? t.analyze.obBreaker
-              : o.status === "active"
-                ? t.analyze.obActive
-                : o.status}
+            {o.status}
           </span>
-          <span className="ml-auto font-mono text-[12px] tabular-nums">
+          <span className="ml-auto font-mono text-[11px] font-bold text-foreground">
             {fmt(o.bottom, decimals)} – {fmt(o.top, decimals)}
           </span>
         </Row>
@@ -415,18 +573,18 @@ function StructurePanel({ smc }: { smc: DeskSmcResponse }) {
         <Row key={`liq-${i}`}>
           <span
             className={cn(
-              "rounded px-1.5 text-[10px] font-semibold uppercase",
+              "rounded px-1.5 py-0.2 text-[9px] font-black uppercase",
               l.side === "buy_side"
-                ? "bg-bull/10 text-bull"
-                : "bg-bear/10 text-bear",
+                ? "bg-bull/15 text-bull"
+                : "bg-bear/15 text-bear",
             )}
           >
             {l.side === "buy_side" ? "BSL" : "SSL"}
           </span>
-          <span className="font-mono text-[12px] tabular-nums">
+          <span className="font-mono text-[11px] font-bold text-foreground">
             {fmt(l.level, decimals)}
           </span>
-          <span className="ml-auto text-[11px] text-muted-foreground">
+          <span className="ml-auto text-[10px] text-muted-foreground font-semibold">
             ×{l.members}
           </span>
         </Row>
@@ -435,35 +593,43 @@ function StructurePanel({ smc }: { smc: DeskSmcResponse }) {
   ];
 
   return (
-    <div>
-      {smc.nearestLevels.support != null ||
-      smc.nearestLevels.resistance != null ? (
-        <p className="mb-2.5 text-[11px] text-muted-foreground">
-          {t.smc.nearS}{" "}
-          {smc.nearestLevels.support != null
-            ? fmt(smc.nearestLevels.support, decimals)
-            : "—"}{" "}
-          · {t.smc.nearR}{" "}
-          {smc.nearestLevels.resistance != null
-            ? fmt(smc.nearestLevels.resistance, decimals)
-            : "—"}
-        </p>
+    <div className="space-y-3">
+      {smc.nearestLevels.support != null || smc.nearestLevels.resistance != null ? (
+        <div className="flex items-center justify-between rounded-xl border border-border/40 bg-muted/20 px-3 py-2 font-mono text-xs">
+          <div>
+            <span className="text-[10px] font-sans font-semibold text-muted-foreground uppercase mr-1">
+              Near S:
+            </span>
+            <span className="font-bold text-bull">
+              {smc.nearestLevels.support != null ? fmt(smc.nearestLevels.support, decimals) : "—"}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] font-sans font-semibold text-muted-foreground uppercase mr-1">
+              Near R:
+            </span>
+            <span className="font-bold text-bear">
+              {smc.nearestLevels.resistance != null ? fmt(smc.nearestLevels.resistance, decimals) : "—"}
+            </span>
+          </div>
+        </div>
       ) : null}
+
       <div className="grid gap-2.5 sm:grid-cols-2">
         {sections.map((sec) => (
-          <div key={sec.title} className="glass-inset rounded-xl p-2">
-            <div className="mb-1.5 flex items-center justify-between px-0.5">
-              <span className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+          <div key={sec.title} className="rounded-xl border border-border/50 bg-background p-2.5 space-y-1.5">
+            <div className="flex items-center justify-between border-b border-border/30 pb-1.5 px-0.5">
+              <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 {sec.title}
               </span>
-              <span className="text-[10px] tabular-nums text-muted-foreground/60">
+              <span className="rounded bg-muted px-1.5 py-0.2 font-mono text-[10px] font-bold text-muted-foreground">
                 {sec.count}
               </span>
             </div>
             {sec.empty ? (
-              <p className="px-1 py-2 text-[11px] text-muted-foreground/70">—</p>
+              <p className="py-2 text-center font-mono text-[11px] text-muted-foreground/60">—</p>
             ) : (
-              <div className="flex flex-col gap-0.5">{sec.body}</div>
+              <div className="space-y-1">{sec.body}</div>
             )}
           </div>
         ))}
@@ -476,8 +642,8 @@ function DirBadge({ dir }: { dir: "bull" | "bear" }) {
   return (
     <span
       className={cn(
-        "rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide",
-        dir === "bull" ? "bg-bull/10 text-bull" : "bg-bear/10 text-bear",
+        "rounded px-1.5 py-0.2 text-[9px] font-black uppercase tracking-wide",
+        dir === "bull" ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear",
       )}
     >
       {dir}
@@ -487,19 +653,20 @@ function DirBadge({ dir }: { dir: "bull" | "bear" }) {
 
 function Row({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-md px-1 py-1 text-xs text-foreground/90 hover:bg-muted/15">
+    <div className="flex items-center gap-2 rounded-lg bg-muted/20 px-2 py-1 text-xs">
       {children}
     </div>
   );
 }
 
-type DetailTab = "bias" | "levels" | "ema" | "structure";
+type DetailTab = "bias" | "levels" | "ema" | "osc" | "structure";
 
 export function AnalysisDetail({
   indicators,
   smc,
   last,
   decimals,
+  bars,
   changePct,
   trend,
 }: {
@@ -507,17 +674,19 @@ export function AnalysisDetail({
   smc: DeskSmcResponse | null;
   last: number;
   decimals: number;
+  bars?: Array<{ open: number; high: number; low: number; close: number }>;
   changePct?: number;
   trend?: string;
 }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<DetailTab>("bias");
 
-  const tabs: Array<{ id: DetailTab; label: string; show: boolean }> = [
-    { id: "bias", label: t.analyze.tabBias, show: true },
-    { id: "levels", label: t.analyze.tabLevels, show: true },
-    { id: "ema", label: t.analyze.tabEma, show: true },
-    { id: "structure", label: t.analyze.tabStructure, show: Boolean(smc) },
+  const tabList: Array<{ id: DetailTab; label: string }> = [
+    { id: "bias", label: "Bias & Multi-TF" },
+    { id: "structure", label: "SMC Structure" },
+    { id: "levels", label: t.analyze.tabLevels },
+    { id: "ema", label: t.analyze.tabEma },
+    { id: "osc", label: t.analyze.tabOsc },
   ];
 
   return (
@@ -528,6 +697,7 @@ export function AnalysisDetail({
           timeframe={smc.timeframe}
           last={last}
           decimals={decimals}
+          bars={bars}
           changePct={changePct}
           trend={trend}
           indicators={indicators}
@@ -535,35 +705,34 @@ export function AnalysisDetail({
         />
       ) : null}
 
+      <AiPredictionHistory currentSymbol={smc?.symbol} />
+
       <DeskCard
         title={t.analyze.detailsTitle}
         description={t.analyze.detailsDescription}
         flush
         action={
           <div
-            className="glass-chip flex max-w-full flex-wrap rounded-lg p-0.5"
+            className="glass-chip flex max-w-full flex-wrap rounded-xl p-1 gap-1 bg-muted/40 border border-border/50"
             role="tablist"
-            aria-label={t.analyze.detailsTitle}
           >
-            {tabs
-              .filter((x) => x.show)
-              .map((x) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === x.id}
-                  onClick={() => setTab(x.id)}
-                  className={cn(
-                    "rounded-md px-2 py-1 text-[11px] font-semibold touch-manipulation transition-colors sm:px-2.5",
-                    tab === x.id
-                      ? "bg-primary/15 text-primary shadow-sm"
-                      : "text-muted-foreground hover:text-foreground/80",
-                  )}
-                >
-                  {x.label}
-                </button>
-              ))}
+            {tabList.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === x.id}
+                onClick={() => setTab(x.id)}
+                className={cn(
+                  "rounded-lg px-3 py-1 text-xs font-bold transition-all",
+                  tab === x.id
+                    ? "bg-background text-foreground shadow-sm ring-1 ring-border"
+                    : "text-muted-foreground hover:bg-background/50 hover:text-foreground",
+                )}
+              >
+                {x.label}
+              </button>
+            ))}
           </div>
         }
       >
@@ -571,9 +740,15 @@ export function AnalysisDetail({
           smc ? (
             <BiasPanel smc={smc} />
           ) : (
-            <p className="text-[12px] text-muted-foreground">
-              {t.analyze.loadingSmc}
-            </p>
+            <p className="text-xs text-muted-foreground">{t.analyze.loadingSmc}</p>
+          )
+        ) : null}
+
+        {tab === "structure" ? (
+          smc ? (
+            <SmcStructurePanel smc={smc} decimals={decimals} />
+          ) : (
+            <p className="text-xs text-muted-foreground">{t.analyze.loadingSmc}</p>
           )
         ) : null}
 
@@ -586,22 +761,22 @@ export function AnalysisDetail({
               supports={indicators.sr.supports}
               resistances={indicators.sr.resistances}
               decimals={decimals}
-              className="max-w-none border-0 bg-transparent p-0 shadow-none"
+              className="shadow-none"
             />
           ) : (
-            <p className="text-[12px] text-muted-foreground">—</p>
+            <p className="text-xs text-muted-foreground">
+              No technical levels available for this pair.
+            </p>
           )
         ) : null}
 
         {tab === "ema" ? (
-          <EmaPanel
-            indicators={indicators}
-            last={last}
-            decimals={decimals}
-          />
+          <EmaPanel indicators={indicators} last={last} decimals={decimals} />
         ) : null}
 
-        {tab === "structure" && smc ? <StructurePanel smc={smc} /> : null}
+        {tab === "osc" ? (
+          <OscillatorsPanel indicators={indicators} decimals={decimals} />
+        ) : null}
       </DeskCard>
     </div>
   );

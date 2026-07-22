@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CandlestickSeries,
   ColorType,
   CrosshairMode,
+  HistogramSeries,
   LineSeries,
   LineStyle,
   createChart,
@@ -39,10 +40,47 @@ export type TradingLine = {
   lineWidth?: number;
 };
 
+/** Oscillator / sub-pane series (RSI, MACD, ADX, ATR…) */
+export type TradingPaneSeries = {
+  key: string;
+  color: string;
+  data: Array<{ time: number; value: number; color?: string }>;
+  lineWidth?: number;
+  kind?: "line" | "histogram";
+  lastValueVisible?: boolean;
+};
+
+export type TradingPaneRef = {
+  value: number;
+  color: string;
+  title?: string;
+  dashed?: boolean;
+};
+
+export type TradingPane = {
+  id: string;
+  label?: string;
+  /** Relative stretch vs main pane (default 1; main uses ~3) */
+  stretch?: number;
+  series: TradingPaneSeries[];
+  refs?: TradingPaneRef[];
+};
+
+export type TradingMarker = {
+  time: number;
+  position: "aboveBar" | "belowBar" | "inBar";
+  color: string;
+  shape: "circle" | "square" | "arrowUp" | "arrowDown";
+  text: string;
+};
+
 export type TradingChartProps = {
   candles: TradingCandle[];
   lines?: TradingLine[];
   levels?: TradingLevel[];
+  markers?: TradingMarker[];
+  /** Sub-panes under the main price chart (RSI / MACD / ADX / ATR) */
+  panes?: TradingPane[];
   height?: number;
   decimals?: number;
   className?: string;
@@ -59,11 +97,11 @@ type HoverInfo = {
   up: boolean;
 };
 
+type SeriesHandle = ISeriesApi<"Line"> | ISeriesApi<"Histogram">;
+
 function fmtPrice(n: number, decimals: number) {
-  return n.toLocaleString(undefined, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
+  if (typeof n !== "number" || !Number.isFinite(n)) return "—";
+  return n.toFixed(decimals);
 }
 
 function fmtTime(sec: number) {
@@ -76,8 +114,22 @@ function fmtTime(sec: number) {
 }
 
 function normalizeCandles(candles: TradingCandle[]) {
-  const data = candles
-    .filter((c) => Number.isFinite(c.time) && c.time > 0)
+  const data = (candles || [])
+    .filter(
+      (c) =>
+        c != null &&
+        typeof c.time === "number" &&
+        Number.isFinite(c.time) &&
+        c.time > 0 &&
+        typeof c.open === "number" &&
+        Number.isFinite(c.open) &&
+        typeof c.high === "number" &&
+        Number.isFinite(c.high) &&
+        typeof c.low === "number" &&
+        Number.isFinite(c.low) &&
+        typeof c.close === "number" &&
+        Number.isFinite(c.close),
+    )
     .map((c) => ({
       time: c.time as UTCTimestamp,
       open: c.open,
@@ -99,11 +151,48 @@ function normalizeCandles(candles: TradingCandle[]) {
 }
 
 function normalizeLinePoints(data: TradingLine["data"]) {
-  const pts = data
-    .filter((d) => Number.isFinite(d.value) && Number.isFinite(d.time) && d.time > 0)
+  const pts = (data || [])
+    .filter(
+      (d) =>
+        d != null &&
+        typeof d.time === "number" &&
+        Number.isFinite(d.time) &&
+        d.time > 0 &&
+        typeof d.value === "number" &&
+        Number.isFinite(d.value),
+    )
     .map((d) => ({
       time: d.time as UTCTimestamp,
       value: d.value,
+    }))
+    .sort((a, b) => (a.time as number) - (b.time as number));
+
+  const deduped: typeof pts = [];
+  for (const row of pts) {
+    if (deduped.length && deduped[deduped.length - 1]!.time === row.time) {
+      deduped[deduped.length - 1] = row;
+    } else {
+      deduped.push(row);
+    }
+  }
+  return deduped;
+}
+
+function normalizePanePoints(data: TradingPaneSeries["data"]) {
+  const pts = (data || [])
+    .filter(
+      (d) =>
+        d != null &&
+        typeof d.time === "number" &&
+        Number.isFinite(d.time) &&
+        d.time > 0 &&
+        typeof d.value === "number" &&
+        Number.isFinite(d.value),
+    )
+    .map((d) => ({
+      time: d.time as UTCTimestamp,
+      value: d.value,
+      ...(d.color ? { color: d.color } : {}),
     }))
     .sort((a, b) => (a.time as number) - (b.time as number));
 
@@ -122,14 +211,15 @@ function normalizeLinePoints(data: TradingLine["data"]) {
  * Interactive TradingView lightweight-charts candlestick:
  * scroll / pinch-zoom / crosshair — suitable for 1k+ bars.
  *
- * Overlay updates (EMA lines / price levels) must NOT remount the chart or
- * reset the visible range — that was blanking the view when switching
- * Clean / Trend / SMC presets.
+ * Overlay updates (EMA lines / price levels / oscillator panes) must NOT
+ * remount the chart or reset the visible range.
  */
 export function TradingChart({
   candles,
   lines = [],
   levels = [],
+  markers = [],
+  panes = [],
   height = 460,
   decimals = 2,
   className,
@@ -139,25 +229,107 @@ export function TradingChart({
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const lineSeriesRef = useRef<Map<string, ISeriesApi<"Line">>>(new Map());
+  const paneSeriesRef = useRef<
+    Map<string, { series: SeriesHandle; paneIndex: number; kind: string }>
+  >(new Map());
+  const paneRefLinesRef = useRef<Map<string, IPriceLine[]>>(new Map());
   const priceLinesRef = useRef<IPriceLine[]>([]);
   const visibleRangeRef = useRef<LogicalRange | null>(null);
   const candlesFingerprintRef = useRef<string>("");
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [ready, setReady] = useState(false);
 
-  // Create chart once (recreate only if height changes)
+  const [renderedMarkers, setRenderedMarkers] = useState<
+    Array<{
+      id: string;
+      x: number;
+      y: number;
+      text: string;
+      position: "aboveBar" | "belowBar";
+    }>
+  >([]);
+
+  const candleMap = useMemo(() => {
+    const map = new Map<number, TradingCandle>();
+    for (const c of candles) map.set(c.time, c);
+    return map;
+  }, [candles]);
+
+  const updateMarkerOverlay = useCallback(() => {
+    const chart = chartRef.current;
+    const series = candleSeriesRef.current;
+    if (!chart || !series || !markers.length) {
+      setRenderedMarkers((prev) => (prev.length === 0 ? prev : []));
+      return;
+    }
+    const timeScale = chart.timeScale();
+    const list: Array<{
+      id: string;
+      x: number;
+      y: number;
+      text: string;
+      position: "aboveBar" | "belowBar";
+    }> = [];
+
+    for (let i = 0; i < markers.length; i++) {
+      const m = markers[i]!;
+      const candle = candleMap.get(m.time);
+      if (!candle) continue;
+
+      const x = timeScale.timeToCoordinate(m.time as UTCTimestamp);
+      if (x == null || x < 0) continue;
+
+      const price = m.position === "aboveBar" ? candle.high : candle.low;
+      const y = series.priceToCoordinate(price);
+      if (y == null) continue;
+
+      list.push({
+        id: `${m.time}-${i}`,
+        x: Math.round(x),
+        y: Math.round(m.position === "aboveBar" ? y - 22 : y + 6),
+        text: m.text,
+        position: m.position === "aboveBar" ? "aboveBar" : "belowBar",
+      });
+    }
+
+    setRenderedMarkers((prev) => {
+      if (
+        prev.length === list.length &&
+        prev.every(
+          (p, idx) =>
+            p.id === list[idx]?.id &&
+            Math.abs(p.x - list[idx]!.x) < 2 &&
+            Math.abs(p.y - list[idx]!.y) < 2,
+        )
+      ) {
+        return prev;
+      }
+      return list;
+    });
+  }, [markers, candleMap]);
+
+  // Extra vertical room when oscillator panes are active (stable base height)
+  const paneCount = panes.length;
+  const totalHeight = height + paneCount * 96;
+
+  // Create chart once (recreate only if base height changes — not pane toggles)
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const chart = createChart(el, {
-      height,
+      height: totalHeight,
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: "rgba(148, 163, 184, 0.85)",
         fontSize: 11,
         fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+        panes: {
+          separatorColor: "rgba(148, 163, 184, 0.18)",
+          separatorHoverColor: "rgba(52, 211, 153, 0.45)",
+          enableResize: true,
+        },
       },
       grid: {
         vertLines: { color: "rgba(148, 163, 184, 0.06)" },
@@ -181,7 +353,6 @@ export function TradingChart({
       rightPriceScale: {
         borderColor: "rgba(148, 163, 184, 0.12)",
         scaleMargins: { top: 0.08, bottom: 0.08 },
-        // Keep candles readable when many price-lines (SMC) are toggled on
         autoScale: true,
       },
       timeScale: {
@@ -214,7 +385,11 @@ export function TradingChart({
       wickDownColor: "#f87171",
       priceLineVisible: true,
       lastValueVisible: true,
-      // Autoscale from candle OHLC only — ignore overlay price lines / far levels
+      priceFormat: {
+        type: "price",
+        precision: decimals,
+        minMove: Math.pow(10, -decimals),
+      },
       autoscaleInfoProvider: (
         original: () => {
           priceRange: { minValue: number; maxValue: number } | null;
@@ -277,12 +452,25 @@ export function TradingChart({
       chartRef.current = null;
       candleSeriesRef.current = null;
       lineSeriesRef.current.clear();
+      paneSeriesRef.current.clear();
+      paneRefLinesRef.current.clear();
       priceLinesRef.current = [];
       setReady(false);
     };
-    // height only — decimals captured at create for crosshair labels (recreate rare)
+    // height base only — pane toggles resize via applyOptions
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [height]);
+
+  // Resize chart when oscillator panes open/close without full remount
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !ready) return;
+    try {
+      chart.applyOptions({ autoSize: false, height: totalHeight });
+    } catch {
+      /* ignore */
+    }
+  }, [totalHeight, ready]);
 
   // Apply candle data (only when OHLC actually changes — not on overlay toggles)
   useEffect(() => {
@@ -303,7 +491,6 @@ export function TradingChart({
       return;
     }
 
-    // Only set initial / new-data window — preserve pan/zoom when overlays change
     if (!isSameSeries) {
       const saved = visibleRangeRef.current;
       if (
@@ -328,7 +515,7 @@ export function TradingChart({
     }
   }, [candles, ready, visibleBars]);
 
-  // EMA / overlay lines — add/remove without remounting chart
+  // EMA / overlay lines on main pane — add/remove without remounting
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !ready) return;
@@ -354,10 +541,14 @@ export function TradingChart({
           s = chart.addSeries(LineSeries, {
             color: line.color,
             lineWidth: (line.lineWidth ?? 1) as 1 | 2 | 3 | 4,
+            priceFormat: {
+              type: "price",
+              precision: decimals,
+              minMove: Math.pow(10, -decimals),
+            },
             priceLineVisible: false,
             lastValueVisible: false,
             crosshairMarkerVisible: false,
-            // Don't let EMA force price scale away from candles
             autoscaleInfoProvider: () => null,
           });
           map.set(line.key, s);
@@ -365,12 +556,16 @@ export function TradingChart({
           s.applyOptions({
             color: line.color,
             lineWidth: (line.lineWidth ?? 1) as 1 | 2 | 3 | 4,
+            priceFormat: {
+              type: "price",
+              precision: decimals,
+              minMove: Math.pow(10, -decimals),
+            },
           });
         }
         const pts = normalizeLinePoints(line.data);
         s.setData(pts);
       } catch {
-        // Drop broken series so next toggle can recreate
         const broken = map.get(line.key);
         if (broken) {
           try {
@@ -382,7 +577,54 @@ export function TradingChart({
         }
       }
     }
-  }, [lines, ready]);
+  }, [lines, ready, decimals]);
+
+  // Dynamically update priceFormat when currency pair decimals prop changes (e.g. 5 decimals vs 2 decimals)
+  useEffect(() => {
+    const series = candleSeriesRef.current;
+    if (!series || !ready) return;
+
+    const pf = {
+      type: "price" as const,
+      precision: decimals,
+      minMove: Math.pow(10, -decimals),
+    };
+
+    try {
+      series.applyOptions({ priceFormat: pf });
+    } catch {
+      /* ignore */
+    }
+
+    for (const [, l] of lineSeriesRef.current) {
+      try {
+        l.applyOptions({ priceFormat: pf });
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [decimals, ready]);
+
+  // Dynamically update Price Action overlay markers (Pinbar, Engulfing, Rejection)
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !ready) return;
+
+    updateMarkerOverlay();
+    const timeScale = chart.timeScale();
+    try {
+      timeScale.subscribeVisibleLogicalRangeChange(updateMarkerOverlay);
+    } catch {
+      /* ignore */
+    }
+    return () => {
+      try {
+        timeScale.unsubscribeVisibleLogicalRangeChange(updateMarkerOverlay);
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [ready, updateMarkerOverlay]);
 
   // Horizontal price levels (pivot / S/R / SMC) — recreate lines only
   useEffect(() => {
@@ -415,6 +657,177 @@ export function TradingChart({
       }
     }
   }, [levels, ready]);
+
+  // Oscillator panes (RSI / MACD / ADX / ATR)
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !ready) return;
+
+    const map = paneSeriesRef.current;
+    const refMap = paneRefLinesRef.current;
+
+    // Desired series keys with pane assignment (pane 1..)
+    const desired = new Map<
+      string,
+      { paneIndex: number; series: TradingPaneSeries; paneId: string }
+    >();
+    panes.forEach((pane, i) => {
+      const paneIndex = i + 1;
+      for (const s of pane.series) {
+        desired.set(s.key, { paneIndex, series: s, paneId: pane.id });
+      }
+    });
+
+    const clearRefs = (key: string, s: SeriesHandle) => {
+      const refs = refMap.get(key);
+      if (!refs) return;
+      for (const pl of refs) {
+        try {
+          s.removePriceLine(pl);
+        } catch {
+          /* ignore */
+        }
+      }
+      refMap.delete(key);
+    };
+
+    // Remove obsolete or relocated (paneIndex/kind changed) series
+    for (const [key, entry] of [...map.entries()]) {
+      const want = desired.get(key);
+      const kind = want?.series.kind ?? "line";
+      if (
+        !want ||
+        want.paneIndex !== entry.paneIndex ||
+        kind !== entry.kind
+      ) {
+        clearRefs(key, entry.series);
+        try {
+          chart.removeSeries(entry.series);
+        } catch {
+          /* ignore */
+        }
+        map.delete(key);
+      }
+    }
+
+    // Remove empty extra panes (keep pane 0)
+    try {
+      const needed = panes.length + 1;
+      while (chart.panes().length > needed) {
+        chart.removePane(chart.panes().length - 1);
+      }
+    } catch {
+      /* ignore */
+    }
+
+    // Add / update series
+    for (const [key, { paneIndex, series: spec, paneId }] of desired) {
+      try {
+        let entry = map.get(key);
+        const kind = spec.kind ?? "line";
+        if (!entry) {
+          let s: SeriesHandle;
+          if (kind === "histogram") {
+            s = chart.addSeries(
+              HistogramSeries,
+              {
+                color: spec.color,
+                priceLineVisible: false,
+                lastValueVisible: Boolean(spec.lastValueVisible),
+                base: 0,
+                priceFormat: { type: "price", precision: 5, minMove: 0.00001 },
+              },
+              paneIndex,
+            );
+          } else {
+            s = chart.addSeries(
+              LineSeries,
+              {
+                color: spec.color,
+                lineWidth: (spec.lineWidth ?? 1) as 1 | 2 | 3 | 4,
+                priceLineVisible: false,
+                lastValueVisible: Boolean(spec.lastValueVisible),
+                crosshairMarkerVisible: false,
+                priceFormat: {
+                  type: "price",
+                  precision: 2,
+                  minMove: 0.01,
+                },
+              },
+              paneIndex,
+            );
+          }
+          entry = { series: s, paneIndex, kind };
+          map.set(key, entry);
+        } else if (kind === "histogram") {
+          (entry.series as ISeriesApi<"Histogram">).applyOptions({
+            color: spec.color,
+            lastValueVisible: Boolean(spec.lastValueVisible),
+          });
+        } else {
+          (entry.series as ISeriesApi<"Line">).applyOptions({
+            color: spec.color,
+            lineWidth: (spec.lineWidth ?? 1) as 1 | 2 | 3 | 4,
+            lastValueVisible: Boolean(spec.lastValueVisible),
+          });
+        }
+
+        const pts = normalizePanePoints(spec.data);
+        entry.series.setData(pts);
+
+        // Reference lines (30/70 RSI, ADX 25…) — attach to first series of each pane
+        const pane = panes.find((p) => p.id === paneId);
+        const isFirst =
+          pane?.series[0]?.key === key && (pane.refs?.length ?? 0) > 0;
+        clearRefs(key, entry.series);
+        if (isFirst && pane?.refs) {
+          const created: IPriceLine[] = [];
+          for (const r of pane.refs) {
+            if (!Number.isFinite(r.value)) continue;
+            try {
+              created.push(
+                entry.series.createPriceLine({
+                  price: r.value,
+                  color: r.color,
+                  lineWidth: 1,
+                  lineStyle:
+                    r.dashed === false ? LineStyle.Solid : LineStyle.Dashed,
+                  axisLabelVisible: true,
+                  title: r.title ?? "",
+                }),
+              );
+            } catch {
+              /* skip */
+            }
+          }
+          if (created.length) refMap.set(key, created);
+        }
+      } catch {
+        const broken = map.get(key);
+        if (broken) {
+          clearRefs(key, broken.series);
+          try {
+            chart.removeSeries(broken.series);
+          } catch {
+            /* ignore */
+          }
+          map.delete(key);
+        }
+      }
+    }
+
+    // Stretch: main pane heavier, oscillators lighter
+    try {
+      const chartPanes = chart.panes();
+      if (chartPanes[0]) chartPanes[0].setStretchFactor(3.2);
+      for (let i = 0; i < panes.length; i++) {
+        const p = chartPanes[i + 1];
+        if (p) p.setStretchFactor(panes[i]!.stretch ?? 1);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [panes, ready]);
 
   const last = candles.length ? candles[candles.length - 1] : null;
   const show = hover ?? (last
@@ -457,28 +870,39 @@ export function TradingChart({
       ) : null}
 
       <div
-        className="glass-chip pointer-events-none absolute top-1 right-1 z-10 rounded-md px-1.5 py-0.5 text-[9px] tracking-wide text-muted-foreground/70 uppercase"
-        title="Scroll to pan · wheel/pinch to zoom"
+        ref={containerRef}
+        style={{ height: totalHeight }}
+        className="relative w-full overflow-hidden rounded-lg"
       >
-        scroll · zoom
+        {renderedMarkers.map((m) => (
+          <div
+            key={m.id}
+            style={{ left: `${m.x}px`, top: `${m.y}px` }}
+            className={cn(
+              "pointer-events-none absolute -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[9px] font-bold tracking-tight shadow-md backdrop-blur-xs transition-transform duration-75 z-20",
+              m.position === "belowBar"
+                ? "border border-emerald-500/40 bg-emerald-950/90 text-emerald-300 shadow-emerald-950/50"
+                : "border border-red-500/40 bg-red-950/90 text-red-300 shadow-red-950/50",
+            )}
+          >
+            {m.position === "belowBar" ? "▲ " : "▼ "}
+            {m.text}
+          </div>
+        ))}
       </div>
 
-      <div
-        ref={containerRef}
-        style={{ height }}
-        className="w-full overflow-hidden rounded-lg"
-      />
-
       {(() => {
-        // Legend: EMA lines only — pivot history can be dozens of short segments
-        const legendLines = lines.filter((l) => !l.key.startsWith("pp-"));
+        const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));
         const pivotSegs = lines.filter((l) => l.key.startsWith("pp-")).length;
-        if (legendLines.length === 0 && pivotSegs === 0) {
-          return (
-            <div className="mt-1.5 text-center text-[10px] tabular-nums text-muted-foreground/60">
-              {candles.length} bars · scroll to pan · wheel to zoom
-            </div>
-          );
+        const bbOn = lines.some((l) => l.key.startsWith("bb-"));
+        const paneLabels = panes.map((p) => p.label ?? p.id.toUpperCase());
+        if (
+          legendLines.length === 0 &&
+          pivotSegs === 0 &&
+          !bbOn &&
+          paneLabels.length === 0
+        ) {
+          return null;
         }
         return (
           <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground/80">
@@ -491,6 +915,15 @@ export function TradingChart({
                 {l.key.toUpperCase()}
               </span>
             ))}
+            {bbOn ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-0.5 w-3 rounded-full"
+                  style={{ background: "rgba(148, 163, 184, 0.85)" }}
+                />
+                BB
+              </span>
+            ) : null}
             {pivotSegs > 0 ? (
               <span className="inline-flex items-center gap-1.5">
                 <span
@@ -500,6 +933,14 @@ export function TradingChart({
                 Fib pivots
               </span>
             ) : null}
+            {paneLabels.map((label) => (
+              <span
+                key={label}
+                className="inline-flex items-center gap-1.5 rounded bg-muted/40 px-1.5 py-0.5 text-[9px] font-medium tracking-wide uppercase"
+              >
+                {label}
+              </span>
+            ))}
             <span className="tabular-nums opacity-50">
               {candles.length} bars
             </span>
