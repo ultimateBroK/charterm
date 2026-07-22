@@ -1,0 +1,858 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { format } from "date-fns";
+import {
+  XIcon,
+  SaveIcon,
+  CheckCircle2Icon,
+  AlertTriangleIcon,
+  TargetIcon,
+  ShieldAlertIcon,
+  Trash2Icon,
+  LayersIcon,
+  TrendingUpIcon,
+  TrendingDownIcon,
+  MinusIcon,
+  CalendarIcon,
+  LineChartIcon,
+  ClockIcon,
+} from "lucide-react";
+
+import { CandlestickChart, type ChartLevel, type CandleDatum } from "@/components/charts/candlestick-chart";
+
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
+import type {
+  BacktestRecord,
+  BacktestStatus,
+  EntryExecutionMode,
+} from "@/lib/desk/backtest";
+import { listForexSymbols } from "@/lib/forex/instruments";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+
+type EditDialogProps = {
+  record: BacktestRecord | null;
+  onClose: () => void;
+  onSave: (id: string, patch: Partial<BacktestRecord>) => void;
+  onDelete: (id: string) => void;
+};
+
+export function BacktestDetailDialog({
+  record,
+  onClose,
+  onSave,
+  onDelete,
+}: EditDialogProps) {
+  const { t } = useI18n();
+
+  const [status, setStatus] = useState<BacktestStatus>("pending");
+  const [entryPrice, setEntryPrice] = useState<string>("");
+  const [exitPrice, setExitPrice] = useState<string>("");
+  const [stopLoss, setStopLoss] = useState<string>("");
+  const [takeProfit, setTakeProfit] = useState<string>("");
+  const [lotSize, setLotSize] = useState<string>("0.1");
+  const [entryMode, setEntryMode] = useState<EntryExecutionMode>("touch");
+  const [notes, setNotes] = useState<string>("");
+
+  const positionLevels: ChartLevel[] = useMemo(() => {
+    if (!record) return [];
+    const list: ChartLevel[] = [];
+    const entry = record.entryPrice ?? record.priceAtSignal;
+    if (entry) {
+      list.push({
+        price: entry,
+        label: `ENTRY ${entry}`,
+        color: "#eab308",
+        dashed: false,
+        showLabel: true,
+      });
+    }
+    if (record.takeProfit) {
+      list.push({
+        price: record.takeProfit,
+        label: `TP ${record.takeProfit}`,
+        color: "#22c55e",
+        dashed: true,
+        showLabel: true,
+      });
+    }
+    if (record.stopLoss) {
+      list.push({
+        price: record.stopLoss,
+        label: `SL ${record.stopLoss}`,
+        color: "#ef4444",
+        dashed: true,
+        showLabel: true,
+      });
+    }
+    return list;
+  }, [record]);
+
+  const demoCandles: CandleDatum[] = useMemo(() => {
+    if (!record) return [];
+    const entry = record.entryPrice ?? record.priceAtSignal ?? 100;
+    const sl = record.stopLoss ?? entry * 0.995;
+    const tp = record.takeProfit ?? entry * 1.005;
+    const baseRange = Math.abs(tp - sl) / 10 || entry * 0.002;
+    const candles: CandleDatum[] = [];
+    let currentPrice = entry - baseRange * 3;
+
+    const baseTime = record.createdAt ? new Date(record.createdAt) : new Date();
+
+    for (let i = 0; i < 20; i++) {
+      const isUp = i % 2 === 0;
+      const open = currentPrice;
+      const change = (Math.sin(i) * 0.7 + 0.3) * baseRange;
+      const close = isUp ? open + change : open - change;
+      const high = Math.max(open, close) + baseRange * 0.3;
+      const low = Math.min(open, close) - baseRange * 0.3;
+      currentPrice = close;
+
+      const barTime = new Date(baseTime.getTime() - (20 - i) * 15 * 60 * 1000);
+      const label = `${barTime.getHours().toString().padStart(2, "0")}:${barTime.getMinutes().toString().padStart(2, "0")}`;
+
+      candles.push({
+        t: label,
+        time: Math.floor(barTime.getTime() / 1000),
+        open: Number(open.toFixed(record.decimals)),
+        high: Number(high.toFixed(record.decimals)),
+        low: Number(low.toFixed(record.decimals)),
+        close: Number(close.toFixed(record.decimals)),
+        isUp,
+      });
+    }
+    return candles;
+  }, [record]);
+
+  useEffect(() => {
+    if (record) {
+      setStatus(record.status || "pending");
+      setEntryPrice(record.entryPrice ? String(record.entryPrice) : "");
+      setExitPrice(record.exitPrice ? String(record.exitPrice) : "");
+      setStopLoss(record.stopLoss ? String(record.stopLoss) : "");
+      setTakeProfit(record.takeProfit ? String(record.takeProfit) : "");
+      setLotSize(record.lotSize ? String(record.lotSize) : "0.1");
+      setEntryMode(record.entryMode || "touch");
+      setNotes(record.notes || "");
+    }
+  }, [record]);
+
+  if (!record) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(record.id, {
+      status,
+      entryPrice: entryPrice ? parseFloat(entryPrice) : undefined,
+      exitPrice: exitPrice ? parseFloat(exitPrice) : undefined,
+      stopLoss: stopLoss ? parseFloat(stopLoss) : undefined,
+      takeProfit: takeProfit ? parseFloat(takeProfit) : undefined,
+      lotSize: lotSize ? parseFloat(lotSize) : 0.1,
+      entryMode,
+      notes: notes.trim(),
+    });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="relative w-full max-w-2xl rounded-2xl border border-border/80 bg-background p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150 my-8 max-h-[90vh] flex flex-col">
+        {/* HEADER */}
+        <div className="flex items-center justify-between border-b border-border/40 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <span
+              className={cn(
+                "rounded-md px-2 py-1 font-mono text-xs font-black uppercase",
+                record.signal === "buy" && "bg-bull/20 text-bull",
+                record.signal === "sell" && "bg-bear/20 text-bear",
+                record.signal === "wait" && "bg-warn/20 text-warn",
+              )}
+            >
+              {record.signal}
+            </span>
+            <div>
+              <h3 className="text-base font-bold text-foreground">
+                {record.symbol} · {record.timeframe.toUpperCase()}
+              </h3>
+              <p className="text-[11px] text-muted-foreground font-mono">
+                Signal price: {record.priceAtSignal} · Conf:{" "}
+                <span className="uppercase font-semibold text-foreground">
+                  {record.confidence}
+                </span>{" "}
+                · Source:{" "}
+                <span className="font-semibold text-primary">
+                  {record.source === "ai_signal" ? "AI Signal" : "Manual"}
+                </span>
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <XIcon className="size-5" />
+          </button>
+        </div>
+
+        {/* BODY */}
+        <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
+          {/* HEADLINE & SUMMARY */}
+          <div className="rounded-xl border border-border/50 bg-muted/20 p-3.5 space-y-2">
+            <h4 className="text-sm font-bold text-foreground">
+              {record.headline}
+            </h4>
+            {record.summary ? (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {record.summary}
+              </p>
+            ) : null}
+          </div>
+
+          {/* TRADE SETUP DETAILS */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {record.entryZone ? (
+              <div className="glass-inset rounded-xl p-3">
+                <div className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground uppercase">
+                  <TargetIcon className="size-3 text-primary" /> Entry Zone
+                </div>
+                <div className="mt-1 font-mono text-xs font-bold text-foreground">
+                  {record.entryZone}
+                </div>
+              </div>
+            ) : null}
+
+            {record.invalidationText ? (
+              <div className="glass-inset rounded-xl p-3">
+                <div className="flex items-center gap-1 text-[10px] font-semibold text-warn uppercase">
+                  <ShieldAlertIcon className="size-3" /> Invalidation (SL)
+                </div>
+                <div className="mt-1 font-mono text-xs font-bold text-warn">
+                  {record.invalidationText}
+                </div>
+              </div>
+            ) : null}
+
+            {record.targets?.length ? (
+              <div className="glass-inset rounded-xl p-3 sm:col-span-2">
+                <div className="text-[10px] font-semibold text-bull uppercase mb-1">
+                  Profit Targets (TP)
+                </div>
+                <div className="flex flex-wrap gap-2 font-mono text-xs font-semibold text-foreground">
+                  {record.targets.map((t, idx) => (
+                    <span
+                      key={idx}
+                      className="rounded bg-bull/10 px-2 py-0.5 text-bull"
+                    >
+                      TP{idx + 1}: {t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* VISUAL POSITION TRACKING CHART */}
+          <div className="rounded-xl border border-border/50 bg-background/60 p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <LineChartIcon className="size-4 text-primary" />
+                <span>Visual Position Tracking Chart</span>
+              </div>
+              <span className="text-[10px] font-mono text-muted-foreground">
+                Entry: {record.entryPrice ?? record.priceAtSignal} · SL: {record.stopLoss ?? "N/A"} · TP: {record.takeProfit ?? "N/A"}
+              </span>
+            </div>
+            <div className="rounded-lg border border-border/30 bg-muted/10 overflow-hidden">
+              <CandlestickChart
+                id={`trade-tracking-${record.id}`}
+                data={demoCandles}
+                levels={positionLevels}
+                fitOverlays
+                variant="bare"
+                height={200}
+              />
+            </div>
+          </div>
+
+          {/* EXECUTION UPDATE FORM */}
+          <form id="edit-backtest-form" onSubmit={handleSubmit} className="border-t border-border/40 pt-3.5 space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              CFD Execution & Order Parameters
+            </h4>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              {/* ENTRY EXECUTION MODE */}
+              <div>
+                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                  {t.backtest.entryMode}
+                </label>
+                <select
+                  value={entryMode}
+                  onChange={(e) => setEntryMode(e.target.value as EntryExecutionMode)}
+                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-2.5 text-xs font-medium outline-none focus:border-primary"
+                >
+                  <option value="touch">{t.backtest.touchEntry}</option>
+                  <option value="midpoint">{t.backtest.midpointEntry}</option>
+                  <option value="market">{t.backtest.marketEntry}</option>
+                </select>
+              </div>
+
+              {/* LOT SIZE */}
+              <div>
+                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                  {t.backtest.lotSize}
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value={lotSize}
+                  onChange={(e) => setLotSize(e.target.value)}
+                  placeholder="0.1"
+                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
+                />
+              </div>
+
+              {/* STATUS SELECT */}
+              <div>
+                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                  Outcome Status
+                </label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as BacktestStatus)}
+                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 text-xs font-semibold outline-none focus:border-primary"
+                >
+                  <option value="pending">Pending</option>
+                  <option value="win">Win</option>
+                  <option value="loss">Loss</option>
+                  <option value="breakeven">Breakeven</option>
+                  <option value="canceled">Canceled</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {/* ACTUAL ENTRY */}
+              <div>
+                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                  Actual Entry Price
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={entryPrice}
+                  onChange={(e) => setEntryPrice(e.target.value)}
+                  placeholder="e.g. 1.08550"
+                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
+                />
+              </div>
+
+              {/* EXIT PRICE */}
+              <div>
+                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                  Exit Price
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={exitPrice}
+                  onChange={(e) => setExitPrice(e.target.value)}
+                  placeholder="e.g. 1.08900"
+                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {/* STOP LOSS */}
+              <div>
+                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                  Stop Loss Price
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={stopLoss}
+                  onChange={(e) => setStopLoss(e.target.value)}
+                  placeholder="e.g. 1.08300"
+                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
+                />
+              </div>
+
+              {/* TAKE PROFIT */}
+              <div>
+                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                  Take Profit Price
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  value={takeProfit}
+                  onChange={(e) => setTakeProfit(e.target.value)}
+                  placeholder="e.g. 1.09200"
+                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
+                />
+              </div>
+            </div>
+
+            {/* NOTES */}
+            <div>
+              <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                Trade Journal / Notes
+              </label>
+              <textarea
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Key lessons, price action notes..."
+                className="w-full rounded-xl border border-border/60 bg-background p-2.5 text-xs outline-none focus:border-primary"
+              />
+            </div>
+          </form>
+        </div>
+
+        {/* FOOTER */}
+        <div className="flex items-center justify-between border-t border-border/40 pt-3.5">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              onDelete(record.id);
+              onClose();
+            }}
+            className="text-destructive hover:text-destructive text-xs"
+          >
+            <Trash2Icon className="size-4 mr-1.5" /> Delete
+          </Button>
+
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={onClose} className="text-xs">
+              Cancel
+            </Button>
+            <Button type="submit" form="edit-backtest-form" className="text-xs font-semibold">
+              <SaveIcon className="size-3.5 mr-1.5" /> Save Changes
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type AddManualDialogProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  onAdd: (
+    record: Omit<BacktestRecord, "id" | "createdAt" | "updatedAt"> & {
+      createdAt?: string;
+    },
+  ) => void;
+};
+
+const TIMEFRAME_OPTIONS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"];
+
+function EntryDateTimePicker({
+  value,
+  onChange,
+  label,
+}: {
+  value: string;
+  onChange: (nextIso: string) => void;
+  label: string;
+}) {
+  const parsedDate = useMemo(() => {
+    if (!value) return new Date();
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? new Date() : d;
+  }, [value]);
+
+  const timeString = useMemo(() => {
+    if (!value) return "12:00";
+    const parts = value.split("T");
+    if (parts.length === 2) return parts[1].slice(0, 5);
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return "12:00";
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }, [value]);
+
+  const handleDateSelect = (selected: Date | undefined) => {
+    if (!selected) return;
+    const year = selected.getFullYear();
+    const month = String(selected.getMonth() + 1).padStart(2, "0");
+    const day = String(selected.getDate()).padStart(2, "0");
+    const [h = "12", m = "00"] = timeString.split(":");
+    onChange(`${year}-${month}-${day}T${h.padStart(2, "0")}:${m.padStart(2, "0")}`);
+  };
+
+  const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newTime = e.target.value;
+    if (!newTime) return;
+    const year = parsedDate.getFullYear();
+    const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
+    const day = String(parsedDate.getDate()).padStart(2, "0");
+    const [h = "12", m = "00"] = newTime.split(":");
+    onChange(`${year}-${month}-${day}T${h.padStart(2, "0")}:${m.padStart(2, "0")}`);
+  };
+
+  return (
+    <div>
+      <Popover>
+        <div className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+          <CalendarIcon className="size-3.5 text-primary" />
+          <span>{label}</span>
+        </div>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            type="button"
+            className="h-9 w-full justify-between rounded-xl border-border/60 bg-background px-3 font-mono text-xs hover:bg-accent/40 focus:border-primary"
+          >
+            <span className="font-mono text-xs">
+              {format(parsedDate, "dd/MM/yyyy")} {timeString}
+            </span>
+            <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-auto p-3 glass-elevated border-border/80 shadow-xl">
+          <Calendar
+            mode="single"
+            selected={parsedDate}
+            onSelect={handleDateSelect}
+            className="p-0"
+          />
+          <Separator className="my-2.5" />
+          <Field className="gap-1.5">
+            <FieldLabel className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+              <ClockIcon className="size-3 text-primary" />
+              <span>Time</span>
+            </FieldLabel>
+            <InputGroup>
+              <InputGroupInput
+                type="time"
+                value={timeString}
+                onChange={handleTimeChange}
+                className="h-8 text-xs font-mono appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+              />
+              <InputGroupAddon>
+                <ClockIcon className="size-3.5 text-muted-foreground" />
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+export function AddManualTradeDialog({
+  isOpen,
+  onClose,
+  onAdd,
+}: AddManualDialogProps) {
+  const { t } = useI18n();
+
+  const symbols = useMemo(() => listForexSymbols(), []);
+
+  const [symbol, setSymbol] = useState<string>(symbols[0] || "EURUSD");
+  const [timeframe, setTimeframe] = useState("15m");
+  const [signal, setSignal] = useState<"buy" | "sell" | "wait">("buy");
+  const [confidence, setConfidence] = useState<"high" | "medium" | "low">("high");
+  const [headline, setHeadline] = useState("");
+  const [entryPrice, setEntryPrice] = useState("");
+  const [stopLoss, setStopLoss] = useState("");
+  const [takeProfit, setTakeProfit] = useState("");
+  const [lotSize, setLotSize] = useState("0.1");
+  const [status, setStatus] = useState<BacktestStatus>("pending");
+  const [notes, setNotes] = useState("");
+  const [entryTime, setEntryTime] = useState<string>(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  });
+
+  if (!isOpen) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedEntry = entryPrice ? parseFloat(entryPrice) : 1.0;
+    const decimals = symbol.includes("JPY") ? 3 : symbol.includes("XAU") ? 2 : 5;
+    const autoHeadline = headline.trim() || `Manual ${signal.toUpperCase()} setup on ${symbol} (${timeframe.toUpperCase()})`;
+    const createdAtIso = entryTime ? new Date(entryTime).toISOString() : new Date().toISOString();
+
+    onAdd({
+      source: "manual",
+      symbol: symbol.toUpperCase().trim(),
+      timeframe,
+      signal,
+      confidence,
+      headline: autoHeadline,
+      priceAtSignal: parsedEntry,
+      decimals,
+      entryPrice: parsedEntry,
+      stopLoss: stopLoss ? parseFloat(stopLoss) : undefined,
+      takeProfit: takeProfit ? parseFloat(takeProfit) : undefined,
+      lotSize: lotSize ? parseFloat(lotSize) : 0.1,
+      status,
+      notes: notes.trim(),
+      createdAt: createdAtIso,
+    });
+
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="relative w-full max-w-lg rounded-2xl border border-border/80 bg-background p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150 my-8">
+        <div className="flex items-center justify-between border-b border-border/40 pb-3">
+          <h3 className="text-base font-bold text-foreground">
+            {t.backtest.addManual}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
+          >
+            <XIcon className="size-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="py-4 space-y-3.5">
+          {/* ENTRY DATE & TIME SELECTOR */}
+          <EntryDateTimePicker
+            value={entryTime}
+            onChange={setEntryTime}
+            label={t.backtest.entryDateTime}
+          />
+          {/* SYMBOL & TIMEFRAME DROPDOWNS */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                Symbol
+              </label>
+              <select
+                value={symbol}
+                onChange={(e) => setSymbol(e.target.value)}
+                className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-bold text-xs outline-none focus:border-primary cursor-pointer"
+              >
+                {symbols.map((sym: string) => (
+                  <option key={sym} value={sym}>
+                    {sym}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                Timeframe
+              </label>
+              <select
+                value={timeframe}
+                onChange={(e) => setTimeframe(e.target.value)}
+                className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-bold text-xs outline-none focus:border-primary cursor-pointer uppercase"
+              >
+                {TIMEFRAME_OPTIONS.map((tf) => (
+                  <option key={tf} value={tf}>
+                    {tf.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* SIGNAL DIRECTION PILLS */}
+          <div>
+            <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+              Signal Direction
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setSignal("buy")}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black transition-all border",
+                  signal === "buy"
+                    ? "bg-bull/20 border-bull text-bull shadow-sm"
+                    : "border-border/60 bg-background text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <TrendingUpIcon className="size-3.5" />
+                <span>BUY</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSignal("sell")}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black transition-all border",
+                  signal === "sell"
+                    ? "bg-bear/20 border-bear text-bear shadow-sm"
+                    : "border-border/60 bg-background text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <TrendingDownIcon className="size-3.5" />
+                <span>SELL</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSignal("wait")}
+                className={cn(
+                  "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-black transition-all border",
+                  signal === "wait"
+                    ? "bg-warn/20 border-warn text-warn shadow-sm"
+                    : "border-border/60 bg-background text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <MinusIcon className="size-3.5" />
+                <span>WAIT</span>
+              </button>
+            </div>
+          </div>
+
+          {/* CONFIDENCE & LOT SIZE */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                Confidence Level
+              </label>
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted/40 p-1">
+                {(["high", "medium", "low"] as const).map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setConfidence(lvl)}
+                    className={cn(
+                      "rounded-lg py-1.5 text-[10px] font-bold uppercase transition-all",
+                      confidence === lvl
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {lvl}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                Lot Size (CFD)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={lotSize}
+                onChange={(e) => setLotSize(e.target.value)}
+                placeholder="0.1"
+                className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs font-semibold outline-none focus:border-primary"
+              />
+            </div>
+          </div>
+
+          {/* PRICE INPUTS (REQUIRED ENTRY, OPTIONAL SL & TP) */}
+          <div className="grid grid-cols-3 gap-3 pt-1">
+            <div>
+              <label className="block text-[11px] font-bold text-foreground mb-1">
+                Entry Price *
+              </label>
+              <input
+                type="number"
+                step="any"
+                required
+                value={entryPrice}
+                onChange={(e) => setEntryPrice(e.target.value)}
+                placeholder="e.g. 2650.50"
+                className="h-9 w-full rounded-xl border border-primary/60 bg-background px-3 font-mono text-xs font-bold outline-none focus:border-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-warn mb-1">
+                Stop Loss
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={stopLoss}
+                onChange={(e) => setStopLoss(e.target.value)}
+                placeholder="e.g. 2640.00"
+                className="h-9 w-full rounded-xl border border-warn/40 bg-background px-3 font-mono text-xs text-warn outline-none focus:border-warn"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-bull mb-1">
+                Take Profit
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={takeProfit}
+                onChange={(e) => setTakeProfit(e.target.value)}
+                placeholder="e.g. 2675.00"
+                className="h-9 w-full rounded-xl border border-bull/40 bg-background px-3 font-mono text-xs text-bull outline-none focus:border-bull"
+              />
+            </div>
+          </div>
+
+          {/* HEADLINE / TITLE (OPTIONAL - AUTO GENERATES) */}
+          <div>
+            <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+              Title / Setup Name <span className="opacity-60">(Auto-generated if empty)</span>
+            </label>
+            <input
+              type="text"
+              value={headline}
+              onChange={(e) => setHeadline(e.target.value)}
+              placeholder={`Manual ${signal.toUpperCase()} setup on ${symbol} (${timeframe.toUpperCase()})`}
+              className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 text-xs outline-none focus:border-primary"
+            />
+          </div>
+
+          {/* NOTES (OPTIONAL) */}
+          <div>
+            <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+              Notes <span className="opacity-60">(Optional)</span>
+            </label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Key technical reasons, execution notes..."
+              className="w-full rounded-xl border border-border/60 bg-background p-2.5 text-xs outline-none focus:border-primary"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 border-t border-border/40 pt-3 mt-4">
+            <Button type="button" variant="outline" onClick={onClose} className="text-xs">
+              Cancel
+            </Button>
+            <Button type="submit" className="text-xs font-semibold">
+              Add Trade
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
