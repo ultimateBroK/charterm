@@ -5,6 +5,7 @@ import {
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
 import { resolveForexSymbol, type ForexSymbol } from "@/lib/forex/instruments";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
+import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
 
 import { DEFAULT_WATCHLIST, MAX_WATCHLIST } from "./defaults";
 import { parseTimeframe } from "./watchlist";
@@ -47,6 +48,7 @@ export async function buildDeskCorrelation(options?: {
   symbols?: ForexSymbol[];
   timeframe?: ForexTimeframe | string;
   lookbackDays?: number;
+  bypassCache?: boolean;
 }): Promise<DeskCorrelationResponse> {
   const symbols = (options?.symbols ?? DEFAULT_WATCHLIST.slice(0, 4)).slice(
     0,
@@ -63,12 +65,19 @@ export async function buildDeskCorrelation(options?: {
   );
   const lookbackDays = options?.lookbackDays ?? 30;
 
+  const cKey = `desk_corr:${symbols.join("_")}:${timeframe}:${lookbackDays}`;
+  if (!options?.bypassCache) {
+    const cached = cacheGet<DeskCorrelationResponse>(cKey);
+    if (cached) return cached;
+  }
+
   const results = await Promise.all(
     symbols.map((symbol) =>
       fetchForexSeries({
         symbol,
         timeframe,
         lookbackDays,
+        bypassCache: options?.bypassCache,
       }),
     ),
   );
@@ -95,7 +104,7 @@ export async function buildDeskCorrelation(options?: {
     ? ` dropped=${errors.map((e) => e.error).join(";")}`
     : "";
 
-  return {
+  const res: DeskCorrelationResponse = {
     kind: "forex_correlation",
     symbols: matrix.symbols,
     timeframe,
@@ -109,4 +118,7 @@ export async function buildDeskCorrelation(options?: {
     modelBrief: correlationModelBrief(matrix) + dropped,
     fetchedAt: new Date().toISOString(),
   };
+
+  cacheSet(cKey, res, ttlForTimeframe(timeframe));
+  return res;
 }

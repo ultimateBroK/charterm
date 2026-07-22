@@ -1,4 +1,5 @@
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
+import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
 import {
   FOREX_PAIRS,
   resolveForexSymbol,
@@ -97,6 +98,7 @@ export async function buildDeskSmc(options?: {
   timeframe?: string;
   htfTimeframe?: string | null;
   lookbackDays?: number;
+  bypassCache?: boolean;
 }): Promise<DeskSmcResponse> {
   const symbol = parseAnalyzeSymbol(options?.symbol);
   const timeframe = parseTimeframe(options?.timeframe, "h1");
@@ -111,12 +113,33 @@ export async function buildDeskSmc(options?: {
   const defaultLb =
     options?.lookbackDays ?? DESK_ANALYZE_LOOKBACK[timeframe] ?? 70;
 
-  const series = await fetchForexSeries({
-    symbol,
-    timeframe,
-    lookbackDays: defaultLb,
-    maxChartBars: 1000,
-  });
+  const cKey = `desk_smc:${symbol}:${timeframe}:${htfTimeframe ?? "none"}:${defaultLb}`;
+  if (!options?.bypassCache) {
+    const cachedResp = cacheGet<DeskSmcResponse>(cKey);
+    if (cachedResp) return cachedResp;
+  }
+
+  const needHtf = Boolean(htfTimeframe && htfTimeframe !== timeframe);
+  const htfLb = needHtf ? (htfTimeframe === "d1" ? 60 : htfTimeframe === "h4" ? 30 : 21) : 0;
+
+  const [series, htfSeries] = await Promise.all([
+    fetchForexSeries({
+      symbol,
+      timeframe,
+      lookbackDays: defaultLb,
+      bypassCache: options?.bypassCache,
+      maxChartBars: 1000,
+    }),
+    needHtf
+      ? fetchForexSeries({
+          symbol,
+          timeframe: htfTimeframe!,
+          lookbackDays: htfLb,
+          bypassCache: options?.bypassCache,
+        })
+      : Promise.resolve(null),
+  ]);
+
   if ("error" in series) throw new Error(series.error);
 
   const resolved = resolveForexSymbol(symbol) as ForexSymbol;
@@ -126,48 +149,39 @@ export async function buildDeskSmc(options?: {
   const smc = analyzeSmc(bars, { swingLength: L, decimals });
 
   let mtf: DeskSmcResponse["mtf"];
-  if (htfTimeframe && htfTimeframe !== timeframe) {
-    const htfLb =
-      htfTimeframe === "d1" ? 60 : htfTimeframe === "h4" ? 30 : 21;
-    const htfSeries = await fetchForexSeries({
-      symbol,
-      timeframe: htfTimeframe,
-      lookbackDays: htfLb,
+  if (htfSeries && !("error" in htfSeries) && htfTimeframe) {
+    const m = analyzeMtfStructure({
+      htfBars: analysisBarsOf(htfSeries),
+      ltfBars: bars,
+      htfTimeframe,
+      ltfTimeframe: timeframe,
+      htfSwingLength: defaultSwingLength(htfTimeframe),
+      ltfSwingLength: L,
+      decimals,
     });
-    if (!("error" in htfSeries)) {
-      const m = analyzeMtfStructure({
-        htfBars: analysisBarsOf(htfSeries),
-        ltfBars: bars,
-        htfTimeframe,
-        ltfTimeframe: timeframe,
-        htfSwingLength: defaultSwingLength(htfTimeframe),
-        ltfSwingLength: L,
-        decimals,
-      });
-      mtf = {
-        htfTimeframe,
-        htfBias: m.htf.bias,
-        ltfBias: m.ltf.bias,
-        confluence: m.confluence,
-        narrative: m.narrative,
-        htfLastStructure: m.htf.lastStructure
-          ? {
-              type: m.htf.lastStructure.type,
-              direction: m.htf.lastStructure.direction,
-              level: m.htf.lastStructure.level,
-            }
-          : undefined,
-        ltfLastStructure: m.ltf.lastStructure
-          ? {
-              type: m.ltf.lastStructure.type,
-              direction: m.ltf.lastStructure.direction,
-              level: m.ltf.lastStructure.level,
-            }
-          : undefined,
-        htfZone: m.htf.premiumDiscount?.zone,
-        htfPosition: m.htf.premiumDiscount?.position,
-      };
-    }
+    mtf = {
+      htfTimeframe,
+      htfBias: m.htf.bias,
+      ltfBias: m.ltf.bias,
+      confluence: m.confluence,
+      narrative: m.narrative,
+      htfLastStructure: m.htf.lastStructure
+        ? {
+            type: m.htf.lastStructure.type,
+            direction: m.htf.lastStructure.direction,
+            level: m.htf.lastStructure.level,
+          }
+        : undefined,
+      ltfLastStructure: m.ltf.lastStructure
+        ? {
+            type: m.ltf.lastStructure.type,
+            direction: m.ltf.lastStructure.direction,
+            level: m.ltf.lastStructure.level,
+          }
+        : undefined,
+      htfZone: m.htf.premiumDiscount?.zone,
+      htfPosition: m.htf.premiumDiscount?.position,
+    };
   }
 
   let modelBrief = smcModelBrief(smc, series.symbol, series.timeframe, {
@@ -177,7 +191,7 @@ export async function buildDeskSmc(options?: {
 
   const pd = smc.premiumDiscount;
 
-  return {
+  const res: DeskSmcResponse = {
     kind: "forex_smc",
     symbol: series.symbol,
     label: series.label,
@@ -231,4 +245,7 @@ export async function buildDeskSmc(options?: {
     modelBrief,
     fetchedAt: new Date().toISOString(),
   };
+
+  cacheSet(cKey, res, ttlForTimeframe(timeframe));
+  return res;
 }

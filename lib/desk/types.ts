@@ -83,6 +83,21 @@ export type DeskEmaOverlayPoint = {
   ema89?: number;
 };
 
+/** Parallel to candle.data — classic indicator values for chart panes/overlays */
+export type DeskClassicOverlayPoint = {
+  rsi?: number;
+  macd?: number;
+  macdSignal?: number;
+  macdHist?: number;
+  adx?: number;
+  plusDi?: number;
+  minusDi?: number;
+  atr?: number;
+  bbUpper?: number;
+  bbMiddle?: number;
+  bbLower?: number;
+};
+
 export type DeskSeriesIndicators = {
   ema: {
     ema21: number | null;
@@ -96,6 +111,41 @@ export type DeskSeriesIndicators = {
     };
     /** Parallel to candle.data — values for chart overlays */
     overlay: DeskEmaOverlayPoint[];
+  };
+  /** RSI / MACD / ADX / ATR / Bollinger */
+  classic: {
+    rsi: {
+      period: number;
+      value: number | null;
+      zone: "overbought" | "oversold" | "neutral" | "insufficient";
+    };
+    macd: {
+      macd: number | null;
+      signal: number | null;
+      histogram: number | null;
+      cross: "bullish" | "bearish" | "none" | "insufficient";
+    };
+    adx: {
+      adx: number | null;
+      plusDi: number | null;
+      minusDi: number | null;
+      strength: "weak" | "moderate" | "strong" | "very_strong" | "insufficient";
+      bias: "bullish" | "bearish" | "neutral" | "insufficient";
+    };
+    atr: {
+      value: number | null;
+      pct: number | null;
+    };
+    bollinger: {
+      upper: number | null;
+      middle: number | null;
+      lower: number | null;
+      percentB: number | null;
+      bandwidth: number | null;
+      position: "above_upper" | "below_lower" | "inside" | "insufficient";
+    };
+    /** Parallel to candle.data */
+    overlay: DeskClassicOverlayPoint[];
   };
   pivot: {
     method: string;

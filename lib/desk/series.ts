@@ -5,6 +5,7 @@ import {
   type ForexSymbol,
 } from "@/lib/forex/instruments";
 import {
+  computeClassicPack,
   computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
@@ -20,7 +21,11 @@ import {
   DESK_ANALYZE_LOOKBACK,
   DESK_ANALYZE_MAX_BARS,
 } from "./defaults";
-import type { DeskSeriesIndicators, DeskSeriesResponse } from "./types";
+import type {
+  DeskClassicOverlayPoint,
+  DeskSeriesIndicators,
+  DeskSeriesResponse,
+} from "./types";
 import { parseTimeframe } from "./watchlist";
 
 export function parseAnalyzeSymbol(raw?: string | null): ForexSymbol {
@@ -35,10 +40,16 @@ function buildIndicators(
 ): DeskSeriesIndicators {
   const full = analysisBarsOf(series);
   const emaPack = computeEmaPack(full, { decimals, seriesStep: 1 });
+  const classic = computeClassicPack(full, { decimals, seriesStep: 1 });
   const byIndex = new Map(emaPack.series.map((row) => [row.index, row]));
+  const rsiBy = new Map(classic.rsi.series.map((r) => [r.index, r]));
+  const macdBy = new Map(classic.macd.series.map((r) => [r.index, r]));
+  const adxBy = new Map(classic.adx.series.map((r) => [r.index, r]));
+  const atrBy = new Map(classic.atr.series.map((r) => [r.index, r]));
+  const bbBy = new Map(classic.bollinger.series.map((r) => [r.index, r]));
   const tsToFull = new Map(full.map((b, i) => [b.timestamp, i]));
 
-  // Align EMA overlay to chart bars (may be sampled)
+  // Align overlays to chart bars (may be sampled)
   const overlay = series.bars.map((b) => {
     const fi = tsToFull.get(b.timestamp);
     if (fi == null) return {};
@@ -49,6 +60,35 @@ function buildIndicators(
       ema34: row.ema34,
       ema89: row.ema89,
     };
+  });
+
+  const classicOverlay: DeskClassicOverlayPoint[] = series.bars.map((b) => {
+    const fi = tsToFull.get(b.timestamp);
+    if (fi == null) return {};
+    const rsi = rsiBy.get(fi);
+    const macd = macdBy.get(fi);
+    const adx = adxBy.get(fi);
+    const atr = atrBy.get(fi);
+    const bb = bbBy.get(fi);
+    const point: DeskClassicOverlayPoint = {};
+    if (rsi) point.rsi = rsi.value;
+    if (macd) {
+      if (macd.macd != null) point.macd = macd.macd;
+      if (macd.signal != null) point.macdSignal = macd.signal;
+      if (macd.histogram != null) point.macdHist = macd.histogram;
+    }
+    if (adx) {
+      if (adx.adx != null) point.adx = adx.adx;
+      if (adx.plusDi != null) point.plusDi = adx.plusDi;
+      if (adx.minusDi != null) point.minusDi = adx.minusDi;
+    }
+    if (atr) point.atr = atr.value;
+    if (bb) {
+      if (bb.upper != null) point.bbUpper = bb.upper;
+      if (bb.middle != null) point.bbMiddle = bb.middle;
+      if (bb.lower != null) point.bbLower = bb.lower;
+    }
+    return point;
   });
 
   // Fibonacci + Auto pivot TF (Pine: ≤15m→D, other intraday→W, D→M)
@@ -76,6 +116,39 @@ function buildIndicators(
       alignment: emaPack.alignment,
       priceVsEma: emaPack.priceVsEma,
       overlay,
+    },
+    classic: {
+      rsi: {
+        period: classic.rsi.period,
+        value: classic.rsi.value,
+        zone: classic.rsi.zone,
+      },
+      macd: {
+        macd: classic.macd.macd,
+        signal: classic.macd.signal,
+        histogram: classic.macd.histogram,
+        cross: classic.macd.cross,
+      },
+      adx: {
+        adx: classic.adx.adx,
+        plusDi: classic.adx.plusDi,
+        minusDi: classic.adx.minusDi,
+        strength: classic.adx.strength,
+        bias: classic.adx.bias,
+      },
+      atr: {
+        value: classic.atr.value,
+        pct: classic.atr.pct,
+      },
+      bollinger: {
+        upper: classic.bollinger.upper,
+        middle: classic.bollinger.middle,
+        lower: classic.bollinger.lower,
+        percentB: classic.bollinger.percentB,
+        bandwidth: classic.bollinger.bandwidth,
+        position: classic.bollinger.position,
+      },
+      overlay: classicOverlay,
     },
     pivot: pivot
       ? {
@@ -136,6 +209,7 @@ export async function buildDeskSeries(options?: {
   symbol?: ForexSymbol | string;
   timeframe?: ForexTimeframe | string;
   lookbackDays?: number;
+  bypassCache?: boolean;
   source?: ForexDataSource;
 }): Promise<DeskSeriesResponse> {
   const symbol =
@@ -155,6 +229,7 @@ export async function buildDeskSeries(options?: {
     symbol,
     timeframe,
     lookbackDays,
+    bypassCache: options?.bypassCache,
     maxChartBars: DESK_ANALYZE_MAX_BARS,
     source: options?.source,
   });

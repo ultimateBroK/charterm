@@ -107,6 +107,7 @@ export function parseTimeframe(
 export async function buildWatchlist(options?: {
   symbols?: ForexSymbol[];
   timeframe?: ForexTimeframe;
+  bypassCache?: boolean;
 }): Promise<WatchlistResponse> {
   const symbols = (options?.symbols ?? DEFAULT_WATCHLIST).slice(
     0,
@@ -122,6 +123,7 @@ export async function buildWatchlist(options?: {
         symbol,
         timeframe,
         lookbackDays,
+        bypassCache: options?.bypassCache,
       });
       if ("error" in series) {
         return emptyRow(symbol, meta.label, timeframe, meta.decimals, series.error);

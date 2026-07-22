@@ -4,6 +4,7 @@ import { z } from "zod";
 import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
 import {
+  computeClassicPack,
   computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
@@ -25,8 +26,13 @@ import {
 } from "@/lib/forex/to-chart";
 
 const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h4", "d1"]);
-const ModuleSchema = z.enum(["ema", "pivot_fib", "sr", "session"]);
-
+const ModuleSchema = z.enum([
+  "ema",
+  "pivot_fib",
+  "sr",
+  "session",
+  "classic",
+]);
 const CandleChartSchema = z.object({
   kind: z.literal("candle"),
   id: z.string(),
@@ -137,11 +143,11 @@ const AnalyzeInputSchema = z.object({
     .array(ModuleSchema)
     .optional()
     .describe(
-      "Optional analysis packs: ema (21/34/89), pivot_fib, sr (support/resistance), session. " +
-        "For strategy/levels default to ema+pivot_fib+sr if omitted.",
+      "Optional analysis packs: ema (21/34/89), pivot_fib, sr (support/resistance), " +
+        "classic (RSI/MACD/ADX/ATR/Bollinger), session. " +
+        "For strategy/levels default to ema+pivot_fib+sr+classic if omitted.",
     ),
 });
-
 const AnalyzeOutputSchema = z.object({
   symbol: z.string(),
   label: z.string(),
@@ -179,6 +185,39 @@ const AnalyzeOutputSchema = z.object({
       warnings: z.array(z.string()),
     })
     .optional(),
+  classic: z
+    .object({
+      rsi: z.object({
+        value: z.number().nullable(),
+        zone: z.string(),
+      }),
+      macd: z.object({
+        macd: z.number().nullable(),
+        signal: z.number().nullable(),
+        histogram: z.number().nullable(),
+        cross: z.string(),
+      }),
+      adx: z.object({
+        adx: z.number().nullable(),
+        plusDi: z.number().nullable(),
+        minusDi: z.number().nullable(),
+        strength: z.string(),
+        bias: z.string(),
+      }),
+      atr: z.object({
+        value: z.number().nullable(),
+        pct: z.number().nullable(),
+      }),
+      bollinger: z.object({
+        upper: z.number().nullable(),
+        middle: z.number().nullable(),
+        lower: z.number().nullable(),
+        percentB: z.number().nullable(),
+        position: z.string(),
+      }),
+      warnings: z.array(z.string()),
+    })
+    .optional(),
   sessionSummary: z
     .object({
       activeSessions: z.array(z.string()),
@@ -194,13 +233,15 @@ const AnalyzeOutputSchema = z.object({
   modelBrief: z.string(),
 });
 
+type AnalyzeModule = "ema" | "pivot_fib" | "sr" | "session" | "classic";
+
 function resolveModules(
-  modules: Array<"ema" | "pivot_fib" | "sr" | "session"> | undefined,
+  modules: AnalyzeModule[] | undefined,
   intent: string | undefined,
-): Array<"ema" | "pivot_fib" | "sr" | "session"> {
+): AnalyzeModule[] {
   if (modules && modules.length > 0) return [...new Set(modules)];
   if (intent === "strategy" || intent === "levels") {
-    return ["ema", "pivot_fib", "sr"];
+    return ["ema", "pivot_fib", "sr", "classic"];
   }
   return [];
 }
@@ -239,11 +280,11 @@ function defaultLookbackForAnalyze(
 export const analyzeForexTool = tool({
   description:
     "Fetch Dukascopy OHLC + candlestick chart + metrics. " +
-    "Optional modules: ema (21/34/89), pivot_fib, sr, session. " +
+    "Optional modules: ema (21/34/89), pivot_fib, sr, classic (RSI/MACD/ADX/ATR/BB), session. " +
     `Symbols: ${supportedPairsHelp()}. ` +
     "ALWAYS set timeframe exactly as user asked (m15 for M15, h1 for H1). " +
     "If user gives a start date (e.g. from 13/7), set fromDate=YYYY-MM-DD for CURRENT year. " +
-    "Do not invent prices. For EMA/S/R/pivot set modules or intent=strategy|levels. " +
+    "Do not invent prices. For EMA/S/R/pivot/RSI/MACD/ADX set modules or intent=strategy|levels. " +
     "For ICT FVG/OB/BOS use forex_smc; for killzones detail use forex_session; for news use economic_calendar.",
   inputSchema: zodSchema(AnalyzeInputSchema),
   outputSchema: zodSchema(
@@ -299,6 +340,7 @@ export const analyzeForexTool = tool({
     const full = analysisBarsOf(result);
 
     let emaPack: ReturnType<typeof computeEmaPack> | undefined;
+    let classicPack: ReturnType<typeof computeClassicPack> | undefined;
     let pivot: ReturnType<typeof computePivotPoints> | undefined;
     let sr: ReturnType<typeof computeSupportResistance> | undefined;
     let sessionSummary:
@@ -307,6 +349,9 @@ export const analyzeForexTool = tool({
 
     if (mods.includes("ema")) {
       emaPack = computeEmaPack(full, { decimals });
+    }
+    if (mods.includes("classic")) {
+      classicPack = computeClassicPack(full, { decimals });
     }
     if (mods.includes("pivot_fib")) {
       // Fibonacci + Auto TF (Pine AIO)
@@ -386,6 +431,9 @@ export const analyzeForexTool = tool({
       emaPack?.warnings?.length
         ? `emaWarnings=${emaPack.warnings.join(";")}`
         : null,
+      classicPack
+        ? `RSI=${classicPack.rsi.value}(${classicPack.rsi.zone}) MACD=${classicPack.macd.macd}/sig=${classicPack.macd.signal}/hist=${classicPack.macd.histogram} cross=${classicPack.macd.cross} ADX=${classicPack.adx.adx}(+DI=${classicPack.adx.plusDi}/-DI=${classicPack.adx.minusDi}) strength=${classicPack.adx.strength} bias=${classicPack.adx.bias} ATR=${classicPack.atr.value}(${classicPack.atr.pct}%) BB=[${classicPack.bollinger.lower},${classicPack.bollinger.middle},${classicPack.bollinger.upper}] %B=${classicPack.bollinger.percentB} pos=${classicPack.bollinger.position}`
+        : null,
       pivot
         ? `Pivot(${pivot.method})=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
         : null,
@@ -419,6 +467,45 @@ export const analyzeForexTool = tool({
             warnings: emaPack.warnings,
           }
         : undefined,
+      classic: classicPack
+        ? {
+            rsi: {
+              value: classicPack.rsi.value,
+              zone: classicPack.rsi.zone,
+            },
+            macd: {
+              macd: classicPack.macd.macd,
+              signal: classicPack.macd.signal,
+              histogram: classicPack.macd.histogram,
+              cross: classicPack.macd.cross,
+            },
+            adx: {
+              adx: classicPack.adx.adx,
+              plusDi: classicPack.adx.plusDi,
+              minusDi: classicPack.adx.minusDi,
+              strength: classicPack.adx.strength,
+              bias: classicPack.adx.bias,
+            },
+            atr: {
+              value: classicPack.atr.value,
+              pct: classicPack.atr.pct,
+            },
+            bollinger: {
+              upper: classicPack.bollinger.upper,
+              middle: classicPack.bollinger.middle,
+              lower: classicPack.bollinger.lower,
+              percentB: classicPack.bollinger.percentB,
+              position: classicPack.bollinger.position,
+            },
+            warnings: [
+              ...classicPack.rsi.warnings,
+              ...classicPack.macd.warnings,
+              ...classicPack.adx.warnings,
+              ...classicPack.atr.warnings,
+              ...classicPack.bollinger.warnings,
+            ],
+          }
+        : undefined,
       sessionSummary,
       intent: intent ?? "overview",
       modules: mods,
@@ -440,7 +527,7 @@ export const analyzeForexTool = tool({
     const o = output as { modelBrief?: string; intent?: string };
     const guide =
       o.intent === "strategy" || o.intent === "levels"
-        ? " Trả lời dựa CHỈ vào modelBrief: trend, EMA stack, Fib pivot, S/R pattern; risk rõ. Không bịa levels."
+        ? " Trả lời dựa CHỈ vào modelBrief: trend, EMA stack, RSI/MACD/ADX/ATR/BB, Fib pivot, S/R pattern; risk rõ. Không bịa levels."
         : " Tóm tắt bám timeframe + range trong modelBrief. Chỉ dùng số liệu tool.";
     return {
       type: "text",

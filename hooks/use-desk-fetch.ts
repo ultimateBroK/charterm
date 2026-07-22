@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type State<T> = {
   data: T | null;
@@ -9,59 +9,119 @@ type State<T> = {
   refetch: () => void;
 };
 
-export function useDeskFetch<T>(url: string | null): State<T> {
-  const [data, setData] = useState<T | null>(null);
+type CacheRecord<T> = {
+  data: T;
+  timestamp: number;
+};
+
+// Client-side SWR cache store across component mounts
+const clientCache = new Map<string, CacheRecord<unknown>>();
+
+export type UseDeskFetchOptions = {
+  /** Refresh interval in ms (default: 60,000ms = 1 minute) */
+  refreshIntervalMs?: number;
+  /** Enable background auto-refresh (default: true) */
+  autoRefresh?: boolean;
+};
+
+export function useDeskFetch<T>(
+  url: string | null,
+  options?: UseDeskFetchOptions,
+): State<T> {
+  const refreshIntervalMs = options?.refreshIntervalMs ?? 60_000;
+  const autoRefresh = options?.autoRefresh ?? true;
+
+  const cached = url
+    ? (clientCache.get(url) as CacheRecord<T> | undefined)
+    : undefined;
+
+  const [data, setData] = useState<T | null>(cached ? cached.data : null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(Boolean(url));
-  const [tick, setTick] = useState(0);
+  const [loading, setLoading] = useState<boolean>(url ? !cached : false);
 
-  const refetch = useCallback(() => setTick((t) => t + 1), []);
+  const fetchIdRef = useRef(0);
+  const isMountedRef = useRef(true);
 
-  useEffect(() => {
-    if (!url) {
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
+  const executeFetch = useCallback(
+    async (isManual = false) => {
+      if (!url) {
+        if (isMountedRef.current) setLoading(false);
+        return;
+      }
 
-    // Bust HTTP cache (watchlist previously had max-age=30)
-    const sep = url.includes("?") ? "&" : "?";
-    const bustUrl = `${url}${sep}_t=${Date.now()}_${tick}`;
+      fetchIdRef.current += 1;
+      const currentFetchId = fetchIdRef.current;
 
-    fetch(bustUrl, {
-      method: "GET",
-      cache: "no-store",
-      headers: {
-        "Cache-Control": "no-cache",
-        Pragma: "no-cache",
-      },
-    })
-      .then(async (res) => {
-        const json = await res.json();
+      const existing = clientCache.get(url) as CacheRecord<T> | undefined;
+
+      if (isManual) {
+        if (isMountedRef.current) setLoading(true);
+      } else if (!existing && isMountedRef.current) {
+        setLoading(true);
+      }
+
+      if (isMountedRef.current) setError(null);
+
+      // Add timestamp cache buster & bypassCache flag on fetch
+      const finalUrl = `${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}&bypassCache=true`;
+
+      try {
+        const res = await fetch(finalUrl, {
+          method: "GET",
+          headers: { "Cache-Control": "no-cache, no-store" },
+        });
+
+        const json = (await res.json()) as T;
+
         if (!res.ok) {
-          throw new Error(json?.error || `HTTP ${res.status}`);
+          const errObj = json as unknown as { error?: string };
+          throw new Error(errObj?.error || `HTTP ${res.status}`);
         }
-        return json as T;
-      })
-      .then((json) => {
-        if (!cancelled) {
+
+        if (isMountedRef.current && currentFetchId === fetchIdRef.current) {
+          clientCache.set(url, { data: json, timestamp: Date.now() });
           setData(json);
           setLoading(false);
         }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Fetch failed");
+      } catch (err: unknown) {
+        if (isMountedRef.current && currentFetchId === fetchIdRef.current) {
+          if (!existing) {
+            setError(err instanceof Error ? err.message : "Fetch failed");
+          }
           setLoading(false);
         }
-      });
+      }
+    },
+    [url],
+  );
+
+  const refetch = useCallback(() => {
+    void executeFetch(true);
+  }, [executeFetch]);
+
+  // Initial fetch on url change
+  useEffect(() => {
+    isMountedRef.current = true;
+    void executeFetch(false);
 
     return () => {
-      cancelled = true;
+      isMountedRef.current = false;
     };
-  }, [url, tick]);
+  }, [url, executeFetch]);
+
+  // Auto refresh interval effect (default 1 min = 60,000ms)
+  useEffect(() => {
+    if (!url || !autoRefresh || refreshIntervalMs <= 0) return;
+
+    const interval = setInterval(() => {
+      void executeFetch(false);
+    }, refreshIntervalMs);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [url, autoRefresh, refreshIntervalMs, executeFetch]);
 
   return { data, error, loading, refetch };
 }
+

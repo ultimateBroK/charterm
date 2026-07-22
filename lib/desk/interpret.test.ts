@@ -1,0 +1,233 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import {
+  scoreMarketConfluence,
+  buildFallbackSignal,
+  type InterpretInput,
+} from "./interpret";
+
+function baseInput(over: Partial<InterpretInput> = {}): InterpretInput {
+  const base: InterpretInput = {
+    symbol: "EURUSD",
+    timeframe: "h1",
+    last: 1.085,
+    decimals: 5,
+    changePct: 0.12,
+    trend: "up",
+    indicators: {
+      ema: {
+        ema21: 1.084,
+        ema34: 1.083,
+        ema89: 1.08,
+        alignment: "bullish_stack",
+        priceVsEma: { above21: true, above34: true, above89: true },
+        overlay: [],
+      },
+      classic: {
+        rsi: { period: 14, value: 58, zone: "neutral" },
+        macd: {
+          macd: 0.0002,
+          signal: 0.0001,
+          histogram: 0.0001,
+          cross: "bullish",
+        },
+        adx: {
+          adx: 28,
+          plusDi: 24,
+          minusDi: 16,
+          strength: "strong",
+          bias: "bullish",
+        },
+        atr: { value: 0.0012, pct: 0.11 },
+        bollinger: {
+          upper: 1.09,
+          middle: 1.085,
+          lower: 1.08,
+          percentB: 0.5,
+          bandwidth: 0.9,
+          position: "inside",
+        },
+        overlay: [],
+      },
+      pivot: {
+        method: "fibonacci",
+        pivot: 1.082,
+        r1: 1.088,
+        r2: 1.092,
+        r3: 1.096,
+        s1: 1.078,
+        s2: 1.074,
+        s3: 1.07,
+        basis: {
+          high: 1.09,
+          low: 1.07,
+          close: 1.085,
+          period: "prior_day",
+        },
+      },
+      sr: {
+        supports: [1.08, 1.075],
+        resistances: [1.09, 1.095],
+        method: "aio_pattern",
+        swingLength: 5,
+      },
+    },
+    smc: {
+      structure: [{ type: "bos", direction: "bull", level: 1.083 }],
+      fvg: [{ direction: "bull", top: 1.084, bottom: 1.082, mitigated: false }],
+      orderBlocks: [
+        {
+          direction: "bull",
+          top: 1.082,
+          bottom: 1.08,
+          status: "active",
+        },
+      ],
+      liquidity: [
+        { side: "buy_side", level: 1.092, swept: false, members: 3 },
+      ],
+      premiumDiscount: {
+        zone: "discount",
+        position: 0.35,
+        equilibrium: 1.086,
+        dealingRangeHigh: 1.095,
+        dealingRangeLow: 1.077,
+        impulse: "up",
+        levels: { ote618: 1.081, ote705: 1.08, fib50: 1.086 },
+      },
+      nearestLevels: { support: 1.08, resistance: 1.09 },
+      mtf: {
+        htfTimeframe: "h4",
+        htfBias: "bullish",
+        ltfBias: "bullish",
+        confluence: "aligned_bull",
+      },
+      modelBrief: "test",
+      bars: 200,
+    },
+  };
+  return {
+    ...base,
+    ...over,
+    indicators: { ...base.indicators, ...over.indicators },
+    smc: { ...base.smc, ...over.smc },
+  };
+}
+
+describe("scoreMarketConfluence", () => {
+  it("scores bullish multi-layer setup with positive net", () => {
+    const s = scoreMarketConfluence(baseInput());
+    assert.ok(s.bull > s.bear);
+    assert.ok(s.net >= 1.5);
+    assert.ok(s.available.includes("EMA"));
+    assert.ok(s.available.includes("MTF") || s.factors.some((f) => f.id === "MTF"));
+    assert.ok(s.factors.some((f) => f.id === "ADX" && f.side === "bull"));
+  });
+
+  it("prefers wait scaffold when ADX weak and mixed MTF", () => {
+    const s = scoreMarketConfluence(
+      baseInput({
+        trend: "sideways",
+        indicators: {
+          ...baseInput().indicators,
+          ema: {
+            ...baseInput().indicators.ema,
+            alignment: "mixed",
+          },
+          classic: {
+            ...baseInput().indicators.classic!,
+            adx: {
+              adx: 12,
+              plusDi: 18,
+              minusDi: 17,
+              strength: "weak",
+              bias: "neutral",
+            },
+            macd: {
+              macd: 0,
+              signal: 0,
+              histogram: 0,
+              cross: "none",
+            },
+          },
+        },
+        smc: {
+          ...baseInput().smc,
+          structure: [],
+          fvg: [],
+          orderBlocks: [],
+          mtf: {
+            htfTimeframe: "h4",
+            htfBias: "bullish",
+            ltfBias: "bearish",
+            confluence: "conflicted",
+          },
+          premiumDiscount: {
+            zone: "equilibrium",
+            position: 0.5,
+            equilibrium: 1.086,
+            dealingRangeHigh: 1.095,
+            dealingRangeLow: 1.077,
+            levels: { ote618: 1.081, ote705: 1.08, fib50: 1.086 },
+          },
+        },
+      }),
+    );
+    assert.ok(Math.abs(s.net) < 3);
+    assert.ok(s.factors.some((f) => f.id === "ADX" && f.side === "neutral"));
+  });
+
+  it("lists missing oscillator layers when classic absent", () => {
+    const input = baseInput();
+    delete (input.indicators as { classic?: unknown }).classic;
+    const s = scoreMarketConfluence(input);
+    assert.ok(s.missing.includes("RSI"));
+    assert.ok(s.missing.includes("MACD"));
+    assert.ok(s.missing.includes("ADX"));
+    assert.ok(!s.factors.some((f) => f.id === "RSI"));
+  });
+
+  it("generates structured fallback signal via buildFallbackSignal", () => {
+    const input = baseInput();
+    const pre = scoreMarketConfluence(input);
+    const fallback = buildFallbackSignal(input, pre);
+    assert.equal(fallback.signal, "buy");
+    assert.ok(fallback.confluence.length >= 2);
+    assert.ok(fallback.reasons.length >= 2);
+    assert.ok(fallback.tradePlan.bias);
+    assert.equal(fallback.model, "heuristic-fallback");
+  });
+
+  it("adapts factor details and fallback output according to locale", () => {
+    const inputVi = baseInput({ locale: "vi" });
+    const scoreVi = scoreMarketConfluence(inputVi);
+    const fallbackVi = buildFallbackSignal(inputVi, scoreVi);
+    assert.equal(fallbackVi.locale, "vi");
+    assert.ok(fallbackVi.headline.includes("Tín hiệu"));
+    assert.ok(scoreVi.factors.some((f) => f.detail.includes("Xu hướng") || f.detail.includes("tăng") || f.detail.includes("giảm")));
+
+    const inputEn = baseInput({ locale: "en" });
+    const scoreEn = scoreMarketConfluence(inputEn);
+    const fallbackEn = buildFallbackSignal(inputEn, scoreEn);
+    assert.equal(fallbackEn.locale, "en");
+    assert.ok(fallbackEn.headline.includes("BUY Signal"));
+    assert.ok(scoreEn.factors.some((f) => f.detail.includes("Price trend=")));
+  });
+
+  it("evaluates Price Action pinbar patterns and structure when bars provided", () => {
+    const bars = [
+      { open: 1.08, high: 1.085, low: 1.078, close: 1.084 },
+      { open: 1.084, high: 1.086, low: 1.08, close: 1.082 },
+      { open: 1.082, high: 1.088, low: 1.081, close: 1.086 },
+      { open: 1.086, high: 1.087, low: 1.083, close: 1.085 },
+      // Bullish Pinbar (long lower wick, close near high)
+      { open: 1.085, high: 1.086, low: 1.072, close: 1.0855 },
+    ];
+    const input = baseInput({ bars });
+    const score = scoreMarketConfluence(input);
+    assert.ok(score.available.includes("Price Action"));
+    assert.ok(score.factors.some((f) => f.id === "Price Action" && f.side === "bull"));
+  });
+});
+
