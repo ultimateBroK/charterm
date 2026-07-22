@@ -1,0 +1,504 @@
+/**
+ * Data structure, CFD lot sizing, $10K Demo portfolio simulation,
+ * and storage engine for trade backtest & AI signal accuracy tracking.
+ */
+
+export type BacktestStatus =
+  | "pending"
+  | "filled"
+  | "win"
+  | "loss"
+  | "breakeven"
+  | "canceled";
+
+export type EntryExecutionMode = "touch" | "midpoint" | "market";
+
+export type BacktestRecord = {
+  id: string;
+  createdAt: string; // ISO string
+  updatedAt: string; // ISO string
+  source: "ai_signal" | "manual";
+  symbol: string;
+  timeframe: string;
+  signal: "buy" | "sell" | "wait";
+  confidence: "low" | "medium" | "high";
+  headline: string;
+  summary?: string;
+  priceAtSignal: number;
+  decimals: number;
+  entryZone?: string;
+  entryPrice?: number;
+  stopLoss?: number;
+  invalidationText?: string;
+  targets?: string[];
+  takeProfit?: number;
+  status: BacktestStatus;
+  exitPrice?: number;
+  exitDate?: string;
+  pnlPips?: number;
+  pnlPercentage?: number;
+  pnlUsd?: number;
+  rrRatio?: number;
+  lotSize?: number;
+  riskUsd?: number;
+  entryMode?: EntryExecutionMode;
+  reasons?: string[];
+  risks?: string[];
+  notes?: string;
+};
+
+/**
+ * Formats entry zone string to show ONLY the concise price range (e.g. "4081.55 – 4083.69"),
+ * stripping long technical explanation text and descriptive sentences.
+ */
+export function formatConciseEntryZone(entryZone?: string): string {
+  if (!entryZone) return "";
+  const raw = entryZone.trim();
+  if (!raw) return "";
+
+  // 1. Check for standard range pattern like "4081.55 – 4083.69" or "4081.55 - 4083.69" or "4081.55 to 4083.69"
+  const rangeMatch = raw.match(/(\d[\d.,]*)\s*(?:[-–—]|to|or|–)\s*(\d[\d.,]*)/i);
+  if (rangeMatch && rangeMatch[1] && rangeMatch[2]) {
+    return `${rangeMatch[1]} – ${rangeMatch[2]}`;
+  }
+
+  // 2. Check for single price number like "4081.55"
+  const priceMatch = raw.match(/(\d[\d.,]*)/);
+  if (priceMatch && priceMatch[1]) {
+    return priceMatch[1];
+  }
+
+  // 3. Fallback: strip parens and truncate to 35 chars
+  const clean = raw.replace(/\s*\([^)]*\)/g, "").trim();
+  if (clean.length > 35) {
+    return clean.slice(0, 32) + "...";
+  }
+  return clean || raw;
+}
+
+export type ConfidenceGroupStats = {
+  total: number;
+  wins: number;
+  losses: number;
+  be: number;
+  winRate: number;
+};
+
+export type DemoPortfolioStats = {
+  initialBalance: number;
+  currentBalance: number;
+  totalPnlUsd: number;
+  growthPct: number;
+};
+
+export type ProfitTrackingStats = {
+  totalWinUsd: number;
+  totalLossUsd: number;
+  avgWinUsd: number;
+  avgLossUsd: number;
+  profitFactor: number;
+  largestWinUsd: number;
+  largestLossUsd: number;
+};
+
+export type BacktestStats = {
+  totalTrades: number;
+  wins: number;
+  losses: number;
+  breakevens: number;
+  pending: number;
+  filled: number;
+  canceled: number;
+  closedTrades: number;
+  winRate: number; // 0 - 100
+  buyWinRate: number;
+  sellWinRate: number;
+  avgRR: number;
+  totalPips: number;
+  portfolio: DemoPortfolioStats;
+  profitTracking: ProfitTrackingStats;
+  confidenceAccuracy: {
+    high: ConfidenceGroupStats;
+    medium: ConfidenceGroupStats;
+    low: ConfidenceGroupStats;
+  };
+};
+
+const STORAGE_KEY = "desk_backtest_records_v1";
+const SETTINGS_KEY = "desk_backtest_settings_v1";
+
+export type BacktestSettings = {
+  initialBalance: number; // Default 10000
+  defaultRiskUsd: number; // Default 100 (1%)
+  defaultLotSize: number; // Default 0.1
+  entryMode: EntryExecutionMode; // Default "touch"
+};
+
+const DEFAULT_SETTINGS: BacktestSettings = {
+  initialBalance: 10000,
+  defaultRiskUsd: 100,
+  defaultLotSize: 0.1,
+  entryMode: "touch",
+};
+
+export function getBacktestSettings(): BacktestSettings {
+  if (typeof window === "undefined") return DEFAULT_SETTINGS;
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveBacktestSettings(settings: Partial<BacktestSettings>) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = getBacktestSettings();
+    const updated = { ...current, ...settings };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(updated));
+  } catch (e) {
+    console.error("Failed to save backtest settings", e);
+  }
+}
+
+/**
+ * Standard Dukascopy CFD Contract Size multiplier:
+ * - Forex: 100,000 units per lot
+ * - Gold (XAUUSD): 100 oz per lot
+ * - Silver (XAGUSD): 5,000 oz per lot
+ */
+export function getContractSize(symbol: string): number {
+  const sym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
+  if (sym.includes("XAU")) return 100;
+  if (sym.includes("XAG")) return 5000;
+  if (sym.includes("DXY")) return 100;
+  return 100000; // Standard Forex Lot
+}
+
+/**
+ * Calculate USD Profit / Loss for a trade based on CFD contract size.
+ */
+export function calculateCfdPnlUsd(
+  symbol: string,
+  entryPrice: number,
+  exitPrice: number,
+  lotSize: number,
+  signal: "buy" | "sell",
+): number {
+  if (!entryPrice || !exitPrice || !lotSize) return 0;
+  const contract = getContractSize(symbol);
+  const diff = signal === "buy" ? exitPrice - entryPrice : entryPrice - exitPrice;
+  const pnl = diff * contract * lotSize;
+  return Math.round(pnl * 100) / 100;
+}
+
+/**
+ * Calculate recommended CFD lot size based on fixed Risk USD ($100 = 1% of $10k).
+ */
+export function calculateCfdLotSize(
+  symbol: string,
+  entryPrice: number,
+  stopLossPrice: number,
+  riskUsd: number = 100,
+): number {
+  if (!entryPrice || !stopLossPrice || entryPrice === stopLossPrice) return 0.1;
+  const contract = getContractSize(symbol);
+  const riskPerUnit = Math.abs(entryPrice - stopLossPrice);
+  if (riskPerUnit <= 0) return 0.1;
+  const lot = riskUsd / (riskPerUnit * contract);
+  // Clamp between 0.01 lot and 50 lots
+  return Math.max(0.01, Math.min(50, Math.round(lot * 100) / 100));
+}
+
+/**
+ * Load backtest records from localStorage.
+ */
+export function getBacktestRecords(): BacktestRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    console.error("Failed to load backtest records", e);
+    return [];
+  }
+}
+
+/**
+ * Save all records back to localStorage and sync to KV store asynchronously.
+ */
+export function saveAllBacktestRecords(records: BacktestRecord[]) {
+  if (typeof window === "undefined") return;
+  try {
+    const json = JSON.stringify(records);
+    localStorage.setItem(STORAGE_KEY, json);
+    fetch("/api/storage", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: STORAGE_KEY, value: json }),
+    }).catch(() => {});
+  } catch (e) {
+    console.error("Failed to save backtest records", e);
+  }
+}
+
+/**
+ * Save a new trade record into backtest.
+ */
+export function createBacktestRecord(
+  payload: Omit<BacktestRecord, "id" | "createdAt" | "updatedAt"> & { createdAt?: string },
+): BacktestRecord {
+  const records = getBacktestRecords();
+  const settings = getBacktestSettings();
+  const now = new Date().toISOString();
+
+  let entryPrice = payload.entryPrice || payload.priceAtSignal;
+  const lotSize =
+    payload.lotSize ||
+    (payload.stopLoss
+      ? calculateCfdLotSize(
+          payload.symbol,
+          entryPrice,
+          payload.stopLoss,
+          settings.defaultRiskUsd,
+        )
+      : settings.defaultLotSize);
+
+  const newRecord: BacktestRecord = {
+    ...payload,
+    entryPrice,
+    lotSize,
+    riskUsd: settings.defaultRiskUsd,
+    entryMode: payload.entryMode || settings.entryMode,
+    id: `bt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: payload.createdAt || now,
+    updatedAt: now,
+  };
+
+  records.unshift(newRecord);
+  saveAllBacktestRecords(records);
+  return newRecord;
+}
+
+/**
+ * Update an existing backtest record.
+ */
+export function updateBacktestRecord(
+  id: string,
+  patch: Partial<BacktestRecord>,
+): BacktestRecord | null {
+  const records = getBacktestRecords();
+  const index = records.findIndex((r) => r.id === id);
+  if (index === -1) return null;
+
+  const existing = records[index];
+  const updated: BacktestRecord = {
+    ...existing,
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const isClosed =
+    updated.status === "win" ||
+    updated.status === "loss" ||
+    updated.status === "breakeven";
+
+  // Recalculate pnl & R:R if entry & exit are present
+  if (updated.entryPrice && updated.exitPrice && isClosed) {
+    const mult = updated.symbol.includes("JPY") ? 100 : 10000;
+    const isLong = updated.signal === "buy";
+    const diff = isLong
+      ? updated.exitPrice - updated.entryPrice
+      : updated.entryPrice - updated.exitPrice;
+
+    updated.pnlPips = Math.round(diff * mult * 10) / 10;
+    updated.pnlPercentage =
+      Math.round((diff / updated.entryPrice) * 10000) / 100;
+
+    const lot = updated.lotSize || 0.1;
+    updated.pnlUsd = calculateCfdPnlUsd(
+      updated.symbol,
+      updated.entryPrice,
+      updated.exitPrice,
+      lot,
+      updated.signal === "sell" ? "sell" : "buy",
+    );
+
+    if (updated.stopLoss && updated.stopLoss !== updated.entryPrice) {
+      const risk = Math.abs(updated.entryPrice - updated.stopLoss);
+      if (risk > 0) {
+        updated.rrRatio = Math.round((diff / risk) * 100) / 100;
+      }
+    }
+  }
+
+  records[index] = updated;
+  saveAllBacktestRecords(records);
+  return updated;
+}
+
+/**
+ * Delete a backtest record by ID.
+ */
+export function deleteBacktestRecord(id: string): boolean {
+  const records = getBacktestRecords();
+  const filtered = records.filter((r) => r.id !== id);
+  if (filtered.length === records.length) return false;
+  saveAllBacktestRecords(filtered);
+  return true;
+}
+
+/**
+ * Clear all backtest history.
+ */
+export function clearAllBacktestRecords() {
+  saveAllBacktestRecords([]);
+}
+
+/**
+ * Calculate comprehensive statistics across records.
+ */
+export function calculateBacktestStats(records: BacktestRecord[]): BacktestStats {
+  const settings = getBacktestSettings();
+  const totalTrades = records.length;
+  let wins = 0;
+  let losses = 0;
+  let breakevens = 0;
+  let pending = 0;
+  let canceled = 0;
+
+  let buyWins = 0;
+  let buyClosed = 0;
+  let sellWins = 0;
+  let sellClosed = 0;
+
+  let totalRR = 0;
+  let rrCount = 0;
+  let totalPips = 0;
+  let totalPnlUsd = 0;
+
+  const confMap: Record<"high" | "medium" | "low", ConfidenceGroupStats> = {
+    high: { total: 0, wins: 0, losses: 0, be: 0, winRate: 0 },
+    medium: { total: 0, wins: 0, losses: 0, be: 0, winRate: 0 },
+    low: { total: 0, wins: 0, losses: 0, be: 0, winRate: 0 },
+  };
+
+  let totalWinUsd = 0;
+  let totalLossUsd = 0;
+  let winCountUsd = 0;
+  let lossCountUsd = 0;
+  let largestWinUsd = 0;
+  let largestLossUsd = 0;
+
+  let filled = 0;
+
+  for (const r of records) {
+    if (r.status === "win") wins++;
+    else if (r.status === "loss") losses++;
+    else if (r.status === "breakeven") breakevens++;
+    else if (r.status === "pending") pending++;
+    else if (r.status === "filled") filled++;
+    else if (r.status === "canceled") canceled++;
+
+    const isClosed = r.status === "win" || r.status === "loss" || r.status === "breakeven";
+
+    if (isClosed) {
+      if (r.signal === "buy") {
+        buyClosed++;
+        if (r.status === "win") buyWins++;
+      } else if (r.signal === "sell") {
+        sellClosed++;
+        if (r.status === "win") sellWins++;
+      }
+    }
+
+    const confKey = r.confidence || "medium";
+    if (confMap[confKey] && isClosed) {
+      confMap[confKey].total++;
+      if (r.status === "win") confMap[confKey].wins++;
+      else if (r.status === "loss") confMap[confKey].losses++;
+      else if (r.status === "breakeven") confMap[confKey].be++;
+    }
+
+    if (r.rrRatio != null && isClosed) {
+      totalRR += r.rrRatio;
+      rrCount++;
+    }
+
+    if (r.pnlPips != null && isClosed) {
+      totalPips += r.pnlPips;
+    }
+
+    if (r.pnlUsd != null && isClosed) {
+      totalPnlUsd += r.pnlUsd;
+      if (r.pnlUsd > 0) {
+        totalWinUsd += r.pnlUsd;
+        winCountUsd++;
+        if (r.pnlUsd > largestWinUsd) largestWinUsd = r.pnlUsd;
+      } else if (r.pnlUsd < 0) {
+        totalLossUsd += Math.abs(r.pnlUsd);
+        lossCountUsd++;
+        if (Math.abs(r.pnlUsd) > largestLossUsd) largestLossUsd = Math.abs(r.pnlUsd);
+      }
+    }
+  }
+
+  const closedTrades = wins + losses + breakevens;
+  const deciderCount = wins + losses;
+  const winRate = deciderCount > 0 ? Math.round((wins / deciderCount) * 100) : 0;
+
+  const buyWinRate = buyClosed > 0 ? Math.round((buyWins / buyClosed) * 100) : 0;
+  const sellWinRate = sellClosed > 0 ? Math.round((sellWins / sellClosed) * 100) : 0;
+
+  for (const key of ["high", "medium", "low"] as const) {
+    const group = confMap[key];
+    const groupDeciders = group.wins + group.losses;
+    group.winRate = groupDeciders > 0 ? Math.round((group.wins / groupDeciders) * 100) : 0;
+  }
+
+  const initialBalance = settings.initialBalance || 10000;
+  const roundedPnlUsd = Math.round(totalPnlUsd * 100) / 100;
+  const currentBalance = Math.round((initialBalance + roundedPnlUsd) * 100) / 100;
+  const growthPct = Math.round((roundedPnlUsd / initialBalance) * 10000) / 100;
+
+  const roundedWinUsd = Math.round(totalWinUsd * 100) / 100;
+  const roundedLossUsd = Math.round(totalLossUsd * 100) / 100;
+  const avgWinUsd = winCountUsd > 0 ? Math.round((totalWinUsd / winCountUsd) * 100) / 100 : 0;
+  const avgLossUsd = lossCountUsd > 0 ? Math.round((totalLossUsd / lossCountUsd) * 100) / 100 : 0;
+  const profitFactor = roundedLossUsd > 0 ? Math.round((roundedWinUsd / roundedLossUsd) * 100) / 100 : (roundedWinUsd > 0 ? 99.99 : 0);
+
+  return {
+    totalTrades,
+    wins,
+    losses,
+    breakevens,
+    pending,
+    filled,
+    canceled,
+    closedTrades,
+    winRate,
+    buyWinRate,
+    sellWinRate,
+    avgRR: rrCount > 0 ? Math.round((totalRR / rrCount) * 100) / 100 : 0,
+    totalPips: Math.round(totalPips * 10) / 10,
+    portfolio: {
+      initialBalance,
+      currentBalance,
+      totalPnlUsd: roundedPnlUsd,
+      growthPct,
+    },
+    profitTracking: {
+      totalWinUsd: roundedWinUsd,
+      totalLossUsd: roundedLossUsd,
+      avgWinUsd,
+      avgLossUsd,
+      profitFactor,
+      largestWinUsd: Math.round(largestWinUsd * 100) / 100,
+      largestLossUsd: Math.round(largestLossUsd * 100) / 100,
+    },
+    confidenceAccuracy: confMap,
+  };
+}
