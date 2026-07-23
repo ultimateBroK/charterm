@@ -10,7 +10,7 @@ import {
   useAuiState,
 } from "@assistant-ui/react";
 import { AssistantChatTransport } from "@assistant-ui/react-ai-sdk";
-import { PanelLeftIcon } from "lucide-react";
+import { PanelLeftIcon, PlusIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 import { Thread } from "@/components/assistant-ui/thread";
@@ -28,11 +28,6 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useLabChatRuntime } from "@/hooks/use-lab-chat-runtime";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import {
@@ -65,50 +60,22 @@ const ThreadTitle: FC = () => {
 };
 
 const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
-  const { t } = useI18n();
   const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0);
   const [search, setSearch] = useState("");
 
   return (
     <aside
       className={cn(
-        "flex h-full flex-col overflow-hidden border-r border-border/40 transition-all duration-200",
-        collapsed ? "w-12" : "w-56",
+        "flex h-full flex-col overflow-hidden transition-all duration-200",
+        collapsed
+          ? "w-0 border-r-0 opacity-0 pointer-events-none"
+          : "w-56 opacity-100 border-r border-border/40",
       )}
     >
-      <ThreadListRoot
-        className={cn(
-          "relative flex-1 overflow-y-auto p-2",
-          collapsed && "px-1.5",
-        )}
-      >
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <ThreadListNew
-              className={cn(
-                "overflow-hidden transition-all duration-200",
-                collapsed
-                  ? "w-8 gap-0 px-2 has-[>svg]:px-2"
-                  : "w-full gap-2 px-2.5 has-[>svg]:px-2.5",
-              )}
-              labelClassName={cn(
-                "overflow-hidden transition-all duration-200",
-                collapsed ? "max-w-0 opacity-0" : "max-w-24 opacity-100",
-              )}
-            />
-          </TooltipTrigger>
-          {collapsed && (
-            <TooltipContent side="right">{t.chat.newChat}</TooltipContent>
-          )}
-        </Tooltip>
-        <div
-          aria-hidden={collapsed}
-          className={cn(
-            "mt-2 transition-opacity duration-150",
-            collapsed && "pointer-events-none opacity-0",
-          )}
-        >
-          {hasThreads && !collapsed ? (
+      <ThreadListRoot className="relative flex-1 overflow-y-auto p-2">
+        <ThreadListNew className="w-full gap-2 px-2.5 has-[>svg]:px-2.5" />
+        <div className="mt-2">
+          {hasThreads ? (
             <ThreadListSearch value={search} onValueChange={setSearch} />
           ) : null}
           <ThreadListItems searchQuery={hasThreads ? search : ""} />
@@ -229,6 +196,19 @@ function ChatInner({
             <TooltipIconButton
               variant="ghost"
               size="icon"
+              tooltip={t.chat.newChat}
+              side="bottom"
+              className="hidden size-8 md:flex"
+              asChild
+            >
+              <ThreadListNew className="size-8 p-0 justify-center">
+                <PlusIcon className="size-4 shrink-0" />
+                <span className="sr-only">{t.chat.newChat}</span>
+              </ThreadListNew>
+            </TooltipIconButton>
+            <TooltipIconButton
+              variant="ghost"
+              size="icon"
               tooltip={
                 railCollapsed ? t.chat.showThreads : t.chat.hideThreads
               }
@@ -246,7 +226,12 @@ function ChatInner({
           <div className="hidden h-full md:block">
             <ThreadRail collapsed={railCollapsed} />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-2 pb-1 md:pl-0 md:pb-1 md:pr-2">
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 flex-col overflow-hidden p-2 pb-1 md:pb-1 md:pr-2",
+              !railCollapsed && "md:pl-0",
+            )}
+          >
             {q ? (
               <div className="mb-2 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-primary">
                 <span className="font-medium text-primary">
@@ -265,7 +250,7 @@ function ChatInner({
                 "glass-surface glass-accent-ring flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl",
               )}
             >
-              <main className="min-h-0 flex-1 overflow-hidden [&_.aui-thread-root]:bg-transparent">
+              <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden [&_.aui-thread-root]:bg-transparent">
                 <Thread components={{ Welcome: ChatWelcome }} />
               </main>
             </div>

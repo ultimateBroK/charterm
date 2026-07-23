@@ -11,7 +11,14 @@ import {
   type LabSettings,
 } from "@/lib/lab-settings";
 
+import { useTradeJournalAutoSync } from "@/lib/desk/auto-sync-service";
+
 import { DashboardShell } from "./dashboard-shell";
+
+function TradeJournalAutoTracker() {
+  useTradeJournalAutoSync();
+  return null;
+}
 
 /**
  * Desk route group: shell + settings state without AI chat runtime.
@@ -44,6 +51,7 @@ export function DeskProviders({ children }: { children: ReactNode }) {
   if (!ready) {
     return (
       <I18nProvider locale={DEFAULT_LAB_SETTINGS.locale}>
+        <TradeJournalAutoTracker />
         <DashboardShell
           contentMode="desk"
           settings={DEFAULT_LAB_SETTINGS}
@@ -62,6 +70,7 @@ export function DeskProviders({ children }: { children: ReactNode }) {
         onSettingsChange({ ...settings, locale })
       }
     >
+      <TradeJournalAutoTracker />
       <DashboardShell
         contentMode="desk"
         settings={settings}

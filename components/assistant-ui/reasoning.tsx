@@ -163,6 +163,9 @@ function ReasoningFade({
   );
 }
 
+import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
+import { Badge } from "@/components/ui/badge";
+
 function ReasoningTrigger({
   active,
   duration,
@@ -172,40 +175,49 @@ function ReasoningTrigger({
   active?: boolean;
   duration?: number;
 }) {
-  const durationText = duration ? ` (${duration}s)` : "";
+  const durationText = duration ? `${duration}s` : "";
 
   return (
     <CollapsibleTrigger
       data-slot="reasoning-trigger"
       className={cn(
-        "aui-reasoning-trigger group/trigger text-muted-foreground hover:text-foreground flex max-w-[75%] origin-left items-center gap-2 py-1.5 text-sm transition-[color,scale] active:scale-[0.98]",
+        "aui-reasoning-trigger group/trigger border border-border/60 bg-card/70 hover:bg-card hover:border-primary/30 rounded-xl px-3 py-1.5 text-sm transition-all duration-150 flex items-center justify-between w-full gap-2.5 active:scale-[0.99]",
         className,
       )}
       {...props}
     >
-      <BrainIcon
-        data-slot="reasoning-trigger-icon"
-        className="aui-reasoning-trigger-icon size-4 shrink-0"
-      />
-      <span
-        data-slot="reasoning-trigger-label"
-        className="aui-reasoning-trigger-label-wrapper relative inline-block leading-none tabular-nums"
-      >
-        <span>Reasoning{durationText}</span>
+      <div className="flex items-center gap-2 min-w-0">
         {active ? (
-          <span
-            aria-hidden
-            data-slot="reasoning-trigger-shimmer"
-            className="aui-reasoning-trigger-shimmer shimmer pointer-events-none absolute inset-0 motion-reduce:animate-none"
-          >
-            Reasoning{durationText}
-          </span>
-        ) : null}
-      </span>
+          <DotMatrixLoader pattern="thinking" size={18} className="text-primary shrink-0" />
+        ) : (
+          <BrainIcon
+            data-slot="reasoning-trigger-icon"
+            className="aui-reasoning-trigger-icon size-4 text-muted-foreground shrink-0 group-hover:text-primary transition-colors"
+          />
+        )}
+        <span
+          data-slot="reasoning-trigger-label"
+          className="aui-reasoning-trigger-label-wrapper font-medium text-foreground text-xs sm:text-sm truncate"
+        >
+          {active ? "Thinking..." : "Thought Process"}
+        </span>
+        {active ? (
+          <Badge variant="running" className="text-[10px] px-2 py-0">
+            Reasoning
+          </Badge>
+        ) : (
+          durationText && (
+            <Badge variant="subtle" className="text-[10px] px-2 py-0 font-mono">
+              {durationText}
+            </Badge>
+          )
+        )}
+      </div>
+
       <ChevronDownIcon
         data-slot="reasoning-trigger-chevron"
         className={cn(
-          "aui-reasoning-trigger-chevron mt-0.5 size-4 shrink-0",
+          "aui-reasoning-trigger-chevron size-4 shrink-0 text-muted-foreground",
           "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           "-rotate-90",
           "group-data-open/trigger:rotate-0",

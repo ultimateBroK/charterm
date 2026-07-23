@@ -92,6 +92,9 @@ function ToolGroupRoot({
   );
 }
 
+import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
+import { Badge } from "@/components/ui/badge";
+
 function ToolGroupTrigger({
   count,
   active = false,
@@ -107,44 +110,41 @@ function ToolGroupTrigger({
     <CollapsibleTrigger
       data-slot="tool-group-trigger"
       className={cn(
-        "aui-tool-group-trigger group/trigger flex origin-left items-center gap-2 text-sm transition-[color,scale] active:scale-[0.98]",
+        "aui-tool-group-trigger group/trigger flex origin-left items-center justify-between text-sm transition-all duration-150 active:scale-[0.99]",
         "group-data-[variant=ghost]/tool-group-root:text-muted-foreground group-data-[variant=ghost]/tool-group-root:hover:text-foreground group-data-[variant=ghost]/tool-group-root:py-1.5",
-        "group-data-[variant=outline]/tool-group-root:w-full group-data-[variant=outline]/tool-group-root:px-4",
-        "group-data-[variant=muted]/tool-group-root:w-full group-data-[variant=muted]/tool-group-root:px-4",
+        "group-data-[variant=outline]/tool-group-root:w-full group-data-[variant=outline]/tool-group-root:px-4 group-data-[variant=outline]/tool-group-root:py-2.5 group-data-[variant=outline]/tool-group-root:rounded-xl group-data-[variant=outline]/tool-group-root:border group-data-[variant=outline]/tool-group-root:border-border/70 group-data-[variant=outline]/tool-group-root:bg-card/70 hover:group-data-[variant=outline]/tool-group-root:border-primary/30",
+        "group-data-[variant=muted]/tool-group-root:w-full group-data-[variant=muted]/tool-group-root:px-4 group-data-[variant=muted]/tool-group-root:py-2.5 group-data-[variant=muted]/tool-group-root:rounded-xl group-data-[variant=muted]/tool-group-root:border group-data-[variant=muted]/tool-group-root:border-border/50 group-data-[variant=muted]/tool-group-root:bg-muted/40",
         className,
       )}
       {...props}
     >
-      {active && (
-        <LoaderIcon
-          data-slot="tool-group-trigger-loader"
-          className="aui-tool-group-trigger-loader size-3 shrink-0 animate-spin [animation-duration:0.6s]"
-        />
-      )}
-      <span
-        data-slot="tool-group-trigger-label"
-        className={cn(
-          "aui-tool-group-trigger-label-wrapper relative inline-block text-start leading-none font-medium",
-          "group-data-[variant=ghost]/tool-group-root:font-normal",
-          "group-data-[variant=outline]/tool-group-root:grow",
-          "group-data-[variant=muted]/tool-group-root:grow",
+      <div className="flex items-center gap-2 min-w-0">
+        {active ? (
+          <DotMatrixLoader pattern="loading" size={18} className="text-primary shrink-0" />
+        ) : (
+          <div className="size-2 rounded-full bg-bull shrink-0" />
         )}
-      >
-        <span className="text-xs">{label}</span>
-        {active && (
-          <span
-            aria-hidden
-            data-slot="tool-group-trigger-shimmer"
-            className="aui-tool-group-trigger-shimmer shimmer pointer-events-none absolute inset-0 text-xs motion-reduce:animate-none"
-          >
-            {label}
-          </span>
+        <span
+          data-slot="tool-group-trigger-label"
+          className="aui-tool-group-trigger-label-wrapper font-medium text-foreground text-xs sm:text-sm"
+        >
+          {label}
+        </span>
+        {active ? (
+          <Badge variant="running" className="text-[10px] px-2 py-0">
+            Running
+          </Badge>
+        ) : (
+          <Badge variant="subtle" className="text-[10px] px-2 py-0">
+            Completed
+          </Badge>
         )}
-      </span>
+      </div>
+
       <ChevronDownIcon
         data-slot="tool-group-trigger-chevron"
         className={cn(
-          "aui-tool-group-trigger-chevron size-3 shrink-0",
+          "aui-tool-group-trigger-chevron size-4 shrink-0 text-muted-foreground",
           "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           "-rotate-90",
           "group-data-open/trigger:rotate-0",

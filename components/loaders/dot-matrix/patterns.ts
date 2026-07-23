@@ -10,7 +10,11 @@ export type DotMatrixPatternId =
   | "radar"
   | "scan"
   | "stream"
-  | "pulse";
+  | "pulse"
+  | "compile"
+  | "verify"
+  | "dock"
+  | "handshake";
 
 export type DotMatrixPattern = {
   id: DotMatrixPatternId;
@@ -60,28 +64,21 @@ const BREATH_KF = `
   50% { opacity: 0.95; }
 `;
 
+const COMPILE_KF = `
+  0% { opacity: 0.08; }
+  14% { opacity: 1; }
+  72% { opacity: 0.95; }
+  100% { opacity: 0.08; }
+`;
+
 /** Outer-ring sweep (loading spinner feel) */
 const loadingDelays = (() => {
-  // Perimeter order clockwise from top-center
   const order: Array<[number, number]> = [
-    [0, 2],
-    [0, 3],
-    [0, 4],
-    [1, 4],
-    [2, 4],
-    [3, 4],
-    [4, 4],
-    [4, 3],
-    [4, 2],
-    [4, 1],
-    [4, 0],
-    [3, 0],
-    [2, 0],
-    [1, 0],
-    [0, 0],
-    [0, 1],
+    [0, 2], [0, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4],
+    [4, 3], [4, 2], [4, 1], [4, 0], [3, 0], [2, 0], [1, 0],
+    [0, 0], [0, 1],
   ];
-  const delays = fill(() => 0.85); // dim inner
+  const delays = fill(() => 0.85);
   order.forEach(([r, c], i) => {
     delays[idx(r, c)] = (i / order.length) * 1.1;
   });
@@ -94,7 +91,7 @@ const thinkingDelays = fill((r, c) => {
   const d = ring(r, c);
   if (d === 0) return 0;
   if (d === 1) return 0.08 * ((r + c) % 4);
-  return 0.9; // outer quiet
+  return 0.9;
 });
 
 /** Radar: center + perimeter phase */
@@ -102,7 +99,6 @@ const radarDelays = fill((r, c) => {
   const d = ring(r, c);
   if (d === 0) return 0;
   if (d === 1) return 0.35;
-  // perimeter angle-ish
   const ang = Math.atan2(r - 2, c - 2);
   return 0.2 + ((ang + Math.PI) / (2 * Math.PI)) * 1.0;
 });
@@ -115,6 +111,27 @@ const streamDelays = fill((r, c) => (r * N + c) * 0.045);
 
 /** Soft whole-field breath with tiny phase by ring */
 const pulseDelays = fill((r, c) => ring(r, c) * 0.06);
+
+/** Compile: fill bottom-up */
+const compileDelays = fill((r, c) => (4 - r) * 0.24 + c * 0.096);
+
+/** Verify: checkmark pattern */
+const verifyDelays = fill((r, c) => {
+  if (r === 2 && c === 0) return 0;
+  if (r === 3 && c === 1) return 0.2;
+  if (r === 4 && c === 2) return 0.4;
+  if (r === 3 && c === 3) return 0.6;
+  if (r === 2 && c === 4) return 0.8;
+  if (r === 1 && c === 4) return 1.0;
+  if (r === 0 && c === 4) return 1.2;
+  return 0.95;
+});
+
+/** Dock: bottom row fill bar */
+const dockDelays = fill((r, c) => (r === 4 ? c * 0.333 : 0.9));
+
+/** Handshake: diagonal meeting */
+const handshakeDelays = fill((r, c) => (r === c ? (r <= 2 ? r * 0.333 : (4 - r) * 0.333) : 0.9));
 
 export const DOT_MATRIX_PATTERNS: Record<DotMatrixPatternId, DotMatrixPattern> =
   {
@@ -159,6 +176,34 @@ export const DOT_MATRIX_PATTERNS: Record<DotMatrixPatternId, DotMatrixPattern> =
       easing: "ease-in-out",
       delays: pulseDelays,
       keyframes: BREATH_KF,
+    },
+    compile: {
+      id: "compile",
+      duration: 1.4,
+      easing: "ease-in-out",
+      delays: compileDelays,
+      keyframes: COMPILE_KF,
+    },
+    verify: {
+      id: "verify",
+      duration: 1.4,
+      easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+      delays: verifyDelays,
+      keyframes: TRAIL_KF,
+    },
+    dock: {
+      id: "dock",
+      duration: 1.2,
+      easing: "ease-in-out",
+      delays: dockDelays,
+      keyframes: COMPILE_KF,
+    },
+    handshake: {
+      id: "handshake",
+      duration: 1.2,
+      easing: "ease-in-out",
+      delays: handshakeDelays,
+      keyframes: TRAIL_KF,
     },
   };
 

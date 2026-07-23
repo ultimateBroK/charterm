@@ -4,10 +4,10 @@ import { DotMatrixCore } from "./core";
 import type { DotMatrixPatternId } from "./patterns";
 
 export function DeskLoadingState({
-  label = "Loading…",
+  label = "Loading workspace…",
   pattern = "loading",
   className,
-  size = 36,
+  size = 40,
 }: {
   label?: string;
   pattern?: DotMatrixPatternId;
@@ -17,14 +17,16 @@ export function DeskLoadingState({
   return (
     <div
       className={cn(
-        "glass-surface flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl px-4 py-10",
+        "border border-border/70 bg-card/80 backdrop-blur-md flex min-h-48 flex-col items-center justify-center gap-3.5 rounded-2xl p-8 shadow-xs transition-all",
         className,
       )}
       role="status"
       aria-live="polite"
     >
-      <DotMatrixCore pattern={pattern} size={size} label={label} />
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <div className="p-3 rounded-2xl bg-primary/10 border border-primary/15 shadow-inner">
+        <DotMatrixCore pattern={pattern} size={size} className="text-primary" label={label} />
+      </div>
+      <p className="text-xs font-medium text-muted-foreground tracking-wide">{label}</p>
     </div>
   );
 }

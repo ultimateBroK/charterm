@@ -124,6 +124,41 @@ function ToolFallbackDuration({
   );
 }
 
+import { DotMatrixLoader, type DotMatrixPatternId } from "@/components/loaders/dot-matrix";
+import { Badge } from "@/components/ui/badge";
+
+function getToolPattern(toolName: string): DotMatrixPatternId {
+  const lower = toolName.toLowerCase();
+  if (
+    lower.includes("search") ||
+    lower.includes("query") ||
+    lower.includes("fetch") ||
+    lower.includes("scan") ||
+    lower.includes("weather")
+  ) {
+    return "radar";
+  }
+  if (
+    lower.includes("code") ||
+    lower.includes("terminal") ||
+    lower.includes("run") ||
+    lower.includes("compile") ||
+    lower.includes("exec") ||
+    lower.includes("forex") ||
+    lower.includes("indicator")
+  ) {
+    return "compile";
+  }
+  if (
+    lower.includes("verify") ||
+    lower.includes("check") ||
+    lower.includes("test")
+  ) {
+    return "verify";
+  }
+  return "loading";
+}
+
 function ToolFallbackTrigger({
   toolName,
   status,
@@ -139,56 +174,73 @@ function ToolFallbackTrigger({
     status?.type === "incomplete" && status.reason === "cancelled";
 
   const Icon = statusIconMap[statusType];
-  const label = isCancelled ? "Cancelled tool" : "Used tool";
+  const label = isCancelled ? "Cancelled" : isRunning ? "Executing" : "Executed";
+  const pattern = getToolPattern(toolName);
 
   return (
     <CollapsibleTrigger
       data-slot="tool-fallback-trigger"
       className={cn(
-        "aui-tool-fallback-trigger group/trigger text-muted-foreground hover:text-foreground flex w-fit origin-left items-center gap-2 py-1.5 text-sm transition-[color,scale] active:scale-[0.98]",
+        "aui-tool-fallback-trigger group/trigger border border-border/70 bg-card/80 hover:bg-card hover:border-primary/30 rounded-xl px-3.5 py-2 text-sm shadow-2xs transition-all duration-150 flex items-center justify-between w-full gap-3 active:scale-[0.99]",
         className,
       )}
       {...props}
     >
-      <Icon
-        data-slot="tool-fallback-trigger-icon"
-        className={cn(
-          "aui-tool-fallback-trigger-icon size-4 shrink-0",
-          isCancelled && "text-muted-foreground",
-          isRunning && "animate-spin [animation-duration:0.6s]",
+      <div className="flex items-center gap-2.5 min-w-0">
+        {isRunning ? (
+          <DotMatrixLoader pattern={pattern} size={18} className="text-primary shrink-0" />
+        ) : (
+          <Icon
+            data-slot="tool-fallback-trigger-icon"
+            className={cn(
+              "aui-tool-fallback-trigger-icon size-4 shrink-0",
+              isCancelled && "text-muted-foreground",
+              statusType === "complete" && "text-bull",
+              statusType === "requires-action" && "text-warn",
+              statusType === "incomplete" && !isCancelled && "text-destructive",
+            )}
+          />
         )}
-      />
-      <span
-        data-slot="tool-fallback-trigger-label"
-        className={cn(
-          "aui-tool-fallback-trigger-label-wrapper relative inline-block text-start leading-none",
-          isCancelled && "text-muted-foreground line-through",
-        )}
-      >
-        <span>
-          {label}: <b>{toolName}</b>
+        <span
+          data-slot="tool-fallback-trigger-label"
+          className={cn(
+            "aui-tool-fallback-trigger-label-wrapper truncate font-medium text-foreground text-xs sm:text-sm",
+            isCancelled && "text-muted-foreground line-through",
+          )}
+        >
+          {toolName}
         </span>
-        {isRunning && (
-          <span
-            aria-hidden
-            data-slot="tool-fallback-trigger-shimmer"
-            className="aui-tool-fallback-trigger-shimmer shimmer pointer-events-none absolute inset-0 motion-reduce:animate-none"
-          >
-            {label}: <b>{toolName}</b>
-          </span>
-        )}
-      </span>
-      <ToolFallbackDuration />
-      <ChevronDownIcon
-        data-slot="tool-fallback-trigger-chevron"
-        className={cn(
-          "aui-tool-fallback-trigger-chevron size-4 shrink-0",
-          "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-          "-rotate-90",
-          "group-data-open/trigger:rotate-0",
-          "group-data-panel-open/trigger:rotate-0",
-        )}
-      />
+        <Badge
+          variant={
+            isRunning
+              ? "running"
+              : statusType === "complete"
+              ? "success"
+              : statusType === "requires-action"
+              ? "warn"
+              : isCancelled
+              ? "subtle"
+              : "destructive"
+          }
+          className="text-[10px] px-2 py-0"
+        >
+          {label}
+        </Badge>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        <ToolFallbackDuration />
+        <ChevronDownIcon
+          data-slot="tool-fallback-trigger-chevron"
+          className={cn(
+            "aui-tool-fallback-trigger-chevron size-4 shrink-0 text-muted-foreground",
+            "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            "-rotate-90",
+            "group-data-open/trigger:rotate-0",
+            "group-data-panel-open/trigger:rotate-0",
+          )}
+        />
+      </div>
     </CollapsibleTrigger>
   );
 }

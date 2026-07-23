@@ -112,7 +112,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
   return (
     <ThreadPrimitive.Root
-      className="aui-root aui-thread-root @container flex h-full min-h-0 flex-col bg-transparent"
+      className="aui-root aui-thread-root @container flex h-full min-h-0 flex-1 flex-col bg-transparent"
       style={{
         ["--thread-max-width" as string]: "56rem",
         ["--composer-bg" as string]:
@@ -349,23 +349,25 @@ const AssistantWorkingIndicator: FC = () => {
     return (
       <span
         data-slot="aui_assistant-message-indicator"
-        className="text-muted-foreground inline-flex items-center gap-2 align-middle"
+        className="text-muted-foreground inline-flex items-center gap-2.5 py-1.5 px-3 rounded-full border border-border/60 bg-card/60 backdrop-blur-xs shadow-2xs align-middle"
       >
         <DotMatrixLoader
-          className="size-4 text-bull"
+          pattern="loading"
+          size={18}
+          className="text-primary shrink-0"
           label="Connecting"
         />
-        <span className="text-sm">Connecting</span>
+        <span className="text-xs font-medium text-foreground/80">Connecting...</span>
       </span>
     );
   }
   return (
     <span
       data-slot="aui_assistant-message-indicator"
-      className="animate-pulse font-sans text-bull"
+      className="inline-flex items-center gap-1.5 ml-1.5 align-middle"
       aria-label="Assistant is working"
     >
-      {"●"}
+      <DotMatrixLoader pattern="stream" size={16} className="text-primary" />
     </span>
   );
 };
