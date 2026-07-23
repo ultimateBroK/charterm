@@ -48,7 +48,7 @@ function HourAxis() {
   return (
     <div className="select-none px-0.5">
       {/* ticks aligned to bar width */}
-      <div className="relative h-3 border-t border-white/[0.08] pt-0">
+      <div className="relative h-3 border-t border-border/60 pt-0">
         {MINOR_HOURS.map((h) => {
           const major = h % 3 === 0;
           return (
@@ -64,8 +64,8 @@ function HourAxis() {
                 className={cn(
                   "mx-auto w-px",
                   major
-                    ? "h-3 bg-white/45"
-                    : "h-1.5 bg-white/18",
+                    ? "h-3 bg-foreground/45"
+                    : "h-1.5 bg-foreground/20",
                 )}
               />
             </div>
@@ -159,7 +159,7 @@ function Track({
         </span>
       </div>
 
-      <div className="relative h-9 rounded-lg border border-white/[0.08] bg-black/55">
+      <div className="relative h-9 rounded-lg border border-border/60 bg-muted/40 dark:bg-black/55">
         {MINOR_HOURS.map((h) => {
           if (h === 0 || h === 24) return null;
           const major = h % 3 === 0;
@@ -168,7 +168,7 @@ function Track({
               key={h}
               className={cn(
                 "pointer-events-none absolute inset-y-0 w-px",
-                major ? "bg-white/[0.14]" : "bg-white/[0.05]",
+                major ? "bg-foreground/15" : "bg-foreground/5",
               )}
               style={{ left: `${hourPct(h)}%` }}
             />
@@ -195,11 +195,11 @@ function Track({
         )}
 
         <div
-          className="absolute inset-y-0 z-10 w-0.5 bg-white shadow-[0_0_10px_rgba(255,255,255,0.55)]"
+          className="absolute inset-y-0 z-10 w-0.5 bg-foreground shadow-[0_0_10px_var(--glow-primary)]"
           style={{ left: `calc(${nowPct}% - 1px)` }}
         />
         <div
-          className="absolute -top-0.5 z-10 size-2 -translate-x-1/2 rounded-full bg-white ring-2 ring-black/50"
+          className="absolute -top-0.5 z-10 size-2 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-background"
           style={{ left: `${nowPct}%` }}
         />
       </div>

@@ -1,11 +1,17 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
+  ActivityIcon,
+  BotIcon,
   CandlestickChartIcon,
-  MessageSquareIcon,
+  CompassIcon,
+  LayersIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
 } from "lucide-react";
 
 import type { DeskSnapshotRow, DeskSessionResponse } from "@/lib/desk";
@@ -14,7 +20,7 @@ import {
   formatRemaining,
   windowRemainingMin,
 } from "@/lib/forex/sessions/window-math";
-import { useI18n } from "@/lib/i18n";
+import { fill, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { MiniSparkline } from "./mini-sparkline";
@@ -27,147 +33,321 @@ function fmt(n: number, decimals: number) {
   });
 }
 
-/** Focus tile — one solid block, no nested chrome. */
+/** Upgraded Focus Hero tile with dynamic symbol selector, market bias pill, and fully localized labels. */
 export function OverviewHero({
   focus,
   session,
+  watchlistItems,
+  onSelectSymbol,
   className,
 }: {
   focus: DeskSnapshotRow | null;
   session?: DeskSessionResponse | null;
+  watchlistItems?: DeskSnapshotRow[];
+  onSelectSymbol?: (symbol: string) => void;
   className?: string;
 }) {
   const { t } = useI18n();
   const symbol = focus?.symbol ?? DEFAULT_FOCUS_SYMBOL;
   const up = focus ? focus.changePct >= 0 : true;
   const dead = !focus || Boolean(focus.error) || focus.bars === 0;
-  const primary = session?.sessions[0];
-  const rem =
-    primary && session
+
+  const primarySession = session?.sessions[0];
+  const remMin =
+    primarySession && session
       ? windowRemainingMin(session.minuteOfDay, {
-          startMin: primary.startMin,
-          endMin: primary.endMin,
+          startMin: primarySession.startMin,
+          endMin: primarySession.endMin,
         })
       : null;
+
+  // Calculate range bounds & position from sparkline
+  const sparkBounds = useMemo(() => {
+    if (!focus?.spark?.length) return null;
+    const min = Math.min(...focus.spark);
+    const max = Math.max(...focus.spark);
+    const range = max - min;
+    const posPct = range > 0 ? ((focus.last - min) / range) * 100 : 50;
+    return { min, max, posPct: Math.max(0, Math.min(100, posPct)) };
+  }, [focus]);
+
+  // Market Bias Logic based on changePct & SMA relation
+  const marketBias = useMemo(() => {
+    if (!focus || dead) return { label: "N/A", tone: "neutral" as const };
+    const aboveSma = focus.last >= focus.sma;
+    if (focus.changePct > 0.1 && aboveSma) {
+      return { label: t.overview.biasBullish, tone: "bull" as const };
+    } else if (focus.changePct < -0.1 && !aboveSma) {
+      return { label: t.overview.biasBearish, tone: "bear" as const };
+    } else {
+      return { label: t.overview.biasConsolidating, tone: "neutral" as const };
+    }
+  }, [focus, dead, t]);
+
+  // SMA distance calculation
+  const smaDiff = useMemo(() => {
+    if (!focus || dead || !focus.sma) return null;
+    const diff = focus.last - focus.sma;
+    const diffPct = (diff / focus.sma) * 100;
+    return {
+      diff,
+      diffPct,
+      above: diff >= 0,
+    };
+  }, [focus, dead]);
+
+  // Top symbol quick options
+  const topSymbols = useMemo(() => {
+    const list = watchlistItems?.map((i) => i.symbol) ?? [
+      "XAUUSD",
+      "EURUSD",
+      "GBPUSD",
+      "BTCUSD",
+      "USDJPY",
+    ];
+    return Array.from(new Set(list)).slice(0, 5);
+  }, [watchlistItems]);
+
   const analyzeHref = `/analyze?symbol=${symbol}&tf=${focus?.timeframe ?? "h1"}`;
-  const chatQ = `${symbol} ${focus?.timeframe ?? "h1"}: overview + levels + session`;
+  const smcHref = `/analyze?symbol=${symbol}&tf=${focus?.timeframe ?? "h1"}&tab=smc`;
+  const chatQ = `${symbol} ${(focus?.timeframe ?? "h1").toUpperCase()}: SMC & session overview`;
 
   return (
     <section
       className={cn(
-        "glass-elevated flex h-full flex-col justify-between rounded-2xl p-4",
+        "glass-elevated relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-4 transition-all duration-300 sm:p-5",
+        up
+          ? "border-bull/25 shadow-[0_0_25px_-5px_rgba(16,185,129,0.12)]"
+          : "border-bear/25 shadow-[0_0_25px_-5px_rgba(239,68,68,0.12)]",
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-medium tracking-[0.1em] text-muted-foreground uppercase">
-            {t.overview.heroFocus}
-          </p>
-          <h2 className="mt-1 font-mono text-2xl font-bold tracking-tight sm:text-3xl">
-            {symbol}
-          </h2>
-          <p className="text-[11px] text-muted-foreground">
-            {focus?.label ?? "Gold / USD"} ·{" "}
-            {(focus?.timeframe ?? "h1").toUpperCase()}
-            {primary ? (
-              <span className="text-foreground/70">
-                {" "}
-                · {primary.label}
-                {rem != null ? ` · ${formatRemaining(rem)}` : ""}
-              </span>
-            ) : null}
-          </p>
+      {/* Dynamic ambient background glow */}
+      <div
+        className={cn(
+          "pointer-events-none absolute -top-20 -right-20 size-56 rounded-full blur-3xl opacity-20 transition-all duration-500",
+          up ? "bg-bull" : "bg-bear",
+        )}
+      />
+
+      {/* Header: Title + Quick Symbol Selector */}
+      <div className="relative z-10 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 pb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1.5 text-[10px] font-bold tracking-[0.1em] text-muted-foreground uppercase">
+              <CompassIcon className="size-3 text-primary" />
+              {t.overview.heroFocus}
+            </span>
+            <span className="rounded-md bg-primary/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-primary uppercase">
+              {(focus?.timeframe ?? "h1").toUpperCase()}
+            </span>
+          </div>
+
+          {/* Quick Symbol Switcher Pills */}
+          {topSymbols.length > 0 && onSelectSymbol && (
+            <div className="flex items-center gap-1">
+              {topSymbols.map((sym) => (
+                <button
+                  key={sym}
+                  onClick={() => onSelectSymbol(sym)}
+                  className={cn(
+                    "rounded-md px-2 py-0.5 font-mono text-[10px] font-bold transition-all cursor-pointer",
+                    sym === symbol
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground",
+                  )}
+                >
+                  {sym}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {!dead && focus ? (
-          <Badge
-            variant={up ? "bull" : "bear"}
-            dot
-            className="text-[13px] font-semibold tabular-nums px-2.5 py-1"
-          >
-            {up ? (
-              <ArrowUpRightIcon className="size-3.5" />
-            ) : (
-              <ArrowDownRightIcon className="size-3.5" />
-            )}
-            {up ? "+" : ""}
-            {focus.changePct.toFixed(2)}%
-          </Badge>
-        ) : null}
+
+        {/* Symbol Info & Price Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-mono text-2xl font-black tracking-tight sm:text-3xl">
+              {symbol}
+            </h2>
+            <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+              {focus?.label ?? "Gold / USD"}
+              {primarySession ? (
+                <span className="text-foreground/80">
+                  {" "}
+                  · {t.overview.sessionLabel} {primarySession.label}
+                  {remMin != null ? ` (${formatRemaining(remMin)})` : ""}
+                </span>
+              ) : null}
+            </p>
+          </div>
+
+          {!dead && focus ? (
+            <div className="flex flex-col items-end gap-1.5">
+              <Badge
+                variant={up ? "bull" : "bear"}
+                dot
+                className="px-3 py-1 font-mono text-[13px] font-bold tabular-nums shadow-sm"
+              >
+                {up ? (
+                  <ArrowUpRightIcon className="size-4" />
+                ) : (
+                  <ArrowDownRightIcon className="size-4" />
+                )}
+                {up ? "+" : ""}
+                {focus.changePct.toFixed(2)}%
+              </Badge>
+
+              {/* Market Bias Pill */}
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase shadow-xs",
+                  marketBias.tone === "bull" &&
+                    "bg-bull/15 text-bull border border-bull/30",
+                  marketBias.tone === "bear" &&
+                    "bg-bear/15 text-bear border border-bear/30",
+                  marketBias.tone === "neutral" &&
+                    "bg-muted/50 text-muted-foreground border border-border/40",
+                )}
+              >
+                {marketBias.tone === "bull" ? (
+                  <TrendingUpIcon className="size-3" />
+                ) : marketBias.tone === "bear" ? (
+                  <TrendingDownIcon className="size-3" />
+                ) : (
+                  <ActivityIcon className="size-3" />
+                )}
+                {marketBias.label}
+              </span>
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      <p
-        className={cn(
-          "mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl",
-          dead && "text-muted-foreground",
-        )}
-      >
-        {dead || !focus ? "—" : fmt(focus.last, focus.decimals)}
-      </p>
+      {/* Main Price Display & SMA Metrics */}
+      <div className="relative z-10 mt-3.5 rounded-xl border border-border/40 bg-muted/20 p-3">
+        <div className="flex items-baseline justify-between">
+          <div>
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              {t.overview.livePrice}
+            </span>
+            <p
+              className={cn(
+                "font-mono text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl",
+                dead && "text-muted-foreground",
+              )}
+            >
+              {dead || !focus ? "—" : fmt(focus.last, focus.decimals)}
+            </p>
+          </div>
 
-      {!dead && focus ? (
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
-          <span>
-            {t.snapshot.range}{" "}
-            <span className="font-mono tabular-nums text-foreground/80">
-              {focus.rangePct.toFixed(2)}%
-            </span>
-          </span>
-          <span>
-            {t.snapshot.vol}{" "}
-            <span className="font-mono tabular-nums text-foreground/80">
-              {focus.volatilityPct.toFixed(2)}
-            </span>
-          </span>
-          <span>
-            {t.snapshot.sma}{" "}
-            <span className="font-mono tabular-nums text-foreground/80">
-              {fmt(focus.sma, focus.decimals)}
-            </span>
-          </span>
+          {!dead && focus && smaDiff && (
+            <div className="text-right font-mono text-[11px]">
+              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+                {t.overview.smaIndicator}
+              </span>
+              <span className="font-bold text-foreground">
+                {fmt(focus.sma, focus.decimals)}
+              </span>
+              <span
+                className={cn(
+                  "block text-[10px] font-bold tabular-nums",
+                  smaDiff.above ? "text-bull" : "text-bear",
+                )}
+              >
+                {smaDiff.above ? "+" : ""}
+                {smaDiff.diff.toFixed(2)} ({smaDiff.above ? "+" : ""}
+                {smaDiff.diffPct.toFixed(2)}%)
+              </span>
+            </div>
+          )}
         </div>
-      ) : (
-        <p className="mt-2 text-[12px] text-muted-foreground">
-          {t.overview.heroLoading}
-        </p>
-      )}
 
-      <div className="mt-3 min-h-[48px]">
+        {/* Intraday Range / Min-Max Gauge */}
+        {!dead && focus && sparkBounds ? (
+          <div className="mt-3 border-t border-border/30 pt-2.5 space-y-1">
+            <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground">
+              <span>
+                {t.overview.low}:{" "}
+                <span className="font-bold text-foreground/90">
+                  {fmt(sparkBounds.min, focus.decimals)}
+                </span>
+              </span>
+              <span className="font-sans text-[9px] font-bold uppercase text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+                {fill(t.overview.rangePosition, { n: sparkBounds.posPct.toFixed(0) })}
+              </span>
+              <span>
+                {t.overview.high}:{" "}
+                <span className="font-bold text-foreground/90">
+                  {fmt(sparkBounds.max, focus.decimals)}
+                </span>
+              </span>
+            </div>
+            <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted/80">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-500",
+                  up ? "bg-bull" : "bg-bear",
+                )}
+                style={{ width: `${sparkBounds.posPct}%` }}
+              />
+            </div>
+          </div>
+        ) : (
+          <p className="mt-2 text-[12px] text-muted-foreground">
+            {t.overview.heroLoading}
+          </p>
+        )}
+      </div>
+
+      {/* Sparkline Visual */}
+      <div className="relative z-10 mt-3 min-h-[44px]">
         {focus?.spark?.length ? (
           <MiniSparkline
             values={focus.spark}
             positive={up}
-            className="h-12 w-full max-w-none"
-            width={280}
-            height={48}
-            strokeWidth={1.75}
+            className="h-11 w-full max-w-none"
+            width={320}
+            height={44}
+            strokeWidth={2}
             fill
           />
         ) : (
-          <div className="h-12 w-full rounded-md bg-muted/10" />
+          <div className="h-11 w-full rounded-md bg-muted/10 animate-pulse" />
         )}
       </div>
 
-      <div className="mt-3 flex gap-2">
+      {/* Structured Action Buttons */}
+      <div className="relative z-10 mt-3.5 flex flex-wrap gap-2">
         <Link
           href={analyzeHref}
           className={cn(
-            "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-[12px] font-semibold",
-            "bg-primary text-primary-foreground hover:bg-primary/90",
+            "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold shadow-sm transition-all",
+            "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]",
           )}
         >
           <CandlestickChartIcon className="size-3.5" />
           {t.overview.heroAnalyze}
         </Link>
         <Link
-          href={`/chat?q=${encodeURIComponent(chatQ)}`}
+          href={smcHref}
           className={cn(
-            "glass-chip inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-[12px] font-medium",
-            "hover:border-[color:var(--glass-border-accent)] hover:text-primary",
+            "glass-chip inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-all",
+            "hover:border-primary/50 hover:text-primary active:scale-[0.98]",
           )}
         >
-          <MessageSquareIcon className="size-3.5" />
-          {t.overview.heroChat}
+          <LayersIcon className="size-3.5 text-primary" />
+          {t.overview.smcStructure}
+        </Link>
+        <Link
+          href={`/chat?q=${encodeURIComponent(chatQ)}`}
+          className={cn(
+            "glass-chip inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-all",
+            "hover:border-primary/50 hover:text-primary active:scale-[0.98]",
+          )}
+        >
+          <BotIcon className="size-3.5 text-primary" />
+          {t.overview.heroChatAi}
         </Link>
       </div>
     </section>

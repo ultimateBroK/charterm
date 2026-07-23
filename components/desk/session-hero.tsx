@@ -62,7 +62,7 @@ function Divider() {
   return (
     <div
       aria-hidden
-      className="hidden w-px shrink-0 self-stretch bg-gradient-to-b from-transparent via-white/10 to-transparent sm:block"
+      className="hidden w-px shrink-0 self-stretch bg-gradient-to-b from-transparent via-border to-transparent sm:block"
     />
   );
 }
@@ -132,7 +132,7 @@ export function SessionHero({ className }: { className?: string }) {
         <Cell
           label={t.sessions.sessionLabel}
           accent="emerald"
-          className="col-span-2 border-t border-white/[0.05] sm:col-span-1 sm:flex-1 sm:border-t-0"
+          className="col-span-2 border-t border-border/40 sm:col-span-1 sm:flex-1 sm:border-t-0"
         >
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <p
@@ -159,7 +159,7 @@ export function SessionHero({ className }: { className?: string }) {
         <Cell
           label={t.sessions.killzoneLabel}
           accent={killzones.length ? "amber" : "neutral"}
-          className="border-t border-white/[0.05] sm:min-w-[8rem] sm:flex-none sm:border-t-0"
+          className="border-t border-border/40 sm:min-w-[8rem] sm:flex-none sm:border-t-0"
         >
           <p
             className={cn(
@@ -179,7 +179,7 @@ export function SessionHero({ className }: { className?: string }) {
         <Cell
           label={t.sessions.silverBulletLabel}
           accent={sbActive.length ? "violet" : "neutral"}
-          className="border-t border-white/[0.05] sm:min-w-[9rem] sm:flex-none sm:border-t-0"
+          className="border-t border-border/40 sm:min-w-[9rem] sm:flex-none sm:border-t-0"
         >
           <div className="flex flex-wrap gap-1">
             {sbActive.length === 0 ? (
@@ -188,7 +188,7 @@ export function SessionHero({ className }: { className?: string }) {
               sbActive.map((w) => (
                 <span
                   key={w.id}
-                  className="rounded-md bg-violet-500/85 px-1.5 py-0.5 text-[11px] font-semibold text-white"
+                  className="rounded-md border border-violet-500/30 bg-violet-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-violet-400 dark:text-violet-200"
                 >
                   {w.label.replace(" Silver Bullet", "")} · {t.common.now}
                 </span>

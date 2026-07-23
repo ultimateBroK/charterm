@@ -10,6 +10,7 @@ import {
 
 import { DeskLoadingState } from "@/components/loaders/dot-matrix";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type {
   DeskCalendarResponse,
@@ -28,17 +29,14 @@ import { EmptyState } from "./empty-state";
 import { MarketBoard } from "./market-board";
 import { OverviewCalendarList } from "./overview-calendar-list";
 import { OverviewHero } from "./overview-hero";
+import { OverviewKpiStrip } from "./overview-kpi-strip";
 import { PageHeader } from "./page-header";
 import { SessionPulseBar } from "./session-pulse-bar";
 
 type AnalyzePref = { symbol: string; timeframe: string };
 
 /**
- * Overview as a 2×2 lego grid — equal tiles, no orphan stacks.
- *
- *  ┌──────────── focus ────────────┬── session ──┐
- *  ├──────────── market ───────────┼── calendar ─┤
- *  └───────────────────────────────┴─────────────┘
+ * Overview Command Desk Page with KPI Strip & Lego Grid.
  */
 export function OverviewPage() {
   const { t } = useI18n();
@@ -47,6 +45,7 @@ export function OverviewPage() {
   const cal = useDeskFetch<DeskCalendarResponse>(
     "/api/desk/calendar?scope=next_24h&limit=6",
   );
+  const [focusSymbol, setFocusSymbol] = useState<string>(DEFAULT_FOCUS_SYMBOL);
   const [pinned, setPinned] = useState<AnalyzePref>({
     symbol: DEFAULT_ANALYZE_SYMBOL,
     timeframe: DEFAULT_ANALYZE_TF,
@@ -72,20 +71,22 @@ export function OverviewPage() {
 
   const loading = wl.loading || sess.loading || cal.loading;
   const pinHref = `/analyze?symbol=${pinned.symbol}&tf=${pinned.timeframe}`;
-  const focusChat = `${DEFAULT_FOCUS_SYMBOL} h1: overview + levels + session`;
+  const focusChat = `${focusSymbol} h1: overview + levels + session`;
 
   const focus = useMemo(() => {
     const items = wl.data?.items;
     if (!items?.length) return null;
     return (
+      items.find((i) => i.symbol === focusSymbol && !i.error) ??
       items.find((i) => i.symbol === DEFAULT_FOCUS_SYMBOL && !i.error) ??
       items.find((i) => !i.error) ??
       null
     );
-  }, [wl.data]);
+  }, [wl.data, focusSymbol]);
 
   return (
-    <div className="flex flex-col space-y-2">
+    <div className="flex flex-col space-y-3">
+      {/* Header */}
       <PageHeader
         title={t.overview.title}
         description={t.overview.description}
@@ -96,10 +97,11 @@ export function OverviewPage() {
               size="sm"
               onClick={refreshAll}
               disabled={loading}
-              className="h-8 border-white/10 bg-transparent"
+              className="h-8 border-border/60 bg-transparent hover:bg-accent/40"
             >
               <RefreshCwIcon
-                className={`size-3.5 ${loading ? "animate-spin" : ""}`}
+                className={cn("size-3.5", loading && "animate-spin")}
+                aria-hidden
               />
               <span className="hidden sm:inline">{t.common.refresh}</span>
             </Button>
@@ -111,7 +113,7 @@ export function OverviewPage() {
             >
               <Link href={pinHref}>
                 <CandlestickChartIcon className="size-3.5" />
-                <span className="font-mono text-[12px]">
+                <span className="font-mono text-[12px] font-semibold">
                   {pinned.symbol} {pinned.timeframe.toUpperCase()}
                 </span>
               </Link>
@@ -126,6 +128,14 @@ export function OverviewPage() {
         }
       />
 
+      {/* Top Quick KPI Strip */}
+      <OverviewKpiStrip
+        session={sess.data}
+        calendar={cal.data}
+        watchlist={wl.data}
+      />
+
+      {/* Main Grid */}
       {loading && !wl.data && !sess.data ? (
         <DeskLoadingState
           pattern="scan"
@@ -134,19 +144,21 @@ export function OverviewPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-3">
-          {/* Row 1 — equal height tiles */}
+          {/* Row 1 — Hero Focus Tile + Live Session Pulse */}
           <OverviewHero
             focus={focus}
             session={sess.data}
-            className="lg:col-span-7 lg:min-h-[280px]"
+            watchlistItems={wl.data?.items}
+            onSelectSymbol={(sym) => setFocusSymbol(sym)}
+            className="lg:col-span-7 lg:min-h-[300px]"
           />
           <SessionPulseBar
             data={sess.data}
             error={sess.error}
-            className="lg:col-span-5 lg:min-h-[280px]"
+            className="lg:col-span-5 lg:min-h-[300px]"
           />
 
-          {/* Row 2 — market + calendar, same card language */}
+          {/* Row 2 — Market Board + Calendar Timeline */}
           <DeskCard
             flush
             title={t.overview.watchlistTitle}
@@ -161,7 +173,7 @@ export function OverviewPage() {
                 <Link href="/watchlist">{t.common.fullList}</Link>
               </Button>
             }
-            className="lg:col-span-7 lg:min-h-[320px]"
+            className="lg:col-span-7 lg:min-h-[340px]"
             bodyClassName="pt-0 pb-1"
           >
             {wl.error ? (
@@ -184,12 +196,12 @@ export function OverviewPage() {
           <OverviewCalendarList
             data={cal.data}
             error={cal.error}
-            className="lg:col-span-5 lg:min-h-[320px]"
+            className="lg:col-span-5 lg:min-h-[340px]"
           />
         </div>
       )}
 
-      <p className="pt-0.5 text-center text-[10px] tracking-wide text-muted-foreground/50">
+      <p className="pt-1 text-center text-[10px] tracking-wide text-muted-foreground/50">
         {t.common.educational}
       </p>
     </div>

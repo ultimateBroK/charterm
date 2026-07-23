@@ -34,7 +34,7 @@ function Kpi({
         ? "dark:border-bear/25"
         : accent === "amber"
           ? "dark:border-amber-500/20"
-          : "dark:border-white/[0.06]";
+          : "border-border/40";
 
   const body = (
     <div

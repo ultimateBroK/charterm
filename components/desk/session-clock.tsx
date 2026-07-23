@@ -96,8 +96,8 @@ export function SessionClock({
               className={cn(
                 "rounded-md px-2 py-0.5 text-[11px]",
                 sb.active
-                  ? "border-0 bg-violet-500/85 text-white hover:bg-violet-500/85"
-                  : "border-white/10 text-muted-foreground",
+                  ? "border-violet-500/30 bg-violet-500/20 text-violet-400 dark:text-violet-200"
+                  : "border-border/60 text-muted-foreground",
               )}
             >
               {sb.label.replace(" Silver Bullet", "")}

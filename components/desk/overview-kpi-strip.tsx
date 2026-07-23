@@ -1,0 +1,246 @@
+"use client";
+
+import { useMemo } from "react";
+import Link from "next/link";
+import {
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
+  ClockIcon,
+  FlameIcon,
+  GlobeIcon,
+  ZapIcon,
+} from "lucide-react";
+
+import type {
+  DeskCalendarResponse,
+  DeskSessionResponse,
+  WatchlistResponse,
+} from "@/lib/desk";
+import {
+  FOREX_SESSIONS,
+  ICT_KILLZONES,
+  isInSessionWindow,
+  isInWindow,
+} from "@/lib/forex/sessions/definitions";
+import {
+  formatDuration,
+  windowRemainingMin,
+} from "@/lib/forex/sessions/window-math";
+import { useI18n } from "@/lib/i18n";
+import { formatEventTimeShortPair, LABEL_UTC7 } from "@/lib/time/display";
+import { cn } from "@/lib/utils";
+
+export function OverviewKpiStrip({
+  session,
+  calendar,
+  watchlist,
+  className,
+}: {
+  session?: DeskSessionResponse | null;
+  calendar?: DeskCalendarResponse | null;
+  watchlist?: WatchlistResponse | null;
+  className?: string;
+}) {
+  const { t } = useI18n();
+
+  // 1. Session status calculation
+  const sessionInfo = useMemo(() => {
+    if (!session) return null;
+    const minute = session.minuteOfDay;
+    const active = FOREX_SESSIONS.filter((w) => isInWindow(minute, w));
+    const primary =
+      FOREX_SESSIONS.find((w) => w.id === session.sessions[0]?.id) ??
+      active[0] ??
+      null;
+    const rem = primary
+      ? windowRemainingMin(minute, {
+          startMin: primary.startMin,
+          endMin: primary.endMin,
+        })
+      : null;
+
+    const nowMs = Date.parse(session.nowUtc) || Date.now();
+    const activeKz = ICT_KILLZONES.filter((w) => isInSessionWindow(nowMs, w));
+    const sb = session.silverBullets.find((s) => s.active);
+
+    return {
+      primary,
+      rem,
+      activeKz,
+      sb,
+    };
+  }, [session]);
+
+  // 2. Next High Impact Event calculation
+  const nextEvent = useMemo(() => {
+    if (!calendar?.events?.length) return null;
+    const highEvents = calendar.events.filter((e) => e.impact === "high");
+    return highEvents[0] ?? calendar.events[0] ?? null;
+  }, [calendar]);
+
+  // 3. Top Mover calculation
+  const topMover = useMemo(() => {
+    const items = watchlist?.items;
+    if (!items?.length) return null;
+    const valid = items.filter((i) => !i.error && i.bars > 0);
+    if (!valid.length) return null;
+
+    return [...valid].sort(
+      (a, b) => Math.abs(b.changePct) - Math.abs(a.changePct),
+    )[0];
+  }, [watchlist]);
+
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:gap-3",
+        className,
+      )}
+    >
+      {/* Tile 1: Live Session Status */}
+      <Link
+        href="/sessions"
+        className="glass-surface group flex flex-col justify-between rounded-xl p-3 transition-all hover:border-primary/40 hover:bg-accent/30"
+      >
+        <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+          <span className="flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
+            <GlobeIcon className="size-3 text-primary" />
+            {t.overview.sessionsTitle}
+          </span>
+          {sessionInfo?.primary ? (
+            <span className="inline-flex items-center gap-1 text-bull font-mono text-[10px]">
+              <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+              LIVE
+            </span>
+          ) : (
+            <span className="text-[10px] text-muted-foreground">
+              {t.overview.sessionOff}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-1.5 flex items-baseline justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold tracking-tight group-hover:text-primary">
+              {sessionInfo?.primary ? sessionInfo.primary.label : t.common.none}
+            </p>
+            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+              {sessionInfo?.rem != null
+                ? `${formatDuration(sessionInfo.rem)} ${t.overview.remaining}`
+                : t.overview.heroSessionQuiet}
+            </p>
+          </div>
+
+          {(sessionInfo?.activeKz?.length || sessionInfo?.sb) ? (
+            <div className="shrink-0 flex flex-col items-end gap-1">
+              {sessionInfo.activeKz?.map((k) => (
+                <span
+                  key={k.id}
+                  className="rounded bg-bear/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-bear uppercase"
+                >
+                  KZ · {k.label}
+                </span>
+              ))}
+              {sessionInfo.sb && (
+                <span className="inline-flex items-center gap-0.5 rounded bg-violet-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-violet-400">
+                  <ZapIcon className="size-2.5" />
+                  SB
+                </span>
+              )}
+            </div>
+          ) : null}
+        </div>
+      </Link>
+
+      {/* Tile 2: Next Economic Event */}
+      <Link
+        href="/calendar"
+        className="glass-surface group flex flex-col justify-between rounded-xl p-3 transition-all hover:border-primary/40 hover:bg-accent/30"
+      >
+        <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+          <span className="flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
+            <ClockIcon className="size-3 text-amber-500" />
+            {t.overview.nextHigh}
+          </span>
+          {nextEvent?.impact === "high" && (
+            <span className="rounded bg-bear/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-bear uppercase">
+              HIGH
+            </span>
+          )}
+        </div>
+
+        <div className="mt-1.5">
+          {nextEvent ? (
+            <>
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-muted px-1 py-0.5 font-mono text-[10px] font-bold uppercase">
+                  {nextEvent.currency}
+                </span>
+                <p className="truncate text-sm font-semibold tracking-tight group-hover:text-primary">
+                  {nextEvent.title}
+                </p>
+              </div>
+              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                {formatEventTimeShortPair(nextEvent.at).utc7} {LABEL_UTC7}
+              </p>
+            </>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {t.overview.calendarEmpty}
+            </p>
+          )}
+        </div>
+      </Link>
+
+      {/* Tile 3: Top Watchlist Mover */}
+      {topMover ? (
+        <Link
+          href={`/analyze?symbol=${topMover.symbol}&tf=${topMover.timeframe}`}
+          className="glass-surface group flex flex-col justify-between rounded-xl p-3 transition-all hover:border-primary/40 hover:bg-accent/30"
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+            <span className="flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
+              <FlameIcon className="size-3 text-bear" />
+              {t.overview.moverUp}
+            </span>
+            <span
+              className={cn(
+                "inline-flex items-center gap-0.5 font-mono text-[11px] font-bold tabular-nums",
+                topMover.changePct >= 0 ? "text-bull" : "text-bear",
+              )}
+            >
+              {topMover.changePct >= 0 ? (
+                <ArrowUpRightIcon className="size-3" />
+              ) : (
+                <ArrowDownRightIcon className="size-3" />
+              )}
+              {topMover.changePct >= 0 ? "+" : ""}
+              {topMover.changePct.toFixed(2)}%
+            </span>
+          </div>
+
+          <div className="mt-1.5 flex items-baseline justify-between">
+            <div>
+              <p className="font-mono text-sm font-bold tracking-tight group-hover:text-primary">
+                {topMover.symbol}
+              </p>
+              <p className="mt-0.5 text-[10px] text-muted-foreground">
+                {topMover.label}
+              </p>
+            </div>
+            <span className="font-mono text-xs font-semibold tabular-nums text-foreground/90">
+              {topMover.last.toLocaleString(undefined, {
+                minimumFractionDigits: Math.min(topMover.decimals, 2),
+                maximumFractionDigits: topMover.decimals,
+              })}
+            </span>
+          </div>
+        </Link>
+      ) : (
+        <div className="glass-surface flex flex-col justify-center rounded-xl p-3 text-xs text-muted-foreground">
+          {t.overview.loadingWatchlist}
+        </div>
+      )}
+    </div>
+  );
+}
