@@ -5,19 +5,27 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-transparent px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+        default: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90 shadow-xs",
         secondary:
           "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
         destructive:
-          "bg-destructive text-white focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 [a&]:hover:bg-destructive/90",
+          "bg-destructive/15 text-destructive border-destructive/25 dark:bg-destructive/25 dark:text-red-400 [a&]:hover:bg-destructive/20",
         outline:
-          "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+          "border-border/70 text-foreground bg-background/60 backdrop-blur-xs [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+        soft: "bg-primary/10 text-primary border-primary/20 hover:bg-primary/15",
+        subtle: "bg-muted/70 text-muted-foreground border-border/50",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        bull: "bg-bull/15 text-bull border-bull/25 dark:bg-bull/20",
+        bear: "bg-bear/15 text-bear border-bear/25 dark:bg-bear/20",
+        warn: "bg-warn/15 text-warn border-warn/25 dark:bg-warn/20",
+        info: "bg-info/15 text-info border-info/25 dark:bg-info/20",
+        success: "bg-bull/15 text-bull border-bull/25 dark:bg-bull/20",
+        running: "bg-primary/10 text-primary border-primary/20 animate-pulse",
       },
     },
     defaultVariants: {
@@ -29,10 +37,17 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
+  dot = false,
+  dotClassName,
   asChild = false,
+  children,
   ...props
 }: React.ComponentProps<"span"> &
-  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
+  VariantProps<typeof badgeVariants> & {
+    asChild?: boolean
+    dot?: boolean
+    dotClassName?: string
+  }) {
   const Comp = asChild ? Slot.Root : "span"
 
   return (
@@ -41,8 +56,20 @@ function Badge({
       data-variant={variant}
       className={cn(badgeVariants({ variant }), className)}
       {...props}
-    />
+    >
+      {dot ? (
+        <span
+          className={cn(
+            "size-1.5 shrink-0 rounded-full bg-current opacity-80",
+            dotClassName
+          )}
+          aria-hidden
+        />
+      ) : null}
+      {children}
+    </Comp>
   )
 }
 
 export { Badge, badgeVariants }
+
