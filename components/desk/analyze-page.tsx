@@ -617,7 +617,7 @@ export function AnalyzePage() {
   const totalBars = series.data?.snapshot.bars ?? 0;
 
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className="flex flex-col space-y-2">
       <PageHeader
         title={t.analyze.title}
         description={t.analyze.description}

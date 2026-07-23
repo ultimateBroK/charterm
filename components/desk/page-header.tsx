@@ -16,7 +16,7 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "mb-3 flex flex-col gap-2.5 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
+        "mb-2 flex flex-col gap-2 sm:mb-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3",
         className,
       )}
     >

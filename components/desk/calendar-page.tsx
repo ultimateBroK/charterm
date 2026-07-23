@@ -123,7 +123,7 @@ export function CalendarPage() {
   }, [data, scope, loading, impacts, ccySelected]);
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 sm:gap-3.5">
+    <div className="flex flex-col gap-2 sm:gap-2.5">
       <PageHeader
         title={t.calendar.title}
         description={t.calendar.description}
@@ -230,7 +230,7 @@ export function CalendarPage() {
             }
           />
 
-          <p className="text-center text-[10px] text-muted-foreground/70">
+          <p className="pt-0.5 text-center text-[10px] text-muted-foreground/60">
             {data.source === "forexfactory-weekly"
               ? t.calendar.sourceFfNoActual
               : t.calendar.footerNote}

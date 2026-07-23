@@ -47,7 +47,7 @@ export function CorrelationPage() {
   const chatQ = `forex_correlation symbols ${picked.join(",")} timeframe ${timeframe} lookbackDays 30`;
 
   return (
-    <div className="flex min-h-0 flex-col gap-3 sm:gap-3.5">
+    <div className="flex flex-col gap-2 sm:gap-2.5">
       <PageHeader
         title={t.correlation.title}
         description={t.correlation.description}

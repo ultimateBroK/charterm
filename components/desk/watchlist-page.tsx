@@ -58,7 +58,7 @@ export function WatchlistPage() {
     [...DEFAULT_WATCHLIST];
 
   return (
-    <div>
+    <div className="flex flex-col space-y-2">
       <PageHeader
         title={t.watchlist.title}
         description={t.watchlist.description}

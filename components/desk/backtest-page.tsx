@@ -27,7 +27,11 @@ import {
   updateBacktestRecord,
   saveBacktestSettings,
 } from "@/lib/desk/backtest";
-import { autoTrackPendingSignals } from "@/lib/desk/auto-tracker";
+import {
+  autoTrackPendingSignals,
+  evaluateTradeOutcome,
+} from "@/lib/desk/auto-tracker";
+import { useTradeJournalAutoSync } from "@/lib/desk/auto-sync-service";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +44,7 @@ import {
 
 export function BacktestPageComponent() {
   const { t } = useI18n();
+  const { isSyncing: isAutoSyncing, activeCount, lastSyncedAt, mounted } = useTradeJournalAutoSync();
 
   const [records, setRecords] = useState<BacktestRecord[]>([]);
   const [activeSourceTab, setActiveSourceTab] = useState<"ai_signal" | "manual">(
@@ -65,13 +70,18 @@ export function BacktestPageComponent() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Reload records from store
+  // Reload records from store and listen for reactive updates
   const refreshRecords = useCallback(() => {
     setRecords(getBacktestRecords());
   }, []);
 
   useEffect(() => {
     refreshRecords();
+    function handleUpdated() {
+      refreshRecords();
+    }
+    window.addEventListener("desk_backtest_updated", handleUpdated);
+    return () => window.removeEventListener("desk_backtest_updated", handleUpdated);
   }, [refreshRecords]);
 
   // Filter records strictly by current tab
@@ -116,8 +126,8 @@ export function BacktestPageComponent() {
 
   // Quick update status
   const handleUpdateStatus = useCallback(
-    (id: string, status: BacktestStatus) => {
-      updateBacktestRecord(id, { status });
+    (id: string, status: BacktestStatus, extraProps?: Partial<BacktestRecord>) => {
+      updateBacktestRecord(id, { status, ...extraProps });
       refreshRecords();
     },
     [refreshRecords],
@@ -141,11 +151,50 @@ export function BacktestPageComponent() {
     [refreshRecords],
   );
 
-  // Add manual trade
+  // Add manual trade & evaluate immediately against real market data
   const handleAddManual = useCallback(
-    (payload: Omit<BacktestRecord, "id" | "createdAt" | "updatedAt">) => {
-      createBacktestRecord(payload);
+    async (payload: Omit<BacktestRecord, "id" | "createdAt" | "updatedAt">) => {
+      const newRecord = createBacktestRecord(payload);
       refreshRecords();
+
+      try {
+        const res = await fetch(
+          `/api/desk/series?symbol=${encodeURIComponent(newRecord.symbol)}&timeframe=${encodeURIComponent(newRecord.timeframe)}`,
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const rawBars = data?.candle?.data || data?.bars;
+          if (Array.isArray(rawBars) && rawBars.length > 0) {
+            const normalizedBars = rawBars.map((b: any) => ({
+              timestamp:
+                typeof b.time === "number"
+                  ? b.time * 1000
+                  : typeof b.timestamp === "number"
+                    ? b.timestamp
+                    : Date.now(),
+              open: Number(b.open),
+              high: Number(b.high),
+              low: Number(b.low),
+              close: Number(b.close),
+            }));
+
+            const evalResult = evaluateTradeOutcome(newRecord, normalizedBars);
+            if (evalResult.status !== "pending") {
+              updateBacktestRecord(newRecord.id, {
+                status: evalResult.status,
+                entryPrice: evalResult.entryPrice,
+                stopLoss: evalResult.stopLoss,
+                takeProfit: evalResult.takeProfit,
+                exitPrice: evalResult.exitPrice,
+                exitDate: evalResult.exitDate || new Date().toISOString(),
+              });
+              refreshRecords();
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Failed to auto-evaluate newly added trade", err);
+      }
     },
     [refreshRecords],
   );
@@ -199,7 +248,7 @@ export function BacktestPageComponent() {
   }, [refreshRecords]);
 
   return (
-    <div className="flex flex-col gap-5 p-4 sm:p-6 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-4 sm:gap-5 w-full">
       {/* PAGE HEADER */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border/40 pb-4">
         <div className="flex items-center gap-2.5">
@@ -217,7 +266,28 @@ export function BacktestPageComponent() {
         </div>
 
         {/* HEADER ACTIONS - SINGLE CLEAN ROW */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* AUTO-SYNC STATUS BADGE */}
+          {mounted ? (
+            activeCount > 0 ? (
+              <div
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 shadow-2xs"
+                title={lastSyncedAt ? `${t.backtest.autoSyncTitleActive} (${lastSyncedAt.toLocaleTimeString()})` : t.backtest.autoSyncTitleActive}
+              >
+                <span className={cn("size-2 rounded-full bg-emerald-500", isAutoSyncing ? "animate-ping" : "animate-pulse")} />
+                <span>{t.backtest.autoSyncActive.replace("{count}", String(activeCount))}</span>
+              </div>
+            ) : (
+              <div
+                className="inline-flex items-center gap-1.5 rounded-xl bg-muted/50 border border-border/40 px-3 py-1.5 text-xs font-medium text-muted-foreground"
+                title={t.backtest.autoSyncTitleIdle}
+              >
+                <span className="size-2 rounded-full bg-muted-foreground/40" />
+                <span>{t.backtest.autoSyncIdle}</span>
+              </div>
+            )
+          ) : null}
+
           {activeSourceTab === "manual" ? (
             <Button
               size="sm"

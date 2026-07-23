@@ -44,7 +44,7 @@ export function SessionsPage() {
   const minuteOfDay = utcMinuteOfDay(now ?? 0);
 
   return (
-    <div>
+    <div className="flex flex-col space-y-2">
       <PageHeader
         title={t.sessions.title}
         description={t.sessions.description}
@@ -133,7 +133,7 @@ export function SessionsPage() {
             </DeskCard>
           </div>
 
-          <p className="text-center text-[10px] text-muted-foreground/70">
+          <p className="pt-0.5 text-center text-[10px] text-muted-foreground/60">
             {t.sessions.footerNote}
           </p>
         </div>

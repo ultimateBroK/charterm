@@ -85,7 +85,7 @@ export function OverviewPage() {
   }, [wl.data]);
 
   return (
-    <div className="pb-2">
+    <div className="flex flex-col space-y-2">
       <PageHeader
         title={t.overview.title}
         description={t.overview.description}
@@ -189,7 +189,7 @@ export function OverviewPage() {
         </div>
       )}
 
-      <p className="mt-4 text-center text-[10px] tracking-wide text-muted-foreground/60">
+      <p className="pt-0.5 text-center text-[10px] tracking-wide text-muted-foreground/50">
         {t.common.educational}
       </p>
     </div>
