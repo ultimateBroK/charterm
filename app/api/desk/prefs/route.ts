@@ -73,7 +73,7 @@ export async function PUT(req: Request) {
       if (!isForexDataSource(body.dataSource)) {
         return Response.json(
           {
-            error: "dataSource must be 'dukascopy' or 'gate'",
+            error: "dataSource must be 'dukascopy'",
             code: "VALIDATION",
           },
           { status: 400, headers: NO_STORE },

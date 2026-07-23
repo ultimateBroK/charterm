@@ -10,6 +10,7 @@ export const DEFAULT_WATCHLIST: ForexSymbol[] = [
   "EURUSD",
   "GBPUSD",
   "USDJPY",
+  "DXY",
   "AUDUSD",
   "USDCAD",
 ];

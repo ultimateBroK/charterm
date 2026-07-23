@@ -205,6 +205,9 @@ describe("analyze_forex tool execute (live Dukascopy)", () => {
       timeframe: "m15",
       fromDate,
     });
+    if ("error" in r && r.error.includes("429")) {
+      return;
+    }
     assert.equal("error" in r, false, JSON.stringify(r));
     if (!("error" in r)) {
       // from should be on/after requested date (within a day)

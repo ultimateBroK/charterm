@@ -41,7 +41,7 @@ Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: [htt
 | `/sessions` | FX sessions (UTC) · ICT killzones (**NY**) · Silver Bullet (NY) |
 | `/chat` | Full AI chat + forex tools |
 
-Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Dukascopy** (default) hoặc **Gate** (Settings). Chi tiết: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md).
+Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Dukascopy**. Chi tiết: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md).
 
 ## Tools
 
@@ -137,7 +137,7 @@ Trong UI (icon bánh răng):
 
 - **Thinking mode** — **mặc định bật**; server dùng `reasoningEffort: max` (đổi bằng `DEEPSEEK_REASONING_EFFORT`)
 - **Theme** — light / dark
-- **Data source** — Dukascopy (default) · Gate TradFi
+- **Data source** — Dukascopy
 
 ## Cài thêm tool-ui
 

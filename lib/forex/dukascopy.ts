@@ -4,25 +4,19 @@ import {
 } from "dukascopy-node";
 
 import type { OhlcBar } from "./analyze";
-import {
-  buildSeriesResultFromBars,
-  mergeM5IntoSeries,
-} from "./build-series-result";
+import { buildSeriesResultFromBars } from "./build-series-result";
 import {
   cacheGet,
   cacheSet,
   ttlForTimeframe,
   normalizeBucketTime,
-  periodMsForTimeframe,
 } from "./cache";
 import type { ForexDataSource } from "./data-source";
-import { fetchGateTradfiSeries, fetchGateTradfiTicker } from "./gate-tradfi";
 import {
   FOREX_PAIRS,
   resolveForexSymbol,
   supportedPairsHelp,
 } from "./instruments";
-import { resolveServerDataSource } from "./resolve-source";
 import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 
 export type { ForexSeriesResult, ForexTimeframe } from "./series-types";
@@ -57,7 +51,7 @@ function cacheKey(opts: {
     normTo,
     opts.priceType,
     `mcb${opts.maxChartBars}`,
-    "v3",
+    "v4",
   ].join(":");
 }
 
@@ -82,6 +76,145 @@ function toBars(items: JsonItem[]): OhlcBar[] {
     .sort((a, b) => a.timestamp - b.timestamp);
 }
 
+/**
+ * Synthesize US Dollar Index (DXY) from 6 underlying major currency pairs:
+ * EURUSD (57.6%), USDJPY (13.6%), GBPUSD (11.9%), USDCAD (9.1%), USDSEK (4.2%), USDCHF (3.6%)
+ */
+async function fetchSyntheticDxyBars(
+  timeframe: ForexTimeframe,
+  from: Date,
+  to: Date,
+  priceType: "bid" | "ask" = "bid",
+  useCache = true,
+): Promise<OhlcBar[]> {
+  const componentInstruments = [
+    "eurusd",
+    "usdjpy",
+    "gbpusd",
+    "usdcad",
+    "usdsek",
+    "usdchf",
+  ] as const;
+
+  const results = await Promise.all(
+    componentInstruments.map(async (instrument) => {
+      try {
+        const rates = await getHistoricalRates({
+          instrument,
+          dates: { from, to },
+          timeframe,
+          format: "json",
+          priceType,
+          volumes: true,
+          useCache,
+          cacheFolderPath: ".cache/dukascopy-raw",
+          retryCount: 2,
+        });
+        return toBars(rates as JsonItem[]);
+      } catch {
+        return [];
+      }
+    }),
+  );
+
+  const [eurusd, usdjpy, gbpusd, usdcad, usdsek, usdchf] = results;
+  if (!eurusd || eurusd.length === 0) return [];
+
+  const maps = [usdjpy, gbpusd, usdcad, usdsek, usdchf].map(
+    (bars) => new Map(bars.map((b) => [b.timestamp, b])),
+  );
+
+  const synthBars: OhlcBar[] = [];
+  const calc = (
+    e: number,
+    j: number,
+    g: number,
+    c: number,
+    s: number,
+    ch: number,
+  ) =>
+    50.14348112 *
+    Math.pow(e, -0.576) *
+    Math.pow(j, 0.136) *
+    Math.pow(g, -0.119) *
+    Math.pow(c, 0.091) *
+    Math.pow(s, 0.042) *
+    Math.pow(ch, 0.036);
+
+  let lastJ = usdjpy[0]?.close ?? 150;
+  let lastG = gbpusd[0]?.close ?? 1.25;
+  let lastC = usdcad[0]?.close ?? 1.35;
+  let lastS = usdsek[0]?.close ?? 10.5;
+  let lastCh = usdchf[0]?.close ?? 0.9;
+
+  for (const b0 of eurusd) {
+    const ts = b0.timestamp;
+    const b1 = maps[0].get(ts);
+    const b2 = maps[1].get(ts);
+    const b3 = maps[2].get(ts);
+    const b4 = maps[3].get(ts);
+    const b5 = maps[4].get(ts);
+
+    if (b1) lastJ = b1.open;
+    if (b2) lastG = b2.open;
+    if (b3) lastC = b3.open;
+    if (b4) lastS = b4.open;
+    if (b5) lastCh = b5.open;
+    const open = calc(
+      b0.open,
+      b1 ? b1.open : lastJ,
+      b2 ? b2.open : lastG,
+      b3 ? b3.open : lastC,
+      b4 ? b4.open : lastS,
+      b5 ? b5.open : lastCh,
+    );
+
+    if (b1) lastJ = b1.close;
+    if (b2) lastG = b2.close;
+    if (b3) lastC = b3.close;
+    if (b4) lastS = b4.close;
+    if (b5) lastCh = b5.close;
+    const close = calc(
+      b0.close,
+      b1 ? b1.close : lastJ,
+      b2 ? b2.close : lastG,
+      b3 ? b3.close : lastC,
+      b4 ? b4.close : lastS,
+      b5 ? b5.close : lastCh,
+    );
+
+    const highCalc = calc(
+      b0.high,
+      b1 ? b1.high : lastJ,
+      b2 ? b2.high : lastG,
+      b3 ? b3.high : lastC,
+      b4 ? b4.high : lastS,
+      b5 ? b5.high : lastCh,
+    );
+    const lowCalc = calc(
+      b0.low,
+      b1 ? b1.low : lastJ,
+      b2 ? b2.low : lastG,
+      b3 ? b3.low : lastC,
+      b4 ? b4.low : lastS,
+      b5 ? b5.low : lastCh,
+    );
+
+    const high = Math.max(open, close, highCalc, lowCalc);
+    const low = Math.min(open, close, highCalc, lowCalc);
+
+    synthBars.push({
+      timestamp: ts,
+      open,
+      high,
+      low,
+      close,
+    });
+  }
+
+  return synthBars;
+}
+
 export type FetchForexSeriesOptions = {
   symbol: string;
   timeframe?: ForexTimeframe;
@@ -98,8 +231,7 @@ export type FetchForexSeriesOptions = {
    */
   maxChartBars?: number;
   /**
-   * Override market data provider. When omitted, callers should pass
-   * the user preference (desk prefs) or DEFAULT_FOREX_DATA_SOURCE.
+   * Override market data provider (retained for signature compatibility).
    */
   source?: ForexDataSource;
 };
@@ -188,14 +320,11 @@ export async function fetchDukascopySeries(
   }
 
   try {
-    const fromM5 = new Date(to.getTime() - 3 * 60 * 60 * 1000);
-    const needM5 = timeframe !== "m5";
-
-    // Always use disk cache for completed historical bi5 files;
-    // live ticker updates the active open candle in real time.
     const useCache = true;
 
-    const getRatesWithRetry = async (params: Parameters<typeof getHistoricalRates>[0]) => {
+    const getRatesWithRetry = async (
+      params: Parameters<typeof getHistoricalRates>[0],
+    ) => {
       let lastErr: unknown;
       for (let attempt = 0; attempt < 3; attempt++) {
         if (attempt > 0) {
@@ -212,54 +341,59 @@ export async function fetchDukascopySeries(
       throw lastErr;
     };
 
-    const liveTickerPromise = fetchGateTradfiTicker(symbol).catch(() => null);
+    let bars: OhlcBar[] = [];
 
-    const rawMainPromise = getRatesWithRetry({
-      instrument: meta.instrument,
-      dates: { from, to },
-      timeframe,
-      format: "json",
-      priceType,
-      volumes: true,
-      useCache,
-      cacheFolderPath: ".cache/dukascopy-raw",
-      retryCount: 2,
-    });
+    if (symbol === "DXY" || meta.instrument === "dollaridxusd") {
+      try {
+        const rawMain = await getRatesWithRetry({
+          instrument: meta.instrument,
+          dates: { from, to },
+          timeframe,
+          format: "json",
+          priceType,
+          volumes: true,
+          useCache,
+          cacheFolderPath: ".cache/dukascopy-raw",
+          retryCount: 2,
+        });
+        if (Array.isArray(rawMain) && rawMain.length > 0) {
+          bars = toBars(rawMain as JsonItem[]);
+        }
+      } catch {
+        /* fallback to synthetic DXY below */
+      }
 
-    const [rawMain, liveTicker] = await Promise.all([
-      rawMainPromise,
-      liveTickerPromise,
-    ]);
+      if (bars.length === 0) {
+        bars = await fetchSyntheticDxyBars(
+          timeframe,
+          from,
+          to,
+          priceType,
+          useCache,
+        );
+      }
+    } else {
+      const rawMain = await getRatesWithRetry({
+        instrument: meta.instrument,
+        dates: { from, to },
+        timeframe,
+        format: "json",
+        priceType,
+        volumes: true,
+        useCache,
+        cacheFolderPath: ".cache/dukascopy-raw",
+        retryCount: 2,
+      });
 
-    if (!Array.isArray(rawMain) || rawMain.length === 0) {
+      if (Array.isArray(rawMain) && rawMain.length > 0) {
+        bars = toBars(rawMain as JsonItem[]);
+      }
+    }
+
+    if (bars.length === 0) {
       return {
         error: `Không có dữ liệu ${symbol} (${timeframe}, ${fromIso.slice(0, 10)}→${toIso.slice(0, 10)}).`,
       };
-    }
-
-    let bars = toBars(rawMain as JsonItem[]);
-
-    // Live patch: Ensure open candle for current bucket contains up-to-the-minute price
-    if (liveTicker && !("error" in liveTicker) && typeof liveTicker.last === "number" && Number.isFinite(liveTicker.last)) {
-      const livePrice = liveTicker.last;
-      const periodMs = periodMsForTimeframe(timeframe);
-      const currentBucket = Math.floor(Date.now() / periodMs) * periodMs;
-      if (bars.length > 0) {
-        const lastBar = bars[bars.length - 1]!;
-        if (lastBar.timestamp < currentBucket) {
-          bars.push({
-            timestamp: currentBucket,
-            open: lastBar.close,
-            high: Math.max(lastBar.close, livePrice),
-            low: Math.min(lastBar.close, livePrice),
-            close: livePrice,
-          });
-        } else if (lastBar.timestamp === currentBucket) {
-          lastBar.high = Math.max(lastBar.high, livePrice);
-          lastBar.low = Math.min(lastBar.low, livePrice);
-          lastBar.close = livePrice;
-        }
-      }
     }
 
     const result = buildSeriesResultFromBars({
@@ -288,30 +422,11 @@ export async function fetchDukascopySeries(
 }
 
 /**
- * Unified market series fetch. Dispatches to Dukascopy or Gate TradFi.
- * When `source` is omitted, uses desk preference (SQLite) then Dukascopy.
+ * Unified market series fetch. Returns Dukascopy series.
  */
 export async function fetchForexSeries(
   options: FetchForexSeriesOptions,
 ): Promise<ForexSeriesResult | { error: string }> {
-  const source = options.source ?? resolveServerDataSource();
-  if (source === "gate") {
-    return fetchGateTradfiSeries(options);
-  }
-  if (source === "dukascopy") {
-    const result = await fetchDukascopySeries(options);
-    if ("error" in result) {
-      const fallback = await fetchGateTradfiSeries(options);
-      if (!("error" in fallback)) return fallback;
-    }
-    return result;
-  }
-
-  // Fast path: Try Gate TradFi first for sub-second responses (~300ms)
-  const gateRes = await fetchGateTradfiSeries(options);
-  if (!("error" in gateRes)) {
-    return gateRes;
-  }
   return fetchDukascopySeries(options);
 }
 

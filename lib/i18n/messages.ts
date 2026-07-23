@@ -255,6 +255,23 @@ export type Messages = {
     moverDownHint: string;
     calendarUnavailable: string;
     loadingCalendar: string;
+    sessionLabel: string;
+    biasBullish: string;
+    biasBearish: string;
+    biasConsolidating: string;
+    livePrice: string;
+    smaIndicator: string;
+    low: string;
+    high: string;
+    rangePosition: string;
+    smcStructure: string;
+    heroChatAi: string;
+    topMovers: string;
+    commodities: string;
+    forex: string;
+    inMinutes: string;
+    inHoursMinutes: string;
+    inHours: string;
   };
   kpi: {
     focusGold: string;
@@ -733,6 +750,23 @@ const en: Messages = {
     moverDown: "Weakest",
     moverUpHint: "Best H1 move on board",
     moverDownHint: "Softest H1 move on board",
+    sessionLabel: "Session",
+    biasBullish: "Bullish Bias",
+    biasBearish: "Bearish Bias",
+    biasConsolidating: "Consolidating",
+    livePrice: "Live Price",
+    smaIndicator: "SMA20 Indicator",
+    low: "Low",
+    high: "High",
+    rangePosition: "{n}% Range Pos",
+    smcStructure: "SMC Structure",
+    heroChatAi: "Ask AI Assistant",
+    topMovers: "Top Movers",
+    commodities: "Metals & Oil",
+    forex: "Forex",
+    inMinutes: "In {n}m",
+    inHoursMinutes: "In {h}h {m}m",
+    inHours: "In {h}h",
   },
   kpi: {
     focusGold: "Focus · Gold",
@@ -1216,6 +1250,23 @@ const vi: Messages = {
     moverDown: "Yếu nhất",
     moverUpHint: "Biến động H1 tốt nhất trên board",
     moverDownHint: "Biến động H1 yếu nhất trên board",
+    sessionLabel: "Phiên",
+    biasBullish: "Xu Hướng Tăng",
+    biasBearish: "Áp Lực Giảm",
+    biasConsolidating: "Đi Ngang",
+    livePrice: "Giá Hiện Tại",
+    smaIndicator: "Chỉ Báo SMA20",
+    low: "Thấp nhất",
+    high: "Cao nhất",
+    rangePosition: "Vị Trí {n}% Trong Khung",
+    smcStructure: "Cấu Trúc SMC",
+    heroChatAi: "Hỏi Trợ Lý AI",
+    topMovers: "Biến động mạnh",
+    commodities: "Vàng & Dầu",
+    forex: "Forex",
+    inMinutes: "Sau {n}m",
+    inHoursMinutes: "Sau {h}h {m}m",
+    inHours: "Sau {h}h",
   },
   kpi: {
     focusGold: "Focus · Vàng",
