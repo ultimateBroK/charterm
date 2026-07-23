@@ -660,7 +660,7 @@ export function AiSignalCard({
           ) : null}
 
           {/* COLLAPSIBLE DRAWER TOGGLE (Ngăn kéo chi tiết chỉ báo) */}
-          <div className="border-t border-border/30 pt-2 dark:border-white/[0.05]">
+          <div className="border-t border-border/40 pt-2">
             <button
               type="button"
               onClick={() => setShowDetails((v) => !v)}
@@ -821,7 +821,7 @@ export function AiSignalCard({
               ) : null}
 
               {/* DATA FOOTPRINT */}
-              <div className="flex flex-col gap-1.5 border-t border-border/30 pt-2 dark:border-white/[0.05]">
+              <div className="flex flex-col gap-1.5 border-t border-border/30 pt-2">
                 {result.dataUsed?.length ? (
                   <div className="flex flex-wrap items-center gap-1">
                     <span className="mr-1 text-[9px] font-medium tracking-wide text-muted-foreground uppercase">
@@ -859,11 +859,11 @@ export function AiSignalCard({
 
               {/* DEBUG / PRE-SCORE FACTORS TOGGLE */}
               {result.preScore ? (
-                <div className="border-t border-border/30 pt-2 dark:border-white/[0.05]">
+                <div className="border-t border-border/30 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowDebug((v) => !v)}
-                    className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-1 text-left text-[11px] font-medium text-emerald-400/90 transition-colors hover:text-emerald-300"
+                    className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-1 text-left text-[11px] font-medium text-primary transition-colors hover:text-primary/80"
                   >
                     <span>
                       {locale === "vi"
@@ -882,11 +882,11 @@ export function AiSignalCard({
                       <div className="flex items-center justify-between border-b border-border/40 pb-1.5 font-mono">
                         <span>
                           Score: Bull{" "}
-                          <strong className="text-emerald-400">
+                          <strong className="text-bull">
                             +{result.preScore.bull.toFixed(1)}
                           </strong>{" "}
                           vs Bear{" "}
-                          <strong className="text-red-400">
+                          <strong className="text-bear">
                             -{result.preScore.bear.toFixed(1)}
                           </strong>
                         </span>
@@ -911,9 +911,9 @@ export function AiSignalCard({
                                 className={cn(
                                   "rounded px-1 text-[9px] font-bold uppercase",
                                   f.side === "bull" &&
-                                    "bg-emerald-500/20 text-emerald-400",
+                                    "bg-bull/15 text-bull",
                                   f.side === "bear" &&
-                                    "bg-red-500/20 text-red-400",
+                                    "bg-bear/15 text-bear",
                                   f.side === "neutral" &&
                                     "bg-muted text-muted-foreground",
                                 )}
@@ -957,7 +957,7 @@ export function AiSignalCard({
                               descEn: "Very strong bull alignment (Trend + SMC + PA)",
                               active: result.preScore.net >= 5.0,
                               color:
-                                "border-emerald-500/40 bg-emerald-950/40 text-emerald-300",
+                                "border-bull/40 bg-bull/15 text-bull",
                             },
                             {
                               score: "+2.0 → +4.9",
@@ -969,7 +969,7 @@ export function AiSignalCard({
                                 result.preScore.net >= 2.0 &&
                                 result.preScore.net < 5.0,
                               color:
-                                "border-emerald-500/30 bg-emerald-950/20 text-emerald-400",
+                                "border-bull/30 bg-bull/10 text-bull",
                             },
                             {
                               score: "+1.0 → +1.9",
@@ -981,7 +981,7 @@ export function AiSignalCard({
                                 result.preScore.net >= 1.0 &&
                                 result.preScore.net < 2.0,
                               color:
-                                "border-amber-500/30 bg-amber-950/20 text-amber-300",
+                                "border-warn/30 bg-warn/10 text-warn",
                             },
                             {
                               score: "-0.9 → +0.9",
@@ -992,7 +992,7 @@ export function AiSignalCard({
                               descEn: "Range chop or opposing layers cancelling out",
                               active: Math.abs(result.preScore.net) < 1.0,
                               color:
-                                "border-slate-500/30 bg-slate-900/40 text-slate-300",
+                                "border-border bg-muted/40 text-muted-foreground",
                             },
                             {
                               score: "-1.9 → -1.0",
@@ -1004,7 +1004,7 @@ export function AiSignalCard({
                                 result.preScore.net <= -1.0 &&
                                 result.preScore.net > -2.0,
                               color:
-                                "border-amber-500/30 bg-amber-950/20 text-amber-300",
+                                "border-warn/30 bg-warn/10 text-warn",
                             },
                             {
                               score: "-4.9 → -2.0",
@@ -1016,7 +1016,7 @@ export function AiSignalCard({
                                 result.preScore.net <= -2.0 &&
                                 result.preScore.net > -5.0,
                               color:
-                                "border-rose-500/30 bg-rose-950/20 text-rose-300",
+                                "border-bear/30 bg-bear/10 text-bear",
                             },
                             {
                               score: "≤ -5.0",
@@ -1026,7 +1026,7 @@ export function AiSignalCard({
                               descEn: "Very strong bear alignment (Trend + SMC + PA)",
                               active: result.preScore.net <= -5.0,
                               color:
-                                "border-rose-500/40 bg-rose-950/40 text-rose-300",
+                                "border-bear/40 bg-bear/15 text-bear",
                             },
                           ].map((row, idx) => (
                             <div
@@ -1066,7 +1066,7 @@ export function AiSignalCard({
 
               {/* RAW TECH BRIEF TOGGLE */}
               {smc.modelBrief ? (
-                <div className="border-t border-border/30 pt-2 dark:border-white/[0.05]">
+                <div className="border-t border-border/30 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowRaw((v) => !v)}

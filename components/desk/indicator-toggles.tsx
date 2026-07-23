@@ -248,7 +248,7 @@ export function IndicatorToggles({
                     className={cn(
                       "inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[10px] font-medium tabular-nums transition-colors touch-manipulation",
                       on
-                        ? "bg-foreground/[0.08] text-foreground shadow-sm dark:bg-white/[0.08]"
+                        ? "bg-muted text-foreground shadow-xs border border-border/50"
                         : "text-muted-foreground/50 hover:text-muted-foreground",
                     )}
                   >

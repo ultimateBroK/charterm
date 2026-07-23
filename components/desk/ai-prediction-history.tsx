@@ -292,12 +292,12 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
                         <XIcon className="size-3" /> LOSS
                       </span>
                     ) : r.status === "filled" ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/20 border border-blue-500/40 px-2 py-0.5 text-[10px] font-bold text-blue-400">
-                        <ZapIcon className="size-3" /> FILLED
+                      <span className="inline-flex items-center gap-1 rounded-md bg-info/15 border border-info/25 px-2 py-0.5 text-[10px] font-bold text-info">
+                        <ZapIcon className="size-3" aria-hidden /> FILLED
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-warn/20 border border-warn/40 px-2 py-0.5 text-[10px] font-bold text-warn">
-                        <ClockIcon className="size-3" /> PENDING
+                      <span className="inline-flex items-center gap-1 rounded-md bg-warn/15 border border-warn/25 px-2 py-0.5 text-[10px] font-bold text-warn">
+                        <ClockIcon className="size-3" aria-hidden /> PENDING
                       </span>
                     )}
 
@@ -306,8 +306,9 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
                       onClick={() => handleDelete(r.id)}
                       className="rounded-lg p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors ml-1"
                       title="Remove Card"
+                      aria-label="Remove Card"
                     >
-                      <Trash2Icon className="size-3.5" />
+                      <Trash2Icon className="size-3.5" aria-hidden />
                     </button>
                   </div>
                 </div>

@@ -100,7 +100,7 @@ export function AnalyzeHero({
         ) : null}
       </div>
 
-      <div className="grid grid-cols-2 gap-x-0 gap-y-3 divide-border/40 sm:grid-cols-4 sm:divide-x dark:divide-white/[0.06]">
+      <div className="grid grid-cols-2 gap-x-0 gap-y-3 divide-border/40 sm:grid-cols-4 sm:divide-x">
         <Kpi
           label={t.snapshot.last}
           value={fmt(last, decimals)}

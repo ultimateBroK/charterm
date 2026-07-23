@@ -193,14 +193,8 @@ export function SettingsSheet({
               >
                 {FOREX_DATA_SOURCES.map((src) => {
                   const active = settings.dataSource === src;
-                  const title =
-                    src === "gate"
-                      ? t.settings.dataSourceGate
-                      : t.settings.dataSourceDuka;
-                  const hint =
-                    src === "gate"
-                      ? t.settings.dataSourceGateHint
-                      : t.settings.dataSourceDukaHint;
+                  const title = t.settings.dataSourceDuka;
+                  const hint = t.settings.dataSourceDukaHint;
                   return (
                     <button
                       key={src}

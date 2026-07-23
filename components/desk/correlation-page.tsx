@@ -84,10 +84,11 @@ export function CorrelationPage() {
               size="sm"
               onClick={refetch}
               disabled={loading || picked.length < 2}
-              className="h-8 border-border/50 dark:border-white/10"
+              className="h-8 border-border/60"
             >
               <RefreshCwIcon
                 className={cn("size-3.5", loading && "animate-spin")}
+                aria-hidden
               />
               <span className="hidden sm:inline">{t.common.refresh}</span>
             </Button>
@@ -98,7 +99,7 @@ export function CorrelationPage() {
               className="h-8 bg-primary-soft text-primary hover:bg-primary/25"
             >
               <Link href={`/chat?q=${encodeURIComponent(chatQ)}`}>
-                <MessageSquareIcon className="size-3.5" />
+                <MessageSquareIcon className="size-3.5" aria-hidden />
                 <span className="hidden sm:inline">{t.common.chat}</span>
               </Link>
             </Button>
@@ -138,7 +139,7 @@ export function CorrelationPage() {
                     ? "border-primary/35 bg-primary-soft text-primary shadow-[inset_0_0_0_1px_rgba(16,185,129,0.08)]"
                     : atMax
                       ? "cursor-not-allowed border-border/30 text-muted-foreground/40"
-                      : "border-border/50 text-muted-foreground hover:border-border hover:text-foreground/85 dark:border-white/[0.08]",
+                      : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground/85",
                 )}
               >
                 {s}

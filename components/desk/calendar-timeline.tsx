@@ -337,7 +337,7 @@ export function CalendarHero({
                   />
                   {focus.impact}
                 </span>
-                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-foreground/90">
+                <span className="rounded bg-muted/80 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-foreground/90">
                   {focus.currency}
                 </span>
                 <span
@@ -443,7 +443,7 @@ function KpiCell({
     <div
       className={cn(
         "flex min-w-0 flex-col justify-center gap-1 px-3 py-3 sm:px-4",
-        border && "border-l border-white/[0.05]",
+        border && "border-l border-border/40",
       )}
     >
       <p
@@ -594,7 +594,7 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
     <li
       id={e.isNext ? "cal-next" : e.isNextHigh ? "cal-next-high" : undefined}
       className={cn(
-        "group relative grid gap-2 border-b border-white/[0.04] px-3 py-2.5 last:border-0 sm:grid-cols-[7.5rem_1fr_auto] sm:items-start sm:gap-3 sm:px-3.5 sm:py-3",
+        "group relative grid gap-2 border-b border-border/40 px-3 py-2.5 last:border-0 sm:grid-cols-[7.5rem_1fr_auto] sm:items-start sm:gap-3 sm:px-3.5 sm:py-3",
         e.status === "past" && !e.isNext && "opacity-55",
         e.isNext &&
           "bg-primary/5 ring-1 ring-inset ring-primary/20",
@@ -663,7 +663,7 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
             />
             {e.impact}
           </span>
-          <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[11px] font-semibold tracking-wide">
+          <span className="rounded bg-muted/80 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide">
             {e.currency}
           </span>
           <span className="text-[10px] text-muted-foreground/70">
@@ -681,7 +681,7 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
       {/* Metrics — Actual first & emphasized when released */}
       <div
         className={cn(
-          "grid grid-cols-3 gap-3 border-t border-white/[0.04] pt-2 pl-1.5 sm:min-w-[14rem] sm:border-0 sm:pt-0 sm:pl-0 sm:text-right",
+          "grid grid-cols-3 gap-3 border-t border-border/40 pt-2 pl-1.5 sm:min-w-[14rem] sm:border-0 sm:pt-0 sm:pl-0 sm:text-right",
           e.hasActual &&
             "rounded-md bg-primary/5 sm:bg-transparent sm:ring-0",
         )}

@@ -161,10 +161,11 @@ export function CalendarPage() {
               size="sm"
               onClick={refetch}
               disabled={loading}
-              className="h-8 border-border/50 dark:border-white/10"
+              className="h-8 border-border/60"
             >
               <RefreshCwIcon
                 className={cn("size-3.5", loading && "animate-spin")}
+                aria-hidden
               />
               <span className="hidden sm:inline">{t.common.refresh}</span>
             </Button>

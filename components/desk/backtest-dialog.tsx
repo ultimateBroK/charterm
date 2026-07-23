@@ -359,9 +359,10 @@ export function BacktestDetailDialog({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <XIcon className="size-5" />
+            <XIcon className="size-5" aria-hidden />
           </button>
         </div>
 
@@ -989,9 +990,10 @@ export function AddManualTradeDialog({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close"
             className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
           >
-            <XIcon className="size-5" />
+            <XIcon className="size-5" aria-hidden />
           </button>
         </div>
 
