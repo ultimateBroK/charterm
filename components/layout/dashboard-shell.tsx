@@ -134,7 +134,7 @@ export function DashboardShell({
           )}
         >
           {contentMode === "desk" ? (
-            <div className="mx-auto flex w-full max-w-7xl flex-col px-3 py-1.5 sm:px-4 md:px-5 md:pt-3 md:pb-1 lg:px-6">
+            <div className="mx-auto flex w-full max-w-7xl flex-col px-2.5 py-2 sm:px-4 md:px-5 md:pt-3 md:pb-2 lg:px-6">
               {children}
             </div>
           ) : (

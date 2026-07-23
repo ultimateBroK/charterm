@@ -63,7 +63,8 @@ export function DeskTopbar({
   return (
     <header
       className={cn(
-        "flex h-12 shrink-0 items-center gap-2 border-b glass-nav glass-hairline px-3 md:px-4",
+        "flex h-12 shrink-0 items-center gap-1.5 border-b glass-nav glass-hairline px-2.5 sm:gap-2 md:px-4",
+        "pt-[env(safe-area-inset-top,0px)]",
         className,
       )}
     >
@@ -72,7 +73,7 @@ export function DeskTopbar({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 shrink-0 md:hidden"
+            className="size-9 shrink-0 md:hidden desk-touch-target"
             aria-label={t.common.openMenu}
           >
             <MenuIcon className="size-4" />
@@ -105,7 +106,7 @@ export function DeskTopbar({
       </Button>
 
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-sm font-semibold tracking-tight">
+        <h1 className="truncate text-xs font-semibold tracking-tight sm:text-sm">
           {title}
         </h1>
       </div>
@@ -125,7 +126,7 @@ export function DeskTopbar({
 
       <Badge
         variant="outline"
-        className="hidden text-[10px] sm:inline-flex"
+        className="hidden text-[10px] md:inline-flex"
         title={t.settings.dataSourceHint}
       >
         {dataSourceLabel(settings.dataSource)}
@@ -133,7 +134,7 @@ export function DeskTopbar({
 
       <Badge
         variant="outline"
-        className="hidden font-mono text-[10px] lg:inline-flex"
+        className="hidden font-mono text-[10px] xl:inline-flex"
       >
         {MODEL_ID}
       </Badge>

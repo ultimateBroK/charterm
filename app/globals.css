@@ -251,23 +251,26 @@
 
 @layer utilities {
   .desk-safe-pb {
-    padding-bottom: max(0.125rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom, 0px));
   }
   .desk-safe-pb-nav {
-    padding-bottom: calc(2.75rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
   }
   .desk-touch-target {
     min-height: 2.75rem;
     min-width: 2.75rem;
+    touch-action: manipulation;
   }
   .desk-scroll-x {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
+    touch-action: pan-x pan-y;
   }
   .desk-scroll-x::-webkit-scrollbar {
-    height: 6px;
+    height: 5px;
+    width: 5px;
   }
   .desk-scroll-x::-webkit-scrollbar-thumb {
     background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
