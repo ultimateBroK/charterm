@@ -16,7 +16,7 @@ import {
   periodMsForTimeframe,
 } from "./cache";
 import type { ForexDataSource } from "./data-source";
-import { fetchGateTradfiSeries } from "./gate-tradfi";
+import { fetchGateTradfiSeries, fetchGateTradfiTicker } from "./gate-tradfi";
 import {
   FOREX_PAIRS,
   resolveForexSymbol,
@@ -135,7 +135,15 @@ export async function fetchDukascopySeries(
     from = parsed;
   } else {
     const lookbackCap =
-      timeframe === "m5" ? 7 : timeframe === "d1" ? 500 : 120;
+      timeframe === "m5"
+        ? 1
+        : timeframe === "m15"
+          ? 2
+          : timeframe === "m30"
+            ? 3
+            : timeframe === "d1"
+              ? 500
+              : 120;
     const lookbackDays = Math.min(
       Math.max(options.lookbackDays ?? 7, 1),
       lookbackCap,
@@ -180,40 +188,48 @@ export async function fetchDukascopySeries(
   }
 
   try {
-    const fromM5 = new Date(to.getTime() - 2 * 24 * 60 * 60 * 1000);
+    const fromM5 = new Date(to.getTime() - 3 * 60 * 60 * 1000);
     const needM5 = timeframe !== "m5";
 
-    const fetchMain = getHistoricalRates({
+    // Always use disk cache for completed historical bi5 files;
+    // live ticker updates the active open candle in real time.
+    const useCache = true;
+
+    const getRatesWithRetry = async (params: Parameters<typeof getHistoricalRates>[0]) => {
+      let lastErr: unknown;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) {
+          await new Promise((r) => setTimeout(r, 200 * attempt));
+        }
+        try {
+          return await getHistoricalRates(params);
+        } catch (err) {
+          lastErr = err;
+          const msg = err instanceof Error ? err.message : String(err);
+          if (!msg.includes("429") || attempt === 2) throw err;
+        }
+      }
+      throw lastErr;
+    };
+
+    const liveTickerPromise = fetchGateTradfiTicker(symbol).catch(() => null);
+
+    const rawMainPromise = getRatesWithRetry({
       instrument: meta.instrument,
       dates: { from, to },
       timeframe,
       format: "json",
       priceType,
       volumes: true,
-      useCache: true,
+      useCache,
       cacheFolderPath: ".cache/dukascopy-raw",
-      batchSize: 15,
-      pauseBetweenBatchesMs: 50,
       retryCount: 2,
     });
 
-    const fetchM5 = needM5
-      ? getHistoricalRates({
-          instrument: meta.instrument,
-          dates: { from: fromM5, to },
-          timeframe: "m5",
-          format: "json",
-          priceType,
-          volumes: true,
-          useCache: true,
-          cacheFolderPath: ".cache/dukascopy-raw",
-          batchSize: 15,
-          pauseBetweenBatchesMs: 50,
-          retryCount: 2,
-        }).catch(() => [])
-      : Promise.resolve([]);
-
-    const [rawMain, rawM5] = await Promise.all([fetchMain, fetchM5]);
+    const [rawMain, liveTicker] = await Promise.all([
+      rawMainPromise,
+      liveTickerPromise,
+    ]);
 
     if (!Array.isArray(rawMain) || rawMain.length === 0) {
       return {
@@ -222,9 +238,28 @@ export async function fetchDukascopySeries(
     }
 
     let bars = toBars(rawMain as JsonItem[]);
-    if (needM5 && Array.isArray(rawM5) && rawM5.length > 0) {
-      const m5Bars = toBars(rawM5 as JsonItem[]);
-      bars = mergeM5IntoSeries(bars, m5Bars, periodMsForTimeframe(timeframe));
+
+    // Live patch: Ensure open candle for current bucket contains up-to-the-minute price
+    if (liveTicker && !("error" in liveTicker) && typeof liveTicker.last === "number" && Number.isFinite(liveTicker.last)) {
+      const livePrice = liveTicker.last;
+      const periodMs = periodMsForTimeframe(timeframe);
+      const currentBucket = Math.floor(Date.now() / periodMs) * periodMs;
+      if (bars.length > 0) {
+        const lastBar = bars[bars.length - 1]!;
+        if (lastBar.timestamp < currentBucket) {
+          bars.push({
+            timestamp: currentBucket,
+            open: lastBar.close,
+            high: Math.max(lastBar.close, livePrice),
+            low: Math.min(lastBar.close, livePrice),
+            close: livePrice,
+          });
+        } else if (lastBar.timestamp === currentBucket) {
+          lastBar.high = Math.max(lastBar.high, livePrice);
+          lastBar.low = Math.min(lastBar.low, livePrice);
+          lastBar.close = livePrice;
+        }
+      }
     }
 
     const result = buildSeriesResultFromBars({
@@ -243,6 +278,10 @@ export async function fetchDukascopySeries(
     cacheSet(key, result, ttlForTimeframe(timeframe));
     return result;
   } catch (error) {
+    const hit = cacheGet<ForexSeriesResult>(key);
+    if (hit) {
+      return { ...hit, cached: true, source: "dukascopy" };
+    }
     const message = error instanceof Error ? error.message : String(error);
     return { error: `Dukascopy lỗi khi lấy ${symbol}: ${message}` };
   }
@@ -258,6 +297,20 @@ export async function fetchForexSeries(
   const source = options.source ?? resolveServerDataSource();
   if (source === "gate") {
     return fetchGateTradfiSeries(options);
+  }
+  if (source === "dukascopy") {
+    const result = await fetchDukascopySeries(options);
+    if ("error" in result) {
+      const fallback = await fetchGateTradfiSeries(options);
+      if (!("error" in fallback)) return fallback;
+    }
+    return result;
+  }
+
+  // Fast path: Try Gate TradFi first for sub-second responses (~300ms)
+  const gateRes = await fetchGateTradfiSeries(options);
+  if (!("error" in gateRes)) {
+    return gateRes;
   }
   return fetchDukascopySeries(options);
 }

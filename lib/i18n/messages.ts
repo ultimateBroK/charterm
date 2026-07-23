@@ -450,6 +450,10 @@ export type Messages = {
     tabManual: string;
     autoTrack: string;
     autoTracking: string;
+    autoSyncActive: string;
+    autoSyncIdle: string;
+    autoSyncTitleActive: string;
+    autoSyncTitleIdle: string;
     demoAccount: string;
     balance: string;
     growth: string;
@@ -928,6 +932,10 @@ const en: Messages = {
     tabManual: "Manual Trades",
     autoTrack: "Auto-Track Dukascopy",
     autoTracking: "Scanning Dukascopy bars…",
+    autoSyncActive: "Auto-Sync (3m · {count} active orders)",
+    autoSyncIdle: "Auto-Sync: Idle (All closed)",
+    autoSyncTitleActive: "Auto-syncing active orders every 3 minutes",
+    autoSyncTitleIdle: "No pending or filled orders. Auto-sync is paused.",
     demoAccount: "$10K Demo Portfolio",
     balance: "Balance",
     growth: "Growth",
@@ -1410,6 +1418,10 @@ const vi: Messages = {
     tabManual: "Thủ công",
     autoTrack: "Auto-Track Dukascopy",
     autoTracking: "Đang quét nến Dukascopy…",
+    autoSyncActive: "Tự động đồng bộ (3 phút · {count} lệnh đang chạy/chờ)",
+    autoSyncIdle: "Tự động đồng bộ: Tạm dừng (đã hit TP/SL)",
+    autoSyncTitleActive: "Tự động đồng bộ mỗi 3 phút",
+    autoSyncTitleIdle: "Không có lệnh pending/filled. Đã dừng đồng bộ để tối ưu hiệu năng.",
     demoAccount: "Tài khoản Demo $10,000",
     balance: "Số dư",
     growth: "Tăng trưởng",

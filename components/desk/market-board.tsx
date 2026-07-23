@@ -47,9 +47,9 @@ export function MarketBoard({
             <Link
               href={`/analyze?symbol=${row.symbol}&tf=${row.timeframe}`}
               className={cn(
-                "flex items-center gap-3 px-1 py-2.5 transition-colors touch-manipulation",
-                "hover:bg-primary/5",
-                focus && "bg-primary/5",
+                "flex items-center gap-3 px-2 py-3 transition-colors touch-manipulation sm:py-3.5 rounded-lg",
+                "hover:bg-accent/40",
+                focus && "bg-primary/5 dark:bg-primary/10",
               )}
             >
               <div className="min-w-0 w-[5.5rem] shrink-0 sm:w-28">
@@ -57,29 +57,30 @@ export function MarketBoard({
                   <span
                     className={cn(
                       "font-mono text-[13px] font-semibold tracking-tight",
-                      focus && "text-primary",
+                      focus && "text-primary font-bold",
                     )}
                   >
                     {row.symbol}
                   </span>
                   {focus ? (
-                    <span className="hidden text-[9px] font-medium text-primary uppercase sm:inline">
+                    <span className="hidden text-[9px] font-bold text-primary uppercase sm:inline bg-primary/15 px-1 py-0.5 rounded">
                       {t.common.focus}
                     </span>
                   ) : null}
                 </div>
-                <p className="truncate text-[10px] text-muted-foreground">
+                <p className="truncate text-[10px] text-muted-foreground font-medium">
                   {row.label}
                 </p>
               </div>
 
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 px-1 sm:px-3">
                 <MiniSparkline
                   values={row.spark}
                   positive={dead ? undefined : up}
-                  className="h-7 w-full max-w-none"
-                  width={160}
-                  height={28}
+                  className="h-11 w-full max-w-none"
+                  width={200}
+                  height={44}
+                  strokeWidth={2}
                   fill
                 />
               </div>
@@ -90,7 +91,7 @@ export function MarketBoard({
                 </div>
                 <div
                   className={cn(
-                    "font-mono text-[11px] tabular-nums",
+                    "font-mono text-[11px] font-medium tabular-nums",
                     dead
                       ? "text-muted-foreground"
                       : up

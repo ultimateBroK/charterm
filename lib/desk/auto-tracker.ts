@@ -46,6 +46,188 @@ async function fetchBarsForSymbol(symbol: string, timeframe: string) {
   }
 }
 
+export type EvaluatedTradeOutcome = {
+  status: "win" | "loss" | "filled" | "pending";
+  isTriggered: boolean;
+  entryPrice: number;
+  stopLoss: number;
+  takeProfit: number;
+  exitPrice?: number;
+  exitDate?: string;
+  currentPrice?: number;
+  pnlPips?: number;
+  pnlUsd?: number;
+  realizedRrRatio?: number;
+  summaryText: string;
+};
+
+/**
+ * Evaluate trade setup against real market price bars.
+ */
+export function evaluateTradeOutcome(
+  record: {
+    symbol: string;
+    signal: "buy" | "sell" | "wait";
+    createdAt: string;
+    entryPrice?: number;
+    priceAtSignal: number;
+    entryZone?: string;
+    stopLoss?: number;
+    invalidationText?: string;
+    takeProfit?: number;
+    targets?: string[];
+    entryMode?: EntryExecutionMode;
+    status?: string;
+    lotSize?: number;
+  },
+  bars: Array<{ timestamp: number; open: number; high: number; low: number; close: number }>,
+  overrideEntryMode?: EntryExecutionMode,
+): EvaluatedTradeOutcome {
+  const mode = overrideEntryMode || record.entryMode || "touch";
+
+  let entryPrice = record.entryPrice;
+  const entryRange = parsePriceRange(record.entryZone);
+
+  if (!entryPrice) {
+    if (mode === "midpoint" && entryRange.avg) {
+      entryPrice = entryRange.avg;
+    } else if (mode === "market") {
+      entryPrice = record.priceAtSignal;
+    } else if (mode === "touch" && entryRange.min && entryRange.max) {
+      entryPrice = record.signal === "buy" ? entryRange.max : entryRange.min;
+    } else {
+      entryPrice = record.priceAtSignal;
+    }
+  }
+
+  let stopLoss = record.stopLoss;
+  if (!stopLoss && record.invalidationText) {
+    const parsedSL = parsePriceRange(record.invalidationText);
+    if (parsedSL.avg) stopLoss = parsedSL.avg;
+  }
+
+  let takeProfit = record.takeProfit;
+  if (!takeProfit && record.targets?.[0]) {
+    const parsedTP = parsePriceRange(record.targets[0]);
+    if (parsedTP.avg) takeProfit = parsedTP.avg;
+  }
+
+  if (!stopLoss || !takeProfit) {
+    const defaultDist = record.symbol.includes("JPY") ? 0.3 : record.symbol.includes("XAU") ? 15.0 : 0.003;
+    if (!stopLoss) {
+      stopLoss = record.signal === "buy" ? entryPrice - defaultDist : entryPrice + defaultDist;
+    }
+    if (!takeProfit) {
+      takeProfit = record.signal === "buy" ? entryPrice + defaultDist * 2 : entryPrice - defaultDist * 2;
+    }
+  }
+
+  const createdTime = new Date(record.createdAt).getTime();
+  const futureBars = bars.filter((b) => b.timestamp >= createdTime - 60000);
+  const evalBars = futureBars.length > 0 ? futureBars : bars;
+  const lastBar = evalBars[evalBars.length - 1] || bars[bars.length - 1];
+
+  let isTriggered = mode === "market" || record.status === "filled";
+  let resolvedStatus: "win" | "loss" | "filled" | "pending" = "pending";
+  let exitPrice: number | undefined = undefined;
+  let exitDate: string | undefined = undefined;
+
+  for (const bar of evalBars) {
+    const low = bar.low;
+    const high = bar.high;
+
+    if (!isTriggered) {
+      if (record.signal === "buy" && low <= entryPrice) {
+        isTriggered = true;
+      } else if (record.signal === "sell" && high >= entryPrice) {
+        isTriggered = true;
+      } else if (mode === "touch" && low <= entryPrice && high >= entryPrice) {
+        isTriggered = true;
+      }
+    }
+
+    if (isTriggered) {
+      if (record.signal === "buy") {
+        if (low <= stopLoss) {
+          const isProfitableSl = stopLoss > entryPrice;
+          resolvedStatus = isProfitableSl ? "win" : "loss";
+          exitPrice = stopLoss;
+          exitDate = new Date(bar.timestamp).toISOString();
+          break;
+        }
+        if (high >= takeProfit) {
+          resolvedStatus = "win";
+          exitPrice = takeProfit;
+          exitDate = new Date(bar.timestamp).toISOString();
+          break;
+        }
+      } else if (record.signal === "sell") {
+        if (high >= stopLoss) {
+          const isProfitableSl = stopLoss < entryPrice;
+          resolvedStatus = isProfitableSl ? "win" : "loss";
+          exitPrice = stopLoss;
+          exitDate = new Date(bar.timestamp).toISOString();
+          break;
+        }
+        if (low <= takeProfit) {
+          resolvedStatus = "win";
+          exitPrice = takeProfit;
+          exitDate = new Date(bar.timestamp).toISOString();
+          break;
+        }
+      }
+    }
+  }
+
+  if (resolvedStatus === "pending" && isTriggered) {
+    resolvedStatus = "filled";
+  }
+
+  const currentPrice = lastBar?.close ?? entryPrice;
+  const mult = record.symbol.includes("JPY") ? 100 : 10000;
+  const targetExit = exitPrice ?? currentPrice;
+  const isLong = record.signal === "buy";
+  const diff = isLong ? targetExit - entryPrice : entryPrice - targetExit;
+  const pnlPips = Math.round(diff * mult * 10) / 10;
+  const lot = record.lotSize || 0.1;
+
+  const sym = record.symbol.toUpperCase();
+  const contract = sym.includes("XAU") ? 100 : sym.includes("XAG") ? 5000 : 100000;
+  const pnlUsd = Math.round(diff * contract * lot * 100) / 100;
+
+  const initialRisk = Math.abs(entryPrice - stopLoss);
+  const realizedRrRatio = initialRisk > 0 ? Math.round((diff / initialRisk) * 100) / 100 : undefined;
+
+  let summaryText = "";
+  if (resolvedStatus === "win") {
+    const isSlHit = exitPrice === stopLoss;
+    summaryText = isSlHit
+      ? `🎯 Trailing SL Hit in Profit (WIN @ ${exitPrice})`
+      : `🎯 Target Reached (TP Hit @ ${exitPrice})`;
+  } else if (resolvedStatus === "loss") {
+    summaryText = `🛑 Invalidation Hit (SL Hit @ ${exitPrice})`;
+  } else if (resolvedStatus === "filled") {
+    summaryText = `⚡ Position Active · Current: ${currentPrice} · Floating PnL: ${pnlUsd >= 0 ? "+$" : "-$"}${Math.abs(pnlUsd).toFixed(2)}`;
+  } else {
+    summaryText = `⏳ Pending Entry · Waiting for level ${entryPrice}`;
+  }
+
+  return {
+    status: resolvedStatus,
+    isTriggered,
+    entryPrice: Number(entryPrice.toFixed(5)),
+    stopLoss: Number(stopLoss.toFixed(5)),
+    takeProfit: Number(takeProfit.toFixed(5)),
+    exitPrice: exitPrice ? Number(exitPrice.toFixed(5)) : undefined,
+    exitDate,
+    currentPrice: Number(currentPrice.toFixed(5)),
+    pnlPips,
+    pnlUsd,
+    realizedRrRatio,
+    summaryText,
+  };
+}
+
 /**
  * Auto-simulate pending signals against historical Dukascopy candles.
  */
@@ -79,120 +261,37 @@ export async function autoTrackPendingSignals(
       continue;
     }
 
-    const createdTime = new Date(record.createdAt).getTime();
-    const futureBars = bars.filter((b: { timestamp: number }) => b.timestamp >= createdTime);
-    if (futureBars.length === 0) continue;
+    const evaluation = evaluateTradeOutcome(record, bars, overrideEntryMode);
 
-    const mode = overrideEntryMode || record.entryMode || "touch";
-
-    let entryPrice = record.entryPrice || record.priceAtSignal;
-    const entryRange = parsePriceRange(record.entryZone);
-
-    if (mode === "midpoint" && entryRange.avg) {
-      entryPrice = entryRange.avg;
-    } else if (mode === "market") {
-      entryPrice = record.priceAtSignal;
-    } else if (mode === "touch" && entryRange.min && entryRange.max) {
-      entryPrice = record.signal === "buy" ? entryRange.max : entryRange.min;
-    }
-
-    let stopLoss = record.stopLoss;
-    if (!stopLoss && record.invalidationText) {
-      const parsedSL = parsePriceRange(record.invalidationText);
-      if (parsedSL.avg) stopLoss = parsedSL.avg;
-    }
-
-    let takeProfit = record.takeProfit;
-    if (!takeProfit && record.targets?.[0]) {
-      const parsedTP = parsePriceRange(record.targets[0]);
-      if (parsedTP.avg) takeProfit = parsedTP.avg;
-    }
-
-    if (!stopLoss || !takeProfit) {
-      const defaultDist = record.symbol.includes("JPY") ? 0.3 : record.symbol.includes("XAU") ? 15.0 : 0.003;
-      if (!stopLoss) {
-        stopLoss = record.signal === "buy" ? entryPrice - defaultDist : entryPrice + defaultDist;
-      }
-      if (!takeProfit) {
-        takeProfit = record.signal === "buy" ? entryPrice + defaultDist * 2 : entryPrice - defaultDist * 2;
-      }
-    }
-
-    let isTriggered = mode === "market" || record.status === "filled";
-    let resolvedStatus: "win" | "loss" | "filled" | null = null;
-    let exitPrice: number | undefined = undefined;
-    let exitTime: string | undefined = undefined;
-
-    for (const bar of futureBars) {
-      const low = bar.low;
-      const high = bar.high;
-
-      if (!isTriggered) {
-        if (record.signal === "buy" && low <= entryPrice) {
-          isTriggered = true;
-        } else if (record.signal === "sell" && high >= entryPrice) {
-          isTriggered = true;
-        } else if (mode === "touch" && low <= entryPrice && high >= entryPrice) {
-          isTriggered = true;
-        }
-      }
-
-      if (isTriggered) {
-        if (record.signal === "buy") {
-          if (low <= stopLoss) {
-            resolvedStatus = "loss";
-            exitPrice = stopLoss;
-            exitTime = new Date(bar.timestamp).toISOString();
-            break;
-          }
-          if (high >= takeProfit) {
-            resolvedStatus = "win";
-            exitPrice = takeProfit;
-            exitTime = new Date(bar.timestamp).toISOString();
-            break;
-          }
-        } else if (record.signal === "sell") {
-          if (high >= stopLoss) {
-            resolvedStatus = "loss";
-            exitPrice = stopLoss;
-            exitTime = new Date(bar.timestamp).toISOString();
-            break;
-          }
-          if (low <= takeProfit) {
-            resolvedStatus = "win";
-            exitPrice = takeProfit;
-            exitTime = new Date(bar.timestamp).toISOString();
-            break;
-          }
-        }
-      }
-    }
-
-    if (resolvedStatus === "win" || resolvedStatus === "loss") {
+    if (evaluation.status === "win" || evaluation.status === "loss") {
       updateBacktestRecord(record.id, {
-        status: resolvedStatus,
-        entryPrice,
-        stopLoss,
-        takeProfit,
-        exitPrice,
-        exitDate: exitTime || new Date().toISOString(),
+        status: evaluation.status,
+        entryPrice: evaluation.entryPrice,
+        stopLoss: evaluation.stopLoss,
+        takeProfit: evaluation.takeProfit,
+        exitPrice: evaluation.exitPrice,
+        exitDate: evaluation.exitDate || new Date().toISOString(),
       });
       updatedCount++;
-      if (resolvedStatus === "win") {
+      if (evaluation.status === "win") {
         wins++;
         progress.updatedWins++;
       } else {
         losses++;
         progress.updatedLosses++;
       }
-    } else if (isTriggered && record.status === "pending") {
+    } else if (evaluation.status === "filled") {
       updateBacktestRecord(record.id, {
         status: "filled",
-        entryPrice,
-        stopLoss,
-        takeProfit,
+        entryPrice: evaluation.entryPrice,
+        stopLoss: evaluation.stopLoss,
+        takeProfit: evaluation.takeProfit,
+        pnlPips: evaluation.pnlPips,
+        pnlUsd: evaluation.pnlUsd,
       });
-      updatedCount++;
+      if (record.status === "pending") {
+        updatedCount++;
+      }
     } else {
       progress.updatedPending++;
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import {
   XIcon,
@@ -17,10 +17,22 @@ import {
   CalendarIcon,
   LineChartIcon,
   ClockIcon,
+  RefreshCwIcon,
+  ZapIcon,
 } from "lucide-react";
 
-import { CandlestickChart, type ChartLevel, type CandleDatum } from "@/components/charts/candlestick-chart";
-
+import { CandlestickChart, type ChartLevel, type ChartBand, type CandleDatum } from "@/components/charts/candlestick-chart";
+import {
+  evaluateTradeOutcome,
+  type EvaluatedTradeOutcome,
+} from "@/lib/desk/auto-tracker";
+import {
+  type BacktestRecord,
+  type BacktestStatus,
+  type EntryExecutionMode,
+  formatConciseEntryZone,
+  getSymbolLeverage,
+} from "@/lib/desk/backtest";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -35,11 +47,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
-import type {
-  BacktestRecord,
-  BacktestStatus,
-  EntryExecutionMode,
-} from "@/lib/desk/backtest";
 import { listForexSymbols } from "@/lib/forex/instruments";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -57,7 +64,7 @@ export function BacktestDetailDialog({
   onSave,
   onDelete,
 }: EditDialogProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const [status, setStatus] = useState<BacktestStatus>("pending");
   const [entryPrice, setEntryPrice] = useState<string>("");
@@ -68,75 +75,10 @@ export function BacktestDetailDialog({
   const [entryMode, setEntryMode] = useState<EntryExecutionMode>("touch");
   const [notes, setNotes] = useState<string>("");
 
-  const positionLevels: ChartLevel[] = useMemo(() => {
-    if (!record) return [];
-    const list: ChartLevel[] = [];
-    const entry = record.entryPrice ?? record.priceAtSignal;
-    if (entry) {
-      list.push({
-        price: entry,
-        label: `ENTRY ${entry}`,
-        color: "#eab308",
-        dashed: false,
-        showLabel: true,
-      });
-    }
-    if (record.takeProfit) {
-      list.push({
-        price: record.takeProfit,
-        label: `TP ${record.takeProfit}`,
-        color: "#22c55e",
-        dashed: true,
-        showLabel: true,
-      });
-    }
-    if (record.stopLoss) {
-      list.push({
-        price: record.stopLoss,
-        label: `SL ${record.stopLoss}`,
-        color: "#ef4444",
-        dashed: true,
-        showLabel: true,
-      });
-    }
-    return list;
-  }, [record]);
-
-  const demoCandles: CandleDatum[] = useMemo(() => {
-    if (!record) return [];
-    const entry = record.entryPrice ?? record.priceAtSignal ?? 100;
-    const sl = record.stopLoss ?? entry * 0.995;
-    const tp = record.takeProfit ?? entry * 1.005;
-    const baseRange = Math.abs(tp - sl) / 10 || entry * 0.002;
-    const candles: CandleDatum[] = [];
-    let currentPrice = entry - baseRange * 3;
-
-    const baseTime = record.createdAt ? new Date(record.createdAt) : new Date();
-
-    for (let i = 0; i < 20; i++) {
-      const isUp = i % 2 === 0;
-      const open = currentPrice;
-      const change = (Math.sin(i) * 0.7 + 0.3) * baseRange;
-      const close = isUp ? open + change : open - change;
-      const high = Math.max(open, close) + baseRange * 0.3;
-      const low = Math.min(open, close) - baseRange * 0.3;
-      currentPrice = close;
-
-      const barTime = new Date(baseTime.getTime() - (20 - i) * 15 * 60 * 1000);
-      const label = `${barTime.getHours().toString().padStart(2, "0")}:${barTime.getMinutes().toString().padStart(2, "0")}`;
-
-      candles.push({
-        t: label,
-        time: Math.floor(barTime.getTime() / 1000),
-        open: Number(open.toFixed(record.decimals)),
-        high: Number(high.toFixed(record.decimals)),
-        low: Number(low.toFixed(record.decimals)),
-        close: Number(close.toFixed(record.decimals)),
-        isUp,
-      });
-    }
-    return candles;
-  }, [record]);
+  const [realCandles, setRealCandles] = useState<CandleDatum[]>([]);
+  const [isLoadingSeries, setIsLoadingSeries] = useState<boolean>(true);
+  const [seriesError, setSeriesError] = useState<string | null>(null);
+  const [evaluatedOutcome, setEvaluatedOutcome] = useState<EvaluatedTradeOutcome | null>(null);
 
   useEffect(() => {
     if (record) {
@@ -150,6 +92,220 @@ export function BacktestDetailDialog({
       setNotes(record.notes || "");
     }
   }, [record]);
+
+  // Fetch real market candles for record's symbol & timeframe
+  const fetchSeriesCandles = useCallback(
+    async (bypassCache = false) => {
+      if (!record) return;
+      setIsLoadingSeries(true);
+      setSeriesError(null);
+
+      try {
+        const url = `/api/desk/series?symbol=${encodeURIComponent(record.symbol)}&timeframe=${encodeURIComponent(record.timeframe)}${bypassCache ? "&bypassCache=true" : ""}`;
+        const res = await fetch(url);
+        const data = await res.json().catch(() => null);
+
+        if (!data || ("error" in data && !data.bars && !data.candle)) {
+          const errMsg =
+            data?.error ||
+            (locale === "vi"
+              ? `Không tải được dữ liệu nến cho ${record.symbol}`
+              : `Failed to load candle data for ${record.symbol}`);
+          setSeriesError(errMsg);
+          return;
+        }
+
+        const rawBars = data?.candle?.data || data?.bars;
+        if (Array.isArray(rawBars) && rawBars.length > 0) {
+          const normalizedBars = rawBars.map((b: any) => ({
+            timestamp:
+              typeof b.time === "number"
+                ? b.time * 1000
+                : typeof b.timestamp === "number"
+                  ? b.timestamp
+                  : Date.now(),
+            open: Number(b.open),
+            high: Number(b.high),
+            low: Number(b.low),
+            close: Number(b.close),
+          }));
+
+          // Evaluate real market outcome against raw bars
+          const outcome = evaluateTradeOutcome(record, normalizedBars, entryMode);
+          setEvaluatedOutcome(outcome);
+
+          // Find bar index corresponding to createdAt
+          const createdTs = new Date(record.createdAt).getTime();
+          let entryIdx = normalizedBars.findIndex(
+            (b: any) => b.timestamp >= createdTs,
+          );
+          if (entryIdx === -1) entryIdx = Math.max(0, normalizedBars.length - 30);
+
+          // Slice to ~15 bars before entry and bars after entry up to 90 total
+          const startIdx = Math.max(0, entryIdx - 15);
+          const displayBars = normalizedBars.slice(startIdx, startIdx + 90);
+
+          const formatted: CandleDatum[] = displayBars.map((b: any) => {
+            const dt = new Date(b.timestamp);
+            const hours = String(dt.getHours()).padStart(2, "0");
+            const mins = String(dt.getMinutes()).padStart(2, "0");
+            return {
+              t: `${hours}:${mins}`,
+              time: Math.floor(b.timestamp / 1000),
+              open: Number(b.open.toFixed(record.decimals || 2)),
+              high: Number(b.high.toFixed(record.decimals || 2)),
+              low: Number(b.low.toFixed(record.decimals || 2)),
+              close: Number(b.close.toFixed(record.decimals || 2)),
+              isUp: b.close >= b.open,
+            };
+          });
+
+          setRealCandles(formatted);
+        } else {
+          setSeriesError(
+            locale === "vi"
+              ? `Chưa có dữ liệu nến cho cặp ${record.symbol} (${record.timeframe})`
+              : `No candle data available for ${record.symbol} (${record.timeframe})`,
+          );
+        }
+      } catch (err) {
+        setSeriesError(
+          locale === "vi"
+            ? "Lỗi kết nối khi tải biểu đồ nến thị trường."
+            : "Connection error while loading market candlestick chart.",
+        );
+      } finally {
+        setIsLoadingSeries(false);
+      }
+    },
+    [record, entryMode],
+  );
+
+  useEffect(() => {
+    if (record) {
+      void fetchSeriesCandles(false);
+    }
+  }, [record, fetchSeriesCandles]);
+
+  const positionLevels: ChartLevel[] = useMemo(() => {
+    if (!record) return [];
+    const list: ChartLevel[] = [];
+    const entry = entryPrice ? parseFloat(entryPrice) : record.entryPrice ?? record.priceAtSignal;
+    const sl = stopLoss ? parseFloat(stopLoss) : record.stopLoss ?? evaluatedOutcome?.stopLoss;
+    const tp = takeProfit ? parseFloat(takeProfit) : record.takeProfit ?? evaluatedOutcome?.takeProfit;
+    const exit = exitPrice ? parseFloat(exitPrice) : record.exitPrice ?? evaluatedOutcome?.exitPrice;
+
+    if (entry && Number.isFinite(entry)) {
+      list.push({
+        price: entry,
+        label: `ENTRY ${entry}`,
+        color: "#eab308",
+        dashed: false,
+        showLabel: true,
+      });
+    }
+    if (tp && Number.isFinite(tp)) {
+      list.push({
+        price: tp,
+        label: `TP ${tp}`,
+        color: "#22c55e",
+        dashed: true,
+        showLabel: true,
+      });
+    }
+    if (sl && Number.isFinite(sl)) {
+      list.push({
+        price: sl,
+        label: `SL ${sl}`,
+        color: "#ef4444",
+        dashed: true,
+        showLabel: true,
+      });
+    }
+    if (exit && Number.isFinite(exit) && (status === "win" || status === "loss" || status === "breakeven")) {
+      list.push({
+        price: exit,
+        label: `EXIT ${exit}`,
+        color: "#3b82f6",
+        dashed: false,
+        showLabel: true,
+      });
+    } else if (evaluatedOutcome?.currentPrice && (status === "filled" || status === "pending")) {
+      list.push({
+        price: evaluatedOutcome.currentPrice,
+        label: `LIVE ${evaluatedOutcome.currentPrice}`,
+        color: "#06b6d4",
+        dashed: true,
+        showLabel: true,
+      });
+    }
+    return list;
+  }, [record, entryPrice, stopLoss, takeProfit, exitPrice, status, evaluatedOutcome]);
+
+  const positionBands: ChartBand[] = useMemo(() => {
+    if (!record) return [];
+    const bands: ChartBand[] = [];
+    const entry = entryPrice ? parseFloat(entryPrice) : record.entryPrice ?? record.priceAtSignal;
+    const sl = stopLoss ? parseFloat(stopLoss) : record.stopLoss ?? evaluatedOutcome?.stopLoss;
+    const tp = takeProfit ? parseFloat(takeProfit) : record.takeProfit ?? evaluatedOutcome?.takeProfit;
+
+    if (entry && tp && Number.isFinite(entry) && Number.isFinite(tp)) {
+      bands.push({
+        top: Math.max(entry, tp),
+        bottom: Math.min(entry, tp),
+        color: "#22c55e",
+        opacity: 0.08,
+        label: "TP Zone",
+      });
+    }
+
+    if (entry && sl && Number.isFinite(entry) && Number.isFinite(sl)) {
+      bands.push({
+        top: Math.max(entry, sl),
+        bottom: Math.min(entry, sl),
+        color: "#ef4444",
+        opacity: 0.08,
+        label: "SL Zone",
+      });
+    }
+
+    return bands;
+  }, [record, entryPrice, stopLoss, takeProfit, evaluatedOutcome]);
+
+  const rrRatioText = useMemo(() => {
+    if (
+      evaluatedOutcome?.realizedRrRatio != null &&
+      (evaluatedOutcome.status === "win" || evaluatedOutcome.status === "loss")
+    ) {
+      return evaluatedOutcome.realizedRrRatio > 0
+        ? `+${evaluatedOutcome.realizedRrRatio.toFixed(2)}`
+        : evaluatedOutcome.realizedRrRatio.toFixed(2);
+    }
+
+    const entry = entryPrice ? parseFloat(entryPrice) : record?.entryPrice ?? record?.priceAtSignal;
+    const sl = stopLoss ? parseFloat(stopLoss) : record?.stopLoss ?? evaluatedOutcome?.stopLoss;
+    const tp = takeProfit ? parseFloat(takeProfit) : record?.takeProfit ?? evaluatedOutcome?.takeProfit;
+
+    if (entry && sl && tp && entry !== sl) {
+      const risk = Math.abs(entry - sl);
+      const reward = Math.abs(entry - tp);
+      if (risk > 0) {
+        return (reward / risk).toFixed(2);
+      }
+    }
+    return record?.rrRatio ? record.rrRatio.toFixed(2) : "2.00";
+  }, [record, entryPrice, stopLoss, takeProfit, evaluatedOutcome]);
+
+  const handleApplyOutcome = () => {
+    if (!evaluatedOutcome) return;
+    setStatus(evaluatedOutcome.status);
+    setEntryPrice(String(evaluatedOutcome.entryPrice));
+    setStopLoss(String(evaluatedOutcome.stopLoss));
+    setTakeProfit(String(evaluatedOutcome.takeProfit));
+    if (evaluatedOutcome.exitPrice) {
+      setExitPrice(String(evaluatedOutcome.exitPrice));
+    }
+  };
 
   if (!record) return null;
 
@@ -266,26 +422,229 @@ export function BacktestDetailDialog({
             ) : null}
           </div>
 
-          {/* VISUAL POSITION TRACKING CHART */}
-          <div className="rounded-xl border border-border/50 bg-background/60 p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                <LineChartIcon className="size-4 text-primary" />
-                <span>Visual Position Tracking Chart</span>
+          {/* VISUAL POSITION TRACKING CHART & ACTIVE HUD */}
+          <div className="rounded-xl border border-border/70 bg-card/60 p-4 space-y-3.5 shadow-md">
+            {/* CARD HEADER WITH SYMBOL & QUICK ACTIONS */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5">
+              <div className="flex items-center gap-2">
+                <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <LineChartIcon className="size-4" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-foreground">
+                      Visual Position Tracking Chart
+                    </span>
+                    <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-mono font-bold text-primary">
+                      {record.symbol} · {record.timeframe.toUpperCase()}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground font-mono">
+                    Real Market Price Action & Position Analytics
+                  </p>
+                </div>
               </div>
-              <span className="text-[10px] font-mono text-muted-foreground">
-                Entry: {record.entryPrice ?? record.priceAtSignal} · SL: {record.stopLoss ?? "N/A"} · TP: {record.takeProfit ?? "N/A"}
-              </span>
+
+              {evaluatedOutcome ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleApplyOutcome}
+                  className="h-8 px-2.5 text-xs font-bold text-primary border-primary/40 hover:bg-primary/10 shadow-sm"
+                  title={
+                    locale === "vi"
+                      ? "Áp dụng kết quả đối chiếu nến thực tế vào form"
+                      : "Apply evaluated real market outcome to form"
+                  }
+                >
+                  <RefreshCwIcon className="size-3.5 mr-1.5" />
+                  {locale === "vi" ? "Đồng bộ Outcome thực tế" : "Sync Real Outcome"}
+                </Button>
+              ) : null}
             </div>
-            <div className="rounded-lg border border-border/30 bg-muted/10 overflow-hidden">
-              <CandlestickChart
-                id={`trade-tracking-${record.id}`}
-                data={demoCandles}
-                levels={positionLevels}
-                fitOverlays
-                variant="bare"
-                height={200}
-              />
+
+            {/* POSITION ACTIVE / OUTCOME DETAILED DASHBOARD */}
+            {evaluatedOutcome ? (
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {/* STATUS BADGE BOX */}
+                <div
+                  className={cn(
+                    "flex flex-col justify-between rounded-xl p-3 border glass-inset transition-all",
+                    evaluatedOutcome.status === "win" && "bg-bull/10 border-bull/30 text-bull",
+                    evaluatedOutcome.status === "loss" && "bg-bear/10 border-bear/30 text-bear",
+                    evaluatedOutcome.status === "filled" && "bg-sky-500/10 border-sky-500/30 text-sky-400",
+                    evaluatedOutcome.status === "pending" && "bg-warn/10 border-warn/30 text-warn",
+                  )}
+                >
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider opacity-80">
+                    <span>Position Status</span>
+                    {evaluatedOutcome.status === "filled" && (
+                      <span className="relative flex size-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></span>
+                        <span className="relative inline-flex size-2 rounded-full bg-sky-500"></span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 flex items-center gap-1.5 text-xs font-black">
+                    {evaluatedOutcome.status === "win" && <CheckCircle2Icon className="size-4 shrink-0 text-bull" />}
+                    {evaluatedOutcome.status === "loss" && <AlertTriangleIcon className="size-4 shrink-0 text-bear" />}
+                    {evaluatedOutcome.status === "filled" && <ZapIcon className="size-4 shrink-0 text-sky-400" />}
+                    {evaluatedOutcome.status === "pending" && <ClockIcon className="size-4 shrink-0 text-warn" />}
+                    <span className="uppercase">
+                      {evaluatedOutcome.status === "win" &&
+                        (evaluatedOutcome.exitPrice === evaluatedOutcome.takeProfit
+                          ? "Target Reached (WIN)"
+                          : "Trailing SL (WIN)")}
+                      {evaluatedOutcome.status === "loss" && "Invalidated (LOSS)"}
+                      {evaluatedOutcome.status === "filled" && "Position Active"}
+                      {evaluatedOutcome.status === "pending" && "Pending Entry"}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[10px] opacity-75 font-mono truncate">
+                    {evaluatedOutcome.exitPrice
+                      ? `Exit: ${evaluatedOutcome.exitPrice}`
+                      : evaluatedOutcome.currentPrice
+                        ? `Live: ${evaluatedOutcome.currentPrice}`
+                        : locale === "vi"
+                          ? "Chờ khớp Entry"
+                          : "Waiting trigger"}
+                  </div>
+                </div>
+
+                {/* REALIZED / FLOATING PNL BOX */}
+                <div className="flex flex-col justify-between rounded-xl p-3 border border-border/60 bg-muted/20">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    {evaluatedOutcome.status === "win" || evaluatedOutcome.status === "loss"
+                      ? "Realized Outcome PnL"
+                      : "Floating PnL (Live)"}
+                  </div>
+                  <div className="mt-0.5 font-mono text-base font-black flex items-baseline">
+                    {evaluatedOutcome.pnlUsd != null && evaluatedOutcome.status !== "pending" ? (
+                      <span
+                        className={cn(
+                          evaluatedOutcome.pnlUsd > 0 && "text-bull",
+                          evaluatedOutcome.pnlUsd < 0 && "text-bear",
+                          evaluatedOutcome.pnlUsd === 0 && "text-muted-foreground",
+                        )}
+                      >
+                        {evaluatedOutcome.pnlUsd > 0
+                          ? `+$${evaluatedOutcome.pnlUsd.toFixed(2)}`
+                          : evaluatedOutcome.pnlUsd < 0
+                            ? `-$${Math.abs(evaluatedOutcome.pnlUsd).toFixed(2)}`
+                            : "$0.00"}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">$0.00</span>
+                    )}
+                  </div>
+                  <div className="mt-1 text-[10px] text-muted-foreground font-mono">
+                    Lot: {record.lotSize || lotSize || 0.1} · Risk USD: ${record.riskUsd || 100}
+                  </div>
+                </div>
+
+                {/* RISK-REWARD & ENTRY MODE BOX */}
+                <div className="flex flex-col justify-between rounded-xl p-3 border border-border/60 bg-muted/20">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                    <span>Risk / Reward</span>
+                    <span className="font-mono text-[9px] text-primary font-bold">Lev {getSymbolLeverage(record.symbol).leverageText}</span>
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    <span className="font-mono text-sm font-extrabold text-primary">
+                      1 : {rrRatioText}
+                    </span>
+                    <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary uppercase">
+                      {entryMode} mode
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[10px] text-muted-foreground font-mono truncate">
+                    SL: {evaluatedOutcome.stopLoss} → TP: {evaluatedOutcome.takeProfit}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {/* KEY PRICE LEVELS READOUT STRIP */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+              <div className="rounded-lg border border-border/40 bg-background/80 p-2 text-center">
+                <div className="text-[9px] uppercase font-bold text-muted-foreground flex items-center justify-center gap-1">
+                  <span className="size-1.5 rounded-full bg-yellow-500"></span> Entry
+                </div>
+                <div className="font-bold text-foreground mt-0.5">
+                  {entryPrice || record.entryPrice || record.priceAtSignal}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border/40 bg-background/80 p-2 text-center">
+                <div className="text-[9px] uppercase font-bold text-muted-foreground flex items-center justify-center gap-1">
+                  <span className="size-1.5 rounded-full bg-red-500"></span> Stop Loss
+                </div>
+                <div className="font-bold text-bear mt-0.5">
+                  {stopLoss || record.stopLoss || evaluatedOutcome?.stopLoss || "N/A"}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border/40 bg-background/80 p-2 text-center">
+                <div className="text-[9px] uppercase font-bold text-muted-foreground flex items-center justify-center gap-1">
+                  <span className="size-1.5 rounded-full bg-emerald-500"></span> Take Profit
+                </div>
+                <div className="font-bold text-bull mt-0.5">
+                  {takeProfit || record.takeProfit || evaluatedOutcome?.takeProfit || "N/A"}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border/40 bg-background/80 p-2 text-center">
+                <div className="text-[9px] uppercase font-bold text-muted-foreground flex items-center justify-center gap-1">
+                  <span className="size-1.5 rounded-full bg-cyan-500"></span> Current / Exit
+                </div>
+                <div className="font-bold text-cyan-400 mt-0.5">
+                  {exitPrice || record.exitPrice || evaluatedOutcome?.exitPrice || evaluatedOutcome?.currentPrice || "N/A"}
+                </div>
+              </div>
+            </div>
+
+            {/* CANDLESTICK CHART DISPLAY */}
+            <div className="relative rounded-xl border border-border/40 bg-background/90 overflow-hidden min-h-[260px] flex items-center justify-center shadow-inner">
+              {isLoadingSeries ? (
+                <div className="flex flex-col items-center justify-center py-14 gap-2.5 text-muted-foreground">
+                  <RefreshCwIcon className="size-6 animate-spin text-primary" />
+                  <span className="text-xs font-semibold">
+                    {locale === "vi"
+                      ? `Đang tải nến thực tế ${record.symbol}...`
+                      : `Loading real candles for ${record.symbol}...`}
+                  </span>
+                </div>
+              ) : realCandles.length > 0 ? (
+                <CandlestickChart
+                  id={`trade-tracking-${record.id}`}
+                  data={realCandles}
+                  levels={positionLevels}
+                  bands={positionBands}
+                  fitOverlays
+                  variant="bare"
+                  height={280}
+                  showLegend
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center p-6 text-center text-xs gap-2.5">
+                  <span className="text-muted-foreground">
+                    {seriesError ||
+                      (locale === "vi"
+                        ? "Không tìm thấy dữ liệu nến cho biểu đồ."
+                        : "No candlestick data found for chart.")}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void fetchSeriesCandles(true)}
+                    className="h-7 text-[11px] font-semibold border-primary/40 text-primary hover:bg-primary/10"
+                  >
+                    <RefreshCwIcon className="size-3 mr-1.5" />
+                    {locale === "vi" ? "Thử lại tải nến thị trường" : "Retry Loading Candles"}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 

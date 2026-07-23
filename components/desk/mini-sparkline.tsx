@@ -9,9 +9,9 @@ export function MiniSparkline({
   values,
   className,
   positive,
-  width = 80,
-  height = 28,
-  strokeWidth = 1.5,
+  width = 120,
+  height = 40,
+  strokeWidth = 2,
   fill = false,
 }: {
   values: number[];
@@ -23,15 +23,15 @@ export function MiniSparkline({
   fill?: boolean;
 }) {
   const gid = useId();
-  if (!values.length) {
-    return <div className={cn("h-8 w-20", className)} />;
+  if (!values || !values.length) {
+    return <div className={cn("h-10 w-24 rounded bg-muted/10", className)} />;
   }
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
   const w = width;
   const h = height;
-  const pad = 2;
+  const pad = 3;
   const coords = values.map((v, i) => {
     const x = pad + (i / Math.max(1, values.length - 1)) * (w - pad * 2);
     const y = h - pad - ((v - min) / span) * (h - pad * 2);
@@ -50,21 +50,21 @@ export function MiniSparkline({
 
   const stroke =
     positive === undefined
-      ? "currentColor"
+      ? "var(--muted-foreground)"
       : positive
         ? "var(--bull)"
         : "var(--bear)";
   const fillTop =
     positive === undefined
-      ? "color-mix(in oklab, var(--muted-foreground) 25%, transparent)"
+      ? "color-mix(in oklab, var(--muted-foreground) 30%, transparent)"
       : positive
-        ? "color-mix(in oklab, var(--bull) 30%, transparent)"
-        : "color-mix(in oklab, var(--bear) 25%, transparent)";
+        ? "color-mix(in oklab, var(--bull) 38%, transparent)"
+        : "color-mix(in oklab, var(--bear) 32%, transparent)";
 
   return (
     <svg
       viewBox={`0 0 ${w} ${h}`}
-      className={cn("h-7 w-20 text-muted-foreground", className)}
+      className={cn("h-10 w-24 text-muted-foreground overflow-visible", className)}
       preserveAspectRatio="none"
       aria-hidden
     >
@@ -86,7 +86,6 @@ export function MiniSparkline({
         strokeLinejoin="round"
         strokeLinecap="round"
         points={pts}
-        opacity={0.95}
         vectorEffect="non-scaling-stroke"
       />
     </svg>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckIcon,
   XIcon,
@@ -28,14 +28,16 @@ import {
   type BacktestRecord,
   type BacktestStatus,
   formatConciseEntryZone,
+  getSymbolLeverage,
 } from "@/lib/desk/backtest";
+import { evaluateTradeOutcome } from "@/lib/desk/auto-tracker";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type Props = {
   records: BacktestRecord[];
   activeSourceTab: "ai_signal" | "manual";
-  onUpdateStatus: (id: string, status: BacktestStatus) => void;
+  onUpdateStatus: (id: string, status: BacktestStatus, extraProps?: Partial<BacktestRecord>) => void;
   onSelectRecord: (record: BacktestRecord) => void;
   onDeleteRecord: (id: string) => void;
   onAutoTrack?: () => void;
@@ -51,7 +53,7 @@ export function BacktestListView({
   onAutoTrack,
   isAutoTracking = false,
 }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const [symbolFilter, setSymbolFilter] = useState<string>("ALL");
   const [tfFilter, setTfFilter] = useState<string>("ALL");
@@ -89,6 +91,51 @@ export function BacktestListView({
       return true;
     });
   }, [records, activeSourceTab, symbolFilter, tfFilter, signalFilter, statusFilter, searchQuery]);
+
+  const [symbolBarsMap, setSymbolBarsMap] = useState<Record<string, any[]>>({});
+
+  useEffect(() => {
+    const keys = Array.from(
+      new Set(records.map((r) => `${r.symbol}_${r.timeframe}`)),
+    );
+    if (keys.length === 0) return;
+
+    let isMounted = true;
+    keys.forEach(async (key) => {
+      const [symbol, timeframe] = key.split("_");
+      try {
+        const res = await fetch(
+          `/api/desk/series?symbol=${encodeURIComponent(symbol)}&tf=${encodeURIComponent(timeframe)}`,
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const rawBars = data?.candle?.data || data?.bars;
+        if (Array.isArray(rawBars) && rawBars.length > 0) {
+          const normalizedBars = rawBars.map((b: any) => ({
+            timestamp:
+              typeof b.time === "number"
+                ? b.time * 1000
+                : typeof b.timestamp === "number"
+                  ? b.timestamp
+                  : Date.now(),
+            open: Number(b.open),
+            high: Number(b.high),
+            low: Number(b.low),
+            close: Number(b.close),
+          }));
+          if (isMounted) {
+            setSymbolBarsMap((prev) => ({ ...prev, [key]: normalizedBars }));
+          }
+        }
+      } catch (e) {
+        console.error("Failed to fetch series for list item", key, e);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [records]);
 
   const renderStatusBadge = (status: BacktestStatus) => {
     switch (status) {
@@ -233,8 +280,11 @@ export function BacktestListView({
                   <th className="px-4 py-3">Signal & Source</th>
                   <th className="px-4 py-3">Signal Price & Entry Zone</th>
                   <th className="px-4 py-3">TP & SL</th>
-                  <th className="px-4 py-3">Lot & CFD PnL ($)</th>
-                  <th className="px-4 py-3">Status & Result</th>
+                  <th className="px-4 py-3">Lot & Risk</th>
+                  <th className="px-4 py-3 font-semibold text-muted-foreground uppercase tracking-wider text-[10px]">
+                    Market Outcome ($)
+                  </th>
+                  <th className="px-4 py-3">Saved Status & Result</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -249,6 +299,10 @@ export function BacktestListView({
                       minute: "2-digit",
                     },
                   );
+
+                  const key = `${r.symbol}_${r.timeframe}`;
+                  const bars = symbolBarsMap[key] || [];
+                  const realOutcome = evaluateTradeOutcome(r, bars);
 
                   return (
                     <tr
@@ -402,48 +456,140 @@ export function BacktestListView({
                         </div>
                       </td>
 
-                      {/* LOT & CFD PNL ($) */}
+                      {/* LOT & RISK & LEVERAGE */}
                       <td className="px-4 py-3.5 align-top font-mono">
-                        <div className="font-semibold text-foreground text-xs">
-                          {r.lotSize || 0.1} Lot
-                        </div>
-                        {r.pnlUsd != null && r.status !== "pending" ? (
-                          <div
-                            className={cn(
-                              "font-bold text-xs",
-                              r.pnlUsd > 0
-                                ? "text-bull"
-                                : r.pnlUsd < 0
-                                  ? "text-bear"
-                                  : "text-muted-foreground",
-                            )}
+                        <div className="font-semibold text-foreground text-xs flex items-center gap-1.5">
+                          <span>{r.lotSize || 0.1} Lot</span>
+                          <span
+                            className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground border border-border/40"
+                            title={
+                              getSymbolLeverage(r.symbol).assetType === "forex"
+                                ? (locale === "vi" ? "Đòn bẩy Forex 1:50" : "Forex Leverage 1:50")
+                                : (locale === "vi" ? "Đòn bẩy Hàng hóa / Chỉ số 1:10" : "Commodities / Indices Leverage 1:10")
+                            }
                           >
-                            {r.pnlUsd > 0 ? `+$${r.pnlUsd}` : `$${r.pnlUsd}`}
-                          </div>
-                        ) : (
-                          <div className="text-[10px] text-muted-foreground">
-                            Pending
-                          </div>
-                        )}
+                            1:{getSymbolLeverage(r.symbol).leverageRatio}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-muted-foreground mt-0.5">
+                          Risk: ${r.riskUsd || 100}
+                        </div>
                       </td>
 
-                      {/* STATUS & QUICK ACTIONS */}
+                      {/* MARKET OUTCOME ($) COLUMN */}
+                      <td className="px-4 py-3.5 align-top font-mono">
+                        <div className="flex flex-col items-start gap-1">
+                          {/* REAL STATUS BADGE */}
+                          <div className="flex items-center gap-1.5">
+                            {realOutcome.status === "win" && (
+                              <span className="inline-flex items-center gap-1 rounded bg-bull/15 px-2 py-0.5 text-[11px] font-bold text-bull">
+                                <CheckIcon className="size-3" />{" "}
+                                {realOutcome.exitPrice === realOutcome.takeProfit
+                                  ? "Target Hit"
+                                  : "Trailing SL (Win)"}
+                              </span>
+                            )}
+                            {realOutcome.status === "loss" && (
+                              <span className="inline-flex items-center gap-1 rounded bg-bear/15 px-2 py-0.5 text-[11px] font-bold text-bear">
+                                <XIcon className="size-3" /> Invalidated
+                              </span>
+                            )}
+                            {realOutcome.status === "filled" && (
+                              <span className="inline-flex items-center gap-1.5 rounded bg-sky-500/15 text-sky-400 px-2 py-0.5 text-[11px] font-bold">
+                                <span className="relative flex size-2">
+                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></span>
+                                  <span className="relative inline-flex size-2 rounded-full bg-sky-500"></span>
+                                </span>
+                                Position Active
+                              </span>
+                            )}
+                            {realOutcome.status === "pending" && (
+                              <span className="inline-flex items-center gap-1 rounded bg-warn/15 px-2 py-0.5 text-[11px] font-bold text-warn">
+                                <ClockIcon className="size-3" /> Pending Entry
+                              </span>
+                            )}
+
+                            {/* QUICK SYNC BUTTON IF REAL STATUS DIFFERENT FROM SAVED STATUS */}
+                            {realOutcome.status !== r.status && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onUpdateStatus(r.id, realOutcome.status, {
+                                    pnlUsd: realOutcome.pnlUsd != null ? realOutcome.pnlUsd : undefined,
+                                    pnlPips: realOutcome.pnlPips != null ? realOutcome.pnlPips : undefined,
+                                    exitPrice: realOutcome.exitPrice != null ? realOutcome.exitPrice : undefined,
+                                    rrRatio: realOutcome.realizedRrRatio != null ? realOutcome.realizedRrRatio : undefined,
+                                  })
+                                }
+                                title={locale === "vi" ? "Đồng bộ trạng thái đối chiếu thực tế" : "Sync evaluated real status"}
+                                className="rounded bg-primary/10 hover:bg-primary/20 px-1.5 py-0.5 text-[10px] font-bold text-primary flex items-center gap-1 transition-all"
+                              >
+                                <RefreshCwIcon className="size-2.5" /> Sync
+                              </button>
+                            )}
+                          </div>
+
+                          {/* REAL PNL VALUE IN USD */}
+                          {realOutcome.pnlUsd != null && realOutcome.status !== "pending" ? (
+                            <div
+                              className={cn(
+                                "text-xs font-bold",
+                                realOutcome.pnlUsd > 0 && "text-bull",
+                                realOutcome.pnlUsd < 0 && "text-bear",
+                                realOutcome.pnlUsd === 0 && "text-muted-foreground",
+                              )}
+                            >
+                              {realOutcome.pnlUsd > 0
+                                ? `+$${realOutcome.pnlUsd.toFixed(2)}`
+                                : realOutcome.pnlUsd < 0
+                                  ? `-$${Math.abs(realOutcome.pnlUsd).toFixed(2)}`
+                                  : "$0.00"}
+                              {realOutcome.realizedRrRatio != null
+                                ? ` (${realOutcome.realizedRrRatio > 0 ? `+${realOutcome.realizedRrRatio}` : realOutcome.realizedRrRatio} R)`
+                                : ""}
+                            </div>
+                          ) : (
+                            <div className="text-[11px] text-muted-foreground font-semibold">
+                              $0.00
+                            </div>
+                          )}
+
+                          {/* PRICE READOUT */}
+                          <div className="text-[10px] text-muted-foreground font-sans truncate">
+                            {realOutcome.exitPrice
+                              ? `Exit: ${realOutcome.exitPrice}`
+                              : realOutcome.currentPrice
+                                ? `Live: ${realOutcome.currentPrice}`
+                                : locale === "vi"
+                                  ? "Chờ khớp Entry"
+                                  : "Pending Entry"}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* SAVED STATUS & QUICK ACTIONS */}
                       <td className="px-4 py-3.5 align-top">
                         <div className="flex flex-col items-start gap-1.5">
                           {renderStatusBadge(r.status)}
-                          {r.pnlPips != null && r.status !== "pending" ? (
+                          {r.pnlUsd != null && r.status !== "pending" ? (
                             <div
                               className={cn(
                                 "font-mono text-[11px] font-bold",
-                                r.pnlPips > 0
+                                r.pnlUsd > 0
                                   ? "text-bull"
-                                  : r.pnlPips < 0
+                                  : r.pnlUsd < 0
                                     ? "text-bear"
                                     : "text-muted-foreground",
                               )}
                             >
-                              {r.pnlPips > 0 ? `+${r.pnlPips}` : r.pnlPips} pips
-                              {r.rrRatio != null ? ` (${r.rrRatio} R)` : ""}
+                              {r.pnlUsd > 0
+                                ? `+$${r.pnlUsd.toFixed(2)}`
+                                : r.pnlUsd < 0
+                                  ? `-$${Math.abs(r.pnlUsd).toFixed(2)}`
+                                  : "$0.00"}
+                              {r.rrRatio != null
+                                ? ` (${r.rrRatio > 0 ? `+${r.rrRatio}` : r.rrRatio} R)`
+                                : ""}
                             </div>
                           ) : null}
 

@@ -7,7 +7,9 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const symbol = parseAnalyzeSymbol(url.searchParams.get("symbol"));
-    const timeframe = parseTimeframe(url.searchParams.get("timeframe"));
+    const timeframe = parseTimeframe(
+      url.searchParams.get("timeframe") || url.searchParams.get("tf"),
+    );
     const lookbackRaw = url.searchParams.get("lookbackDays");
     const lookbackDays = lookbackRaw ? Number(lookbackRaw) : undefined;
 

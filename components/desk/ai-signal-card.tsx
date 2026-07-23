@@ -33,6 +33,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+import { Alert, AlertTitle } from "@/components/reui/alert";
 import { DeskCard } from "./desk-card";
 
 type Props = {
@@ -456,9 +457,10 @@ export function AiSignalCard({
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-3 text-[12px] text-destructive">
-          {error}
-        </div>
+        <Alert variant="destructive">
+          <ShieldAlertIcon className="size-4" />
+          <AlertTitle>{error}</AlertTitle>
+        </Alert>
       ) : null}
 
       {result && !loading ? (

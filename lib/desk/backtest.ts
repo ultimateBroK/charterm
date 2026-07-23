@@ -177,6 +177,37 @@ export function getContractSize(symbol: string): number {
 }
 
 /**
+ * Leverage rules:
+ * - Forex: 1:50
+ * - Commodities & Indices (XAU, XAG, Oil, Crypto, US30, SPX, NAS): 1:10
+ */
+export function getSymbolLeverage(symbol: string): {
+  leverageText: string;
+  leverageRatio: number;
+  assetType: "forex" | "indices_commodities";
+} {
+  const sym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
+  const isCommodityOrIndex =
+    sym.includes("XAU") ||
+    sym.includes("XAG") ||
+    sym.includes("OIL") ||
+    sym.includes("WTI") ||
+    sym.includes("BTC") ||
+    sym.includes("ETH") ||
+    sym.includes("US30") ||
+    sym.includes("SPX") ||
+    sym.includes("NAS") ||
+    sym.includes("NDX") ||
+    sym.includes("GER30") ||
+    sym.includes("DAX");
+
+  if (isCommodityOrIndex) {
+    return { leverageText: "1:10", leverageRatio: 10, assetType: "indices_commodities" };
+  }
+  return { leverageText: "1:50", leverageRatio: 50, assetType: "forex" };
+}
+
+/**
  * Calculate USD Profit / Loss for a trade based on CFD contract size.
  */
 export function calculateCfdPnlUsd(
@@ -235,6 +266,7 @@ export function saveAllBacktestRecords(records: BacktestRecord[]) {
   try {
     const json = JSON.stringify(records);
     localStorage.setItem(STORAGE_KEY, json);
+    window.dispatchEvent(new CustomEvent("desk_backtest_updated", { detail: records }));
     fetch("/api/storage", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -244,6 +276,15 @@ export function saveAllBacktestRecords(records: BacktestRecord[]) {
     console.error("Failed to save backtest records", e);
   }
 }
+
+/**
+ * Count active orders (pending or filled).
+ */
+export function getActiveBacktestCount(records?: BacktestRecord[]): number {
+  const recs = records || getBacktestRecords();
+  return recs.filter((r) => r.status === "pending" || r.status === "filled").length;
+}
+
 
 /**
  * Save a new trade record into backtest.
@@ -258,14 +299,12 @@ export function createBacktestRecord(
   let entryPrice = payload.entryPrice || payload.priceAtSignal;
   const lotSize =
     payload.lotSize ||
-    (payload.stopLoss
-      ? calculateCfdLotSize(
-          payload.symbol,
-          entryPrice,
-          payload.stopLoss,
-          settings.defaultRiskUsd,
-        )
-      : settings.defaultLotSize);
+    calculateCfdLotSize(
+      payload.symbol,
+      entryPrice,
+      payload.stopLoss || 0,
+      settings.defaultRiskUsd,
+    );
 
   const newRecord: BacktestRecord = {
     ...payload,
@@ -306,31 +345,62 @@ export function updateBacktestRecord(
     updated.status === "loss" ||
     updated.status === "breakeven";
 
-  // Recalculate pnl & R:R if entry & exit are present
-  if (updated.entryPrice && updated.exitPrice && isClosed) {
-    const mult = updated.symbol.includes("JPY") ? 100 : 10000;
-    const isLong = updated.signal === "buy";
-    const diff = isLong
-      ? updated.exitPrice - updated.entryPrice
-      : updated.entryPrice - updated.exitPrice;
+  // Recalculate pnl & R:R if entry & exit are present or status is updated
+  if (isClosed) {
+    if (updated.entryPrice && updated.exitPrice) {
+      const mult = updated.symbol.includes("JPY") ? 100 : 10000;
+      const isLong = updated.signal === "buy";
+      const diff = isLong
+        ? updated.exitPrice - updated.entryPrice
+        : updated.entryPrice - updated.exitPrice;
 
-    updated.pnlPips = Math.round(diff * mult * 10) / 10;
-    updated.pnlPercentage =
-      Math.round((diff / updated.entryPrice) * 10000) / 100;
+      updated.pnlPips = Math.round(diff * mult * 10) / 10;
+      updated.pnlPercentage =
+        Math.round((diff / updated.entryPrice) * 10000) / 100;
 
-    const lot = updated.lotSize || 0.1;
-    updated.pnlUsd = calculateCfdPnlUsd(
-      updated.symbol,
-      updated.entryPrice,
-      updated.exitPrice,
-      lot,
-      updated.signal === "sell" ? "sell" : "buy",
-    );
+      const lot = updated.lotSize || 0.1;
+      updated.pnlUsd = calculateCfdPnlUsd(
+        updated.symbol,
+        updated.entryPrice,
+        updated.exitPrice,
+        lot,
+        updated.signal === "sell" ? "sell" : "buy",
+      );
 
-    if (updated.stopLoss && updated.stopLoss !== updated.entryPrice) {
-      const risk = Math.abs(updated.entryPrice - updated.stopLoss);
-      if (risk > 0) {
-        updated.rrRatio = Math.round((diff / risk) * 100) / 100;
+      if (updated.stopLoss && updated.stopLoss !== updated.entryPrice) {
+        const risk = Math.abs(updated.entryPrice - updated.stopLoss);
+        if (risk > 0) {
+          updated.rrRatio = Math.round((diff / risk) * 100) / 100;
+        }
+      }
+    } else if (updated.pnlUsd == null) {
+      // Auto fallback calculation when marking win/loss without explicit exitPrice
+      if (updated.status === "win") {
+        if (updated.entryPrice && updated.takeProfit) {
+          updated.pnlUsd = calculateCfdPnlUsd(
+            updated.symbol,
+            updated.entryPrice,
+            updated.takeProfit,
+            updated.lotSize || 0.1,
+            updated.signal === "sell" ? "sell" : "buy",
+          );
+        } else {
+          updated.pnlUsd = (updated.riskUsd || 100) * (updated.rrRatio || 2);
+        }
+      } else if (updated.status === "loss") {
+        if (updated.entryPrice && updated.stopLoss) {
+          updated.pnlUsd = calculateCfdPnlUsd(
+            updated.symbol,
+            updated.entryPrice,
+            updated.stopLoss,
+            updated.lotSize || 0.1,
+            updated.signal === "sell" ? "sell" : "buy",
+          );
+        } else {
+          updated.pnlUsd = -(updated.riskUsd || 100);
+        }
+      } else if (updated.status === "breakeven") {
+        updated.pnlUsd = 0;
       }
     }
   }
@@ -432,16 +502,38 @@ export function calculateBacktestStats(records: BacktestRecord[]): BacktestStats
       totalPips += r.pnlPips;
     }
 
-    if (r.pnlUsd != null && isClosed) {
-      totalPnlUsd += r.pnlUsd;
-      if (r.pnlUsd > 0) {
-        totalWinUsd += r.pnlUsd;
-        winCountUsd++;
-        if (r.pnlUsd > largestWinUsd) largestWinUsd = r.pnlUsd;
-      } else if (r.pnlUsd < 0) {
-        totalLossUsd += Math.abs(r.pnlUsd);
-        lossCountUsd++;
-        if (Math.abs(r.pnlUsd) > largestLossUsd) largestLossUsd = Math.abs(r.pnlUsd);
+    if (isClosed) {
+      let pnl = r.pnlUsd;
+      if (pnl == null) {
+        if (r.status === "win") {
+          if (r.entryPrice && r.takeProfit) {
+            pnl = calculateCfdPnlUsd(r.symbol, r.entryPrice, r.takeProfit, r.lotSize || 0.1, r.signal === "sell" ? "sell" : "buy");
+          } else {
+            pnl = (r.riskUsd || 100) * (r.rrRatio || 2);
+          }
+        } else if (r.status === "loss") {
+          if (r.entryPrice && r.stopLoss) {
+            pnl = calculateCfdPnlUsd(r.symbol, r.entryPrice, r.stopLoss, r.lotSize || 0.1, r.signal === "sell" ? "sell" : "buy");
+          } else {
+            pnl = -(r.riskUsd || 100);
+          }
+        } else {
+          pnl = 0;
+        }
+      }
+
+      if (pnl != null) {
+        totalPnlUsd += pnl;
+        if (pnl > 0) {
+          totalWinUsd += pnl;
+          winCountUsd++;
+          if (pnl > largestWinUsd) largestWinUsd = pnl;
+        } else if (pnl < 0) {
+          const absPnl = Math.abs(pnl);
+          totalLossUsd += absPnl;
+          lossCountUsd++;
+          if (absPnl > largestLossUsd) largestLossUsd = absPnl;
+        }
       }
     }
   }

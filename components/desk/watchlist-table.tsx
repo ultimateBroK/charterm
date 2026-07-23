@@ -1,11 +1,26 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import {
+  getCoreRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
+} from "@tanstack/react-table";
 
 import type { DeskSnapshotRow } from "@/lib/desk";
 import { DEFAULT_FOCUS_SYMBOL } from "@/lib/desk/defaults";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import {
+  DataGrid,
+  DataGridContainer,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
+import { Badge } from "@/components/ui/badge";
 
 import { MiniSparkline } from "./mini-sparkline";
 
@@ -30,105 +45,145 @@ export function WatchlistTable({
   highlightSymbol?: string;
 }) {
   const { t } = useI18n();
+  const [sorting, setSorting] = useState<SortingState>([]);
 
-  const trendText = (trend: string) => {
-    if (trend === "up") return t.trend.up;
-    if (trend === "down") return t.trend.down;
-    if (trend === "sideways") return t.trend.sideways;
-    return trend;
-  };
-
-  return (
-    <div className={cn("desk-scroll-x", className)}>
-      <table className="w-full min-w-[440px] text-left text-sm">
-        <thead>
-          <tr className="border-b border-border/40 text-[10px] tracking-[0.06em] text-muted-foreground uppercase dark:border-white/[0.05]">
-            <th className="pb-2 pr-3 font-medium">{t.watchlist.colSymbol}</th>
-            <th className="pb-2 pr-3 font-medium">{t.watchlist.colLast}</th>
-            <th className="pb-2 pr-3 font-medium">{t.watchlist.colChg}</th>
-            {!compact ? (
-              <th className="hidden pb-2 pr-3 font-medium sm:table-cell">
-                {t.watchlist.colTrend}
-              </th>
-            ) : null}
-            <th className="pb-2 font-medium">{t.watchlist.colSpark}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((row) => {
-            const up = row.changePct >= 0;
-            const dead = Boolean(row.error) || row.bars === 0;
-            const focus = row.symbol === highlightSymbol;
-            return (
-              <tr
-                key={row.symbol}
+  const columns = useMemo<ColumnDef<DeskSnapshotRow>[]>(() => {
+    return [
+      {
+        accessorKey: "symbol",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={t.watchlist.colSymbol} />
+        ),
+        cell: ({ row }) => {
+          const item = row.original;
+          const focus = item.symbol === highlightSymbol;
+          return (
+            <Link
+              href={`/analyze?symbol=${item.symbol}&tf=${item.timeframe}`}
+              className="group flex flex-col justify-center py-1 touch-manipulation"
+            >
+              <span
                 className={cn(
-                  "border-b border-border/20 transition-colors last:border-0 dark:border-white/[0.03]",
-                  "hover:bg-primary/5",
-                  focus && "bg-primary/5",
+                  "text-[13px] font-semibold tracking-tight group-hover:text-bull transition-colors",
+                  focus && "text-primary font-bold",
                 )}
               >
-                <td className="py-2 pr-3">
-                  <Link
-                    href={`/analyze?symbol=${row.symbol}&tf=${row.timeframe}`}
-                    className="group flex min-h-9 flex-col justify-center touch-manipulation"
-                  >
-                    <span
-                      className={cn(
-                        "text-[13px] font-semibold tracking-tight group-hover:text-bull",
-                        focus && "text-primary",
-                      )}
-                    >
-                      {row.symbol}
-                      {focus ? (
-                        <span className="ml-1.5 text-[9px] font-medium tracking-wide text-primary uppercase">
-                          {t.common.focus}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground">
-                      {row.label}
-                    </span>
-                  </Link>
-                  {row.error ? (
-                    <span className="mt-0.5 block max-w-[10rem] truncate text-[10px] text-destructive">
-                      {row.error}
-                    </span>
-                  ) : null}
-                </td>
-                <td className="py-2 pr-3 font-mono text-[12px] tabular-nums text-foreground/90 sm:text-[13px]">
-                  {dead ? "—" : fmt(row.last, row.decimals)}
-                </td>
-                <td
-                  className={cn(
-                    "py-2 pr-3 font-mono text-[12px] tabular-nums sm:text-[13px]",
-                    dead
-                      ? "text-muted-foreground"
-                      : up
-                        ? "text-bull"
-                        : "text-bear",
-                  )}
-                >
-                  {dead
-                    ? "—"
-                    : `${up ? "+" : ""}${row.changePct.toFixed(2)}%`}
-                </td>
-                {!compact ? (
-                  <td className="hidden py-2 pr-3 text-[12px] capitalize text-muted-foreground sm:table-cell">
-                    {dead ? "—" : trendText(row.trend)}
-                  </td>
+                {item.symbol}
+                {focus ? (
+                  <Badge variant="soft" className="ml-1.5 px-1 py-0 text-[9px] font-bold uppercase">
+                    {t.common.focus}
+                  </Badge>
                 ) : null}
-                <td className="py-2">
-                  <MiniSparkline
-                    values={row.spark}
-                    positive={dead ? undefined : up}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+              </span>
+              <span className="text-[10px] text-muted-foreground font-medium">
+                {item.label}
+              </span>
+            </Link>
+          );
+        },
+      },
+      {
+        accessorKey: "last",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={t.watchlist.colLast} />
+        ),
+        cell: ({ row }) => {
+          const item = row.original;
+          const dead = Boolean(item.error) || item.bars === 0;
+          return (
+            <span className="font-mono text-[12px] font-medium tabular-nums text-foreground/90 sm:text-[13px]">
+              {dead ? "—" : fmt(item.last, item.decimals)}
+            </span>
+          );
+        },
+      },
+      {
+        accessorKey: "changePct",
+        header: ({ column }) => (
+          <DataGridColumnHeader column={column} title={t.watchlist.colChg} />
+        ),
+        cell: ({ row }) => {
+          const item = row.original;
+          const dead = Boolean(item.error) || item.bars === 0;
+          const up = item.changePct >= 0;
+          if (dead) return <span className="font-mono text-[12px] text-muted-foreground">—</span>;
+          return (
+            <Badge
+              variant={up ? "bull" : "bear"}
+              dot
+              className="font-mono text-[12px] font-semibold tabular-nums sm:text-[13px]"
+            >
+              {up ? "+" : ""}
+              {item.changePct.toFixed(2)}%
+            </Badge>
+          );
+        },
+      },
+      ...(!compact
+        ? [
+            {
+              accessorKey: "trend",
+              header: ({ column }: { column: any }) => (
+                <DataGridColumnHeader column={column} title={t.watchlist.colTrend} />
+              ),
+              cell: ({ row }: { row: any }) => {
+                const item = row.original;
+                const dead = Boolean(item.error) || item.bars === 0;
+                const trendText = (trend: string) => {
+                  if (trend === "up") return t.trend.up;
+                  if (trend === "down") return t.trend.down;
+                  if (trend === "sideways") return t.trend.sideways;
+                  return trend;
+                };
+                return (
+                  <span className="text-[12px] capitalize text-muted-foreground font-medium">
+                    {dead ? "—" : trendText(item.trend)}
+                  </span>
+                );
+              },
+            } as ColumnDef<DeskSnapshotRow>,
+          ]
+        : []),
+      {
+        id: "spark",
+        header: () => (
+          <span className="text-[11px] font-medium text-muted-foreground uppercase">
+            {t.watchlist.colSpark}
+          </span>
+        ),
+        cell: ({ row }) => {
+          const item = row.original;
+          const dead = Boolean(item.error) || item.bars === 0;
+          const up = item.changePct >= 0;
+          return (
+            <MiniSparkline
+              values={item.spark}
+              positive={dead ? undefined : up}
+            />
+          );
+        },
+      },
+    ];
+  }, [compact, highlightSymbol, t]);
+
+  const table = useReactTable({
+    data: items,
+    columns,
+    state: {
+      sorting,
+    },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
+  return (
+    <div className={cn("w-full overflow-hidden rounded-xl border border-border/60 bg-card shadow-xs", className)}>
+      <DataGrid table={table} recordCount={items.length}>
+        <DataGridContainer border={false}>
+          <DataGridTable />
+        </DataGridContainer>
+      </DataGrid>
     </div>
   );
 }

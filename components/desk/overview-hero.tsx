@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { MiniSparkline } from "./mini-sparkline";
+import { Badge } from "@/components/ui/badge";
 
 function fmt(n: number, decimals: number) {
   return n.toLocaleString(undefined, {
@@ -79,13 +80,10 @@ export function OverviewHero({
           </p>
         </div>
         {!dead && focus ? (
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-0.5 rounded-md px-2 py-1 text-[13px] font-semibold tabular-nums",
-              up
-                ? "bg-primary-soft text-primary"
-                : "bg-bear/10 text-bear",
-            )}
+          <Badge
+            variant={up ? "bull" : "bear"}
+            dot
+            className="text-[13px] font-semibold tabular-nums px-2.5 py-1"
           >
             {up ? (
               <ArrowUpRightIcon className="size-3.5" />
@@ -94,7 +92,7 @@ export function OverviewHero({
             )}
             {up ? "+" : ""}
             {focus.changePct.toFixed(2)}%
-          </span>
+          </Badge>
         ) : null}
       </div>
 

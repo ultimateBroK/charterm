@@ -53,8 +53,11 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
 
   useEffect(() => {
     refresh();
-    const interval = setInterval(refresh, 2000);
-    return () => clearInterval(interval);
+    function handleUpdated() {
+      refresh();
+    }
+    window.addEventListener("desk_backtest_updated", handleUpdated);
+    return () => window.removeEventListener("desk_backtest_updated", handleUpdated);
   }, [refresh]);
 
   const displayRecords = useMemo(() => {

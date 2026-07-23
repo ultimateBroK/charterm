@@ -21,7 +21,7 @@ type Props = {
 };
 
 export function BacktestStatsView({ stats }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const isProfit = stats.portfolio.totalPnlUsd >= 0;
   const pf = stats.profitTracking.profitFactor;
@@ -67,6 +67,10 @@ export function BacktestStatsView({ stats }: Props) {
                 {isProfit ? `+${stats.portfolio.growthPct}%` : `${stats.portfolio.growthPct}%`} ($
                 {isProfit ? `+${stats.portfolio.totalPnlUsd}` : stats.portfolio.totalPnlUsd})
               </span>
+            </div>
+            <div className="mt-1.5 text-[10px] text-muted-foreground/80 font-mono flex items-center justify-between border-t border-border/30 pt-1.5">
+              <span>{locale === "vi" ? "Đòn bẩy mặc định" : "Default Leverage"}</span>
+              <span className="font-semibold text-foreground/80">{locale === "vi" ? "Forex 1:50 · Chỉ số 1:10" : "Forex 1:50 · Indices 1:10"}</span>
             </div>
           </div>
 

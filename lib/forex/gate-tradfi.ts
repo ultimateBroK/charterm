@@ -129,30 +129,47 @@ function toBars(items: GateKlineItem[]): OhlcBar[] {
 
 async function gateGetJson<T>(path: string): Promise<T> {
   const url = `${GATE_API_BASE}${path}`;
-  const res = await fetch(url, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "User-Agent": "chat-lab-desk/1.0",
-    },
-    cache: "no-store",
-  });
-  const text = await res.text();
-  let body: GateApiResp<T> | null = null;
-  try {
-    body = JSON.parse(text) as GateApiResp<T>;
-  } catch {
-    /* non-json */
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) {
+      await new Promise((r) => setTimeout(r, attempt * 300));
+    }
+    try {
+      const res = await fetch(url, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "chat-lab-desk/1.0",
+        },
+        cache: "no-store",
+      });
+      const text = await res.text();
+      let body: GateApiResp<T> | null = null;
+      try {
+        body = JSON.parse(text) as GateApiResp<T>;
+      } catch {
+        /* non-json */
+      }
+      if (!res.ok) {
+        const msg =
+          body?.message || body?.label || text.slice(0, 200) || `HTTP ${res.status}`;
+        const err = new Error(`Gate TradFi ${res.status}: ${msg}`);
+        if (res.status === 429 && attempt < 2) {
+          lastError = err;
+          continue;
+        }
+        throw err;
+      }
+      if (body?.label && body.label !== "" && body.data == null) {
+        throw new Error(`Gate TradFi: ${body.message || body.label}`);
+      }
+      return (body?.data ?? body) as T;
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error(String(err));
+      if (attempt === 2) throw lastError;
+    }
   }
-  if (!res.ok) {
-    const msg =
-      body?.message || body?.label || text.slice(0, 200) || `HTTP ${res.status}`;
-    throw new Error(`Gate TradFi ${res.status}: ${msg}`);
-  }
-  if (body?.label && body.label !== "" && body.data == null) {
-    throw new Error(`Gate TradFi: ${body.message || body.label}`);
-  }
-  return (body?.data ?? body) as T;
+  throw lastError || new Error("Gate TradFi request failed");
 }
 
 /**
@@ -325,6 +342,34 @@ export async function fetchGateTradfiSeries(options: {
     const fromMs = new Date(fromIso).getTime();
     const toMs = new Date(toIso).getTime();
     bars = bars.filter((b) => b.timestamp >= fromMs && b.timestamp <= toMs);
+
+    // Live patch: Ensure open candle for current bucket contains up-to-the-minute price
+    try {
+      const liveTicker = await fetchGateTradfiTicker(symbol);
+      if (!("error" in liveTicker) && typeof liveTicker.last === "number" && Number.isFinite(liveTicker.last)) {
+        const livePrice = liveTicker.last;
+        const curPeriodMs = periodMsForTimeframe(timeframe);
+        const currentBucket = Math.floor(Date.now() / curPeriodMs) * curPeriodMs;
+        if (bars.length > 0) {
+          const lastBar = bars[bars.length - 1]!;
+          if (lastBar.timestamp < currentBucket) {
+            bars.push({
+              timestamp: currentBucket,
+              open: lastBar.close,
+              high: Math.max(lastBar.close, livePrice),
+              low: Math.min(lastBar.close, livePrice),
+              close: livePrice,
+            });
+          } else if (lastBar.timestamp === currentBucket) {
+            lastBar.high = Math.max(lastBar.high, livePrice);
+            lastBar.low = Math.min(lastBar.low, livePrice);
+            lastBar.close = livePrice;
+          }
+        }
+      }
+    } catch {
+      /* ignore ticker patch error */
+    }
 
     if (bars.length === 0) {
       return {

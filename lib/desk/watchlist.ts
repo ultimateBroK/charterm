@@ -101,6 +101,12 @@ export function parseTimeframe(
   ) {
     return v;
   }
+  if (v === "5m" || v === "5") return "m5";
+  if (v === "15m" || v === "15") return "m15";
+  if (v === "30m" || v === "30") return "m30";
+  if (v === "1h" || v === "1") return "h1";
+  if (v === "4h" || v === "4") return "h4";
+  if (v === "1d" || v === "d") return "d1";
   return fallback;
 }
 
