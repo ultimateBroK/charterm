@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const key = req.nextUrl.searchParams.get("key");
   if (!key) {
-    return Response.json({ error: "key required" }, { status: 400 });
+    return Response.json({ error: "key required", code: "VALIDATION" }, { status: 400 });
   }
   return Response.json({ value: kvGet(key) });
 }
@@ -23,10 +23,10 @@ export async function PUT(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return Response.json({ error: "invalid json" }, { status: 400 });
+    return Response.json({ error: "invalid json", code: "VALIDATION" }, { status: 400 });
   }
   if (!body.key || typeof body.value !== "string") {
-    return Response.json({ error: "key and value required" }, { status: 400 });
+    return Response.json({ error: "key and value required", code: "VALIDATION" }, { status: 400 });
   }
   kvSet(body.key, body.value);
   return Response.json({ ok: true });
@@ -35,7 +35,7 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const key = req.nextUrl.searchParams.get("key");
   if (!key) {
-    return Response.json({ error: "key required" }, { status: 400 });
+    return Response.json({ error: "key required", code: "VALIDATION" }, { status: 400 });
   }
   kvRemove(key);
   return Response.json({ ok: true });

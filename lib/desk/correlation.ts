@@ -3,6 +3,7 @@ import {
   correlationModelBrief,
 } from "@/lib/forex/correlation";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
+import type { ForexDataSource } from "@/lib/forex/data-source";
 import { resolveForexSymbol, type ForexSymbol } from "@/lib/forex/instruments";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
@@ -49,6 +50,7 @@ export async function buildDeskCorrelation(options?: {
   timeframe?: ForexTimeframe | string;
   lookbackDays?: number;
   bypassCache?: boolean;
+  source?: ForexDataSource;
 }): Promise<DeskCorrelationResponse> {
   const symbols = (options?.symbols ?? DEFAULT_WATCHLIST.slice(0, 4)).slice(
     0,
@@ -76,6 +78,7 @@ export async function buildDeskCorrelation(options?: {
       fetchForexSeries({
         symbol,
         timeframe,
+        source: options?.source,
         lookbackDays,
         bypassCache: options?.bypassCache,
       }),

@@ -163,7 +163,7 @@ export function saveBacktestSettings(settings: Partial<BacktestSettings>) {
 }
 
 /**
- * Standard Dukascopy CFD Contract Size multiplier:
+ * Standard CFD Contract Size multiplier:
  * - Forex: 100,000 units per lot
  * - Gold (XAUUSD): 100 oz per lot
  * - Silver (XAGUSD): 5,000 oz per lot
@@ -172,7 +172,6 @@ export function getContractSize(symbol: string): number {
   const sym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
   if (sym.includes("XAU")) return 100;
   if (sym.includes("XAG")) return 5000;
-  if (sym.includes("DXY")) return 100;
   return 100000; // Standard Forex Lot
 }
 

@@ -1,9 +1,12 @@
 import {
   buildWatchlist,
   getWatchlistPrefs,
+  getDataSourcePrefs,
   parseTimeframe,
   parseWatchlistSymbols,
 } from "@/lib/desk";
+import { isForexDataSource } from "@/lib/forex/data-source";
+import type { ForexDataSource } from "@/lib/forex/data-source";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -31,7 +34,11 @@ export async function GET(req: Request) {
       ? parseWatchlistSymbols(raw)
       : parseWatchlistSymbols(prefs.symbols.join(","));
     const timeframe = parseTimeframe(url.searchParams.get("timeframe"));
-    const data = await buildWatchlist({ symbols, timeframe, bypassCache });
+    const sourceParam = url.searchParams.get("source");
+    const source: ForexDataSource = isForexDataSource(sourceParam)
+      ? sourceParam!
+      : getDataSourcePrefs().dataSource;
+    const data = await buildWatchlist({ symbols, timeframe, source, bypassCache });
     return Response.json(
       {
         ...data,

@@ -1,4 +1,5 @@
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
+import type { ForexDataSource } from "@/lib/forex/data-source";
 import {
   FOREX_PAIRS,
   resolveForexSymbol,
@@ -114,6 +115,7 @@ export async function buildWatchlist(options?: {
   symbols?: ForexSymbol[];
   timeframe?: ForexTimeframe;
   bypassCache?: boolean;
+  source?: ForexDataSource;
 }): Promise<WatchlistResponse> {
   const symbols = (options?.symbols ?? DEFAULT_WATCHLIST).slice(
     0,
@@ -122,12 +124,13 @@ export async function buildWatchlist(options?: {
   const timeframe = options?.timeframe ?? DEFAULT_WATCHLIST_TF;
   const lookbackDays = DESK_LOOKBACK_DAYS[timeframe];
 
-  const items = await mapPool(symbols, 3, async (symbol): Promise<DeskSnapshotRow> => {
+  const items = await mapPool(symbols, 1, async (symbol): Promise<DeskSnapshotRow> => {
     const meta = FOREX_PAIRS[symbol];
     try {
       const series = await fetchForexSeries({
         symbol,
         timeframe,
+        source: options?.source,
         lookbackDays,
         bypassCache: options?.bypassCache,
       });

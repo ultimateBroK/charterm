@@ -61,7 +61,7 @@ export const BRAND_PRESETS: Record<BrandId, BrandPreset> = {
     tagline: "Forex ICT/SMC · calendar · sessions · DeepSeek V4 Flash",
     title: "Chat Lab · Forex + assistant-ui",
     description:
-      "assistant-ui + tool-ui charts, DeepSeek V4 Flash (reasoning max), Dukascopy forex, Open-Meteo",
+      "assistant-ui + tool-ui charts, DeepSeek V4 Flash (reasoning max), Gate TradFi, Open-Meteo",
     mark: "emerald-tile",
     monogram: "CL",
     markFrom: "from-emerald-400",

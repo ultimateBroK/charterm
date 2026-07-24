@@ -1,4 +1,6 @@
-import { buildDeskSeries, parseAnalyzeSymbol, parseTimeframe } from "@/lib/desk";
+import { buildDeskSeries, parseAnalyzeSymbol, parseTimeframe, getDataSourcePrefs } from "@/lib/desk";
+import { isForexDataSource } from "@/lib/forex/data-source";
+import type { ForexDataSource } from "@/lib/forex/data-source";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -15,13 +17,18 @@ export async function GET(req: Request) {
 
     const bypassCache =
       url.searchParams.get("bypassCache") === "true" ||
-      url.searchParams.has("_t") ||
       req.headers.get("cache-control")?.includes("no-cache") ||
       false;
+
+    const sourceParam = url.searchParams.get("source");
+    const source: ForexDataSource = isForexDataSource(sourceParam)
+      ? sourceParam!
+      : getDataSourcePrefs().dataSource;
 
     const data = await buildDeskSeries({
       symbol,
       timeframe,
+      source,
       lookbackDays:
         lookbackDays && Number.isFinite(lookbackDays)
           ? lookbackDays

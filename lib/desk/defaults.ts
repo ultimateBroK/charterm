@@ -4,15 +4,9 @@ import type { ForexTimeframe } from "@/lib/forex/dukascopy";
 /** Product focus instrument — gold-first research desk */
 export const DEFAULT_FOCUS_SYMBOL: ForexSymbol = "XAUUSD";
 
-/** Default watchlist: XAUUSD first, then majors */
+/** Default watchlist: XAUUSD only (keep lean) */
 export const DEFAULT_WATCHLIST: ForexSymbol[] = [
   "XAUUSD",
-  "EURUSD",
-  "GBPUSD",
-  "USDJPY",
-  "DXY",
-  "AUDUSD",
-  "USDCAD",
 ];
 
 export const MAX_WATCHLIST = 8;
@@ -37,9 +31,9 @@ export const DESK_LOOKBACK_DAYS: Record<ForexTimeframe, number> = {
  * (H1 ≈ 24×5/week → ~70 calendar days ≈ 1000 sessions).
  */
 export const DESK_ANALYZE_LOOKBACK: Record<ForexTimeframe, number> = {
-  m5: 5,
-  m15: 14,
-  m30: 28,
+  m5: 2,
+  m15: 7,
+  m30: 21,
   h1: 70,
   h4: 120,
   d1: 400,

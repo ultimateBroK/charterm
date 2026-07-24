@@ -2,7 +2,10 @@ import {
   buildDeskCorrelation,
   parseCorrSymbols,
   parseTimeframe,
+  getDataSourcePrefs,
 } from "@/lib/desk";
+import { isForexDataSource } from "@/lib/forex/data-source";
+import type { ForexDataSource } from "@/lib/forex/data-source";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 90;
@@ -21,9 +24,15 @@ export async function GET(req: Request) {
       req.headers.get("cache-control")?.includes("no-cache") ||
       false;
 
+    const sourceParam = url.searchParams.get("source");
+    const source: ForexDataSource = isForexDataSource(sourceParam)
+      ? sourceParam!
+      : getDataSourcePrefs().dataSource;
+
     const data = await buildDeskCorrelation({
       symbols,
       timeframe,
+      source,
       lookbackDays:
         lookbackDays && Number.isFinite(lookbackDays)
           ? lookbackDays

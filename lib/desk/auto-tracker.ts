@@ -229,7 +229,7 @@ export function evaluateTradeOutcome(
 }
 
 /**
- * Auto-simulate pending signals against historical Dukascopy candles.
+ * Auto-simulate pending signals against historical Gate TradFi candles.
  */
 export async function autoTrackPendingSignals(
   records: BacktestRecord[],

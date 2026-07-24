@@ -102,6 +102,7 @@ export async function POST(req: Request) {
       {
         error:
           "Missing DEEPSEEK_API_KEY. Copy .env.example → .env.local and set your key.",
+        code: "CONFIG",
       },
       { status: 500 },
     );
@@ -117,13 +118,13 @@ export async function POST(req: Request) {
   try {
     body = await req.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    return Response.json({ error: "Invalid JSON body", code: "VALIDATION" }, { status: 400 });
   }
 
   const { messages, system, tools, thinking } = body;
 
   if (!Array.isArray(messages)) {
-    return Response.json({ error: "messages must be an array" }, { status: 400 });
+    return Response.json({ error: "messages must be an array", code: "VALIDATION" }, { status: 400 });
   }
 
   // Default: thinking ON + reasoningEffort max (product default).
@@ -186,6 +187,7 @@ export async function POST(req: Request) {
     return Response.json(
       {
         error: message,
+        code: "UPSTREAM",
         hint: "Kiểm tra DEEPSEEK_API_KEY, network, và model id deepseek-v4-flash.",
       },
       { status: 502 },

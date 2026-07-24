@@ -14,13 +14,32 @@ type CacheRecord<T> = {
   timestamp: number;
 };
 
-// Client-side SWR cache store across component mounts
+const CACHE_TTL_MS = 5 * 60_000;
+const MAX_CACHE_SIZE = 50;
 const clientCache = new Map<string, CacheRecord<unknown>>();
 
+function cacheSet<T>(url: string, data: T) {
+  if (clientCache.size >= MAX_CACHE_SIZE) {
+    const oldestKey = clientCache.keys().next().value;
+    if (oldestKey !== undefined) clientCache.delete(oldestKey);
+  }
+  clientCache.set(url, { data, timestamp: Date.now() });
+}
+
+function cacheGet<T>(url: string): { data: T; timestamp: number } | null {
+  const entry = clientCache.get(url) as CacheRecord<T> | undefined;
+  if (!entry) return null;
+  if (Date.now() - entry.timestamp > CACHE_TTL_MS) {
+    clientCache.delete(url);
+    return null;
+  }
+  clientCache.delete(url);
+  clientCache.set(url, entry);
+  return entry;
+}
+
 export type UseDeskFetchOptions = {
-  /** Refresh interval in ms (default: 60,000ms = 1 minute) */
   refreshIntervalMs?: number;
-  /** Enable background auto-refresh (default: true) */
   autoRefresh?: boolean;
 };
 
@@ -31,44 +50,49 @@ export function useDeskFetch<T>(
   const refreshIntervalMs = options?.refreshIntervalMs ?? 60_000;
   const autoRefresh = options?.autoRefresh ?? true;
 
-  const cached = url
-    ? (clientCache.get(url) as CacheRecord<T> | undefined)
-    : undefined;
-
+  const cached = url ? cacheGet<T>(url) : null;
   const [data, setData] = useState<T | null>(cached ? cached.data : null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(url ? !cached : false);
 
   const fetchIdRef = useRef(0);
-  const isMountedRef = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
 
   const executeFetch = useCallback(
     async (isManual = false) => {
       if (!url) {
-        if (isMountedRef.current) setLoading(false);
+        setLoading(false);
         return;
       }
 
+      abortRef.current?.abort();
+      const abort = new AbortController();
+      abortRef.current = abort;
       fetchIdRef.current += 1;
       const currentFetchId = fetchIdRef.current;
 
-      const existing = clientCache.get(url) as CacheRecord<T> | undefined;
+      const existing = cacheGet<T>(url);
 
       if (isManual) {
-        if (isMountedRef.current) setLoading(true);
-      } else if (!existing && isMountedRef.current) {
+        setLoading(true);
+      } else if (!existing) {
         setLoading(true);
       }
 
-      if (isMountedRef.current) setError(null);
+      setError(null);
 
-      // Add timestamp cache buster & bypassCache flag on fetch
-      const finalUrl = `${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}&bypassCache=true`;
+      const sep = url.includes("?") ? "&" : "?";
+      const finalUrl = isManual
+        ? `${url}${sep}_t=${Date.now()}&bypassCache=true`
+        : `${url}${sep}_t=${Date.now()}`;
 
       try {
         const res = await fetch(finalUrl, {
           method: "GET",
-          headers: { "Cache-Control": "no-cache, no-store" },
+          signal: abort.signal,
+          headers: isManual
+            ? { "Cache-Control": "no-cache, no-store" }
+            : undefined,
         });
 
         const json = (await res.json()) as T;
@@ -78,13 +102,19 @@ export function useDeskFetch<T>(
           throw new Error(errObj?.error || `HTTP ${res.status}`);
         }
 
-        if (isMountedRef.current && currentFetchId === fetchIdRef.current) {
-          clientCache.set(url, { data: json, timestamp: Date.now() });
+        if (currentFetchId === fetchIdRef.current && !abort.signal.aborted) {
+          cacheSet(url, json);
           setData(json);
           setLoading(false);
         }
       } catch (err: unknown) {
-        if (isMountedRef.current && currentFetchId === fetchIdRef.current) {
+        if (
+          err instanceof DOMException &&
+          err.name === "AbortError"
+        ) {
+          return;
+        }
+        if (currentFetchId === fetchIdRef.current && !abort.signal.aborted) {
           if (!existing) {
             setError(err instanceof Error ? err.message : "Fetch failed");
           }
@@ -99,17 +129,15 @@ export function useDeskFetch<T>(
     void executeFetch(true);
   }, [executeFetch]);
 
-  // Initial fetch on url change
   useEffect(() => {
-    isMountedRef.current = true;
     void executeFetch(false);
+    const currentAbort = abortRef.current;
 
     return () => {
-      isMountedRef.current = false;
+      currentAbort?.abort();
     };
   }, [url, executeFetch]);
 
-  // Auto refresh interval effect (default 1 min = 60,000ms)
   useEffect(() => {
     if (!url || !autoRefresh || refreshIntervalMs <= 0) return;
 
@@ -124,4 +152,3 @@ export function useDeskFetch<T>(
 
   return { data, error, loading, refetch };
 }
-

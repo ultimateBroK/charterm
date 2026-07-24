@@ -1,4 +1,6 @@
-import { buildDeskSmc } from "@/lib/desk";
+import { buildDeskSmc, getDataSourcePrefs } from "@/lib/desk";
+import { isForexDataSource } from "@/lib/forex/data-source";
+import type { ForexDataSource } from "@/lib/forex/data-source";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 90;
@@ -12,10 +14,16 @@ export async function GET(req: Request) {
       req.headers.get("cache-control")?.includes("no-cache") ||
       false;
 
+    const sourceParam = url.searchParams.get("source");
+    const source: ForexDataSource = isForexDataSource(sourceParam)
+      ? sourceParam!
+      : getDataSourcePrefs().dataSource;
+
     const data = await buildDeskSmc({
       symbol: url.searchParams.get("symbol") ?? undefined,
       timeframe: url.searchParams.get("timeframe") ?? undefined,
       htfTimeframe: url.searchParams.get("htfTimeframe"),
+      source,
       lookbackDays: (() => {
         const raw = url.searchParams.get("lookbackDays");
         if (raw == null || raw === "") return undefined;

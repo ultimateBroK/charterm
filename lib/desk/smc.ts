@@ -9,6 +9,7 @@ import { defaultSwingLength } from "@/lib/forex/indicators";
 import { analyzeMtfStructure, analyzeSmc, smcModelBrief } from "@/lib/forex/smc";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 
+import type { ForexDataSource } from "@/lib/forex/data-source";
 import { DESK_ANALYZE_LOOKBACK } from "./defaults";
 import { parseAnalyzeSymbol } from "./series";
 import { parseTimeframe } from "./watchlist";
@@ -99,6 +100,7 @@ export async function buildDeskSmc(options?: {
   htfTimeframe?: string | null;
   lookbackDays?: number;
   bypassCache?: boolean;
+  source?: ForexDataSource;
 }): Promise<DeskSmcResponse> {
   const symbol = parseAnalyzeSymbol(options?.symbol);
   const timeframe = parseTimeframe(options?.timeframe, "h1");
@@ -126,6 +128,7 @@ export async function buildDeskSmc(options?: {
     fetchForexSeries({
       symbol,
       timeframe,
+      source: options?.source,
       lookbackDays: defaultLb,
       bypassCache: options?.bypassCache,
       maxChartBars: 1000,
@@ -134,6 +137,7 @@ export async function buildDeskSmc(options?: {
       ? fetchForexSeries({
           symbol,
           timeframe: htfTimeframe!,
+          source: options?.source,
           lookbackDays: htfLb,
           bypassCache: options?.bypassCache,
         })
