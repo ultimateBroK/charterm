@@ -14,7 +14,7 @@ import {
   DEFAULT_WATCHLIST,
 } from "@/lib/desk/defaults";
 import type { DeskWatchlistPrefs } from "@/lib/desk/prefs";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, localizeError } from "@/lib/i18n";
 
 import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
@@ -23,7 +23,7 @@ import { WatchlistEditor } from "./watchlist-editor";
 import { WatchlistTable } from "./watchlist-table";
 
 export function WatchlistPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [edit, setEdit] = useState(false);
   const [prefs, setPrefs] = useState<DeskWatchlistPrefs | null>(null);
   const [prefsError, setPrefsError] = useState<string | null>(null);
@@ -130,7 +130,7 @@ export function WatchlistPage() {
         {error ? (
           <EmptyState
             title={t.watchlist.loadFailed}
-            description={error}
+            description={localizeError(error, locale)}
             chatQuery={`analyze_forex ${DEFAULT_ANALYZE_SYMBOL} h1 overview`}
           />
         ) : loading && !data ? (

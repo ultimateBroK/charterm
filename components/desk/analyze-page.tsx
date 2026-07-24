@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
@@ -22,7 +22,8 @@ import {
   DEFAULT_ANALYZE_TF,
 } from "@/lib/desk/defaults";
 import type { DeskSmcResponse } from "@/lib/desk/smc";
-import { useI18n } from "@/lib/i18n";
+import { DEFAULT_FOREX_DATA_SOURCE } from "@/lib/forex/data-source";
+import { useI18n, localizeError } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { AnalysisDetail } from "./analysis-detail";
@@ -42,9 +43,24 @@ import { PageHeader } from "./page-header";
 import { PairPicker } from "./pair-picker";
 
 const PREF_KEY = "desk:analyze";
+const LAB_SETTINGS_KEY = "chat-lab:settings";
+
+function readDataSource(): string {
+  if (typeof window === "undefined") return DEFAULT_FOREX_DATA_SOURCE;
+  try {
+    const raw = localStorage.getItem(LAB_SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { dataSource?: string };
+      if (parsed.dataSource === "gate") {
+        return parsed.dataSource;
+      }
+    }
+  } catch { /* ignore */ }
+  return DEFAULT_FOREX_DATA_SOURCE;
+}
 
 export function AnalyzePage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const searchParams = useSearchParams();
   const router = useRouter();
   const [symbol, setSymbol] = useState(
@@ -53,6 +69,7 @@ export function AnalyzePage() {
   const [timeframe, setTimeframe] = useState(
     searchParams.get("tf")?.toLowerCase() || DEFAULT_ANALYZE_TF,
   );
+  const dataSource = readDataSource();
   const [indicators, setIndicators] =
     useState<IndicatorVisibility>(DEFAULT_INDICATORS);
   const [prefsReady, setPrefsReady] = useState(false);
@@ -92,11 +109,34 @@ export function AnalyzePage() {
     [router],
   );
 
-  const seriesUrl = `/api/desk/series?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}`;
-  const smcUrl = `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}`;
+  const seriesUrl = `/api/desk/series?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`;
+  const smcUrl = `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`;
 
-  const series = useDeskFetch<DeskSeriesResponse>(seriesUrl);
-  const smc = useDeskFetch<DeskSmcResponse>(smcUrl);
+  // Auto-refresh interval per timeframe: shorter TFs get faster refresh
+  const refreshIntervalMs =
+    timeframe === "m5" ? 180_000   // 3 min
+    : timeframe === "m15" ? 300_000  // 5 min
+    : timeframe === "m30" ? 600_000  // 10 min
+    : 900_000;                       // 15 min for h1/h4/d1
+
+  const series = useDeskFetch<DeskSeriesResponse>(seriesUrl, { refreshIntervalMs });
+  const smc = useDeskFetch<DeskSmcResponse>(smcUrl, { refreshIntervalMs });
+
+  // When symbol/timeframe change → first serve cached (fast), then bypass for fresh data
+  const prevKeyRef = useRef(`${symbol}:${timeframe}`);
+  useEffect(() => {
+    const key = `${symbol}:${timeframe}`;
+    if (prevKeyRef.current !== key) {
+      prevKeyRef.current = key;
+      // Delay slightly so the cached load renders first, then refresh
+      const t = setTimeout(() => {
+        series.refetch();
+        smc.refetch();
+      }, 100);
+      return () => clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [symbol, timeframe]);
 
   const refetch = () => {
     series.refetch();
@@ -615,6 +655,9 @@ export function AnalyzePage() {
 
   const chartBars = series.data?.candle.data.length ?? 0;
   const totalBars = series.data?.snapshot.bars ?? 0;
+  const lastUpdated = series.data?.fetchedAt
+    ? new Date(series.data.fetchedAt).toLocaleTimeString()
+    : null;
 
   return (
     <div className="flex flex-col space-y-2">
@@ -661,7 +704,7 @@ export function AnalyzePage() {
       {series.error ? (
         <EmptyState
           title={t.analyze.seriesUnavailable}
-          description={series.error}
+          description={localizeError(series.error, locale)}
           chatQuery={chatQ}
         />
       ) : series.loading && !series.data ? (
@@ -686,7 +729,7 @@ export function AnalyzePage() {
 
           <DeskCard
             title={`${series.data.symbol} · ${series.data.timeframe.toUpperCase()}`}
-            description={`${chartBars}${totalBars !== chartBars ? `/${totalBars}` : ""} ${t.snapshot.bars}`}
+            description={`${chartBars}${totalBars !== chartBars ? `/${totalBars}` : ""} ${t.snapshot.bars}${lastUpdated ? ` · updated ${lastUpdated}` : ""}${series.data.snapshot.cached ? " (cached)" : ""}`}
             flush
             variant="solid"
             action={
@@ -715,6 +758,7 @@ export function AnalyzePage() {
             bodyClassName="pt-1 sm:pt-1.5"
           >
             <TradingChart
+              key={`${series.data.source}-${symbol}-${timeframe}`}
               candles={candles}
               lines={chartModel.lines}
               levels={chartModel.levels}
@@ -730,7 +774,7 @@ export function AnalyzePage() {
           {smc.error && !smc.data ? (
             <EmptyState
               title={t.analyze.smcUnavailable}
-              description={smc.error}
+              description={localizeError(smc.error, locale)}
               chatQuery={chatQ}
             />
           ) : smc.loading && !smc.data ? (

@@ -22,7 +22,7 @@ import {
   DEFAULT_ANALYZE_TF,
   DEFAULT_FOCUS_SYMBOL,
 } from "@/lib/desk/defaults";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, localizeError } from "@/lib/i18n";
 
 import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
@@ -39,7 +39,7 @@ type AnalyzePref = { symbol: string; timeframe: string };
  * Overview Command Desk Page with KPI Strip & Lego Grid.
  */
 export function OverviewPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const wl = useDeskFetch<WatchlistResponse>("/api/desk/watchlist?timeframe=h1");
   const sess = useDeskFetch<DeskSessionResponse>("/api/desk/session");
   const cal = useDeskFetch<DeskCalendarResponse>(
@@ -179,7 +179,7 @@ export function OverviewPage() {
             {wl.error ? (
               <EmptyState
                 title={t.overview.watchlistUnavailable}
-                description={wl.error}
+                description={localizeError(wl.error, locale)}
                 chatQuery={`Phân tích ${DEFAULT_FOCUS_SYMBOL} h1 overview`}
               />
             ) : wl.loading && !wl.data ? (

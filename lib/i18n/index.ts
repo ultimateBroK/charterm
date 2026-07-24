@@ -9,5 +9,5 @@ export {
   persistLocale,
 } from "./locale";
 export type { Messages } from "./messages";
-export { MESSAGES, fill, localizeBias } from "./messages";
+export { MESSAGES, fill, localizeBias, localizeError } from "./messages";
 export { I18nProvider, useI18n } from "./provider";

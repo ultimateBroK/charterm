@@ -83,7 +83,7 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
     return { total, wins, losses, filled, pending, winRate, totalPnlUsd };
   }, [displayRecords]);
 
-  // Handle Auto-Track Dukascopy
+  // Handle Auto-Track Gate
   const handleAutoTrack = useCallback(async () => {
     setIsAutoTracking(true);
     try {
@@ -112,7 +112,7 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
   return (
     <DeskCard
       title="AI Prediction History & Signal Tracking"
-      description="Color-coded prediction cards saved from AI signals with Dukascopy price tracking"
+      description="Color-coded prediction cards saved from AI signals with Gate TradFi price tracking"
       flush
       variant="elevated"
       action={
@@ -401,7 +401,7 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
                       </span>
                     ) : (
                       <span className="text-muted-foreground text-[11px] font-sans">
-                        Tracking Dukascopy...
+                        Tracking Gate...
                       </span>
                     )}
                   </div>

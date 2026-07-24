@@ -94,7 +94,7 @@ export function BacktestPageComponent() {
     return calculateBacktestStats(tabRecords);
   }, [tabRecords]);
 
-  // Auto-Track pending signals with Dukascopy price history
+  // Auto-Track pending signals with Gate TradFi price history
   const handleAutoTrack = useCallback(async () => {
     setIsAutoTracking(true);
     try {

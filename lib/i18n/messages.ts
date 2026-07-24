@@ -412,6 +412,12 @@ export type Messages = {
     fromDesk: string;
     fromDeskHint: string;
     threads: string;
+    welcome: string;
+    tagline: string;
+    suggestionXauMtf: string;
+    suggestionSilverBullet: string;
+    suggestionNews: string;
+    suggestionCorr: string;
   };
   trend: {
     up: string;
@@ -551,9 +557,9 @@ const en: Messages = {
     dataSourceHint:
       "OHLC provider for desk charts, watchlist, SMC, and chat tools",
     dataSourceDuka: "Dukascopy",
-    dataSourceDukaHint: "Free bank history · bid/ask · DXY supported",
-    dataSourceGate: "Gate TradFi",
-    dataSourceGateHint: "CFD live book · majors/XAU · no DXY",
+    dataSourceDukaHint: "Interbank spot · bid/ask",
+    dataSourceGate: "Gate",
+    dataSourceGateHint: "CFD TradFi · 662 symbols · forex, metals, indices, commodities",
     dataSourceSaving: "Saving…",
     dataSourceSaved: "Saved",
     dataSourceError: "Could not save data source",
@@ -911,6 +917,12 @@ const en: Messages = {
     fromDesk: "From desk",
     fromDeskHint: "Use the “From desk” suggestion below, or paste into the composer.",
     threads: "Threads",
+    welcome: "How can I help you today?",
+    tagline: "Forex ICT/SMC · calendar · sessions · Gate TradFi",
+    suggestionXauMtf: "XAUUSD H1 + H4: SMC liquidity, premium/discount, confluence",
+    suggestionSilverBullet: "XAUUSD M5: Silver Bullet NY AM session today",
+    suggestionNews: "Upcoming high-impact USD news this week",
+    suggestionCorr: "Correlation: XAUUSD vs EURUSD, GBPUSD, USDJPY H1 30d",
   },
   trend: {
     up: "up",
@@ -964,8 +976,8 @@ const en: Messages = {
     tabAll: "All Trades",
     tabAi: "AI Signals",
     tabManual: "Manual Trades",
-    autoTrack: "Auto-Track Dukascopy",
-    autoTracking: "Scanning Dukascopy bars…",
+    autoTrack: "Auto-Track Gate",
+    autoTracking: "Scanning Gate bars…",
     autoSyncActive: "Auto-Sync (3m · {count} active orders)",
     autoSyncIdle: "Auto-Sync: Idle (All closed)",
     autoSyncTitleActive: "Auto-syncing active orders every 3 minutes",
@@ -1051,9 +1063,9 @@ const vi: Messages = {
     dataSourceHint:
       "Nguồn OHLC cho chart desk, watchlist, SMC và chat tools",
     dataSourceDuka: "Dukascopy",
-    dataSourceDukaHint: "Lịch sử bank miễn phí · bid/ask · có DXY",
-    dataSourceGate: "Gate TradFi",
-    dataSourceGateHint: "CFD live · majors/XAU · không DXY",
+    dataSourceDukaHint: "Spot interbank · bid/ask",
+    dataSourceGate: "Gate",
+    dataSourceGateHint: "CFD TradFi · 662 symbols · forex, kim loại, index, hàng hóa",
     dataSourceSaving: "Đang lưu…",
     dataSourceSaved: "Đã lưu",
     dataSourceError: "Không lưu được nguồn dữ liệu",
@@ -1414,6 +1426,12 @@ const vi: Messages = {
     fromDeskHint:
       "Dùng gợi ý “Từ desk” bên dưới, hoặc dán vào ô soạn thảo.",
     threads: "Hội thoại",
+    welcome: "Hôm nay bạn cần phân tích gì?",
+    tagline: "Forex ICT/SMC · lịch kinh tế · phiên giao dịch · Gate TradFi",
+    suggestionXauMtf: "XAUUSD H1 + H4: SMC thanh khoản, premium/discount, confluence",
+    suggestionSilverBullet: "XAUUSD M5: Silver Bullet phiên NY sáng nay",
+    suggestionNews: "Tin USD tác động mạnh sắp tới trong tuần",
+    suggestionCorr: "Tương quan: XAUUSD với EURUSD, GBPUSD, USDJPY H1 30 ngày",
   },
   trend: {
     up: "tăng",
@@ -1467,8 +1485,8 @@ const vi: Messages = {
     tabAll: "Tất cả Lệnh",
     tabAi: "Tín hiệu AI",
     tabManual: "Thủ công",
-    autoTrack: "Auto-Track Dukascopy",
-    autoTracking: "Đang quét nến Dukascopy…",
+    autoTrack: "Auto-Track Gate",
+    autoTracking: "Đang quét nến Gate…",
     autoSyncActive: "Tự động đồng bộ (3 phút · {count} lệnh đang chạy/chờ)",
     autoSyncIdle: "Tự động đồng bộ: Tạm dừng (đã hit TP/SL)",
     autoSyncTitleActive: "Tự động đồng bộ mỗi 3 phút",
@@ -1524,4 +1542,52 @@ export function fill(
   return template.replace(/\{(\w+)\}/g, (_, key: string) =>
     vars[key] != null ? String(vars[key]) : `{${key}}`,
   );
+}
+
+export function localizeError(
+  rawError: string | null | undefined,
+  locale: Locale,
+): string {
+  if (!rawError) return "";
+  const msg = rawError.toString();
+  const lower = msg.toLowerCase();
+
+  if (
+    lower.includes("429") ||
+    lower.includes("rate limit") ||
+    lower.includes("giới hạn")
+  ) {
+    return locale === "vi"
+      ? "Máy chủ Gate đang giới hạn số lượng yêu cầu (Status 429). Vui lòng thử lại sau vài giây."
+      : "Gate server rate limit reached (Status 429). Please try again in a few seconds.";
+  }
+
+  if (
+    lower.includes("no market data") ||
+    lower.includes("không có dữ liệu")
+  ) {
+    return locale === "vi"
+      ? "Không có dữ liệu thị trường cho khoảng thời gian đã chọn."
+      : "No market data available for the selected timeframe and date range.";
+  }
+
+  if (
+    lower.includes("unsupported pair") ||
+    lower.includes("cặp không hỗ trợ")
+  ) {
+    return locale === "vi"
+      ? "Cặp tiền hoặc tài sản không được hỗ trợ."
+      : "Unsupported currency pair or instrument.";
+  }
+
+  if (
+    lower.includes("invalid fromdate") ||
+    lower.includes("fromdate không hợp lệ")
+  ) {
+    return locale === "vi"
+      ? "Khoảng thời gian bắt đầu không hợp lệ (Dùng YYYY-MM-DD)."
+      : "Invalid start date format (Use YYYY-MM-DD).";
+  }
+
+  return msg;
 }

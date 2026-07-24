@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Settings2Icon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -17,19 +16,12 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import {
-  FOREX_DATA_SOURCES,
-  type ForexDataSource,
-} from "@/lib/forex/data-source";
-import {
   LOCALES,
   LOCALE_LABEL,
   useI18n,
   type Locale,
 } from "@/lib/i18n";
-import {
-  persistDataSourceToServer,
-  type LabSettings,
-} from "@/lib/lab-settings";
+import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
 import { ThemeToggle } from "./theme-toggle";
@@ -48,28 +40,6 @@ export function SettingsSheet({
   modelId,
 }: SettingsSheetProps) {
   const { t } = useI18n();
-  const [sourceStatus, setSourceStatus] = useState<
-    "idle" | "saving" | "saved" | "error"
-  >("idle");
-  const [sourceError, setSourceError] = useState<string | null>(null);
-
-  const setDataSource = async (dataSource: ForexDataSource) => {
-    if (dataSource === settings.dataSource) return;
-    const next = { ...settings, dataSource };
-    onChange(next);
-    setSourceStatus("saving");
-    setSourceError(null);
-    try {
-      await persistDataSourceToServer(dataSource);
-      setSourceStatus("saved");
-      window.setTimeout(() => setSourceStatus("idle"), 1500);
-    } catch (err) {
-      setSourceStatus("error");
-      setSourceError(
-        err instanceof Error ? err.message : t.settings.dataSourceError,
-      );
-    }
-  };
 
   return (
     <Sheet>
@@ -186,61 +156,15 @@ export function SettingsSheet({
                   {t.settings.dataSourceHint}
                 </p>
               </div>
-              <div
-                role="radiogroup"
-                aria-labelledby="data-source-label"
-                className="space-y-2"
-              >
-                {FOREX_DATA_SOURCES.map((src) => {
-                  const active = settings.dataSource === src;
-                  const title = t.settings.dataSourceDuka;
-                  const hint = t.settings.dataSourceDukaHint;
-                  return (
-                    <button
-                      key={src}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      disabled={sourceStatus === "saving"}
-                      onClick={() => void setDataSource(src)}
-                      className={cn(
-                        "w-full rounded-lg border px-3 py-2.5 text-left transition-colors touch-manipulation",
-                        active
-                          ? "border-primary/40 bg-primary-soft/60"
-                          : "border-border/60 hover:bg-muted/30",
-                        sourceStatus === "saving" && "opacity-70",
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium">{title}</span>
-                        {active ? (
-                          <Badge variant="secondary" className="text-[10px]">
-                            active
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        {hint}
-                      </p>
-                    </button>
-                  );
-                })}
+              <div className="glass-inset rounded-lg px-3 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{t.settings.dataSourceGate}</span>
+                  <Badge variant="secondary" className="text-[10px]">active</Badge>
+                </div>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {t.settings.dataSourceGateHint}
+                </p>
               </div>
-              {sourceStatus === "saving" ? (
-                <p className="text-[11px] text-muted-foreground">
-                  {t.settings.dataSourceSaving}
-                </p>
-              ) : null}
-              {sourceStatus === "saved" ? (
-                <p className="text-[11px] text-primary">
-                  {t.settings.dataSourceSaved}
-                </p>
-              ) : null}
-              {sourceStatus === "error" ? (
-                <p className="text-[11px] text-destructive" role="alert">
-                  {sourceError ?? t.settings.dataSourceError}
-                </p>
-              ) : null}
             </div>
           </section>
 

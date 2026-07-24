@@ -9,9 +9,11 @@ import {
 
 import { ProductLogo } from "@/components/brand/product-logo";
 import { getBrand } from "@/lib/brand";
+import { useI18n } from "@/lib/i18n";
 
 export function ChatWelcome() {
   const brand = getBrand();
+  const { t } = useI18n();
 
   return (
     <div className="aui-thread-welcome-root mx-auto flex w-full max-w-(--thread-max-width) flex-col items-center px-4 text-center">
@@ -28,10 +30,10 @@ export function ChatWelcome() {
         />
       </div>
       <h1 className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-2xl font-semibold tracking-tight duration-200">
-        How can I help you today?
+        {t.chat.welcome}
       </h1>
       <p className="text-muted-foreground mt-2 max-w-md text-sm">
-        {brand.tagline}
+        {t.chat.tagline}
       </p>
       <ul className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs">
         <li className="glass-chip text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1">

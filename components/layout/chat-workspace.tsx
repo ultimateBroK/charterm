@@ -149,28 +149,28 @@ function ChatInner({
     tools: Tools({ toolkit: labToolkit }),
     suggestions: Suggestions([
       {
-        title: "XAUUSD multi-TF",
-        label: "H1 + HTF H4",
+        title: t.chat.suggestionXauMtf,
+        label: "XAUUSD H1+H4",
         prompt:
-          "XAUUSD: forex_smc timeframe h1 lookbackDays 14, htfTimeframe h4 — liquidity, premium/discount, confluence.",
+          "Phân tích SMC XAUUSD khung H1, kèm khung H4 để xác nhận xu hướng. Xem thanh khoản, premium/discount, và confluence đa khung.",
       },
       {
-        title: "Silver Bullet",
-        label: "XAUUSD m5",
+        title: t.chat.suggestionSilverBullet,
+        label: "XAUUSD M5",
         prompt:
-          "XAUUSD m5: forex_session includeSilverBullet — Silver Bullet NY AM range hôm nay?",
+          "Kiểm tra Silver Bullet NY AM hôm nay cho XAUUSD khung M5. Có setup nào trong killzone không?",
       },
       {
-        title: "Upcoming news",
-        label: "USD high",
+        title: t.chat.suggestionNews,
+        label: "USD",
         prompt:
-          "economic_calendar scope=upcoming_high currencies USD — tin high impact sắp tới?",
+          "Tin tức kinh tế USD tác động mạnh sắp tới trong tuần này là gì?",
       },
       {
-        title: "Correlation",
-        label: "gold + majors",
+        title: t.chat.suggestionCorr,
+        label: "Gold + Majors",
         prompt:
-          "forex_correlation symbols XAUUSD,EURUSD,GBPUSD,DXY timeframe h1 lookbackDays 30.",
+          "Phân tích tương quan giữa XAUUSD với EURUSD, GBPUSD, USDJPY khung H1 trong 30 ngày gần nhất.",
       },
       ...(q
         ? [
