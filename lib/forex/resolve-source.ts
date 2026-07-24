@@ -11,7 +11,7 @@ const DATA_SOURCE_PREF_KEY = "desk:dataSource";
 
 /**
  * Resolve active market-data provider from server prefs (SQLite).
- * Falls back to Dukascopy when unset or unreadable.
+ * Falls back to Gate when unset or unreadable.
  */
 export function resolveServerDataSource(): ForexDataSource {
   try {

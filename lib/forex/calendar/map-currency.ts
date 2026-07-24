@@ -88,7 +88,7 @@ export function mapCountryToCurrency(country: string): string {
 /** Currencies that typically move a forex symbol. */
 export function currenciesForSymbol(symbol: string): string[] {
   const s = symbol.toUpperCase().replace(/[^A-Z]/g, "");
-  if (s === "XAUUSD" || s === "XAGUSD" || s === "DXY") return ["USD"];
+  if (s === "XAUUSD" || s === "XAGUSD") return ["USD"];
   if (s.length >= 6) {
     return [s.slice(0, 3), s.slice(3, 6)];
   }

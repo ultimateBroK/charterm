@@ -1,6 +1,5 @@
 /**
- * Typical forex / metals / index symbols → dukascopy-node instrument ids.
- * @see https://www.dukascopy-node.app
+ * Forex / metals / commodity / index symbols.
  */
 export const FOREX_PAIRS = {
   // Majors
@@ -65,7 +64,7 @@ export const FOREX_PAIRS = {
     label: "GBP / JPY",
     decimals: 3,
   },
-  // Metals & dollar index
+  // Metals
   XAUUSD: {
     symbol: "XAUUSD",
     instrument: "xauusd",
@@ -78,17 +77,102 @@ export const FOREX_PAIRS = {
     label: "Silver / USD",
     decimals: 3,
   },
-  DXY: {
-    symbol: "DXY",
-    instrument: "dollaridxusd",
-    label: "US Dollar Index",
+  // ── Gate TradFi CFDs ──────────────────────────────────
+  EURCHF: {
+    symbol: "EURCHF",
+    instrument: "eurchf",
+    label: "EUR / CHF",
+    decimals: 5,
+  },
+  GBPCHF: {
+    symbol: "GBPCHF",
+    instrument: "gbpchf",
+    label: "GBP / CHF",
+    decimals: 5,
+  },
+  AUDJPY: {
+    symbol: "AUDJPY",
+    instrument: "audjpy",
+    label: "AUD / JPY",
     decimals: 3,
+  },
+  CADJPY: {
+    symbol: "CADJPY",
+    instrument: "cadjpy",
+    label: "CAD / JPY",
+    decimals: 3,
+  },
+  CADCHF: {
+    symbol: "CADCHF",
+    instrument: "cadchf",
+    label: "CAD / CHF",
+    decimals: 5,
+  },
+  GBPAUD: {
+    symbol: "GBPAUD",
+    instrument: "gbpaud",
+    label: "GBP / AUD",
+    decimals: 5,
+  },
+  GBPNZD: {
+    symbol: "GBPNZD",
+    instrument: "gbpnzd",
+    label: "GBP / NZD",
+    decimals: 5,
+  },
+  // Commodities
+  XTIUSD: {
+    symbol: "XTIUSD",
+    instrument: "xtiusd",
+    label: "WTI Crude Oil",
+    decimals: 2,
+  },
+  XBRUSD: {
+    symbol: "XBRUSD",
+    instrument: "xbrusd",
+    label: "Brent Crude Oil",
+    decimals: 2,
+  },
+  // Indices
+  NAS100: {
+    symbol: "NAS100",
+    instrument: "nas100",
+    label: "Nasdaq 100",
+    decimals: 2,
+  },
+  US30: {
+    symbol: "US30",
+    instrument: "us30",
+    label: "Dow Jones 30",
+    decimals: 2,
+  },
+  US500: {
+    symbol: "US500",
+    instrument: "us500",
+    label: "S&P 500",
+    decimals: 2,
+  },
+  GER40: {
+    symbol: "GER40",
+    instrument: "ger40",
+    label: "DAX 40",
+    decimals: 2,
+  },
+  UK100: {
+    symbol: "UK100",
+    instrument: "uk100",
+    label: "FTSE 100",
+    decimals: 2,
+  },
+  JPN225: {
+    symbol: "JPN225",
+    instrument: "jpn225",
+    label: "Nikkei 225",
+    decimals: 2,
   },
 } as const;
 
 export type ForexSymbol = keyof typeof FOREX_PAIRS;
-export type DukascopyInstrument =
-  (typeof FOREX_PAIRS)[ForexSymbol]["instrument"];
 
 const ALIASES: Record<string, ForexSymbol> = {
   eurusd: "EURUSD",
@@ -125,11 +209,6 @@ const ALIASES: Record<string, ForexSymbol> = {
   xagusd: "XAGUSD",
   silver: "XAGUSD",
   xag: "XAGUSD",
-  dxy: "DXY",
-  usdx: "DXY",
-  dollar: "DXY",
-  "dollar index": "DXY",
-  dollaridxusd: "DXY",
 };
 
 export function resolveForexSymbol(input: string): ForexSymbol | null {
@@ -145,6 +224,13 @@ export function resolveForexSymbol(input: string): ForexSymbol | null {
 
 export function listForexSymbols(): ForexSymbol[] {
   return Object.keys(FOREX_PAIRS) as ForexSymbol[];
+}
+
+/** Active symbols shown to users (keep lean to avoid wasting API calls) */
+export const ACTIVE_SYMBOLS: ForexSymbol[] = ["XAUUSD"];
+
+export function isActiveSymbol(sym: string): boolean {
+  return ACTIVE_SYMBOLS.includes(resolveForexSymbol(sym) ?? ("" as ForexSymbol));
 }
 
 export function supportedPairsHelp(): string {

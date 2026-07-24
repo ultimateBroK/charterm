@@ -14,7 +14,7 @@ export type CandleDatum = {
   isUp: boolean;
 };
 
-/** Normalize dukascopy / ms timestamps → unix seconds */
+/** Normalize ms timestamps → unix seconds */
 export function toUnixSeconds(timestamp: number): number {
   return timestamp > 1e12 ? Math.floor(timestamp / 1000) : Math.floor(timestamp);
 }

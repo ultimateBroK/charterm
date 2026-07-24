@@ -8,8 +8,6 @@ describe("resolveForexSymbol", () => {
   it("resolves common aliases", () => {
     assert.equal(resolveForexSymbol("xauusd"), "XAUUSD");
     assert.equal(resolveForexSymbol("Gold"), "XAUUSD");
-    assert.equal(resolveForexSymbol("DXY"), "DXY");
-    assert.equal(resolveForexSymbol("dollar index"), "DXY");
     assert.equal(resolveForexSymbol("eur/usd"), "EURUSD");
     assert.equal(resolveForexSymbol("cable"), "GBPUSD");
   });

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, existsSync, promises as fsPromises } from "node:fs";
+import { mkdirSync, readFileSync, existsSync, readdirSync, unlinkSync, promises as fsPromises } from "node:fs";
 import path from "node:path";
 
 type CacheEntry<T> = {
@@ -11,7 +11,7 @@ const MAX_MEMORY_ENTRIES = 500;
 const memory = new Map<string, CacheEntry<unknown>>();
 
 function cacheDir() {
-  const dir = path.join(process.cwd(), ".cache", "dukascopy");
+  const dir = path.join(process.cwd(), ".cache", "forex");
   if (!existsSync(dir)) {
     try {
       mkdirSync(dir, { recursive: true });
@@ -60,9 +60,43 @@ export function cacheGet<T>(key: string): T | null {
     memory.set(key, parsed);
     evictOldestIfNeeded();
     return parsed.value;
-  } catch {
+  } catch (readErr) {
+    console.warn(`[cache] disk read fail for ${key.slice(0, 80)}:`, readErr);
     return null;
   }
+}
+
+export function cacheGetStale<T>(key: string): T | null {
+  const mem = memory.get(key) as CacheEntry<T> | undefined;
+  if (mem) {
+    return mem.value;
+  }
+
+  try {
+    const fp = filePath(key);
+    if (!existsSync(fp)) return null;
+    const raw = readFileSync(fp, "utf8");
+    const parsed = JSON.parse(raw) as CacheEntry<T>;
+    memory.set(key, parsed);
+    evictOldestIfNeeded();
+    return parsed.value;
+  } catch (staleErr) {
+    console.warn(`[cache] stale read fail for ${key.slice(0, 80)}:`, staleErr);
+    return null;
+  }
+}
+
+const latestSeriesMap = new Map<string, CacheEntry<unknown>>();
+
+export function cacheFindLatest<T>(
+  instrument: string,
+  timeframe: string,
+  priceType: string,
+): T | null {
+  const mapKey = `${instrument}:${timeframe}:${priceType}`;
+  const entry = latestSeriesMap.get(mapKey) as CacheEntry<T> | undefined;
+  if (entry) return entry.value;
+  return null;
 }
 
 export function cacheSet<T>(key: string, value: T, ttlMs: number) {
@@ -73,10 +107,17 @@ export function cacheSet<T>(key: string, value: T, ttlMs: number) {
   memory.set(key, entry);
   evictOldestIfNeeded();
 
+  const parts = key.split(":");
+  if (parts.length >= 6 && parts[0] === "duka") {
+    // parts: ["duka", instrument, timeframe, normFrom, normTo, priceType, ...]
+    const mapKey = `${parts[1]}:${parts[2]}:${parts[5]}`;
+    latestSeriesMap.set(mapKey, entry);
+  }
+
   // Non-blocking async disk persistence
   const fp = filePath(key);
-  fsPromises.writeFile(fp, JSON.stringify(entry), "utf8").catch(() => {
-    // optional disk cache error handling
+  fsPromises.writeFile(fp, JSON.stringify(entry), "utf8").catch((writeErr) => {
+    console.warn(`[cache] disk write fail for ${key.slice(0, 80)}:`, writeErr);
   });
 }
 
@@ -107,11 +148,63 @@ export function normalizeBucketTime(date: Date, timeframe: string): string {
   return new Date(bucketMs).toISOString();
 }
 
+const MAX_DISK_ENTRIES = 200;
+
+export function cleanupDiskCache(): { removed: number } {
+  const dir = cacheDir();
+  let removed = 0;
+  try {
+    const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+    if (files.length <= MAX_DISK_ENTRIES) {
+      // Only check expired; skip purge if under limit
+      for (const f of files) {
+        try {
+          const fp = path.join(dir, f);
+          const raw = readFileSync(fp, "utf8");
+          const entry = JSON.parse(raw) as CacheEntry<unknown>;
+          if (Date.now() - entry.savedAt >= entry.ttlMs) {
+            unlinkSync(fp);
+            removed++;
+          }
+        } catch {
+          // Corrupt or unparseable — delete
+          try { unlinkSync(path.join(dir, f)); removed++; } catch { /* ignore */ }
+        }
+      }
+    } else {
+      // Over limit: sort by savedAt and delete oldest
+      const withMtime = files
+        .map((f) => {
+          try {
+            const fp = path.join(dir, f);
+            const raw = readFileSync(fp, "utf8");
+            const entry = JSON.parse(raw) as CacheEntry<unknown>;
+            return { file: f, savedAt: entry.savedAt, ttlMs: entry.ttlMs };
+          } catch {
+            return { file: f, savedAt: 0, ttlMs: 0 };
+          }
+        })
+        .sort((a, b) => a.savedAt - b.savedAt);
+      const toDelete = withMtime.slice(0, withMtime.length - MAX_DISK_ENTRIES);
+      for (const d of toDelete) {
+        try {
+          unlinkSync(path.join(dir, d.file));
+          removed++;
+        } catch { /* ignore */ }
+      }
+    }
+  } catch { /* directory may not exist yet */ }
+  return { removed };
+}
+
+// Run disk cleanup on module load (fire-and-forget)
+cleanupDiskCache();
+
 /** TTL: shorter for intraday, longer for daily */
 export function ttlForTimeframe(timeframe: string): number {
   switch (timeframe) {
     case "m5":
-      return 60 * 1000;
+      return 2 * 60 * 1000;   // 2 min — M5 candles release with ~1-2 min delay
     case "m15":
     case "m30":
       return 2 * 60 * 1000;
