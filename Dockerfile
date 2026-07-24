@@ -48,7 +48,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 
 # Runtime dirs for SQLite + OHLC cache
-RUN mkdir -p data .cache/dukascopy .cache/dukascopy-raw \
+RUN mkdir -p data .cache/forex \\
   && chown -R nextjs:nodejs data .cache
 
 USER nextjs

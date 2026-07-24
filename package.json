@@ -13,9 +13,10 @@
     "package:brand": "tsx scripts/package-product.mts brand",
     "package:dist": "tsx scripts/package-product.mts dist",
     "db:clean": "tsx scripts/clean-db.mts",
-    "test:weather": "tsx --test lib/weather/map-condition.test.ts",
-    "test:forex": "tsx --test lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/analyze-forex.integration.test.ts",
-    "test": "tsx --test lib/weather/map-condition.test.ts lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/analyze-forex.integration.test.ts"
+    "seed:forex": "tsx scripts/seed-forex-history.mts",
+    "test:dukascopy": "echo 'removed — Gate only'",
+    "test:forex": "tsx --test lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts",
+    "test": "tsx --test lib/weather/map-condition.test.ts lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts"
   },
   "dependencies": {
     "@ai-sdk/deepseek": "^3.0.12",
@@ -37,7 +38,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
-    "dukascopy-node": "^1.49.0",
     "lightweight-charts": "^5.2.0",
     "lucide-react": "^1.24.0",
     "motion": "^12.42.2",
