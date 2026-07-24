@@ -6,6 +6,17 @@ import { economicCalendarTool } from "@/lib/tools/economic-calendar";
 import { forexSessionTool } from "@/lib/tools/forex-session";
 import { forexSmcTool } from "@/lib/tools/forex-smc";
 
+const SUB_TOOL_TIMEOUT_MS = 25_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms),
+    ),
+  ]);
+}
+
 const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h4", "d1"]);
 
 const InputSchema = z.object({
@@ -95,30 +106,48 @@ export const forexFullTool = tool({
       return await t.execute(input as never, execOpts);
     };
 
-    const [smcRaw, sessionRaw, calRaw] = await Promise.all([
-      runTool(forexSmcTool, {
-        symbol: args.symbol,
-        timeframe: ltf,
-        htfTimeframe: htf === ltf ? undefined : htf,
-        lookbackDays: args.fromDate ? undefined : smcLb,
-        fromDate: args.fromDate,
-        toDate: args.toDate,
-      }),
-      runTool(forexSessionTool, {
-        symbol: args.symbol,
-        timeframe: ltf,
-        lookbackDays: args.fromDate ? undefined : sessLb,
-        fromDate: args.fromDate,
-        toDate: args.toDate,
-        includeSilverBullet: args.includeSilverBullet !== false,
-      }),
-      runTool(economicCalendarTool, {
-        symbol: args.symbol,
-        scope,
-        limit: 20,
-      }),
+    const [smcRaw, sessionRaw, calRaw] = await Promise.allSettled([
+      withTimeout(
+        runTool(forexSmcTool, {
+          symbol: args.symbol,
+          timeframe: ltf,
+          htfTimeframe: htf === ltf ? undefined : htf,
+          lookbackDays: args.fromDate ? undefined : smcLb,
+          fromDate: args.fromDate,
+          toDate: args.toDate,
+        }),
+        SUB_TOOL_TIMEOUT_MS,
+        "SMC",
+      ),
+      withTimeout(
+        runTool(forexSessionTool, {
+          symbol: args.symbol,
+          timeframe: ltf,
+          lookbackDays: args.fromDate ? undefined : sessLb,
+          fromDate: args.fromDate,
+          toDate: args.toDate,
+          includeSilverBullet: args.includeSilverBullet !== false,
+        }),
+        SUB_TOOL_TIMEOUT_MS,
+        "SESSION",
+      ),
+      withTimeout(
+        runTool(economicCalendarTool, {
+          symbol: args.symbol,
+          scope,
+          limit: 20,
+        }),
+        SUB_TOOL_TIMEOUT_MS,
+        "CALENDAR",
+      ),
     ]);
 
+    const resolveSettled = (r: PromiseSettledResult<unknown>) =>
+      r.status === "fulfilled" ? r.value : { error: `${r.reason}` };
+
+    const smcRes = resolveSettled(smcRaw);
+    const sessRes = resolveSettled(sessionRaw);
+    const calRes = resolveSettled(calRaw);
     const errors: string[] = [];
     const briefOf = (out: unknown, label: string): string => {
       if (!out || typeof out !== "object") return `${label}=empty`;
@@ -130,17 +159,17 @@ export const forexFullTool = tool({
       return b ?? `${label}=ok`;
     };
 
-    const smcBrief = briefOf(smcRaw, "SMC");
-    const sessBrief = briefOf(sessionRaw, "SESSION");
-    const calBrief = briefOf(calRaw, "CAL");
+    const smcBrief = briefOf(smcRes, "SMC");
+    const sessBrief = briefOf(sessRes, "SESSION");
+    const calBrief = briefOf(calRes, "CAL");
 
     if (
-      smcRaw &&
-      typeof smcRaw === "object" &&
-      "error" in smcRaw &&
-      sessionRaw &&
-      typeof sessionRaw === "object" &&
-      "error" in sessionRaw
+      smcRes &&
+      typeof smcRes === "object" &&
+      "error" in smcRes &&
+      sessRes &&
+      typeof sessRes === "object" &&
+      "error" in sessRes
     ) {
       return {
         error: errors.join(" · ") || "forex_full failed (smc+session)",
@@ -160,9 +189,9 @@ export const forexFullTool = tool({
       symbol: String(args.symbol).toUpperCase(),
       timeframe: ltf,
       htfTimeframe: htf === ltf ? undefined : htf,
-      smc: smcRaw,
-      session: sessionRaw,
-      calendar: calRaw,
+      smc: smcRes,
+      session: sessRes,
+      calendar: calRes,
       modelBrief,
       disclaimer:
         "Heuristic educational full ICT pack — not trade signals. Confirm on your platform.",

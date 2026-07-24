@@ -188,7 +188,7 @@ function ForexAnalyzeRender({
       .filter(Boolean)
       .join(" · ");
     return (
-      <LoadingRow label={`Đang lấy ${hint || "forex"} (Dukascopy)…`} />
+      <LoadingRow label={`Đang lấy ${hint || "forex"} (Gate TradFi)…`} />
     );
   }
 

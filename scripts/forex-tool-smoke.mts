@@ -107,7 +107,7 @@ results.push(
 results.push(
   await run("forex_correlation", () =>
     exec(forexCorrelationTool as any, {
-      symbols: ["EURUSD", "GBPUSD", "USDJPY", "DXY"],
+      symbols: ["EURUSD", "GBPUSD", "USDJPY"],
       timeframe: "h1",
       lookbackDays: 14,
     }),

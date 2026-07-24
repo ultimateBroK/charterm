@@ -227,7 +227,7 @@ const AnalyzeOutputSchema = z.object({
     .optional(),
   intent: z.string().optional(),
   modules: z.array(z.string()).optional(),
-  source: z.enum(["dukascopy", "gate", "dukascopy-node"]),
+  source: z.enum(["gate"]).optional(),
   cached: z.boolean().optional(),
   /** Short facts for the model to ground the reply */
   modelBrief: z.string(),
@@ -279,7 +279,7 @@ function defaultLookbackForAnalyze(
 
 export const analyzeForexTool = tool({
   description:
-    "Fetch Dukascopy OHLC + candlestick chart + metrics. " +
+    "Fetch Gate TradFi OHLC + candlestick chart + metrics. " +
     "Optional modules: ema (21/34/89), pivot_fib, sr, classic (RSI/MACD/ADX/ATR/BB), session. " +
     `Symbols: ${supportedPairsHelp()}. ` +
     "ALWAYS set timeframe exactly as user asked (m15 for M15, h1 for H1). " +
@@ -509,7 +509,7 @@ export const analyzeForexTool = tool({
       sessionSummary,
       intent: intent ?? "overview",
       modules: mods,
-      source: result.source ?? "dukascopy",
+      source: result.source ?? "gate",
       cached: result.cached ?? false,
       modelBrief,
     };
@@ -563,7 +563,7 @@ export const compareForexTool = tool({
         from: z.string(),
         to: z.string(),
         chart: SerializableChartSchema,
-        source: z.enum(["dukascopy", "gate", "dukascopy-node"]),
+        source: z.enum(["gate"]).optional(),
         modelBrief: z.string(),
       }),
       z.object({ error: z.string() }),
@@ -620,7 +620,7 @@ export const compareForexTool = tool({
       from,
       to,
       chart,
-      source: ok[0]!.source ?? "dukascopy",
+      source: ok[0]!.source ?? "gate",
       modelBrief: `${tf.toUpperCase()} ${from.slice(0, 10)}→${to.slice(0, 10)} | ${modelBrief}${partial}`,
     };
   },
