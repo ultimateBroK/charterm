@@ -1,7 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { MenuIcon, PanelLeftIcon } from "lucide-react";
+import {
+  MenuIcon,
+  PanelLeftIcon,
+  SparklesIcon,
+  ChevronDownIcon,
+  BarChart2Icon,
+  HistoryIcon,
+  BookmarkIcon,
+  ClockIcon,
+  CalendarIcon,
+  CpuIcon,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
 
 import { DualClock } from "@/components/desk/dual-clock";
@@ -15,6 +26,19 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuHeader,
+} from "@/components/reui/dropdown-menu";
 import { dataSourceLabel } from "@/lib/forex/data-source";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
@@ -140,6 +164,84 @@ export function DeskTopbar({
       </Badge>
 
       <ThemeToggle />
+
+      {/* REUI QUICK ACTIONS & DESK DROPDOWN MENU */}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 px-2 text-xs font-medium border-border/80 bg-background/80 hover:bg-accent"
+            >
+              <SparklesIcon className="size-3.5 text-primary" />
+              <span className="hidden sm:inline">Desk Actions</span>
+              <ChevronDownIcon className="size-3 opacity-60" />
+            </Button>
+          }
+        />
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuHeader
+            title="Antigravity Desk"
+            subtitle={`${dataSourceLabel(settings.dataSource)} • ${MODEL_ID}`}
+            badge={<Badge variant="secondary" className="text-[9px] font-mono uppercase">Live</Badge>}
+          />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Fast Navigation</DropdownMenuLabel>
+            <DropdownMenuItem onClick={() => window.location.href = "/analyze"}>
+              <BarChart2Icon className="mr-2 size-4 text-primary" />
+              Market Analysis
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => window.location.href = "/backtest"}>
+              <HistoryIcon className="mr-2 size-4 text-bull" />
+              Trade Backtester
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => window.location.href = "/watchlist"}>
+              <BookmarkIcon className="mr-2 size-4 text-amber-500" />
+              Symbol Watchlist
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => window.location.href = "/sessions"}>
+              <ClockIcon className="mr-2 size-4 text-sky-400" />
+              Trading Sessions
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => window.location.href = "/calendar"}>
+              <CalendarIcon className="mr-2 size-4 text-violet-400" />
+              Economic Calendar
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Quick Toggle</DropdownMenuLabel>
+            <DropdownMenuCheckboxItem
+              checked={settings.thinking}
+              onCheckedChange={(checked) =>
+                onSettingsChange({ ...settings, thinking: checked })
+              }
+            >
+              <CpuIcon className="mr-2 size-4" />
+              Thinking Mode
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Data Feed</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={settings.dataSource}
+              onValueChange={(val) =>
+                onSettingsChange({ ...settings, dataSource: val as any })
+              }
+            >
+              <DropdownMenuRadioItem value="dukascopy">
+                Dukascopy Forex Tick Data
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="gate">
+                Gate.io Spot Feed
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
       <SettingsSheet
         settings={settings}
         onChange={onSettingsChange}

@@ -21,9 +21,21 @@ import {
   ClockIcon,
   TargetIcon,
   ShieldAlertIcon,
+  ChevronDownIcon,
+  MoreHorizontalIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/reui/dropdown-menu";
 import {
   type BacktestRecord,
   type BacktestStatus,
@@ -197,58 +209,108 @@ export function BacktestListView({
           </div>
 
           {/* SYMBOL FILTER */}
-          <select
-            value={symbolFilter}
-            onChange={(e) => setSymbolFilter(e.target.value)}
-            className="h-9 rounded-xl border border-border/60 bg-background px-2.5 text-xs font-medium outline-none focus:border-primary"
-          >
-            <option value="ALL">{t.backtest.filterSymbol}</option>
-            {uniqueSymbols.map((sym) => (
-              <option key={sym} value={sym}>
-                {sym}
-              </option>
-            ))}
-          </select>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-xl border-border/60 bg-background px-3 text-xs font-medium">
+                  {symbolFilter === "ALL" ? t.backtest.filterSymbol : symbolFilter}
+                  <ChevronDownIcon className="size-3.5 opacity-60" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="start" className="w-44 max-h-60 overflow-y-auto">
+              <DropdownMenuLabel>{t.backtest.filterSymbol}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={symbolFilter} onValueChange={setSymbolFilter}>
+                <DropdownMenuRadioItem value="ALL">All Symbols</DropdownMenuRadioItem>
+                {uniqueSymbols.map((sym) => (
+                  <DropdownMenuRadioItem key={sym} value={sym} className="font-mono text-xs">
+                    {sym}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {/* TIMEFRAME FILTER */}
-          <select
-            value={tfFilter}
-            onChange={(e) => setTfFilter(e.target.value)}
-            className="h-9 rounded-xl border border-border/60 bg-background px-2.5 text-xs font-medium outline-none focus:border-primary"
-          >
-            <option value="ALL">{t.backtest.filterTF}</option>
-            {uniqueTimeframes.map((tf) => (
-              <option key={tf} value={tf}>
-                {tf.toUpperCase()}
-              </option>
-            ))}
-          </select>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-xl border-border/60 bg-background px-3 text-xs font-medium">
+                  {tfFilter === "ALL" ? t.backtest.filterTF : tfFilter.toUpperCase()}
+                  <ChevronDownIcon className="size-3.5 opacity-60" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="start" className="w-40">
+              <DropdownMenuLabel>{t.backtest.filterTF}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={tfFilter} onValueChange={setTfFilter}>
+                <DropdownMenuRadioItem value="ALL">All Timeframes</DropdownMenuRadioItem>
+                {uniqueTimeframes.map((tf) => (
+                  <DropdownMenuRadioItem key={tf} value={tf} className="uppercase text-xs">
+                    {tf.toUpperCase()}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {/* SIGNAL FILTER */}
-          <select
-            value={signalFilter}
-            onChange={(e) => setSignalFilter(e.target.value)}
-            className="h-9 rounded-xl border border-border/60 bg-background px-2.5 text-xs font-medium outline-none focus:border-primary"
-          >
-            <option value="ALL">{t.backtest.filterSignal}</option>
-            <option value="buy">BUY</option>
-            <option value="sell">SELL</option>
-            <option value="wait">WAIT</option>
-          </select>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-xl border-border/60 bg-background px-3 text-xs font-medium">
+                  {signalFilter === "ALL" ? t.backtest.filterSignal : signalFilter.toUpperCase()}
+                  <ChevronDownIcon className="size-3.5 opacity-60" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="start" className="w-36">
+              <DropdownMenuLabel>{t.backtest.filterSignal}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={signalFilter} onValueChange={setSignalFilter}>
+                <DropdownMenuRadioItem value="ALL">All Signals</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="buy">BUY</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="sell">SELL</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="wait">WAIT</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           {/* STATUS FILTER */}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 rounded-xl border border-border/60 bg-background px-2.5 text-xs font-medium outline-none focus:border-primary"
-          >
-            <option value="ALL">{t.backtest.filterStatus}</option>
-            <option value="pending">{t.backtest.statusPending}</option>
-            <option value="win">{t.backtest.statusWin}</option>
-            <option value="loss">{t.backtest.statusLoss}</option>
-            <option value="breakeven">{t.backtest.statusBE}</option>
-            <option value="canceled">{t.backtest.statusCanceled}</option>
-          </select>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-xl border-border/60 bg-background px-3 text-xs font-medium">
+                  {statusFilter === "ALL"
+                    ? t.backtest.filterStatus
+                    : statusFilter === "pending"
+                      ? t.backtest.statusPending
+                      : statusFilter === "win"
+                        ? t.backtest.statusWin
+                        : statusFilter === "loss"
+                          ? t.backtest.statusLoss
+                          : statusFilter === "breakeven"
+                            ? t.backtest.statusBE
+                            : t.backtest.statusCanceled}
+                  <ChevronDownIcon className="size-3.5 opacity-60" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="start" className="w-44">
+              <DropdownMenuLabel>{t.backtest.filterStatus}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
+                <DropdownMenuRadioItem value="ALL">All Statuses</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="pending">{t.backtest.statusPending}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="win">{t.backtest.statusWin}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="loss">{t.backtest.statusLoss}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="breakeven">{t.backtest.statusBE}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="canceled">{t.backtest.statusCanceled}</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <div className="text-xs text-muted-foreground font-medium">
@@ -626,26 +688,40 @@ export function BacktestListView({
 
                       {/* ACTIONS */}
                       <td className="px-4 py-3.5 align-top text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => onSelectRecord(r)}
-                            className="size-8"
-                            title="View / Edit details"
-                          >
-                            <EyeIcon className="size-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => onDeleteRecord(r.id)}
-                            className="size-8 text-destructive hover:text-destructive"
-                            title="Delete"
-                          >
-                            <Trash2Icon className="size-4" />
-                          </Button>
-                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-8 rounded-lg"
+                                title="Actions"
+                              >
+                                <MoreHorizontalIcon className="size-4" />
+                              </Button>
+                            }
+                          />
+                          <DropdownMenuContent align="end" className="w-44">
+                            <DropdownMenuItem onClick={() => onSelectRecord(r)}>
+                              <EyeIcon className="mr-2 size-4" /> View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel>Quick Outcome</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => onUpdateStatus(r.id, "win")}>
+                              <CheckIcon className="mr-2 size-4 text-bull" /> Mark Win
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => onUpdateStatus(r.id, "loss")}>
+                              <XIcon className="mr-2 size-4 text-bear" /> Mark Loss
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => onUpdateStatus(r.id, "breakeven")}>
+                              <MinusIcon className="mr-2 size-4 text-muted-foreground" /> Mark BE
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem variant="destructive" onClick={() => onDeleteRecord(r.id)}>
+                              <Trash2Icon className="mr-2 size-4" /> Delete Trade
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </td>
                     </tr>
                   );

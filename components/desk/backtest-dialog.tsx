@@ -24,6 +24,7 @@ import {
 import { CandlestickChart, type ChartLevel, type ChartBand, type CandleDatum } from "@/components/charts/candlestick-chart";
 import {
   evaluateTradeOutcome,
+  parsePriceRange,
   type EvaluatedTradeOutcome,
 } from "@/lib/desk/auto-tracker";
 import {
@@ -141,9 +142,25 @@ export function BacktestDetailDialog({
           );
           if (entryIdx === -1) entryIdx = Math.max(0, normalizedBars.length - 30);
 
-          // Slice to ~15 bars before entry and bars after entry up to 90 total
+          // Find bar index corresponding to exitDate if available
+          const exitTs = outcome?.exitDate
+            ? new Date(outcome.exitDate).getTime()
+            : record.exitDate
+              ? new Date(record.exitDate).getTime()
+              : undefined;
+
+          let exitIdx = exitTs
+            ? normalizedBars.findIndex((b: any) => b.timestamp >= exitTs)
+            : -1;
+          if (exitIdx === -1) exitIdx = normalizedBars.length - 1;
+
+          // Slice from 15 bars before entry to 15 bars after exit / current candle (min 60 bars)
           const startIdx = Math.max(0, entryIdx - 15);
-          const displayBars = normalizedBars.slice(startIdx, startIdx + 90);
+          const endIdx = Math.min(
+            normalizedBars.length,
+            Math.max(entryIdx + 60, exitIdx + 15),
+          );
+          const displayBars = normalizedBars.slice(startIdx, endIdx);
 
           const formatted: CandleDatum[] = displayBars.map((b: any) => {
             const dt = new Date(b.timestamp);
@@ -223,10 +240,11 @@ export function BacktestDetailDialog({
       });
     }
     if (exit && Number.isFinite(exit) && (status === "win" || status === "loss" || status === "breakeven")) {
+      const exitColor = status === "win" ? "#22c55e" : status === "loss" ? "#ef4444" : "#3b82f6";
       list.push({
         price: exit,
         label: `EXIT ${exit}`,
-        color: "#3b82f6",
+        color: exitColor,
         dashed: false,
         showLabel: true,
       });
@@ -248,6 +266,18 @@ export function BacktestDetailDialog({
     const entry = entryPrice ? parseFloat(entryPrice) : record.entryPrice ?? record.priceAtSignal;
     const sl = stopLoss ? parseFloat(stopLoss) : record.stopLoss ?? evaluatedOutcome?.stopLoss;
     const tp = takeProfit ? parseFloat(takeProfit) : record.takeProfit ?? evaluatedOutcome?.takeProfit;
+
+    // Entry Zone Band if range exists
+    const entryRange = parsePriceRange(record.entryZone);
+    if (entryRange.min && entryRange.max && entryRange.min !== entryRange.max) {
+      bands.push({
+        top: entryRange.max,
+        bottom: entryRange.min,
+        color: "#eab308",
+        opacity: 0.14,
+        label: `Entry Zone (${entryRange.min} – ${entryRange.max})`,
+      });
+    }
 
     if (entry && tp && Number.isFinite(entry) && Number.isFinite(tp)) {
       bands.push({
