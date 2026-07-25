@@ -13,7 +13,7 @@ export type AutoTrackerProgress = {
 /**
  * Helper to parse numbers from strings like "1.0850 - 1.0855" or "1.0850"
  */
-function parsePriceRange(text?: string): { min?: number; max?: number; avg?: number } {
+export function parsePriceRange(text?: string): { min?: number; max?: number; avg?: number } {
   if (!text) return {};
   const matches = text.match(/\d+(\.\d+)?/g);
   if (!matches || matches.length === 0) return {};
@@ -39,7 +39,21 @@ async function fetchBarsForSymbol(symbol: string, timeframe: string) {
     );
     if (!res.ok) return null;
     const data = await res.json();
-    return Array.isArray(data?.bars) ? data.bars : null;
+    const rawBars = data?.candle?.data || data?.bars;
+    if (!Array.isArray(rawBars) || rawBars.length === 0) return null;
+
+    return rawBars.map((b: any) => ({
+      timestamp:
+        typeof b.time === "number"
+          ? b.time * 1000
+          : typeof b.timestamp === "number"
+            ? b.timestamp
+            : Date.now(),
+      open: Number(b.open),
+      high: Number(b.high),
+      low: Number(b.low),
+      close: Number(b.close),
+    }));
   } catch (e) {
     console.error(`Failed to fetch bars for ${symbol} ${timeframe}`, e);
     return null;
@@ -271,6 +285,9 @@ export async function autoTrackPendingSignals(
         takeProfit: evaluation.takeProfit,
         exitPrice: evaluation.exitPrice,
         exitDate: evaluation.exitDate || new Date().toISOString(),
+        pnlPips: evaluation.pnlPips,
+        pnlUsd: evaluation.pnlUsd,
+        rrRatio: evaluation.realizedRrRatio,
       });
       updatedCount++;
       if (evaluation.status === "win") {

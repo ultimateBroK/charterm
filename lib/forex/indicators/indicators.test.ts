@@ -177,6 +177,29 @@ describe("computePivotPoints fibonacci auto", () => {
     assert.ok(p);
     assert.equal(p!.anchor, "weekly");
   });
+
+  it("synchronizes pivot values across m5, m15, m30, h1 when htfBars are provided", () => {
+    const d1Bars: OhlcBar[] = [
+      { timestamp: Date.UTC(2026, 6, 20, 21, 0, 0), open: 4000, high: 4100, low: 3950, close: 4050 },
+      { timestamp: Date.UTC(2026, 6, 21, 21, 0, 0), open: 4050, high: 4150, low: 4000, close: 4100 },
+      { timestamp: Date.UTC(2026, 6, 22, 21, 0, 0), open: 4100, high: 4200, low: 4050, close: 4120 },
+    ];
+    const m5Bars: OhlcBar[] = [
+      { timestamp: Date.UTC(2026, 6, 23, 10, 0, 0), open: 4120, high: 4125, low: 4115, close: 4122 },
+    ];
+    const m15Bars: OhlcBar[] = [
+      { timestamp: Date.UTC(2026, 6, 23, 10, 0, 0), open: 4120, high: 4130, low: 4110, close: 4125 },
+    ];
+
+    const pM5 = computePivotPoints(m5Bars, { anchor: "auto", chartTimeframe: "m5", htfBars: d1Bars });
+    const pM15 = computePivotPoints(m15Bars, { anchor: "auto", chartTimeframe: "m15", htfBars: d1Bars });
+
+    assert.ok(pM5);
+    assert.ok(pM15);
+    assert.equal(pM5!.pivot, pM15!.pivot);
+    assert.equal(pM5!.r1, pM15!.r1);
+    assert.equal(pM5!.s1, pM15!.s1);
+  });
 });
 
 describe("computePivotFib", () => {

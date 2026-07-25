@@ -104,11 +104,14 @@ export function resolvePivotAnchor(
 }
 
 function dayKey(ts: number): string {
-  return new Date(ts).toISOString().slice(0, 10);
+  // Shift by +3 hours so 21:00 UTC (17:00 NY close) aligns to 00:00 UTC next day
+  const shifted = ts + 3 * 3600 * 1000;
+  return new Date(shifted).toISOString().slice(0, 10);
 }
 
 function weekKey(ts: number): string {
-  const d = new Date(ts);
+  const shifted = ts + 3 * 3600 * 1000;
+  const d = new Date(shifted);
   const tmp = new Date(
     Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
   );
@@ -122,7 +125,8 @@ function weekKey(ts: number): string {
 }
 
 function monthKey(ts: number): string {
-  const d = new Date(ts);
+  const shifted = ts + 3 * 3600 * 1000;
+  const d = new Date(shifted);
   const y = d.getUTCFullYear();
   const m = String(d.getUTCMonth() + 1).padStart(2, "0");
   return `${y}-${m}`;
@@ -255,6 +259,8 @@ export function computePivotPoints(
     decimals?: number;
     /** How many completed periods of history to keep (Pine max 15) */
     maxHistory?: number;
+    /** Optional Higher Timeframe bars (e.g. D1 bars) for standard Daily/Weekly HLC calculation */
+    htfBars?: OhlcBar[];
   },
 ): PivotPointsResult | null {
   if (bars.length === 0) return null;
@@ -273,39 +279,78 @@ export function computePivotPoints(
   }
 
   const keyFn = keyFnFor(resolved);
-  const buckets = bucketBars(bars, keyFn);
+  const chartBuckets = bucketBars(bars, keyFn);
+  const chartKeys = [...chartBuckets.keys()].sort();
+  if (chartKeys.length === 0) return null;
+
+  // Use HTF bars (e.g. D1) if supplied to derive un-truncated HLC buckets
+  const sourceBars = options?.htfBars && options.htfBars.length > 0 ? options.htfBars : bars;
+  const buckets = bucketBars(sourceBars, keyFn);
   const keys = [...buckets.keys()].sort();
-  if (keys.length === 0) return null;
 
   const history: PivotHistorySegment[] = [];
 
-  // Levels for period keys[i] come from keys[i-1] HLC (standard pivot definition)
-  for (let i = 1; i < keys.length; i++) {
-    const fromKey = keys[i - 1]!;
-    const onKey = keys[i]!;
-    const prior = buckets.get(fromKey)!;
-    const cur = buckets.get(onKey)!;
-    if (!(prior.high > prior.low)) continue;
+  // If using htfBars, map chart period keys to HTF buckets
+  if (options?.htfBars && options.htfBars.length > 0) {
+    for (let i = 0; i < chartKeys.length; i++) {
+      const onKey = chartKeys[i]!;
+      const cur = chartBuckets.get(onKey)!;
+      // Find prior key in HTF buckets
+      const htfIndex = keys.indexOf(onKey);
+      if (htfIndex <= 0) continue;
+      const fromKey = keys[htfIndex - 1]!;
+      const prior = buckets.get(fromKey)!;
+      if (!(prior.high > prior.low)) continue;
 
-    const levels = levelsFromHlc(
-      method,
-      prior.high,
-      prior.low,
-      prior.close,
-      decimals,
-    );
-    history.push({
-      periodKey: onKey,
-      startTs: cur.firstTs,
-      endTs: cur.lastTs,
-      levels,
-      basis: {
-        high: Number(prior.high.toFixed(decimals)),
-        low: Number(prior.low.toFixed(decimals)),
-        close: Number(prior.close.toFixed(decimals)),
-        fromKey,
-      },
-    });
+      const levels = levelsFromHlc(
+        method,
+        prior.high,
+        prior.low,
+        prior.close,
+        decimals,
+      );
+      history.push({
+        periodKey: onKey,
+        startTs: cur.firstTs,
+        endTs: cur.lastTs,
+        levels,
+        basis: {
+          high: Number(prior.high.toFixed(decimals)),
+          low: Number(prior.low.toFixed(decimals)),
+          close: Number(prior.close.toFixed(decimals)),
+          fromKey,
+        },
+      });
+    }
+  } else {
+    // Levels for period keys[i] come from keys[i-1] HLC (standard pivot definition)
+    for (let i = 1; i < keys.length; i++) {
+      const fromKey = keys[i - 1]!;
+      const onKey = keys[i]!;
+      const prior = buckets.get(fromKey)!;
+      const cur = buckets.get(onKey)!;
+      if (!(prior.high > prior.low)) continue;
+
+      const levels = levelsFromHlc(
+        method,
+        prior.high,
+        prior.low,
+        prior.close,
+        decimals,
+      );
+      history.push({
+        periodKey: onKey,
+        startTs: cur.firstTs,
+        endTs: cur.lastTs,
+        levels,
+        basis: {
+          high: Number(prior.high.toFixed(decimals)),
+          low: Number(prior.low.toFixed(decimals)),
+          close: Number(prior.close.toFixed(decimals)),
+          fromKey,
+        },
+      });
+    }
   }
 
   // Keep last maxHistory segments
@@ -330,8 +375,9 @@ export function computePivotPoints(
     basisClose = last.basis.close;
     periodKey = last.periodKey;
   } else {
-    const only = buckets.get(keys[0]!)!;
-    if (!(only.high > only.low)) return null;
+    const fallbackKey = keys.length > 1 ? keys[keys.length - 2]! : keys[0]!;
+    const only = buckets.get(fallbackKey)!;
+    if (!(only?.high > only?.low)) return null;
     currentLevels = levelsFromHlc(
       method,
       only.high,
@@ -343,7 +389,7 @@ export function computePivotPoints(
     basisLow = Number(only.low.toFixed(decimals));
     basisClose = Number(only.close.toFixed(decimals));
     basisPeriod = "lookback";
-    periodKey = keys[0];
+    periodKey = fallbackKey;
   }
 
   return {

@@ -37,6 +37,7 @@ function buildIndicators(
   series: Exclude<Awaited<ReturnType<typeof fetchForexSeries>>, { error: string }>,
   decimals: number,
   timeframe: string,
+  htfBars?: ReturnType<typeof analysisBarsOf>,
 ): DeskSeriesIndicators {
   const full = analysisBarsOf(series);
   const emaPack = computeEmaPack(full, { decimals, seriesStep: 1 });
@@ -98,6 +99,7 @@ function buildIndicators(
     chartTimeframe: timeframe,
     decimals,
     maxHistory: 12,
+    htfBars,
   });
 
   // AIO Pine pattern S/R (fallback → swing cluster)
@@ -241,7 +243,21 @@ export async function buildDeskSeries(options?: {
   const candle = seriesToCandleChart(series, {
     id: `desk-${symbol}-${timeframe}`,
   });
-  const indicators = buildIndicators(series, meta.decimals, timeframe);
+  let htfBars: ReturnType<typeof analysisBarsOf> | undefined;
+  if (timeframe !== "d1") {
+    const d1Series = await fetchForexSeries({
+      symbol,
+      timeframe: "d1",
+      lookbackDays: 60,
+      bypassCache: options?.bypassCache,
+      source: options?.source,
+    });
+    if (!("error" in d1Series)) {
+      htfBars = analysisBarsOf(d1Series);
+    }
+  }
+
+  const indicators = buildIndicators(series, meta.decimals, timeframe, htfBars);
 
   return {
     symbol,

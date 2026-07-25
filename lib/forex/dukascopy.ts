@@ -87,7 +87,18 @@ export async function fetchForexSeries(
   }
 
   const tf = opts.timeframe ?? "h1";
-  const mcb = opts.maxChartBars ?? 120;
+  const barsPerDay: Record<ForexTimeframe, number> = {
+    m5: 288,
+    m15: 96,
+    m30: 48,
+    h1: 24,
+    h4: 6,
+    d1: 1,
+  };
+  const calculatedBars = opts.lookbackDays
+    ? Math.ceil(opts.lookbackDays * (barsPerDay[tf] ?? 24))
+    : 500;
+  const mcb = opts.maxChartBars ?? Math.min(500, Math.max(120, calculatedBars));
 
   if (!GATE_PAIRS.has(symbol)) {
     return { error: `${symbol} is not available on Gate TradFi. Supported Gate pairs: ${[...GATE_PAIRS].join(", ")}.` };

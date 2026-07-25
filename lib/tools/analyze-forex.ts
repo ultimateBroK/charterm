@@ -355,12 +355,24 @@ export const analyzeForexTool = tool({
     }
     if (mods.includes("pivot_fib")) {
       // Fibonacci + Auto TF (Pine AIO)
+      let htfBars: typeof full | undefined;
+      if (tf !== "d1") {
+        const d1Res = await fetchForexSeries({
+          symbol,
+          timeframe: "d1",
+          lookbackDays: 60,
+        });
+        if (!("error" in d1Res)) {
+          htfBars = analysisBarsOf(d1Res);
+        }
+      }
       pivot =
         computePivotPoints(full, {
           method: "fibonacci",
           anchor: "auto",
           chartTimeframe: tf,
           decimals,
+          htfBars,
         }) ?? undefined;
     }
     if (mods.includes("sr")) {
