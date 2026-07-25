@@ -251,10 +251,10 @@
 
 @layer utilities {
   .desk-safe-pb {
-    padding-bottom: max(0.25rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(0.15rem, env(safe-area-inset-bottom, 0px));
   }
   .desk-safe-pb-nav {
-    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(2.0rem + env(safe-area-inset-bottom, 0px));
   }
   .desk-touch-target {
     min-height: 2.75rem;
@@ -399,6 +399,23 @@
   .glass-inset {
     background: var(--muted);
   }
+}
+
+/* ── Logo arrow pulse animation ── */
+@keyframes logo-arrow-pulse {
+  0%, 100% {
+    opacity: 0.7;
+    transform: translate(0, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(0.5px, -0.5px);
+  }
+}
+
+@utility animate-logo-arrow {
+  animation: logo-arrow-pulse 2s ease-in-out infinite;
+  transform-origin: 27px 7px;
 }
 
 @media (prefers-reduced-motion: reduce) {
