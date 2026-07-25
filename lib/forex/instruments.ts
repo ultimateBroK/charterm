@@ -133,6 +133,19 @@ export const FOREX_PAIRS = {
     label: "Brent Crude Oil",
     decimals: 2,
   },
+  // Crypto
+  BTCUSD: {
+    symbol: "BTCUSD",
+    instrument: "btcusd",
+    label: "Bitcoin / USD",
+    decimals: 2,
+  },
+  ETHUSD: {
+    symbol: "ETHUSD",
+    instrument: "ethusd",
+    label: "Ethereum / USD",
+    decimals: 2,
+  },
   // Indices
   NAS100: {
     symbol: "NAS100",
@@ -209,6 +222,14 @@ const ALIASES: Record<string, ForexSymbol> = {
   xagusd: "XAGUSD",
   silver: "XAGUSD",
   xag: "XAGUSD",
+  btcusd: "BTCUSD",
+  bitcoin: "BTCUSD",
+  btc: "BTCUSD",
+  "btc/usd": "BTCUSD",
+  ethusd: "ETHUSD",
+  ethereum: "ETHUSD",
+  eth: "ETHUSD",
+  "eth/usd": "ETHUSD",
 };
 
 export function resolveForexSymbol(input: string): ForexSymbol | null {

@@ -10,6 +10,8 @@
  * Supported: XAUUSD, XAGUSD, EURUSD, GBPUSD, USDJPY, USDCHF, AUDUSD, NZDUSD,
  *            XTIUSD, XBRUSD, NAS100, US30, US500, GER40, UK100, JPN225, etc.
  *
+ * Crypto pairs (BTCUSD, ETHUSD) use Gate Spot API — TradFi doesn't list them.
+ *
  * @see https://github.com/gate/gateapi-python — TradFiApi.query_symbol_kline
  */
 
@@ -41,8 +43,7 @@ function gateInterval(tf: ForexTimeframe): string {
 /** Map our symbol to Gate TradFi symbol.
  *  Gate uses standard forex notation: EURUSD, XAUUSD, NAS100, etc.
  *  Returns null if symbol is not available on Gate TradFi. */
-function toGateSymbol(forexSymbol: string): string | null {
-  // Gate supports these directly
+function toGateTradFiSymbol(forexSymbol: string): string | null {
   const supported = new Set([
     // Metals
     "XAUUSD", "XAGUSD",
@@ -60,6 +61,35 @@ function toGateSymbol(forexSymbol: string): string | null {
   return supported.has(forexSymbol) ? forexSymbol : null;
 }
 
+/** Map our crypto symbol to Gate Spot pair (e.g. BTCUSD → BTC_USDT) */
+const SPOT_CRYPTO_MAP: Record<string, string> = {
+  BTCUSD: "BTC_USDT",
+  ETHUSD: "ETH_USDT",
+};
+
+function toGateSpotSymbol(forexSymbol: string): string | null {
+  return SPOT_CRYPTO_MAP[forexSymbol] ?? null;
+}
+
+/** Resolve symbol to either TradFi or Spot, returning { type, gateSymbol } */
+type GateRoute =
+  | { type: "tradfi"; gateSymbol: string }
+  | { type: "spot"; gateSymbol: string }
+  | null;
+
+function routeGateSymbol(forexSymbol: string): GateRoute {
+  const tradfi = toGateTradFiSymbol(forexSymbol);
+  if (tradfi) return { type: "tradfi", gateSymbol: tradfi };
+  const spot = toGateSpotSymbol(forexSymbol);
+  if (spot) return { type: "spot", gateSymbol: spot };
+  return null;
+}
+
+/** Legacy export — returns TradFi-only symbols */
+function toGateSymbol(forexSymbol: string): string | null {
+  return toGateTradFiSymbol(forexSymbol);
+}
+
 type GateKlineItem = {
   o: string;
   c: string;
@@ -75,16 +105,24 @@ type GateKlineResponse = {
   };
 };
 
+/**
+ * Fetch klines from Gate TradFi API.
+ * For crypto pairs (BTCUSD, ETHUSD), use the spot API automatically.
+ */
 export async function fetchGateKlines(
   symbol: string,
   timeframe: ForexTimeframe,
   limit: number = 200,
 ): Promise<OhlcBar[]> {
-  const gs = toGateSymbol(symbol);
-  if (!gs) return [];
+  const route = routeGateSymbol(symbol);
+  if (!route) return [];
+
+  if (route.type === "spot") {
+    return fetchGateSpotKlines(route.gateSymbol, timeframe, limit);
+  }
 
   const interval = gateInterval(timeframe);
-  const url = `${GATE_BASE}/tradfi/symbols/${gs}/klines?kline_type=${interval}&limit=${Math.min(limit, 500)}`;
+  const url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&limit=${Math.min(limit, 500)}`;
 
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
@@ -108,6 +146,55 @@ export async function fetchGateKlines(
     .sort((a, b) => a.timestamp - b.timestamp);
 }
 
+// ── Spot API (crypto) ────────────────────────────────────────────
+
+/**
+ * Gate Spot candlestick response format:
+ *   [timestamp_s, volume_quote, close, high, low, open, volume_base, is_negative]
+ */
+type GateSpotCandle = [
+  string, // 0: timestamp (seconds)
+  string, // 1: quote volume
+  string, // 2: close
+  string, // 3: high
+  string, // 4: low
+  string, // 5: open
+  string, // 6: base volume
+  string, // 7: is_negative ("true"/"false")
+];
+
+async function fetchGateSpotKlines(
+  pair: string,
+  timeframe: ForexTimeframe,
+  limit: number = 200,
+): Promise<OhlcBar[]> {
+  const interval = gateInterval(timeframe);
+  const url = `${GATE_BASE}/spot/candlesticks?currency_pair=${pair}&interval=${interval}&limit=${Math.min(limit, 500)}`;
+
+  const res = await fetch(url, {
+    headers: { Accept: "application/json" },
+  });
+
+  if (!res.ok) return [];
+
+  const data = (await res.json()) as GateSpotCandle[];
+
+  if (!Array.isArray(data)) return [];
+
+  return data
+    .map((row) => ({
+      timestamp: Number(row[0]) * 1000, // seconds → ms
+      open: Number(row[5]),
+      high: Number(row[3]),
+      low: Number(row[4]),
+      close: Number(row[2]),
+    }))
+    .filter((b) => Number.isFinite(b.timestamp) && Number.isFinite(b.close))
+    .sort((a, b) => a.timestamp - b.timestamp);
+}
+
+// ── Ticker ───────────────────────────────────────────────────────
+
 type GateTickerResponse = {
   label: string;
   data: {
@@ -119,16 +206,20 @@ type GateTickerResponse = {
   };
 };
 
-/** Fetch current price from Gate TradFi ticker */
+/** Fetch current price from Gate (TradFi or Spot depending on symbol) */
 export async function fetchGateTicker(
   symbol: string,
 ): Promise<{ price: number; timestamp: number } | { error: string }> {
-  const gs = toGateSymbol(symbol);
-  if (!gs) {
-    return { error: `${symbol} not available on Gate TradFi.` };
+  const route = routeGateSymbol(symbol);
+  if (!route) {
+    return { error: `${symbol} not available on Gate.` };
   }
 
-  const url = `${GATE_BASE}/tradfi/symbols/${gs}/tickers`;
+  if (route.type === "spot") {
+    return fetchGateSpotTicker(route.gateSymbol);
+  }
+
+  const url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/tickers`;
 
   try {
     const res = await fetch(url, {
@@ -149,6 +240,47 @@ export async function fetchGateTicker(
   } catch (err) {
     return {
       error: `Gate ticker error: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+}
+
+/**
+ * Gate Spot ticker format:
+ *   [{ currency_pair, last, high_24h, low_24h, ... }]
+ */
+type GateSpotTickerItem = {
+  currency_pair: string;
+  last: string;
+  high_24h?: string;
+  low_24h?: string;
+  base_volume?: string;
+  change_percentage?: string;
+};
+
+async function fetchGateSpotTicker(
+  pair: string,
+): Promise<{ price: number; timestamp: number } | { error: string }> {
+  const url = `${GATE_BASE}/spot/tickers?currency_pair=${pair}`;
+
+  try {
+    const res = await fetch(url, {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) {
+      return { error: `Gate spot ticker HTTP ${res.status}` };
+    }
+    const items = (await res.json()) as GateSpotTickerItem[];
+    if (!Array.isArray(items) || items.length === 0) {
+      return { error: "Gate spot ticker empty" };
+    }
+    const price = Number(items[0]!.last);
+    if (!Number.isFinite(price)) {
+      return { error: "Invalid price from Gate spot" };
+    }
+    return { price, timestamp: Date.now() };
+  } catch (err) {
+    return {
+      error: `Gate spot ticker error: ${err instanceof Error ? err.message : String(err)}`,
     };
   }
 }

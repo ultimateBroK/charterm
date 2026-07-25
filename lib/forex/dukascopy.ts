@@ -31,6 +31,8 @@ export { fetchGateKlines } from "./gate";
 const GATE_PAIRS = new Set([
   // Metals
   "XAUUSD", "XAGUSD",
+  // Crypto (routed via Gate Spot API, not TradFi)
+  "BTCUSD", "ETHUSD",
   // Forex majors
   "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "NZDUSD", "USDCAD",
   // Forex crosses
@@ -145,5 +147,5 @@ export async function fetchRealTimeSpotPrice(
   if (GATE_PAIRS.has(symbol)) {
     return fetchGateTicker(symbol);
   }
-  return { error: `${symbol} not available on Gate TradFi.` };
+  return { error: `${symbol} not available on Gate.` };
 }

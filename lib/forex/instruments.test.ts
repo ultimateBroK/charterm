@@ -19,7 +19,9 @@ describe("resolveForexSymbol", () => {
   });
 
   it("rejects unknown", () => {
-    assert.equal(resolveForexSymbol("BTCUSD"), null);
+    assert.equal(resolveForexSymbol("unknown_pair"), null);
+    assert.equal(resolveForexSymbol("btc"), "BTCUSD");
+    assert.equal(resolveForexSymbol("eth"), "ETHUSD");
   });
 });
 
