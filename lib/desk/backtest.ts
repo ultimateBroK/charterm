@@ -9,7 +9,8 @@ export type BacktestStatus =
   | "win"
   | "loss"
   | "breakeven"
-  | "canceled";
+  | "canceled"
+  | "invalidated";
 
 export type EntryExecutionMode = "touch" | "midpoint" | "market";
 
@@ -292,6 +293,26 @@ export function calculateCfdPnlUsd(
   return Math.round(pnl * 100) / 100;
 }
 
+export function normalizeSymbol(sym: string): string {
+  if (!sym) return "";
+  let clean = sym.toUpperCase().trim().replace("/", "").replace("-", "");
+  if (clean.endsWith("USDT")) clean = clean.slice(0, -1); // BTCUSDT -> BTCUSD
+  return clean;
+}
+
+export function normalizeTimeframe(tf: string): string {
+  if (!tf) return "m15";
+  const clean = tf.toLowerCase().trim();
+  if (clean === "15" || clean === "15m") return "m15";
+  if (clean === "5" || clean === "5m") return "m5";
+  if (clean === "1" || clean === "1m") return "m1";
+  if (clean === "30" || clean === "30m") return "m30";
+  if (clean === "60" || clean === "1h" || clean === "h1") return "h1";
+  if (clean === "240" || clean === "4h" || clean === "h4") return "h4";
+  if (clean === "1d" || clean === "d1" || clean === "d") return "d1";
+  return clean;
+}
+
 /**
  * Calculate recommended CFD lot size based on fixed Risk USD ($100 = 1% of $10k).
  */
@@ -301,11 +322,14 @@ export function calculateCfdLotSize(
   stopLossPrice: number,
   riskUsd: number = 100,
 ): number {
-  if (!entryPrice || !stopLossPrice || entryPrice === stopLossPrice) return 0.1;
+  if (!entryPrice || !stopLossPrice || entryPrice === stopLossPrice || isNaN(entryPrice) || isNaN(stopLossPrice)) {
+    return 0.1;
+  }
   const contract = getContractSize(symbol);
   const riskPerUnit = Math.abs(entryPrice - stopLossPrice);
-  if (riskPerUnit <= 0) return 0.1;
+  if (riskPerUnit <= 0 || !isFinite(riskPerUnit)) return 0.1;
   const lot = riskUsd / (riskPerUnit * contract);
+  if (!isFinite(lot) || isNaN(lot) || lot <= 0) return 0.1;
   // Clamp between 0.01 lot and 50 lots
   return Math.max(0.01, Math.min(50, Math.round(lot * 100) / 100));
 }

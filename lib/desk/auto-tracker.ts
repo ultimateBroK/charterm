@@ -61,7 +61,7 @@ async function fetchBarsForSymbol(symbol: string, timeframe: string) {
 }
 
 export type EvaluatedTradeOutcome = {
-  status: "win" | "loss" | "filled" | "pending";
+  status: "win" | "loss" | "filled" | "pending" | "invalidated";
   isTriggered: boolean;
   entryPrice: number;
   stopLoss: number;
@@ -174,32 +174,76 @@ export function evaluateTradeOutcome(
       } else if (mode === "touch" && low <= entryPrice && high >= entryPrice) {
         isTriggered = true;
       }
+
+      // Edge Case: If limit order was NOT triggered yet, but price crossed SL -> Cancel/Invalidate unfilled limit order!
+      if (!isTriggered) {
+        const isSlBreached = record.signal === "buy" ? low <= stopLoss : high >= stopLoss;
+        if (isSlBreached) {
+          return {
+            status: "invalidated",
+            isTriggered: false,
+            entryPrice: Number(entryPrice.toFixed(5)),
+            stopLoss: Number(stopLoss.toFixed(5)),
+            takeProfit: Number(takeProfit.toFixed(5)),
+            currentPrice: Number(currentPrice.toFixed(5)),
+            pnlPips: 0,
+            pnlUsd: 0,
+            summaryText: `🚫 Limit Order Unfilled · Price invalidated SL before entry was touched`,
+          };
+        }
+      }
     }
 
     if (isTriggered) {
       if (record.signal === "buy") {
-        if (low <= stopLoss) {
-          const isProfitableSl = stopLoss > entryPrice;
-          resolvedStatus = isProfitableSl ? "win" : "loss";
+        const hitSl = low <= stopLoss;
+        const hitTp = high >= takeProfit;
+        if (hitSl && hitTp) {
+          // Single-candle ambiguity: determine which level was closer to bar.open
+          const distToSl = Math.abs(bar.open - stopLoss);
+          const distToTp = Math.abs(bar.open - takeProfit);
+          if (distToTp < distToSl) {
+            resolvedStatus = "win";
+            exitPrice = takeProfit;
+          } else {
+            resolvedStatus = stopLoss >= entryPrice ? "win" : "loss";
+            exitPrice = stopLoss;
+          }
+          exitDate = new Date(bar.timestamp).toISOString();
+          break;
+        } else if (hitSl) {
+          resolvedStatus = stopLoss >= entryPrice ? "win" : "loss";
           exitPrice = stopLoss;
           exitDate = new Date(bar.timestamp).toISOString();
           break;
-        }
-        if (high >= takeProfit) {
+        } else if (hitTp) {
           resolvedStatus = "win";
           exitPrice = takeProfit;
           exitDate = new Date(bar.timestamp).toISOString();
           break;
         }
       } else if (record.signal === "sell") {
-        if (high >= stopLoss) {
-          const isProfitableSl = stopLoss < entryPrice;
-          resolvedStatus = isProfitableSl ? "win" : "loss";
+        const hitSl = high >= stopLoss;
+        const hitTp = low <= takeProfit;
+        if (hitSl && hitTp) {
+          // Single-candle ambiguity: determine which level was closer to bar.open
+          const distToSl = Math.abs(bar.open - stopLoss);
+          const distToTp = Math.abs(bar.open - takeProfit);
+          if (distToTp < distToSl) {
+            resolvedStatus = "win";
+            exitPrice = takeProfit;
+          } else {
+            resolvedStatus = stopLoss <= entryPrice ? "win" : "loss";
+            exitPrice = stopLoss;
+          }
+          exitDate = new Date(bar.timestamp).toISOString();
+          break;
+        } else if (hitSl) {
+          resolvedStatus = stopLoss <= entryPrice ? "win" : "loss";
           exitPrice = stopLoss;
           exitDate = new Date(bar.timestamp).toISOString();
           break;
-        }
-        if (low <= takeProfit) {
+        } else if (hitTp) {
           resolvedStatus = "win";
           exitPrice = takeProfit;
           exitDate = new Date(bar.timestamp).toISOString();
