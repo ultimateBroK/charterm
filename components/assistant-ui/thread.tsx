@@ -117,8 +117,8 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         ["--thread-max-width" as string]: "56rem",
         ["--composer-bg" as string]:
           "color-mix(in oklab, var(--color-muted) 30%, var(--color-background))",
-        ["--composer-radius" as string]: "1.5rem",
-        ["--composer-padding" as string]: "8px",
+        ["--composer-radius" as string]: "1.25rem",
+        ["--composer-padding" as string]: "6px",
       }}
     >
       <ThreadPrimitive.Viewport
@@ -152,7 +152,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
       <ThreadPrimitive.ViewportFooter
         className={cn(
-          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1.5 overflow-visible px-4 pb-1.5 pt-2 bg-background/80 backdrop-blur-md border-t border-border/30 rounded-b-xl",
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 overflow-visible px-4 pb-1 pt-1 bg-background/40 backdrop-blur-sm border-t border-border/20 rounded-b-xl",
           isEmpty && "border-t-0 bg-transparent backdrop-blur-none",
         )}
       >
@@ -166,7 +166,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
           </div>
         </AuiIf>
         <Composer />
-        <p className="text-muted-foreground/50 select-none text-center text-[11px] pt-0.5">
+        <p className="text-muted-foreground/50 select-none text-center text-[10px] leading-none">
           DeepSeek V4 Flash · AI Assistant can make mistakes. Verify important information.
         </p>
       </ThreadPrimitive.ViewportFooter>
@@ -245,12 +245,12 @@ const Composer: FC = () => {
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="glass-elevated data-[dragging=true]:border-ring focus-within:border-[color:var(--glass-border-accent)] flex w-full flex-col gap-2 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:glass-accent-ring data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
+          className="glass-elevated data-[dragging=true]:border-ring focus-within:border-[color:var(--glass-border-accent)] flex w-full flex-col gap-1 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:glass-accent-ring data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
             placeholder="Send a message..."
-            className="aui-composer-input caret-primary placeholder:text-muted-foreground/80 max-h-32 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-base outline-none"
+            className="aui-composer-input caret-primary placeholder:text-muted-foreground/80 max-h-32 min-h-8 w-full resize-none bg-transparent px-2.5 py-0.5 text-base outline-none"
             rows={1}
             autoFocus
             enterKeyHint="send"

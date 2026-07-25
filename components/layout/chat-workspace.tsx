@@ -228,7 +228,7 @@ function ChatInner({
           </div>
           <div
             className={cn(
-              "flex min-w-0 flex-1 flex-col overflow-hidden p-2 pb-1 md:pb-1 md:pr-2",
+              "flex min-w-0 flex-1 flex-col overflow-hidden p-1.5 pb-0.5 md:pb-0.5 md:pr-1.5",
               !railCollapsed && "md:pl-0",
             )}
           >
@@ -293,9 +293,12 @@ export function ChatWorkspace() {
         api: "/api/chat",
         body: {
           thinking: settings.thinking,
+          provider: settings.provider,
+          modelId: settings.modelId,
+          apiKey: settings.apiKeys[settings.provider] ?? "",
         },
       }),
-    [settings.thinking],
+    [settings.thinking, settings.provider, settings.modelId, settings.apiKeys],
   );
 
   const runtime = useLabChatRuntime({ transport });

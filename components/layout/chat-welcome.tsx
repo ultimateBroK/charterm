@@ -18,14 +18,14 @@ export function ChatWelcome() {
   return (
     <div className="aui-thread-welcome-root mx-auto flex w-full max-w-(--thread-max-width) flex-col items-center px-4 text-center">
       <div
-        className="glass-elevated glass-accent-ring mb-4 flex size-14 items-center justify-center rounded-2xl"
+        className="glass-elevated glass-accent-ring mb-4 flex size-16 items-center justify-center rounded-2xl"
         style={{
           boxShadow: `0 0 32px -12px ${brand.glow}`,
         }}
       >
         <ProductLogo
           iconOnly
-          markClassName="size-8 rounded-xl"
+          markClassName="size-10"
           className="justify-center"
         />
       </div>
