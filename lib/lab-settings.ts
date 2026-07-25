@@ -10,12 +10,24 @@ import {
   persistLocale,
   type Locale,
 } from "@/lib/i18n";
+import {
+  loadApiKeys,
+  saveApiKeys,
+  type ApiKeys,
+  type ProviderId,
+} from "@/lib/ai/providers";
 
 export type LabSettings = {
   thinking: boolean;
   locale: Locale;
   /** Market data provider preference (synced to server SQLite). */
   dataSource: ForexDataSource;
+  /** AI model provider */
+  provider: ProviderId;
+  /** Model ID within the provider */
+  modelId: string;
+  /** Client-side API keys (never sent to server, only via chat request header) */
+  apiKeys: ApiKeys;
 };
 
 export const LAB_SETTINGS_KEY = "chat-lab:settings";
@@ -24,6 +36,9 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   thinking: true,
   locale: DEFAULT_LOCALE,
   dataSource: DEFAULT_FOREX_DATA_SOURCE,
+  provider: "deepseek",
+  modelId: "deepseek-v4-pro",
+  apiKeys: {},
 };
 
 export function loadLabSettings(): LabSettings {
@@ -32,6 +47,9 @@ export function loadLabSettings(): LabSettings {
   let thinking = DEFAULT_LAB_SETTINGS.thinking;
   let locale = detectLocale();
   let dataSource = DEFAULT_LAB_SETTINGS.dataSource;
+  let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
+  let modelId = DEFAULT_LAB_SETTINGS.modelId;
+  const apiKeys = loadApiKeys();
 
   try {
     const raw = localStorage.getItem(LAB_SETTINGS_KEY);
@@ -40,17 +58,22 @@ export function loadLabSettings(): LabSettings {
       if (typeof parsed.thinking === "boolean") thinking = parsed.thinking;
       if (isLocale(parsed.locale)) locale = parsed.locale;
       if (isForexDataSource(parsed.dataSource)) dataSource = parsed.dataSource;
+      if (parsed.provider) provider = parsed.provider;
+      if (parsed.modelId) modelId = parsed.modelId;
     }
   } catch {
     /* ignore */
   }
 
-  return { thinking, locale, dataSource };
+  return { thinking, locale, dataSource, provider, modelId, apiKeys };
 }
 
 export function saveLabSettings(settings: LabSettings) {
   try {
-    localStorage.setItem(LAB_SETTINGS_KEY, JSON.stringify(settings));
+    // Save apiKeys separately for cleaner storage
+    saveApiKeys(settings.apiKeys);
+    const { apiKeys: _, ...rest } = settings;
+    localStorage.setItem(LAB_SETTINGS_KEY, JSON.stringify(rest));
   } catch {
     /* ignore */
   }

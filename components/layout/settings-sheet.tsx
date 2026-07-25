@@ -1,6 +1,17 @@
 "use client";
 
-import { Settings2Icon } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  KeyIcon,
+  PencilIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  Settings2Icon,
+  EyeIcon,
+  EyeOffIcon,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,12 +27,24 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   LOCALES,
   LOCALE_LABEL,
   useI18n,
   type Locale,
 } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
+import {
+  PROVIDERS,
+  PROVIDER_IDS,
+  fetchProviderModels,
+  type ProviderId,
+  type ModelInfo,
+} from "@/lib/ai/providers";
 import { cn } from "@/lib/utils";
 
 import { ThemeToggle } from "./theme-toggle";
@@ -53,35 +76,29 @@ export function SettingsSheet({
           <Settings2Icon className="size-4" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="glass-elevated w-full sm:max-w-md">
+      <SheetContent className="glass-elevated w-full overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>{t.settings.title}</SheetTitle>
           <SheetDescription>{t.settings.description}</SheetDescription>
         </SheetHeader>
 
-        <div className="mt-6 space-y-6 px-4">
-          <section className="space-y-2">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {t.settings.model}
-            </p>
-            <div className="glass-inset flex items-center justify-between gap-3 rounded-lg px-3 py-2">
-              <div>
-                <p className="text-sm font-medium">DeepSeek V4 Flash</p>
-                <p className="text-xs text-muted-foreground">{modelId}</p>
-                <p className="mt-0.5 text-[10px] text-muted-foreground/80">
-                  reasoningEffort: max (server)
-                </p>
-              </div>
-              <Badge variant="secondary">flash · max</Badge>
-            </div>
-          </section>
+        <div className="mt-6 space-y-5 px-4">
+          <ProviderSection
+            settings={settings}
+            onChange={onChange}
+            modelId={modelId}
+          />
+
+          <Separator />
+
+          <ApiKeySection settings={settings} onChange={onChange} />
 
           <Separator />
 
           <section className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
+            <div className="glass-inset flex items-center justify-between gap-4 rounded-xl px-4 py-3">
               <div className="space-y-0.5">
-                <Label htmlFor="thinking">{t.settings.thinking}</Label>
+                <Label htmlFor="thinking" className="text-sm">{t.settings.thinking}</Label>
                 <p className="text-xs text-muted-foreground">
                   {t.settings.thinkingHint}
                 </p>
@@ -95,9 +112,9 @@ export function SettingsSheet({
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="glass-inset flex items-center justify-between gap-4 rounded-xl px-4 py-3">
               <div className="space-y-0.5">
-                <Label>{t.settings.appearance}</Label>
+                <Label className="text-sm">{t.settings.appearance}</Label>
                 <p className="text-xs text-muted-foreground">
                   {t.settings.appearanceHint}
                 </p>
@@ -116,7 +133,7 @@ export function SettingsSheet({
                 id="locale"
                 role="radiogroup"
                 aria-label={t.settings.language}
-                className="glass-chip flex rounded-lg p-0.5"
+                className="glass-chip flex rounded-xl p-0.5"
               >
                 {LOCALES.map((loc) => {
                   const active = settings.locale === loc;
@@ -133,7 +150,7 @@ export function SettingsSheet({
                         })
                       }
                       className={cn(
-                        "flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors touch-manipulation",
+                        "flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors touch-manipulation",
                         active
                           ? "bg-primary-soft text-primary shadow-sm"
                           : "text-muted-foreground hover:text-foreground/80",
@@ -156,7 +173,7 @@ export function SettingsSheet({
                   {t.settings.dataSourceHint}
                 </p>
               </div>
-              <div className="glass-inset rounded-lg px-3 py-2.5">
+              <div className="glass-inset rounded-xl px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium">{t.settings.dataSourceGate}</span>
                   <Badge variant="secondary" className="text-[10px]">active</Badge>
@@ -187,5 +204,327 @@ export function SettingsSheet({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+// ── Provider / Model Section ───────────────────────────────────
+
+function ProviderSection({
+  settings,
+  onChange,
+  modelId: _modelId,
+}: {
+  settings: LabSettings;
+  onChange: (next: LabSettings) => void;
+  modelId: string;
+}) {
+  const { t } = useI18n();
+  const provider = PROVIDERS[settings.provider];
+  const [models, setModels] = useState<ModelInfo[]>(provider?.models ?? []);
+  const [fetching, setFetching] = useState(false);
+  const [modelOpen, setModelOpen] = useState(false);
+  const [customMode, setCustomMode] = useState(false);
+  const [customId, setCustomId] = useState("");
+
+  const apiKey = settings.apiKeys[settings.provider] ?? "";
+
+  useEffect(() => {
+    setModels(provider?.models ?? []);
+    setCustomMode(false);
+    setCustomId("");
+  }, [settings.provider]);
+
+  const selectedModel = models.find((m) => m.id === settings.modelId);
+
+  const handleRefreshModels = useCallback(async () => {
+    if (!apiKey) return;
+    setFetching(true);
+    try {
+      const fetched = await fetchProviderModels(settings.provider, apiKey);
+      setModels(fetched.length > 0 ? fetched : provider?.models ?? []);
+    } finally {
+      setFetching(false);
+    }
+  }, [settings.provider, apiKey, provider?.models]);
+
+  const applyCustomModel = () => {
+    const id = customId.trim();
+    if (!id) return;
+    onChange({ ...settings, modelId: id });
+    setCustomMode(false);
+    setCustomId("");
+  };
+
+  return (
+    <section className="space-y-3">
+      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        {t.settings.model}
+      </p>
+
+      {/* Provider grid */}
+      <div className="glass-chip grid grid-cols-3 gap-1 rounded-xl p-1">
+        {PROVIDER_IDS.map((pid) => {
+          const p = PROVIDERS[pid];
+          const active = settings.provider === pid;
+          return (
+            <button
+              key={pid}
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...settings,
+                  provider: pid,
+                  modelId: p.defaultModel,
+                })
+              }
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs transition-all touch-manipulation",
+                active
+                  ? "bg-primary-soft text-primary shadow-sm"
+                  : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+              )}
+            >
+              <span
+                className="size-2.5 rounded-full shrink-0 ring-1 ring-black/10 dark:ring-white/10"
+                style={{ backgroundColor: p.accent }}
+              />
+              <span className="font-medium truncate w-full text-center">
+                {p.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Model selector */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label className="text-[11px] text-muted-foreground">Model</Label>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-6"
+              disabled={fetching || !apiKey}
+              onClick={handleRefreshModels}
+              title="Fetch latest models from API"
+            >
+              <RefreshCwIcon
+                className={cn("size-3", fetching && "animate-spin")}
+              />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-6"
+              onClick={() => {
+                setCustomMode(!customMode);
+                setCustomId("");
+              }}
+              title="Enter custom model ID"
+            >
+              <PencilIcon className="size-3" />
+            </Button>
+          </div>
+        </div>
+
+        {customMode ? (
+          <div className="flex gap-1.5">
+            <input
+              type="text"
+              value={customId}
+              onChange={(e) => setCustomId(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && applyCustomModel()}
+              placeholder="model-id-here"
+              className="glass-inset flex-1 rounded-xl px-3 py-2 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
+              autoFocus
+              spellCheck={false}
+            />
+            <Button
+              size="sm"
+              className="h-auto rounded-xl px-3 py-2 text-xs"
+              onClick={applyCustomModel}
+              disabled={!customId.trim()}
+            >
+              Set
+            </Button>
+          </div>
+        ) : (
+          <Popover open={modelOpen} onOpenChange={setModelOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className="glass-inset flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm hover:bg-muted/30 transition-colors"
+              >
+                <span className="truncate">
+                  {(selectedModel?.name ?? settings.modelId) || "Select model..."}
+                </span>
+                <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="glass-elevated z-50 max-h-64 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-2xl p-1"
+            >
+              <div className="sticky top-0 z-10 bg-background/90 backdrop-blur-sm px-2 py-1.5 mb-1 rounded-t-xl">
+                <div className="flex items-center gap-1.5 rounded-xl bg-muted/40 px-2 py-1">
+                  <SearchIcon className="size-3 text-muted-foreground shrink-0" />
+                  <input
+                    className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground/60"
+                    placeholder="Filter models..."
+                    onChange={(e) => {
+                      const q = e.target.value.toLowerCase();
+                      if (!q) {
+                        setModels(provider?.models ?? []);
+                        return;
+                      }
+                      const all = provider?.models ?? [];
+                      setModels(all.filter((m) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)));
+                    }}
+                  />
+                </div>
+              </div>
+              {models.map((m) => {
+                const active = m.id === settings.modelId;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      onChange({ ...settings, modelId: m.id });
+                      setModelOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors",
+                      active
+                        ? "bg-primary-soft text-primary"
+                        : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                    )}
+                  >
+                    <span className="flex-1 truncate text-left">{m.name}</span>
+                    <span className="text-[10px] text-muted-foreground/60 truncate max-w-[120px]">
+                      {m.id}
+                    </span>
+                    {active && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
+                  </button>
+                );
+              })}
+              {models.length === 0 && (
+                <p className="px-2.5 py-4 text-center text-xs text-muted-foreground">
+                  No models. Enter API key and click refresh, or use ✏️ to type manually.
+                </p>
+              )}
+            </PopoverContent>
+          </Popover>
+        )}
+      </div>
+
+      {/* Active provider info */}
+      <div className="glass-inset rounded-xl px-4 py-2.5 text-xs">
+        <div className="flex items-center justify-between">
+          <span className="font-medium">{provider?.name ?? settings.provider}</span>
+          <div className="flex items-center gap-1.5">
+            {selectedModel?.reasoning && (
+              <Badge variant="subtle" className="text-[10px]">thinking</Badge>
+            )}
+            {selectedModel?.tools && (
+              <Badge variant="secondary" className="text-[10px]">tools</Badge>
+            )}
+          </div>
+        </div>
+        <p className="mt-0.5 text-[10px] text-muted-foreground font-mono truncate">
+          {settings.modelId}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+// ── API Key Section ────────────────────────────────────────────
+
+function ApiKeySection({
+  settings,
+  onChange,
+}: {
+  settings: LabSettings;
+  onChange: (next: LabSettings) => void;
+}) {
+  const { t } = useI18n();
+  const provider = PROVIDERS[settings.provider];
+  const currentKey = settings.apiKeys[settings.provider] ?? "";
+  const [showKey, setShowKey] = useState(false);
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <KeyIcon className="inline size-3 -mt-0.5 mr-1" />
+          API Key
+        </p>
+        {currentKey && (
+          <Badge variant="outline" className="text-[10px] font-mono">
+            {showKey ? currentKey.slice(0, 10) + "..." : "••••••••"}
+          </Badge>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="text-[11px] text-muted-foreground">
+          {provider?.label ?? settings.provider} API Key
+        </Label>
+        <div className="relative">
+          <input
+            type={showKey ? "text" : "password"}
+            value={currentKey}
+            onChange={(e) =>
+              onChange({
+                ...settings,
+                apiKeys: {
+                  ...settings.apiKeys,
+                  [settings.provider]: e.target.value,
+                },
+              })
+            }
+            placeholder={`sk-... (${provider?.envKey ?? "API key"})`}
+            className="glass-inset w-full rounded-xl px-3 py-2 pr-9 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button
+            type="button"
+            onClick={() => setShowKey(!showKey)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {showKey ? (
+              <EyeOffIcon className="size-4" />
+            ) : (
+              <EyeIcon className="size-4" />
+            )}
+          </button>
+        </div>
+        <p className="text-[10px] text-muted-foreground/70">
+          Key chỉ lưu trong trình duyệt, gửi trực tiếp đến API. Không lưu trên server.
+        </p>
+      </div>
+
+      {currentKey && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 text-[10px] text-muted-foreground hover:text-destructive"
+          onClick={() =>
+            onChange({
+              ...settings,
+              apiKeys: {
+                ...settings.apiKeys,
+                [settings.provider]: "",
+              },
+            })
+          }
+        >
+          Clear key for {provider?.label ?? settings.provider}
+        </Button>
+      )}
+    </section>
   );
 }
