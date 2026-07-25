@@ -83,19 +83,63 @@ function StanceDot({
   );
 }
 
-const CACHE_KEY = "desk:ai_signal_cache_v1";
+const CACHE_KEY = "desk:ai_signal_cache_v3";
+const MAX_CACHE_AGE_MS = 5 * 60 * 1000; // 5 minutes TTL
+const MAX_PRICE_DRIFT = 0.0015; // 0.15% price drift max
+
+function formatDistanceBadge(entry: number, targetStr: string, symbol: string): string | null {
+  const match = targetStr.match(/\d+(\.\d+)?/);
+  if (!match || isNaN(entry) || entry <= 0) return null;
+  const tgNum = parseFloat(match[0]);
+  if (isNaN(tgNum)) return null;
+
+  const diff = Math.abs(tgNum - entry);
+  if (diff === 0) return null;
+
+  const sym = symbol.toUpperCase();
+  if (sym.includes("BTC") || sym.includes("ETH") || sym.includes("SOL") || entry > 10000) {
+    return `$${diff.toFixed(1)}`;
+  }
+  if (sym.includes("XAU") || sym.includes("GOLD") || (entry > 1000 && entry <= 10000)) {
+    return `$${diff.toFixed(2)}`;
+  }
+  if (sym.includes("JPY") || (entry > 50 && entry <= 1000)) {
+    return `+${(diff * 100).toFixed(1)} pips`;
+  }
+  return `+${(diff * 10000).toFixed(1)} pips`;
+}
 
 function getCachedSignal(
   symbol: string,
   timeframe: string,
   locale: string,
+  currentLast?: number,
 ): InterpretSignalResult | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const store = JSON.parse(raw);
     const key = `${symbol.toUpperCase()}_${timeframe.toLowerCase()}_${locale.toLowerCase()}`;
-    return store[key] || null;
+    const cached = store[key] as InterpretSignalResult | undefined;
+    if (!cached) return null;
+
+    // Check cache age
+    if (cached.fetchedAt) {
+      const age = Date.now() - new Date(cached.fetchedAt).getTime();
+      if (age > MAX_CACHE_AGE_MS) {
+        return null;
+      }
+    }
+
+    // Check price drift
+    if (currentLast && cached.last) {
+      const drift = Math.abs(cached.last - currentLast) / currentLast;
+      if (drift > MAX_PRICE_DRIFT) {
+        return null;
+      }
+    }
+
+    return cached;
   } catch {
     return null;
   }
@@ -116,6 +160,114 @@ function setCachedSignal(
   } catch {
     /* ignore */
   }
+}
+
+function resolveEntryExecutionStatus(
+  entryZone: string | undefined,
+  invalidation: string | undefined,
+  targets: string[] | undefined,
+  signal: "buy" | "sell" | "wait",
+  last: number,
+  locale: string,
+) {
+  if (!entryZone || signal === "wait") return null;
+
+  const matches = entryZone.match(/\d+(\.\d+)?/g);
+  if (!matches || matches.length === 0) return null;
+  const nums = matches.map(Number).filter((n) => !isNaN(n));
+  if (nums.length === 0) return null;
+
+  const entryMin = Math.min(...nums);
+  const entryMax = Math.max(...nums);
+
+  const slNum = invalidation ? parseFloat(invalidation.match(/\d+(\.\d+)?/)?.[0] || "") : NaN;
+  const t1Num = targets?.[0] ? parseFloat(targets[0].match(/\d+(\.\d+)?/)?.[0] || "") : NaN;
+
+  // 1. Check Invalidated (SL hit)
+  if (!isNaN(slNum)) {
+    if ((signal === "buy" && last <= slNum) || (signal === "sell" && last >= slNum)) {
+      return {
+        status: "invalidated",
+        label: locale === "vi" ? "🚫 ĐÃ CHẠM STOP LOSS (HỦY KẾ HOẠCH)" : "🚫 STOP LOSS HIT (INVALIDATED)",
+        bannerClass: "border-warn/50 bg-warn/15 text-warn",
+        desc: locale === "vi" ? "Giá hiện tại đã vượt qua ngưỡng Stop Loss. Không nên mở vị thế này." : "Price has crossed the Stop Loss level. Setup is invalidated.",
+      };
+    }
+  }
+
+  // 2. Check In-Zone (Sweet spot)
+  if (last >= entryMin && last <= entryMax) {
+    return {
+      status: "in_zone",
+      label: locale === "vi" ? "🟢 ĐANG TRONG VÙNG ENTRY ĐẸP (VÀO LỆNH NGAY)" : "🟢 IN SWEET ENTRY ZONE (ENTER NOW)",
+      bannerClass: "border-bull/50 bg-bull/15 text-bull font-extrabold",
+      desc: locale === "vi" ? "Giá thị trường đang nằm trực tiếp trong vùng giá kế hoạch. Thời điểm lý tưởng để khớp lệnh." : "Current price is directly inside the planned limit zone. Ideal entry window.",
+    };
+  }
+
+  // 3. BUY Direction logic
+  if (signal === "buy") {
+    if (last < entryMin) {
+      return {
+        status: "pending",
+        label: locale === "vi" ? "⏳ CHỜ PRICE RETEST / PULLBACK VỀ VÙNG MUA" : "⏳ AWAITING PULLBACK TO ENTRY ZONE",
+        bannerClass: "border-blue-500/40 bg-blue-500/10 text-blue-400 font-bold",
+        desc: locale === "vi" ? `Giá hiện tại đang thấp hơn vùng mua. Nên đặt lệnh Limit Chờ tại [${entryMin} - ${entryMax}].` : `Price is below entry zone. Recommended to place Limit Order in entry range.`,
+      };
+    }
+    // last > entryMax -> Check if extended towards T1
+    if (!isNaN(t1Num) && t1Num > entryMax) {
+      const totalMove = t1Num - entryMax;
+      const currentMove = last - entryMax;
+      if (currentMove / totalMove > 0.3) {
+        return {
+          status: "extended",
+          label: locale === "vi" ? "⚠️ GIÁ ĐÃ CHẠY QUÁ VỊ THẾ ĐẸP (KHÔNG MUA ĐUỔI - FOMO)" : "⚠️ MISSED SWEET ENTRY - PRICE EXTENDED",
+          bannerClass: "border-amber-500/50 bg-amber-500/15 text-amber-400 font-extrabold",
+          desc: locale === "vi" ? `Giá đã tăng mạnh quá xa vùng Mua chuẩn. Tỉ lệ Risk:Reward không còn tốt, nên kiên nhẫn đứng ngoài chờ setup mới.` : `Price has moved significantly towards T1. R:R is no longer favorable. Avoid chasing market price.`,
+        };
+      }
+    }
+    return {
+      status: "pending",
+      label: locale === "vi" ? "⏳ CHỜ GIÁ HỒI VỀ VÙNG MUA" : "⏳ AWAITING ENTRY PULLBACK",
+      bannerClass: "border-blue-500/40 bg-blue-500/10 text-blue-400 font-bold",
+      desc: locale === "vi" ? "Nên đặt lệnh Mua Limit trong vùng Entry được tính toán." : "Consider placing a Buy Limit order in the planned entry zone.",
+    };
+  }
+
+  // 4. SELL Direction logic
+  if (signal === "sell") {
+    if (last > entryMax) {
+      return {
+        status: "pending",
+        label: locale === "vi" ? "⏳ CHỜ GIÁ RALLY / HỒI LÊN VÙNG BÁN" : "⏳ AWAITING RALLY TO ENTRY ZONE",
+        bannerClass: "border-blue-500/40 bg-blue-500/10 text-blue-400 font-bold",
+        desc: locale === "vi" ? `Giá hiện tại đang cao hơn vùng bán. Nên đặt lệnh Sell Limit Chờ tại [${entryMin} - ${entryMax}].` : `Price is above entry zone. Recommended to place Sell Limit Order in entry range.`,
+      };
+    }
+    // last < entryMin -> Check if extended towards T1
+    if (!isNaN(t1Num) && t1Num < entryMin) {
+      const totalMove = entryMin - t1Num;
+      const currentMove = entryMin - last;
+      if (currentMove / totalMove > 0.3) {
+        return {
+          status: "extended",
+          label: locale === "vi" ? "⚠️ GIÁ ĐÃ GIẢM SÂU QUÁ VỊ THẾ ĐẸP (KHÔNG BÁN ĐUỔI - FOMO)" : "⚠️ MISSED SWEET ENTRY - PRICE EXTENDED",
+          bannerClass: "border-amber-500/50 bg-amber-500/15 text-amber-400 font-extrabold",
+          desc: locale === "vi" ? `Giá đã giảm sụt quá xa vùng Bán chuẩn. Tỉ lệ Risk:Reward không còn tốt, không nên bán đuổi theo thị trường.` : `Price has dropped significantly towards T1. R:R is no longer favorable. Avoid chasing market price.`,
+        };
+      }
+    }
+    return {
+      status: "pending",
+      label: locale === "vi" ? "⏳ CHỜ GIÁ HỒI LÊN VÙNG BÁN" : "⏳ AWAITING ENTRY RALLY",
+      bannerClass: "border-blue-500/40 bg-blue-500/10 text-blue-400 font-bold",
+      desc: locale === "vi" ? "Nên đặt lệnh Bán Limit trong vùng Entry được tính toán." : "Consider placing a Sell Limit order in the planned entry zone.",
+    };
+  }
+
+  return null;
 }
 
 export function AiSignalCard({
@@ -212,7 +364,7 @@ export function AiSignalCard({
 
   // Restore cached signal or reset/re-run state when symbol, timeframe, or locale changes
   useEffect(() => {
-    const cached = getCachedSignal(symbol, timeframe, locale);
+    const cached = getCachedSignal(symbol, timeframe, locale, last);
     if (cached) {
       setResult(cached);
     } else if (result && result.locale !== locale && !loading) {
@@ -222,7 +374,7 @@ export function AiSignalCard({
     }
     setSavedRecordId(null);
     setError(null);
-  }, [symbol, timeframe, locale, run]);
+  }, [symbol, timeframe, locale, last, run]);
 
   // Sync saved status with backtest store whenever result updates
   useEffect(() => {
@@ -585,71 +737,252 @@ export function AiSignalCard({
           {result.tradePlan ? (
             <div
               className={cn(
-                "rounded-xl border px-3.5 py-3",
-                signal === "buy" && "border-bull/35 bg-bull/5",
-                signal === "sell" && "border-bear/35 bg-bear/5",
+                "rounded-xl border p-4 shadow-sm transition-all",
+                signal === "buy" && "border-bull/30 bg-bull/[0.03]",
+                signal === "sell" && "border-bear/30 bg-bear/[0.03]",
                 signal === "wait" && "border-border/50 bg-muted/20",
               )}
             >
-              <div className="mb-2 flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide uppercase">
-                  <TargetIcon className={cn("size-3.5", signalMeta.accent)} />
+              <div className="mb-3 flex items-center justify-between border-b border-border/40 pb-2.5">
+                <div className="flex items-center gap-2 text-[12px] font-extrabold tracking-wider uppercase">
+                  <TargetIcon className={cn("size-4", signalMeta.accent)} />
                   <span className={signalMeta.accent}>{t.analyze.tradePlan}</span>
                 </div>
+                <span className={cn(
+                  "rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide border shadow-2xs",
+                  signal === "buy" && "bg-bull/15 text-bull border-bull/30",
+                  signal === "sell" && "bg-bear/15 text-bear border-bear/30",
+                  signal === "wait" && "bg-muted text-muted-foreground border-border/40"
+                )}>
+                  {signal === "buy" ? "BUY / LONG" : signal === "sell" ? "SELL / SHORT" : "NEUTRAL / WAIT"}
+                </span>
               </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <div className="text-[9px] tracking-wide text-muted-foreground uppercase">
+
+              {/* LIVE ENTRY STATUS BANNER (Detects in_zone, pending, extended/missed move, or invalidated) */}
+              {(() => {
+                const entryStatus = resolveEntryExecutionStatus(
+                  result.tradePlan.entryZone,
+                  result.tradePlan.invalidation,
+                  result.tradePlan.targets,
+                  signal || "wait",
+                  last,
+                  locale,
+                );
+                if (!entryStatus) return null;
+
+                return (
+                  <div className={cn("mb-3 rounded-lg border px-3.5 py-2.5 shadow-2xs font-sans", entryStatus.bannerClass)}>
+                    <div className="text-[11px] font-black tracking-wide uppercase flex items-center gap-1.5">
+                      {entryStatus.label}
+                    </div>
+                    <p className="mt-0.5 text-[11px] font-medium opacity-90 leading-snug">
+                      {result.tradePlan.executionAdvice || entryStatus.desc}
+                    </p>
+                  </div>
+                );
+              })()}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2 rounded-lg bg-background/50 border border-border/40 p-2.5">
+                  <div className="text-[9.5px] font-bold tracking-wider text-muted-foreground uppercase">
                     {t.analyze.planBias}
                   </div>
-                  <p className="text-[13px] font-semibold text-foreground">
+                  <p className="mt-0.5 text-[12.5px] font-semibold text-foreground leading-snug">
                     {result.tradePlan.bias}
                   </p>
                 </div>
+
                 {result.tradePlan.entryZone ? (
-                  <div className="glass-inset rounded-lg px-2.5 py-2">
-                    <div className="text-[9px] tracking-wide text-muted-foreground uppercase">
+                  <div className="glass-inset rounded-xl p-3 border border-border/40">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                      <CrosshairIcon className="size-3.5 text-foreground/70" />
                       {t.analyze.planEntry}
                     </div>
-                    <p className="mt-0.5 font-mono text-[13px] font-bold text-foreground">
+                    <p className="mt-1 font-mono text-[14px] font-black text-foreground">
                       {formatConciseEntryZone(result.tradePlan.entryZone)}
                     </p>
                   </div>
                 ) : null}
+
                 {result.tradePlan.invalidation ? (
-                  <div className="glass-inset rounded-lg px-2.5 py-2">
-                    <div className="flex items-center gap-1 text-[9px] tracking-wide text-muted-foreground uppercase">
-                      <ShieldAlertIcon className="size-3 text-warn" />
-                      {t.analyze.planInvalidation}
+                  <div className="glass-inset rounded-xl p-3 border border-warn/40 bg-warn/10 shadow-2xs">
+                    <div className="flex items-center justify-between text-[10px] font-bold tracking-wide uppercase mb-0.5">
+                      <span className="flex items-center gap-1.5 text-warn">
+                        <ShieldAlertIcon className="size-3.5 text-warn" />
+                        {locale === "vi" ? "CẮT LỖ (SL) / MỨC HỦY" : "STOP LOSS (SL) / INVALIDATION"}
+                      </span>
+                      {(() => {
+                        const slNum = parseFloat(result.tradePlan.invalidation.match(/\d+(\.\d+)?/)?.[0] || "");
+                        const entryNum = parseFloat(result.tradePlan?.entryZone?.match(/\d+(\.\d+)?/)?.[0] || String(last));
+                        if (isNaN(slNum) || isNaN(entryNum)) return null;
+                        const slBadge = formatDistanceBadge(entryNum, String(slNum), symbol);
+                        return slBadge ? <span className="text-[10px] text-warn font-mono font-extrabold">Risk: -{slBadge.replace("+", "")}</span> : null;
+                      })()}
                     </div>
-                    <p className="mt-0.5 font-mono text-[13px] font-bold text-warn">
+                    <p className="mt-1 font-mono text-[14px] font-black text-warn leading-tight">
                       {result.tradePlan.invalidation}
                     </p>
                   </div>
                 ) : null}
-                {result.tradePlan.targets?.length ? (
-                  <div className="glass-inset rounded-lg px-2.5 py-2 sm:col-span-2">
-                    <div className="text-[9px] tracking-wide text-muted-foreground uppercase">
-                      {t.analyze.planTargets}
+
+                {(() => {
+                  const entryNum = parseFloat(
+                    result.tradePlan?.entryZone?.match(/\d+(\.\d+)?/)?.[0] || String(last),
+                  );
+                  const rawTargets = result.tradePlan.targets || [];
+                  const f = (n: number) => n.toFixed(decimals);
+
+                  const validNums = rawTargets
+                    .map((t) => {
+                      const match = t.match(/\d+(\.\d+)?/);
+                      return match ? parseFloat(match[0]) : NaN;
+                    })
+                    .filter((n) => !isNaN(n));
+
+                  const filtered =
+                    signal === "buy"
+                      ? validNums.filter((n) => n > last)
+                      : signal === "sell"
+                        ? validNums.filter((n) => n < last)
+                        : validNums;
+
+                  filtered.sort((a, b) => (signal === "buy" ? a - b : b - a));
+
+                  const step =
+                    entryNum > 10000
+                      ? 500
+                      : entryNum > 1000
+                        ? 15
+                        : entryNum > 100
+                          ? 1.5
+                          : 0.0025;
+
+                  const t1 =
+                    filtered[0] ??
+                    (signal === "buy" ? entryNum + step : entryNum - step);
+                  const t2 =
+                    filtered[1] &&
+                    (signal === "buy" ? filtered[1] > t1 : filtered[1] < t1)
+                      ? filtered[1]
+                      : signal === "buy"
+                        ? t1 + step * 1.3
+                        : t1 - step * 1.3;
+                  const t3 =
+                    filtered[2] &&
+                    (signal === "buy" ? filtered[2] > t2 : filtered[2] < t2)
+                      ? filtered[2]
+                      : signal === "buy"
+                        ? t2 + step * 1.8
+                        : t2 - step * 1.8;
+
+                  const displayTargets = [
+                    rawTargets[0] && validNums.includes(parseFloat(rawTargets[0].match(/\d+(\.\d+)?/)?.[0] || ""))
+                      ? rawTargets[0]
+                      : f(t1),
+                    rawTargets[1] && validNums.includes(parseFloat(rawTargets[1].match(/\d+(\.\d+)?/)?.[0] || ""))
+                      ? rawTargets[1]
+                      : f(t2),
+                    rawTargets[2] && validNums.includes(parseFloat(rawTargets[2].match(/\d+(\.\d+)?/)?.[0] || ""))
+                      ? rawTargets[2]
+                      : f(t3),
+                  ];
+
+                  const slNum = parseFloat(result.tradePlan?.invalidation?.match(/\d+(\.\d+)?/)?.[0] || "");
+                  const riskAmount = !isNaN(entryNum) && !isNaN(slNum) ? Math.abs(entryNum - slNum) : 0;
+
+                  return (
+                    <div className="sm:col-span-2 rounded-xl bg-background/50 border border-border/40 p-3 shadow-2xs">
+                      <div className="flex items-center justify-between text-[10px] font-bold tracking-wider text-muted-foreground uppercase mb-2">
+                        <span className="flex items-center gap-1.5 text-bull">
+                          <TargetIcon className="size-3.5" />
+                          {t.analyze.planTargets} (T1 – T3)
+                        </span>
+                        <span className="text-[10px] text-muted-foreground font-mono">
+                          3 Levels
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-2">
+                        {displayTargets.map((tg, i) => {
+                          const distBadge = formatDistanceBadge(entryNum, tg, symbol);
+                          const tgNum = parseFloat(tg.match(/\d+(\.\d+)?/)?.[0] || "");
+                          let rrBadge: string | null = null;
+                          if (riskAmount > 0 && !isNaN(tgNum) && !isNaN(entryNum)) {
+                            const reward = Math.abs(tgNum - entryNum);
+                            rrBadge = `1:${(reward / riskAmount).toFixed(1)} RR`;
+                          }
+
+                          const labelsVi = [
+                            "Mục tiêu ngắn (Scalp / Target 1)",
+                            "Mục tiêu chính (Swing / Target 2)",
+                            "Mục tiêu mở rộng (Extended / Target 3)",
+                          ];
+                          const labelsEn = [
+                            "Conservative (Target 1)",
+                            "Main Target (Target 2)",
+                            "Extended Target (Target 3)",
+                          ];
+                          const labelText =
+                            locale === "vi"
+                              ? labelsVi[i] || `Mục tiêu ${i + 1}`
+                              : labelsEn[i] || `Target ${i + 1}`;
+
+                          return (
+                            <div
+                              key={i}
+                              className={cn(
+                                "group relative flex items-center justify-between rounded-lg px-3 py-2 text-xs font-mono transition-all border",
+                                i === 0 && "border-bull/30 bg-bull/5 hover:bg-bull/10",
+                                i === 1 && "border-bull/45 bg-bull/10 hover:bg-bull/15",
+                                i >= 2 && "border-bull/60 bg-bull/15 hover:bg-bull/20 font-bold",
+                              )}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <span
+                                  className={cn(
+                                    "flex size-6 shrink-0 items-center justify-center rounded-md font-sans text-[11px] font-extrabold shadow-2xs",
+                                    i === 0
+                                      ? "bg-bull/20 text-bull border border-bull/30"
+                                      : i === 1
+                                        ? "bg-bull/30 text-bull border border-bull/40"
+                                        : "bg-bull text-bull-foreground font-black",
+                                  )}
+                                >
+                                  T{i + 1}
+                                </span>
+                                <div className="flex flex-col">
+                                  <span className="text-[13px] font-bold text-foreground tracking-tight">
+                                    {tg}
+                                  </span>
+                                  <span className="text-[9.5px] font-sans font-medium text-muted-foreground">
+                                    {labelText}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                {rrBadge ? (
+                                  <span className="rounded-md bg-muted/80 px-2 py-0.5 text-[10px] font-bold text-muted-foreground border border-border/40 font-mono">
+                                    {rrBadge}
+                                  </span>
+                                ) : null}
+                                {distBadge ? (
+                                  <span className="rounded-full bg-bull/15 px-2.5 py-0.5 text-[10.5px] font-bold text-bull border border-bull/25">
+                                    {distBadge}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <ol className="mt-1 flex flex-wrap gap-3">
-                      {result.tradePlan.targets.map((tg, i) => (
-                        <li
-                          key={i}
-                          className="flex items-center gap-1.5 font-mono text-[12px] text-foreground/90"
-                        >
-                          <span className={cn("font-extrabold", signalMeta.accent)}>
-                            T{i + 1}:
-                          </span>
-                          <span className="font-semibold">{tg}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                ) : null}
+                  );
+                })()}
+
                 {result.tradePlan.management ? (
-                  <div className="sm:col-span-2 text-[11px] leading-relaxed text-muted-foreground">
-                    <span className="font-medium text-foreground/80">
+                  <div className="sm:col-span-2 rounded-lg bg-muted/40 p-2.5 text-[11px] leading-relaxed text-muted-foreground border border-border/30">
+                    <span className="font-semibold text-foreground/90">
                       {t.analyze.planManage}:{" "}
                     </span>
                     {result.tradePlan.management}

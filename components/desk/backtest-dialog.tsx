@@ -436,17 +436,18 @@ export function BacktestDetailDialog({
 
             {record.targets?.length ? (
               <div className="glass-inset rounded-xl p-3 sm:col-span-2">
-                <div className="text-[10px] font-semibold text-bull uppercase mb-1">
+                <div className="text-[10px] font-semibold text-bull uppercase mb-2">
                   Profit Targets (TP)
                 </div>
-                <div className="flex flex-wrap gap-2 font-mono text-xs font-semibold text-foreground">
+                <div className="flex flex-col gap-1.5 font-mono text-xs font-semibold text-foreground">
                   {record.targets.map((t, idx) => (
-                    <span
+                    <div
                       key={idx}
-                      className="rounded bg-bull/10 px-2 py-0.5 text-bull"
+                      className="flex items-center justify-between rounded bg-bull/10 px-2.5 py-1.5 text-bull border border-bull/20"
                     >
-                      TP{idx + 1}: {t}
-                    </span>
+                      <span className="font-bold">TP{idx + 1}</span>
+                      <span>{t}</span>
+                    </div>
                   ))}
                 </div>
               </div>
