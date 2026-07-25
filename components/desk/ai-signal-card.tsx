@@ -115,34 +115,38 @@ function getCachedSignal(
   locale: string,
   currentLast?: number,
 ): InterpretSignalResult | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const store = JSON.parse(raw);
-    const key = `${symbol.toUpperCase()}_${timeframe.toLowerCase()}_${locale.toLowerCase()}`;
-    const cached = store[key] as InterpretSignalResult | undefined;
-    if (!cached) return null;
+  const keysToTry = [CACHE_KEY, "desk:ai_signal_cache_v2", "desk:ai_signal_cache_v1"];
+  for (const k of keysToTry) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const store = JSON.parse(raw);
+      const key = `${symbol.toUpperCase()}_${timeframe.toLowerCase()}_${locale.toLowerCase()}`;
+      const cached = store[key] as InterpretSignalResult | undefined;
+      if (!cached) continue;
 
-    // Check cache age
-    if (cached.fetchedAt) {
-      const age = Date.now() - new Date(cached.fetchedAt).getTime();
-      if (age > MAX_CACHE_AGE_MS) {
-        return null;
+      // Check cache age
+      if (cached.fetchedAt) {
+        const age = Date.now() - new Date(cached.fetchedAt).getTime();
+        if (age > MAX_CACHE_AGE_MS) {
+          continue;
+        }
       }
-    }
 
-    // Check price drift
-    if (currentLast && cached.last) {
-      const drift = Math.abs(cached.last - currentLast) / currentLast;
-      if (drift > MAX_PRICE_DRIFT) {
-        return null;
+      // Check price drift
+      if (currentLast && cached.last) {
+        const drift = Math.abs(cached.last - currentLast) / currentLast;
+        if (drift > MAX_PRICE_DRIFT) {
+          continue;
+        }
       }
-    }
 
-    return cached;
-  } catch {
-    return null;
+      return cached;
+    } catch {
+      continue;
+    }
   }
+  return null;
 }
 
 function setCachedSignal(

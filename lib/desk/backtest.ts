@@ -360,6 +360,32 @@ export function getBacktestRecords(): BacktestRecord[] {
 }
 
 /**
+ * Asynchronously fetch backtest records from SQLite server storage (/api/storage)
+ * to restore data if localStorage was cleared or empty.
+ */
+export async function syncBacktestRecordsFromStorage(): Promise<BacktestRecord[]> {
+  if (typeof window === "undefined") return [];
+  try {
+    const res = await fetch(`/api/storage?key=${encodeURIComponent(STORAGE_KEY)}`, { cache: "no-store" });
+    if (!res.ok) return getBacktestRecords();
+    const data = await res.json();
+    if (data && typeof data.value === "string") {
+      const parsed = JSON.parse(data.value);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const local = getBacktestRecords();
+        if (parsed.length >= local.length) {
+          saveAllBacktestRecords(parsed);
+          return parsed;
+        }
+      }
+    }
+  } catch (e) {
+    console.error("Failed to sync backtest records from storage API", e);
+  }
+  return getBacktestRecords();
+}
+
+/**
  * Save all records back to localStorage and sync to KV store asynchronously.
  */
 export function saveAllBacktestRecords(records: BacktestRecord[]) {

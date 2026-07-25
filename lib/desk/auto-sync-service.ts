@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getBacktestRecords, getActiveBacktestCount } from "./backtest";
+import { getBacktestRecords, getActiveBacktestCount, syncBacktestRecordsFromStorage } from "./backtest";
 import { autoTrackPendingSignals } from "./auto-tracker";
 
 export const AUTO_SYNC_INTERVAL_MS = 3 * 60 * 1000; // 3 minutes = 180,000 ms
@@ -30,7 +30,7 @@ export async function checkAndRunAutoSync(): Promise<{
     return { synced: false, updatedCount: 0, wins: 0, losses: 0, activeCount: getActiveBacktestCount() };
   }
 
-  const records = getBacktestRecords();
+  const records = await syncBacktestRecordsFromStorage();
   const activeCount = getActiveBacktestCount(records);
 
   // Requirement: If no pending/filled trades (or already hit TP/SL), do NOT run sync
@@ -74,8 +74,10 @@ export function useTradeJournalAutoSync() {
 
   useEffect(() => {
     setMounted(true);
-    const activeCount = getActiveBacktestCount();
-    setState((prev) => ({ ...prev, activeCount }));
+    syncBacktestRecordsFromStorage().then((recs) => {
+      const activeCount = getActiveBacktestCount(recs);
+      setState((prev) => ({ ...prev, activeCount }));
+    });
   }, []);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
