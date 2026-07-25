@@ -2,19 +2,21 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
+import { AlertTriangleIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
 import { DeskLoadingState } from "@/components/loaders/dot-matrix";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSessionResponse } from "@/lib/desk";
+import { DEFAULT_FOCUS_SYMBOL } from "@/lib/desk/defaults";
+import { marketClosedReason } from "@/lib/forex/holiday-utils";
 import {
   FOREX_SESSIONS,
   ICT_KILLZONES,
   utcMinuteOfDay,
 } from "@/lib/forex/sessions/definitions";
 import { SILVER_BULLET_WINDOWS } from "@/lib/forex/sessions/silver-bullet";
-import { DEFAULT_FOCUS_SYMBOL } from "@/lib/desk/defaults";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +44,8 @@ export function SessionsPage() {
   }, []);
 
   const minuteOfDay = utcMinuteOfDay(now ?? 0);
+
+  const closedReason = now != null ? marketClosedReason(new Date(now)) : null;
 
   return (
     <div className="flex flex-col space-y-2">
@@ -75,6 +79,23 @@ export function SessionsPage() {
           </>
         }
       />
+
+      {closedReason ? (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangleIcon className="size-4 shrink-0 text-amber-400" />
+            <span className="text-sm font-medium text-amber-200">
+              {closedReason}
+            </span>
+            <Badge
+              variant="outline"
+              className="ml-auto shrink-0 border-amber-500/40 text-[10px] text-amber-300"
+            >
+              {t.sessions.marketClosed}
+            </Badge>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <EmptyState title={t.sessions.error} description={error} />

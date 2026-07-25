@@ -394,6 +394,7 @@ export type Messages = {
     dayMapTitle: string;
     dayMapDesc: string;
     footerNote: string;
+    marketClosed: string;
   };
   watchlistExtra: {
     reset: string;
@@ -899,6 +900,7 @@ const en: Messages = {
     dayMapDesc: "White needle = now · hour axis UTC + UTC+7 below",
     footerNote:
       "FX sessions UTC · ICT killzones America/New_York (AIO) · Silver Bullet NY · Display also shows UTC+7",
+    marketClosed: "Market closed",
   },
   watchlistExtra: {
     reset: "Reset",
@@ -1407,6 +1409,7 @@ const vi: Messages = {
     dayMapDesc: "Kim trắng = hiện tại · trục giờ UTC + UTC+7 bên dưới",
     footerNote:
       "Phiên FX theo UTC · Killzone ICT theo America/New_York (AIO) · Silver Bullet NY · Hiển thị kèm UTC+7",
+    marketClosed: "Thị trường đóng cửa",
   },
   watchlistExtra: {
     reset: "Đặt lại",

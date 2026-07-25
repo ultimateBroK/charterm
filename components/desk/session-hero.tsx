@@ -16,6 +16,7 @@ import {
   formatRemaining,
   windowRemainingMin,
 } from "@/lib/forex/sessions/window-math";
+import { marketClosedReason } from "@/lib/forex/holiday-utils";
 import { useI18n } from "@/lib/i18n";
 import {
   formatTimePair,
@@ -85,6 +86,7 @@ export function SessionHero({ className }: { className?: string }) {
   const instant = now ?? 0;
   const pair = now != null ? formatTimePair(now) : { utc: "--:--:--", utc7: "--:--:--" };
   const minute = utcMinuteOfDay(instant);
+  const closed = now != null ? marketClosedReason(new Date(now)) : null;
   const sessions =
     now != null ? FOREX_SESSIONS.filter((w) => isInWindow(minute, w)) : [];
   const killzones =
@@ -131,19 +133,25 @@ export function SessionHero({ className }: { className?: string }) {
         {/* Active session */}
         <Cell
           label={t.sessions.sessionLabel}
-          accent="emerald"
+          accent={closed ? "neutral" : "emerald"}
           className="col-span-2 border-t border-border/40 sm:col-span-1 sm:flex-1 sm:border-t-0"
         >
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <p
               className={cn(
                 "truncate text-lg font-semibold tracking-tight",
-                primary ? "text-primary" : "text-muted-foreground",
+                closed
+                  ? "text-muted-foreground/60"
+                  : primary
+                    ? "text-primary"
+                    : "text-muted-foreground",
               )}
             >
-              {sessions.length
-                ? sessions.map((s) => s.label).join(" · ")
-                : t.common.quiet}
+              {closed
+                ? t.sessions.marketClosed
+                : sessions.length
+                  ? sessions.map((s) => s.label).join(" · ")
+                  : t.common.quiet}
             </p>
             {remaining != null ? (
               <span className="rounded-md bg-primary-soft px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary/90">
