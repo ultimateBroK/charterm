@@ -78,7 +78,7 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
     const pending = displayRecords.filter((r) => r.status === "pending").length;
     const closed = wins + losses;
     const winRate = closed > 0 ? Math.round((wins / closed) * 100) : 0;
-    const totalPnlUsd = displayRecords.reduce((acc, r) => acc + (r.pnlUsd || 0), 0);
+    const totalPnlUsd = Math.round(displayRecords.reduce((acc, r) => acc + (r.pnlUsd || 0), 0) * 100) / 100;
 
     return { total, wins, losses, filled, pending, winRate, totalPnlUsd };
   }, [displayRecords]);
@@ -186,7 +186,7 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
                     : "text-foreground",
               )}
             >
-              {stats.totalPnlUsd > 0 ? `+$${stats.totalPnlUsd}` : `$${stats.totalPnlUsd}`}
+              {stats.totalPnlUsd > 0 ? `+$${stats.totalPnlUsd.toFixed(2)}` : `$${stats.totalPnlUsd.toFixed(2)}`}
             </span>
           </div>
 
@@ -396,7 +396,7 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
                               : "text-muted-foreground",
                         )}
                       >
-                        {r.pnlUsd > 0 ? `+$${r.pnlUsd}` : `$${r.pnlUsd}`}
+                        {r.pnlUsd > 0 ? `+$${r.pnlUsd.toFixed(2)}` : `$${r.pnlUsd.toFixed(2)}`}
                         {r.pnlPips != null ? ` (${r.pnlPips > 0 ? `+${r.pnlPips}` : r.pnlPips}p)` : ""}
                       </span>
                     ) : (
