@@ -125,18 +125,10 @@ function getCachedSignal(
       const cached = store[key] as InterpretSignalResult | undefined;
       if (!cached) continue;
 
-      // Check cache age
+      // Check cache age (allow 2 hours TTL)
       if (cached.fetchedAt) {
         const age = Date.now() - new Date(cached.fetchedAt).getTime();
-        if (age > MAX_CACHE_AGE_MS) {
-          continue;
-        }
-      }
-
-      // Check price drift
-      if (currentLast && cached.last) {
-        const drift = Math.abs(cached.last - currentLast) / currentLast;
-        if (drift > MAX_PRICE_DRIFT) {
+        if (age > 2 * 60 * 60 * 1000) {
           continue;
         }
       }
@@ -366,19 +358,60 @@ export function AiSignalCard({
     t.analyze.aiFailed,
   ]);
 
-  // Restore cached signal or reset/re-run state when symbol, timeframe, or locale changes
+  // Restore cached signal or fallback to Backtest History when symbol, timeframe, or locale changes
   useEffect(() => {
-    const cached = getCachedSignal(symbol, timeframe, locale, last);
+    let cached = getCachedSignal(symbol, timeframe, locale, last);
+    if (!cached) {
+      // Fallback: Restore latest saved AI Signal record from Backtest History
+      const records = getBacktestRecords();
+      const match = records.find(
+        (r) =>
+          r.source === "ai_signal" &&
+          r.symbol.toUpperCase() === symbol.toUpperCase() &&
+          r.timeframe.toLowerCase() === timeframe.toLowerCase(),
+      );
+      if (match) {
+        cached = {
+          signal: match.signal,
+          confidence: match.confidence,
+          headline: match.headline,
+          summary: match.summary || "",
+          confluence: (match.reasons || []).map((r) => ({
+            layer: "Backtest History",
+            stance: match.signal === "buy" ? "bullish" : match.signal === "sell" ? "bearish" : "neutral",
+            note: r,
+          })),
+          reasons: match.reasons || [],
+          risks: match.risks || [],
+          watchLevels: {
+            support: match.stopLoss ? String(match.stopLoss) : undefined,
+            resistance: match.takeProfit ? String(match.takeProfit) : undefined,
+          },
+          symbol: match.symbol,
+          timeframe: match.timeframe,
+          locale: locale as any,
+          model: "AI High Confluence",
+          tradePlan: {
+            bias: match.headline,
+            entryZone: match.entryZone,
+            invalidation: match.invalidationText || (match.stopLoss ? String(match.stopLoss) : undefined),
+            targets: match.targets,
+          },
+          dataUsed: ["SMC", "Multi-Timeframe", "Indicator Confluence"],
+          fetchedAt: match.createdAt,
+          last: match.priceAtSignal,
+        };
+      }
+    }
+
     if (cached) {
       setResult(cached);
-    } else if (result && result.locale !== locale && !loading) {
-      void run();
     } else {
       setResult(null);
     }
     setSavedRecordId(null);
     setError(null);
-  }, [symbol, timeframe, locale, last, run]);
+  }, [symbol, timeframe, locale, last]);
 
   // Sync saved status with backtest store whenever result updates
   useEffect(() => {
