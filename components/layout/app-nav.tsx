@@ -68,14 +68,17 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
             onClick={onNavigate}
             title={label}
             className={cn(
-              "flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm transition-colors",
+              "relative flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm transition-colors",
               "min-h-11 touch-manipulation",
               collapsed && "justify-center px-2",
               active
-                ? "bg-primary-soft text-primary shadow-[inset_0_0_0_1px_var(--glass-border-accent)]"
+                ? "bg-primary-soft text-primary"
                 : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
             )}
           >
+            {active && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 rounded-full bg-primary" />
+            )}
             <Icon className="size-4 shrink-0" />
             {!collapsed ? (
               <span className="truncate font-medium">{label}</span>
