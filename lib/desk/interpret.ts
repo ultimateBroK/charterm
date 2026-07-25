@@ -95,6 +95,14 @@ export const InterpretSignalSchema = z.object({
         .string()
         .optional()
         .describe("Optional: size/ATR or wait-for-retest note"),
+      entryStatus: z
+        .enum(["in_zone", "pending", "extended", "invalidated"])
+        .optional()
+        .describe("AI assessment of current price vs entry zone"),
+      executionAdvice: z
+        .string()
+        .optional()
+        .describe("Actionable 1-sentence recommendation on whether to enter now, set limit order, or wait due to extended price / FOMO"),
     })
     .describe("Actionable educational plan derived only from provided levels"),
   /** Echo which data families actually informed the call */
@@ -1039,6 +1047,22 @@ SIGNAL RULES:
 - confidence medium: 2 align or mild conflict managed by clear invalidation.
 - confidence low: sparse data, weak ADX chop, or single-layer story.
 
+TARGET & ENTRY VALIDITY RULES (CRITICAL):
+- Current market price is \`last\`. Signals must be FUTURE-LOOKING for the current timeframe, NOT already triggered or passed.
+- ENTRY ZONE:
+  * Do NOT lazily use spot price \`last\` as the entry boundary. Calculate a precise Limit Entry Zone based on high-confluence SMC & Price Action structures (e.g., Bullish/Bearish Order Block range [bottom – top], Fair Value Gap FVG [bottom – top], OTE Fib 0.618–0.705 zone, or Key S/R pullback).
+- STOP LOSS / INVALIDATION:
+  * MUST specify an explicit Stop Loss price level strictly placed beyond the entry structure (e.g. below Order Block low / FVG low / Support for BUY, or above Order Block high / FVG high / Resistance for SELL), plus brief structural reasoning.
+- TARGETS:
+  * Output 2–3 logical targets (T1 conservative target, T2 main swing target, T3 extension/liquidity magnet).
+  * For BUY signals: \`targets\` MUST be strictly GREATER than \`last\` and \`entryZone\`.
+  * For SELL signals: \`targets\` MUST be strictly LESS than \`last\` and \`entryZone\`.
+- AI ENTRY EXECUTION EVALUATION:
+  * Evaluate \`last\` vs your planned Limit Entry Zone, Stop Loss, and Targets.
+  * Provide \`entryStatus\` ("in_zone" | "pending" | "extended" | "invalidated") and \`executionAdvice\`.
+  * \`executionAdvice\`: Provide 1 clear, actionable sentence combining real-time price action & AI judgment (e.g. whether price is in sweet zone to enter now, pending pullback to set Limit order, extended so trader should avoid FOMO, or invalidated).
+- Do not use old historical levels that price has already passed as active targets or entry.
+
 OUTPUT RULES:
 - Use ONLY numbers/levels present in the JSON. Never invent prices.
 - reasons must CONNECT layers ("Bullish Pinbar + HTF bull + discount + bull OB") not dump jargon.
@@ -1046,6 +1070,75 @@ OUTPUT RULES:
 - dataUsed = subset of dataInventory.available you actually relied on.
 - confluence[] only for layers that exist; stance must match the facts.
 `.trim();
+
+function symbolPipUnit(price: number): number {
+  if (price > 1000) return 1.0; // Gold / BTC
+  if (price > 100) return 0.01; // JPY
+  return 0.0001; // Standard Forex
+}
+
+function ensureThreeTargets(
+  existingTargets: string[] | undefined,
+  signal: "buy" | "sell" | "wait",
+  last: number,
+  decimals: number,
+  supp?: number,
+  res?: number,
+): string[] {
+  const f = (n: number) => n.toFixed(decimals);
+  const parsedNums = (existingTargets || [])
+    .map((t) => {
+      const match = t.match(/\d+(\.\d+)?/);
+      return match ? parseFloat(match[0]) : NaN;
+    })
+    .filter((n) => !isNaN(n));
+
+  const validNums: number[] = [];
+  if (signal === "buy") {
+    validNums.push(...parsedNums.filter((n) => n > last));
+    if (res && res > last && !validNums.includes(res)) validNums.push(res);
+  } else if (signal === "sell") {
+    validNums.push(...parsedNums.filter((n) => n < last));
+    if (supp && supp < last && !validNums.includes(supp)) validNums.push(supp);
+  } else {
+    validNums.push(...parsedNums);
+  }
+
+  validNums.sort((a, b) => (signal === "buy" ? a - b : b - a));
+
+  const baseUnit =
+    symbolPipUnit(last) * (last > 1000 ? 150 : last > 100 ? 15 : 0.0015);
+  const riskStep = Math.max(
+    signal === "buy" && supp ? Math.abs(last - supp) : signal === "sell" && res ? Math.abs(res - last) : 0,
+    baseUnit,
+  );
+
+  const finalTargets: string[] = [];
+
+  // T1
+  const t1 = validNums[0] ?? (signal === "buy" ? last + riskStep * 1.0 : last - riskStep * 1.0);
+  finalTargets.push(f(t1));
+
+  // T2
+  const t2 =
+    validNums[1] && (signal === "buy" ? validNums[1] > t1 : validNums[1] < t1)
+      ? validNums[1]
+      : signal === "buy"
+        ? t1 + riskStep * 1.2
+        : t1 - riskStep * 1.2;
+  finalTargets.push(f(t2));
+
+  // T3
+  const t3 =
+    validNums[2] && (signal === "buy" ? validNums[2] > t2 : validNums[2] < t2)
+      ? validNums[2]
+      : signal === "buy"
+        ? t2 + riskStep * 1.5
+        : t2 - riskStep * 1.5;
+  finalTargets.push(f(t3));
+
+  return finalTargets;
+}
 
 export function buildFallbackSignal(
   input: InterpretInput,
@@ -1131,10 +1224,116 @@ export function buildFallbackSignal(
     );
   }
 
-  const supp =
-    input.indicators.sr.supports[0] ?? input.smc.nearestLevels.support;
-  const res =
-    input.indicators.sr.resistances[0] ?? input.smc.nearestLevels.resistance;
+  const rawSupp =
+    input.indicators.sr.supports.find((s) => s < last) ??
+    input.smc.nearestLevels.support;
+  const rawRes =
+    input.indicators.sr.resistances.find((r) => r > last) ??
+    input.smc.nearestLevels.resistance;
+
+  const supp = rawSupp && rawSupp < last ? rawSupp : last * 0.996;
+  const res = rawRes && rawRes > last ? rawRes : last * 1.004;
+
+  // High-confluence SMC / Price Action Entry Zone & Stop Loss (SL)
+  const bullOb = input.smc.orderBlocks?.find(
+    (o) => o.direction === "bull" && o.status === "active" && o.top <= last * 1.002,
+  );
+  const bearOb = input.smc.orderBlocks?.find(
+    (o) => o.direction === "bear" && o.status === "active" && o.bottom >= last * 0.998,
+  );
+
+  const bullFvg = input.smc.fvg?.find(
+    (z) => z.direction === "bull" && z.top <= last * 1.002,
+  );
+  const bearFvg = input.smc.fvg?.find(
+    (z) => z.direction === "bear" && z.bottom >= last * 0.998,
+  );
+
+  const ote618 = input.smc.premiumDiscount?.levels?.ote618;
+  const ote705 = input.smc.premiumDiscount?.levels?.ote705;
+
+  let entryZone: string | undefined;
+  let invalidation: string | undefined;
+
+  if (signal === "buy") {
+    if (bullOb) {
+      entryZone = `${f(bullOb.bottom)} – ${f(bullOb.top)}`;
+      invalidation = `${f(bullOb.bottom * 0.9975)} (below Bullish OB low)`;
+    } else if (bullFvg) {
+      entryZone = `${f(bullFvg.bottom)} – ${f(bullFvg.top)}`;
+      invalidation = `${f(bullFvg.bottom * 0.9975)} (below Bullish FVG gap)`;
+    } else if (ote618 && ote705 && ote618 < last) {
+      const minOte = Math.min(ote618, ote705);
+      const maxOte = Math.max(ote618, ote705);
+      entryZone = `${f(minOte)} – ${f(maxOte)}`;
+      invalidation = `${f(minOte * 0.9975)} (below OTE 0.705 Fib level)`;
+    } else {
+      const entryLow = supp;
+      const entryHigh = supp + Math.abs(last - supp) * 0.4;
+      entryZone = `${f(entryLow)} – ${f(entryHigh)}`;
+      invalidation = `${f(supp * 0.997)} (below nearest key support)`;
+    }
+  } else if (signal === "sell") {
+    if (bearOb) {
+      entryZone = `${f(bearOb.bottom)} – ${f(bearOb.top)}`;
+      invalidation = `${f(bearOb.top * 1.0025)} (above Bearish OB high)`;
+    } else if (bearFvg) {
+      entryZone = `${f(bearFvg.bottom)} – ${f(bearFvg.top)}`;
+      invalidation = `${f(bearFvg.top * 1.0025)} (above Bearish FVG gap)`;
+    } else if (ote618 && ote705 && ote618 > last) {
+      const minOte = Math.min(ote618, ote705);
+      const maxOte = Math.max(ote618, ote705);
+      entryZone = `${f(minOte)} – ${f(maxOte)}`;
+      invalidation = `${f(maxOte * 1.0025)} (above Bearish OTE Fib level)`;
+    } else {
+      const entryHigh = res;
+      const entryLow = res - Math.abs(res - last) * 0.4;
+      entryZone = `${f(entryLow)} – ${f(entryHigh)}`;
+      invalidation = `${f(res * 1.003)} (above nearest key resistance)`;
+    }
+  }
+
+  const targets = ensureThreeTargets([], signal, last, decimals, supp, res);
+
+  let fallbackStatus: "in_zone" | "pending" | "extended" | "invalidated" = "pending";
+  let executionAdvice: string | undefined;
+
+  if (entryZone) {
+    const matches = entryZone.match(/\d+(\.\d+)?/g);
+    if (matches && matches.length >= 2) {
+      const eMin = Math.min(Number(matches[0]), Number(matches[1]));
+      const eMax = Math.max(Number(matches[0]), Number(matches[1]));
+      const t1Num = parseFloat(targets[0]?.match(/\d+(\.\d+)?/)?.[0] || "");
+      const slNum = invalidation ? parseFloat(invalidation.match(/\d+(\.\d+)?/)?.[0] || "") : NaN;
+
+      if (!isNaN(slNum) && ((signal === "buy" && last <= slNum) || (signal === "sell" && last >= slNum))) {
+        fallbackStatus = "invalidated";
+        executionAdvice = isVi
+          ? "Tín hiệu đã vi phạm ngưỡng Stop Loss. Không nên mở vị thế này."
+          : "Setup hit Stop Loss level. Do not enter this trade.";
+      } else if (last >= eMin && last <= eMax) {
+        fallbackStatus = "in_zone";
+        executionAdvice = isVi
+          ? "Giá đang nằm trực tiếp trong Vùng Entry đẹp. Thời điểm lý tưởng để khớp lệnh với R:R tối ưu."
+          : "Price is directly in the sweet entry zone. Ideal time to enter now.";
+      } else if (signal === "buy" && last > eMax && !isNaN(t1Num) && t1Num > eMax && (last - eMax) / (t1Num - eMax) > 0.3) {
+        fallbackStatus = "extended";
+        executionAdvice = isVi
+          ? "Giá đã tăng mạnh quá xa vùng Mua. Vị thế đẹp đã trôi qua, tuyệt đối không mua đuổi (FOMO)."
+          : "Price has surged past the buy entry. Sweet spot passed, avoid FOMO.";
+      } else if (signal === "sell" && last < eMin && !isNaN(t1Num) && t1Num < eMin && (eMin - last) / (eMin - t1Num) > 0.3) {
+        fallbackStatus = "extended";
+        executionAdvice = isVi
+          ? "Giá đã giảm sụt quá xa vùng Bán. Vị thế đẹp đã trôi qua, tuyệt đối không bán đuổi (FOMO)."
+          : "Price has dropped past the sell entry. Sweet spot passed, avoid FOMO.";
+      } else {
+        fallbackStatus = "pending";
+        executionAdvice = isVi
+          ? `Giá chưa hồi về vùng Entry [${entryZone}]. Nên đặt lệnh Limit Chờ, không mở lệnh Market vội.`
+          : `Price hasn't retested entry zone [${entryZone}]. Recommended to set Limit Order.`;
+      }
+    }
+  }
 
   return {
     signal,
@@ -1155,34 +1354,18 @@ export function buildFallbackSignal(
       bias:
         signal === "buy"
           ? isVi
-            ? "Ưu tiên Long khi giá củng cố vùng Hỗ trợ / Order Block"
-            : "Prefer Long on pullback to Support / Order Block"
+            ? `Ưu tiên lệnh Mua (LONG) khi giá pullback về vùng hỗ trợ/Order Block`
+            : `Prefer LONG on pullbacks into support or bullish Order Block`
           : signal === "sell"
             ? isVi
-              ? "Ưu tiên Short khi giá hồi lên Kháng cự / Order Block"
-              : "Prefer Short on rally to Resistance / Order Block"
+              ? `Ưu tiên lệnh Bán (SHORT) khi giá hồi phục lên vùng kháng cự/Order Block`
+              : `Prefer SHORT on rallies into resistance or bearish Order Block`
             : isVi
               ? "Tạm thời quan sát, chờ xác nhận xu hướng rõ nét hơn"
               : "Stay flat, wait for clearer structural bias",
-      entryZone:
-        signal === "buy" && supp
-          ? `${f(supp)} – ${f(last)}`
-          : signal === "sell" && res
-            ? `${f(last)} – ${f(res)}`
-            : undefined,
-      invalidation:
-        signal === "buy" && supp
-          ? f(supp * 0.998)
-          : signal === "sell" && res
-            ? f(res * 1.002)
-            : undefined,
-      targets: [
-        signal === "buy" && res
-          ? f(res)
-          : signal === "sell" && supp
-            ? f(supp)
-            : f(last),
-      ].filter(Boolean),
+      entryZone,
+      invalidation,
+      targets,
       management: isVi
         ? "Quản lý rủi ro tối đa 1-2% tài khoản cho mỗi vị thế."
         : "Risk max 1-2% per position.",
@@ -1246,10 +1429,39 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
     const finalConfidence =
       Math.abs(pre.net) >= 1.5 ? alignedConfidence : object.confidence;
 
+    const rawSupp = input.indicators.sr.supports.find((s) => s < input.last);
+    const rawRes = input.indicators.sr.resistances.find((r) => r > input.last);
+
+    const targets = ensureThreeTargets(
+      object.tradePlan?.targets,
+      finalSignal,
+      input.last,
+      input.decimals,
+      rawSupp,
+      rawRes,
+    );
+
+    const tradePlan = object.tradePlan
+      ? {
+          ...object.tradePlan,
+          targets,
+        }
+      : {
+          bias:
+            finalSignal === "buy"
+              ? "Long bias on support pullback"
+              : finalSignal === "sell"
+                ? "Short bias on resistance rally"
+                : "Stay flat",
+          entryZone: `${input.last.toFixed(input.decimals)}`,
+          targets,
+        };
+
     return {
       ...object,
       signal: finalSignal,
       confidence: finalConfidence,
+      tradePlan,
       symbol: input.symbol,
       timeframe: input.timeframe,
       last: input.last,
