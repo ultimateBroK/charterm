@@ -168,11 +168,80 @@ export function saveBacktestSettings(settings: Partial<BacktestSettings>) {
  * - Gold (XAUUSD): 100 oz per lot
  * - Silver (XAGUSD): 5,000 oz per lot
  */
+/**
+ * Standard CFD / Crypto Contract Size multiplier:
+ * - Crypto (BTC, ETH, SOL...): 1 unit per lot
+ * - Indices (US30, SPX, NAS...): 1 unit per lot
+ * - Gold (XAUUSD): 100 oz per lot
+ * - Silver (XAGUSD): 5,000 oz per lot
+ * - Forex: 100,000 base units per lot
+ */
 export function getContractSize(symbol: string): number {
   const sym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
-  if (sym.includes("XAU")) return 100;
-  if (sym.includes("XAG")) return 5000;
+
+  // Crypto: 1 Lot = 1 Coin
+  if (
+    sym.includes("BTC") ||
+    sym.includes("ETH") ||
+    sym.includes("SOL") ||
+    sym.includes("BNB") ||
+    sym.includes("XRP") ||
+    sym.includes("ADA") ||
+    sym.includes("DOGE") ||
+    sym.includes("AVAX") ||
+    sym.includes("DOT") ||
+    sym.includes("LINK") ||
+    sym.includes("MATIC") ||
+    sym.includes("NEAR")
+  ) {
+    return 1;
+  }
+
+  // Stock Indices: 1 Lot = 1 Index Contract
+  if (
+    sym.includes("US30") ||
+    sym.includes("SPX") ||
+    sym.includes("NAS") ||
+    sym.includes("NDX") ||
+    sym.includes("GER30") ||
+    sym.includes("DAX") ||
+    sym.includes("FTSE") ||
+    sym.includes("NIKKEI") ||
+    sym.includes("JP225")
+  ) {
+    return 1;
+  }
+
+  if (sym.includes("XAU") || sym.includes("GOLD")) return 100;
+  if (sym.includes("XAG") || sym.includes("SILVER")) return 5000;
+  if (sym.includes("OIL") || sym.includes("WTI") || sym.includes("BRENT")) return 1000;
+
   return 100000; // Standard Forex Lot
+}
+
+/**
+ * Pip / Point Multiplier for distance reporting:
+ */
+export function getSymbolPipMultiplier(symbol: string): number {
+  const sym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
+  if (
+    sym.includes("BTC") ||
+    sym.includes("ETH") ||
+    sym.includes("SOL") ||
+    sym.includes("BNB") ||
+    sym.includes("US30") ||
+    sym.includes("SPX") ||
+    sym.includes("NAS")
+  ) {
+    return 1; // 1 point = $1
+  }
+  if (sym.includes("XAU") || sym.includes("GOLD")) {
+    return 10; // 0.1 USD = 1 point
+  }
+  if (sym.includes("JPY")) {
+    return 100; // 0.01 JPY = 1 pip
+  }
+  return 10000; // 0.0001 Forex = 1 pip
 }
 
 /**
@@ -250,7 +319,40 @@ export function getBacktestRecords(): BacktestRecord[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+
+    let hasChanges = false;
+    const sanitized = parsed.map((r: BacktestRecord) => {
+      const contract = getContractSize(r.symbol);
+      // 1. Fix legacy corrupted records where pnlUsd was calculated with Forex 100,000 contract size for Crypto/Indices
+      if (contract === 1 && r.pnlUsd != null && Math.abs(r.pnlUsd) > 10000 && r.entryPrice && (r.exitPrice || r.stopLoss || r.takeProfit)) {
+        const exit = r.exitPrice || (r.status === "loss" ? r.stopLoss : r.takeProfit) || r.entryPrice;
+        const diff = r.signal === "buy" ? exit - r.entryPrice : r.entryPrice - exit;
+        const lot = r.lotSize || 0.01;
+        r.pnlUsd = Math.round(diff * contract * lot * 100) / 100;
+        hasChanges = true;
+      }
+      // 2. Fix records erroneously marked closed by old past candles before createdAt timestamp
+      if (r.exitDate && r.createdAt) {
+        const exitTime = new Date(r.exitDate).getTime();
+        const createTime = new Date(r.createdAt).getTime();
+        if (exitTime < createTime - 30000) {
+          r.status = "pending";
+          r.exitPrice = undefined;
+          r.exitDate = undefined;
+          r.pnlPips = undefined;
+          r.pnlUsd = undefined;
+          r.rrRatio = undefined;
+          hasChanges = true;
+        }
+      }
+      return r;
+    });
+
+    if (hasChanges) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+    }
+    return sanitized;
   } catch (e) {
     console.error("Failed to load backtest records", e);
     return [];

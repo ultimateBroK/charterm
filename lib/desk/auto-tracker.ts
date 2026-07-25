@@ -1,5 +1,5 @@
 import type { BacktestRecord, EntryExecutionMode } from "./backtest";
-import { updateBacktestRecord } from "./backtest";
+import { updateBacktestRecord, getContractSize, getSymbolPipMultiplier } from "./backtest";
 
 export type AutoTrackerProgress = {
   totalPending: number;
@@ -137,9 +137,25 @@ export function evaluateTradeOutcome(
   }
 
   const createdTime = new Date(record.createdAt).getTime();
-  const futureBars = bars.filter((b) => b.timestamp >= createdTime - 60000);
-  const evalBars = futureBars.length > 0 ? futureBars : bars;
-  const lastBar = evalBars[evalBars.length - 1] || bars[bars.length - 1];
+  // Filter ONLY candles that occurred AT or AFTER signal creation (5-min candle buffer)
+  const evalBars = bars.filter((b) => b.timestamp >= createdTime - 5 * 60 * 1000);
+  const lastBar = bars[bars.length - 1];
+  const currentPrice = lastBar?.close ?? entryPrice;
+
+  if (evalBars.length === 0) {
+    // No new completed candles after signal creation -> setup remains PENDING
+    return {
+      status: "pending",
+      isTriggered: record.status === "filled",
+      entryPrice: Number(entryPrice.toFixed(5)),
+      stopLoss: Number(stopLoss.toFixed(5)),
+      takeProfit: Number(takeProfit.toFixed(5)),
+      currentPrice: Number(currentPrice.toFixed(5)),
+      pnlPips: 0,
+      pnlUsd: 0,
+      summaryText: `⏳ Pending Entry · Waiting for future price action (Signal price: ${entryPrice})`,
+    };
+  }
 
   let isTriggered = mode === "market" || record.status === "filled";
   let resolvedStatus: "win" | "loss" | "filled" | "pending" = "pending";
@@ -197,16 +213,14 @@ export function evaluateTradeOutcome(
     resolvedStatus = "filled";
   }
 
-  const currentPrice = lastBar?.close ?? entryPrice;
-  const mult = record.symbol.includes("JPY") ? 100 : 10000;
+  const mult = getSymbolPipMultiplier(record.symbol);
   const targetExit = exitPrice ?? currentPrice;
   const isLong = record.signal === "buy";
   const diff = isLong ? targetExit - entryPrice : entryPrice - targetExit;
   const pnlPips = Math.round(diff * mult * 10) / 10;
   const lot = record.lotSize || 0.1;
 
-  const sym = record.symbol.toUpperCase();
-  const contract = sym.includes("XAU") ? 100 : sym.includes("XAG") ? 5000 : 100000;
+  const contract = getContractSize(record.symbol);
   const pnlUsd = Math.round(diff * contract * lot * 100) / 100;
 
   const initialRisk = Math.abs(entryPrice - stopLoss);
