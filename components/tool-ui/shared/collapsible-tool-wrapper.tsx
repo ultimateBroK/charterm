@@ -1,0 +1,87 @@
+"use client";
+
+import React, { useState } from "react";
+import { ChevronDown, ChevronUp, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export interface CollapsibleToolWrapperProps {
+  title: string;
+  badge?: string;
+  icon?: React.ReactNode;
+  status?: "running" | "complete" | "error";
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}
+
+export function CollapsibleToolWrapper({
+  title,
+  badge,
+  icon,
+  status = "complete",
+  defaultOpen = false,
+  children,
+  className,
+}: CollapsibleToolWrapperProps) {
+  const [userToggled, setUserToggled] = useState<boolean | null>(null);
+  const isOpen = userToggled ?? (status === "running" ? true : defaultOpen);
+
+  const toggleOpen = () => {
+    setUserToggled(!isOpen);
+  };
+
+  return (
+    <div
+      className={cn(
+        "my-2.5 overflow-hidden rounded-xl border border-border/70 bg-card/80 shadow-xs backdrop-blur-md transition-all duration-200",
+        status === "running" && "border-primary/40 bg-primary/5",
+        className,
+      )}
+    >
+      {/* Accordion Trigger Header */}
+      <button
+        type="button"
+        onClick={toggleOpen}
+        className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent/40 active:scale-[0.995]"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          {status === "running" ? (
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+          ) : status === "error" ? (
+            <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
+          ) : (
+            icon ?? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+          )}
+          <span className="truncate text-xs font-semibold text-foreground sm:text-sm">
+            {title}
+          </span>
+          {badge ? (
+            <span className="hidden sm:inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/20">
+              {badge}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[11px] font-medium text-muted-foreground">
+            {isOpen ? "Thu gọn" : "Xem chi tiết"}
+          </span>
+          <div className="rounded-md p-1 text-muted-foreground hover:text-foreground transition-colors">
+            {isOpen ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </div>
+        </div>
+      </button>
+
+      {/* Accordion Content Body */}
+      {isOpen && (
+        <div className="border-t border-border/40 bg-background/50 p-3 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}

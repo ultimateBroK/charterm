@@ -1,0 +1,221 @@
+"use client";
+
+import React, { useState } from "react";
+import {
+  CheckCircle2,
+  Circle,
+  Loader2,
+  AlertCircle,
+  ChevronDown,
+  ChevronUp,
+  Workflow,
+  Wrench,
+  Sparkles,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import type { SerializablePlan, SerializablePlanStep } from "./schema";
+
+export interface PlanProps {
+  plan: SerializablePlan;
+  className?: string;
+}
+
+export function PlanView({ plan, className }: PlanProps) {
+  const [isPlanCollapsed, setIsPlanCollapsed] = useState(false);
+
+  const completedCount = plan.steps.filter(
+    (s) => s.status === "completed",
+  ).length;
+  const totalSteps = plan.steps.length;
+
+  return (
+    <div
+      data-tool-ui-id={plan.id}
+      data-slot="plan-tracker"
+      className={cn(
+        "my-3.5 rounded-xl border border-primary/20 bg-card/80 p-4 shadow-sm backdrop-blur-md transition-all duration-200",
+        className,
+      )}
+    >
+      {/* Plan Main Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Workflow className="h-4 w-4" />
+          </div>
+          <div>
+            <h4 className="text-xs font-bold tracking-tight text-foreground sm:text-sm">
+              {plan.title}
+            </h4>
+            {plan.description ? (
+              <p className="text-[11px] text-muted-foreground line-clamp-1">
+                {plan.description}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+            {completedCount}/{totalSteps} hoàn tất
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setIsPlanCollapsed(!isPlanCollapsed)}
+            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            title={isPlanCollapsed ? "Mở rộng kế hoạch" : "Thu gọn kế hoạch"}
+          >
+            {isPlanCollapsed ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronUp className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Plan Steps Accordions */}
+      {!isPlanCollapsed && (
+        <div className="mt-3 space-y-2.5">
+          {plan.steps.map((step, idx) => (
+            <CollapsiblePlanStepItem
+              key={step.id || idx}
+              step={step}
+              index={idx}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CollapsiblePlanStepItem({
+  step,
+  index,
+}: {
+  step: SerializablePlanStep;
+  index: number;
+}) {
+  const [isOpen, setIsOpen] = useState(
+    step.status === "in_progress" || step.status === "failed",
+  );
+
+  const renderStatusIcon = () => {
+    switch (step.status) {
+      case "completed":
+        return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />;
+      case "in_progress":
+        return <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />;
+      case "failed":
+        return <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />;
+      default:
+        return <Circle className="h-4 w-4 shrink-0 text-muted-foreground/40" />;
+    }
+  };
+
+  const getStatusBadge = () => {
+    switch (step.status) {
+      case "completed":
+        return (
+          <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500 border border-emerald-500/20">
+            Hoàn thành
+          </span>
+        );
+      case "in_progress":
+        return (
+          <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/20 animate-pulse">
+            Đang xử lý...
+          </span>
+        );
+      case "failed":
+        return (
+          <span className="rounded bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive border border-destructive/20">
+            Thất bại
+          </span>
+        );
+      default:
+        return (
+          <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            Chờ thực hiện
+          </span>
+        );
+    }
+  };
+
+  return (
+    <div
+      className={cn(
+        "group overflow-hidden rounded-lg border transition-all duration-200",
+        step.status === "in_progress"
+          ? "border-primary/40 bg-primary/5 shadow-xs"
+          : step.status === "completed"
+            ? "border-border/50 bg-card/60"
+            : step.status === "failed"
+              ? "border-destructive/30 bg-destructive/5"
+              : "border-border/30 bg-card/30 opacity-80 hover:opacity-100",
+      )}
+    >
+      {/* Collapsible Step Header */}
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex w-full items-center justify-between gap-3 p-3 text-left transition-colors hover:bg-accent/40"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          {renderStatusIcon()}
+          <span
+            className={cn(
+              "truncate text-xs font-semibold leading-tight",
+              step.status === "in_progress"
+                ? "text-foreground"
+                : step.status === "completed"
+                  ? "text-muted-foreground font-medium"
+                  : "text-muted-foreground",
+            )}
+          >
+            Bước {index + 1}: {step.title}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {step.tool ? (
+            <span className="hidden sm:inline-flex items-center gap-1 rounded bg-secondary/80 px-2 py-0.5 text-[10px] font-mono text-muted-foreground border border-border/40">
+              <Wrench className="h-2.5 w-2.5 text-primary" />
+              {step.tool}
+            </span>
+          ) : null}
+
+          {getStatusBadge()}
+
+          <div className="text-muted-foreground group-hover:text-foreground transition-colors">
+            {isOpen ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </div>
+        </div>
+      </button>
+
+      {/* Collapsible Body Content */}
+      {isOpen && (
+        <div className="border-t border-border/30 bg-background/40 p-3 pt-2.5 text-xs text-muted-foreground space-y-2.5">
+          {step.description ? (
+            <p className="text-[11px] leading-relaxed text-foreground/80">
+              {step.description}
+            </p>
+          ) : null}
+
+          {step.tool ? (
+            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground pt-1 border-t border-border/20">
+              <Sparkles className="h-3 w-3 text-primary/70" />
+              <span>Công cụ phụ trách: <code className="font-mono font-semibold text-primary">{step.tool}</code></span>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
