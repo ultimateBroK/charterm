@@ -33,7 +33,7 @@ type PutBody = {
   dataSource?: unknown;
 };
 
-/** PUT { symbols?: string[], dataSource?: 'dukascopy' | 'gate' } */
+/** PUT { symbols?: string[], dataSource?: 'gate' } */
 export async function PUT(req: Request) {
   try {
     let body: PutBody;

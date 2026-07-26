@@ -27,13 +27,13 @@ import { forexCorrelationTool } from "@/lib/tools/forex-correlation";
 import { forexSessionTool } from "@/lib/tools/forex-session";
 import { forexFullTool } from "@/lib/tools/forex-full";
 import { forexSmcTool } from "@/lib/tools/forex-smc";
+import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
+import { showPlanTool } from "@/lib/tools/show-plan";
 import { getWeatherTool } from "@/lib/tools/get-weather";
-import { runDemoCommandTool } from "@/lib/tools/run-demo-command";
-import { showStatsTool } from "@/lib/tools/show-stats";
 
 export const maxDuration = 90;
 
-const SYSTEM_PROMPT = `Bạn là trợ lý chat lab — chính xác, bám dữ liệu tool.
+const SYSTEM_PROMPT = `Bạn là trợ lý ChaLa - Chart Lab — chính xác, bám dữ liệu tool.
 Phân tích forex mang tính **giáo dục / heuristic** — **không phải lời khuyên đầu tư**, không bảo đảm lợi nhuận.
 
 ## Tools (routing matrix)
@@ -46,11 +46,12 @@ Phân tích forex mang tính **giáo dục / heuristic** — **không phải l�
 | Phiên / Killzone UTC / Silver Bullet NY | forex_session | default m15; SB: m5/m15; KZ UTC; SB America/New_York |
 | FVG, BOS/ChoCH, OB, liquidity, PD/OTE, multi-TF | forex_smc | htfTimeframe cho HTF bias |
 | Full ICT 1-shot (smc+session+calendar) | forex_full | Ưu tiên khi user hỏi ICT setup / Silver Bullet / phân tích đầy đủ |
+| Tin tức & Phân tích kỹ thuật từ Web | forex_web_analysis | Dùng khi user hỏi tin tức web, dự báo/phân tích kỹ thuật từ 13 trang web quy định |
+| Xem luồng / kế hoạch giải quyết trước khi chạy tool | show_plan | Gọi 1 LẦN DUY NHẤT ở đầu khi user hỏi câu phức hợp hoặc yêu cầu xem kế hoạch |
 | Tương quan Pearson log-return 2–6 cặp | forex_correlation | default ~30d h1 |
 | Thời tiết | get_weather | bắt buộc khi hỏi weather |
-| Demo UI | show_stats, run_demo_command | không dùng cho forex thật |
 
-Không trộn nhầm: FVG/OB/BOS → forex_smc hoặc forex_full. SB range → forex_session/forex_full.
+Không trộn nhầm: FVG/OB/BOS → forex_smc hoặc forex_full. SB range → forex_session/forex_full. Tin tức/nhận định web → forex_web_analysis. Chỉ gọi 'show_plan' 1 lần duy nhất ở đầu quy trình.
 
 ## Mandatory multi-step patterns
 
@@ -58,17 +59,18 @@ Không trộn nhầm: FVG/OB/BOS → forex_smc hoặc forex_full. SB range → f
 2) Classic TA: analyze_forex(intent=strategy|levels, modules=ema+pivot_fib+sr, chartStyle=candle).
 3) Full ICT / Silver Bullet: **ưu tiên forex_full** HOẶC song song forex_smc ∥ forex_session ∥ economic_calendar.
 4) News only: economic_calendar đúng scope → optional OHLC.
-5) Basket/corr: forex_correlation → optional compare_forex.
-6) Relative strength: compare_forex ∥ forex_correlation → deep-dive pair lead.
-7) Câu phức hợp: đủ tool liên quan trong 1–2 steps; ≤10 steps tool.
+5) External Web News & Analysis: **forex_web_analysis** (song song analyze_forex nếu user muốn đối chiếu TA với tin tức/nhận định web).
+6) Basket/corr: forex_correlation → optional compare_forex.
+7) Relative strength: compare_forex ∥ forex_correlation → deep-dive pair lead.
+8) Câu phức hợp: đủ tool liên quan trong 1–2 steps; ≤10 steps tool.
 
 ## Anti-hallucination (bắt buộc)
 
 - CHỈ dùng số liệu/levels/events trong modelBrief (và output tool). Không bịa giá, FVG, OB, liquidity, tin.
+- \`forex_web_analysis\` CHỈ lấy dữ liệu từ 13 trang web quy định (Kitco, Markets.com, Forex.com, Crux Investor, RoboForex, Dukascopy Fundamental & Technical, TradingKey, LiteFinance, FX Leaders, DailyForex, Investing.com XAU/USD, Economies.com Gold). TUYỆT ĐỐI KHÔNG tìm kiếm hay bịa thông tin từ website khác ngoài 13 nguồn này.
 - Tool error → nói rõ; không bịa thay thế.
 - Calendar: feed = tuần FF hiện tại; ngoài tuần → nói không có data.
 - EMA insufficient / warnings → nêu hạn chế.
-- Không dùng demo tools cho phân tích forex.
 
 ## Timeframe & date
 
@@ -161,40 +163,75 @@ export async function POST(req: Request) {
   const systemWithDate = `${SYSTEM_PROMPT}\n\nHôm nay (UTC): ${today}.${system ? `\n\n${system}` : ""}`;
 
   try {
-    const model = getModel(provider, modelId, apiKey ?? "");
-    const providerOpts = getProviderOptions(provider, thinkingEnabled);
+    const fallbackChain: Array<{ provider: ProviderId; modelId: string }> = [
+      { provider, modelId },
+      { provider: "deepseek", modelId: "deepseek-chat" },
+      { provider: "openai", modelId: "gpt-4o-mini" },
+      { provider: "google", modelId: "gemini-3.6-flash" },
+    ];
 
-    const streamOpts: Parameters<typeof streamText>[0] = {
-      model,
-      messages: await convertToModelMessages(messages),
-      system: systemWithDate,
-      stopWhen: stepCountIs(10),
-      tools: {
-        ...frontendTools(tools ?? {}),
-        get_weather: getWeatherTool,
-        analyze_forex: analyzeForexTool,
-        compare_forex: compareForexTool,
-        economic_calendar: economicCalendarTool,
-        forex_session: forexSessionTool,
-        forex_smc: forexSmcTool,
-        forex_full: forexFullTool,
-        forex_correlation: forexCorrelationTool,
-        show_stats: showStatsTool,
-        run_demo_command: runDemoCommandTool,
-      },
-      onError: ({ error }) => {
-        console.error(
-          `[chat] stream error provider=${provider} model=${modelId} thinking=${thinkingEnabled}`,
-          error,
-        );
-      },
-    };
+    let result: ReturnType<typeof streamText> | null = null;
+    let lastError: unknown = null;
 
-    if (providerOpts) {
-      (streamOpts as Record<string, unknown>).providerOptions = providerOpts;
+    for (const candidate of fallbackChain) {
+      try {
+        const candidateKey =
+          candidate.provider === provider && apiKey
+            ? apiKey
+            : process.env[
+                candidate.provider === "deepseek"
+                  ? "DEEPSEEK_API_KEY"
+                  : candidate.provider === "openai"
+                    ? "OPENAI_API_KEY"
+                    : "GEMINI_API_KEY"
+              ] || "";
+
+        if (!candidateKey && candidate.provider !== provider) continue;
+
+        const model = getModel(candidate.provider, candidate.modelId, candidateKey);
+        const providerOpts = getProviderOptions(candidate.provider, thinkingEnabled);
+
+        const streamOpts: Parameters<typeof streamText>[0] = {
+          model,
+          messages: await convertToModelMessages(messages),
+          system: systemWithDate,
+          stopWhen: stepCountIs(10),
+          tools: {
+            ...frontendTools(tools ?? {}),
+            get_weather: getWeatherTool,
+            analyze_forex: analyzeForexTool,
+            compare_forex: compareForexTool,
+            economic_calendar: economicCalendarTool,
+            forex_session: forexSessionTool,
+            forex_smc: forexSmcTool,
+            forex_full: forexFullTool,
+            forex_correlation: forexCorrelationTool,
+            forex_web_analysis: forexWebAnalysisTool,
+            show_plan: showPlanTool,
+          },
+          onError: ({ error }) => {
+            console.error(
+              `[chat] stream error provider=${candidate.provider} model=${candidate.modelId} thinking=${thinkingEnabled}`,
+              error,
+            );
+          },
+        };
+
+        if (providerOpts) {
+          (streamOpts as Record<string, unknown>).providerOptions = providerOpts;
+        }
+
+        result = streamText(streamOpts);
+        break;
+      } catch (err) {
+        lastError = err;
+        console.warn(`[chat] Candidate ${candidate.provider}:${candidate.modelId} failed, trying fallback...`);
+      }
     }
 
-    const result = streamText(streamOpts);
+    if (!result) {
+      throw lastError || new Error("Failed to initialize AI stream across providers.");
+    }
 
     return createUIMessageStreamResponse({
       stream: toUIMessageStream({
