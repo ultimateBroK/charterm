@@ -11,6 +11,8 @@ import { SessionPanel } from "@/components/forex/session-panel";
 import { SmcPanel } from "@/components/forex/smc-panel";
 import { Chart } from "@/components/tool-ui/chart";
 import { safeParseSerializableChart } from "@/components/tool-ui/chart/schema";
+import { LinkPreviewList } from "@/components/tool-ui/link-preview/link-preview";
+import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
 import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
 
 function LoadingRow({ label }: { label: string }) {
@@ -179,16 +181,14 @@ function ForexAnalyzeRender({
   status?: { type: string };
   args?: { symbol?: string; timeframe?: string; fromDate?: string };
 }) {
-  if (status?.type === "running" || result == null) {
-    const hint = [
-      args?.symbol?.toUpperCase(),
-      args?.timeframe?.toUpperCase(),
-      args?.fromDate,
-    ]
-      .filter(Boolean)
-      .join(" · ");
+  const isRunning = status?.type === "running" || result == null;
+  const title = `Biểu đồ & Phân tích kỹ thuật ${args?.symbol?.toUpperCase() ?? "Forex"}`;
+
+  if (isRunning) {
     return (
-      <LoadingRow label={`Đang lấy ${hint || "forex"} (Gate TradFi)…`} />
+      <CollapsibleToolWrapper title={title} badge="Phân tích kỹ thuật" status="running">
+        <LoadingRow label="Đang lấy dữ liệu nến & chỉ báo kỹ thuật…" />
+      </CollapsibleToolWrapper>
     );
   }
 
@@ -198,10 +198,18 @@ function ForexAnalyzeRender({
     "error" in result &&
     typeof (result as { error: unknown }).error === "string"
   ) {
-    return <ErrorCard message={(result as { error: string }).error} />;
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+        <ErrorCard message={(result as { error: string }).error} />
+      </CollapsibleToolWrapper>
+    );
   }
 
-  return <ChartFromResult result={result} />;
+  return (
+    <CollapsibleToolWrapper title={title} badge="Phân tích kỹ thuật" status="complete">
+      <ChartFromResult result={result} />
+    </CollapsibleToolWrapper>
+  );
 }
 
 function ForexCompareRender({
@@ -211,8 +219,15 @@ function ForexCompareRender({
   result?: unknown;
   status?: { type: string };
 }) {
-  if (status?.type === "running" || result == null) {
-    return <LoadingRow label="Đang so sánh các cặp forex…" />;
+  const isRunning = status?.type === "running" || result == null;
+  const title = "So sánh tương quan giá các cặp Forex";
+
+  if (isRunning) {
+    return (
+      <CollapsibleToolWrapper title={title} badge="So sánh" status="running">
+        <LoadingRow label="Đang so sánh các cặp forex…" />
+      </CollapsibleToolWrapper>
+    );
   }
 
   if (
@@ -221,10 +236,18 @@ function ForexCompareRender({
     "error" in result &&
     typeof (result as { error: unknown }).error === "string"
   ) {
-    return <ErrorCard message={(result as { error: string }).error} />;
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+        <ErrorCard message={(result as { error: string }).error} />
+      </CollapsibleToolWrapper>
+    );
   }
 
-  return <ChartFromResult result={result} />;
+  return (
+    <CollapsibleToolWrapper title={title} badge="So sánh" status="complete">
+      <ChartFromResult result={result} />
+    </CollapsibleToolWrapper>
+  );
 }
 
 function EconomicCalendarRender({
@@ -234,28 +257,38 @@ function EconomicCalendarRender({
   result?: unknown;
   status?: { type: string };
 }) {
-  if (status?.type === "running" || result == null) {
-    return <LoadingRow label="Đang tải lịch kinh tế (Forex Factory)…" />;
+  const isRunning = status?.type === "running" || result == null;
+  const title = "Lịch kinh tế (Forex Factory)";
+
+  if (isRunning) {
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lịch kinh tế" status="running">
+        <LoadingRow label="Đang tải lịch kinh tế (Forex Factory)…" />
+      </CollapsibleToolWrapper>
+    );
   }
+
   if (
     typeof result === "object" &&
     result !== null &&
     "error" in result &&
     typeof (result as { error: unknown }).error === "string"
   ) {
-    return <ErrorCard message={(result as { error: string }).error} />;
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+        <ErrorCard message={(result as { error: string }).error} />
+      </CollapsibleToolWrapper>
+    );
   }
+
   if (
     typeof result !== "object" ||
     result === null ||
     (result as { kind?: string }).kind !== "economic_calendar"
   ) {
-    return (
-      <div className="my-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-        Không parse được economic calendar
-      </div>
-    );
+    return null;
   }
+
   const r = result as {
     events: Array<{
       title: string;
@@ -271,17 +304,24 @@ function EconomicCalendarRender({
     highImpactCount?: number;
     cached?: boolean;
   };
+
   return (
-    <div className="my-2">
-      <CalendarPanel
-        variant="compact"
-        events={r.events}
-        from={r.from}
-        to={r.to}
-        highImpactCount={r.highImpactCount}
-        cached={r.cached}
-      />
-    </div>
+    <CollapsibleToolWrapper
+      title={title}
+      badge={`${r.events?.length ?? 0} sự kiện`}
+      status="complete"
+    >
+      <div className="my-1">
+        <CalendarPanel
+          variant="compact"
+          events={r.events}
+          from={r.from}
+          to={r.to}
+          highImpactCount={r.highImpactCount}
+          cached={r.cached}
+        />
+      </div>
+    </CollapsibleToolWrapper>
   );
 }
 
@@ -294,32 +334,38 @@ function ForexSessionRender({
   status?: { type: string };
   args?: { symbol?: string };
 }) {
-  if (status?.type === "running" || result == null) {
+  const isRunning = status?.type === "running" || result == null;
+  const title = `Phân tích Phiên & Silver Bullet ${args?.symbol?.toUpperCase() ?? ""}`;
+
+  if (isRunning) {
     return (
-      <LoadingRow
-        label={`Đang phân tích phiên ${args?.symbol?.toUpperCase() ?? "forex"}…`}
-      />
+      <CollapsibleToolWrapper title={title} badge="Phiên giao dịch" status="running">
+        <LoadingRow label="Đang phân tích phiên giao dịch…" />
+      </CollapsibleToolWrapper>
     );
   }
+
   if (
     typeof result === "object" &&
     result !== null &&
     "error" in result &&
     typeof (result as { error: unknown }).error === "string"
   ) {
-    return <ErrorCard message={(result as { error: string }).error} />;
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+        <ErrorCard message={(result as { error: string }).error} />
+      </CollapsibleToolWrapper>
+    );
   }
+
   if (
     typeof result !== "object" ||
     result === null ||
     (result as { kind?: string }).kind !== "forex_session"
   ) {
-    return (
-      <div className="my-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-        Không parse được session analysis
-      </div>
-    );
+    return null;
   }
+
   const r = result as {
     symbol: string;
     timeframe: string;
@@ -365,10 +411,13 @@ function ForexSessionRender({
       }>;
     };
   };
+
   return (
-    <div className="my-2">
-      <SessionPanel {...r} />
-    </div>
+    <CollapsibleToolWrapper title={title} badge="Phiên giao dịch" status="complete">
+      <div className="my-1">
+        <SessionPanel {...r} />
+      </div>
+    </CollapsibleToolWrapper>
   );
 }
 
@@ -381,29 +430,38 @@ function ForexSmcRender({
   status?: { type: string };
   args?: { symbol?: string; timeframe?: string };
 }) {
-  if (status?.type === "running" || result == null) {
-    const hint = [args?.symbol, args?.timeframe].filter(Boolean).join(" · ");
-    return <LoadingRow label={`Đang phân tích SMC ${hint || "…"}`} />;
+  const isRunning = status?.type === "running" || result == null;
+  const title = `Cấu trúc thị trường SMC ${args?.symbol?.toUpperCase() ?? ""}`;
+
+  if (isRunning) {
+    return (
+      <CollapsibleToolWrapper title={title} badge="SMC" status="running">
+        <LoadingRow label="Đang phân tích cấu trúc SMC…" />
+      </CollapsibleToolWrapper>
+    );
   }
+
   if (
     typeof result === "object" &&
     result !== null &&
     "error" in result &&
     typeof (result as { error: unknown }).error === "string"
   ) {
-    return <ErrorCard message={(result as { error: string }).error} />;
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+        <ErrorCard message={(result as { error: string }).error} />
+      </CollapsibleToolWrapper>
+    );
   }
+
   if (
     typeof result !== "object" ||
     result === null ||
     (result as { kind?: string }).kind !== "forex_smc"
   ) {
-    return (
-      <div className="my-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-        Không parse được SMC analysis
-      </div>
-    );
+    return null;
   }
+
   const r = result as {
     symbol: string;
     timeframe: string;
@@ -448,10 +506,13 @@ function ForexSmcRender({
     };
     nearestLevels: { support?: number; resistance?: number };
   };
+
   return (
-    <div className="my-2">
-      <SmcPanel {...r} />
-    </div>
+    <CollapsibleToolWrapper title={title} badge="SMC" status="complete">
+      <div className="my-1">
+        <SmcPanel {...r} />
+      </div>
+    </CollapsibleToolWrapper>
   );
 }
 
@@ -462,28 +523,38 @@ function ForexCorrelationRender({
   result?: unknown;
   status?: { type: string };
 }) {
-  if (status?.type === "running" || result == null) {
-    return <LoadingRow label="Đang tính correlation…" />;
+  const isRunning = status?.type === "running" || result == null;
+  const title = "Ma trận tương quan Pearson";
+
+  if (isRunning) {
+    return (
+      <CollapsibleToolWrapper title={title} badge="Tương quan" status="running">
+        <LoadingRow label="Đang tính ma trận tương quan…" />
+      </CollapsibleToolWrapper>
+    );
   }
+
   if (
     typeof result === "object" &&
     result !== null &&
     "error" in result &&
     typeof (result as { error: unknown }).error === "string"
   ) {
-    return <ErrorCard message={(result as { error: string }).error} />;
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+        <ErrorCard message={(result as { error: string }).error} />
+      </CollapsibleToolWrapper>
+    );
   }
+
   if (
     typeof result !== "object" ||
     result === null ||
     (result as { kind?: string }).kind !== "forex_correlation"
   ) {
-    return (
-      <div className="my-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-        Không parse được correlation
-      </div>
-    );
+    return null;
   }
+
   const r = result as {
     symbols: string[];
     matrix: Array<Array<number | null>>;
@@ -497,10 +568,13 @@ function ForexCorrelationRender({
     from?: string;
     to?: string;
   };
+
   return (
-    <div className="my-2">
-      <CorrelationPanel {...r} />
-    </div>
+    <CollapsibleToolWrapper title={title} badge="Tương quan" status="complete">
+      <div className="my-1">
+        <CorrelationPanel {...r} />
+      </div>
+    </CollapsibleToolWrapper>
   );
 }
 
@@ -513,48 +587,137 @@ function ForexFullRender({
   status?: { type: string };
   args?: { symbol?: string; timeframe?: string };
 }) {
-  if (status?.type === "running" || result == null) {
-    const hint = [args?.symbol, args?.timeframe].filter(Boolean).join(" · ");
+  const isRunning = status?.type === "running" || result == null;
+  const title = `Phân tích tổng hợp ICT Full ${args?.symbol?.toUpperCase() ?? ""}`;
+
+  if (isRunning) {
     return (
-      <LoadingRow label={`Đang full ICT ${hint || "…"} (SMC+Session+Calendar)…`} />
+      <CollapsibleToolWrapper title={title} badge="Full ICT" status="running">
+        <LoadingRow label="Đang tổng hợp phân tích ICT Full…" />
+      </CollapsibleToolWrapper>
     );
   }
+
   if (
     typeof result === "object" &&
     result !== null &&
     "error" in result &&
     typeof (result as { error: unknown }).error === "string"
   ) {
-    return <ErrorCard message={(result as { error: string }).error} />;
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+        <ErrorCard message={(result as { error: string }).error} />
+      </CollapsibleToolWrapper>
+    );
   }
+
   if (
     typeof result !== "object" ||
     result === null ||
     (result as { kind?: string }).kind !== "forex_full"
   ) {
-    return (
-      <div className="my-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-        Không parse được forex_full
-      </div>
-    );
+    return null;
   }
+
   const r = result as {
     smc?: unknown;
     session?: unknown;
     calendar?: unknown;
     errors?: string[];
   };
+
   return (
-    <div className="my-2 flex w-full max-w-(--thread-max-width) flex-col gap-2">
-      {r.errors?.length ? (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-          Partial: {r.errors.join(" · ")}
-        </div>
-      ) : null}
-      <ForexSmcRender result={r.smc} status={{ type: "complete" }} />
-      <ForexSessionRender result={r.session} status={{ type: "complete" }} />
-      <EconomicCalendarRender result={r.calendar} status={{ type: "complete" }} />
-    </div>
+    <CollapsibleToolWrapper title={title} badge="Full ICT" status="complete">
+      <div className="my-1 flex w-full max-w-(--thread-max-width) flex-col gap-2">
+        {r.errors?.length ? (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            Partial: {r.errors.join(" · ")}
+          </div>
+        ) : null}
+        <ForexSmcRender result={r.smc} status={{ type: "complete" }} />
+        <ForexSessionRender result={r.session} status={{ type: "complete" }} />
+        <EconomicCalendarRender result={r.calendar} status={{ type: "complete" }} />
+      </div>
+    </CollapsibleToolWrapper>
+  );
+}
+
+function ForexWebAnalysisRender({
+  result,
+  status,
+}: {
+  result?: unknown;
+  status: { type: string };
+}) {
+  const isRunning = status.type === "running" || result == null;
+  const title = "Tin tức & Phân tích Forex từ Web";
+
+  if (isRunning) {
+    return (
+      <CollapsibleToolWrapper title={title} badge="Tin tức Web" status="running">
+        <LoadingRow label="Đang cào & tổng hợp phân tích tin tức web..." />
+      </CollapsibleToolWrapper>
+    );
+  }
+
+  if (
+    typeof result === "object" &&
+    result !== null &&
+    "error" in result &&
+    typeof (result as { error: unknown }).error === "string"
+  ) {
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+        <ErrorCard message={(result as { error: string }).error} />
+      </CollapsibleToolWrapper>
+    );
+  }
+
+  if (
+    typeof result !== "object" ||
+    result === null ||
+    (result as { kind?: string }).kind !== "forex_web_analysis"
+  ) {
+    return null;
+  }
+
+  const r = result as {
+    fetchedAt: string;
+    totalArticles: number;
+    articles: Array<{
+      title: string;
+      url: string;
+      source: string;
+      sourceKey: string;
+      category: "technical" | "fundamental";
+      symbol: string;
+      snippet: string;
+    }>;
+  };
+
+  const listData = {
+    id: `link-preview-${Date.now()}`,
+    title: "Tin tức & Phân tích Forex từ Web",
+    totalCount: r.totalArticles,
+    articles: r.articles.map((a, i) => ({
+      id: `article-${i}-${a.sourceKey}`,
+      href: a.url,
+      title: a.title,
+      description: a.snippet,
+      siteName: a.source,
+      symbol: a.symbol,
+      category: a.category,
+    })),
+  };
+
+  return (
+    <CollapsibleToolWrapper
+      title={title}
+      badge={`${r.totalArticles} bài báo`}
+      status="complete"
+    >
+      <LinkPreviewList data={listData} />
+    </CollapsibleToolWrapper>
   );
 }
 
@@ -593,5 +756,10 @@ export const forexToolkit: Toolkit = {
     type: "backend",
     display: "standalone",
     render: ForexCorrelationRender,
+  },
+  forex_web_analysis: {
+    type: "backend",
+    display: "standalone",
+    render: ForexWebAnalysisRender,
   },
 };
