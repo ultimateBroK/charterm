@@ -1,4 +1,4 @@
-# Chat Lab — Research Desk · DeepSeek V4 Flash
+# ChaLa - Chart Lab — Research Desk · DeepSeek V4 Flash
 
 **Research Desk** cá nhân: Overview / Watchlist / Analyze / Calendar / Sessions + tab **Chat** (assistant-ui + tool-ui + **DeepSeek V4 Flash**, thinking **ON**, `reasoningEffort: max`).
 
@@ -41,7 +41,7 @@ Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: [htt
 | `/sessions` | FX sessions (UTC) · ICT killzones (**NY**) · Silver Bullet (NY) |
 | `/chat` | Full AI chat + forex tools |
 
-Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Dukascopy**. Chi tiết: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md).
+Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**. Chi tiết: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md).
 
 ## Tools
 
@@ -128,8 +128,7 @@ Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
 
 ### Cache
 
-- App-level OHLC cache: `.cache/dukascopy/` (and provider-specific caches as used)
-- dukascopy-node raw cache: `.cache/dukascopy-raw/`
+- App-level OHLC cache: `.cache/forex/` (and provider-specific caches as used)
 
 ## Settings
 
@@ -137,7 +136,7 @@ Trong UI (icon bánh răng):
 
 - **Thinking mode** — **mặc định bật**; server dùng `reasoningEffort: max` (đổi bằng `DEEPSEEK_REASONING_EFFORT`)
 - **Theme** — light / dark
-- **Data source** — Dukascopy
+- **Data source** — Gate TradFi
 
 ## Cài thêm tool-ui
 

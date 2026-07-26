@@ -1423,12 +1423,12 @@ const vi: Messages = {
   },
   chat: {
     newChat: "Cuộc trò chuyện mới",
-    showThreads: "Hiện danh sách hội thoại",
-    hideThreads: "Ẩn danh sách hội thoại",
+    showThreads: "Hiện danh sách cuộc trò chuyện",
+    hideThreads: "Ẩn danh sách cuộc trò chuyện",
     fromDesk: "Từ desk",
     fromDeskHint:
       "Dùng gợi ý “Từ desk” bên dưới, hoặc dán vào ô soạn thảo.",
-    threads: "Hội thoại",
+    threads: "Danh sách cuộc trò chuyện",
     welcome: "Hôm nay bạn cần phân tích gì?",
     tagline: "Forex ICT/SMC · lịch kinh tế · phiên giao dịch · Gate TradFi",
     suggestionXauMtf: "XAUUSD H1 + H4: SMC thanh khoản, premium/discount, confluence",

@@ -1,6 +1,6 @@
 {
-  "name": "Chat Lab",
-  "short_name": "Chat Lab",
+  "name": "ChaLa - Chart Lab",
+  "short_name": "ChaLa",
   "description": "Personal forex research desk with SMC tools and DeepSeek reasoning",
   "start_url": "/",
   "display": "standalone",

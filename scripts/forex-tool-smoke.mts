@@ -8,8 +8,6 @@ import { forexSmcTool } from "../lib/tools/forex-smc.ts";
 import { forexCorrelationTool } from "../lib/tools/forex-correlation.ts";
 import { forexFullTool } from "../lib/tools/forex-full.ts";
 import { getWeatherTool } from "../lib/tools/get-weather.ts";
-import { showStatsTool } from "../lib/tools/show-stats.ts";
-import { runDemoCommandTool } from "../lib/tools/run-demo-command.ts";
 
 type Row = { tool: string; ok: boolean; ms: number; summary: string; error?: string };
 
@@ -128,14 +126,6 @@ results.push(
 results.push(
   await run("get_weather", () =>
     exec(getWeatherTool as any, { location: "Hanoi", units: "celsius" }),
-  ),
-);
-
-results.push(await run("show_stats", () => exec(showStatsTool as any, { title: "Smoke" })));
-
-results.push(
-  await run("run_demo_command", () =>
-    exec(runDemoCommandTool as any, { command: "labctl health" }),
   ),
 );
 
