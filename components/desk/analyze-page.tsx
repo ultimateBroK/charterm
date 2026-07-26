@@ -146,10 +146,37 @@ export function AnalyzePage() {
   const loading = series.loading || smc.loading;
   const chatQ = `${symbol} ${timeframe}: phân tích ICT/SMC full — levels, liquidity, premium/discount, multi-TF.`;
 
-  // Candles only depend on series — keep stable when toggling overlays
+  const [liveTick, setLiveTick] = useState<{ price: number; timestamp: number } | null>(null);
+
+  // Subscribe to Realtime Live Tick SSE stream (3s interval)
+  useEffect(() => {
+    setLiveTick(null);
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource(`/api/desk/live-ticks?symbol=${encodeURIComponent(symbol)}`);
+      es.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data && typeof data.price === "number" && Number.isFinite(data.price)) {
+            setLiveTick({ price: data.price, timestamp: data.timestamp });
+          }
+        } catch {
+          /* ignore */
+        }
+      };
+    } catch {
+      /* ignore */
+    }
+
+    return () => {
+      if (es) es.close();
+    };
+  }, [symbol]);
+
+  // Candles update dynamically with live tick prices without remounting chart
   const candles = useMemo((): TradingCandle[] => {
     if (!series.data?.candle?.data) return [];
-    return series.data.candle.data
+    const list = series.data.candle.data
       .filter(
         (d) =>
           d != null &&
@@ -172,7 +199,20 @@ export function AnalyzePage() {
         low: d.low,
         close: d.close,
       }));
-  }, [series.data]);
+
+    if (list.length > 0 && liveTick && typeof liveTick.price === "number") {
+      const lastIdx = list.length - 1;
+      const last = list[lastIdx]!;
+      list[lastIdx] = {
+        ...last,
+        close: liveTick.price,
+        high: Math.max(last.high, liveTick.price),
+        low: Math.min(last.low, liveTick.price),
+      };
+    }
+
+    return list;
+  }, [series.data, liveTick]);
 
   const chartModel = useMemo(() => {
     if (!series.data) {
@@ -718,7 +758,7 @@ export function AnalyzePage() {
           <AnalyzeHero
             symbol={series.data.snapshot.symbol}
             timeframe={series.data.snapshot.timeframe}
-            last={series.data.snapshot.last}
+            last={liveTick?.price ?? series.data.snapshot.last}
             changePct={series.data.snapshot.changePct}
             trend={series.data.snapshot.trend}
             decimals={series.data.snapshot.decimals}
@@ -787,7 +827,7 @@ export function AnalyzePage() {
             <AnalysisDetail
               indicators={series.data.indicators}
               smc={smc.data}
-              last={series.data.snapshot.last}
+              last={liveTick?.price ?? series.data.snapshot.last}
               decimals={series.data.snapshot.decimals}
               bars={candles}
               changePct={series.data.snapshot.changePct}

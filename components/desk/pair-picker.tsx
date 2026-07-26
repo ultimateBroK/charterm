@@ -2,7 +2,7 @@
 
 import { ChevronDownIcon, CheckIcon } from "lucide-react";
 import { listForexSymbols } from "@/lib/forex/instruments";
-import type { ForexTimeframe } from "@/lib/forex/dukascopy";
+import type { ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
