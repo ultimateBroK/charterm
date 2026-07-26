@@ -76,13 +76,13 @@ export function SettingsSheet({
           <Settings2Icon className="size-4" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="glass-elevated w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
+      <SheetContent className="glass-elevated w-full overflow-y-auto max-md:w-[calc(100vw-1.5rem)] max-md:max-w-none sm:max-w-md max-md:border-none max-md:rounded-3xl p-4 sm:p-6">
+        <SheetHeader className="px-1 sm:px-2 pt-1">
           <SheetTitle>{t.settings.title}</SheetTitle>
           <SheetDescription>{t.settings.description}</SheetDescription>
         </SheetHeader>
 
-        <div className="mt-6 space-y-5 px-4">
+        <div className="mt-4 space-y-5 px-1 sm:px-2 pb-10 sm:pb-8">
           <ProviderSection
             settings={settings}
             onChange={onChange}
