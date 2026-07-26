@@ -863,6 +863,22 @@ export function AiSignalCard({
                 ) : null}
 
                 {(() => {
+                  if (signal === "wait" || !result.tradePlan.targets?.length) {
+                    return (
+                      <div className="sm:col-span-2 rounded-xl bg-background/40 border border-border/40 p-3.5 shadow-2xs text-center">
+                        <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-warn uppercase mb-1">
+                          <TargetIcon className="size-3.5" />
+                          {t.analyze.planTargets} (T1 – T3): N/A
+                        </div>
+                        <p className="text-[11.5px] text-muted-foreground font-medium leading-relaxed">
+                          {locale === "vi"
+                            ? "Thị trường chưa có tín hiệu rõ ràng. Đứng ngoài quan sát (Stay flat), chưa kích hoạt mốc Chốt lời."
+                            : "Market conditions are mixed or conflicting. Stay flat until a clear directional setup emerges."}
+                        </p>
+                      </div>
+                    );
+                  }
+
                   const entryNum = parseFloat(
                     result.tradePlan?.entryZone?.match(/\d+(\.\d+)?/)?.[0] || String(last),
                   );
