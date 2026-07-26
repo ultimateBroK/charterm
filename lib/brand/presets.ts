@@ -5,7 +5,7 @@
  *   NEXT_PUBLIC_BRAND_ID=chat-lab   (client + metadata)
  *   DEFAULT_BRAND_ID=chat-lab       (server fallback)
  *
- * Xem docs/BRAND.md để so sánh visual + gợi ý logo.
+ * Xem docs/3-operations/branding-packaging.md để so sánh visual + gợi ý logo.
  */
 
 export type BrandId =

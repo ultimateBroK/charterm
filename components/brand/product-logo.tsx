@@ -106,7 +106,7 @@ function BrandMark({
 }
 
 /**
- * Product mark + optional name. Driven by brand presets (docs/BRAND.md).
+ * Product mark + optional name. Driven by brand presets (docs/3-operations/branding-packaging.md).
  */
 export const ProductLogo: FC<ProductLogoProps> = ({
   className,
