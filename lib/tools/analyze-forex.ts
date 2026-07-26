@@ -2,7 +2,7 @@ import { tool, zodSchema } from "ai";
 import { z } from "zod";
 
 import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
-import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
+import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import {
   computeClassicPack,
   computeEmaPack,
