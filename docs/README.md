@@ -1,43 +1,50 @@
-# Tài liệu Chat Lab · Research Desk
+# Tài liệu Chart Lab · Research Desk
 
-Bộ tài liệu cho **người dùng desk**, **người viết prompt**, và **developer**.
+Bộ tài liệu được tổ chức theo các nhóm đối tượng và chuyên đề:
 
-| Tài liệu | Đối tượng | Nội dung |
-|----------|-----------|----------|
-| **[DASHBOARD.md](./DASHBOARD.md)** | Product / desk | Routes, APIs, analyze presets, sessions/KZ NY, data sources, prefs |
-| **[USER_GUIDE.md](./USER_GUIDE.md)** | Người dùng | Desk + chat: presets, Fib Auto, killzones, cách hỏi |
-| **[PROMPT_EXAMPLES.md](./PROMPT_EXAMPLES.md)** | Mọi người | Tình huống + prompt copy-paste |
-| **[FOREX_WORKFLOW.md](./FOREX_WORKFLOW.md)** | Power user / dev | Pipeline tool A–F, desk endpoints, anti-pattern |
-| **[SPEC.md](./SPEC.md)** | Developer | Đặc tả tool, indicators AIO, kiến trúc, test · v1.3 |
-| **[BRAND.md](./BRAND.md)** | Packaging | Logo presets + Docker |
-
-Setup tổng: [../README.md](../README.md) · Reference Pine: [`../indi-pine/1.pine`](../indi-pine/1.pine)
+```
+docs/
+├── 1-user-guide/              # 👤 Dành cho Người dùng / Trader
+│   ├── overview.md            # Hướng dẫn sử dụng giao diện Research Desk
+│   ├── prompts.md             # Thư viện Prompt & Công thức đặt câu hỏi AI
+│   └── concepts.md            # Giải thích thuật ngữ Forex & ICT (SMC, Killzone, Fib...)
+│
+├── 2-architecture/            # 🏗️ Dành cho Developer & Contributor
+│   ├── system-spec.md         # Đặc tả kiến trúc, Layout Shell, Liquid Glass Tokens
+│   ├── tools-api.md           # Hợp đồng 7 Forex tools, REST Desk APIs & System Prompt rules
+│   └── database.md            # SQLite + Drizzle ORM Schema & Key-Value persistence
+│
+└── 3-operations/              # 🚀 Dành cho Vận hành & Đóng gói
+    ├── workflows.md           # Pipeline phối hợp tools (A–F) & Anti-patterns
+    └── branding-packaging.md  # Brand presets (`chat-lab`, `fx-desk`...), CLI tools & Docker
+```
 
 ---
 
-## Luồng đọc gợi ý
+## 📚 Mục lục Chi tiết
 
+### 1. Hướng dẫn Người dùng (User Guide)
+- **[HDSD Research Desk](./1-user-guide/overview.md)** — Các trang Desk (Overview, Watchlist, Analyze, Sessions, Calendar, Correlation), tùy chỉnh Theme, Data Source và Fib Auto Pivots.
+- **[Thư viện Prompt & Hướng dẫn hỏi AI](./1-user-guide/prompts.md)** — Công thức câu hỏi 4 mảnh và bộ prompt mẫu copy-paste theo từng tình huống (TA, ICT, Lịch tin, So sánh).
+- **[Thuật ngữ & Khái niệm Forex/ICT](./1-user-guide/concepts.md)** — Giải thích các khái niệm SMC (PD, FVG, OB, Liquidity), Timing (Killzones NY, Silver Bullet) và chỉ báo cổ điển (EMA, Pattern S/R).
+
+### 2. Kiến trúc & Kỹ thuật (Architecture)
+- **[Đặc tả Kiến trúc & Giao diện](./2-architecture/system-spec.md)** — Sơ đồ kiến trúc phân lớp, Dual-Theme palette (`globals.css`), hệ thống hiệu ứng Liquid Glass và Layout responsive.
+- **[Hợp đồng Tools & Desk REST APIs](./2-architecture/tools-api.md)** — Zod Schema của 7 Forex tools (`analyze_forex`, `forex_smc`, `forex_full`...), REST APIs `/api/desk/*` và System Prompt rules.
+- **[Quản lý Database & Drizzle ORM Schema](./2-architecture/database.md)** — Cấu trúc 6 bảng SQLite Drizzle ORM (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `backtest_runs`, `kv`) và các lệnh seed/clean.
+
+### 3. Vận hành & Đóng gói (Operations)
+- **[Quy trình Phối hợp Tools (Workflows)](./3-operations/workflows.md)** — Các chuỗi Pipeline A–F, mẫu cấu trúc câu trả lời tiêu chuẩn và các Anti-patterns cần tránh.
+- **[Brand, Packaging & Môi trường](./3-operations/branding-packaging.md)** — 6 Brand presets (`chat-lab`, `fx-desk`...), các lệnh CLI `package-product.mts`, quản lý môi trường Python Pixi (`pixi.toml`) và Docker containerization.
+
+---
+
+## 🛠️ Lệnh Cài đặt & Chạy Nhanh
+
+```bash
+pnpm install
+cp .env.example .env.local
+pnpm dev
 ```
-Mở app lần đầu
-    → DASHBOARD (IA + defaults XAUUSD + Analyze presets)
-    → USER_GUIDE (desk chart + sessions + chat)
 
-Copy prompt nhanh
-    → PROMPT_EXAMPLES (ưu tiên XAUUSD / gold)
-
-Compose tool chuẩn
-    → FOREX_WORKFLOW
-
-Sửa code / API desk / indicators
-    → SPEC + DASHBOARD
-    → indi-pine/1.pine (AIO reference)
-```
-
-## Nguyên tắc chung
-
-1. **Giáo dục** — không phải tín hiệu broker.  
-2. **Bám tool / desk API** — không bịa giá / FVG / tin.  
-3. **Nói rõ symbol + TF + mục đích** — default product focus: **XAUUSD**.  
-4. **Giờ hiển thị** — UTC và UTC+7 song song trên desk clocks / calendar.  
-5. **Killzones ICT** — America/New_York (AIO); phiên FX market vẫn UTC.  
-6. **Pivots desk** — Fibonacci + Auto timeframe; S/R pattern AIO.  
+Setup tổng quan: [../README.md](../README.md) · Lộ trình triển khai: [../PLAN.md](../PLAN.md)
