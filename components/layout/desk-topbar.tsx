@@ -4,14 +4,9 @@ import { useState } from "react";
 import {
   MenuIcon,
   PanelLeftIcon,
+  BrainIcon,
+  ActivityIcon,
   SparklesIcon,
-  ChevronDownIcon,
-  BarChart2Icon,
-  HistoryIcon,
-  BookmarkIcon,
-  ClockIcon,
-  CalendarIcon,
-  CpuIcon,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 
@@ -26,19 +21,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuCheckboxItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuHeader,
-} from "@/components/reui/dropdown-menu";
 import { dataSourceLabel } from "@/lib/forex/data-source";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
@@ -87,166 +69,115 @@ export function DeskTopbar({
   return (
     <header
       className={cn(
-        "flex h-12 shrink-0 items-center gap-1.5 border-b glass-nav glass-hairline px-2.5 sm:gap-2 md:px-4",
+        "flex h-12 shrink-0 items-center justify-between gap-3 border-b glass-nav glass-hairline px-2.5 md:px-4",
         "pt-[env(safe-area-inset-top,0px)]",
         className,
       )}
     >
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-9 shrink-0 md:hidden desk-touch-target"
-            aria-label={t.common.openMenu}
+      {/* Left side: Mobile Menu, Sidebar Toggle & Breadcrumb Title */}
+      <div className="flex items-center gap-2 min-w-0">
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9 shrink-0 md:hidden desk-touch-target"
+              aria-label={t.common.openMenu}
+            >
+              <MenuIcon className="size-4" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent
+            side="left"
+            className="glass-elevated flex w-72 flex-col p-0"
           >
-            <MenuIcon className="size-4" />
-          </Button>
-        </SheetTrigger>
-        <SheetContent
-          side="left"
-          className="glass-elevated flex w-72 flex-col p-0"
+            <SheetHeader className="border-b glass-hairline px-4 py-3">
+              <SheetTitle className="sr-only">{t.common.navigation}</SheetTitle>
+              <ProductLogo />
+            </SheetHeader>
+            <div className="flex-1 overflow-y-auto p-3">
+              <AppNav onNavigate={() => setMobileOpen(false)} />
+            </div>
+          </SheetContent>
+        </Sheet>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hidden size-8 md:flex text-muted-foreground hover:text-foreground transition-colors"
+          onClick={onToggleNav}
+          aria-label={
+            navCollapsed ? t.common.expandNav : t.common.collapseNav
+          }
         >
-          <SheetHeader className="border-b glass-hairline px-4 py-3">
-            <SheetTitle className="sr-only">{t.common.navigation}</SheetTitle>
-            <ProductLogo />
-          </SheetHeader>
-          <div className="flex-1 overflow-y-auto p-3">
-            <AppNav onNavigate={() => setMobileOpen(false)} />
-          </div>
-        </SheetContent>
-      </Sheet>
+          <PanelLeftIcon className="size-4" />
+        </Button>
 
-      <Button
-        variant="ghost"
-        size="icon"
-        className="hidden size-8 md:flex"
-        onClick={onToggleNav}
-        aria-label={
-          navCollapsed ? t.common.expandNav : t.common.collapseNav
-        }
-      >
-        <PanelLeftIcon className="size-4" />
-      </Button>
+        {/* Breadcrumb Section */}
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="truncate text-xs font-bold tracking-tight text-foreground sm:text-sm">
+            {title}
+          </span>
 
-      <div className="min-w-0 flex-1">
-        <h1 className="truncate text-xs font-semibold tracking-tight sm:text-sm">
-          {title}
-        </h1>
+          {trailing ? (
+            <>
+              <span className="text-muted-foreground/40 font-mono text-xs shrink-0">/</span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                {trailing}
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
 
-      {trailing}
+      {/* Right side: ReUI Live Clock, Status Badges & Settings Controls */}
+      <div className="flex items-center gap-2.5 shrink-0">
+        {/* ReUI Glass Market Clock Container */}
+        <div className="hidden sm:inline-flex items-center rounded-lg border border-border/50 bg-card/60 px-2.5 py-1 shadow-2xs backdrop-blur-md">
+          <DualClock variant="topbar" live />
+        </div>
 
-      <DualClock variant="topbar" live />
-
-      {settings.thinking ? (
-        <Badge
-          variant="secondary"
-          className="hidden text-[10px] sm:inline-flex"
-        >
-          {t.settings.thinkingBadge}
-        </Badge>
-      ) : null}
-
-      <Badge
-        variant="outline"
-        className="hidden text-[10px] md:inline-flex"
-        title={t.settings.dataSourceHint}
-      >
-        {dataSourceLabel(settings.dataSource)}
-      </Badge>
-
-      <Badge
-        variant="outline"
-        className="hidden font-mono text-[10px] xl:inline-flex"
-      >
-        {MODEL_ID}
-      </Badge>
-
-      <ThemeToggle />
-
-      {/* REUI QUICK ACTIONS & DESK DROPDOWN MENU */}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1.5 px-2 text-xs font-medium border-border/80 bg-background/80 hover:bg-accent"
+        {/* System Status Badges */}
+        <div className="hidden items-center gap-1.5 md:flex">
+          {settings.thinking ? (
+            <Badge
+              variant="secondary"
+              className="gap-1 text-[10px] font-medium bg-primary/10 text-primary border border-primary/20"
             >
-              <SparklesIcon className="size-3.5 text-primary" />
-              <span className="hidden sm:inline">Desk Actions</span>
-              <ChevronDownIcon className="size-3 opacity-60" />
-            </Button>
-          }
-        />
-        <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuHeader
-            title="Antigravity Desk"
-            subtitle={`${dataSourceLabel(settings.dataSource)} • ${MODEL_ID}`}
-            badge={<Badge variant="secondary" className="text-[9px] font-mono uppercase">Live</Badge>}
+              <BrainIcon className="size-3 text-primary animate-pulse" />
+              <span>{t.settings.thinkingBadge}</span>
+            </Badge>
+          ) : null}
+
+          <Badge
+            variant="outline"
+            className="hidden lg:inline-flex gap-1 text-[10px] font-medium border-border/60 bg-card/60 text-muted-foreground"
+            title={t.settings.dataSourceHint}
+          >
+            <ActivityIcon className="size-3 text-emerald-400" />
+            <span>{dataSourceLabel(settings.dataSource)}</span>
+          </Badge>
+
+          <Badge
+            variant="outline"
+            className="hidden font-mono text-[10px] xl:inline-flex border-border/60 bg-card/60 text-muted-foreground/80"
+          >
+            <SparklesIcon className="size-2.5 text-amber-400 mr-0.5" />
+            {settings.modelId || MODEL_ID}
+          </Badge>
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex items-center gap-1 border-l border-border/40 pl-2">
+          <ThemeToggle />
+
+          <SettingsSheet
+            settings={settings}
+            onChange={onSettingsChange}
+            modelId={MODEL_ID}
           />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Fast Navigation</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => window.location.href = "/analyze"}>
-              <BarChart2Icon className="mr-2 size-4 text-primary" />
-              Market Analysis
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.location.href = "/backtest"}>
-              <HistoryIcon className="mr-2 size-4 text-bull" />
-              Trade Backtester
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.location.href = "/watchlist"}>
-              <BookmarkIcon className="mr-2 size-4 text-amber-500" />
-              Symbol Watchlist
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.location.href = "/sessions"}>
-              <ClockIcon className="mr-2 size-4 text-sky-400" />
-              Trading Sessions
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => window.location.href = "/calendar"}>
-              <CalendarIcon className="mr-2 size-4 text-violet-400" />
-              Economic Calendar
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Quick Toggle</DropdownMenuLabel>
-            <DropdownMenuCheckboxItem
-              checked={settings.thinking}
-              onCheckedChange={(checked) =>
-                onSettingsChange({ ...settings, thinking: checked })
-              }
-            >
-              <CpuIcon className="mr-2 size-4" />
-              Thinking Mode
-            </DropdownMenuCheckboxItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Data Feed</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={settings.dataSource}
-              onValueChange={(val) =>
-                onSettingsChange({ ...settings, dataSource: val as any })
-              }
-            >
-              <DropdownMenuRadioItem value="dukascopy">
-                Dukascopy Forex Tick Data
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="gate">
-                Gate.io Spot Feed
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <SettingsSheet
-        settings={settings}
-        onChange={onSettingsChange}
-        modelId={MODEL_ID}
-      />
+        </div>
+      </div>
     </header>
   );
 }

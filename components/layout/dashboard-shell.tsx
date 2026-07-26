@@ -13,8 +13,13 @@ import { cn } from "@/lib/utils";
 import { AppNav } from "./app-nav";
 import { DeskTopbar } from "./desk-topbar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
+import { FloatingChatDrawer } from "@/components/chat/floating-chat-drawer";
 
 const NAV_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
+const SIDEBAR_WIDTH_KEY = "chat-lab:sidebar-width";
+const DEFAULT_SIDEBAR_WIDTH = 224;
+const MIN_SIDEBAR_WIDTH = 180;
+const MAX_SIDEBAR_WIDTH = 360;
 
 /** Opt-in WebGL aurora — default off for calmer, faster desk */
 const AURORA_ENABLED =
@@ -40,11 +45,20 @@ export function DashboardShell({
   const { t } = useI18n();
   const isDark = resolvedTheme !== "light";
   const [collapsed, setCollapsed] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
+  const [isResizing, setIsResizing] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
     try {
       setCollapsed(localStorage.getItem(NAV_COLLAPSED_KEY) === "1");
+      const savedWidth = localStorage.getItem(SIDEBAR_WIDTH_KEY);
+      if (savedWidth) {
+        const num = parseInt(savedWidth, 10);
+        if (!isNaN(num) && num >= MIN_SIDEBAR_WIDTH && num <= MAX_SIDEBAR_WIDTH) {
+          setSidebarWidth(num);
+        }
+      }
     } catch {
       /* ignore */
     }
@@ -65,6 +79,40 @@ export function DashboardShell({
       }
       return next;
     });
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (collapsed) return;
+    e.preventDefault();
+    setIsResizing(true);
+    const startX = e.clientX;
+    const startWidth = sidebarWidth;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const delta = moveEvent.clientX - startX;
+      const nextWidth = Math.min(
+        Math.max(startWidth + delta, MIN_SIDEBAR_WIDTH),
+        MAX_SIDEBAR_WIDTH,
+      );
+      setSidebarWidth(nextWidth);
+    };
+
+    const onMouseUp = () => {
+      setIsResizing(false);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+      setSidebarWidth((latestWidth) => {
+        try {
+          localStorage.setItem(SIDEBAR_WIDTH_KEY, String(latestWidth));
+        } catch {
+          /* ignore */
+        }
+        return latestWidth;
+      });
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
   };
 
   const showAurora = isDark && AURORA_ENABLED && !reduceMotion;
@@ -89,9 +137,12 @@ export function DashboardShell({
       )}
 
       <aside
+        style={collapsed ? undefined : { width: `${sidebarWidth}px` }}
         className={cn(
-          "relative z-10 hidden h-full shrink-0 flex-col border-r glass-nav glass-hairline transition-[width] duration-200 md:flex",
-          collapsed ? "w-14" : "w-52 lg:w-56",
+          "relative z-10 hidden h-full shrink-0 flex-col border-r glass-nav glass-hairline md:flex",
+          collapsed ? "w-14" : undefined,
+          !isResizing && "transition-[width] duration-200",
+          isResizing && "select-none",
         )}
       >
         <div
@@ -117,6 +168,17 @@ export function DashboardShell({
         >
           {t.common.educational}
         </p>
+
+        {/* Resizable Drag Handle */}
+        {!collapsed && (
+          <div
+            onMouseDown={handleMouseDown}
+            className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
+            title="Kéo để điều chỉnh kích thước sidebar"
+          >
+            <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
+          </div>
+        )}
       </aside>
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -144,6 +206,7 @@ export function DashboardShell({
       </div>
 
       <MobileBottomNav />
+      {contentMode === "desk" && <FloatingChatDrawer />}
     </div>
   );
 }

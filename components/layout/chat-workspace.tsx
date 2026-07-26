@@ -59,17 +59,75 @@ const ThreadTitle: FC = () => {
   );
 };
 
+const CHAT_LIST_WIDTH_KEY = "chat-lab:chat-list-width";
+const DEFAULT_CHAT_LIST_WIDTH = 240;
+const MIN_CHAT_LIST_WIDTH = 180;
+const MAX_CHAT_LIST_WIDTH = 400;
+
 const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
   const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0);
   const [search, setSearch] = useState("");
+  const [width, setWidth] = useState(DEFAULT_CHAT_LIST_WIDTH);
+  const [isResizing, setIsResizing] = useState(false);
+
+  useEffect(() => {
+    try {
+      const savedWidth = localStorage.getItem(CHAT_LIST_WIDTH_KEY);
+      if (savedWidth) {
+        const num = parseInt(savedWidth, 10);
+        if (!isNaN(num) && num >= MIN_CHAT_LIST_WIDTH && num <= MAX_CHAT_LIST_WIDTH) {
+          setWidth(num);
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (collapsed) return;
+    e.preventDefault();
+    setIsResizing(true);
+    const startX = e.clientX;
+    const startWidth = width;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const delta = moveEvent.clientX - startX;
+      const nextWidth = Math.min(
+        Math.max(startWidth + delta, MIN_CHAT_LIST_WIDTH),
+        MAX_CHAT_LIST_WIDTH,
+      );
+      setWidth(nextWidth);
+    };
+
+    const onMouseUp = () => {
+      setIsResizing(false);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+      setWidth((latestWidth) => {
+        try {
+          localStorage.setItem(CHAT_LIST_WIDTH_KEY, String(latestWidth));
+        } catch {
+          /* ignore */
+        }
+        return latestWidth;
+      });
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  };
 
   return (
     <aside
+      style={collapsed ? undefined : { width: `${width}px` }}
       className={cn(
-        "flex h-full flex-col overflow-hidden transition-all duration-200",
+        "relative flex h-full flex-col overflow-hidden",
+        !isResizing && "transition-[width] duration-200",
+        isResizing && "select-none",
         collapsed
           ? "w-0 border-r-0 opacity-0 pointer-events-none"
-          : "w-56 opacity-100 border-r border-border/40",
+          : "opacity-100 border-r border-border/40",
       )}
     >
       <ThreadListRoot className="relative flex-1 overflow-y-auto p-2">
@@ -81,6 +139,17 @@ const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
           <ThreadListItems searchQuery={hasThreads ? search : ""} />
         </div>
       </ThreadListRoot>
+
+      {/* Resizable Drag Handle */}
+      {!collapsed && (
+        <div
+          onMouseDown={handleMouseDown}
+          className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
+          title="Kéo để điều chỉnh kích thước danh sách chat"
+        >
+          <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
+        </div>
+      )}
     </aside>
   );
 };
@@ -191,18 +260,18 @@ function ChatInner({
         settings={settings}
         onSettingsChange={onSettingsChange}
         topbarTrailing={
-          <div className="mr-1 flex items-center gap-1">
+          <div className="flex items-center gap-1.5 min-w-0">
             <MobileThreadSheet />
             <TooltipIconButton
               variant="ghost"
               size="icon"
               tooltip={t.chat.newChat}
               side="bottom"
-              className="hidden size-8 md:flex"
+              className="hidden size-7 rounded-md md:flex"
               asChild
             >
-              <ThreadListNew className="size-8 p-0 justify-center">
-                <PlusIcon className="size-4 shrink-0" />
+              <ThreadListNew className="size-7 p-0 justify-center">
+                <PlusIcon className="size-3.5 shrink-0 text-primary" />
                 <span className="sr-only">{t.chat.newChat}</span>
               </ThreadListNew>
             </TooltipIconButton>
@@ -214,9 +283,9 @@ function ChatInner({
               }
               side="bottom"
               onClick={toggleRail}
-              className="hidden size-8 md:flex"
+              className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
             >
-              <PanelLeftIcon className="size-4" />
+              <PanelLeftIcon className="size-3.5" />
             </TooltipIconButton>
             <ThreadTitle />
           </div>
