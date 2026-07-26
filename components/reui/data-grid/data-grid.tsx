@@ -348,7 +348,7 @@ function DataGridContainer({
   return (
     <div
       data-slot="data-grid"
-      className={cn("w-full overflow-hidden", className)}
+      className={cn("w-full overflow-x-auto desk-scroll-x", className)}
     >
       {children}
     </div>

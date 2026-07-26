@@ -178,7 +178,7 @@ export function WatchlistTable({
   });
 
   return (
-    <div className={cn("w-full overflow-hidden rounded-xl border border-border/60 bg-card shadow-xs", className)}>
+    <div className={cn("w-full rounded-xl border border-border/60 bg-card shadow-xs overflow-hidden", className)}>
       <DataGrid table={table} recordCount={items.length}>
         <DataGridContainer border={false}>
           <DataGridTable />

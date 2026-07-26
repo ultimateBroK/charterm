@@ -6,6 +6,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Next 16 blocks cross-origin dev resources (HMR/fonts) by default —
+  // allow LAN hosts so phones on the same network can test the dev server
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
   transpilePackages: ["@assistant-ui/react", "@assistant-ui/react-ai-sdk"],
   // Gate TradFi is pure HTTP fetch; no node-native deps needed
   serverExternalPackages: [],

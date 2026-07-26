@@ -587,7 +587,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
       data-slot="data-grid-table"
       className={cn(
         "text-foreground caption-bottom text-left align-middle text-sm font-normal rtl:text-right",
-        props.tableLayout?.columnsResizable ? "min-w-0" : "w-full min-w-full",
+        props.tableLayout?.columnsResizable ? "min-w-0" : "w-full min-w-[560px]",
         props.tableLayout?.width === "auto" ? "table-auto" : "table-fixed",
         !props.tableLayout?.columnsResizable && "",
         !props.tableLayout?.columnsDraggable &&

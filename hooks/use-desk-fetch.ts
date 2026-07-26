@@ -50,10 +50,9 @@ export function useDeskFetch<T>(
   const refreshIntervalMs = options?.refreshIntervalMs ?? 60_000;
   const autoRefresh = options?.autoRefresh ?? true;
 
-  const cached = url ? cacheGet<T>(url) : null;
-  const [data, setData] = useState<T | null>(cached ? cached.data : null);
+  const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(url ? !cached : false);
+  const [loading, setLoading] = useState<boolean>(false);
 
   const fetchIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
