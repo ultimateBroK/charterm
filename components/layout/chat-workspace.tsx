@@ -122,12 +122,12 @@ const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
     <aside
       style={collapsed ? undefined : { width: `${width}px` }}
       className={cn(
-        "relative flex h-full flex-col overflow-hidden",
+        "relative flex h-full flex-col overflow-hidden transform-gpu",
         !isResizing && "transition-[width] duration-200",
         isResizing && "select-none",
         collapsed
           ? "w-0 border-r-0 opacity-0 pointer-events-none"
-          : "opacity-100 border-r border-border/40",
+          : "opacity-100 border-r border-border/40 max-md:border-none max-md:rounded-3xl",
       )}
     >
       <ThreadListRoot className="relative flex-1 overflow-y-auto p-2">
@@ -169,7 +169,7 @@ const MobileThreadSheet: FC = () => {
     </SheetTrigger>
     <SheetContent
       side="left"
-      className="glass-elevated flex w-72 flex-col p-0"
+      className="glass-elevated flex w-72 flex-col p-0 max-md:border-none max-md:rounded-3xl"
     >
       <div className="flex h-12 items-center border-b glass-hairline px-4 text-sm font-medium">
         {t.chat.threads}

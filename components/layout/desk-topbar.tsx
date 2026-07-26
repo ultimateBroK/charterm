@@ -74,22 +74,23 @@ export function DeskTopbar({
         className,
       )}
     >
-      {/* Left side: Mobile Menu, Sidebar Toggle & Breadcrumb Title */}
+      {/* Left side: Mobile Sidebar Nav Trigger, Brand Mark, Desktop Sidebar Toggle & Breadcrumb Title */}
       <div className="flex items-center gap-2 min-w-0">
+        {/* Mobile Navigation Sidebar Trigger */}
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="size-9 shrink-0 md:hidden desk-touch-target"
+              className="size-8 shrink-0 md:hidden text-muted-foreground hover:text-foreground transition-colors"
               aria-label={t.common.openMenu}
             >
-              <MenuIcon className="size-4" />
+              <PanelLeftIcon className="size-4" />
             </Button>
           </SheetTrigger>
           <SheetContent
             side="left"
-            className="glass-elevated flex w-72 flex-col p-0"
+            className="glass-elevated flex w-72 flex-col p-0 max-md:border-none max-md:rounded-3xl"
           >
             <SheetHeader className="border-b glass-hairline px-4 py-3">
               <SheetTitle className="sr-only">{t.common.navigation}</SheetTitle>
@@ -101,6 +102,13 @@ export function DeskTopbar({
           </SheetContent>
         </Sheet>
 
+        {/* Mobile brand mark — desktop shows it in the sidebar */}
+        <ProductLogo
+          markClassName="size-7"
+          className="shrink-0 md:hidden"
+        />
+
+        {/* Desktop Sidebar Toggle */}
         <Button
           variant="ghost"
           size="icon"

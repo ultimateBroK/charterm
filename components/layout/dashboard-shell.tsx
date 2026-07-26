@@ -192,7 +192,7 @@ export function DashboardShell({
         <div
           className={cn(
             "min-h-0 flex-1 overflow-hidden",
-            contentMode === "desk" && "overflow-y-auto desk-safe-pb-nav md:pb-0",
+            contentMode === "desk" && "overflow-y-auto desk-safe-pb",
           )}
         >
           {contentMode === "desk" ? (
@@ -200,7 +200,7 @@ export function DashboardShell({
               {children}
             </div>
           ) : (
-            <div className="h-full w-full desk-safe-pb-nav md:pb-0">{children}</div>
+            <div className="h-full w-full desk-safe-pb">{children}</div>
           )}
         </div>
       </div>
