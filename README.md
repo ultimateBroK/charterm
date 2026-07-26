@@ -1,4 +1,4 @@
-# ChaLa - Chart Lab — Research Desk · DeepSeek V4 Flash
+# Chart Lab — Research Desk · DeepSeek V4 Flash
 
 **Research Desk** cá nhân: Overview / Watchlist / Analyze / Calendar / Sessions + tab **Chat** (assistant-ui + tool-ui + **DeepSeek V4 Flash**, thinking **ON**, `reasoningEffort: max`).
 
