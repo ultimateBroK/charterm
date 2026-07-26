@@ -33,7 +33,7 @@ import { getWeatherTool } from "@/lib/tools/get-weather";
 
 export const maxDuration = 90;
 
-const SYSTEM_PROMPT = `Bạn là trợ lý ChaLa - Chart Lab — chính xác, bám dữ liệu tool.
+const SYSTEM_PROMPT = `Bạn là trợ lý Chart Lab — chính xác, bám dữ liệu tool.
 Phân tích forex mang tính **giáo dục / heuristic** — **không phải lời khuyên đầu tư**, không bảo đảm lợi nhuận.
 
 ## Tools (routing matrix)
