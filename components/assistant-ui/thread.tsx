@@ -118,7 +118,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         ["--composer-bg" as string]:
           "color-mix(in oklab, var(--color-muted) 30%, var(--color-background))",
         ["--composer-radius" as string]: "1.25rem",
-        ["--composer-padding" as string]: "6px",
+        ["--composer-padding" as string]: "10px",
       }}
     >
       <ThreadPrimitive.Viewport
@@ -152,7 +152,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
       <ThreadPrimitive.ViewportFooter
         className={cn(
-          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 overflow-visible px-4 pb-1 pt-1 bg-background/40 backdrop-blur-sm border-t border-border/20 rounded-b-xl",
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1.5 overflow-visible px-4 pb-2 pt-1 bg-background/40 backdrop-blur-sm border-t border-border/20 rounded-b-xl",
           isEmpty && "border-t-0 bg-transparent backdrop-blur-none",
         )}
       >
@@ -166,7 +166,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
           </div>
         </AuiIf>
         <Composer />
-        <p className="text-muted-foreground/50 select-none text-center text-[10px] leading-none">
+        <p className="text-muted-foreground/50 select-none text-center text-[10px] leading-none pt-0.5">
           DeepSeek V4 Flash · AI Assistant can make mistakes. Verify important information.
         </p>
       </ThreadPrimitive.ViewportFooter>
@@ -189,11 +189,11 @@ const ThreadScrollToBottom: FC = () => {
   return (
     <ThreadPrimitive.ScrollToBottom asChild>
       <TooltipIconButton
-        tooltip="Scroll to bottom"
+        tooltip="Cuộn xuống cuối"
         variant="outline"
-        className="aui-thread-scroll-to-bottom glass-elevated absolute -top-12 z-10 self-center rounded-full p-4 disabled:invisible dark:hover:bg-accent/40"
+        className="aui-thread-scroll-to-bottom glass-elevated absolute -top-12 z-10 self-center rounded-full p-3 transition-all duration-200 ease-in-out opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:bg-accent/40"
       >
-        <ArrowDownIcon />
+        <ArrowDownIcon className="size-4" />
       </TooltipIconButton>
     </ThreadPrimitive.ScrollToBottom>
   );
@@ -245,12 +245,12 @@ const Composer: FC = () => {
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="glass-elevated data-[dragging=true]:border-ring focus-within:border-[color:var(--glass-border-accent)] flex w-full flex-col gap-1 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:glass-accent-ring data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
+          className="glass-elevated data-[dragging=true]:border-ring focus-within:border-[color:var(--glass-border-accent)] flex w-full flex-col gap-2 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:glass-accent-ring data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
             placeholder="Send a message..."
-            className="aui-composer-input caret-primary placeholder:text-muted-foreground/80 max-h-32 min-h-8 w-full resize-none bg-transparent px-2.5 py-0.5 text-base outline-none"
+            className="aui-composer-input caret-primary placeholder:text-muted-foreground/70 max-h-40 min-h-11 w-full resize-none bg-transparent px-3 py-1.5 text-base outline-none leading-relaxed"
             rows={1}
             autoFocus
             enterKeyHint="send"
@@ -265,9 +265,9 @@ const Composer: FC = () => {
 
 const ComposerAction: FC = () => {
   return (
-    <div className="aui-composer-action-wrapper relative flex items-center justify-between">
+    <div className="aui-composer-action-wrapper relative flex items-center justify-between px-1 pb-0.5">
       <ComposerAddAttachment />
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         <AuiIf condition={(s) => s.thread.capabilities.dictation}>
           <AuiIf condition={(s) => s.composer.dictation == null}>
             <ComposerPrimitive.Dictate asChild>
@@ -277,10 +277,10 @@ const ComposerAction: FC = () => {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="aui-composer-dictate size-7 rounded-full"
+                className="aui-composer-dictate size-8 rounded-full"
                 aria-label="Start voice input"
               >
-                <MicIcon className="aui-composer-dictate-icon size-4" />
+                <MicIcon className="aui-composer-dictate-icon size-4.5" />
               </TooltipIconButton>
             </ComposerPrimitive.Dictate>
           </AuiIf>
@@ -292,10 +292,10 @@ const ComposerAction: FC = () => {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="aui-composer-stop-dictation text-destructive size-7 rounded-full"
+                className="aui-composer-stop-dictation text-destructive size-8 rounded-full"
                 aria-label="Stop voice input"
               >
-                <SquareIcon className="aui-composer-stop-dictation-icon size-3.5 animate-pulse fill-current" />
+                <SquareIcon className="aui-composer-stop-dictation-icon size-4 animate-pulse fill-current" />
               </TooltipIconButton>
             </ComposerPrimitive.StopDictation>
           </AuiIf>
@@ -308,10 +308,10 @@ const ComposerAction: FC = () => {
               type="button"
               variant="default"
               size="icon"
-              className="aui-composer-send size-7 rounded-full"
+              className="aui-composer-send size-8.5 rounded-full shadow-sm"
               aria-label="Send message"
             >
-              <ArrowUpIcon className="aui-composer-send-icon size-4.5" />
+              <ArrowUpIcon className="aui-composer-send-icon size-5" />
             </TooltipIconButton>
           </ComposerPrimitive.Send>
         </AuiIf>
@@ -321,10 +321,10 @@ const ComposerAction: FC = () => {
               type="button"
               variant="default"
               size="icon"
-              className="aui-composer-cancel size-7 rounded-full"
+              className="aui-composer-cancel size-8.5 rounded-full shadow-sm"
               aria-label="Stop generating"
             >
-              <SquareIcon className="aui-composer-cancel-icon size-3.5 fill-current" />
+              <SquareIcon className="aui-composer-cancel-icon size-4 fill-current" />
             </Button>
           </ComposerPrimitive.Cancel>
         </AuiIf>

@@ -164,11 +164,11 @@ export function FloatingChatDrawer() {
   return (
     <>
       {/* Floating Action Button */}
-      <div className="fixed bottom-6 right-6 z-50">
+      <div className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-50 md:right-6 md:bottom-6">
         <Button
           onClick={() => setIsOpen(!isOpen)}
           className={cn(
-            "h-12 w-12 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40 transition-all duration-300 flex items-center justify-center",
+            "h-12 w-12 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40 transition-all duration-300 flex items-center justify-center transform-gpu",
             isOpen && "rotate-90 bg-zinc-800 hover:bg-zinc-700",
           )}
           title="Mở AI Desk Assistant"
@@ -179,16 +179,16 @@ export function FloatingChatDrawer() {
 
       {/* Slide-over Drawer */}
       {isOpen && (
-        <div className="fixed bottom-22 right-6 z-50 w-96 max-w-[calc(100vw-3rem)] rounded-2xl border border-emerald-500/20 bg-zinc-950/95 p-4 shadow-2xl backdrop-blur-xl transition-all duration-300 flex flex-col h-[480px]">
+        <div className="fixed right-2 left-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-50 flex h-[480px] max-h-[calc(100dvh-6rem)] w-auto flex-col rounded-3xl max-md:border-none border border-emerald-500/20 glass-elevated p-4 shadow-2xl transform-gpu transition-all duration-300 md:left-auto md:right-6 md:bottom-22 md:w-96 md:max-h-[calc(100dvh-8rem)]">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3 mb-3">
+          <div className="flex items-center justify-between border-b glass-hairline pb-3 mb-3">
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
+              <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
                 <Bot className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-zinc-100">AI Desk Assistant</h3>
-                <p className="text-[10px] text-zinc-400 font-mono">
+                <h3 className="text-sm font-semibold text-foreground">AI Desk Assistant</h3>
+                <p className="text-[10px] text-muted-foreground font-mono">
                   {loadLabSettings().provider.toUpperCase()} · {loadLabSettings().modelId}
                 </p>
               </div>
@@ -196,7 +196,7 @@ export function FloatingChatDrawer() {
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6 text-zinc-400 hover:text-zinc-100"
+              className="h-6 w-6 text-muted-foreground hover:text-foreground"
               onClick={() => setIsOpen(false)}
             >
               <X className="h-4 w-4" />
@@ -209,17 +209,17 @@ export function FloatingChatDrawer() {
               <div
                 key={m.id}
                 className={cn(
-                  "p-2.5 rounded-xl max-w-[88%] whitespace-pre-wrap leading-relaxed",
+                  "p-2.5 rounded-2xl max-w-[88%] whitespace-pre-wrap leading-relaxed",
                   m.role === "user"
-                    ? "ml-auto bg-emerald-600/90 text-white rounded-br-none"
-                    : "bg-zinc-900/90 text-zinc-200 border border-zinc-800/80 rounded-bl-none",
+                    ? "ml-auto bg-emerald-600/90 text-white rounded-br-xs shadow-xs"
+                    : "glass-inset text-foreground rounded-bl-xs",
                 )}
               >
                 {m.text}
               </div>
             ))}
             {isLoading && (
-              <div className="bg-zinc-900/90 text-emerald-400 border border-zinc-800/80 p-2.5 rounded-xl rounded-bl-none max-w-[88%] text-xs flex items-center gap-1.5">
+              <div className="glass-inset text-emerald-400 p-2.5 rounded-2xl rounded-bl-xs max-w-[88%] text-xs flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5 animate-spin" />
                 <span>Đang suy nghĩ...</span>
               </div>
@@ -227,17 +227,17 @@ export function FloatingChatDrawer() {
           </div>
 
           {/* Input Footer */}
-          <div className="pt-3 mt-2 border-t border-zinc-800/80 flex items-center gap-2">
+          <div className="pt-3 mt-2 border-t glass-hairline flex items-center gap-2">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSend()}
               placeholder="Hỏi AI về XAUUSD, BTCUSD, tin tức..."
-              className="h-9 text-xs bg-zinc-900/80 border-zinc-800 text-zinc-100 placeholder:text-zinc-500 focus-visible:ring-emerald-500/50"
+              className="h-9 text-xs glass-inset text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-emerald-500/50 rounded-xl"
             />
             <Button
               size="icon"
-              className="h-9 w-9 bg-emerald-600 hover:bg-emerald-500 text-white shrink-0"
+              className="h-9 w-9 bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 rounded-xl"
               onClick={handleSend}
               disabled={isLoading || !input.trim()}
             >

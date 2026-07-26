@@ -56,29 +56,30 @@ export function CollapsibleToolWrapper({
             {title}
           </span>
           {badge ? (
-            <span className="hidden sm:inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/20">
+            <span className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/20">
               {badge}
             </span>
           ) : null}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] font-medium text-muted-foreground">
+          <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-muted-foreground transition-colors">
             {isOpen ? "Thu gọn" : "Xem chi tiết"}
           </span>
           <div className="rounded-md p-1 text-muted-foreground hover:text-foreground transition-colors">
-            {isOpen ? (
-              <ChevronUp className="h-4 w-4" />
-            ) : (
-              <ChevronDown className="h-4 w-4" />
-            )}
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 transition-transform duration-200 ease-in-out",
+                isOpen && "rotate-180"
+              )}
+            />
           </div>
         </div>
       </button>
 
       {/* Accordion Content Body */}
       {isOpen && (
-        <div className="border-t border-border/40 bg-background/50 p-3 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+        <div className="border-t border-border/40 bg-background/50 p-3 animate-in fade-in-0 slide-in-from-top-1.5 duration-200 ease-out">
           {children}
         </div>
       )}

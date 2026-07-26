@@ -38,32 +38,32 @@ export function PlanView({ plan, className }: PlanProps) {
       )}
     >
       {/* Plan Main Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-border/40 pb-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <div className="flex items-center justify-between gap-3 border-b border-border/40 pb-3">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Workflow className="h-4 w-4" />
           </div>
-          <div>
-            <h4 className="text-xs font-bold tracking-tight text-foreground sm:text-sm">
+          <div className="min-w-0 flex-1">
+            <h4 className="truncate text-xs font-bold tracking-tight text-foreground sm:text-sm">
               {plan.title}
             </h4>
             {plan.description ? (
-              <p className="text-[11px] text-muted-foreground line-clamp-1">
+              <p className="truncate text-[11px] text-muted-foreground">
                 {plan.description}
               </p>
             ) : null}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary border border-primary/20">
             {completedCount}/{totalSteps} hoàn tất
           </span>
 
           <button
             type="button"
             onClick={() => setIsPlanCollapsed(!isPlanCollapsed)}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
             title={isPlanCollapsed ? "Mở rộng kế hoạch" : "Thu gọn kế hoạch"}
           >
             {isPlanCollapsed ? (
@@ -119,25 +119,25 @@ function CollapsiblePlanStepItem({
     switch (step.status) {
       case "completed":
         return (
-          <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500 border border-emerald-500/20">
+          <span className="shrink-0 whitespace-nowrap rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500 border border-emerald-500/20">
             Hoàn thành
           </span>
         );
       case "in_progress":
         return (
-          <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/20 animate-pulse">
+          <span className="shrink-0 whitespace-nowrap rounded bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/20 animate-pulse">
             Đang xử lý...
           </span>
         );
       case "failed":
         return (
-          <span className="rounded bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive border border-destructive/20">
+          <span className="shrink-0 whitespace-nowrap rounded bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive border border-destructive/20">
             Thất bại
           </span>
         );
       default:
         return (
-          <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="shrink-0 whitespace-nowrap rounded bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
             Chờ thực hiện
           </span>
         );
@@ -190,18 +190,19 @@ function CollapsiblePlanStepItem({
           {getStatusBadge()}
 
           <div className="text-muted-foreground group-hover:text-foreground transition-colors">
-            {isOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
+            <ChevronDown
+              className={cn(
+                "h-3.5 w-3.5 transition-transform duration-200 ease-in-out",
+                isOpen && "rotate-180"
+              )}
+            />
           </div>
         </div>
       </button>
 
       {/* Collapsible Body Content */}
       {isOpen && (
-        <div className="border-t border-border/30 bg-background/40 p-3 pt-2.5 text-xs text-muted-foreground space-y-2.5">
+        <div className="border-t border-border/30 bg-background/40 p-3 pt-2.5 text-xs text-muted-foreground space-y-2.5 animate-in fade-in-0 slide-in-from-top-1.5 duration-200 ease-out">
           {step.description ? (
             <p className="text-[11px] leading-relaxed text-foreground/80">
               {step.description}
