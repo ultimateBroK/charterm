@@ -2,7 +2,7 @@
 
 **Research Desk** cá nhân: Overview / Watchlist / Analyze / Calendar / Sessions + tab **Chat** (assistant-ui + tool-ui + **DeepSeek V4 Flash**, thinking **ON**, `reasoningEffort: max`).
 
-Kế hoạch: [`PLAN.md`](./PLAN.md) · Dashboard: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md) · Brand: [`docs/BRAND.md`](./docs/BRAND.md)
+Kế hoạch: [`PLAN.md`](./PLAN.md) · Dashboard: [`docs/1-user-guide/overview.md`](./docs/1-user-guide/overview.md) · Brand: [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md)
 
 ## Stack
 
@@ -23,7 +23,7 @@ Kế hoạch: [`PLAN.md`](./PLAN.md) · Dashboard: [`docs/DASHBOARD.md`](./docs/
 pnpm install
 cp .env.example .env.local
 # DEEPSEEK_API_KEY=sk-...  from https://platform.deepseek.com/api_keys
-# Optional brand: NEXT_PUBLIC_BRAND_ID=fx-desk  (see docs/BRAND.md)
+# Optional brand: NEXT_PUBLIC_BRAND_ID=fx-desk  (see docs/3-operations/branding-packaging.md)
 pnpm dev
 ```
 
@@ -41,7 +41,7 @@ Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: [htt
 | `/sessions` | FX sessions (UTC) · ICT killzones (**NY**) · Silver Bullet (NY) |
 | `/chat` | Full AI chat + forex tools |
 
-Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**. Chi tiết: [`docs/DASHBOARD.md`](./docs/DASHBOARD.md).
+Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**. Chi tiết: [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md).
 
 ## Tools
 
@@ -61,13 +61,15 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 
 | Doc | Nội dung |
 |-----|----------|
-| [`docs/README.md`](./docs/README.md) | Mục lục tài liệu |
-| [`docs/DASHBOARD.md`](./docs/DASHBOARD.md) | Research Desk IA, APIs, sessions, prefs |
-| [`docs/USER_GUIDE.md`](./docs/USER_GUIDE.md) | Hướng dẫn desk + chat |
-| [`docs/PROMPT_EXAMPLES.md`](./docs/PROMPT_EXAMPLES.md) | Tình huống + prompt copy-paste |
-| [`docs/FOREX_WORKFLOW.md`](./docs/FOREX_WORKFLOW.md) | Pipeline tool A–F |
-| [`docs/SPEC.md`](./docs/SPEC.md) | Đặc tả kỹ thuật |
-| [`docs/BRAND.md`](./docs/BRAND.md) | Logo presets + packaging |
+| [`docs/README.md`](./docs/README.md) | Mục lục tài liệu tổng quan |
+| [`docs/1-user-guide/overview.md`](./docs/1-user-guide/overview.md) | Hướng dẫn sử dụng Research Desk |
+| [`docs/1-user-guide/prompts.md`](./docs/1-user-guide/prompts.md) | Thư viện Prompt & Hướng dẫn hỏi AI |
+| [`docs/1-user-guide/concepts.md`](./docs/1-user-guide/concepts.md) | Thuật ngữ & Khái niệm Forex / ICT |
+| [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md) | Đặc tả kiến trúc & Giao diện |
+| [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) | Hợp đồng 7 Forex tools & REST APIs |
+| [`docs/2-architecture/database.md`](./docs/2-architecture/database.md) | Quản lý Database & Drizzle Schema |
+| [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) | Quy trình phối hợp tools (A–F) |
+| [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md) | Quản lý Brand, Packaging & Pixi |
 
 ### Prompt demo
 
@@ -88,10 +90,21 @@ pnpm dev            # Next.js dev server
 pnpm build          # production build
 pnpm typecheck      # tsc --noEmit
 pnpm test           # unit + forex tests
+pnpm test:forex     # forex domain unit tests
+pnpm test:gate      # Gate TradFi provider tests
+pnpm seed:forex     # seed forex history data
 pnpm db:clean       # wipe SQLite chat + re-seed XAUUSD watchlist
 pnpm package:brand  # list 6 logo/brand presets
 pnpm package:check  # brand + model + path hygiene
 pnpm package:dist   # production build + dist-meta/product.json
+```
+
+### Python Scripts (Pixi environment)
+
+Quản lý môi trường Python bằng **Pixi** (`pixi.toml`):
+
+```bash
+pixi run python scripts/fetch_forex_news.py   # cào tin tức forex
 ```
 
 ### Docker (personal packaging)
@@ -121,10 +134,10 @@ Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
 - **Analyze presets:** Clean · Trend (**EMA21 + S/R**) · SMC; Fib Auto overlays on demand.
 - **Clocks:** UTC + UTC+7 on topbar, sessions hero, calendar events.
 - **Sessions:** FX sessions **UTC** · ICT killzones **America/New_York (AIO)** · Silver Bullet **NY**.
-- **Brand:** 6 presets — `NEXT_PUBLIC_BRAND_ID` ([docs/BRAND.md](./docs/BRAND.md)).
+- **Brand:** 6 presets — `NEXT_PUBLIC_BRAND_ID` ([docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md)).
 - **Background:** Static emerald AMOLED; optional aurora `NEXT_PUBLIC_DESK_AURORA=1`.
 - **Loaders:** Dot-matrix 5×5 ([dot/matrix](https://dot-matrix-animations.vercel.app/)).
-- **SQLite:** chat history + watchlist + dataSource prefs (`pnpm db:clean` to reset).
+- **SQLite:** Drizzle ORM + `node:sqlite` persistence (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `backtest_runs`, `kv`; `pnpm db:clean` to reset).
 
 ### Cache
 
