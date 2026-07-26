@@ -57,11 +57,11 @@ export type BrandPreset = {
 export const BRAND_PRESETS: Record<BrandId, BrandPreset> = {
   "chat-lab": {
     id: "chat-lab",
-    name: "ChaLa - Chart Lab",
+    name: "Chart Lab",
     tagline: "Forex ICT/SMC · calendar · sessions · DeepSeek V4 Flash",
-    title: "ChaLa - Chart Lab · Research Desk",
+    title: "Chart Lab · Research Desk",
     description:
-      "ChaLa - Chart Lab: Research Desk + assistant-ui & Gate TradFi",
+      "Chart Lab: Research Desk + assistant-ui & Gate TradFi",
     mark: "emerald-tile",
     monogram: "CL",
     markFrom: "from-emerald-400",
