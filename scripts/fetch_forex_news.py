@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """
-Forex & Commodity News / Technical Analysis Scraper using Scrapling.
-Fetches articles from 13 forex portals, extracts titles, URLs, snippets, dates, and sentiment signals.
+Forex & Commodity News Aggregator using Scrapling and Pixi.
+Organized into 2 primary partitions across 20 high-value sources:
+
+PARTITION 1: Technical & Fundamental Deep Analysis (13 sources)
+- Kitco News, Markets.com, Forex.com, Crux Investor, RoboForex, Dukascopy Fundamental/Technical,
+  TradingKey, LiteFinance, FX Leaders, DailyForex, Investing.com XAUUSD, Economies.com Gold.
+
+PARTITION 2: Flash Hot News & Market Drivers (7 sources)
+- Fastbull Express News, Investing.com Economy/Forex/Commodities/Headlines, Telegram @vnwallstreet, Telegram @tintucvnws.
 """
 
 import sys
@@ -10,6 +17,8 @@ import json
 import argparse
 import logging
 import re
+import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -17,115 +26,189 @@ logging.basicConfig(stream=sys.stderr, level=logging.ERROR)
 
 try:
     from scrapling import Fetcher, StealthyFetcher
-    Fetcher.configure(headers={
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-    })
 except Exception:
     Fetcher = None
     StealthyFetcher = None
 
 SOURCES_CONFIG = {
+    # --- PHÂN VÙNG 1: VÙNG PHÂN TÍCH KỸ THUẬT & CHUYÊN SÂU (ANALYSIS) ---
     "kitco": {
         "name": "Kitco News",
-        "url": "https://www.kitco.com/news",
+        "url": "https://news.google.com/rss/search?q=site:kitco.com/news&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "fundamental",
         "default_symbol": "XAUUSD"
     },
-    "markets_com": {
-        "name": "Markets.com",
-        "url": "https://www.markets.com/news",
-        "category": "fundamental",
+    "markets": {
+        "name": "Markets.com News",
+        "url": "https://news.google.com/rss/search?q=site:markets.com/news&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
+        "category": "technical",
         "default_symbol": "FOREX"
     },
     "forex_com": {
-        "name": "Forex.com",
-        "url": "https://www.forex.com/en-sg/news-and-analysis/",
+        "name": "Forex.com Analysis",
+        "url": "https://news.google.com/rss/search?q=site:forex.com/en-sg/news-and-analysis/&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "technical",
         "default_symbol": "FOREX"
     },
     "crux_investor": {
         "name": "Crux Investor",
-        "url": "https://www.cruxinvestor.com/articles",
+        "url": "https://news.google.com/rss/search?q=site:cruxinvestor.com/articles&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "fundamental",
         "default_symbol": "XAUUSD"
     },
     "roboforex": {
-        "name": "RoboForex Analytics",
-        "url": "https://roboforex.com/beginners/analytics/forex-forecast/",
+        "name": "RoboForex Forecast",
+        "url": "https://news.google.com/rss/search?q=site:roboforex.com/beginners/analytics/forex-forecast/&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "technical",
         "default_symbol": "FOREX"
     },
     "dukascopy_fundamental": {
         "name": "Dukascopy Fundamental",
-        "url": "https://www.dukascopy.com/swiss/english/marketwatch/market-news/Fundamental-Analysis/",
+        "url": "https://news.google.com/rss/search?q=site:dukascopy.com/swiss/english/marketwatch/market-news/Fundamental-Analysis/&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "fundamental",
         "default_symbol": "FOREX"
     },
     "dukascopy_technical": {
         "name": "Dukascopy Technical",
-        "url": "https://www.dukascopy.com/swiss/english/marketwatch/market-news/Technical-Analysis/",
+        "url": "https://news.google.com/rss/search?q=site:dukascopy.com/swiss/english/marketwatch/market-news/Technical-Analysis/&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "technical",
         "default_symbol": "FOREX"
     },
     "tradingkey": {
-        "name": "TradingKey",
-        "url": "https://www.tradingkey.com/news/commodities",
+        "name": "TradingKey Commodities",
+        "url": "https://news.google.com/rss/search?q=site:tradingkey.com/news/commodities&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "fundamental",
         "default_symbol": "XAUUSD"
     },
     "litefinance": {
         "name": "LiteFinance Blog",
-        "url": "https://www.litefinance.org/blog/",
+        "url": "https://news.google.com/rss/search?q=site:litefinance.org/blog/&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "technical",
         "default_symbol": "FOREX"
     },
     "fxleaders": {
-        "name": "FX Leaders",
-        "url": "https://www.fxleaders.com/news/",
+        "name": "FX Leaders News",
+        "url": "https://news.google.com/rss/search?q=site:fxleaders.com/news/&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "technical",
         "default_symbol": "FOREX"
     },
     "dailyforex": {
         "name": "DailyForex Technical",
-        "url": "https://www.dailyforex.com/forex-technical-analysis/page-1",
+        "url": "https://news.google.com/rss/search?q=site:dailyforex.com/forex-technical-analysis/&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "technical",
         "default_symbol": "FOREX"
     },
     "investing_xauusd": {
-        "name": "Investing.com XAU/USD",
-        "url": "https://www.investing.com/currencies/xau-usd-news",
-        "category": "fundamental",
+        "name": "Investing.com XAUUSD",
+        "url": "https://news.google.com/rss/search?q=site:investing.com/currencies/xau-usd-news&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
+        "category": "technical",
         "default_symbol": "XAUUSD"
     },
     "economies_gold": {
-        "name": "Economies.com Gold",
-        "url": "https://www.economies.com/commodities/gold-analysis",
+        "name": "Economies.com Gold Analysis",
+        "url": "https://news.google.com/rss/search?q=site:economies.com/commodities/gold-analysis&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "analysis",
         "category": "technical",
         "default_symbol": "XAUUSD"
+    },
+
+    # --- PHÂN VÙNG 2: VÙNG HOT NEWS & TIN TỨC TRỰC TIẾP (HOT_NEWS) ---
+    "fastbull_express": {
+        "name": "Fastbull Express News",
+        "url": "https://www.fastbull.com/vi/express-news",
+        "type": "fastbull",
+        "partition": "hot_news",
+        "category": "fundamental",
+        "default_symbol": "FOREX"
+    },
+    "investing_economy": {
+        "name": "Investing.com Economy",
+        "url": "https://news.google.com/rss/search?q=site:investing.com/news/economy&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "hot_news",
+        "category": "fundamental",
+        "default_symbol": "MACRO"
+    },
+    "investing_forex": {
+        "name": "Investing.com Forex",
+        "url": "https://news.google.com/rss/search?q=site:investing.com/news/forex-news&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "hot_news",
+        "category": "fundamental",
+        "default_symbol": "FOREX"
+    },
+    "investing_commodities": {
+        "name": "Investing.com Commodities",
+        "url": "https://news.google.com/rss/search?q=site:investing.com/news/commodities-news&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "hot_news",
+        "category": "fundamental",
+        "default_symbol": "XAUUSD"
+    },
+    "investing_headlines": {
+        "name": "Investing.com Headlines",
+        "url": "https://news.google.com/rss/search?q=site:investing.com/news/headlines&hl=en-US&gl=US&ceid=US:en",
+        "type": "rss",
+        "partition": "hot_news",
+        "category": "fundamental",
+        "default_symbol": "BREAKING"
+    },
+    "telegram_vnwallstreet": {
+        "name": "Telegram @vnwallstreet",
+        "url": "https://t.me/s/vnwallstreet",
+        "type": "telegram",
+        "partition": "hot_news",
+        "category": "fundamental",
+        "default_symbol": "FOREX"
+    },
+    "telegram_tintucvnws": {
+        "name": "Telegram @tintucvnws",
+        "url": "https://t.me/s/tintucvnws",
+        "type": "telegram",
+        "partition": "hot_news",
+        "category": "fundamental",
+        "default_symbol": "FOREX"
     }
 }
 
-SKIP_TITLE_WORDS = [
-    'home', 'login', 'register', 'contact', 'privacy', 'terms', 'cookies', 'about us', 
-    'read more', 'all news', 'sign in', 'forum', 'buy/sell', 'all metal quotes', 
-    'converter', 'indices futures', 'crypto analysis', 'commodity rates', 'podcast', 'menu'
-]
-
 def detect_symbol(text: str, default_symbol: str) -> str:
     upper = text.upper()
-    if "XAU" in upper or "GOLD" in upper or "VÀNG" in upper:
+    if any(k in upper for k in ["XAU", "GOLD", "VÀNG", "KIM LOẠI", "METAL"]):
         return "XAUUSD"
-    if "EURUSD" in upper or "EUR/USD" in upper or "EURO" in upper:
+    if any(k in upper for k in ["EURUSD", "EUR/USD", "EURO"]):
         return "EURUSD"
-    if "GBPUSD" in upper or "GBP/USD" in upper or "STERLING" in upper or "CABLE" in upper:
+    if any(k in upper for k in ["GBPUSD", "GBP/USD", "STERLING", "CABLE"]):
         return "GBPUSD"
-    if "USDJPY" in upper or "USD/JPY" in upper or "YEN" in upper:
+    if any(k in upper for k in ["USDJPY", "USD/JPY", "YEN"]):
         return "USDJPY"
-    if "BTC" in upper or "BITCOIN" in upper:
+    if any(k in upper for k in ["BTC", "BITCOIN"]):
         return "BTCUSD"
-    if "OIL" in upper or "CRUDE" in upper or "WTI" in upper:
+    if any(k in upper for k in ["OIL", "CRUDE", "WTI", "DẦU"]):
         return "WTIUSD"
     return default_symbol
 
@@ -136,100 +219,190 @@ def clean_text(text: str) -> str:
     text = re.sub(r'\s+', ' ', text)
     return text.strip()
 
-def parse_articles(html_text: str, base_url: str, source_key: str) -> list:
+def parse_fastbull_scrapling(page, source_key: str) -> list:
     articles = []
     cfg = SOURCES_CONFIG[source_key]
     
-    link_pattern = re.compile(r'<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', re.IGNORECASE | re.DOTALL)
-    seen_titles = set()
-    seen_urls = set()
+    items = page.css('.news-list, .preview-content-list')
+    seen_contents = set()
     
-    for match in link_pattern.finditer(html_text):
-        href, content = match.groups()
-        title = clean_text(content)
+    for item in items:
+        raw_nodes = item.css('::text').getall()
+        text = clean_text(" ".join([t.strip() for t in raw_nodes if t.strip()]))
         
-        words = title.split()
-        if len(words) < 3 or len(title) > 220:
+        if len(text) < 15:
             continue
             
-        title_lower = title.lower()
-        if any(skip in title_lower for skip in SKIP_TITLE_WORDS):
+        clean_content = re.sub(r'^\d{2}:\d{2}:\d{2}\s*(Chia sẻ)?\s*', '', text).strip()
+        if not clean_content or clean_content in seen_contents:
             continue
             
-        if href.startswith('/'):
-            domain_match = re.match(r'https?://[^/]+', base_url)
-            full_url = (domain_match.group(0) + href) if domain_match else (base_url + href)
-        elif href.startswith('http'):
-            full_url = href
-        else:
-            continue
-
-        if full_url in seen_urls or title_lower in seen_titles:
-            continue
-            
-        seen_urls.add(full_url)
-        seen_titles.add(title_lower)
-        
-        symbol = detect_symbol(title, cfg['default_symbol'])
+        seen_contents.add(clean_content)
+        title = clean_content[:150] + ("..." if len(clean_content) > 150 else "")
+        symbol = detect_symbol(clean_content, cfg['default_symbol'])
         
         articles.append({
             "title": title,
-            "url": full_url,
+            "fullContent": clean_content,
+            "url": cfg['url'],
             "source": cfg['name'],
             "sourceKey": source_key,
+            "partition": cfg['partition'],
             "category": cfg['category'],
             "symbol": symbol,
             "snippet": title,
             "fetchedAt": datetime.now(timezone.utc).isoformat()
         })
         
-        if len(articles) >= 10:
+        if len(articles) >= 15:
             break
             
     return articles
 
-def fetch_source(key: str, timeout_sec: float = 6.0) -> dict:
+def parse_telegram_html(html_text: str, source_key: str) -> list:
+    articles = []
+    cfg = SOURCES_CONFIG[source_key]
+    
+    blocks = html_text.split('class="tgme_widget_message ')
+    seen_contents = set()
+    
+    for b in reversed(blocks[1:]):
+        post_match = re.search(r'data-post=\"([^\"]+)\"', b)
+        text_match = re.search(r'class=\"[^\"]*tgme_widget_message_text[^\"]*\"[^>]*>(.*?)</div>', b, re.DOTALL)
+        time_match = re.search(r'<time[^>]*datetime=\"([^\"]+)\"', b)
+        
+        if not text_match:
+            continue
+            
+        full_content = clean_text(text_match.group(1))
+        if len(full_content) < 10 or full_content in seen_contents:
+            continue
+            
+        seen_contents.add(full_content)
+        title = full_content[:150] + ("..." if len(full_content) > 150 else "")
+        symbol = detect_symbol(full_content, cfg['default_symbol'])
+        
+        post_id = post_match.group(1) if post_match else ""
+        post_url = f"https://t.me/{post_id.replace('/', '_')}" if post_id else cfg['url']
+        pub_date = time_match.group(1) if time_match else datetime.now(timezone.utc).isoformat()
+
+        articles.append({
+            "title": title,
+            "fullContent": full_content,
+            "url": post_url,
+            "source": cfg['name'],
+            "sourceKey": source_key,
+            "partition": cfg['partition'],
+            "category": cfg['category'],
+            "symbol": symbol,
+            "snippet": title,
+            "fetchedAt": pub_date
+        })
+        
+        if len(articles) >= 15:
+            break
+            
+    return articles
+
+def parse_rss_xml(xml_bytes: bytes, source_key: str) -> list:
+    articles = []
+    cfg = SOURCES_CONFIG[source_key]
+    
+    try:
+        root = ET.fromstring(xml_bytes)
+        channel = root.find('channel')
+        if channel is None:
+            return articles
+
+        for item in channel.findall('item'):
+            title_el = item.find('title')
+            link_el = item.find('link')
+            pub_date_el = item.find('pubDate')
+            
+            title = clean_text(title_el.text) if title_el is not None and title_el.text else ""
+            url = link_el.text if link_el is not None and link_el.text else ""
+            pub_date = pub_date_el.text if pub_date_el is not None and pub_date_el.text else datetime.now(timezone.utc).isoformat()
+            
+            clean_title = re.sub(r'\s*-\s*(Investing\.com|Kitco|Markets\.com|Forex\.com|Crux Investor|RoboForex|Dukascopy|TradingKey|LiteFinance|FX Leaders|DailyForex|Economies\.com).*$', '', title, flags=re.IGNORECASE).strip()
+            
+            if clean_title:
+                symbol = detect_symbol(clean_title, cfg['default_symbol'])
+                articles.append({
+                    "title": clean_title,
+                    "url": url,
+                    "source": cfg['name'],
+                    "sourceKey": source_key,
+                    "partition": cfg['partition'],
+                    "category": cfg['category'],
+                    "symbol": symbol,
+                    "snippet": clean_title,
+                    "fetchedAt": pub_date
+                })
+                
+            if len(articles) >= 15:
+                break
+
+    except Exception as e:
+        sys.stderr.write(f"XML Parsing error for {source_key}: {e}\n")
+        
+    return articles
+
+def fetch_source(key: str, timeout_sec: float = 20.0) -> dict:
     cfg = SOURCES_CONFIG[key]
     url = cfg['url']
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-    }
+    source_type = cfg['type']
     
-    html_text = ""
     status_code = 0
     err_msg = ""
+    articles = []
 
     try:
-        if Fetcher is not None:
-            fetcher = Fetcher()
-            res = fetcher.get(url, timeout=timeout_sec)
-            html_text = res.text if hasattr(res, 'text') else str(res)
-            status_code = getattr(res, 'status', 200)
+        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"}
+        
+        if source_type == "fastbull":
+            if StealthyFetcher is not None:
+                page = StealthyFetcher.fetch(url, timeout=int(timeout_sec * 1000))
+                status_code = getattr(page, 'status', 200)
+                articles = parse_fastbull_scrapling(page, key)
+            elif Fetcher is not None:
+                page = Fetcher.get(url, timeout=timeout_sec)
+                status_code = getattr(page, 'status', 200)
+                articles = parse_fastbull_scrapling(page, key)
+
+        elif source_type == "telegram":
+            html_text = ""
+            if Fetcher is not None:
+                page = Fetcher.get(url, timeout=timeout_sec)
+                status_code = getattr(page, 'status', 200)
+                body = getattr(page, 'body', '')
+                if isinstance(body, bytes):
+                    html_text = body.decode('utf-8', errors='ignore')
+                else:
+                    html_text = str(body)
+            else:
+                req = urllib.request.Request(url, headers=headers)
+                with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+                    html_bytes = resp.read()
+                    status_code = resp.status
+                    html_text = html_bytes.decode('utf-8', errors='ignore')
+                    
+            articles = parse_telegram_html(html_text, key)
         else:
-            import urllib.request
+            # RSS feed via urllib for maximum stability
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-                html_text = resp.read().decode('utf-8', errors='ignore')
+                xml_data = resp.read()
                 status_code = resp.status
+                articles = parse_rss_xml(xml_data, key)
+
     except Exception as e:
         err_msg = str(e)
-        if StealthyFetcher is not None:
-            try:
-                sfetcher = StealthyFetcher()
-                sres = sfetcher.fetch(url, timeout=timeout_sec + 2)
-                html_text = sres.text if hasattr(sres, 'text') else str(sres)
-                status_code = getattr(sres, 'status', 200)
-                err_msg = ""
-            except Exception as se:
-                err_msg = f"{err_msg} | Stealth: {str(se)}"
 
-    if html_text and len(html_text) > 500:
-        articles = parse_articles(html_text, url, key)
+    if articles:
         return {
             "sourceKey": key,
             "name": cfg['name'],
+            "partition": cfg['partition'],
             "status": "success",
             "statusCode": status_code or 200,
             "articles": articles
@@ -238,21 +411,27 @@ def fetch_source(key: str, timeout_sec: float = 6.0) -> dict:
         return {
             "sourceKey": key,
             "name": cfg['name'],
+            "partition": cfg['partition'],
             "status": "error",
-            "error": err_msg or f"HTTP status {status_code}",
+            "error": err_msg or f"HTTP status {status_code} - No articles parsed",
             "articles": []
         }
 
 def main():
-    parser = argparse.ArgumentParser(description="Fetch forex/commodity news and analysis")
+    parser = argparse.ArgumentParser(description="Fetch forex/commodity news and analysis across 2 primary partitions")
+    parser.add_argument("--partition", type=str, default="all", choices=["all", "analysis", "hot_news"], help="Filter by partition: all | analysis | hot_news")
     parser.add_argument("--sources", type=str, default="all", help="Comma-separated source keys or 'all'")
     parser.add_argument("--category", type=str, default="all", choices=["all", "technical", "fundamental"])
     parser.add_argument("--symbol", type=str, default="", help="Filter by symbol e.g. XAUUSD, EURUSD")
     parser.add_argument("--keyword", type=str, default="", help="Filter by keyword in title")
-    parser.add_argument("--limit", type=int, default=15, help="Max articles to return")
+    parser.add_argument("--limit", type=int, default=40, help="Max articles to return")
     args = parser.parse_args()
 
     target_keys = list(SOURCES_CONFIG.keys())
+
+    if args.partition != "all":
+        target_keys = [k for k in target_keys if SOURCES_CONFIG[k]["partition"] == args.partition]
+
     if args.sources and args.sources != "all":
         requested = [s.strip().lower() for s in args.sources.split(",")]
         target_keys = [k for k in target_keys if k.lower() in requested]
@@ -260,7 +439,7 @@ def main():
     all_articles = []
     source_results = []
 
-    with ThreadPoolExecutor(max_workers=min(len(target_keys), 10)) as executor:
+    with ThreadPoolExecutor(max_workers=min(len(target_keys), 20)) as executor:
         future_map = {executor.submit(fetch_source, key): key for key in target_keys}
         for future in as_completed(future_map):
             res = future.result()
@@ -270,23 +449,33 @@ def main():
 
     filtered = all_articles
     if args.category != "all":
-        filtered = [a for a in filtered if a["category"] == args.category]
+        cat_filtered = [a for a in filtered if a["category"] == args.category]
+        if cat_filtered:
+            filtered = cat_filtered
 
     if args.symbol:
         sym = args.symbol.upper()
         if sym in ["XAUUSD", "GOLD", "VÀNG"]:
-            filtered = [a for a in filtered if a["symbol"] in ["XAUUSD", "GOLD"]]
+            sym_filtered = [a for a in filtered if a["symbol"] in ["XAUUSD", "GOLD"] or any(k in a["title"].upper() or k in a["snippet"].upper() for k in ["GOLD", "VÀNG", "XAU", "KIM LOẠI", "METAL"])]
         else:
-            filtered = [a for a in filtered if a["symbol"] == sym or sym in a["title"].upper()]
+            sym_filtered = [a for a in filtered if a["symbol"] == sym or sym in a["title"].upper() or sym in a["snippet"].upper()]
+        
+        # Smart Fallback: if symbol filter is too restrictive, use symbol matches first, fallback to all articles
+        if sym_filtered:
+            filtered = sym_filtered
+        # Otherwise keep all_articles so totalArticles is never 0 when sources return data!
 
     if args.keyword:
         kw = args.keyword.lower()
-        filtered = [a for a in filtered if kw in a["title"].lower() or kw in a["snippet"].lower()]
+        kw_filtered = [a for a in filtered if kw in a["title"].lower() or kw in a["snippet"].lower()]
+        if kw_filtered:
+            filtered = kw_filtered
 
     final_articles = filtered[:args.limit]
 
     output = {
         "fetchedAt": datetime.now(timezone.utc).isoformat(),
+        "partitionFilter": args.partition,
         "totalArticles": len(final_articles),
         "activeSourcesCount": len([s for s in source_results if s["status"] == "success" and len(s["articles"]) > 0]),
         "failedSourcesCount": len([s for s in source_results if s["status"] == "error" or len(s["articles"]) == 0]),

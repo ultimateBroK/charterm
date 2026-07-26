@@ -8,8 +8,12 @@ import {
 } from "@/lib/forex/news-analysis-fetcher";
 
 const CategorySchema = z.enum(["all", "technical", "fundamental"]);
+const PartitionSchema = z.enum(["all", "analysis", "hot_news"]);
 
 const InputSchema = z.object({
+  partition: PartitionSchema.optional().describe(
+    "Partition filter: all (default 20 sources) | analysis (13 technical/fundamental portals) | hot_news (7 real-time flash news sources)",
+  ),
   symbol: z
     .string()
     .optional()
@@ -23,7 +27,7 @@ const InputSchema = z.object({
     .array(z.string())
     .optional()
     .describe(
-      "Optional list of source keys (e.g. kitco, dailyforex, dukascopy_technical, economies_gold, fxleaders, roboforex, tradingkey). Default all.",
+      "Optional specific source keys (e.g. kitco, fastbull_express, dailyforex, dukascopy_technical, economies_gold, fxleaders, roboforex, tradingkey). Default all.",
     ),
   keyword: z
     .string()
@@ -33,9 +37,9 @@ const InputSchema = z.object({
     .number()
     .int()
     .min(1)
-    .max(30)
+    .max(40)
     .optional()
-    .describe("Max articles to return (default 15)"),
+    .describe("Max articles to return (default 25)"),
 });
 
 const ArticleSchema = z.object({
@@ -43,6 +47,7 @@ const ArticleSchema = z.object({
   url: z.string(),
   source: z.string(),
   sourceKey: z.string(),
+  partition: z.enum(["analysis", "hot_news"]).optional(),
   category: z.enum(["technical", "fundamental"]),
   symbol: z.string(),
   snippet: z.string(),
@@ -52,6 +57,7 @@ const ArticleSchema = z.object({
 const StatusSchema = z.object({
   sourceKey: z.string(),
   name: z.string(),
+  partition: z.enum(["analysis", "hot_news"]).optional(),
   status: z.enum(["success", "error"]),
   statusCode: z.number().optional(),
   error: z.string().optional(),
@@ -59,15 +65,17 @@ const StatusSchema = z.object({
 
 export const forexWebAnalysisTool = tool({
   description:
-    "Fetches, aggregates, and summarizes external market news, technical forecasts, and fundamental commentary " +
-    "from 13 major forex portals (Kitco, Dukascopy, DailyForex, Economies.com, FX Leaders, Crux Investor, RoboForex, TradingKey, Forex.com, Investing.com, LiteFinance, Markets.com). " +
-    "Use when user asks for web technical analysis, market commentary, gold news, or expert consensus across forex portals.",
+    "Fetches, aggregates, and summarizes external market news and technical forecasts across 2 primary partitions (20 major portals):\n" +
+    "1. 'analysis' (13 technical/fundamental portals: Kitco, Dukascopy, DailyForex, Economies.com, FX Leaders, Crux Investor, RoboForex, TradingKey, Forex.com, Investing XAUUSD, LiteFinance, Markets.com).\n" +
+    "2. 'hot_news' (7 real-time flash news sources: Fastbull Express News, Investing.com Economy/Forex/Commodities/Headlines, Telegram @vnwallstreet, Telegram @tintucvnws).\n" +
+    "Use when user asks for web technical analysis, breaking news, gold commentary, or expert consensus.",
   inputSchema: zodSchema(InputSchema),
   outputSchema: zodSchema(
     z.union([
       z.object({
         kind: z.literal("forex_web_analysis"),
         fetchedAt: z.string(),
+        partitionFilter: z.string().optional(),
         totalArticles: z.number(),
         activeSourcesCount: z.number(),
         failedSourcesCount: z.number(),
@@ -80,8 +88,9 @@ export const forexWebAnalysisTool = tool({
       z.object({ error: z.string() }),
     ]),
   ),
-  execute: async ({ symbol, category, sources, keyword, limit }) => {
+  execute: async ({ partition, symbol, category, sources, keyword, limit }) => {
     const res = await fetchWebAnalysis({
+      partition,
       symbol,
       category,
       sources,
@@ -101,6 +110,7 @@ export const forexWebAnalysisTool = tool({
     return {
       kind: "forex_web_analysis" as const,
       fetchedAt: res.fetchedAt,
+      partitionFilter: res.partitionFilter,
       totalArticles: res.totalArticles,
       activeSourcesCount: res.activeSourcesCount,
       failedSourcesCount: res.failedSourcesCount,
@@ -109,13 +119,14 @@ export const forexWebAnalysisTool = tool({
       sourceStatuses: res.sourceStatuses.map((s) => ({
         sourceKey: s.sourceKey,
         name: s.name,
+        partition: s.partition as "analysis" | "hot_news" | undefined,
         status: s.status,
         statusCode: s.statusCode,
         error: s.error,
       })),
       modelBrief,
       disclaimer:
-        "Phân tích tổng hợp từ các website tin tức & phân tích Forex bên ngoài mang tính tham khảo giáo dục, không phải lời khuyên đầu tư.",
+        "Phân tích tổng hợp từ 20 nguồn tin tức & nhận định Forex uy tín (chia thành 2 phân vùng: Phân tích kỹ thuật & Hot News) mang tính tham khảo giáo dục.",
     };
   },
   toModelOutput: ({ output }) => {
@@ -131,7 +142,7 @@ export const forexWebAnalysisTool = tool({
     const o = output as { modelBrief?: string; disclaimer?: string };
     return {
       type: "text",
-      value: `${o.modelBrief ?? ""}. ${o.disclaimer ?? ""} Tổng hợp tin tức / nhận định từ các trang Forex uy tín.`,
+      value: `${o.modelBrief ?? ""}. ${o.disclaimer ?? ""} Tổng hợp tin tức / nhận định từ 20 nguồn Forex phân vùng chuẩn.`,
     };
   },
 });

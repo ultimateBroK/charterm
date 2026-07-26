@@ -10,6 +10,7 @@ export type WebArticle = {
   url: string;
   source: string;
   sourceKey: string;
+  partition?: "analysis" | "hot_news";
   category: "technical" | "fundamental";
   symbol: string;
   snippet: string;
@@ -19,6 +20,7 @@ export type WebArticle = {
 export type SourceStatus = {
   sourceKey: string;
   name: string;
+  partition?: "analysis" | "hot_news";
   status: "success" | "error";
   statusCode?: number;
   error?: string;
@@ -27,6 +29,7 @@ export type SourceStatus = {
 
 export type WebAnalysisResult = {
   fetchedAt: string;
+  partitionFilter?: string;
   totalArticles: number;
   activeSourcesCount: number;
   failedSourcesCount: number;
@@ -36,6 +39,7 @@ export type WebAnalysisResult = {
 };
 
 export type FetchWebAnalysisOptions = {
+  partition?: "all" | "analysis" | "hot_news";
   sources?: string[];
   category?: "all" | "technical" | "fundamental";
   symbol?: string;
@@ -49,13 +53,14 @@ const TTL_MS = 15 * 60 * 1000; // 15 minutes cache
 export async function fetchWebAnalysis(
   options?: FetchWebAnalysisOptions,
 ): Promise<WebAnalysisResult | { error: string }> {
+  const partitionKey = options?.partition || "all";
   const sourcesKey = options?.sources?.join(",") || "all";
   const categoryKey = options?.category || "all";
   const symbolKey = options?.symbol?.toUpperCase() || "all";
   const keywordKey = options?.keyword?.toLowerCase() || "none";
-  const limit = options?.limit ?? 15;
+  const limit = options?.limit ?? 25;
 
-  const cacheKey = `web_analysis_v1:${sourcesKey}:${categoryKey}:${symbolKey}:${keywordKey}:${limit}`;
+  const cacheKey = `web_analysis_v2:${partitionKey}:${sourcesKey}:${categoryKey}:${symbolKey}:${keywordKey}:${limit}`;
 
   if (!options?.bypassCache) {
     const hit = cacheGet<WebAnalysisResult>(cacheKey);
@@ -67,6 +72,9 @@ export async function fetchWebAnalysis(
   const scriptPath = path.join(process.cwd(), "scripts", "fetch_forex_news.py");
 
   const args: string[] = [scriptPath];
+  if (options?.partition && options.partition !== "all") {
+    args.push("--partition", options.partition);
+  }
   if (options?.sources && options.sources.length > 0) {
     args.push("--sources", options.sources.join(","));
   }
@@ -88,14 +96,14 @@ export async function fetchWebAnalysis(
     try {
       const res = await execFileAsync("pixi", ["run", "python", ...args], {
         cwd: process.cwd(),
-        timeout: 20_000,
+        timeout: 25_000,
         maxBuffer: 10 * 1024 * 1024,
       });
       stdout = res.stdout;
     } catch {
       const res = await execFileAsync("python3", args, {
         cwd: process.cwd(),
-        timeout: 20_000,
+        timeout: 25_000,
         maxBuffer: 10 * 1024 * 1024,
       });
       stdout = res.stdout;
@@ -104,6 +112,7 @@ export async function fetchWebAnalysis(
     const parsed = JSON.parse(stdout.trim()) as WebAnalysisResult;
     const result: WebAnalysisResult = {
       fetchedAt: parsed.fetchedAt || new Date().toISOString(),
+      partitionFilter: parsed.partitionFilter || partitionKey,
       totalArticles: parsed.totalArticles || 0,
       activeSourcesCount: parsed.activeSourcesCount || 0,
       failedSourcesCount: parsed.failedSourcesCount || 0,
@@ -129,13 +138,14 @@ export function buildWebAnalysisModelBrief(
   result: WebAnalysisResult,
   label?: string,
 ): string {
-  const topArticles = result.articles.slice(0, 10);
+  const topArticles = result.articles.slice(0, 12);
   const headlines = topArticles.map(
-    (a) => `[${a.source}] ${a.title} (Symbol: ${a.symbol}, Cat: ${a.category}) - ${a.url}`,
+    (a) => `[${a.source}] ${a.title} (Symbol: ${a.symbol}, Part: ${a.partition ?? "general"}) - ${a.url}`,
   );
 
   return [
     label ?? "Web Forex News & Analysis Summary",
+    `Partition=${result.partitionFilter ?? "all"}`,
     `TotalArticles=${result.totalArticles}`,
     `ActiveSources=${result.activeSourcesCount}`,
     `FailedSources=${result.failedSourcesCount}`,
