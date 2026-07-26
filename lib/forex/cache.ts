@@ -86,6 +86,36 @@ export function cacheGetStale<T>(key: string): T | null {
   }
 }
 
+/**
+ * Get value from cache with Stale-While-Revalidate.
+ * Returns stale value immediately if present, and invokes revalidateFn if expired or missing.
+ */
+export async function cacheGetWithSwr<T>(
+  key: string,
+  revalidateFn: () => Promise<T>,
+  ttlMs: number,
+): Promise<{ value: T; isStale: boolean }> {
+  const hit = cacheGet<T>(key);
+  if (hit !== null) {
+    return { value: hit, isStale: false };
+  }
+
+  const stale = cacheGetStale<T>(key);
+  if (stale !== null) {
+    // Revalidate in background asynchronously
+    revalidateFn()
+      .then((fresh) => cacheSet(key, fresh, ttlMs))
+      .catch((err) => console.warn(`[cache] SWR revalidate failed for ${key}:`, err));
+    return { value: stale, isStale: true };
+  }
+
+  // Fetch fresh synchronously if no cache hit
+  const fresh = await revalidateFn();
+  cacheSet(key, fresh, ttlMs);
+  return { value: fresh, isStale: false };
+}
+
+
 const latestSeriesMap = new Map<string, CacheEntry<unknown>>();
 
 export function cacheFindLatest<T>(

@@ -1,8 +1,8 @@
 import type { SerializableChart } from "@/components/tool-ui/chart/schema";
 
 import { barsToCandleData, type CandleDatum } from "./candle";
-import type { ForexSeriesResult } from "./dukascopy";
-import { formatBarLabel } from "./dukascopy";
+import type { ForexSeriesResult } from "./series-fetcher";
+import { formatBarLabel } from "./series-fetcher";
 import { FOREX_PAIRS } from "./instruments";
 
 const EMERALD_PALETTE = [

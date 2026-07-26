@@ -1,0 +1,196 @@
+/**
+ * Forex/Commodity/Index Series Fetcher — Gate TradFi
+ *
+ * Single-source architecture: Gate TradFi CFDs (662 symbols).
+ *
+ * Public API — no auth required.
+ * Rate limit: ~5 req/s. RAM cache with 30s-120s TTL.
+ */
+
+import type { OhlcBar } from "./analyze";
+import { buildSeriesResultFromBars } from "./build-series-result";
+import { cacheGet, cacheSet } from "./cache";
+import type { ForexDataSource } from "./data-source";
+import {
+  FOREX_PAIRS,
+  resolveForexSymbol,
+  supportedPairsHelp,
+  type ForexSymbol,
+} from "./instruments";
+import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
+import { fetchGateKlines, fetchGateTicker } from "./gate";
+
+export type { ForexSeriesResult, ForexTimeframe } from "./series-types";
+export { fetchGateKlines } from "./gate";
+
+// ── Pairs available on Gate TradFi ────────────────────────
+
+const GATE_PAIRS = new Set([
+  // Metals
+  "XAUUSD",
+  "XAGUSD",
+  // Crypto (routed via Gate Spot API, not TradFi)
+  "BTCUSD",
+  "ETHUSD",
+  // Forex majors
+  "EURUSD",
+  "GBPUSD",
+  "USDJPY",
+  "USDCHF",
+  "AUDUSD",
+  "NZDUSD",
+  "USDCAD",
+  // Forex crosses
+  "EURGBP",
+  "EURJPY",
+  "GBPJPY",
+  "EURCHF",
+  "GBPCHF",
+  "AUDJPY",
+  "CADJPY",
+  "CADCHF",
+  "GBPAUD",
+  "GBPNZD",
+  // Commodities
+  "XTIUSD",
+  "XBRUSD",
+  // Indices
+  "NAS100",
+  "US30",
+  "US500",
+  "GER40",
+  "UK100",
+  "JPN225",
+]);
+
+// ── Cache ─────────────────────────────────────────────────
+
+function gateTtl(tf: ForexTimeframe): number {
+  switch (tf) {
+    case "m5":
+      return 30_000;
+    case "m15":
+      return 30_000;
+    case "m30":
+      return 30_000;
+    case "h1":
+      return 60_000;
+    case "h4":
+      return 60_000;
+    case "d1":
+      return 120_000;
+    default:
+      return 60_000;
+  }
+}
+
+function gateCacheKey(
+  symbol: ForexSymbol,
+  tf: ForexTimeframe,
+  limit: number,
+): string {
+  return `gate:${symbol}:${tf}:limit${limit}:v3`;
+}
+
+// ── Public Types ──────────────────────────────────────────
+
+export type FetchForexSeriesOptions = {
+  symbol: string;
+  timeframe?: ForexTimeframe;
+  fromDate?: string;
+  toDate?: string;
+  lookbackDays?: number;
+  priceType?: "bid" | "ask";
+  bypassCache?: boolean;
+  maxChartBars?: number;
+  source?: ForexDataSource;
+};
+
+// ── Main Fetch ────────────────────────────────────────────
+
+export async function fetchForexSeries(
+  opts: FetchForexSeriesOptions,
+): Promise<ForexSeriesResult | { error: string }> {
+  const symbol = resolveForexSymbol(opts.symbol);
+  if (!symbol) {
+    return {
+      error: `Unsupported pair: "${opts.symbol}". Supported: ${supportedPairsHelp()}.`,
+    };
+  }
+
+  const tf = opts.timeframe ?? "h1";
+  const barsPerDay: Record<ForexTimeframe, number> = {
+    m5: 288,
+    m15: 96,
+    m30: 48,
+    h1: 24,
+    h4: 6,
+    d1: 1,
+  };
+  const calculatedBars = opts.lookbackDays
+    ? Math.ceil(opts.lookbackDays * (barsPerDay[tf] ?? 24))
+    : 500;
+  const mcb = opts.maxChartBars ?? Math.min(500, Math.max(120, calculatedBars));
+
+  if (!GATE_PAIRS.has(symbol)) {
+    return {
+      error: `${symbol} is not available on Gate TradFi. Supported Gate pairs: ${[...GATE_PAIRS].join(", ")}.`,
+    };
+  }
+
+  // Cache hit
+  const cKey = gateCacheKey(symbol, tf, mcb);
+  if (!opts.bypassCache) {
+    const hit = cacheGet<ForexSeriesResult>(cKey);
+    if (hit) return { ...hit, cached: true, source: "gate" };
+  }
+
+  try {
+    const bars = await fetchGateKlines(symbol, tf, mcb);
+    if (bars.length === 0) {
+      return { error: `No data for ${symbol} (${tf}).` };
+    }
+
+    const meta = FOREX_PAIRS[symbol];
+    const result = buildSeriesResultFromBars({
+      symbol,
+      instrument: meta.instrument,
+      timeframe: tf,
+      fromIso: new Date(bars[0]!.timestamp).toISOString(),
+      toIso: new Date(bars[bars.length - 1]!.timestamp).toISOString(),
+      bars,
+      maxChartBars: mcb,
+      source: "gate",
+    });
+
+    if ("error" in result) return result;
+    cacheSet(cKey, result, gateTtl(tf));
+    return result;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { error: `Gate fetch error for ${symbol}: ${message}` };
+  }
+}
+
+// ── Bar Label Formatting ──────────────────────────────────
+
+export function formatBarLabel(
+  timestamp: number,
+  timeframe: ForexTimeframe,
+): string {
+  const d = new Date(timestamp);
+  if (timeframe === "d1") return d.toISOString().slice(5, 10);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}
+
+// ── Real-Time Spot Price ──────────────────────────────────
+
+export async function fetchRealTimeSpotPrice(
+  symbol: string,
+): Promise<{ price: number; timestamp: number } | { error: string }> {
+  if (GATE_PAIRS.has(symbol)) {
+    return fetchGateTicker(symbol);
+  }
+  return { error: `${symbol} not available on Gate.` };
+}
