@@ -720,30 +720,26 @@ export function AiSignalCard({
 
               {result.preScore ? (
                 <div className="glass-inset shrink-0 rounded-lg px-3 py-2 text-center sm:min-w-[7.5rem]">
-                  <div className="text-[9px] font-medium tracking-wide text-muted-foreground uppercase">
+                  <div className="text-[9.5px] font-bold tracking-wide text-muted-foreground uppercase">
                     {t.analyze.deskScore}
                   </div>
                   <div
                     className={cn(
-                      "font-mono text-[18px] font-bold tabular-nums",
-                      result.preScore.net > 0.5
+                      "font-mono text-[20px] font-black tabular-nums my-0.5 leading-none",
+                      (result.preScore.score ?? 50) >= 55
                         ? "text-bull"
-                        : result.preScore.net < -0.5
+                        : (result.preScore.score ?? 50) <= 44
                           ? "text-bear"
-                          : "text-muted-foreground",
+                          : "text-warn",
                     )}
                   >
-                    {result.preScore.net > 0 ? "+" : ""}
-                    {result.preScore.net}
+                    {result.preScore.score ?? 50}
+                    <span className="text-[12px] font-bold opacity-60">/100</span>
                   </div>
-                  <div className="mt-0.5 flex justify-center gap-2 text-[9px] tabular-nums text-muted-foreground">
-                    <span className="text-bull">↑{result.preScore.bull}</span>
-                    <span className="text-bear">↓{result.preScore.bear}</span>
-                    {bullPct != null ? (
-                      <span className="font-semibold text-foreground/80">
-                        ({bullPct}%)
-                      </span>
-                    ) : null}
+                  <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[9px] tabular-nums text-muted-foreground font-medium">
+                    <span className="text-bull font-bold">↑{result.preScore.bull}</span>
+                    <span className="opacity-40">•</span>
+                    <span className="text-bear font-bold">↓{result.preScore.bear}</span>
                   </div>
                 </div>
               ) : null}
@@ -830,25 +826,26 @@ export function AiSignalCard({
                 </div>
 
                 {result.tradePlan.entryZone ? (
-                  <div className="glass-inset rounded-xl p-3 border border-border/40">
+                  <div className={cn("glass-inset rounded-xl p-3 border border-border/40", (signal === "wait" || result.tradePlan.entryZone === "N/A") && "opacity-75 bg-muted/10")}>
                     <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
                       <CrosshairIcon className="size-3.5 text-foreground/70" />
                       {t.analyze.planEntry}
                     </div>
-                    <p className="mt-1 font-mono text-[14px] font-black text-foreground">
-                      {formatConciseEntryZone(result.tradePlan.entryZone)}
+                    <p className={cn("mt-1 font-mono text-[14px] font-black", (signal === "wait" || result.tradePlan.entryZone === "N/A") ? "text-muted-foreground font-semibold" : "text-foreground")}>
+                      {signal === "wait" ? "N/A" : formatConciseEntryZone(result.tradePlan.entryZone)}
                     </p>
                   </div>
                 ) : null}
 
                 {result.tradePlan.invalidation ? (
-                  <div className="glass-inset rounded-xl p-3 border border-warn/40 bg-warn/10 shadow-2xs">
+                  <div className={cn("glass-inset rounded-xl p-3 border shadow-2xs", (signal === "wait" || result.tradePlan.invalidation === "N/A") ? "border-border/40 bg-muted/10 opacity-75" : "border-warn/40 bg-warn/10")}>
                     <div className="flex items-center justify-between text-[10px] font-bold tracking-wide uppercase mb-0.5">
-                      <span className="flex items-center gap-1.5 text-warn">
-                        <ShieldAlertIcon className="size-3.5 text-warn" />
+                      <span className={cn("flex items-center gap-1.5", (signal === "wait" || result.tradePlan.invalidation === "N/A") ? "text-muted-foreground" : "text-warn")}>
+                        <ShieldAlertIcon className={cn("size-3.5", (signal === "wait" || result.tradePlan.invalidation === "N/A") ? "text-muted-foreground" : "text-warn")} />
                         {locale === "vi" ? "CẮT LỖ (SL) / MỨC HỦY" : "STOP LOSS (SL) / INVALIDATION"}
                       </span>
                       {(() => {
+                        if (signal === "wait" || result.tradePlan.invalidation === "N/A" || result.tradePlan.entryZone === "N/A") return null;
                         const slNum = parseFloat(result.tradePlan.invalidation.match(/\d+(\.\d+)?/)?.[0] || "");
                         const entryNum = parseFloat(result.tradePlan?.entryZone?.match(/\d+(\.\d+)?/)?.[0] || String(last));
                         if (isNaN(slNum) || isNaN(entryNum)) return null;
@@ -856,8 +853,8 @@ export function AiSignalCard({
                         return slBadge ? <span className="text-[10px] text-warn font-mono font-extrabold">Risk: -{slBadge.replace("+", "")}</span> : null;
                       })()}
                     </div>
-                    <p className="mt-1 font-mono text-[14px] font-black text-warn leading-tight">
-                      {result.tradePlan.invalidation}
+                    <p className={cn("mt-1 font-mono text-[14px] font-black leading-tight", (signal === "wait" || result.tradePlan.invalidation === "N/A") ? "text-muted-foreground font-semibold" : "text-warn")}>
+                      {signal === "wait" ? "N/A" : result.tradePlan.invalidation}
                     </p>
                   </div>
                 ) : null}
@@ -1267,14 +1264,14 @@ export function AiSignalCard({
                     <div className="glass-inset mt-2 flex flex-col gap-2 rounded-lg p-2.5 text-[11px]">
                       <div className="flex items-center justify-between border-b border-border/40 pb-1.5 font-mono">
                         <span>
-                          Score: Bull{" "}
+                          Desk Score: <strong className="font-extrabold text-foreground">{result.preScore.score ?? 50}/100</strong> (Bull{" "}
                           <strong className="text-bull">
                             +{result.preScore.bull.toFixed(1)}
                           </strong>{" "}
                           vs Bear{" "}
                           <strong className="text-bear">
                             -{result.preScore.bear.toFixed(1)}
-                          </strong>
+                          </strong>)
                         </span>
                         <span className="font-bold text-foreground">
                           Net: {result.preScore.net > 0 ? "+" : ""}
@@ -1336,81 +1333,83 @@ export function AiSignalCard({
                         <div className="mt-1 flex flex-col gap-1 text-[10px]">
                           {[
                             {
-                              score: "≥ +5.0",
+                              score: "80 → 100",
                               nameVi: "🔥 MUA MẠNH",
                               nameEn: "🔥 STRONG BUY",
                               descVi: "Đồng thuận tăng rất mạnh (Trend + SMC + PA)",
                               descEn: "Very strong bull alignment (Trend + SMC + PA)",
-                              active: result.preScore.net >= 5.0,
+                              active: (result.preScore.score ?? 50) >= 80,
                               color:
                                 "border-bull/40 bg-bull/15 text-bull",
                             },
                             {
-                              score: "+2.0 → +4.9",
+                              score: "65 → 79",
                               nameVi: "🟩 MUA VỪA",
                               nameEn: "🟩 MODERATE BUY",
                               descVi: "Đồng thuận tăng khá, ưu tiên Long khi pullback",
                               descEn: "Moderate bull confluence, prefer Long on dip",
                               active:
-                                result.preScore.net >= 2.0 &&
-                                result.preScore.net < 5.0,
+                                (result.preScore.score ?? 50) >= 65 &&
+                                (result.preScore.score ?? 50) < 80,
                               color:
                                 "border-bull/30 bg-bull/10 text-bull",
                             },
                             {
-                              score: "+1.0 → +1.9",
+                              score: "55 → 64",
                               nameVi: "⚠️ MUA YẾU (CHỜ)",
                               nameEn: "⚠️ WEAK BUY (WAIT)",
                               descVi: "Lực tăng yếu, chưa đủ đồng thuận → NÊN CHỜ",
                               descEn: "Weak bull bias, thin edge → PREFER WAIT",
                               active:
-                                result.preScore.net >= 1.0 &&
-                                result.preScore.net < 2.0,
+                                (result.preScore.score ?? 50) >= 55 &&
+                                (result.preScore.score ?? 50) < 65,
                               color:
                                 "border-warn/30 bg-warn/10 text-warn",
                             },
                             {
-                              score: "-0.9 → +0.9",
+                              score: "45 → 54",
                               nameVi: "⚖️ CHỜ / TRUNG TÍNH",
                               nameEn: "⚖️ NEUTRAL / CHOP",
                               descVi:
                                 "Thị trường đi ngang hoặc các lớp chỉ báo chọi nhau",
                               descEn: "Range chop or opposing layers cancelling out",
-                              active: Math.abs(result.preScore.net) < 1.0,
+                              active:
+                                (result.preScore.score ?? 50) >= 45 &&
+                                (result.preScore.score ?? 50) <= 54,
                               color:
                                 "border-border bg-muted/40 text-muted-foreground",
                             },
                             {
-                              score: "-1.9 → -1.0",
+                              score: "36 → 44",
                               nameVi: "⚠️ BÁN YẾU (CHỜ)",
                               nameEn: "⚠️ WEAK SELL (WAIT)",
                               descVi: "Lực giảm yếu, chưa đủ đồng thuận → NÊN CHỜ",
                               descEn: "Weak bear bias, thin edge → PREFER WAIT",
                               active:
-                                result.preScore.net <= -1.0 &&
-                                result.preScore.net > -2.0,
+                                (result.preScore.score ?? 50) >= 36 &&
+                                (result.preScore.score ?? 50) <= 44,
                               color:
                                 "border-warn/30 bg-warn/10 text-warn",
                             },
                             {
-                              score: "-4.9 → -2.0",
+                              score: "21 → 35",
                               nameVi: "🟥 BÁN VỪA",
                               nameEn: "🟥 MODERATE SELL",
                               descVi: "Đồng thuận giảm khá, ưu tiên Short khi giá hồi",
                               descEn: "Moderate bear confluence, prefer Short on rally",
                               active:
-                                result.preScore.net <= -2.0 &&
-                                result.preScore.net > -5.0,
+                                (result.preScore.score ?? 50) >= 21 &&
+                                (result.preScore.score ?? 50) <= 35,
                               color:
                                 "border-bear/30 bg-bear/10 text-bear",
                             },
                             {
-                              score: "≤ -5.0",
+                              score: "0 → 20",
                               nameVi: "💥 BÁN MẠNH",
                               nameEn: "💥 STRONG SELL",
                               descVi: "Đồng thuận giảm rất mạnh (Trend + SMC + PA)",
                               descEn: "Very strong bear alignment (Trend + SMC + PA)",
-                              active: result.preScore.net <= -5.0,
+                              active: (result.preScore.score ?? 50) <= 20,
                               color:
                                 "border-bear/40 bg-bear/15 text-bear",
                             },
