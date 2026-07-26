@@ -100,8 +100,8 @@ function runCheck() {
     "app/api/desk/prefs/route.ts",
     "components/layout/mobile-bottom-nav.tsx",
     "Dockerfile",
-    "docs/BRAND.md",
-    "docs/DASHBOARD.md",
+    "docs/3-operations/branding-packaging.md",
+    "docs/2-architecture/system-spec.md",
   ]) {
     if (!existsSync(join(ROOT, p))) fail(`missing ${p}`);
     ok(p);
@@ -122,7 +122,7 @@ function runBrandList() {
     console.log(`               "${b.tagline}"\n`);
   }
   console.log(`  Default id: ${DEFAULT_BRAND_ID}`);
-  console.log("  Full comparison: docs/BRAND.md\n");
+  console.log("  Full comparison: docs/3-operations/branding-packaging.md\n");
 }
 
 function runDist() {
@@ -159,7 +159,7 @@ function runDist() {
     notes: [
       "Not for commercial redistribution without license review of deps.",
       "Forex tools are educational heuristics only.",
-      "Choose brand via NEXT_PUBLIC_BRAND_ID — see docs/BRAND.md",
+      "Choose brand via NEXT_PUBLIC_BRAND_ID — see docs/3-operations/branding-packaging.md",
     ],
   };
   const out = join(DIST_META, "product.json");
