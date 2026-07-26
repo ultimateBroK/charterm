@@ -1085,6 +1085,9 @@ function ensureThreeTargets(
   supp?: number,
   res?: number,
 ): string[] {
+  if (signal === "wait") {
+    return [];
+  }
   const f = (n: number) => n.toFixed(decimals);
   const parsedNums = (existingTargets || [])
     .map((t) => {
@@ -1377,7 +1380,7 @@ export function buildFallbackSignal(
     locale: input.locale === "en" ? "en" : "vi",
     fetchedAt: new Date().toISOString(),
     model: "heuristic-fallback",
-    tierInfo: resolveSignalTier(pre.net),
+    tierInfo: signal === "wait" ? resolveSignalTier(0) : resolveSignalTier(pre.net),
     preScore: {
       bull: pre.bull,
       bear: pre.bear,
@@ -1419,15 +1422,29 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
       temperature: 0.1,
     });
 
-    // Stance & Confidence alignment: ensure LLM output stance and confidence reflect deterministic preScore math
+    // Stance & Confidence alignment: ensure LLM output stance and confidence reflect deterministic preScore math,
+    // UNLESS the LLM identifies mixed/conflicting market conditions and explicitly calls "wait".
     const alignedSignal: "buy" | "sell" | "wait" = tierInfo.signal;
     const alignedConfidence: "low" | "medium" | "high" = tierInfo.confidence;
 
     const finalSignal =
-      pre.net >= 1.5 || pre.net <= -1.5 ? alignedSignal : object.signal;
+      object.signal === "wait"
+        ? "wait"
+        : Math.abs(pre.net) >= 1.5
+          ? alignedSignal
+          : object.signal;
 
     const finalConfidence =
-      Math.abs(pre.net) >= 1.5 ? alignedConfidence : object.confidence;
+      finalSignal === "wait"
+        ? (object.confidence ?? "low")
+        : Math.abs(pre.net) >= 1.5
+          ? alignedConfidence
+          : object.confidence;
+
+    const finalTierInfo =
+      finalSignal === "wait"
+        ? resolveSignalTier(0)
+        : tierInfo;
 
     const rawSupp = input.indicators.sr.supports.find((s) => s < input.last);
     const rawRes = input.indicators.sr.resistances.find((r) => r > input.last);
@@ -1444,7 +1461,7 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
     const tradePlan = object.tradePlan
       ? {
           ...object.tradePlan,
-          targets,
+          targets: finalSignal === "wait" ? [] : targets,
         }
       : {
           bias:
@@ -1453,8 +1470,8 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
               : finalSignal === "sell"
                 ? "Short bias on resistance rally"
                 : "Stay flat",
-          entryZone: `${input.last.toFixed(input.decimals)}`,
-          targets,
+          entryZone: finalSignal === "wait" ? "N/A" : `${input.last.toFixed(input.decimals)}`,
+          targets: finalSignal === "wait" ? [] : targets,
         };
 
     return {
@@ -1468,7 +1485,7 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
       locale,
       fetchedAt: new Date().toISOString(),
       model: process.env.DEEPSEEK_MODEL ?? "deepseek-v4-flash",
-      tierInfo,
+      tierInfo: finalTierInfo,
       preScore: {
         bull: pre.bull,
         bear: pre.bear,
