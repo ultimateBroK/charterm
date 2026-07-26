@@ -1,4 +1,4 @@
-import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
+import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
 import {
   FOREX_PAIRS,

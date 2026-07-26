@@ -1,5 +1,5 @@
 import type { ForexSymbol } from "@/lib/forex/instruments";
-import type { ForexTimeframe } from "@/lib/forex/dukascopy";
+import type { ForexTimeframe } from "@/lib/forex/series-fetcher";
 
 /** Product focus instrument — gold-first research desk */
 export const DEFAULT_FOCUS_SYMBOL: ForexSymbol = "XAUUSD";

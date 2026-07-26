@@ -1,5 +1,5 @@
 import type { ForexDataSource } from "@/lib/forex/data-source";
-import type { ForexTimeframe } from "@/lib/forex/dukascopy";
+import type { ForexTimeframe } from "@/lib/forex/series-fetcher";
 import type { CandleChartPayload } from "@/lib/forex/to-chart";
 
 export type DeskApiError = {

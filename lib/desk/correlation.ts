@@ -2,7 +2,7 @@ import {
   computeCorrelationMatrix,
   correlationModelBrief,
 } from "@/lib/forex/correlation";
-import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
+import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import { resolveForexSymbol, type ForexSymbol } from "@/lib/forex/instruments";
 import { analysisBarsOf } from "@/lib/forex/series-bars";

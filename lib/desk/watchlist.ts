@@ -1,4 +1,4 @@
-import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/dukascopy";
+import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import {
   FOREX_PAIRS,
