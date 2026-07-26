@@ -132,20 +132,20 @@
   --glow-primary: oklch(0.55 0.1 170 / 0.1);
   --glow-secondary: oklch(0.6 0.08 250 / 0.06);
 
-  /* Opaque-enough glass so type stays sharp on light */
-  --glass-bg: oklch(1 0 0 / 0.8);
-  --glass-bg-elevated: oklch(1 0 0 / 0.94);
-  --glass-bg-inset: oklch(0.96 0.01 240 / 0.88);
-  --glass-bg-nav: oklch(0.995 0.004 240 / 0.9);
-  --glass-border: oklch(0.45 0.02 255 / 0.11);
-  --glass-border-accent: oklch(0.4 0.1 170 / 0.3);
-  --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.92);
-  --glass-blur: 14px;
-  --glass-blur-strong: 22px;
+  /* Liquid Glass material system — ultra-fluid translucent glass */
+  --glass-bg: oklch(1 0 0 / 0.75);
+  --glass-bg-elevated: oklch(1 0 0 / 0.88);
+  --glass-bg-inset: oklch(0.96 0.01 240 / 0.85);
+  --glass-bg-nav: oklch(0.995 0.004 240 / 0.82);
+  --glass-border: oklch(0.4 0.02 255 / 0.14);
+  --glass-border-accent: oklch(0.4 0.12 170 / 0.35);
+  --glass-highlight: inset 0 1.5px 0 oklch(1 0 0 / 0.95), inset 0 -1px 0 oklch(0 0 0 / 0.04);
+  --glass-blur: 12px;
+  --glass-blur-strong: 18px;
   --glass-shadow:
-    0 6px 24px oklch(0.35 0.03 255 / 0.07),
-    0 1px 0 oklch(1 0 0 / 0.65);
-  --glass-saturate: 1.12;
+    0 12px 32px oklch(0.3 0.04 255 / 0.09),
+    0 2px 8px oklch(0.3 0.04 255 / 0.04);
+  --glass-saturate: 1.25;
   --destructive-foreground: var(--color-red-800);
   --success: var(--color-emerald-500);
   --success-foreground: var(--color-emerald-900);
@@ -200,19 +200,19 @@
   --glow-primary: oklch(0.65 0.14 168 / 0.14);
   --glow-secondary: oklch(0.55 0.08 220 / 0.07);
 
-  --glass-bg: oklch(0.17 0.028 170 / 0.5);
-  --glass-bg-elevated: oklch(0.15 0.026 170 / 0.7);
-  --glass-bg-inset: oklch(0.12 0.022 175 / 0.52);
-  --glass-bg-nav: oklch(0.08 0.018 175 / 0.75);
-  --glass-border: oklch(1 0 0 / 0.1);
-  --glass-border-accent: oklch(0.78 0.13 168 / 0.28);
-  --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.1);
-  --glass-blur: 16px;
-  --glass-blur-strong: 26px;
+  --glass-bg: oklch(0.14 0.025 170 / 0.55);
+  --glass-bg-elevated: oklch(0.12 0.024 175 / 0.78);
+  --glass-bg-inset: oklch(0.1 0.02 175 / 0.52);
+  --glass-bg-nav: oklch(0.06 0.015 175 / 0.72);
+  --glass-border: oklch(1 0 0 / 0.12);
+  --glass-border-accent: oklch(0.78 0.13 168 / 0.35);
+  --glass-highlight: inset 0 1.5px 0 oklch(1 0 0 / 0.22), inset 0 -1px 0 oklch(0 0 0 / 0.4);
+  --glass-blur: 14px;
+  --glass-blur-strong: 20px;
   --glass-shadow:
-    0 10px 36px oklch(0 0 0 / 0.55),
-    0 0 0 1px oklch(0.78 0.13 168 / 0.06);
-  --glass-saturate: 1.35;
+    0 16px 40px oklch(0 0 0 / 0.65),
+    0 0 0 1px oklch(1 0 0 / 0.06);
+  --glass-saturate: 1.4;
   --destructive-foreground: var(--color-red-600);
   --success: var(--color-emerald-500);
   --success-foreground: var(--color-emerald-600);
@@ -338,26 +338,24 @@
   .glass-surface {
     border: 1px solid var(--glass-border);
     background: var(--glass-bg);
-    -webkit-backdrop-filter: blur(var(--glass-blur))
-      saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     box-shadow: var(--glass-highlight), var(--glass-shadow);
+    transform: translateZ(0);
   }
   .glass-elevated {
     border: 1px solid var(--glass-border);
     background: var(--glass-bg-elevated);
-    -webkit-backdrop-filter: blur(var(--glass-blur-strong))
-      saturate(var(--glass-saturate));
-    backdrop-filter: blur(var(--glass-blur-strong))
-      saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
     box-shadow: var(--glass-highlight), var(--glass-shadow);
+    transform: translateZ(0);
   }
   .glass-nav {
     background: var(--glass-bg-nav);
-    -webkit-backdrop-filter: blur(var(--glass-blur-strong))
-      saturate(var(--glass-saturate));
-    backdrop-filter: blur(var(--glass-blur-strong))
-      saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    transform: translateZ(0);
   }
   .glass-inset {
     border: 1px solid color-mix(in oklab, var(--glass-border) 75%, transparent);
@@ -384,6 +382,12 @@
       var(--glass-highlight),
       var(--glass-shadow),
       0 0 0 1px var(--glass-border-accent);
+  }
+  /* Mobile Liquid Glass floating panel optimization */
+  .glass-mobile-borderless {
+    @apply max-md:border-none max-md:rounded-3xl max-md:shadow-2xl;
+    transform: translateZ(0);
+    contain: paint;
   }
 }
 
