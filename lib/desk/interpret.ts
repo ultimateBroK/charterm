@@ -135,8 +135,14 @@ export type SignalTierInfo = {
   descEn: string;
 };
 
-export function resolveSignalTier(net: number): SignalTierInfo {
-  if (net >= 5.0) {
+export function resolveSignalTier(scoreOrNet: number): SignalTierInfo {
+  // Support both 0–100 Desk Score and legacy net score (-15 to +15)
+  const score =
+    scoreOrNet >= -15 && scoreOrNet <= 15
+      ? Math.round(50 + 50 * Math.max(-1, Math.min(1, scoreOrNet / 6)))
+      : Math.max(0, Math.min(100, Math.round(scoreOrNet)));
+
+  if (score >= 80) {
     return {
       tier: "strong_buy",
       signal: "buy",
@@ -145,12 +151,12 @@ export function resolveSignalTier(net: number): SignalTierInfo {
       labelVi: "MUA MẠNH",
       badgeEn: "Strong Buy (High Conviction)",
       badgeVi: "Mua Mạnh (Đồng Thuận Cao)",
-      scoreRange: "≥ +5.0",
+      scoreRange: "80 → 100",
       descVi: "Đồng thuận tăng giá rất mạnh giữa nhiều lớp chỉ báo & Price Action.",
       descEn: "Very strong multi-layer bullish confluence across indicators & Price Action.",
     };
   }
-  if (net >= 2.0) {
+  if (score >= 65) {
     return {
       tier: "buy",
       signal: "buy",
@@ -159,12 +165,12 @@ export function resolveSignalTier(net: number): SignalTierInfo {
       labelVi: "MUA",
       badgeEn: "Moderate Buy",
       badgeVi: "Mua Vừa",
-      scoreRange: "+2.0 → +4.9",
+      scoreRange: "65 → 79",
       descVi: "Đồng thuận tăng khá, xu hướng mua chiếm ưu thế.",
       descEn: "Moderate bullish confluence, buy bias prevailing.",
     };
   }
-  if (net >= 1.0) {
+  if (score >= 55) {
     return {
       tier: "weak_buy",
       signal: "wait",
@@ -173,12 +179,12 @@ export function resolveSignalTier(net: number): SignalTierInfo {
       labelVi: "MUA YẾU (NÊN CHỜ)",
       badgeEn: "Weak Buy (Wait for Pullback)",
       badgeVi: "Mua Yếu (Nên Chờ Pullback)",
-      scoreRange: "+1.0 → +1.9",
+      scoreRange: "55 → 64",
       descVi: "Thiên hướng tăng nhẹ nhưng chưa đủ lực đồng thuận để mở vị thế.",
       descEn: "Mild bullish bias, insufficient confluence for safe entry.",
     };
   }
-  if (net <= -5.0) {
+  if (score <= 20) {
     return {
       tier: "strong_sell",
       signal: "sell",
@@ -187,12 +193,12 @@ export function resolveSignalTier(net: number): SignalTierInfo {
       labelVi: "BÁN MẠNH",
       badgeEn: "Strong Sell (High Conviction)",
       badgeVi: "Bán Mạnh (Đồng Thuận Cao)",
-      scoreRange: "≤ -5.0",
+      scoreRange: "0 → 20",
       descVi: "Đồng thuận giảm giá rất mạnh giữa nhiều lớp chỉ báo & Price Action.",
       descEn: "Very strong multi-layer bearish confluence across indicators & Price Action.",
     };
   }
-  if (net <= -2.0) {
+  if (score <= 35) {
     return {
       tier: "sell",
       signal: "sell",
@@ -201,12 +207,12 @@ export function resolveSignalTier(net: number): SignalTierInfo {
       labelVi: "BÁN",
       badgeEn: "Moderate Sell",
       badgeVi: "Bán Vừa",
-      scoreRange: "-4.9 → -2.0",
+      scoreRange: "21 → 35",
       descVi: "Đồng thuận giảm khá, xu hướng bán chiếm ưu thế.",
       descEn: "Moderate bearish confluence, sell bias prevailing.",
     };
   }
-  if (net <= -1.0) {
+  if (score <= 44) {
     return {
       tier: "weak_sell",
       signal: "wait",
@@ -215,7 +221,7 @@ export function resolveSignalTier(net: number): SignalTierInfo {
       labelVi: "BÁN YẾU (NÊN CHỜ)",
       badgeEn: "Weak Sell (Wait for Rally)",
       badgeVi: "Bán Yếu (Nên Chờ Hồi)",
-      scoreRange: "-1.9 → -1.0",
+      scoreRange: "36 → 44",
       descVi: "Thiên hướng giảm nhẹ nhưng chưa đủ lực đồng thuận để mở vị thế.",
       descEn: "Mild bearish bias, insufficient confluence for safe entry.",
     };
@@ -228,7 +234,7 @@ export function resolveSignalTier(net: number): SignalTierInfo {
     labelVi: "CHỜ (TRUNG TÍNH)",
     badgeEn: "Neutral / Range Chop",
     badgeVi: "Trung Tính / Giằng Co",
-    scoreRange: "-0.9 → +0.9",
+    scoreRange: "45 → 54",
     descVi: "Thị trường đi ngang hoặc các lớp dữ liệu mâu thuẫn triệt tiêu lẫn nhau.",
     descEn: "Market in range/chop or opposing layers cancelling out.",
   };
@@ -244,9 +250,14 @@ export type InterpretSignalResult = z.infer<typeof InterpretSignalSchema> & {
   tierInfo?: SignalTierInfo;
   /** Server-side pre-score for UI (not model text) */
   preScore?: {
+    score: number;
     bull: number;
     bear: number;
+    neutral?: number;
     net: number;
+    bullPct?: number;
+    bearPct?: number;
+    scorePct?: number;
     factors: Array<{ id: string; side: "bull" | "bear" | "neutral"; weight: number; detail: string }>;
     available: string[];
     missing: string[];
@@ -311,9 +322,14 @@ function distPct(from: number, to: number): number | null {
  * would cross-check. Weights are educational heuristics, not a black-box.
  */
 export function scoreMarketConfluence(input: InterpretInput): {
+  score: number;
   bull: number;
   bear: number;
+  neutral: number;
   net: number;
+  bullPct: number;
+  bearPct: number;
+  scorePct: number;
   factors: Factor[];
   available: string[];
   missing: string[];
@@ -804,19 +820,36 @@ export function scoreMarketConfluence(input: InterpretInput): {
 
   let bull = 0;
   let bear = 0;
+  let neutral = 0;
   for (const f of factors) {
     if (f.side === "bull") bull += f.weight;
     else if (f.side === "bear") bear += f.weight;
+    else neutral += f.weight;
   }
+
+  const totalDir = bull + bear;
+  const ratio = totalDir > 0 ? (bull - bear) / (totalDir + 0.5 * neutral) : 0;
+  const clampedRatio = Math.max(-1, Math.min(1, ratio));
+  const score = Math.round(50 + 50 * clampedRatio);
+
+  const bullPct = totalDir > 0 ? Math.round((bull / totalDir) * 100) : 50;
+  const bearPct = totalDir > 0 ? Math.round((bear / totalDir) * 100) : 50;
+  const netNum = Number((bull - bear).toFixed(2));
+  const scorePct = netNum >= 0 ? bullPct : bearPct;
 
   // Dedupe available labels
   const avail = [...new Set(available)];
   const miss = [...new Set(missing)].filter((m) => !avail.includes(m));
 
   return {
+    score,
     bull: Number(bull.toFixed(2)),
     bear: Number(bear.toFixed(2)),
-    net: Number((bull - bear).toFixed(2)),
+    neutral: Number(neutral.toFixed(2)),
+    net: netNum,
+    bullPct,
+    bearPct,
+    scorePct,
     factors,
     available: avail,
     missing: miss,
@@ -1380,11 +1413,16 @@ export function buildFallbackSignal(
     locale: input.locale === "en" ? "en" : "vi",
     fetchedAt: new Date().toISOString(),
     model: "heuristic-fallback",
-    tierInfo: signal === "wait" ? resolveSignalTier(0) : resolveSignalTier(pre.net),
+    tierInfo: signal === "wait" ? resolveSignalTier(50) : resolveSignalTier(pre.score),
     preScore: {
+      score: pre.score,
       bull: pre.bull,
       bear: pre.bear,
+      neutral: pre.neutral,
       net: pre.net,
+      bullPct: pre.bullPct,
+      bearPct: pre.bearPct,
+      scorePct: pre.scorePct,
       factors: pre.factors,
       available: pre.available,
       missing: pre.missing,
@@ -1407,6 +1445,8 @@ export async function interpretDeskAnalysis(
   const system = `You are a senior forex education desk. Produce a multi-layer TRADE SIGNAL card.
 
 ${TRADER_PLAYBOOK}
+
+CRITICAL RULE FOR WAIT SIGNALS: If signal is 'wait', set tradePlan.entryZone to 'N/A' and tradePlan.invalidation to 'N/A' because no active trade order or risk is taken when staying flat.
 
 Language for all user-facing strings: ${lang}
 Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
@@ -1443,7 +1483,7 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
 
     const finalTierInfo =
       finalSignal === "wait"
-        ? resolveSignalTier(0)
+        ? resolveSignalTier(50)
         : tierInfo;
 
     const rawSupp = input.indicators.sr.supports.find((s) => s < input.last);
@@ -1461,6 +1501,8 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
     const tradePlan = object.tradePlan
       ? {
           ...object.tradePlan,
+          entryZone: finalSignal === "wait" ? "N/A" : (object.tradePlan.entryZone || "N/A"),
+          invalidation: finalSignal === "wait" ? "N/A" : (object.tradePlan.invalidation || "N/A"),
           targets: finalSignal === "wait" ? [] : targets,
         }
       : {
@@ -1470,8 +1512,9 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
               : finalSignal === "sell"
                 ? "Short bias on resistance rally"
                 : "Stay flat",
-          entryZone: finalSignal === "wait" ? "N/A" : `${input.last.toFixed(input.decimals)}`,
-          targets: finalSignal === "wait" ? [] : targets,
+          entryZone: "N/A",
+          invalidation: "N/A",
+          targets: [],
         };
 
     return {
@@ -1487,9 +1530,14 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
       model: process.env.DEEPSEEK_MODEL ?? "deepseek-v4-flash",
       tierInfo: finalTierInfo,
       preScore: {
+        score: pre.score,
         bull: pre.bull,
         bear: pre.bear,
+        neutral: pre.neutral,
         net: pre.net,
+        bullPct: pre.bullPct,
+        bearPct: pre.bearPct,
+        scorePct: pre.scorePct,
         factors: pre.factors,
         available: pre.available,
         missing: pre.missing,
