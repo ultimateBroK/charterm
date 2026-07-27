@@ -371,6 +371,8 @@ export type Messages = {
     source: string;
     sourceFx: string;
     sourceFfNoActual: string;
+    sourceFfScrapling: string;
+    sourceLabel: string;
     pending: string;
     surprise: string;
   };
@@ -723,7 +725,8 @@ const en: Messages = {
   },
   overview: {
     title: "Command desk",
-    description: "Focus gold · live session · calendar · educational only.",
+    description:
+      "Live dashboard · Quotes, sessions, calendar, and technicals.",
     loading: "Loading desk snapshot…",
     watchlistTitle: "Market board",
     watchlistDesc: "H1 · focus pair",
@@ -733,18 +736,18 @@ const en: Messages = {
     sessionsTitle: "Sessions",
     sessionsDesc: "UTC · Silver Bullet",
     loadingSession: "Loading session clock…",
-    calendarTitle: "Calendar · 24h",
-    calendarUpcoming: "Upcoming",
-    calendarEmpty: "No events in this window.",
-    highImpactCount: "{n} high impact",
+    calendarTitle: "Economic calendar",
+    calendarUpcoming: "Upcoming events",
+    calendarEmpty: "No upcoming events",
+    highImpactCount: "{n} High Impact",
     calendarUnavailable: "Calendar unavailable",
     loadingCalendar: "Loading calendar…",
-    heroFocus: "Focus instrument",
-    heroLoading: "Waiting for market snapshot…",
-    heroAnalyze: "Open chart",
-    heroChat: "Ask chat",
-    heroAi: "AI signal",
-    heroSpark: "Recent path",
+    heroFocus: "Focus pair",
+    heroLoading: "Analyzing market data…",
+    heroAnalyze: "Analyze",
+    heroChat: "Chat",
+    heroAi: "AI",
+    heroSpark: "Sparkline",
     heroSessionQuiet: "No active session window",
     pulseTitle: "24h map · UTC",
     pulseNow: "Now",
@@ -787,7 +790,7 @@ const en: Messages = {
   },
   watchlist: {
     title: "Watchlist",
-    description: "Configurable majors · H1 · saved on server (SQLite).",
+    description: "Major currency watchlist · H1 · Server synced.",
     editSymbols: "Edit symbols",
     saveWatchlist: "Save watchlist",
     loadFailed: "Could not load watchlist",
@@ -802,7 +805,7 @@ const en: Messages = {
   },
   correlation: {
     title: "Correlation",
-    description: "Pearson log-return matrix · timestamp-aligned · educational.",
+    description: "Pearson log-return matrix · Time-aligned analysis.",
     symbolsTitle: "Basket",
     symbolsDesc: "Pick 2–6 pairs",
     selectPairs: "Select pairs above to compute correlation.",
@@ -824,7 +827,7 @@ const en: Messages = {
   calendar: {
     title: "Economic calendar",
     description:
-      "Forex Factory week · Actual · Forecast · Previous · dual time UTC / UTC+7.",
+      "Forex Factory & FXEmpire · Actual / Forecast / Previous · UTC & UTC+7",
     next24h: "Next 24h",
     today: "Today",
     tomorrow: "Tomorrow",
@@ -860,8 +863,7 @@ const en: Messages = {
     majors: "Majors",
     noEvents: "No events in this scope.",
     noMatchFilter: "No events match the current filters.",
-    footerNote:
-      "Times UTC + UTC+7 · Source prefers FXEmpire (with Actual) · FF weekly fallback has no Actual · Educational only",
+    footerNote: "Dual UTC & UTC+7 · Forex Factory (Scrapling) & FXEmpire",
     released: "Released",
     due: "Due",
     live: "Live",
@@ -874,14 +876,17 @@ const en: Messages = {
     now: "now",
     moreEvents: "+{n} more",
     source: "Calendar",
-    sourceFx: "FXEmpire · Actual · Forecast · Previous",
-    sourceFfNoActual: "FF weekly has no Actual — forecast/previous only",
+    sourceFx: "FXEmpire API · Realtime Actual",
+    sourceFfNoActual: "Forex Factory Feed · Forecast only",
+    sourceFfScrapling: "Forex Factory Direct · Realtime Actual",
+    sourceLabel: "Source",
     pending: "pending",
     surprise: "vs F",
   },
   sessions: {
     title: "Sessions & killzones",
-    description: "24h UTC map · dual clocks · progress · SB in America/New_York.",
+    description:
+      "24h global trading session map with dual UTC & UTC+7 clocks, killzones, and ICT Silver Bullet windows.",
     error: "Session error",
     loading: "Loading sessions…",
     sessionsCard: "Sessions",
@@ -921,10 +926,10 @@ const en: Messages = {
     threads: "Threads",
     welcome: "How can I help you today?",
     tagline: "Forex ICT/SMC · calendar · sessions · Gate TradFi",
-    suggestionXauMtf: "XAUUSD H1 + H4: SMC liquidity, premium/discount, confluence",
-    suggestionSilverBullet: "XAUUSD M5: Silver Bullet NY AM session today",
-    suggestionNews: "Upcoming high-impact USD news this week",
-    suggestionCorr: "Correlation: XAUUSD vs EURUSD, GBPUSD, USDJPY H1 30d",
+    suggestionXauMtf: "Analyze SMC XAUUSD",
+    suggestionSilverBullet: "Check Silver Bullet M5",
+    suggestionNews: "USD High-Impact News",
+    suggestionCorr: "Gold & Majors Correlation",
   },
   trend: {
     up: "up",
@@ -1230,7 +1235,7 @@ const vi: Messages = {
   },
   overview: {
     title: "Command desk",
-    description: "Focus vàng · phiên live · lịch · chỉ mang tính giáo dục.",
+    description: "Bảng điều khiển realtime · Phiên · Lịch · Kỹ thuật",
     loading: "Đang tải snapshot desk…",
     watchlistTitle: "Bảng thị trường",
     watchlistDesc: "H1 · cặp ưu tiên",
@@ -1294,7 +1299,7 @@ const vi: Messages = {
   },
   watchlist: {
     title: "Danh mục",
-    description: "Cặp majors tùy chỉnh · H1 · lưu trên máy chủ (SQLite).",
+    description: "Danh mục cặp tiền chính · H1 · Đồng bộ máy chủ",
     editSymbols: "Sửa cặp tiền",
     saveWatchlist: "Lưu danh mục",
     loadFailed: "Không tải được danh mục",
@@ -1309,8 +1314,7 @@ const vi: Messages = {
   },
   correlation: {
     title: "Tương quan",
-    description:
-      "Ma trận Pearson log-return · căn timestamp · mang tính giáo dục.",
+    description: "Ma trận tương quan Pearson · Căn mốc thời gian",
     symbolsTitle: "Rổ cặp",
     symbolsDesc: "Chọn 2–6 cặp",
     selectPairs: "Chọn cặp ở trên để tính tương quan.",
@@ -1332,7 +1336,7 @@ const vi: Messages = {
   calendar: {
     title: "Lịch kinh tế",
     description:
-      "Tuần Forex Factory · Thực tế · Dự báo · Trước đó · giờ kép UTC / UTC+7.",
+      "Forex Factory & FXEmpire · Actual / Forecast / Previous · UTC & UTC+7",
     next24h: "24h tới",
     today: "Hôm nay",
     tomorrow: "Ngày mai",
@@ -1368,8 +1372,7 @@ const vi: Messages = {
     majors: "Majors",
     noEvents: "Không có sự kiện trong phạm vi này.",
     noMatchFilter: "Không có sự kiện khớp bộ lọc hiện tại.",
-    footerNote:
-      "Giờ UTC + UTC+7 · Ưu tiên FXEmpire (có Actual) · FF tuần fallback không có Actual · Chỉ mang tính giáo dục",
+    footerNote: "Giờ UTC & UTC+7 · Forex Factory (Scrapling) & FXEmpire",
     released: "Đã ra",
     due: "Sắp ra",
     live: "Đang ra",
@@ -1382,8 +1385,10 @@ const vi: Messages = {
     now: "hiện tại",
     moreEvents: "+{n} nữa",
     source: "Lịch",
-    sourceFx: "FXEmpire · Thực tế · Dự báo · Trước đó",
-    sourceFfNoActual: "FF tuần không có Actual — chỉ forecast/previous",
+    sourceFx: "FXEmpire API · Actual realtime",
+    sourceFfNoActual: "Forex Factory Feed · Chỉ Forecast",
+    sourceFfScrapling: "Forex Factory Trực tiếp · Actual realtime",
+    sourceLabel: "Nguồn",
     pending: "chờ",
     surprise: "vs F",
   },
@@ -1431,10 +1436,10 @@ const vi: Messages = {
     threads: "Danh sách cuộc trò chuyện",
     welcome: "Hôm nay bạn cần phân tích gì?",
     tagline: "Forex ICT/SMC · lịch kinh tế · phiên giao dịch · Gate TradFi",
-    suggestionXauMtf: "XAUUSD H1 + H4: SMC thanh khoản, premium/discount, confluence",
-    suggestionSilverBullet: "XAUUSD M5: Silver Bullet phiên NY sáng nay",
-    suggestionNews: "Tin USD tác động mạnh sắp tới trong tuần",
-    suggestionCorr: "Tương quan: XAUUSD với EURUSD, GBPUSD, USDJPY H1 30 ngày",
+    suggestionXauMtf: "Phân tích SMC XAUUSD",
+    suggestionSilverBullet: "Kiểm tra Silver Bullet M5",
+    suggestionNews: "Tin High Impact USD",
+    suggestionCorr: "Tương quan Vàng & Majors",
   },
   trend: {
     up: "tăng",
