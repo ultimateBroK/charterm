@@ -76,7 +76,7 @@ export function SettingsSheet({
           <Settings2Icon className="size-4" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="glass-elevated w-full overflow-y-auto max-md:w-[calc(100vw-1.5rem)] max-md:max-w-none sm:max-w-md max-md:border-none max-md:rounded-3xl p-4 sm:p-6">
+      <SheetContent className="glass-elevated overflow-y-auto p-4 sm:p-6 rounded-2xl">
         <SheetHeader className="px-1 sm:px-2 pt-1">
           <SheetTitle>{t.settings.title}</SheetTitle>
           <SheetDescription>{t.settings.description}</SheetDescription>
@@ -274,7 +274,7 @@ function ProviderSection({
                 onChange({
                   ...settings,
                   provider: pid,
-                  modelId: p.defaultModel,
+                  modelId: p.defaultModel || settings.modelId || "custom-model",
                 })
               }
               className={cn(
@@ -296,37 +296,87 @@ function ProviderSection({
         })}
       </div>
 
-      {/* Model selector */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <Label className="text-[11px] text-muted-foreground">Model</Label>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6"
-              disabled={fetching || !apiKey}
-              onClick={handleRefreshModels}
-              title="Fetch latest models from API"
-            >
-              <RefreshCwIcon
-                className={cn("size-3", fetching && "animate-spin")}
-              />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6"
-              onClick={() => {
-                setCustomMode(!customMode);
-                setCustomId("");
-              }}
-              title="Enter custom model ID"
-            >
-              <PencilIcon className="size-3" />
-            </Button>
+      {/* Custom Provider detailed configuration */}
+      {settings.provider === "custom" ? (
+        <div className="glass-inset space-y-3 rounded-xl p-3.5 border border-border/30">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-foreground">
+              Custom Model Setup
+            </span>
+            <Badge variant="secondary" className="text-[10px] font-mono">
+              OpenAI-compatible
+            </Badge>
+          </div>
+
+          {/* 1. Model ID */}
+          <div className="space-y-1">
+            <Label className="text-[11px] text-muted-foreground font-medium">
+              Model ID
+            </Label>
+            <input
+              type="text"
+              value={settings.modelId}
+              onChange={(e) =>
+                onChange({ ...settings, modelId: e.target.value })
+              }
+              placeholder="e.g. meta-llama/Llama-3.3-70B-Instruct, qwen-2.5-72b..."
+              className="glass-inset w-full rounded-xl px-3 py-2 text-xs font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
+              spellCheck={false}
+            />
+          </div>
+
+          {/* 2. Endpoint URL */}
+          <div className="space-y-1">
+            <Label className="text-[11px] text-muted-foreground font-medium">
+              Endpoint URL (Base URL)
+            </Label>
+            <input
+              type="url"
+              value={settings.customEndpoint ?? ""}
+              onChange={(e) =>
+                onChange({ ...settings, customEndpoint: e.target.value })
+              }
+              placeholder="e.g. https://api.openai.com/v1 or http://localhost:11434/v1"
+              className="glass-inset w-full rounded-xl px-3 py-2 text-xs font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
+              spellCheck={false}
+            />
+            <p className="text-[10px] text-muted-foreground/70">
+              Địa chỉ API OpenAI-compatible (ví dụ: vLLM, Ollama, OpenRouter, LM Studio).
+            </p>
           </div>
         </div>
+      ) : (
+        /* Model selector for preset providers */
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-[11px] text-muted-foreground">Model</Label>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-6"
+                disabled={fetching || !apiKey}
+                onClick={handleRefreshModels}
+                title="Fetch latest models from API"
+              >
+                <RefreshCwIcon
+                  className={cn("size-3", fetching && "animate-spin")}
+                />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-6"
+                onClick={() => {
+                  setCustomMode(!customMode);
+                  setCustomId("");
+                }}
+                title="Enter custom model ID"
+              >
+                <PencilIcon className="size-3" />
+              </Button>
+            </div>
+          </div>
 
         {customMode ? (
           <div className="flex gap-1.5">
@@ -418,6 +468,7 @@ function ProviderSection({
           </Popover>
         )}
       </div>
+      )}
 
       {/* Active provider info */}
       <div className="glass-inset rounded-xl px-4 py-2.5 text-xs">
@@ -485,7 +536,11 @@ function ApiKeySection({
                 },
               })
             }
-            placeholder={`sk-... (${provider?.envKey ?? "API key"})`}
+            placeholder={
+              settings.provider === "custom"
+                ? "sk-... hoặc Bearer token (Custom API key)"
+                : `sk-... (${provider?.envKey ?? "API key"})`
+            }
             className="glass-inset w-full rounded-xl px-3 py-2 pr-9 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
             autoComplete="off"
             spellCheck={false}
