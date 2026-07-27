@@ -48,6 +48,8 @@ export const metadata: Metadata = {
   },
 };
 
+import { PwaRegister } from "@/components/pwa-register";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -56,6 +58,7 @@ export default function RootLayout({
   return (
     <html lang="vi" suppressHydrationWarning>
       <body className="h-dvh bg-background text-foreground antialiased">
+        <PwaRegister />
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
