@@ -18,10 +18,8 @@ import {
   getChatModel,
 } from "@/lib/ai/model";
 import type { ProviderId } from "@/lib/ai/providers";
-import {
-  analyzeForexTool,
-  compareForexTool,
-} from "@/lib/tools/analyze-forex";
+import { analyzeForexTool } from "@/lib/tools/analyze-forex";
+import { compareForexTool } from "@/lib/tools/compare-forex";
 import { economicCalendarTool } from "@/lib/tools/economic-calendar";
 import { forexCorrelationTool } from "@/lib/tools/forex-correlation";
 import { forexSessionTool } from "@/lib/tools/forex-session";

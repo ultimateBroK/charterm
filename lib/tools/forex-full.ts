@@ -81,7 +81,7 @@ export const forexFullTool = tool({
       z.object({ error: z.string(), symbol: z.string().optional() }),
     ]),
   ),
-  execute: async (args) => {
+  execute: async (args, options) => {
     const ltf = args.timeframe ?? "m15";
     const htf = args.htfTimeframe ?? defaultHtf(ltf);
     const scope = args.calendarScope ?? "next_24h";
@@ -90,25 +90,21 @@ export const forexFullTool = tool({
       (ltf === "m5" ? 3 : ltf === "m15" || ltf === "m30" ? 7 : 14);
     const sessLb = args.lookbackDays ?? (ltf === "m5" ? 2 : 3);
 
-    const execOpts = { toolCallId: "forex_full", messages: [] as never[] };
+    const execOpts = options ?? { toolCallId: "forex_full", messages: [] };
 
-    // AI SDK tool.execute typing is complex (async iterable | promise); invoke loosely.
-    const runTool = async (
-      tool: unknown,
+    const runSubTool = async (
+      targetTool: { execute?: Function },
       input: Record<string, unknown>,
     ): Promise<unknown> => {
-      const t = tool as {
-        execute?: (a: never, o: unknown) => PromiseLike<unknown> | unknown;
-      };
-      if (typeof t.execute !== "function") {
-        return { error: "Tool execute missing" };
+      if (typeof targetTool.execute !== "function") {
+        return { error: "Sub-tool execute function missing" };
       }
-      return await t.execute(input as never, execOpts);
+      return await targetTool.execute(input, execOpts);
     };
 
     const [smcRaw, sessionRaw, calRaw] = await Promise.allSettled([
       withTimeout(
-        runTool(forexSmcTool, {
+        runSubTool(forexSmcTool, {
           symbol: args.symbol,
           timeframe: ltf,
           htfTimeframe: htf === ltf ? undefined : htf,
@@ -120,7 +116,7 @@ export const forexFullTool = tool({
         "SMC",
       ),
       withTimeout(
-        runTool(forexSessionTool, {
+        runSubTool(forexSessionTool, {
           symbol: args.symbol,
           timeframe: ltf,
           lookbackDays: args.fromDate ? undefined : sessLb,
@@ -132,7 +128,7 @@ export const forexFullTool = tool({
         "SESSION",
       ),
       withTimeout(
-        runTool(economicCalendarTool, {
+        runSubTool(economicCalendarTool, {
           symbol: args.symbol,
           scope,
           limit: 20,
