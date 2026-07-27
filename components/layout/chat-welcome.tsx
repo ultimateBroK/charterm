@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { ProductLogo } from "@/components/brand/product-logo";
+import { BlurText } from "@/components/reactbits/blur-text";
 import { getBrand } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
 
@@ -17,20 +18,15 @@ export function ChatWelcome() {
 
   return (
     <div className="aui-thread-welcome-root mx-auto flex w-full max-w-(--thread-max-width) flex-col items-center px-4 text-center">
-      <div
-        className="glass-elevated glass-accent-ring mb-4 flex size-16 items-center justify-center rounded-2xl"
-        style={{
-          boxShadow: `0 0 32px -12px ${brand.glow}`,
-        }}
-      >
+      <div className="mb-4 flex items-center justify-center">
         <ProductLogo
           iconOnly
-          markClassName="size-10"
+          markClassName="size-14 drop-shadow-[0_0_24px_rgba(16,185,129,0.35)]"
           className="justify-center"
         />
       </div>
-      <h1 className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-2xl font-semibold tracking-tight duration-200">
-        {t.chat.welcome}
+      <h1 className="aui-thread-welcome-message-inner text-2xl font-semibold tracking-tight">
+        <BlurText text={t.chat.welcome} delay={40} duration={0.35} />
       </h1>
       <p className="text-muted-foreground mt-2 max-w-md text-sm">
         {t.chat.tagline}
