@@ -158,6 +158,7 @@ export function DeskTopbar({
 
         {/* System Status Badges */}
         <div className="hidden items-center gap-1.5 md:flex">
+
           {settings.thinking ? (
             <Badge
               variant="secondary"
