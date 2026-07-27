@@ -47,10 +47,11 @@ def parse_iso_date(raw_date_str: str) -> str:
     return raw
 
 try:
-    from scrapling import Fetcher, StealthyFetcher
+    from scrapling import Fetcher, StealthyFetcher, Adaptor
 except Exception:
     Fetcher = None
     StealthyFetcher = None
+    Adaptor = None
 
 SOURCES_CONFIG = {
     # --- PHÂN VÙNG 1: VÙNG PHÂN TÍCH KỸ THUẬT & CHUYÊN SÂU (ANALYSIS) ---
@@ -383,14 +384,16 @@ def fetch_source(key: str, timeout_sec: float = 20.0) -> dict:
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"}
         
         if source_type == "fastbull":
-            if StealthyFetcher is not None:
-                page = StealthyFetcher.fetch(url, timeout=int(timeout_sec * 1000))
-                status_code = getattr(page, 'status', 200)
-                articles = parse_fastbull_scrapling(page, key)
-            elif Fetcher is not None:
-                page = Fetcher.get(url, timeout=timeout_sec)
-                status_code = getattr(page, 'status', 200)
-                articles = parse_fastbull_scrapling(page, key)
+            try:
+                req = urllib.request.Request(url, headers=headers)
+                with urllib.request.urlopen(req, timeout=4.0) as resp:
+                    html_text = resp.read().decode('utf-8', errors='ignore')
+                    status_code = resp.status
+                    if Adaptor is not None:
+                        page = Adaptor(html_text)
+                        articles = parse_fastbull_scrapling(page, key)
+            except Exception as fe:
+                err_msg = f"Fastbull fetch timeout/error: {fe}"
 
         elif source_type == "telegram":
             html_text = ""
