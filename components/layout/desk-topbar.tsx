@@ -69,7 +69,7 @@ export function DeskTopbar({
   return (
     <header
       className={cn(
-        "flex h-12 shrink-0 items-center justify-between gap-3 border-b glass-nav glass-hairline px-2.5 md:px-4",
+        "glass-surface flex h-11 shrink-0 items-center justify-between gap-3 rounded-xl border border-border/20 px-3 shadow-xs md:px-4",
         "pt-[env(safe-area-inset-top,0px)]",
         className,
       )}

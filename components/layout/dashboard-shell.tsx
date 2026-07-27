@@ -120,7 +120,7 @@ export function DashboardShell({
   return (
     <div
       className={cn(
-        "relative flex h-full w-full overflow-hidden",
+        "relative flex h-full w-full overflow-hidden p-2 gap-2",
         isDark ? "bg-black" : "bg-background",
       )}
     >
@@ -139,15 +139,14 @@ export function DashboardShell({
       <aside
         style={collapsed ? undefined : { width: `${sidebarWidth}px` }}
         className={cn(
-          "relative z-10 hidden h-full shrink-0 flex-col border-r glass-nav glass-hairline md:flex",
+          "glass-surface relative z-10 hidden h-full shrink-0 flex-col rounded-xl border border-border/20 shadow-xs overflow-hidden md:flex",
           collapsed ? "w-14" : undefined,
-          !isResizing && "transition-[width] duration-200",
-          isResizing && "select-none",
+          isResizing ? "transition-none select-none" : "transition-[width,opacity] duration-200 ease-out",
         )}
       >
         <div
           className={cn(
-            "flex h-12 shrink-0 items-center border-b glass-hairline",
+            "flex h-11 shrink-0 items-center border-b border-border/15",
             collapsed ? "justify-center px-2" : "px-4",
           )}
         >
@@ -160,15 +159,6 @@ export function DashboardShell({
         <div className={cn("flex-1 overflow-y-auto p-2", collapsed && "px-1.5")}>
           <AppNav collapsed={collapsed} />
         </div>
-        <p
-          className={cn(
-            "desk-safe-pb shrink-0 px-3 text-[10px] leading-snug text-muted-foreground/70",
-            collapsed && "hidden",
-          )}
-        >
-          {t.common.educational}
-        </p>
-
         {/* Resizable Drag Handle */}
         {!collapsed && (
           <div
@@ -181,7 +171,7 @@ export function DashboardShell({
         )}
       </aside>
 
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden gap-2">
         <DeskTopbar
           navCollapsed={collapsed}
           onToggleNav={toggleNav}

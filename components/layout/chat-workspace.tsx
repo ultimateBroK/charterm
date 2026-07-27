@@ -122,12 +122,11 @@ const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
     <aside
       style={collapsed ? undefined : { width: `${width}px` }}
       className={cn(
-        "relative flex h-full flex-col overflow-hidden transform-gpu",
-        !isResizing && "transition-[width] duration-200",
-        isResizing && "select-none",
+        "glass-surface relative flex h-full flex-col overflow-hidden rounded-xl border border-border/20 shadow-xs transform-gpu",
+        isResizing ? "transition-none select-none" : "transition-[width,opacity] duration-200 ease-out",
         collapsed
-          ? "w-0 border-r-0 opacity-0 pointer-events-none"
-          : "opacity-100 border-r border-border/40 max-md:border-none max-md:rounded-3xl",
+          ? "w-0 border-0 opacity-0 pointer-events-none"
+          : "opacity-100 max-md:border-none max-md:rounded-3xl",
       )}
     >
       <ThreadListRoot className="relative flex-1 overflow-y-auto p-2">
@@ -291,16 +290,11 @@ function ChatInner({
           </div>
         }
       >
-        <div className="flex h-full min-h-0 w-full overflow-hidden">
+        <div className="flex h-full min-h-0 w-full overflow-hidden gap-2">
           <div className="hidden h-full md:block">
             <ThreadRail collapsed={railCollapsed} />
           </div>
-          <div
-            className={cn(
-              "flex min-w-0 flex-1 flex-col overflow-hidden p-1.5 pb-0.5 md:pb-0.5 md:pr-1.5",
-              !railCollapsed && "md:pl-0",
-            )}
-          >
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {q ? (
               <div className="mb-2 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-primary">
                 <span className="font-medium text-primary">
@@ -316,7 +310,7 @@ function ChatInner({
             ) : null}
             <div
               className={cn(
-                "glass-surface glass-accent-ring flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl",
+                "glass-surface border border-border/20 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl",
               )}
             >
               <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden [&_.aui-thread-root]:bg-transparent">
@@ -364,10 +358,17 @@ export function ChatWorkspace() {
           thinking: settings.thinking,
           provider: settings.provider,
           modelId: settings.modelId,
+          customEndpoint: settings.customEndpoint ?? "",
           apiKey: settings.apiKeys[settings.provider] ?? "",
         },
       }),
-    [settings.thinking, settings.provider, settings.modelId, settings.apiKeys],
+    [
+      settings.thinking,
+      settings.provider,
+      settings.modelId,
+      settings.customEndpoint,
+      settings.apiKeys,
+    ],
   );
 
   const runtime = useLabChatRuntime({ transport });
