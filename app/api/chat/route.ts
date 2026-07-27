@@ -134,6 +134,31 @@ export async function POST(req: Request) {
     );
   }
 
+  // Normalize messages so convertToModelMessages never fails with "reading 'map'"
+  const normalizedMessages: UIMessage[] = messages.map((m: any, index: number) => {
+    const id = m.id || String(index);
+    const role = m.role || "user";
+    let parts = m.parts;
+    if (!Array.isArray(parts) || parts.length === 0) {
+      const textContent =
+        typeof m.content === "string"
+          ? m.content
+          : typeof m.text === "string"
+            ? m.text
+            : Array.isArray(m.content)
+              ? m.content.map((c: any) => (typeof c === "string" ? c : c.text || "")).join("")
+              : "";
+      parts = [{ type: "text", text: textContent }];
+    }
+    return {
+      ...m,
+      id,
+      role,
+      content: typeof m.content === "string" ? m.content : "",
+      parts,
+    };
+  });
+
   // ── Resolve provider / model ──────────────────────────────
 
   const provider = clientProvider ?? "deepseek";
@@ -201,7 +226,7 @@ export async function POST(req: Request) {
 
         const streamOpts: Parameters<typeof streamText>[0] = {
           model,
-          messages: await convertToModelMessages(messages),
+          messages: await convertToModelMessages(normalizedMessages),
           system: systemWithDate,
           stopWhen: stepCountIs(10),
           tools: {

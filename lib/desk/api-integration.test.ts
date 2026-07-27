@@ -41,4 +41,20 @@ describe("API Integration & Desk Services", () => {
       assert.ok(series.bars.length > 0);
     }
   });
+
+  test("convertToModelMessages handles normalized messages without throwing", async () => {
+    const { convertToModelMessages } = await import("ai");
+    const rawMessages = [
+      { role: "user", content: "thời tiết Hà Nội hôm nay" },
+      { role: "assistant", content: "Nhiệt độ 28°C" },
+    ];
+    const normalized = rawMessages.map((m, idx) => ({
+      id: String(idx),
+      role: m.role as "user" | "assistant",
+      content: m.content,
+      parts: [{ type: "text" as const, text: m.content }],
+    }));
+    const converted = await convertToModelMessages(normalized as any);
+    assert.equal(converted.length, 2);
+  });
 });
