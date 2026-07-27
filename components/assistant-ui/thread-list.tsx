@@ -83,6 +83,8 @@ export const ThreadListRoot: FC<
   );
 };
 
+import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
+
 export const ThreadListItems: FC<
   ComponentPropsWithoutRef<"div"> & { searchQuery?: string }
 > = ({ className, searchQuery = "", ...props }) => {
@@ -96,7 +98,9 @@ export const ThreadListItems: FC<
         <ThreadListSkeleton />
       </AuiIf>
       <AuiIf condition={(s) => !s.threads.isLoading}>
-        <ThreadListItemGroups searchQuery={searchQuery} />
+        <div className="animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out flex flex-col gap-0.5">
+          <ThreadListItemGroups searchQuery={searchQuery} />
+        </div>
       </AuiIf>
     </div>
   );
@@ -242,18 +246,23 @@ ThreadListNew.displayName = "ThreadListNew";
 
 const ThreadListSkeleton: FC = () => {
   return (
-    <div className="flex flex-col gap-0.5">
-      {Array.from({ length: 5 }, (_, i) => (
+    <div className="flex flex-col gap-1.5 p-1 animate-in fade-in-0 duration-200">
+      <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground/70">
+        <DotMatrixLoader pattern="stream" size={14} className="text-primary shrink-0" />
+        <span className="font-mono text-[11px]">Loading chats...</span>
+      </div>
+      {Array.from({ length: 4 }, (_, i) => (
         <div
           key={i}
           role="status"
           aria-label="Loading chats"
           data-slot="aui_thread-list-skeleton-wrapper"
-          className="flex h-8 items-center px-2.5"
+          className="flex h-8 items-center rounded-lg bg-muted/20 px-2.5"
+          style={{ opacity: 1 - i * 0.18 }}
         >
           <Skeleton
             data-slot="aui_thread-list-skeleton"
-            className="h-3.5 w-full"
+            className="h-3 w-full rounded-md"
           />
         </div>
       ))}

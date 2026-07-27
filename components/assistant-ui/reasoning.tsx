@@ -30,16 +30,16 @@ const ANIMATION_DURATION = 200;
 
 const ReasoningPreviewContext = createContext(false);
 
-const reasoningVariants = cva("aui-reasoning-root mb-4 w-full", {
+const reasoningVariants = cva("aui-reasoning-root mb-2.5 w-full space-y-1", {
   variants: {
     variant: {
-      outline: "rounded-xl border border-primary/20 bg-card/50 px-4 py-3",
+      outline: "",
       ghost: "",
-      muted: "bg-muted/50 rounded-lg px-3 py-2",
+      muted: "bg-muted/40 rounded-lg px-2.5 py-1.5",
     },
   },
   defaultVariants: {
-    variant: "outline",
+    variant: "ghost",
   },
 });
 
@@ -181,35 +181,35 @@ function ReasoningTrigger({
     <CollapsibleTrigger
       data-slot="reasoning-trigger"
       className={cn(
-        "aui-reasoning-trigger group/trigger border border-border/60 bg-card/70 hover:bg-card hover:border-primary/30 rounded-xl px-3 py-1.5 text-sm transition-all duration-150 flex items-center justify-between w-full gap-2.5 active:scale-[0.99]",
+        "aui-reasoning-trigger group/trigger inline-flex items-center gap-2 text-xs font-medium text-muted-foreground/80 hover:text-foreground hover:bg-accent/40 rounded-lg px-2 py-1 transition-all duration-150 active:scale-[0.99] cursor-pointer",
         className,
       )}
       {...props}
     >
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-1.5 min-w-0">
         {active ? (
-          <DotMatrixLoader pattern="thinking" size={18} className="text-primary shrink-0" />
+          <DotMatrixLoader pattern="thinking" size={14} className="text-primary shrink-0" />
         ) : (
           <BrainIcon
             data-slot="reasoning-trigger-icon"
-            className="aui-reasoning-trigger-icon size-4 text-muted-foreground shrink-0 group-hover:text-primary transition-colors"
+            className="aui-reasoning-trigger-icon size-3.5 text-primary/70 shrink-0 group-hover:text-primary transition-colors"
           />
         )}
         <span
           data-slot="reasoning-trigger-label"
-          className="aui-reasoning-trigger-label-wrapper font-medium text-foreground text-xs sm:text-sm truncate"
+          className="aui-reasoning-trigger-label-wrapper font-medium text-xs truncate"
         >
           {active ? "Thinking..." : "Thought Process"}
         </span>
         {active ? (
-          <Badge variant="running" className="text-[10px] px-2 py-0">
+          <Badge variant="running" className="text-[9px] px-1.5 py-0 h-4">
             Reasoning
           </Badge>
         ) : (
           durationText && (
-            <Badge variant="subtle" className="text-[10px] px-2 py-0 font-mono">
-              {durationText}
-            </Badge>
+            <span className="text-[10px] text-muted-foreground/60 font-mono">
+              ({durationText})
+            </span>
           )
         )}
       </div>
@@ -217,7 +217,7 @@ function ReasoningTrigger({
       <ChevronDownIcon
         data-slot="reasoning-trigger-chevron"
         className={cn(
-          "aui-reasoning-trigger-chevron size-4 shrink-0 text-muted-foreground",
+          "aui-reasoning-trigger-chevron size-3.5 shrink-0 text-muted-foreground/70 ml-0.5",
           "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           "-rotate-90",
           "group-data-open/trigger:rotate-0",
@@ -286,7 +286,7 @@ function ReasoningText({
       ref={scrollRef}
       data-slot="reasoning-text"
       className={cn(
-        "aui-reasoning-text relative z-0 max-h-64 overflow-y-auto ps-6 pt-2 pb-2 leading-relaxed text-pretty",
+        "aui-reasoning-text relative z-0 max-h-64 overflow-y-auto ps-3.5 my-1.5 border-l-2 border-primary/30 text-xs leading-relaxed text-muted-foreground/90 font-mono",
         "transform-gpu transition-[transform,opacity] ease-[cubic-bezier(0.32,0.72,0,1)]",
         "motion-reduce:animate-none",
         "group-data-open/collapsible-content:animate-in",
@@ -327,7 +327,7 @@ const ReasoningGroupImpl: ReasoningGroupComponent = ({
   });
 
   return (
-    <ReasoningRoot streaming={isReasoningStreaming} variant="outline">
+    <ReasoningRoot streaming={isReasoningStreaming} variant="ghost">
       <ReasoningTrigger active={isReasoningStreaming} />
       <ReasoningContent aria-busy={isReasoningStreaming}>
         <ReasoningText>{children}</ReasoningText>
