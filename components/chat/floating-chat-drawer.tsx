@@ -47,6 +47,7 @@ export function FloatingChatDrawer() {
           messages: apiMessages,
           provider: settings.provider,
           modelId: settings.modelId,
+          customEndpoint: settings.customEndpoint,
           thinking: settings.thinking,
           apiKey,
         }),
@@ -179,9 +180,9 @@ export function FloatingChatDrawer() {
 
       {/* Slide-over Drawer */}
       {isOpen && (
-        <div className="fixed right-2 left-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-50 flex h-[480px] max-h-[calc(100dvh-6rem)] w-auto flex-col rounded-3xl max-md:border-none border border-emerald-500/20 glass-elevated p-4 shadow-2xl transform-gpu transition-all duration-300 md:left-auto md:right-6 md:bottom-22 md:w-96 md:max-h-[calc(100dvh-8rem)]">
+        <div className="fixed right-2 left-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-50 flex h-[480px] max-h-[calc(100dvh-6rem)] w-auto flex-col rounded-2xl border border-border/20 glass-surface p-4 shadow-xl transform-gpu transition-all duration-300 md:left-auto md:right-6 md:bottom-22 md:w-96 md:max-h-[calc(100dvh-8rem)]">
           {/* Header */}
-          <div className="flex items-center justify-between border-b glass-hairline pb-3 mb-3">
+          <div className="flex items-center justify-between border-b border-border/15 pb-3 mb-3">
             <div className="flex items-center gap-2">
               <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
                 <Bot className="h-4 w-4" />

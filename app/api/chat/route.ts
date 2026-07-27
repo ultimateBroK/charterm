@@ -103,6 +103,8 @@ export async function POST(req: Request) {
     modelId?: string;
     /** Client API key (sent per-request, never stored on server) */
     apiKey?: string;
+    /** Custom base URL for custom provider */
+    customEndpoint?: string;
   };
 
   try {
@@ -122,6 +124,7 @@ export async function POST(req: Request) {
     provider: clientProvider,
     modelId: clientModelId,
     apiKey,
+    customEndpoint,
   } = body;
 
   if (!Array.isArray(messages)) {
@@ -188,7 +191,12 @@ export async function POST(req: Request) {
 
         if (!candidateKey && candidate.provider !== provider) continue;
 
-        const model = getModel(candidate.provider, candidate.modelId, candidateKey);
+        const model = getModel(
+          candidate.provider,
+          candidate.modelId,
+          candidateKey,
+          candidate.provider === "custom" ? customEndpoint : undefined,
+        );
         const providerOpts = getProviderOptions(candidate.provider, thinkingEnabled);
 
         const streamOpts: Parameters<typeof streamText>[0] = {

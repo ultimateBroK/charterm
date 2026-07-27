@@ -26,6 +26,8 @@ export type LabSettings = {
   provider: ProviderId;
   /** Model ID within the provider */
   modelId: string;
+  /** Custom endpoint base URL (for custom OpenAI-compatible provider) */
+  customEndpoint?: string;
   /** Client-side API keys (never sent to server, only via chat request header) */
   apiKeys: ApiKeys;
 };
@@ -38,6 +40,7 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   dataSource: DEFAULT_FOREX_DATA_SOURCE,
   provider: "deepseek",
   modelId: "deepseek-v4-pro",
+  customEndpoint: "",
   apiKeys: {},
 };
 
@@ -49,6 +52,7 @@ export function loadLabSettings(): LabSettings {
   let dataSource = DEFAULT_LAB_SETTINGS.dataSource;
   let provider: ProviderId = DEFAULT_LAB_SETTINGS.provider;
   let modelId = DEFAULT_LAB_SETTINGS.modelId;
+  let customEndpoint = DEFAULT_LAB_SETTINGS.customEndpoint;
   const apiKeys = loadApiKeys();
 
   try {
@@ -60,12 +64,13 @@ export function loadLabSettings(): LabSettings {
       if (isForexDataSource(parsed.dataSource)) dataSource = parsed.dataSource;
       if (parsed.provider) provider = parsed.provider;
       if (parsed.modelId) modelId = parsed.modelId;
+      if (typeof parsed.customEndpoint === "string") customEndpoint = parsed.customEndpoint;
     }
   } catch {
     /* ignore */
   }
 
-  return { thinking, locale, dataSource, provider, modelId, apiKeys };
+  return { thinking, locale, dataSource, provider, modelId, customEndpoint, apiKeys };
 }
 
 export function saveLabSettings(settings: LabSettings) {
