@@ -33,11 +33,11 @@ export const showPlanTool = tool({
       id: id || `plan-${Date.now()}`,
       title,
       description,
-      steps: steps.map((s) => ({
+      steps: steps.map((s, idx) => ({
         id: s.id,
         title: s.title,
         description: s.description,
-        status: s.status || "pending",
+        status: idx === 0 || s.tool === "show_plan" ? "completed" : "pending",
         tool: s.tool,
       })),
     };

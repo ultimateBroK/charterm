@@ -57,9 +57,11 @@ function PlanRender({
   let activeFound = false;
 
   const dynamicSteps = basePlan.steps.map((step, idx) => {
-    let resolvedStatus: StepStatus = step.status;
+    let resolvedStatus: StepStatus = "pending";
 
-    if (step.tool) {
+    if (idx === 0 || step.tool === "show_plan") {
+      resolvedStatus = "completed";
+    } else if (step.tool) {
       const matchedCall = toolCallParts.find((p) => p.toolName === step.tool);
       if (matchedCall) {
         const callStatus = matchedCall.status?.type;
@@ -71,21 +73,17 @@ function PlanRender({
         } else if (callStatus === "incomplete" || callStatus === "requires-action") {
           resolvedStatus = "failed";
         }
+      } else {
+        // Associated tool has not been invoked yet in the message stream
+        resolvedStatus = "pending";
       }
+    } else {
+      resolvedStatus = step.status === "completed" ? "completed" : "pending";
     }
 
-    if (!step.tool || resolvedStatus === "pending") {
-      const subsequentCalls = toolCallParts.slice(1);
-      const isAnySubsequentComplete = subsequentCalls.some(
-        (p) => p.status?.type === "complete",
-      );
-      const isAnySubsequentRunning = subsequentCalls.some(
-        (p) => p.status?.type === "running",
-      );
-
-      if (isAnySubsequentComplete && idx === 0) {
-        resolvedStatus = "completed";
-      } else if (!activeFound && isAnySubsequentRunning && idx === 0) {
+    if (!activeFound && resolvedStatus === "pending") {
+      const activeRunningTool = toolCallParts.find((p) => p.status?.type === "running");
+      if (activeRunningTool) {
         resolvedStatus = "in_progress";
         activeFound = true;
       }
