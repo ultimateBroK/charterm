@@ -77,3 +77,23 @@ Hệ thống hiệu ứng kính thủy tinh mờ (`backdrop-filter`) phân cấp
 - **Tablet (768px - 1023px):** Navigation rail thu gọn thành icon.
 - **Mobile (<768px):** Bottom Navigation bar, Hamburger menu full-screen, tối ưu diện tích chạm (≥44px), hiển thị safe-area padding.
 - **Loaders:** Hiệu ứng Dot-matrix animations 5x5 (`loading`, `thinking`, `radar`, `scan`, `stream`, `pulse`).
+
+---
+
+## 5. Quy chuẩn chống lỗi Hydration Mismatch (Hydration Safety Standard)
+
+Để xử lý dứt điểm và ngăn ngừa lỗi **Hydration Mismatch** trong Next.js App Router (React 19):
+
+1. **Tuyệt đối không đọc Client Storage/Globals đồng bộ trong JSX**: Không gọi `localStorage`, `window`, `document`, `loadLabSettings()` hay `readDataSource()` trực tiếp trong câu lệnh JSX trong quá trình render.
+2. **Khởi tạo State an toàn với SSR**:
+   - Sử dụng state mặc định đồng nhất với Server (`DEFAULT_LAB_SETTINGS`, `DEFAULT_INDICATORS`).
+   - Đọc dữ liệu từ `localStorage` hoặc Client APIs trong `useEffect` sau khi mount.
+3. **Sử dụng Hook `useIsMounted()`**:
+   - Sử dụng hook [`hooks/use-mounted.ts`](file:///home/ultimatebrok/Projects/chat-test/hooks/use-mounted.ts) khi cần render thành phần phụ thuộc thông tin Client/Trình duyệt:
+   ```tsx
+   import { useIsMounted } from "@/hooks/use-mounted";
+
+   const isMounted = useIsMounted();
+   if (!isMounted) return <FallbackSkeleton />;
+   ```
+
