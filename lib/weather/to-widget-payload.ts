@@ -34,9 +34,32 @@ export function localTimeOfDayFromIso(iso: string): number {
 
 export function displayLocationName(bundle: ForecastBundle): string {
   const { name, admin1, country } = bundle.location;
-  const parts = [name];
-  if (admin1 && admin1 !== name) parts.push(admin1);
-  if (country) parts.push(country);
+  const parts: string[] = [];
+
+  const addPart = (part?: string) => {
+    if (!part) return;
+    const clean = part.trim();
+    if (!clean) return;
+    const exists = parts.some(
+      (p) =>
+        p.toLowerCase() === clean.toLowerCase() ||
+        p.toLowerCase().includes(clean.toLowerCase()) ||
+        clean.toLowerCase().includes(p.toLowerCase()),
+    );
+    if (!exists) {
+      parts.push(clean);
+    }
+  };
+
+  if (name.includes(",")) {
+    name.split(",").forEach(addPart);
+  } else {
+    addPart(name);
+  }
+
+  addPart(admin1);
+  addPart(country);
+
   return parts.join(", ");
 }
 
