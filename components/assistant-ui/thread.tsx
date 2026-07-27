@@ -152,7 +152,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
       <ThreadPrimitive.ViewportFooter
         className={cn(
-          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1.5 overflow-visible px-4 pb-2 pt-1 bg-background/40 backdrop-blur-sm border-t border-border/20 rounded-b-xl",
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1.5 overflow-visible px-4 pb-2 pt-1 bg-transparent border-t border-border/10 rounded-b-xl",
           isEmpty && "border-t-0 bg-transparent backdrop-blur-none",
         )}
       >
@@ -167,7 +167,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         </AuiIf>
         <Composer />
         <p className="text-muted-foreground/50 select-none text-center text-[10px] leading-none pt-0.5">
-          DeepSeek V4 Flash · AI Assistant can make mistakes. Verify important information.
+          AI Assistant can make mistakes. Verify important information.
         </p>
       </ThreadPrimitive.ViewportFooter>
     </ThreadPrimitive.Root>
@@ -462,6 +462,23 @@ const AssistantMessage: FC = () => {
   );
 };
 
+const MessageMetadataHeader: FC = () => {
+  const createdAt = useAuiState((s) => s.message.createdAt);
+  if (!createdAt) return null;
+
+  const formatted =
+    createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+    " · " +
+    createdAt.toLocaleDateString([], { day: "2-digit", month: "2-digit" });
+
+  return (
+    <div className="px-2.5 py-1 text-[10px] font-medium text-muted-foreground/70 border-b border-border/15 mb-1 flex items-center justify-between gap-2">
+      <span className="shrink-0 font-sans">Sent</span>
+      <span className="font-mono text-foreground/80 truncate">{formatted}</span>
+    </div>
+  );
+};
+
 const AssistantActionBar: FC = () => {
   return (
     <ActionBarPrimitive.Root
@@ -497,8 +514,15 @@ const AssistantActionBar: FC = () => {
           side="bottom"
           align="start"
           sideOffset={6}
-          className="aui-action-bar-more-content glass-elevated text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-[8rem] overflow-hidden rounded-xl p-1.5"
+          className="aui-action-bar-more-content glass-elevated text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-40 overflow-hidden rounded-xl p-1.5"
         >
+          <MessageMetadataHeader />
+          <ActionBarPrimitive.Copy asChild>
+            <ActionBarMorePrimitive.Item className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none">
+              <CopyIcon className="size-4" />
+              Copy message
+            </ActionBarMorePrimitive.Item>
+          </ActionBarPrimitive.Copy>
           <ActionBarPrimitive.ExportMarkdown asChild>
             <ActionBarMorePrimitive.Item className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none">
               <DownloadIcon className="size-4" />

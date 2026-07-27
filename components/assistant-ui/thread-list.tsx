@@ -261,7 +261,30 @@ const ThreadListSkeleton: FC = () => {
   );
 };
 
+function formatThreadDate(date: Date | undefined) {
+  if (!date) return "";
+  const now = new Date();
+  const isToday =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+
+  if (isToday) {
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  const isSameYear = date.getFullYear() === now.getFullYear();
+  if (isSameYear) {
+    return date.toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+
+  return date.toLocaleDateString([], { day: "2-digit", month: "2-digit", year: "2-digit" });
+}
+
 export const ThreadListItem: FC = () => {
+  const lastMessageAt = useAuiState((s) => s.threadListItem?.lastMessageAt);
+  const formattedDate = useMemo(() => formatThreadDate(lastMessageAt), [lastMessageAt]);
+
   return (
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
@@ -277,13 +300,18 @@ export const ThreadListItem: FC = () => {
         >
           <ThreadListItemPrimitive.Title fallback="New Chat" />
         </span>
+        {formattedDate ? (
+          <span className="ml-1.5 shrink-0 text-[10px] text-muted-foreground/50 group-hover:opacity-0 group-data-active:opacity-0 transition-opacity">
+            {formattedDate}
+          </span>
+        ) : null}
       </ThreadListItemPrimitive.Trigger>
-      <ThreadListItemMore />
+      <ThreadListItemMore formattedDate={formattedDate} />
     </ThreadListItemPrimitive.Root>
   );
 };
 
-const ThreadListItemMore: FC = () => {
+const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) => {
   return (
     <ThreadListItemMorePrimitive.Root sharedFocusGroup>
       <ThreadListItemMorePrimitive.Trigger asChild>
@@ -302,8 +330,14 @@ const ThreadListItemMore: FC = () => {
         align="start"
         sideOffset={6}
         data-slot="aui_thread-list-item-more-content"
-        className="glass-elevated text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-32 overflow-hidden rounded-xl p-1.5"
+        className="glass-elevated text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-36 overflow-hidden rounded-xl p-1.5"
       >
+        {formattedDate ? (
+          <div className="px-2.5 py-1.5 text-[10px] font-medium text-muted-foreground/70 border-b border-border/15 mb-1 flex items-center justify-between">
+            <span>Created</span>
+            <span className="font-mono text-foreground/80">{formattedDate}</span>
+          </div>
+        ) : null}
         <ThreadListItemPrimitive.Archive asChild>
           <ThreadListItemMorePrimitive.Item
             data-slot="aui_thread-list-item-more-item"
