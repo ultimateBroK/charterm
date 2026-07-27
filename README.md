@@ -81,7 +81,7 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 - `Correlation XAUUSD, EURUSD, GBPUSD, DXY h1 30 ngày.`
 - `Thời tiết Hà Nội hôm nay và 5 ngày tới?`
 
-> Forex tools mang tính giáo dục (heuristic). Không phải lời khuyên đầu tư.
+> Forex tools mang tính tham khảo và học tập. Không phải lời khuyên đầu tư.
 
 ## Scripts
 

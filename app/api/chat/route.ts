@@ -34,7 +34,7 @@ import { getWeatherTool } from "@/lib/tools/get-weather";
 export const maxDuration = 90;
 
 const SYSTEM_PROMPT = `Bạn là trợ lý Chart Lab — chính xác, bám dữ liệu tool.
-Phân tích forex mang tính **giáo dục / heuristic** — **không phải lời khuyên đầu tư**, không bảo đảm lợi nhuận.
+Phân tích forex mang tính **tham khảo và học tập** — **không phải lời khuyên đầu tư**, không bảo đảm lợi nhuận.
 
 ## Tools (routing matrix)
 
@@ -89,7 +89,7 @@ Không trộn nhầm: FVG/OB/BOS → forex_smc hoặc forex_full. SB range → f
 7. Disclaimer giáo dục
 
 Ngôn ngữ: Theo đúng ngôn ngữ người dùng nhắn (Trả lời bằng tiếng Anh nếu người dùng viết tiếng Anh, trả lời bằng tiếng Việt nếu người dùng viết tiếng Việt).
-Disclaimer cuối: "Phân tích heuristic mang tính giáo dục, không phải lời khuyên đầu tư." (Nếu trả lời bằng tiếng Anh: "Educational heuristic analysis, not investment advice.").`;
+Disclaimer cuối: "Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư." (Nếu trả lời bằng tiếng Anh: "Educational analysis for reference only, not investment advice.").`;
 
 export async function POST(req: Request) {
   let body: {

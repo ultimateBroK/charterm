@@ -54,7 +54,7 @@ Mọi phản hồi phân tích từ AI nên tuân theo 7 bước:
 4. **Levels:** Các mốc giá quan trọng (Fibonacci Auto, Pattern S/R, FVG, Order Block).
 5. **Timing & News Risk:** Trạng thái phiên Killzone NY / Silver Bullet & Tin tức high-impact.
 6. **Scenarios:** Kịch bản dự báo & mốc vi phạm (invalidation level).
-7. **Disclaimer:** Tuyên bố miễn trừ trách nhiệm giáo dục.
+7. **Disclaimer:** Tuyên bố miễn trừ trách nhiệm (Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư).
 
 ---
 

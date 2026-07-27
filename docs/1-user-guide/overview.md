@@ -2,7 +2,7 @@
 
 Tài liệu hướng dẫn thao tác trên giao diện **Research Desk** dành cho người dùng / trader.
 
-> **Lưu ý an toàn:** Mọi phân tích chỉ mang tính **giáo dục / heuristic**. Không phải lời khuyên đầu tư.
+> **Lưu ý an toàn:** Mọi phân tích chỉ mang tính **tham khảo và học tập**. Không phải lời khuyên đầu tư.
 
 ---
 

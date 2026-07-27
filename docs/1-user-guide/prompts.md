@@ -54,4 +54,4 @@ Khi AI trả lời, hãy kiểm tra theo checklist 6 bước:
 3. **Levels:** Các mức giá (Fib, S/R, FVG) có khớp với thẻ Generative UI card bên trên không?
 4. **News & Timing:** Có tin high-impact hoặc phiên Killzone NY / Silver Bullet đang diễn ra không?
 5. **Confidence:** Độ tin cậy (Cao / Trung bình / Thấp) dựa trên hợp lưu kỹ thuật và tin tức.
-6. **Disclaimer:** Phân tích mang tính giáo dục, không phải lệnh giao dịch trực tiếp.
+6. **Disclaimer:** Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư.

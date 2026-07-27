@@ -1039,7 +1039,7 @@ const vi: Messages = {
     collapseNav: "Thu gọn menu",
     openMenu: "Mở menu",
     navigation: "Điều hướng",
-    educational: "Heuristic mang tính giáo dục · không phải lời khuyên đầu tư",
+    educational: "Mang tính tham khảo và học tập · không phải lời khuyên đầu tư",
     fullList: "Xem đủ",
     details: "Chi tiết",
     all: "Tất cả",
@@ -1137,7 +1137,7 @@ const vi: Messages = {
       "Chạy desk: AI liên kết xu hướng, vị thế giá và timing thành một lệnh mua / bán / chờ mang tính giáo dục.",
     aiFailed: "Không tạo được phân tích AI",
     aiDisclaimer:
-      "Chỉ mang tính giáo dục / heuristic — không phải lời khuyên đầu tư. Thị trường có thể đảo chiều nhanh; tự quản trị rủi ro.",
+      "Chỉ mang tính tham khảo và học tập — không phải lời khuyên đầu tư. Thị trường có thể đảo chiều nhanh; tự quản trị rủi ro.",
     signalBuy: "Thiên LONG",
     signalSell: "Thiên SHORT",
     signalWait: "CHỜ — chưa rõ edge",
