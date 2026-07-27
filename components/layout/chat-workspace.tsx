@@ -218,13 +218,13 @@ function ChatInner({
     suggestions: Suggestions([
       {
         title: t.chat.suggestionXauMtf,
-        label: "XAUUSD H1+H4",
+        label: "H1/H4",
         prompt:
           "Phân tích SMC XAUUSD khung H1, kèm khung H4 để xác nhận xu hướng. Xem thanh khoản, premium/discount, và confluence đa khung.",
       },
       {
         title: t.chat.suggestionSilverBullet,
-        label: "XAUUSD M5",
+        label: "NY AM",
         prompt:
           "Kiểm tra Silver Bullet NY AM hôm nay cho XAUUSD khung M5. Có setup nào trong killzone không?",
       },
@@ -236,7 +236,7 @@ function ChatInner({
       },
       {
         title: t.chat.suggestionCorr,
-        label: "Gold + Majors",
+        label: "30d",
         prompt:
           "Phân tích tương quan giữa XAUUSD với EURUSD, GBPUSD, USDJPY khung H1 trong 30 ngày gần nhất.",
       },
