@@ -202,14 +202,18 @@ export function SessionPulseBar({
               {activeKz.map((k) => (
                 <span
                   key={k.id}
-                  className="rounded-md border border-bear/30 bg-bear/10 px-2 py-0.5 text-[10px] font-bold text-bear"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500 dark:text-amber-400 shadow-2xs animate-in fade-in-0 zoom-in-95 duration-200"
                 >
+                  <span className="relative flex size-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-amber-500" />
+                  </span>
                   KZ · {k.label.replace(" Killzone", "")}
                 </span>
               ))}
               {sb ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-violet-500/30 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-400 dark:text-violet-200">
-                  <ZapIcon className="size-3" aria-hidden />
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-400 dark:text-violet-200 shadow-2xs animate-in fade-in-0 zoom-in-95 duration-200">
+                  <ZapIcon className="size-3 text-amber-400 animate-pulse" aria-hidden />
                   SB · {sb.label.replace(" Silver Bullet", "")}
                 </span>
               ) : null}
