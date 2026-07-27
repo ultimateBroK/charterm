@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+import json
+import sys
+import re
+from datetime import datetime, timezone, timedelta
+
+try:
+    from scrapling import Fetcher
+except ImportError:
+    print(json.dumps({"error": "scrapling package not installed"}))
+    sys.exit(1)
+
+MONTHS = {
+    "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6,
+    "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12
+}
+
+def parse_ff_datetime(date_str, time_str, now_year):
+    """
+    date_str: 'Mon Jul 27'
+    time_str: '3:00pm' or '6:50am' or 'All Day' or 'Tentative' or ''
+    Forex Factory autodetects server IP timezone (GMT+7 Asia/Bangkok).
+    """
+    if not date_str:
+        return datetime.now(timezone.utc).isoformat()
+    
+    parts = date_str.strip().split()
+    if len(parts) < 2:
+        return datetime.now(timezone.utc).isoformat()
+    
+    month_name = parts[-2] if len(parts) >= 2 else parts[0]
+    day_num = parts[-1]
+    
+    month = MONTHS.get(month_name, 1)
+    try:
+        day = int(re.sub(r'\D', '', day_num))
+    except ValueError:
+        day = 1
+        
+    year = now_year
+    
+    # Parse time
+    hour = 0
+    minute = 0
+    
+    if time_str:
+        t_clean = time_str.strip().lower()
+        match = re.match(r'^(\d{1,2}):(\d{2})(am|pm)$', t_clean)
+        if match:
+            h = int(match.group(1))
+            m = int(match.group(2))
+            ampm = match.group(3)
+            if ampm == "pm" and h < 12:
+                h += 12
+            elif ampm == "am" and h == 12:
+                h = 0
+            hour = h
+            minute = m
+            
+    # Forex Factory time is in GMT+7 (Asia/Bangkok) for this server IP
+    try:
+        dt_gmt7 = datetime(year, month, day, hour, minute, tzinfo=timezone(timedelta(hours=7)))
+        dt_utc = dt_gmt7.astimezone(timezone.utc)
+        return dt_utc.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    except Exception:
+        return datetime.now(timezone.utc).isoformat()
+
+def fetch_calendar():
+    f = Fetcher()
+    try:
+        res = f.get("https://www.forexfactory.com/calendar")
+    except Exception as e:
+        return {"error": f"Failed to fetch Forex Factory: {str(e)}"}
+        
+    if res.status != 200:
+        return {"error": f"Forex Factory HTTP {res.status}"}
+        
+    rows = res.css(".calendar__row")
+    events = []
+    cur_date = ""
+    cur_time = ""
+    now_year = datetime.now(timezone.utc).year
+    
+    for r in rows:
+        # Check date cell
+        date_spans = r.css(".calendar__date span::text").getall()
+        if date_spans:
+            d_str = " ".join([s.strip() for s in date_spans if s.strip()]).strip()
+            if d_str:
+                cur_date = d_str
+                
+        time_text = r.css(".calendar__time::text").get()
+        if time_text and time_text.strip():
+            cur_time = time_text.strip()
+            
+        title_el = r.css(".calendar__event-title::text").get()
+        if not title_el or not title_el.strip():
+            continue
+            
+        title = title_el.strip()
+        currency = (r.css(".calendar__currency::text").get() or "").strip().upper()
+        
+        impact_cls = r.css(".calendar__impact span::attr(class)").get() or ""
+        if "impact-red" in impact_cls:
+            impact = "high"
+        elif "impact-ora" in impact_cls:
+            impact = "medium"
+        elif "impact-yel" in impact_cls:
+            impact = "low"
+        else:
+            impact = "holiday"
+            
+        act_texts = r.css(".calendar__actual span::text, .calendar__actual::text").getall()
+        actual = " ".join([t.strip() for t in act_texts if t.strip()]).strip() or None
+        
+        fcst_texts = r.css(".calendar__forecast span::text, .calendar__forecast::text").getall()
+        forecast = " ".join([t.strip() for t in fcst_texts if t.strip()]).strip() or None
+        
+        prev_texts = r.css(".calendar__previous span::text, .calendar__previous::text").getall()
+        previous = " ".join([t.strip() for t in prev_texts if t.strip()]).strip() or None
+        
+        iso_at = parse_ff_datetime(cur_date, cur_time, now_year)
+        
+        events.append({
+            "title": title,
+            "currency": currency,
+            "at": iso_at,
+            "impact": impact,
+            "forecast": forecast,
+            "previous": previous,
+            "actual": actual
+        })
+        
+    events.sort(key=lambda x: x["at"])
+    times = [e["at"] for e in events]
+    
+    return {
+        "source": "forexfactory",
+        "fetchedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "cached": False,
+        "from": times[0] if times else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "to": times[-1] if times else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "events": events,
+        "totalRaw": len(events)
+    }
+
+if __name__ == "__main__":
+    data = fetch_calendar()
+    print(json.dumps(data))
