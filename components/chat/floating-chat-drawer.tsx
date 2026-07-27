@@ -5,7 +5,7 @@ import { Bot, Sparkles, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n";
-import { loadLabSettings } from "@/lib/lab-settings";
+import { DEFAULT_LAB_SETTINGS, loadLabSettings, type LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
 export function FloatingChatDrawer() {
@@ -25,6 +25,11 @@ export function FloatingChatDrawer() {
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
+  const [labSettings, setLabSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
+
+  useEffect(() => {
+    setLabSettings(loadLabSettings());
+  }, [isOpen]);
 
   useEffect(() => {
     setMessages((prev) =>
@@ -226,7 +231,7 @@ export function FloatingChatDrawer() {
               <div>
                 <h3 className="text-sm font-semibold text-foreground">AI Desk Assistant</h3>
                 <p className="text-[10px] text-muted-foreground font-mono">
-                  {loadLabSettings().provider.toUpperCase()} · {loadLabSettings().modelId}
+                  {labSettings.provider.toUpperCase()} · {labSettings.modelId}
                 </p>
               </div>
             </div>

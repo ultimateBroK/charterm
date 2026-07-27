@@ -69,13 +69,14 @@ export function AnalyzePage() {
   const [timeframe, setTimeframe] = useState(
     searchParams.get("tf")?.toLowerCase() || DEFAULT_ANALYZE_TF,
   );
-  const dataSource = readDataSource();
+  const [dataSource, setDataSource] = useState<string>(DEFAULT_FOREX_DATA_SOURCE);
   const [indicators, setIndicators] =
     useState<IndicatorVisibility>(DEFAULT_INDICATORS);
   const [prefsReady, setPrefsReady] = useState(false);
 
   useEffect(() => {
     setIndicators(loadIndicatorPrefs());
+    setDataSource(readDataSource());
     setPrefsReady(true);
   }, []);
 
