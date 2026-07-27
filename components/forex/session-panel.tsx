@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type SessionWindowRow = {
@@ -63,6 +64,7 @@ export function SessionPanel({
   silverBullet,
   className,
 }: SessionPanelProps) {
+  const { locale } = useI18n();
   return (
     <div
       className={cn(
@@ -110,7 +112,9 @@ export function SessionPanel({
         activeKillzones.length === 0 &&
         (!silverBullet || silverBullet.active.length === 0) ? (
           <span className="text-[11px] text-muted-foreground">
-            Không có session/KZ/SB active
+            {locale === "vi"
+              ? "Không có session/KZ/SB active"
+              : "No active session / KZ / SB"}
           </span>
         ) : null}
       </div>

@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { Bot, Sparkles, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/lib/i18n";
 import { loadLabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
 export function FloatingChatDrawer() {
+  const { locale } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<
@@ -16,10 +18,29 @@ export function FloatingChatDrawer() {
     {
       id: "welcome",
       role: "assistant",
-      text: "Xin chào! Tôi là Trợ lý FX Research Desk. Bạn cần hỗ trợ phân tích hay thông tin cặp tiền nào?",
+      text:
+        locale === "vi"
+          ? "Xin chào! Tôi là Trợ lý FX Research Desk. Bạn cần hỗ trợ phân tích hay thông tin cặp tiền nào?"
+          : "Hello! I am your FX Research Desk assistant. How can I help you analyze currency pairs or market data today?",
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === "welcome"
+          ? {
+              ...m,
+              text:
+                locale === "vi"
+                  ? "Xin chào! Tôi là Trợ lý FX Research Desk. Bạn cần hỗ trợ phân tích hay thông tin cặp tiền nào?"
+                  : "Hello! I am your FX Research Desk assistant. How can I help you analyze currency pairs or market data today?",
+            }
+          : m,
+      ),
+    );
+  }, [locale]);
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
@@ -57,7 +78,9 @@ export function FloatingChatDrawer() {
         const errJson = (await res.json().catch(() => ({}))) as { error?: string };
         const errMsg =
           errJson.error ||
-          "Không thể kết nối đến máy chủ AI. Vui lòng kiểm tra API key trong Settings.";
+          (locale === "vi"
+            ? "Không thể kết nối đến máy chủ AI. Vui lòng kiểm tra API key trong Settings."
+            : "Could not connect to AI server. Please check API key in Settings.");
         setMessages((prev) => [
           ...prev,
           { id: String(Date.now() + 1), role: "assistant", text: errMsg },
@@ -147,12 +170,19 @@ export function FloatingChatDrawer() {
         }
         setMessages((prev) =>
           prev.map((msg) =>
-            msg.id === assistantId ? { ...msg, text: accumulatedText || "Đã xong." } : msg,
+            msg.id === assistantId
+              ? { ...msg, text: accumulatedText || (locale === "vi" ? "Đã xong." : "Done.") }
+              : msg,
           ),
         );
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Đã xảy ra lỗi kết nối.";
+      const message =
+        err instanceof Error
+          ? err.message
+          : locale === "vi"
+            ? "Đã xảy ra lỗi kết nối."
+            : "Connection error occurred.";
       setMessages((prev) => [
         ...prev,
         { id: String(Date.now() + 1), role: "assistant", text: message },
@@ -172,15 +202,21 @@ export function FloatingChatDrawer() {
             "h-12 w-12 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40 transition-all duration-300 flex items-center justify-center transform-gpu",
             isOpen && "rotate-90 bg-zinc-800 hover:bg-zinc-700",
           )}
-          title="Mở AI Desk Assistant"
+          title={locale === "vi" ? "Mở AI Desk Assistant" : "Open AI Desk Assistant"}
         >
           {isOpen ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5 animate-pulse" />}
         </Button>
       </div>
 
       {/* Slide-over Drawer */}
-      {isOpen && (
-        <div className="fixed right-2 left-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-50 flex h-[480px] max-h-[calc(100dvh-6rem)] w-auto flex-col rounded-2xl border border-border/20 glass-surface p-4 shadow-xl transform-gpu transition-all duration-300 md:left-auto md:right-6 md:bottom-22 md:w-96 md:max-h-[calc(100dvh-8rem)]">
+      <div
+        className={cn(
+          "fixed right-2 left-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-50 flex h-[480px] max-h-[calc(100dvh-6rem)] w-auto flex-col rounded-2xl border border-border/20 glass-surface p-4 shadow-xl transform-gpu transition-all duration-300 ease-out origin-bottom-right md:left-auto md:right-6 md:bottom-22 md:w-96 md:max-h-[calc(100dvh-8rem)]",
+          isOpen
+            ? "translate-y-0 scale-100 opacity-100 pointer-events-auto"
+            : "translate-y-4 scale-95 opacity-0 pointer-events-none",
+        )}
+      >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border/15 pb-3 mb-3">
             <div className="flex items-center gap-2">
@@ -222,7 +258,7 @@ export function FloatingChatDrawer() {
             {isLoading && (
               <div className="glass-inset text-emerald-400 p-2.5 rounded-2xl rounded-bl-xs max-w-[88%] text-xs flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5 animate-spin" />
-                <span>Đang suy nghĩ...</span>
+                <span>{locale === "vi" ? "Đang suy nghĩ..." : "Thinking..."}</span>
               </div>
             )}
           </div>
@@ -233,7 +269,11 @@ export function FloatingChatDrawer() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSend()}
-              placeholder="Hỏi AI về XAUUSD, BTCUSD, tin tức..."
+              placeholder={
+                locale === "vi"
+                  ? "Hỏi AI về XAUUSD, BTCUSD, tin tức..."
+                  : "Ask AI about XAUUSD, BTCUSD, news..."
+              }
               className="h-9 text-xs glass-inset text-foreground placeholder:text-muted-foreground/60 focus-visible:ring-emerald-500/50 rounded-xl"
             />
             <Button
@@ -244,9 +284,8 @@ export function FloatingChatDrawer() {
             >
               <Send className="h-4 w-4" />
             </Button>
-          </div>
         </div>
-      )}
+      </div>
     </>
   );
 }

@@ -88,8 +88,8 @@ Không trộn nhầm: FVG/OB/BOS → forex_smc hoặc forex_full. SB range → f
 6. Scenarios: if-then + invalidation + risk
 7. Disclaimer giáo dục
 
-Ngôn ngữ: theo user (ưu tiên tiếng Việt).
-Disclaimer cuối: "Phân tích heuristic mang tính giáo dục, không phải lời khuyên đầu tư."`;
+Ngôn ngữ: Theo đúng ngôn ngữ người dùng nhắn (Trả lời bằng tiếng Anh nếu người dùng viết tiếng Anh, trả lời bằng tiếng Việt nếu người dùng viết tiếng Việt).
+Disclaimer cuối: "Phân tích heuristic mang tính giáo dục, không phải lời khuyên đầu tư." (Nếu trả lời bằng tiếng Anh: "Educational heuristic analysis, not investment advice.").`;
 
 export async function POST(req: Request) {
   let body: {

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface CollapsibleToolWrapperProps {
@@ -23,6 +24,7 @@ export function CollapsibleToolWrapper({
   children,
   className,
 }: CollapsibleToolWrapperProps) {
+  const { locale } = useI18n();
   const [userToggled, setUserToggled] = useState<boolean | null>(null);
   const isOpen = userToggled ?? (status === "running" ? true : defaultOpen);
 
@@ -64,7 +66,13 @@ export function CollapsibleToolWrapper({
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-muted-foreground transition-colors">
-            {isOpen ? "Thu gọn" : "Xem chi tiết"}
+            {isOpen
+              ? locale === "vi"
+                ? "Thu gọn"
+                : "Collapse"
+              : locale === "vi"
+                ? "Xem chi tiết"
+                : "View details"}
           </span>
           <div className="rounded-md p-1 text-muted-foreground hover:text-foreground transition-colors">
             <ChevronDown
@@ -78,11 +86,18 @@ export function CollapsibleToolWrapper({
       </button>
 
       {/* Accordion Content Body */}
-      {isOpen && (
-        <div className="border-t border-border/40 bg-background/50 p-3 animate-in fade-in-0 slide-in-from-top-1.5 duration-200 ease-out">
-          {children}
+      <div
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-in-out transform-gpu",
+          isOpen
+            ? "grid-rows-[1fr] opacity-100 border-t border-border/40"
+            : "grid-rows-[0fr] opacity-0 border-t-0",
+        )}
+      >
+        <div className="overflow-hidden bg-background/50">
+          <div className="p-3">{children}</div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

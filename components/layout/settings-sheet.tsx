@@ -62,7 +62,7 @@ export function SettingsSheet({
   onChange,
   modelId,
 }: SettingsSheetProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   return (
     <Sheet>
@@ -76,13 +76,13 @@ export function SettingsSheet({
           <Settings2Icon className="size-4" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="glass-elevated overflow-y-auto p-4 sm:p-6 rounded-2xl">
-        <SheetHeader className="px-1 sm:px-2 pt-1">
-          <SheetTitle>{t.settings.title}</SheetTitle>
-          <SheetDescription>{t.settings.description}</SheetDescription>
+      <SheetContent className="glass-elevated overflow-y-auto p-3.5 sm:p-4 rounded-2xl w-full sm:max-w-[340px]">
+        <SheetHeader className="px-1 pt-1">
+          <SheetTitle className="text-base">{t.settings.title}</SheetTitle>
+          <SheetDescription className="text-xs">{t.settings.description}</SheetDescription>
         </SheetHeader>
 
-        <div className="mt-4 space-y-5 px-1 sm:px-2 pb-10 sm:pb-8">
+        <div className="mt-3 space-y-3.5 px-0.5 pb-4">
           <ProviderSection
             settings={settings}
             onChange={onChange}
@@ -95,11 +95,11 @@ export function SettingsSheet({
 
           <Separator />
 
-          <section className="space-y-4">
-            <div className="glass-inset flex items-center justify-between gap-4 rounded-xl px-4 py-3">
-              <div className="space-y-0.5">
-                <Label htmlFor="thinking" className="text-sm">{t.settings.thinking}</Label>
-                <p className="text-xs text-muted-foreground">
+          <section className="space-y-2.5">
+            <div className="glass-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
+              <div className="space-y-0.5 min-w-0">
+                <Label htmlFor="thinking" className="text-xs font-semibold">{t.settings.thinking}</Label>
+                <p className="text-[11px] text-muted-foreground leading-tight">
                   {t.settings.thinkingHint}
                 </p>
               </div>
@@ -112,22 +112,19 @@ export function SettingsSheet({
               />
             </div>
 
-            <div className="glass-inset flex items-center justify-between gap-4 rounded-xl px-4 py-3">
-              <div className="space-y-0.5">
-                <Label className="text-sm">{t.settings.appearance}</Label>
-                <p className="text-xs text-muted-foreground">
+            <div className="glass-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-2">
+              <div className="space-y-0.5 min-w-0">
+                <Label className="text-xs font-semibold">{t.settings.appearance}</Label>
+                <p className="text-[11px] text-muted-foreground leading-tight">
                   {t.settings.appearanceHint}
                 </p>
               </div>
               <ThemeToggle />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1">
               <div className="space-y-0.5">
-                <Label htmlFor="locale">{t.settings.language}</Label>
-                <p className="text-xs text-muted-foreground">
-                  {t.settings.languageHint}
-                </p>
+                <Label htmlFor="locale" className="text-xs font-semibold">{t.settings.language}</Label>
               </div>
               <div
                 id="locale"
@@ -150,9 +147,9 @@ export function SettingsSheet({
                         })
                       }
                       className={cn(
-                        "flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors touch-manipulation",
+                        "flex-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors touch-manipulation",
                         active
-                          ? "bg-primary-soft text-primary shadow-sm"
+                          ? "bg-primary-soft text-primary shadow-2xs font-semibold"
                           : "text-muted-foreground hover:text-foreground/80",
                       )}
                     >
@@ -166,19 +163,14 @@ export function SettingsSheet({
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="space-y-0.5">
-                <Label id="data-source-label">{t.settings.dataSource}</Label>
-                <p className="text-xs text-muted-foreground">
-                  {t.settings.dataSourceHint}
-                </p>
-              </div>
-              <div className="glass-inset rounded-xl px-4 py-3">
+            <div className="space-y-1">
+              <Label id="data-source-label" className="text-xs font-semibold">{t.settings.dataSource}</Label>
+              <div className="glass-inset rounded-xl px-3.5 py-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">{t.settings.dataSourceGate}</span>
-                  <Badge variant="secondary" className="text-[10px]">active</Badge>
+                  <span className="text-xs font-semibold">{t.settings.dataSourceGate}</span>
+                  <Badge variant="secondary" className="text-[10px] py-0 px-1.5">active</Badge>
                 </div>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 text-[11px] text-muted-foreground leading-tight">
                   {t.settings.dataSourceGateHint}
                 </p>
               </div>
@@ -187,7 +179,7 @@ export function SettingsSheet({
 
           <Separator />
 
-          <section className="space-y-2 text-xs text-muted-foreground">
+          <section className="space-y-1 text-[11px] text-muted-foreground/80 leading-relaxed">
             <p>
               Tools:{" "}
               <code className="text-foreground">analyze_forex</code>,{" "}
@@ -195,11 +187,8 @@ export function SettingsSheet({
               <code className="text-foreground">economic_calendar</code>,{" "}
               <code className="text-foreground">forex_session</code>,{" "}
               <code className="text-foreground">forex_smc</code>,{" "}
-              <code className="text-foreground">forex_correlation</code>,{" "}
-              <code className="text-foreground">get_weather</code>, demos.
+              <code className="text-foreground">forex_correlation</code>.
             </p>
-            <p>{t.settings.phaseNote}</p>
-            <p>{t.settings.weatherNote}</p>
           </section>
         </div>
       </SheetContent>
@@ -218,7 +207,7 @@ function ProviderSection({
   onChange: (next: LabSettings) => void;
   modelId: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const provider = PROVIDERS[settings.provider];
   const [models, setModels] = useState<ModelInfo[]>(provider?.models ?? []);
   const [fetching, setFetching] = useState(false);
@@ -341,7 +330,9 @@ function ProviderSection({
               spellCheck={false}
             />
             <p className="text-[10px] text-muted-foreground/70">
-              Địa chỉ API OpenAI-compatible (ví dụ: vLLM, Ollama, OpenRouter, LM Studio).
+              {locale === "vi"
+                ? "Địa chỉ API OpenAI-compatible (ví dụ: vLLM, Ollama, OpenRouter, LM Studio)."
+                : "OpenAI-compatible API endpoint URL (e.g. vLLM, Ollama, OpenRouter, LM Studio)."}
             </p>
           </div>
         </div>
@@ -500,7 +491,7 @@ function ApiKeySection({
   settings: LabSettings;
   onChange: (next: LabSettings) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const provider = PROVIDERS[settings.provider];
   const currentKey = settings.apiKeys[settings.provider] ?? "";
   const [showKey, setShowKey] = useState(false);
@@ -538,7 +529,9 @@ function ApiKeySection({
             }
             placeholder={
               settings.provider === "custom"
-                ? "sk-... hoặc Bearer token (Custom API key)"
+                ? locale === "vi"
+                  ? "sk-... hoặc Bearer token (Custom API key)"
+                  : "sk-... or Bearer token (Custom API key)"
                 : `sk-... (${provider?.envKey ?? "API key"})`
             }
             className="glass-inset w-full rounded-xl px-3 py-2 pr-9 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
@@ -558,7 +551,9 @@ function ApiKeySection({
           </button>
         </div>
         <p className="text-[10px] text-muted-foreground/70">
-          Key chỉ lưu trong trình duyệt, gửi trực tiếp đến API. Không lưu trên server.
+          {locale === "vi"
+            ? "Key chỉ lưu trong trình duyệt, gửi trực tiếp đến API. Không lưu trên server."
+            : "Key is stored in browser only and sent directly to API. Never saved on server."}
         </p>
       </div>
 

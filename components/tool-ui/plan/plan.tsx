@@ -12,6 +12,7 @@ import {
   Wrench,
   Sparkles,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { SerializablePlan, SerializablePlanStep } from "./schema";
 
@@ -21,6 +22,7 @@ export interface PlanProps {
 }
 
 export function PlanView({ plan, className }: PlanProps) {
+  const { locale } = useI18n();
   const [isPlanCollapsed, setIsPlanCollapsed] = useState(false);
 
   const completedCount = plan.steps.filter(
@@ -57,14 +59,23 @@ export function PlanView({ plan, className }: PlanProps) {
 
         <div className="flex items-center gap-2 shrink-0">
           <span className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary border border-primary/20">
-            {completedCount}/{totalSteps} hoàn tất
+            {completedCount}/{totalSteps}{" "}
+            {locale === "vi" ? "hoàn tất" : "completed"}
           </span>
 
           <button
             type="button"
             onClick={() => setIsPlanCollapsed(!isPlanCollapsed)}
             className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-            title={isPlanCollapsed ? "Mở rộng kế hoạch" : "Thu gọn kế hoạch"}
+            title={
+              isPlanCollapsed
+                ? locale === "vi"
+                  ? "Mở rộng kế hoạch"
+                  : "Expand plan"
+                : locale === "vi"
+                  ? "Thu gọn kế hoạch"
+                  : "Collapse plan"
+            }
           >
             {isPlanCollapsed ? (
               <ChevronDown className="h-4 w-4" />
@@ -98,6 +109,7 @@ function CollapsiblePlanStepItem({
   step: SerializablePlanStep;
   index: number;
 }) {
+  const { locale } = useI18n();
   const [isOpen, setIsOpen] = useState(
     step.status === "in_progress" || step.status === "failed",
   );
@@ -120,25 +132,25 @@ function CollapsiblePlanStepItem({
       case "completed":
         return (
           <span className="shrink-0 whitespace-nowrap rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500 border border-emerald-500/20">
-            Hoàn thành
+            {locale === "vi" ? "Hoàn thành" : "Completed"}
           </span>
         );
       case "in_progress":
         return (
           <span className="shrink-0 whitespace-nowrap rounded bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary border border-primary/20 animate-pulse">
-            Đang xử lý...
+            {locale === "vi" ? "Đang xử lý..." : "Processing..."}
           </span>
         );
       case "failed":
         return (
           <span className="shrink-0 whitespace-nowrap rounded bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive border border-destructive/20">
-            Thất bại
+            {locale === "vi" ? "Thất bại" : "Failed"}
           </span>
         );
       default:
         return (
           <span className="shrink-0 whitespace-nowrap rounded bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-            Chờ thực hiện
+            {locale === "vi" ? "Chờ thực hiện" : "Pending"}
           </span>
         );
     }
@@ -175,7 +187,7 @@ function CollapsiblePlanStepItem({
                   : "text-muted-foreground",
             )}
           >
-            Bước {index + 1}: {step.title}
+            {locale === "vi" ? `Bước ${index + 1}` : `Step ${index + 1}`}: {step.title}
           </span>
         </div>
 
@@ -212,7 +224,10 @@ function CollapsiblePlanStepItem({
           {step.tool ? (
             <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground pt-1 border-t border-border/20">
               <Sparkles className="h-3 w-3 text-primary/70" />
-              <span>Công cụ phụ trách: <code className="font-mono font-semibold text-primary">{step.tool}</code></span>
+              <span>
+                {locale === "vi" ? "Công cụ phụ trách:" : "Assigned tool:"}{" "}
+                <code className="font-mono font-semibold text-primary">{step.tool}</code>
+              </span>
             </div>
           ) : null}
         </div>

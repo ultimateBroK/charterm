@@ -4,8 +4,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  let body: InterpretInput | null = null;
   try {
-    const body = (await req.json()) as InterpretInput;
+    body = (await req.json()) as InterpretInput;
     if (!body?.symbol || !body?.timeframe || body.last == null || !body.smc) {
       return Response.json(
         { error: "Missing symbol, timeframe, last, or smc payload", code: "VALIDATION" },
@@ -44,7 +45,10 @@ export async function POST(req: Request) {
       {
         error: message,
         code: "UPSTREAM",
-        hint: "Kiểm tra DEEPSEEK_API_KEY và kết nối tới DeepSeek.",
+        hint:
+          body?.locale === "en"
+            ? "Check DEEPSEEK_API_KEY and connection to DeepSeek."
+            : "Kiểm tra DEEPSEEK_API_KEY và kết nối tới DeepSeek.",
       },
       { status: 502 },
     );

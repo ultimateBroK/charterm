@@ -180,7 +180,11 @@ export function OverviewPage() {
               <EmptyState
                 title={t.overview.watchlistUnavailable}
                 description={localizeError(wl.error, locale)}
-                chatQuery={`Phân tích ${DEFAULT_FOCUS_SYMBOL} h1 overview`}
+                chatQuery={
+                  locale === "vi"
+                    ? `Phân tích ${DEFAULT_FOCUS_SYMBOL} h1 overview`
+                    : `Analyze ${DEFAULT_FOCUS_SYMBOL} h1 overview`
+                }
               />
             ) : wl.loading && !wl.data ? (
               <DeskLoadingState

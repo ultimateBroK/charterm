@@ -14,6 +14,7 @@ import { AppNav } from "./app-nav";
 import { DeskTopbar } from "./desk-topbar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { FloatingChatDrawer } from "@/components/chat/floating-chat-drawer";
+import { AnimatedContent } from "@/components/reactbits/animated-content";
 
 const NAV_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
 const SIDEBAR_WIDTH_KEY = "chat-lab:sidebar-width";
@@ -42,16 +43,21 @@ export function DashboardShell({
   onSettingsChange,
 }: DashboardShellProps) {
   const { resolvedTheme } = useTheme();
-  const { t } = useI18n();
-  const isDark = resolvedTheme !== "light";
+  const { t, locale } = useI18n();
+  const [mounted, setMounted] = useState(false);
+  const [enableTransition, setEnableTransition] = useState(false);
+
   const [collapsed, setCollapsed] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     try {
-      setCollapsed(localStorage.getItem(NAV_COLLAPSED_KEY) === "1");
+      if (localStorage.getItem(NAV_COLLAPSED_KEY) === "1") {
+        setCollapsed(true);
+      }
       const savedWidth = localStorage.getItem(SIDEBAR_WIDTH_KEY);
       if (savedWidth) {
         const num = parseInt(savedWidth, 10);
@@ -62,14 +68,22 @@ export function DashboardShell({
     } catch {
       /* ignore */
     }
+
+    const timer = setTimeout(() => setEnableTransition(true), 150);
+
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduceMotion(mq.matches);
     const onChange = () => setReduceMotion(mq.matches);
     mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+
+    return () => {
+      clearTimeout(timer);
+      mq.removeEventListener("change", onChange);
+    };
   }, []);
 
   const toggleNav = () => {
+    setEnableTransition(true);
     setCollapsed((c) => {
       const next = !c;
       try {
@@ -115,13 +129,13 @@ export function DashboardShell({
     window.addEventListener("mouseup", onMouseUp);
   };
 
+  const isDark = mounted && resolvedTheme !== "light";
   const showAurora = isDark && AURORA_ENABLED && !reduceMotion;
 
   return (
     <div
       className={cn(
-        "relative flex h-full w-full overflow-hidden p-2 gap-2",
-        isDark ? "bg-black" : "bg-background",
+        "relative flex h-full w-full overflow-hidden p-2 gap-2 dark:bg-black bg-background",
       )}
     >
       {isDark && showAurora ? (
@@ -141,7 +155,9 @@ export function DashboardShell({
         className={cn(
           "glass-surface relative z-10 hidden h-full shrink-0 flex-col rounded-xl border border-border/20 shadow-xs overflow-hidden md:flex",
           collapsed ? "w-14" : undefined,
-          isResizing ? "transition-none select-none" : "transition-[width,opacity] duration-200 ease-out",
+          isResizing || !enableTransition
+            ? "transition-none select-none"
+            : "transition-[width,opacity] duration-200 ease-out",
         )}
       >
         <div
@@ -164,7 +180,11 @@ export function DashboardShell({
           <div
             onMouseDown={handleMouseDown}
             className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
-            title="Kéo để điều chỉnh kích thước sidebar"
+            title={
+              locale === "vi"
+                ? "Kéo để điều chỉnh kích thước sidebar"
+                : "Drag to resize sidebar"
+            }
           >
             <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
           </div>
@@ -187,10 +207,14 @@ export function DashboardShell({
         >
           {contentMode === "desk" ? (
             <div className="mx-auto flex w-full max-w-7xl flex-col px-2.5 py-2 sm:px-4 md:px-5 md:pt-3 md:pb-2 lg:px-6">
-              {children}
+              <AnimatedContent>{children}</AnimatedContent>
             </div>
           ) : (
-            <div className="h-full w-full desk-safe-pb">{children}</div>
+            <div className="h-full w-full desk-safe-pb">
+              <AnimatedContent className="h-full w-full" distance={6} scale={1} duration={0.16}>
+                {children}
+              </AnimatedContent>
+            </div>
           )}
         </div>
       </div>

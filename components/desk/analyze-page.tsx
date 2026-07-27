@@ -144,7 +144,10 @@ export function AnalyzePage() {
   };
 
   const loading = series.loading || smc.loading;
-  const chatQ = `${symbol} ${timeframe}: phân tích ICT/SMC full — levels, liquidity, premium/discount, multi-TF.`;
+  const chatQ =
+    locale === "vi"
+      ? `${symbol} ${timeframe}: phân tích ICT/SMC full — levels, liquidity, premium/discount, multi-TF.`
+      : `${symbol} ${timeframe}: full ICT/SMC analysis — levels, liquidity, premium/discount, multi-TF.`;
 
   const [liveTick, setLiveTick] = useState<{ price: number; timestamp: number } | null>(null);
 

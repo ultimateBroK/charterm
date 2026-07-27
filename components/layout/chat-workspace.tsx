@@ -64,24 +64,31 @@ const DEFAULT_CHAT_LIST_WIDTH = 240;
 const MIN_CHAT_LIST_WIDTH = 180;
 const MAX_CHAT_LIST_WIDTH = 400;
 
-const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
-  const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0);
-  const [search, setSearch] = useState("");
+interface ThreadRailProps {
+  collapsed?: boolean;
+}
+
+const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
+  const { locale } = useI18n();
+  const [enableTransition, setEnableTransition] = useState(false);
   const [width, setWidth] = useState(DEFAULT_CHAT_LIST_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
 
   useEffect(() => {
     try {
-      const savedWidth = localStorage.getItem(CHAT_LIST_WIDTH_KEY);
-      if (savedWidth) {
-        const num = parseInt(savedWidth, 10);
-        if (!isNaN(num) && num >= MIN_CHAT_LIST_WIDTH && num <= MAX_CHAT_LIST_WIDTH) {
-          setWidth(num);
-        }
+      const savedWidth = Number(localStorage.getItem(CHAT_LIST_WIDTH_KEY));
+      if (
+        savedWidth &&
+        savedWidth >= MIN_CHAT_LIST_WIDTH &&
+        savedWidth <= MAX_CHAT_LIST_WIDTH
+      ) {
+        setWidth(savedWidth);
       }
     } catch {
       /* ignore */
     }
+    const timer = setTimeout(() => setEnableTransition(true), 150);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -104,14 +111,11 @@ const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
       setIsResizing(false);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
-      setWidth((latestWidth) => {
-        try {
-          localStorage.setItem(CHAT_LIST_WIDTH_KEY, String(latestWidth));
-        } catch {
-          /* ignore */
-        }
-        return latestWidth;
-      });
+      try {
+        localStorage.setItem(CHAT_LIST_WIDTH_KEY, String(width));
+      } catch {
+        /* ignore */
+      }
     };
 
     window.addEventListener("mousemove", onMouseMove);
@@ -120,31 +124,36 @@ const ThreadRail: FC<{ collapsed?: boolean }> = ({ collapsed }) => {
 
   return (
     <aside
-      style={collapsed ? undefined : { width: `${width}px` }}
+      style={{ width: collapsed ? 0 : `${width}px` }}
       className={cn(
-        "glass-surface relative flex h-full flex-col overflow-hidden rounded-xl border border-border/20 shadow-xs transform-gpu",
-        isResizing ? "transition-none select-none" : "transition-[width,opacity] duration-200 ease-out",
+        "glass-surface relative hidden flex-col shadow-xs md:flex overflow-hidden transform-gpu rounded-xl border border-border/20",
+        isResizing || !enableTransition
+          ? "transition-none select-none shadow-md"
+          : "transition-[width,opacity] duration-300 ease-in-out",
         collapsed
           ? "w-0 border-0 opacity-0 pointer-events-none"
-          : "opacity-100 max-md:border-none max-md:rounded-3xl",
+          : "opacity-100",
       )}
     >
-      <ThreadListRoot className="relative flex-1 overflow-y-auto p-2">
-        <ThreadListNew className="w-full gap-2 px-2.5 has-[>svg]:px-2.5" />
-        <div className="mt-2">
-          {hasThreads ? (
-            <ThreadListSearch value={search} onValueChange={setSearch} />
-          ) : null}
-          <ThreadListItems searchQuery={hasThreads ? search : ""} />
-        </div>
-      </ThreadListRoot>
+      <div className="flex h-full w-full flex-col min-w-[200px]">
+        <ThreadListRoot className="relative flex-1 overflow-y-auto p-2">
+          <ThreadListNew className="w-full gap-2 px-2.5 has-[>svg]:px-2.5" />
+          <div className="mt-2">
+            <ThreadListItems />
+          </div>
+        </ThreadListRoot>
+      </div>
 
       {/* Resizable Drag Handle */}
       {!collapsed && (
         <div
           onMouseDown={handleMouseDown}
           className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
-          title="Kéo để điều chỉnh kích thước danh sách chat"
+          title={
+            locale === "vi"
+              ? "Kéo để điều chỉnh kích thước danh sách chat"
+              : "Drag to resize chat list"
+          }
         >
           <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
         </div>
@@ -188,14 +197,18 @@ function ChatInner({
   settings: LabSettings;
   onSettingsChange: (next: LabSettings) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [railCollapsed, setRailCollapsed] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const searchParams = useSearchParams();
   const q = searchParams.get("q");
 
   useEffect(() => {
+    setMounted(true);
     try {
-      setRailCollapsed(localStorage.getItem(THREAD_RAIL_KEY) === "1");
+      if (localStorage.getItem(THREAD_RAIL_KEY) === "1") {
+        setRailCollapsed(true);
+      }
     } catch {
       /* ignore */
     }
@@ -220,25 +233,33 @@ function ChatInner({
         title: t.chat.suggestionXauMtf,
         label: "H1/H4",
         prompt:
-          "Phân tích SMC XAUUSD khung H1, kèm khung H4 để xác nhận xu hướng. Xem thanh khoản, premium/discount, và confluence đa khung.",
+          locale === "vi"
+            ? "Phân tích SMC XAUUSD khung H1, kèm khung H4 để xác nhận xu hướng. Xem thanh khoản, premium/discount, và confluence đa khung."
+            : "Analyze SMC XAUUSD on H1 with H4 context. Check liquidity, premium/discount, and multi-timeframe confluence.",
       },
       {
         title: t.chat.suggestionSilverBullet,
         label: "NY AM",
         prompt:
-          "Kiểm tra Silver Bullet NY AM hôm nay cho XAUUSD khung M5. Có setup nào trong killzone không?",
+          locale === "vi"
+            ? "Kiểm tra Silver Bullet NY AM hôm nay cho XAUUSD khung M5. Có setup nào trong killzone không?"
+            : "Check today's NY AM Silver Bullet for XAUUSD M5. Any setup inside the killzone?",
       },
       {
         title: t.chat.suggestionNews,
         label: "USD",
         prompt:
-          "Tin tức kinh tế USD tác động mạnh sắp tới trong tuần này là gì?",
+          locale === "vi"
+            ? "Tin tức kinh tế USD tác động mạnh sắp tới trong tuần này là gì?"
+            : "What are the upcoming high-impact USD economic events this week?",
       },
       {
         title: t.chat.suggestionCorr,
         label: "30d",
         prompt:
-          "Phân tích tương quan giữa XAUUSD với EURUSD, GBPUSD, USDJPY khung H1 trong 30 ngày gần nhất.",
+          locale === "vi"
+            ? "Phân tích tương quan giữa XAUUSD với EURUSD, GBPUSD, USDJPY khung H1 trong 30 ngày gần nhất."
+            : "Analyze correlation between XAUUSD, EURUSD, GBPUSD, and USDJPY on H1 over the past 30 days.",
       },
       ...(q
         ? [
@@ -284,16 +305,20 @@ function ChatInner({
               onClick={toggleRail}
               className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
             >
-              <PanelLeftIcon className="size-3.5" />
+              <PanelLeftIcon
+                className={cn(
+                  "size-3.5",
+                  mounted && "transition-transform duration-300 ease-in-out",
+                  railCollapsed && "rotate-180 text-primary",
+                )}
+              />
             </TooltipIconButton>
             <ThreadTitle />
           </div>
         }
       >
         <div className="flex h-full min-h-0 w-full overflow-hidden gap-2">
-          <div className="hidden h-full md:block">
-            <ThreadRail collapsed={railCollapsed} />
-          </div>
+          <ThreadRail collapsed={railCollapsed} />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {q ? (
               <div className="mb-2 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-primary">
