@@ -692,6 +692,7 @@ function ForexWebAnalysisRender({
       category: "technical" | "fundamental";
       symbol: string;
       snippet: string;
+      fetchedAt?: string;
     }>;
   };
 
@@ -707,6 +708,7 @@ function ForexWebAnalysisRender({
       siteName: a.source,
       symbol: a.symbol,
       category: a.category,
+      publishedAt: a.fetchedAt,
     })),
   };
 

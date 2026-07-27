@@ -19,10 +19,32 @@ import logging
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
+import email.utils
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 logging.basicConfig(stream=sys.stderr, level=logging.ERROR)
+
+def parse_iso_date(raw_date_str: str) -> str:
+    if not raw_date_str:
+        return datetime.now(timezone.utc).isoformat()
+    raw = str(raw_date_str).strip()
+    try:
+        dt = email.utils.parsedate_to_datetime(raw)
+        if dt:
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc).isoformat()
+    except Exception:
+        pass
+    try:
+        dt = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    except Exception:
+        pass
+    return raw
 
 try:
     from scrapling import Fetcher, StealthyFetcher
@@ -283,8 +305,8 @@ def parse_telegram_html(html_text: str, source_key: str) -> list:
         symbol = detect_symbol(full_content, cfg['default_symbol'])
         
         post_id = post_match.group(1) if post_match else ""
-        post_url = f"https://t.me/{post_id.replace('/', '_')}" if post_id else cfg['url']
-        pub_date = time_match.group(1) if time_match else datetime.now(timezone.utc).isoformat()
+        post_url = f"https://t.me/{post_id}" if post_id else cfg['url']
+        pub_date = parse_iso_date(time_match.group(1)) if time_match else datetime.now(timezone.utc).isoformat()
 
         articles.append({
             "title": title,
@@ -321,7 +343,8 @@ def parse_rss_xml(xml_bytes: bytes, source_key: str) -> list:
             
             title = clean_text(title_el.text) if title_el is not None and title_el.text else ""
             url = link_el.text if link_el is not None and link_el.text else ""
-            pub_date = pub_date_el.text if pub_date_el is not None and pub_date_el.text else datetime.now(timezone.utc).isoformat()
+            raw_pub_date = pub_date_el.text if pub_date_el is not None and pub_date_el.text else ""
+            pub_date = parse_iso_date(raw_pub_date)
             
             clean_title = re.sub(r'\s*-\s*(Investing\.com|Kitco|Markets\.com|Forex\.com|Crux Investor|RoboForex|Dukascopy|TradingKey|LiteFinance|FX Leaders|DailyForex|Economies\.com).*$', '', title, flags=re.IGNORECASE).strip()
             
@@ -471,6 +494,13 @@ def main():
         if kw_filtered:
             filtered = kw_filtered
 
+    def parse_date_key(article):
+        try:
+            return datetime.fromisoformat(article["fetchedAt"].replace('Z', '+00:00'))
+        except Exception:
+            return datetime.min.replace(tzinfo=timezone.utc)
+
+    filtered.sort(key=parse_date_key, reverse=True)
     final_articles = filtered[:args.limit]
 
     output = {
