@@ -29,14 +29,15 @@ import { PageHeader } from "./page-header";
 export function CalendarPage() {
   const { t } = useI18n();
   const [scope, setScope] = useState<DeskCalendarScope>("next_24h");
+  const [source, setSource] = useState<"forexfactory" | "fxempire">("forexfactory");
   // Default: Med + High
   const [impacts, setImpacts] = useState(createDefaultImpactFilter);
-  // Default: USD · EUR · GBP
+  // Default: USD · EUR · GBP · JPY
   const [ccySelected, setCcySelected] = useState(createDefaultCurrencySet);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   const { data, error, loading, refetch } = useDeskFetch<DeskCalendarResponse>(
-    `/api/desk/calendar?scope=${scope}&limit=100`,
+    `/api/desk/calendar?scope=${scope}&source=${source}&limit=100`,
   );
 
   useEffect(() => {
@@ -205,6 +206,7 @@ export function CalendarPage() {
             from={data.from}
             to={data.to}
             cached={data.cached}
+            source={data.source ?? source}
           />
 
           <div
@@ -213,6 +215,8 @@ export function CalendarPage() {
             )}
           >
             <CalendarFilterBar
+              source={source}
+              onSelectSource={setSource}
               impacts={impacts}
               onToggleImpact={toggleImpact}
               currencies={currencies}
@@ -232,12 +236,14 @@ export function CalendarPage() {
           />
 
           <p className="pt-0.5 text-center text-[10px] text-muted-foreground/60">
-            {data.source === "forexfactory-weekly"
-              ? t.calendar.sourceFfNoActual
-              : t.calendar.footerNote}
+            {data.source === "forexfactory"
+              ? t.calendar.sourceFfScrapling
+              : data.source === "forexfactory-weekly"
+                ? t.calendar.sourceFfNoActual
+                : t.calendar.sourceFx}
             {data.source ? (
               <span className="ml-1 opacity-60">
-                · {data.source === "fxempire" ? "FXEmpire" : "FF weekly"}
+                · {data.source === "forexfactory" ? "Forex Factory" : data.source === "fxempire" ? "FXEmpire" : "FF weekly"}
               </span>
             ) : null}
           </p>

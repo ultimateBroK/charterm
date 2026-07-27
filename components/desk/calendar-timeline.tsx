@@ -48,9 +48,9 @@ export function createDefaultImpactFilter(): ImpactFilter {
   return new Set<ImpactLevel>(["medium", "high"]);
 }
 
-/** Default currencies: USD, EUR, GBP */
+/** Default currencies: USD, EUR, GBP, JPY */
 export function createDefaultCurrencySet(): Set<string> {
-  return new Set(["USD", "EUR", "GBP"]);
+  return new Set(["USD", "EUR", "GBP", "JPY"]);
 }
 
 export function eventImpactLevel(
@@ -294,6 +294,7 @@ export function CalendarHero({
   from,
   to,
   cached,
+  source,
 }: {
   events: Enriched[];
   nowMs: number;
@@ -301,12 +302,21 @@ export function CalendarHero({
   from?: string;
   to?: string;
   cached?: boolean;
+  source?: string;
 }) {
   const { t } = useI18n();
   const next = events.find((e) => e.isNext);
   const nextHigh = events.find((e) => e.isNextHigh) ?? null;
   const focus = nextHigh ?? next ?? null;
   const highInList = events.filter((e) => e.impact === "high").length;
+  const sourceText =
+    source === "forexfactory"
+      ? "Forex Factory"
+      : source === "fxempire"
+        ? "FXEmpire"
+        : source === "forexfactory-weekly"
+          ? "FF weekly"
+          : "Calendar";
 
   return (
     <div
@@ -409,11 +419,12 @@ export function CalendarHero({
                 : "—"
             }
             sub={
-              cached ? (
-                <span className="text-primary">{t.snapshot.cache}</span>
-              ) : (
-                t.calendar.sourceFx
-              )
+              <span className="inline-flex items-center gap-1">
+                <span className="font-medium text-foreground/80">{sourceText}</span>
+                {cached ? (
+                  <span className="text-primary">· {t.snapshot.cache}</span>
+                ) : null}
+              </span>
             }
             mono
             border
@@ -473,12 +484,16 @@ function KpiCell({
 }
 
 export function CalendarFilterBar({
+  source = "forexfactory",
+  onSelectSource,
   impacts,
   onToggleImpact,
   currencies,
   selected,
   onToggleCurrency,
 }: {
+  source?: "forexfactory" | "fxempire";
+  onSelectSource?: (s: "forexfactory" | "fxempire") => void;
   impacts: ImpactFilter;
   onToggleImpact: (level: ImpactLevel) => void;
   currencies: string[];
@@ -494,7 +509,6 @@ export function CalendarFilterBar({
     {
       id: "low",
       label: t.calendar.impactLow,
-      // Stronger than muted gray — sky so Low is obvious when pressed
       activeClass:
         "bg-sky-500/20 text-sky-200 shadow-sm ring-1 ring-inset ring-sky-400/40",
     },
@@ -514,34 +528,74 @@ export function CalendarFilterBar({
 
   return (
     <div className="flex flex-col gap-2.5 sm:gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-          {t.calendar.impactFilter}
-        </span>
-        <div
-          className="glass-chip flex rounded-lg p-0.5"
-          role="group"
-          aria-label={t.calendar.impactFilter}
-        >
-          {impactOpts.map((opt) => {
-            const active = impacts.has(opt.id);
-            return (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {onSelectSource ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+              {t.calendar.sourceLabel}
+            </span>
+            <div
+              className="glass-chip flex rounded-lg p-0.5"
+              role="group"
+              aria-label={t.calendar.sourceLabel}
+            >
               <button
-                key={opt.id}
                 type="button"
-                aria-pressed={active}
-                onClick={() => onToggleImpact(opt.id)}
+                onClick={() => onSelectSource("forexfactory")}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-[11px] font-semibold touch-manipulation transition-colors",
-                  active
-                    ? opt.activeClass
+                  "rounded-md px-2.5 py-1 text-[11px] font-semibold touch-manipulation transition-colors",
+                  source === "forexfactory"
+                    ? "bg-primary-soft text-primary shadow-sm"
                     : "text-muted-foreground/70 hover:text-foreground/80",
                 )}
               >
-                {opt.label}
+                Forex Factory
               </button>
-            );
-          })}
+              <button
+                type="button"
+                onClick={() => onSelectSource("fxempire")}
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-[11px] font-semibold touch-manipulation transition-colors",
+                  source === "fxempire"
+                    ? "bg-primary-soft text-primary shadow-sm"
+                    : "text-muted-foreground/70 hover:text-foreground/80",
+                )}
+              >
+                FXEmpire
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+            {t.calendar.impactFilter}
+          </span>
+          <div
+            className="glass-chip flex rounded-lg p-0.5"
+            role="group"
+            aria-label={t.calendar.impactFilter}
+          >
+            {impactOpts.map((opt) => {
+              const active = impacts.has(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onToggleImpact(opt.id)}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-[11px] font-semibold touch-manipulation transition-colors",
+                    active
+                      ? opt.activeClass
+                      : "text-muted-foreground/70 hover:text-foreground/80",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
