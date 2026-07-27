@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 
+import { cn } from "@/lib/utils";
+
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const { t } = useI18n();
@@ -24,7 +26,7 @@ export function ThemeToggle() {
         className="size-8"
         aria-label={t.settings.appearance}
       >
-        <SunIcon className="size-4" />
+        <SunIcon className="size-4 opacity-70" />
       </Button>
     );
   }
@@ -35,11 +37,26 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      className="size-8"
+      className="relative size-8 overflow-hidden text-muted-foreground hover:text-foreground transition-colors"
       aria-label={isDark ? t.theme.toLight : t.theme.toDark}
       onClick={() => setTheme(isDark ? "light" : "dark")}
     >
-      {isDark ? <SunIcon className="size-4" /> : <MoonIcon className="size-4" />}
+      <SunIcon
+        className={cn(
+          "size-4 text-amber-400 transition-all duration-500 ease-out transform-gpu",
+          isDark
+            ? "rotate-0 scale-100 opacity-100"
+            : "-rotate-90 scale-0 opacity-0 absolute",
+        )}
+      />
+      <MoonIcon
+        className={cn(
+          "size-4 text-emerald-400 transition-all duration-500 ease-out transform-gpu",
+          !isDark
+            ? "rotate-0 scale-100 opacity-100"
+            : "rotate-90 scale-0 opacity-0 absolute",
+        )}
+      />
     </Button>
   );
 }

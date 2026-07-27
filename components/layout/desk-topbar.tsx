@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   MenuIcon,
   PanelLeftIcon,
@@ -63,8 +63,13 @@ export function DeskTopbar({
 }: DeskTopbarProps) {
   const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const { t } = useI18n();
   const title = usePageTitle(pathname);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <header
@@ -118,7 +123,13 @@ export function DeskTopbar({
             navCollapsed ? t.common.expandNav : t.common.collapseNav
           }
         >
-          <PanelLeftIcon className="size-4" />
+          <PanelLeftIcon
+            className={cn(
+              "size-4",
+              mounted && "transition-transform duration-300 ease-in-out",
+              navCollapsed && "rotate-180 text-primary",
+            )}
+          />
         </Button>
 
         {/* Breadcrumb Section */}
