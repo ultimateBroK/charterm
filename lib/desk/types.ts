@@ -52,8 +52,8 @@ export type DeskCalendarResponse = {
   highImpactCount: number;
   cached?: boolean;
   fetchedAt: string;
-  /** fxempire includes Actual; forexfactory-weekly does not */
-  source?: "fxempire" | "forexfactory-weekly";
+  /** fxempire | forexfactory (scrapling) | forexfactory-weekly */
+  source?: "fxempire" | "forexfactory" | "forexfactory-weekly";
 };
 
 export type DeskActiveWindow = {

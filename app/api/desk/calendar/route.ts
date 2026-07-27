@@ -16,11 +16,17 @@ export async function GET(req: Request) {
       : undefined;
     const limitRaw = url.searchParams.get("limit");
     const limit = limitRaw ? Number(limitRaw) : undefined;
+    const sourceParam = url.searchParams.get("source")?.toLowerCase();
+    const source =
+      sourceParam === "fxempire" || sourceParam === "forexfactory"
+        ? sourceParam
+        : undefined;
 
     const data = await buildDeskCalendar({
       scope,
       currencies,
       limit: Number.isFinite(limit) ? limit : undefined,
+      source,
     });
     return Response.json(data, {
       headers: {

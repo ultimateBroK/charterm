@@ -1,4 +1,5 @@
 import { cacheGet, cacheSet } from "../cache";
+import { fetchForexFactoryScrapling } from "./ff-scrapling";
 import { fetchFxEmpireCalendar } from "./fxempire-client";
 import {
   FfRawEventSchema,
@@ -13,8 +14,8 @@ const CACHE_KEY = "ff_calendar_thisweek_v1";
 const TTL_MS = 30 * 60 * 1000; // 30 minutes — respect FF rate limits
 
 export type EconomicCalendarResult = {
-  /** fxempire preferred (has Actual); FF weekly has no Actual field */
-  source: "fxempire" | "forexfactory-weekly";
+  /** fxempire | forexfactory (Scrapling) | forexfactory-weekly */
+  source: "fxempire" | "forexfactory" | "forexfactory-weekly";
   fetchedAt: string;
   cached: boolean;
   from: string;
@@ -122,32 +123,49 @@ async function fetchForexFactoryWeek(options?: {
 }
 
 /**
- * Preferred: FXEmpire (includes Actual after release).
- * Fallback: Forex Factory weekly JSON (Forecast + Previous only — no Actual).
+ * Preferred: Forex Factory (via Scrapling) or FXEmpire.
+ * Fallbacks available across sources.
  */
 export async function fetchEconomicCalendar(options?: {
   bypassCache?: boolean;
+  preferredSource?: "forexfactory" | "fxempire";
 }): Promise<EconomicCalendarResult | { error: string }> {
-  const primary = await fetchFxEmpireCalendar({
-    bypassCache: options?.bypassCache,
-  });
-  if (!("error" in primary)) {
+  const preferred = options?.preferredSource ?? "forexfactory";
+
+  if (preferred === "forexfactory") {
+    const ffScrapling = await fetchForexFactoryScrapling({
+      bypassCache: options?.bypassCache,
+    });
+    if (!("error" in ffScrapling)) return ffScrapling;
+
+    const fxEmpire = await fetchFxEmpireCalendar({
+      bypassCache: options?.bypassCache,
+    });
+    if (!("error" in fxEmpire)) return fxEmpire;
+
+    const fallbackWeek = await fetchForexFactoryWeek(options);
+    if (!("error" in fallbackWeek)) return fallbackWeek;
+
     return {
-      source: "fxempire",
-      fetchedAt: primary.fetchedAt,
-      cached: primary.cached,
-      from: primary.from,
-      to: primary.to,
-      events: primary.events,
-      totalRaw: primary.totalRaw,
+      error: `${ffScrapling.error} · FXEmpire: ${fxEmpire.error}`,
     };
   }
 
-  const fallback = await fetchForexFactoryWeek(options);
-  if (!("error" in fallback)) return fallback;
+  const fxEmpire = await fetchFxEmpireCalendar({
+    bypassCache: options?.bypassCache,
+  });
+  if (!("error" in fxEmpire)) return fxEmpire;
+
+  const ffScrapling = await fetchForexFactoryScrapling({
+    bypassCache: options?.bypassCache,
+  });
+  if (!("error" in ffScrapling)) return ffScrapling;
+
+  const fallbackWeek = await fetchForexFactoryWeek(options);
+  if (!("error" in fallbackWeek)) return fallbackWeek;
 
   return {
-    error: `${primary.error} · fallback: ${fallback.error}`,
+    error: `${fxEmpire.error} · FF: ${ffScrapling.error}`,
   };
 }
 

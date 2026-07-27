@@ -108,10 +108,12 @@ export async function buildDeskCalendar(options?: {
   scope?: DeskCalendarScope;
   currencies?: string[];
   limit?: number;
+  source?: "forexfactory" | "fxempire";
 }): Promise<DeskCalendarResponse> {
   const scope = options?.scope ?? "next_24h";
   const limit = options?.limit ?? 40;
-  const week = await fetchEconomicCalendar();
+  const preferredSource = options?.source ?? "forexfactory";
+  const week = await fetchEconomicCalendar({ preferredSource });
   if ("error" in week) {
     throw new Error(week.error);
   }
