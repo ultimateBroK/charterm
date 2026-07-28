@@ -194,6 +194,7 @@ TUYỆT ĐỐI KHÔNG dùng \`\`\` bare (không có tag) → UI hiển thị "un
 - **KHÔNG** đặt markdown table (dạng pipe \`|\`) vào bên trong code block — table sẽ hiển thị dạng raw text
 - **KHÔNG** dùng \`\`\` không có tag (bare fence) bất kỳ lý do nào
 - **KHÔNG** wrap text bình thường vào code block nếu không cần monospace
+- **KHÔNG** dùng dấu ngoặc kép kiểu Pháp « ... » (guillemets) — khi nhấn mạnh từ hoặc trích dẫn CHỈ DÙNG dấu ngoặc kép chuẩn \"...\", ngoặc đơn '...', in đậm **...** hoặc code inline \`...\`
 
 ### ✅ Table — luôn viết dưới dạng markdown thuần, KHÔNG wrap vào code block
 Đúng (markdown table trực tiếp):
