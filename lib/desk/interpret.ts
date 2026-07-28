@@ -276,7 +276,7 @@ export type InterpretInput = {
   priceAction?: PriceActionAnalysis | null;
   indicators: Pick<DeskSeriesIndicators, "ema" | "pivot" | "sr"> & {
     classic?: DeskSeriesIndicators["classic"];
-    elliottWave?: DeskSeriesIndicators["elliottWave"];
+
   };
   smc: Pick<
     DeskSmcResponse,
@@ -636,42 +636,7 @@ export function scoreMarketConfluence(input: InterpretInput): {
     });
   } else missing.push("S/R");
 
-  // --- Elliott Wave ---
-  const ew = ind.elliottWave;
-  if (ew && ew.phase !== "neutral") {
-    const isBull = ew.phase === "impulse_bullish";
-    const isBear = ew.phase === "impulse_bearish";
-    if (isBull) {
-      push({
-        id: "Elliott Wave",
-        side: "bull",
-        weight: 1.5,
-        detail: isVi
-          ? `Sóng Elliott: Sóng ${ew.currentWave} Tăng · Độ tin cậy ${ew.confidence}% (${ew.summary})`
-          : `Elliott Wave: Bullish Wave ${ew.currentWave} · Conviction ${ew.confidence}% (${ew.summary})`,
-      });
-    } else if (isBear) {
-      push({
-        id: "Elliott Wave",
-        side: "bear",
-        weight: 1.5,
-        detail: isVi
-          ? `Sóng Elliott: Sóng ${ew.currentWave} Giảm · Độ tin cậy ${ew.confidence}% (${ew.summary})`
-          : `Elliott Wave: Bearish Wave ${ew.currentWave} · Conviction ${ew.confidence}% (${ew.summary})`,
-      });
-    } else {
-      push({
-        id: "Elliott Wave",
-        side: "neutral",
-        weight: 0.6,
-        detail: isVi
-          ? `Sóng Elliott: ${ew.summary}`
-          : `Elliott Wave: ${ew.summary}`,
-      });
-    }
-  } else missing.push("Elliott Wave");
 
-  // --- SMC structure ---
   const lastStruct = smc.structure[0];
   if (lastStruct) {
     push({
@@ -1023,18 +988,6 @@ function compactContext(input: InterpretInput, pre: ReturnType<typeof scoreMarke
         supports: ind.sr.supports.slice(0, 3).map((x) => levelDist(x)),
         resistances: ind.sr.resistances.slice(0, 3).map((x) => levelDist(x)),
       },
-      elliottWave: ind.elliottWave
-        ? {
-            currentWave: ind.elliottWave.currentWave,
-            phase: ind.elliottWave.phase,
-            confidence: ind.elliottWave.confidence,
-            summary: ind.elliottWave.summary,
-            targetPrice:
-              ind.elliottWave.targetPrice != null
-                ? f(ind.elliottWave.targetPrice)
-                : null,
-          }
-        : null,
       mtf: smc.mtf
         ? {
             htf: smc.mtf.htfTimeframe,
