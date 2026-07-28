@@ -308,6 +308,7 @@ export function normalizeTimeframe(tf: string): string {
   if (clean === "1" || clean === "1m") return "m1";
   if (clean === "30" || clean === "30m") return "m30";
   if (clean === "60" || clean === "1h" || clean === "h1") return "h1";
+  if (clean === "120" || clean === "2h" || clean === "h2") return "h2";
   if (clean === "240" || clean === "4h" || clean === "h4") return "h4";
   if (clean === "1d" || clean === "d1" || clean === "d") return "d1";
   return clean;

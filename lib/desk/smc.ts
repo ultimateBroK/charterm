@@ -91,6 +91,7 @@ const HTF_DEFAULT: Partial<Record<ForexTimeframe, ForexTimeframe>> = {
   m15: "h1",
   m30: "h4",
   h1: "h4",
+  h2: "h4",
   h4: "d1",
 };
 

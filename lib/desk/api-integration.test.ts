@@ -42,6 +42,13 @@ describe("API Integration & Desk Services", () => {
     }
   });
 
+  test("parseTimeframe correctly parses h2 timeframe", async () => {
+    const { parseTimeframe } = await import("@/lib/desk/watchlist");
+    assert.equal(parseTimeframe("h2"), "h2");
+    assert.equal(parseTimeframe("2h"), "h2");
+    assert.equal(parseTimeframe("2"), "h2");
+  });
+
   test("convertToModelMessages handles normalized messages without throwing", async () => {
     const { convertToModelMessages } = await import("ai");
     const rawMessages = [

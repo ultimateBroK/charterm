@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/reui/dropdown-menu";
 
-const TIMEFRAMES: ForexTimeframe[] = ["m5", "m15", "m30", "h1", "h4", "d1"];
+const TIMEFRAMES: ForexTimeframe[] = ["m5", "m15", "m30", "h1", "h2", "h4", "d1"];
 
 export function PairPicker({
   symbol,

@@ -22,6 +22,7 @@ export const DESK_LOOKBACK_DAYS: Record<ForexTimeframe, number> = {
   m15: 3,
   m30: 5,
   h1: 7,
+  h2: 14,
   h4: 21,
   d1: 90,
 };
@@ -35,6 +36,7 @@ export const DESK_ANALYZE_LOOKBACK: Record<ForexTimeframe, number> = {
   m15: 7,
   m30: 21,
   h1: 70,
+  h2: 90,
   h4: 120,
   d1: 400,
 };

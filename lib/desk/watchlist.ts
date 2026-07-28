@@ -97,6 +97,7 @@ export function parseTimeframe(
     v === "m15" ||
     v === "m30" ||
     v === "h1" ||
+    v === "h2" ||
     v === "h4" ||
     v === "d1"
   ) {
@@ -106,6 +107,7 @@ export function parseTimeframe(
   if (v === "15m" || v === "15") return "m15";
   if (v === "30m" || v === "30") return "m30";
   if (v === "1h" || v === "1") return "h1";
+  if (v === "2h" || v === "2") return "h2";
   if (v === "4h" || v === "4") return "h4";
   if (v === "1d" || v === "d") return "d1";
   return fallback;

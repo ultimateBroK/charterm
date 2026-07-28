@@ -18,7 +18,7 @@ import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 
-const TIMEFRAMES = ["h1", "h4", "d1"] as const;
+const TIMEFRAMES = ["h1", "h2", "h4", "d1"] as const;
 
 export function CorrelationPage() {
   const { t } = useI18n();
