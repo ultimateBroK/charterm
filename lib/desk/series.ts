@@ -6,7 +6,6 @@ import {
 } from "@/lib/forex/instruments";
 import {
   computeClassicPack,
-  computeElliottWave,
   computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
@@ -111,12 +110,6 @@ function buildIndicators(
     method: "aio_pattern",
   });
 
-  // Elliott Wave 5-wave motive & 3-wave correction
-  const elliottWave = computeElliottWave(full, {
-    swingLength: defaultSwingLength(timeframe),
-    decimals,
-  });
-
   return {
     ema: {
       ema21: emaPack.ema21,
@@ -196,7 +189,6 @@ function buildIndicators(
       method: sr.method,
       swingLength: sr.swingLength,
     },
-    elliottWave,
   };
 }
 

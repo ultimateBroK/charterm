@@ -15,7 +15,6 @@ export type IndicatorKey =
   | "pivot"
   | "sr"
   | "pa"
-  | "elliott"
   | "fvg"
   | "ob"
   | "liq"
@@ -43,7 +42,6 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "pivot",
   "sr",
   "pa",
-  "elliott",
   "fvg",
   "ob",
   "liq",
@@ -63,7 +61,6 @@ export const DEFAULT_INDICATORS: IndicatorVisibility = {
   pivot: false,
   sr: true,
   pa: true,
-  elliott: false,
   fvg: false,
   ob: false,
   liq: false,
@@ -91,13 +88,12 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     sr: true,
     pa: true,
   },
-  /** Profile 1: EMA 34, 89 + MACD + Elliott Wave */
+  /** Profile 1: EMA 34, 89 + MACD */
   wave: {
     ...allOff(),
     ema34: true,
     ema89: true,
     macd: true,
-    elliott: true,
   },
   /** Profile 2: Levels (Fib Pivot + S/R) + EMA 21 */
   levels: {
@@ -105,7 +101,6 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ema21: true,
     pivot: true,
     sr: true,
-    elliott: true,
   },
   smc: {
     ...allOff(),
@@ -114,12 +109,12 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     liq: true,
     range: true,
   },
-  /** Everything available: EMA stack, BB, oscillators, levels, Elliott Wave, SMC */
+  /** Everything available: EMA stack, BB, oscillators, levels, SMC */
   full: allOn(),
 };
 
 /** Bump when IndicatorKey set changes so old prefs don't silently drop keys */
-export const IND_PREF_KEY = "desk:analyze:indicators:v8";
+export const IND_PREF_KEY = "desk:analyze:indicators:v9";
 
 export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
   const base = { ...DEFAULT_INDICATORS };

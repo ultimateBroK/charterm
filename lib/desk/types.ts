@@ -1,7 +1,6 @@
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import type { ForexTimeframe } from "@/lib/forex/series-fetcher";
 import type { CandleChartPayload } from "@/lib/forex/to-chart";
-import type { ElliottWaveResult } from "@/lib/forex/indicators";
 
 
 export type DeskApiError = {
@@ -199,7 +198,6 @@ export type DeskSeriesIndicators = {
     method: string;
     swingLength: number;
   };
-  elliottWave: ElliottWaveResult | null;
 };
 
 export type DeskSeriesResponse = {
