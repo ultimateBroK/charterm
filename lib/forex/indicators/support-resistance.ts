@@ -374,6 +374,7 @@ export function defaultSwingLength(timeframe: string): number {
     case "m30":
       return 8;
     case "h1":
+    case "h2":
       return 10;
     case "h4":
       return 8;

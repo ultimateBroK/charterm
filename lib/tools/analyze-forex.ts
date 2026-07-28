@@ -25,7 +25,7 @@ import {
   seriesToOhlcRangeChart,
 } from "@/lib/forex/to-chart";
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h4", "d1"]);
+const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 const ModuleSchema = z.enum([
   "ema",
   "pivot_fib",
@@ -260,6 +260,8 @@ export function minLookbackDaysForEma(tf: ForexTimeframe): number {
       return 5;
     case "h1":
       return 14;
+    case "h2":
+      return 21;
     case "h4":
       return 30; // 89×4h ≈ 15 trading days
     case "d1":

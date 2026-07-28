@@ -113,6 +113,7 @@ describe("resolvePivotAnchor (Pine Auto)", () => {
     assert.equal(resolvePivotAnchor("m15", "auto"), "daily");
     assert.equal(resolvePivotAnchor("m30", "auto"), "weekly");
     assert.equal(resolvePivotAnchor("h1", "auto"), "weekly");
+    assert.equal(resolvePivotAnchor("h2", "auto"), "weekly");
     assert.equal(resolvePivotAnchor("h4", "auto"), "weekly");
     assert.equal(resolvePivotAnchor("d1", "auto"), "monthly");
   });

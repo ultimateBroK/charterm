@@ -10,7 +10,7 @@ import {
 import { analyzeSessions, analyzeSilverBullets } from "@/lib/forex/sessions";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h4", "d1"]);
+const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
 const WindowStatsSchema = z.object({
   id: z.string(),

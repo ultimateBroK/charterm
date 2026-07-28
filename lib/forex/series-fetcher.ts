@@ -75,6 +75,8 @@ function gateTtl(tf: ForexTimeframe): number {
       return 30_000;
     case "h1":
       return 60_000;
+    case "h2":
+      return 60_000;
     case "h4":
       return 60_000;
     case "d1":
@@ -124,6 +126,7 @@ export async function fetchForexSeries(
     m15: 96,
     m30: 48,
     h1: 24,
+    h2: 12,
     h4: 6,
     d1: 1,
   };

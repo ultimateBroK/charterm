@@ -162,6 +162,8 @@ export function periodMsForTimeframe(timeframe: string): number {
       return 30 * 60 * 1000;
     case "h1":
       return 60 * 60 * 1000;
+    case "h2":
+      return 2 * 60 * 60 * 1000;
     case "h4":
       return 4 * 60 * 60 * 1000;
     case "d1":
@@ -239,7 +241,7 @@ export function ttlForTimeframe(timeframe: string): number {
     case "m30":
       return 2 * 60 * 1000;
     case "h1":
-      return 3 * 60 * 1000;
+    case "h2":
     case "h4":
       return 3 * 60 * 1000;
     case "d1":

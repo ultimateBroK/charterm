@@ -17,7 +17,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   ]);
 }
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h4", "d1"]);
+const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
 const InputSchema = z.object({
   symbol: z.string().describe(`Forex symbol. Supported: ${supportedPairsHelp()}`),
@@ -44,6 +44,7 @@ function defaultHtf(ltf: z.infer<typeof TimeframeSchema>): z.infer<typeof Timefr
     case "m30":
       return "h1";
     case "h1":
+    case "h2":
       return "h4";
     case "h4":
       return "d1";

@@ -16,6 +16,7 @@
  */
 
 import type { OhlcBar } from "./analyze";
+import { aggregateOhlcBars } from "./build-series-result";
 import type { ForexTimeframe } from "./series-types";
 
 const GATE_BASE = "https://api.gateio.ws/api/v4";
@@ -31,6 +32,8 @@ function gateInterval(tf: ForexTimeframe): string {
       return "30m";
     case "h1":
       return "1h";
+    case "h2":
+      return "2h";
     case "h4":
       return "4h";
     case "d1":
@@ -117,6 +120,11 @@ export async function fetchGateKlines(
   const route = routeGateSymbol(symbol);
   if (!route) return [];
 
+  if (timeframe === "h2") {
+    const h1Bars = await fetchGateKlines(symbol, "h1", limit * 2);
+    return aggregateOhlcBars(h1Bars, 2 * 60 * 60 * 1000);
+  }
+
   if (route.type === "spot") {
     return fetchGateSpotKlines(route.gateSymbol, timeframe, limit);
   }
@@ -184,6 +192,10 @@ async function fetchGateSpotKlines(
   timeframe: ForexTimeframe,
   limit: number = 200,
 ): Promise<OhlcBar[]> {
+  if (timeframe === "h2") {
+    const h1Bars = await fetchGateSpotKlines(pair, "h1", limit * 2);
+    return aggregateOhlcBars(h1Bars, 2 * 60 * 60 * 1000);
+  }
   const interval = gateInterval(timeframe);
   const url = `${GATE_BASE}/spot/candlesticks?currency_pair=${pair}&interval=${interval}&limit=${Math.min(limit, 500)}`;
 

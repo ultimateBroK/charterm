@@ -2,7 +2,7 @@ import type { ForexAnalysis, OhlcBar } from "./analyze";
 import type { ForexDataSource } from "./data-source";
 import type { ForexSymbol } from "./instruments";
 
-export type ForexTimeframe = "m5" | "m15" | "m30" | "h1" | "h4" | "d1";
+export type ForexTimeframe = "m5" | "m15" | "m30" | "h1" | "h2" | "h4" | "d1";
 
 export type ForexSeriesResult = {
   symbol: ForexSymbol;

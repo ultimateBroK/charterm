@@ -9,7 +9,7 @@ import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetche
 import { listForexSymbols, supportedPairsHelp } from "@/lib/forex/instruments";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h4", "d1"]);
+const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
 const InputSchema = z.object({
   symbols: z

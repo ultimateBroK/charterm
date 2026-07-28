@@ -9,7 +9,7 @@ import {
 } from "@/lib/forex/instruments";
 import { multiSeriesNormalizedChart } from "@/lib/forex/to-chart";
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h4", "d1"]);
+const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
 const CompareInputSchema = z.object({
   symbols: z
