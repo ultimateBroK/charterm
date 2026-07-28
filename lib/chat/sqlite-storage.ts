@@ -1,9 +1,9 @@
 import type { AsyncStorageLike } from "@assistant-ui/core/react";
 
 /**
- * High-Performance AsyncStorageLike adapter:
- * - Instant (0ms) read from localStorage / In-Memory cache (prevents UI freeze on mount).
- * - Background async sync with /api/storage (SQLite database on server).
+ * AsyncStorageLike adapter backed by SQLite database (/api/storage):
+ * - Primary source of truth: SQLite DB on server (/api/storage).
+ * - Client-side fallback / cache: localStorage + in-memory Map.
  */
 const memoryCache = new Map<string, string | null>();
 
@@ -14,45 +14,7 @@ export function createSqliteApiStorage(
     async getItem(key) {
       const fullKey = fallbackPrefix + key;
 
-      // 1. Instant check from memory cache
-      if (memoryCache.has(key)) {
-        return memoryCache.get(key) ?? null;
-      }
-
-      // 2. Instant check from localStorage (0ms synchronous read)
-      let localValue: string | null = null;
-      try {
-        localValue = localStorage.getItem(fullKey);
-        if (localValue != null) {
-          memoryCache.set(key, localValue);
-        }
-      } catch {
-        /* ignore */
-      }
-
-      // If local cache hit, return immediately (0ms blocking time for SDK)
-      // and update silently in background from SQLite
-      if (localValue != null) {
-        void fetch(`/api/storage?key=${encodeURIComponent(key)}`, { cache: "no-store" })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data: { value: string | null } | null) => {
-            if (data?.value != null && data.value !== localValue) {
-              memoryCache.set(key, data.value);
-              try {
-                localStorage.setItem(fullKey, data.value);
-              } catch {
-                /* ignore */
-              }
-            }
-          })
-          .catch(() => {
-            /* ignore */
-          });
-
-        return localValue;
-      }
-
-      // 3. If cache miss, fetch from SQLite API
+      // 1. Primary check from SQLite DB server API (/api/storage)
       try {
         const res = await fetch(`/api/storage?key=${encodeURIComponent(key)}`, {
           cache: "no-store",
@@ -64,10 +26,26 @@ export function createSqliteApiStorage(
             try {
               localStorage.setItem(fullKey, data.value);
             } catch {
-              /* ignore */
+              /* ignore quota */
             }
             return data.value;
           }
+        }
+      } catch {
+        /* ignore network error, fallback below */
+      }
+
+      // 2. Fallback to memory cache
+      if (memoryCache.has(key)) {
+        return memoryCache.get(key) ?? null;
+      }
+
+      // 3. Fallback to localStorage
+      try {
+        const localValue = localStorage.getItem(fullKey);
+        if (localValue != null) {
+          memoryCache.set(key, localValue);
+          return localValue;
         }
       } catch {
         /* ignore */
@@ -93,7 +71,7 @@ export function createSqliteApiStorage(
           body: JSON.stringify({ key, value }),
         });
       } catch {
-        /* local fallback already written */
+        /* local fallback written */
       }
     },
 

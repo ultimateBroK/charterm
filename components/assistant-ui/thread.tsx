@@ -152,7 +152,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
       <ThreadPrimitive.ViewportFooter
         className={cn(
-          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1.5 overflow-visible px-4 pb-2 pt-1 bg-transparent border-t border-border/10 rounded-b-xl",
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 sm:gap-1.5 overflow-visible px-2 sm:px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 bg-transparent border-t border-border/10 rounded-b-xl",
           isEmpty && "border-t-0 bg-transparent backdrop-blur-none",
         )}
       >
@@ -201,8 +201,8 @@ const ThreadScrollToBottom: FC = () => {
 
 const ThreadWelcome: FC = () => {
   return (
-    <div className="aui-thread-welcome-root mx-auto mb-6 flex w-full max-w-(--thread-max-width) flex-col items-center px-4 text-center">
-      <h1 className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-2xl font-semibold duration-200">
+    <div className="aui-thread-welcome-root mx-auto mb-2 sm:mb-6 flex w-full max-w-(--thread-max-width) flex-col items-center px-2 sm:px-4 text-center">
+      <h1 className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-xl sm:text-2xl font-semibold duration-200">
         How can I help you today?
       </h1>
     </div>
@@ -211,9 +211,9 @@ const ThreadWelcome: FC = () => {
 
 const ThreadSuggestions: FC = () => {
   return (
-    <div className="aui-thread-welcome-suggestions flex w-full flex-col gap-2 px-4">
-      <div className="w-full overflow-x-auto scrollbar-none">
-        <div className="mx-auto flex w-max max-w-full flex-wrap items-center justify-center gap-2">
+    <div className="aui-thread-welcome-suggestions flex w-full flex-col gap-1.5 sm:gap-2 px-1 sm:px-4">
+      <div className="w-full overflow-x-auto scrollbar-none pb-1">
+        <div className="flex w-max min-w-full items-center justify-start sm:justify-center gap-1.5 sm:gap-2 px-1">
           <ThreadPrimitive.Suggestions>
             {() => <ThreadSuggestionItem />}
           </ThreadPrimitive.Suggestions>
@@ -225,14 +225,14 @@ const ThreadSuggestions: FC = () => {
 
 const ThreadSuggestionItem: FC = () => {
   return (
-    <div className="aui-thread-welcome-suggestion-display fade-in slide-in-from-bottom-2 animate-in fill-mode-both duration-200">
+    <div className="aui-thread-welcome-suggestion-display fade-in slide-in-from-bottom-2 animate-in fill-mode-both duration-200 shrink-0">
       <SuggestionPrimitive.Trigger send asChild>
         <Button
           variant="ghost"
-          className="aui-thread-welcome-suggestion glass-chip text-foreground h-auto gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-normal whitespace-nowrap transition-colors hover:border-[color:var(--glass-border-accent)] dark:hover:bg-primary-soft [&_svg]:size-4"
+          className="aui-thread-welcome-suggestion glass-chip text-foreground h-auto gap-1 sm:gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 sm:py-1.5 text-xs sm:text-sm font-normal whitespace-nowrap transition-colors hover:border-[color:var(--glass-border-accent)] dark:hover:bg-primary-soft [&_svg]:size-3.5 sm:[&_svg]:size-4"
         >
-          <SuggestionPrimitive.Title className="aui-thread-welcome-suggestion-text-1" />
-          <SuggestionPrimitive.Description className="aui-thread-welcome-suggestion-text-2 text-muted-foreground empty:hidden" />
+          <SuggestionPrimitive.Title className="aui-thread-welcome-suggestion-text-1 font-medium" />
+          <SuggestionPrimitive.Description className="aui-thread-welcome-suggestion-text-2 text-muted-foreground empty:hidden text-[10px] sm:text-xs" />
         </Button>
       </SuggestionPrimitive.Trigger>
     </div>
