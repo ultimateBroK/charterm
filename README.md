@@ -1,6 +1,6 @@
 # Chart Lab — Research Desk · DeepSeek V4 Flash
 
-**Research Desk** cá nhân: Overview / Watchlist / Analyze / Calendar / Sessions + tab **Chat** (assistant-ui + tool-ui + **DeepSeek V4 Flash**, thinking **ON**, `reasoningEffort: max`).
+**Research Desk** cá nhân: Overview / Watchlist / Analyze / Calendar / Sessions + tab **Chat** (assistant-ui + tool-ui + **Multi-Provider AI** — DeepSeek, OpenAI, Google, Custom — thinking **ON**, `reasoningEffort: max`).
 
 Kế hoạch: [`PLAN.md`](./PLAN.md) · Dashboard: [`docs/1-user-guide/overview.md`](./docs/1-user-guide/overview.md) · Brand: [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md)
 
@@ -11,9 +11,10 @@ Kế hoạch: [`PLAN.md`](./PLAN.md) · Dashboard: [`docs/1-user-guide/overview.
 | Framework | Next.js 16 (App Router) |
 | Chat UI | `@assistant-ui/react` + CLI components |
 | AI bridge | `@assistant-ui/react-ai-sdk` + AI SDK **v7** |
-| Model | `@ai-sdk/deepseek` → `deepseek-v4-flash` + **reasoning max** |
+| Model | Multi-Provider: DeepSeek (`deepseek-v4-flash`) + OpenAI + Google Gemini + Custom |
 | Tool UI | weather-widget, stats-display, terminal |
 | Weather | Open-Meteo (không API key) |
+| OCR | MinerU — trích xuất nội dung từ ảnh MT4/MT5 |
 | Brand | `lib/brand` presets · `ProductLogo` |
 | Styling | Tailwind CSS 4 + shadcn |
 
@@ -23,6 +24,8 @@ Kế hoạch: [`PLAN.md`](./PLAN.md) · Dashboard: [`docs/1-user-guide/overview.
 pnpm install
 cp .env.example .env.local
 # DEEPSEEK_API_KEY=sk-...  from https://platform.deepseek.com/api_keys
+# OPENAI_API_KEY=sk-...    (tùy chọn — fallback provider)
+# GEMINI_API_KEY=...        (tùy chọn — fallback provider)
 # Optional brand: NEXT_PUBLIC_BRAND_ID=fx-desk  (see docs/3-operations/branding-packaging.md)
 pnpm dev
 ```
@@ -54,6 +57,8 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 | `forex_smc` | SMC panel | FVG/OB + Liquidity + PD/OTE (direction-aware) + HTF |
 | `forex_full` | SMC + Session + Calendar | One-shot ICT workflow (parallel) |
 | `forex_correlation` | Correlation matrix | Pearson log-returns, **timestamp-aligned** |
+| `forex_web_analysis` | News card | 13 analysis portals + 7 hot news sources (Kitco, Dukascopy, Investing.com, Fastbull...) |
+| `show_plan` | Plan card | Hiển thị luồng xử lý / kế hoạch trước khi chạy tool phức hợp |
 | `get_weather` | WeatherWidget | Open-Meteo |
 | `show_stats` / `run_demo_command` | Demo UI | Mock |
 
@@ -66,9 +71,9 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 | [`docs/1-user-guide/prompts.md`](./docs/1-user-guide/prompts.md) | Thư viện Prompt & Hướng dẫn hỏi AI |
 | [`docs/1-user-guide/concepts.md`](./docs/1-user-guide/concepts.md) | Thuật ngữ & Khái niệm Forex / ICT |
 | [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md) | Đặc tả kiến trúc & Giao diện |
-| [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) | Hợp đồng 7 Forex tools & REST APIs |
+| [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) | Hợp đồng 9 Forex tools & REST APIs |
 | [`docs/2-architecture/database.md`](./docs/2-architecture/database.md) | Quản lý Database & Drizzle Schema |
-| [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) | Quy trình phối hợp tools (A–F) |
+| [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) | Quy trình phối hợp tools (A–G) |
 | [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md) | Quản lý Brand, Packaging & Pixi |
 
 ### Prompt demo
@@ -79,6 +84,7 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 - `XAUUSD m5: Silver Bullet NY AM range hôm nay?`
 - `XAUUSD H1 + htfTimeframe h4: liquidity, premium/discount, multi-TF.`
 - `Correlation XAUUSD, EURUSD, GBPUSD, DXY h1 30 ngày.`
+- `Tin tức web vàng hôm nay: phân tích kỹ thuật + hot news.` *(forex_web_analysis)*
 - `Thời tiết Hà Nội hôm nay và 5 ngày tới?`
 
 > Forex tools mang tính tham khảo và học tập. Không phải lời khuyên đầu tư.
@@ -122,9 +128,13 @@ Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
    │      GET /api/desk/*  → lib/desk → lib/forex (lean)
    │      POST /api/desk/interpret → educational AI signal (analyze)
    └─ /chat  ChatWorkspace + AssistantRuntime + labToolkit
-          POST /api/chat  { messages, thinking? }  # default thinking=true
-          streamText(deepseek-v4-flash, reasoningEffort=max)
-            tools: analyze_forex, forex_smc, forex_full, …
+          POST /api/chat  { messages, thinking?, provider?, modelId?, apiKey? }
+          Multi-Provider: DeepSeek | OpenAI | Google | Custom
+          Fallback chain → auto-retry on failure
+          MinerU OCR → trích xuất ảnh MT4/MT5 đính kèm thành text
+            tools: analyze_forex, forex_smc, forex_full, forex_web_analysis,
+                   show_plan, forex_session, forex_correlation, compare_forex,
+                   economic_calendar, get_weather
 ```
 
 ## UI
@@ -138,6 +148,8 @@ Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
 - **Background:** Static emerald AMOLED; optional aurora `NEXT_PUBLIC_DESK_AURORA=1`.
 - **Loaders:** Dot-matrix 5×5 ([dot/matrix](https://dot-matrix-animations.vercel.app/)).
 - **SQLite:** Drizzle ORM + `node:sqlite` persistence (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `backtest_runs`, `kv`; `pnpm db:clean` to reset).
+- **MinerU OCR:** Tự động trích xuất nội dung bảng lệnh MT4/MT5 từ ảnh đính kèm — model chỉ nhận text, không có vision.
+- **Multi-Provider:** Client có thể chọn provider và gửi API key per-request; fallback chain tự động.
 
 ### Cache
 
@@ -168,4 +180,5 @@ npx assistant-ui@latest update
 
 - **Không commit** `.env.local` (đã ignore).
 - API key chỉ dùng server-side trong `app/api/chat/route.ts`.
+- Client API key được gửi per-request nhưng **không bao giờ lưu lại trên server**.
 - `run_demo_command` **không** thực thi shell thật.
