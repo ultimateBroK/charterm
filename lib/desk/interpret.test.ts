@@ -229,5 +229,30 @@ describe("scoreMarketConfluence", () => {
     assert.ok(score.available.includes("Price Action"));
     assert.ok(score.factors.some((f) => f.id === "Price Action" && f.side === "bull"));
   });
+
+  it("evaluates Elliott Wave structure factors when elliottWave provided", () => {
+    const input = baseInput({
+      indicators: {
+        ...baseInput().indicators,
+        elliottWave: {
+          currentWave: "3",
+          phase: "impulse_bullish",
+          confidence: 85,
+          summary: "Wave 3 impulse target 1.095",
+          targetPrice: 1.095,
+          points: [],
+          overlay: [],
+          rulesValid: { wave2Valid: true, wave3Valid: true, wave4Valid: true },
+        },
+      },
+    });
+    const score = scoreMarketConfluence(input);
+    assert.ok(score.available.includes("Elliott Wave"));
+    assert.ok(
+      score.factors.some(
+        (f) => f.id === "Elliott Wave" && f.side === "bull" && f.weight === 1.5,
+      ),
+    );
+  });
 });
 
