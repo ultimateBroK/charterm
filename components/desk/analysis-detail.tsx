@@ -659,7 +659,127 @@ function Row({ children }: { children: React.ReactNode }) {
   );
 }
 
-type DetailTab = "bias" | "levels" | "ema" | "osc" | "structure";
+function ElliottWavePanel({
+  indicators,
+  decimals,
+}: {
+  indicators: DeskSeriesIndicators;
+  decimals: number;
+}) {
+  const ew = indicators.elliottWave;
+  if (!ew) {
+    return (
+      <p className="py-3 text-center text-xs text-muted-foreground">
+        Chưa có dữ liệu Sóng Elliott cho cặp tiền này.
+      </p>
+    );
+  }
+
+  const phaseTone =
+    ew.phase === "impulse_bullish"
+      ? "bull"
+      : ew.phase === "impulse_bearish"
+        ? "bear"
+        : ew.phase === "corrective_abc"
+          ? "mix"
+          : "neutral";
+
+  const phaseLabel =
+    ew.phase === "impulse_bullish"
+      ? "Sóng Đẩy Tăng (Motive 5-Wave)"
+      : ew.phase === "impulse_bearish"
+        ? "Sóng Đẩy Giảm (Motive 5-Wave)"
+        : ew.phase === "corrective_abc"
+          ? "Sóng Điều Chỉnh (Corrective ABC)"
+          : "Trung Tính / Đang Tích Lũy";
+
+  return (
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <TonePill label="Trạng Thái" value={phaseLabel} tone={phaseTone} />
+          <TonePill
+            label="Sóng Hiện Tại"
+            value={ew.currentWave !== "neutral" ? `Sóng ${ew.currentWave}` : "—"}
+            tone={phaseTone}
+          />
+        </div>
+        <span className="text-xs font-mono font-bold text-foreground">
+          Độ tin cậy: {ew.confidence}%
+        </span>
+      </div>
+
+      {/* SUMMARY BANNER */}
+      <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-1.5">
+        <div className="text-[11px] font-semibold text-muted-foreground uppercase">
+          Tóm Tắt Mô Hình Sóng
+        </div>
+        <p className="text-xs font-medium text-foreground">{ew.summary}</p>
+        {ew.targetPrice != null ? (
+          <div className="pt-1 flex items-center gap-2 text-xs">
+            <span className="font-semibold text-muted-foreground">Mục tiêu Fibonacci:</span>
+            <span className="font-mono font-bold text-info">
+              {fmt(ew.targetPrice, decimals)}
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      {/* WAVE RULES VERIFICATION */}
+      <div className="rounded-xl border border-border/50 bg-background p-3 space-y-2">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          Kiểm Tra Quy Tắc Sóng Elliott (Wave Rules)
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-[11px]">
+          <div className="rounded-lg border border-border/40 bg-muted/20 p-2 text-center">
+            <div className="text-[10px] text-muted-foreground font-semibold">Sóng 2 không hồi 100% W1</div>
+            <div className={cn("font-bold mt-1", ew.rulesValid.wave2Valid ? "text-bull" : "text-bear")}>
+              {ew.rulesValid.wave2Valid ? "✓ Đạt" : "✗ Vi phạm"}
+            </div>
+          </div>
+          <div className="rounded-lg border border-border/40 bg-muted/20 p-2 text-center">
+            <div className="text-[10px] text-muted-foreground font-semibold">Sóng 3 không ngắn nhất</div>
+            <div className={cn("font-bold mt-1", ew.rulesValid.wave3Valid ? "text-bull" : "text-bear")}>
+              {ew.rulesValid.wave3Valid ? "✓ Đạt" : "✗ Vi phạm"}
+            </div>
+          </div>
+          <div className="rounded-lg border border-border/40 bg-muted/20 p-2 text-center">
+            <div className="text-[10px] text-muted-foreground font-semibold">Sóng 4 không phạm vùng W1</div>
+            <div className={cn("font-bold mt-1", ew.rulesValid.wave4Valid ? "text-bull" : "text-bear")}>
+              {ew.rulesValid.wave4Valid ? "✓ Đạt" : "✗ Vi phạm"}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* DETECTED WAVE POINTS LIST */}
+      {ew.points.length > 0 ? (
+        <div className="space-y-1.5">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Các Đỉnh / Đáy Sóng Được Nhận Diện ({ew.points.length} điểm)
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {ew.points.map((pt, i) => (
+              <div
+                key={`ew-pt-${i}`}
+                className="rounded-lg border border-border/40 bg-muted/20 px-2.5 py-1.5 flex items-center justify-between"
+              >
+                <span className="font-mono text-xs font-black text-info">
+                  Sóng {pt.label}
+                </span>
+                <span className="font-mono text-xs font-bold text-foreground">
+                  {fmt(pt.price, decimals)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+type DetailTab = "bias" | "levels" | "ema" | "osc" | "structure" | "elliott";
 
 export function AnalysisDetail({
   indicators,
@@ -684,6 +804,7 @@ export function AnalysisDetail({
   const tabList: Array<{ id: DetailTab; label: string }> = [
     { id: "bias", label: "Bias & Multi-TF" },
     { id: "structure", label: "SMC Structure" },
+    { id: "elliott", label: "Elliott Wave" },
     { id: "levels", label: t.analyze.tabLevels },
     { id: "ema", label: t.analyze.tabEma },
     { id: "osc", label: t.analyze.tabOsc },
@@ -750,6 +871,10 @@ export function AnalysisDetail({
           ) : (
             <p className="text-xs text-muted-foreground">{t.analyze.loadingSmc}</p>
           )
+        ) : null}
+
+        {tab === "elliott" ? (
+          <ElliottWavePanel indicators={indicators} decimals={decimals} />
         ) : null}
 
         {tab === "levels" ? (
