@@ -1,10 +1,10 @@
 # Hợp đồng Tools & Desk REST APIs
 
-Tài liệu đặc tả chi tiết 7 công cụ Forex AI (Tools Zod Schema), các REST Endpoints của Research Desk và hợp đồng ứng xử của AI Model (System Prompt Rules).
+Tài liệu đặc tả chi tiết 9 công cụ Forex AI (Tools Zod Schema), các REST Endpoints của Research Desk và hợp đồng ứng xử của AI Model (System Prompt Rules).
 
 ---
 
-## 1. Catalog 7 Forex Tools (`lib/tools/*.ts`)
+## 1. Catalog 9 Forex Tools + Utility Tools (`lib/tools/*.ts`)
 
 ### 1.1 `analyze_forex`
 - **Mục đích:** Truy vấn giá OHLC, biểu đồ nến, chỉ số đo lường và các mô hình kỹ thuật cổ điển.
@@ -38,6 +38,18 @@ Tài liệu đặc tả chi tiết 7 công cụ Forex AI (Tools Zod Schema), cá
 - **Mục đích:** Tính toán ma trận tương quan Pearson dựa trên log-return giữa 2–6 cặp tiền.
 - **Cơ chế:** Giao thoa timestamp (Timestamp intersection). Nếu số mẫu n < 3 hoặc biến động bằng 0, trả về `pearson: null` (không ghi `0`).
 
+### 1.8 `forex_web_analysis` *(Tool mới)*
+- **Mục đích:** Phân tích tin tức và bình luận kỹ thuật từ các nguồn web bên ngoài.
+- **Partition `analysis`** (13 portals): Kitco, Dukascopy Technical/Fundamental, DailyForex, Economies.com Gold, FX Leaders, Crux Investor, RoboForex, TradingKey, Forex.com, Investing.com XAUUSD, LiteFinance, Markets.com.
+- **Partition `hot_news`** (7 sources): Fastbull Express, Investing.com Economy/Forex/Commodities/Headlines, Telegram @vnwallstreet, @tintucvnws.
+- **Input Schema:** `partition?` (`analysis` | `hot_news` | `all`), `category?` (`technical` | `fundamental`), `keyword?`, `symbol?`.
+- **Ràng buộc:** Chỉ truy cập các nguồn được liệt kê trên. Không bỏ thêm nguồn khác ngoài danh sách.
+
+### 1.9 `show_plan` *(Tool mới)*
+- **Mục đích:** Hiển thị luồng xử lý và kế hoạch phân tích trước khi thực hiện các tool phức hợp (đa bước, đa tool).
+- **Quy tắc:** Chỉ gọi **1 lần duy nhất** ở đầu cho câu hỏi phức hợp. Không gọi lại sau khi đã có plan.
+- **Input Schema:** `plan` (string — mô tả các bước sẽ thực hiện), `estimatedSteps?` (number).
+
 ---
 
 ## 2. Research Desk REST APIs (`app/api/desk/*`)
@@ -57,10 +69,42 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho Desk UI và l
 
 ---
 
-## 3. System Prompt & Hợp đồng Hành vi Model (`app/api/chat/route.ts`)
+## 3. Multi-Provider AI & MinerU OCR (`app/api/chat/route.ts`)
 
-- **Tool Routing Matrix:** Định hướng intent câu hỏi ➔ Tool phù hợp.
+### 3.1 Multi-Provider Support
+
+Route hỗ trợ nhiều provider AI với fallback chain tự động:
+
+| Provider | Model mặc định | Env Key |
+|----------|----------------|----------|
+| `deepseek` | `deepseek-chat` | `DEEPSEEK_API_KEY` |
+| `openai` | `gpt-4o-mini` | `OPENAI_API_KEY` |
+| `google` | `gemini-3.6-flash` | `GEMINI_API_KEY` |
+| `custom` | *(client-defined)* | *(client per-request)* |
+
+Client gửi `{ provider, modelId, apiKey, customEndpoint? }` trong body request. API key **không bao giờ lưu lại** trên server.
+
+**Fallback chain:** Nếu provider chính lỗi hoặc không có key, tự động thử DeepSeek → OpenAI → Google (chỉ khi có key tương ứng trong env).
+
+### 3.2 MinerU OCR (`lib/ocr/mineru.ts`)
+
+Khi user đính kèm ảnh (MT4/MT5 bảng lệnh, chart, trade terminal), route tự động:
+1. Phát hiện `data:image/*` hoặc URL ảnh trong message hiện tại.
+2. Gọi MinerU API — trích xuất nội dung thành Markdown (giá, SL, TP, hướng lệnh...).
+3. Inject kết quả Markdown vào text part của message trước khi gửi tới model.
+4. Sàng lọc (sanitize) tất cả image parts — DeepSeek và Custom provider chỉ nhận text.
+
+### 3.3 MT5 DST Detection
+
+Inject tự động vào system context:
+- **Mùa hè (cuối Mar → cuối Oct):** MT5 server = UTC+2 (EET/CEST); MT5 → UTC+7: cộng 5h.
+- **Mùa đông (cuối Oct → cuối Mar):** MT5 server = UTC+3 (MSK); MT5 → UTC+7: cộng 4h.
+
+## 4. System Prompt & Hợp đồng Hành vi Model
+
+- **Tool Routing Matrix:** Định hướng intent câu hỏi ➞ Tool phù hợp.
 - **Chống bịa đặt (Anti-hallucination):** Chỉ trích dẫn thông số có trong `modelBrief`. Khi tool lỗi, phải báo rõ lỗi thay vì tự đoán số.
-- **Tôn trọng Timeframe:** Không tự ý đổi khung thời gian người dùng yêu cầu (ví dụ: `M15` ➔ giữ nguyên `m15`).
-- **Xử lý ngày tháng:** "13/7" ➔ tự động bổ sung năm hiện tại theo giờ UTC.
-- **Cấu trúc câu trả lời:** Context ➔ Bias ➔ Location ➔ Levels ➔ News/Timing ➔ Scenarios ➔ Educational Disclaimer.
+- **Tôn trọng Timeframe:** Không tự ý đổi khung thời gian người dùng yêu cầu.
+- **Xử lý ngày tháng:** Format chuẩn **DD/MM/YYYY**. Giờ luôn kèm UTC+7 trong ngoặc.
+- **Cấu trúc câu trả lời:** Context ➞ Bias ➞ Location ➞ Levels ➞ News/Timing ➞ Scenarios ➞ Educational Disclaimer.
+- **Output format rules:** Code block phải có language tag; table viết markdown thuần; Mermaid diagram có quy tắc làm đan nhãn an toàn (không xuống dòng literal, không bold/italic trong label).
