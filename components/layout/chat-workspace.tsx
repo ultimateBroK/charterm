@@ -280,7 +280,7 @@ function ChatInner({
   const content = (
     <div
       className={cn(
-        "flex h-[calc(100vh-5rem)] min-h-0 w-full overflow-hidden",
+        "flex h-full min-h-0 flex-1 w-full overflow-hidden",
         !railCollapsed ? "gap-2" : "gap-0"
       )}
     >
@@ -364,16 +364,18 @@ function ChatInner({
  * Full chat tab: AI runtime + thread list + thread UI inside DashboardShell.
  */
 export function ChatWorkspace({ embedInDesk }: { embedInDesk?: boolean }) {
-  const [settings, setSettings] = useState<LabSettings>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        return loadLabSettings();
-      } catch {
-        return DEFAULT_LAB_SETTINGS;
-      }
+  const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
+
+  // Load persisted settings after mount to avoid SSR/client hydration mismatch.
+  // The initial render must use DEFAULT_LAB_SETTINGS on both server and client.
+  useEffect(() => {
+    try {
+      const stored = loadLabSettings();
+      setSettings(stored);
+    } catch {
+      // keep defaults
     }
-    return DEFAULT_LAB_SETTINGS;
-  });
+  }, []);
 
   useEffect(() => {
     void fetchServerDataSource().then((dataSource) => {

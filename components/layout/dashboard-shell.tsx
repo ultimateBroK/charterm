@@ -182,89 +182,96 @@ export function DashboardShell({
         <ChartLabNetflixTransition onComplete={() => setShowChartLabTransition(false)} />
       )}
 
-      {isDark && showAurora ? (
-        <EmeraldAurora
-          className="z-0"
-          colorStops={["#022c22", "#10b981", "#5eead4"]}
-          amplitude={contentMode === "chat" ? 1.05 : 0.55}
-          blend={contentMode === "chat" ? 0.55 : 0.35}
-          speed={0.55}
-        />
-      ) : (
-        <DeskBackground variant={contentMode === "chat" ? "chat" : "desk"} />
-      )}
-
-      <aside
-        style={collapsed ? undefined : { width: `${sidebarWidth}px` }}
+      <div
         className={cn(
-          "glass-surface relative z-10 hidden h-full shrink-0 flex-col rounded-xl border border-border/40 shadow-xs overflow-hidden md:flex",
-          collapsed ? "w-14" : undefined,
-          isResizing || !enableTransition
-            ? "transition-none select-none"
-            : "transition-[width,opacity] duration-200 ease-out",
+          "relative flex h-full w-full overflow-hidden gap-2 transition-opacity duration-500",
+          showChartLabTransition ? "opacity-0 pointer-events-none invisible" : "opacity-100 visible"
         )}
       >
-        <div
-          className={cn(
-            "flex h-11 shrink-0 items-center border-b border-border/15",
-            collapsed ? "justify-center px-2" : "px-4",
-          )}
-        >
-          <ProductLogo
-            iconOnly={collapsed}
-            showName={!collapsed}
-            nameClassName="truncate"
+        {isDark && showAurora ? (
+          <EmeraldAurora
+            className="z-0"
+            colorStops={["#022c22", "#10b981", "#5eead4"]}
+            amplitude={contentMode === "chat" ? 1.05 : 0.55}
+            blend={contentMode === "chat" ? 0.55 : 0.35}
+            speed={0.55}
           />
-        </div>
-        <div className={cn("flex-1 overflow-y-auto p-2", collapsed && "px-1.5")}>
-          <AppNav collapsed={collapsed} />
-        </div>
-        {/* Resizable Drag Handle */}
-        {!collapsed && (
-          <div
-            onMouseDown={handleMouseDown}
-            className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
-            title={
-              locale === "vi"
-                ? "Kéo để điều chỉnh kích thước sidebar"
-                : "Drag to resize sidebar"
-            }
-          >
-            <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
-          </div>
+        ) : (
+          <DeskBackground variant={contentMode === "chat" ? "chat" : "desk"} />
         )}
-      </aside>
 
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden gap-2">
-        <DeskTopbar
-          navCollapsed={collapsed}
-          onToggleNav={toggleNav}
-          settings={settings}
-          onSettingsChange={onSettingsChange}
-          trailing={topbarTrailing}
-        />
-        <div
+        <aside
+          style={collapsed ? undefined : { width: `${sidebarWidth}px` }}
           className={cn(
-            "min-h-0 flex-1 overflow-hidden",
-            contentMode === "desk" && "overflow-y-auto desk-safe-pb",
+            "glass-surface relative z-10 hidden h-full shrink-0 flex-col rounded-xl border border-border/40 shadow-xs overflow-hidden md:flex",
+            collapsed ? "w-14" : undefined,
+            isResizing || !enableTransition
+              ? "transition-none select-none"
+              : "transition-[width,opacity] duration-200 ease-out",
           )}
         >
-          {contentMode === "desk" ? (
-            <div className="mx-auto flex w-full max-w-7xl flex-col px-2.5 py-2 sm:px-4 md:px-5 md:pt-3 md:pb-2 lg:px-6">
-              <AnimatedContent>{children}</AnimatedContent>
-            </div>
-          ) : (
-            <div className="h-full w-full desk-safe-pb">
-              <AnimatedContent className="h-full w-full" distance={6} scale={1} duration={0.16}>
-                {children}
-              </AnimatedContent>
+          <div
+            className={cn(
+              "flex h-11 shrink-0 items-center border-b border-border/15",
+              collapsed ? "justify-center px-2" : "px-4",
+            )}
+          >
+            <ProductLogo
+              iconOnly={collapsed}
+              showName={!collapsed}
+              nameClassName="truncate"
+            />
+          </div>
+          <div className={cn("flex-1 overflow-y-auto p-2", collapsed && "px-1.5")}>
+            <AppNav collapsed={collapsed} />
+          </div>
+          {/* Resizable Drag Handle */}
+          {!collapsed && (
+            <div
+              onMouseDown={handleMouseDown}
+              className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
+              title={
+                locale === "vi"
+                  ? "Kéo để điều chỉnh kích thước sidebar"
+                  : "Drag to resize sidebar"
+              }
+            >
+              <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
             </div>
           )}
-        </div>
-      </div>
+        </aside>
 
-      <MobileBottomNav />
-      {contentMode === "desk" && <FloatingChatDrawer />}
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden gap-2">
+          <DeskTopbar
+            navCollapsed={collapsed}
+            onToggleNav={toggleNav}
+            settings={settings}
+            onSettingsChange={onSettingsChange}
+            trailing={topbarTrailing}
+          />
+          <div
+            className={cn(
+              "min-h-0 flex-1 overflow-hidden",
+              contentMode === "desk" && "overflow-y-auto desk-safe-pb",
+            )}
+          >
+            {contentMode === "desk" ? (
+              <div className="mx-auto flex w-full max-w-7xl flex-col px-2.5 py-2 sm:px-4 md:px-5 md:pt-3 md:pb-2 lg:px-6">
+                <AnimatedContent>{children}</AnimatedContent>
+              </div>
+            ) : (
+              <div className="h-full w-full desk-safe-pb">
+                <AnimatedContent className="h-full w-full" distance={6} scale={1} duration={0.16}>
+                  {children}
+                </AnimatedContent>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <MobileBottomNav />
+        {contentMode === "desk" && <FloatingChatDrawer />}
+      </div>
     </div>
   );
 }

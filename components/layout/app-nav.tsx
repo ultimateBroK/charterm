@@ -39,7 +39,6 @@ export const DESK_NAV: NavItem[] = [
   { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon },
   { href: "/calendar", key: "calendar", icon: CalendarIcon },
   { href: "/sessions", key: "sessions", icon: ClockIcon },
-  { href: "/gym", key: "gym", icon: DumbbellIcon },
   { href: "/chat", key: "chat", icon: MessageSquareIcon },
 ];
 
