@@ -98,7 +98,7 @@ export const ThreadListItems: FC<
         <ThreadListSkeleton />
       </AuiIf>
       <AuiIf condition={(s) => !s.threads.isLoading}>
-        <div className="animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out flex flex-col gap-0.5">
+        <div className="animate-in fade-in-0 duration-150 ease-out flex flex-col gap-0.5">
           <ThreadListItemGroups searchQuery={searchQuery} />
         </div>
       </AuiIf>

@@ -171,6 +171,36 @@ export function buildWebAnalysisModelBrief(
     const title = a.title.trim();
     const rawSnippet = (a.snippet || title).trim();
 
+    let dateDDMMYYYY = "";
+    let time7Str = "";
+    if (a.fetchedAt) {
+      try {
+        const d = new Date(a.fetchedAt);
+        if (!isNaN(d.getTime())) {
+          const parts7 = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Ho_Chi_Minh",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }).formatToParts(d);
+          const day = parts7.find((p) => p.type === "day")?.value;
+          const month = parts7.find((p) => p.type === "month")?.value;
+          const year = parts7.find((p) => p.type === "year")?.value;
+          const hour = parts7.find((p) => p.type === "hour")?.value;
+          const minute = parts7.find((p) => p.type === "minute")?.value;
+          dateDDMMYYYY = `${day}/${month}/${year}`;
+          time7Str = ` (${hour}:${minute} UTC+7)`;
+        }
+      } catch {
+        /* fallback */
+      }
+    }
+
+    const timeLabel = dateDDMMYYYY ? `${dateDDMMYYYY}${time7Str}` : timeAgo;
+
     // Inverted pyramid snippet: limit snippet size dynamically to save tokens
     const maxSnippetLen = index < 5 ? 250 : 120;
     const snippet =
@@ -178,7 +208,7 @@ export function buildWebAnalysisModelBrief(
         ? `${rawSnippet.slice(0, maxSnippetLen)}...`
         : rawSnippet;
 
-    return `[#${index + 1} ${a.source} | ${timeAgo} | ${a.symbol}] ${title} => Summary: ${snippet} (${a.url})`;
+    return `[#${index + 1} ${a.source} | ${timeLabel} | ${a.symbol}] ${title} => Summary: ${snippet} (${a.url})`;
   });
 
   return [

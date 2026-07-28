@@ -7,6 +7,9 @@ import {
   FileText,
   Loader2Icon,
   AlertCircleIcon,
+  Sparkles,
+  ScanText,
+  CheckCircle2,
 } from "lucide-react";
 import {
   AttachmentPrimitive,
@@ -133,6 +136,26 @@ const AttachmentThumb: FC = () => {
   );
 };
 
+const MinerUOCRStatusBadge: FC = () => {
+  const isRunning = useAuiState((s) => s.thread.isRunning);
+
+  return (
+    <div className="mt-1 flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-600 shadow-xs backdrop-blur-xs transition-all dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-500/40">
+      {isRunning ? (
+        <>
+          <Loader2Icon className="size-3 animate-spin text-emerald-500" />
+          <span>MinerU OCR: Đang trích xuất...</span>
+        </>
+      ) : (
+        <>
+          <Sparkles className="size-3 text-emerald-500 shrink-0" />
+          <span>MinerU OCR: Đã trích xuất bảng & chữ</span>
+        </>
+      )}
+    </div>
+  );
+};
+
 const AttachmentUI: FC = () => {
   const aui = useAui();
   const isComposer = aui.attachment.source !== "message";
@@ -171,57 +194,60 @@ const AttachmentUI: FC = () => {
   );
 
   return (
-    <Tooltip>
-      <AttachmentPrimitive.Root
-        className={cn(
-          "aui-attachment-root relative",
-          isImage &&
-            !isComposer &&
-            "aui-attachment-root-message only:*:first:size-24",
-        )}
-      >
-        <AttachmentPreviewDialog>
-          <TooltipTrigger asChild>
-            <div
-              className={cn(
-                "aui-attachment-tile bg-muted relative size-14 cursor-pointer overflow-hidden rounded-[calc(var(--composer-radius)-var(--composer-padding))] border transition-opacity hover:opacity-75",
-                isError && "border-destructive",
-              )}
-              role="button"
-              tabIndex={0}
-              aria-label={`${typeLabel} attachment${
-                isError ? ", upload failed" : isUploading ? ", uploading" : ""
-              }`}
-            >
-              <AttachmentThumb />
-              {isUploading && (
-                <div
-                  aria-hidden="true"
-                  className="aui-attachment-tile-uploading bg-background/60 absolute inset-0 flex items-center justify-center backdrop-blur-[1px]"
-                >
-                  <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
-                </div>
-              )}
-              {isError && (
-                <div
-                  aria-hidden="true"
-                  className="aui-attachment-tile-error bg-destructive/10 absolute inset-0 flex items-center justify-center"
-                >
-                  <AlertCircleIcon className="text-destructive size-5" />
-                </div>
-              )}
-            </div>
-          </TooltipTrigger>
-        </AttachmentPreviewDialog>
-        {isComposer && <AttachmentRemove />}
-      </AttachmentPrimitive.Root>
-      <TooltipContent side="top">
-        <AttachmentPrimitive.Name />
-        {errorMessage && (
-          <p className="aui-attachment-error-message">{errorMessage}</p>
-        )}
-      </TooltipContent>
-    </Tooltip>
+    <div className={cn("flex flex-col", isImage && !isComposer && "items-end")}>
+      <Tooltip>
+        <AttachmentPrimitive.Root
+          className={cn(
+            "aui-attachment-root relative",
+            isImage &&
+              !isComposer &&
+              "aui-attachment-root-message only:*:first:size-24",
+          )}
+        >
+          <AttachmentPreviewDialog>
+            <TooltipTrigger asChild>
+              <div
+                className={cn(
+                  "aui-attachment-tile bg-muted relative size-14 cursor-pointer overflow-hidden rounded-[calc(var(--composer-radius)-var(--composer-padding))] border transition-opacity hover:opacity-75",
+                  isError && "border-destructive",
+                )}
+                role="button"
+                tabIndex={0}
+                aria-label={`${typeLabel} attachment${
+                  isError ? ", upload failed" : isUploading ? ", uploading" : ""
+                }`}
+              >
+                <AttachmentThumb />
+                {isUploading && (
+                  <div
+                    aria-hidden="true"
+                    className="aui-attachment-tile-uploading bg-background/60 absolute inset-0 flex items-center justify-center backdrop-blur-[1px]"
+                  >
+                    <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
+                  </div>
+                )}
+                {isError && (
+                  <div
+                    aria-hidden="true"
+                    className="aui-attachment-tile-error bg-destructive/10 absolute inset-0 flex items-center justify-center"
+                  >
+                    <AlertCircleIcon className="text-destructive size-5" />
+                  </div>
+                )}
+              </div>
+            </TooltipTrigger>
+          </AttachmentPreviewDialog>
+          {isComposer && <AttachmentRemove />}
+        </AttachmentPrimitive.Root>
+        <TooltipContent side="top">
+          <AttachmentPrimitive.Name />
+          {errorMessage && (
+            <p className="aui-attachment-error-message">{errorMessage}</p>
+          )}
+        </TooltipContent>
+      </Tooltip>
+      {isImage && !isComposer && <MinerUOCRStatusBadge />}
+    </div>
   );
 };
 

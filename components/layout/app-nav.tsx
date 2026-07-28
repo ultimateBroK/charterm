@@ -5,6 +5,7 @@ import {
   CalendarIcon,
   CandlestickChartIcon,
   ClockIcon,
+  DumbbellIcon,
   FlaskConicalIcon,
   GitCompareArrowsIcon,
   LayoutDashboardIcon,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 
 import { useI18n } from "@/lib/i18n";
 import type { Messages } from "@/lib/i18n";
@@ -37,6 +39,7 @@ export const DESK_NAV: NavItem[] = [
   { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon },
   { href: "/calendar", key: "calendar", icon: CalendarIcon },
   { href: "/sessions", key: "sessions", icon: ClockIcon },
+  { href: "/gym", key: "gym", icon: DumbbellIcon },
   { href: "/chat", key: "chat", icon: MessageSquareIcon },
 ];
 
@@ -56,7 +59,7 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
   const { t } = useI18n();
 
   return (
-    <nav className={cn("flex flex-col gap-0.5", className)} aria-label="Desk">
+    <nav className={cn("flex flex-col gap-1", className)} aria-label="Desk">
       {DESK_NAV.map((item) => {
         const active = isActive(pathname, item);
         const Icon = item.icon;
@@ -68,20 +71,27 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
             onClick={onNavigate}
             title={label}
             className={cn(
-              "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm transition-all duration-200 transform-gpu",
-              "min-h-11 touch-manipulation",
+              "group relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-all duration-300 transform-gpu",
+              "min-h-11 touch-manipulation font-medium",
               collapsed && "justify-center px-2",
               active
-                ? "bg-primary-soft text-primary font-semibold shadow-2xs"
-                : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                ? "text-primary font-bold shadow-xs"
+                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             )}
           >
             {active && (
-              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 rounded-full bg-primary animate-in fade-in-0 slide-in-from-left-1 duration-200" />
+              <motion.div
+                layoutId="chartLabActiveNavPill"
+                className="absolute inset-0 rounded-xl bg-primary/10 border border-primary/25 shadow-xs"
+                transition={{ type: "spring", stiffness: 400, damping: 32 }}
+              />
             )}
-            <Icon className={cn("size-4 shrink-0 transition-transform duration-200 group-hover:scale-110", active && "text-primary")} />
+            {active && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary animate-in fade-in-0 slide-in-from-left-1 duration-200 z-10" />
+            )}
+            <Icon className={cn("size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110", active && "text-primary")} />
             {!collapsed ? (
-              <span className="truncate font-medium">{label}</span>
+              <span className="truncate font-semibold relative z-10">{label}</span>
             ) : (
               <span className="sr-only">{label}</span>
             )}

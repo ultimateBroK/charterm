@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
+import { usePathname } from "next/navigation";
 
 import { ProductLogo } from "@/components/brand/product-logo";
 import { DeskBackground } from "@/components/effects/desk-background";
@@ -15,6 +16,7 @@ import { DeskTopbar } from "./desk-topbar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { FloatingChatDrawer } from "@/components/chat/floating-chat-drawer";
 import { AnimatedContent } from "@/components/reactbits/animated-content";
+import { ChartLabNetflixTransition } from "./chart-lab-netflix-transition";
 
 const NAV_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
 const SIDEBAR_WIDTH_KEY = "chat-lab:sidebar-width";
@@ -42,8 +44,12 @@ export function DashboardShell({
   settings,
   onSettingsChange,
 }: DashboardShellProps) {
+  // ALL Hooks must be declared unconditionally at top level (Rules of Hooks)
+  const pathname = usePathname() || "/";
+  const isZenSpace = pathname.startsWith("/zen");
   const { resolvedTheme } = useTheme();
   const { t, locale } = useI18n();
+
   const [mounted, setMounted] = useState(false);
   const [enableTransition, setEnableTransition] = useState(false);
 
@@ -51,6 +57,8 @@ export function DashboardShell({
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [showChartLabTransition, setShowChartLabTransition] = useState(false);
+  const [prevWasZen, setPrevWasZen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -64,6 +72,13 @@ export function DashboardShell({
         if (!isNaN(num) && num >= MIN_SIDEBAR_WIDTH && num <= MAX_SIDEBAR_WIDTH) {
           setSidebarWidth(num);
         }
+      }
+
+      // Check if intro has already been played in this browser session (after hydration)
+      const played = sessionStorage.getItem("chart-lab:intro-played");
+      if (!played && !isZenSpace) {
+        setShowChartLabTransition(true);
+        sessionStorage.setItem("chart-lab:intro-played", "1");
       }
     } catch {
       /* ignore */
@@ -81,6 +96,21 @@ export function DashboardShell({
       mq.removeEventListener("change", onChange);
     };
   }, []);
+
+  // Check if returning from Zen Space to Chart Lab to play Netflix intro
+  useEffect(() => {
+    if (isZenSpace) {
+      setPrevWasZen(true);
+    } else if (prevWasZen) {
+      setShowChartLabTransition(true);
+      setPrevWasZen(false);
+      try {
+        sessionStorage.setItem("chart-lab:intro-played", "1");
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [isZenSpace, prevWasZen]);
 
   const toggleNav = () => {
     setEnableTransition(true);
@@ -129,6 +159,15 @@ export function DashboardShell({
     window.addEventListener("mouseup", onMouseUp);
   };
 
+  // Standalone Zen Space bypass (after all hooks are declared)
+  if (isZenSpace) {
+    return (
+      <div className="relative h-full w-full overflow-hidden dark:bg-black bg-background">
+        {children}
+      </div>
+    );
+  }
+
   const isDark = mounted && resolvedTheme !== "light";
   const showAurora = isDark && AURORA_ENABLED && !reduceMotion;
 
@@ -138,6 +177,11 @@ export function DashboardShell({
         "relative flex h-full w-full overflow-hidden p-2 gap-2 dark:bg-black bg-background",
       )}
     >
+      {/* Chart Lab Netflix-style Intro Transition when returning to Chart Lab */}
+      {showChartLabTransition && (
+        <ChartLabNetflixTransition onComplete={() => setShowChartLabTransition(false)} />
+      )}
+
       {isDark && showAurora ? (
         <EmeraldAurora
           className="z-0"

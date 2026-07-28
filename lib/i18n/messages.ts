@@ -14,6 +14,8 @@ export type Messages = {
     corr: string;
     calendar: string;
     sessions: string;
+    zen: string;
+    gym: string;
     chat: string;
     desk: string;
     primary: string;
@@ -510,6 +512,8 @@ const en: Messages = {
     corr: "Correlation",
     calendar: "Calendar",
     sessions: "Sessions",
+    zen: "Zen Space",
+    gym: "Gym Workout",
     chat: "Chat",
     desk: "Desk",
     primary: "Primary navigation",
@@ -1019,6 +1023,8 @@ const vi: Messages = {
     corr: "Tương quan",
     calendar: "Lịch",
     sessions: "Phiên",
+    zen: "Zen Space",
+    gym: "Gym Workout",
     chat: "Trò chuyện",
     desk: "Desk",
     primary: "Điều hướng chính",

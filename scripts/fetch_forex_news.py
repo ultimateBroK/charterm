@@ -20,6 +20,7 @@ import re
 import urllib.request
 import xml.etree.ElementTree as ET
 import email.utils
+import html
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -238,7 +239,9 @@ def detect_symbol(text: str, default_symbol: str) -> str:
 def clean_text(text: str) -> str:
     if not text:
         return ""
+    text = html.unescape(text)
     text = re.sub(r'<[^>]+>', ' ', text)
+    text = re.sub(r'&nbsp;?', ' ', text)
     text = re.sub(r'\s+', ' ', text)
     return text.strip()
 

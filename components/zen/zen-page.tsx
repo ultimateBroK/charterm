@@ -1,0 +1,184 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { motion, AnimatePresence } from "motion/react";
+import {
+  Flower2Icon,
+  DumbbellIcon,
+  HeartPulseIcon,
+  TreesIcon,
+  EyeIcon,
+  SparklesIcon,
+  ArrowLeftIcon,
+  CandlestickChartIcon,
+  SmileIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { BreathworkSection } from "@/components/wellness/breathwork-section";
+import { TouchGrassSection } from "@/components/wellness/touch-grass-section";
+import { PostureEyecareSection } from "@/components/wellness/posture-eyecare-section";
+import { InteractiveZenSection } from "@/components/wellness/interactive-zen-section";
+import { GymPage } from "@/components/gym/gym-page";
+import { NetflixTransition } from "./netflix-transition";
+import { DualClock } from "@/components/desk/dual-clock";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { cn } from "@/lib/utils";
+
+const ZEN_SIDEBAR_ITEMS = [
+  { id: "gym", label: "Gym Workout & AI", sublabel: "Tập luyện & Thiết kế AI", icon: DumbbellIcon, color: "text-emerald-600 dark:text-emerald-400" },
+  { id: "breath", label: "Breathwork & Reset", sublabel: "Hít thở & Cắt cảm xúc", icon: HeartPulseIcon, color: "text-rose-600 dark:text-rose-400" },
+  { id: "grass", label: "Chạm Cỏ & Đi Dạo", sublabel: "Touch Grass Outdoor", icon: TreesIcon, color: "text-emerald-600 dark:text-emerald-400" },
+  { id: "posture", label: "Mắt & Tư Thế Ngồi", sublabel: "Bảo vệ mắt & Cột sống", icon: EyeIcon, color: "text-cyan-600 dark:text-cyan-400" },
+  { id: "zen-canvas", label: "Interactive Zen Canvas", sublabel: "Âm thanh & Canvas xả stress", icon: SparklesIcon, color: "text-amber-600 dark:text-amber-400" },
+];
+
+export function ZenPage() {
+  const [activeTab, setActiveTab] = useState<string>("gym");
+  const [showNetflixTransition, setShowNetflixTransition] = useState(true);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const activeItem = ZEN_SIDEBAR_ITEMS.find((item) => item.id === activeTab) || ZEN_SIDEBAR_ITEMS[0];
+
+  return (
+    <div className="relative min-h-screen w-full bg-background text-foreground dark:bg-[#030605] dark:text-foreground flex flex-col md:flex-row antialiased selection:bg-emerald-500/30 overflow-x-hidden font-sans transition-colors duration-300">
+      {/* Netflix Cinematic Intro Overlay */}
+      {mounted && showNetflixTransition && (
+        <NetflixTransition onComplete={() => setShowNetflixTransition(false)} />
+      )}
+
+      {/* Floating Animated Bio-Luminescent Orbs */}
+      <div className="fixed top-[-10%] left-[-5%] size-[550px] bg-emerald-400/20 dark:bg-emerald-600/15 rounded-full blur-[140px] pointer-events-none animate-pulse" />
+      <div className="fixed bottom-[-10%] right-[-5%] size-[500px] bg-teal-400/20 dark:bg-teal-500/15 rounded-full blur-[140px] pointer-events-none animate-pulse" />
+
+      {/* Standalone Zen Sidebar */}
+      <aside className="w-full md:w-72 shrink-0 glass-surface border-b md:border-b-0 md:border-r border-emerald-500/20 p-4 sm:p-5 pb-20 md:pb-5 flex flex-col justify-between gap-6 backdrop-blur-2xl z-20 transition-colors duration-300">
+        <div className="flex flex-col gap-6">
+          {/* Top Brand Logo & Return Button */}
+          <div className="flex flex-col gap-3">
+            <Link href="/">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start gap-2.5 rounded-2xl px-4 py-2.5 text-xs font-extrabold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 transition-all duration-300 hover:scale-[1.02] shadow-xs"
+              >
+                <ArrowLeftIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
+                <CandlestickChartIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Quay lại Chart Lab</span>
+              </Button>
+            </Link>
+
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-100/80 dark:bg-black/40 border border-emerald-500/20">
+              <div className="size-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.3)] shrink-0">
+                <Flower2Icon className="size-5 animate-spin-slow" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="font-extrabold text-xs tracking-wider uppercase text-slate-900 dark:text-emerald-100 truncate">
+                  ZEN SANCTUARY
+                </span>
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-medium">Không Gian Thư Giãn</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Navigation Items */}
+          <nav className="flex flex-col gap-1.5" aria-label="Zen Space Sidebar">
+            {ZEN_SIDEBAR_ITEMS.map((item) => {
+              const active = activeTab === item.id;
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={cn(
+                    "group relative flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition-all duration-300 cursor-pointer touch-manipulation",
+                    active
+                      ? "text-slate-900 dark:text-white font-bold"
+                      : "text-slate-600 dark:text-muted-foreground hover:text-slate-900 dark:hover:text-foreground hover:bg-slate-200/50 dark:hover:bg-white/5"
+                  )}
+                >
+                  {active && (
+                    <motion.div
+                      layoutId="activeZenSidebarPill"
+                      className="absolute inset-0 rounded-2xl bg-emerald-500/15 dark:bg-gradient-to-r dark:from-emerald-600/30 dark:via-teal-500/25 dark:to-emerald-600/20 border border-emerald-500/30 dark:border-emerald-400/40 shadow-xs dark:shadow-[0_0_20px_rgba(16,185,129,0.3)]"
+                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    />
+                  )}
+                  {active && (
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-full bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_10px_#10b981] z-10" />
+                  )}
+                  <Icon className={cn("size-5 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110", active ? "text-emerald-600 dark:text-emerald-400 scale-110" : item.color)} />
+                  <div className="flex flex-col min-w-0 relative z-10">
+                    <span className="text-xs font-extrabold tracking-wide truncate">{item.label}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-emerald-100/50 font-normal truncate">{item.sublabel}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Trader Wellness Quote (Dark/Subtle in Dark mode) */}
+        <div className="p-4 rounded-2xl bg-emerald-50/90 dark:bg-black/60 border border-emerald-500/20 flex flex-col gap-2 relative overflow-hidden">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            <SmileIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
+            <span>Trader Wellness Tip</span>
+          </div>
+          <p className="text-[11px] text-slate-700 dark:text-muted-foreground leading-relaxed italic">
+            &quot;Tâm trí tĩnh lặng và cơ thể khỏe mạnh là chìa khóa duy trì kỷ luật giao dịch dài hạn.&quot;
+          </p>
+        </div>
+      </aside>
+
+      {/* Main Sanctuary Content Area */}
+      <main className="flex-1 flex flex-col min-w-0 relative z-10">
+        {/* Topbar Header with Chart Lab ThemeToggle Component */}
+        <header className="sticky top-0 z-30 glass-surface border-b border-emerald-500/20 px-6 py-3.5 backdrop-blur-2xl flex items-center justify-between gap-4 transition-colors duration-300">
+          <div className="flex items-center gap-3">
+            <div className="size-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+              <activeItem.icon className="size-4" />
+            </div>
+            <div className="flex flex-col">
+              <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">{activeItem.label}</h2>
+              <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-semibold">{activeItem.sublabel}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:inline-flex items-center rounded-full border border-emerald-500/20 bg-slate-100/80 dark:bg-black/40 px-3.5 py-1 text-xs shadow-inner backdrop-blur-md text-slate-800 dark:text-foreground">
+              {mounted ? <DualClock variant="topbar" live /> : <span className="text-xs text-muted-foreground">00:00 UTC</span>}
+            </div>
+
+            {/* Same ThemeToggle component as Chart Lab */}
+            <ThemeToggle />
+          </div>
+        </header>
+
+        {/* Content Body */}
+        <div className="p-4 sm:p-8 max-w-6xl w-full mx-auto flex-1">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -15 }}
+              transition={{ duration: 0.35, ease: "easeInOut" }}
+              className="w-full"
+            >
+              {activeTab === "gym" && <GymPage hideHero />}
+              {activeTab === "breath" && <BreathworkSection />}
+              {activeTab === "grass" && <TouchGrassSection />}
+              {activeTab === "posture" && <PostureEyecareSection />}
+              {activeTab === "zen-canvas" && <InteractiveZenSection />}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
+    </div>
+  );
+}

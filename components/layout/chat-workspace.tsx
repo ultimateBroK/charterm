@@ -126,10 +126,10 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
     <aside
       style={{ width: collapsed ? 0 : `${width}px` }}
       className={cn(
-        "glass-surface relative hidden flex-col shadow-xs md:flex overflow-hidden transform-gpu rounded-xl border border-border/20",
+        "glass-surface relative hidden flex-col shadow-xs md:flex overflow-hidden transform-gpu rounded-xl border border-border/20 will-change-[width]",
         isResizing || !enableTransition
           ? "transition-none select-none shadow-md"
-          : "transition-[width,opacity] duration-300 ease-in-out",
+          : "transition-[width] duration-200 ease-out",
         collapsed
           ? "w-0 border-0 opacity-0 pointer-events-none"
           : "opacity-100",
@@ -193,25 +193,29 @@ const MobileThreadSheet: FC = () => {
 function ChatInner({
   settings,
   onSettingsChange,
+  embedInDesk,
 }: {
   settings: LabSettings;
   onSettingsChange: (next: LabSettings) => void;
+  embedInDesk?: boolean;
 }) {
   const { t, locale } = useI18n();
-  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(() => {
+    if (typeof window !== "undefined") {
+      try {
+        return localStorage.getItem(THREAD_RAIL_KEY) === "1";
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
   const [mounted, setMounted] = useState(false);
   const searchParams = useSearchParams();
   const q = searchParams.get("q");
 
   useEffect(() => {
     setMounted(true);
-    try {
-      if (localStorage.getItem(THREAD_RAIL_KEY) === "1") {
-        setRailCollapsed(true);
-      }
-    } catch {
-      /* ignore */
-    }
   }, []);
 
   const toggleRail = () => {
@@ -273,83 +277,85 @@ function ChatInner({
     ]),
   });
 
-  return (
-    <AuiProvider value={aui}>
-      <DashboardShell
-        contentMode="chat"
-        settings={settings}
-        onSettingsChange={onSettingsChange}
-        topbarTrailing={
-          <div className="flex items-center gap-1.5 min-w-0">
-            <MobileThreadSheet />
-            <TooltipIconButton
-              variant="ghost"
-              size="icon"
-              tooltip={
-                railCollapsed ? t.chat.showThreads : t.chat.hideThreads
-              }
-              side="bottom"
-              onClick={toggleRail}
-              className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
-            >
-              <PanelLeftIcon
-                className={cn(
-                  "size-3.5",
-                  mounted && "transition-transform duration-300 ease-in-out",
-                  railCollapsed && "rotate-180 text-primary",
-                )}
-              />
-            </TooltipIconButton>
-            <TooltipIconButton
-              variant="ghost"
-              size="icon"
-              tooltip={t.chat.newChat}
-              side="bottom"
-              className="hidden size-7 rounded-md md:flex"
-              asChild
-            >
-              <ThreadListNew className="size-7 p-0 justify-center">
-                <PlusIcon className="size-3.5 shrink-0 text-primary" />
-                <span className="sr-only">{t.chat.newChat}</span>
-              </ThreadListNew>
-            </TooltipIconButton>
-            <ThreadTitle />
+  const content = (
+    <div
+      className={cn(
+        "flex h-[calc(100vh-5rem)] min-h-0 w-full overflow-hidden",
+        !railCollapsed ? "gap-2" : "gap-0"
+      )}
+    >
+      <ThreadRail collapsed={railCollapsed} />
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {q ? (
+          <div className="mb-2 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-primary">
+            <span className="font-medium text-primary">{t.chat.fromDesk} · </span>
+            <span className="line-clamp-2 text-muted-foreground sm:line-clamp-1">{q}</span>
+            <span className="mt-0.5 block text-[10px] text-muted-foreground">
+              {t.chat.fromDeskHint}
+            </span>
           </div>
-        }
-      >
+        ) : null}
         <div
           className={cn(
-            "flex h-full min-h-0 w-full overflow-hidden transition-[gap] duration-300 ease-in-out",
-            !railCollapsed ? "gap-2" : "gap-0",
+            "glass-surface border border-border/20 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl"
           )}
         >
-          <ThreadRail collapsed={railCollapsed} />
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            {q ? (
-              <div className="mb-2 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-primary">
-                <span className="font-medium text-primary">
-                  {t.chat.fromDesk} ·{" "}
-                </span>
-                <span className="line-clamp-2 text-muted-foreground sm:line-clamp-1">
-                  {q}
-                </span>
-                <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                  {t.chat.fromDeskHint}
-                </span>
-              </div>
-            ) : null}
-            <div
-              className={cn(
-                "glass-surface border border-border/20 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl",
-              )}
-            >
-              <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden [&_.aui-thread-root]:bg-transparent">
-                <Thread components={{ Welcome: ChatWelcome }} />
-              </main>
-            </div>
-          </div>
+          <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden [&_.aui-thread-root]:bg-transparent">
+            <Thread components={{ Welcome: ChatWelcome }} />
+          </main>
         </div>
-      </DashboardShell>
+      </div>
+    </div>
+  );
+
+  return (
+    <AuiProvider value={aui}>
+      {embedInDesk ? (
+        content
+      ) : (
+        <DashboardShell
+          contentMode="chat"
+          settings={settings}
+          onSettingsChange={onSettingsChange}
+          topbarTrailing={
+            <div className="flex items-center gap-1.5 min-w-0">
+              <MobileThreadSheet />
+              <TooltipIconButton
+                variant="ghost"
+                size="icon"
+                tooltip={railCollapsed ? t.chat.showThreads : t.chat.hideThreads}
+                side="bottom"
+                onClick={toggleRail}
+                className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
+              >
+                <PanelLeftIcon
+                  className={cn(
+                    "size-3.5",
+                    mounted && "transition-transform duration-300 ease-in-out",
+                    railCollapsed && "rotate-180 text-primary"
+                  )}
+                />
+              </TooltipIconButton>
+              <TooltipIconButton
+                variant="ghost"
+                size="icon"
+                tooltip={t.chat.newChat}
+                side="bottom"
+                className="hidden size-7 rounded-md md:flex"
+                asChild
+              >
+                <ThreadListNew className="size-7 p-0 justify-center">
+                  <PlusIcon className="size-3.5 shrink-0 text-primary" />
+                  <span className="sr-only">{t.chat.newChat}</span>
+                </ThreadListNew>
+              </TooltipIconButton>
+              <ThreadTitle />
+            </div>
+          }
+        >
+          {content}
+        </DashboardShell>
+      )}
     </AuiProvider>
   );
 }
@@ -357,14 +363,19 @@ function ChatInner({
 /**
  * Full chat tab: AI runtime + thread list + thread UI inside DashboardShell.
  */
-export function ChatWorkspace() {
-  const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
-  const [ready, setReady] = useState(false);
+export function ChatWorkspace({ embedInDesk }: { embedInDesk?: boolean }) {
+  const [settings, setSettings] = useState<LabSettings>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        return loadLabSettings();
+      } catch {
+        return DEFAULT_LAB_SETTINGS;
+      }
+    }
+    return DEFAULT_LAB_SETTINGS;
+  });
 
   useEffect(() => {
-    const local = loadLabSettings();
-    setSettings(local);
-    setReady(true);
     void fetchServerDataSource().then((dataSource) => {
       setSettings((prev) => {
         if (prev.dataSource === dataSource) return prev;
@@ -402,7 +413,7 @@ export function ChatWorkspace() {
   );
 
   const runtime = useLabChatRuntime({ transport });
-  const locale = ready ? settings.locale : DEFAULT_LAB_SETTINGS.locale;
+  const locale = settings.locale;
 
   return (
     <I18nProvider
@@ -412,7 +423,11 @@ export function ChatWorkspace() {
       }
     >
       <AssistantRuntimeProvider runtime={runtime}>
-        <ChatInner settings={settings} onSettingsChange={onSettingsChange} />
+        <ChatInner
+          settings={settings}
+          onSettingsChange={onSettingsChange}
+          embedInDesk={embedInDesk}
+        />
       </AssistantRuntimeProvider>
     </I18nProvider>
   );

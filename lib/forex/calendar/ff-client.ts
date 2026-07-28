@@ -218,13 +218,52 @@ export function filterCalendarEvents(
 export function calendarModelBrief(events: CalendarEvent[], label?: string): string {
   const high = events.filter((e) => e.impact === "high");
   const head = high.slice(0, 8);
-  const lines = head.map(
-    (e) =>
-      `${e.at.slice(0, 16)} ${e.currency} ${e.impact.toUpperCase()} ${e.title}` +
+  const lines = head.map((e) => {
+    let timeLabel = e.at.slice(0, 16);
+    try {
+      const d = new Date(e.at);
+      if (!isNaN(d.getTime())) {
+        const partsUTC = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "UTC",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).formatToParts(d);
+        const parts7 = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Ho_Chi_Minh",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).formatToParts(d);
+
+        const dUtc = partsUTC.find((p) => p.type === "day")?.value;
+        const mUtc = partsUTC.find((p) => p.type === "month")?.value;
+        const yUtc = partsUTC.find((p) => p.type === "year")?.value;
+        const hUtc = partsUTC.find((p) => p.type === "hour")?.value;
+        const minUtc = partsUTC.find((p) => p.type === "minute")?.value;
+
+        const h7 = parts7.find((p) => p.type === "hour")?.value;
+        const min7 = parts7.find((p) => p.type === "minute")?.value;
+
+        timeLabel = `${dUtc}/${mUtc}/${yUtc} ${hUtc}:${minUtc} UTC (${h7}:${min7} UTC+7)`;
+      }
+    } catch {
+      /* fallback */
+    }
+
+    return (
+      `${timeLabel} | ${e.currency} ${e.impact.toUpperCase()} | ${e.title}` +
       (e.actual ? ` a=${e.actual}` : "") +
       (e.forecast ? ` f=${e.forecast}` : "") +
-      (e.previous ? ` p=${e.previous}` : ""),
-  );
+      (e.previous ? ` p=${e.previous}` : "")
+    );
+  });
   return [
     label ?? "Economic calendar",
     `events=${events.length} high=${high.length}`,

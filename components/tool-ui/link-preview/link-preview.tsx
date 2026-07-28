@@ -14,6 +14,43 @@ export interface LinkPreviewCardProps {
   className?: string;
 }
 
+function formatDateDDMMYYYY(dateInput?: string): string {
+  if (!dateInput) return "";
+  try {
+    const d = new Date(dateInput);
+    if (isNaN(d.getTime())) return dateInput;
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    }).formatToParts(d);
+
+    const day = parts.find((p) => p.type === "day")?.value;
+    const month = parts.find((p) => p.type === "month")?.value;
+    const year = parts.find((p) => p.type === "year")?.value;
+    if (day && month && year) {
+      return `${day}/${month}/${year}`;
+    }
+  } catch {
+    /* fallback */
+  }
+  return dateInput;
+}
+
+function cleanText(text?: string): string {
+  if (!text) return "";
+  return text
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
   const { locale } = useI18n();
   const [copied, setCopied] = useState(false);
@@ -27,6 +64,8 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
   };
 
   const isTechnical = article.category === "technical";
+  const titleText = cleanText(article.title);
+  const descText = cleanText(article.description);
 
   return (
     <div
@@ -79,14 +118,14 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
           rel="noopener noreferrer"
           className="group/title inline-flex items-start gap-1.5 text-sm font-semibold leading-snug text-foreground hover:text-primary"
         >
-          <span className="line-clamp-2">{article.title}</span>
+          <span className="line-clamp-2">{titleText}</span>
           <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-60 transition-opacity group-hover/title:opacity-100 mt-0.5" />
         </a>
 
         {/* Snippet / Description */}
-        {article.description && article.description !== article.title ? (
+        {descText && descText !== titleText ? (
           <p className="line-clamp-2 text-xs text-muted-foreground/90 leading-relaxed">
-            {article.description}
+            {descText}
           </p>
         ) : null}
       </div>
@@ -95,9 +134,7 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
       <div className="mt-3 flex items-center justify-between border-t border-border/30 pt-2 text-[11px] text-muted-foreground">
         <span>
           {article.publishedAt
-            ? new Date(article.publishedAt).toLocaleDateString(
-                locale === "vi" ? "vi-VN" : "en-US",
-              )
+            ? formatDateDDMMYYYY(article.publishedAt)
             : locale === "vi"
               ? "Mới cập nhật"
               : "Recently updated"}
