@@ -248,10 +248,12 @@ export function calendarModelBrief(events: CalendarEvent[], label?: string): str
         const hUtc = partsUTC.find((p) => p.type === "hour")?.value;
         const minUtc = partsUTC.find((p) => p.type === "minute")?.value;
 
+        const d7 = parts7.find((p) => p.type === "day")?.value;
+        const m7 = parts7.find((p) => p.type === "month")?.value;
         const h7 = parts7.find((p) => p.type === "hour")?.value;
         const min7 = parts7.find((p) => p.type === "minute")?.value;
 
-        timeLabel = `${dUtc}/${mUtc}/${yUtc} ${hUtc}:${minUtc} UTC (${h7}:${min7} UTC+7)`;
+        timeLabel = `${dUtc}/${mUtc}/${yUtc} ${hUtc}:${minUtc} UTC (${h7}:${min7} ${d7}/${m7} UTC+7)`;
       }
     } catch {
       /* fallback */

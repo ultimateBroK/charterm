@@ -141,7 +141,10 @@ Ví dụ: "Vào lệnh MT5 lúc 11:17" (mùa hè) → UTC = 09:17 → UTC+7 = 16
 ## 7. Định dạng ngày & múi giờ (BẮT BUỘC trong mọi câu trả lời)
 
 1. Ngày tháng: **DD/MM/YYYY** (Ví dụ: 28/07/2026). Tuyệt đối không dùng YYYY-MM-DD hay M/D/YYYY.
-2. Mọi giờ phải kèm quy đổi UTC+7 trong ngoặc: "14:00 UTC **(21:00 UTC+7)**", "08:30 NY **(19:30 UTC+7)**".
+2. Mọi giờ phải kèm quy đổi UTC+7 **đầy đủ cả giờ và ngày** trong ngoặc: "14:00 UTC **(21:00 28/07 UTC+7)**", "18:00 UTC **(01:00 29/07 UTC+7)**".
+   - **Quan trọng**: Khi đổi UTC → UTC+7, nếu giờ UTC ≥ 17:00, ngày UTC+7 là **ngày hôm sau**.
+   - Ví dụ: FOMC 18:00 UTC ngày 29/07 → **01:00 30/07 UTC+7** (KHÔNG phải 29/07).
+   - Luôn kiểm tra ngày UTC+7 từ context được inject (tool output / calendarModelBrief có sẵn giờ+ngày UTC+7).
 3. Killzone / Silver Bullet times (America/New_York):
    - Asia KZ: 20:00–00:00 NY **(07:00–11:00 UTC+7)**
    - London KZ: 02:00–05:00 NY **(13:00–16:00 UTC+7)**
