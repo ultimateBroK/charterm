@@ -5,7 +5,6 @@ import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import {
   computeClassicPack,
-  computeElliottWave,
   computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
@@ -33,7 +32,6 @@ const ModuleSchema = z.enum([
   "sr",
   "session",
   "classic",
-  "elliott_wave",
 ]);
 const CandleChartSchema = z.object({
   kind: z.literal("candle"),
@@ -240,8 +238,7 @@ type AnalyzeModule =
   | "pivot_fib"
   | "sr"
   | "session"
-  | "classic"
-  | "elliott_wave";
+  | "classic";
 
 function resolveModules(
   modules: AnalyzeModule[] | undefined,
@@ -249,7 +246,7 @@ function resolveModules(
 ): AnalyzeModule[] {
   if (modules && modules.length > 0) return [...new Set(modules)];
   if (intent === "strategy" || intent === "levels") {
-    return ["ema", "pivot_fib", "sr", "classic", "elliott_wave"];
+    return ["ema", "pivot_fib", "sr", "classic"];
   }
   return [];
 }
@@ -290,11 +287,11 @@ function defaultLookbackForAnalyze(
 export const analyzeForexTool = tool({
   description:
     "Fetch Gate TradFi OHLC + candlestick chart + metrics. " +
-    "Optional modules: ema (21/34/89), pivot_fib, sr, classic (RSI/MACD/ADX/ATR/BB), elliott_wave (5-wave motive impulse & ABC correction), session. " +
+    "Optional modules: ema (21/34/89), pivot_fib, sr, classic (RSI/MACD/ADX/ATR/BB), session. " +
     `Symbols: ${supportedPairsHelp()}. ` +
     "ALWAYS set timeframe exactly as user asked (m15 for M15, h1 for H1). " +
     "If user gives a start date (e.g. from 13/7), set fromDate=YYYY-MM-DD for CURRENT year. " +
-    "Do not invent prices. For EMA/S/R/pivot/RSI/MACD/ADX/Elliott Wave set modules or intent=strategy|levels. " +
+    "Do not invent prices. For EMA/S/R/pivot/RSI/MACD/ADX set modules or intent=strategy|levels. " +
     "For ICT FVG/OB/BOS use forex_smc; for killzones detail use forex_session; for news use economic_calendar.",
   inputSchema: zodSchema(AnalyzeInputSchema),
   outputSchema: zodSchema(
@@ -392,13 +389,6 @@ export const analyzeForexTool = tool({
         method: "aio_pattern",
       });
     }
-    let elliottPack: ReturnType<typeof computeElliottWave> | undefined;
-    if (mods.includes("elliott_wave")) {
-      elliottPack = computeElliottWave(full, {
-        decimals,
-        swingLength: defaultSwingLength(tf),
-      });
-    }
     if (mods.includes("session")) {
       const sess = analyzeSessions(full, { decimals, lastDayOnly: true });
       sessionSummary = {
@@ -468,9 +458,6 @@ export const analyzeForexTool = tool({
         : null,
       sr
         ? `S=[${sr.supports.join(",")}] R=[${sr.resistances.join(",")}]`
-        : null,
-      elliottPack
-        ? `ElliottWave={wave:${elliottPack.currentWave},phase:${elliottPack.phase},confidence:${elliottPack.confidence}%,summary:"${elliottPack.summary}"}`
         : null,
       sessionSummary
         ? `KZ=[${sessionSummary.activeKillzones.join(",") || "—"}] sess=[${sessionSummary.activeSessions.join(",") || "—"}]`

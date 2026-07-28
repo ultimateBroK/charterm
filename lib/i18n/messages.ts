@@ -174,7 +174,6 @@ export type Messages = {
     presetSmc: string;
     presetFull: string;
     indPa: string;
-    indElliott: string;
     overlays: string;
     profileSaveAs: string;
     profileSave: string;
@@ -680,7 +679,6 @@ const en: Messages = {
     presetSmc: "SMC",
     presetFull: "Full",
     indPa: "Price Action (Pinbar/Engulfing)",
-    indElliott: "Elliott Wave (5-Wave Motive & ABC)",
     overlays: "Overlays",
     profileSaveAs: "Save",
     profileSave: "OK",
@@ -1193,7 +1191,6 @@ const vi: Messages = {
     presetSmc: "SMC",
     presetFull: "Full",
     indPa: "Price Action (Nến & Mô hình)",
-    indElliott: "Sóng Elliott (5 sóng đẩy & ABC)",
     overlays: "Lớp phủ",
     profileSaveAs: "Lưu",
     profileSave: "OK",
