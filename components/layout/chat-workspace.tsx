@@ -200,23 +200,23 @@ function ChatInner({
   embedInDesk?: boolean;
 }) {
   const { t, locale } = useI18n();
-  const [railCollapsed, setRailCollapsed] = useState(() => {
-    if (typeof window !== "undefined") {
-      try {
-        return localStorage.getItem(THREAD_RAIL_KEY) === "1";
-      } catch {
-        return false;
-      }
-    }
-    return false;
-  });
+  const [railCollapsed, setRailCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
   const searchParams = useSearchParams();
   const q = searchParams.get("q");
 
   useEffect(() => {
     setMounted(true);
+    try {
+      if (localStorage.getItem(THREAD_RAIL_KEY) === "1") {
+        setRailCollapsed(true);
+      }
+    } catch {
+      /* ignore */
+    }
   }, []);
+
+  const isCollapsed = mounted ? railCollapsed : false;
 
   const toggleRail = () => {
     setRailCollapsed((c) => {
@@ -281,10 +281,10 @@ function ChatInner({
     <div
       className={cn(
         "flex h-full min-h-0 flex-1 w-full overflow-hidden",
-        !railCollapsed ? "gap-2" : "gap-0"
+        !isCollapsed ? "gap-2" : "gap-0"
       )}
     >
-      <ThreadRail collapsed={railCollapsed} />
+      <ThreadRail collapsed={isCollapsed} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {q ? (
           <div className="mb-2 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-primary">
@@ -323,7 +323,7 @@ function ChatInner({
               <TooltipIconButton
                 variant="ghost"
                 size="icon"
-                tooltip={railCollapsed ? t.chat.showThreads : t.chat.hideThreads}
+                tooltip={isCollapsed ? t.chat.showThreads : t.chat.hideThreads}
                 side="bottom"
                 onClick={toggleRail}
                 className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
@@ -332,7 +332,7 @@ function ChatInner({
                   className={cn(
                     "size-3.5",
                     mounted && "transition-transform duration-300 ease-in-out",
-                    railCollapsed && "rotate-180 text-primary"
+                    isCollapsed && "rotate-180 text-primary"
                   )}
                 />
               </TooltipIconButton>
