@@ -17,7 +17,7 @@ const SYMBOLS: ForexSymbol[] = [
   "USDCAD",
 ];
 
-const TIMEFRAMES: ForexTimeframe[] = ["d1", "h4", "h1", "m30", "m15", "m5"];
+const TIMEFRAMES: ForexTimeframe[] = ["d1", "h4", "h2", "h1", "m30", "m15", "m5"];
 
 async function main() {
   console.log("==================================================");
