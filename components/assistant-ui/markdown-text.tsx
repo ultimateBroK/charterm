@@ -10,214 +10,18 @@ import {
   useIsMarkdownCodeBlock,
 } from "@assistant-ui/react-markdown";
 import remarkGfm from "remark-gfm";
-import { type FC, memo, useEffect, useRef, useState } from "react";
-import { CheckIcon, CopyIcon, AlertCircleIcon, RefreshCwIcon } from "lucide-react";
+import { type FC, memo, useState } from "react";
+import { CheckIcon, CopyIcon } from "lucide-react";
 
+import { MermaidDiagram } from "@/components/assistant-ui/mermaid-diagram";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { cn } from "@/lib/utils";
 
-// Known mermaid diagram type keywords — code must start with one to be "complete"
-const MERMAID_STARTERS = [
-  "flowchart", "graph", "sequencediagram", "classDiagram", "statediagram",
-  "erdiagram", "journey", "gantt", "pie", "gitgraph", "mindmap", "timeline",
-  "xychart", "block-beta", "packet-beta", "architecture-beta", "kanban",
-];
-
-function isMermaidCodeComplete(raw: string): boolean {
-  const trimmed = raw.trim().toLowerCase();
-  // Must start with a known diagram type AND have at least one newline
-  const hasType = MERMAID_STARTERS.some((t) => trimmed.startsWith(t));
-  const hasContent = raw.includes("\n");
-  return hasType && hasContent;
-}
-
-/**
- * Sanitizes Mermaid diagram code produced by LLMs:
- * 1. Converts literal multiline text inside node labels ["..."] into <br/>
- * 2. Cleans unescaped quotes inside quoted node strings
- * 3. Strips stray markdown fences
- */
-function sanitizeMermaidCode(raw: string): string {
-  let cleaned = raw.trim();
-
-  // Strip accidental ```mermaid block wrappers
-  cleaned = cleaned.replace(/^```mermaid\s*/i, "").replace(/```$/g, "").trim();
-
-  // Process line by line to fix multiline quoted strings in node labels
-  const lines = cleaned.split(/\r?\n/);
-  const processedLines: string[] = [];
-  let inQuotedBlock = false;
-  let currentQuotedLine = "";
-
-  for (const line of lines) {
-    if (!inQuotedBlock) {
-      const quotes = line.match(/"/g) || [];
-      if (quotes.length % 2 !== 0) {
-        inQuotedBlock = true;
-        currentQuotedLine = line;
-      } else {
-        processedLines.push(line);
-      }
-    } else {
-      const quotes = line.match(/"/g) || [];
-      currentQuotedLine += "<br/>" + line.trim();
-      if (quotes.length % 2 !== 0) {
-        inQuotedBlock = false;
-        processedLines.push(currentQuotedLine);
-        currentQuotedLine = "";
-      }
-    }
-  }
-
-  if (inQuotedBlock && currentQuotedLine) {
-    processedLines.push(currentQuotedLine + '"');
-  }
-
-  let result = processedLines.join("\n");
-
-  // Replace unescaped double quotes inside node labels ["..."] with single quotes
-  result = result.replace(/\["([\s\S]*?)"\]/g, (m, inner) => {
-    // Keep outer quotes, convert any unescaped inner double quotes to single quotes
-    return `["${inner.replace(/"/g, "'")}"]`;
-  });
-
-  return result;
-}
-
-let mermaidInitialized = false;
-
-async function getMermaid() {
-  const mermaid = (await import("mermaid")).default;
-  if (!mermaidInitialized) {
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: "dark",
-      darkMode: true,
-      fontFamily: "inherit",
-      fontSize: 13,
-      securityLevel: "loose",
-      suppressErrorRendering: true,
-    });
-    // Suppress global <div id="dmermaid"> injection into document.body
-    mermaid.parseError = (err) => {
-      console.warn("[Mermaid parse error suppressed]", err);
-    };
-    mermaidInitialized = true;
-  }
-  return mermaid;
-}
-
-const MermaidDiagram: FC<{ code: string }> = ({ code }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [rendered, setRendered] = useState(false);
-
-  const cleanupStrayErrors = () => {
-    try {
-      const stray = document.getElementById("dmermaid");
-      if (stray) stray.remove();
-      const strayErrors = document.querySelectorAll(".error-icon, [id^='dmermaid']");
-      strayErrors.forEach((el) => el.remove());
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const render = async (rawCode: string) => {
-    if (!containerRef.current) return;
-    setError(null);
-    setRendered(false);
-    cleanupStrayErrors();
-
-    const sanitized = sanitizeMermaidCode(rawCode);
-
-    try {
-      const mermaid = await getMermaid();
-      const id = `mermaid-${Math.random().toString(36).slice(2, 9)}`;
-      const { svg } = await mermaid.render(id, sanitized);
-      cleanupStrayErrors();
-      if (containerRef.current) {
-        containerRef.current.innerHTML = svg;
-        setRendered(true);
-      }
-    } catch (e: any) {
-      cleanupStrayErrors();
-      // Fallback pass: convert all text inside brackets [...] into safe single-line quoted labels
-      try {
-        const mermaid = await getMermaid();
-        const fallbackCode = sanitized.replace(/\[([\s\S]*?)\]/g, (m, content) => {
-          const safeText = content.replace(/[\r\n]+/g, "<br/>").replace(/"/g, "'");
-          return `["${safeText}"]`;
-        });
-        const idFallback = `mermaid-${Math.random().toString(36).slice(2, 9)}`;
-        const { svg } = await mermaid.render(idFallback, fallbackCode);
-        cleanupStrayErrors();
-        if (containerRef.current) {
-          containerRef.current.innerHTML = svg;
-          setRendered(true);
-          return;
-        }
-      } catch {
-        cleanupStrayErrors();
-      }
-      setError(e?.message ?? "Mermaid render error");
-    }
-  };
-
-  useEffect(() => {
-    cleanupStrayErrors();
-    const timer = setTimeout(() => {
-      if (isMermaidCodeComplete(code)) {
-        render(code);
-      }
-    }, 600);
-    return () => {
-      clearTimeout(timer);
-      cleanupStrayErrors();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code]);
-
-  if (error) {
-    return (
-      <div className="my-3 rounded-xl border border-border/40 bg-muted/20 overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border/15 px-3.5 py-2 text-xs text-muted-foreground bg-muted/30">
-          <span className="font-medium text-foreground/80">Sơ đồ kịch bản (Kịch bản văn bản)</span>
-          <button
-            onClick={() => render(code)}
-            className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <RefreshCwIcon className="size-3" /> Thử lại
-          </button>
-        </div>
-        <pre className="p-3.5 text-xs font-mono overflow-x-auto text-foreground/80 leading-relaxed whitespace-pre-wrap">
-          {code.trim()}
-        </pre>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={cn(
-        "aui-md-mermaid my-3 overflow-x-auto rounded-xl border border-border/40 bg-muted/20 p-4 transition-opacity duration-300",
-        rendered ? "opacity-100" : "opacity-0",
-      )}
-      ref={containerRef}
-      aria-label="Mermaid diagram"
-    />
-  );
-};
-
 import { highlight } from "sugar-high";
 
-// ── SyntaxHighlighter — handles mermaid + sugar-high syntax highlighting ────────
+// ── SyntaxHighlighter — sugar-high syntax highlighting ───────────────────────
 
 const CustomSyntaxHighlighter: FC<SyntaxHighlighterProps> = ({ language, code, components: { Pre, Code } }) => {
-  if (language === "mermaid") {
-    return <MermaidDiagram code={code} />;
-  }
-
   if (language === "text" || language === "txt" || language === "log") {
     return (
       <Pre>
@@ -241,6 +45,8 @@ const CustomSyntaxHighlighter: FC<SyntaxHighlighterProps> = ({ language, code, c
     );
   }
 };
+
+
 
 // ── Language display map ──────────────────────────────────────────────────────
 
@@ -336,6 +142,9 @@ const MarkdownTextImpl = () => {
       components={{
         ...defaultComponents,
         SyntaxHighlighter: CustomSyntaxHighlighter,
+      }}
+      componentsByLanguage={{
+        mermaid: { SyntaxHighlighter: MermaidDiagram },
       }}
       defer
     />
