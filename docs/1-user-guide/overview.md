@@ -16,7 +16,7 @@ Tài liệu hướng dẫn thao tác trên giao diện **Research Desk** dành c
 | **Calendar** | `/calendar` | Lịch kinh tế tổng hợp — thông số Actual / Forecast / Previous & timeline các sự kiện trong ngày/tuần. |
 | **Sessions** | `/sessions` | Đồng hồ kép **UTC + UTC+7**, sơ đồ 24h, phiên giao dịch FX (UTC), ICT Killzones (**America/New_York**), Silver Bullet windows. |
 | **Correlation** | `/correlation` | Ma trận tương quan log-return Pearson giữa 2–6 cặp tiền. |
-| **Chat** | `/chat` | Trợ lý AI hội thoại tiếng Việt (DeepSeek V4 Flash · thinking ON · `reasoningEffort: max`). |
+| **Chat** | `/chat` | Trợ lý AI hội thoại tiếng Việt (Multi-Provider AI — DeepSeek, OpenAI, Google, Custom · thinking ON · `reasoningEffort: max`). Đính kèm ảnh MT4/MT5 — MinerU OCR tự động trích xuất nội dung. |
 
 ---
 
@@ -26,6 +26,7 @@ Tài liệu hướng dẫn thao tác trên giao diện **Research Desk** dành c
 |------------|----------|-------|
 | **Theme** | Light / Dark | Giao diện tối (AMOLED black + mint accent) hoặc sáng (Cool paper + deep teal accent). |
 | **Thinking Mode** | Bật / Tắt | Mặc định **Bật** — server sử dụng `reasoningEffort: max`. Tắt nếu cần phản hồi nhanh hơn. |
+| **Provider** | DeepSeek / OpenAI / Google / Custom | Chọn model AI trong Settings. Client gửi API key per-request; fallback chain tự động khi provider lỗi. |
 | **Data Source** | Dukascopy / Gate | Nguồn dữ liệu OHLC mặc định là **Dukascopy** hoặc **Gate TradFi** (chỉnh trong Settings). |
 | **Top bar clock** | Dual Clock | Hiển thị song song giờ **UTC** và giờ **UTC+7** (giờ Việt Nam). |
 

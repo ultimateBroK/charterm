@@ -43,6 +43,12 @@ Tài liệu tổng hợp công thức đặt câu hỏi, các mẫu prompt chu�
 - `Correlation XAUUSD, EURUSD, GBPUSD, DXY h1 30 ngày.`
 - `So sánh XAUUSD, EURUSD, GBPUSD 14 ngày gần đây khung H1.`
 
+### 2.6. Tin tức Web & Bình luận Kỹ thuật Từ Nguồn Ngoài
+- `Tin tức vàng hôm nay: phân tích kỹ thuật và hot news.`
+- `XAUUSD phân tích kỹ thuật từ các portal lớn (Kitco, Dukascopy, DailyForex).`
+- `Hot news hôm nay ảnh hưởng USD? (partition=hot_news)`
+- `Vàng: đối chiếu nhận định từ web + phân tích OHLC h1.` *(forex_web_analysis ∥ analyze_forex)*
+
 ---
 
 ## 3. Quy tắc Đọc Phản hồi Từ AI

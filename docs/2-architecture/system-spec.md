@@ -13,19 +13,21 @@ Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST AP
 │ Browser (DashboardShell · DualClock UTC/UTC+7 · Liquid Glass)   │
 │ ├─ Desk Pages (/ · /watchlist · /analyze · /calendar · …)       │
 │ │    GET /api/desk/* → lib/desk → lib/forex                      │
-│ │    POST /api/desk/interpret → AI Educational Signal         │
-│ └─ /chat ChatWorkspace · labToolkit · AssistantRuntime         │
+│ │    POST /api/desk/interpret → AI Educational Signal            │
+│ └─ /chat ChatWorkspace · labToolkit · AssistantRuntime          │
 └────────────────────────────────┬────────────────────────────────┘
                                  │ POST /api/chat
 ┌────────────────────────────────▼────────────────────────────────┐
 │ Next.js Route Handler                                           │
-│ streamText(deepseek-v4-flash, thinking=ON, reasoningEffort=max) │
+│ Multi-Provider: DeepSeek | OpenAI | Google | Custom             │
+│ Fallback chain + MinerU OCR (ảnh MT4/MT5) + MT5 DST inject     │
 │ tools: analyze_forex | compare_forex | economic_calendar        │
 │        forex_session | forex_smc | forex_full | correlation     │
+│        forex_web_analysis | show_plan | get_weather             │
 └───────────────┬──────────────────┬──────────────────┬───────────┘
                 │                  │                  │
          Dukascopy / Gate    Calendar feed        Open-Meteo
-         (.cache/forex/…)    (.cache/…)
+         (.cache/forex/…)    (.cache/…)        Web portals (MinerU)
 ```
 
 ---
@@ -37,9 +39,10 @@ Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST AP
 | **Desk UI** | `app/(desk)/*`, `components/desk/*` | Các trang Overview, Watchlist, Analyze, Calendar, Sessions, Correlation |
 | **Desk API** | `app/api/desk/*` | REST endpoints phục vụ dữ liệu Desk (`no-store` cache headers) |
 | **Desk Domain** | `lib/desk/*` | Quản lý Watchlist, Series nến, SMC, Correlation, Preferences, AI Interpret |
-| **Chat Route** | `app/api/chat/route.ts` | Khởi tạo model, System Prompt, đăng ký Zod tools và streamText |
-| **Tools Contract**| `lib/tools/*.ts` | Định nghĩa Zod input/output schema và phương thức `execute` |
+| **Chat Route** | `app/api/chat/route.ts` | Khởi tạo model (multi-provider), System Prompt, đăng ký Zod tools và streamText |
+| **Tools Contract**| `lib/tools/*.ts` | Định nghĩa Zod input/output schema và phương thức `execute` (9 tools) |
 | **Forex Domain** | `lib/forex/*` | Tính toán chỉ báo (EMA, Fib, S/R), SMC, Sessions, News, Data sources |
+| **OCR** | `lib/ocr/mineru.ts` | MinerU — trích xuất nội dung ảnh MT4/MT5 thành Markdown text |
 | **Generative UI** | `toolkit/forex.tsx`, `components/tool-ui/*` | Map kết quả tool call thành các React Widgets tương tác |
 | **Database** | `lib/db/schema.ts`, `lib/db/sqlite.ts` | Drizzle ORM + `node:sqlite` persistence |
 
