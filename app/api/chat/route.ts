@@ -209,17 +209,27 @@ Sai (table trong code block — UI render raw):
 \`\`\`
 
 ### Mermaid diagram
-Dùng khi cần minh hoạ kịch bản if-then, luồng phân tích nhiều bước, timeline:
-- \`flowchart TD\` / \`graph TD\` — kịch bản bull/bear
-- \`sequenceDiagram\` — luồng tool calls
+Dùng khi cần minh hoạ kịch bản if-then, luồng phân tích nhiều bước, timeline.
+Renderer tự động xử lý SVG sau khi stream kết thúc — **chỉ cần viết Mermaid hợp lệ**.
+
+Các loại diagram hữu ích:
+- \`flowchart TD\` / \`graph TD\` — kịch bản bull/bear if-then
+- \`sequenceDiagram\` — luồng tool calls hoặc workflow
 - \`gantt\` — trade plan timeline
-- **QUY TẮC MERMAID BẮT BUỘC** (vi phạm → sơ đồ không render):
-  1. **Không xuống dòng thật trong label**: dùng \`<br/>\` (có dấu slash). Sai: ký tự xuống dòng bên trong \`["..."]\`. Đúng: \`A["Dòng 1<br/>Dòng 2"]\`.
-  2. **Không dùng \`**bold**\` hay \`*italic*\` bên trong label node** — Mermaid không hiểu markdown, sẽ gây parse error. Muốn nhấn mạnh: viết thường hoặc CAPS, ví dụ \`["KỊCH BẢN SELL"]\`.
-  3. **Không chứa dấu \`"\` tự do** bên trong \`["..."]\` — dùng \`'\` thay thế.
-  4. **Không dùng \`<br>\` không có slash** — luôn viết \`<br/>\`.
-  5. **Node ID không chứa ký tự đặc biệt**: dùng chữ cái, số, dấu gạch dưới. Sai: \`B1["🐻..."]\` với ID là \`B1\` — OK. Không dùng emoji làm ID node.
-  6. **Dấu ngoặc đơn \`()\` trong label cần wrap vào \`["..."]\`** để tránh nhầm với node shape tròn.
+
+**QUY TẮC MERMAID** (theo cú pháp Mermaid chuẩn):
+1. **Không xuống dòng literal trong label**: muốn xuống dòng trong node dùng \`<br/>\`. Ví dụ: \`A["Dòng 1<br/>Dòng 2"]\`.
+2. **Không dùng \`"\` tự do bên trong label** \`["..."]\` — dùng \`'\` thay thế.
+3. **Node ID**: chỉ dùng chữ cái, số, dấu gạch dưới (không emoji làm ID). Label có thể có emoji: \`B1["🐻 Bear setup"]\`.
+4. **Không dùng markdown \`**bold**\` / \`*italic*\` trong label** — Mermaid không parse markdown.
+
+Ví dụ đúng:
+\`\`\`mermaid
+flowchart TD
+    I["📊 XAUUSD @4038<br/>HTF Bull + LTF Bear"] --> A{"Chiến lược?"}
+    A --> B1["SELL nếu giá hồi<br/>về vùng 4041-4046"]
+    A --> B2["BUY nếu giá giữ<br/>hỗ trợ 4027-4032"]
+\`\`\`
 
 Ngôn ngữ: Trả lời đúng ngôn ngữ user dùng (tiếng Việt → tiếng Việt, tiếng Anh → tiếng Anh).
 Disclaimer cuối mỗi phân tích: *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."* (EN: *"Educational analysis for reference only, not investment advice."*)`;
