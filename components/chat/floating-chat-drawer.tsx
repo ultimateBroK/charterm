@@ -341,7 +341,7 @@ export function FloatingChatDrawer() {
         <Button
           onClick={() => setIsOpen(!isOpen)}
           className={cn(
-            "h-12 w-12 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-950/40 transition-all duration-300 flex items-center justify-center transform-gpu",
+            "h-12 w-12 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-900/20 transition-all duration-300 flex items-center justify-center transform-gpu",
             isOpen && "rotate-90 bg-zinc-800 hover:bg-zinc-700",
           )}
           title={locale === "vi" ? "Mở AI Desk Assistant" : "Open AI Desk Assistant"}
@@ -353,7 +353,7 @@ export function FloatingChatDrawer() {
       {/* Slide-over Drawer */}
       <div
         className={cn(
-          "fixed right-2 left-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-50 flex h-[480px] max-h-[calc(100dvh-6rem)] w-auto flex-col rounded-2xl border border-border/20 glass-surface p-4 shadow-xl transform-gpu transition-all duration-300 ease-out origin-bottom-right md:left-auto md:right-6 md:bottom-22 md:w-96 md:max-h-[calc(100dvh-8rem)]",
+          "fixed right-2 left-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-50 flex h-[480px] max-h-[calc(100dvh-6rem)] w-auto flex-col rounded-2xl border border-border/20 glass-surface p-4 shadow-md transform-gpu transition-all duration-300 ease-out origin-bottom-right md:left-auto md:right-6 md:bottom-22 md:w-96 md:max-h-[calc(100dvh-8rem)]",
           isOpen
             ? "translate-y-0 scale-100 opacity-100 pointer-events-auto"
             : "translate-y-4 scale-95 opacity-0 pointer-events-none",

@@ -153,7 +153,7 @@ export function DashboardShell({
       <aside
         style={collapsed ? undefined : { width: `${sidebarWidth}px` }}
         className={cn(
-          "glass-surface relative z-10 hidden h-full shrink-0 flex-col rounded-xl border border-border/20 shadow-xs overflow-hidden md:flex",
+          "glass-surface relative z-10 hidden h-full shrink-0 flex-col rounded-xl border border-border/40 shadow-xs overflow-hidden md:flex",
           collapsed ? "w-14" : undefined,
           isResizing || !enableTransition
             ? "transition-none select-none"

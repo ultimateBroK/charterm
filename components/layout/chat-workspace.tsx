@@ -285,19 +285,6 @@ function ChatInner({
             <TooltipIconButton
               variant="ghost"
               size="icon"
-              tooltip={t.chat.newChat}
-              side="bottom"
-              className="hidden size-7 rounded-md md:flex"
-              asChild
-            >
-              <ThreadListNew className="size-7 p-0 justify-center">
-                <PlusIcon className="size-3.5 shrink-0 text-primary" />
-                <span className="sr-only">{t.chat.newChat}</span>
-              </ThreadListNew>
-            </TooltipIconButton>
-            <TooltipIconButton
-              variant="ghost"
-              size="icon"
               tooltip={
                 railCollapsed ? t.chat.showThreads : t.chat.hideThreads
               }
@@ -313,11 +300,29 @@ function ChatInner({
                 )}
               />
             </TooltipIconButton>
+            <TooltipIconButton
+              variant="ghost"
+              size="icon"
+              tooltip={t.chat.newChat}
+              side="bottom"
+              className="hidden size-7 rounded-md md:flex"
+              asChild
+            >
+              <ThreadListNew className="size-7 p-0 justify-center">
+                <PlusIcon className="size-3.5 shrink-0 text-primary" />
+                <span className="sr-only">{t.chat.newChat}</span>
+              </ThreadListNew>
+            </TooltipIconButton>
             <ThreadTitle />
           </div>
         }
       >
-        <div className="flex h-full min-h-0 w-full overflow-hidden gap-2">
+        <div
+          className={cn(
+            "flex h-full min-h-0 w-full overflow-hidden transition-[gap] duration-300 ease-in-out",
+            !railCollapsed ? "gap-2" : "gap-0",
+          )}
+        >
           <ThreadRail collapsed={railCollapsed} />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {q ? (
