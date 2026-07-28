@@ -29,10 +29,4 @@ export {
   type AioZone,
   type SupportResistanceResult,
 } from "./support-resistance";
-export {
-  computeElliottWave,
-  type ElliottWavePoint,
-  type ElliottWaveOverlayPoint,
-  type ElliottWaveResult,
-} from "./elliott-wave";
 
