@@ -123,21 +123,7 @@ export function AnalyzePage() {
   const series = useDeskFetch<DeskSeriesResponse>(seriesUrl, { refreshIntervalMs });
   const smc = useDeskFetch<DeskSmcResponse>(smcUrl, { refreshIntervalMs });
 
-  // When symbol/timeframe change → first serve cached (fast), then bypass for fresh data
-  const prevKeyRef = useRef(`${symbol}:${timeframe}`);
-  useEffect(() => {
-    const key = `${symbol}:${timeframe}`;
-    if (prevKeyRef.current !== key) {
-      prevKeyRef.current = key;
-      // Delay slightly so the cached load renders first, then refresh
-      const t = setTimeout(() => {
-        series.refetch();
-        smc.refetch();
-      }, 100);
-      return () => clearTimeout(t);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, timeframe]);
+
 
   const refetch = () => {
     series.refetch();

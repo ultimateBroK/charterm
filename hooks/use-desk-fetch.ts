@@ -133,6 +133,11 @@ export function useDeskFetch<T>(
   }, [executeFetch]);
 
   useEffect(() => {
+    const cached = url ? cacheGet<T>(url)?.data ?? null : null;
+    setData(cached);
+    setError(null);
+    setLoading(!cached);
+
     void executeFetch(false);
     const currentAbort = abortRef.current;
 

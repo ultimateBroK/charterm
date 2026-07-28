@@ -10,7 +10,6 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const bypassCache =
       url.searchParams.get("bypassCache") === "true" ||
-      url.searchParams.has("_t") ||
       req.headers.get("cache-control")?.includes("no-cache") ||
       false;
 
