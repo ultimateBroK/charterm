@@ -37,7 +37,7 @@ export const showPlanTool = tool({
         id: s.id,
         title: s.title,
         description: s.description,
-        status: idx === 0 || s.tool === "show_plan" ? "completed" : "pending",
+        status: s.tool === "show_plan" ? "completed" : (s.status || "pending"),
         tool: s.tool,
       })),
     };

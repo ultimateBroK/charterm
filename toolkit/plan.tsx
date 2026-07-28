@@ -59,7 +59,7 @@ function PlanRender({
   const dynamicSteps = basePlan.steps.map((step, idx) => {
     let resolvedStatus: StepStatus = "pending";
 
-    if (idx === 0 || step.tool === "show_plan") {
+    if (step.tool === "show_plan") {
       resolvedStatus = "completed";
     } else if (step.tool) {
       const matchedCall = toolCallParts.find((p) => p.toolName === step.tool);
