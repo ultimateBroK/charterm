@@ -44,8 +44,10 @@ test("buildWebAnalysisModelBrief formats brief string correctly", () => {
   const brief = buildWebAnalysisModelBrief(mockResult, "Test Brief");
   assert.ok(brief.includes("Test Brief"));
   assert.ok(brief.includes("TotalArticles=2"));
-  assert.ok(brief.includes("[Kitco News] Gold rally continues near $4,000"));
-  assert.ok(brief.includes("[DailyForex Technical] EURUSD Technical Outlook"));
+  assert.ok(brief.includes("Kitco News"));
+  assert.ok(brief.includes("Gold rally continues near $4,000"));
+  assert.ok(brief.includes("DailyForex Technical"));
+  assert.ok(brief.includes("EURUSD Technical Outlook"));
 });
 
 test("fetchWebAnalysis returns valid structure or graceful error", async () => {

@@ -327,6 +327,25 @@ def parse_telegram_html(html_text: str, source_key: str) -> list:
             
     return articles
 
+def jaccard_similarity(str1: str, str2: str) -> float:
+    words1 = set(re.findall(r'\w+', str1.lower()))
+    words2 = set(re.findall(r'\w+', str2.lower()))
+    if not words1 or not words2:
+        return 0.0
+    return len(words1 & words2) / float(len(words1 | words2))
+
+def deduplicate_articles(articles: list, threshold: float = 0.60) -> list:
+    unique_articles = []
+    for art in articles:
+        is_dup = False
+        for u in unique_articles:
+            if jaccard_similarity(art["title"], u["title"]) > threshold:
+                is_dup = True
+                break
+        if not is_dup:
+            unique_articles.append(art)
+    return unique_articles
+
 def parse_rss_xml(xml_bytes: bytes, source_key: str) -> list:
     articles = []
     cfg = SOURCES_CONFIG[source_key]
@@ -341,16 +360,23 @@ def parse_rss_xml(xml_bytes: bytes, source_key: str) -> list:
             title_el = item.find('title')
             link_el = item.find('link')
             pub_date_el = item.find('pubDate')
+            desc_el = item.find('description')
             
             title = clean_text(title_el.text) if title_el is not None and title_el.text else ""
             url = link_el.text if link_el is not None and link_el.text else ""
             raw_pub_date = pub_date_el.text if pub_date_el is not None and pub_date_el.text else ""
             pub_date = parse_iso_date(raw_pub_date)
             
+            raw_desc = desc_el.text if desc_el is not None and desc_el.text else ""
+            clean_desc = clean_text(raw_desc) if raw_desc else ""
+            
             clean_title = re.sub(r'\s*-\s*(Investing\.com|Kitco|Markets\.com|Forex\.com|Crux Investor|RoboForex|Dukascopy|TradingKey|LiteFinance|FX Leaders|DailyForex|Economies\.com).*$', '', title, flags=re.IGNORECASE).strip()
             
             if clean_title:
-                symbol = detect_symbol(clean_title, cfg['default_symbol'])
+                symbol = detect_symbol(f"{clean_title} {clean_desc}", cfg['default_symbol'])
+                snippet_text = clean_desc if len(clean_desc) > 30 else clean_title
+                if len(snippet_text) > 500:
+                    snippet_text = snippet_text[:497] + "..."
                 articles.append({
                     "title": clean_title,
                     "url": url,
@@ -359,7 +385,8 @@ def parse_rss_xml(xml_bytes: bytes, source_key: str) -> list:
                     "partition": cfg['partition'],
                     "category": cfg['category'],
                     "symbol": symbol,
-                    "snippet": clean_title,
+                    "snippet": snippet_text,
+                    "fullContent": clean_desc or clean_title,
                     "fetchedAt": pub_date
                 })
                 
@@ -450,6 +477,7 @@ def main():
     parser.add_argument("--category", type=str, default="all", choices=["all", "technical", "fundamental"])
     parser.add_argument("--symbol", type=str, default="", help="Filter by symbol e.g. XAUUSD, EURUSD")
     parser.add_argument("--keyword", type=str, default="", help="Filter by keyword in title")
+    parser.add_argument("--max-age-hours", type=float, default=48.0, help="Max article age in hours (default 48)")
     parser.add_argument("--limit", type=int, default=40, help="Max articles to return")
     args = parser.parse_args()
 
@@ -474,6 +502,22 @@ def main():
                 all_articles.extend(res["articles"])
 
     filtered = all_articles
+
+    # 1. Recency 48-Hour Filter
+    now_utc = datetime.now(timezone.utc)
+    if args.max_age_hours > 0:
+        recent_filtered = []
+        for a in filtered:
+            try:
+                dt = datetime.fromisoformat(a["fetchedAt"].replace('Z', '+00:00'))
+                age_hours = (now_utc - dt).total_seconds() / 3600.0
+                if age_hours <= args.max_age_hours:
+                    recent_filtered.append(a)
+            except Exception:
+                recent_filtered.append(a)
+        if recent_filtered:
+            filtered = recent_filtered
+
     if args.category != "all":
         cat_filtered = [a for a in filtered if a["category"] == args.category]
         if cat_filtered:
@@ -489,7 +533,6 @@ def main():
         # Smart Fallback: if symbol filter is too restrictive, use symbol matches first, fallback to all articles
         if sym_filtered:
             filtered = sym_filtered
-        # Otherwise keep all_articles so totalArticles is never 0 when sources return data!
 
     if args.keyword:
         kw = args.keyword.lower()
@@ -504,6 +547,7 @@ def main():
             return datetime.min.replace(tzinfo=timezone.utc)
 
     filtered.sort(key=parse_date_key, reverse=True)
+    filtered = deduplicate_articles(filtered, threshold=0.60)
     final_articles = filtered[:args.limit]
 
     output = {

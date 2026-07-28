@@ -33,6 +33,11 @@ const InputSchema = z.object({
     .string()
     .optional()
     .describe("Optional keyword to search in headlines/snippets"),
+  maxAgeHours: z
+    .number()
+    .positive()
+    .optional()
+    .describe("Max article age in hours (default 48.0)"),
   limit: z
     .number()
     .int()
@@ -88,13 +93,14 @@ export const forexWebAnalysisTool = tool({
       z.object({ error: z.string() }),
     ]),
   ),
-  execute: async ({ partition, symbol, category, sources, keyword, limit }) => {
+  execute: async ({ partition, symbol, category, sources, keyword, maxAgeHours, limit }) => {
     const res = await fetchWebAnalysis({
       partition,
       symbol,
       category,
       sources,
       keyword,
+      maxAgeHours,
       limit,
     });
 

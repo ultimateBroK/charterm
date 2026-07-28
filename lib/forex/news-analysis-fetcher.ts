@@ -44,6 +44,7 @@ export type FetchWebAnalysisOptions = {
   category?: "all" | "technical" | "fundamental";
   symbol?: string;
   keyword?: string;
+  maxAgeHours?: number;
   limit?: number;
   bypassCache?: boolean;
 };
@@ -58,9 +59,10 @@ export async function fetchWebAnalysis(
   const categoryKey = options?.category || "all";
   const symbolKey = options?.symbol?.toUpperCase() || "all";
   const keywordKey = options?.keyword?.toLowerCase() || "none";
+  const maxAgeHours = options?.maxAgeHours ?? 48;
   const limit = options?.limit ?? 25;
 
-  const cacheKey = `web_analysis_v2:${partitionKey}:${sourcesKey}:${categoryKey}:${symbolKey}:${keywordKey}:${limit}`;
+  const cacheKey = `web_analysis_v3:${partitionKey}:${sourcesKey}:${categoryKey}:${symbolKey}:${keywordKey}:${maxAgeHours}:${limit}`;
 
   if (!options?.bypassCache) {
     const hit = cacheGet<WebAnalysisResult>(cacheKey);
@@ -86,6 +88,9 @@ export async function fetchWebAnalysis(
   }
   if (options?.keyword) {
     args.push("--keyword", options.keyword);
+  }
+  if (maxAgeHours) {
+    args.push("--max-age-hours", String(maxAgeHours));
   }
   if (limit) {
     args.push("--limit", String(limit));
@@ -134,21 +139,54 @@ export async function fetchWebAnalysis(
   }
 }
 
+function formatRelativeTime(dateStr?: string): string {
+  if (!dateStr) return "recent";
+  try {
+    const diffMs = Date.now() - new Date(dateStr).getTime();
+    if (diffMs < 0) return "just now";
+    const diffHours = Math.floor(diffMs / (3600 * 1000));
+    if (diffHours < 1) {
+      const diffMins = Math.max(1, Math.floor(diffMs / (60 * 1000)));
+      return `${diffMins}m ago`;
+    }
+    if (diffHours < 48) {
+      return `${diffHours}h ago`;
+    }
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}d ago`;
+  } catch {
+    return "recent";
+  }
+}
+
 export function buildWebAnalysisModelBrief(
   result: WebAnalysisResult,
   label?: string,
 ): string {
-  const topArticles = result.articles.slice(0, 12);
-  const headlines = topArticles.map(
-    (a) => `[${a.source}] ${a.title} (Symbol: ${a.symbol}, Part: ${a.partition ?? "general"}) - ${a.url}`,
-  );
+  const articles = result.articles || [];
+  const topArticles = articles.slice(0, 10);
+
+  const formattedArticles = topArticles.map((a, index) => {
+    const timeAgo = formatRelativeTime(a.fetchedAt);
+    const title = a.title.trim();
+    const rawSnippet = (a.snippet || title).trim();
+
+    // Inverted pyramid snippet: limit snippet size dynamically to save tokens
+    const maxSnippetLen = index < 5 ? 250 : 120;
+    const snippet =
+      rawSnippet.length > maxSnippetLen
+        ? `${rawSnippet.slice(0, maxSnippetLen)}...`
+        : rawSnippet;
+
+    return `[#${index + 1} ${a.source} | ${timeAgo} | ${a.symbol}] ${title} => Summary: ${snippet} (${a.url})`;
+  });
 
   return [
-    label ?? "Web Forex News & Analysis Summary",
+    label ?? "Web Forex News & Deep Analysis Summary (48h Filter)",
     `Partition=${result.partitionFilter ?? "all"}`,
     `TotalArticles=${result.totalArticles}`,
     `ActiveSources=${result.activeSourcesCount}`,
     `FailedSources=${result.failedSourcesCount}`,
-    ...headlines,
-  ].join(" | ");
+    ...formattedArticles,
+  ].join(" \n ");
 }

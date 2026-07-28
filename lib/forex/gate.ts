@@ -124,15 +124,31 @@ export async function fetchGateKlines(
   const interval = gateInterval(timeframe);
   const url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&limit=${Math.min(limit, 500)}`;
 
-  const res = await fetch(url, {
+  let res = await fetch(url, {
     headers: { Accept: "application/json" },
-  });
+  }).catch(() => null);
 
-  if (!res.ok) return [];
+  if (!res || !res.ok) {
+    await new Promise((r) => setTimeout(r, 200));
+    res = await fetch(url, {
+      headers: { Accept: "application/json" },
+    }).catch(() => null);
+  }
 
-  const json = (await res.json()) as GateKlineResponse;
+  if (!res || !res.ok) return [];
 
-  if (json.label || !json.data?.list) return [];
+  let json = (await res.json().catch(() => null)) as GateKlineResponse | null;
+  if (!json || json.label || !json.data?.list || json.data.list.length === 0) {
+    await new Promise((r) => setTimeout(r, 200));
+    const retryRes = await fetch(url, {
+      headers: { Accept: "application/json" },
+    }).catch(() => null);
+    if (retryRes && retryRes.ok) {
+      json = (await retryRes.json().catch(() => null)) as GateKlineResponse | null;
+    }
+  }
+
+  if (!json || json.label || !json.data?.list) return [];
 
   return json.data.list
     .map((row) => ({
