@@ -154,6 +154,18 @@
   --warning-foreground: var(--color-yellow-900);
   --invert: var(--color-zinc-900);
   --invert-foreground: var(--color-zinc-50);
+
+  /* Sugar High — Vesper Light Theme */
+  --sh-class: #d96b00;
+  --sh-identifier: #1f1f1f;
+  --sh-keyword: #e05600;
+  --sh-string: #00876c;
+  --sh-property: #e05600;
+  --sh-entity: #d96b00;
+  --sh-jsxliteral: #00876c;
+  --sh-sign: #666666;
+  --sh-comment: #8c8c8c;
+  --sh-space: transparent;
 }
 
 .dark {
@@ -219,6 +231,18 @@
   --warning-foreground: var(--color-yellow-600);
   --invert: var(--color-zinc-700);
   --invert-foreground: var(--color-zinc-50);
+
+  /* Sugar High — Vesper Dark Theme */
+  --sh-class: #ffc799;
+  --sh-identifier: #e5e5e5;
+  --sh-keyword: #ff8000;
+  --sh-string: #99ffe4;
+  --sh-property: #ff8000;
+  --sh-entity: #ffc799;
+  --sh-jsxliteral: #99ffe4;
+  --sh-sign: #a0a0a0;
+  --sh-comment: #707070;
+  --sh-space: transparent;
 }
 
 .scrollbar-none {
