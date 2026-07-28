@@ -1,8 +1,8 @@
 # Kế hoạch & Trạng thái: Chart Lab — Research Desk (assistant-ui + tool-ui + DeepSeek V4 Flash)
 
 > **Trạng thái:** Implemented Full Research Desk + Chat Lab MVP (Production Ready)  
-> **Ngày cập nhật:** 2026-07-26  
-> **Repo:** `chat-test` (Next.js 16 + assistant-ui + DeepSeek V4 Flash + Gate TradFi/Dukascopy + Drizzle SQLite)
+> **Ngày cập nhật:** 2026-07-29  
+> **Repo:** `chat-test` (Next.js 16 + assistant-ui + Multi-Provider AI + Gate TradFi/Dukascopy + Drizzle SQLite + MinerU OCR)
 
 ---
 
@@ -31,6 +31,15 @@
 - [x] Demo UI tools: `get_weather`, `show_stats`, `run_demo_command`
 - [x] Domain indicators: Fibonacci Auto TF pivots, AIO pattern S/R, EMA 21/34/89
 - [x] ICT Killzones (America/New_York DST-aware) & Silver Bullet windows
+
+### Phase 5 — Extended Tools, Multi-Provider & Image Parsing (Hoàn thành)
+- [x] Tool mới `forex_web_analysis` — phân tích tin tức web từ 13 analysis portals + 7 hot news sources (Kitco, Dukascopy, DailyForex, Fastbull, Investing.com...)
+- [x] Tool mới `show_plan` — hiển thị luồng xử lý / kế hoạch trước khi gọi tool phức hợp
+- [x] **Multi-Provider AI**: hỗ trợ DeepSeek, OpenAI, Google Gemini, Custom endpoint với client API key per-request
+- [x] **Fallback chain**: auto-retry qua DeepSeek → OpenAI → Google khi provider chính lỗi
+- [x] **MinerU OCR**: tự động trích xuất nội dung từ ảnh MT4/MT5 đính kèm (`lib/ocr/mineru.ts`)
+- [x] **MT5 DST detection**: tự động phát hiện mùa hè/đông, inject offset EET/EEST vào system context
+- [x] **System Prompt v2**: thêm routing matrix đầy đủ, anti-hallucination rules, output format rules (Mermaid, table, code block tags)
 
 ### Phase 2 — Research Desk Navigation & Pages (Hoàn thành)
 - [x] `DashboardShell` & responsive topbar/bottomnav với Dual Clock (UTC / UTC+7)
@@ -62,19 +71,21 @@
 │ Browser (DashboardShell · DualClock UTC/UTC+7 · Liquid Glass)   │
 │ ├─ Desk Pages (/ · /watchlist · /analyze · /calendar · …)       │
 │ │    GET /api/desk/* → lib/desk → lib/forex                      │
-│ │    POST /api/desk/interpret → AI Educational Signal         │
-│ └─ /chat ChatWorkspace · labToolkit · AssistantRuntime         │
+│ │    POST /api/desk/interpret → AI Educational Signal            │
+│ └─ /chat ChatWorkspace · labToolkit · AssistantRuntime          │
 └────────────────────────────────┬────────────────────────────────┘
                                  │ POST /api/chat
 ┌────────────────────────────────▼────────────────────────────────┐
 │ Next.js Route Handler                                           │
-│ streamText(deepseek-v4-flash, thinking=ON, reasoningEffort=max) │
+│ Multi-Provider: DeepSeek | OpenAI | Google | Custom             │
+│ Fallback chain + MinerU OCR (ảnh MT4/MT5) + MT5 DST inject     │
 │ tools: analyze_forex | compare_forex | economic_calendar        │
 │        forex_session | forex_smc | forex_full | correlation     │
+│        forex_web_analysis | show_plan | get_weather             │
 └───────────────┬──────────────────┬──────────────────┬───────────┘
                 │                  │                  │
          Dukascopy / Gate    Calendar feed        Open-Meteo
-         (.cache/forex/…)    (.cache/…)
+         (.cache/forex/…)    (.cache/…)        Web portals (MinerU)
 ```
 
 ---
@@ -110,7 +121,7 @@ pixi run python scripts/fetch_forex_news.py   # Script cào tin tức forex
 - [`docs/1-user-guide/overview.md`](./docs/1-user-guide/overview.md) — Hướng dẫn sử dụng Research Desk
 - [`docs/1-user-guide/prompts.md`](./docs/1-user-guide/prompts.md) — Thư viện Prompt & Hướng dẫn hỏi AI
 - [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md) — Đặc tả kiến trúc & Giao diện
-- [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) — Hợp đồng 7 Forex tools & REST APIs
+- [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) — Hợp đồng 9 Forex tools & REST APIs (bao gồm `forex_web_analysis`, `show_plan`)
 - [`docs/2-architecture/database.md`](./docs/2-architecture/database.md) — Quản lý Database & Drizzle Schema
-- [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) — Quy trình phối hợp tools (A–F)
+- [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) — Quy trình phối hợp tools (A–G)
 - [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md) — Quản lý Brand, Packaging & Pixi
