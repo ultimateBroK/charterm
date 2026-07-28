@@ -682,27 +682,7 @@ export function AnalyzePage() {
     return markers;
   }, [indicators.pa, candles, chartModel.levels]);
 
-  const elliottMarkers = useMemo(() => {
-    if (!indicators.elliott || !series.data?.indicators?.elliottWave?.points) return [];
-    const points = series.data.indicators.elliottWave.points;
-    const markers: TradingMarker[] = [];
-    for (const pt of points) {
-      const timeInSec = Math.floor(pt.timestamp / 1000);
-      const isHigh = pt.type === "high";
-      markers.push({
-        time: timeInSec,
-        position: isHigh ? "aboveBar" : "belowBar",
-        color: "#e879f9",
-        shape: isHigh ? "arrowDown" : "arrowUp",
-        text: `Wave ${pt.label}`,
-      });
-    }
-    return markers;
-  }, [indicators.elliott, series.data?.indicators?.elliottWave]);
-
-  const combinedMarkers = useMemo(() => {
-    return [...paMarkers, ...elliottMarkers];
-  }, [paMarkers, elliottMarkers]);
+  const combinedMarkers = paMarkers;
 
   const chartBars = series.data?.candle.data.length ?? 0;
   const totalBars = series.data?.snapshot.bars ?? 0;

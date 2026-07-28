@@ -704,11 +704,6 @@ export function AiSignalCard({
                       <ConfidencePips level={result.confidence} />
                       {confLabel}
                     </span>
-                    {indicators.elliottWave && indicators.elliottWave.phase !== "neutral" ? (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-purple-500/30 bg-purple-500/15 px-2 py-0.5 text-[10px] font-semibold text-purple-400">
-                        ⚡ Elliott {indicators.elliottWave.currentWave !== "neutral" ? `Wave ${indicators.elliottWave.currentWave}` : ""}
-                      </span>
-                    ) : null}
                   </div>
                   <h4 className="mt-1 text-[16px] font-bold tracking-tight text-foreground sm:text-[17px]">
                     {result.headline}

@@ -52,7 +52,6 @@ const GROUPS: Array<{
       { key: "pivot", label: "Fib", color: "#fb8c00" },
       { key: "sr", label: "S/R", color: "#34d399" },
       { key: "pa", label: "Price Action", color: "#38bdf8" },
-      { key: "elliott", label: "Elliott Wave", color: "#e879f9" },
     ],
   },
   {
