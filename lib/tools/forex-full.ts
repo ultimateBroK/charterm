@@ -42,6 +42,18 @@ const InputSchema = z.object({
     .optional()
     .describe("Default next_24h"),
   includeSilverBullet: z.boolean().optional().describe("Default true"),
+  position: z
+    .object({
+      type: z.enum(["buy", "sell"]),
+      entryPrice: z.number().optional(),
+      tp: z.number().optional(),
+      sl: z.number().optional(),
+      entryTime: z.string().optional(),
+    })
+    .optional()
+    .describe(
+      "Optional position evaluation parameters (type, entryPrice, tp, sl) to determine if TP or SL was hit.",
+    ),
 });
 
 function defaultHtf(ltf: z.infer<typeof TimeframeSchema>): z.infer<typeof TimeframeSchema> {
@@ -193,6 +205,7 @@ export const forexFullTool = tool({
               timeframe: "m5",
               intent: "strategy",
               modules: ["ema", "classic", "pivot_fib", "sr"],
+              position: args.position,
               lookbackDays: args.fromDate ? undefined : 2,
               fromDate: args.fromDate,
               toDate: args.toDate,

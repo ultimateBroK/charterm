@@ -18,6 +18,7 @@ import {
 } from "@/lib/forex/instruments";
 import { analyzeSessions } from "@/lib/forex/sessions";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
+import { evaluatePosition } from "@/lib/forex/position-evaluator";
 import {
   multiSeriesNormalizedChart,
   seriesToCandleChart,
@@ -146,6 +147,18 @@ const AnalyzeInputSchema = z.object({
       "Optional analysis packs: ema (21/34/89), pivot_fib, sr (support/resistance), " +
         "classic (RSI/MACD/ADX/ATR/Bollinger), session. " +
         "For strategy/levels default to ema+pivot_fib+sr+classic if omitted.",
+    ),
+  position: z
+    .object({
+      type: z.enum(["buy", "sell"]),
+      entryPrice: z.number().optional(),
+      tp: z.number().optional(),
+      sl: z.number().optional(),
+      entryTime: z.string().optional(),
+    })
+    .optional()
+    .describe(
+      "Optional position evaluation parameters (type, entryPrice, tp, sl) to determine if TP or SL was touched by recent candles.",
     ),
 });
 const AnalyzeOutputSchema = z.object({
@@ -309,6 +322,7 @@ export const analyzeForexTool = tool({
     chartStyle,
     intent,
     modules: modulesIn,
+    position: positionIn,
   }) => {
     const tf = (timeframe ?? "h1") as ForexTimeframe;
     const mods = resolveModules(modulesIn, intent);
@@ -431,12 +445,18 @@ export const analyzeForexTool = tool({
           }
         : undefined;
 
+    const posEval = positionIn
+      ? evaluatePosition(full, positionIn, decimals)
+      : null;
+
     const modelBrief = [
       `${result.symbol} ${result.timeframe.toUpperCase()}`,
       `range ${result.from.slice(0, 10)} → ${result.to.slice(0, 10)}`,
       `bars=${result.analysisBars}`,
       `last=${a.last}`,
       `open=${a.open} high=${a.high} low=${a.low}`,
+      `EXTREMES[Low=${a.low},High=${a.high}]`,
+      posEval ? `POS_EVAL=${posEval.summaryVi} (status=${posEval.status})` : null,
       `change=${a.changePct}%`,
       `range%=${a.rangePct}`,
       `volσ=${a.volatilityPct}%`,

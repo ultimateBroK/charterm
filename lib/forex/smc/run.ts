@@ -14,6 +14,7 @@ import type { SmcAnalysis } from "./types";
 export type SmcAnalysisExtended = SmcAnalysis & {
   liquidity: LiquidityPool[];
   premiumDiscount: PremiumDiscountResult | null;
+  extremes?: { low: number; high: number };
 };
 
 /**
@@ -33,6 +34,13 @@ export function analyzeSmc(
   const decimals = options?.decimals ?? 5;
   const includeLiquidity = options?.includeLiquidity ?? true;
   const includePremiumDiscount = options?.includePremiumDiscount ?? true;
+
+  let highestHigh = bars.length ? bars[0]!.high : 0;
+  let lowestLow = bars.length ? bars[0]!.low : 0;
+  for (const b of bars) {
+    if (b.high > highestHigh) highestHigh = b.high;
+    if (b.low < lowestLow) lowestLow = b.low;
+  }
 
   const swings = detectSwings(bars, swingLength);
   const structure = detectBosChoch(bars, swings, {
@@ -85,6 +93,7 @@ export function analyzeSmc(
     bars: bars.length,
     liquidity,
     premiumDiscount,
+    extremes: { low: lowestLow, high: highestHigh },
   };
 }
 
@@ -104,6 +113,7 @@ export function smcModelBrief(
   const parts = [
     `${symbol} ${timeframe.toUpperCase()} SMC`,
     options?.last != null ? `last=${options.last}` : null,
+    a.extremes ? `EXTREMES[Low=${a.extremes.low},High=${a.extremes.high}]` : null,
     `swings=${a.swings.length} bars=${a.bars}`,
     lastBos
       ? `${lastBos.type.toUpperCase()} ${lastBos.direction} @${lastBos.level}`
