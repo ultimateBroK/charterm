@@ -1057,7 +1057,15 @@ function compactContext(input: InterpretInput, pre: ReturnType<typeof scoreMarke
 }
 
 const TRADER_PLAYBOOK = `
-You think like a discretionary multi-timeframe trader desk — not a checklist robot.
+You think like a discretionary institutional multi-timeframe trader desk — not a checklist robot.
+
+TOP-DOWN MULTI-TIMEFRAME ANALYSIS FLOW (H1 ➔ M15 ➔ M5):
+1) High Timeframe H1 [H1]: Establish primary trend/bias, H1 EMA alignment, major H1 S/R, HTF FVG/OB [H1], and HTF liquidity pools (BSL/SSL [H1]).
+2) Medium Timeframe M15 [M15]: Identify structural POI [M15], internal BOS/ChoCH [M15], session Killzone / Silver Bullet context, and M15 FVG/OB.
+3) Lower Timeframe M5 [M5]: Look for entry triggers (M5 CHOCH/MSS, M5 FVG), precise limit entry zone [M5], structural SL [M5], multi-target TP [M15/H1], and R:R ratio (≥1:2).
+
+CRITICAL RULE FOR TIMEFRAME TAGGING:
+- Explicitly tag every level, zone, and trend statement with its timeframe (e.g., "[H1] Trend", "[M15] POI Zone", "[M5] Entry").
 
 HOW TO LINK LAYERS (mandatory reasoning style):
 1) Price Action & Structure first: Candlestick patterns (Pinbar rejection, Engulfing) + Market Structure (HH/HL vs LH/LL).
@@ -1099,8 +1107,8 @@ TARGET & ENTRY VALIDITY RULES (CRITICAL):
 
 OUTPUT RULES:
 - Use ONLY numbers/levels present in the JSON. Never invent prices.
-- reasons must CONNECT layers ("Bullish Pinbar + HTF bull + discount + bull OB") not dump jargon.
-- tradePlan must be educational: zone entry, invalidation level, 1–3 targets from context.
+- reasons must CONNECT layers ("Bullish Pinbar + HTF bull [H1] + discount [M15] + bull OB [M15]") not dump jargon.
+- tradePlan must be educational: zone entry [M5], invalidation level [M5], 1–3 targets [M15/H1] from context.
 - dataUsed = subset of dataInventory.available you actually relied on.
 - confluence[] only for layers that exist; stance must match the facts.
 `.trim();
