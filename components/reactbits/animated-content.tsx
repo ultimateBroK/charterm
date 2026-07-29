@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { motion } from "motion/react";
 import { usePathname } from "next/navigation";
 
@@ -20,7 +20,7 @@ interface AnimatedContentProps {
 /**
  * Ultra-Optimized Reactbits AnimatedContent Component.
  * Hardware-accelerated (will-change + transform-gpu) 120fps page entrance transition.
- * Hydration-safe: renders clean static container during SSR/hydration.
+ * motion.div is hydration-safe — no mounted guard needed.
  */
 export function AnimatedContent({
   children,
@@ -35,15 +35,6 @@ export function AnimatedContent({
   className = "",
 }: AnimatedContentProps) {
   const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return <div className={className}>{children}</div>;
-  }
 
   return (
     <motion.div
