@@ -57,8 +57,32 @@ export function DashboardShell({
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const [showChartLabTransition, setShowChartLabTransition] = useState(false);
-  const [prevWasZen, setPrevWasZen] = useState(false);
+
+  // --- Intro state initialised synchronously on the client -----------------
+  // useState lazy initialisers run immediately on the first client render
+  // (before the first paint), so we can read sessionStorage without waiting
+  // for a useEffect. On the server the function still runs but typeof window
+  // is "undefined", so we fall back to safe defaults (no intro, content
+  // visible). This prevents the black-flash when navigating to /chat after
+  // the intro has already been played in this session.
+  const [showChartLabTransition, setShowChartLabTransition] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return !sessionStorage.getItem("chart-lab:intro-played") && !isZenSpace;
+    } catch {
+      return false;
+    }
+  });
+  const [contentVisible, setContentVisible] = useState(() => {
+    if (typeof window === "undefined") return false; // revealed after hydration
+    try {
+      // Content is immediately visible if the intro has already played.
+      return !!sessionStorage.getItem("chart-lab:intro-played") || isZenSpace;
+    } catch {
+      return true; // storage blocked — show content right away
+    }
+  });
+  // -------------------------------------------------------------------------
 
   useEffect(() => {
     setMounted(true);
@@ -74,14 +98,14 @@ export function DashboardShell({
         }
       }
 
-      // Check if intro has already been played in this browser session (after hydration)
-      const played = sessionStorage.getItem("chart-lab:intro-played");
-      if (!played && !isZenSpace) {
-        setShowChartLabTransition(true);
+      // If the intro is going to play, mark it as played immediately so a
+      // mid-animation refresh or fast navigation does not replay it.
+      if (showChartLabTransition) {
         sessionStorage.setItem("chart-lab:intro-played", "1");
       }
     } catch {
-      /* ignore */
+      // Storage unavailable — make sure content is visible.
+      setContentVisible(true);
     }
 
     const timer = setTimeout(() => setEnableTransition(true), 150);
@@ -95,22 +119,11 @@ export function DashboardShell({
       clearTimeout(timer);
       mq.removeEventListener("change", onChange);
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- intentionally runs once on mount
 
-  // Check if returning from Zen Space to Chart Lab to play Netflix intro
-  useEffect(() => {
-    if (isZenSpace) {
-      setPrevWasZen(true);
-    } else if (prevWasZen) {
-      setShowChartLabTransition(true);
-      setPrevWasZen(false);
-      try {
-        sessionStorage.setItem("chart-lab:intro-played", "1");
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [isZenSpace, prevWasZen]);
+  // NOTE: Intentionally no Zen→ChartLab trigger here.
+  // The Netflix intro should only play on a fresh session entry, not on
+  // internal navigation (sidebar links, Zen space back-navigation, etc.).
 
   const toggleNav = () => {
     setEnableTransition(true);
@@ -177,15 +190,31 @@ export function DashboardShell({
         "relative flex h-full w-full overflow-hidden p-2 gap-2 dark:bg-black bg-background",
       )}
     >
-      {/* Chart Lab Netflix-style Intro Transition when returning to Chart Lab */}
+      {/* Chart Lab Netflix-style Intro — only on fresh session entry */}
       {showChartLabTransition && (
-        <ChartLabNetflixTransition onComplete={() => setShowChartLabTransition(false)} />
+        <ChartLabNetflixTransition
+          onComplete={() => {
+            setShowChartLabTransition(false);
+            setContentVisible(true);
+          }}
+        />
       )}
 
+      {/*
+       * Content wrapper starts invisible so the page never leaks through
+       * before the intro overlay renders. Once we know whether the intro is
+       * needed (after hydration), we either:
+       *   a) keep it hidden while the overlay plays, then reveal on onComplete
+       *   b) reveal it immediately if no intro is needed
+       * Using visibility (not display:none) preserves layout so there's no
+       * jarring reflow when we switch to visible.
+       */}
       <div
         className={cn(
-          "relative flex h-full w-full overflow-hidden gap-2 transition-opacity duration-500",
-          showChartLabTransition ? "opacity-0 pointer-events-none invisible" : "opacity-100 visible"
+          "relative flex h-full w-full overflow-hidden gap-2",
+          contentVisible
+            ? "visible opacity-100 transition-opacity duration-300"
+            : "invisible opacity-0"
         )}
       >
         {isDark && showAurora ? (
