@@ -108,9 +108,12 @@ type GateKlineResponse = {
   };
 };
 
+const inFlightRequests = new Map<string, Promise<OhlcBar[]>>();
+
 /**
  * Fetch klines from Gate TradFi API.
  * For crypto pairs (BTCUSD, ETHUSD), use the spot API automatically.
+ * Includes single-flight deduplication to prevent concurrent API rate-limiting.
  */
 export async function fetchGateKlines(
   symbol: string,
@@ -120,54 +123,68 @@ export async function fetchGateKlines(
   const route = routeGateSymbol(symbol);
   if (!route) return [];
 
-  if (timeframe === "h2") {
-    const h1Bars = await fetchGateKlines(symbol, "h1", limit * 2);
-    return aggregateOhlcBars(h1Bars, 2 * 60 * 60 * 1000);
-  }
+  const flightKey = `${route.gateSymbol}:${timeframe}:${route.type}`;
+  const existing = inFlightRequests.get(flightKey);
+  if (existing) return existing;
 
-  if (route.type === "spot") {
-    return fetchGateSpotKlines(route.gateSymbol, timeframe, limit);
-  }
+  const promise = (async () => {
+    try {
+      if (timeframe === "h2") {
+        const h1Bars = await fetchGateKlines(symbol, "h1", limit * 2);
+        return aggregateOhlcBars(h1Bars, 2 * 60 * 60 * 1000);
+      }
 
-  const interval = gateInterval(timeframe);
-  const url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&limit=${Math.min(limit, 500)}`;
+      if (route.type === "spot") {
+        return await fetchGateSpotKlines(route.gateSymbol, timeframe, limit);
+      }
 
-  let res = await fetch(url, {
-    headers: { Accept: "application/json" },
-  }).catch(() => null);
+      const interval = gateInterval(timeframe);
+      const fetchLimit = Math.min(Math.max(limit, 300), 500);
+      const url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&limit=${fetchLimit}`;
 
-  if (!res || !res.ok) {
-    await new Promise((r) => setTimeout(r, 200));
-    res = await fetch(url, {
-      headers: { Accept: "application/json" },
-    }).catch(() => null);
-  }
+      let res = await fetch(url, {
+        headers: { Accept: "application/json" },
+      }).catch(() => null);
 
-  if (!res || !res.ok) return [];
+      if (!res || !res.ok) {
+        await new Promise((r) => setTimeout(r, 200));
+        res = await fetch(url, {
+          headers: { Accept: "application/json" },
+        }).catch(() => null);
+      }
 
-  let json = (await res.json().catch(() => null)) as GateKlineResponse | null;
-  if (!json || json.label || !json.data?.list || json.data.list.length === 0) {
-    await new Promise((r) => setTimeout(r, 200));
-    const retryRes = await fetch(url, {
-      headers: { Accept: "application/json" },
-    }).catch(() => null);
-    if (retryRes && retryRes.ok) {
-      json = (await retryRes.json().catch(() => null)) as GateKlineResponse | null;
+      if (!res || !res.ok) return [];
+
+      let json = (await res.json().catch(() => null)) as GateKlineResponse | null;
+      if (!json || json.label || !json.data?.list || json.data.list.length === 0) {
+        await new Promise((r) => setTimeout(r, 250));
+        const retryRes = await fetch(url, {
+          headers: { Accept: "application/json" },
+        }).catch(() => null);
+        if (retryRes && retryRes.ok) {
+          json = (await retryRes.json().catch(() => null)) as GateKlineResponse | null;
+        }
+      }
+
+      if (!json || json.label || !json.data?.list) return [];
+
+      return json.data.list
+        .map((row) => ({
+          timestamp: row.t * 1000, // seconds → ms
+          open: Number(row.o),
+          high: Number(row.h),
+          low: Number(row.l),
+          close: Number(row.c),
+        }))
+        .filter((b) => Number.isFinite(b.timestamp) && Number.isFinite(b.close))
+        .sort((a, b) => a.timestamp - b.timestamp);
+    } finally {
+      inFlightRequests.delete(flightKey);
     }
-  }
+  })();
 
-  if (!json || json.label || !json.data?.list) return [];
-
-  return json.data.list
-    .map((row) => ({
-      timestamp: row.t * 1000, // seconds → ms
-      open: Number(row.o),
-      high: Number(row.h),
-      low: Number(row.l),
-      close: Number(row.c),
-    }))
-    .filter((b) => Number.isFinite(b.timestamp) && Number.isFinite(b.close))
-    .sort((a, b) => a.timestamp - b.timestamp);
+  inFlightRequests.set(flightKey, promise);
+  return promise;
 }
 
 // ── Spot API (crypto) ────────────────────────────────────────────
