@@ -2,6 +2,7 @@ import { tool, zodSchema } from "ai";
 import { z } from "zod";
 
 import { supportedPairsHelp } from "@/lib/forex/instruments";
+import { analyzeForexTool } from "@/lib/tools/analyze-forex";
 import { economicCalendarTool } from "@/lib/tools/economic-calendar";
 import { forexSessionTool } from "@/lib/tools/forex-session";
 import { forexSmcTool } from "@/lib/tools/forex-smc";
@@ -27,6 +28,12 @@ const InputSchema = z.object({
   htfTimeframe: TimeframeSchema.optional().describe(
     "HTF bias for SMC. Default: m5→h1, m15→h1, h1→h4, h4→d1, d1→d1.",
   ),
+  includeM5: z
+    .boolean()
+    .optional()
+    .describe(
+      "Default true when timeframe=m15. Automatically fetches M5 entry trigger structure (M5 FVG/OB/ChoCH + Classic TA) for Top-Down analysis.",
+    ),
   lookbackDays: z.number().int().min(1).max(60).optional(),
   fromDate: z.string().optional(),
   toDate: z.string().optional(),
@@ -54,15 +61,15 @@ function defaultHtf(ltf: z.infer<typeof TimeframeSchema>): z.infer<typeof Timefr
 }
 
 /**
- * One-shot ICT workflow: forex_smc ∥ forex_session ∥ economic_calendar.
+ * One-shot ICT workflow: forex_smc ∥ forex_session ∥ economic_calendar ∥ analyze_forex.
  * Saves multi-step budget and enforces the recommended compose order.
  */
 export const forexFullTool = tool({
   description:
     "Full ICT analysis in ONE call: SMC structure (FVG/OB/BOS/liq/PD + multi-TF) + " +
-    "sessions/killzones/Silver Bullet + economic calendar risk. " +
+    "sessions/killzones/Silver Bullet + economic calendar risk + M5 Classic TA (EMA/RSI/MACD/ADX). " +
+    "When timeframe=m15, automatically includes M5 entry trigger structure + M5 Classic TA for full Top-Down analysis (H1->M15->M5). " +
     "Prefer this for ICT setup, Silver Bullet, or complete pair analysis. " +
-    "For classic EMA/pivot/S/R chart only, use analyze_forex instead. " +
     `Symbols: ${supportedPairsHelp()}. Educational heuristics only.`,
   inputSchema: zodSchema(InputSchema),
   outputSchema: zodSchema(
@@ -72,7 +79,12 @@ export const forexFullTool = tool({
         symbol: z.string(),
         timeframe: z.string(),
         htfTimeframe: z.string().optional(),
+        smcH1: z.unknown().optional(),
+        taH1: z.unknown().optional(),
         smc: z.unknown(),
+        taM15: z.unknown().optional(),
+        smcM5: z.unknown().optional(),
+        taM5: z.unknown().optional(),
         session: z.unknown(),
         calendar: z.unknown(),
         modelBrief: z.string(),
@@ -86,6 +98,8 @@ export const forexFullTool = tool({
     const ltf = args.timeframe ?? "m15";
     const htf = args.htfTimeframe ?? defaultHtf(ltf);
     const scope = args.calendarScope ?? "next_24h";
+    const shouldFetchMultiTF = ltf === "m15";
+    const shouldFetchM5 = ltf === "m15" && args.includeM5 !== false;
     const smcLb =
       args.lookbackDays ??
       (ltf === "m5" ? 3 : ltf === "m15" || ltf === "m30" ? 7 : 14);
@@ -103,7 +117,35 @@ export const forexFullTool = tool({
       return await targetTool.execute(input, execOpts);
     };
 
-    const [smcRaw, sessionRaw, calRaw] = await Promise.allSettled([
+    const [smcH1Raw, taH1Raw, smcRaw, taM15Raw, smcM5Raw, taM5Raw, sessionRaw, calRaw] = await Promise.allSettled([
+      shouldFetchMultiTF
+        ? withTimeout(
+            runSubTool(forexSmcTool, {
+              symbol: args.symbol,
+              timeframe: "h1",
+              lookbackDays: args.fromDate ? undefined : 14,
+              fromDate: args.fromDate,
+              toDate: args.toDate,
+            }),
+            SUB_TOOL_TIMEOUT_MS,
+            "SMC_H1",
+          )
+        : Promise.resolve({ skipped: true }),
+      shouldFetchMultiTF
+        ? withTimeout(
+            runSubTool(analyzeForexTool, {
+              symbol: args.symbol,
+              timeframe: "h1",
+              intent: "strategy",
+              modules: ["ema", "classic", "pivot_fib", "sr"],
+              lookbackDays: args.fromDate ? undefined : 7,
+              fromDate: args.fromDate,
+              toDate: args.toDate,
+            }),
+            SUB_TOOL_TIMEOUT_MS,
+            "TA_H1",
+          )
+        : Promise.resolve({ skipped: true }),
       withTimeout(
         runSubTool(forexSmcTool, {
           symbol: args.symbol,
@@ -116,6 +158,49 @@ export const forexFullTool = tool({
         SUB_TOOL_TIMEOUT_MS,
         "SMC",
       ),
+      shouldFetchMultiTF
+        ? withTimeout(
+            runSubTool(analyzeForexTool, {
+              symbol: args.symbol,
+              timeframe: "m15",
+              intent: "strategy",
+              modules: ["ema", "classic", "pivot_fib", "sr"],
+              lookbackDays: args.fromDate ? undefined : 4,
+              fromDate: args.fromDate,
+              toDate: args.toDate,
+            }),
+            SUB_TOOL_TIMEOUT_MS,
+            "TA_M15",
+          )
+        : Promise.resolve({ skipped: true }),
+      shouldFetchM5
+        ? withTimeout(
+            runSubTool(forexSmcTool, {
+              symbol: args.symbol,
+              timeframe: "m5",
+              lookbackDays: args.fromDate ? undefined : 2,
+              fromDate: args.fromDate,
+              toDate: args.toDate,
+            }),
+            SUB_TOOL_TIMEOUT_MS,
+            "SMC_M5",
+          )
+        : Promise.resolve({ skipped: true }),
+      shouldFetchM5
+        ? withTimeout(
+            runSubTool(analyzeForexTool, {
+              symbol: args.symbol,
+              timeframe: "m5",
+              intent: "strategy",
+              modules: ["ema", "classic", "pivot_fib", "sr"],
+              lookbackDays: args.fromDate ? undefined : 2,
+              fromDate: args.fromDate,
+              toDate: args.toDate,
+            }),
+            SUB_TOOL_TIMEOUT_MS,
+            "TA_M5",
+          )
+        : Promise.resolve({ skipped: true }),
       withTimeout(
         runSubTool(forexSessionTool, {
           symbol: args.symbol,
@@ -142,12 +227,18 @@ export const forexFullTool = tool({
     const resolveSettled = (r: PromiseSettledResult<unknown>) =>
       r.status === "fulfilled" ? r.value : { error: `${r.reason}` };
 
+    const smcH1Res = resolveSettled(smcH1Raw);
+    const taH1Res = resolveSettled(taH1Raw);
     const smcRes = resolveSettled(smcRaw);
+    const taM15Res = resolveSettled(taM15Raw);
+    const smcM5Res = resolveSettled(smcM5Raw);
+    const taM5Res = resolveSettled(taM5Raw);
     const sessRes = resolveSettled(sessionRaw);
     const calRes = resolveSettled(calRaw);
     const errors: string[] = [];
     const briefOf = (out: unknown, label: string): string => {
       if (!out || typeof out !== "object") return `${label}=empty`;
+      if ("skipped" in out) return "";
       if ("error" in out) {
         errors.push(`${label}: ${(out as { error: string }).error}`);
         return `${label}=ERROR`;
@@ -156,7 +247,12 @@ export const forexFullTool = tool({
       return b ?? `${label}=ok`;
     };
 
-    const smcBrief = briefOf(smcRes, "SMC");
+    const smcH1Brief = briefOf(smcH1Res, "SMC_H1");
+    const taH1Brief = briefOf(taH1Res, "TA_H1");
+    const smcBrief = briefOf(smcRes, "SMC_M15");
+    const taM15Brief = briefOf(taM15Res, "TA_M15");
+    const smcM5Brief = briefOf(smcM5Res, "SMC_M5");
+    const taM5Brief = briefOf(taM5Res, "TA_M5");
     const sessBrief = briefOf(sessRes, "SESSION");
     const calBrief = briefOf(calRes, "CAL");
 
@@ -174,19 +270,36 @@ export const forexFullTool = tool({
       };
     }
 
-    const modelBrief = [
-      `FULL ${String(args.symbol).toUpperCase()} LTF=${ltf.toUpperCase()} HTF=${htf.toUpperCase()}`,
-      smcBrief,
-      sessBrief,
-      calBrief,
-    ].join(" || ");
+    const modelBriefParts = [
+      `FULL ${String(args.symbol).toUpperCase()} H1+M15+M5 (SMC+TA)`,
+    ];
+    if (smcH1Brief) modelBriefParts.push(smcH1Brief);
+    if (taH1Brief) modelBriefParts.push(taH1Brief);
+    modelBriefParts.push(smcBrief);
+    if (taM15Brief) modelBriefParts.push(taM15Brief);
+    if (smcM5Brief) modelBriefParts.push(smcM5Brief);
+    if (taM5Brief) modelBriefParts.push(taM5Brief);
+    modelBriefParts.push(sessBrief, calBrief);
+
+    const modelBrief = modelBriefParts.filter(Boolean).join(" || ");
+
+    const stripChart = (taOut: unknown) => {
+      if (!taOut || typeof taOut !== "object" || "error" in taOut) return taOut;
+      const { chart: _c, ...rest } = taOut as Record<string, unknown>;
+      return rest;
+    };
 
     return {
       kind: "forex_full" as const,
       symbol: String(args.symbol).toUpperCase(),
       timeframe: ltf,
       htfTimeframe: htf === ltf ? undefined : htf,
+      smcH1: shouldFetchMultiTF ? smcH1Res : undefined,
+      taH1: shouldFetchMultiTF ? stripChart(taH1Res) : undefined,
       smc: smcRes,
+      taM15: shouldFetchMultiTF ? stripChart(taM15Res) : undefined,
+      smcM5: shouldFetchM5 ? smcM5Res : undefined,
+      taM5: shouldFetchM5 ? stripChart(taM5Res) : undefined,
       session: sessRes,
       calendar: calRes,
       modelBrief,
