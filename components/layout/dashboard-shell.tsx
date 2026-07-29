@@ -58,34 +58,27 @@ export function DashboardShell({
   const [isResizing, setIsResizing] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
-  // --- Intro state initialised synchronously on the client -----------------
-  // useState lazy initialisers run immediately on the first client render
-  // (before the first paint), so we can read sessionStorage without waiting
-  // for a useEffect. On the server the function still runs but typeof window
-  // is "undefined", so we fall back to safe defaults (no intro, content
-  // visible). This prevents the black-flash when navigating to /chat after
-  // the intro has already been played in this session.
+  // --- Intro state initialised synchronously for seamless cinematic entry ---
+  // Default to showing transition and hiding content so SSR HTML and client
+  // initial render both hide the main UI behind the intro overlay frame 0.
   const [showChartLabTransition, setShowChartLabTransition] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
-      const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
-      // isZenSpace not available yet here, but Zen bypasses the whole shell anyway
-      return !played || triggered;
-    } catch {
-      return false;
-    }
-  });
-  const [contentVisible, setContentVisible] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
     try {
       const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
       const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
-      // Content is visible immediately if intro has already been played
+      return !played || triggered;
+    } catch {
+      return true;
+    }
+  });
+  const [contentVisible, setContentVisible] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
+      const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
       return played && !triggered;
     } catch {
-      // Storage unavailable — show content immediately
-      return true;
+      return false;
     }
   });
   // -------------------------------------------------------------------------
@@ -219,7 +212,7 @@ export function DashboardShell({
       )}
     >
       {/* Chart Lab Netflix-style Intro — only on fresh session entry */}
-      {mounted && showChartLabTransition && (
+      {showChartLabTransition && (
         <ChartLabNetflixTransition
           onComplete={() => {
             setShowChartLabTransition(false);
