@@ -19,7 +19,6 @@ import {
   ThreadListItems,
   ThreadListNew,
   ThreadListRoot,
-  ThreadListSearch,
 } from "@/components/assistant-ui/thread-list";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { Button } from "@/components/ui/button";
@@ -53,7 +52,7 @@ const ThreadTitle: FC = () => {
         ?.title,
   );
   return (
-    <span className="hidden min-w-0 max-w-[12rem] truncate text-xs text-muted-foreground sm:inline md:max-w-xs">
+    <span className="hidden min-w-0 max-w-[7rem] truncate text-xs text-muted-foreground sm:inline sm:max-w-[10rem] md:max-w-[14rem] lg:max-w-[20rem]">
       {title ?? t.chat.newChat}
     </span>
   );
@@ -71,10 +70,8 @@ interface ThreadRailProps {
 const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
   const { locale } = useI18n();
   const [enableTransition, setEnableTransition] = useState(false);
-  const [width, setWidth] = useState(DEFAULT_CHAT_LIST_WIDTH);
-  const [isResizing, setIsResizing] = useState(false);
-
-  useEffect(() => {
+  const [width, setWidth] = useState<number>(() => {
+    if (typeof window === "undefined") return DEFAULT_CHAT_LIST_WIDTH;
     try {
       const savedWidth = Number(localStorage.getItem(CHAT_LIST_WIDTH_KEY));
       if (
@@ -82,11 +79,16 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
         savedWidth >= MIN_CHAT_LIST_WIDTH &&
         savedWidth <= MAX_CHAT_LIST_WIDTH
       ) {
-        setWidth(savedWidth);
+        return savedWidth;
       }
     } catch {
       /* ignore */
     }
+    return DEFAULT_CHAT_LIST_WIDTH;
+  });
+  const [isResizing, setIsResizing] = useState(false);
+
+  useEffect(() => {
     const timer = setTimeout(() => setEnableTransition(true), 150);
     return () => clearTimeout(timer);
   }, []);
@@ -200,23 +202,19 @@ function ChatInner({
   embedInDesk?: boolean;
 }) {
   const { t, locale } = useI18n();
-  const [railCollapsed, setRailCollapsed] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return localStorage.getItem(THREAD_RAIL_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const searchParams = useSearchParams();
   const q = searchParams.get("q");
 
-  useEffect(() => {
-    setMounted(true);
-    try {
-      if (localStorage.getItem(THREAD_RAIL_KEY) === "1") {
-        setRailCollapsed(true);
-      }
-    } catch {
-      /* ignore */
-    }
-  }, []);
+  const isCollapsed = railCollapsed;
 
-  const isCollapsed = mounted ? railCollapsed : false;
 
   const toggleRail = () => {
     setRailCollapsed((c) => {
@@ -328,8 +326,7 @@ function ChatInner({
               >
                 <PanelLeftIcon
                   className={cn(
-                    "size-3.5",
-                    mounted && "transition-transform duration-300 ease-in-out",
+                    "size-3.5 transition-transform duration-300 ease-in-out",
                     isCollapsed && "rotate-180 text-primary"
                   )}
                 />
@@ -360,19 +357,20 @@ function ChatInner({
  * Full chat tab: AI runtime + thread list + thread UI inside DashboardShell.
  */
 export function ChatWorkspace({ embedInDesk }: { embedInDesk?: boolean }) {
-  const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
-
-  // Load persisted settings after mount to avoid SSR/client hydration mismatch.
-  // The initial render must use DEFAULT_LAB_SETTINGS on both server and client.
-  useEffect(() => {
+  // Lazy initializer: reads localStorage synchronously on first client render.
+  // This avoids the DEFAULT → stored settings cascade that would recreate
+  // the transport useMemo and the entire AI runtime tree on every mount.
+  const [settings, setSettings] = useState<LabSettings>(() => {
+    if (typeof window === "undefined") return DEFAULT_LAB_SETTINGS;
     try {
-      const stored = loadLabSettings();
-      setSettings(stored);
+      return loadLabSettings();
     } catch {
-      // keep defaults
+      return DEFAULT_LAB_SETTINGS;
     }
-  }, []);
+  });
 
+  // fetchServerDataSource is async so we still need a useEffect for it,
+  // but it only triggers a re-render when dataSource actually differs.
   useEffect(() => {
     void fetchServerDataSource().then((dataSource) => {
       setSettings((prev) => {
