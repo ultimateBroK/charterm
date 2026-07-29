@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export type TooltipIconButtonProps = ComponentPropsWithRef<typeof Button> & {
-  tooltip: string;
+  tooltip?: string;
   side?: "top" | "bottom" | "left" | "right";
 };
 
@@ -21,24 +21,25 @@ export const TooltipIconButton = forwardRef<
   HTMLButtonElement,
   TooltipIconButtonProps
 >(({ children, tooltip, side = "bottom", className, ...rest }, ref) => {
+  const btn = (
+    <Button
+      variant="ghost"
+      size="icon"
+      {...rest}
+      className={cn("aui-button-icon size-6 p-1 active:scale-90", className)}
+      ref={ref}
+    >
+      <Slot.Slottable>{children}</Slot.Slottable>
+      {tooltip && <span className="aui-sr-only sr-only">{tooltip}</span>}
+    </Button>
+  );
+
+  if (!tooltip) return btn;
+
   return (
     <TooltipProvider delayDuration={0}>
       <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            {...rest}
-            className={cn(
-              "aui-button-icon size-6 p-1 active:scale-90",
-              className,
-            )}
-            ref={ref}
-          >
-            <Slot.Slottable>{children}</Slot.Slottable>
-            <span className="aui-sr-only sr-only">{tooltip}</span>
-          </Button>
-        </TooltipTrigger>
+        <TooltipTrigger asChild>{btn}</TooltipTrigger>
         <TooltipContent side={side}>{tooltip}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
