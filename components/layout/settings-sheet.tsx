@@ -47,6 +47,7 @@ import {
 } from "@/lib/ai/providers";
 import { cn } from "@/lib/utils";
 
+import { DualClock } from "@/components/desk/dual-clock";
 import { ThemeToggle } from "./theme-toggle";
 
 export type { LabSettings };
@@ -81,6 +82,20 @@ export function SettingsSheet({
           <SheetTitle className="text-base">{t.settings.title}</SheetTitle>
           <SheetDescription className="text-xs">{t.settings.description}</SheetDescription>
         </SheetHeader>
+
+        {/* Live Market Clock Section (especially useful on mobile) */}
+        <div className="mt-3 glass-inset rounded-xl p-3 border border-border/30">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              {locale === "vi" ? "Đồng hồ thị trường (UTC / UTC+7)" : "Live Market Clock (UTC / UTC+7)"}
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-500 font-medium font-mono">
+              <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
+              LIVE
+            </span>
+          </div>
+          <DualClock variant="panel" live />
+        </div>
 
         <div className="mt-3 space-y-3.5 px-0.5 pb-4">
           <ProviderSection
