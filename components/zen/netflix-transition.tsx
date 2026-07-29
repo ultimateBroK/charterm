@@ -58,7 +58,7 @@ export function NetflixTransition({ onComplete }: NetflixTransitionProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.03 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
-          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-black/95 overflow-hidden pointer-events-auto transform-gpu"
+          className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-black overflow-hidden pointer-events-auto transform-gpu"
         >
           {/* Background Ambient Radial Glow - GPU Optimized */}
           <motion.div
