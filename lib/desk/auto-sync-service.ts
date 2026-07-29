@@ -63,7 +63,8 @@ export async function checkAndRunAutoSync(): Promise<{
  * - Active when activeCount > 0 (pending or filled trades).
  * - Pauses/stops when activeCount === 0 (all hit TP/SL or closed).
  */
-export function useTradeJournalAutoSync() {
+export function useTradeJournalAutoSync(options?: { enabled?: boolean }) {
+  const enabled = options?.enabled ?? true;
   const [mounted, setMounted] = useState(false);
   const [state, setState] = useState<AutoSyncState>({
     isSyncing: false,
@@ -73,16 +74,18 @@ export function useTradeJournalAutoSync() {
   });
 
   useEffect(() => {
+    if (!enabled) return;
     setMounted(true);
     syncBacktestRecordsFromStorage().then((recs) => {
       const activeCount = getActiveBacktestCount(recs);
       setState((prev) => ({ ...prev, activeCount }));
     });
-  }, []);
+  }, [enabled]);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const runSync = useCallback(async () => {
+    if (!enabled) return;
     const activeCount = getActiveBacktestCount();
     if (activeCount === 0) {
       setState((prev) => ({ ...prev, activeCount: 0, isSyncing: false }));
@@ -103,10 +106,11 @@ export function useTradeJournalAutoSync() {
       lastSyncedAt: now,
       lastSyncSummary: newSummary,
     });
-  }, []);
+  }, [enabled]);
 
   // Sync state on records change event
   useEffect(() => {
+    if (!enabled) return;
     function handleRecordsUpdated() {
       const currentActive = getActiveBacktestCount();
       setState((prev) => {
@@ -119,9 +123,9 @@ export function useTradeJournalAutoSync() {
     return () => {
       window.removeEventListener("desk_backtest_updated", handleRecordsUpdated);
     };
-  }, []);
+  }, [enabled]);
 
-  // Interval timer effect: runs every 3 minutes IF activeCount > 0, otherwise clears interval
+  // Interval timer effect: runs every 3 minutes IF activeCount > 0 and enabled, otherwise clears interval
   useEffect(() => {
     // Clear existing timer
     if (timerRef.current) {
@@ -129,8 +133,8 @@ export function useTradeJournalAutoSync() {
       timerRef.current = null;
     }
 
-    // Only start 3-minute timer if there are active trades (pending or filled)
-    if (state.activeCount > 0) {
+    // Only start 3-minute timer if enabled and there are active trades (pending or filled)
+    if (enabled && state.activeCount > 0) {
       // Trigger initial check if not recently synced
       void runSync();
 
@@ -145,7 +149,7 @@ export function useTradeJournalAutoSync() {
         timerRef.current = null;
       }
     };
-  }, [state.activeCount, runSync]);
+  }, [enabled, state.activeCount, runSync]);
 
   return {
     ...state,

@@ -98,12 +98,14 @@ export function getDrizzleDb() {
 
 export function kvGet(key: string): string | null {
   const row = getDb()
-    .prepare("SELECT value FROM kv WHERE key = ?")
+    .prepare("SELECT value FROM kv WHERE key = ? COLLATE NOCASE")
     .get(key) as { value: string } | undefined;
   return row?.value ?? null;
 }
 
 export function kvSet(key: string, value: string) {
+  // First delete any existing case-insensitive match to prevent key case duplication
+  getDb().prepare("DELETE FROM kv WHERE key = ? COLLATE NOCASE").run(key);
   getDb()
     .prepare(
       `INSERT INTO kv(key, value, updated_at) VALUES (?, ?, ?)
@@ -113,7 +115,7 @@ export function kvSet(key: string, value: string) {
 }
 
 export function kvRemove(key: string) {
-  getDb().prepare("DELETE FROM kv WHERE key = ?").run(key);
+  getDb().prepare("DELETE FROM kv WHERE key = ? COLLATE NOCASE").run(key);
 }
 
 export function kvList(prefix: string): Array<{ key: string; value: string }> {

@@ -110,8 +110,20 @@ export function useLabChatRuntime(options?: LabChatOptions): AssistantRuntime {
       },
     });
     // Replace history provider with AI-SDK-compatible withFormat implementation
+    // and wrap fetch to safely handle non-existent / deleted thread IDs without crashing
     return {
       ...base,
+      async fetch(threadId) {
+        try {
+          return await base.fetch(threadId);
+        } catch {
+          return {
+            remoteId: threadId,
+            status: "regular" as const,
+            title: "New Chat",
+          };
+        }
+      },
       unstable_Provider: createFormattedHistoryProvider(storage, prefix),
     };
   }, [storage]);

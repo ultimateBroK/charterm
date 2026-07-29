@@ -29,6 +29,15 @@ export function createSqliteApiStorage(
               /* ignore quota */
             }
             return data.value;
+          } else {
+            // Server API returned null — purge local cache for this key
+            memoryCache.delete(key);
+            try {
+              localStorage.removeItem(fullKey);
+            } catch {
+              /* ignore */
+            }
+            return null;
           }
         }
       } catch {

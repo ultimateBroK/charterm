@@ -17,7 +17,11 @@ import { useTradeJournalAutoSync } from "@/lib/desk/auto-sync-service";
 import { DashboardShell } from "./dashboard-shell";
 
 function TradeJournalAutoTracker() {
-  useTradeJournalAutoSync();
+  const pathname = usePathname() || "/";
+  // Background price series sync for trade journal only runs on backtest / predictions pages
+  const isBacktestRoute =
+    pathname.startsWith("/backtest") || pathname.startsWith("/predictions");
+  useTradeJournalAutoSync({ enabled: isBacktestRoute });
   return null;
 }
 
