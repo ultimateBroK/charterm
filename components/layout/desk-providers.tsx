@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 
 import { I18nProvider } from "@/lib/i18n";
 import {
@@ -22,8 +23,15 @@ function TradeJournalAutoTracker() {
 
 /**
  * Desk route group: shell + settings state without AI chat runtime.
+ *
+ * When at /chat, children (ChatWorkspace) manages its own DashboardShell,
+ * so we render pass-through to avoid a double-shell. The (desk) layout
+ * still stays mounted across navigations — that's the key perf win.
  */
 export function DeskProviders({ children }: { children: ReactNode }) {
+  const pathname = usePathname() || "/";
+  const isChatRoute = pathname.startsWith("/chat");
+
   const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
   const [ready, setReady] = useState(false);
 
@@ -46,6 +54,17 @@ export function DeskProviders({ children }: { children: ReactNode }) {
     setSettings(next);
     saveLabSettings(next);
   }, []);
+
+  // /chat — ChatWorkspace renders its own DashboardShell; pass through only.
+  // TradeJournalAutoTracker still runs so background sync keeps working.
+  if (isChatRoute) {
+    return (
+      <>
+        <TradeJournalAutoTracker />
+        {children}
+      </>
+    );
+  }
 
   // Avoid flashing wrong locale before hydration
   if (!ready) {
