@@ -234,6 +234,8 @@ def detect_symbol(text: str, default_symbol: str) -> str:
         return "BTCUSD"
     if any(k in upper for k in ["OIL", "CRUDE", "WTI", "DẦU"]):
         return "WTIUSD"
+    if any(k in upper for k in ["FED", "WARSH", "POWELL", "CPI", "FOMC", "INFLATION", "LẠM PHÁT", "LÃI SUẤT"]):
+        return "MACRO"
     return default_symbol
 
 def clean_text(text: str) -> str:
@@ -280,7 +282,7 @@ def parse_fastbull_scrapling(page, source_key: str) -> list:
             "fetchedAt": datetime.now(timezone.utc).isoformat()
         })
         
-        if len(articles) >= 15:
+        if len(articles) >= 20:
             break
             
     return articles
@@ -325,7 +327,7 @@ def parse_telegram_html(html_text: str, source_key: str) -> list:
             "fetchedAt": pub_date
         })
         
-        if len(articles) >= 15:
+        if len(articles) >= 40:
             break
             
     return articles
@@ -393,7 +395,7 @@ def parse_rss_xml(xml_bytes: bytes, source_key: str) -> list:
                     "fetchedAt": pub_date
                 })
                 
-            if len(articles) >= 15:
+            if len(articles) >= 20:
                 break
 
     except Exception as e:
@@ -444,7 +446,6 @@ def fetch_source(key: str, timeout_sec: float = 20.0) -> dict:
                     
             articles = parse_telegram_html(html_text, key)
         else:
-            # RSS feed via urllib for maximum stability
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
                 xml_data = resp.read()
@@ -490,13 +491,34 @@ def main():
         target_keys = [k for k in target_keys if SOURCES_CONFIG[k]["partition"] == args.partition]
 
     if args.sources and args.sources != "all":
-        requested = [s.strip().lower() for s in args.sources.split(",")]
-        target_keys = [k for k in target_keys if k.lower() in requested]
+        requested = [s.strip().lower() for s in args.sources.split(",") if s.strip()]
+        matched_keys = set()
+        for r in requested:
+            for k in SOURCES_CONFIG.keys():
+                k_lower = k.lower()
+                k_no_prefix = k_lower.replace("telegram_", "")
+                if r == k_lower or r == k_no_prefix or r in k_lower or k_lower in r or k_no_prefix in r:
+                    matched_keys.add(k)
+        target_keys = [k for k in target_keys if k in matched_keys]
+
+    if not target_keys:
+        output = {
+            "fetchedAt": datetime.now(timezone.utc).isoformat(),
+            "partitionFilter": args.partition,
+            "totalArticles": 0,
+            "activeSourcesCount": 0,
+            "failedSourcesCount": 0,
+            "articles": [],
+            "sourceStatuses": []
+        }
+        print(json.dumps(output, ensure_ascii=False, indent=2))
+        return
 
     all_articles = []
     source_results = []
 
-    with ThreadPoolExecutor(max_workers=min(len(target_keys), 20)) as executor:
+    max_workers = max(1, min(len(target_keys), 20))
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
         future_map = {executor.submit(fetch_source, key): key for key in target_keys}
         for future in as_completed(future_map):
             res = future.result()
@@ -529,19 +551,21 @@ def main():
     if args.symbol:
         sym = args.symbol.upper()
         if sym in ["XAUUSD", "GOLD", "VÀNG"]:
-            sym_filtered = [a for a in filtered if a["symbol"] in ["XAUUSD", "GOLD"] or any(k in a["title"].upper() or k in a["snippet"].upper() for k in ["GOLD", "VÀNG", "XAU", "KIM LOẠI", "METAL"])]
+            sym_filtered = [a for a in filtered if a["symbol"] in ["XAUUSD", "GOLD"] or any(k in a["title"].upper() or k in a["snippet"].upper() or k in a.get("fullContent", "").upper() for k in ["GOLD", "VÀNG", "XAU", "KIM LOẠI", "METAL"])]
         else:
-            sym_filtered = [a for a in filtered if a["symbol"] == sym or sym in a["title"].upper() or sym in a["snippet"].upper()]
+            sym_filtered = [a for a in filtered if a["symbol"] == sym or sym in a["title"].upper() or sym in a["snippet"].upper() or sym in a.get("fullContent", "").upper()]
         
-        # Smart Fallback: if symbol filter is too restrictive, use symbol matches first, fallback to all articles
         if sym_filtered:
             filtered = sym_filtered
 
     if args.keyword:
-        kw = args.keyword.lower()
-        kw_filtered = [a for a in filtered if kw in a["title"].lower() or kw in a["snippet"].lower()]
-        if kw_filtered:
-            filtered = kw_filtered
+        kw_terms = [t.strip().lower() for t in args.keyword.split() if t.strip()]
+        kw_filtered = []
+        for a in filtered:
+            searchable = f"{a.get('title', '')} {a.get('snippet', '')} {a.get('fullContent', '')}".lower()
+            if all(term in searchable for term in kw_terms):
+                kw_filtered.append(a)
+        filtered = kw_filtered
 
     def parse_date_key(article):
         try:
@@ -567,3 +591,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
