@@ -102,9 +102,14 @@ Inject tự động vào system context:
 
 ## 4. System Prompt & Hợp đồng Hành vi Model
 
+- **Standard Trader Multi-Timeframe (Top-Down):** Phân tích kế hoạch giao dịch đi theo thứ tự **H1 ➔ M15 ➔ M5**:
+  - **H1 (Khung lớn / HTF):** Primary Bias `[H1]`, Cấu trúc chính H1, Major S/R `[H1]`, HTF FVG/OB `[H1]`, BSL/SSL `[H1]`.
+  - **M15 (Khung trung / MTF):** Internal Structure `[M15]`, Vùng POI canh mua/bán `[M15]`, Session Killzone / Silver Bullet `[M15]`.
+  - **M5 (Khung bé / LTF):** Tín hiệu xác nhận `[M5]` (CHOCH/MSS, FVG M5), Limit Entry Zone `[M5]`, Stop Loss `[M5]`, Take Profit `[M15/H1]`, Risk:Reward ratio (≥ 1:2).
+- **Nói rõ nhãn khung thời gian (Explicit Timeframe Tagging):** Bắt buộc đính kèm nhãn `[H1]`, `[M15]`, `[M5]` trước từng nhận định, mốc giá, cản hay tín hiệu trong toàn bộ câu trả lời.
 - **Tool Routing Matrix:** Định hướng intent câu hỏi ➞ Tool phù hợp.
 - **Chống bịa đặt (Anti-hallucination):** Chỉ trích dẫn thông số có trong `modelBrief`. Khi tool lỗi, phải báo rõ lỗi thay vì tự đoán số.
 - **Tôn trọng Timeframe:** Không tự ý đổi khung thời gian người dùng yêu cầu.
 - **Xử lý ngày tháng:** Format chuẩn **DD/MM/YYYY**. Giờ luôn kèm UTC+7 trong ngoặc.
-- **Cấu trúc câu trả lời:** Context ➞ Bias ➞ Location ➞ Levels ➞ News/Timing ➞ Scenarios ➞ Educational Disclaimer.
+- **Cấu trúc câu trả lời:** Top-Down Analysis (1. H1 Bias & Context ➔ 2. M15 MTF POI ➔ 3. M5 Entry & Risk Plan ➔ 4. Risk Warning & Educational Disclaimer).
 - **Output format rules:** Code block phải có language tag; table viết markdown thuần; Mermaid diagram có quy tắc làm đan nhãn an toàn (không xuống dòng literal, không bold/italic trong label).
