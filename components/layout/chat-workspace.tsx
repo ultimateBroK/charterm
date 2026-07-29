@@ -70,8 +70,10 @@ interface ThreadRailProps {
 const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
   const { locale } = useI18n();
   const [enableTransition, setEnableTransition] = useState(false);
-  const [width, setWidth] = useState<number>(() => {
-    if (typeof window === "undefined") return DEFAULT_CHAT_LIST_WIDTH;
+  const [width, setWidth] = useState<number>(DEFAULT_CHAT_LIST_WIDTH);
+  const [isResizing, setIsResizing] = useState(false);
+
+  useEffect(() => {
     try {
       const savedWidth = Number(localStorage.getItem(CHAT_LIST_WIDTH_KEY));
       if (
@@ -79,16 +81,11 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
         savedWidth >= MIN_CHAT_LIST_WIDTH &&
         savedWidth <= MAX_CHAT_LIST_WIDTH
       ) {
-        return savedWidth;
+        setWidth(savedWidth);
       }
     } catch {
       /* ignore */
     }
-    return DEFAULT_CHAT_LIST_WIDTH;
-  });
-  const [isResizing, setIsResizing] = useState(false);
-
-  useEffect(() => {
     const timer = setTimeout(() => setEnableTransition(true), 150);
     return () => clearTimeout(timer);
   }, []);
@@ -202,14 +199,17 @@ function ChatInner({
   embedInDesk?: boolean;
 }) {
   const { t, locale } = useI18n();
-  const [railCollapsed, setRailCollapsed] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
+  const [railCollapsed, setRailCollapsed] = useState<boolean>(false);
+
+  useEffect(() => {
     try {
-      return localStorage.getItem(THREAD_RAIL_KEY) === "1";
+      if (localStorage.getItem(THREAD_RAIL_KEY) === "1") {
+        setRailCollapsed(true);
+      }
     } catch {
-      return false;
+      /* ignore */
     }
-  });
+  }, []);
   const searchParams = useSearchParams();
   const q = searchParams.get("q");
 
