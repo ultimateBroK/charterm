@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +46,7 @@ function shortDate(iso?: string) {
 /**
  * Compact metrics strip for forex tool results / Analyze desk.
  */
-export function ForexSnapshot({
+export const ForexSnapshot = memo(function ForexSnapshot({
   symbol,
   timeframe,
   from,
@@ -203,4 +204,4 @@ export function ForexSnapshot({
       </div>
     </div>
   );
-}
+});

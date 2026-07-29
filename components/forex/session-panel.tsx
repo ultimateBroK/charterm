@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +52,7 @@ function fmt(n: number, decimals: number) {
   });
 }
 
-export function SessionPanel({
+export const SessionPanel = memo(function SessionPanel({
   symbol,
   timeframe,
   dayKey,
@@ -174,7 +175,7 @@ export function SessionPanel({
       </p>
     </div>
   );
-}
+});
 
 function StatTable({
   title,

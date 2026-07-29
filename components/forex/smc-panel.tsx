@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { localizeBias, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -129,7 +130,7 @@ function zoneTone(
   return "mix";
 }
 
-export function SmcPanel({
+export const SmcPanel = memo(function SmcPanel({
   symbol,
   timeframe,
   last,
@@ -376,7 +377,7 @@ export function SmcPanel({
       )}
     </div>
   );
-}
+});
 
 function PositionMeter({
   position,

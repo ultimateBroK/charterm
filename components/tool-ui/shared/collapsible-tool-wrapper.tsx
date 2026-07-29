@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { memo, useState } from "react";
 import { ChevronDown, ChevronUp, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ export interface CollapsibleToolWrapperProps {
   className?: string;
 }
 
-export function CollapsibleToolWrapper({
+export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
   title,
   badge,
   icon,
@@ -100,4 +100,4 @@ export function CollapsibleToolWrapper({
       </div>
     </div>
   );
-}
+});

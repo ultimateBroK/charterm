@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
   formatEventTimePair,
@@ -381,7 +382,7 @@ function EmptyCalendarMessage() {
  * Economic calendar panel — desk table or compact chat card.
  * Actual / Forecast / Previous always labeled (never only a/f/p).
  */
-export function CalendarPanel({
+export const CalendarPanel = memo(function CalendarPanel({
   events,
   from,
   to,
@@ -429,4 +430,4 @@ export function CalendarPanel({
       )}
     </div>
   );
-}
+});
