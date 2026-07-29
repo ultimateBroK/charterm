@@ -15,12 +15,14 @@ export function BreathworkSection() {
   const [phase, setPhase] = useState<"inhale" | "holdIn" | "exhale" | "holdOut">("inhale");
   const [phaseSecondsLeft, setPhaseSecondsLeft] = useState(selectedPattern.inhaleSec);
   const [completedCycles, setCompletedCycles] = useState(0);
+  const [isCompleted, setIsCompleted] = useState(false);
 
   useEffect(() => {
     setIsActive(false);
     setPhase("inhale");
     setPhaseSecondsLeft(selectedPattern.inhaleSec);
     setCompletedCycles(0);
+    setIsCompleted(false);
   }, [selectedPattern]);
 
   useEffect(() => {
@@ -49,13 +51,29 @@ export function BreathworkSection() {
             setPhase("holdOut");
             return selectedPattern.holdOutSec;
           }
-          setCompletedCycles((c) => c + 1);
+          setCompletedCycles((c) => {
+            const next = c + 1;
+            if (next >= selectedPattern.totalCycles) {
+              setIsActive(false);
+              setIsCompleted(true);
+              return selectedPattern.totalCycles;
+            }
+            return next;
+          });
           setPhase("inhale");
           return selectedPattern.inhaleSec;
         }
 
         if (phase === "holdOut") {
-          setCompletedCycles((c) => c + 1);
+          setCompletedCycles((c) => {
+            const next = c + 1;
+            if (next >= selectedPattern.totalCycles) {
+              setIsActive(false);
+              setIsCompleted(true);
+              return selectedPattern.totalCycles;
+            }
+            return next;
+          });
           setPhase("inhale");
           return selectedPattern.inhaleSec;
         }
@@ -87,12 +105,33 @@ export function BreathworkSection() {
   };
 
   const getOrbColor = () => {
+    if (isCompleted) return "from-emerald-400 via-teal-300 to-emerald-500 shadow-[0_0_90px_rgba(16,185,129,0.7)]";
     switch (phase) {
       case "inhale": return "from-emerald-400 via-teal-400 to-cyan-500 shadow-[0_0_80px_rgba(16,185,129,0.6)]";
       case "holdIn": return "from-amber-400 via-orange-400 to-yellow-500 shadow-[0_0_80px_rgba(245,158,11,0.6)]";
       case "exhale": return "from-teal-400 via-emerald-500 to-blue-500 shadow-[0_0_80px_rgba(20,184,166,0.6)]";
       case "holdOut": return "from-indigo-400 via-purple-500 to-blue-600 shadow-[0_0_80px_rgba(99,102,241,0.6)]";
     }
+  };
+
+  const handleToggleStart = () => {
+    if (isCompleted) {
+      setIsCompleted(false);
+      setCompletedCycles(0);
+      setPhase("inhale");
+      setPhaseSecondsLeft(selectedPattern.inhaleSec);
+      setIsActive(true);
+    } else {
+      setIsActive(!isActive);
+    }
+  };
+
+  const handleReset = () => {
+    setIsActive(false);
+    setIsCompleted(false);
+    setPhase("inhale");
+    setPhaseSecondsLeft(selectedPattern.inhaleSec);
+    setCompletedCycles(0);
   };
 
   return (
@@ -131,19 +170,28 @@ export function BreathworkSection() {
       </div>
 
       {/* 3D Organic Breathing Sanctuary Orb Visualizer */}
-      <div className="rounded-[40px] border border-emerald-500/25 bg-slate-100/90 dark:bg-gradient-to-b dark:from-[#091714]/90 dark:to-[#040c0a]/95 p-8 sm:p-12 shadow-xl backdrop-blur-3xl flex flex-col items-center justify-center gap-8 relative overflow-hidden">
-        <div className="flex flex-col items-center text-center gap-2 z-10">
-          <span className="px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-black tracking-wide flex items-center gap-2 shadow-xs">
+      <div className="rounded-[40px] border border-emerald-500/25 bg-slate-100/90 dark:bg-gradient-to-b dark:from-[#091714]/90 dark:to-[#040c0a]/95 p-6 sm:p-10 pt-8 sm:pt-10 shadow-xl backdrop-blur-3xl flex flex-col items-center justify-center gap-8 relative overflow-hidden">
+        <div className="flex flex-col items-center text-center gap-2.5 z-10 pt-2 sm:pt-4">
+          <span
+            className={cn(
+              "px-4 py-1.5 rounded-full text-xs font-black tracking-wide flex items-center gap-2 shadow-xs border transition-all duration-300",
+              isCompleted
+                ? "bg-emerald-500/25 border-emerald-400 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.4)]"
+                : "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+            )}
+          >
             <HeartPulseIcon className="size-4 text-rose-500 dark:text-rose-400 animate-pulse" />
-            Vòng Thở: {completedCycles} / {selectedPattern.totalCycles}
+            {isCompleted
+              ? `🎉 Hoàn Thành ${selectedPattern.totalCycles} / ${selectedPattern.totalCycles} Vòng Thở!`
+              : `Vòng Thở: ${Math.min(completedCycles, selectedPattern.totalCycles)} / ${selectedPattern.totalCycles}`}
           </span>
-          <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1 tracking-tight">
-            {getPhaseInstruction()}
+          <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 tracking-tight">
+            {isCompleted ? "Bài tập hoàn tất — Tâm trí đã thả lỏng ✨" : getPhaseInstruction()}
           </h3>
         </div>
 
         {/* Dynamic Concentric Breathing Orb */}
-        <div className="relative size-64 sm:size-80 flex items-center justify-center my-4">
+        <div className="relative size-64 sm:size-80 flex items-center justify-center my-2 sm:my-4">
           {/* Concentric Wave Rings */}
           <motion.div
             animate={{ scale: getOrbScale() * 1.25, opacity: [0.1, 0.4, 0.1] }}
@@ -166,27 +214,34 @@ export function BreathworkSection() {
             )}
           >
             <span className="font-mono text-6xl font-black text-white drop-shadow-lg">
-              {phaseSecondsLeft}
+              {isCompleted ? "✓" : phaseSecondsLeft}
             </span>
             <span className="text-xs font-black text-white/80 uppercase tracking-widest mt-1">
-              GIÂY
+              {isCompleted ? "HOÀN THÀNH" : "GIÂY"}
             </span>
           </motion.div>
         </div>
 
         {/* Controls */}
-        <div className="flex items-center gap-4 z-10">
+        <div className="flex items-center gap-4 z-10 pb-2">
           <Button
             size="lg"
-            onClick={() => setIsActive(!isActive)}
+            onClick={handleToggleStart}
             className={cn(
               "gap-2.5 font-black text-sm rounded-full px-9 py-6 shadow-xl transition-all duration-300 hover:scale-105",
-              isActive
+              isCompleted
+                ? "bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 text-black shadow-[0_0_30px_rgba(16,185,129,0.5)]"
+                : isActive
                 ? "bg-amber-500 hover:bg-amber-400 text-black shadow-[0_0_30px_rgba(245,158,11,0.4)]"
                 : "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-black shadow-[0_0_30px_rgba(16,185,129,0.4)]"
             )}
           >
-            {isActive ? (
+            {isCompleted ? (
+              <>
+                <RotateCcwIcon className="size-5 fill-current" />
+                Thực hiện lại
+              </>
+            ) : isActive ? (
               <>
                 <PauseIcon className="size-5 fill-current" />
                 Tạm dừng
@@ -202,12 +257,7 @@ export function BreathworkSection() {
           <Button
             size="lg"
             variant="outline"
-            onClick={() => {
-              setIsActive(false);
-              setPhase("inhale");
-              setPhaseSecondsLeft(selectedPattern.inhaleSec);
-              setCompletedCycles(0);
-            }}
+            onClick={handleReset}
             className="rounded-full size-12 p-0 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
           >
             <RotateCcwIcon className="size-5" />
