@@ -58,29 +58,11 @@ export function DashboardShell({
   const [isResizing, setIsResizing] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
-  // --- Intro state initialised synchronously for seamless cinematic entry ---
-  // Default to showing transition and hiding content so SSR HTML and client
-  // initial render both hide the main UI behind the intro overlay frame 0.
-  const [showChartLabTransition, setShowChartLabTransition] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    try {
-      const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
-      const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
-      return !played || triggered;
-    } catch {
-      return true;
-    }
-  });
-  const [contentVisible, setContentVisible] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
-      const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
-      return played && !triggered;
-    } catch {
-      return false;
-    }
-  });
+  // --- Intro state initialised consistently for SSR and initial client render ---
+  // Default to false so page navigation (e.g. entering /chat) does not trigger intro replay.
+  // useEffect post-hydration will check sessionStorage and play intro ONLY for fresh session entry or Zen space trigger.
+  const [showChartLabTransition, setShowChartLabTransition] = useState<boolean>(false);
+  const [contentVisible, setContentVisible] = useState<boolean>(true);
   // -------------------------------------------------------------------------
 
   useEffect(() => {
