@@ -323,8 +323,6 @@ function ChatInner({
               <TooltipIconButton
                 variant="ghost"
                 size="icon"
-                tooltip={isCollapsed ? t.chat.showThreads : t.chat.hideThreads}
-                side="bottom"
                 onClick={toggleRail}
                 className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
               >
@@ -339,8 +337,6 @@ function ChatInner({
               <TooltipIconButton
                 variant="ghost"
                 size="icon"
-                tooltip={t.chat.newChat}
-                side="bottom"
                 className="hidden size-7 rounded-md md:flex"
                 asChild
               >
