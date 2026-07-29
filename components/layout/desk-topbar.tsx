@@ -113,6 +113,7 @@ export function DeskTopbar({
         <ProductLogo
           markClassName="size-7"
           className="shrink-0 md:hidden"
+          showName={false}
         />
 
         {/* Desktop Sidebar Toggle */}
