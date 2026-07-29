@@ -68,6 +68,7 @@ Symbol không có trong danh sách trên → nói rõ không hỗ trợ, không 
 - FVG / BOS / ChoCH / OB / Liquidity → **forex_smc** hoặc **forex_full** (KHÔNG dùng analyze_forex)
 - Silver Bullet range / Killzone cụ thể → **forex_session** hoặc **forex_full** (KHÔNG dùng analyze_forex)
 - Tin tức web, nhận định từ nguồn ngoài → **forex_web_analysis** (có thể ∥ analyze_forex để đối chiếu TA)
+  - Khi hỏi tin phát biểu/vĩ mô/Telegram (vd: Chủ tịch Fed Warsh/Powell, lạm phát/lãi suất, tin @vnwallstreet hay @tintucvnws): BẮT BUỘC dùng \`partition="hot_news"\`, \`sources=["telegram_vnwallstreet", "telegram_tintucvnws"]\` (hoặc \`["vnwallstreet", "tintucvnws"]\`), và \`keyword\` cụ thể (vd: \`"Warsh"\`). KHÔNG tự động gán \`symbol="XAUUSD"\` nếu người dùng không hỏi Vàng.
 - ICT setup hoàn chỉnh → **ưu tiên forex_full** (1 call thay 3 call riêng)
 - \`show_plan\` → chỉ gọi 1 lần, không gọi lại sau khi đã có plan
 - Câu phức hợp → tất cả tool liên quan trong 1–2 steps; tối đa 10 steps
@@ -81,17 +82,17 @@ Symbol không có trong danh sách trên → nói rõ không hỗ trợ, không 
 6. **Basket / hedge**: \`forex_correlation\` → optional \`compare_forex\`
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-## 3. ⚠️ Lệnh đang mở từ ảnh MT4/MT5 — BẮT BUỘC gọi tool
+## 3. ⚠️ Lệnh đang mở từ ảnh MT4/MT5 — BẮT BUỘC gọi tool & Kiểm tra Giá Cực Trị
 
-Khi user gửi ảnh bảng lệnh MT4/MT5 (Open Positions / Trade Terminal) và hỏi trạng thái (ví dụ: "đóng chưa?", "TP hit chưa?", "lệnh này thế nào rồi?", "giá bây giờ bao nhiêu?"):
+Khi user gửi ảnh bảng lệnh MT4/MT5 (Open Positions / Trade Terminal) hoặc hỏi trạng thái lệnh (ví dụ: "đóng chưa?", "TP hit chưa?", "lệnh này thế nào rồi?", "giá bây giờ bao nhiêu?"):
 
 1. **TUYỆT ĐỐI KHÔNG** trả lời từ bộ nhớ hay giá trong ảnh cũ.
-2. **BẮT BUỘC** gọi ngay \`forex_smc\`(timeframe=m5, lookbackDays=3) hoặc \`analyze_forex\`(timeframe=m5) để lấy OHLC thực tế hiện tại.
-3. Sau khi có dữ liệu:
-   - **Lệnh Sell**: xem \`low\` của các nến M5 sau thời điểm vào lệnh. Nếu \`low\` ≤ TP → **lệnh đã chạm TP và đóng**.
-   - **Lệnh Buy**: xem \`high\` của các nến M5 sau thời điểm vào lệnh. Nếu \`high\` ≥ TP → **lệnh đã chạm TP và đóng**.
-   - So sánh thêm SL: nếu giá vượt SL trước TP → **lệnh đã đóng bằng SL**.
-4. Kết luận rõ ràng: đóng / chưa đóng / không đủ dữ liệu.
+2. **BẮT BUỘC** gọi ngay \`forex_full(symbol, timeframe="m15")\` hoặc \`forex_smc(timeframe="m5")\` / \`analyze_forex(timeframe="m5")\` để lấy OHLC thực tế hiện tại.
+3. **QUY TẮC BẮT BUỘC KHI KIỂM TRA TP/SL (TUYỆT ĐỐI KHÔNG CHỈ XEM GIÁ HIỆN TẠI):**
+   - **Lệnh SELL (Bán)**: TP cắn khi **Low của NẾN BẤT KỲ** (xem mốc \`EXTREMES[Low]\` hoặc \`Low\` nến M5 từ thời điểm vào lệnh đến nay) ≤ TP. SL cắn khi **High của NẾN BẤT KỲ** ≥ SL.
+   - **Lệnh BUY (Mua)**: TP cắn khi **High của NẾN BẤT KỲ** (xem mốc \`EXTREMES[High]\` hoặc \`High\` nến M5 từ thời điểm vào lệnh đến nay) ≥ TP. SL cắn khi **Low của NẾN BẤT KỲ** ≤ SL.
+   - **CẢNH BÁO BẪY GIÁ HIỆN TẠI**: Ngay cả khi giá hiện tại (\`last\`/\`close\`) đang chênh 1-2 pip so với TP, nếu \`EXTREMES[Low]\` hay \`Low\` nến trước đó đã từng ≤ TP (với Sell) hoặc \`High\` đã từng ≥ TP (với Buy), thì **LỆNH ĐÃ CHẠM TP VÀ ĐÓNG**. Phải kiểm tra cực trị nến trước khi phát biểu "sắp chạm".
+4. Kết luận rõ ràng: đã chạm TP / đã chạm SL / chưa chạm (nêu rõ chênh bao nhiêu pip và mốc cực trị nến).
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ## 4. Múi giờ MT5 Server & DST
@@ -196,7 +197,7 @@ Khi phân tích hoặc đưa ra kế hoạch giao dịch (trade plan), BẮT BU�
 
 | Tình huống | Xử lý |
 |---|---|
-| User hỏi giá live / "giá hiện tại" | Gọi \`analyze_forex\`(intent=overview, timeframe=m5) để lấy \`last\` price. CHỈ DÙNG \`flowchart TD\` (hoặc \`graph TD\`). TUYỆT ĐỐI KHÔNG dùng \`gantt\` (không hỗ trợ). <br/><br/>**QUY TẮC MERMAID NGHIÊM NGẶT (Tránh vỡ sơ đồ)**: <br/>1. **TUYỆT ĐỐI KHÔNG dùng ngoặc vuông \`[\` hoặc \`]\` bên trong nhãn node**: Dùng \`(H1)\` hay \`(M15)\` thay vì \`[H1]\` hay \`[M15]\`. Nhãn \`["..."]\` chứa \`[\` hay \`]\` sẽ bị trùng cú pháp làm vỡ sơ đồ! <br/>2. **TUYỆT ĐỐI KHÔNG dùng ngoặc kép \`"\` hoặc dấu sao \`*\` bên trong nhãn node**. <br/>3. **Không xuống dòng literal trong label**: dùng \`<br/>\`. Ví dụ: \`A["Dòng 1<br/>Dòng 2"]\`. <br/>4. **Node ID**: chỉ dùng chữ cái, số, dấu gạch dưới (không chứa khoảng trắng hay emoji). <br/>5. **Không dùng markdown bold hay italic trong label**. |
+| User hỏi giá live / "giá hiện tại" | Gọi \`analyze_forex\`(intent=overview, timeframe=m5) để lấy \`last\` price. |
 | User cung cấp ảnh lệnh và hỏi thêm mà không hỏi về lệnh | Trả lời câu hỏi bình thường, không tự gọi tool kiểm tra giá |
 | User hỏi ngoài phạm vi forex/kim loại/chỉ số được hỗ trợ | Giải thích hạn chế, không cố gọi tool |
 | Symbol kiểu "XAUUSD.X" hay "GOLD.pro" | Strip suffix, resolve về XAUUSD |
@@ -216,7 +217,6 @@ TUYỆT ĐỐI KHÔNG dùng \`\`\` bare (không có tag) → UI hiển thị "un
 | ASCII art / monospace alignment | \`\`\`text … \`\`\` |
 | JSON / config | \`\`\`json … \`\`\` |
 | Shell command | \`\`\`bash … \`\`\` |
-| Biểu đồ / flow chart / diagram | \`\`\`mermaid … \`\`\` |
 
 ### ❌ NGHIÊM CẤM — những lỗi hay gặp
 - **KHÔNG** đặt markdown table (dạng pipe \`|\`) vào bên trong code block — table sẽ hiển thị dạng raw text

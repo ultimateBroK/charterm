@@ -12,13 +12,13 @@ const PartitionSchema = z.enum(["all", "analysis", "hot_news"]);
 
 const InputSchema = z.object({
   partition: PartitionSchema.optional().describe(
-    "Partition filter: all (default 20 sources) | analysis (13 technical/fundamental portals) | hot_news (7 real-time flash news sources)",
+    "Partition filter: all (default 20 sources) | analysis (13 technical/fundamental portals) | hot_news (7 real-time flash news sources e.g. Telegram, Fastbull, Investing flash news)",
   ),
   symbol: z
     .string()
     .optional()
     .describe(
-      "Optional symbol to filter news/analysis e.g. XAUUSD, GOLD, EURUSD, GBPUSD, USDJPY",
+      "Optional asset symbol to filter news e.g. XAUUSD, EURUSD, GBPUSD, USDJPY, MACRO. Do NOT pass XAUUSD unless query explicitly targets Gold.",
     ),
   category: CategorySchema.optional().describe(
     "Category filter: all (default) | technical | fundamental",
@@ -27,12 +27,12 @@ const InputSchema = z.object({
     .array(z.string())
     .optional()
     .describe(
-      "Optional specific source keys (e.g. kitco, fastbull_express, dailyforex, dukascopy_technical, economies_gold, fxleaders, roboforex, tradingkey). Default all.",
+      "Optional specific source keys (e.g. telegram_vnwallstreet, telegram_tintucvnws, vnwallstreet, tintucvnws, fastbull_express, kitco, dailyforex, dukascopy_technical, economies_gold, fxleaders, roboforex, tradingkey, investing_economy, investing_forex). Default all.",
     ),
   keyword: z
     .string()
     .optional()
-    .describe("Optional keyword to search in headlines/snippets"),
+    .describe("Optional keyword or person name to search in headlines/content (e.g. Warsh, Powell, CPI, NFP, Fed)"),
   maxAgeHours: z
     .number()
     .positive()
@@ -70,10 +70,13 @@ const StatusSchema = z.object({
 
 export const forexWebAnalysisTool = tool({
   description:
-    "Fetches, aggregates, and summarizes external market news and technical forecasts across 2 primary partitions (20 major portals):\n" +
+    "Fetches, aggregates, and summarizes external market news, macroeconomic policy news, and technical forecasts across 2 primary partitions (20 major portals):\n" +
     "1. 'analysis' (13 technical/fundamental portals: Kitco, Dukascopy, DailyForex, Economies.com, FX Leaders, Crux Investor, RoboForex, TradingKey, Forex.com, Investing XAUUSD, LiteFinance, Markets.com).\n" +
     "2. 'hot_news' (7 real-time flash news sources: Fastbull Express News, Investing.com Economy/Forex/Commodities/Headlines, Telegram @vnwallstreet, Telegram @tintucvnws).\n" +
-    "Use when user asks for web technical analysis, breaking news, gold commentary, or expert consensus.",
+    "GUIDELINES FOR ACCURATE TOOL CALLS:\n" +
+    "- For real-time updates / Telegram news (e.g. Fed speeches by Warsh/Powell, breaking economic news, Telegram @vnwallstreet or @tintucvnws): use `partition: 'hot_news'`, `sources: ['telegram_vnwallstreet', 'telegram_tintucvnws']` (or `['vnwallstreet', 'tintucvnws']`), and set `keyword` (e.g. 'Warsh').\n" +
+    "- For specific topics or key figures (e.g. 'Warsh', 'Powell', 'CPI', 'NFP'), set `keyword: 'Warsh'`.\n" +
+    "- Do NOT pass `symbol: 'XAUUSD'` unless the user specifically asks for Gold analysis.",
   inputSchema: zodSchema(InputSchema),
   outputSchema: zodSchema(
     z.union([
