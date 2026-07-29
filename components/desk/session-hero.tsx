@@ -7,6 +7,7 @@ import {
   ICT_KILLZONES,
   isInWindow,
   utcMinuteOfDay,
+  windowMinuteOfDay,
 } from "@/lib/forex/sessions/definitions";
 import {
   activeSilverBullets,
@@ -90,7 +91,11 @@ export function SessionHero({ className }: { className?: string }) {
   const sessions =
     now != null ? FOREX_SESSIONS.filter((w) => isInWindow(minute, w)) : [];
   const killzones =
-    now != null ? ICT_KILLZONES.filter((w) => isInWindow(minute, w)) : [];
+    now != null
+      ? ICT_KILLZONES.filter((w) =>
+          isInWindow(windowMinuteOfDay(new Date(now), w), w),
+        )
+      : [];
   const primary = sessions[0] ?? null;
   const remaining =
     primary != null ? windowRemainingMin(minute, primary) : null;
