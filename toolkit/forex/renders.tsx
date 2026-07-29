@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
 import { CalendarPanel } from "@/components/forex/calendar-panel";
 import { CorrelationPanel } from "@/components/forex/correlation-panel";
 import { SessionPanel } from "@/components/forex/session-panel";
@@ -9,7 +9,7 @@ import { LinkPreviewList } from "@/components/tool-ui/link-preview/link-preview"
 import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
 import { ChartFromResult, ErrorCard, LoadingRow } from "./common";
 
-export function ForexAnalyzeRender({
+export const ForexAnalyzeRender = memo(function ForexAnalyzeRender({
   result,
   status,
   args,
@@ -19,7 +19,10 @@ export function ForexAnalyzeRender({
   args?: { symbol?: string; timeframe?: string; fromDate?: string };
 }) {
   const isRunning = status?.type === "running" || result == null;
-  const title = `Biểu đồ & Phân tích kỹ thuật ${args?.symbol?.toUpperCase() ?? "Forex"}`;
+  const resObj = typeof result === "object" && result !== null ? (result as { symbol?: string; timeframe?: string }) : null;
+  const tfStr = resObj?.timeframe ?? args?.timeframe;
+  const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
+  const title = `Biểu đồ & Phân tích kỹ thuật ${resObj?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex"}${tfLabel}`;
 
   if (isRunning) {
     return (
@@ -47,9 +50,9 @@ export function ForexAnalyzeRender({
       <ChartFromResult result={result} />
     </CollapsibleToolWrapper>
   );
-}
+});
 
-export function ForexCompareRender({
+export const ForexCompareRender = memo(function ForexCompareRender({
   result,
   status,
 }: {
@@ -85,9 +88,9 @@ export function ForexCompareRender({
       <ChartFromResult result={result} />
     </CollapsibleToolWrapper>
   );
-}
+});
 
-export function EconomicCalendarRender({
+export const EconomicCalendarRender = memo(function EconomicCalendarRender({
   result,
   status,
 }: {
@@ -160,9 +163,9 @@ export function EconomicCalendarRender({
       </div>
     </CollapsibleToolWrapper>
   );
-}
+});
 
-export function ForexSessionRender({
+export const ForexSessionRender = memo(function ForexSessionRender({
   result,
   status,
   args,
@@ -256,9 +259,9 @@ export function ForexSessionRender({
       </div>
     </CollapsibleToolWrapper>
   );
-}
+});
 
-export function ForexSmcRender({
+export const ForexSmcRender = memo(function ForexSmcRender({
   result,
   status,
   args,
@@ -268,7 +271,10 @@ export function ForexSmcRender({
   args?: { symbol?: string; timeframe?: string };
 }) {
   const isRunning = status?.type === "running" || result == null;
-  const title = `Cấu trúc thị trường SMC ${args?.symbol?.toUpperCase() ?? ""}`;
+  const resObj = typeof result === "object" && result !== null ? (result as { symbol?: string; timeframe?: string }) : null;
+  const tfStr = resObj?.timeframe ?? args?.timeframe;
+  const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
+  const title = `Cấu trúc thị trường SMC ${resObj?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? ""}${tfLabel}`;
 
   if (isRunning) {
     return (
@@ -351,9 +357,9 @@ export function ForexSmcRender({
       </div>
     </CollapsibleToolWrapper>
   );
-}
+});
 
-export function ForexCorrelationRender({
+export const ForexCorrelationRender = memo(function ForexCorrelationRender({
   result,
   status,
 }: {
@@ -413,9 +419,9 @@ export function ForexCorrelationRender({
       </div>
     </CollapsibleToolWrapper>
   );
-}
+});
 
-export function ForexFullRender({
+export const ForexFullRender = memo(function ForexFullRender({
   result,
   status,
   args,
@@ -457,7 +463,12 @@ export function ForexFullRender({
   }
 
   const r = result as {
+    smcH1?: unknown;
+    taH1?: unknown;
     smc?: unknown;
+    taM15?: unknown;
+    smcM5?: unknown;
+    taM5?: unknown;
     session?: unknown;
     calendar?: unknown;
     errors?: string[];
@@ -471,15 +482,53 @@ export function ForexFullRender({
             Partial: {r.errors.join(" · ")}
           </div>
         ) : null}
+        {r.smcH1 ? <ForexSmcRender result={r.smcH1} status={{ type: "complete" }} /> : null}
+        {r.taH1 ? (
+          <ForexAnalyzeRender
+            result={r.taH1}
+            status={{ type: "complete" }}
+            args={{
+              symbol: typeof (r.taH1 as { symbol?: unknown })?.symbol === "string"
+                ? (r.taH1 as { symbol: string }).symbol
+                : args?.symbol,
+              timeframe: "h1",
+            }}
+          />
+        ) : null}
         <ForexSmcRender result={r.smc} status={{ type: "complete" }} />
+        {r.taM15 ? (
+          <ForexAnalyzeRender
+            result={r.taM15}
+            status={{ type: "complete" }}
+            args={{
+              symbol: typeof (r.taM15 as { symbol?: unknown })?.symbol === "string"
+                ? (r.taM15 as { symbol: string }).symbol
+                : args?.symbol,
+              timeframe: "m15",
+            }}
+          />
+        ) : null}
+        {r.smcM5 ? <ForexSmcRender result={r.smcM5} status={{ type: "complete" }} /> : null}
+        {r.taM5 ? (
+          <ForexAnalyzeRender
+            result={r.taM5}
+            status={{ type: "complete" }}
+            args={{
+              symbol: typeof (r.taM5 as { symbol?: unknown })?.symbol === "string"
+                ? (r.taM5 as { symbol: string }).symbol
+                : args?.symbol,
+              timeframe: "m5",
+            }}
+          />
+        ) : null}
         <ForexSessionRender result={r.session} status={{ type: "complete" }} />
         <EconomicCalendarRender result={r.calendar} status={{ type: "complete" }} />
       </div>
     </CollapsibleToolWrapper>
   );
-}
+});
 
-export function ForexWebAnalysisRender({
+export const ForexWebAnalysisRender = memo(function ForexWebAnalysisRender({
   result,
   status,
 }: {
@@ -558,4 +607,4 @@ export function ForexWebAnalysisRender({
       <LinkPreviewList data={listData} />
     </CollapsibleToolWrapper>
   );
-}
+});
