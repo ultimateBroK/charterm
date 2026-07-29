@@ -41,6 +41,14 @@ export function ZenPage() {
 
   const activeItem = ZEN_SIDEBAR_ITEMS.find((item) => item.id === activeTab) || ZEN_SIDEBAR_ITEMS[0];
 
+  const handleReturnToChartLab = () => {
+    try {
+      sessionStorage.setItem("chart-lab:trigger-intro", "1");
+    } catch {
+      /* ignore */
+    }
+  };
+
   return (
     <div className="relative min-h-dvh w-full bg-background text-foreground dark:bg-[#030605] dark:text-foreground flex flex-col md:flex-row antialiased selection:bg-emerald-500/30 overflow-x-hidden font-sans transition-colors duration-300 pb-[max(1rem,env(safe-area-inset-bottom))]">
       {/* Netflix Cinematic Intro Overlay */}
@@ -64,7 +72,7 @@ export function ZenPage() {
           <div className="flex flex-col gap-6">
             {/* Top Brand Logo & Return Button */}
             <div className="flex flex-col gap-3">
-              <Link href="/">
+              <Link href="/" onClick={handleReturnToChartLab}>
                 <Button
                   variant="outline"
                   size="sm"
@@ -72,7 +80,7 @@ export function ZenPage() {
                 >
                   <ArrowLeftIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
                   <CandlestickChartIcon className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Quay lại Chart Lab</span>
+                  <span>Chart Lab</span>
                 </Button>
               </Link>
 
@@ -142,7 +150,7 @@ export function ZenPage() {
         {/* Mobile Top Header & Horizontal Scroll Navigation Bar */}
         <div className="md:hidden sticky top-0 z-40 glass-surface border-b border-emerald-500/20 backdrop-blur-2xl flex flex-col">
           <div className="flex items-center justify-between px-3 py-2 border-b border-emerald-500/10 gap-2">
-            <Link href="/">
+            <Link href="/" onClick={handleReturnToChartLab}>
               <Button
                 variant="ghost"
                 size="sm"

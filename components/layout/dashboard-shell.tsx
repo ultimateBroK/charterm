@@ -65,21 +65,27 @@ export function DashboardShell({
   // is "undefined", so we fall back to safe defaults (no intro, content
   // visible). This prevents the black-flash when navigating to /chat after
   // the intro has already been played in this session.
-  const [showChartLabTransition, setShowChartLabTransition] = useState(() => {
+  const [showChartLabTransition, setShowChartLabTransition] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     try {
-      return !sessionStorage.getItem("chart-lab:intro-played") && !isZenSpace;
+      const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
+      const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
+      // isZenSpace not available yet here, but Zen bypasses the whole shell anyway
+      return !played || triggered;
     } catch {
       return false;
     }
   });
-  const [contentVisible, setContentVisible] = useState(() => {
-    if (typeof window === "undefined") return false; // revealed after hydration
+  const [contentVisible, setContentVisible] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
     try {
-      // Content is immediately visible if the intro has already played.
-      return !!sessionStorage.getItem("chart-lab:intro-played") || isZenSpace;
+      const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
+      const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
+      // Content is visible immediately if intro has already been played
+      return played && !triggered;
     } catch {
-      return true; // storage blocked — show content right away
+      // Storage unavailable — show content immediately
+      return true;
     }
   });
   // -------------------------------------------------------------------------
@@ -98,13 +104,24 @@ export function DashboardShell({
         }
       }
 
-      // If the intro is going to play, mark it as played immediately so a
-      // mid-animation refresh or fast navigation does not replay it.
-      if (showChartLabTransition) {
+      // Check if Netflix intro should play (fresh session entry OR triggered from Zen space)
+      const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
+      const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
+
+      if ((!played || triggered) && !isZenSpace) {
+        if (triggered) {
+          sessionStorage.removeItem("chart-lab:trigger-intro");
+        }
         sessionStorage.setItem("chart-lab:intro-played", "1");
+        setShowChartLabTransition(true);
+        setContentVisible(false);
+      } else {
+        setShowChartLabTransition(false);
+        setContentVisible(true);
       }
     } catch {
       // Storage unavailable — make sure content is visible.
+      setShowChartLabTransition(false);
       setContentVisible(true);
     }
 
@@ -121,9 +138,20 @@ export function DashboardShell({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- intentionally runs once on mount
 
-  // NOTE: Intentionally no Zen→ChartLab trigger here.
-  // The Netflix intro should only play on a fresh session entry, not on
-  // internal navigation (sidebar links, Zen space back-navigation, etc.).
+  // Watch for pathname/isZenSpace changes (e.g. returning from Zen space)
+  useEffect(() => {
+    if (!mounted || isZenSpace) return;
+    try {
+      if (sessionStorage.getItem("chart-lab:trigger-intro") === "1") {
+        sessionStorage.removeItem("chart-lab:trigger-intro");
+        sessionStorage.setItem("chart-lab:intro-played", "1");
+        setShowChartLabTransition(true);
+        setContentVisible(false);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [pathname, isZenSpace, mounted]);
 
   const toggleNav = () => {
     setEnableTransition(true);
@@ -191,7 +219,7 @@ export function DashboardShell({
       )}
     >
       {/* Chart Lab Netflix-style Intro — only on fresh session entry */}
-      {showChartLabTransition && (
+      {mounted && showChartLabTransition && (
         <ChartLabNetflixTransition
           onComplete={() => {
             setShowChartLabTransition(false);
