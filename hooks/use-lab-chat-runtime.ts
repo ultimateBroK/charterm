@@ -86,7 +86,28 @@ export function useLabChatRuntime(options?: LabChatOptions): AssistantRuntime {
     const base = createLocalStorageAdapter({
       storage,
       prefix,
-      titleGenerator: createSimpleTitleAdapter(),
+      titleGenerator: {
+        async generateTitle(messages) {
+          const firstUserMessage = messages.find((m) => m.role === "user");
+          if (!firstUserMessage) return "New Chat";
+
+          let text = "";
+          if (typeof firstUserMessage.content === "string") {
+            text = firstUserMessage.content;
+          } else if (Array.isArray(firstUserMessage.content)) {
+            const textPart = firstUserMessage.content.find(
+              (p: any) => p?.type === "text" && typeof p?.text === "string",
+            );
+            text = textPart?.text ?? "";
+          }
+
+          text = text.trim().replace(/\s+/g, " ");
+          if (!text) return "New Chat";
+
+          // Keep full title up to 250 characters without hardcoded '...'
+          return text.length > 250 ? text.slice(0, 250) : text;
+        },
+      },
     });
     // Replace history provider with AI-SDK-compatible withFormat implementation
     return {

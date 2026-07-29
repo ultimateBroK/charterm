@@ -423,6 +423,17 @@ export type Messages = {
     suggestionSilverBullet: string;
     suggestionNews: string;
     suggestionCorr: string;
+    searchPlaceholder: string;
+    noChatsFound: string;
+    noChatsYet: string;
+    groupToday: string;
+    groupYesterday: string;
+    groupPrevious7Days: string;
+    groupEarlier: string;
+    groupRecent: string;
+    archive: string;
+    delete: string;
+    created: string;
   };
   trend: {
     up: string;
@@ -934,6 +945,17 @@ const en: Messages = {
     suggestionSilverBullet: "Check Silver Bullet M5",
     suggestionNews: "USD High-Impact News",
     suggestionCorr: "Gold & Majors Correlation",
+    searchPlaceholder: "Search chats...",
+    noChatsFound: "No chats found",
+    noChatsYet: "No conversations yet",
+    groupToday: "Today",
+    groupYesterday: "Yesterday",
+    groupPrevious7Days: "Previous 7 days",
+    groupEarlier: "Earlier",
+    groupRecent: "Recent chats",
+    archive: "Archive",
+    delete: "Delete",
+    created: "Created",
   },
   trend: {
     up: "up",
@@ -1446,6 +1468,17 @@ const vi: Messages = {
     suggestionSilverBullet: "Kiểm tra Silver Bullet M5",
     suggestionNews: "Tin High Impact USD",
     suggestionCorr: "Tương quan Vàng & Majors",
+    searchPlaceholder: "Tìm kiếm cuộc trò chuyện...",
+    noChatsFound: "Không tìm thấy cuộc trò chuyện nào",
+    noChatsYet: "Chưa có cuộc trò chuyện nào",
+    groupToday: "Hôm nay",
+    groupYesterday: "Hôm qua",
+    groupPrevious7Days: "7 ngày trước",
+    groupEarlier: "Trước đó",
+    groupRecent: "Gần đây",
+    archive: "Lưu trữ",
+    delete: "Xóa",
+    created: "Đã tạo",
   },
   trend: {
     up: "tăng",

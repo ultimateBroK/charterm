@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   AuiIf,
@@ -13,10 +14,13 @@ import {
 } from "@assistant-ui/react";
 import {
   ArchiveIcon,
+  MessageSquareDashedIcon,
+  MessageSquareIcon,
   MoreHorizontalIcon,
   PlusIcon,
   SearchIcon,
   TrashIcon,
+  XIcon,
 } from "lucide-react";
 import {
   forwardRef,
@@ -26,18 +30,21 @@ import {
   type ComponentPropsWithoutRef,
   type FC,
 } from "react";
+import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
 
-export const ThreadList: FC = () => {
+export const ThreadList: FC<{ className?: string }> = ({ className }) => {
   const [search, setSearch] = useState("");
   const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0);
 
   return (
-    <ThreadListRoot>
-      <ThreadListNew />
+    <ThreadListRoot className={cn("relative flex h-full w-full min-w-0 flex-col gap-2.5 p-2", className)}>
+      <ThreadListNew className="w-full shrink-0" />
       {hasThreads && (
-        <ThreadListSearch value={search} onValueChange={setSearch} />
+        <ThreadListSearch value={search} onValueChange={setSearch} className="shrink-0" />
       )}
-      <ThreadListItems searchQuery={hasThreads ? search : ""} />
+      <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 pb-8 scrollbar-thin">
+        <ThreadListItems searchQuery={hasThreads ? search : ""} />
+      </div>
     </ThreadListRoot>
   );
 };
@@ -49,22 +56,39 @@ export const ThreadListSearch = forwardRef<
     onValueChange: (value: string) => void;
   }
 >(({ className, value, onValueChange, ...props }, ref) => {
+  const { t } = useI18n();
+
   return (
-    <div data-slot="aui_thread-list-search" className="relative px-0.5 py-1">
+    <div data-slot="aui_thread-list-search" className="relative px-0.5 py-0.5">
       <SearchIcon
         data-slot="aui_thread-list-search-icon"
-        className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2"
+        className="text-muted-foreground/70 pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2"
       />
       <Input
         ref={ref}
-        type="search"
+        type="text"
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
-        aria-label="Search chats"
-        placeholder="Search chats"
-        className={cn("h-8 ps-8 text-sm", className)}
+        aria-label={t.chat.searchPlaceholder}
+        placeholder={t.chat.searchPlaceholder}
+        className={cn(
+          "h-8.5 border-border/30 bg-muted/30 focus-visible:bg-background focus-visible:border-primary/50 text-xs transition-all shadow-2xs rounded-lg ps-8 pe-7",
+          className,
+        )}
         {...props}
       />
+      {value ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => onValueChange("")}
+          className="absolute end-1.5 top-1/2 size-5 -translate-y-1/2 p-0 text-muted-foreground hover:text-foreground rounded-md"
+        >
+          <XIcon className="size-3" />
+          <span className="sr-only">Clear</span>
+        </Button>
+      ) : null}
     </div>
   );
 });
@@ -77,13 +101,11 @@ export const ThreadListRoot: FC<
   return (
     <ThreadListPrimitive.Root
       data-slot="aui_thread-list-root"
-      className={cn("flex flex-col gap-0.5", className)}
+      className={cn("flex w-full min-w-0 flex-col gap-1", className)}
       {...props}
     />
   );
 };
-
-import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
 
 export const ThreadListItems: FC<
   ComponentPropsWithoutRef<"div"> & { searchQuery?: string }
@@ -91,14 +113,14 @@ export const ThreadListItems: FC<
   return (
     <div
       data-slot="aui_thread-list-items"
-      className={cn("flex flex-col gap-0.5", className)}
+      className={cn("flex w-full min-w-0 flex-col gap-0.5", className)}
       {...props}
     >
       <AuiIf condition={(s) => s.threads.isLoading}>
         <ThreadListSkeleton />
       </AuiIf>
       <AuiIf condition={(s) => !s.threads.isLoading}>
-        <div className="animate-in fade-in-0 duration-150 ease-out flex flex-col gap-0.5">
+        <div className="animate-in fade-in-0 duration-150 ease-out flex w-full min-w-0 flex-col gap-0.5">
           <ThreadListItemGroups searchQuery={searchQuery} />
         </div>
       </AuiIf>
@@ -108,24 +130,46 @@ export const ThreadListItems: FC<
 
 const DAY_IN_MS = 86_400_000;
 
-const dateGroupLabel = (
+type GroupKey = "today" | "yesterday" | "prev7" | "earlier" | "recent";
+
+const getDateGroupKey = (
   date: Date | undefined,
   startOfToday: number,
-): string => {
-  if (!date || date.getTime() >= startOfToday) return "Today";
-  if (date.getTime() >= startOfToday - DAY_IN_MS) return "Yesterday";
-  return "Earlier";
+): GroupKey => {
+  if (!date) return "recent";
+  const time = date.getTime();
+  if (time >= startOfToday) return "today";
+  if (time >= startOfToday - DAY_IN_MS) return "yesterday";
+  if (time >= startOfToday - 7 * DAY_IN_MS) return "prev7";
+  return "earlier";
 };
 
-type ThreadListGroup = { label: string; indices: number[] };
+type ThreadListGroup = { key: GroupKey; indices: number[] };
 
 const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
   searchQuery = "",
 }) => {
+  const { t } = useI18n();
   const threadIds = useAuiState((s) => s.threads.threadIds);
   const threadItems = useAuiState((s) => s.threads.threadItems);
 
   const query = searchQuery.trim().toLowerCase();
+
+  const getGroupLabel = (key: GroupKey): string => {
+    switch (key) {
+      case "today":
+        return t.chat.groupToday;
+      case "yesterday":
+        return t.chat.groupYesterday;
+      case "prev7":
+        return t.chat.groupPrevious7Days;
+      case "earlier":
+        return t.chat.groupEarlier;
+      case "recent":
+      default:
+        return t.chat.groupRecent;
+    }
+  };
 
   const { filteredIndices, groups } = useMemo(() => {
     const itemsById = new Map(threadItems.map((item) => [item.id, item]));
@@ -135,13 +179,14 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
       .filter(
         ({ id }) =>
           !query ||
-          (itemsById.get(id)?.title || "New Chat")
+          (itemsById.get(id)?.title || t.chat.newChat)
             .toLowerCase()
             .includes(query),
       )
       .map(({ index }) => index);
-    if (!filteredIndices.some((index) => dates[index])) {
-      return { filteredIndices, groups: null };
+
+    if (filteredIndices.length === 0) {
+      return { filteredIndices, groups: [] };
     }
 
     const now = new Date();
@@ -150,51 +195,67 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
       now.getMonth(),
       now.getDate(),
     ).getTime();
+
+    const hasAnyDates = filteredIndices.some((index) => dates[index]);
+
+    if (!hasAnyDates) {
+      return {
+        filteredIndices,
+        groups: [{ key: "recent" as GroupKey, indices: filteredIndices }],
+      };
+    }
+
     const time = (index: number) =>
       dates[index]?.getTime() ?? Number.MAX_SAFE_INTEGER;
     const sorted = [...filteredIndices].sort((a, b) => time(b) - time(a));
 
     const result: ThreadListGroup[] = [];
     for (const index of sorted) {
-      const label = dateGroupLabel(dates[index], startOfToday);
+      const key = getDateGroupKey(dates[index], startOfToday);
       const lastGroup = result[result.length - 1];
-      if (lastGroup?.label === label) {
+      if (lastGroup?.key === key) {
         lastGroup.indices.push(index);
       } else {
-        result.push({ label, indices: [index] });
+        result.push({ key, indices: [index] });
       }
     }
     return { filteredIndices, groups: result };
-  }, [threadIds, threadItems, query]);
+  }, [threadIds, threadItems, query, t.chat.newChat]);
 
   if (query && filteredIndices.length === 0) {
     return (
       <div
         data-slot="aui_thread-list-empty"
-        className="text-muted-foreground px-2.5 py-4 text-sm"
+        className="flex flex-col items-center justify-center gap-2 px-3 py-8 text-center text-muted-foreground/70"
       >
-        No chats found
+        <MessageSquareDashedIcon className="size-8 stroke-1 text-muted-foreground/40" />
+        <span className="text-xs">{t.chat.noChatsFound}</span>
       </div>
     );
   }
 
-  if (!groups) {
-    return filteredIndices.map((index) => (
-      <ThreadListPrimitive.ItemByIndex
-        key={threadIds[index]}
-        index={index}
-        components={{ ThreadListItem }}
-      />
-    ));
+  if (filteredIndices.length === 0) {
+    return (
+      <div
+        data-slot="aui_thread-list-empty-yet"
+        className="flex flex-col items-center justify-center gap-2 px-3 py-8 text-center text-muted-foreground/70"
+      >
+        <MessageSquareIcon className="size-8 stroke-1 text-muted-foreground/40" />
+        <span className="text-xs">{t.chat.noChatsYet}</span>
+      </div>
+    );
   }
 
   return groups.map((group) => (
-    <Fragment key={group.label}>
+    <Fragment key={group.key}>
       <div
         data-slot="aui_thread-list-group-label"
-        className="text-muted-foreground px-2.5 pt-3 pb-1 text-xs font-medium"
+        className="sticky top-0 z-10 bg-background/90 backdrop-blur-xs text-muted-foreground/80 px-2 py-1.5 text-xs font-medium flex items-center gap-1.5 border-b border-border/10 mb-0.5"
       >
-        {group.label}
+        <span>{getGroupLabel(group.key)}</span>
+        <span className="text-[10px] font-normal text-muted-foreground/50">
+          ({group.indices.length})
+        </span>
       </div>
       {group.indices.map((index) => (
         <ThreadListPrimitive.ItemByIndex
@@ -211,6 +272,8 @@ export const ThreadListNew = forwardRef<
   HTMLButtonElement,
   ComponentPropsWithoutRef<typeof Button> & { labelClassName?: string }
 >(({ className, labelClassName, children, ...props }, ref) => {
+  const { t } = useI18n();
+
   return (
     <ThreadListPrimitive.New asChild>
       <Button
@@ -218,23 +281,28 @@ export const ThreadListNew = forwardRef<
         variant="ghost"
         data-slot="aui_thread-list-new"
         className={cn(
-          "hover:bg-muted data-active:bg-muted h-8 justify-start gap-2 rounded-md px-2.5 text-sm font-normal",
+          "group relative flex h-9.5 w-full items-center justify-start gap-2.5 rounded-xl px-3 text-xs font-medium text-foreground bg-muted/30 hover:bg-muted/50 border border-border/30 hover:border-primary/40 transition-all duration-150 shadow-xs active:scale-[0.99] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
           className,
         )}
         {...props}
       >
         {children ?? (
           <>
-            <PlusIcon
+            <span
               data-slot="aui_thread-list-new-icon"
-              className="size-4 shrink-0"
-            />
+              className="flex size-4.5 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-2xs group-hover:scale-105 transition-transform shrink-0"
+            >
+              <PlusIcon className="size-3 stroke-[2.5]" />
+            </span>
             <span
               data-slot="aui_thread-list-new-label"
-              className={cn("whitespace-nowrap", labelClassName)}
+              className={cn("whitespace-nowrap font-medium text-foreground group-hover:text-primary transition-colors", labelClassName)}
             >
-              New Chat
+              {t.chat.newChat}
             </span>
+            <kbd className="ml-auto pointer-events-none hidden sm:inline-flex shrink-0 h-4.5 select-none items-center rounded border border-border/40 bg-muted/40 px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+              ⌘N
+            </kbd>
           </>
         )}
       </Button>
@@ -257,9 +325,10 @@ const ThreadListSkeleton: FC = () => {
           role="status"
           aria-label="Loading chats"
           data-slot="aui_thread-list-skeleton-wrapper"
-          className="flex h-8 items-center rounded-lg bg-muted/20 px-2.5"
+          className="flex h-9 items-center rounded-lg bg-muted/20 px-2.5 gap-2"
           style={{ opacity: 1 - i * 0.18 }}
         >
+          <Skeleton className="size-3.5 rounded-full shrink-0" />
           <Skeleton
             data-slot="aui_thread-list-skeleton"
             className="h-3 w-full rounded-md"
@@ -291,36 +360,56 @@ function formatThreadDate(date: Date | undefined) {
 }
 
 export const ThreadListItem: FC = () => {
+  const { t } = useI18n();
+  const rawTitle = useAuiState((s) => s.threadListItem?.title);
   const lastMessageAt = useAuiState((s) => s.threadListItem?.lastMessageAt);
   const formattedDate = useMemo(() => formatThreadDate(lastMessageAt), [lastMessageAt]);
+
+  const cleanTitle = useMemo(() => {
+    if (!rawTitle) return undefined;
+    // Clean up hardcoded '...' if saved with length <= 50 by old generator
+    if (rawTitle.endsWith("...") && rawTitle.length <= 50) {
+      return rawTitle.slice(0, -3).trim();
+    }
+    return rawTitle;
+  }, [rawTitle]);
 
   return (
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
-      className="group hover:bg-muted focus-visible:bg-muted data-active:bg-muted has-focus-visible:bg-muted has-data-[state=open]:bg-muted relative flex h-8 items-center rounded-md transition-colors focus-visible:outline-none"
+      title={rawTitle || t.chat.newChat}
+      className="group relative flex h-9 w-full min-w-0 items-center rounded-lg px-2 transition-all duration-150 focus-visible:outline-none hover:bg-accent/60 focus-visible:bg-accent/60 data-active:bg-primary/10 data-active:border-primary/20 has-focus-visible:bg-accent/60 has-data-[state=open]:bg-accent/60 select-none cursor-pointer"
     >
+      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 rounded-r-full bg-primary opacity-0 group-data-active:opacity-100 transition-opacity duration-150" />
+      
       <ThreadListItemPrimitive.Trigger
         data-slot="aui_thread-list-item-trigger"
-        className="focus-visible:ring-ring/50 flex h-full min-w-0 flex-1 items-center rounded-md px-2.5 text-start text-sm outline-none group-hover:pe-9 group-has-focus-visible:pe-9 group-has-data-[state=open]:pe-9 group-data-active:pe-9 focus-visible:ring-[3px]"
+        className="focus-visible:ring-ring/50 flex h-full min-w-0 flex-1 items-center gap-2 rounded-md text-start outline-none pe-1 group-hover:pe-7 group-has-focus-visible:pe-7 group-has-data-[state=open]:pe-7 group-data-active:pe-7"
       >
+        <MessageSquareIcon className="size-3.5 shrink-0 text-muted-foreground/60 group-hover:text-foreground group-data-active:text-primary transition-colors ms-0.5" />
+        
         <span
           data-slot="aui_thread-list-item-title"
-          className="min-w-0 flex-1 truncate"
+          className="min-w-0 flex-1 truncate text-xs text-muted-foreground group-hover:text-foreground group-data-active:text-foreground group-data-active:font-medium transition-colors"
         >
-          <ThreadListItemPrimitive.Title fallback="New Chat" />
+          {cleanTitle ?? <ThreadListItemPrimitive.Title fallback={t.chat.newChat} />}
         </span>
+        
         {formattedDate ? (
-          <span className="ml-1.5 shrink-0 text-[10px] text-muted-foreground/50 group-hover:opacity-0 group-data-active:opacity-0 transition-opacity">
+          <span className="ml-1 shrink-0 text-[10px] text-muted-foreground/40 group-data-active:text-muted-foreground/60 group-hover:hidden group-data-active:group-hover:hidden font-mono">
             {formattedDate}
           </span>
         ) : null}
       </ThreadListItemPrimitive.Trigger>
+
       <ThreadListItemMore formattedDate={formattedDate} />
     </ThreadListItemPrimitive.Root>
   );
 };
 
 const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) => {
+  const { t } = useI18n();
+
   return (
     <ThreadListItemMorePrimitive.Root sharedFocusGroup>
       <ThreadListItemMorePrimitive.Trigger asChild>
@@ -328,7 +417,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
           variant="ghost"
           size="icon"
           data-slot="aui_thread-list-item-more"
-          className="data-[state=open]:bg-accent absolute end-1.5 top-1/2 size-6 -translate-y-1/2 p-0 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 group-data-active:opacity-100 data-[state=open]:opacity-100"
+          className="data-[state=open]:bg-accent absolute end-1.5 top-1/2 size-6.5 -translate-y-1/2 p-0 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 group-data-active:opacity-100 data-[state=open]:opacity-100 transition-opacity rounded-md text-muted-foreground hover:text-foreground"
         >
           <MoreHorizontalIcon className="size-3.5" />
           <span className="sr-only">More options</span>
@@ -339,30 +428,30 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
         align="start"
         sideOffset={6}
         data-slot="aui_thread-list-item-more-content"
-        className="glass-elevated text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-36 overflow-hidden rounded-xl p-1.5"
+        className="glass-elevated text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-36 overflow-hidden rounded-xl p-1.5 shadow-lg border border-border/20"
       >
         {formattedDate ? (
           <div className="px-2.5 py-1.5 text-[10px] font-medium text-muted-foreground/70 border-b border-border/15 mb-1 flex items-center justify-between">
-            <span>Created</span>
+            <span>{t.chat.created}</span>
             <span className="font-mono text-foreground/80">{formattedDate}</span>
           </div>
         ) : null}
         <ThreadListItemPrimitive.Archive asChild>
           <ThreadListItemMorePrimitive.Item
             data-slot="aui_thread-list-item-more-item"
-            className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
+            className="hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
           >
-            <ArchiveIcon className="size-4" />
-            Archive
+            <ArchiveIcon className="size-3.5 text-muted-foreground" />
+            {t.chat.archive}
           </ThreadListItemMorePrimitive.Item>
         </ThreadListItemPrimitive.Archive>
         <ThreadListItemPrimitive.Delete asChild>
           <ThreadListItemMorePrimitive.Item
             data-slot="aui_thread-list-item-more-item"
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs outline-none select-none transition-colors"
           >
-            <TrashIcon className="size-4" />
-            Delete
+            <TrashIcon className="size-3.5" />
+            {t.chat.delete}
           </ThreadListItemMorePrimitive.Item>
         </ThreadListItemPrimitive.Delete>
       </ThreadListItemMorePrimitive.Content>

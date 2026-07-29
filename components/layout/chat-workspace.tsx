@@ -59,9 +59,9 @@ const ThreadTitle: FC = () => {
 };
 
 const CHAT_LIST_WIDTH_KEY = "chat-lab:chat-list-width";
-const DEFAULT_CHAT_LIST_WIDTH = 240;
-const MIN_CHAT_LIST_WIDTH = 180;
-const MAX_CHAT_LIST_WIDTH = 400;
+const DEFAULT_CHAT_LIST_WIDTH = 260;
+const MIN_CHAT_LIST_WIDTH = 210;
+const MAX_CHAT_LIST_WIDTH = 460;
 
 interface ThreadRailProps {
   collapsed?: boolean;
@@ -135,12 +135,7 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
       )}
     >
       <div className="flex h-full w-full flex-col min-w-[200px]">
-        <ThreadListRoot className="relative flex-1 overflow-y-auto p-2">
-          <ThreadListNew className="w-full gap-2 px-2.5 has-[>svg]:px-2.5" />
-          <div className="mt-2">
-            <ThreadListItems />
-          </div>
-        </ThreadListRoot>
+        <ThreadList />
       </div>
 
       {/* Resizable Drag Handle */}
