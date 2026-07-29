@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { PlayIcon, PauseIcon, RotateCcwIcon, HeartPulseIcon, SparklesIcon } from "lucide-react";
+import { PlayIcon, PauseIcon, RotateCcwIcon, HeartPulseIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { BREATH_PATTERNS } from "@/lib/wellness/store";
 import type { BreathPattern } from "@/lib/wellness/types";
@@ -87,30 +86,49 @@ export function BreathworkSection() {
 
   const getPhaseInstruction = () => {
     switch (phase) {
-      case "inhale": return "Hít vào từ từ (Inhale)";
-      case "holdIn": return "Giữ nín thở (Hold)";
-      case "exhale": return "Thở ra chậm rãi (Exhale)";
-      case "holdOut": return "Nghỉ nín thở (Hold)";
+      case "inhale":  return "Hít vào từ từ";
+      case "holdIn":  return "Giữ nín thở";
+      case "exhale":  return "Thở ra chậm rãi";
+      case "holdOut": return "Nghỉ nín thở";
+    }
+  };
+
+  const getPhaseEn = () => {
+    switch (phase) {
+      case "inhale":  return "Inhale";
+      case "holdIn":  return "Hold";
+      case "exhale":  return "Exhale";
+      case "holdOut": return "Hold Out";
     }
   };
 
   const getOrbScale = () => {
     if (!isActive) return 1;
     switch (phase) {
-      case "inhale": return 1.35;
-      case "holdIn": return 1.35;
-      case "exhale": return 0.85;
-      case "holdOut": return 0.85;
+      case "inhale":  return 1.28;
+      case "holdIn":  return 1.28;
+      case "exhale":  return 0.82;
+      case "holdOut": return 0.82;
     }
   };
 
-  const getOrbColor = () => {
-    if (isCompleted) return "from-emerald-400 via-teal-300 to-emerald-500 shadow-[0_0_90px_rgba(16,185,129,0.7)]";
+  const getOrbGradient = () => {
+    if (isCompleted) return "from-emerald-400 via-teal-300 to-emerald-500";
     switch (phase) {
-      case "inhale": return "from-emerald-400 via-teal-400 to-cyan-500 shadow-[0_0_80px_rgba(16,185,129,0.6)]";
-      case "holdIn": return "from-amber-400 via-orange-400 to-yellow-500 shadow-[0_0_80px_rgba(245,158,11,0.6)]";
-      case "exhale": return "from-teal-400 via-emerald-500 to-blue-500 shadow-[0_0_80px_rgba(20,184,166,0.6)]";
-      case "holdOut": return "from-indigo-400 via-purple-500 to-blue-600 shadow-[0_0_80px_rgba(99,102,241,0.6)]";
+      case "inhale":  return "from-emerald-400 via-teal-400 to-cyan-500";
+      case "holdIn":  return "from-amber-400 via-orange-400 to-yellow-500";
+      case "exhale":  return "from-teal-400 via-emerald-500 to-blue-500";
+      case "holdOut": return "from-indigo-400 via-purple-500 to-blue-600";
+    }
+  };
+
+  const getOrbGlow = () => {
+    if (isCompleted) return "shadow-[0_0_70px_rgba(16,185,129,0.7)]";
+    switch (phase) {
+      case "inhale":  return "shadow-[0_0_60px_rgba(16,185,129,0.6)]";
+      case "holdIn":  return "shadow-[0_0_60px_rgba(245,158,11,0.6)]";
+      case "exhale":  return "shadow-[0_0_60px_rgba(20,184,166,0.6)]";
+      case "holdOut": return "shadow-[0_0_60px_rgba(99,102,241,0.6)]";
     }
   };
 
@@ -135,133 +153,165 @@ export function BreathworkSection() {
   };
 
   return (
-    <div className="flex flex-col gap-8 max-w-4xl mx-auto w-full">
-      {/* Pattern Selector Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {BREATH_PATTERNS.map((p) => {
-          const selected = selectedPattern.id === p.id;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setSelectedPattern(p)}
-              className={cn(
-                "rounded-[26px] border p-5 text-left transition-all duration-300 cursor-pointer flex flex-col gap-2.5 relative overflow-hidden",
-                selected
-                  ? "border-emerald-500 bg-emerald-500/15 shadow-[0_0_30px_rgba(16,185,129,0.25)] ring-1 ring-emerald-500/50"
-                  : "border-emerald-500/20 bg-slate-100/80 dark:bg-black/40 hover:bg-emerald-500/10 hover:border-emerald-500/40"
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
-                  {p.category}
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-200/80 dark:bg-black/60 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+    <div className="flex flex-col h-full gap-2">
+
+      {/* ── Pattern Selector Row ── */}
+      <div className="shrink-0 rounded-xl border border-border/40 glass-surface p-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider shrink-0 pl-1 pr-2 border-r border-border/30">
+          Bài
+        </span>
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-1">
+          {BREATH_PATTERNS.map((p) => {
+            const selected = selectedPattern.id === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setSelectedPattern(p)}
+                className={cn(
+                  "flex items-center gap-1.5 shrink-0 rounded-lg border px-2.5 py-1.5 transition-all duration-200 cursor-pointer",
+                  selected
+                    ? "border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shadow-sm"
+                    : "border-border/50 bg-card/60 text-muted-foreground hover:text-foreground hover:border-emerald-500/40 hover:bg-emerald-500/10"
+                )}
+              >
+                <div className="flex flex-col gap-0">
+                  <span className="text-[9px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 whitespace-nowrap leading-tight">
+                    {p.category}
+                  </span>
+                  <span className="text-[11px] font-bold whitespace-nowrap leading-tight">{p.name}</span>
+                </div>
+                <span className={cn(
+                  "px-1.5 py-0.5 rounded-md text-[9px] font-mono border whitespace-nowrap shrink-0 leading-tight",
+                  selected
+                    ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-700 dark:text-emerald-300"
+                    : "bg-muted/60 border-border/40 text-muted-foreground"
+                )}>
                   {p.inhaleSec}-{p.holdInSec}-{p.exhaleSec}-{p.holdOutSec}
                 </span>
-              </div>
-              <h4 className="text-sm font-black text-slate-900 dark:text-white">{p.name}</h4>
-              <p className="text-xs text-slate-600 dark:text-emerald-100/60 leading-relaxed font-normal line-clamp-2">
-                {p.description}
-              </p>
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* 3D Organic Breathing Sanctuary Orb Visualizer */}
-      <div className="rounded-[40px] border border-emerald-500/25 bg-slate-100/90 dark:bg-gradient-to-b dark:from-[#091714]/90 dark:to-[#040c0a]/95 p-6 sm:p-10 pt-8 sm:pt-10 shadow-xl backdrop-blur-3xl flex flex-col items-center justify-center gap-8 relative overflow-hidden">
-        <div className="flex flex-col items-center text-center gap-2.5 z-10 pt-2 sm:pt-4">
+      {/* ── Main Orb Panel ── flex-1 fill, 3-zone layout: top / center / bottom */}
+      <div className="flex-1 min-h-0 rounded-2xl border border-emerald-500/25 bg-slate-50/90 dark:bg-gradient-to-b dark:from-[#091714] dark:to-[#030a08] shadow-xl backdrop-blur-3xl overflow-hidden flex flex-col">
+
+        {/* Zone 1 — Status (top, shrink-0) */}
+        <div className="flex flex-col items-center pt-5 pb-2 shrink-0 gap-1 px-4">
           <span
             className={cn(
-              "px-4 py-1.5 rounded-full text-xs font-black tracking-wide flex items-center gap-2 shadow-xs border transition-all duration-300",
+              "px-3.5 py-1 rounded-full text-xs font-black tracking-wide flex items-center gap-1.5 border transition-all duration-300",
               isCompleted
                 ? "bg-emerald-500/25 border-emerald-400 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.4)]"
-                : "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                : "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-300"
             )}
           >
-            <HeartPulseIcon className="size-4 text-rose-500 dark:text-rose-400 animate-pulse" />
+            <HeartPulseIcon className="size-3.5 text-rose-400 animate-pulse" />
             {isCompleted
-              ? `🎉 Hoàn Thành ${selectedPattern.totalCycles} / ${selectedPattern.totalCycles} Vòng Thở!`
+              ? `🎉 Hoàn Thành ${selectedPattern.totalCycles}/${selectedPattern.totalCycles} Vòng!`
               : `Vòng Thở: ${Math.min(completedCycles, selectedPattern.totalCycles)} / ${selectedPattern.totalCycles}`}
           </span>
-          <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 tracking-tight">
-            {isCompleted ? "Bài tập hoàn tất — Tâm trí đã thả lỏng ✨" : getPhaseInstruction()}
-          </h3>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={isCompleted ? "done" : phase}
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.18 }}
+              className="text-center"
+            >
+              {isCompleted ? (
+                <p className="text-base font-black text-slate-900 dark:text-white">
+                  Bài tập hoàn tất — Tâm trí đã thả lỏng ✨
+                </p>
+              ) : (
+                <div className="flex flex-col items-center">
+                  <p className="text-xl font-black text-slate-900 dark:text-white">{getPhaseInstruction()}</p>
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-widest">
+                    {getPhaseEn()}
+                  </p>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
-        {/* Dynamic Concentric Breathing Orb */}
-        <div className="relative size-64 sm:size-80 flex items-center justify-center my-2 sm:my-4">
-          {/* Concentric Wave Rings */}
-          <motion.div
-            animate={{ scale: getOrbScale() * 1.25, opacity: [0.1, 0.4, 0.1] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute inset-0 rounded-full border border-emerald-400/30 pointer-events-none"
-          />
-          <motion.div
-            animate={{ scale: getOrbScale() * 1.1, opacity: [0.2, 0.6, 0.2] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute inset-4 rounded-full border border-teal-400/40 pointer-events-none"
-          />
+        {/* Zone 2 — Orb (flex-1, centered) */}
+        <div className="flex-1 min-h-0 flex items-center justify-center py-2">
+          <div className="relative size-44 sm:size-52 flex items-center justify-center">
+            {/* Outer rings */}
+            <motion.div
+              animate={{ scale: getOrbScale() * 1.22, opacity: [0.08, 0.32, 0.08] }}
+              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+              className="absolute inset-0 rounded-full border border-emerald-400/30 pointer-events-none"
+            />
+            <motion.div
+              animate={{ scale: getOrbScale() * 1.08, opacity: [0.15, 0.5, 0.15] }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              className="absolute inset-3 rounded-full border border-teal-400/40 pointer-events-none"
+            />
 
-          {/* Core Animated Bio-Orb */}
-          <motion.div
-            animate={{ scale: getOrbScale() }}
-            transition={{ duration: 1.2, ease: "easeInOut" }}
-            className={cn(
-              "relative size-56 sm:size-64 rounded-full bg-gradient-to-br border-2 border-white/20 flex flex-col items-center justify-center backdrop-blur-2xl transition-all duration-700",
-              getOrbColor()
-            )}
-          >
-            <span className="font-mono text-6xl font-black text-white drop-shadow-lg">
-              {isCompleted ? "✓" : phaseSecondsLeft}
-            </span>
-            <span className="text-xs font-black text-white/80 uppercase tracking-widest mt-1">
-              {isCompleted ? "HOÀN THÀNH" : "GIÂY"}
-            </span>
-          </motion.div>
+            {/* Core Orb */}
+            <motion.div
+              animate={{ scale: getOrbScale() }}
+              transition={{ duration: 1.2, ease: "easeInOut" }}
+              className={cn(
+                "relative size-40 sm:size-48 rounded-full bg-gradient-to-br border-2 border-white/20 flex flex-col items-center justify-center backdrop-blur-2xl transition-all duration-700",
+                getOrbGradient(),
+                getOrbGlow()
+              )}
+            >
+              <span className="font-mono text-5xl font-black text-white drop-shadow-lg">
+                {isCompleted ? "✓" : phaseSecondsLeft}
+              </span>
+              <span className="text-[10px] font-black text-white/80 uppercase tracking-widest mt-0.5">
+                {isCompleted ? "HOÀN THÀNH" : "GIÂY"}
+              </span>
+            </motion.div>
+          </div>
         </div>
 
-        {/* Controls */}
-        <div className="flex items-center gap-4 z-10 pb-2">
-          <Button
-            size="lg"
-            onClick={handleToggleStart}
-            className={cn(
-              "gap-2.5 font-black text-sm rounded-full px-9 py-6 shadow-xl transition-all duration-300 hover:scale-105",
-              isCompleted
-                ? "bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 text-black shadow-[0_0_30px_rgba(16,185,129,0.5)]"
-                : isActive
-                ? "bg-amber-500 hover:bg-amber-400 text-black shadow-[0_0_30px_rgba(245,158,11,0.4)]"
-                : "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-black shadow-[0_0_30px_rgba(16,185,129,0.4)]"
-            )}
-          >
-            {isCompleted ? (
-              <>
-                <RotateCcwIcon className="size-5 fill-current" />
-                Thực hiện lại
-              </>
-            ) : isActive ? (
-              <>
-                <PauseIcon className="size-5 fill-current" />
-                Tạm dừng
-              </>
-            ) : (
-              <>
-                <PlayIcon className="size-5 fill-current text-black" />
-                Bắt đầu Hít Thở
-              </>
-            )}
-          </Button>
+        {/* Zone 3 — Controls (bottom, shrink-0) */}
+        <div className="flex flex-col items-center gap-3 pb-5 pt-2 shrink-0">
+          <div className="flex items-center gap-3">
+            <Button
+              size="default"
+              onClick={handleToggleStart}
+              className={cn(
+                "gap-2 font-black text-sm rounded-full px-8 py-5 shadow-xl transition-all duration-300 hover:scale-105",
+                isCompleted
+                  ? "bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 text-black shadow-[0_0_25px_rgba(16,185,129,0.5)]"
+                  : isActive
+                  ? "bg-amber-500 hover:bg-amber-400 text-black shadow-[0_0_25px_rgba(245,158,11,0.4)]"
+                  : "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-black shadow-[0_0_25px_rgba(16,185,129,0.4)]"
+              )}
+            >
+              {isCompleted ? (
+                <><RotateCcwIcon className="size-4" />Thực hiện lại</>
+              ) : isActive ? (
+                <><PauseIcon className="size-4 fill-current" />Tạm dừng</>
+              ) : (
+                <><PlayIcon className="size-4 fill-current" />Bắt đầu Hít Thở</>
+              )}
+            </Button>
 
-          <Button
-            size="lg"
-            variant="outline"
-            onClick={handleReset}
-            className="rounded-full size-12 p-0 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/10"
-          >
-            <RotateCcwIcon className="size-5" />
-          </Button>
+            <Button
+              size="icon"
+              variant="outline"
+              onClick={handleReset}
+              className="rounded-full size-11 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15 bg-transparent"
+            >
+              <RotateCcwIcon className="size-4" />
+            </Button>
+          </div>
+
+          {/* Pattern desc */}
+          <p className="text-[10px] text-slate-400 dark:text-emerald-100/30 text-center max-w-xs px-4">
+            {selectedPattern.description}
+          </p>
         </div>
       </div>
     </div>
