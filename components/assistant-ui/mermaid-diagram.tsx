@@ -178,6 +178,57 @@ function MermaidZoom({ svg, children }: MermaidZoomProps) {
   );
 }
 
+function sanitizeMermaidCode(raw: string): string {
+  let cleaned = raw.trim();
+
+  // 1. If gantt chart, auto-convert to flowchart TD so beautiful-mermaid can render it cleanly
+  if (cleaned.startsWith("gantt")) {
+    const lines = cleaned.split("\n");
+    const titleMatch = lines.find((l) => l.trim().startsWith("title"));
+    const titleText = titleMatch ? titleMatch.replace("title", "").trim() : "Lịch trình";
+    const tasks: Array<{ section: string; name: string; time: string }> = [];
+    let currentSection = "Tổng quan";
+
+    for (const l of lines) {
+      const line = l.trim();
+      if (line.startsWith("section")) {
+        currentSection = line.replace("section", "").trim();
+      } else if (line.includes(":") && !line.startsWith("dateFormat") && !line.startsWith("axisFormat")) {
+        const parts = line.split(":");
+        const rawName = parts[0].trim().replace(/^(🔴|🟢|🔵|🟡)\s*/, "");
+        const meta = parts[1] ? parts[1].split(",").map((s) => s.trim()) : [];
+        const timeStr = meta[1] || meta[0] || "";
+        tasks.push({ section: currentSection, name: rawName, time: timeStr });
+      }
+    }
+
+    if (tasks.length > 0) {
+      const flowchartLines = [
+        "flowchart TD",
+        `    HEAD["📅 ${titleText}"]`,
+      ];
+      let prevId = "HEAD";
+      tasks.forEach((t, idx) => {
+        const id = `node_${idx}`;
+        const timeLabel = t.time ? `<br/>⏱️ ${t.time}` : "";
+        flowchartLines.push(`    ${id}["${t.section}: ${t.name}${timeLabel}"]`);
+        flowchartLines.push(`    ${prevId} --> ${id}`);
+        prevId = id;
+      });
+      return flowchartLines.join("\n");
+    }
+  }
+
+  // 2. Fix nested brackets inside quoted labels: e.g. N["... [H1] ..."] -> N["... (H1) ..."]
+  cleaned = cleaned.replace(/(\[[^\]]*?"[^"]*?)\[([^\]]+)\]([^"]*?"\])/g, "$1($2)$3");
+  cleaned = cleaned.replace(/(\[[^\]]*?"[^"]*?)\[([^\]]+)\]([^"]*?"\])/g, "$1($2)$3"); // 2nd pass
+
+  // 3. Fix unescaped asterisks inside quoted labels: e.g. N["*Entry ..."] -> N["Entry ..."]
+  cleaned = cleaned.replace(/(\w+\["[^"]*?)\*+([^"]*?"\])/g, "$1$2");
+
+  return cleaned;
+}
+
 /**
  * Mermaid diagram component using `beautiful-mermaid` for synchronous SVG rendering.
  * Streaming-aware: shows skeleton while stream is running, renders once complete.
@@ -198,9 +249,10 @@ const MermaidDiagramImpl: FC<MermaidDiagramProps> = ({
 
   const result = useMemo(() => {
     if (!isComplete) return null;
+    const safeCode = sanitizeMermaidCode(code);
     try {
       return {
-        svg: renderMermaidSVG(code, {
+        svg: renderMermaidSVG(safeCode, {
           bg: "var(--background)",
           fg: "var(--foreground)",
           muted: "var(--muted-foreground)",
