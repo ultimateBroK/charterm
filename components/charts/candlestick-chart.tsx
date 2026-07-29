@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { memo, useId, useMemo } from "react";
 
 import {
   Card,
@@ -73,8 +73,8 @@ export type CandlestickChartProps = {
 
 function formatTick(v: number) {
   if (Math.abs(v) >= 1000) return v.toFixed(0);
-  if (Math.abs(v) >= 10) return v.toFixed(2);
-  return v.toPrecision(4);
+  if (Math.abs(v) >= 100) return v.toFixed(2);
+  return v.toFixed(4);
 }
 
 function domainWithExtras(
@@ -82,40 +82,42 @@ function domainWithExtras(
   levels: ChartLevel[] | undefined,
   bands: ChartBand[] | undefined,
   overlays: ChartOverlaySeries[] | undefined,
-  fitOverlays: boolean,
+  fit = true,
 ): [number, number] {
-  let [yMin, yMax] = candleYDomain(data);
-  if (!fitOverlays) return [yMin, yMax];
+  let [min, max] = candleYDomain(data);
+  if (!fit) return [min, max];
 
-  const push = (v: number | null | undefined) => {
-    if (typeof v === "number" && Number.isFinite(v)) {
-      yMin = Math.min(yMin, v);
-      yMax = Math.max(yMax, v);
+  for (const l of levels ?? []) {
+    if (!Number.isNaN(l.price)) {
+      min = Math.min(min, l.price);
+      max = Math.max(max, l.price);
     }
-  };
-
-  for (const l of levels ?? []) push(l.price);
+  }
   for (const b of bands ?? []) {
-    push(b.top);
-    push(b.bottom);
+    if (!Number.isNaN(b.top) && !Number.isNaN(b.bottom)) {
+      min = Math.min(min, b.top, b.bottom);
+      max = Math.max(max, b.top, b.bottom);
+    }
   }
   for (const o of overlays ?? []) {
-    for (const v of o.values) push(v);
+    for (const v of o.values) {
+      if (typeof v === "number" && !Number.isNaN(v)) {
+        min = Math.min(min, v);
+        max = Math.max(max, v);
+      }
+    }
   }
-
-  if (yMin === yMax) {
-    const pad = Math.abs(yMin) * 0.01 || 1;
-    return [yMin - pad, yMax + pad];
-  }
-  const pad = (yMax - yMin) * 0.06;
-  return [yMin - pad, yMax + pad];
+  
+  if (min === max) return [min - 1, max + 1];
+  const pad = (max - min) * 0.06;
+  return [min - pad, max + pad];
 }
 
 /**
  * Pure SVG candlestick chart with auto Y-domain, optional EMA overlays,
  * horizontal levels, and zone bands.
  */
-export function CandlestickChart({
+export const CandlestickChart = memo(function CandlestickChart({
   id,
   title,
   description,
@@ -461,4 +463,4 @@ export function CandlestickChart({
       <CardContent className="pt-0">{plot}</CardContent>
     </Card>
   );
-}
+});
