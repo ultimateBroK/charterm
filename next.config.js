@@ -12,6 +12,9 @@ const nextConfig = {
   transpilePackages: ["@assistant-ui/react", "@assistant-ui/react-ai-sdk"],
   // Gate TradFi is pure HTTP fetch; no node-native deps needed
   serverExternalPackages: [],
+  experimental: {
+    optimizePackageImports: ["lucide-react", "@xyflow/react", "@assistant-ui/react", "recharts"],
+  },
   turbopack: {
     // Silence multi-lockfile workspace root warning
     root: __dirname,
