@@ -77,7 +77,7 @@ export function DashboardShell({
     }
   });
   const [contentVisible, setContentVisible] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
+    if (typeof window === "undefined") return true;
     try {
       const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
       const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
@@ -238,6 +238,7 @@ export function DashboardShell({
        * jarring reflow when we switch to visible.
        */}
       <div
+        suppressHydrationWarning
         className={cn(
           "relative flex h-full w-full overflow-hidden gap-2",
           contentVisible
