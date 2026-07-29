@@ -1,10 +1,14 @@
 "use client";
 
 import type { SessionWindow } from "@/lib/forex/sessions/definitions";
-import { isInWindow } from "@/lib/forex/sessions/definitions";
+import { isInWindow, windowMinuteOfDay } from "@/lib/forex/sessions/definitions";
 import {
   formatRangeDual,
   formatRemaining,
+  minToHhMm,
+  nyUtcOffsetMin,
+  shiftMin,
+  toUtcClockWindow,
   windowProgress,
   windowRemainingMin,
 } from "@/lib/forex/sessions/window-math";
@@ -19,7 +23,9 @@ import { cn } from "@/lib/utils";
 function WindowRow({
   label,
   rangeUtc,
+  labelUtc = LABEL_UTC,
   rangeUtc7,
+  labelUtc7 = LABEL_UTC7,
   active,
   progress,
   remaining,
@@ -27,7 +33,9 @@ function WindowRow({
 }: {
   label: string;
   rangeUtc: string;
+  labelUtc?: string;
   rangeUtc7: string;
+  labelUtc7?: string;
   active: boolean;
   progress?: number | null;
   remaining?: number | null;
@@ -81,11 +89,11 @@ function WindowRow({
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] tabular-nums">
             <span className="text-muted-foreground">
               {rangeUtc}{" "}
-              <span className="text-muted-foreground/60">{LABEL_UTC}</span>
+              <span className="text-muted-foreground/60">{labelUtc}</span>
             </span>
             <span className="text-primary">
               {rangeUtc7}{" "}
-              <span className="text-muted-foreground/60">{LABEL_UTC7}</span>
+              <span className="text-muted-foreground/60">{labelUtc7}</span>
             </span>
           </div>
         </div>
@@ -109,19 +117,26 @@ function WindowRow({
 
 export function SessionWindowList({
   windows,
+  at,
   minuteOfDay,
   accent,
   className,
 }: {
   windows: SessionWindow[];
-  minuteOfDay: number;
+  at?: Date | number | string;
+  minuteOfDay?: number;
   accent: "emerald" | "amber";
   className?: string;
 }) {
+  const ts = at != null ? (typeof at === "string" ? new Date(at) : at) : new Date();
+  const dateObj = typeof ts === "number" ? new Date(ts) : ts;
+
   // Active first, then by start
   const sorted = [...windows].sort((a, b) => {
-    const aa = isInWindow(minuteOfDay, a) ? 0 : 1;
-    const bb = isInWindow(minuteOfDay, b) ? 0 : 1;
+    const mA = windowMinuteOfDay(dateObj, a);
+    const mB = windowMinuteOfDay(dateObj, b);
+    const aa = isInWindow(mA, a) ? 0 : 1;
+    const bb = isInWindow(mB, b) ? 0 : 1;
     if (aa !== bb) return aa - bb;
     return a.startMin - b.startMin;
   });
@@ -129,17 +144,32 @@ export function SessionWindowList({
   return (
     <div className={cn("space-y-1.5", className)}>
       {sorted.map((w) => {
+        const isNy = w.tz === "America/New_York";
+        const mWin = windowMinuteOfDay(dateObj, w);
+        const utcWin = toUtcClockWindow(w, dateObj);
         const dual = formatRangeDual(w.startMin, w.endMin);
-        const active = isInWindow(minuteOfDay, w);
+
+        const rangeUtc = dual.utc;
+        const labelUtc = isNy ? "ET" : LABEL_UTC;
+        const rangeUtc7 = isNy
+          ? `${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))}`
+          : dual.utc7;
+
+        const active = isInWindow(mWin, w);
+        const progress = windowProgress(mWin, w);
+        const remaining = windowRemainingMin(mWin, w);
+
         return (
           <WindowRow
             key={w.id}
             label={w.label}
-            rangeUtc={dual.utc}
-            rangeUtc7={dual.utc7}
+            rangeUtc={rangeUtc}
+            labelUtc={labelUtc}
+            rangeUtc7={rangeUtc7}
+            labelUtc7={LABEL_UTC7}
             active={active}
-            progress={windowProgress(minuteOfDay, w)}
-            remaining={windowRemainingMin(minuteOfDay, w)}
+            progress={progress}
+            remaining={remaining}
             accent={accent}
           />
         );
@@ -158,7 +188,9 @@ export function SilverBulletList({
   className?: string;
 }) {
   const ts = typeof at === "string" ? new Date(at) : at;
-  const mEt = nyMinuteOfDay(ts);
+  const dateObj = typeof ts === "number" ? new Date(ts) : ts;
+  const mEt = nyMinuteOfDay(dateObj);
+  const offset = nyUtcOffsetMin(dateObj);
 
   const fmtEt = (min: number) => {
     const h = Math.floor(min / 60);
@@ -178,12 +210,21 @@ export function SilverBulletList({
           progress = dur > 0 ? elapsed / dur : 0;
           remaining = Math.max(0, w.endMinEt - mEt);
         }
+
+        const utcStart = (((w.startMinEt + offset) % (24 * 60)) + (24 * 60)) % (24 * 60);
+        const utcEnd = (((w.endMinEt + offset) % (24 * 60)) + (24 * 60)) % (24 * 60);
+
+        const utc7Start = shiftMin(utcStart, 7);
+        const utc7End = shiftMin(utcEnd, 7);
+
         return (
           <WindowRow
             key={w.id}
             label={w.label.replace(" Silver Bullet", "")}
             rangeUtc={`${fmtEt(w.startMinEt)}–${fmtEt(w.endMinEt)}`}
-            rangeUtc7="ET (NY)"
+            labelUtc="ET"
+            rangeUtc7={`${minToHhMm(utc7Start)}–${minToHhMm(utc7End)}`}
+            labelUtc7={LABEL_UTC7}
             active={active}
             progress={progress}
             remaining={remaining}
