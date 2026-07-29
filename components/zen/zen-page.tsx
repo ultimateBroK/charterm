@@ -52,7 +52,7 @@ export function ZenPage() {
   return (
     <div className="relative min-h-dvh w-full bg-background text-foreground dark:bg-[#030605] dark:text-foreground flex flex-col md:flex-row antialiased selection:bg-emerald-500/30 overflow-x-hidden font-sans transition-colors duration-300 pb-[max(1rem,env(safe-area-inset-bottom))]">
       {/* Netflix Cinematic Intro Overlay */}
-      {mounted && showNetflixTransition && (
+      {showNetflixTransition && (
         <NetflixTransition onComplete={() => setShowNetflixTransition(false)} />
       )}
 
@@ -68,7 +68,7 @@ export function ZenPage() {
         <div className="fixed bottom-[-10%] right-[-5%] size-[500px] bg-teal-400/20 dark:bg-teal-500/15 rounded-full blur-[140px] pointer-events-none animate-pulse" />
 
         {/* Desktop Standalone Zen Sidebar */}
-        <aside className="hidden md:flex w-72 shrink-0 glass-surface border-r border-emerald-500/20 p-5 flex-col justify-between gap-6 backdrop-blur-2xl z-20 min-h-dvh sticky top-0 transition-colors duration-300">
+        <aside className="hidden md:flex w-72 shrink-0 glass-surface border-r border-emerald-500/20 p-5 flex-col justify-between gap-6 backdrop-blur-2xl z-20 h-dvh sticky top-0 overflow-y-auto scrollbar-none transition-colors duration-300">
           <div className="flex flex-col gap-6">
             {/* Top Brand Logo & Return Button */}
             <div className="flex flex-col gap-3">
@@ -220,7 +220,7 @@ export function ZenPage() {
           </header>
 
           {/* Content Body */}
-          <div className="p-3 sm:p-8 max-w-6xl w-full mx-auto flex-1">
+          <div className="p-4 sm:p-8 pt-6 sm:pt-8 pb-16 max-w-6xl w-full mx-auto flex-1">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
