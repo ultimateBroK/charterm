@@ -55,7 +55,7 @@ export function DualClock({
       return (
         <span
           className={cn(
-            "hidden items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted-foreground sm:inline-flex lg:text-[11px]",
+            "hidden items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted-foreground md:inline-flex lg:text-[11px]",
             className,
           )}
           aria-hidden
@@ -120,7 +120,7 @@ export function DualClock({
     return (
       <span
         className={cn(
-          "hidden items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted-foreground sm:inline-flex lg:text-[11px]",
+          "hidden items-center gap-1.5 font-mono text-[10px] tabular-nums text-muted-foreground md:inline-flex lg:text-[11px]",
           className,
         )}
         title={`${pair.utc} ${LABEL_UTC} · ${pair.utc7} ${LABEL_UTC7}`}
@@ -155,7 +155,11 @@ export function DualClock({
   }
 
   // panel
-  const pair = formatTimePair(now);
+  const timePair = formatTimePair(now);
+  const datePair = formatDateTimePair(now);
+  const dateOnlyUtc = datePair.utc.replace(/,?\s*\d{2}:\d{2}:\d{2}/, "");
+  const dateOnlyUtc7 = datePair.utc7.replace(/,?\s*\d{2}:\d{2}:\d{2}/, "");
+
   return (
     <div
       className={cn(
@@ -164,19 +168,25 @@ export function DualClock({
       )}
     >
       <div className="min-w-0">
-        <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-          {LABEL_UTC}
-        </p>
-        <p className="font-mono text-xl font-semibold tracking-tight tabular-nums text-foreground/90">
-          {pair.utc}
+        <div className="flex items-center gap-1.5">
+          <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+            {LABEL_UTC}
+          </p>
+          <span className="text-[10px] font-mono text-muted-foreground/70">{dateOnlyUtc}</span>
+        </div>
+        <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90">
+          {timePair.utc}
         </p>
       </div>
       <div className="min-w-0 text-right">
-        <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-          {LABEL_UTC7}
-        </p>
-        <p className="font-mono text-xl font-semibold tracking-tight tabular-nums text-primary/95">
-          {pair.utc7}
+        <div className="flex items-center justify-end gap-1.5">
+          <span className="text-[10px] font-mono text-muted-foreground/70">{dateOnlyUtc7}</span>
+          <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+            {LABEL_UTC7}
+          </p>
+        </div>
+        <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-primary/95">
+          {timePair.utc7}
         </p>
       </div>
     </div>
