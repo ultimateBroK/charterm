@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EyeIcon, CheckSquareIcon, SquareIcon, PlayIcon, PauseIcon, RotateCcwIcon, SparklesIcon, ShieldCheckIcon } from "lucide-react";
+import {
+  EyeIcon, CheckSquareIcon, SquareIcon,
+  PlayIcon, PauseIcon, RotateCcwIcon, ShieldCheckIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useWellnessStore, POSTURE_STRETCHES } from "@/lib/wellness/store";
 import { cn } from "@/lib/utils";
@@ -12,10 +14,10 @@ import { toast } from "sonner";
 export function PostureEyecareSection() {
   const { completedStretches, toggleStretch, resetStretches } = useWellnessStore();
 
-  const [eyeTimerSeconds, setEyeTimerSeconds] = useState(20 * 60); // 20 minutes
+  const [eyeTimerSeconds, setEyeTimerSeconds] = useState(20 * 60);
   const [isTimerRunning, setIsTimerRunning] = useState(true);
   const [isEyeBreak, setIsEyeBreak] = useState(false);
-  const [breakSecondsLeft, setBreakSecondsLeft] = useState(20); // 20 seconds rest
+  const [breakSecondsLeft, setBreakSecondsLeft] = useState(20);
 
   // 20-20-20 Rule Timer Loop
   useEffect(() => {
@@ -25,16 +27,14 @@ export function PostureEyecareSection() {
       if (!isEyeBreak) {
         setEyeTimerSeconds((prev) => {
           if (prev > 1) return prev - 1;
-          // Trigger Eye Break!
           setIsEyeBreak(true);
           setBreakSecondsLeft(20);
-          toast.info("👀 HẾT 20 PHÚT! Hãy nhắm mắt hoặc nhìn xa 6 mét trong 20 giây!");
+          toast.info("👀 HẾT 20 PHÚT! Hãy nhìn xa 6 mét trong 20 giây!");
           return 20 * 60;
         });
       } else {
         setBreakSecondsLeft((prev) => {
           if (prev > 1) return prev - 1;
-          // Eye Break complete!
           setIsEyeBreak(false);
           toast.success("✅ Đã hoàn thành nghỉ mắt! Tiếp tục làm việc.");
           return 20;
@@ -47,56 +47,76 @@ export function PostureEyecareSection() {
 
   const mins = Math.floor(eyeTimerSeconds / 60);
   const secs = eyeTimerSeconds % 60;
+  const completedCount = completedStretches.length;
+  const totalCount = POSTURE_STRETCHES.length;
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl mx-auto w-full">
-      {/* 20-20-20 Rule Banner */}
-      <Card className="glass-surface p-6 sm:p-8 border border-border/60 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl relative overflow-hidden">
-        <div className="flex items-center gap-4">
-          <div className="size-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-500 shrink-0">
-            <EyeIcon className="size-8 animate-pulse" />
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 h-full">
+      {/* LEFT — Eye Care Timer */}
+      <div className="glass-surface border border-border/40 rounded-2xl flex flex-col overflow-hidden">
+        {/* Card Header */}
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border/30 shrink-0">
+          <div className="size-9 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-500 shrink-0">
+            <EyeIcon className="size-5 animate-pulse" />
           </div>
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="border-cyan-500/30 text-cyan-500 bg-cyan-500/10 text-xs font-bold">
-                QUY TẮC 20-20-20 BẢO VỆ MẮT
-              </Badge>
-            </div>
-            <h3 className="text-xl font-bold text-foreground">Đồng hồ Nhắc Nhở Nhìn Xa & Thư Giãn Mắt</h3>
-            <p className="text-xs text-muted-foreground">
-              Mỗi 20 phút làm việc trước màn hình, hãy nhìn xa 20 feet (6 mét) trong 20 giây để giảm mỏi mắt và cận thị.
-            </p>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <Badge variant="outline" className="border-cyan-500/30 text-cyan-500 bg-cyan-500/10 text-[10px] font-bold w-fit">
+              QUY TẮC 20-20-20
+            </Badge>
+            <h3 className="text-sm font-bold text-foreground leading-tight">Đồng hồ Bảo vệ Mắt</h3>
           </div>
         </div>
 
-        {/* Timer Box */}
-        <div className="flex flex-col items-center gap-2 shrink-0 bg-card/60 p-4 rounded-2xl border border-border/60">
-          {!isEyeBreak ? (
-            <div className="flex flex-col items-center">
-              <span className="font-mono text-3xl font-extrabold text-foreground">
-                {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
-              </span>
-              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mt-0.5">
-                Cho tới lượt nghỉ tiếp
-              </span>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center">
-              <span className="font-mono text-3xl font-extrabold text-cyan-500 animate-pulse">
-                {breakSecondsLeft}s
-              </span>
-              <span className="text-[10px] text-cyan-500 font-bold uppercase tracking-wider mt-0.5">
-                ĐANG NGHỈ MẮT (LOOK 20FT AWAY)
-              </span>
+        {/* Timer Main Display */}
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 p-4">
+          {/* Big Timer Circle */}
+          <div className={cn(
+            "relative size-36 rounded-full flex flex-col items-center justify-center border-4 transition-all duration-500",
+            isEyeBreak
+              ? "border-cyan-400 bg-cyan-500/10 shadow-[0_0_40px_rgba(6,182,212,0.4)]"
+              : "border-emerald-500/40 bg-emerald-500/5 shadow-[0_0_20px_rgba(16,185,129,0.15)]"
+          )}>
+            {!isEyeBreak ? (
+              <>
+                <span className={cn(
+                  "font-mono text-3xl font-extrabold",
+                  isTimerRunning ? "text-foreground" : "text-muted-foreground"
+                )}>
+                  {String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
+                </span>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mt-0.5">
+                  tới lượt nghỉ
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="font-mono text-4xl font-extrabold text-cyan-400 animate-pulse">
+                  {breakSecondsLeft}s
+                </span>
+                <span className="text-[10px] text-cyan-400 font-bold uppercase tracking-wider mt-0.5">
+                  NGHỈ MẮT
+                </span>
+              </>
+            )}
+          </div>
+
+          {/* Break CTA */}
+          {isEyeBreak && (
+            <div className="text-center px-4 py-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 max-w-xs">
+              <p className="text-sm font-bold text-cyan-600 dark:text-cyan-400">👀 Nhìn xa 6 mét (20 feet)</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Nhắm mắt hoặc nhìn ra cửa sổ trong {breakSecondsLeft} giây
+              </p>
             </div>
           )}
 
-          <div className="flex items-center gap-1 mt-1">
+          {/* Controls */}
+          <div className="flex items-center gap-2">
             <Button
               size="sm"
               variant="outline"
               onClick={() => setIsTimerRunning(!isTimerRunning)}
-              className="h-8 text-xs gap-1"
+              className="gap-1.5 h-8 text-xs"
             >
               {isTimerRunning ? <PauseIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
               {isTimerRunning ? "Tạm dừng" : "Tiếp tục"}
@@ -114,57 +134,78 @@ export function PostureEyecareSection() {
               <RotateCcwIcon className="size-3.5" />
             </Button>
           </div>
-        </div>
-      </Card>
 
-      {/* Ergonomic Posture Checklist */}
-      <Card className="glass-surface p-6 border border-border/60 rounded-3xl flex flex-col gap-6 shadow-xl">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <ShieldCheckIcon className="size-6 text-emerald-500" />
-            <div className="flex flex-col">
-              <h3 className="text-lg font-bold text-foreground">Checklist 1 Phút Chỉnh Tư Thế Ngồi Trader</h3>
-              <p className="text-xs text-muted-foreground">Tích chọn các bước giãn cơ để giải xả ngay mỏi vai và lưng.</p>
+          {/* Rule explanation */}
+          <p className="text-[10px] text-muted-foreground text-center max-w-[220px] leading-relaxed">
+            Mỗi <strong className="text-foreground">20 phút</strong> làm việc → nhìn xa{" "}
+            <strong className="text-foreground">6m</strong> trong{" "}
+            <strong className="text-foreground">20 giây</strong> để giảm mỏi mắt
+          </p>
+        </div>
+      </div>
+
+      {/* RIGHT — Posture Checklist */}
+      <div className="glass-surface border border-border/40 rounded-2xl flex flex-col overflow-hidden">
+        {/* Card Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border/30 shrink-0">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheckIcon className="size-5 text-emerald-500 shrink-0" />
+            <div className="flex flex-col gap-0.5">
+              <h3 className="text-sm font-bold text-foreground leading-tight">Checklist Tư Thế Trader</h3>
+              <p className="text-[10px] text-muted-foreground">
+                Giãn cơ 1 phút — {completedCount}/{totalCount} bước
+              </p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={resetStretches} className="text-xs text-muted-foreground">
-            Làm mới Checklist
+          <Button variant="ghost" size="sm" onClick={resetStretches} className="text-[10px] text-muted-foreground h-7 px-2">
+            Làm mới
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {POSTURE_STRETCHES.map((item) => {
-            const completed = completedStretches.includes(item.id);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => toggleStretch(item.id)}
-                className={cn(
-                  "flex items-start gap-3 p-4 rounded-2xl border text-left transition-all cursor-pointer",
-                  completed
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-foreground"
-                    : "border-border/60 bg-card/40 hover:bg-card/60 text-muted-foreground"
-                )}
-              >
-                {completed ? (
-                  <CheckSquareIcon className="size-5 text-emerald-500 shrink-0 mt-0.5" />
-                ) : (
-                  <SquareIcon className="size-5 text-muted-foreground/40 shrink-0 mt-0.5" />
-                )}
-                <div className="flex flex-col gap-0.5">
-                  <span className={cn("text-sm font-bold", completed && "text-foreground line-through opacity-80")}>
-                    {item.title}
-                  </span>
-                  <span className="text-xs text-muted-foreground/80 leading-relaxed">
-                    {item.description}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+        {/* Progress bar */}
+        <div className="h-1 bg-muted/40 shrink-0">
+          <div
+            className="h-full bg-emerald-500 transition-all duration-500 rounded-r-full"
+            style={{ width: `${totalCount > 0 ? (completedCount / totalCount) * 100 : 0}%` }}
+          />
         </div>
-      </Card>
+
+        {/* Checklist — scrollable within card */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 scrollbar-thin">
+          <div className="grid grid-cols-1 gap-1.5">
+            {POSTURE_STRETCHES.map((item) => {
+              const completed = completedStretches.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => toggleStretch(item.id)}
+                  className={cn(
+                    "flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer",
+                    completed
+                      ? "border-emerald-500/40 bg-emerald-500/8 text-foreground"
+                      : "border-border/40 bg-card/30 hover:bg-card/50 text-muted-foreground"
+                  )}
+                >
+                  {completed ? (
+                    <CheckSquareIcon className="size-4 text-emerald-500 shrink-0 mt-0.5" />
+                  ) : (
+                    <SquareIcon className="size-4 text-muted-foreground/40 shrink-0 mt-0.5" />
+                  )}
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className={cn("text-xs font-bold", completed && "text-foreground line-through opacity-70")}>
+                      {item.title}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground/80 leading-relaxed">
+                      {item.description}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

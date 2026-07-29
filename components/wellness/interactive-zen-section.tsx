@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Volume2Icon, VolumeXIcon, SparklesIcon, MusicIcon, RefreshCwIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Volume2Icon, VolumeXIcon, SparklesIcon, MusicIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -15,46 +13,41 @@ type SoundTrack = {
 };
 
 const SOUND_TRACKS: SoundTrack[] = [
-  { id: "rain", name: "Mưa rơi mái hiên", emoji: "🌧️", type: "rain" },
-  { id: "waves", name: "Sóng biển rì rào", emoji: "🌊", type: "waves" },
-  { id: "forest", name: "Rừng cây & Chim hót", emoji: "🌲", type: "forest" },
-  { id: "fire", name: "Bếp lửa bập bùng", emoji: "🔥", type: "fire" },
-  { id: "cafe", name: "Quán Cafe yên tĩnh", emoji: "☕", type: "cafe" },
+  { id: "rain", name: "Mưa rơi", emoji: "🌧️", type: "rain" },
+  { id: "waves", name: "Sóng biển", emoji: "🌊", type: "waves" },
+  { id: "forest", name: "Rừng cây", emoji: "🌲", type: "forest" },
+  { id: "fire", name: "Bếp lửa", emoji: "🔥", type: "fire" },
+  { id: "cafe", name: "Quán cafe", emoji: "☕", type: "cafe" },
 ];
 
 export function InteractiveZenSection() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
-  const [volume, setVolume] = useState(0.5);
+  const [volume] = useState(0.5);
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const oscillatorNodeRef = useRef<OscillatorNode | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
 
-  // Web Audio Synthesizer Loop for Relaxation Tones / White Noise
+  // Web Audio Synthesizer
   const toggleSoundTrack = (trackId: string) => {
     if (playingTrackId === trackId) {
-      // Stop sound
       if (gainNodeRef.current) {
         gainNodeRef.current.gain.setValueAtTime(0, audioCtxRef.current?.currentTime || 0);
       }
       setPlayingTrackId(null);
     } else {
-      // Start Synthesizer Ambient Noise
       try {
         if (!audioCtxRef.current) {
           audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
         }
         const ctx = audioCtxRef.current;
-        if (ctx.state === "suspended") {
-          ctx.resume();
-        }
+        if (ctx.state === "suspended") ctx.resume();
 
-        // Buffer Noise Generator
         const bufferSize = ctx.sampleRate * 2;
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const output = buffer.getChannelData(0);
         for (let i = 0; i < bufferSize; i++) {
-          output[i] = Math.random() * 2 - 1; // White noise
+          output[i] = Math.random() * 2 - 1;
         }
 
         const whiteNoise = ctx.createBufferSource();
@@ -71,8 +64,8 @@ export function InteractiveZenSection() {
         whiteNoise.connect(filter);
         filter.connect(gainNode);
         gainNode.connect(ctx.destination);
-
         whiteNoise.start();
+
         gainNodeRef.current = gainNode;
         setPlayingTrackId(trackId);
       } catch (err) {
@@ -81,33 +74,41 @@ export function InteractiveZenSection() {
     }
   };
 
-  // Kinetic Particle Physics Canvas
+  // Kinetic Particle Canvas — fills container
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     let animationFrameId: number;
-    let width = (canvas.width = canvas.parentElement?.clientWidth || 600);
-    let height = (canvas.height = 320);
+
+    const resize = () => {
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+    };
+    resize();
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(container);
 
     const particles: { x: number; y: number; vx: number; vy: number; radius: number; color: string }[] = [];
-    const colors = ["#10b981", "#14b8a6", "#06b6d4", "#3b82f6", "#8b5cf6"];
+    const colors = ["#10b981", "#14b8a6", "#06b6d4", "#3b82f6", "#8b5cf6", "#a78bfa"];
 
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 70; i++) {
       particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 1.5,
-        vy: (Math.random() - 0.5) * 1.5,
-        radius: Math.random() * 3 + 2,
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 1.2,
+        vy: (Math.random() - 0.5) * 1.2,
+        radius: Math.random() * 2.5 + 1.5,
         color: colors[Math.floor(Math.random() * colors.length)],
       });
     }
 
-    let mouseX = width / 2;
-    let mouseY = height / 2;
+    let mouseX = canvas.width / 2;
+    let mouseY = canvas.height / 2;
 
     const handleMouseMove = (e: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -118,19 +119,19 @@ export function InteractiveZenSection() {
     canvas.addEventListener("mousemove", handleMouseMove);
 
     const render = () => {
-      ctx.clearRect(0, 0, width, height);
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
 
-      // Draw connections
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
           const dist = Math.sqrt(dx * dx + dy * dy);
-
-          if (dist < 100) {
+          if (dist < 110) {
             ctx.beginPath();
-            ctx.strokeStyle = `rgba(16, 185, 129, ${1 - dist / 100})`;
-            ctx.lineWidth = 0.6;
+            ctx.strokeStyle = `rgba(16, 185, 129, ${(1 - dist / 110) * 0.5})`;
+            ctx.lineWidth = 0.5;
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
             ctx.stroke();
@@ -138,21 +139,18 @@ export function InteractiveZenSection() {
         }
       }
 
-      // Update & Draw particles
       particles.forEach((p) => {
         p.x += p.vx;
         p.y += p.vy;
+        if (p.x < 0 || p.x > w) p.vx *= -1;
+        if (p.y < 0 || p.y > h) p.vy *= -1;
 
-        if (p.x < 0 || p.x > width) p.vx *= -1;
-        if (p.y < 0 || p.y > height) p.vy *= -1;
-
-        // Mouse attraction physics
         const mdx = mouseX - p.x;
         const mdy = mouseY - p.y;
         const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
-        if (mdist < 120) {
-          p.x += (mdx / mdist) * 0.8;
-          p.y += (mdy / mdist) * 0.8;
+        if (mdist < 130) {
+          p.x += (mdx / mdist) * 0.9;
+          p.y += (mdy / mdist) * 0.9;
         }
 
         ctx.beginPath();
@@ -169,26 +167,25 @@ export function InteractiveZenSection() {
     return () => {
       cancelAnimationFrame(animationFrameId);
       canvas.removeEventListener("mousemove", handleMouseMove);
+      ro.disconnect();
     };
   }, []);
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl mx-auto w-full">
-      {/* Ambient Sound Synthesizer */}
-      <Card className="glass-surface p-6 border border-border/60 rounded-3xl flex flex-col gap-4 shadow-xl">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MusicIcon className="size-5 text-emerald-500" />
-            <h3 className="text-base font-bold text-foreground">Bộ Phát Âm Thanh Thiên Nhiên (Ambient Sound)</h3>
-          </div>
+    <div className="flex flex-col h-full gap-2.5">
+      {/* Sound Picker Row — compact pill bar */}
+      <div className="glass-surface border border-border/40 rounded-xl px-3 py-2.5 flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <MusicIcon className="size-3.5 text-emerald-500" />
+          <span className="text-xs font-bold text-foreground">Âm thanh</span>
           {playingTrackId && (
-            <Badge variant="outline" className="text-xs text-emerald-500 border-emerald-500/30 animate-pulse">
-              Đang phát âm thanh thư giãn
+            <Badge variant="outline" className="text-[10px] text-emerald-500 border-emerald-500/30 animate-pulse ml-1">
+              Đang phát
             </Badge>
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-1">
           {SOUND_TRACKS.map((track) => {
             const active = playingTrackId === track.id;
             return (
@@ -197,34 +194,55 @@ export function InteractiveZenSection() {
                 type="button"
                 onClick={() => toggleSoundTrack(track.id)}
                 className={cn(
-                  "flex flex-col items-center justify-center p-3 rounded-2xl border transition-all cursor-pointer gap-1.5 text-center",
+                  "flex items-center gap-1.5 shrink-0 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap",
                   active
-                    ? "border-emerald-500 bg-emerald-500/15 shadow-md ring-1 ring-emerald-500/40 text-foreground"
-                    : "border-border/60 bg-card/40 hover:bg-card/60 text-muted-foreground"
+                    ? "border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shadow-sm ring-1 ring-emerald-500/40"
+                    : "border-border/40 bg-card/40 text-muted-foreground hover:text-foreground hover:bg-card/60"
                 )}
               >
-                <span className="text-2xl">{track.emoji}</span>
-                <span className="text-xs font-semibold">{track.name}</span>
+                <span className="text-sm leading-none">{track.emoji}</span>
+                <span>{track.name}</span>
+                {active ? (
+                  <Volume2Icon className="size-3 text-emerald-500 animate-pulse" />
+                ) : (
+                  <VolumeXIcon className="size-3 opacity-30" />
+                )}
               </button>
             );
           })}
         </div>
-      </Card>
+      </div>
 
-      {/* Interactive Kinetic Particle Canvas */}
-      <Card className="glass-surface p-6 border border-border/60 rounded-3xl flex flex-col gap-4 shadow-xl relative overflow-hidden">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <SparklesIcon className="size-5 text-teal-400" />
-            <h3 className="text-base font-bold text-foreground">Interactive Zen Canvas (Di chuột để tương tác)</h3>
+      {/* Zen Canvas — fills remaining height */}
+      <div className="flex-1 min-h-0 glass-surface border border-border/40 rounded-2xl flex flex-col overflow-hidden">
+        {/* Canvas Header */}
+        <div className="flex items-center justify-between px-3 py-2 border-b border-border/30 shrink-0">
+          <div className="flex items-center gap-1.5">
+            <SparklesIcon className="size-3.5 text-teal-400" />
+            <span className="text-xs font-bold text-foreground">Interactive Zen Canvas</span>
           </div>
-          <span className="text-xs text-muted-foreground">Giải xả căng thẳng tức thì với vật lý hạt</span>
+          <span className="text-[10px] text-muted-foreground">
+            Di chuột để tương tác · Giải xả căng thẳng tức thì
+          </span>
         </div>
 
-        <div className="w-full h-80 rounded-2xl bg-slate-100/90 dark:bg-black/40 border border-emerald-500/20 overflow-hidden relative shadow-inner">
+        {/* Canvas fills remaining space */}
+        <div
+          ref={containerRef}
+          className="flex-1 min-h-0 relative bg-slate-100/90 dark:bg-black/40 overflow-hidden"
+        >
           <canvas ref={canvasRef} className="w-full h-full cursor-crosshair" />
+
+          {/* Overlay hint */}
+          {!playingTrackId && (
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 pointer-events-none">
+              <span className="text-[10px] text-muted-foreground/50 font-medium">
+                Chọn âm thanh phía trên để tăng trải nghiệm thiền định ✨
+              </span>
+            </div>
+          )}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }
