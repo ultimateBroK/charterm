@@ -184,14 +184,64 @@ const MobileThreadSheet: FC = () => {
   );
 };
 
+import { useRouter, usePathname } from "next/navigation";
+import { useAssistantRuntime } from "@assistant-ui/react";
+
+function cleanThreadId(id: string | null | undefined): string {
+  if (!id) return "";
+  return id.replace(/^__LOCALID_/, "");
+}
+
+function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
+  const pathname = usePathname() || "/chat";
+  const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
+  const messagesCount = useAuiState((s) => s.thread.messages.length);
+  const isLoading = useAuiState((s) => s.threads.isLoading);
+  const runtime = useAssistantRuntime();
+
+  const normalizedInitialId = cleanThreadId(initialThreadId);
+  const normalizedMainId = cleanThreadId(mainThreadId);
+
+  // 1. Initial sync from URL route param to assistant-ui state
+  useEffect(() => {
+    if (isLoading || !normalizedInitialId) return;
+    if (normalizedMainId !== normalizedInitialId) {
+      try {
+        void runtime.threads.switchToThread(normalizedInitialId);
+      } catch {
+        /* thread metadata loading */
+      }
+    }
+  }, [isLoading, normalizedInitialId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 2. Continuous sync: update URL to /chat/[threadId] ONLY when conversation has messages
+  useEffect(() => {
+    if (isLoading) return;
+    if (normalizedMainId && (messagesCount > 0 || normalizedInitialId === normalizedMainId)) {
+      const targetPath = `/chat/${normalizedMainId}`;
+      if (pathname !== targetPath) {
+        window.history.replaceState(null, "", targetPath);
+      }
+    } else {
+      if (pathname !== "/chat" && pathname.startsWith("/chat/")) {
+        window.history.replaceState(null, "", "/chat");
+      }
+    }
+  }, [normalizedMainId, messagesCount, pathname, isLoading, normalizedInitialId]);
+
+  return null;
+}
+
 function ChatInner({
   settings,
   onSettingsChange,
   embedInDesk,
+  initialThreadId,
 }: {
   settings: LabSettings;
   onSettingsChange: (next: LabSettings) => void;
   embedInDesk?: boolean;
+  initialThreadId?: string;
 }) {
   const { t, locale } = useI18n();
   const [railCollapsed, setRailCollapsed] = useState<boolean>(false);
@@ -303,6 +353,7 @@ function ChatInner({
 
   return (
     <AuiProvider value={aui}>
+      <ThreadUrlSync initialThreadId={initialThreadId} />
       {embedInDesk ? (
         content
       ) : (
@@ -351,7 +402,13 @@ function ChatInner({
 /**
  * Full chat tab: AI runtime + thread list + thread UI inside DashboardShell.
  */
-export function ChatWorkspace({ embedInDesk }: { embedInDesk?: boolean }) {
+export function ChatWorkspace({
+  embedInDesk,
+  initialThreadId,
+}: {
+  embedInDesk?: boolean;
+  initialThreadId?: string;
+}) {
   // Lazy initializer: reads localStorage synchronously on first client render.
   // This avoids the DEFAULT → stored settings cascade that would recreate
   // the transport useMemo and the entire AI runtime tree on every mount.
@@ -418,6 +475,7 @@ export function ChatWorkspace({ embedInDesk }: { embedInDesk?: boolean }) {
           settings={settings}
           onSettingsChange={onSettingsChange}
           embedInDesk={embedInDesk}
+          initialThreadId={initialThreadId}
         />
       </AssistantRuntimeProvider>
     </I18nProvider>

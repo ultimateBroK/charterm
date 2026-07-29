@@ -176,13 +176,22 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
     const dates = threadIds.map((id) => itemsById.get(id)?.lastMessageAt);
     const filteredIndices = threadIds
       .map((id, index) => ({ id, index }))
-      .filter(
-        ({ id }) =>
-          !query ||
-          (itemsById.get(id)?.title || t.chat.newChat)
+      .filter(({ id }) => {
+        const item = itemsById.get(id);
+        if (!item) return false;
+        // Hide unsent/empty new chats (no lastMessageAt and title is default)
+        const isUnsent =
+          !item.lastMessageAt &&
+          (!item.title || item.title === t.chat.newChat || item.title === "New Chat");
+        if (isUnsent) return false;
+
+        if (query) {
+          return (item.title || t.chat.newChat)
             .toLowerCase()
-            .includes(query),
-      )
+            .includes(query);
+        }
+        return true;
+      })
       .map(({ index }) => index);
 
     if (filteredIndices.length === 0) {
