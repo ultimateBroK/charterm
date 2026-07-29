@@ -76,13 +76,13 @@ export function DeskTopbar({
   return (
     <header
       className={cn(
-        "glass-surface flex h-11 shrink-0 items-center justify-between gap-3 rounded-xl border border-border/40 px-3 shadow-xs md:px-4",
+        "glass-surface flex h-11 shrink-0 items-center justify-between gap-2.5 rounded-xl border border-border/40 px-2.5 shadow-xs md:px-4 min-w-0 overflow-hidden",
         "pt-[env(safe-area-inset-top,0px)]",
         className,
       )}
     >
       {/* Left side: Mobile Sidebar Nav Trigger, Brand Mark, Desktop Sidebar Toggle & Breadcrumb Title */}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
         {/* Mobile Navigation Sidebar Trigger */}
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
@@ -119,7 +119,7 @@ export function DeskTopbar({
         <Button
           variant="ghost"
           size="icon"
-          className="hidden size-8 md:flex text-muted-foreground hover:text-foreground transition-colors"
+          className="hidden size-8 shrink-0 md:flex text-muted-foreground hover:text-foreground transition-colors"
           onClick={onToggleNav}
           aria-label={
             navCollapsed ? t.common.expandNav : t.common.collapseNav
@@ -135,15 +135,15 @@ export function DeskTopbar({
         </Button>
 
         {/* Breadcrumb Section */}
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="truncate text-xs font-bold tracking-tight text-foreground sm:text-sm">
+        <div className="flex items-center gap-1.5 min-w-0 truncate">
+          <span className="truncate text-xs font-bold tracking-tight text-foreground sm:text-sm shrink-0">
             {title}
           </span>
 
           {trailing ? (
             <>
-              <span className="text-muted-foreground/40 font-mono text-xs shrink-0">/</span>
-              <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-muted-foreground/40 font-mono text-xs shrink-0 select-none">/</span>
+              <div className="flex items-center gap-1.5 min-w-0 truncate">
                 {trailing}
               </div>
             </>
@@ -152,17 +152,17 @@ export function DeskTopbar({
       </div>
 
       {/* Right side: ReUI Live Clock, Status Badges & Settings Controls */}
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         {/* ReUI Glass Market Clock Container */}
-        <div className="hidden sm:inline-flex items-center rounded-lg border border-border/50 bg-card/60 px-2.5 py-1 shadow-2xs backdrop-blur-md">
+        <div className="hidden md:inline-flex items-center rounded-lg border border-border/50 bg-card/60 px-2.5 py-1 shadow-2xs backdrop-blur-md">
           <DualClock variant="topbar" live />
         </div>
 
         {/* System Status Badge - Model Only */}
-        <div className="hidden items-center gap-1.5 md:flex">
+        <div className="hidden items-center gap-1.5 lg:flex">
           <Badge
             variant="outline"
-            className="hidden font-mono text-[10px] sm:inline-flex border-border/60 bg-card/60 text-muted-foreground/80"
+            className="hidden font-mono text-[10px] lg:inline-flex border-border/60 bg-card/60 text-muted-foreground/80"
           >
             <SparklesIcon className="size-2.5 text-amber-400 mr-0.5" />
             {settings.modelId || MODEL_ID}
@@ -170,23 +170,23 @@ export function DeskTopbar({
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-1 border-l border-border/40 pl-2">
+        <div className="flex items-center gap-1">
           {/* Zen Space Quick Access Button with Zen Breathing Aura */}
-          <Link href="/zen" className="relative group">
+          <Link href="/zen" className="relative group shrink-0">
             {/* Breathing Aura Ring */}
             <span className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-emerald-500/40 via-teal-400/40 to-emerald-500/40 opacity-75 blur-xs group-hover:opacity-100 transition duration-300 animate-pulse" />
             <Button
               variant="ghost"
               size="sm"
               className={cn(
-                "relative h-7 gap-1.5 px-3 rounded-lg text-xs font-bold transition-all duration-300 transform-gpu group-hover:scale-105",
+                "relative h-7 gap-1.5 px-2.5 rounded-lg text-xs font-bold transition-all duration-300 transform-gpu group-hover:scale-105",
                 "bg-card/80 dark:bg-card/90 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 shadow-sm backdrop-blur-md",
                 pathname.startsWith("/zen") && "bg-emerald-500/25 ring-2 ring-emerald-500/60 text-emerald-500"
               )}
               title="Mở Không gian Zen & Chạm cỏ (Netflix Experience)"
             >
               <Flower2Icon className="size-3.5 text-emerald-500 animate-spin-slow group-hover:rotate-180 transition-transform duration-700" />
-              <span className="tracking-wide">Zen</span>
+              <span className="tracking-wide hidden xs:inline sm:inline">Zen</span>
               <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
             </Button>
           </Link>
