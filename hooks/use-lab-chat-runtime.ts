@@ -22,6 +22,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { createFormattedHistoryProvider } from "@/lib/chat/history-provider";
 import { createSqliteApiStorage } from "@/lib/chat/sqlite-storage";
 
+// assistant-ui assigns "__LOCALID_<id>" placeholders to threads that have not
+// been persisted yet; the adapter's initialize() decides the permanent remoteId.
+const LOCAL_ID_PREFIX = "__LOCALID_";
+
 type LabChatOptions = {
   transport?: ChatTransport<UIMessage>;
 };
@@ -113,15 +117,28 @@ export function useLabChatRuntime(options?: LabChatOptions): AssistantRuntime {
     // and wrap fetch to safely handle non-existent / deleted thread IDs without crashing
     return {
       ...base,
+      async initialize(threadId) {
+        // Persist new threads under the clean id (without the __LOCALID_ prefix)
+        // so the stored remoteId matches the /chat/[threadId] URL after reload.
+        const remoteId = threadId.startsWith(LOCAL_ID_PREFIX)
+          ? threadId.slice(LOCAL_ID_PREFIX.length)
+          : threadId;
+        return base.initialize(remoteId);
+      },
       async fetch(threadId) {
         try {
           return await base.fetch(threadId);
         } catch {
-          return {
-            remoteId: threadId,
-            status: "regular" as const,
-            title: "New Chat",
-          };
+          // Legacy threads were persisted with the __LOCALID_ prefix intact
+          try {
+            return await base.fetch(LOCAL_ID_PREFIX + threadId);
+          } catch {
+            return {
+              remoteId: threadId,
+              status: "regular" as const,
+              title: "New Chat",
+            };
+          }
         }
       },
       unstable_Provider: createFormattedHistoryProvider(storage, prefix),

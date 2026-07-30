@@ -206,11 +206,9 @@ function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
   useEffect(() => {
     if (isLoading || !normalizedInitialId) return;
     if (normalizedMainId !== normalizedInitialId) {
-      try {
-        void runtime.threads.switchToThread(normalizedInitialId);
-      } catch {
+      runtime.threads.switchToThread(normalizedInitialId).catch(() => {
         /* thread metadata loading */
-      }
+      });
     }
   }, [isLoading, normalizedInitialId]); // eslint-disable-line react-hooks/exhaustive-deps
 

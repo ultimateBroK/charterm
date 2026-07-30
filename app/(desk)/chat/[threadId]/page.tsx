@@ -18,5 +18,5 @@ export default function ChatThreadRoute({
   params: Promise<{ threadId: string }>;
 }) {
   const { threadId } = use(params);
-  return <ChatWorkspaceDynamic initialThreadId={threadId} />;
+  return <ChatWorkspaceDynamic embedInDesk={true} initialThreadId={threadId} />;
 }

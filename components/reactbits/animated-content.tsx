@@ -15,6 +15,9 @@ interface AnimatedContentProps {
   delay?: number;
   duration?: number;
   className?: string;
+  /** Override the remount key (defaults to pathname). Pass a stable value to
+   * keep children mounted across shallow URL changes (e.g. /chat ↔ /chat/[id]). */
+  transitionKey?: string;
 }
 
 /**
@@ -33,12 +36,13 @@ export function AnimatedContent({
   delay = 0,
   duration = 0.18,
   className = "",
+  transitionKey,
 }: AnimatedContentProps) {
   const pathname = usePathname();
 
   return (
     <motion.div
-      key={pathname}
+      key={transitionKey ?? pathname}
       initial={{
         opacity: animateOpacity ? initialOpacity : 1,
         y: direction === "vertical" ? (reverse ? -distance : distance) : 0,

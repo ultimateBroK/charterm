@@ -292,7 +292,8 @@ export function DashboardShell({
               </div>
             ) : (
               <div className="h-full w-full desk-safe-pb">
-                <AnimatedContent className="h-full w-full" distance={6} scale={1} duration={0.16}>
+                {/* Stable key: /chat ↔ /chat/[id] URL sync must not remount the chat runtime */}
+                <AnimatedContent transitionKey="chat" className="h-full w-full" distance={6} scale={1} duration={0.16}>
                   {children}
                 </AnimatedContent>
               </div>
