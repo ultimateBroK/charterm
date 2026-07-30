@@ -182,45 +182,46 @@ export function normalizeBucketTime(date: Date, timeframe: string): string {
 
 const MAX_DISK_ENTRIES = 200;
 
-export function cleanupDiskCache(): { removed: number } {
+export async function cleanupDiskCache(): Promise<{ removed: number }> {
   const dir = cacheDir();
   let removed = 0;
   try {
-    const files = readdirSync(dir).filter((f) => f.endsWith(".json"));
+    const files = (await fsPromises.readdir(dir)).filter((f) => f.endsWith(".json"));
     if (files.length <= MAX_DISK_ENTRIES) {
       // Only check expired; skip purge if under limit
       for (const f of files) {
         try {
           const fp = path.join(dir, f);
-          const raw = readFileSync(fp, "utf8");
+          const raw = await fsPromises.readFile(fp, "utf8");
           const entry = JSON.parse(raw) as CacheEntry<unknown>;
           if (Date.now() - entry.savedAt >= entry.ttlMs) {
-            unlinkSync(fp);
+            await fsPromises.unlink(fp);
             removed++;
           }
         } catch {
           // Corrupt or unparseable — delete
-          try { unlinkSync(path.join(dir, f)); removed++; } catch { /* ignore */ }
+          try { await fsPromises.unlink(path.join(dir, f)); removed++; } catch { /* ignore */ }
         }
       }
     } else {
       // Over limit: sort by savedAt and delete oldest
-      const withMtime = files
-        .map((f) => {
+      const entries = await Promise.all(
+        files.map(async (f) => {
           try {
             const fp = path.join(dir, f);
-            const raw = readFileSync(fp, "utf8");
+            const raw = await fsPromises.readFile(fp, "utf8");
             const entry = JSON.parse(raw) as CacheEntry<unknown>;
             return { file: f, savedAt: entry.savedAt, ttlMs: entry.ttlMs };
           } catch {
             return { file: f, savedAt: 0, ttlMs: 0 };
           }
-        })
-        .sort((a, b) => a.savedAt - b.savedAt);
+        }),
+      );
+      const withMtime = entries.sort((a, b) => a.savedAt - b.savedAt);
       const toDelete = withMtime.slice(0, withMtime.length - MAX_DISK_ENTRIES);
       for (const d of toDelete) {
         try {
-          unlinkSync(path.join(dir, d.file));
+          await fsPromises.unlink(path.join(dir, d.file));
           removed++;
         } catch { /* ignore */ }
       }
@@ -229,8 +230,8 @@ export function cleanupDiskCache(): { removed: number } {
   return { removed };
 }
 
-// Run disk cleanup on module load (fire-and-forget)
-cleanupDiskCache();
+// Run disk cleanup on module load (fire-and-forget async)
+cleanupDiskCache().catch(() => {});
 
 /** TTL: shorter for intraday, longer for daily */
 export function ttlForTimeframe(timeframe: string): number {

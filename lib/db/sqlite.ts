@@ -20,6 +20,11 @@ export function getDb(): DatabaseSync {
   if (rawDb) return rawDb;
   rawDb = new DatabaseSync(dbPath());
   rawDb.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = NORMAL;
+    PRAGMA cache_size = -64000;
+    PRAGMA temp_store = MEMORY;
+
     CREATE TABLE IF NOT EXISTS kv (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL,
