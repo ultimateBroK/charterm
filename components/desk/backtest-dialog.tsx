@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { format } from "date-fns";
 import {
   XIcon,
@@ -47,6 +48,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { listForexSymbols } from "@/lib/forex/instruments";
 import { useI18n } from "@/lib/i18n";
@@ -354,7 +362,7 @@ export function BacktestDetailDialog({
     onClose();
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="relative w-full max-w-2xl rounded-2xl border border-border/80 bg-background p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150 my-8 max-h-[90vh] flex flex-col">
         {/* HEADER */}
@@ -609,7 +617,7 @@ export function BacktestDetailDialog({
 
               <div className="rounded-lg border border-border/40 bg-background/80 p-2 text-center">
                 <div className="text-[9px] uppercase font-bold text-muted-foreground flex items-center justify-center gap-1">
-                  <span className="size-1.5 rounded-full bg-red-500"></span> Stop Loss
+                  <span className="size-1.5 rounded-full bg-bear"></span> Stop Loss
                 </div>
                 <div className="font-bold text-bear mt-0.5">
                   {stopLoss || record.stopLoss || evaluatedOutcome?.stopLoss || "N/A"}
@@ -618,7 +626,7 @@ export function BacktestDetailDialog({
 
               <div className="rounded-lg border border-border/40 bg-background/80 p-2 text-center">
                 <div className="text-[9px] uppercase font-bold text-muted-foreground flex items-center justify-center gap-1">
-                  <span className="size-1.5 rounded-full bg-emerald-500"></span> Take Profit
+                  <span className="size-1.5 rounded-full bg-bull"></span> Take Profit
                 </div>
                 <div className="font-bold text-bull mt-0.5">
                   {takeProfit || record.takeProfit || evaluatedOutcome?.takeProfit || "N/A"}
@@ -692,15 +700,19 @@ export function BacktestDetailDialog({
                 <label className="block text-[11px] font-medium text-muted-foreground mb-1">
                   {t.backtest.entryMode}
                 </label>
-                <select
+                <Select
                   value={entryMode}
-                  onChange={(e) => setEntryMode(e.target.value as EntryExecutionMode)}
-                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-2.5 text-xs font-medium outline-none focus:border-primary"
+                  onValueChange={(v) => setEntryMode(v as EntryExecutionMode)}
                 >
-                  <option value="touch">{t.backtest.touchEntry}</option>
-                  <option value="midpoint">{t.backtest.midpointEntry}</option>
-                  <option value="market">{t.backtest.marketEntry}</option>
-                </select>
+                  <SelectTrigger className="h-9 w-full rounded-xl border-border/60 bg-background dark:bg-background px-2.5 text-xs font-medium">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper" className="rounded-xl">
+                    <SelectItem value="touch" className="text-xs">{t.backtest.touchEntry}</SelectItem>
+                    <SelectItem value="midpoint" className="text-xs">{t.backtest.midpointEntry}</SelectItem>
+                    <SelectItem value="market" className="text-xs">{t.backtest.marketEntry}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* LOT SIZE */}
@@ -724,17 +736,21 @@ export function BacktestDetailDialog({
                 <label className="block text-[11px] font-medium text-muted-foreground mb-1">
                   Outcome Status
                 </label>
-                <select
+                <Select
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as BacktestStatus)}
-                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 text-xs font-semibold outline-none focus:border-primary"
+                  onValueChange={(v) => setStatus(v as BacktestStatus)}
                 >
-                  <option value="pending">Pending</option>
-                  <option value="win">Win</option>
-                  <option value="loss">Loss</option>
-                  <option value="breakeven">Breakeven</option>
-                  <option value="canceled">Canceled</option>
-                </select>
+                  <SelectTrigger className="h-9 w-full rounded-xl border-border/60 bg-background dark:bg-background px-3 text-xs font-semibold">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper" className="rounded-xl">
+                    <SelectItem value="pending" className="text-xs">Pending</SelectItem>
+                    <SelectItem value="win" className="text-xs">Win</SelectItem>
+                    <SelectItem value="loss" className="text-xs">Loss</SelectItem>
+                    <SelectItem value="breakeven" className="text-xs">Breakeven</SelectItem>
+                    <SelectItem value="canceled" className="text-xs">Canceled</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -842,7 +858,8 @@ export function BacktestDetailDialog({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -1011,7 +1028,7 @@ export function AddManualTradeDialog({
     onClose();
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="relative w-full max-w-lg rounded-2xl border border-border/80 bg-background p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150 my-8">
         <div className="flex items-center justify-between border-b border-border/40 pb-3">
@@ -1041,34 +1058,36 @@ export function AddManualTradeDialog({
               <label className="block text-[11px] font-medium text-muted-foreground mb-1">
                 Symbol
               </label>
-              <select
-                value={symbol}
-                onChange={(e) => setSymbol(e.target.value)}
-                className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-bold text-xs outline-none focus:border-primary cursor-pointer"
-              >
-                {symbols.map((sym: string) => (
-                  <option key={sym} value={sym}>
-                    {sym}
-                  </option>
-                ))}
-              </select>
+              <Select value={symbol} onValueChange={setSymbol}>
+                <SelectTrigger className="h-9 w-full rounded-xl border-border/60 bg-background dark:bg-background px-3 font-bold text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper" className="max-h-72 rounded-xl">
+                  {symbols.map((sym: string) => (
+                    <SelectItem key={sym} value={sym} className="text-xs font-semibold">
+                      {sym}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
               <label className="block text-[11px] font-medium text-muted-foreground mb-1">
                 Timeframe
               </label>
-              <select
-                value={timeframe}
-                onChange={(e) => setTimeframe(e.target.value)}
-                className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-bold text-xs outline-none focus:border-primary cursor-pointer uppercase"
-              >
-                {TIMEFRAME_OPTIONS.map((tf) => (
-                  <option key={tf} value={tf}>
-                    {tf.toUpperCase()}
-                  </option>
-                ))}
-              </select>
+              <Select value={timeframe} onValueChange={setTimeframe}>
+                <SelectTrigger className="h-9 w-full rounded-xl border-border/60 bg-background dark:bg-background px-3 font-bold text-xs uppercase">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper" className="max-h-72 rounded-xl">
+                  {TIMEFRAME_OPTIONS.map((tf) => (
+                    <SelectItem key={tf} value={tf} className="text-xs font-semibold uppercase">
+                      {tf.toUpperCase()}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -1129,18 +1148,31 @@ export function AddManualTradeDialog({
                 Confidence Level
               </label>
               <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted/40 p-1">
-                {(["high", "medium", "low"] as const).map((lvl) => (
+                {(
+                  [
+                    { lvl: "high", cls: "bg-bull/15 text-bull ring-1 ring-inset ring-bull/40", dot: "bg-bull" },
+                    { lvl: "medium", cls: "bg-warn/15 text-warn ring-1 ring-inset ring-warn/40", dot: "bg-warn" },
+                    { lvl: "low", cls: "bg-bear/15 text-bear ring-1 ring-inset ring-bear/40", dot: "bg-bear" },
+                  ] as const
+                ).map(({ lvl, cls, dot }) => (
                   <button
                     key={lvl}
                     type="button"
                     onClick={() => setConfidence(lvl)}
                     className={cn(
-                      "rounded-lg py-1.5 text-[10px] font-bold uppercase transition-all",
+                      "flex items-center justify-center gap-1 rounded-lg py-1.5 text-[10px] font-bold uppercase transition-all",
                       confidence === lvl
-                        ? "bg-background text-foreground shadow-sm"
+                        ? cn(cls, "shadow-sm")
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        dot,
+                        confidence !== lvl && "opacity-35",
+                      )}
+                    />
                     {lvl}
                   </button>
                 ))}
@@ -1245,6 +1277,7 @@ export function AddManualTradeDialog({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
