@@ -11,8 +11,13 @@ import {
   BackgroundVariant,
   Handle,
   Position,
+  BaseEdge,
+  EdgeLabelRenderer,
+  getBezierPath,
   type NodeProps,
   type NodeTypes,
+  type EdgeProps,
+  type EdgeTypes,
   type Edge,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -223,6 +228,55 @@ const nodeTypes: NodeTypes = {
   mermaidNode: CustomMermaidNode as unknown as FC<NodeProps>,
 };
 
+const CustomMermaidEdge: FC<EdgeProps> = memo(
+  ({
+    sourceX,
+    sourceY,
+    targetX,
+    targetY,
+    sourcePosition,
+    targetPosition,
+    style = {},
+    markerEnd,
+    label,
+  }) => {
+    const [edgePath, labelX, labelY] = getBezierPath({
+      sourceX,
+      sourceY,
+      sourcePosition,
+      targetX,
+      targetY,
+      targetPosition,
+    });
+
+    return (
+      <>
+        <BaseEdge path={edgePath} markerEnd={markerEnd} style={style} />
+        {label && (
+          <EdgeLabelRenderer>
+            <div
+              style={{
+                position: "absolute",
+                transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+                pointerEvents: "all",
+              }}
+              className="nodrag nopan bg-card/95 border-border text-card-foreground dark:text-zinc-200 rounded-lg border px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur-xs text-center whitespace-pre-line leading-tight max-w-[220px]"
+            >
+              {label}
+            </div>
+          </EdgeLabelRenderer>
+        )}
+      </>
+    );
+  },
+);
+CustomMermaidEdge.displayName = "CustomMermaidEdge";
+
+const edgeTypes: EdgeTypes = {
+  default: CustomMermaidEdge as unknown as FC<EdgeProps>,
+  mermaidEdge: CustomMermaidEdge as unknown as FC<EdgeProps>,
+};
+
 type MermaidZoomProps = {
   code: string;
   children: ReactNode;
@@ -325,6 +379,7 @@ function MermaidZoom({ code, children }: MermaidZoomProps) {
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
                 nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
                 fitView
                 fitViewOptions={{ padding: 0.15, includeHiddenNodes: true }}
                 minZoom={0.05}
@@ -435,6 +490,7 @@ const MermaidDiagramImpl: FC<MermaidDiagramProps> = ({ code, className }) => {
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           fitView
           fitViewOptions={{ padding: 0.15, includeHiddenNodes: true }}
           minZoom={0.05}
