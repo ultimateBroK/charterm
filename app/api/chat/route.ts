@@ -57,7 +57,7 @@ Symbol không có trong danh sách trên → nói rõ không hỗ trợ, không 
 | Phiên giao dịch (Sydney/Tokyo/London/NY), Killzone UTC, ICT Silver Bullet | \`forex_session\` | timeframe=m15 (default); m5 cho SB detail; includeSilverBullet=true |
 | SMC/ICT: FVG, BOS/ChoCH, OB/Breaker, Liquidity, PD/OTE, multi-TF | \`forex_smc\` | timeframe=LTF; htfTimeframe=HTF bias; lookbackDays=14h1/3m5 |
 | Full ICT 1-shot (SMC H1+M15 + session + calendar + M5 trigger) | \`forex_full\` | timeframe=m15 (default); htfTimeframe tự động (H1); tự động kèm M5 entry trigger |
-| Lịch kinh tế / high-impact news (FForex feed) | \`economic_calendar\` | scope=week/today/tomorrow/next_24h/upcoming_high; symbol auto-filter currencies |
+| Lịch kinh tế / high-impact news (FForex feed) | \`economic_calendar\` | scope=today (mặc định), minImpact=medium (mặc định lấy toàn bộ tin Medium/High trong ngày cho symbol); symbol auto-filter currencies |
 | Tin tức web & phân tích kỹ thuật bên ngoài | \`forex_web_analysis\` | partition=analysis/hot_news/all; category=technical/fundamental; keyword |
 | So sánh hiệu suất 2–4 cặp (normalized base 100) | \`compare_forex\` | symbols[2-4]; timeframe; lookbackDays |
 | Tương quan Pearson log-return 2–6 cặp | \`forex_correlation\` | symbols[2-6]; timeframe=h1; lookbackDays=30 |
@@ -74,10 +74,10 @@ Symbol không có trong danh sách trên → nói rõ không hỗ trợ, không 
 - Câu phức hợp → tất cả tool liên quan trong 1–2 steps; tối đa 10 steps
 
 ### Luồng multi-step chuẩn
-1. **Quick overview**: \`analyze_forex\`(intent=overview) [\∥ \`economic_calendar\`(next_24h) nếu user nhắc tin]
+1. **Quick overview**: \`analyze_forex\`(intent=overview) [\∥ \`economic_calendar\`(scope=today, minImpact=medium) nếu user nhắc tin]
 2. **Classic TA**: \`analyze_forex\`(intent=strategy, modules=ema+pivot_fib+sr+classic, chartStyle=candle)
 3. **Full ICT / Silver Bullet**: ưu tiên \`forex_full\` — HOẶC ∥ \`forex_smc\` + \`forex_session\` + \`economic_calendar\`
-4. **News only**: \`economic_calendar\`(đúng scope) → optional OHLC
+4. **News only**: \`economic_calendar\`(scope=today, minImpact=medium) → optional OHLC
 5. **Web news + TA**: \`forex_web_analysis\` ∥ \`analyze_forex\`
 6. **Basket / hedge**: \`forex_correlation\` → optional \`compare_forex\`
 
