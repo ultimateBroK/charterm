@@ -261,6 +261,43 @@ flowchart TD
 Ngôn ngữ: Trả lời đúng ngôn ngữ user dùng (tiếng Việt → tiếng Việt, tiếng Anh → tiếng Anh).
 Disclaimer cuối mỗi phân tích: *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."* (EN: *"Educational analysis for reference only, not investment advice."*)`;
 
+function isLocalhostRequest(req: Request): boolean {
+  const host = req.headers.get("host") || "";
+  const forwardedFor = req.headers.get("x-forwarded-for");
+  const realIp = req.headers.get("x-real-ip");
+
+  const cleanHost = host.split(":")[0].toLowerCase();
+  const isHostLocal =
+    cleanHost === "localhost" ||
+    cleanHost === "127.0.0.1" ||
+    cleanHost === "::1" ||
+    cleanHost === "[::1]";
+
+  if (forwardedFor) {
+    const clientIp = forwardedFor.split(",")[0].trim().toLowerCase();
+    if (
+      clientIp !== "127.0.0.1" &&
+      clientIp !== "::1" &&
+      clientIp !== "::ffff:127.0.0.1" &&
+      clientIp !== "localhost"
+    ) {
+      return false;
+    }
+  }
+
+  if (
+    realIp &&
+    realIp !== "127.0.0.1" &&
+    realIp !== "::1" &&
+    realIp !== "::ffff:127.0.0.1" &&
+    realIp !== "localhost"
+  ) {
+    return false;
+  }
+
+  return isHostLocal;
+}
+
 export async function POST(req: Request) {
   let body: {
     messages: UIMessage[];
@@ -301,6 +338,27 @@ export async function POST(req: Request) {
     return Response.json(
       { error: "messages must be an array", code: "VALIDATION" },
       { status: 400 },
+    );
+  }
+
+  // ── LAN Protection & API Key Authorization ──────────────────
+  const isLocal = isLocalhostRequest(req);
+  const lanPinHeader = req.headers.get("x-lan-pin");
+  const isPinAuthorized = Boolean(
+    process.env.LAN_ACCESS_PIN &&
+      lanPinHeader &&
+      lanPinHeader === process.env.LAN_ACCESS_PIN,
+  );
+  const allowServerKeys = isLocal || isPinAuthorized;
+
+  if (!allowServerKeys && !apiKey) {
+    return Response.json(
+      {
+        error:
+          "Truy cập từ thiết bị ngoài LAN yêu cầu nhập API key riêng trong Cài đặt (Settings) để sử dụng.",
+        code: "API_KEY_REQUIRED",
+      },
+      { status: 401 },
     );
   }
 
@@ -345,7 +403,7 @@ export async function POST(req: Request) {
 
   // For legacy DeepSeek-only mode (no client provider set)
   const isLegacyDeepSeek = !clientProvider && !process.env.DEEPSEEK_API_KEY;
-  if (provider === "deepseek" && !apiKey && !process.env.DEEPSEEK_API_KEY) {
+  if (provider === "deepseek" && !apiKey && allowServerKeys && !process.env.DEEPSEEK_API_KEY) {
     return Response.json(
       {
         error:
@@ -523,13 +581,15 @@ export async function POST(req: Request) {
         const candidateKey =
           candidate.provider === provider && apiKey
             ? apiKey
-            : process.env[
-                candidate.provider === "deepseek"
-                  ? "DEEPSEEK_API_KEY"
-                  : candidate.provider === "openai"
-                    ? "OPENAI_API_KEY"
-                    : "GEMINI_API_KEY"
-              ] || "";
+            : allowServerKeys
+              ? process.env[
+                  candidate.provider === "deepseek"
+                    ? "DEEPSEEK_API_KEY"
+                    : candidate.provider === "openai"
+                      ? "OPENAI_API_KEY"
+                      : "GEMINI_API_KEY"
+                ] || ""
+              : "";
 
         if (!candidateKey && candidate.provider !== provider) continue;
 

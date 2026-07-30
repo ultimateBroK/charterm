@@ -57,7 +57,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" suppressHydrationWarning>
-      <body className="h-dvh bg-background text-foreground antialiased">
+      <body className="h-dvh bg-background text-foreground antialiased" suppressHydrationWarning>
         <PwaRegister />
         <ThemeProvider
           attribute="class"
