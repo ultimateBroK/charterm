@@ -13,6 +13,8 @@
     "package:brand": "tsx scripts/package-product.mts brand",
     "package:dist": "tsx scripts/package-product.mts dist",
     "db:clean": "tsx scripts/clean-db.mts",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio",
     "seed:forex": "tsx scripts/seed-forex-history.mts",
     "test:gate": "pnpm test:forex",
     "test:forex": "tsx --test lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/news-analysis.test.ts lib/forex/position-evaluator.test.ts lib/desk/api-integration.test.ts",

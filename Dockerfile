@@ -44,6 +44,8 @@ COPY --from=builder /app/pnpm-lock.yaml ./pnpm-lock.yaml
 COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY --from=builder /app/.npmrc ./.npmrc
 COPY --from=builder /app/next.config.js ./next.config.js
+# drizzle-kit migrations are applied at startup by lib/db/migrate.ts
+COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 
