@@ -1,9 +1,11 @@
 import type { AsyncStorageLike } from "@assistant-ui/core/react";
+import { getClientId } from "@/lib/chat/client-id";
 
 /**
  * AsyncStorageLike adapter backed by SQLite database (/api/storage):
  * - Primary source of truth: SQLite DB on server (/api/storage).
  * - Client-side fallback / cache: localStorage + in-memory Map.
+ * - Scoped per device via X-Client-ID header.
  */
 const memoryCache = new Map<string, string | null>();
 
@@ -18,6 +20,9 @@ export function createSqliteApiStorage(
       try {
         const res = await fetch(`/api/storage?key=${encodeURIComponent(key)}`, {
           cache: "no-store",
+          headers: {
+            "X-Client-ID": getClientId(),
+          },
         });
         if (res.ok) {
           const data = (await res.json()) as { value: string | null };
@@ -76,7 +81,10 @@ export function createSqliteApiStorage(
       try {
         await fetch("/api/storage", {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-Client-ID": getClientId(),
+          },
           body: JSON.stringify({ key, value }),
         });
       } catch {
@@ -97,6 +105,9 @@ export function createSqliteApiStorage(
       try {
         await fetch(`/api/storage?key=${encodeURIComponent(key)}`, {
           method: "DELETE",
+          headers: {
+            "X-Client-ID": getClientId(),
+          },
         });
       } catch {
         /* ignore */

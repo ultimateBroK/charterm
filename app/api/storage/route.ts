@@ -4,6 +4,11 @@ import { kvGet, kvRemove, kvSet } from "@/lib/db/sqlite";
 
 export const runtime = "nodejs";
 
+function getScopedKey(req: NextRequest, key: string): string {
+  const clientId = req.headers.get("x-client-id")?.trim() || "default";
+  return `${clientId}:${key}`;
+}
+
 /**
  * AsyncStorageLike backend for assistant-ui createLocalStorageAdapter.
  * GET ?key=  → value | null
@@ -15,7 +20,8 @@ export async function GET(req: NextRequest) {
   if (!key) {
     return Response.json({ error: "key required", code: "VALIDATION" }, { status: 400 });
   }
-  return Response.json({ value: kvGet(key) });
+  const scopedKey = getScopedKey(req, key);
+  return Response.json({ value: kvGet(scopedKey) });
 }
 
 export async function PUT(req: NextRequest) {
@@ -28,7 +34,8 @@ export async function PUT(req: NextRequest) {
   if (!body.key || typeof body.value !== "string") {
     return Response.json({ error: "key and value required", code: "VALIDATION" }, { status: 400 });
   }
-  kvSet(body.key, body.value);
+  const scopedKey = getScopedKey(req, body.key);
+  kvSet(scopedKey, body.value);
   return Response.json({ ok: true });
 }
 
@@ -37,6 +44,7 @@ export async function DELETE(req: NextRequest) {
   if (!key) {
     return Response.json({ error: "key required", code: "VALIDATION" }, { status: 400 });
   }
-  kvRemove(key);
+  const scopedKey = getScopedKey(req, key);
+  kvRemove(scopedKey);
   return Response.json({ ok: true });
 }
