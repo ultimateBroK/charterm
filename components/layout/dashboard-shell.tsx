@@ -58,9 +58,7 @@ export function DashboardShell({
   const [isResizing, setIsResizing] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
-  // --- Intro state initialised consistently for SSR and initial client render ---
-  // Default to false so page navigation (e.g. entering /chat) does not trigger intro replay.
-  // useEffect post-hydration will check sessionStorage and play intro ONLY for fresh session entry or Zen space trigger.
+  // --- Intro state initialised deterministically to prevent SSR/Client hydration mismatch ---
   const [showChartLabTransition, setShowChartLabTransition] = useState<boolean>(false);
   const [contentVisible, setContentVisible] = useState<boolean>(true);
   // -------------------------------------------------------------------------
