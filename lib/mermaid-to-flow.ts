@@ -72,14 +72,40 @@ export function sanitizeMermaidCode(raw: string): string {
   return cleaned;
 }
 
-function cleanLabel(raw: string): string {
+export function cleanLabel(raw: string): string {
+  if (!raw) return "";
   let s = raw.trim();
-  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
-    s = s.slice(1, -1);
+
+  // Strip surrounding quotes or pipes repeatedly
+  let prev = "";
+  while (s !== prev) {
+    prev = s;
+    s = s.trim();
+    if (
+      (s.startsWith('"') && s.endsWith('"')) ||
+      (s.startsWith("'") && s.endsWith("'")) ||
+      (s.startsWith('`') && s.endsWith('`')) ||
+      (s.startsWith('|') && s.endsWith('|'))
+    ) {
+      s = s.slice(1, -1);
+    }
   }
-  // Replace <br/>, <br>, <br /> with newline
-  s = s.replace(/<br\s*\/?>/gi, "\n");
-  return s;
+
+  // Unescape backslash-escaped quotes
+  s = s.replace(/\\(["'])/g, "$1");
+
+  // Replace common HTML entities
+  s = s
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+
+  // Replace <br/>, <br>, <br />, </br> with newline \n
+  s = s.replace(/<br\s*\/?>/gi, "\n").replace(/<\/br>/gi, "");
+
+  return s.trim();
 }
 
 /**
@@ -166,6 +192,8 @@ export function parseMermaidToReactFlow(rawMermaid: string): ParsedGraph {
     /^(.+?)\s*(?:-->|==>|-\.->|---)\|([^|]+)\|\s*(.+)$/,
     // A[...] -- label --> B[...]
     /^(.+?)\s*--\s*(.*?)\s*-->(.+)$/,
+    // A[...] -. label .-> B[...] or A == label ==> B[...]
+    /^(.+?)\s*(?:--|==|-\.)\s*(.*?)\s*(?:-->|==>|-\.->|---)\s*(.+)$/,
     // A[...] --> B[...]
     /^(.+?)\s*(?:-->|==>|-\.->|---)\s*(.+)$/,
   ];
@@ -197,13 +225,9 @@ export function parseMermaidToReactFlow(rawMermaid: string): ParsedGraph {
         let tgtToken = "";
         let edgeLabel = "";
 
-        if (match.length === 4 && regex === edgeRegexes[0]) {
+        if (match.length === 4) {
           srcToken = match[1];
-          edgeLabel = match[2].trim();
-          tgtToken = match[3];
-        } else if (match.length === 4 && regex === edgeRegexes[1]) {
-          srcToken = match[1];
-          edgeLabel = match[2].trim();
+          edgeLabel = cleanLabel(match[2]);
           tgtToken = match[3];
         } else if (match.length === 3) {
           srcToken = match[1];
@@ -214,7 +238,7 @@ export function parseMermaidToReactFlow(rawMermaid: string): ParsedGraph {
           const srcNode = getOrCreateNode(srcToken);
           const tgtNode = getOrCreateNode(tgtToken);
 
-          const isDotted = trimmed.includes("-.-");
+          const isDotted = trimmed.includes("-.-") || trimmed.includes("-.");
           const isThick = trimmed.includes("==>");
 
           edges.push({
@@ -229,8 +253,6 @@ export function parseMermaidToReactFlow(rawMermaid: string): ParsedGraph {
               strokeWidth: isThick ? 2.5 : 1.5,
               strokeDasharray: isDotted ? "5,5" : undefined,
             },
-            labelStyle: { fill: "var(--muted-foreground)", fontSize: 11, fontWeight: 500 },
-            labelBgStyle: { fill: "var(--background)", rx: 4, ry: 4 },
           });
           parsedEdge = true;
           break;
