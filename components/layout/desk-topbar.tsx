@@ -148,7 +148,9 @@ export function DeskTopbar({
                 {trailing}
               </div>
             </>
-          ) : null}
+          ) : (
+            <div id="chat-topbar-target" className="contents" />
+          )}
         </div>
       </div>
 
