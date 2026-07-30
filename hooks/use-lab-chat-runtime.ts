@@ -141,6 +141,46 @@ export function useLabChatRuntime(options?: LabChatOptions): AssistantRuntime {
           }
         }
       },
+      async delete(threadId) {
+        const remoteId = threadId.startsWith(LOCAL_ID_PREFIX)
+          ? threadId.slice(LOCAL_ID_PREFIX.length)
+          : threadId;
+
+        if (base.delete) {
+          try {
+            await base.delete(remoteId);
+          } catch {
+            try {
+              await base.delete(threadId);
+            } catch {
+              /* ignore */
+            }
+          }
+        }
+
+        // Clean up formatted AI SDK message keys from SQLite DB (/api/storage)
+        await storage.removeItem(`${prefix}fmt:ai-sdk/v6:messages:${remoteId}`);
+        await storage.removeItem(`${prefix}fmt:ai-sdk/v6:messages:${threadId}`);
+        await storage.removeItem(`${prefix}messages:${remoteId}`);
+        await storage.removeItem(`${prefix}messages:${threadId}`);
+      },
+      async archive(threadId) {
+        const remoteId = threadId.startsWith(LOCAL_ID_PREFIX)
+          ? threadId.slice(LOCAL_ID_PREFIX.length)
+          : threadId;
+
+        if (base.archive) {
+          try {
+            await base.archive(remoteId);
+          } catch {
+            try {
+              await base.archive(threadId);
+            } catch {
+              /* ignore */
+            }
+          }
+        }
+      },
       unstable_Provider: createFormattedHistoryProvider(storage, prefix),
     };
   }, [storage]);
