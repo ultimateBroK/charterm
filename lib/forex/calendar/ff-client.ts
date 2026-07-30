@@ -41,9 +41,24 @@ function impactRank(i: CalendarImpact): number {
   }
 }
 
+function hasPendingRelease(events: CalendarEvent[]): boolean {
+  const now = Date.now();
+  return events.some((e) => {
+    if (e.actual?.trim()) return false;
+    const t = new Date(e.at).getTime();
+    if (Number.isNaN(t)) return false;
+    const elapsed = now - t;
+    return elapsed >= 0 && elapsed <= 2 * 3600_000;
+  });
+}
+
 async function fetchRaw(): Promise<unknown> {
   const res = await fetch(FF_WEEKLY_URL, {
-    headers: { Accept: "application/json" },
+    headers: {
+      Accept: "application/json",
+      "User-Agent":
+        "Mozilla/5.0 (compatible; ResearchDesk/1.0; +local economic calendar)",
+    },
     // Next.js fetch cache off — we use own cache
     cache: "no-store",
   });
@@ -78,7 +93,7 @@ async function fetchForexFactoryWeek(options?: {
 }): Promise<EconomicCalendarResult | { error: string }> {
   if (!options?.bypassCache) {
     const hit = cacheGet<EconomicCalendarResult>(CACHE_KEY);
-    if (hit) return { ...hit, cached: true };
+    if (hit && !hasPendingRelease(hit.events)) return { ...hit, cached: true };
   }
 
   if (inflight) {

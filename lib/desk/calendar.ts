@@ -109,11 +109,15 @@ export async function buildDeskCalendar(options?: {
   currencies?: string[];
   limit?: number;
   source?: "forexfactory" | "fxempire";
+  bypassCache?: boolean;
 }): Promise<DeskCalendarResponse> {
   const scope = options?.scope ?? "next_24h";
   const limit = options?.limit ?? 40;
   const preferredSource = options?.source ?? "forexfactory";
-  const week = await fetchEconomicCalendar({ preferredSource });
+  const week = await fetchEconomicCalendar({
+    preferredSource,
+    bypassCache: options?.bypassCache,
+  });
   if ("error" in week) {
     throw new Error(week.error);
   }

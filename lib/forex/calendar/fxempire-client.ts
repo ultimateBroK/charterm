@@ -137,6 +137,17 @@ function collectPageEvents(body: RawResponse): CalendarEvent[] {
   return out;
 }
 
+function hasPendingRelease(events: CalendarEvent[]): boolean {
+  const now = Date.now();
+  return events.some((e) => {
+    if (e.actual?.trim()) return false;
+    const t = new Date(e.at).getTime();
+    if (Number.isNaN(t)) return false;
+    const elapsed = now - t;
+    return elapsed >= 0 && elapsed <= 2 * 3600_000;
+  });
+}
+
 /**
  * Fetch week window with pagination until `last: true`.
  */
@@ -147,7 +158,7 @@ export async function fetchFxEmpireCalendar(options?: {
 }): Promise<FxEmpireCalendarResult | { error: string }> {
   if (!options?.bypassCache) {
     const hit = cacheGet<FxEmpireCalendarResult>(CACHE_KEY);
-    if (hit) return { ...hit, cached: true };
+    if (hit && !hasPendingRelease(hit.events)) return { ...hit, cached: true };
   }
 
   if (inflight) {

@@ -21,12 +21,20 @@ export async function GET(req: Request) {
       sourceParam === "fxempire" || sourceParam === "forexfactory"
         ? sourceParam
         : undefined;
+    const refreshParam = url.searchParams.get("refresh")?.toLowerCase();
+    const bypassParam = url.searchParams.get("bypassCache")?.toLowerCase();
+    const bypassCache =
+      refreshParam === "true" ||
+      refreshParam === "1" ||
+      bypassParam === "true" ||
+      bypassParam === "1";
 
     const data = await buildDeskCalendar({
       scope,
       currencies,
       limit: Number.isFinite(limit) ? limit : undefined,
       source,
+      bypassCache,
     });
     return Response.json(data, {
       headers: {
