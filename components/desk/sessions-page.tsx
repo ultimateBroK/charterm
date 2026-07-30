@@ -81,15 +81,15 @@ export function SessionsPage() {
       />
 
       {closedReason ? (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+        <div className="rounded-xl border border-warn/30 bg-warn/10 px-4 py-3">
           <div className="flex items-center gap-2">
-            <AlertTriangleIcon className="size-4 shrink-0 text-amber-400" />
-            <span className="text-sm font-medium text-amber-200">
+            <AlertTriangleIcon className="size-4 shrink-0 text-warn" />
+            <span className="text-sm font-medium text-warn">
               {closedReason}
             </span>
             <Badge
               variant="outline"
-              className="ml-auto shrink-0 border-amber-500/40 text-[10px] text-amber-300"
+              className="ml-auto shrink-0 border-warn/40 text-[10px] text-warn"
             >
               {t.sessions.marketClosed}
             </Badge>

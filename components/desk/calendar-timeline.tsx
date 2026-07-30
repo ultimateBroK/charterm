@@ -88,28 +88,28 @@ function impactDotClass(impact: CalendarEventRow["impact"]) {
     case "high":
       return "bg-bear shadow-[0_0_8px_color-mix(in_oklab,var(--bear)_45%,transparent)]";
     case "medium":
-      return "bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.4)]";
+      return "bg-warn shadow-[0_0_6px_color-mix(in_oklab,var(--warn)_40%,transparent)]";
     case "holiday":
-      return "bg-sky-400/70";
+      return "bg-info/70";
     case "low":
-      return "bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.45)]";
+      return "bg-info shadow-[0_0_6px_color-mix(in_oklab,var(--info)_45%,transparent)]";
     default:
-      return "bg-sky-400/55";
+      return "bg-info/55";
   }
 }
 
 function impactBadgeClass(impact: CalendarEventRow["impact"]) {
   switch (impact) {
     case "high":
-      return "border-red-500/35 bg-bear/15 text-bear";
+      return "border-bear/35 bg-bear/15 text-bear";
     case "medium":
-      return "border-amber-500/35 bg-amber-500/12 text-warn";
+      return "border-warn/35 bg-warn/15 text-warn";
     case "holiday":
-      return "border-sky-500/25 bg-sky-500/10 text-sky-200/90";
+      return "border-info/25 bg-info/10 text-info/90";
     case "low":
-      return "border-sky-500/35 bg-sky-500/15 text-sky-200";
+      return "border-info/35 bg-info/15 text-info";
     default:
-      return "border-sky-500/25 bg-sky-500/10 text-sky-200/85";
+      return "border-info/25 bg-info/10 text-info/85";
   }
 }
 
@@ -354,7 +354,7 @@ export function CalendarHero({
                   className={cn(
                     "rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
                     focus.status === "live"
-                      ? "bg-amber-500/20 text-warn"
+                      ? "bg-warn/15 text-warn"
                       : focus.status === "past"
                         ? "bg-muted/40 text-muted-foreground"
                         : "bg-primary-soft text-primary",
@@ -510,13 +510,13 @@ export function CalendarFilterBar({
       id: "low",
       label: t.calendar.impactLow,
       activeClass:
-        "bg-sky-500/20 text-sky-200 shadow-sm ring-1 ring-inset ring-sky-400/40",
+        "bg-info/15 text-info shadow-sm ring-1 ring-inset ring-info/40",
     },
     {
       id: "medium",
       label: t.calendar.impactMed,
       activeClass:
-        "bg-amber-500/20 text-warn shadow-sm ring-1 ring-inset ring-amber-400/35",
+        "bg-warn/15 text-warn shadow-sm ring-1 ring-inset ring-warn/35",
     },
     {
       id: "high",
@@ -665,11 +665,11 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
           "absolute top-2 bottom-2 left-0 w-0.5 rounded-full",
           e.isNext && "bg-primary",
           !e.isNext && e.impact === "high" && "bg-bear/70",
-          !e.isNext && e.impact === "medium" && "bg-amber-400/50",
+          !e.isNext && e.impact === "medium" && "bg-warn/50",
           !e.isNext &&
             e.impact !== "high" &&
             e.impact !== "medium" &&
-            "bg-sky-400/55",
+            "bg-info/55",
         )}
       />
 

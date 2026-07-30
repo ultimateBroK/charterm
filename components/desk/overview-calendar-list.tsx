@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 function impactTone(impact: string) {
   if (impact === "high") return "text-bear bg-bear/15 border border-bear/30 font-bold";
-  if (impact === "medium") return "text-amber-500 bg-amber-500/12 font-semibold";
+  if (impact === "medium") return "text-warn bg-warn/10 font-semibold";
   return "text-muted-foreground bg-muted/40 font-medium";
 }
 
@@ -74,7 +74,7 @@ export function OverviewCalendarList({
       <header className="flex items-center justify-between gap-2 border-b border-border/40 px-4 py-3">
         <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-[13px] font-bold tracking-tight">
-            <CalendarIcon className="size-3.5 text-amber-500" />
+            <CalendarIcon className="size-3.5 text-warn" />
             {t.overview.calendarTitle}
           </h3>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -138,7 +138,7 @@ export function OverviewCalendarList({
                         {e.title}
                       </p>
                       {countdown && (
-                        <span className="shrink-0 font-mono text-[9px] font-bold text-amber-500 bg-amber-500/12 px-1.5 py-0.5 rounded">
+                        <span className="shrink-0 font-mono text-[9px] font-bold text-warn bg-warn/10 px-1.5 py-0.5 rounded">
                           {countdown}
                         </span>
                       )}

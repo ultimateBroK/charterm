@@ -194,7 +194,7 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
             <span className="text-[10px] uppercase font-semibold text-muted-foreground">
               Active / Filled
             </span>
-            <span className="font-mono text-base font-black text-blue-400">
+            <span className="font-mono text-base font-black text-info">
               {stats.filled} <span className="text-xs font-normal text-muted-foreground">orders</span>
             </span>
           </div>

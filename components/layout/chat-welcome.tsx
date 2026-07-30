@@ -37,7 +37,7 @@ export function ChatWelcome() {
           analyze_forex
         </li>
         <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1">
-          <ChartLineIcon className="size-3 sm:size-3.5 text-violet-300" />
+          <ChartLineIcon className="size-3 sm:size-3.5 text-violet-500 dark:text-violet-300" />
           forex_smc
         </li>
         <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1">
@@ -45,7 +45,7 @@ export function ChatWelcome() {
           calendar
         </li>
         <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1">
-          <TerminalIcon className="size-3 sm:size-3.5 text-sky-300" />
+          <TerminalIcon className="size-3 sm:size-3.5 text-sky-500 dark:text-sky-300" />
           sessions
         </li>
       </ul>

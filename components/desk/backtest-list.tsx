@@ -177,7 +177,7 @@ export function BacktestListView({
         );
       case "filled":
         return (
-          <span className="inline-flex items-center gap-1 rounded-md bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 text-[11px] font-bold">
+          <span className="inline-flex items-center gap-1 rounded-md bg-info/15 text-info border border-info/30 px-2 py-0.5 text-[11px] font-bold">
             <ZapIcon className="size-3" /> {t.backtest.statusFilled || "Filled"}
           </span>
         );
@@ -557,10 +557,10 @@ export function BacktestListView({
                               </span>
                             )}
                             {realOutcome.status === "filled" && (
-                              <span className="inline-flex items-center gap-1.5 rounded bg-sky-500/15 text-sky-400 px-2 py-0.5 text-[11px] font-bold">
+                              <span className="inline-flex items-center gap-1.5 rounded bg-info/15 text-info px-2 py-0.5 text-[11px] font-bold">
                                 <span className="relative flex size-2">
-                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></span>
-                                  <span className="relative inline-flex size-2 rounded-full bg-sky-500"></span>
+                                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-info/75"></span>
+                                  <span className="relative inline-flex size-2 rounded-full bg-info"></span>
                                 </span>
                                 Position Active
                               </span>

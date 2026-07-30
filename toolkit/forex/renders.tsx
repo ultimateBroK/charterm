@@ -478,7 +478,7 @@ export const ForexFullRender = memo(function ForexFullRender({
     <CollapsibleToolWrapper title={title} badge="Full ICT" status="complete">
       <div className="my-1 flex w-full max-w-(--thread-max-width) flex-col gap-2">
         {r.errors?.length ? (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <div className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn">
             Partial: {r.errors.join(" · ")}
           </div>
         ) : null}

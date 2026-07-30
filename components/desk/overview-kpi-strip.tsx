@@ -159,7 +159,7 @@ export function OverviewKpiStrip({
       >
         <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
           <span className="flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
-            <ClockIcon className="size-3 text-amber-500" />
+            <ClockIcon className="size-3 text-warn" />
             {t.overview.nextHigh}
           </span>
           {nextEvent?.impact === "high" && (

@@ -249,11 +249,11 @@ export function SessionTimeline({
           </span>
         ))}
         <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
-          <span className="size-1.5 rounded-full bg-red-500/70" />
+          <span className="size-1.5 rounded-full bg-bear/70" />
           Killzone
         </span>
         <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
-          <span className="h-2.5 w-0.5 rounded-full bg-white" />
+          <span className="h-2.5 w-0.5 rounded-full bg-foreground" />
           Now
         </span>
       </div>

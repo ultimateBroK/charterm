@@ -42,9 +42,9 @@ export type CalendarPanelProps = {
 function impactClass(impact: CalendarEventRow["impact"]) {
   switch (impact) {
     case "high":
-      return "border-red-500/40 bg-bear/15 text-bear";
+      return "border-bear/40 bg-bear/15 text-bear";
     case "medium":
-      return "border-amber-500/40 bg-warn/10 text-warn";
+      return "border-warn/40 bg-warn/10 text-warn";
     case "holiday":
       return "border-border bg-muted/50 text-muted-foreground";
     default:

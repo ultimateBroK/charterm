@@ -88,7 +88,7 @@ export const SessionPanel = memo(function SessionPanel({
         {activeSessions.map((s) => (
           <span
             key={s}
-            className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] text-sky-300"
+            className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] text-sky-600 dark:text-sky-300"
           >
             {s}
           </span>

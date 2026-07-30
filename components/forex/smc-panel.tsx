@@ -292,7 +292,7 @@ export const SmcPanel = memo(function SmcPanel({
             <Section title={t.smc.structure} count={struct.length}>
               {struct.map((s, i) => (
                 <Row key={`st-${i}`}>
-                  <span className="w-10 font-mono text-[11px] uppercase tracking-wide text-violet-300">
+                  <span className="w-10 font-mono text-[11px] uppercase tracking-wide text-violet-600 dark:text-violet-300">
                     {s.type}
                   </span>
                   <DirBadge dir={s.direction} />
