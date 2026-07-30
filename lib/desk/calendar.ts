@@ -73,19 +73,23 @@ function applyScope(
   }
 
   if (scope === "next_24h") {
+    const utcStart = startOfUtcDay(new Date(now)).getTime();
+    const start = utcStart - 7 * 3600_000;
     const end = now + 24 * 3600_000;
     return {
       events: events.filter((e) => {
         const t = new Date(e.at).getTime();
-        return t >= now && t < end;
+        return t >= start && t < end;
       }),
       scopeLabel: "next_24h",
     };
   }
 
-  // upcoming_high
+  // upcoming_high: high-impact events from today onwards
+  const utcStart = startOfUtcDay(new Date(now)).getTime();
+  const start = utcStart - 7 * 3600_000;
   const upcoming = events
-    .filter((e) => new Date(e.at).getTime() >= now && e.impact === "high")
+    .filter((e) => new Date(e.at).getTime() >= start && e.impact === "high")
     .slice(0, 20);
   return { events: upcoming, scopeLabel: "upcoming_high" };
 }
