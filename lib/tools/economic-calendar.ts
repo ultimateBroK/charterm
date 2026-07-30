@@ -24,7 +24,7 @@ const InputSchema = z.object({
     .optional()
     .describe("Filter by currency codes e.g. USD, EUR, GBP"),
   minImpact: ImpactSchema.optional().describe(
-    "Minimum impact: high | medium | low. Default none (all).",
+    "Minimum impact: high | medium | low. Default medium (Medium & High impact news).",
   ),
   symbol: z
     .string()
@@ -33,7 +33,7 @@ const InputSchema = z.object({
       "If set (e.g. EURUSD, XAUUSD), auto-filter related currencies when currencies omitted.",
     ),
   scope: ScopeSchema.optional().describe(
-    "week (default) | today | tomorrow | next_24h | upcoming_high (next high-impact only)",
+    "today (default) | week | tomorrow | next_24h | upcoming_high (next high-impact only)",
   ),
   fromDate: z.string().optional().describe("Optional ISO/YYYY-MM-DD range start within week"),
   toDate: z.string().optional().describe("Optional ISO/YYYY-MM-DD range end within week"),
@@ -65,21 +65,22 @@ function applyScope(
   scope: z.infer<typeof ScopeSchema> | undefined,
 ): { events: CalendarEvent[]; scopeLabel: string } {
   const now = Date.now();
-  const s = scope ?? "week";
+  const s = scope ?? "today";
 
   if (s === "week") {
     return { events, scopeLabel: "week" };
   }
 
   if (s === "today") {
-    const start = startOfUtcDay(new Date(now)).getTime();
-    const end = start + 24 * 3600_000;
+    const utcStart = startOfUtcDay(new Date(now)).getTime();
+    const start = utcStart - 7 * 3600_000;
+    const end = utcStart + 24 * 3600_000;
     return {
       events: events.filter((e) => {
         const t = new Date(e.at).getTime();
         return t >= start && t < end;
       }),
-      scopeLabel: "today(UTC)",
+      scopeLabel: "today",
     };
   }
 
@@ -96,19 +97,23 @@ function applyScope(
   }
 
   if (s === "next_24h") {
+    const utcStart = startOfUtcDay(new Date(now)).getTime();
+    const start = utcStart - 7 * 3600_000;
     const end = now + 24 * 3600_000;
     return {
       events: events.filter((e) => {
         const t = new Date(e.at).getTime();
-        return t >= now && t <= end;
+        return t >= start && t <= end;
       }),
       scopeLabel: "next_24h",
     };
   }
 
-  // upcoming_high
+  // upcoming_high: high-impact events from today onwards
+  const utcStart = startOfUtcDay(new Date(now)).getTime();
+  const start = utcStart - 7 * 3600_000;
   const upcoming = events
-    .filter((e) => e.impact === "high" && new Date(e.at).getTime() >= now)
+    .filter((e) => e.impact === "high" && new Date(e.at).getTime() >= start)
     .slice(0, 15);
   return { events: upcoming, scopeLabel: "upcoming_high" };
 }
@@ -116,8 +121,8 @@ function applyScope(
 export const economicCalendarTool = tool({
   description:
     "Economic calendar for the current week (Forex Factory weekly feed). " +
-    "Scopes: week | today | tomorrow | next_24h | upcoming_high. " +
-    "Filter by currencies/symbol/impact. Multi-week history not available on free FF feed. " +
+    "Scopes: today (default) | week | tomorrow | next_24h | upcoming_high. " +
+    "Defaults to Medium and High impact events for specified symbol/currencies. " +
     "Do not invent events.",
   inputSchema: zodSchema(InputSchema),
   outputSchema: zodSchema(
@@ -159,9 +164,9 @@ export const economicCalendarTool = tool({
       cur = currenciesForSymbol(symbol);
     }
 
-    // scope upcoming_high implies minImpact high
+    // scope upcoming_high implies minImpact high; default to medium if omitted
     const effectiveMin =
-      scope === "upcoming_high" ? ("high" as const) : minImpact;
+      scope === "upcoming_high" ? ("high" as const) : (minImpact ?? "medium");
 
     let events = filterCalendarEvents(result.events, {
       currencies: cur,
