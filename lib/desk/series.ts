@@ -227,14 +227,26 @@ export async function buildDeskSeries(options?: {
   const lookbackDays =
     options?.lookbackDays ?? DESK_ANALYZE_LOOKBACK[timeframe] ?? 70;
 
-  const series = await fetchForexSeries({
-    symbol,
-    timeframe,
-    lookbackDays,
-    bypassCache: options?.bypassCache,
-    maxChartBars: DESK_ANALYZE_MAX_BARS,
-    source: options?.source,
-  });
+  const [series, d1Series] = await Promise.all([
+    fetchForexSeries({
+      symbol,
+      timeframe,
+      lookbackDays,
+      bypassCache: options?.bypassCache,
+      maxChartBars: DESK_ANALYZE_MAX_BARS,
+      source: options?.source,
+    }),
+    timeframe !== "d1"
+      ? fetchForexSeries({
+          symbol,
+          timeframe: "d1",
+          lookbackDays: 60,
+          bypassCache: options?.bypassCache,
+          source: options?.source,
+        })
+      : Promise.resolve(null),
+  ]);
+
   if ("error" in series) {
     throw new Error(series.error);
   }
@@ -244,17 +256,8 @@ export async function buildDeskSeries(options?: {
     id: `desk-${symbol}-${timeframe}`,
   });
   let htfBars: ReturnType<typeof analysisBarsOf> | undefined;
-  if (timeframe !== "d1") {
-    const d1Series = await fetchForexSeries({
-      symbol,
-      timeframe: "d1",
-      lookbackDays: 60,
-      bypassCache: options?.bypassCache,
-      source: options?.source,
-    });
-    if (!("error" in d1Series)) {
-      htfBars = analysisBarsOf(d1Series);
-    }
+  if (d1Series && !("error" in d1Series)) {
+    htfBars = analysisBarsOf(d1Series);
   }
 
   const indicators = buildIndicators(series, meta.decimals, timeframe, htfBars);

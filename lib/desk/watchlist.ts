@@ -126,7 +126,7 @@ export async function buildWatchlist(options?: {
   const timeframe = options?.timeframe ?? DEFAULT_WATCHLIST_TF;
   const lookbackDays = DESK_LOOKBACK_DAYS[timeframe];
 
-  const items = await mapPool(symbols, 1, async (symbol): Promise<DeskSnapshotRow> => {
+  const items = await mapPool(symbols, 4, async (symbol): Promise<DeskSnapshotRow> => {
     const meta = FOREX_PAIRS[symbol];
     try {
       const series = await fetchForexSeries({
