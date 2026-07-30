@@ -40,7 +40,7 @@ const InputSchema = z.object({
   calendarScope: z
     .enum(["week", "today", "tomorrow", "next_24h", "upcoming_high"])
     .optional()
-    .describe("Default next_24h"),
+    .describe("Default today"),
   includeSilverBullet: z.boolean().optional().describe("Default true"),
   position: z
     .object({
@@ -109,7 +109,7 @@ export const forexFullTool = tool({
   execute: async (args, options) => {
     const ltf = args.timeframe ?? "m15";
     const htf = args.htfTimeframe ?? defaultHtf(ltf);
-    const scope = args.calendarScope ?? "next_24h";
+    const scope = args.calendarScope ?? "today";
     const shouldFetchMultiTF = ltf === "m15";
     const shouldFetchM5 = ltf === "m15" && args.includeM5 !== false;
     const smcLb =
@@ -230,7 +230,8 @@ export const forexFullTool = tool({
         runSubTool(economicCalendarTool, {
           symbol: args.symbol,
           scope,
-          limit: 20,
+          minImpact: "medium",
+          limit: 30,
         }),
         SUB_TOOL_TIMEOUT_MS,
         "CALENDAR",
