@@ -95,17 +95,16 @@ const CustomMermaidNode: FC<NodeProps<MermaidFlowNode>> = memo(
       }
     }
 
+    // Strip liquidity location terms like "SELL-SIDE", "SELLSIDE", "BUY-SIDE", "BUYSIDE" to avoid false color tagging
+    const cleanLabel = upper
+      .replace(/SELL\s*-\s*SIDE|SELLSIDE|SELL\s+SIDE/g, "")
+      .replace(/BUY\s*-\s*SIDE|BUYSIDE|BUY\s+SIDE/g, "");
+
     const hasSell =
-      upper.includes("SELL") ||
-      upper.includes("HAWKISH") ||
-      upper.includes("BEAR") ||
-      upper.includes("PUT") ||
+      /\b(SELL|BEAR|BEARISH|HAWKISH|PUT|SHORT)\b/.test(cleanLabel) ||
       isPriceBearish;
     const hasBuy =
-      upper.includes("BUY") ||
-      upper.includes("DOVISH") ||
-      upper.includes("BULL") ||
-      upper.includes("CALL") ||
+      /\b(BUY|BULL|BULLISH|DOVISH|CALL|LONG)\b/.test(cleanLabel) ||
       isPriceBullish;
 
     const isBearish = hasSell && !hasBuy;
