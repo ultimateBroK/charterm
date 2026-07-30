@@ -59,24 +59,13 @@ export function DeskProviders({ children }: { children: ReactNode }) {
     saveLabSettings(next);
   }, []);
 
-  // /chat — ChatWorkspace renders its own DashboardShell; pass through only.
-  // TradeJournalAutoTracker still runs so background sync keeps working.
-  if (isChatRoute) {
-    return (
-      <>
-        <TradeJournalAutoTracker />
-        {children}
-      </>
-    );
-  }
-
   // Avoid flashing wrong locale before hydration
   if (!ready) {
     return (
       <I18nProvider locale={DEFAULT_LAB_SETTINGS.locale}>
         <TradeJournalAutoTracker />
         <DashboardShell
-          contentMode="desk"
+          contentMode={isChatRoute ? "chat" : "desk"}
           settings={DEFAULT_LAB_SETTINGS}
           onSettingsChange={onSettingsChange}
         >
@@ -95,7 +84,7 @@ export function DeskProviders({ children }: { children: ReactNode }) {
     >
       <TradeJournalAutoTracker />
       <DashboardShell
-        contentMode="desk"
+        contentMode={isChatRoute ? "chat" : "desk"}
         settings={settings}
         onSettingsChange={onSettingsChange}
       >

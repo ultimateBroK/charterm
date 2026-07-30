@@ -5,15 +5,24 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
-import {
-  TradingChart,
-  type TradingCandle,
-  type TradingLevel,
-  type TradingLine,
-  type TradingMarker,
-  type TradingPane,
+import dynamic from "next/dynamic";
+
+import type {
+  TradingCandle,
+  TradingLevel,
+  TradingLine,
+  TradingMarker,
+  TradingPane,
 } from "@/components/charts/trading-chart";
 import { DeskLoadingState } from "@/components/loaders/dot-matrix";
+
+const TradingChart = dynamic(
+  () => import("@/components/charts/trading-chart").then((m) => m.TradingChart),
+  {
+    ssr: false,
+    loading: () => <DeskLoadingState className="h-[460px]" />,
+  },
+);
 import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSeriesResponse } from "@/lib/desk";
