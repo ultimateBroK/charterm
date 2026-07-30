@@ -12,6 +12,7 @@ import {
 import { AssistantChatTransport } from "@assistant-ui/react-ai-sdk";
 import { PanelLeftIcon, PlusIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import { createPortal } from "react-dom";
 
 import { Thread } from "@/components/assistant-ui/thread";
 import {
@@ -52,7 +53,7 @@ const ThreadTitle: FC = () => {
         ?.title,
   );
   return (
-    <span className="hidden min-w-0 max-w-[7rem] truncate text-xs text-muted-foreground sm:inline sm:max-w-[10rem] md:max-w-[14rem] lg:max-w-[20rem]">
+    <span className="hidden min-w-0 max-w-[10rem] truncate text-xs text-muted-foreground sm:inline sm:max-w-[16rem] md:max-w-[24rem] lg:max-w-[36rem]">
       {title ?? t.chat.newChat}
     </span>
   );
@@ -158,29 +159,50 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
 
 const MobileThreadSheet: FC = () => {
   const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
+
+  // Auto-close sheet when active thread changes
+  useEffect(() => {
+    setOpen(false);
+  }, [mainThreadId]);
+
+  const handleListClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (
+      target.closest('[data-slot="aui_thread-list-item-trigger"]') ||
+      target.closest('[data-slot="aui_thread-list-new"]') ||
+      target.closest('[data-slot="aui_thread-list-item"]')
+    ) {
+      if (!target.closest('[data-slot="aui_thread-list-item-more"]')) {
+        setOpen(false);
+      }
+    }
+  };
+
   return (
-  <Sheet>
-    <SheetTrigger asChild>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-8 gap-1.5 px-2 text-xs md:hidden"
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 gap-1.5 px-2 text-xs md:hidden"
+        >
+          {t.chat.threads}
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        className="glass-elevated flex w-72 flex-col p-0 max-md:border-none max-md:rounded-3xl"
       >
-        {t.chat.threads}
-      </Button>
-    </SheetTrigger>
-    <SheetContent
-      side="left"
-      className="glass-elevated flex w-72 flex-col p-0 max-md:border-none max-md:rounded-3xl"
-    >
-      <div className="flex h-12 items-center border-b glass-hairline px-4 text-sm font-medium">
-        {t.chat.threads}
-      </div>
-      <div className="relative flex-1 overflow-y-auto p-3">
-        <ThreadList />
-      </div>
-    </SheetContent>
-  </Sheet>
+        <div className="flex h-12 items-center border-b glass-hairline px-4 text-sm font-medium">
+          {t.chat.threads}
+        </div>
+        <div className="relative flex-1 overflow-y-auto p-3" onClick={handleListClick}>
+          <ThreadList />
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 };
 
@@ -349,11 +371,49 @@ function ChatInner({
     </div>
   );
 
+  const topbarTrailingContent = (
+    <>
+      <span className="text-muted-foreground/40 font-mono text-xs shrink-0 select-none">/</span>
+      <div className="flex items-center gap-1.5 min-w-0">
+        <MobileThreadSheet />
+        <TooltipIconButton
+          variant="ghost"
+          size="icon"
+          onClick={toggleRail}
+          className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
+          title={isCollapsed ? t.common.expandNav : t.common.collapseNav}
+        >
+          <PanelLeftIcon
+            className={cn(
+              "size-3.5 transition-transform duration-300 ease-in-out",
+              isCollapsed && "rotate-180 text-primary"
+            )}
+          />
+        </TooltipIconButton>
+        <TooltipIconButton
+          variant="ghost"
+          size="icon"
+          className="hidden size-7 rounded-md md:flex"
+          asChild
+        >
+          <ThreadListNew className="size-7 p-0 justify-center">
+            <PlusIcon className="size-3.5 shrink-0 text-primary" />
+            <span className="sr-only">{t.chat.newChat}</span>
+          </ThreadListNew>
+        </TooltipIconButton>
+        <ThreadTitle />
+      </div>
+    </>
+  );
+
   return (
     <AuiProvider value={aui}>
       <ThreadUrlSync initialThreadId={initialThreadId} />
       {embedInDesk ? (
-        content
+        <>
+          <ChatTopbarPortal>{topbarTrailingContent}</ChatTopbarPortal>
+          {content}
+        </>
       ) : (
         <DashboardShell
           contentMode="chat"
@@ -395,6 +455,18 @@ function ChatInner({
       )}
     </AuiProvider>
   );
+}
+
+function ChatTopbarPortal({ children }: { children: React.ReactNode }) {
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const el = document.getElementById("chat-topbar-target");
+    if (el) setTarget(el);
+  }, []);
+
+  if (!target) return null;
+  return createPortal(children, target);
 }
 
 /**
