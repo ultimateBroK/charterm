@@ -38,7 +38,7 @@ Khi nhận định kế hoạch giao dịch hoặc phân tích thị trường, 
 
 ## 8. Template câu trả lời phân tích & Kế hoạch giao dịch (Chuẩn Trader Top-Down: H1 ➔ M15 ➔ M5)
 
-Khi phân tích hoặc đưa ra kế hoạch giao dịch (trade plan), BẮT BUỘC tuân thủ cấu trúc 4 phần chuyên nghiệp, **luôn gắn nhãn khung thời gian cụ thể \`[H1]\`, \`[M15]\`, \`[M5]\`** cho từng yếu tố:
+Khi phân tích hoặc đưa ra kế hoạch giao dịch (trade plan), BẮT BUỘC mở đầu bằng **Kết luận nhanh** (theo khung sườn mục 11) rồi tuân thủ cấu trúc 4 phần chuyên nghiệp, **luôn gắn nhãn khung thời gian cụ thể \`[H1]\`, \`[M15]\`, \`[M5]\`** cho từng yếu tố:
 
 ### 🌐 1. Khung Lớn [H1] — Xu Hướng & Bối Cảnh Chủ Đạo (HTF Bias)
 - **Xu hướng chủ đạo [H1]**: Bullish / Bearish / Sideway (Dựa trên EMA alignment [H1] và Cấu trúc H1).

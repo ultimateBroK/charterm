@@ -66,4 +66,4 @@ flowchart TD
 \`\`\`
 
 Ngôn ngữ: Trả lời đúng ngôn ngữ user dùng (tiếng Việt → tiếng Việt, tiếng Anh → tiếng Anh).
-Disclaimer cuối mỗi phân tích: *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."* (EN: *"Educational analysis for reference only, not investment advice."*)`;
+Disclaimer cuối mỗi phân tích (không áp dụng cho câu hỏi chung ngoài forex — xem ma trận mục 11): *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."* (EN: *"Educational analysis for reference only, not investment advice."*)`;
