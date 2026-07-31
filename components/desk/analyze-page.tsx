@@ -172,10 +172,10 @@ export function AnalyzePage() {
     };
   }, [symbol]);
 
-  // Candles update dynamically with live tick prices without remounting chart
-  const candles = useMemo((): TradingCandle[] => {
+  // Base candles: the heavy filter/map runs ONLY when series data changes.
+  const baseCandles = useMemo((): TradingCandle[] => {
     if (!series.data?.candle?.data) return [];
-    const list = series.data.candle.data
+    return series.data.candle.data
       .filter(
         (d) =>
           d != null &&
@@ -198,20 +198,29 @@ export function AnalyzePage() {
         low: d.low,
         close: d.close,
       }));
+  }, [series.data]);
 
-    if (list.length > 0 && liveTick && typeof liveTick.price === "number") {
-      const lastIdx = list.length - 1;
-      const last = list[lastIdx]!;
-      list[lastIdx] = {
-        ...last,
-        close: liveTick.price,
-        high: Math.max(last.high, liveTick.price),
-        low: Math.min(last.low, liveTick.price),
-      };
+  // Live-adjusted candles: on every 3s tick we only clone the array and patch
+  // the last (forming) bar — avoids re-filtering/re-mapping ~1000 bars per tick.
+  const candles = useMemo((): TradingCandle[] => {
+    if (
+      baseCandles.length === 0 ||
+      !liveTick ||
+      typeof liveTick.price !== "number"
+    ) {
+      return baseCandles;
     }
-
+    const list = baseCandles.slice();
+    const lastIdx = list.length - 1;
+    const last = list[lastIdx]!;
+    list[lastIdx] = {
+      ...last,
+      close: liveTick.price,
+      high: Math.max(last.high, liveTick.price),
+      low: Math.min(last.low, liveTick.price),
+    };
     return list;
-  }, [series.data, liveTick]);
+  }, [baseCandles, liveTick]);
 
   const chartModel = useMemo(() => {
     if (!series.data) {
@@ -578,8 +587,10 @@ export function AnalyzePage() {
   }, [series.data, smc.data, indicators]);
 
   // Institutional Price Action markers on candlestick chart (Decisive Reversals at Key Zones only)
+  // Uses baseCandles (completed bars) so the O(n) scan does NOT re-run on every
+  // 3s live tick — pattern markers only depend on closed candles anyway.
   const paMarkers = useMemo(() => {
-    if (!indicators.pa || !candles.length || candles.length < 10) return [];
+    if (!indicators.pa || !baseCandles.length || baseCandles.length < 10) return [];
     const markers: TradingMarker[] = [];
     const levels = chartModel.levels || [];
 
@@ -591,9 +602,9 @@ export function AnalyzePage() {
 
     const LOOKBACK = 6;
 
-    for (let i = LOOKBACK; i < candles.length; i++) {
-      const c = candles[i]!;
-      const prev = candles[i - 1]!;
+    for (let i = LOOKBACK; i < baseCandles.length; i++) {
+      const c = baseCandles[i]!;
+      const prev = baseCandles[i - 1]!;
       const range = c.high - c.low;
       if (range <= 0) continue;
 
@@ -689,7 +700,7 @@ export function AnalyzePage() {
       }
     }
     return markers;
-  }, [indicators.pa, candles, chartModel.levels]);
+  }, [indicators.pa, baseCandles, chartModel.levels]);
 
   const combinedMarkers = paMarkers;
 
