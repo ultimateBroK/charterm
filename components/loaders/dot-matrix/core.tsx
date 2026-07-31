@@ -1,28 +1,25 @@
+import type { CSSProperties } from "react";
+
 import { cn } from "@/lib/utils";
+import { DotMatrix } from "@/components/assistant-ui/dot-matrix";
 
 import {
   DEFAULT_DOT_PATTERN,
-  DOT_MATRIX_PATTERNS,
+  PATTERN_TO_STATE,
   type DotMatrixPatternId,
 } from "./patterns";
-
-const GRID = 5;
-const VIEW = 24;
-const PAD = 3.2;
-const STEP = (VIEW - PAD * 2) / (GRID - 1);
-const RADIUS = 1.35;
 
 export type DotMatrixCoreProps = {
   pattern?: DotMatrixPatternId;
   className?: string;
   label?: string;
-  /** CSS size via className preferred; width/height attrs follow size */
+  /** Kích thước px (ghi đè size-4 mặc định của DotMatrix) */
   size?: number;
 };
 
 /**
- * 5×5 CSS-only dot-matrix loader (currentColor).
- * Respects prefers-reduced-motion via embedded media query.
+ * Wrapper tương thích trên component `@assistant-ui/dot-matrix` chính thức.
+ * Giữ nguyên API cũ (pattern/size/label) để không phải sửa các call-site.
  */
 export function DotMatrixCore({
   pattern = DEFAULT_DOT_PATTERN,
@@ -30,50 +27,12 @@ export function DotMatrixCore({
   label = "Loading",
   size = 28,
 }: DotMatrixCoreProps) {
-  const p = DOT_MATRIX_PATTERNS[pattern] ?? DOT_MATRIX_PATTERNS.loading;
-  const animName = `dm5-${p.id}`;
-
   return (
-    <svg
-      viewBox={`0 0 ${VIEW} ${VIEW}`}
-      width={size}
-      height={size}
-      className={cn("shrink-0 text-bull", className)}
-      role="img"
-      aria-label={label}
-    >
-      <style>{`
-        @keyframes ${animName} {
-          ${p.keyframes}
-        }
-        .dm5-${p.id} {
-          fill: currentColor;
-          animation: ${animName} ${p.duration}s ${p.easing} infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .dm5-${p.id} {
-            animation: none;
-            opacity: 0.55;
-          }
-        }
-      `}</style>
-      {Array.from({ length: GRID * GRID }, (_, i) => {
-        const r = Math.floor(i / GRID);
-        const c = i % GRID;
-        const cx = PAD + c * STEP;
-        const cy = PAD + r * STEP;
-        const delay = p.delays[i] ?? 0;
-        return (
-          <circle
-            key={i}
-            className={`dm5-${p.id}`}
-            cx={cx}
-            cy={cy}
-            r={RADIUS}
-            style={{ animationDelay: `${delay}s` }}
-          />
-        );
-      })}
-    </svg>
+    <DotMatrix
+      state={PATTERN_TO_STATE[pattern] ?? "loading"}
+      label={label}
+      className={cn("text-bull", className)}
+      style={{ width: size, height: size } as CSSProperties}
+    />
   );
 }
