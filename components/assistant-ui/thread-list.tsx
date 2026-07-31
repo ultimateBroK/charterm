@@ -309,9 +309,6 @@ export const ThreadListNew = forwardRef<
             >
               {t.chat.newChat}
             </span>
-            <kbd className="ml-auto pointer-events-none hidden sm:inline-flex shrink-0 h-4.5 select-none items-center rounded border border-border/40 bg-muted/40 px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
-              ⌘N
-            </kbd>
           </>
         )}
       </Button>
