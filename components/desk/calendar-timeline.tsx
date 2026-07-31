@@ -629,20 +629,34 @@ export function CalendarFilterBar({
   );
 }
 
-function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
+function EventRow({
+  e,
+  nowMs,
+  showTime = true,
+}: {
+  e: Enriched;
+  nowMs: number;
+  showTime?: boolean;
+}) {
   const { t } = useI18n();
   const short = formatEventTimeShortPair(e.at);
   const rel = formatRelativeMs(e.ts - nowMs, t.calendar);
-  const statusLabel =
-    e.hasActual && e.status === "past"
-      ? t.calendar.released
-      : e.status === "live"
-        ? t.calendar.live
-        : e.status === "past"
-          ? t.calendar.past
-          : e.isNext
-            ? t.calendar.due
-            : t.calendar.upcoming;
+
+  // Qualitative / non-metric events (e.g. speeches, reports, statements) have no numerical forecast & previous
+  const isQualitative = !e.forecast?.trim() && !e.previous?.trim();
+  const isReleased =
+    (e.hasActual || (isQualitative && e.status === "past")) &&
+    e.status === "past";
+
+  const statusLabel = isReleased
+    ? t.calendar.released
+    : e.status === "live"
+      ? t.calendar.live
+      : e.status === "past"
+        ? t.calendar.past
+        : e.isNext
+          ? t.calendar.due
+          : t.calendar.upcoming;
 
   return (
     <li
@@ -675,32 +689,36 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
 
       {/* Time */}
       <div className="min-w-0 pl-1.5 sm:pl-1">
-        <div className="font-mono text-[11px] leading-tight tabular-nums">
-          <div className="text-foreground/85">
-            {short.utc}{" "}
-            <span className="text-[9px] text-muted-foreground/70">
-              {LABEL_UTC}
-            </span>
-          </div>
-          <div className="text-primary">
-            {short.utc7}{" "}
-            <span className="text-[9px] text-muted-foreground/70">
-              {LABEL_UTC7}
-            </span>
-          </div>
-        </div>
-        <div
-          className={cn(
-            "mt-1 inline-flex rounded px-1 py-px text-[10px] font-medium tabular-nums",
-            e.status === "live"
-              ? "bg-warn/15 text-warn"
-              : e.isNext
-                ? "bg-primary-soft text-primary"
-                : "text-muted-foreground/80",
-          )}
-        >
-          {rel}
-        </div>
+        {showTime ? (
+          <>
+            <div className="font-mono text-[11px] leading-tight tabular-nums">
+              <div className="text-foreground/85">
+                {short.utc}{" "}
+                <span className="text-[9px] text-muted-foreground/70">
+                  {LABEL_UTC}
+                </span>
+              </div>
+              <div className="text-primary">
+                {short.utc7}{" "}
+                <span className="text-[9px] text-muted-foreground/70">
+                  {LABEL_UTC7}
+                </span>
+              </div>
+            </div>
+            <div
+              className={cn(
+                "mt-1 inline-flex rounded px-1 py-px text-[10px] font-medium tabular-nums",
+                e.status === "live"
+                  ? "bg-warn/15 text-warn"
+                  : e.isNext
+                    ? "bg-primary-soft text-primary"
+                    : "text-muted-foreground/80",
+              )}
+            >
+              {rel}
+            </div>
+          </>
+        ) : null}
       </div>
 
       {/* Body */}
@@ -736,13 +754,13 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
       <div
         className={cn(
           "grid grid-cols-3 gap-3 border-t border-border/40 pt-2 pl-1.5 sm:min-w-[14rem] sm:border-0 sm:pt-0 sm:pl-0 sm:text-right",
-          e.hasActual &&
+          (e.hasActual || (isQualitative && isReleased)) &&
             "rounded-md bg-primary/5 sm:bg-transparent sm:ring-0",
         )}
       >
         <div
           className={cn(
-            e.hasActual &&
+            (e.hasActual || (isQualitative && isReleased)) &&
               "rounded-md sm:bg-primary-soft sm:px-1.5 sm:py-0.5 sm:ring-1 sm:ring-primary/25",
           )}
         >
@@ -751,7 +769,7 @@ function EventRow({ e, nowMs }: { e: Enriched; nowMs: number }) {
             value={e.actual}
             tone={actualTone(e.actual, e.forecast)}
             placeholder={
-              e.status === "past" || e.status === "live"
+              (e.status === "past" || e.status === "live") && !isQualitative
                 ? t.calendar.pending
                 : "—"
             }
@@ -830,13 +848,17 @@ export function CalendarTimeline({
             </div>
           </header>
           <ul>
-            {g.events.map((e, i) => (
-              <EventRow
-                key={`${e.at}-${e.currency}-${e.title}-${i}`}
-                e={e}
-                nowMs={nowMs}
-              />
-            ))}
+            {g.events.map((e, i) => {
+              const showTime = i === 0 || g.events[i - 1]?.at !== e.at;
+              return (
+                <EventRow
+                  key={`${e.at}-${e.currency}-${e.title}-${i}`}
+                  e={e}
+                  nowMs={nowMs}
+                  showTime={showTime}
+                />
+              );
+            })}
           </ul>
         </section>
       ))}
