@@ -35,11 +35,22 @@ export function SessionsPage() {
   const { data, error, loading, refetch } =
     useDeskFetch<DeskSessionResponse>("/api/desk/session");
 
-  // null until mount — same clock pattern as DualClock / SessionHero
+  // null until mount — same clock pattern as DualClock / SessionHero.
+  // Everything on this page (timeline, window lists, silver bullet) is
+  // minute-granular, so we tick every second but only re-render when the
+  // UTC minute flips — avoiding 60x redundant whole-page re-renders.
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    let lastMinute = Math.floor(Date.now() / 60_000);
+    const id = setInterval(() => {
+      const t = Date.now();
+      const minute = Math.floor(t / 60_000);
+      if (minute !== lastMinute) {
+        lastMinute = minute;
+        setNow(t);
+      }
+    }, 1000);
     return () => clearInterval(id);
   }, []);
 

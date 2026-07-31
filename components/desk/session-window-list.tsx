@@ -1,5 +1,7 @@
 "use client";
 
+import { memo } from "react";
+
 import type { SessionWindow } from "@/lib/forex/sessions/definitions";
 import { isInWindow, windowMinuteOfDay } from "@/lib/forex/sessions/definitions";
 import {
@@ -115,7 +117,7 @@ function WindowRow({
   );
 }
 
-export function SessionWindowList({
+function SessionWindowListImpl({
   windows,
   at,
   minuteOfDay,
@@ -178,7 +180,9 @@ export function SessionWindowList({
   );
 }
 
-export function SilverBulletList({
+export const SessionWindowList = memo(SessionWindowListImpl);
+
+function SilverBulletListImpl({
   windows,
   at,
   className,
@@ -235,3 +239,5 @@ export function SilverBulletList({
     </div>
   );
 }
+
+export const SilverBulletList = memo(SilverBulletListImpl);
