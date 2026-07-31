@@ -18,9 +18,11 @@ export async function GET(req: Request) {
     const lookbackRaw = url.searchParams.get("lookbackDays");
     const lookbackDays = lookbackRaw ? Number(lookbackRaw) : undefined;
 
+    // NOTE: do NOT treat the presence of the `_t` cache-buster as a bypass —
+    // useDeskFetch appends `_t` to EVERY background poll, so keying off it
+    // would defeat the server-side correlation cache on every 60s refresh.
     const bypassCache =
       url.searchParams.get("bypassCache") === "true" ||
-      url.searchParams.has("_t") ||
       req.headers.get("cache-control")?.includes("no-cache") ||
       false;
 

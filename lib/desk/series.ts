@@ -13,6 +13,7 @@ import {
 } from "@/lib/forex/indicators";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 import { seriesToCandleChart } from "@/lib/forex/to-chart";
+import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 
 import {
@@ -227,6 +228,14 @@ export async function buildDeskSeries(options?: {
   const lookbackDays =
     options?.lookbackDays ?? DESK_ANALYZE_LOOKBACK[timeframe] ?? 70;
 
+  // Response-level cache (parity with smc/correlation builders): every 60s
+  // client poll otherwise recomputes the full indicator pack from scratch.
+  const cKey = `desk_series:${symbol}:${timeframe}:${lookbackDays}:${options?.source ?? "default"}`;
+  if (!options?.bypassCache) {
+    const cached = cacheGet<DeskSeriesResponse>(cKey);
+    if (cached) return cached;
+  }
+
   const [series, d1Series] = await Promise.all([
     fetchForexSeries({
       symbol,
@@ -262,7 +271,7 @@ export async function buildDeskSeries(options?: {
 
   const indicators = buildIndicators(series, meta.decimals, timeframe, htfBars);
 
-  return {
+  const response: DeskSeriesResponse = {
     symbol,
     label: meta.label,
     timeframe,
@@ -294,4 +303,7 @@ export async function buildDeskSeries(options?: {
     indicators,
     fetchedAt: new Date().toISOString(),
   };
+
+  cacheSet(cKey, response, ttlForTimeframe(timeframe));
+  return response;
 }
