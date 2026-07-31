@@ -3,13 +3,21 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
 import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
 
 import { ProductLogo } from "@/components/brand/product-logo";
 import { DeskBackground } from "@/components/effects/desk-background";
-import { EmeraldAurora } from "@/components/effects/emerald-aurora";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
+
+// WebGL aurora pulls in the heavy `ogl` package. It is opt-in (default off) and
+// dark-mode only, so lazy-load it to keep `ogl` out of the shared shell bundle.
+const EmeraldAurora = dynamic(
+  () =>
+    import("@/components/effects/emerald-aurora").then((m) => m.EmeraldAurora),
+  { ssr: false },
+);
 
 import { AppNav } from "./app-nav";
 import { DeskTopbar } from "./desk-topbar";
