@@ -149,12 +149,30 @@ export function useDeskFetch<T>(
   useEffect(() => {
     if (!url || !autoRefresh || refreshIntervalMs <= 0) return;
 
+    // Pause polling while the tab is hidden to avoid wasted network/CPU;
+    // resume with an immediate refresh when the tab becomes visible again.
+    const isHidden = () =>
+      typeof document !== "undefined" && document.visibilityState === "hidden";
+
     const interval = setInterval(() => {
+      if (isHidden()) return;
       void executeFetch(false);
     }, refreshIntervalMs);
 
+    const onVisibility = () => {
+      if (isHidden()) return;
+      // Only refresh on resume if the cached entry is older than one interval,
+      // so quickly toggling tabs doesn't trigger a fetch storm.
+      const cached = cacheGet<T>(url);
+      if (!cached || Date.now() - cached.timestamp >= refreshIntervalMs) {
+        void executeFetch(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [url, autoRefresh, refreshIntervalMs, executeFetch]);
 
