@@ -99,7 +99,7 @@ export function DualClock({
           <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             {LABEL_UTC}
           </p>
-          <p className="font-mono text-xl font-semibold tracking-tight tabular-nums text-foreground/90">
+          <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
             --:--:--
           </p>
         </div>
@@ -107,7 +107,7 @@ export function DualClock({
           <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             {LABEL_UTC7}
           </p>
-          <p className="font-mono text-xl font-semibold tracking-tight tabular-nums text-primary/95">
+          <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-primary/95 leading-tight">
             --:--:--
           </p>
         </div>
@@ -174,7 +174,7 @@ export function DualClock({
           </p>
           <span className="text-[10px] font-mono text-muted-foreground/70">{dateOnlyUtc}</span>
         </div>
-        <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90">
+        <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
           {timePair.utc}
         </p>
       </div>
@@ -185,7 +185,7 @@ export function DualClock({
             {LABEL_UTC7}
           </p>
         </div>
-        <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-primary/95">
+        <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-primary/95 leading-tight">
           {timePair.utc7}
         </p>
       </div>

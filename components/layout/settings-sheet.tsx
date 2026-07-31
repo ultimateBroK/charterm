@@ -84,8 +84,8 @@ export function SettingsSheet({
         </SheetHeader>
 
         {/* Live Market Clock Section (especially useful on mobile) */}
-        <div className="mt-3 glass-inset rounded-xl p-3 border border-border/30">
-          <div className="flex items-center justify-between mb-1.5">
+        <div className="mt-2 glass-inset rounded-xl px-2.5 py-2 border border-border/30">
+          <div className="flex items-center justify-between mb-1">
             <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
               {locale === "vi" ? "Đồng hồ thị trường (UTC / UTC+7)" : "Live Market Clock (UTC / UTC+7)"}
             </span>
@@ -97,7 +97,7 @@ export function SettingsSheet({
           <DualClock variant="panel" live />
         </div>
 
-        <div className="mt-3 space-y-3.5 px-0.5 pb-4">
+        <div className="mt-2 space-y-3 px-0.5 pb-4">
           <ProviderSection
             settings={settings}
             onChange={onChange}
