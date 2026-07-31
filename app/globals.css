@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "tw-shimmer";
 
+/* Tailwind v4 không quét node_modules; cần @source để sinh class cho caret/controls của Streamdown */
+@source "../node_modules/streamdown/dist/*.js";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

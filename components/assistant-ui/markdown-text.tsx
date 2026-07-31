@@ -4,12 +4,12 @@ import "@assistant-ui/react-markdown/styles/dot.css";
 
 import {
   type CodeHeaderProps,
+  type StreamdownTextComponents,
   type SyntaxHighlighterProps,
-  MarkdownTextPrimitive,
-  unstable_memoizeMarkdownComponents as memoizeMarkdownComponents,
-  useIsMarkdownCodeBlock,
-} from "@assistant-ui/react-markdown";
-import remarkGfm from "remark-gfm";
+  StreamdownTextPrimitive,
+  useIsStreamdownCodeBlock,
+} from "@assistant-ui/react-streamdown";
+import type { Components } from "react-markdown";
 import { type FC, memo, useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 
@@ -136,16 +136,18 @@ const useCopyToClipboard = ({
 
 const MarkdownTextImpl = () => {
   return (
-    <MarkdownTextPrimitive
-      remarkPlugins={[remarkGfm]}
-      className="aui-md"
+    <StreamdownTextPrimitive
+      containerClassName="aui-md"
       components={{
         ...defaultComponents,
         SyntaxHighlighter: CustomSyntaxHighlighter,
-      }}
+        CodeHeader,
+      } as StreamdownTextComponents}
       componentsByLanguage={{
         mermaid: { SyntaxHighlighter: MermaidDiagram },
       }}
+      controls={false}
+      caret="block"
       defer
     />
   );
@@ -155,7 +157,7 @@ export const MarkdownText = memo(MarkdownTextImpl);
 
 // ── Components map ────────────────────────────────────────────────────────────
 
-const defaultComponents = memoizeMarkdownComponents({
+const defaultComponents: Components = {
   h1: ({ className, ...props }) => (
     <h1 className={cn("aui-md-h1 mt-5 mb-2 scroll-m-20 text-xl font-semibold first:mt-0 last:mb-0", className)} {...props} />
   ),
@@ -223,7 +225,7 @@ const defaultComponents = memoizeMarkdownComponents({
     />
   ),
   code: function Code({ className, ...props }) {
-    const isCodeBlock = useIsMarkdownCodeBlock();
+    const isCodeBlock = useIsStreamdownCodeBlock();
     return (
       <code
         className={cn(
@@ -234,5 +236,4 @@ const defaultComponents = memoizeMarkdownComponents({
       />
     );
   },
-  CodeHeader,
-});
+};
