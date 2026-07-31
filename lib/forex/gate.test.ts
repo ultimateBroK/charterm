@@ -1,0 +1,245 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+
+import {
+  fetchGateKlines,
+  fetchGateTicker,
+  gateInterval,
+  toGateSymbol,
+  GATE_BASE,
+} from "./gate";
+import type { ForexTimeframe } from "./series-types";
+
+const realFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+/** Install a fetch stub. `handler(url)` returns a Response (or null to force network-fail). */
+function stubFetch(handler: (url: string) => Response | null) {
+  globalThis.fetch = (async (input: unknown) => {
+    const url = String(input);
+    const r = handler(url);
+    if (r === null) throw new Error("network down");
+    return r;
+  }) as typeof fetch;
+}
+
+function jsonResponse(body: unknown, ok = true): Response {
+  return new Response(JSON.stringify(body), {
+    status: ok ? 200 : 500,
+  });
+}
+
+function tradfiKlines(items: Array<{ t: number; o: string; h: string; l: string; c: string }>) {
+  return { label: "", data: { list: items } };
+}
+
+describe("gateInterval", () => {
+  it("maps every timeframe", () => {
+    const cases: Array<[ForexTimeframe, string]> = [
+      ["m5", "5m"],
+      ["m15", "15m"],
+      ["m30", "30m"],
+      ["h1", "1h"],
+      ["h2", "2h"],
+      ["h4", "4h"],
+      ["d1", "1d"],
+    ];
+    for (const [tf, expected] of cases) {
+      assert.equal(gateInterval(tf), expected);
+    }
+  });
+
+  it("falls back to 1h for unknown timeframe", () => {
+    assert.equal(gateInterval("weird" as ForexTimeframe), "1h");
+  });
+});
+
+describe("toGateSymbol / GATE_BASE", () => {
+  it("returns the symbol for supported pairs", () => {
+    assert.equal(toGateSymbol("EURUSD"), "EURUSD");
+    assert.equal(toGateSymbol("XAUUSD"), "XAUUSD");
+    assert.equal(toGateSymbol("NAS100"), "NAS100");
+  });
+
+  it("returns null for unsupported / crypto pairs", () => {
+    assert.equal(toGateSymbol("BTCUSD"), null);
+    assert.equal(toGateSymbol("NOPE"), null);
+  });
+
+  it("exposes the API base URL", () => {
+    assert.equal(GATE_BASE, "https://api.gateio.ws/api/v4");
+  });
+});
+
+describe("fetchGateKlines", () => {
+  it("returns [] for an unsupported symbol without touching the network", async () => {
+    let called = false;
+    stubFetch(() => {
+      called = true;
+      return jsonResponse({});
+    });
+    const bars = await fetchGateKlines("NOPE", "h1");
+    assert.deepEqual(bars, []);
+    assert.equal(called, false);
+  });
+
+  it("parses & sorts a successful TradFi kline response", async () => {
+    stubFetch((url) => {
+      assert.match(url, /tradfi\/symbols\/EURUSD\/klines/);
+      assert.match(url, /kline_type=1h/);
+      return jsonResponse(
+        tradfiKlines([
+          { t: 2000, o: "1.1", h: "1.3", l: "1.0", c: "1.2" },
+          { t: 1000, o: "1.0", h: "1.2", l: "0.9", c: "1.1" },
+        ]),
+      );
+    });
+    const bars = await fetchGateKlines("EURUSD", "h1");
+    assert.equal(bars.length, 2);
+    // sorted ascending by timestamp (seconds → ms)
+    assert.equal(bars[0]!.timestamp, 1_000_000);
+    assert.equal(bars[1]!.timestamp, 2_000_000);
+    assert.equal(bars[0]!.close, 1.1);
+    assert.equal(bars[1]!.high, 1.3);
+  });
+
+  it("retries when the first HTTP call fails, then succeeds", async () => {
+    let n = 0;
+    stubFetch(() => {
+      n += 1;
+      if (n === 1) return jsonResponse({}, false); // not ok
+      return jsonResponse(
+        tradfiKlines([{ t: 1000, o: "1", h: "1", l: "1", c: "1" }]),
+      );
+    });
+    const bars = await fetchGateKlines("GBPUSD", "h1");
+    assert.equal(bars.length, 1);
+    assert.ok(n >= 2);
+  });
+
+  it("returns [] when all attempts fail", async () => {
+    stubFetch(() => jsonResponse({}, false));
+    const bars = await fetchGateKlines("USDJPY", "h1");
+    assert.deepEqual(bars, []);
+  });
+
+  it("retries on an empty list then returns [] if still empty", async () => {
+    stubFetch(() => jsonResponse(tradfiKlines([])));
+    const bars = await fetchGateKlines("USDCHF", "h1");
+    assert.deepEqual(bars, []);
+  });
+
+  it("returns [] when fetch throws on every attempt", async () => {
+    stubFetch(() => null);
+    const bars = await fetchGateKlines("AUDUSD", "h1");
+    assert.deepEqual(bars, []);
+  });
+
+  it("aggregates h2 from h1 bars", async () => {
+    // 4 consecutive hourly bars → 2 two-hour buckets
+    stubFetch(() =>
+      jsonResponse(
+        tradfiKlines([
+          { t: 0, o: "1", h: "2", l: "0.5", c: "1.5" },
+          { t: 3600, o: "1.5", h: "2.5", l: "1", c: "2" },
+          { t: 7200, o: "2", h: "3", l: "1.5", c: "2.5" },
+          { t: 10800, o: "2.5", h: "3.5", l: "2", c: "3" },
+        ]),
+      ),
+    );
+    const bars = await fetchGateKlines("EURGBP", "h2");
+    assert.ok(bars.length <= 2);
+    assert.ok(bars.length >= 1);
+  });
+
+  it("routes crypto symbols to the spot candlestick API", async () => {
+    stubFetch((url) => {
+      assert.match(url, /spot\/candlesticks/);
+      assert.match(url, /currency_pair=BTC_USDT/);
+      // [ts, quoteVol, close, high, low, open, baseVol, isNeg]
+      return jsonResponse([
+        ["1000", "0", "1.2", "1.3", "1.0", "1.1", "0", "false"],
+      ]);
+    });
+    const bars = await fetchGateKlines("BTCUSD", "h1");
+    assert.equal(bars.length, 1);
+    assert.equal(bars[0]!.timestamp, 1_000_000);
+    assert.equal(bars[0]!.open, 1.1);
+    assert.equal(bars[0]!.close, 1.2);
+    assert.equal(bars[0]!.high, 1.3);
+    assert.equal(bars[0]!.low, 1.0);
+  });
+
+  it("returns [] on a spot HTTP error", async () => {
+    stubFetch(() => jsonResponse([], false));
+    const bars = await fetchGateKlines("ETHUSD", "h1");
+    assert.deepEqual(bars, []);
+  });
+});
+
+describe("fetchGateTicker", () => {
+  it("errors for an unsupported symbol", async () => {
+    const r = await fetchGateTicker("NOPE");
+    assert.ok("error" in r);
+    assert.match(r.error, /not available/);
+  });
+
+  it("returns a price for a TradFi symbol", async () => {
+    stubFetch((url) => {
+      assert.match(url, /tradfi\/symbols\/EURUSD\/tickers/);
+      return jsonResponse({ label: "", data: { last_price: "1.2345" } });
+    });
+    const r = await fetchGateTicker("EURUSD");
+    assert.ok("price" in r);
+    assert.equal(r.price, 1.2345);
+    assert.equal(typeof r.timestamp, "number");
+  });
+
+  it("reports HTTP errors", async () => {
+    stubFetch(() => jsonResponse({}, false));
+    const r = await fetchGateTicker("GBPUSD");
+    assert.ok("error" in r);
+    assert.match(r.error, /HTTP 500/);
+  });
+
+  it("reports an empty ticker (label set / no price)", async () => {
+    stubFetch(() => jsonResponse({ label: "ERR", data: {} }));
+    const r = await fetchGateTicker("USDJPY");
+    assert.ok("error" in r);
+    assert.match(r.error, /empty/);
+  });
+
+  it("reports an invalid (non-finite) price", async () => {
+    stubFetch(() => jsonResponse({ label: "", data: { last_price: "abc" } }));
+    const r = await fetchGateTicker("USDCHF");
+    assert.ok("error" in r);
+    assert.match(r.error, /Invalid price/);
+  });
+
+  it("catches thrown fetch errors", async () => {
+    stubFetch(() => null);
+    const r = await fetchGateTicker("AUDUSD");
+    assert.ok("error" in r);
+    assert.match(r.error, /Gate ticker error/);
+  });
+
+  it("returns a price for a spot (crypto) symbol", async () => {
+    stubFetch((url) => {
+      assert.match(url, /spot\/tickers/);
+      return jsonResponse([{ currency_pair: "BTC_USDT", last: "42000.5" }]);
+    });
+    const r = await fetchGateTicker("BTCUSD");
+    assert.ok("price" in r);
+    assert.equal(r.price, 42000.5);
+  });
+
+  it("reports an empty spot ticker", async () => {
+    stubFetch(() => jsonResponse([]));
+    const r = await fetchGateTicker("ETHUSD");
+    assert.ok("error" in r);
+    assert.match(r.error, /empty/);
+  });
+});
