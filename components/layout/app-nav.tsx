@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
+  BookOpenIcon,
   CalendarIcon,
   CandlestickChartIcon,
   ClockIcon,
@@ -11,6 +12,7 @@ import {
   LayoutDashboardIcon,
   ListIcon,
   MessageSquareIcon,
+  NewspaperIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -39,6 +41,8 @@ export const DESK_NAV: NavItem[] = [
   { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon },
   { href: "/calendar", key: "calendar", icon: CalendarIcon },
   { href: "/sessions", key: "sessions", icon: ClockIcon },
+  { href: "/recap", key: "recap", icon: NewspaperIcon },
+  { href: "/philosophy", key: "philosophy", icon: BookOpenIcon },
   { href: "/chat", key: "chat", icon: MessageSquareIcon },
 ];
 
