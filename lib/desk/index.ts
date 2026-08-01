@@ -6,7 +6,6 @@ export * from "./calendar";
 export * from "./series";
 export * from "./smc";
 export * from "./correlation";
-export * from "./geopolitics";
 export {
   WATCHLIST_PREF_KEY,
   DATA_SOURCE_PREF_KEY,

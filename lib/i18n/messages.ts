@@ -14,7 +14,6 @@ export type Messages = {
     corr: string;
     calendar: string;
     sessions: string;
-    geopolitics: string;
     zen: string;
     gym: string;
     chat: string;
@@ -513,36 +512,6 @@ export type Messages = {
     manageOptions: string;
     entryDateTime: string;
   };
-  geopolitics: {
-    title: string;
-    description: string;
-    loading: string;
-    empty: string;
-    unavailable: string;
-    regionAll: string;
-    regionUs: string;
-    regionCn: string;
-    regionEu: string;
-    regionRu: string;
-    regionMe: string;
-    regionGlobal: string;
-    impHigh: string;
-    impMed: string;
-    impLow: string;
-    sources: string;
-    activeSources: string;
-    failedSources: string;
-    briefing: string;
-    briefingPending: string;
-    briefingError: string;
-    briefingTitle: string;
-    systemOnline: string;
-    uplink: string;
-    lastUpdated: string;
-    viewSource: string;
-    zh: string;
-    en: string;
-  };
 };
 
 const en: Messages = {
@@ -554,7 +523,6 @@ const en: Messages = {
     corr: "Correlation",
     calendar: "Calendar",
     sessions: "Sessions",
-    geopolitics: "Geopolitics",
     zen: "Zen Space",
     gym: "Gym Workout",
     chat: "Chat",
@@ -1066,36 +1034,6 @@ const en: Messages = {
     manageOptions: "More Options",
     entryDateTime: "Entry Date & Time",
   },
-  geopolitics: {
-    title: "Geopolitical Radar",
-    description: "Flash headlines across US · CN · EU · RU · Middle East — Jin10, Reuters, AP, BBC, Al Jazeera, SCMP",
-    loading: "Establishing uplink…",
-    empty: "No headlines in this window.",
-    unavailable: "Geopolitical feed unavailable",
-    regionAll: "All",
-    regionUs: "US",
-    regionCn: "CN",
-    regionEu: "EU",
-    regionRu: "RU",
-    regionMe: "ME",
-    regionGlobal: "Global",
-    impHigh: "High",
-    impMed: "Med",
-    impLow: "Low",
-    sources: "Sources",
-    activeSources: "active",
-    failedSources: "failed",
-    briefing: "AI Briefing",
-    briefingPending: "Compiling intelligence…",
-    briefingError: "Briefing failed — try again.",
-    briefingTitle: "SITREP — last 24h",
-    systemOnline: "System online",
-    uplink: "Uplink",
-    lastUpdated: "Updated",
-    viewSource: "View source",
-    zh: "中",
-    en: "EN",
-  },
 };
 
 const vi: Messages = {
@@ -1107,7 +1045,6 @@ const vi: Messages = {
     corr: "Tương quan",
     calendar: "Lịch",
     sessions: "Phiên",
-    geopolitics: "Địa chính trị",
     zen: "Zen Space",
     gym: "Gym Workout",
     chat: "Trò chuyện",
@@ -1619,36 +1556,6 @@ const vi: Messages = {
     largestWinLoss: "Thắng / Thua Lớn Nhất",
     manageOptions: "Tùy Chọn Khác",
     entryDateTime: "Thời gian vào lệnh",
-  },
-  geopolitics: {
-    title: "Radar địa chính trị",
-    description: "Tin nhanh toàn cầu · US · CN · EU · RU · Trung Đông — Jin10, Reuters, AP, BBC, Al Jazeera, SCMP",
-    loading: "Đang thiết lập uplink…",
-    empty: "Không có tin trong cửa sổ này.",
-    unavailable: "Không tải được feed địa chính trị",
-    regionAll: "Tất cả",
-    regionUs: "Mỹ",
-    regionCn: "TQ",
-    regionEu: "EU",
-    regionRu: "Nga",
-    regionMe: "TĐ",
-    regionGlobal: "Toàn cầu",
-    impHigh: "Cao",
-    impMed: "TB",
-    impLow: "Thấp",
-    sources: "Nguồn",
-    activeSources: "hoạt động",
-    failedSources: "lỗi",
-    briefing: "Tóm tắt AI",
-    briefingPending: "Đang tổng hợp tình báo…",
-    briefingError: "Tóm tắt thất bại — thử lại.",
-    briefingTitle: "SITREP — 24h qua",
-    systemOnline: "Hệ thống trực tuyến",
-    uplink: "Uplink",
-    lastUpdated: "Cập nhật",
-    viewSource: "Xem nguồn",
-    zh: "中",
-    en: "EN",
   },
 };
 

@@ -11,7 +11,6 @@ import {
   LayoutDashboardIcon,
   ListIcon,
   MessageSquareIcon,
-  SatelliteIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -39,7 +38,6 @@ export const DESK_NAV: NavItem[] = [
   { href: "/backtest", key: "backtest", icon: FlaskConicalIcon },
   { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon },
   { href: "/calendar", key: "calendar", icon: CalendarIcon },
-  { href: "/geopolitics", key: "geopolitics", icon: SatelliteIcon },
   { href: "/sessions", key: "sessions", icon: ClockIcon },
   { href: "/chat", key: "chat", icon: MessageSquareIcon },
 ];
