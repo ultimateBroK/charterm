@@ -42,6 +42,8 @@ Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: [htt
 | `/correlation` | Pearson log-return matrix |
 | `/calendar` | Economic calendar + timeline |
 | `/sessions` | FX sessions (UTC) · ICT killzones (**NY**) · Silver Bullet (NY) |
+| `/recap` | Tổng kết tuần giao dịch — tự động cập nhật khi thị trường đóng cửa (17:00 NY thứ Sáu) |
+| `/philosophy` | Trader's Philosophy — triết lý giao dịch (cũng inject vào AI system prompt) |
 | `/chat` | Full AI chat + forex tools |
 
 Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**. Chi tiết: [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md).
@@ -58,6 +60,7 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 | `forex_full` | SMC + Session + Calendar | One-shot ICT workflow (parallel) |
 | `forex_correlation` | Correlation matrix | Pearson log-returns, **timestamp-aligned** |
 | `forex_web_analysis` | News card | 13 analysis portals + 7 hot news sources (Kitco, Dukascopy, Investing.com, Fastbull...) |
+| `weekly_recap` | Recap card | Tổng hợp diễn biến tuần: OHLC watchlist + sự kiện kinh tế + tin tức; tự cập nhật sau khi đóng cửa cuối tuần |
 | `show_plan` | Plan card | Hiển thị luồng xử lý / kế hoạch trước khi chạy tool phức hợp |
 | `get_weather` | WeatherWidget | Open-Meteo |
 | `show_stats` / `run_demo_command` | Demo UI | Mock |

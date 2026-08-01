@@ -1,7 +1,7 @@
 # Kế hoạch & Trạng thái: Chart Lab — Research Desk (assistant-ui + tool-ui + DeepSeek V4 Flash)
 
-> **Trạng thái:** Implemented Full Research Desk + Chat Lab MVP (Production Ready)  
-> **Ngày cập nhật:** 2026-07-29  
+> **Trạng thái:** Implemented Full Research Desk + Chat Lab MVP (Production Ready) · + Philosophy & Weekly Recap  
+> **Ngày cập nhật:** 2026-08-01  
 > **Repo:** `chat-test` (Next.js 16 + assistant-ui + Multi-Provider AI + Gate TradFi/Dukascopy + Drizzle SQLite + MinerU OCR)
 
 ---
@@ -61,6 +61,13 @@
 - [x] Suite unit & integration test (`pnpm test`, `pnpm test:forex`, `pnpm test:gate`)
 - [x] Live tool smoke testing (`scripts/forex-tool-smoke.mts`)
 - [x] Dockerization (`Dockerfile` multi-stage build)
+
+### Phase 6 — Trader's Philosophy & Weekly Recap (Hoàn thành)
+- [x] Trang `/philosophy` — Triết lý giao dịch (nội dung song ngữ `lib/philosophy/content.ts`, dễ sửa)
+- [x] Inject `SYSTEM_PHILOSOPHY` vào system prompt — AI tư vấn theo triết lý (quy trình, rủi ro 1–2%, R:R ≥ 1:2)
+- [x] Tool `weekly_recap` + trang `/recap` — tổng hợp diễn biến tuần: OHLC d1 watchlist (change %, cao/thấp, số ngày tăng/giảm, trend), sự kiện kinh tế có actual/forecast/previous, tin tức web (hot news + analysis)
+- [x] Tự động cập nhật: mốc đóng cửa tuần **17:00 NY thứ Sáu** (DST-aware, UTC 21:00/22:00); client poll 5 phút → server rebuild ngay khi trạng thái đóng/mở đổi; cache SQLite `kv` theo ISO week
+- [x] API `GET /api/desk/weekly-recap?symbols=&force=` + routing matrix prompt
 
 ---
 
