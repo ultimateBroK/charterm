@@ -26,7 +26,6 @@ import {
   MAX_TOOL_STEPS,
   SYSTEM_CORE,
   SYSTEM_FORMATTING,
-  SYSTEM_PHILOSOPHY,
   SYSTEM_PROMPT,
   SYSTEM_STRUCTURE,
   SYSTEM_TRADING,
@@ -302,7 +301,6 @@ describe("prompt constants", () => {
     assert.equal(TOOLS.analyzeForex, "analyze_forex");
     assert.equal(TOOLS.getWeather, "get_weather");
     assert.equal(TOOLS.showPlan, "show_plan");
-    assert.equal(TOOLS.weeklyRecap, "weekly_recap");
     assert.equal(MAX_TOOL_STEPS, 10);
   });
 
@@ -324,7 +322,6 @@ describe("composed system prompt", () => {
     for (const section of [
       SYSTEM_CORE,
       SYSTEM_TRADING,
-      SYSTEM_PHILOSOPHY,
       SYSTEM_FORMATTING,
       SYSTEM_STRUCTURE,
     ]) {
@@ -336,7 +333,6 @@ describe("composed system prompt", () => {
   it("concatenates every section separated by the divider", () => {
     assert.ok(SYSTEM_PROMPT.includes(SYSTEM_CORE));
     assert.ok(SYSTEM_PROMPT.includes(SYSTEM_TRADING));
-    assert.ok(SYSTEM_PROMPT.includes(SYSTEM_PHILOSOPHY));
     assert.ok(SYSTEM_PROMPT.includes(SYSTEM_FORMATTING));
     assert.ok(SYSTEM_PROMPT.includes(SYSTEM_STRUCTURE));
     assert.ok(SYSTEM_PROMPT.includes(SECTION_DIVIDER));
