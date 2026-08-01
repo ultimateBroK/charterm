@@ -67,8 +67,8 @@ export function DashboardShell({
   const [reduceMotion, setReduceMotion] = useState(false);
 
   // --- Intro state initialised deterministically to prevent SSR/Client hydration mismatch ---
-  const [showChartLabTransition, setShowChartLabTransition] = useState<boolean>(false);
-  const [contentVisible, setContentVisible] = useState<boolean>(true);
+  const [showChartLabTransition, setShowChartLabTransition] = useState<boolean>(true);
+  const [contentVisible, setContentVisible] = useState<boolean>(false);
   // -------------------------------------------------------------------------
 
   useEffect(() => {
