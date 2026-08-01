@@ -135,6 +135,9 @@
   --glow-primary: oklch(0.55 0.1 170 / 0.1);
   --glow-secondary: oklch(0.6 0.08 250 / 0.06);
 
+  /* Jarvis HUD hologram accent (cyan) */
+  --hud: oklch(0.55 0.14 230);
+
   /* Liquid Glass material system — ultra-fluid translucent glass */
   --glass-bg: oklch(1 0 0 / 0.75);
   --glass-bg-elevated: oklch(1 0 0 / 0.88);
@@ -214,6 +217,9 @@
 
   --glow-primary: oklch(0.65 0.14 168 / 0.14);
   --glow-secondary: oklch(0.55 0.08 220 / 0.07);
+
+  /* Jarvis HUD hologram accent (cyan — sáng hơn trên nền đen) */
+  --hud: oklch(0.78 0.14 225);
 
   --glass-bg: oklch(0.1 0.015 175 / 0.35);
   --glass-bg-elevated: oklch(0.11 0.018 175 / 0.55);
@@ -413,6 +419,233 @@
     @apply max-md:border-none max-md:rounded-3xl max-md:shadow-2xl;
     transform: translateZ(0);
     contain: paint;
+  }
+}
+
+/**
+ * ── JARVIS HUD utilities ─────────────────────────────────────────────
+ * Hologram layer: cyan glow accents on top of the emerald glass system.
+ * All animations respect the global prefers-reduced-motion rule below.
+ */
+
+/* Hologram cyan accent (theme-aware) */
+.hud-cyan {
+  color: var(--hud);
+}
+.hud-border {
+  border-color: color-mix(in oklab, var(--hud) 45%, transparent);
+}
+.hud-border-strong {
+  border-color: color-mix(in oklab, var(--hud) 70%, transparent);
+}
+.hud-glow-text {
+  color: var(--hud);
+  text-shadow: 0 0 8px color-mix(in oklab, var(--hud) 60%, transparent);
+}
+.hud-panel {
+  position: relative;
+  border: 1px solid color-mix(in oklab, var(--hud) 28%, transparent);
+  background: color-mix(in oklab, var(--hud) 5%, var(--glass-bg));
+  box-shadow:
+    var(--glass-highlight),
+    0 0 18px color-mix(in oklab, var(--hud) 12%, transparent),
+    inset 0 0 24px color-mix(in oklab, var(--hud) 6%, transparent);
+}
+.dark .hud-panel {
+  background: color-mix(in oklab, var(--hud) 7%, var(--glass-bg));
+}
+
+/* Subtle hologram grid backdrop */
+.hud-grid {
+  background-image:
+    linear-gradient(
+      color-mix(in oklab, var(--hud) 10%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--hud) 10%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 24px 24px;
+}
+
+/* Corner brackets (HUD targeting reticle) — 4 góc panel.
+   before = TL + BR, after = TR + BL; mask thu nhỏ để chỉ lộ góc. */
+.hud-corners {
+  position: relative;
+}
+.hud-corners::before,
+.hud-corners::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+}
+.hud-corners::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--hud);
+  border-left: 2px solid var(--hud);
+  border-top-left-radius: 8px;
+}
+.hud-corners::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--hud);
+  border-right: 2px solid var(--hud);
+  border-bottom-right-radius: 8px;
+}
+
+/* Scanline overlay — dòng quét dọc panel chính */
+.hud-scanline {
+  position: relative;
+  overflow: hidden;
+}
+.hud-scanline::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in oklab, var(--hud) 10%, transparent) 48%,
+    color-mix(in oklab, var(--hud) 22%, transparent) 50%,
+    transparent 52%
+  );
+  background-size: 100% 280px;
+  background-repeat: no-repeat;
+  animation: hud-scan 5s linear infinite;
+}
+
+/* Radar sweep — conic quét tròn */
+.hud-radar {
+  position: relative;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+.hud-radar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 300deg,
+    color-mix(in oklab, var(--hud) 35%, transparent) 345deg,
+    color-mix(in oklab, var(--hud) 70%, transparent) 360deg
+  );
+  animation: hud-radar-spin 4s linear infinite;
+}
+
+/* Arc reactor — vòng conic quay chậm (lõi trung tâm) */
+.hud-reactor {
+  position: relative;
+  border-radius: 9999px;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in oklab, var(--hud) 30%, transparent) 0%,
+      transparent 62%
+    ),
+    conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      color-mix(in oklab, var(--hud) 15%, transparent) 60deg,
+      color-mix(in oklab, var(--hud) 80%, transparent) 90deg,
+      transparent 120deg,
+      transparent 180deg,
+      color-mix(in oklab, var(--hud) 10%, transparent) 240deg,
+      color-mix(in oklab, var(--hud) 60%, transparent) 270deg,
+      transparent 300deg
+    );
+  animation: hud-reactor-spin 9s linear infinite;
+}
+
+/* Ticker tape — marquee ngang */
+.hud-ticker {
+  display: flex;
+  gap: 2.5rem;
+  width: max-content;
+  animation: hud-ticker 40s linear infinite;
+}
+.hud-ticker:hover {
+  animation-play-state: paused;
+}
+
+/* Status dot — pulsing indicator */
+.hud-pulse-dot {
+  position: relative;
+  border-radius: 9999px;
+}
+.hud-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 1px solid currentColor;
+  animation: hud-pulse 1.6s ease-out infinite;
+}
+
+/* Boot-sequence text (SYSTEM ONLINE…) */
+.hud-boot {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 0.65rem;
+  color: var(--hud);
+}
+
+@keyframes hud-scan {
+  0% {
+    background-position: 0 -140px;
+  }
+  100% {
+    background-position: 0 calc(100% + 140px);
+  }
+}
+@keyframes hud-radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hud-reactor-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes hud-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes hud-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
   }
 }
 
