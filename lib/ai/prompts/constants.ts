@@ -13,6 +13,7 @@ export const TOOLS = {
   forexFull: "forex_full",
   forexCorrelation: "forex_correlation",
   forexWebAnalysis: "forex_web_analysis",
+  weeklyRecap: "weekly_recap",
   showPlan: "show_plan",
   getWeather: "get_weather",
 } as const;

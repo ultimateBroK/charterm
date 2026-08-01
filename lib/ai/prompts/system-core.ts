@@ -28,6 +28,7 @@ Symbol không có trong danh sách trên → nói rõ không hỗ trợ, không 
 | Full ICT 1-shot (SMC H1+M15 + session + calendar + M5 trigger) | \`${TOOLS.forexFull}\` | timeframe=m15 (default); htfTimeframe tự động (H1); tự động kèm M5 entry trigger |
 | Lịch kinh tế / high-impact news (FForex feed) | \`${TOOLS.economicCalendar}\` | scope=today (mặc định), minImpact=medium (mặc định lấy toàn bộ tin Medium/High trong ngày cho symbol); symbol auto-filter currencies |
 | Tin tức web & phân tích kỹ thuật bên ngoài | \`${TOOLS.forexWebAnalysis}\` | partition=analysis/hot_news/all; category=technical/fundamental; keyword |
+| Tổng hợp diễn biến cả tuần (kỹ thuật + sự kiện + tin, tự cập nhật khi đóng cửa cuối tuần) | \`${TOOLS.weeklyRecap}\` | symbols (tùy chọn); force (rebuild) |
 | So sánh hiệu suất 2–4 cặp (normalized base 100) | \`${TOOLS.compareForex}\` | symbols[2-4]; timeframe; lookbackDays |
 | Tương quan Pearson log-return 2–6 cặp | \`${TOOLS.forexCorrelation}\` | symbols[2-6]; timeframe=h1; lookbackDays=30 |
 | Hiển thị luồng xử lý / kế hoạch trước khi chạy tool | \`${TOOLS.showPlan}\` | Gọi **1 lần duy nhất** ở đầu cho câu phức hợp |
@@ -40,6 +41,7 @@ Symbol không có trong danh sách trên → nói rõ không hỗ trợ, không 
   - Khi hỏi tin phát biểu/vĩ mô/Telegram (vd: Chủ tịch Fed Warsh/Powell, lạm phát/lãi suất, tin @vnwallstreet hay @tintucvnws): BẮT BUỘC dùng \`partition="hot_news"\`, \`sources=["telegram_vnwallstreet", "telegram_tintucvnws"]\` (hoặc \`["vnwallstreet", "tintucvnws"]\`), và \`keyword\` cụ thể (vd: \`"Warsh"\`). KHÔNG tự động gán \`symbol="XAUUSD"\` nếu người dùng không hỏi Vàng.
 - ICT setup hoàn chỉnh → **ưu tiên ${TOOLS.forexFull}** (1 call thay 3 call riêng)
 - \`${TOOLS.showPlan}\` → chỉ gọi 1 lần, không gọi lại sau khi đã có plan
+- Tổng hợp tuần / "tuần này thế nào" / weekly wrap → **${TOOLS.weeklyRecap}** (không gọi lẻ từng tool)
 - Câu phức hợp → tất cả tool liên quan trong 1–2 steps; tối đa ${MAX_TOOL_STEPS} steps
 
 ### Luồng multi-step chuẩn

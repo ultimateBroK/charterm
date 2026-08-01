@@ -27,6 +27,7 @@ import { forexSessionTool } from "@/lib/tools/forex-session";
 import { forexFullTool } from "@/lib/tools/forex-full";
 import { forexSmcTool } from "@/lib/tools/forex-smc";
 import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
+import { weeklyRecapTool } from "@/lib/tools/weekly-recap";
 import { showPlanTool } from "@/lib/tools/show-plan";
 import { getWeatherTool } from "@/lib/tools/get-weather";
 import { parseImageWithMinerU } from "@/lib/ocr/mineru";
@@ -389,6 +390,7 @@ export async function POST(req: Request) {
             [TOOLS.forexFull]: forexFullTool,
             [TOOLS.forexCorrelation]: forexCorrelationTool,
             [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
+            [TOOLS.weeklyRecap]: weeklyRecapTool,
             [TOOLS.showPlan]: showPlanTool,
           },
           onError: ({ error }) => {
