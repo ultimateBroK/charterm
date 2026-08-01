@@ -233,3 +233,39 @@ export type DeskSeriesResponse = {
   indicators: DeskSeriesIndicators;
   fetchedAt: string;
 };
+
+export type GeoRegion = "us" | "cn" | "eu" | "ru" | "me" | "global";
+
+export type GeopoliticalArticle = {
+  id: string;
+  title: string;
+  content: string;
+  url: string;
+  source: string;
+  sourceKey: string;
+  region: GeoRegion;
+  importance: 0 | 1 | 2;
+  lang: "zh" | "en";
+  publishedAt: string;
+  fetchedAt: string;
+};
+
+export type GeoSourceStatus = {
+  sourceKey: string;
+  name: string;
+  status: "success" | "error";
+  statusCode?: number;
+  error?: string;
+  articles: GeopoliticalArticle[];
+};
+
+export type GeopoliticalResponse = {
+  fetchedAt: string;
+  regionFilter: GeoRegion | "all";
+  totalArticles: number;
+  activeSourcesCount: number;
+  failedSourcesCount: number;
+  cached?: boolean;
+  articles: GeopoliticalArticle[];
+  sourceStatuses: GeoSourceStatus[];
+};
