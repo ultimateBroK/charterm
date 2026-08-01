@@ -17,9 +17,9 @@
     "db:studio": "drizzle-kit studio",
     "seed:forex": "tsx scripts/seed-forex-history.mts",
     "test:gate": "pnpm test:forex",
-    "test:forex": "tsx --test lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/news-analysis.test.ts lib/forex/position-evaluator.test.ts lib/desk/api-integration.test.ts",
-    "test": "tsx --test \"lib/**/*.test.ts\"",
-    "test:coverage": "tsx --test --experimental-test-coverage --test-coverage-exclude=\"**/*.test.ts\" --test-coverage-lines=0.8 --test-coverage-branches=0.8 --test-coverage-functions=0.8 \"lib/**/*.test.ts\""
+    "test:forex": "tsx --test --test-concurrency=1 lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/news-analysis.test.ts lib/forex/position-evaluator.test.ts lib/desk/api-integration.test.ts",
+    "test": "tsx --test --test-concurrency=1 \"lib/**/*.test.ts\"",
+    "test:coverage": "tsx --test --test-concurrency=1 --experimental-test-coverage --test-coverage-exclude=\"**/*.test.ts\" --test-coverage-lines=0.8 --test-coverage-branches=0.8 --test-coverage-functions=0.8 \"lib/**/*.test.ts\""
   },
   "dependencies": {
     "@ai-sdk/deepseek": "^3.0.12",
