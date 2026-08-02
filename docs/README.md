@@ -42,9 +42,9 @@ docs/
 ## 🛠️ Lệnh Cài đặt & Chạy Nhanh
 
 ```bash
-pnpm install
+deno install
 cp .env.example .env.local
-pnpm dev
+deno task dev
 ```
 
 Setup tổng quan: [../README.md](../README.md) · Lộ trình triển khai: [../PLAN.md](../PLAN.md)

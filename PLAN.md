@@ -21,7 +21,7 @@
 ## 2. Lộ trình & Trạng thái triển khai
 
 ### Phase 0 — Môi trường & Scaffold (Hoàn thành)
-- [x] Node 20+ / pnpm + Pixi (quản lý Python environment `pixi.toml`)
+- [x] Node 20+ / Deno + Pixi (quản lý Python environment `pixi.toml`)
 - [x] Scaffold Next.js 16 App Router + Tailwind CSS 4 + shadcn UI
 - [x] `@ai-sdk/deepseek` integration với model `deepseek-v4-flash`
 - [x] Dual-theme (Dark AMOLED / Light Cool paper) + Liquid Glass UI tokens
@@ -55,10 +55,10 @@
   - `backtest_runs` & `kv` (Key-Value persistence)
 - [x] Suppress experimental SQLite warnings (`lib/db/suppress-sqlite-warning.ts`)
 - [x] Brand Presets: 6 logo/brand options (`chat-lab`, `fx-desk`, `gridline`, `pulse-room`, `verdant`, `vertex-lab`)
-- [x] Packaging CLI scripts (`pnpm package:check`, `pnpm package:brand`, `pnpm package:dist`)
+- [x] Packaging CLI scripts (`deno task package:check`, `deno task package:brand`, `deno task package:dist`)
 
 ### Phase 4 — Testing & Packaging (Hoàn thành)
-- [x] Suite unit & integration test (`pnpm test`, `pnpm test:forex`, `pnpm test:gate`)
+- [x] Suite unit & integration test (`deno task test`, `deno task test:forex`, `deno task test:gate`)
 - [x] Live tool smoke testing (`scripts/forex-tool-smoke.mts`)
 - [x] Dockerization (`Dockerfile` multi-stage build)
 
@@ -94,17 +94,17 @@
 
 ### Node.js / Next.js
 ```bash
-pnpm dev            # Dev server (0.0.0.0:3000)
-pnpm build          # Production build
-pnpm typecheck      # TypeScript typecheck
-pnpm test           # Full unit tests
-pnpm test:forex     # Forex domain tests
-pnpm test:gate      # Gate TradFi provider tests
-pnpm db:clean       # Reset SQLite & re-seed XAUUSD watchlist
-pnpm seed:forex     # Seed OHLC history
-pnpm package:brand  # List 6 logo/brand presets
-pnpm package:check  # Brand + model + path hygiene
-pnpm package:dist   # Dist build + product metadata
+deno task dev            # Dev server (0.0.0.0:3000)
+deno task build          # Production build
+deno task typecheck      # TypeScript typecheck
+deno task test           # Full unit tests
+deno task test:forex     # Forex domain tests
+deno task test:gate      # Gate TradFi provider tests
+deno task db:clean       # Reset SQLite & re-seed XAUUSD watchlist
+deno task seed:forex     # Seed OHLC history
+deno task package:brand  # List 6 logo/brand presets
+deno task package:check  # Brand + model + path hygiene
+deno task package:dist   # Dist build + product metadata
 ```
 
 ### Python (Pixi Manager)

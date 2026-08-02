@@ -16,4 +16,4 @@ Implementation for the "terminal" Tool UI surface.
 
 Run this after edits:
 
-pnpm test
+deno task test

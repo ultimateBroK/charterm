@@ -58,5 +58,5 @@ Biểu đồ tự động vẽ các đoạn Fibonacci Pivot (P màu cam, R1–3 
 3. Nhấn **Save** (thấy thông báo toast thành công).
 4. Để reset về danh sách mặc định (ưu tiên XAUUSD):
    ```bash
-   pnpm db:clean
+   deno task db:clean
    ```

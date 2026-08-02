@@ -26,7 +26,7 @@ NEXT_PUBLIC_BRAND_ID=fx-desk
 
 Liệt kê danh sách presets và xem brand đang active:
 ```bash
-pnpm package:brand
+deno task package:brand
 ```
 
 ---
@@ -35,13 +35,13 @@ pnpm package:brand
 
 ```bash
 # 1. Kiểm tra vệ sinh mã nguồn, brand active, model defaults và file hợp lệ
-pnpm package:check
+deno task package:check
 
 # 2. Liệt kê thông tin các thương hiệu
-pnpm package:brand
+deno task package:brand
 
 # 3. Tạo bản build sản xuất & xuất file metadata `dist-meta/product.json`
-pnpm package:dist
+deno task package:dist
 ```
 
 ---

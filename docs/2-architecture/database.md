@@ -99,8 +99,8 @@ Hỗ trợ các API thao tác KV linh hoạt:
 
 ```bash
 # Xóa sạch SQLite database & tái thiết lập danh sách Watchlist mặc định (ưu tiên XAUUSD)
-pnpm db:clean
+deno task db:clean
 
 # Seed lịch sử dữ liệu OHLC cho XAUUSD và các cặp chính
-pnpm seed:forex
+deno task seed:forex
 ```

@@ -21,13 +21,13 @@ Kế hoạch: [`PLAN.md`](./PLAN.md) · Dashboard: [`docs/1-user-guide/overview.
 ## Setup
 
 ```bash
-pnpm install
+deno install
 cp .env.example .env.local
 # DEEPSEEK_API_KEY=sk-...  from https://platform.deepseek.com/api_keys
 # OPENAI_API_KEY=sk-...    (tùy chọn — fallback provider)
 # GEMINI_API_KEY=...        (tùy chọn — fallback provider)
 # Optional brand: NEXT_PUBLIC_BRAND_ID=fx-desk  (see docs/3-operations/branding-packaging.md)
-pnpm dev
+deno task dev
 ```
 
 Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: [http://localhost:3000/chat](http://localhost:3000/chat).
@@ -92,17 +92,17 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 ## Scripts
 
 ```bash
-pnpm dev            # Next.js dev server
-pnpm build          # production build
-pnpm typecheck      # tsc --noEmit
-pnpm test           # unit + forex tests
-pnpm test:forex     # forex domain unit tests
-pnpm test:gate      # Gate TradFi provider tests
-pnpm seed:forex     # seed forex history data
-pnpm db:clean       # wipe SQLite chat + re-seed XAUUSD watchlist
-pnpm package:brand  # list 6 logo/brand presets
-pnpm package:check  # brand + model + path hygiene
-pnpm package:dist   # production build + dist-meta/product.json
+deno task dev            # Next.js dev server
+deno task build          # production build
+deno task typecheck      # tsc --noEmit
+deno task test           # unit + forex tests
+deno task test:forex     # forex domain unit tests
+deno task test:gate      # Gate TradFi provider tests
+deno task seed:forex     # seed forex history data
+deno task db:clean       # wipe SQLite chat + re-seed XAUUSD watchlist
+deno task package:brand  # list 6 logo/brand presets
+deno task package:check  # brand + model + path hygiene
+deno task package:dist   # production build + dist-meta/product.json
 ```
 
 ### Python Scripts (Pixi environment)
@@ -147,7 +147,7 @@ Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
 - **Brand:** 6 presets — `NEXT_PUBLIC_BRAND_ID` ([docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md)).
 - **Background:** Static emerald AMOLED; optional aurora `NEXT_PUBLIC_DESK_AURORA=1`.
 - **Loaders:** Dot-matrix 5×5 ([dot/matrix](https://dot-matrix-animations.vercel.app/)).
-- **SQLite:** Drizzle ORM + `node:sqlite` persistence (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `backtest_runs`, `kv`; `pnpm db:clean` to reset).
+- **SQLite:** Drizzle ORM + `node:sqlite` persistence (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `backtest_runs`, `kv`; `deno task db:clean` to reset).
 - **MinerU OCR:** Tự động trích xuất nội dung bảng lệnh MT4/MT5 từ ảnh đính kèm — model chỉ nhận text, không có vision.
 - **Multi-Provider:** Client có thể chọn provider và gửi API key per-request; fallback chain tự động.
 
@@ -166,8 +166,8 @@ Trong UI (icon bánh răng):
 ## Cài thêm tool-ui
 
 ```bash
-pnpm dlx shadcn@latest add @tool-ui/chart
-pnpm dlx shadcn@latest add @tool-ui/approval-card
+deno run -A npm:shadcn@latest add @tool-ui/chart
+deno run -A npm:shadcn@latest add @tool-ui/approval-card
 ```
 
 Cập nhật assistant-ui:

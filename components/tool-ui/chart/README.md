@@ -16,4 +16,4 @@ Implementation for the "chart" Tool UI surface.
 
 Run this after edits:
 
-pnpm test
+deno task test
