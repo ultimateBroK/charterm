@@ -7,9 +7,9 @@
     "npm:@assistant-ui/core@~0.2.21": "0.2.23_@assistant-ui+store@0.2.22__@assistant-ui+tap@0.9.8___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.37_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
     "npm:@assistant-ui/next@^0.0.11": "0.0.11",
     "npm:@assistant-ui/react-ai-sdk@^1.3.41": "1.4.2_@types+react@19.2.18_react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_zod@4.4.3_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
-    "npm:@assistant-ui/react-markdown@~0.14.6": "0.14.8_@assistant-ui+react@0.14.29__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8",
-    "npm:@assistant-ui/react-streamdown@~0.3.8": "0.3.8_@assistant-ui+react@0.14.29__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8",
-    "npm:@assistant-ui/react@~0.14.27": "0.14.29_@types+react@19.2.18_@types+react-dom@19.2.4__@types+react@19.2.18_react@19.2.8_react-dom@19.2.8__react@19.2.8",
+    "npm:@assistant-ui/react-markdown@~0.14.6": "0.14.8_@assistant-ui+react@0.15.1__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8",
+    "npm:@assistant-ui/react-streamdown@~0.3.8": "0.3.8_@assistant-ui+react@0.15.1__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8",
+    "npm:@assistant-ui/react@~0.15.1": "0.15.1_@types+react@19.2.18_@types+react-dom@19.2.4__@types+react@19.2.18_react@19.2.8_react-dom@19.2.8__react@19.2.8",
     "npm:@base-ui/react@^1.6.0": "1.6.0_@types+react@19.2.18_date-fns@4.4.0_react@19.2.8_react-dom@19.2.8__react@19.2.8",
     "npm:@dagrejs/dagre@3": "3.0.0",
     "npm:@dnd-kit/core@^6.3.1": "6.3.1_react@19.2.8_react-dom@19.2.8__react@19.2.8",
@@ -199,7 +199,7 @@
         "@types/react"
       ]
     },
-    "@assistant-ui/react-markdown@0.14.8_@assistant-ui+react@0.14.29__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8": {
+    "@assistant-ui/react-markdown@0.14.8_@assistant-ui+react@0.15.1__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8": {
       "integrity": "sha512-vnJrM7i2fGOMUkg4DSyuorhVmq1VUocRJL3r+1ruaDv8KxHKBfewfEBCvcIt426nmyPaR9CxeoujwKhMI7P3ew==",
       "dependencies": [
         "@assistant-ui/react",
@@ -214,7 +214,7 @@
         "@types/react"
       ]
     },
-    "@assistant-ui/react-streamdown@0.3.8_@assistant-ui+react@0.14.29__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8": {
+    "@assistant-ui/react-streamdown@0.3.8_@assistant-ui+react@0.15.1__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8": {
       "integrity": "sha512-/wLO1wIrBWosmyliw2R1tN0XuMtaMLacLIIys3XRZ7X9F+5sBA9TxZOVx/lXRZeNWumI2jO8e+NdUFDUSOGmOQ==",
       "dependencies": [
         "@assistant-ui/react",
@@ -230,11 +230,11 @@
         "@types/react"
       ]
     },
-    "@assistant-ui/react@0.14.29_@types+react@19.2.18_@types+react-dom@19.2.4__@types+react@19.2.18_react@19.2.8_react-dom@19.2.8__react@19.2.8": {
-      "integrity": "sha512-QJkrFx1uaf5EiC892EDGSfTPsQ/K6HhXlfcLcuG7Ht8LRM2OKKyKRt79ZB4gzs8iMt81DcyifDXq+MScydTmMg==",
+    "@assistant-ui/react@0.15.1_@types+react@19.2.18_@types+react-dom@19.2.4__@types+react@19.2.18_react@19.2.8_react-dom@19.2.8__react@19.2.8": {
+      "integrity": "sha512-SZdhTCL7HdfsOs3K9pqDLpUPrsigvKjt2TawGaY0bU/Wt//U/dbNN9bRdTYYZ5wbAOPfpm8TNvZoLSXjZSkm8g==",
       "dependencies": [
-        "@assistant-ui/core@0.2.23_@assistant-ui+store@0.2.22__@assistant-ui+tap@0.9.8___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.37_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
-        "@assistant-ui/store@0.2.22_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_react@19.2.8",
+        "@assistant-ui/core@0.3.2_@assistant-ui+store@0.3.2__@assistant-ui+tap@0.9.8___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.37_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
+        "@assistant-ui/store@0.3.2_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_react@19.2.8",
         "@assistant-ui/tap",
         "@radix-ui/primitive",
         "@radix-ui/react-collection",
@@ -4820,7 +4820,7 @@
         "npm:@assistant-ui/react-ai-sdk@^1.3.41",
         "npm:@assistant-ui/react-markdown@~0.14.6",
         "npm:@assistant-ui/react-streamdown@~0.3.8",
-        "npm:@assistant-ui/react@~0.14.27",
+        "npm:@assistant-ui/react@~0.15.1",
         "npm:@base-ui/react@^1.6.0",
         "npm:@dagrejs/dagre@3",
         "npm:@dnd-kit/core@^6.3.1",
@@ -4871,7 +4871,11 @@
         "npm:typescript@^7.0.2",
         "npm:zod@^4.4.3",
         "npm:zustand@^5.0.14"
-      ]
+      ],
+      "overrides": {
+        "@assistant-ui/react": "0.15.1",
+        "@assistant-ui/store": "0.2.13"
+      }
     }
   }
 }

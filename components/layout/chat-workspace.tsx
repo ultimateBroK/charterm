@@ -207,7 +207,6 @@ const MobileThreadSheet: FC = () => {
 };
 
 import { useRouter, usePathname } from "next/navigation";
-import { useAssistantRuntime } from "@assistant-ui/react";
 
 function cleanThreadId(id: string | null | undefined): string {
   if (!id) return "";
@@ -219,7 +218,7 @@ function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
   const messagesCount = useAuiState((s) => s.thread.messages.length);
   const isLoading = useAuiState((s) => s.threads.isLoading);
-  const runtime = useAssistantRuntime();
+  const aui = useAui();
 
   const normalizedInitialId = cleanThreadId(initialThreadId);
   const normalizedMainId = cleanThreadId(mainThreadId);
@@ -228,9 +227,7 @@ function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
   useEffect(() => {
     if (isLoading || !normalizedInitialId) return;
     if (normalizedMainId !== normalizedInitialId) {
-      runtime.threads.switchToThread(normalizedInitialId).catch(() => {
-        /* thread metadata loading */
-      });
+      aui.threads.switchToThread(normalizedInitialId);
     }
   }, [isLoading, normalizedInitialId]); // eslint-disable-line react-hooks/exhaustive-deps
 
