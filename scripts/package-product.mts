@@ -3,9 +3,9 @@
  * Product packaging helpers for personal (non-commercial) release hygiene.
  *
  * Usage:
- *   pnpm package:check     # validate brand + model env readiness
- *   pnpm package:dist      # production build + slim dist inventory
- *   pnpm package:brand     # list brand presets to choose from
+ *   deno task package:check     # validate brand + model env readiness
+ *   deno task package:dist      # production build + slim dist inventory
+ *   deno task package:brand     # list brand presets to choose from
  *
  * Does not publish anywhere. Safe local-only packaging.
  */
@@ -129,12 +129,12 @@ function runDist() {
   runCheck();
 
   section("Production build");
-  const build = spawnSync("pnpm", ["build"], {
+  const build = spawnSync("deno", ["task", "build"], {
     cwd: ROOT,
     stdio: "inherit",
     env: process.env,
   });
-  if (build.status !== 0) fail("pnpm build failed");
+  if (build.status !== 0) fail("deno task build failed");
 
   section("Write dist metadata");
   mkdirSync(DIST_META, { recursive: true });
@@ -168,7 +168,7 @@ function runDist() {
 
   console.log("\nDist packaging complete.");
   console.log("  Next: docker build -t chat-lab:local .");
-  console.log("  Or:   pnpm start\n");
+  console.log("  Or:   deno task start\n");
 }
 
 const mode = parseMode(process.argv);

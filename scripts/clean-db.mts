@@ -2,7 +2,7 @@
 /**
  * Wipe local SQLite (chat history + desk prefs) and re-seed default watchlist.
  *
- *   pnpm db:clean
+ *   deno task db:clean
  */
 import { existsSync, unlinkSync } from "node:fs";
 import path from "node:path";

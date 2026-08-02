@@ -4,15 +4,13 @@
 #
 # Requires DEEPSEEK_API_KEY at runtime (never bake secrets into the image).
 
-FROM node:22-bookworm-slim AS deps
+FROM denoland/deno:debian-2.1.9 AS deps
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@latest --activate
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-RUN pnpm install --frozen-lockfile
+COPY package.json deno.json deno.lock .npmrc ./
+RUN deno install
 
-FROM node:22-bookworm-slim AS builder
+FROM denoland/deno:debian-2.1.9 AS builder
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@latest --activate
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Brand + model are public build-time knobs (no secrets)
@@ -21,7 +19,7 @@ ARG NEXT_PUBLIC_DEEPSEEK_MODEL=deepseek-v4-flash
 ENV NEXT_PUBLIC_BRAND_ID=$NEXT_PUBLIC_BRAND_ID
 ENV NEXT_PUBLIC_DEEPSEEK_MODEL=$NEXT_PUBLIC_DEEPSEEK_MODEL
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm build
+RUN deno task build
 
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
@@ -40,8 +38,8 @@ RUN groupadd --system --gid 1001 nodejs \
 
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/pnpm-lock.yaml ./pnpm-lock.yaml
-COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
+COPY --from=builder /app/deno.json ./deno.json
+COPY --from=builder /app/deno.lock ./deno.lock
 COPY --from=builder /app/.npmrc ./.npmrc
 COPY --from=builder /app/next.config.js ./next.config.js
 # drizzle-kit migrations are applied at startup by lib/db/migrate.ts
@@ -50,7 +48,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 
 # Runtime dirs for SQLite + OHLC cache
-RUN mkdir -p data .cache/forex \\
+RUN mkdir -p data .cache/forex \
   && chown -R nextjs:nodejs data .cache
 
 USER nextjs
