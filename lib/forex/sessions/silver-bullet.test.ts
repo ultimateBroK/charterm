@@ -26,7 +26,7 @@ describe("silver bullet", () => {
   });
 
   it("analyzeSilverBullets aggregates bars", () => {
-    const bars = [];
+    const bars: any[] = [];
     // 10:00-11:00 ET July 15 2026 = 14:00-15:00 UTC (EDT)
     for (let m = 0; m < 60; m += 5) {
       bars.push({

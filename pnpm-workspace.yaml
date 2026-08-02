@@ -1,9 +1,0 @@
-packages:
-  - .
-
-allowBuilds:
-  esbuild: true
-
-onlyBuiltDependencies:
-  - sharp
-  - esbuild
