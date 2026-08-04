@@ -13,6 +13,7 @@ import {
 import {
   loadApiKeys,
   saveApiKeys,
+  PROVIDERS,
   type ApiKeys,
   type ProviderId,
 } from "@/lib/ai/providers";
@@ -62,12 +63,21 @@ export function loadLabSettings(): LabSettings {
       if (typeof parsed.thinking === "boolean") thinking = parsed.thinking;
       if (isLocale(parsed.locale)) locale = parsed.locale;
       if (isForexDataSource(parsed.dataSource)) dataSource = parsed.dataSource;
-      if (parsed.provider) provider = parsed.provider;
-      if (parsed.modelId) modelId = parsed.modelId;
+      if (parsed.provider && PROVIDERS[parsed.provider]) provider = parsed.provider;
+      if (typeof parsed.modelId === "string") modelId = parsed.modelId;
       if (typeof parsed.customEndpoint === "string") customEndpoint = parsed.customEndpoint;
     }
   } catch {
     /* ignore */
+  }
+
+  // Sanitize modelId: ensure modelId matches provider if not custom
+  const providerDef = PROVIDERS[provider];
+  if (providerDef && provider !== "custom") {
+    const isValidForProvider = providerDef.models.some((m: { id: string }) => m.id === modelId);
+    if (!isValidForProvider) {
+      modelId = providerDef.defaultModel || providerDef.models[0]?.id || "custom-model";
+    }
   }
 
   return { thinking, locale, dataSource, provider, modelId, customEndpoint, apiKeys };

@@ -104,6 +104,19 @@ test("loadLabSettings ignores malformed JSON", () => {
   assert.equal(s.provider, DEFAULT_LAB_SETTINGS.provider);
 });
 
+test("loadLabSettings resets modelId if it does not belong to selected preset provider", () => {
+  ls.setItem(
+    LAB_SETTINGS_KEY,
+    JSON.stringify({
+      provider: "deepseek",
+      modelId: "qwen3.8-max",
+    }),
+  );
+  const s = loadLabSettings();
+  assert.equal(s.provider, "deepseek");
+  assert.equal(s.modelId, "deepseek-v4-pro");
+});
+
 test("saveLabSettings persists settings and separates api keys", () => {
   const settings: LabSettings = {
     thinking: false,

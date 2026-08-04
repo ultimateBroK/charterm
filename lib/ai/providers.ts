@@ -19,6 +19,7 @@ export type ProviderId =
   | "moonshot"
   | "zhipu"
   | "minimax"
+  | "qwen"
   | "custom";
 
 export type ModelInfo = {
@@ -205,6 +206,26 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
       { id: "MiniMax-M2", name: "MiniMax M2", reasoning: true, tools: true },
     ],
     accent: "#F97316",
+    supportsReasoning: true,
+  },
+  qwen: {
+    id: "qwen",
+    name: "Qwen Cloud",
+    label: "Qwen Cloud",
+    baseURL: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
+    envKey: "QWEN_API_KEY",
+    defaultModel: "qwen3.8-max",
+    models: [
+      { id: "qwen3.8-max", name: "qwen3.8-max", reasoning: true, tools: true },
+      { id: "qwen3.7-max", name: "qwen3.7-max", reasoning: true, tools: true },
+      { id: "qwen3.7-plus", name: "qwen3.7-plus", reasoning: true, tools: true },
+      { id: "qwen3.6-flash", name: "qwen3.6-flash", reasoning: true, tools: true },
+      { id: "glm-5.2", name: "glm-5.2", reasoning: true, tools: true },
+      { id: "deepseek-v4-pro", name: "deepseek-v4-pro", reasoning: true, tools: true },
+      { id: "deepseek-v4-flash-0731", name: "deepseek-v4-flash-0731", reasoning: true, tools: true },
+    ],
+    modelsEndpoint: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/models",
+    accent: "#0284C7",
     supportsReasoning: true,
   },
   custom: {

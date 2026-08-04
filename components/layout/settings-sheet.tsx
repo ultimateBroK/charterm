@@ -7,6 +7,7 @@ import {
   KeyIcon,
   PencilIcon,
   RefreshCwIcon,
+  SaveIcon,
   SearchIcon,
   Settings2Icon,
   EyeIcon,
@@ -274,13 +275,22 @@ function ProviderSection({
             <button
               key={pid}
               type="button"
-              onClick={() =>
+              onClick={() => {
+                let nextModelId = settings.modelId;
+                if (pid === "custom") {
+                  nextModelId = settings.modelId || "custom-model";
+                } else if (p) {
+                  const isValidInTarget = p.models.some((m) => m.id === settings.modelId);
+                  if (!isValidInTarget) {
+                    nextModelId = p.defaultModel || p.models[0]?.id || "custom-model";
+                  }
+                }
                 onChange({
                   ...settings,
                   provider: pid,
-                  modelId: p.defaultModel || settings.modelId || "custom-model",
-                })
-              }
+                  modelId: nextModelId,
+                });
+              }}
               className={cn(
                 "flex flex-col items-center gap-1 rounded-lg px-2 py-2 text-xs transition-all touch-manipulation",
                 active
@@ -420,9 +430,9 @@ function ProviderSection({
             </PopoverTrigger>
             <PopoverContent
               align="start"
-              className="glass-elevated z-50 max-h-64 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-2xl p-1"
+              className="glass-elevated z-50 max-h-80 sm:max-h-96 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-2xl p-1 shadow-lg"
             >
-              <div className="sticky top-0 z-10 bg-background/90 backdrop-blur-sm px-2 py-1.5 mb-1 rounded-t-xl">
+              <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md px-2 py-1.5 mb-1 rounded-t-xl">
                 <div className="flex items-center gap-1.5 rounded-xl bg-muted/40 px-2 py-1">
                   <SearchIcon className="size-3 text-muted-foreground shrink-0" />
                   <input
@@ -440,36 +450,38 @@ function ProviderSection({
                   />
                 </div>
               </div>
-              {models.map((m) => {
-                const active = m.id === settings.modelId;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      onChange({ ...settings, modelId: m.id });
-                      setModelOpen(false);
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors",
-                      active
-                        ? "bg-primary-soft text-primary"
-                        : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-                    )}
-                  >
-                    <span className="flex-1 truncate text-left">{m.name}</span>
-                    <span className="text-[10px] text-muted-foreground/60 truncate max-w-[120px]">
-                      {m.id}
-                    </span>
-                    {active && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
-                  </button>
-                );
-              })}
-              {models.length === 0 && (
-                <p className="px-2.5 py-4 text-center text-xs text-muted-foreground">
-                  No models. Enter API key and click refresh, or use ✏️ to type manually.
-                </p>
-              )}
+              <div className="space-y-0.5 pb-2.5 px-0.5">
+                {models.map((m) => {
+                  const active = m.id === settings.modelId;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        onChange({ ...settings, modelId: m.id });
+                        setModelOpen(false);
+                      }}
+                      className={cn(
+                        "flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition-colors",
+                        active
+                          ? "bg-primary-soft text-primary font-medium"
+                          : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                      )}
+                    >
+                      <span className="flex-1 truncate text-left">{m.name}</span>
+                      <span className="text-[10px] text-muted-foreground/60 truncate max-w-[120px]">
+                        {m.id}
+                      </span>
+                      {active && <CheckIcon className="size-3.5 shrink-0 text-primary" />}
+                    </button>
+                  );
+                })}
+                {models.length === 0 && (
+                  <p className="px-2.5 py-4 text-center text-xs text-muted-foreground">
+                    No models. Enter API key and click refresh, or use ✏️ to type manually.
+                  </p>
+                )}
+              </div>
             </PopoverContent>
           </Popover>
         )}
@@ -508,8 +520,45 @@ function ApiKeySection({
 }) {
   const { t, locale } = useI18n();
   const provider = PROVIDERS[settings.provider];
-  const currentKey = settings.apiKeys[settings.provider] ?? "";
+  const storedKey = settings.apiKeys[settings.provider] ?? "";
+
+  const [inputKey, setInputKey] = useState(storedKey);
   const [showKey, setShowKey] = useState(false);
+  const [savedSuccess, setSavedSuccess] = useState(false);
+
+  useEffect(() => {
+    setInputKey(settings.apiKeys[settings.provider] ?? "");
+    setSavedSuccess(false);
+  }, [settings.provider, settings.apiKeys]);
+
+  const handleSave = () => {
+    const trimmed = inputKey.trim();
+    const nextSettings = {
+      ...settings,
+      apiKeys: {
+        ...settings.apiKeys,
+        [settings.provider]: trimmed,
+      },
+    };
+    onChange(nextSettings);
+    setSavedSuccess(true);
+    setTimeout(() => setSavedSuccess(false), 2500);
+  };
+
+  const handleClear = () => {
+    setInputKey("");
+    const nextSettings = {
+      ...settings,
+      apiKeys: {
+        ...settings.apiKeys,
+        [settings.provider]: "",
+      },
+    };
+    onChange(nextSettings);
+    setSavedSuccess(false);
+  };
+
+  const isDirty = inputKey !== storedKey;
 
   return (
     <section className="space-y-3">
@@ -518,9 +567,9 @@ function ApiKeySection({
           <KeyIcon className="inline size-3 -mt-0.5 mr-1" />
           API Key
         </p>
-        {currentKey && (
-          <Badge variant="outline" className="text-[10px] font-mono">
-            {showKey ? currentKey.slice(0, 10) + "..." : "••••••••"}
+        {storedKey && (
+          <Badge variant="outline" className="text-[10px] font-mono text-emerald-500 border-emerald-500/30 bg-emerald-500/10">
+            {showKey ? storedKey.slice(0, 10) + "..." : "✓ Key Configured"}
           </Badge>
         )}
       </div>
@@ -532,16 +581,9 @@ function ApiKeySection({
         <div className="relative">
           <input
             type={showKey ? "text" : "password"}
-            value={currentKey}
-            onChange={(e) =>
-              onChange({
-                ...settings,
-                apiKeys: {
-                  ...settings.apiKeys,
-                  [settings.provider]: e.target.value,
-                },
-              })
-            }
+            value={inputKey}
+            onChange={(e) => setInputKey(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSave()}
             placeholder={
               settings.provider === "custom"
                 ? locale === "vi"
@@ -572,24 +614,45 @@ function ApiKeySection({
         </p>
       </div>
 
-      {currentKey && (
+      <div className="flex items-center justify-between gap-2 pt-0.5">
         <Button
-          variant="ghost"
+          type="button"
           size="sm"
-          className="h-7 text-[10px] text-muted-foreground hover:text-destructive"
-          onClick={() =>
-            onChange({
-              ...settings,
-              apiKeys: {
-                ...settings.apiKeys,
-                [settings.provider]: "",
-              },
-            })
-          }
+          onClick={handleSave}
+          className={cn(
+            "h-8 rounded-xl px-3.5 text-xs font-semibold transition-all flex items-center gap-1.5",
+            savedSuccess
+              ? "bg-emerald-600 hover:bg-emerald-600 text-white"
+              : isDirty
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          )}
         >
-          Clear key for {provider?.label ?? settings.provider}
+          {savedSuccess ? (
+            <>
+              <CheckIcon className="size-3.5" />
+              {locale === "vi" ? "Đã lưu!" : "Saved!"}
+            </>
+          ) : (
+            <>
+              <SaveIcon className="size-3.5" />
+              {locale === "vi" ? "Lưu API Key" : "Save API Key"}
+            </>
+          )}
         </Button>
-      )}
+
+        {storedKey && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-8 text-[11px] text-muted-foreground hover:text-destructive"
+            onClick={handleClear}
+          >
+            {locale === "vi" ? "Xóa Key" : "Clear Key"}
+          </Button>
+        )}
+      </div>
     </section>
   );
 }
