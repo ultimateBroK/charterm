@@ -514,7 +514,6 @@ export function ChatWorkspace({
           thinking: settings.thinking,
           provider: settings.provider,
           modelId: settings.modelId,
-          customEndpoint: settings.customEndpoint ?? "",
           apiKey: settings.apiKeys[settings.provider] ?? "",
         },
       }),
@@ -522,7 +521,6 @@ export function ChatWorkspace({
       settings.thinking,
       settings.provider,
       settings.modelId,
-      settings.customEndpoint,
       settings.apiKeys,
     ],
   );

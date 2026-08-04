@@ -434,6 +434,8 @@ const AssistantMessage: FC = () => {
                   </ReasoningRoot>
                 );
               }
+              case "standalone-tool-call":
+                return <>{children}</>;
               case "text":
                 return <MarkdownText />;
               case "reasoning":

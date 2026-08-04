@@ -34,18 +34,15 @@ function useDynamicChatTransport(
   transport: ChatTransport<UIMessage>,
 ): ChatTransport<UIMessage> {
   const transportRef = useRef(transport);
-  useEffect(() => {
-    transportRef.current = transport;
-  });
+  transportRef.current = transport;
+
   return useMemo(
     () =>
-      new Proxy(transportRef.current, {
+      new Proxy({} as ChatTransport<UIMessage>, {
         get(_, prop) {
-          const res =
-            transportRef.current[prop as keyof ChatTransport<UIMessage>];
-          return typeof res === "function"
-            ? res.bind(transportRef.current)
-            : res;
+          const target = transportRef.current;
+          const res = Reflect.get(target, prop, target);
+          return typeof res === "function" ? res.bind(target) : res;
         },
       }),
     [],

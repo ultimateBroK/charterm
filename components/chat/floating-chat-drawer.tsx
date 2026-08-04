@@ -155,7 +155,6 @@ export function FloatingChatDrawer() {
           messages: apiMessages,
           provider: settings.provider,
           modelId: settings.modelId,
-          customEndpoint: settings.customEndpoint,
           thinking: settings.thinking,
           apiKey,
         }),

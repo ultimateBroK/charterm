@@ -277,12 +277,10 @@ function ProviderSection({
               type="button"
               onClick={() => {
                 let nextModelId = settings.modelId;
-                if (pid === "custom") {
-                  nextModelId = settings.modelId || "custom-model";
-                } else if (p) {
+                if (p) {
                   const isValidInTarget = p.models.some((m) => m.id === settings.modelId);
                   if (!isValidInTarget) {
-                    nextModelId = p.defaultModel || p.models[0]?.id || "custom-model";
+                    nextModelId = p.defaultModel || p.models[0]?.id || "deepseek-v4-pro";
                   }
                 }
                 onChange({
@@ -310,60 +308,8 @@ function ProviderSection({
         })}
       </div>
 
-      {/* Custom Provider detailed configuration */}
-      {settings.provider === "custom" ? (
-        <div className="glass-inset space-y-3 rounded-xl p-3.5 border border-border/30">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-foreground">
-              Custom Model Setup
-            </span>
-            <Badge variant="secondary" className="text-[10px] font-mono">
-              OpenAI-compatible
-            </Badge>
-          </div>
-
-          {/* 1. Model ID */}
-          <div className="space-y-1">
-            <Label className="text-[11px] text-muted-foreground font-medium">
-              Model ID
-            </Label>
-            <input
-              type="text"
-              value={settings.modelId}
-              onChange={(e) =>
-                onChange({ ...settings, modelId: e.target.value })
-              }
-              placeholder="e.g. meta-llama/Llama-3.3-70B-Instruct, qwen-2.5-72b..."
-              className="glass-inset w-full rounded-xl px-3 py-2 text-xs font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
-              spellCheck={false}
-            />
-          </div>
-
-          {/* 2. Endpoint URL */}
-          <div className="space-y-1">
-            <Label className="text-[11px] text-muted-foreground font-medium">
-              Endpoint URL (Base URL)
-            </Label>
-            <input
-              type="url"
-              value={settings.customEndpoint ?? ""}
-              onChange={(e) =>
-                onChange({ ...settings, customEndpoint: e.target.value })
-              }
-              placeholder="e.g. https://api.openai.com/v1 or http://localhost:11434/v1"
-              className="glass-inset w-full rounded-xl px-3 py-2 text-xs font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
-              spellCheck={false}
-            />
-            <p className="text-[10px] text-muted-foreground/70">
-              {locale === "vi"
-                ? "Địa chỉ API OpenAI-compatible (ví dụ: vLLM, Ollama, OpenRouter, LM Studio)."
-                : "OpenAI-compatible API endpoint URL (e.g. vLLM, Ollama, OpenRouter, LM Studio)."}
-            </p>
-          </div>
-        </div>
-      ) : (
-        /* Model selector for preset providers */
-        <div className="space-y-2">
+      {/* Model selector for preset providers */}
+      <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label className="text-[11px] text-muted-foreground">Model</Label>
             <div className="flex items-center gap-1">
@@ -486,7 +432,6 @@ function ProviderSection({
           </Popover>
         )}
       </div>
-      )}
 
       {/* Active provider info */}
       <div className="glass-inset rounded-xl px-4 py-2.5 text-xs">
@@ -584,13 +529,7 @@ function ApiKeySection({
             value={inputKey}
             onChange={(e) => setInputKey(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
-            placeholder={
-              settings.provider === "custom"
-                ? locale === "vi"
-                  ? "sk-... hoặc Bearer token (Custom API key)"
-                  : "sk-... or Bearer token (Custom API key)"
-                : `sk-... (${provider?.envKey ?? "API key"})`
-            }
+            placeholder={`sk-... (${provider?.envKey ?? "API key"})`}
             className="glass-inset w-full rounded-xl px-3 py-2 pr-9 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
             autoComplete="off"
             spellCheck={false}
