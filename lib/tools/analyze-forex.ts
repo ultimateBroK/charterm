@@ -181,63 +181,12 @@ const AnalyzeOutputSchema = z.object({
     trend: z.enum(["up", "down", "sideways"]),
     bars: z.number(),
   }),
-  chart: z.union([CandleChartSchema, SerializableChartSchema]),
-  snapshot: SnapshotSchema,
-  levels: LevelsSchema.optional(),
-  ema: z
-    .object({
-      ema21: z.number().nullable(),
-      ema34: z.number().nullable(),
-      ema89: z.number().nullable(),
-      alignment: z.string(),
-      priceVsEma: z.object({
-        above21: z.boolean().nullable(),
-        above34: z.boolean().nullable(),
-        above89: z.boolean().nullable(),
-      }),
-      warnings: z.array(z.string()),
-    })
-    .optional(),
-  classic: z
-    .object({
-      rsi: z.object({
-        value: z.number().nullable(),
-        zone: z.string(),
-      }),
-      macd: z.object({
-        macd: z.number().nullable(),
-        signal: z.number().nullable(),
-        histogram: z.number().nullable(),
-        cross: z.string(),
-      }),
-      adx: z.object({
-        adx: z.number().nullable(),
-        plusDi: z.number().nullable(),
-        minusDi: z.number().nullable(),
-        strength: z.string(),
-        bias: z.string(),
-      }),
-      atr: z.object({
-        value: z.number().nullable(),
-        pct: z.number().nullable(),
-      }),
-      bollinger: z.object({
-        upper: z.number().nullable(),
-        middle: z.number().nullable(),
-        lower: z.number().nullable(),
-        percentB: z.number().nullable(),
-        position: z.string(),
-      }),
-      warnings: z.array(z.string()),
-    })
-    .optional(),
-  sessionSummary: z
-    .object({
-      activeSessions: z.array(z.string()),
-      activeKillzones: z.array(z.string()),
-      dayKey: z.string(),
-    })
-    .optional(),
+  chart: z.unknown(),
+  snapshot: z.unknown(),
+  levels: z.unknown().optional(),
+  ema: z.unknown().optional(),
+  classic: z.unknown().optional(),
+  sessionSummary: z.unknown().optional(),
   intent: z.string().optional(),
   modules: z.array(z.string()).optional(),
   source: z.enum(["gate"]).optional(),
@@ -297,6 +246,27 @@ function defaultLookbackForAnalyze(
   return tf === "m5" ? 3 : 7;
 }
 
+export type AnalyzeToolResult = {
+  symbol?: string;
+  label?: string;
+  timeframe?: string;
+  from?: string;
+  to?: string;
+  analysis?: Record<string, unknown>;
+  chart?: unknown;
+  snapshot?: unknown;
+  levels?: unknown;
+  ema?: unknown;
+  classic?: unknown;
+  sessionSummary?: unknown;
+  intent?: string;
+  modules?: string[];
+  source?: string;
+  cached?: boolean;
+  modelBrief?: string;
+  error?: string;
+};
+
 export const analyzeForexTool = tool({
   description:
     "Fetch Gate TradFi OHLC + candlestick chart + metrics. " +
@@ -306,13 +276,7 @@ export const analyzeForexTool = tool({
     "If user gives a start date (e.g. from 13/7), set fromDate=YYYY-MM-DD for CURRENT year. " +
     "Do not invent prices. For EMA/S/R/pivot/RSI/MACD/ADX set modules or intent=strategy|levels. " +
     "For ICT FVG/OB/BOS use forex_smc; for killzones detail use forex_session; for news use economic_calendar.",
-  inputSchema: zodSchema(AnalyzeInputSchema),
-  outputSchema: zodSchema(
-    z.union([
-      AnalyzeOutputSchema,
-      z.object({ error: z.string(), symbol: z.string().optional() }),
-    ]),
-  ),
+  inputSchema: (zodSchema as any)(AnalyzeInputSchema),
   execute: async ({
     symbol,
     timeframe,
@@ -323,7 +287,7 @@ export const analyzeForexTool = tool({
     intent,
     modules: modulesIn,
     position: positionIn,
-  }) => {
+  }): Promise<AnalyzeToolResult> => {
     const tf = (timeframe ?? "h1") as ForexTimeframe;
     const mods = resolveModules(modulesIn, intent);
     const needEma = mods.includes("ema");

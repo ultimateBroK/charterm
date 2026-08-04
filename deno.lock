@@ -4,12 +4,12 @@
     "npm:@ai-sdk/deepseek@^3.0.12": "3.0.19_zod@4.4.3",
     "npm:@ai-sdk/openai@^4.0.14": "4.0.27_zod@4.4.3",
     "npm:@ai-sdk/react@^4.0.34": "4.0.50_react@19.2.8_zod@4.4.3",
-    "npm:@assistant-ui/core@~0.2.21": "0.2.23_@assistant-ui+store@0.2.22__@assistant-ui+tap@0.9.8___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.37_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
+    "npm:@assistant-ui/core@~0.3.5": "0.3.5_@assistant-ui+store@0.3.3__@assistant-ui+tap@0.9.9___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.9__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.38_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
     "npm:@assistant-ui/next@^0.0.11": "0.0.11",
-    "npm:@assistant-ui/react-ai-sdk@^1.3.41": "1.4.2_@types+react@19.2.18_react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_zod@4.4.3_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
-    "npm:@assistant-ui/react-markdown@~0.14.6": "0.14.8_@assistant-ui+react@0.15.1__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8",
-    "npm:@assistant-ui/react-streamdown@~0.3.8": "0.3.8_@assistant-ui+react@0.15.1__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8",
-    "npm:@assistant-ui/react@~0.15.1": "0.15.1_@types+react@19.2.18_@types+react-dom@19.2.4__@types+react@19.2.18_react@19.2.8_react-dom@19.2.8__react@19.2.8",
+    "npm:@assistant-ui/react-ai-sdk@^1.4.4": "1.4.4_@types+react@19.2.18_react@19.2.8_@assistant-ui+tap@0.9.9__@types+react@19.2.18__react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
+    "npm:@assistant-ui/react-markdown@~0.14.8": "0.14.8_@assistant-ui+react@0.15.4__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8",
+    "npm:@assistant-ui/react-streamdown@~0.3.8": "0.3.8_@assistant-ui+react@0.15.4__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8",
+    "npm:@assistant-ui/react@~0.15.4": "0.15.4_@types+react@19.2.18_@types+react-dom@19.2.4__@types+react@19.2.18_react@19.2.8_react-dom@19.2.8__react@19.2.8",
     "npm:@base-ui/react@^1.6.0": "1.6.0_@types+react@19.2.18_date-fns@4.4.0_react@19.2.8_react-dom@19.2.8__react@19.2.8",
     "npm:@dagrejs/dagre@3": "3.0.0",
     "npm:@dnd-kit/core@^6.3.1": "6.3.1_react@19.2.8_react-dom@19.2.8__react@19.2.8",
@@ -23,7 +23,6 @@
     "npm:@types/node@^26.1.1": "26.1.2",
     "npm:@types/react-dom@^19.2.3": "19.2.4_@types+react@19.2.18",
     "npm:@types/react@^19.2.17": "19.2.18",
-    "npm:@typescript/typescript6@^6.0.2": "6.0.2",
     "npm:@xyflow/react@^12.11.2": "12.11.2_@types+react@19.2.18_@types+react-dom@19.2.4__@types+react@19.2.18_react@19.2.8_react-dom@19.2.8__react@19.2.8",
     "npm:ai@^7.0.31": "7.0.47_zod@4.4.3",
     "npm:ansi-to-react@^6.2.6": "6.2.6_react@19.2.8_react-dom@19.2.8__react@19.2.8",
@@ -59,9 +58,9 @@
     "npm:tsx@^4.23.1": "4.23.1",
     "npm:tw-animate-css@^1.4.0": "1.4.0",
     "npm:tw-shimmer@~0.4.12": "0.4.12_tailwindcss@4.3.3",
-    "npm:typescript@*": "7.0.2",
-    "npm:typescript@^7.0.2": "7.0.2",
-    "npm:zod@^4.4.3": "4.4.3",
+    "npm:typescript@*": "5.9.3",
+    "npm:typescript@^5.7.3": "5.9.3",
+    "npm:zod@3.24.2": "3.24.2",
     "npm:zustand@^5.0.14": "5.0.14_@types+react@19.2.18_react@19.2.8"
   },
   "npm": {
@@ -70,7 +69,7 @@
       "dependencies": [
         "@ai-sdk/provider",
         "@ai-sdk/provider-utils",
-        "zod"
+        "zod@4.4.3"
       ]
     },
     "@ai-sdk/gateway@4.0.36_zod@4.4.3": {
@@ -79,7 +78,7 @@
         "@ai-sdk/provider",
         "@ai-sdk/provider-utils",
         "@vercel/oidc",
-        "zod"
+        "zod@4.4.3"
       ]
     },
     "@ai-sdk/mcp@2.0.22_zod@4.4.3": {
@@ -88,7 +87,7 @@
         "@ai-sdk/provider",
         "@ai-sdk/provider-utils",
         "pkce-challenge",
-        "zod"
+        "zod@4.4.3"
       ]
     },
     "@ai-sdk/openai@4.0.27_zod@4.4.3": {
@@ -96,7 +95,7 @@
       "dependencies": [
         "@ai-sdk/provider",
         "@ai-sdk/provider-utils",
-        "zod"
+        "zod@4.4.3"
       ]
     },
     "@ai-sdk/provider-utils@5.0.18_zod@4.4.3": {
@@ -107,7 +106,7 @@
         "@workflow/serde",
         "eventsource-parser",
         "undici",
-        "zod"
+        "zod@4.4.3"
       ]
     },
     "@ai-sdk/provider@4.0.4": {
@@ -138,29 +137,10 @@
         "tinyexec"
       ]
     },
-    "@assistant-ui/core@0.2.23_@assistant-ui+store@0.2.22__@assistant-ui+tap@0.9.8___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.37_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8": {
-      "integrity": "sha512-mD/sWrdH4SF1POxWE0Wn8jrxOSnuGOJfj8j5coDuEtdtoevQT3Z8LzD5mkd2UdyXHIkwFsMb3/vIL1kH8XKyGg==",
+    "@assistant-ui/core@0.3.5_@assistant-ui+store@0.3.3__@assistant-ui+tap@0.9.9___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.9__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.38_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8": {
+      "integrity": "sha512-+3hFt6g+y83rbQAjbWZCvtCe4J5RIYwjcRWRly56AxIQqcXv11vFJTc4587RkOEGZTkjp8FUOA2ILEW5YoweHg==",
       "dependencies": [
-        "@assistant-ui/store@0.2.22_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_react@19.2.8",
-        "@assistant-ui/tap",
-        "@types/react",
-        "assistant-cloud",
-        "assistant-stream",
-        "nanoid@6.0.0",
-        "react",
-        "zustand@5.0.14_@types+react@19.2.18_react@19.2.8"
-      ],
-      "optionalPeers": [
-        "@types/react",
-        "assistant-cloud",
-        "react",
-        "zustand@5.0.14_@types+react@19.2.18_react@19.2.8"
-      ]
-    },
-    "@assistant-ui/core@0.3.2_@assistant-ui+store@0.3.2__@assistant-ui+tap@0.9.8___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.37_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8": {
-      "integrity": "sha512-OXLoym/icUVPfgE3OrfNYkkL6sgscqZrQSoA/ru0ThIXPK69Yf6devhXzY6LAEcHFL4q/5TtZ/yI7YEy/W2D0w==",
-      "dependencies": [
-        "@assistant-ui/store@0.3.2_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_react@19.2.8",
+        "@assistant-ui/store",
         "@assistant-ui/tap",
         "@types/react",
         "assistant-cloud",
@@ -182,13 +162,13 @@
         "@assistant-ui/x-generative-compiler"
       ]
     },
-    "@assistant-ui/react-ai-sdk@1.4.2_@types+react@19.2.18_react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_zod@4.4.3_zustand@5.0.14__@types+react@19.2.18__react@19.2.8": {
-      "integrity": "sha512-fXfVIE1cMmlv1vyVO7gU0HqazxlmuqfMa1rRNKi+01JLPf8VoTNh/37zmwn5ygLcM3pdlELTI6C4Ow4zyNFtcA==",
+    "@assistant-ui/react-ai-sdk@1.4.4_@types+react@19.2.18_react@19.2.8_@assistant-ui+tap@0.9.9__@types+react@19.2.18__react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8": {
+      "integrity": "sha512-3qhwIQ2jxEhUys+4xhgukznrwl4Gpe8IRlSMWZ/ee5lYJbHkdj3QPbC0f8EZPhoNeiCI1xBgxuLZm/teq37Dgg==",
       "dependencies": [
         "@ai-sdk/mcp",
         "@ai-sdk/react",
-        "@assistant-ui/core@0.3.2_@assistant-ui+store@0.3.2__@assistant-ui+tap@0.9.8___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.37_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
-        "@assistant-ui/store@0.3.2_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_react@19.2.8",
+        "@assistant-ui/core",
+        "@assistant-ui/store",
         "@types/react",
         "ai",
         "assistant-cloud",
@@ -199,7 +179,7 @@
         "@types/react"
       ]
     },
-    "@assistant-ui/react-markdown@0.14.8_@assistant-ui+react@0.15.1__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8": {
+    "@assistant-ui/react-markdown@0.14.8_@assistant-ui+react@0.15.4__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8": {
       "integrity": "sha512-vnJrM7i2fGOMUkg4DSyuorhVmq1VUocRJL3r+1ruaDv8KxHKBfewfEBCvcIt426nmyPaR9CxeoujwKhMI7P3ew==",
       "dependencies": [
         "@assistant-ui/react",
@@ -214,7 +194,7 @@
         "@types/react"
       ]
     },
-    "@assistant-ui/react-streamdown@0.3.8_@assistant-ui+react@0.15.1__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8": {
+    "@assistant-ui/react-streamdown@0.3.8_@assistant-ui+react@0.15.4__@types+react@19.2.18__@types+react-dom@19.2.4___@types+react@19.2.18__react@19.2.8__react-dom@19.2.8___react@19.2.8_@types+react@19.2.18_react@19.2.8_@types+react-dom@19.2.4__@types+react@19.2.18_react-dom@19.2.8__react@19.2.8": {
       "integrity": "sha512-/wLO1wIrBWosmyliw2R1tN0XuMtaMLacLIIys3XRZ7X9F+5sBA9TxZOVx/lXRZeNWumI2jO8e+NdUFDUSOGmOQ==",
       "dependencies": [
         "@assistant-ui/react",
@@ -230,11 +210,11 @@
         "@types/react"
       ]
     },
-    "@assistant-ui/react@0.15.1_@types+react@19.2.18_@types+react-dom@19.2.4__@types+react@19.2.18_react@19.2.8_react-dom@19.2.8__react@19.2.8": {
-      "integrity": "sha512-SZdhTCL7HdfsOs3K9pqDLpUPrsigvKjt2TawGaY0bU/Wt//U/dbNN9bRdTYYZ5wbAOPfpm8TNvZoLSXjZSkm8g==",
+    "@assistant-ui/react@0.15.4_@types+react@19.2.18_@types+react-dom@19.2.4__@types+react@19.2.18_react@19.2.8_react-dom@19.2.8__react@19.2.8": {
+      "integrity": "sha512-xSTR8fRM3V+shPIHwH6yIETsCCzyufaWiVfAIuPMeMoAKhMH3T8l6geUNLYgy8n/tvXt4DX5hVjhqfnmHINRgg==",
       "dependencies": [
-        "@assistant-ui/core@0.3.2_@assistant-ui+store@0.3.2__@assistant-ui+tap@0.9.8___@types+react@19.2.18___react@19.2.8__@types+react@19.2.18__react@19.2.8_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_assistant-cloud@0.1.37_react@19.2.8_zustand@5.0.14__@types+react@19.2.18__react@19.2.8",
-        "@assistant-ui/store@0.3.2_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_react@19.2.8",
+        "@assistant-ui/core",
+        "@assistant-ui/store",
         "@assistant-ui/tap",
         "@radix-ui/primitive",
         "@radix-ui/react-collection",
@@ -254,7 +234,7 @@
         "react-dom",
         "react-textarea-autosize",
         "safe-content-frame",
-        "zod",
+        "zod@4.4.3",
         "zustand@5.0.14_@types+react@19.2.18_react@19.2.8"
       ],
       "optionalPeers": [
@@ -262,20 +242,8 @@
         "@types/react-dom"
       ]
     },
-    "@assistant-ui/store@0.2.22_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_react@19.2.8": {
-      "integrity": "sha512-RdUFLOFJ3ZwIoOZYrRvps3OAODwnWoUAuNfqbROKrj5qtlQsIJRqxUNdLTjcf4AimhkjCwOaFacGHHm9lE4qBw==",
-      "dependencies": [
-        "@assistant-ui/tap",
-        "@types/react",
-        "react",
-        "use-effect-event"
-      ],
-      "optionalPeers": [
-        "@types/react"
-      ]
-    },
-    "@assistant-ui/store@0.3.2_@assistant-ui+tap@0.9.8__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_react@19.2.8": {
-      "integrity": "sha512-D6NgnYEifDcusQd6CbokNutqfHA2OEr1sz0/+ds+Bc7xsm8ghRxkvBubtttIYQKaajALPPJbWcr/zcvGv21g0g==",
+    "@assistant-ui/store@0.3.3_@assistant-ui+tap@0.9.9__@types+react@19.2.18__react@19.2.8_@types+react@19.2.18_react@19.2.8": {
+      "integrity": "sha512-kNkxE6vNkaBTGwJc3NcAYB+MoDSk08ab8VLJ3wFdr4xR3Y8YApWMojMYvoy1E/VCNmvli8m3Zh+qpTqoFWRuSA==",
       "dependencies": [
         "@assistant-ui/tap",
         "@types/react",
@@ -285,8 +253,8 @@
         "@types/react"
       ]
     },
-    "@assistant-ui/tap@0.9.8_@types+react@19.2.18_react@19.2.8": {
-      "integrity": "sha512-pajYWHwvsApAyEtK/TDSr2J2O6/fV1M+ZOmmkKM8apoE6JrC6F8IVKCU1b9rMkB0RidM2lrQxFpN9Ujw3mKEGQ==",
+    "@assistant-ui/tap@0.9.9_@types+react@19.2.18_react@19.2.8": {
+      "integrity": "sha512-xfsZFgKH3fPF0F6M53hYXf/S1xTh3/yXnnhnhYFnmdYfAsmq+bZ93eD03ADtnBf6Ob0PyIrGNLvHEg+dXr4/eA==",
       "dependencies": [
         "@types/react",
         "react"
@@ -2498,113 +2466,6 @@
     "@types/unist@3.0.3": {
       "integrity": "sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q=="
     },
-    "@typescript/typescript-aix-ppc64@7.0.2": {
-      "integrity": "sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==",
-      "os": ["aix"],
-      "cpu": ["ppc64"]
-    },
-    "@typescript/typescript-darwin-arm64@7.0.2": {
-      "integrity": "sha512-gowzar9MwS/aRWp6f3a4KUqzRjAZjOsmGNCM6LcTgXum+dBfgsBVMN+AgvOCCbguXyick6LJhpBszxMebJ8syA==",
-      "os": ["darwin"],
-      "cpu": ["arm64"]
-    },
-    "@typescript/typescript-darwin-x64@7.0.2": {
-      "integrity": "sha512-SZ9xZInqApNlNGc9s0W1VSsktYSOe9cFqNOIqmN1Gs8SmkjKZYFt017G4VwPxASInODuAdbTW7sXiFUf893RgA==",
-      "os": ["darwin"],
-      "cpu": ["x64"]
-    },
-    "@typescript/typescript-freebsd-arm64@7.0.2": {
-      "integrity": "sha512-W5NH4y/J0plIIS5b2xvTEkU7JFxyqdMAOgf+Ilhl0vHQXKO5dZoxd+C/jEtq56c4F3wk71RB4BMRQ2XdI+bwYQ==",
-      "os": ["freebsd"],
-      "cpu": ["arm64"]
-    },
-    "@typescript/typescript-freebsd-x64@7.0.2": {
-      "integrity": "sha512-UMGDx5sTpzNw3WiPebH7l90IWfJggEd+egHt/q6p7/Cm3zqoV7VxkGXt+3DxPIw8CcmvAB0j3sVVfbhX+M4Tpw==",
-      "os": ["freebsd"],
-      "cpu": ["x64"]
-    },
-    "@typescript/typescript-linux-arm64@7.0.2": {
-      "integrity": "sha512-Qh4eU4/y3yDjnfjjyPYihMj5/ODIlmt+Bzu17OI+fiSRDW57QmU5SiN63exPRNJPKUzcc1INa1NXdrJ+MqHjUQ==",
-      "os": ["linux"],
-      "cpu": ["arm64"]
-    },
-    "@typescript/typescript-linux-arm@7.0.2": {
-      "integrity": "sha512-gffT3xPz9sR7j/YJExkyPntrI0P2EP9XbOyWzth2/Gs0RstK+90RBcO0ncXoXy/beYll1SXw846Nf2zdnEz0QQ==",
-      "os": ["linux"],
-      "cpu": ["arm"]
-    },
-    "@typescript/typescript-linux-loong64@7.0.2": {
-      "integrity": "sha512-uEHck9i8hoAzXPiYRib1O7miOnz23SxIeVl6F4LXox+qov1K35jHcEW6VHKvZI+pyvl7fZEP4MCU5LYvIq1GuQ==",
-      "os": ["linux"],
-      "cpu": ["loong64"]
-    },
-    "@typescript/typescript-linux-mips64el@7.0.2": {
-      "integrity": "sha512-R4KvAMnE43W5Qeqb0Ly56O3mWMWIAgsMyz36DCaycd5nbg/9kzm0liw3JocfRqyJY0KPmzFjbswozXyW0DnIYA==",
-      "os": ["linux"],
-      "cpu": ["mips64el"]
-    },
-    "@typescript/typescript-linux-ppc64@7.0.2": {
-      "integrity": "sha512-DORx5b3sd/4S7eayxm4FQv+A7CrkUIGRaHiwI8oiHTAI1fAPWhF4J0vAlkC8biAlHSVVwxMQ3tjZ2/DVbnQiiA==",
-      "os": ["linux"],
-      "cpu": ["ppc64"]
-    },
-    "@typescript/typescript-linux-riscv64@7.0.2": {
-      "integrity": "sha512-wf0jqEDOjrPRnKwYRyyJDRo11KMbvMFrU+q4zqKyChODBzvlkbhNQfKvLxQCcwTpdDaXSHZTVuh0JoCrKCUMHQ==",
-      "os": ["linux"],
-      "cpu": ["riscv64"]
-    },
-    "@typescript/typescript-linux-s390x@7.0.2": {
-      "integrity": "sha512-IkwJc3L7yhytWd/ewjyxNDfOmswCm9GWMJT/ue/dU4aZNbwZeYAetq42VyLmsmSjvoX7z74X6ZaYCtzAr0EuGw==",
-      "os": ["linux"],
-      "cpu": ["s390x"]
-    },
-    "@typescript/typescript-linux-x64@7.0.2": {
-      "integrity": "sha512-EYdf2cNg7rgCWJnxCdJ+F3V39O8ihb37eHAu1LK8oAFizgTQbPOK7zHHXbPt8rX24COqODXeI3sIf0fCXG7H/A==",
-      "os": ["linux"],
-      "cpu": ["x64"]
-    },
-    "@typescript/typescript-netbsd-arm64@7.0.2": {
-      "integrity": "sha512-+polYF4MF04aPpO5FTkHran9yUQDSXqy5GiSDKpsll5jy3l3+g9QLhpf39T+ePtefhXLOGrLl0QIjkQP6VnelA==",
-      "os": ["netbsd"],
-      "cpu": ["arm64"]
-    },
-    "@typescript/typescript-netbsd-x64@7.0.2": {
-      "integrity": "sha512-8YIT0EHM/3dq10ZOVF/A7pc/YSMtbcecct4rWtexrnSCHOPcpC2KTLXfTCR6vDpnSiY12heNb1GiN/wu+T/FyA==",
-      "os": ["netbsd"],
-      "cpu": ["x64"]
-    },
-    "@typescript/typescript-openbsd-arm64@7.0.2": {
-      "integrity": "sha512-APT8+ClYnuYm1u9+kgGXoMj2VzWzcymwh2gNSQVySHfkRDGOTVkoWLjCmOQSaO+PoqQ57B0flRp9SA+7GnnkzQ==",
-      "os": ["openbsd"],
-      "cpu": ["arm64"]
-    },
-    "@typescript/typescript-openbsd-x64@7.0.2": {
-      "integrity": "sha512-yX7s+Q0Dln0Dt9tEzZsAjXXR/+ytBM7AlglaqyeMPxQszJ1JhlJdZ6jLA+IzldHtflX81em7lDao1xXu+aRRkg==",
-      "os": ["openbsd"],
-      "cpu": ["x64"]
-    },
-    "@typescript/typescript-sunos-x64@7.0.2": {
-      "integrity": "sha512-dLJDGaLZ1D4HPQn62u1n8mBDkJREwMsAkCdkwd4Ieqw+x3TUyTsqY0YiBCtE6H6OzzgGk3iuZ3vFWRS+E8/d1g==",
-      "os": ["sunos"],
-      "cpu": ["x64"]
-    },
-    "@typescript/typescript-win32-arm64@7.0.2": {
-      "integrity": "sha512-Gyl1Vy6OsWesLzmq+EP0Fb7b4Nid5232AvcA2SFcdYreldpNtYFFofPjnt62y9hQy7VTaZp65ICJjuAQRaVcIQ==",
-      "os": ["win32"],
-      "cpu": ["arm64"]
-    },
-    "@typescript/typescript-win32-x64@7.0.2": {
-      "integrity": "sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g==",
-      "os": ["win32"],
-      "cpu": ["x64"]
-    },
-    "@typescript/typescript6@6.0.2": {
-      "integrity": "sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==",
-      "dependencies": [
-        "@typescript/old@npm:typescript@6.0.3"
-      ],
-      "bin": true
-    },
     "@ungap/structured-clone@1.3.3": {
       "integrity": "sha512-60YRaenCQcVjYEKOcG824+DRGGIQ3VKErcBoAEDJZz5bKIs2ZG+X/H9Nk+Q6EVkwJk5QNApxbrc5QtBSwtrXAg=="
     },
@@ -2657,7 +2518,7 @@
         "@ai-sdk/gateway",
         "@ai-sdk/provider",
         "@ai-sdk/provider-utils",
-        "zod"
+        "zod@4.4.3"
       ]
     },
     "anser@2.3.5": {
@@ -2679,14 +2540,14 @@
         "tslib"
       ]
     },
-    "assistant-cloud@0.1.37": {
-      "integrity": "sha512-cofr0dM/mRyHZKwIDhMxX8xvZNWd078PM77eBdxbuuzxTa6aXYm5E+rq6q92RZF10CAMn+Ruir3vhjsVg7kZ0w==",
+    "assistant-cloud@0.1.38": {
+      "integrity": "sha512-l9Sgj50RF0SruaVwieCnzyqbWKa/gwnapJEl71cP7eOJ0dmptNxbagkD/2ulyZDRnOwqFDRsVKEK5fsnDMlsyQ==",
       "dependencies": [
         "assistant-stream"
       ]
     },
-    "assistant-stream@0.3.31": {
-      "integrity": "sha512-3qkTkttgTLe1jNMHIIiYk7dC4VoJk9MyDA7aNYF08g1rme1DaZAyecUYH/0eywI6naRwu8EAICw9WTn0sahyPw==",
+    "assistant-stream@0.3.33": {
+      "integrity": "sha512-ZUP5hGMtucRpg1TQWCMX3Tp7iOvhG4KWrKTJYtNUCbtDvPuMod4JbBp2JJp8ThrNALXBi3OlE4ZU1a/6W11Cog==",
       "dependencies": [
         "@standard-schema/spec",
         "nanoid@6.0.0",
@@ -4405,8 +4266,8 @@
     "rw@1.3.3": {
       "integrity": "sha512-PdhdWy89SiZogBLaw42zdeqtRJ//zFd2PgQavcICDUgJT5oW10QCRKbJ6bg4r0/UY2M6BWd5tkxuGFRvCkgfHQ=="
     },
-    "safe-content-frame@0.0.25": {
-      "integrity": "sha512-Oztqn3kWTbNzMlWSr6SQiUBPtLJLbjzaJUYtO7PN5SfC5PxtOrBnEfnVy0IMT7do1SGqUkd/o1KTSXMRS+FBMw=="
+    "safe-content-frame@0.0.26": {
+      "integrity": "sha512-jJe0YHnxTy9kCPgaPa8KFO3ozGO+oTVsIASB7uhbAs19OvfuL9Xm7IJk6KVRUW7UX/xG+vUVP6MqOsBK8pSSIA=="
     },
     "safer-buffer@2.1.2": {
       "integrity": "sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg=="
@@ -4594,34 +4455,8 @@
         "tailwindcss"
       ]
     },
-    "typescript@6.0.3": {
-      "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
-      "bin": true
-    },
-    "typescript@7.0.2": {
-      "integrity": "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==",
-      "optionalDependencies": [
-        "@typescript/typescript-aix-ppc64",
-        "@typescript/typescript-darwin-arm64",
-        "@typescript/typescript-darwin-x64",
-        "@typescript/typescript-freebsd-arm64",
-        "@typescript/typescript-freebsd-x64",
-        "@typescript/typescript-linux-arm",
-        "@typescript/typescript-linux-arm64",
-        "@typescript/typescript-linux-loong64",
-        "@typescript/typescript-linux-mips64el",
-        "@typescript/typescript-linux-ppc64",
-        "@typescript/typescript-linux-riscv64",
-        "@typescript/typescript-linux-s390x",
-        "@typescript/typescript-linux-x64",
-        "@typescript/typescript-netbsd-arm64",
-        "@typescript/typescript-netbsd-x64",
-        "@typescript/typescript-openbsd-arm64",
-        "@typescript/typescript-openbsd-x64",
-        "@typescript/typescript-sunos-x64",
-        "@typescript/typescript-win32-arm64",
-        "@typescript/typescript-win32-x64"
-      ],
+    "typescript@5.9.3": {
+      "integrity": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
       "bin": true
     },
     "uc.micro@1.0.6": {
@@ -4691,12 +4526,6 @@
     },
     "use-composed-ref@1.4.0_react@19.2.8": {
       "integrity": "sha512-djviaxuOOh7wkj0paeO1Q/4wMZ8Zrnag5H6yBvzN7AKKe8beOaED9SF5/ByLqsku8NP4zQqsvM2u3ew/tJK8/w==",
-      "dependencies": [
-        "react"
-      ]
-    },
-    "use-effect-event@2.0.3_react@19.2.8": {
-      "integrity": "sha512-fz1en+z3fYXCXx3nMB8hXDMuygBltifNKZq29zDx+xNJ+1vEs6oJlYd9sK31vxJ0YI534VUsHEBY0k2BATsmBQ==",
       "dependencies": [
         "react"
       ]
@@ -4779,6 +4608,9 @@
     "web-namespaces@2.0.1": {
       "integrity": "sha512-bKr1DkiNa2krS7qxNtdrtHAmzuYGFQLiQ13TsorsdT6ULTkPLKuu5+GsFpDlg6JFjUTwX2DyhMPG2be8uPrqsQ=="
     },
+    "zod@3.24.2": {
+      "integrity": "sha512-lY7CDW43ECgW9u1TcT3IoXHflywfVqDYze4waEz812jR/bZ8FHDsl7pFQoSZTz5N+2NqRXs8GBwnAwo3ZNxqhQ=="
+    },
     "zod@4.4.3": {
       "integrity": "sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ=="
     },
@@ -4815,12 +4647,12 @@
         "npm:@ai-sdk/deepseek@^3.0.12",
         "npm:@ai-sdk/openai@^4.0.14",
         "npm:@ai-sdk/react@^4.0.34",
-        "npm:@assistant-ui/core@~0.2.21",
+        "npm:@assistant-ui/core@~0.3.5",
         "npm:@assistant-ui/next@^0.0.11",
-        "npm:@assistant-ui/react-ai-sdk@^1.3.41",
-        "npm:@assistant-ui/react-markdown@~0.14.6",
+        "npm:@assistant-ui/react-ai-sdk@^1.4.4",
+        "npm:@assistant-ui/react-markdown@~0.14.8",
         "npm:@assistant-ui/react-streamdown@~0.3.8",
-        "npm:@assistant-ui/react@~0.15.1",
+        "npm:@assistant-ui/react@~0.15.4",
         "npm:@base-ui/react@^1.6.0",
         "npm:@dagrejs/dagre@3",
         "npm:@dnd-kit/core@^6.3.1",
@@ -4834,7 +4666,6 @@
         "npm:@types/node@^26.1.1",
         "npm:@types/react-dom@^19.2.3",
         "npm:@types/react@^19.2.17",
-        "npm:@typescript/typescript6@^6.0.2",
         "npm:@xyflow/react@^12.11.2",
         "npm:ai@^7.0.31",
         "npm:ansi-to-react@^6.2.6",
@@ -4868,14 +4699,10 @@
         "npm:tsx@^4.23.1",
         "npm:tw-animate-css@^1.4.0",
         "npm:tw-shimmer@~0.4.12",
-        "npm:typescript@^7.0.2",
-        "npm:zod@^4.4.3",
+        "npm:typescript@^5.7.3",
+        "npm:zod@3.24.2",
         "npm:zustand@^5.0.14"
-      ],
-      "overrides": {
-        "@assistant-ui/react": "0.15.1",
-        "@assistant-ui/store": "0.2.13"
-      }
+      ]
     }
   }
 }
