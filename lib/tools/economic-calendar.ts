@@ -209,18 +209,19 @@ export const economicCalendarTool = tool({
   },
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output) };
+      return { type: "text", value: String(output ?? "No calendar data") };
     }
     if ("error" in output) {
       return {
         type: "text",
-        value: `Tool error: ${(output as { error: string }).error}`,
+        value: `Tool error: ${(output as { error: string }).error || "Unknown error"}`,
       };
     }
     const o = output as { modelBrief?: string; scope?: string };
+    const brief = o.modelBrief ?? JSON.stringify(output);
     return {
       type: "text",
-      value: `${o.modelBrief ?? ""}. Scope=${o.scope ?? "week"}. Chỉ dùng sự kiện trong list; FF feed = tuần hiện tại.`,
+      value: `${brief || "Calendar fetched"}. Scope=${o.scope ?? "week"}. Chỉ dùng sự kiện trong list; FF feed = tuần hiện tại.`,
     };
   },
 });

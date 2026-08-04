@@ -40,6 +40,21 @@ export const getWeatherTool = tool({
       id: `weather-${slugify(location)}-${Date.now()}`,
     });
   },
+  toModelOutput: ({ output }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output ?? "No weather data") };
+    }
+    if ("error" in output) {
+      return {
+        type: "text",
+        value: `Tool error: ${(output as { error: string }).error || "Unknown weather error"}`,
+      };
+    }
+    return {
+      type: "text",
+      value: JSON.stringify(output) || "Weather fetched successfully",
+    };
+  },
 });
 
 function slugify(value: string) {

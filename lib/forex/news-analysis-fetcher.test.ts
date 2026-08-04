@@ -57,14 +57,14 @@ describe("buildWebAnalysisModelBrief", () => {
     assert.match(brief, /Web Forex News/);
   });
 
-  it("truncates a long snippet to 250 chars for the first 5 articles", () => {
-    const long = "x".repeat(400);
+  it("truncates a long snippet to 500 chars for the first 5 articles", () => {
+    const long = "x".repeat(600);
     const brief = buildWebAnalysisModelBrief(result([article({ snippet: long })]));
-    assert.match(brief, /x{250}\.\.\./);
-    assert.doesNotMatch(brief, /x{251}/);
+    assert.match(brief, /x{500}\.\.\./);
+    assert.doesNotMatch(brief, /x{501}/);
   });
 
-  it("truncates to 120 chars for articles beyond the 5th", () => {
+  it("truncates to 300 chars for articles beyond the 5th", () => {
     const long = "y".repeat(400);
     const arts = [
       ...Array.from({ length: 5 }, (_, i) =>
@@ -73,15 +73,15 @@ describe("buildWebAnalysisModelBrief", () => {
       article({ snippet: long, title: "Sixth" }),
     ];
     const brief = buildWebAnalysisModelBrief(result(arts));
-    assert.match(brief, /y{120}\.\.\./);
-    assert.doesNotMatch(brief, /y{121}/);
+    assert.match(brief, /y{300}\.\.\./);
+    assert.doesNotMatch(brief, /y{301}/);
   });
 
   it("uses the title as the snippet when snippet is empty", () => {
     const brief = buildWebAnalysisModelBrief(
       result([article({ snippet: "", title: "Fallback Title" })]),
     );
-    assert.match(brief, /Summary: Fallback Title/);
+    assert.match(brief, /Content\/Snippet: Fallback Title/);
   });
 
   it("caps the article list at 10 entries", () => {

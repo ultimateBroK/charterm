@@ -519,12 +519,12 @@ export const analyzeForexTool = tool({
   },
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output) };
+      return { type: "text", value: String(output ?? "No analysis data") };
     }
     if ("error" in output) {
       return {
         type: "text",
-        value: `Tool error: ${(output as { error: string }).error}`,
+        value: `Tool error: ${(output as { error: string }).error || "Unknown error"}`,
       };
     }
     const o = output as { modelBrief?: string; intent?: string };
@@ -532,9 +532,10 @@ export const analyzeForexTool = tool({
       o.intent === "strategy" || o.intent === "levels"
         ? " Trả lời dựa CHỈ vào modelBrief: trend, EMA stack, RSI/MACD/ADX/ATR/BB, Fib pivot, S/R pattern; risk rõ. Không bịa levels."
         : " Tóm tắt bám timeframe + range trong modelBrief. Chỉ dùng số liệu tool.";
+    const brief = o.modelBrief ?? JSON.stringify(output);
     return {
       type: "text",
-      value: `${o.modelBrief ?? JSON.stringify(output)}.${guide}`,
+      value: `${brief || "Forex analyzed"}.${guide}`,
     };
   },
 });

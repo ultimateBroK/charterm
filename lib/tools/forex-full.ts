@@ -324,12 +324,12 @@ export const forexFullTool = tool({
   },
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output) };
+      return { type: "text", value: String(output ?? "No full ICT data") };
     }
     if ("error" in output) {
       return {
         type: "text",
-        value: `Tool error: ${(output as { error: string }).error}`,
+        value: `Tool error: ${(output as { error: string }).error || "Unknown error"}`,
       };
     }
     const o = output as {
@@ -337,11 +337,12 @@ export const forexFullTool = tool({
       disclaimer?: string;
       errors?: string[];
     };
+    const brief = o.modelBrief ?? JSON.stringify(output);
     const err =
       o.errors?.length ? ` Partial errors: ${o.errors.join("; ")}.` : "";
     return {
       type: "text",
-      value: `${o.modelBrief ?? ""}. ${o.disclaimer ?? ""}${err} Chỉ dùng levels/events từ brief; không bịa FVG/OB/tin.`,
+      value: `${brief || "Full ICT pack fetched"}. ${o.disclaimer ?? ""}${err} Chỉ dùng levels/events từ brief; không bịa FVG/OB/tin.`,
     };
   },
 });

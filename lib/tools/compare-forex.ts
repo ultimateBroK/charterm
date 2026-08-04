@@ -103,18 +103,19 @@ export const compareForexTool = tool({
   },
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output) };
+      return { type: "text", value: String(output ?? "No comparison data") };
     }
     if ("error" in output) {
       return {
         type: "text",
-        value: `Tool error: ${(output as { error: string }).error}`,
+        value: `Tool error: ${(output as { error: string }).error || "Unknown error"}`,
       };
     }
     const o = output as { modelBrief?: string };
+    const brief = o.modelBrief ?? JSON.stringify(output);
     return {
       type: "text",
-      value: `${o.modelBrief}. So sánh relative strength theo chart chuẩn hoá; không bịa số.`,
+      value: `${brief || "Forex compared"}. So sánh relative strength theo chart chuẩn hoá; không bịa số.`,
     };
   },
 });

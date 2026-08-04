@@ -173,18 +173,19 @@ export const forexSessionTool = tool({
   },
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output) };
+      return { type: "text", value: String(output ?? "No session data") };
     }
     if ("error" in output) {
       return {
         type: "text",
-        value: `Tool error: ${(output as { error: string }).error}`,
+        value: `Tool error: ${(output as { error: string }).error || "Unknown error"}`,
       };
     }
     const o = output as { modelBrief?: string; note?: string };
+    const brief = o.modelBrief ?? JSON.stringify(output);
     return {
       type: "text",
-      value: `${o.modelBrief}. ${o.note ?? ""} Chỉ dùng số liệu tool.`,
+      value: `${brief || "Sessions analyzed"}. ${o.note ?? ""} Chỉ dùng số liệu tool.`,
     };
   },
 });

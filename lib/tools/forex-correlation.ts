@@ -110,18 +110,19 @@ export const forexCorrelationTool = tool({
   },
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output) };
+      return { type: "text", value: String(output ?? "No correlation data") };
     }
     if ("error" in output) {
       return {
         type: "text",
-        value: `Tool error: ${(output as { error: string }).error}`,
+        value: `Tool error: ${(output as { error: string }).error || "Unknown error"}`,
       };
     }
     const o = output as { modelBrief?: string; note?: string };
+    const brief = o.modelBrief ?? JSON.stringify(output);
     return {
       type: "text",
-      value: `${o.modelBrief}. ${o.note ?? ""} |r|≈1 đồng biến; âm = nghịch; null/n/a = không tính được (không phải r=0).`,
+      value: `${brief || "Correlation computed"}. ${o.note ?? ""} |r|≈1 đồng biến; âm = nghịch; null/n/a = không tính được (không phải r=0).`,
     };
   },
 });

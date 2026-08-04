@@ -152,7 +152,7 @@ describe("showPlanTool", () => {
     const model = showPlanTool.toModelOutput!({ output: null } as never) as {
       value: string;
     };
-    assert.equal(model.value, "null");
+    assert.equal(model.value, "Kế hoạch đã tạo");
   });
 });
 

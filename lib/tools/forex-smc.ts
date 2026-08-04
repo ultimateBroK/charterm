@@ -250,18 +250,19 @@ export const forexSmcTool = tool({
   },
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output) };
+      return { type: "text", value: String(output ?? "No SMC data") };
     }
     if ("error" in output) {
       return {
         type: "text",
-        value: `Tool error: ${(output as { error: string }).error}`,
+        value: `Tool error: ${(output as { error: string }).error || "Unknown error"}`,
       };
     }
     const o = output as { modelBrief?: string; disclaimer?: string };
+    const brief = o.modelBrief ?? JSON.stringify(output);
     return {
       type: "text",
-      value: `${o.modelBrief}. ${o.disclaimer ?? ""} Chỉ dùng levels/zones từ tool; không bịa FVG/OB/liquidity.`,
+      value: `${brief || "SMC analyzed"}. ${o.disclaimer ?? ""} Chỉ dùng levels/zones từ tool; không bịa FVG/OB/liquidity.`,
     };
   },
 });

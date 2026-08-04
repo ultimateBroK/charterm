@@ -101,20 +101,27 @@ export async function fetchWebAnalysis(
     try {
       const res = await execFileAsync("pixi", ["run", "python", ...args], {
         cwd: process.cwd(),
-        timeout: 25_000,
+        timeout: 35_000,
         maxBuffer: 10 * 1024 * 1024,
       });
       stdout = res.stdout;
     } catch {
       const res = await execFileAsync("python3", args, {
         cwd: process.cwd(),
-        timeout: 25_000,
+        timeout: 35_000,
         maxBuffer: 10 * 1024 * 1024,
       });
       stdout = res.stdout;
     }
 
-    const parsed = JSON.parse(stdout.trim()) as WebAnalysisResult;
+    const jsonStart = stdout.indexOf("{");
+    const jsonEnd = stdout.lastIndexOf("}");
+    if (jsonStart === -1 || jsonEnd === -1) {
+      throw new Error(`Invalid non-JSON output from fetch_forex_news.py: ${stdout.slice(0, 200)}`);
+    }
+
+    const jsonStr = stdout.slice(jsonStart, jsonEnd + 1);
+    const parsed = JSON.parse(jsonStr) as WebAnalysisResult;
     const result: WebAnalysisResult = {
       fetchedAt: parsed.fetchedAt || new Date().toISOString(),
       partitionFilter: parsed.partitionFilter || partitionKey,
@@ -201,15 +208,25 @@ export function buildWebAnalysisModelBrief(
 
     const timeLabel = dateDDMMYYYY ? `${dateDDMMYYYY}${time7Str}` : timeAgo;
 
-    // Inverted pyramid snippet: limit snippet size dynamically to save tokens
-    const maxSnippetLen = index < 5 ? 250 : 120;
+    // Inverted pyramid snippet: limit snippet size dynamically to save tokens while keeping content rich
+    const maxSnippetLen = index < 5 ? 500 : 300;
     const snippet =
       rawSnippet.length > maxSnippetLen
         ? `${rawSnippet.slice(0, maxSnippetLen)}...`
         : rawSnippet;
 
-    return `[#${index + 1} ${a.source} | ${timeLabel} | ${a.symbol}] ${title} => Summary: ${snippet} (${a.url})`;
+    return `[#${index + 1} ${a.source} | ${timeLabel} | ${a.symbol}] Title: ${title} => Content/Snippet: ${snippet} (${a.url})`;
   });
+
+  if (articles.length === 0) {
+    return [
+      label ?? "Web Forex News & Deep Analysis Summary (48h Filter)",
+      `[NO_DATA_WARNING] Không tìm thấy bài viết nào phù hợp (TotalArticles=0).`,
+      `Partition=${result.partitionFilter ?? "all"}`,
+      `FailedSources=${result.failedSourcesCount}`,
+      `BẮT BUỘC KHÔNG ĐƯỢC BỊA BÀI BÁO HOẶC TIÊU ĐỀ NGUỒN NGOÀI! Thông báo rõ cho người dùng không lấy được dữ liệu tin tức.`,
+    ].join(" \n ");
+  }
 
   return [
     label ?? "Web Forex News & Deep Analysis Summary (48h Filter)",

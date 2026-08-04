@@ -107,7 +107,21 @@ export const forexWebAnalysisTool = tool({
       limit,
     });
 
-    if ("error" in res) return { error: res.error };
+    if ("error" in res) {
+      return {
+        kind: "forex_web_analysis" as const,
+        fetchedAt: new Date().toISOString(),
+        partitionFilter: partition || "all",
+        totalArticles: 0,
+        activeSourcesCount: 0,
+        failedSourcesCount: 20,
+        cached: false,
+        articles: [],
+        sourceStatuses: [],
+        modelBrief: `[LỖI CÔNG CỤ TOOL_ERROR] Không thể thu thập bài phân tích web: ${res.error}. TUYỆT ĐỐI KHÔNG BỊA BÀI BÁO HOẶC TIÊU ĐỀ NGUỒN NGOÀI. Ghi rõ trong response: "⚠️ Không thể thu thập nhận định từ nguồn ngoài do công cụ đọc tin gặp sự cố kết nối."`,
+        disclaimer: "Gặp sự cố khi thu thập tin tức web Forex.",
+      };
+    }
 
     const modelBrief = buildWebAnalysisModelBrief(
       res,
@@ -140,18 +154,28 @@ export const forexWebAnalysisTool = tool({
   },
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output) };
+      return {
+        type: "text",
+        value: `[LỖI CÔNG CỤ TOOL_ERROR] Không có dữ liệu phân tích web. TUYỆT ĐỐI KHÔNG BỊA BÀI BÁO HOẶC TIÊU ĐỀ NGUỒN NGOÀI. Ghi rõ công cụ đọc tin bị lỗi.`,
+      };
     }
     if ("error" in output) {
       return {
         type: "text",
-        value: `Tool error: ${(output as { error: string }).error}`,
+        value: `[LỖI CÔNG CỤ TOOL_ERROR] Không thể thu thập bài phân tích web: ${(output as { error: string }).error || "Unknown error"}. TUYỆT ĐỐI KHÔNG BỊA BÀI BÁO HOẶC TIÊU ĐỀ NGUỒN NGOÀI. Ghi rõ trong response: "⚠️ Không thể thu thập nhận định từ nguồn ngoài do công cụ đọc tin gặp sự cố kết nối."`,
       };
     }
-    const o = output as { modelBrief?: string; disclaimer?: string };
+    const o = output as { totalArticles?: number; modelBrief?: string; disclaimer?: string };
+    if (o.totalArticles === 0) {
+      return {
+        type: "text",
+        value: `[CẢNH BÁO NO_DATA] Công cụ không tìm thấy bài viết nào phù hợp trong 48h qua (totalArticles=0). TUYỆT ĐỐI KHÔNG BỊA BÀI BÁO HOẶC TIÊU ĐỀ. Ghi rõ trong response: "⚠️ Không tìm thấy bài viết phân tích mới từ nguồn ngoài trong 48h qua."`,
+      };
+    }
+    const brief = o.modelBrief ?? JSON.stringify(output);
     return {
       type: "text",
-      value: `${o.modelBrief ?? ""}. ${o.disclaimer ?? ""} Tổng hợp tin tức / nhận định từ 20 nguồn Forex phân vùng chuẩn.`,
+      value: `${brief || "Web analysis fetched"}. ${o.disclaimer ?? ""} Tổng hợp tin tức / nhận định từ 20 nguồn Forex phân vùng chuẩn.`,
     };
   },
 });

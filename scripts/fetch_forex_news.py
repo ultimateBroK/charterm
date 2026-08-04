@@ -152,6 +152,30 @@ SOURCES_CONFIG = {
         "category": "technical",
         "default_symbol": "XAUUSD"
     },
+    "fxstreet_analysis": {
+        "name": "FXStreet Analysis",
+        "url": "https://www.fxstreet.com/rss/analysis",
+        "type": "rss",
+        "partition": "analysis",
+        "category": "technical",
+        "default_symbol": "XAUUSD"
+    },
+    "fxstreet_news": {
+        "name": "FXStreet News",
+        "url": "https://www.fxstreet.com/rss/news",
+        "type": "rss",
+        "partition": "hot_news",
+        "category": "fundamental",
+        "default_symbol": "FOREX"
+    },
+    "forexlive": {
+        "name": "ForexLive Feed",
+        "url": "https://www.forexlive.com/feed",
+        "type": "rss",
+        "partition": "hot_news",
+        "category": "fundamental",
+        "default_symbol": "FOREX"
+    },
     "economies_gold": {
         "name": "Economies.com Gold Analysis",
         "url": "https://news.google.com/rss/search?q=site:economies.com/commodities/gold-analysis&hl=en-US&gl=US&ceid=US:en",
@@ -366,6 +390,7 @@ def parse_rss_xml(xml_bytes: bytes, source_key: str) -> list:
             link_el = item.find('link')
             pub_date_el = item.find('pubDate')
             desc_el = item.find('description')
+            content_el = item.find('{http://purl.org/rss/1.0/modules/content/}encoded') or item.find('encoded')
             
             title = clean_text(title_el.text) if title_el is not None and title_el.text else ""
             url = link_el.text if link_el is not None and link_el.text else ""
@@ -373,15 +398,16 @@ def parse_rss_xml(xml_bytes: bytes, source_key: str) -> list:
             pub_date = parse_iso_date(raw_pub_date)
             
             raw_desc = desc_el.text if desc_el is not None and desc_el.text else ""
-            clean_desc = clean_text(raw_desc) if raw_desc else ""
+            raw_content = content_el.text if content_el is not None and content_el.text else raw_desc
+            clean_desc = clean_text(raw_content) if raw_content else (clean_text(raw_desc) if raw_desc else "")
             
-            clean_title = re.sub(r'\s*-\s*(Investing\.com|Kitco|Markets\.com|Forex\.com|Crux Investor|RoboForex|Dukascopy|TradingKey|LiteFinance|FX Leaders|DailyForex|Economies\.com).*$', '', title, flags=re.IGNORECASE).strip()
+            clean_title = re.sub(r'\s*-\s*(Investing\.com|Kitco|Markets\.com|Forex\.com|Crux Investor|RoboForex|Dukascopy|TradingKey|LiteFinance|FX Leaders|DailyForex|Economies\.com|FXStreet).*$', '', title, flags=re.IGNORECASE).strip()
             
             if clean_title:
                 symbol = detect_symbol(f"{clean_title} {clean_desc}", cfg['default_symbol'])
                 snippet_text = clean_desc if len(clean_desc) > 30 else clean_title
-                if len(snippet_text) > 500:
-                    snippet_text = snippet_text[:497] + "..."
+                if len(snippet_text) > 800:
+                    snippet_text = snippet_text[:797] + "..."
                 articles.append({
                     "title": clean_title,
                     "url": url,
@@ -403,7 +429,7 @@ def parse_rss_xml(xml_bytes: bytes, source_key: str) -> list:
         
     return articles
 
-def fetch_source(key: str, timeout_sec: float = 20.0) -> dict:
+def fetch_source(key: str, timeout_sec: float = 6.0) -> dict:
     cfg = SOURCES_CONFIG[key]
     url = cfg['url']
     source_type = cfg['type']

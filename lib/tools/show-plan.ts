@@ -44,13 +44,14 @@ export const showPlanTool = tool({
   },
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output) };
+      return { type: "text", value: String(output ?? "Kế hoạch đã tạo") };
     }
     const p = output as { title?: string; steps?: Array<{ title: string }> };
     const stepTitles = p.steps?.map((s, i) => `${i + 1}. ${s.title}`).join("; ");
+    const textVal = `Kế hoạch xử lý: ${p.title ?? "Flow"}. Các bước: ${stepTitles ?? ""}`;
     return {
       type: "text",
-      value: `Kế hoạch xử lý: ${p.title ?? "Flow"}. Các bước: ${stepTitles ?? ""}`,
+      value: textVal || "Kế hoạch đã tạo thành công",
     };
   },
 });
