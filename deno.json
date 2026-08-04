@@ -26,6 +26,6 @@
     "seed:forex": "deno run --sloppy-imports -A npm:tsx scripts/seed-forex-history.mts",
     "test:gate": "deno task test:forex",
     "test:forex": "deno run --no-check --sloppy-imports -A npm:tsx --test --test-concurrency=1 lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/news-analysis.test.ts lib/forex/position-evaluator.test.ts lib/desk/api-integration.test.ts",
-    "test": "deno run --no-check --sloppy-imports -A npm:tsx --test --test-concurrency=1 \"lib/**/*.test.ts\""
+    "test": "deno test --no-check -A"
   }
 }
