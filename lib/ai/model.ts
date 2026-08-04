@@ -16,18 +16,8 @@ export function getModel(
   providerId: ProviderId,
   modelId: string,
   apiKey: string,
-  customEndpoint?: string,
 ): LanguageModel {
   const key = apiKey || "";
-  const endpoint = customEndpoint?.trim();
-
-  // If a customEndpoint is provided, route through OpenAI-compatible client
-  if (endpoint) {
-    return createOpenAI({
-      apiKey: key || process.env.CUSTOM_API_KEY || process.env.QWEN_API_KEY || process.env.ALIYUN_API_KEY || "",
-      baseURL: endpoint,
-    })(modelId || "custom-model");
-  }
 
   switch (providerId) {
     case "deepseek": {
@@ -85,14 +75,6 @@ export function getModel(
         apiKey: key || process.env.QWEN_API_KEY || process.env.ALIYUN_API_KEY || "",
         baseURL: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
       })(modelId || "qwen3.8-max");
-
-    case "custom": {
-      const baseURL = process.env.CUSTOM_BASE_URL || "https://api.openai.com/v1";
-      return createOpenAI({
-        apiKey: key || process.env.CUSTOM_API_KEY || process.env.QWEN_API_KEY || process.env.ALIYUN_API_KEY || "",
-        baseURL,
-      })(modelId || "custom-model");
-    }
 
     default:
       throw new Error(`Unknown provider: ${providerId}`);

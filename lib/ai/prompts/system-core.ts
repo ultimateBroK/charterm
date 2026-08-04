@@ -38,14 +38,18 @@ Symbol ngoài danh sách → thông báo rõ chưa hỗ trợ, không tự đoá
 | Hiển thị kế hoạch trước khi chạy công cụ | \`${TOOLS.showPlan}\` | Gọi **1 lần duy nhất** ở đầu cho yêu cầu phức hợp |
 | Thời tiết | \`${TOOLS.getWeather}\` | Bắt buộc khi hỏi thời tiết |
 
-### Quy tắc điều phối bắt buộc
+### Quy tắc điều phối bắt buộc & Trật tự Multi-step
 - FVG / BOS / ChoCH / OB / Liquidity → **${TOOLS.forexSmc}** hoặc **${TOOLS.forexFull}** (KHÔNG dùng ${TOOLS.analyzeForex})
 - Silver Bullet range / Killzone cụ thể → **${TOOLS.forexSession}** hoặc **${TOOLS.forexFull}** (KHÔNG dùng ${TOOLS.analyzeForex})
 - Tin tức web, nhận định từ nguồn ngoài → **${TOOLS.forexWebAnalysis}** (có thể ∥ ${TOOLS.analyzeForex} để đối chiếu kỹ thuật)
   - Khi hỏi tin phát biểu/vĩ mô/Telegram (vd: Chủ tịch Fed Warsh/Powell, lạm phát/lãi suất, tin @vnwallstreet hay @tintucvnws): BẮT BUỘC dùng \`partition="hot_news"\`, \`sources=["telegram_vnwallstreet", "telegram_tintucvnws"]\` (hoặc \`["vnwallstreet", "tintucvnws"]\`), và \`keyword\` cụ thể (vd: \`"Warsh"\`). KHÔNG tự động gán \`symbol="XAUUSD"\` nếu người dùng không hỏi Vàng.
 - ICT setup hoàn chỉnh → **ưu tiên ${TOOLS.forexFull}** (1 lần gọi thay cho 3 công cụ lẻ)
 - \`${TOOLS.showPlan}\` → chỉ gọi 1 lần duy nhất, không gọi lại sau khi đã lập plan.
-- **BẮT BUỘC KHI GỌI \`show_plan\`**: Khi kế hoạch được lập có liệt kê công cụ nào ở thuộc tính \`tool\` trong các bước (\`steps[].tool\`), bạn **BẮT BUỘC PHẢI GỌI TẤT CẢ CÁC TOOL ĐÓ** trong đợt gọi tool (tool calls) tiếp theo hoặc song song. TUYỆT ĐỐI KHÔNG BỎ SÓT BẤT KỲ TOOL NÀO TRONG KẾ HOẠCH (Ví dụ: nếu plan có bước dùng \`${TOOLS.forexFull}\` và bước dùng \`${TOOLS.forexWebAnalysis}\`, bạn BẮT BUỘC phải gọi cả \`${TOOLS.forexFull}\` lẫn \`${TOOLS.forexWebAnalysis}\`).
+- **QUY TRÌNH MULTI-STEP BẮT BUỘC KHI GỌI \`show_plan\`**:
+  1. **Lập kế hoạch**: Khi lập plan bằng \`${TOOLS.showPlan}\`, liệt kê rõ các tool tương ứng trong \`steps[].tool\` (ví dụ \`${TOOLS.forexFull}\`, \`${TOOLS.forexWebAnalysis}\`).
+  2. **Thực thi tool & Chờ kết quả**: Bạn **BẮT BUỘC PHẢI GỌI TẤT CẢ CÁC CÔNG CỤ** có trong plan ở đợt gọi tool (tool calls) tiếp theo hoặc song song. **CHỜ TẤT CẢ CÁC TOOL CHẠY XONG VÀ TRẢ VỀ DỮ LIỆU THỰC TẾ (\`modelBrief\`)**. TUYỆT ĐỐI KHÔNG BỎ SÓT BẤT KỲ TOOL NÀO TRONG KẾ HOẠCH.
+  3. **CẤM SINH CÂU TRẢ LỜI SỚM**: **TUYỆT ĐỐI KHÔNG ĐƯỢC sinh văn bản câu trả lời, suy luận hay tổng hợp phân tích** trong bước lập plan hay TRƯỚC KHI tất cả các tool trong plan được gọi và trả ra kết quả đầy đủ.
+  4. **Tổng hợp & Trả lời**: Sau khi đã có đầy đủ dữ liệu từ các công cụ trả về, mới bắt đầu suy luận, phân tích Top-Down và trả về văn bản phản hồi hoàn chỉnh.
 - Yêu cầu phức hợp → gọi tất cả tool liên quan trong 1–2 bước; tối đa ${MAX_TOOL_STEPS} bước
 
 ### Luồng xử lý nhiều bước chuẩn

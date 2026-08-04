@@ -11,11 +11,7 @@ import {
   type LabSettings,
 } from "./lab-settings";
 
-type Globals = typeof globalThis & {
-  window?: unknown;
-  localStorage?: Storage;
-  navigator?: { language?: string };
-};
+type Globals = Record<string, unknown>;
 
 const realFetch = globalThis.fetch;
 
@@ -83,7 +79,6 @@ test("loadLabSettings merges a stored partial payload", () => {
       dataSource: "gate",
       provider: "openai",
       modelId: "gpt-4o",
-      customEndpoint: "https://example.test",
     }),
   );
   ls.setItem("chat-lab:api-keys", JSON.stringify({ openai: "sk-test" }));
@@ -94,7 +89,6 @@ test("loadLabSettings merges a stored partial payload", () => {
   assert.equal(s.dataSource, "gate");
   assert.equal(s.provider, "openai");
   assert.equal(s.modelId, "gpt-4o");
-  assert.equal(s.customEndpoint, "https://example.test");
   assert.deepEqual(s.apiKeys, { openai: "sk-test" });
 });
 
@@ -124,7 +118,6 @@ test("saveLabSettings persists settings and separates api keys", () => {
     dataSource: "gate",
     provider: "anthropic",
     modelId: "claude-sonnet-5-20250630",
-    customEndpoint: "",
     apiKeys: { anthropic: "sk-a" },
   };
   saveLabSettings(settings);
@@ -145,7 +138,6 @@ test("save then load round-trips the settings", () => {
     dataSource: "gate",
     provider: "google",
     modelId: "gemini-3.6-flash",
-    customEndpoint: "https://c",
     apiKeys: { google: "g-key" },
   };
   saveLabSettings(settings);

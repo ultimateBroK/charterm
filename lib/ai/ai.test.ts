@@ -64,16 +64,6 @@ describe("getModel", () => {
     });
   }
 
-  it("builds a custom-provider model with an explicit endpoint", () => {
-    const model = getModel("custom", "my-model", "key", "https://example.test/v1");
-    assert.ok(model);
-  });
-
-  it("builds a custom-provider model with the default endpoint", () => {
-    const model = getModel("custom", "", "");
-    assert.ok(model);
-  });
-
   it("throws for an unknown provider", () => {
     assert.throws(
       () => getModel("nope" as ProviderId, "m", "k"),
@@ -140,10 +130,6 @@ describe("getProviderOptions", () => {
   it("returns undefined for a reasoning provider without @ai-sdk thinking (openai)", () => {
     assert.equal(getProviderOptions("openai", true), undefined);
   });
-
-  it("returns undefined for a provider that does not support reasoning (custom)", () => {
-    assert.equal(getProviderOptions("custom", true), undefined);
-  });
 });
 
 // ── providers.ts ─────────────────────────────────────────────────
@@ -151,7 +137,7 @@ describe("getProviderOptions", () => {
 describe("provider registry", () => {
   it("exposes all provider ids consistently", () => {
     assert.deepEqual(new Set(PROVIDER_IDS), new Set(Object.keys(PROVIDERS)));
-    assert.equal(PROVIDER_IDS.length, 10);
+    assert.equal(PROVIDER_IDS.length, 9);
   });
 
   it("looks up a provider by id", () => {

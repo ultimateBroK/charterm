@@ -17,7 +17,7 @@ import {
   getReasoningEffort,
   getChatModel,
 } from "@/lib/ai/model";
-import type { ProviderId } from "@/lib/ai/providers";
+import { getProvider, type ProviderId } from "@/lib/ai/providers";
 import { MAX_TOOL_STEPS, SYSTEM_PROMPT, TOOLS } from "@/lib/ai/prompts";
 import { analyzeForexTool } from "@/lib/tools/analyze-forex";
 import { compareForexTool } from "@/lib/tools/compare-forex";
@@ -82,8 +82,6 @@ export async function POST(req: Request) {
     modelId?: string;
     /** Client API key (sent per-request, never stored on server) */
     apiKey?: string;
-    /** Custom base URL for custom provider */
-    customEndpoint?: string;
   };
 
   try {
@@ -103,7 +101,6 @@ export async function POST(req: Request) {
     provider: clientProvider,
     modelId: clientModelId,
     apiKey,
-    customEndpoint,
   } = body;
 
   if (!Array.isArray(messages)) {
@@ -245,7 +242,7 @@ export async function POST(req: Request) {
 
 
   // ── MinerU Image Parsing & Message Normalization for DeepSeek / text-only models ──
-  const isTextOnlyProvider = provider === "deepseek" || provider === "custom" || provider === "qwen";
+  const isTextOnlyProvider = provider === "deepseek" || provider === "qwen";
 
   // Find the LAST user message index — only this one is the current turn.
   // All earlier messages in history do NOT need re-OCR (the OCR result was never
@@ -338,26 +335,25 @@ export async function POST(req: Request) {
   }
 
   try {
-    const effectiveKey =
-      apiKey ||
-      (allowServerKeys
-        ? process.env[
-            provider === "deepseek"
-              ? "DEEPSEEK_API_KEY"
-              : provider === "openai"
-                ? "OPENAI_API_KEY"
-                : provider === "custom"
-                  ? "CUSTOM_API_KEY"
-                  : "GEMINI_API_KEY"
-          ] || process.env.QWEN_API_KEY || process.env.ALIYUN_API_KEY || ""
-        : "");
+    const providerDef = getProvider(provider);
+    const envVarName = providerDef?.envKey;
+    let serverKey = "";
+    if (allowServerKeys && envVarName) {
+      serverKey = process.env[envVarName] || "";
+      if (!serverKey && provider === "qwen") {
+        serverKey = process.env.ALIYUN_API_KEY || "";
+      }
+    }
+    const effectiveKey = apiKey || serverKey;
 
     if (!effectiveKey) {
+      const providerLabel = providerDef?.label || providerDef?.name || provider;
+      const envHint = envVarName ? ` hoặc cấu hình ${envVarName} trong file .env.local` : "";
       return Response.json(
         {
-          error: `Thiếu API Key cho provider "${provider}". Vui lòng mở Cài đặt (Settings ⚙️) để nhập API Key cho "${provider}".`,
+          error: `Thiếu API Key cho provider "${providerLabel}". Vui lòng mở Cài đặt (Settings ⚙️) để nhập API Key${envHint}.`,
           code: "API_KEY_REQUIRED",
-          hint: `Mở Cài đặt ⚙️ -> chọn provider "${provider}" -> nhập API Key.`,
+          hint: `Mở Cài đặt ⚙️ -> chọn provider "${providerLabel}" -> nhập API Key.`,
         },
         { status: 400 },
       );
@@ -367,7 +363,6 @@ export async function POST(req: Request) {
       provider,
       modelId,
       effectiveKey,
-      customEndpoint,
     );
     const providerOpts = getProviderOptions(provider, thinkingEnabled);
 
@@ -408,7 +403,17 @@ export async function POST(req: Request) {
         stream: result.stream,
         onError: (error) => {
           console.error("[chat] UI stream error", error);
-          return error instanceof Error ? error.message : "An error occurred.";
+          const rawMsg = error instanceof Error ? error.message : String(error);
+          if (
+            rawMsg.includes("Unauthorized") ||
+            rawMsg.includes("401") ||
+            rawMsg.includes("invalid_api_key") ||
+            rawMsg.includes("Authentication")
+          ) {
+            const providerLabel = providerDef?.label || providerDef?.name || provider;
+            return `[Lỗi Xác Thực 401] API Key không hợp lệ hoặc đã hết hạn cho provider "${providerLabel}". Vui lòng kiểm tra lại API Key trong Cài đặt (Settings ⚙️) hoặc file .env.local.`;
+          }
+          return rawMsg || "An error occurred.";
         },
       }),
     });

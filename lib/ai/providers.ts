@@ -19,8 +19,7 @@ export type ProviderId =
   | "moonshot"
   | "zhipu"
   | "minimax"
-  | "qwen"
-  | "custom";
+  | "qwen";
 
 export type ModelInfo = {
   id: string;
@@ -227,17 +226,6 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     modelsEndpoint: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/models",
     accent: "#0284C7",
     supportsReasoning: true,
-  },
-  custom: {
-    id: "custom",
-    name: "Custom",
-    label: "Custom",
-    baseURL: "",
-    envKey: "CUSTOM_API_KEY",
-    defaultModel: "",
-    models: [],
-    accent: "#6B7280",
-    supportsReasoning: false,
   },
 };
 
