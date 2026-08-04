@@ -53,9 +53,8 @@ function useDynamicChatTransport(
 }
 
 function useChatThreadRuntime(options?: LabChatOptions): AssistantRuntime {
-  const transport = useDynamicChatTransport(
-    options?.transport ?? new AssistantChatTransport(),
-  );
+  const rawTransport = options?.transport ?? new AssistantChatTransport();
+  const transport = useDynamicChatTransport(rawTransport);
 
   const id = useAuiState((s) => s.threadListItem.id);
   const aui = useAui();
@@ -67,12 +66,14 @@ function useChatThreadRuntime(options?: LabChatOptions): AssistantRuntime {
 
   const runtime = useAISDKRuntime(chat);
 
-  if (transport instanceof AssistantChatTransport) {
-    transport.setRuntime(runtime);
-    transport.__internal_setGetThreadListItem(() =>
-      aui.threadListItem.source ? aui.threadListItem() : undefined,
-    );
-  }
+  useEffect(() => {
+    if (rawTransport instanceof AssistantChatTransport) {
+      rawTransport.setRuntime(runtime);
+      rawTransport.__internal_setGetThreadListItem(() =>
+        aui.threadListItem.source ? aui.threadListItem() : undefined,
+      );
+    }
+  }, [rawTransport, runtime, aui]);
 
   return runtime;
 }

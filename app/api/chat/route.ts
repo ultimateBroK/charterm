@@ -245,7 +245,7 @@ export async function POST(req: Request) {
 
 
   // ── MinerU Image Parsing & Message Normalization for DeepSeek / text-only models ──
-  const isTextOnlyProvider = provider === "deepseek" || provider === "custom";
+  const isTextOnlyProvider = provider === "deepseek" || provider === "custom" || provider === "qwen";
 
   // Find the LAST user message index — only this one is the current turn.
   // All earlier messages in history do NOT need re-OCR (the OCR result was never
@@ -338,82 +338,70 @@ export async function POST(req: Request) {
   }
 
   try {
-    const fallbackChain: Array<{ provider: ProviderId; modelId: string }> = [
-      { provider, modelId },
-      { provider: "deepseek", modelId: "deepseek-chat" },
-      { provider: "openai", modelId: "gpt-4o-mini" },
-      { provider: "google", modelId: "gemini-3.6-flash" },
-    ];
+    const effectiveKey =
+      apiKey ||
+      (allowServerKeys
+        ? process.env[
+            provider === "deepseek"
+              ? "DEEPSEEK_API_KEY"
+              : provider === "openai"
+                ? "OPENAI_API_KEY"
+                : provider === "custom"
+                  ? "CUSTOM_API_KEY"
+                  : "GEMINI_API_KEY"
+          ] || process.env.QWEN_API_KEY || process.env.ALIYUN_API_KEY || ""
+        : "");
 
-    let result: ReturnType<typeof streamText> | null = null;
-    let lastError: unknown = null;
+    if (!effectiveKey) {
+      return Response.json(
+        {
+          error: `Thiếu API Key cho provider "${provider}". Vui lòng mở Cài đặt (Settings ⚙️) để nhập API Key cho "${provider}".`,
+          code: "API_KEY_REQUIRED",
+          hint: `Mở Cài đặt ⚙️ -> chọn provider "${provider}" -> nhập API Key.`,
+        },
+        { status: 400 },
+      );
+    }
 
-    for (const candidate of fallbackChain) {
-      try {
-        const candidateKey =
-          candidate.provider === provider && apiKey
-            ? apiKey
-            : allowServerKeys
-              ? process.env[
-                  candidate.provider === "deepseek"
-                    ? "DEEPSEEK_API_KEY"
-                    : candidate.provider === "openai"
-                      ? "OPENAI_API_KEY"
-                      : "GEMINI_API_KEY"
-                ] || ""
-              : "";
+    const model = getModel(
+      provider,
+      modelId,
+      effectiveKey,
+      customEndpoint,
+    );
+    const providerOpts = getProviderOptions(provider, thinkingEnabled);
 
-        if (!candidateKey && candidate.provider !== provider) continue;
-
-        const model = getModel(
-          candidate.provider,
-          candidate.modelId,
-          candidateKey,
-          candidate.provider === "custom" ? customEndpoint : undefined,
+    const streamOpts: Parameters<typeof streamText>[0] = {
+      model,
+      messages: await convertToModelMessages(normalizedMessages),
+      system: systemWithDate,
+      stopWhen: stepCountIs(MAX_TOOL_STEPS),
+      tools: {
+        ...frontendTools(tools ?? {}),
+        [TOOLS.getWeather]: getWeatherTool,
+        [TOOLS.analyzeForex]: analyzeForexTool,
+        [TOOLS.compareForex]: compareForexTool,
+        [TOOLS.economicCalendar]: economicCalendarTool,
+        [TOOLS.forexSession]: forexSessionTool,
+        [TOOLS.forexSmc]: forexSmcTool,
+        [TOOLS.forexFull]: forexFullTool,
+        [TOOLS.forexCorrelation]: forexCorrelationTool,
+        [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
+        [TOOLS.showPlan]: showPlanTool,
+      },
+      onError: ({ error }) => {
+        console.error(
+          `[chat] stream error provider=${provider} model=${modelId} thinking=${thinkingEnabled}`,
+          error,
         );
-        const providerOpts = getProviderOptions(candidate.provider, thinkingEnabled);
+      },
+    };
 
-        const streamOpts: Parameters<typeof streamText>[0] = {
-          model,
-          messages: await convertToModelMessages(normalizedMessages),
-          system: systemWithDate,
-          stopWhen: stepCountIs(MAX_TOOL_STEPS),
-          tools: {
-            ...frontendTools(tools ?? {}),
-            [TOOLS.getWeather]: getWeatherTool,
-            [TOOLS.analyzeForex]: analyzeForexTool,
-            [TOOLS.compareForex]: compareForexTool,
-            [TOOLS.economicCalendar]: economicCalendarTool,
-            [TOOLS.forexSession]: forexSessionTool,
-            [TOOLS.forexSmc]: forexSmcTool,
-            [TOOLS.forexFull]: forexFullTool,
-            [TOOLS.forexCorrelation]: forexCorrelationTool,
-            [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
-            [TOOLS.showPlan]: showPlanTool,
-          },
-          onError: ({ error }) => {
-            console.error(
-              `[chat] stream error provider=${candidate.provider} model=${candidate.modelId} thinking=${thinkingEnabled}`,
-              error,
-            );
-          },
-        };
-
-        if (providerOpts) {
-          (streamOpts as Record<string, unknown>).providerOptions = providerOpts;
-        }
-
-        result = streamText(streamOpts);
-        break;
-      } catch (err) {
-        lastError = err;
-        console.warn(`[chat] Candidate ${candidate.provider}:${candidate.modelId} failed, trying fallback...`);
-      }
+    if (providerOpts) {
+      (streamOpts as Record<string, unknown>).providerOptions = providerOpts;
     }
 
-    if (!result) {
-      throw lastError || new Error("Failed to initialize AI stream across providers.");
-    }
+    const result = streamText(streamOpts);
 
     return createUIMessageStreamResponse({
       stream: toUIMessageStream({
@@ -432,7 +420,7 @@ export async function POST(req: Request) {
       {
         error: message,
         code: "UPSTREAM",
-        hint: `Kiểm tra API key và model "${modelId}" cho provider "${provider}".`,
+        hint: `Kiểm tra lại API key, Endpoint URL và Model ID "${modelId}" cho provider "${provider}".`,
       },
       { status: 502 },
     );
