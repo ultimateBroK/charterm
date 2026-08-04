@@ -20,8 +20,37 @@ function LoadingRow({ label }: { label: string }) {
   );
 }
 
+function isSynthesisOrTextStep(name?: string): boolean {
+  if (!name) return true;
+  const raw = name.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
+  return (
+    raw === "synthesis" ||
+    raw === "synthesis_step" ||
+    raw === "synthesize" ||
+    raw === "summary" ||
+    raw === "summarize" ||
+    raw === "report" ||
+    raw === "overview" ||
+    raw === "conclusion" ||
+    raw === "text" ||
+    raw === "chat" ||
+    raw === "response" ||
+    raw === "answer" ||
+    raw === "final" ||
+    raw === "final_plan" ||
+    raw === "plan_synthesis" ||
+    raw === "generate" ||
+    raw === "output" ||
+    raw === "none" ||
+    raw === "llm" ||
+    raw.includes("synthesis") ||
+    raw.includes("tong_hop") ||
+    raw.includes("tonghop")
+  );
+}
+
 function normalizeToolName(name?: string): string | undefined {
-  if (!name) return undefined;
+  if (!name || isSynthesisOrTextStep(name)) return undefined;
   const raw = name.trim();
   const snake = raw
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
@@ -157,57 +186,81 @@ function PlanRender({
     if (normStepTool === "show_plan") {
       resolvedStatus = "completed";
     } else if (normStepTool) {
-      const matchedCall = toolCallParts.find(
-        (p) => normalizeToolName(p.toolName) === normStepTool,
-      );
+      const isSubToolOfFull =
+        normStepTool === "forex_smc" ||
+        normStepTool === "forex_session" ||
+        normStepTool === "economic_calendar" ||
+        normStepTool === "analyze_forex";
 
-      if (matchedCall) {
-        const callStatus = matchedCall.status?.type;
-        if (callStatus === "running") {
-          resolvedStatus = "in_progress";
-        } else if (callStatus === "complete") {
-          const res = matchedCall.result as any;
-          let isToolFailed = false;
+      const matchingCalls = toolCallParts.filter((p) => {
+        const normName = normalizeToolName(p.toolName);
+        if (normName === normStepTool) return true;
+        if (isSubToolOfFull && normName === "forex_full") return true;
+        return false;
+      });
 
-          if (matchedCall.isError) {
-            // Check if forex_web_analysis actually returned valid articles despite an isError flag
-            if (
-              res &&
-              typeof res === "object" &&
-              res.kind === "forex_web_analysis" &&
-              (res.totalArticles > 0 || (Array.isArray(res.articles) && res.articles.length > 0))
-            ) {
-              isToolFailed = false;
-            } else {
-              isToolFailed = true;
-            }
-          } else if (res && typeof res === "object") {
-            if ("error" in res && typeof res.error === "string") {
-              const isWebAnalysisWithArticles =
+      if (matchingCalls.length > 0) {
+        const outcomes = matchingCalls.map((matchedCall) => {
+          const callStatus = matchedCall.status?.type;
+          if (callStatus === "running") {
+            return "running";
+          }
+          if (callStatus === "complete") {
+            const res = matchedCall.result as any;
+            let isToolFailed = false;
+
+            if (matchedCall.isError) {
+              // Check if forex_web_analysis actually returned valid articles despite an isError flag
+              if (
+                res &&
+                typeof res === "object" &&
                 res.kind === "forex_web_analysis" &&
-                (res.totalArticles > 0 || (Array.isArray(res.articles) && res.articles.length > 0));
-              if (!isWebAnalysisWithArticles) {
+                (res.totalArticles > 0 || (Array.isArray(res.articles) && res.articles.length > 0))
+              ) {
+                isToolFailed = false;
+              } else {
                 isToolFailed = true;
               }
-            } else if (res.isError === true) {
-              isToolFailed = true;
-            } else if (
-              res.kind === "forex_web_analysis" &&
-              res.totalArticles === 0 &&
-              typeof res.modelBrief === "string" &&
-              res.modelBrief.includes("[LỖI CÔNG CỤ")
-            ) {
-              isToolFailed = true;
+            } else if (res && typeof res === "object") {
+              if ("error" in res && typeof res.error === "string") {
+                const isWebAnalysisWithArticles =
+                  res.kind === "forex_web_analysis" &&
+                  (res.totalArticles > 0 || (Array.isArray(res.articles) && res.articles.length > 0));
+                if (!isWebAnalysisWithArticles) {
+                  isToolFailed = true;
+                }
+              } else if (res.isError === true) {
+                isToolFailed = true;
+              } else if (
+                res.kind === "forex_web_analysis" &&
+                res.totalArticles === 0 &&
+                typeof res.modelBrief === "string" &&
+                res.modelBrief.includes("[LỖI CÔNG CỤ")
+              ) {
+                isToolFailed = true;
+              }
             }
-          }
 
-          resolvedStatus = isToolFailed ? "failed" : "completed";
-        } else if (
-          callStatus === "incomplete" ||
-          callStatus === "requires-action" ||
-          callStatus === "error"
-        ) {
+            return isToolFailed ? "failed" : "completed";
+          }
+          if (
+            callStatus === "incomplete" ||
+            callStatus === "requires-action" ||
+            callStatus === "error"
+          ) {
+            return "failed";
+          }
+          return "pending";
+        });
+
+        if (outcomes.some((st) => st === "completed")) {
+          resolvedStatus = "completed";
+        } else if (outcomes.some((st) => st === "running")) {
+          resolvedStatus = "in_progress";
+        } else if (outcomes.every((st) => st === "failed")) {
           resolvedStatus = "failed";
+        } else {
+          resolvedStatus = "pending";
         }
       } else {
         // Associated tool has not been invoked yet in the message stream
@@ -221,7 +274,7 @@ function PlanRender({
       if (!isMessageRunning) {
         resolvedStatus = "completed";
       } else {
-        resolvedStatus = step.status === "completed" ? "completed" : "pending";
+        resolvedStatus = step.status === "completed" ? "completed" : "in_progress";
       }
     }
 

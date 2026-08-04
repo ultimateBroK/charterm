@@ -568,32 +568,35 @@ export const ForexWebAnalysisRender = memo(function ForexWebAnalysisRender({
   }
 
   const r = result as {
-    fetchedAt: string;
-    totalArticles: number;
-    articles: Array<{
-      title: string;
-      url: string;
-      source: string;
-      sourceKey: string;
-      category: "technical" | "fundamental";
-      symbol: string;
-      snippet: string;
+    fetchedAt?: string;
+    totalArticles?: number;
+    articles?: Array<{
+      title?: string;
+      url?: string;
+      source?: string;
+      sourceKey?: string;
+      category?: "technical" | "fundamental";
+      symbol?: string;
+      snippet?: string;
       fetchedAt?: string;
     }>;
   };
 
+  const articles = Array.isArray(r.articles) ? r.articles : [];
+  const totalCount = r.totalArticles ?? articles.length;
+
   const listData = {
     id: `link-preview-${Date.now()}`,
     title: "Tin tức & Phân tích Forex từ Web",
-    totalCount: r.totalArticles,
-    articles: r.articles.map((a, i) => ({
-      id: `article-${i}-${a.sourceKey}`,
-      href: a.url,
-      title: a.title,
-      description: a.snippet,
-      siteName: a.source,
-      symbol: a.symbol,
-      category: a.category,
+    totalCount,
+    articles: articles.map((a, i) => ({
+      id: `article-${i}-${a.sourceKey || "src"}`,
+      href: a.url || "#",
+      title: a.title || "Bài viết tin tức",
+      description: a.snippet || "",
+      siteName: a.source || "Nguồn ngoài",
+      symbol: a.symbol || "FOREX",
+      category: a.category || "fundamental",
       publishedAt: a.fetchedAt,
     })),
   };
@@ -601,7 +604,7 @@ export const ForexWebAnalysisRender = memo(function ForexWebAnalysisRender({
   return (
     <CollapsibleToolWrapper
       title={title}
-      badge={`${r.totalArticles} bài báo`}
+      badge={`${totalCount} bài báo`}
       status="complete"
     >
       <LinkPreviewList data={listData} />
