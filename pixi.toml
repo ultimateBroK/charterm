@@ -18,3 +18,7 @@ fastapi = ">=0.140.7, <0.141"
 uvicorn = ">=0.51.0, <0.52"
 python-multipart = ">=0.0.32, <0.0.33"
 mineru = { version = ">=3.4.4, <4", extras = ["all"] }
+googlenewsdecoder = ">=0.1.7, <0.2"
+trafilatura = ">=2.2.0, <3"
+fastembed = ">=0.8.0, <0.9"
+nltk = ">=3.10.1, <4"

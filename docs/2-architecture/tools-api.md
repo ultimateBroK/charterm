@@ -80,9 +80,8 @@ Route hỗ trợ nhiều provider AI với fallback chain tự động:
 | `deepseek` | `deepseek-chat` | `DEEPSEEK_API_KEY` |
 | `openai` | `gpt-4o-mini` | `OPENAI_API_KEY` |
 | `google` | `gemini-3.6-flash` | `GEMINI_API_KEY` |
-| `custom` | *(client-defined)* | *(client per-request)* |
 
-Client gửi `{ provider, modelId, apiKey, customEndpoint? }` trong body request. API key **không bao giờ lưu lại** trên server.
+Client gửi `{ provider, modelId, apiKey }` trong body request. API key **không bao giờ lưu lại** trên server.
 
 **Fallback chain:** Nếu provider chính lỗi hoặc không có key, tự động thử DeepSeek → OpenAI → Google (chỉ khi có key tương ứng trong env).
 

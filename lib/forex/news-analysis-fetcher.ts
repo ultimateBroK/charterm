@@ -215,7 +215,7 @@ export function buildWebAnalysisModelBrief(
         ? `${rawSnippet.slice(0, maxSnippetLen)}...`
         : rawSnippet;
 
-    return `[#${index + 1} ${a.source} | ${timeLabel} | ${a.symbol}] Title: ${title} => Content/Snippet: ${snippet} (${a.url})`;
+    return `[#${index + 1} ${a.source} | ${timeLabel} | ${a.symbol}] Title: ${title} => Key Excerpt (Trích đoạn bài báo): "${snippet}" (${a.url})`;
   });
 
   if (articles.length === 0) {

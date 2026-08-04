@@ -54,6 +54,148 @@ except Exception:
     StealthyFetcher = None
     Adaptor = None
 
+try:
+    import trafilatura
+except Exception:
+    trafilatura = None
+
+try:
+    import googlenewsdecoder
+except Exception:
+    googlenewsdecoder = None
+
+try:
+    from fastembed import TextEmbedding
+    import numpy as np
+except Exception:
+    TextEmbedding = None
+    np = None
+
+_embedder_instance = None
+
+def get_text_embedder():
+    global _embedder_instance
+    if _embedder_instance is None and TextEmbedding is not None:
+        try:
+            logging.getLogger("fastembed").setLevel(logging.ERROR)
+            _embedder_instance = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
+        except Exception as e:
+            sys.stderr.write(f"FastEmbed init error: {e}\n")
+            _embedder_instance = False
+    return _embedder_instance if _embedder_instance else None
+
+def split_into_sentences(text: str) -> list:
+    if not text:
+        return []
+    raw_sentences = re.split(r'(?<=[.!?])\s+|\n+', text)
+    clean_sentences = []
+    for s in raw_sentences:
+        cleaned = s.strip()
+        if len(cleaned) >= 20 and not cleaned.lower().startswith(("cookie", "copyright", "subscribe", "sign in", "all rights reserved")):
+            clean_sentences.append(cleaned)
+    return clean_sentences
+
+def extract_vector_key_excerpt(text: str, max_sentences: int = 2, max_chars: int = 500) -> str:
+    sentences = split_into_sentences(text)
+    if not sentences:
+        return ""
+    if len(sentences) <= max_sentences:
+        joined = " ".join(sentences)
+        return joined[:max_chars] if len(joined) > max_chars else joined
+
+    embedder = get_text_embedder()
+    if embedder is None or np is None:
+        joined = " ".join(sentences[:max_sentences])
+        return joined[:max_chars] if len(joined) > max_chars else joined
+
+    try:
+        embeddings = np.array(list(embedder.embed(sentences)))
+        norm = np.linalg.norm(embeddings, axis=1, keepdims=True)
+        norm[norm == 0] = 1e-10
+        norm_emb = embeddings / norm
+        
+        sim_matrix = np.dot(norm_emb, norm_emb.T)
+        scores = sim_matrix.sum(axis=1)
+
+        top_indices = np.argsort(scores)[::-1][:max_sentences]
+        top_indices_sorted = sorted(top_indices)
+
+        selected = [sentences[i] for i in top_indices_sorted]
+        excerpt = " ".join(selected)
+        if len(excerpt) > max_chars:
+            excerpt = excerpt[:max_chars - 3] + "..."
+        return excerpt
+    except Exception as e:
+        sys.stderr.write(f"Vector summarization error: {e}\n")
+        joined = " ".join(sentences[:max_sentences])
+        return joined[:max_chars] if len(joined) > max_chars else joined
+
+def resolve_article_url(url: str) -> str:
+    if not url:
+        return url
+    if "news.google.com" in url and googlenewsdecoder is not None:
+        try:
+            result = googlenewsdecoder.new_decoderv1(url, interval=0.1)
+            if isinstance(result, dict) and result.get("status"):
+                return result.get("decoded_url") or url
+        except Exception:
+            pass
+    return url
+
+def fetch_and_enrich_article(article: dict, max_chars_full: int = 1500) -> dict:
+    raw_url = article.get("url", "")
+    target_url = resolve_article_url(raw_url)
+    if target_url and target_url != raw_url:
+        article["resolvedUrl"] = target_url
+
+    if trafilatura is not None and target_url:
+        try:
+            html_text = ""
+            if Fetcher is not None:
+                try:
+                    page = Fetcher.get(target_url, timeout=5.0)
+                    if getattr(page, 'status', 0) == 200:
+                        body = getattr(page, 'body', '')
+                        html_text = body if isinstance(body, str) else body.decode('utf-8', errors='ignore')
+                except Exception:
+                    pass
+            
+            if not html_text:
+                headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"}
+                req = urllib.request.Request(target_url, headers=headers)
+                with urllib.request.urlopen(req, timeout=5.0) as resp:
+                    html_text = resp.read().decode('utf-8', errors='ignore')
+
+            if html_text:
+                extracted = trafilatura.extract(html_text, include_comments=False, include_tables=False)
+                if extracted and len(extracted) >= 100:
+                    clean_full = clean_text(extracted)
+                    article["fullContent"] = clean_full[:max_chars_full] if len(clean_full) > max_chars_full else clean_full
+                    excerpt = extract_vector_key_excerpt(clean_full, max_sentences=2)
+                    if excerpt:
+                        article["snippet"] = excerpt
+        except Exception as e:
+            sys.stderr.write(f"Enrichment error for {target_url}: {e}\n")
+
+    return article
+
+def enrich_articles_parallel(articles: list, max_workers: int = 8) -> list:
+    if not articles:
+        return articles
+    workers = min(len(articles), max_workers)
+    enriched = []
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        future_map = {executor.submit(fetch_and_enrich_article, art): art for art in articles}
+        for future in as_completed(future_map):
+            try:
+                res = future.result()
+                enriched.append(res)
+            except Exception:
+                enriched.append(future_map[future])
+    
+    url_to_enriched = {a.get("url"): a for a in enriched}
+    return [url_to_enriched.get(a.get("url"), a) for a in articles]
+
 SOURCES_CONFIG = {
     # --- PHÂN VÙNG 1: VÙNG PHÂN TÍCH KỸ THUẬT & CHUYÊN SÂU (ANALYSIS) ---
     "kitco": {
@@ -602,6 +744,7 @@ def main():
     filtered.sort(key=parse_date_key, reverse=True)
     filtered = deduplicate_articles(filtered, threshold=0.60)
     final_articles = filtered[:args.limit]
+    final_articles = enrich_articles_parallel(final_articles)
 
     output = {
         "fetchedAt": datetime.now(timezone.utc).isoformat(),

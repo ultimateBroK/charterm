@@ -7,22 +7,23 @@ import {
   type SourceStatus,
 } from "@/lib/forex/news-analysis-fetcher";
 
-const CategorySchema = z.enum(["all", "technical", "fundamental"]);
-const PartitionSchema = z.enum(["all", "analysis", "hot_news"]);
-
 const InputSchema = z.object({
-  partition: PartitionSchema.optional().describe(
-    "Partition filter: all (default 20 sources) | analysis (13 technical/fundamental portals) | hot_news (7 real-time flash news sources e.g. Telegram, Fastbull, Investing flash news)",
-  ),
+  partition: z
+    .enum(["all", "analysis", "hot_news"])
+    .optional()
+    .describe(
+      "Partition filter: all (default 20 sources) | analysis (13 technical/fundamental portals) | hot_news (7 real-time flash news sources e.g. Telegram, Fastbull, Investing flash news)",
+    ),
   symbol: z
     .string()
     .optional()
     .describe(
       "Optional asset symbol to filter news e.g. XAUUSD, EURUSD, GBPUSD, USDJPY, MACRO. Do NOT pass XAUUSD unless query explicitly targets Gold.",
     ),
-  category: CategorySchema.optional().describe(
-    "Category filter: all (default) | technical | fundamental",
-  ),
+  category: z
+    .enum(["all", "technical", "fundamental"])
+    .optional()
+    .describe("Category filter: all (default) | technical | fundamental"),
   sources: z
     .array(z.string())
     .optional()
@@ -47,27 +48,6 @@ const InputSchema = z.object({
     .describe("Max articles to return (default 25)"),
 });
 
-const ArticleSchema = z.object({
-  title: z.string(),
-  url: z.string(),
-  source: z.string(),
-  sourceKey: z.string(),
-  partition: z.enum(["analysis", "hot_news"]).optional(),
-  category: z.enum(["technical", "fundamental"]),
-  symbol: z.string(),
-  snippet: z.string(),
-  fetchedAt: z.string(),
-});
-
-const StatusSchema = z.object({
-  sourceKey: z.string(),
-  name: z.string(),
-  partition: z.enum(["analysis", "hot_news"]).optional(),
-  status: z.enum(["success", "error"]),
-  statusCode: z.number().optional(),
-  error: z.string().optional(),
-});
-
 export const forexWebAnalysisTool = tool({
   description:
     "Fetches, aggregates, and summarizes external market news, macroeconomic policy news, and technical forecasts across 2 primary partitions (20 major portals):\n" +
@@ -77,26 +57,8 @@ export const forexWebAnalysisTool = tool({
     "- For real-time updates / Telegram news (e.g. Fed speeches by Warsh/Powell, breaking economic news, Telegram @vnwallstreet or @tintucvnws): use `partition: 'hot_news'`, `sources: ['telegram_vnwallstreet', 'telegram_tintucvnws']` (or `['vnwallstreet', 'tintucvnws']`), and set `keyword` (e.g. 'Warsh').\n" +
     "- For specific topics or key figures (e.g. 'Warsh', 'Powell', 'CPI', 'NFP'), set `keyword: 'Warsh'`.\n" +
     "- Do NOT pass `symbol: 'XAUUSD'` unless the user specifically asks for Gold analysis.",
-  inputSchema: zodSchema(InputSchema),
-  outputSchema: zodSchema(
-    z.union([
-      z.object({
-        kind: z.literal("forex_web_analysis"),
-        fetchedAt: z.string(),
-        partitionFilter: z.string().optional(),
-        totalArticles: z.number(),
-        activeSourcesCount: z.number(),
-        failedSourcesCount: z.number(),
-        cached: z.boolean().optional(),
-        articles: z.array(ArticleSchema),
-        sourceStatuses: z.array(StatusSchema),
-        modelBrief: z.string(),
-        disclaimer: z.string(),
-      }),
-      z.object({ error: z.string() }),
-    ]),
-  ),
-  execute: async ({ partition, symbol, category, sources, keyword, maxAgeHours, limit }) => {
+  inputSchema: (zodSchema as any)(InputSchema),
+  execute: async ({ partition, symbol, category, sources, keyword, maxAgeHours, limit }): Promise<Record<string, unknown>> => {
     const res = await fetchWebAnalysis({
       partition,
       symbol,
