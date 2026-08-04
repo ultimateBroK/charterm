@@ -267,6 +267,7 @@ describe("api key storage helpers", () => {
     installLocalStorage();
     saveApiKeys({ openai: "sk-1", deepseek: "sk-2" });
     assert.deepEqual(loadApiKeys(), { openai: "sk-1", deepseek: "sk-2" });
+    clearApiKeys();
   });
 
   it("returns an empty object when stored value is missing", () => {

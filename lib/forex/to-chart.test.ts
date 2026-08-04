@@ -57,7 +57,7 @@ describe("computeLineDomain", () => {
 
   it("expands a flat domain", () => {
     const d = computeLineDomain([{ close: 5 }, { close: 5 }], ["close"]);
-    assert.ok(d[0]! < 5 && (d[1] as number) > 5);
+    assert.ok((d[0] as number) < 5 && (d[1] as number) > 5);
   });
 
   it("ignores non-numeric values within keys", () => {
