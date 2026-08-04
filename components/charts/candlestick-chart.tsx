@@ -69,6 +69,8 @@ export type CandlestickChartProps = {
   fitOverlays?: boolean;
   /** Show last OHLC read-out under chart */
   showLegend?: boolean;
+  /** Max bars to plot visually on screen for clear candle body width (default 90) */
+  maxDisplayBars?: number;
 };
 
 function formatTick(v: number) {
@@ -132,12 +134,30 @@ export const CandlestickChart = memo(function CandlestickChart({
   overlays,
   fitOverlays = true,
   showLegend = true,
+  maxDisplayBars = 90,
 }: CandlestickChartProps) {
   const { t } = useI18n();
   const gid = useId();
+
+  // Slice data visually to ensure clear, readable candle body widths
+  const displayData = useMemo(() => {
+    if (data.length <= maxDisplayBars) return data;
+    return data.slice(data.length - maxDisplayBars);
+  }, [data, maxDisplayBars]);
+
+  const slicedOverlays = useMemo(() => {
+    if (!overlays) return undefined;
+    const offset = data.length - displayData.length;
+    if (offset <= 0) return overlays;
+    return overlays.map((o) => ({
+      ...o,
+      values: o.values.slice(offset),
+    }));
+  }, [overlays, data.length, displayData.length]);
+
   const [yMin, yMax] = useMemo(
-    () => domainWithExtras(data, levels, bands, overlays, fitOverlays),
-    [data, levels, bands, overlays, fitOverlays],
+    () => domainWithExtras(displayData, levels, bands, slicedOverlays, fitOverlays),
+    [displayData, levels, bands, slicedOverlays, fitOverlays],
   );
 
   const pad = { top: 12, right: levels?.some((l) => l.showLabel !== false) ? 56 : 12, bottom: 28, left: 52 };
@@ -148,9 +168,11 @@ export const CandlestickChart = memo(function CandlestickChart({
   const yScale = (v: number) =>
     pad.top + ((yMax - v) / (yMax - yMin || 1)) * innerH;
 
-  const n = Math.max(data.length, 1);
+  const n = Math.max(displayData.length, 1);
   const slot = innerW / n;
-  const bodyW = Math.max(Math.min(slot * 0.62, 10), 2);
+  const bodyW = Math.max(Math.min(slot * 0.68, 12), 2.5);
+  const rx = bodyW > 4 ? 1 : 0; // Crisp rectangle bodies when narrow
+  const wickWidth = bodyW <= 3.5 ? 1 : 1.25;
 
   const yTicks = 5;
   const ticks = Array.from({ length: yTicks }, (_, i) => {
@@ -159,7 +181,7 @@ export const CandlestickChart = memo(function CandlestickChart({
 
   const xLabelEvery = Math.max(1, Math.ceil(n / 7));
 
-  const last = data.length ? data[data.length - 1] : null;
+  const last = displayData.length ? displayData[displayData.length - 1] : null;
 
   const plot = (
     <>
@@ -294,7 +316,7 @@ export const CandlestickChart = memo(function CandlestickChart({
 
         {/* Candles */}
         <g clipPath={`url(#${gid}-clip)`}>
-          {data.map((d, i) => {
+          {displayData.map((d, i) => {
             if (!d || typeof d.open !== "number" || !Number.isFinite(d.open)) return null;
             const cx = pad.left + slot * i + slot / 2;
             const yHigh = yScale(d.high);
@@ -312,7 +334,7 @@ export const CandlestickChart = memo(function CandlestickChart({
                   y1={yHigh}
                   y2={yLow}
                   stroke={color}
-                  strokeWidth={1.25}
+                  strokeWidth={wickWidth}
                   strokeOpacity={0.9}
                 />
                 <rect
@@ -321,7 +343,7 @@ export const CandlestickChart = memo(function CandlestickChart({
                   width={bodyW}
                   height={h}
                   fill={color}
-                  rx={1}
+                  rx={rx}
                 >
                   <title>{`${d.t} O:${d.open} H:${d.high} L:${d.low} C:${d.close}`}</title>
                 </rect>
@@ -332,10 +354,10 @@ export const CandlestickChart = memo(function CandlestickChart({
 
         {/* Overlay lines (EMA) */}
         <g clipPath={`url(#${gid}-clip)`} fill="none">
-          {(overlays ?? []).map((series) => {
+          {(slicedOverlays ?? []).map((series) => {
             const parts: string[] = [];
             let started = false;
-            for (let i = 0; i < data.length; i++) {
+            for (let i = 0; i < displayData.length; i++) {
               const v = series.values[i];
               if (typeof v !== "number" || !Number.isFinite(v)) {
                 started = false;
@@ -368,8 +390,8 @@ export const CandlestickChart = memo(function CandlestickChart({
         </g>
 
         {/* X labels */}
-        {data.map((d, i) => {
-          if (i % xLabelEvery !== 0 && i !== data.length - 1) return null;
+        {displayData.map((d, i) => {
+          if (i % xLabelEvery !== 0 && i !== displayData.length - 1) return null;
           const cx = pad.left + slot * i + slot / 2;
           return (
             <text
