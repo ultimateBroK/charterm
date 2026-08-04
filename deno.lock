@@ -1,6 +1,7 @@
 {
   "version": "5",
   "specifiers": {
+    "jsr:@std/dotenv@*": "0.225.8",
     "npm:@ai-sdk/deepseek@^3.0.12": "3.0.19_zod@4.4.3",
     "npm:@ai-sdk/openai@^4.0.14": "4.0.27_zod@4.4.3",
     "npm:@ai-sdk/react@^4.0.34": "4.0.50_react@19.2.8_zod@4.4.3",
@@ -62,6 +63,11 @@
     "npm:typescript@^5.7.3": "5.9.3",
     "npm:zod@3.24.2": "3.24.2",
     "npm:zustand@^5.0.14": "5.0.14_@types+react@19.2.18_react@19.2.8"
+  },
+  "jsr": {
+    "@std/dotenv@0.225.8": {
+      "integrity": "27b8c1a9d00cbf938345a5924487c04d9b27bdd7e7bd1983f54bcf76d0a0174a"
+    }
   },
   "npm": {
     "@ai-sdk/deepseek@3.0.19_zod@4.4.3": {
@@ -4640,6 +4646,11 @@
     "zwitch@2.0.4": {
       "integrity": "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="
     }
+  },
+  "remote": {
+    "https://deno.land/std@0.224.0/dotenv/mod.ts": "0180eaeedaaf88647318811cdaa418cc64dc51fb08354f91f5f480d0a1309f7d",
+    "https://deno.land/std@0.224.0/dotenv/parse.ts": "09977ff88dfd1f24f9973a338f0f91bbdb9307eb5ff6085446e7c423e4c7ba0c",
+    "https://deno.land/std@0.224.0/dotenv/stringify.ts": "275da322c409170160440836342eaa7cf012a1d11a7e700d8ca4e7f2f8aa4615"
   },
   "workspace": {
     "packageJson": {
