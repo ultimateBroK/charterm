@@ -49,6 +49,7 @@ describe("getModel", () => {
     ["moonshot", "kimi-k3"],
     ["zhipu", "glm-5.2"],
     ["minimax", "MiniMax-M3"],
+    ["qwen", "qwen3.8-max"],
   ];
 
   for (const [providerId, modelId] of cases) {
@@ -150,7 +151,7 @@ describe("getProviderOptions", () => {
 describe("provider registry", () => {
   it("exposes all provider ids consistently", () => {
     assert.deepEqual(new Set(PROVIDER_IDS), new Set(Object.keys(PROVIDERS)));
-    assert.equal(PROVIDER_IDS.length, 9);
+    assert.equal(PROVIDER_IDS.length, 10);
   });
 
   it("looks up a provider by id", () => {

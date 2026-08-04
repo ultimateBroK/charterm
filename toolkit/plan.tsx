@@ -20,6 +20,98 @@ function LoadingRow({ label }: { label: string }) {
   );
 }
 
+function normalizeToolName(name?: string): string | undefined {
+  if (!name) return undefined;
+  const raw = name.trim();
+  const snake = raw
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "_")
+    .replace(/_+/g, "_");
+
+  if (
+    snake === "forex_web_analysis" ||
+    snake === "forexwebanalysis" ||
+    snake === "forex_news_analysis" ||
+    snake === "web_analysis" ||
+    snake === "news_analysis" ||
+    snake === "forex_web_news" ||
+    snake === "web_news" ||
+    snake === "news" ||
+    snake === "fetch_news"
+  ) {
+    return "forex_web_analysis";
+  }
+  if (
+    snake === "economic_calendar" ||
+    snake === "economiccalendar" ||
+    snake === "economic_news" ||
+    snake === "calendar"
+  ) {
+    return "economic_calendar";
+  }
+  if (
+    snake === "get_weather" ||
+    snake === "getweather" ||
+    snake === "weather"
+  ) {
+    return "get_weather";
+  }
+  if (
+    snake === "forex_smc" ||
+    snake === "forexsmc" ||
+    snake === "smc"
+  ) {
+    return "forex_smc";
+  }
+  if (
+    snake === "forex_session" ||
+    snake === "forexsession" ||
+    snake === "session" ||
+    snake === "sessions"
+  ) {
+    return "forex_session";
+  }
+  if (
+    snake === "forex_full" ||
+    snake === "forexfull" ||
+    snake === "full" ||
+    snake === "forex_full_ict"
+  ) {
+    return "forex_full";
+  }
+  if (
+    snake === "analyze_forex" ||
+    snake === "analyzeforex" ||
+    snake === "analyze" ||
+    snake === "forex_analyze"
+  ) {
+    return "analyze_forex";
+  }
+  if (
+    snake === "compare_forex" ||
+    snake === "compareforex" ||
+    snake === "compare"
+  ) {
+    return "compare_forex";
+  }
+  if (
+    snake === "forex_correlation" ||
+    snake === "forexcorrelation" ||
+    snake === "correlation"
+  ) {
+    return "forex_correlation";
+  }
+  if (
+    snake === "show_plan" ||
+    snake === "showplan" ||
+    snake === "plan"
+  ) {
+    return "show_plan";
+  }
+  return snake;
+}
+
 function PlanRender({
   result,
   status,
@@ -28,6 +120,8 @@ function PlanRender({
   status: { type: string };
 }) {
   const parts = useAuiState((s) => s.message?.parts || []);
+  const messageStatus = useAuiState((s) => s.message?.status);
+  const isMessageRunning = messageStatus?.type === "running";
 
   // Filter tool call parts in this message
   const toolCallParts = parts.filter(
@@ -35,7 +129,9 @@ function PlanRender({
   );
 
   // Check for show_plan tool calls
-  const planToolCalls = toolCallParts.filter((p) => p.toolName === "show_plan");
+  const planToolCalls = toolCallParts.filter(
+    (p) => normalizeToolName(p.toolName) === "show_plan",
+  );
 
   // Deduplication: Only render the FIRST show_plan call in the message
   if (planToolCalls.length > 1) {
@@ -54,47 +150,79 @@ function PlanRender({
   if (!basePlan) return null;
 
   // Dynamically resolve step statuses based on all tool call statuses in the message
-  let activeFound = false;
-
-  const dynamicSteps = basePlan.steps.map((step, idx) => {
+  const dynamicSteps = basePlan.steps.map((step) => {
     let resolvedStatus: StepStatus = "pending";
+    const normStepTool = normalizeToolName(step.tool);
 
-    if (step.tool === "show_plan") {
+    if (normStepTool === "show_plan") {
       resolvedStatus = "completed";
-    } else if (step.tool) {
-      const matchedCall = toolCallParts.find((p) => p.toolName === step.tool);
+    } else if (normStepTool) {
+      const matchedCall = toolCallParts.find(
+        (p) => normalizeToolName(p.toolName) === normStepTool,
+      );
+
       if (matchedCall) {
         const callStatus = matchedCall.status?.type;
         if (callStatus === "running") {
           resolvedStatus = "in_progress";
-          activeFound = true;
         } else if (callStatus === "complete") {
-          resolvedStatus = "completed";
-        } else if (callStatus === "incomplete" || callStatus === "requires-action") {
+          const res = matchedCall.result as any;
+          let isToolFailed = false;
+
+          if (matchedCall.isError) {
+            // Check if forex_web_analysis actually returned valid articles despite an isError flag
+            if (
+              res &&
+              typeof res === "object" &&
+              res.kind === "forex_web_analysis" &&
+              (res.totalArticles > 0 || (Array.isArray(res.articles) && res.articles.length > 0))
+            ) {
+              isToolFailed = false;
+            } else {
+              isToolFailed = true;
+            }
+          } else if (res && typeof res === "object") {
+            if ("error" in res && typeof res.error === "string") {
+              const isWebAnalysisWithArticles =
+                res.kind === "forex_web_analysis" &&
+                (res.totalArticles > 0 || (Array.isArray(res.articles) && res.articles.length > 0));
+              if (!isWebAnalysisWithArticles) {
+                isToolFailed = true;
+              }
+            } else if (res.isError === true) {
+              isToolFailed = true;
+            } else if (
+              res.kind === "forex_web_analysis" &&
+              res.totalArticles === 0 &&
+              typeof res.modelBrief === "string" &&
+              res.modelBrief.includes("[LỖI CÔNG CỤ")
+            ) {
+              isToolFailed = true;
+            }
+          }
+
+          resolvedStatus = isToolFailed ? "failed" : "completed";
+        } else if (
+          callStatus === "incomplete" ||
+          callStatus === "requires-action" ||
+          callStatus === "error"
+        ) {
           resolvedStatus = "failed";
         }
       } else {
         // Associated tool has not been invoked yet in the message stream
-        resolvedStatus = "pending";
+        if (!isMessageRunning) {
+          resolvedStatus = "failed";
+        } else {
+          resolvedStatus = "pending";
+        }
       }
     } else {
-      resolvedStatus = step.status === "completed" ? "completed" : "pending";
-    }
-
-    if (!activeFound && resolvedStatus === "pending") {
-      const activeRunningTool = toolCallParts.find((p) => p.status?.type === "running");
-      if (activeRunningTool) {
-        resolvedStatus = "in_progress";
-        activeFound = true;
+      if (!isMessageRunning) {
+        resolvedStatus = "completed";
+      } else {
+        resolvedStatus = step.status === "completed" ? "completed" : "pending";
       }
-    }
-
-    const allToolsFinished =
-      toolCallParts.length > 1 &&
-      toolCallParts.every((p) => p.status?.type === "complete");
-
-    if (allToolsFinished) {
-      resolvedStatus = "completed";
     }
 
     return {
@@ -118,3 +246,4 @@ export const planToolkit: Toolkit = {
     render: PlanRender,
   },
 };
+

@@ -31,7 +31,21 @@ export const SYSTEM_STRUCTURE = `## 11. Cấu trúc câu trả lời (BẮT BU�
 | So sánh / correlation | Bảng số liệu → 2–3 bullet nhận định chính | Trung bình |
 | Câu hỏi chung / ngoài tài chính | Trả lời trực tiếp, KHÔNG áp template, KHÔNG disclaimer | Tự nhiên |
 
-### Cấu trúc tin tức / lịch kinh tế (BẮT BUỘC)
+### Cấu trúc tin tức web & nhận định bài báo (\`forex_web_analysis\`)
+- **NẾU CÔNG CỤ THÀNH CÔNG VÀ CÓ BÀI BÁO THỰC TẾ (\`totalArticles > 0\`)**: BẮT BUỘC trình bày theo **BẢNG MARKDOWN 5 CỘT TRỰC QUAN**:
+
+| # | Nguồn & Thời gian (UTC+7) | Tiêu đề bài báo | Nội dung/Trích đoạn cụ thể bóc tách từ bài viết (\`Snippet / Content\`) | Nhận định & Tác động thực tế |
+|---|---|---|---|---|
+| 1 | **Kitco News**<br/>\`05/08 00:12\` | *Gold price catching a bid as JOLTS job openings drop to 7.36 million* | \`"Gold price catching a bid as JOLTS job openings drop to 7.36 million"\` | 🟢 **Bullish**: Dữ liệu cơ hội việc làm JOLTS của Mỹ giảm xuống 7.36 triệu (thị trường lao động hạ nhiệt) làm tăng kỳ vọng Fed giảm lãi suất, đẩy giá vàng tăng bật lại. |
+| 2 | **FXStreet Analysis**<br/>\`04/08 23:00\` | *Gold Price Forecast: XAU/USD lacks bullish conviction amid US-Iran impasse* | \`"Gold is attempting a tepid bounce around $4,050 in Asian trading on Tuesday, stalling a two-day decline amid looming US-Iran risks..."\` | ⚪ **Neutral/Bounce**: Giá vàng nỗ lực phục hồi nhẹ quanh mốc **$4,050**, đà giảm 2 ngày tạm dừng; thị trường trong trạng thái nghe ngóng tin việc làm Mỹ cuối tuần. |
+
+- Cột **Nguồn & Thời gian**: Tên nguồn in đậm \`**<Nguồn>**\`, xuống dòng \`<br/>\` kèm timestamp \`DD/MM HH:mm\` dạng inline code.
+- Cột **Tiêu đề**: In nghiêng \`*<Tiêu đề bài viết gốc>*\`.
+- Cột **Nội dung/Trích đoạn**: Trích đoạn/Snippet từ tool bóc tách được đặt trong ngoặc kép và inline code \`"<Content/Snippet>"\`.
+- Cột **Nhận định & Tác động**: Gắn biểu tượng (🟢 **Bullish**, 🔴 **Bearish**, ⚪ **Neutral**, 🌐 **Technical**) + phân tích tác động 1-2 câu.
+- **NẾU CÔNG CỤ BỊ LỖI (FAILED) HOẶC \`totalArticles === 0\`**: BẮT BUỘC ghi rõ thông báo cảnh báo lỗi trực tiếp: *"⚠️ Không thể thu thập bài phân tích kỹ thuật từ các nguồn báo ngoài (Công cụ đọc tin gặp sự cố kết nối hoặc không tìm thấy bài viết mới)."* TUYỆT ĐỐI KHÔNG vẽ bảng bịa ra các bài báo giả tưởng.
+
+### Cấu trúc tin tức / lịch kinh tế (\`economic_calendar\`) (BẮT BUỘC)
 Bảng sự kiện phải có đủ 6 cột riêng biệt — **Forecast và Previous là 2 cột độc lập, TUYỆT ĐỐI KHÔNG viết inline trong tên sự kiện** (sai: "GDP m/m (f/c 0.2%, prev 0.5%)"):
 
 | Giờ UTC+7 | Sự kiện | Impact | Tiền tệ | Forecast | Previous |

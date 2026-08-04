@@ -8,7 +8,7 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
-  Workflow,
+  ListTodo,
   Wrench,
   Sparkles,
 } from "lucide-react";
@@ -29,24 +29,26 @@ export function PlanView({ plan, className }: PlanProps) {
     (s) => s.status === "completed",
   ).length;
   const totalSteps = plan.steps.length;
+  const progressPercent =
+    totalSteps > 0 ? Math.round((completedCount / totalSteps) * 100) : 0;
 
   return (
     <div
       data-tool-ui-id={plan.id}
       data-slot="plan-tracker"
       className={cn(
-        "my-3.5 rounded-xl border border-primary/20 bg-card/80 p-4 shadow-sm backdrop-blur-md transition-all duration-200",
+        "my-3 rounded-xl border border-border/60 bg-card/80 p-3.5 sm:p-4 shadow-xs backdrop-blur-md transition-all duration-200",
         className,
       )}
     >
-      {/* Plan Main Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-border/40 pb-3">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Workflow className="h-4 w-4" />
+          <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20">
+            <ListTodo className="size-4 text-primary" />
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="truncate text-xs font-bold tracking-tight text-foreground sm:text-sm">
+            <h4 className="truncate text-xs font-semibold text-foreground sm:text-sm">
               {plan.title}
             </h4>
             {plan.description ? (
@@ -58,7 +60,7 @@ export function PlanView({ plan, className }: PlanProps) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary border border-primary/20">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold font-mono text-primary border border-primary/20">
             {completedCount}/{totalSteps}{" "}
             {locale === "vi" ? "hoàn tất" : "completed"}
           </span>
@@ -66,7 +68,7 @@ export function PlanView({ plan, className }: PlanProps) {
           <button
             type="button"
             onClick={() => setIsPlanCollapsed(!isPlanCollapsed)}
-            className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors cursor-pointer"
             title={
               isPlanCollapsed
                 ? locale === "vi"
@@ -78,17 +80,25 @@ export function PlanView({ plan, className }: PlanProps) {
             }
           >
             {isPlanCollapsed ? (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="size-4" />
             ) : (
-              <ChevronUp className="h-4 w-4" />
+              <ChevronUp className="size-4" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Plan Steps Accordions */}
+      {/* Progress Bar */}
+      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted/60">
+        <div
+          className="h-full bg-primary transition-all duration-300 ease-out"
+          style={{ width: `${progressPercent}%` }}
+        />
+      </div>
+
+      {/* Plan Steps Accordion */}
       {!isPlanCollapsed && (
-        <div className="mt-3 space-y-2.5">
+        <div className="mt-3 space-y-2">
           {plan.steps.map((step, idx) => (
             <CollapsiblePlanStepItem
               key={step.id || idx}
@@ -117,13 +127,13 @@ function CollapsiblePlanStepItem({
   const renderStatusIcon = () => {
     switch (step.status) {
       case "completed":
-        return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />;
+        return <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />;
       case "in_progress":
-        return <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />;
+        return <Loader2 className="size-4 shrink-0 animate-spin text-primary" />;
       case "failed":
-        return <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />;
+        return <AlertCircle className="size-4 shrink-0 text-destructive" />;
       default:
-        return <Circle className="h-4 w-4 shrink-0 text-muted-foreground/40" />;
+        return <Circle className="size-4 shrink-0 text-muted-foreground/40" />;
     }
   };
 
@@ -161,7 +171,7 @@ function CollapsiblePlanStepItem({
       className={cn(
         "group overflow-hidden rounded-lg border transition-all duration-200",
         step.status === "in_progress"
-          ? "border-primary/40 bg-primary/5 shadow-xs"
+          ? "border-primary/40 bg-primary/5 shadow-2xs"
           : step.status === "completed"
             ? "border-border/50 bg-card/60"
             : step.status === "failed"
@@ -169,32 +179,32 @@ function CollapsiblePlanStepItem({
               : "border-border/30 bg-card/30 opacity-80 hover:opacity-100",
       )}
     >
-      {/* Collapsible Step Header */}
+      {/* Step Header */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex w-full items-center justify-between gap-3 p-3 text-left transition-colors hover:bg-accent/40"
+        className="flex w-full items-center justify-between gap-2.5 p-2.5 text-left transition-colors hover:bg-accent/40 cursor-pointer"
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           {renderStatusIcon()}
           <span
             className={cn(
-              "truncate text-xs font-semibold leading-tight",
+              "truncate text-xs leading-tight",
               step.status === "in_progress"
-                ? "text-foreground"
+                ? "font-semibold text-foreground"
                 : step.status === "completed"
-                  ? "text-muted-foreground font-medium"
-                  : "text-muted-foreground",
+                  ? "font-medium text-muted-foreground"
+                  : "font-normal text-muted-foreground",
             )}
           >
             {locale === "vi" ? `Bước ${index + 1}` : `Step ${index + 1}`}: {step.title}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {step.tool ? (
-            <span className="hidden sm:inline-flex items-center gap-1 rounded bg-secondary/80 px-2 py-0.5 text-[10px] font-mono text-muted-foreground border border-border/40">
-              <Wrench className="h-2.5 w-2.5 text-primary" />
+            <span className="hidden sm:inline-flex items-center gap-1 rounded bg-secondary/80 px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground border border-border/40">
+              <Wrench className="size-2.5 text-primary" />
               {step.tool}
             </span>
           ) : null}
@@ -204,17 +214,17 @@ function CollapsiblePlanStepItem({
           <div className="text-muted-foreground group-hover:text-foreground transition-colors">
             <ChevronDown
               className={cn(
-                "h-3.5 w-3.5 transition-transform duration-200 ease-in-out",
-                isOpen && "rotate-180"
+                "size-3.5 transition-transform duration-200 ease-in-out",
+                isOpen && "rotate-180",
               )}
             />
           </div>
         </div>
       </button>
 
-      {/* Collapsible Body Content */}
+      {/* Step Body */}
       {isOpen && (
-        <div className="border-t border-border/30 bg-background/40 p-3 pt-2.5 text-xs text-muted-foreground space-y-2.5 animate-in fade-in-0 slide-in-from-top-1.5 duration-200 ease-out">
+        <div className="border-t border-border/30 bg-background/40 p-2.5 text-xs text-muted-foreground space-y-2 animate-in fade-in-0 slide-in-from-top-1.5 duration-200 ease-out">
           {step.description ? (
             <p className="text-[11px] leading-relaxed text-foreground/80">
               {step.description}
@@ -223,7 +233,7 @@ function CollapsiblePlanStepItem({
 
           {step.tool ? (
             <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground pt-1 border-t border-border/20">
-              <Sparkles className="h-3 w-3 text-primary/70" />
+              <Sparkles className="size-3 text-primary/70" />
               <span>
                 {locale === "vi" ? "Công cụ phụ trách:" : "Assigned tool:"}{" "}
                 <code className="font-mono font-semibold text-primary">{step.tool}</code>
