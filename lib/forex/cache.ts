@@ -10,8 +10,19 @@ type CacheEntry<T> = {
 const MAX_MEMORY_ENTRIES = 500;
 const memory = new Map<string, CacheEntry<unknown>>();
 
+function isTestEnvironment(): boolean {
+  return (
+    process.env.NODE_ENV === "test" ||
+    process.env.DENO_TESTING === "true" ||
+    typeof (globalThis as Record<string, unknown>).Deno !== "undefined"
+  );
+}
+
 function cacheDir() {
-  const dir = path.join(process.cwd(), ".cache", "forex");
+  const isTest = isTestEnvironment();
+  const dir = isTest
+    ? path.join(process.cwd(), ".cache", "forex", "test")
+    : path.join(process.cwd(), ".cache", "forex");
   if (!existsSync(dir)) {
     try {
       mkdirSync(dir, { recursive: true });
@@ -36,17 +47,40 @@ function evictOldestIfNeeded() {
   }
 }
 
+const MAX_MARKET_DATA_TTL_MS = 5 * 60 * 1000; // 5 min hard limit for market data
+
+/** Sanity check to prevent fake unit test prices or ancient 2024 prices from polluting cache */
+function isValidCacheEntry<T>(key: string, value: T): boolean {
+  if (!value || typeof value !== "object") return true;
+  const val = value as { analysis?: { last?: number }; bars?: Array<{ close?: number }> };
+  const lastPrice =
+    val.analysis?.last ??
+    (val.bars && val.bars.length > 0 ? val.bars[val.bars.length - 1]?.close : undefined);
+
+  if (typeof lastPrice === "number" && Number.isFinite(lastPrice)) {
+    if (key.includes("XAUUSD") && lastPrice < 3000) {
+      // Gold in 2026 is ~$4000+. Price < $3000 indicates unit test stub or stale 2024 cache.
+      return false;
+    }
+    if (key.includes("BTCUSD") && lastPrice < 10000) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function cacheGet<T>(key: string): T | null {
   const now = Date.now();
   const mem = memory.get(key) as CacheEntry<T> | undefined;
   if (mem) {
-    if (now - mem.savedAt < mem.ttlMs) {
+    const effectiveTtl = Math.min(mem.ttlMs ?? MAX_MARKET_DATA_TTL_MS, MAX_MARKET_DATA_TTL_MS);
+    if (now - mem.savedAt < effectiveTtl && isValidCacheEntry(key, mem.value)) {
       // LRU refresh: re-insert key to mark as recently used
       memory.delete(key);
       memory.set(key, mem);
       return mem.value;
     }
-    // Expired entry
+    // Expired or invalid entry
     memory.delete(key);
   }
 
@@ -55,8 +89,15 @@ export function cacheGet<T>(key: string): T | null {
     if (!existsSync(fp)) return null;
     const raw = readFileSync(fp, "utf8");
     const parsed = JSON.parse(raw) as CacheEntry<T>;
-    if (now - parsed.savedAt >= parsed.ttlMs) return null;
-    
+    const effectiveTtl = Math.min(parsed.ttlMs ?? MAX_MARKET_DATA_TTL_MS, MAX_MARKET_DATA_TTL_MS);
+    // Poisoned entry (fake/stale price) — purge so it can never be served, even stale.
+    if (!isValidCacheEntry(key, parsed.value)) {
+      try { unlinkSync(fp); } catch { /* ignore */ }
+      return null;
+    }
+    // Expired but kept on disk so cacheGetStale/SWR can still serve it.
+    if (now - parsed.savedAt >= effectiveTtl) return null;
+
     memory.set(key, parsed);
     evictOldestIfNeeded();
     return parsed.value;
