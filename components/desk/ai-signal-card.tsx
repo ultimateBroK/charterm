@@ -533,7 +533,7 @@ export function AiSignalCard({
   const activeTier = result?.tierInfo
     ? result.tierInfo
     : result?.preScore
-      ? resolveSignalTier(result.preScore.net)
+      ? resolveSignalTier(result.preScore.score)
       : null;
 
   const totalScore = result?.preScore

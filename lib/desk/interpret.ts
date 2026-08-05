@@ -135,14 +135,12 @@ export type SignalTierInfo = {
   descEn: string;
 };
 
-export function resolveSignalTier(scoreOrNet: number): SignalTierInfo {
-  // Support both 0–100 Desk Score and legacy net score (-15 to +15)
-  const score =
-    scoreOrNet >= -15 && scoreOrNet <= 15
-      ? Math.round(50 + 50 * Math.max(-1, Math.min(1, scoreOrNet / 6)))
-      : Math.max(0, Math.min(100, Math.round(scoreOrNet)));
+export function resolveSignalTier(score: number): SignalTierInfo {
+  // Single 0–100 Desk Score scale only. Caller must pass score, not net.
+  // (0-100 score in 0-15 is strong_sell, not a net score.)
+  const s = Math.max(0, Math.min(100, Math.round(score)));
 
-  if (score >= 80) {
+  if (s >= 80) {
     return {
       tier: "strong_buy",
       signal: "buy",
@@ -156,7 +154,7 @@ export function resolveSignalTier(scoreOrNet: number): SignalTierInfo {
       descEn: "Very strong multi-layer bullish confluence across indicators & Price Action.",
     };
   }
-  if (score >= 65) {
+  if (s >= 65) {
     return {
       tier: "buy",
       signal: "buy",
@@ -170,7 +168,7 @@ export function resolveSignalTier(scoreOrNet: number): SignalTierInfo {
       descEn: "Moderate bullish confluence, buy bias prevailing.",
     };
   }
-  if (score >= 55) {
+  if (s >= 55) {
     return {
       tier: "weak_buy",
       signal: "wait",
@@ -184,7 +182,7 @@ export function resolveSignalTier(scoreOrNet: number): SignalTierInfo {
       descEn: "Mild bullish bias, insufficient confluence for safe entry.",
     };
   }
-  if (score <= 20) {
+  if (s <= 20) {
     return {
       tier: "strong_sell",
       signal: "sell",
@@ -198,7 +196,7 @@ export function resolveSignalTier(scoreOrNet: number): SignalTierInfo {
       descEn: "Very strong multi-layer bearish confluence across indicators & Price Action.",
     };
   }
-  if (score <= 35) {
+  if (s <= 35) {
     return {
       tier: "sell",
       signal: "sell",
@@ -212,7 +210,7 @@ export function resolveSignalTier(scoreOrNet: number): SignalTierInfo {
       descEn: "Moderate bearish confluence, sell bias prevailing.",
     };
   }
-  if (score <= 44) {
+  if (s <= 44) {
     return {
       tier: "weak_sell",
       signal: "wait",
@@ -1444,7 +1442,7 @@ export async function interpretDeskAnalysis(
 ): Promise<InterpretSignalResult> {
   const locale: Locale = input.locale === "en" ? "en" : "vi";
   const pre = scoreMarketConfluence(input);
-  const tierInfo = resolveSignalTier(pre.net);
+  const tierInfo = resolveSignalTier(pre.score);
   const ctx = compactContext(input, pre);
   const lang =
     locale === "vi"
