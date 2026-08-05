@@ -147,15 +147,16 @@ export const economicCalendarTool = tool({
       z.object({ error: z.string() }),
     ]),
   ),
-  execute: async ({
-    currencies,
-    minImpact,
-    symbol,
-    scope,
-    fromDate,
-    toDate,
-    limit,
-  }) => {
+  execute: async (args: z.infer<typeof InputSchema>) => {
+    const {
+      currencies,
+      minImpact,
+      symbol,
+      scope,
+      fromDate,
+      toDate,
+      limit,
+    } = args;
     const result = await fetchEconomicCalendar();
     if ("error" in result) return { error: result.error };
 

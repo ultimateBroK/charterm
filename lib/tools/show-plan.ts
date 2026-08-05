@@ -28,7 +28,8 @@ export const showPlanTool = tool({
     "Displays a visual problem-solving workflow & step-by-step plan in the chat UI before executing tools for complex user questions.",
   inputSchema: zodSchema(InputSchema),
   outputSchema: zodSchema(SerializablePlanSchema),
-  execute: async ({ id, title, description, steps }) => {
+  execute: async (args: z.infer<typeof InputSchema>) => {
+    const { id, title, description, steps } = args;
     return {
       id: id || `plan-${Date.now()}`,
       title,

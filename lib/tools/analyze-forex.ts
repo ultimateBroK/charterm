@@ -276,7 +276,7 @@ export const analyzeForexTool = tool({
     "If user gives a start date (e.g. from 13/7), set fromDate=YYYY-MM-DD for CURRENT year. " +
     "Do not invent prices. For EMA/S/R/pivot/RSI/MACD/ADX set modules or intent=strategy|levels. " +
     "For ICT FVG/OB/BOS use forex_smc; for killzones detail use forex_session; for news use economic_calendar.",
-  inputSchema: (zodSchema as any)(AnalyzeInputSchema),
+  inputSchema: zodSchema(AnalyzeInputSchema),
   execute: async ({
     symbol,
     timeframe,

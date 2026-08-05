@@ -106,7 +106,7 @@ export const forexFullTool = tool({
       z.object({ error: z.string(), symbol: z.string().optional() }),
     ]),
   ),
-  execute: async (args, options) => {
+  execute: async (args: z.infer<typeof InputSchema>, options) => {
     const ltf = args.timeframe ?? "m15";
     const htf = args.htfTimeframe ?? defaultHtf(ltf);
     const scope = args.calendarScope ?? "today";

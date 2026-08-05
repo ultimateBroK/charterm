@@ -54,7 +54,8 @@ export const forexCorrelationTool = tool({
       z.object({ error: z.string() }),
     ]),
   ),
-  execute: async ({ symbols, timeframe, lookbackDays, fromDate, toDate }) => {
+  execute: async (args: z.infer<typeof InputSchema>) => {
+    const { symbols, timeframe, lookbackDays, fromDate, toDate } = args;
     const tf = (timeframe ?? "h1") as ForexTimeframe;
     const results = await Promise.all(
       symbols.map((symbol) =>

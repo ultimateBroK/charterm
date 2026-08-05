@@ -45,7 +45,8 @@ export const compareForexTool = tool({
       z.object({ error: z.string() }),
     ]),
   ),
-  execute: async ({ symbols, timeframe, fromDate, toDate, lookbackDays }) => {
+  execute: async (args: z.infer<typeof CompareInputSchema>) => {
+    const { symbols, timeframe, fromDate, toDate, lookbackDays } = args;
     const tf = (timeframe ?? "h1") as ForexTimeframe;
     const results = await Promise.all(
       symbols.map((symbol) =>
