@@ -39,6 +39,7 @@
     ".pixi",
     ".cache",
     "components/tool-ui/weather-widget/generated/**",
-    "**/*.test.ts"
+    "**/*.test.ts",
+    "scripts/test-model-speed.ts"
   ]
 }

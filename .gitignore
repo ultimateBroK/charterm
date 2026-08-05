@@ -29,6 +29,7 @@ codedb.snapshot
 /.cache
 /indi-pine/1.pine
 .agents/
+.codedbrc
 
 # debug
 npm-debug.log*
