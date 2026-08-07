@@ -2,6 +2,7 @@
 
 import "@assistant-ui/react-markdown/styles/dot.css";
 
+import { AuiProvider, useAui } from "@assistant-ui/react";
 import {
   type CodeHeaderProps,
   type StreamdownTextComponents,
@@ -135,21 +136,24 @@ const useCopyToClipboard = ({
 // ── MarkdownText ──────────────────────────────────────────────────────────────
 
 const MarkdownTextImpl = () => {
+  const aui = useAui();
   return (
-    <StreamdownTextPrimitive
-      containerClassName="aui-md"
-      components={{
-        ...defaultComponents,
-        SyntaxHighlighter: CustomSyntaxHighlighter,
-        CodeHeader,
-      } as StreamdownTextComponents}
-      componentsByLanguage={{
-        mermaid: { SyntaxHighlighter: MermaidDiagram },
-      }}
-      controls={false}
-      caret="block"
-      defer
-    />
+    <AuiProvider value={aui}>
+      <StreamdownTextPrimitive
+        containerClassName="aui-md"
+        components={{
+          ...defaultComponents,
+          SyntaxHighlighter: CustomSyntaxHighlighter,
+          CodeHeader,
+        } as StreamdownTextComponents}
+        componentsByLanguage={{
+          mermaid: { SyntaxHighlighter: MermaidDiagram },
+        }}
+        controls={false}
+        caret="block"
+        defer
+      />
+    </AuiProvider>
   );
 };
 
