@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 
-import { kvGet, kvRemove, kvSet } from "@/lib/db/sqlite";
+import { kvGet, kvGetFallback, kvGetMergedThreads, kvRemove, kvSet } from "@/lib/db/sqlite";
 
 export const runtime = "nodejs";
 
@@ -20,8 +20,34 @@ export async function GET(req: NextRequest) {
   if (!key) {
     return Response.json({ error: "key required", code: "VALIDATION" }, { status: 400 });
   }
+
   const scopedKey = getScopedKey(req, key);
-  return Response.json({ value: kvGet(scopedKey) });
+  let value = kvGet(scopedKey);
+
+  if (key === "chat-lab:threads") {
+    let parsed: unknown[] = [];
+    try {
+      if (value) parsed = JSON.parse(value);
+    } catch {
+      /* ignore */
+    }
+
+    if (!value || (Array.isArray(parsed) && parsed.length === 0)) {
+      const merged = kvGetMergedThreads("chat-lab:threads");
+      if (merged) {
+        value = merged;
+        kvSet(scopedKey, merged);
+      }
+    }
+  } else if (!value) {
+    const fallback = kvGetFallback(key);
+    if (fallback) {
+      value = fallback;
+      kvSet(scopedKey, fallback);
+    }
+  }
+
+  return Response.json({ value });
 }
 
 export async function PUT(req: NextRequest) {

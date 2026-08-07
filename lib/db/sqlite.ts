@@ -87,3 +87,38 @@ export function kvList(prefix: string): Array<{ key: string; value: string }> {
     .prepare("SELECT key, value FROM kv WHERE key LIKE ? ORDER BY key")
     .all(`${prefix}%`) as Array<{ key: string; value: string }>;
 }
+
+export function kvGetFallback(keySuffix: string): string | null {
+  const row = getDb()
+    .prepare(
+      "SELECT value FROM kv WHERE key LIKE ? OR key LIKE ? ORDER BY updated_at DESC LIMIT 1",
+    )
+    .get(`%:${keySuffix}`, `%${keySuffix}`) as { value: string } | undefined;
+  return row?.value ?? null;
+}
+
+export function kvGetMergedThreads(keySuffix: string = "chat-lab:threads"): string | null {
+  const rows = getDb()
+    .prepare("SELECT value FROM kv WHERE key LIKE ? ORDER BY updated_at DESC")
+    .all(`%:${keySuffix}`) as Array<{ value: string }>;
+
+  const map = new Map<string, any>();
+  for (const r of rows) {
+    try {
+      const arr = JSON.parse(r.value);
+      if (Array.isArray(arr)) {
+        for (const item of arr) {
+          if (item && item.remoteId && !map.has(item.remoteId)) {
+            map.set(item.remoteId, item);
+          }
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (map.size === 0) return null;
+  return JSON.stringify(Array.from(map.values()));
+}
+
