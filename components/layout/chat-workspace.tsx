@@ -109,8 +109,8 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
 
     const onMouseUp = () => {
       setIsResizing(false);
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
+      globalThis.removeEventListener("mousemove", onMouseMove);
+      globalThis.removeEventListener("mouseup", onMouseUp);
       try {
         localStorage.setItem(CHAT_LIST_WIDTH_KEY, String(width));
       } catch {
@@ -118,8 +118,8 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
       }
     };
 
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
+    globalThis.addEventListener("mousemove", onMouseMove);
+    globalThis.addEventListener("mouseup", onMouseUp);
   };
 
   return (
@@ -237,11 +237,11 @@ function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
     if (normalizedMainId && (messagesCount > 0 || normalizedInitialId === normalizedMainId)) {
       const targetPath = `/chat/${normalizedMainId}`;
       if (pathname !== targetPath) {
-        window.history.replaceState(null, "", targetPath);
+        globalThis.history.replaceState(null, "", targetPath);
       }
     } else {
       if (pathname !== "/chat" && pathname.startsWith("/chat/")) {
-        window.history.replaceState(null, "", "/chat");
+        globalThis.history.replaceState(null, "", "/chat");
       }
     }
   }, [normalizedMainId, messagesCount, pathname, isLoading, normalizedInitialId]);

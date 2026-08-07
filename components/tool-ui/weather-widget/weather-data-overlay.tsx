@@ -221,9 +221,9 @@ export function WeatherDataOverlay({
     if (
       pendingGlowFrameRef.current !== null &&
       typeof window !== "undefined" &&
-      typeof window.cancelAnimationFrame === "function"
+      typeof globalThis.cancelAnimationFrame === "function"
     ) {
-      window.cancelAnimationFrame(pendingGlowFrameRef.current);
+      globalThis.cancelAnimationFrame(pendingGlowFrameRef.current);
     }
 
     pendingGlowFrameRef.current = null;
@@ -239,14 +239,14 @@ export function WeatherDataOverlay({
 
       if (
         typeof window === "undefined" ||
-        typeof window.requestAnimationFrame !== "function"
+        typeof globalThis.requestAnimationFrame !== "function"
       ) {
         pendingGlowStateRef.current = null;
         commitGlowState(nextState);
         return;
       }
 
-      pendingGlowFrameRef.current = window.requestAnimationFrame(() => {
+      pendingGlowFrameRef.current = globalThis.requestAnimationFrame(() => {
         pendingGlowFrameRef.current = null;
         const pendingState = pendingGlowStateRef.current;
         pendingGlowStateRef.current = null;

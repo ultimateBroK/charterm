@@ -418,7 +418,7 @@ export function saveAllBacktestRecords(records: BacktestRecord[]) {
   try {
     const json = JSON.stringify(records);
     localStorage.setItem(STORAGE_KEY, json);
-    window.dispatchEvent(new CustomEvent("desk_backtest_updated", { detail: records }));
+    globalThis.dispatchEvent(new CustomEvent("desk_backtest_updated", { detail: records }));
     fetch("/api/storage", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },

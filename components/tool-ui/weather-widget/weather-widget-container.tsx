@@ -35,19 +35,19 @@ export function WeatherWidget({
     }
 
     return (
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
+      globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
     );
   });
 
   useEffect(() => {
     if (
       typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
+      typeof globalThis.matchMedia !== "function"
     ) {
       return;
     }
 
-    const mediaQueryList = window.matchMedia(
+    const mediaQueryList = globalThis.matchMedia(
       "(prefers-reduced-motion: reduce)",
     );
     setPrefersReducedMotion(mediaQueryList.matches);

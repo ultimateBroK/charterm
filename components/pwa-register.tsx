@@ -7,9 +7,9 @@ export function PwaRegister() {
     if (
       typeof window !== "undefined" &&
       "serviceWorker" in navigator &&
-      (window.location.protocol === "https:" ||
-        window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1")
+      (globalThis.location.protocol === "https:" ||
+        globalThis.location.hostname === "localhost" ||
+        globalThis.location.hostname === "127.0.0.1")
     ) {
       navigator.serviceWorker
         .register("/sw.js")

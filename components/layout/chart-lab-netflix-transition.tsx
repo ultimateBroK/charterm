@@ -14,7 +14,7 @@ export function ChartLabNetflixTransition({ onComplete }: ChartLabNetflixTransit
   useEffect(() => {
     // Play Web Audio Chart Lab Entrance Chime
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx = globalThis.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
         const ctx = new AudioCtx();
         const osc = ctx.createOscillator();

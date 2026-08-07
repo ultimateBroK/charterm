@@ -119,9 +119,9 @@ export function useTradeJournalAutoSync(options?: { enabled?: boolean }) {
       });
     }
 
-    window.addEventListener("desk_backtest_updated", handleRecordsUpdated);
+    globalThis.addEventListener("desk_backtest_updated", handleRecordsUpdated);
     return () => {
-      window.removeEventListener("desk_backtest_updated", handleRecordsUpdated);
+      globalThis.removeEventListener("desk_backtest_updated", handleRecordsUpdated);
     };
   }, [enabled]);
 

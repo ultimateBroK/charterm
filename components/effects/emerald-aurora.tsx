@@ -152,7 +152,7 @@ export function EmeraldAurora({
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mq = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
     const onChange = () => setReducedMotion(mq.matches);
     mq.addEventListener("change", onChange);
@@ -194,7 +194,7 @@ export function EmeraldAurora({
         program.uniforms.uResolution.value = [width, height];
       }
     }
-    window.addEventListener("resize", resize);
+    globalThis.addEventListener("resize", resize);
 
     const geometry = new Triangle(gl);
     if (geometry.attributes.uv) {
@@ -257,7 +257,7 @@ export function EmeraldAurora({
 
     return () => {
       cancelAnimationFrame(animateId);
-      window.removeEventListener("resize", resize);
+      globalThis.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
       ro?.disconnect();
       if (gl.canvas.parentNode === ctn) {

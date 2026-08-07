@@ -80,8 +80,8 @@ export function BacktestPageComponent() {
     function handleUpdated() {
       refreshRecords();
     }
-    window.addEventListener("desk_backtest_updated", handleUpdated);
-    return () => window.removeEventListener("desk_backtest_updated", handleUpdated);
+    globalThis.addEventListener("desk_backtest_updated", handleUpdated);
+    return () => globalThis.removeEventListener("desk_backtest_updated", handleUpdated);
   }, [refreshRecords]);
 
   // Filter records strictly by current tab

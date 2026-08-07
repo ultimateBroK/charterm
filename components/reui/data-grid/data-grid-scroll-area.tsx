@@ -230,7 +230,7 @@ function DataGridScrollArea({
 
     const scheduleSync = () => {
       cancelAnimationFrame(frame)
-      frame = window.requestAnimationFrame(syncCustomVerticalScrollbar)
+      frame = globalThis.requestAnimationFrame(syncCustomVerticalScrollbar)
     }
 
     const observer =

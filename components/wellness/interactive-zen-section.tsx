@@ -38,7 +38,7 @@ export function InteractiveZenSection() {
     } else {
       try {
         if (!audioCtxRef.current) {
-          audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+          audioCtxRef.current = new (globalThis.AudioContext || (window as any).webkitAudioContext)();
         }
         const ctx = audioCtxRef.current;
         if (ctx.state === "suspended") ctx.resume();

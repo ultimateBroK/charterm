@@ -827,7 +827,7 @@ function DateSelectorDayPicker({
           selected={selected as DateRange | undefined}
           onSelect={handleSelect as (range: DateRange | undefined) => void}
           numberOfMonths={isMobile ? 1 : showTwoMonths ? 2 : 1}
-          showOutsideDays={true}
+          showOutsideDays
           weekStartsOn={weekStartsOn}
           formatters={formatters}
           className="w-full shrink-0 p-0"
@@ -847,7 +847,7 @@ function DateSelectorDayPicker({
           selected={selected as Date | undefined}
           onSelect={handleSelect as (date: Date | undefined) => void}
           numberOfMonths={isMobile ? 1 : showTwoMonths ? 2 : 1}
-          showOutsideDays={true}
+          showOutsideDays
           weekStartsOn={weekStartsOn}
           formatters={formatters}
           className="w-full shrink-0 p-0"

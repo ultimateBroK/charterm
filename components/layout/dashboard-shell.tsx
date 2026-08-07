@@ -108,7 +108,7 @@ export function DashboardShell({
 
     const timer = setTimeout(() => setEnableTransition(true), 150);
 
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mq = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
     setReduceMotion(mq.matches);
     const onChange = () => setReduceMotion(mq.matches);
     mq.addEventListener("change", onChange);
@@ -165,8 +165,8 @@ export function DashboardShell({
 
     const onMouseUp = () => {
       setIsResizing(false);
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
+      globalThis.removeEventListener("mousemove", onMouseMove);
+      globalThis.removeEventListener("mouseup", onMouseUp);
       setSidebarWidth((latestWidth) => {
         try {
           localStorage.setItem(SIDEBAR_WIDTH_KEY, String(latestWidth));
@@ -177,8 +177,8 @@ export function DashboardShell({
       });
     };
 
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
+    globalThis.addEventListener("mousemove", onMouseMove);
+    globalThis.addEventListener("mouseup", onMouseUp);
   };
 
   // Standalone Zen Space bypass (after all hooks are declared)

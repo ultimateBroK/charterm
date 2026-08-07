@@ -14,7 +14,7 @@ export function NetflixTransition({ onComplete }: NetflixTransitionProps) {
   useEffect(() => {
     // Play Web Audio Zen Intro Chime safely on client
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx = globalThis.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
         const ctx = new AudioCtx();
         const osc = ctx.createOscillator();

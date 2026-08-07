@@ -115,12 +115,12 @@ export function CalendarPage() {
   // Scroll next event into view when scope changes / data loads
   useEffect(() => {
     if (!data || loading) return;
-    const id = window.setTimeout(() => {
+    const id = globalThis.setTimeout(() => {
       document
         .getElementById("cal-next")
         ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }, 120);
-    return () => window.clearTimeout(id);
+    return () => globalThis.clearTimeout(id);
   }, [data, scope, loading, impacts, ccySelected]);
 
   return (

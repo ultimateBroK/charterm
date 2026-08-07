@@ -1002,7 +1002,7 @@ function SelectOptionsPopover<T = unknown>({
             ref={inputRef}
             role="combobox"
             aria-autocomplete="list"
-            aria-expanded={true}
+            aria-expanded
             aria-haspopup="listbox"
             aria-controls={`${baseId}-listbox`}
             aria-activedescendant={
@@ -1485,7 +1485,7 @@ function FilterSubmenuContent<T = unknown>({
             ref={inputRef}
             role="combobox"
             aria-autocomplete="list"
-            aria-expanded={true}
+            aria-expanded
             aria-haspopup="listbox"
             aria-controls={`${baseId}-listbox`}
             aria-activedescendant={
@@ -1671,8 +1671,8 @@ export function Filters<T = unknown>({
       }
     }
 
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
+    globalThis.addEventListener("keydown", handleKeyDown)
+    return () => globalThis.removeEventListener("keydown", handleKeyDown)
   }, [enableShortcut, shortcutKey, addFilterOpen])
 
   useEffect(() => {
