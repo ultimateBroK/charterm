@@ -2,11 +2,13 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
+  BookOpenIcon,
   CalendarIcon,
   CandlestickChartIcon,
   ClockIcon,
   DumbbellIcon,
   FlaskConicalIcon,
+  GitBranchPlusIcon,
   GitCompareArrowsIcon,
   LayoutDashboardIcon,
   ListIcon,
@@ -40,6 +42,8 @@ export const DESK_NAV: NavItem[] = [
   { href: "/calendar", key: "calendar", icon: CalendarIcon },
   { href: "/sessions", key: "sessions", icon: ClockIcon },
   { href: "/chat", key: "chat", icon: MessageSquareIcon },
+  { href: "/canvas", key: "canvas", icon: GitBranchPlusIcon },
+  { href: "/notebook", key: "notebook", icon: BookOpenIcon },
 ];
 
 function isActive(pathname: string, item: NavItem) {

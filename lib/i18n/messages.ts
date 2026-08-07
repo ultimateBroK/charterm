@@ -17,6 +17,8 @@ export type Messages = {
     zen: string;
     gym: string;
     chat: string;
+    canvas: string;
+    notebook: string;
     desk: string;
     primary: string;
   };
@@ -572,6 +574,8 @@ const en: Messages = {
     zen: "Zen Space",
     gym: "Gym Workout",
     chat: "Chat",
+    canvas: "Canvas",
+    notebook: "Notebook",
     desk: "Desk",
     primary: "Primary navigation",
   },
@@ -1140,6 +1144,8 @@ const vi: Messages = {
     zen: "Zen Space",
     gym: "Gym Workout",
     chat: "Trò chuyện",
+    canvas: "Sơ đồ",
+    notebook: "Sổ tay",
     desk: "Desk",
     primary: "Điều hướng chính",
   },

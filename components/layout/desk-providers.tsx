@@ -35,6 +35,9 @@ function TradeJournalAutoTracker() {
 export function DeskProviders({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/";
   const isChatRoute = pathname.startsWith("/chat");
+  const isCanvasRoute = pathname.startsWith("/canvas");
+  const isNotebookRoute = pathname.startsWith("/notebook");
+  const fullViewportMode = isChatRoute || isCanvasRoute || isNotebookRoute;
 
   const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
   const [ready, setReady] = useState(false);
@@ -65,7 +68,7 @@ export function DeskProviders({ children }: { children: ReactNode }) {
       <I18nProvider locale={DEFAULT_LAB_SETTINGS.locale}>
         <TradeJournalAutoTracker />
         <DashboardShell
-          contentMode={isChatRoute ? "chat" : "desk"}
+          contentMode={fullViewportMode ? "chat" : "desk"}
           settings={DEFAULT_LAB_SETTINGS}
           onSettingsChange={onSettingsChange}
         >
@@ -84,7 +87,7 @@ export function DeskProviders({ children }: { children: ReactNode }) {
     >
       <TradeJournalAutoTracker />
       <DashboardShell
-        contentMode={isChatRoute ? "chat" : "desk"}
+        contentMode={fullViewportMode ? "chat" : "desk"}
         settings={settings}
         onSettingsChange={onSettingsChange}
       >
