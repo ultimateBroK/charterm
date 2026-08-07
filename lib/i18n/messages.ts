@@ -512,6 +512,52 @@ export type Messages = {
     manageOptions: string;
     entryDateTime: string;
   };
+  canvasUI: {
+    paletteTitle: string;
+    paletteBlocks: string;
+    paletteTemplates: string;
+    nodeText: string;
+    nodeSticky: string;
+    nodeGroup: string;
+    nodeImage: string;
+    nodeDatabase: string;
+    nodeSquare: string;
+    nodeCircle: string;
+    nodeDiamond: string;
+    tplFlowchart: string;
+    tplErd: string;
+    tplMindmap: string;
+    undo: string;
+    redo: string;
+    layoutTB: string;
+    layoutLR: string;
+    edgeType: string;
+    snap: string;
+    snapOn: string;
+    snapOff: string;
+    bg: string;
+    fitView: string;
+    delete: string;
+    importJSON: string;
+    exportJSON: string;
+    contextAddNode: string;
+    contextDuplicate: string;
+    contextDelete: string;
+    contextLayoutTB: string;
+    contextLayoutLR: string;
+    contextFitView: string;
+    contextExport: string;
+    nodeStickyPlaceholder: string;
+    nodeTextPlaceholder: string;
+    nodeGroupTitle: string;
+    nodeImagePlaceholder: string;
+    nodeImageSave: string;
+    nodeDbTitle: string;
+    nodeDbAddCol: string;
+    edgeLabelDefault: string;
+    edgeEditTooltip: string;
+    edgeDeleteTooltip: string;
+  };
 };
 
 const en: Messages = {
@@ -1033,6 +1079,52 @@ const en: Messages = {
     largestWinLoss: "Largest Win / Loss",
     manageOptions: "More Options",
     entryDateTime: "Entry Date & Time",
+  },
+  canvasUI: {
+    paletteTitle: "Canvas Palette",
+    paletteBlocks: "Canvas Node Blocks",
+    paletteTemplates: "Preset Templates",
+    nodeText: "Text Block",
+    nodeSticky: "Sticky Note",
+    nodeGroup: "Group Container",
+    nodeImage: "Image Card",
+    nodeDatabase: "Database Table (ERD)",
+    nodeSquare: "Square Shape",
+    nodeCircle: "Circle Shape",
+    nodeDiamond: "Diamond Shape",
+    tplFlowchart: "Flowchart Process",
+    tplErd: "Database ERD Map",
+    tplMindmap: "Mindmap Ideas",
+    undo: "Undo",
+    redo: "Redo",
+    layoutTB: "Layout Vertical",
+    layoutLR: "Layout Horizontal",
+    edgeType: "Edge:",
+    snap: "Snap:",
+    snapOn: "On",
+    snapOff: "Off",
+    bg: "Bg:",
+    fitView: "Fit View",
+    delete: "Delete",
+    importJSON: "Import JSON",
+    exportJSON: "Export JSON",
+    contextAddNode: "Add Node Block",
+    contextDuplicate: "Duplicate Node",
+    contextDelete: "Delete Node",
+    contextLayoutTB: "Auto Layout Vertical",
+    contextLayoutLR: "Auto Layout Horizontal",
+    contextFitView: "Fit View Screen",
+    contextExport: "Export JSON File",
+    nodeStickyPlaceholder: "Sticky note...",
+    nodeTextPlaceholder: "Double click to edit text...",
+    nodeGroupTitle: "Group Container",
+    nodeImagePlaceholder: "Enter Image URL",
+    nodeImageSave: "Save Image",
+    nodeDbTitle: "Database Table",
+    nodeDbAddCol: "Add Column",
+    edgeLabelDefault: "Connect",
+    edgeEditTooltip: "Double click to edit label",
+    edgeDeleteTooltip: "Delete Connection",
   },
 };
 
@@ -1556,6 +1648,52 @@ const vi: Messages = {
     largestWinLoss: "Thắng / Thua Lớn Nhất",
     manageOptions: "Tùy Chọn Khác",
     entryDateTime: "Thời gian vào lệnh",
+  },
+  canvasUI: {
+    paletteTitle: "Canvas Palette",
+    paletteBlocks: "Khối Node Canvas",
+    paletteTemplates: "Sơ đồ mẫu (Templates)",
+    nodeText: "Văn bản (Text)",
+    nodeSticky: "Sticky Ghi Chú",
+    nodeGroup: "Nhóm Container",
+    nodeImage: "Hình ảnh (Image)",
+    nodeDatabase: "Bảng dữ liệu (ERD)",
+    nodeSquare: "Hình vuông",
+    nodeCircle: "Hình tròn",
+    nodeDiamond: "Hình thoi",
+    tplFlowchart: "Flowchart Quy Trình",
+    tplErd: "Sơ đồ ERD Database",
+    tplMindmap: "Mindmap Ý Tưởng",
+    undo: "Hoàn tác",
+    redo: "Làm lại",
+    layoutTB: "Layout Dọc",
+    layoutLR: "Layout Ngang",
+    edgeType: "Dây:",
+    snap: "Snap:",
+    snapOn: "Bật",
+    snapOff: "Tắt",
+    bg: "Nền:",
+    fitView: "Vừa màn",
+    delete: "Xóa",
+    importJSON: "Nhập JSON",
+    exportJSON: "Xuất JSON",
+    contextAddNode: "Thêm Node",
+    contextDuplicate: "Nhân bản (Duplicate)",
+    contextDelete: "Xóa Node",
+    contextLayoutTB: "Sắp xếp Dọc (Auto Layout)",
+    contextLayoutLR: "Sắp xếp Ngang (Auto Layout)",
+    contextFitView: "Vừa màn hình (Fit View)",
+    contextExport: "Xuất file JSON",
+    nodeStickyPlaceholder: "Ghi chú sticky...",
+    nodeTextPlaceholder: "Nhấp đôi để nhập văn bản...",
+    nodeGroupTitle: "Nhóm Container",
+    nodeImagePlaceholder: "Nhập URL hình ảnh",
+    nodeImageSave: "Lưu Ảnh",
+    nodeDbTitle: "Bảng dữ liệu",
+    nodeDbAddCol: "Thêm cột mới",
+    edgeLabelDefault: "Nối",
+    edgeEditTooltip: "Nhấp đôi để chỉnh sửa nhãn",
+    edgeDeleteTooltip: "Xóa đường nối",
   },
 };
 
