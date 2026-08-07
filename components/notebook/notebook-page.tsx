@@ -16,16 +16,17 @@ export function NotebookPage() {
   );
 
   return (
-    <div className="flex h-full w-full overflow-hidden">
+    <div className="flex h-full w-full gap-3 p-3 md:gap-4 md:p-4 overflow-hidden bg-background">
       <NotebookSidebar
         activeDate={activeDate}
         onSelectDate={handleSelectDate}
-        className="w-[260px] shrink-0"
+        className="w-[260px] md:w-[280px] shrink-0"
       />
       <NotebookEditor
         date={activeDate}
-        className="flex-1"
+        className="flex-1 min-w-0"
       />
     </div>
   );
 }
+
