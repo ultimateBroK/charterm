@@ -1,11 +1,9 @@
-import "jsr:@std/dotenv/load";
-
-const API_KEY = Deno.env.get("QWEN_API_KEY") || Deno.env.get("ALIYUN_API_KEY") || "";
+const API_KEY = process.env.QWEN_API_KEY || process.env.ALIYUN_API_KEY || "";
 const BASE_URL = "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1";
 
 if (!API_KEY) {
   console.error("❌ Missing QWEN_API_KEY in environment or .env.local!");
-  Deno.exit(1);
+  process.exit(1);
 }
 
 const PROMPT = "Các bài viết phân tích kỹ thuật nhận định như nào về hướng đi sắp tới của Vàng?";

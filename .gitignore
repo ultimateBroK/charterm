@@ -30,6 +30,8 @@ codedb.snapshot
 /indi-pine/1.pine
 .agents/
 .codedbrc
+.opencode/
+graphify-out/
 
 # debug
 npm-debug.log*

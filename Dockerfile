@@ -4,12 +4,12 @@
 #
 # Requires DEEPSEEK_API_KEY at runtime (never bake secrets into the image).
 
-FROM denoland/deno:debian-2.1.9 AS deps
+FROM oven/bun:1 AS deps
 WORKDIR /app
-COPY package.json deno.json deno.lock .npmrc ./
-RUN deno install
+COPY package.json bun.lock .npmrc ./
+RUN bun install --frozen-lockfile
 
-FROM denoland/deno:debian-2.1.9 AS builder
+FROM oven/bun:1 AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -19,7 +19,7 @@ ARG NEXT_PUBLIC_DEEPSEEK_MODEL=deepseek-v4-flash
 ENV NEXT_PUBLIC_BRAND_ID=$NEXT_PUBLIC_BRAND_ID
 ENV NEXT_PUBLIC_DEEPSEEK_MODEL=$NEXT_PUBLIC_DEEPSEEK_MODEL
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN deno task build
+RUN bun run build
 
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app
@@ -38,8 +38,7 @@ RUN groupadd --system --gid 1001 nodejs \
 
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/deno.json ./deno.json
-COPY --from=builder /app/deno.lock ./deno.lock
+COPY --from=builder /app/bun.lock ./bun.lock
 COPY --from=builder /app/.npmrc ./.npmrc
 COPY --from=builder /app/next.config.js ./next.config.js
 # drizzle-kit migrations are applied at startup by lib/db/migrate.ts

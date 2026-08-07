@@ -129,12 +129,12 @@ function runDist() {
   runCheck();
 
   section("Production build");
-  const build = spawnSync("deno", ["task", "build"], {
+  const build = spawnSync("bun", ["run", "build"], {
     cwd: ROOT,
     stdio: "inherit",
     env: process.env,
   });
-  if (build.status !== 0) fail("deno task build failed");
+  if (build.status !== 0) fail("bun run build failed");
 
   section("Write dist metadata");
   mkdirSync(DIST_META, { recursive: true });
@@ -168,7 +168,7 @@ function runDist() {
 
   console.log("\nDist packaging complete.");
   console.log("  Next: docker build -t chat-lab:local .");
-  console.log("  Or:   deno task start\n");
+  console.log("  Or:   bun start\n");
 }
 
 const mode = parseMode(process.argv);

@@ -22,3 +22,4 @@ googlenewsdecoder = ">=0.1.7, <0.2"
 trafilatura = ">=2.2.0, <3"
 fastembed = ">=0.8.0, <0.9"
 nltk = ">=3.10.1, <4"
+graphifyy = { version = ">=0.8.47, <0.9", extras = ["mcp"] }

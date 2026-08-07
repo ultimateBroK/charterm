@@ -92,17 +92,17 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 ## Scripts
 
 ```bash
-deno task dev            # Next.js dev server
-deno task build          # production build
-deno task typecheck      # tsc --noEmit
-deno task test           # unit + forex tests
-deno task test:forex     # forex domain unit tests
-deno task test:gate      # Gate TradFi provider tests
-deno task seed:forex     # seed forex history data
-deno task db:clean       # wipe SQLite chat + re-seed XAUUSD watchlist
-deno task package:brand  # list 6 logo/brand presets
-deno task package:check  # brand + model + path hygiene
-deno task package:dist   # production build + dist-meta/product.json
+bun dev              # Next.js dev server
+bun run build        # production build
+bun typecheck        # tsc --noEmit
+bun test             # unit + forex tests
+bun test:forex       # forex domain unit tests
+bun test:gate        # Gate TradFi provider tests
+bun run seed:forex   # seed forex history data
+bun run db:clean     # wipe SQLite chat + re-seed XAUUSD watchlist
+bun run package:brand  # list 6 logo/brand presets
+bun run package:check  # brand + model + path hygiene
+bun run package:dist   # production build + dist-meta/product.json
 ```
 
 ### Python Scripts (Pixi environment)
