@@ -152,15 +152,19 @@ function resolveStatus(
 }
 
 function volumeStrength(bars: OhlcBar[], breakIndex: number): number | undefined {
-  const vols = [0, 1, 2].map((k) => {
-    const b = bars[breakIndex - k];
-    return b?.volume ?? 0;
-  });
-  const sum = vols.reduce((a, b) => a + b, 0);
-  if (sum <= 0) return undefined;
-  const high = vols[0]! + vols[1]!;
-  const low = vols[2]!;
-  const max = Math.max(high, low);
-  if (max === 0) return 100;
-  return Number(((Math.min(high, low) / max) * 100).toFixed(1));
+  const lookback = Math.min(10, breakIndex);
+  if (lookback < 1) return undefined;
+  const breakVol = bars[breakIndex]?.volume ?? 0;
+  let sum = 0;
+  let count = 0;
+  for (let i = breakIndex - lookback; i < breakIndex; i++) {
+    const v = bars[i]?.volume;
+    if (v != null && v > 0) {
+      sum += v;
+      count++;
+    }
+  }
+  if (count === 0 || breakVol <= 0) return undefined;
+  const avg = sum / count;
+  return Number(((breakVol / avg) * 100).toFixed(1));
 }

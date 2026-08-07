@@ -5,13 +5,18 @@ import type { FvgZone } from "./types";
  * Fair Value Gap detection (3-candle imbalance).
  * Bullish: middle candle bullish AND high[i-1] < low[i+1]
  * Bearish: middle candle bearish AND low[i-1] > high[i+1]
+ *
+ * mitigationMethod:
+ *  - "wick"  (default): wick entering the gap zone marks mitigation
+ *  - "close": body close inside the gap zone marks mitigation (stricter)
  */
 export function detectFvg(
   bars: OhlcBar[],
-  options?: { decimals?: number; maxZones?: number },
+  options?: { decimals?: number; maxZones?: number; mitigationMethod?: "wick" | "close" },
 ): FvgZone[] {
   const decimals = options?.decimals ?? 5;
   const maxZones = options?.maxZones ?? 12;
+  const method = options?.mitigationMethod ?? "wick";
   const round = (n: number) => Number(n.toFixed(decimals));
   const zones: FvgZone[] = [];
 
@@ -28,7 +33,7 @@ export function detectFvg(
       let mitigated = false;
       let mitigatedIndex: number | undefined;
       for (let j = i + 2; j < bars.length; j++) {
-        if (bars[j]!.low <= top) {
+        if (method === "wick" ? bars[j]!.low <= top : bars[j]!.close <= top) {
           mitigated = true;
           mitigatedIndex = j;
           break;
@@ -49,7 +54,7 @@ export function detectFvg(
       let mitigated = false;
       let mitigatedIndex: number | undefined;
       for (let j = i + 2; j < bars.length; j++) {
-        if (bars[j]!.high >= bottom) {
+        if (method === "wick" ? bars[j]!.high >= bottom : bars[j]!.close >= bottom) {
           mitigated = true;
           mitigatedIndex = j;
           break;

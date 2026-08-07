@@ -28,6 +28,7 @@ export function analyzeSmc(
     closeBreak?: boolean;
     includeLiquidity?: boolean;
     includePremiumDiscount?: boolean;
+    fvgMitigationMethod?: "wick" | "close";
   },
 ): SmcAnalysisExtended {
   const swingLength = options?.swingLength ?? 5;
@@ -47,7 +48,7 @@ export function analyzeSmc(
     closeBreak: options?.closeBreak,
     decimals,
   });
-  const fvg = detectFvg(bars, { decimals });
+  const fvg = detectFvg(bars, { decimals, mitigationMethod: options?.fvgMitigationMethod });
   const orderBlocks = detectOrderBlocks(bars, swings, { decimals });
   const liquidity = includeLiquidity
     ? detectLiquidity(bars, swings, { decimals })
