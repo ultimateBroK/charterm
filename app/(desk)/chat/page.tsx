@@ -12,5 +12,5 @@ const ChatWorkspaceDynamic = dynamic(
 );
 
 export default function ChatRoute() {
-  return <ChatWorkspaceDynamic embedInDesk={true} />;
+  return <ChatWorkspaceDynamic embedInDesk />;
 }

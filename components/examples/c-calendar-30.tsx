@@ -32,7 +32,7 @@ export function Pattern() {
         <Button
           className="group/pick-date w-60 justify-between"
           id={id}
-          variant={"outline"}
+          variant="outline"
         >
           <span className={cn("truncate", date && "text-muted-foreground")}>
             {date ? format(date, "PPP") : "Pick a date and time"}
