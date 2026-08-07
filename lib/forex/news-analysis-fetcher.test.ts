@@ -81,7 +81,7 @@ describe("buildWebAnalysisModelBrief", () => {
     const brief = buildWebAnalysisModelBrief(
       result([article({ snippet: "", title: "Fallback Title" })]),
     );
-    assert.match(brief, /Content\/Snippet: Fallback Title/);
+    assert.match(brief, /Key Excerpt \(Trích đoạn bài báo\): "Fallback Title"/);
   });
 
   it("caps the article list at 10 entries", () => {
