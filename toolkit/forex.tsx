@@ -6,6 +6,7 @@ import {
   ForexAnalyzeRender,
   ForexCompareRender,
   ForexCorrelationRender,
+  ForexForecastRender,
   ForexFullRender,
   ForexSessionRender,
   ForexSmcRender,
@@ -47,6 +48,11 @@ export const forexToolkit: Toolkit = {
     type: "backend",
     display: "standalone",
     render: ForexCorrelationRender,
+  },
+  forex_forecast: {
+    type: "backend",
+    display: "standalone",
+    render: ForexForecastRender,
   },
   forex_web_analysis: {
     type: "backend",

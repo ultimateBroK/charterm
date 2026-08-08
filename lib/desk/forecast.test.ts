@@ -17,9 +17,14 @@ describe("forecast desk helpers", () => {
     assert.equal(parseForecastSymbol("!!!"), "XAUUSD");
   });
 
-  it("parseForecastSymbol: resolve alias hợp lệ (viết thường / crypto map)", () => {
+  it("parseForecastSymbol: resolve alias hợp lệ (viết thường / crypto map / indices)", () => {
     assert.equal(parseForecastSymbol("eurusd"), "EURUSD");
     assert.equal(parseForecastSymbol("XAUUSD"), "XAUUSD");
+    assert.equal(parseForecastSymbol("btcusd"), "BTCUSD");
+    assert.equal(parseForecastSymbol("usdjpy"), "USDJPY");
+    assert.equal(parseForecastSymbol("nas100"), "NAS100");
+    assert.equal(parseForecastSymbol("dxy"), "USIDX");
+    assert.equal(parseForecastSymbol("silver"), "XAGUSD");
   });
 
   it("parseFitLength: clamp trong [50, 400], fallback 100", () => {

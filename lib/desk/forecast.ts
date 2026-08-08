@@ -109,11 +109,7 @@ export async function buildDeskForecast(
     if (cached) return cached;
   }
 
-  const isXauOrMajor =
-    symbol === "XAUUSD" ||
-    symbol === "EURUSD" ||
-    symbol === "GBPUSD" ||
-    symbol === "AUDUSD";
+  const fetchDxy = symbol !== "USIDX";
 
   const [series, dxySeries] = await Promise.all([
     fetchForexSeries({
@@ -123,7 +119,7 @@ export async function buildDeskForecast(
       maxChartBars: FORECAST_MAX_BARS,
       bypassCache: options?.bypassCache,
     }),
-    isXauOrMajor
+    fetchDxy
       ? fetchForexSeries({
           symbol: "USIDX",
           timeframe,

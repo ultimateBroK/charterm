@@ -6,6 +6,7 @@ import { analyzeForexTool, minLookbackDaysForEma } from "./analyze-forex";
 import { compareForexTool } from "./compare-forex";
 import { economicCalendarTool } from "./economic-calendar";
 import { forexCorrelationTool } from "./forex-correlation";
+import { forexForecastTool } from "./forex-forecast";
 import { forexFullTool } from "./forex-full";
 import { forexWebAnalysisTool } from "./forex-news-analysis";
 import { forexSessionTool } from "./forex-session";
@@ -46,8 +47,8 @@ async function validate(
 
 // ── canned Gate klines (mimics tradfi/spot klines endpoint) ──────
 
-function makeGateKlines(count = 220, base = 2000, stepSec = 3600) {
-  const now = Math.floor(Date.now() / 1000);
+function makeGateKlines(count = 500, base = 2000, stepSec = 3600) {
+  const now = Math.floor(Date.now() / 3600) * 3600;
   const list = Array.from({ length: count }, (_, i) => {
     const t = now - (count - 1 - i) * stepSec;
     const drift = i * 0.4;
@@ -63,7 +64,7 @@ function makeGateKlines(count = 220, base = 2000, stepSec = 3600) {
       t,
     };
   });
-  return { label: "", data: { list } };
+  return { data: { list } };
 }
 
 /** fetch stub that serves Gate klines for any /klines request. */
@@ -601,5 +602,45 @@ describe("forexFullTool", () => {
       undefined as never,
     )) as { kind?: string };
     assert.equal(out.kind, "forex_full");
+  });
+});
+
+// ══════════════════════════════════════════════════════════════════
+//  forex_forecast
+// ══════════════════════════════════════════════════════════════════
+
+describe("forexForecastTool", () => {
+  it("returns instant help guidance for empty or help input without calling API", async () => {
+    const outHelp = (await forexForecastTool.execute!(
+      { symbol: "" },
+      EXEC_OPTS,
+    )) as { isHelp?: boolean; helpMessage?: string };
+    assert.equal(outHelp.isHelp, true);
+    assert.ok(outHelp.helpMessage?.includes("Hướng Dẫn Sử Dụng Forecast"));
+
+    const outHelpParam = (await forexForecastTool.execute!(
+      { symbol: "help" },
+      EXEC_OPTS,
+    )) as { isHelp?: boolean; helpMessage?: string };
+    assert.equal(outHelpParam.isHelp, true);
+  });
+
+  it("returns error for invalid symbol", async () => {
+    const outErr = (await forexForecastTool.execute!(
+      { symbol: "INVALID_PAIR_XYZ" },
+      EXEC_OPTS,
+    )) as { error?: string };
+    assert.ok(outErr.error?.includes("không hợp lệ"));
+  });
+
+  it("executes forecast and returns DeskForecastResponse envelope on valid symbol", async () => {
+    stubGate();
+    const out = (await forexForecastTool.execute!(
+      { symbol: "XAUUSD", timeframe: "h1" },
+      EXEC_OPTS,
+    )) as { kind?: string; data?: { symbol: string }; modelBrief?: string };
+    assert.equal(out.kind, "forex_forecast");
+    assert.equal(out.data?.symbol, "XAUUSD");
+    assert.ok(out.modelBrief?.includes("FORECAST XAUUSD"));
   });
 });

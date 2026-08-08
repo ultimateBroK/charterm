@@ -23,12 +23,14 @@ import { analyzeForexTool } from "@/lib/tools/analyze-forex";
 import { compareForexTool } from "@/lib/tools/compare-forex";
 import { economicCalendarTool } from "@/lib/tools/economic-calendar";
 import { forexCorrelationTool } from "@/lib/tools/forex-correlation";
+import { forexForecastTool } from "@/lib/tools/forex-forecast";
 import { forexSessionTool } from "@/lib/tools/forex-session";
 import { forexFullTool } from "@/lib/tools/forex-full";
 import { forexSmcTool } from "@/lib/tools/forex-smc";
 import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
 import { showPlanTool } from "@/lib/tools/show-plan";
 import { getWeatherTool } from "@/lib/tools/get-weather";
+import { getMarketStatusInfo } from "@/lib/forex/holiday-utils";
 import { parseImageWithMinerU } from "@/lib/ocr/mineru";
 
 export const maxDuration = 90;
@@ -238,7 +240,10 @@ export async function POST(req: Request) {
     year: "numeric",
   }).format(now).split("/").join("/");
 
-  const systemWithDate = `${SYSTEM_PROMPT}\n\nThời điểm hiện tại: ${dateUTC} ${timeUTC} UTC (${date7} ${time7} UTC+7). Đơn vị ngày hiển thị chuẩn: DD/MM/YYYY.\nGiờ MT5 server hiện tại: ${mt5DateStr} ${mt5Time} ${mt5Label}. Để đổi MT5 → UTC: trừ ${mt5OffsetHours}h. Để đổi MT5 → UTC+7: cộng ${7 - mt5OffsetHours}h.${system ? `\n\n${system}` : ""}`;
+  const marketStatus = getMarketStatusInfo(now);
+
+  const systemWithDate = `${SYSTEM_PROMPT}\n\nThời điểm hiện tại: ${dateUTC} ${timeUTC} UTC (${date7} ${time7} UTC+7) [${marketStatus.dayOfWeekVN}]. Đơn vị ngày hiển thị chuẩn: DD/MM/YYYY.\nGiờ MT5 server hiện tại: ${mt5DateStr} ${mt5Time} ${mt5Label}. Để đổi MT5 → UTC: trừ ${mt5OffsetHours}h. Để đổi MT5 → UTC+7: cộng ${7 - mt5OffsetHours}h.\n\n${marketStatus.summaryPromptText}${system ? `\n\n${system}` : ""}`;
+
 
 
   // ── MinerU Image Parsing & Message Normalization for DeepSeek / text-only models ──
@@ -381,6 +386,7 @@ export async function POST(req: Request) {
         [TOOLS.forexSmc]: forexSmcTool,
         [TOOLS.forexFull]: forexFullTool,
         [TOOLS.forexCorrelation]: forexCorrelationTool,
+        [TOOLS.forexForecast]: forexForecastTool,
         [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
         [TOOLS.showPlan]: showPlanTool,
       },

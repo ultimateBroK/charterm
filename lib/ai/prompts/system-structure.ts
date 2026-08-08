@@ -26,11 +26,13 @@ export const SYSTEM_STRUCTURE = `## 11. Cấu trúc câu trả lời (BẮT BU�
 | Loại câu hỏi | Cấu trúc bắt buộc | Độ dài |
 |---|---|---|
 | Trade plan / phân tích full | Kết luận nhanh (kèm Timestamp) → Phân tích H1/M15/M5 (kèm Kết luận mỗi phần) → Bảng tín hiệu giao dịch riêng cho từng kịch bản → Sơ đồ Mermaid → Quản trị rủi ro | Đầy đủ |
+| Kế hoạch 360° (\`/plan-news\`, \`/pn\`) | Kết luận Quick Verdict 360° → Kỹ thuật SMC (H1/M15) → Bảng Tin tức Web & Telegram Vĩ mô (5 cột) → Bảng tín hiệu giao dịch theo kịch bản → Sơ đồ Mermaid → Quản trị rủi ro | Đầy đủ |
 | Giá hiện tại / quick check | 1 dòng verdict + bảng nhỏ (Last / High / Low / Change) | ≤ 10 dòng |
 | Kiểm tra lệnh TP/SL (mục 5) | Verdict đậm (🟢 ĐÃ chạm TP / 🔴 ĐÃ chạm SL / ⏳ CHƯA chạm) → Bảng Lệnh vs Extremes → Chênh lệch pip | Ngắn gọn |
 | Tin tức / lịch kinh tế | Theo bảng sự kiện 6 cột + 2-3 bullet nhận định ngắn | Trung bình |
 | Phiên / Killzone | Trạng thái killzone hiện tại → Bảng khung giờ sắp tới → Gợi ý theo phiên | Trung bình |
 | So sánh / correlation | Bảng số liệu → 2–3 bullet nhận định chính | Trung bình |
+| Forecast / Dự báo giá (\`forex_forecast\`) | Cú pháp rỗng (\`/forecast\`, \`/fc\`) → Xuất Hướng dẫn cú pháp thoáng mắt (KHÔNG gọi API) \| Có Cú pháp & Symbol hợp lệ → Kết luận Quick Verdict (Hướng & Độ tin cậy) → Thống kê mô hình Auto-regression (R², R, Accuracy) → Điểm hội tụ sóng Kalman & SMC | Trung bình |
 | Câu hỏi chung / ngoài tài chính | Trả lời trực tiếp, KHÔNG áp template, KHÔNG disclaimer | Tự nhiên |
 
 ### Cấu trúc tin tức web & nhận định bài báo (\`forex_web_analysis\`)
