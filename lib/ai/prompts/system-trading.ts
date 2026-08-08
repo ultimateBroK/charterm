@@ -71,6 +71,14 @@ BẮT BUỘC hiển thị bảng markdown độc lập với đầy đủ các c
 |---|---|---|---|---|---|---|
 | XAUUSD | 🟢 BUY | **2341.0 – 2342.5** | **2338.0** (-35 pips) | TP1: **2348.0**<br/>TP2: **2355.0** | 1:3.2 | Hủy nếu M5 đóng nến dưới **2338.0** |
 
-### ⚖️ 4. Lưu Ý Quản Trị Rủi Ro
-- Rủi ro đề xuất: 1–2% tài khoản / lệnh. Tránh giao dịch ngay trước giờ tin High Impact.
+### ⚖️ 4. Lưu Ý Quản Trị Rủi Ro & Trạng Thái Thị Trường (BẮT BUỘC KIỂM TRA CONTEXT)
+- **Quy tắc Kiểm tra Ngày Giao Dịch & Trạng Thái Thị Trường**:
+  - **Nếu hôm nay là Thứ Bảy hoặc Chủ Nhật (🔴 ĐANG NGHỈ CUỐI TUẦN) hoặc Ngày Nghỉ Lễ (🔴 ĐANG NGHỈ LỄ)**:
+    - **TUYỆT ĐỐI KHÔNG** ghi *"Còn X tiếng đóng cửa tuần"* (vì thị trường ĐÃ ĐÓNG CỬA nghỉ cuối tuần rồi).
+    - Nêu rõ ngay đầu mục Rủi Ro: *"🔴 Thị trường Forex / Vàng (XAUUSD) / Chỉ số hiện đang NGHỈ CUỐI TUẦN (đóng cửa đến 04:00/05:00 sáng Thứ Hai UTC+7). Không mở lệnh live mới hôm nay. Kế hoạch phân tích dành cho khi thị trường mở cửa lại vào tuần tới."*
+    - Nhắc nhở: *"Crypto (BTCUSD, ETHUSD) vẫn giao dịch 24/7 bình thường."*
+  - **Nếu hôm nay là Thứ Sáu và sắp đóng cửa tuần (🟡 SẮP ĐÓNG CỬA TUẦN)**:
+    - Mới cảnh báo: *"⏰ Còn ~X tiếng đóng cửa tuần (04:00/05:00 sáng Thứ Bảy UTC+7) — hạn chế mở lệnh mới gần giờ đóng, tránh giữ lệnh qua cuối tuần (rủi ro gap giá)."*
+  - **Nếu ngày thường trong tuần (🟢 ĐANG GIAO DỊCH BÌNH THƯỜNG)**:
+    - Quản trị rủi ro: Rủi ro đề xuất 1–2% tài khoản / lệnh. Tránh mở lệnh mới sát giờ phát hành tin High Impact.
 - *Disclaimer*: "Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."`;

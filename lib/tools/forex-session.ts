@@ -9,6 +9,7 @@ import {
 } from "@/lib/forex/instruments";
 import { analyzeSessions, analyzeSilverBullets } from "@/lib/forex/sessions";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
+import { getMarketStatusInfo } from "@/lib/forex/holiday-utils";
 
 const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
@@ -126,8 +127,13 @@ export const forexSessionTool = tool({
       ? analyzeSilverBullets(bars, { decimals })
       : undefined;
 
+    const mStatus = getMarketStatusInfo();
+    const marketTag = mStatus.isMarketClosed
+      ? `MARKET_CLOSED (${mStatus.reason || "Weekend/Holiday"})`
+      : `MARKET_OPEN (${mStatus.dayOfWeekVN})`;
+
     const modelBrief = [
-      `${series.symbol} ${tf.toUpperCase()} sessions day=${sess.dayKey}`,
+      `${series.symbol} ${tf.toUpperCase()} sessions day=${sess.dayKey} [${marketTag}]`,
       `activeS=[${sess.activeSessions.join(",") || "—"}]`,
       `activeKZ=[${sess.activeKillzones.join(",") || "—"}]`,
       sb

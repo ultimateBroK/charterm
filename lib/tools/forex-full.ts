@@ -1,6 +1,7 @@
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
 
+import { getMarketStatusInfo } from "@/lib/forex/holiday-utils";
 import { supportedPairsHelp } from "@/lib/forex/instruments";
 import { analyzeForexTool } from "@/lib/tools/analyze-forex";
 import { economicCalendarTool } from "@/lib/tools/economic-calendar";
@@ -284,8 +285,13 @@ export const forexFullTool = tool({
       };
     }
 
+    const mStatus = getMarketStatusInfo();
+    const marketTag = mStatus.isMarketClosed
+      ? `MARKET_CLOSED (${mStatus.reason || "Weekend/Holiday"})`
+      : `MARKET_OPEN (${mStatus.dayOfWeekVN})`;
+
     const modelBriefParts = [
-      `FULL ${String(args.symbol).toUpperCase()} H1+M15+M5 (SMC+TA)`,
+      `FULL ${String(args.symbol).toUpperCase()} H1+M15+M5 (SMC+TA) [${marketTag}]`,
     ];
     if (smcH1Brief) modelBriefParts.push(smcH1Brief);
     if (taH1Brief) modelBriefParts.push(taH1Brief);

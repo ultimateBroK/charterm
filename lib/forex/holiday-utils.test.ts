@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  getMarketStatusInfo,
   isForexHoliday,
   isMarketClosed,
   isWeekend,
@@ -12,6 +13,7 @@ import {
 const SATURDAY = new Date("2026-08-01T12:00:00.000Z"); // Sat
 const SUNDAY = new Date("2026-08-02T12:00:00.000Z"); // Sun
 const WEEKDAY = new Date("2026-08-04T12:00:00.000Z"); // Tue (no holiday)
+const FRIDAY_BEFORE_CLOSE = new Date("2026-08-07T14:00:00.000Z"); // Fri 10:00 AM NY (before 17:00 close)
 const HOLIDAY = new Date("2026-12-25T09:00:00.000Z"); // Christmas
 const HOLIDAY_ON_WEEKDAY = new Date("2026-01-01T09:00:00.000Z"); // New Year (Thu)
 
@@ -51,15 +53,60 @@ describe("marketClosedReason", () => {
   it("prioritizes holiday reason", () => {
     const r = marketClosedReason(HOLIDAY);
     assert.ok(r);
-    assert.match(r!, /Holiday \(2026-12-25\)/);
+    assert.match(r!, /2026-12-25/);
   });
   it("Sunday reason", () => {
-    assert.equal(marketClosedReason(SUNDAY), "Sunday — market closed");
+    const r = marketClosedReason(SUNDAY);
+    assert.ok(r && r.includes("Sunday"));
   });
   it("Saturday reason", () => {
-    assert.equal(marketClosedReason(SATURDAY), "Saturday — market closed");
+    const r = marketClosedReason(SATURDAY);
+    assert.ok(r && r.includes("Saturday"));
   });
   it("returns null when market is open", () => {
     assert.equal(marketClosedReason(WEEKDAY), null);
   });
 });
+
+describe("getMarketStatusInfo", () => {
+  it("correctly identifies Saturday weekend closed", () => {
+    const info = getMarketStatusInfo(SATURDAY);
+    assert.equal(info.isWeekendClosed, true);
+    assert.equal(info.isMarketClosed, true);
+    assert.equal(info.dayOfWeekVN, "Thứ Bảy");
+    assert.match(info.statusLabel, /NGHỈ CUỐI TUẦN/);
+    assert.match(info.summaryPromptText, /Thứ Bảy/);
+    assert.match(info.summaryPromptText, /TUYỆT ĐỐI KHÔNG/);
+  });
+
+  it("correctly identifies Sunday weekend closed", () => {
+    const info = getMarketStatusInfo(SUNDAY);
+    assert.equal(info.isWeekendClosed, true);
+    assert.equal(info.isMarketClosed, true);
+    assert.equal(info.dayOfWeekVN, "Chủ Nhật");
+    assert.match(info.statusLabel, /NGHỈ CUỐI TUẦN/);
+  });
+
+  it("correctly identifies Friday before close", () => {
+    const info = getMarketStatusInfo(FRIDAY_BEFORE_CLOSE);
+    assert.equal(info.isWeekendClosed, false);
+    assert.equal(info.isFridayClosingSoon, true);
+    assert.match(info.statusLabel, /SẮP ĐÓNG CỬA TUẦN/);
+  });
+
+  it("correctly identifies holiday closed", () => {
+    const info = getMarketStatusInfo(HOLIDAY);
+    assert.equal(info.isHolidayClosed, true);
+    assert.equal(info.isMarketClosed, true);
+    assert.match(info.statusLabel, /NGHỈ LỄ/);
+  });
+
+  it("correctly identifies normal open weekday", () => {
+    const info = getMarketStatusInfo(WEEKDAY);
+    assert.equal(info.isMarketClosed, false);
+    assert.equal(info.isWeekendClosed, false);
+    assert.equal(info.dayOfWeekVN, "Thứ Ba");
+    assert.match(info.statusLabel, /MỞ CỬA GIAO DỊCH BÌNH THƯỜNG/);
+  });
+});
+

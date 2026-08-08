@@ -48,14 +48,90 @@ const FOREX_HOLIDAYS: ReadonlySet<string> = new Set([
   "2027-12-28", // Boxing Day
 ]);
 
+const HOLIDAY_NAMES: Record<string, string> = {
+  "2026-01-01": "Tết Dương Lịch (New Year's Day)",
+  "2026-01-19": "Martin Luther King Jr. Day",
+  "2026-02-16": "Presidents' Day",
+  "2026-04-03": "Thứ Sáu Tốt Lành (Good Friday)",
+  "2026-05-25": "Memorial Day",
+  "2026-06-19": "Juneteenth",
+  "2026-07-03": "Quốc Khánh Mỹ (Independence Day)",
+  "2026-09-07": "Lễ Lao Động (Labor Day)",
+  "2026-11-26": "Lễ Tạ Ơn (Thanksgiving)",
+  "2026-12-25": "Lễ Giáng Sinh (Christmas Day)",
+  "2026-04-06": "Easter Monday",
+  "2026-05-04": "Early May Bank Holiday",
+  "2026-08-31": "Summer Bank Holiday",
+  "2026-12-28": "Boxing Day",
+  "2027-01-01": "Tết Dương Lịch (New Year's Day)",
+  "2027-01-18": "MLK Day",
+  "2027-02-15": "Presidents' Day",
+  "2027-03-26": "Good Friday",
+  "2027-05-31": "Memorial Day",
+  "2027-06-18": "Juneteenth",
+  "2027-07-05": "Independence Day",
+  "2027-09-06": "Labor Day",
+  "2027-11-25": "Thanksgiving",
+  "2027-12-24": "Christmas",
+  "2027-03-29": "Easter Monday",
+  "2027-05-03": "Early May Bank Holiday",
+  "2027-08-30": "Summer Bank Holiday",
+  "2027-12-27": "Christmas",
+  "2027-12-28": "Boxing Day",
+};
+
+const VIETNAMESE_DAYS = [
+  "Chủ Nhật",
+  "Thứ Hai",
+  "Thứ Ba",
+  "Thứ Tư",
+  "Thứ Năm",
+  "Thứ Sáu",
+  "Thứ Bảy",
+];
+
+const ENGLISH_DAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
 function dateKey(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** True if date falls on Saturday or Sunday (UTC) */
+/**
+ * Checks if NY time is currently inside weekend close window.
+ * Forex markets close Friday 17:00 NY time and reopen Sunday 17:00 NY time.
+ */
 export function isWeekend(date: Date = new Date()): boolean {
-  const day = date.getUTCDay();
-  return day === 0 || day === 6;
+  const nyParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    hour: "numeric",
+    minute: "numeric",
+    hour12: false,
+  }).formatToParts(date);
+
+  const weekdayStr = nyParts.find((p) => p.type === "weekday")?.value;
+  const hour = parseInt(nyParts.find((p) => p.type === "hour")?.value || "0", 10);
+  const minute = parseInt(nyParts.find((p) => p.type === "minute")?.value || "0", 10);
+  const nyMinutes = hour * 60 + minute;
+
+  // Friday after 17:00 NY, Saturday all day, Sunday before 17:00 NY
+  const isFriAfterClose = weekdayStr === "Fri" && nyMinutes >= 17 * 60;
+  const isSat = weekdayStr === "Sat";
+  const isSunBeforeOpen = weekdayStr === "Sun" && nyMinutes < 17 * 60;
+
+  if (isFriAfterClose || isSat || isSunBeforeOpen) return true;
+
+  // Fallback to UTC day (Sat=6, Sun=0)
+  const utcDay = date.getUTCDay();
+  return utcDay === 0 || utcDay === 6;
 }
 
 /** True if date is a major forex holiday */
@@ -70,13 +146,161 @@ export function isMarketClosed(date: Date = new Date()): boolean {
 
 /** Human-readable reason if market is closed, or null */
 export function marketClosedReason(date: Date = new Date()): string | null {
+  const d = dateKey(date);
   if (isForexHoliday(date)) {
-    const d = dateKey(date);
-    return `Holiday (${d})`;
+    const name = HOLIDAY_NAMES[d] ? ` (${HOLIDAY_NAMES[d]})` : "";
+    return `Nghỉ Lễ / Holiday ${d}${name}`;
   }
   if (isWeekend(date)) {
-    const day = date.getUTCDay();
-    return day === 0 ? "Sunday — market closed" : "Saturday — market closed";
+    const nyParts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      weekday: "short",
+    }).formatToParts(date);
+    const weekdayStr = nyParts.find((p) => p.type === "weekday")?.value;
+    return weekdayStr === "Sun"
+      ? "Sunday — market closed for weekend"
+      : weekdayStr === "Sat"
+        ? "Saturday — market closed for weekend"
+        : "Friday evening — market closed for weekend";
   }
   return null;
 }
+
+export interface MarketStatusInfo {
+  nowIso: string;
+  dayOfWeekVN: string;
+  dayOfWeekEN: string;
+  dateStrVN: string;
+  isWeekendClosed: boolean;
+  isHolidayClosed: boolean;
+  isMarketClosed: boolean;
+  isFridayClosingSoon: boolean;
+  closingTimeStr: string;
+  reopenTimeStr: string;
+  holidayName: string | null;
+  reason: string | null;
+  statusLabel: string;
+  summaryPromptText: string;
+}
+
+/**
+ * Returns comprehensive day-of-week, weekend, holiday, and market status information.
+ */
+export function getMarketStatusInfo(now: Date = new Date()): MarketStatusInfo {
+  const parts7 = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const dayVNIndex = new Date(
+    now.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }),
+  ).getDay();
+  const dayOfWeekVN = VIETNAMESE_DAYS[dayVNIndex] || "Thứ Bảy";
+  const dayOfWeekEN = ENGLISH_DAYS[dayVNIndex] || "Saturday";
+
+  const dateStrVN = `${parts7.find((p) => p.type === "day")?.value}/${parts7.find((p) => p.type === "month")?.value}/${parts7.find((p) => p.type === "year")?.value}`;
+
+  // Check NY local time for market closing (Fri 17:00 NY -> Sun 17:00 NY)
+  const nyParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    hour: "numeric",
+    minute: "numeric",
+    hour12: false,
+  }).formatToParts(now);
+
+  const nyWeekday = nyParts.find((p) => p.type === "weekday")?.value;
+  const nyHour = parseInt(nyParts.find((p) => p.type === "hour")?.value || "0", 10);
+  const nyMin = parseInt(nyParts.find((p) => p.type === "minute")?.value || "0", 10);
+  const nyMinutes = nyHour * 60 + nyMin;
+
+  // Determine DST for exact reopen/close UTC+7 times
+  // Summer DST (March-Oct): 17:00 NY = 21:00 UTC = 04:00 AM UTC+7 next day
+  // Winter DST (Oct-March): 17:00 NY = 22:00 UTC = 05:00 AM UTC+7 next day
+  const isFriAfterClose = nyWeekday === "Fri" && nyMinutes >= 17 * 60;
+  const isSat = nyWeekday === "Sat";
+  const isSunBeforeOpen = nyWeekday === "Sun" && nyMinutes < 17 * 60;
+  const weekendClosed = isFriAfterClose || isSat || isSunBeforeOpen;
+
+  const key = dateKey(now);
+  const holidayClosed = isForexHoliday(now);
+  const holidayName = HOLIDAY_NAMES[key] || null;
+  const marketClosed = weekendClosed || holidayClosed;
+
+  // Friday closing soon check: Friday before 17:00 NY
+  const isFridayClosingSoon = nyWeekday === "Fri" && nyMinutes < 17 * 60;
+  const closingMinsRemaining = isFridayClosingSoon ? 17 * 60 - nyMinutes : 0;
+  const closingHoursLeft = Math.floor(closingMinsRemaining / 60);
+  const closingMinsLeft = closingMinsRemaining % 60;
+
+  // Dynamic label for close/reopen
+  const month = now.getUTCMonth(); // 0-11
+  const isSummerDst = month >= 2 && month <= 9; // Approx April-October
+  const closingTimeStr = isSummerDst
+    ? "04:00 sáng Thứ Bảy (UTC+7)"
+    : "05:00 sáng Thứ Bảy (UTC+7)";
+  const reopenTimeStr = isSummerDst
+    ? "04:00 sáng Thứ Hai (UTC+7)"
+    : "05:00 sáng Thứ Hai (UTC+7)";
+
+  let statusLabel = "🟢 ĐANG MỞ CỬA GIAO DỊCH BÌNH THƯỜNG";
+  let reason: string | null = null;
+
+  if (holidayClosed) {
+    reason = `Nghỉ Lễ (${holidayName || key})`;
+    statusLabel = `🔴 ĐANG NGHỈ LỄ (${holidayName || key})`;
+  } else if (weekendClosed) {
+    reason = "Đang nghỉ cuối tuần (Thị trường đóng cửa)";
+    statusLabel = "🔴 ĐANG NGHỈ CUỐI TUẦN (Thị trường đóng cửa)";
+  } else if (isFridayClosingSoon) {
+    statusLabel = `🟡 SẮP ĐÓNG CỬA TUẦN (Còn ~${closingHoursLeft} tiếng ${closingMinsLeft} phút - Đóng cửa lúc ${closingTimeStr})`;
+  }
+
+  const promptLines: string[] = [
+    `THÔNG TIN NGÀY VÀ TRẠNG THÁI THỊ TRƯỜNG:`,
+    `- Hôm nay: ${dayOfWeekVN} (${dayOfWeekEN}), ngày ${dateStrVN} (UTC+7).`,
+    `- Trạng thái Forex / Vàng (XAUUSD) / Chỉ số / Hàng hóa: ${statusLabel}.`,
+  ];
+
+  if (weekendClosed) {
+    promptLines.push(
+      `  Thị trường đã đóng cửa từ ${closingTimeStr} và dự kiến MỞ CỬA TRỞ LẠI lúc ${reopenTimeStr}.`,
+      `  ⚠️ QUY TẮC BẮT BUỘC KHI PHẢN HỒI:`,
+      `  1. TUYỆT ĐỐI KHÔNG ghi "Còn X tiếng đóng cửa tuần" (vì hôm nay là ${dayOfWeekVN}, thị trường ĐÃ ĐÓNG CỬA nghỉ cuối tuần rồi).`,
+      `  2. KHÔNG đưa ra tín hiệu khuyên vào lệnh live ngay lúc này cho Forex/Vàng. Nêu rõ kế hoạch/phân tích là dành cho khi thị trường mở cửa lại vào Thứ Hai.`,
+      `  3. Tiền điện tử (Crypto: BTCUSD, ETHUSD) vẫn giao dịch 24/7 bình thường không nghỉ cuối tuần.`,
+    );
+  } else if (holidayClosed) {
+    promptLines.push(
+      `  ⚠️ QUY TẮC BẮT BUỘC: Nêu rõ thị trường đang NGHỈ LỄ (${holidayName || key}), không có phiên giao dịch live cho Forex/Vàng/Chỉ số. Crypto (BTCUSD, ETHUSD) vẫn giao dịch 24/7.`,
+    );
+  } else if (isFridayClosingSoon) {
+    promptLines.push(
+      `  ⚠️ QUY TẮC BẮT BUỘC: Nhắc nhở người dùng hạn chế mở lệnh mới gần giờ đóng cửa tuần (${closingTimeStr}), tránh giữ lệnh qua cuối tuần (rủi ro gap).`,
+    );
+  }
+
+  return {
+    nowIso: now.toISOString(),
+    dayOfWeekVN,
+    dayOfWeekEN,
+    dateStrVN,
+    isWeekendClosed: weekendClosed,
+    isHolidayClosed: holidayClosed,
+    isMarketClosed: marketClosed,
+    isFridayClosingSoon,
+    closingTimeStr,
+    reopenTimeStr,
+    holidayName,
+    reason,
+    statusLabel,
+    summaryPromptText: promptLines.join("\n"),
+  };
+}
+
