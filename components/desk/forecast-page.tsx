@@ -25,7 +25,7 @@ import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 
-const TIMEFRAMES = ["h1", "h4", "d1"] as const;
+const TIMEFRAMES = ["m5", "m15", "h1", "h4", "d1"] as const;
 // Client-safe copies of lib/desk/forecast constants (that module is server-only —
 // importing it from a client component breaks the Turbopack build).
 const FIT_LENGTHS = [100, 200, 300, 400] as const;
