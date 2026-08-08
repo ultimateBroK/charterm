@@ -124,7 +124,7 @@ export const useCanvasStore = create<CanvasState>()(
       backgroundVariant: "dots",
       defaultEdgeType: "buttonEdge",
       defaultEdgeAnimated: true,
-      defaultEdgeColor: "#10b981",
+      defaultEdgeColor: "#3b82f6",
 
       onNodesChange: (changes) => {
         const prev = get();

@@ -17,6 +17,7 @@ import {
   PlusIcon,
   KeyIcon,
   FolderIcon,
+  ChevronRightIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -44,13 +45,13 @@ export const NodeHandles: FC = () => {
             type="target"
             position={pos}
             id={`target-${id}`}
-            className="!size-3 !border-2 !border-background !bg-emerald-500 hover:!bg-emerald-400 opacity-60 group-hover:opacity-100 hover:scale-125 transition-all !pointer-events-auto z-10"
+            className="!size-3 !border-2 !border-[#18181c] !bg-blue-500 hover:!bg-blue-400 opacity-70 group-hover:opacity-100 hover:!scale-125 transition-all !pointer-events-auto z-10"
           />
           <Handle
             type="source"
             position={pos}
             id={`source-${id}`}
-            className="!size-3 !border-2 !border-background !bg-emerald-500 hover:!bg-emerald-400 opacity-60 group-hover:opacity-100 hover:scale-125 transition-all !pointer-events-auto z-10"
+            className="!size-3 !border-2 !border-[#18181c] !bg-blue-500 hover:!bg-blue-400 opacity-70 group-hover:opacity-100 hover:!scale-125 transition-all !pointer-events-auto z-10"
           />
         </React.Fragment>
       ))}
@@ -303,6 +304,7 @@ export const TextNode: FC<NodeProps> = memo(({ id, data, selected }) => {
   const c = t.canvasUI;
   const typed = data as unknown as CanvasNodeData;
   const updateNodeData = useCanvasStore((s) => s.updateNodeData);
+  const deleteSelected = useCanvasStore((s) => s.deleteSelected);
 
   const [editing, setEditing] = useState(false);
   const [localLabel, setLocalLabel] = useState(typed.label || "");
@@ -315,33 +317,56 @@ export const TextNode: FC<NodeProps> = memo(({ id, data, selected }) => {
 
   return (
     <div
-      onDoubleClick={() => {
-        setEditing(true);
-        requestAnimationFrame(() => inputRef.current?.focus());
-      }}
       className={cn(
-        "group relative flex min-h-[60px] min-w-[160px] flex-col rounded-2xl border-2 border-border bg-card p-4 shadow-sm transition-all dark:bg-zinc-900/90 dark:border-zinc-700",
-        selected && "ring-2 ring-emerald-500 ring-offset-2 ring-offset-background border-emerald-500",
+        "group relative flex w-[260px] flex-col rounded-2xl border border-[#27272a] bg-[#18181c] text-zinc-100 shadow-2xl transition-all",
+        selected && "border-blue-500 ring-2 ring-blue-500/40",
       )}
     >
-      <NodeResizer minWidth={140} minHeight={50} isVisible={selected} lineClassName="!border-emerald-500" />
+      <NodeResizer minWidth={180} minHeight={80} isVisible={selected} lineClassName="!border-blue-500" />
       <NodeFloatingToolbar nodeId={id} />
       <NodeHandles />
 
-      {editing ? (
-        <textarea
-          ref={inputRef}
-          value={localLabel}
-          onChange={(e) => setLocalLabel(e.target.value)}
-          onBlur={commitEdit}
-          className="w-full resize-none bg-transparent text-sm font-medium text-foreground outline-none"
-          rows={2}
-        />
-      ) : (
-        <div className="whitespace-pre-wrap text-sm font-medium text-foreground dark:text-zinc-100 select-none">
-          {typed.label || c.nodeTextPlaceholder}
+      {/* Header bar with pill tag */}
+      <div className="flex items-center justify-between border-b border-[#27272a] px-3.5 py-2.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="size-3 rounded-[3px] bg-blue-500 shrink-0" />
+          <span className="truncate text-xs font-semibold text-zinc-100 select-none">
+            {typed.subLabel || "Text Block"}
+          </span>
         </div>
-      )}
+
+        <button
+          type="button"
+          onClick={deleteSelected}
+          title="Delete node"
+          className="flex size-5 shrink-0 items-center justify-center rounded text-zinc-500 hover:bg-zinc-800 hover:text-rose-400 transition-colors"
+        >
+          <Trash2Icon className="size-3.5" />
+        </button>
+      </div>
+
+      <div
+        onDoubleClick={() => {
+          setEditing(true);
+          requestAnimationFrame(() => inputRef.current?.focus());
+        }}
+        className="p-3.5 text-xs"
+      >
+        {editing ? (
+          <textarea
+            ref={inputRef}
+            value={localLabel}
+            onChange={(e) => setLocalLabel(e.target.value)}
+            onBlur={commitEdit}
+            className="w-full resize-none rounded-lg border border-[#2c2c34] bg-[#111116] p-2.5 text-xs font-medium text-zinc-200 outline-none focus:border-zinc-500 transition-colors"
+            rows={3}
+          />
+        ) : (
+          <div className="whitespace-pre-wrap font-medium text-zinc-200 leading-relaxed select-none">
+            {typed.label || c.nodeTextPlaceholder}
+          </div>
+        )}
+      </div>
     </div>
   );
 });
@@ -352,6 +377,7 @@ export const GroupNode: FC<NodeProps> = memo(({ id, data, selected }) => {
   const c = t.canvasUI;
   const typed = data as unknown as CanvasNodeData;
   const updateNodeData = useCanvasStore((s) => s.updateNodeData);
+  const deleteSelected = useCanvasStore((s) => s.deleteSelected);
 
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(typed.label || c.nodeGroupTitle);
@@ -365,36 +391,48 @@ export const GroupNode: FC<NodeProps> = memo(({ id, data, selected }) => {
   return (
     <div
       className={cn(
-        "group relative flex h-full min-h-[180px] w-full min-w-[280px] flex-col rounded-3xl border-2 border-dashed border-emerald-500/40 bg-emerald-500/5 p-4 transition-all dark:border-emerald-500/50 dark:bg-emerald-950/20",
-        selected && "ring-2 ring-emerald-500 border-emerald-500 border-solid",
+        "group relative flex h-full min-h-[180px] w-full min-w-[280px] flex-col rounded-2xl border border-dashed border-blue-500/40 bg-[#18181c]/60 p-4 transition-all backdrop-blur-sm",
+        selected && "ring-2 ring-blue-500 border-blue-500 border-solid",
       )}
     >
-      <NodeResizer minWidth={220} minHeight={150} isVisible={selected} lineClassName="!border-emerald-500" />
+      <NodeResizer minWidth={220} minHeight={150} isVisible={selected} lineClassName="!border-blue-500" />
       <NodeFloatingToolbar nodeId={id} />
 
-      <div className="flex items-center gap-2 border-b border-emerald-500/20 pb-2 mb-2">
-        <FolderIcon className="size-4 text-emerald-500" />
-        {editing ? (
-          <input
-            ref={inputRef}
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={commitEdit}
-            onKeyDown={(e) => e.key === "Enter" && commitEdit()}
-            className="bg-transparent text-xs font-bold text-foreground outline-none border-b border-emerald-500"
-          />
-        ) : (
-          <span
-            onDoubleClick={() => {
-              setEditing(true);
-              requestAnimationFrame(() => inputRef.current?.focus());
-            }}
-            className="text-xs font-bold text-emerald-600 dark:text-emerald-400 select-none cursor-pointer"
-          >
-            {typed.label || c.nodeGroupTitle}
-          </span>
-        )}
+      <div className="flex items-center justify-between border-b border-[#27272a] pb-2 mb-2">
+        <div className="flex items-center gap-2">
+          <span className="size-3 rounded-[3px] bg-slate-400 shrink-0" />
+          <FolderIcon className="size-4 text-blue-400" />
+          {editing ? (
+            <input
+              ref={inputRef}
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={commitEdit}
+              onKeyDown={(e) => e.key === "Enter" && commitEdit()}
+              className="bg-transparent text-xs font-bold text-zinc-100 outline-none border-b border-blue-500"
+            />
+          ) : (
+            <span
+              onDoubleClick={() => {
+                setEditing(true);
+                requestAnimationFrame(() => inputRef.current?.focus());
+              }}
+              className="text-xs font-bold text-zinc-200 select-none cursor-pointer"
+            >
+              {typed.label || c.nodeGroupTitle}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={deleteSelected}
+          title="Delete group"
+          className="flex size-5 shrink-0 items-center justify-center rounded text-zinc-500 hover:bg-zinc-800 hover:text-rose-400 transition-colors"
+        >
+          <Trash2Icon className="size-3.5" />
+        </button>
       </div>
     </div>
   );
@@ -406,6 +444,7 @@ export const ImageNode: FC<NodeProps> = memo(({ id, data, selected }) => {
   const c = t.canvasUI;
   const typed = data as unknown as CanvasNodeData;
   const updateNodeData = useCanvasStore((s) => s.updateNodeData);
+  const deleteSelected = useCanvasStore((s) => s.deleteSelected);
 
   const [urlInput, setUrlInput] = useState(typed.imageUrl || "");
   const [showInput, setShowInput] = useState(!typed.imageUrl);
@@ -420,47 +459,68 @@ export const ImageNode: FC<NodeProps> = memo(({ id, data, selected }) => {
   return (
     <div
       className={cn(
-        "group relative flex h-full min-h-[140px] w-full min-w-[180px] flex-col overflow-hidden rounded-2xl border-2 border-border bg-card shadow-md transition-all dark:border-zinc-700",
-        selected && "ring-2 ring-emerald-500 border-emerald-500",
+        "group relative flex w-[260px] flex-col overflow-hidden rounded-2xl border border-[#27272a] bg-[#18181c] text-zinc-100 shadow-2xl transition-all",
+        selected && "border-emerald-500 ring-2 ring-emerald-500/40",
       )}
     >
-      <NodeResizer minWidth={140} minHeight={120} isVisible={selected} lineClassName="!border-emerald-500" />
+      <NodeResizer minWidth={180} minHeight={120} isVisible={selected} lineClassName="!border-emerald-500" />
       <NodeFloatingToolbar nodeId={id} />
       <NodeHandles />
 
-      {typed.imageUrl && !showInput ? (
-        <div
-          onDoubleClick={() => setShowInput(true)}
-          className="relative h-full w-full overflow-hidden flex items-center justify-center bg-black/5"
+      {/* Header bar */}
+      <div className="flex items-center justify-between border-b border-[#27272a] px-3.5 py-2.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="size-3 rounded-[3px] bg-emerald-500 shrink-0" />
+          <span className="truncate text-xs font-semibold text-zinc-100 select-none">
+            {typed.label || c.nodeImage}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={deleteSelected}
+          title="Delete node"
+          className="flex size-5 shrink-0 items-center justify-center rounded text-zinc-500 hover:bg-zinc-800 hover:text-rose-400 transition-colors"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={typed.imageUrl}
-            alt={typed.label || "Canvas Image"}
-            className="h-full w-full object-cover"
-          />
-        </div>
-      ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center">
-          <ImageIcon className="size-8 text-muted-foreground/60" />
-          <span className="text-xs font-semibold text-muted-foreground">{c.nodeImagePlaceholder}</span>
-          <input
-            type="text"
-            placeholder="https://example.com/image.png"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleApplyUrl()}
-            className="w-full rounded-lg border border-border bg-background px-2.5 py-1 text-xs text-foreground outline-none focus:border-emerald-500"
-          />
-          <button
-            type="button"
-            onClick={handleApplyUrl}
-            className="rounded-lg bg-emerald-500 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-600 transition-colors"
+          <Trash2Icon className="size-3.5" />
+        </button>
+      </div>
+
+      <div className="p-3">
+        {typed.imageUrl && !showInput ? (
+          <div
+            onDoubleClick={() => setShowInput(true)}
+            className="relative h-40 w-full overflow-hidden rounded-xl bg-black/40 flex items-center justify-center border border-[#2c2c34]"
           >
-            {c.nodeImageSave}
-          </button>
-        </div>
-      )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={typed.imageUrl}
+              alt={typed.label || "Canvas Image"}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-2.5 p-2 text-center">
+            <ImageIcon className="size-7 text-zinc-500" />
+            <span className="text-xs font-medium text-zinc-400">{c.nodeImagePlaceholder}</span>
+            <input
+              type="text"
+              placeholder="https://example.com/image.png"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleApplyUrl()}
+              className="w-full rounded-lg border border-[#2c2c34] bg-[#111116] px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-zinc-500 transition-colors"
+            />
+            <button
+              type="button"
+              onClick={handleApplyUrl}
+              className="w-full rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600 transition-colors"
+            >
+              {c.nodeImageSave}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 });
@@ -471,6 +531,7 @@ export const DatabaseNode: FC<NodeProps> = memo(({ id, data, selected }) => {
   const c = t.canvasUI;
   const typed = data as unknown as CanvasNodeData;
   const updateNodeData = useCanvasStore((s) => s.updateNodeData);
+  const deleteSelected = useCanvasStore((s) => s.deleteSelected);
 
   const fields: DatabaseField[] = typed.fields || [
     { id: "1", name: "id", type: "UUID", isPk: true },
@@ -489,52 +550,69 @@ export const DatabaseNode: FC<NodeProps> = memo(({ id, data, selected }) => {
   return (
     <div
       className={cn(
-        "group relative flex min-w-[220px] flex-col overflow-hidden rounded-2xl border-2 border-blue-500/40 bg-card shadow-lg transition-all dark:border-blue-500/60 dark:bg-zinc-900/90",
-        selected && "ring-2 ring-emerald-500 border-emerald-500",
+        "group relative flex w-[260px] flex-col rounded-2xl border border-[#27272a] bg-[#18181c] text-zinc-100 shadow-2xl transition-all",
+        selected && "border-blue-500 ring-2 ring-blue-500/40",
       )}
     >
-      <NodeResizer minWidth={200} minHeight={120} isVisible={selected} lineClassName="!border-emerald-500" />
+      <NodeResizer minWidth={200} minHeight={120} isVisible={selected} lineClassName="!border-blue-500" />
       <NodeFloatingToolbar nodeId={id} />
 
-      <div className="flex items-center justify-between border-b border-border bg-blue-500/10 px-3 py-2">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-          {typed.label || c.nodeDbTitle}
-        </span>
-        <button
-          type="button"
-          onClick={handleAddField}
-          title={c.nodeDbAddCol}
-          className="flex size-5 items-center justify-center rounded-md hover:bg-blue-500/20 text-blue-500 transition-colors"
-        >
-          <PlusIcon className="size-3.5" />
-        </button>
+      {/* Header bar matching exact screenshot design */}
+      <div className="flex items-center justify-between border-b border-[#27272a] px-3.5 py-2.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="size-3 rounded-[3px] bg-blue-500 shrink-0" />
+          <span className="truncate text-xs font-semibold text-zinc-100 select-none">
+            {typed.label || c.nodeDbTitle}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleAddField}
+            title={c.nodeDbAddCol}
+            className="flex size-5 shrink-0 items-center justify-center rounded text-zinc-400 hover:bg-zinc-800 hover:text-blue-400 transition-colors"
+          >
+            <PlusIcon className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={deleteSelected}
+            title="Delete table"
+            className="flex size-5 shrink-0 items-center justify-center rounded text-zinc-500 hover:bg-zinc-800 hover:text-rose-400 transition-colors"
+          >
+            <Trash2Icon className="size-3.5" />
+          </button>
+        </div>
       </div>
 
-      <div className="flex flex-col divide-y divide-border/40 p-1">
+      <div className="flex flex-col p-2 gap-1">
         {fields.map((field) => (
-          <div key={field.id} className="relative flex items-center justify-between px-2.5 py-1.5 text-xs font-mono">
+          <div key={field.id} className="relative flex items-center justify-between px-3 py-1.5 text-xs font-mono rounded-lg hover:bg-zinc-800/40 transition-colors">
             <Handle
               type="target"
               position={Position.Left}
               id={`field-target-${field.id}`}
-              className="!size-2.5 !border-2 !border-background !bg-blue-500 opacity-60 group-hover:opacity-100 hover:scale-125 transition-all"
+              className="!size-2.5 !border-2 !border-[#18181c] !bg-blue-500 hover:!scale-125 transition-transform !pointer-events-auto z-10"
+              style={{ left: -8 }}
             />
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               {field.isPk && (
                 <span title="Primary Key">
-                  <KeyIcon className="size-3 text-amber-500" />
+                  <KeyIcon className="size-3 text-amber-400" />
                 </span>
               )}
-              <span className="font-semibold text-foreground">{field.name}</span>
+              <span className="font-semibold text-zinc-200">{field.name}</span>
             </div>
-            <span className="text-[10px] text-muted-foreground">{field.type}</span>
+            <span className="text-[10px] text-zinc-500 font-sans">{field.type}</span>
 
             <Handle
               type="source"
               position={Position.Right}
               id={`field-source-${field.id}`}
-              className="!size-2.5 !border-2 !border-background !bg-blue-500 opacity-60 group-hover:opacity-100 hover:scale-125 transition-all"
+              className="!size-2.5 !border-2 !border-[#18181c] !bg-blue-500 hover:!scale-125 transition-transform !pointer-events-auto z-10"
+              style={{ right: -8 }}
             />
           </div>
         ))}
@@ -543,3 +621,4 @@ export const DatabaseNode: FC<NodeProps> = memo(({ id, data, selected }) => {
   );
 });
 DatabaseNode.displayName = "DatabaseNode";
+

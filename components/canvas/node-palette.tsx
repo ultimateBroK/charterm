@@ -20,7 +20,8 @@ import { useI18n } from "@/lib/i18n";
 
 type PaletteItemDef = {
   id: string;
-  labelKey: keyof typeof import("@/lib/i18n").MESSAGES["en"]["canvasUI"];
+  labelKey?: keyof typeof import("@/lib/i18n").MESSAGES["en"]["canvasUI"];
+  label?: string;
   Icon: FC<{ className?: string }>;
   nodeType: string;
   extraData?: Record<string, string>;
@@ -139,7 +140,11 @@ export function NodePalette({ className }: NodePaletteProps) {
         </span>
         <div className="flex flex-col gap-1.5">
           {PALETTE_ITEMS.map((item) => (
-            <PaletteItem key={item.id} item={item} label={c[item.labelKey]} />
+            <PaletteItem
+              key={item.id}
+              item={item}
+              label={item.label || (item.labelKey ? c[item.labelKey] : item.id)}
+            />
           ))}
         </div>
       </div>
