@@ -32,8 +32,10 @@ export type DeskForecastResponse = {
   closes: number[];
   /** ms timestamps, parallel to closes */
   timestamps: number[];
+  /** raw OHLC for candle rendering (parallel to closes) */
+  bars: Array<{ timestamp: number; open: number; high: number; low: number; close: number }>;
   result: AutoRegressionResult;
-  bars: number;
+  barCount: number;
   from: string;
   to: string;
   note: string;
@@ -138,8 +140,15 @@ export async function buildDeskForecast(
     timeframe,
     closes,
     timestamps,
+    bars: bars.map((b) => ({
+      timestamp: b.timestamp,
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+    })),
     result,
-    bars: bars.length,
+    barCount: bars.length,
     from: series.from,
     to: series.to,
     note: noteParts.join(" "),
