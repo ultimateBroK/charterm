@@ -313,29 +313,29 @@ export function AnalyzePage() {
         for (let segIdx = 0; segIdx < p.history.length; segIdx++) {
           const seg = p.history[segIdx]!;
           const keys: Array<keyof typeof seg.levels> = ["r3", "r2", "r1", "pivot", "s1", "s2", "s3"];
+          const t0 = Math.floor(seg.startTs / 1000);
+          const t1 = Math.max(t0 + 1, Math.floor(seg.endTs / 1000));
 
           for (const key of keys) {
             const val = seg.levels[key];
             if (typeof val !== "number" || !Number.isFinite(val)) continue;
 
-            const pts: Array<{ time: number; value: number }> = [];
-            for (let i = seg.startIndex; i <= seg.endIndex && i < candleData.length; i++) {
-              const t = candleData[i]?.time;
-              if (typeof t === "number") {
-                pts.push({ time: t, value: val });
-              }
-            }
+            const color =
+              (key === "pivot"
+                ? PIVOT_FIB_COLORS.P
+                : PIVOT_FIB_COLORS[key.toUpperCase() as keyof typeof PIVOT_FIB_COLORS]) ||
+              "rgba(148,163,184,0.6)";
 
-            if (pts.length > 0) {
-              const color = PIVOT_FIB_COLORS[key] || "rgba(148,163,184,0.6)";
-              lines.push({
-                key: `pp-${segIdx}-${key}`,
-                color,
-                data: pts,
-                lineWidth: key === "pivot" ? 2 : 1,
-                lineStyle: key === "pivot" ? 0 : 2,
-              });
-            }
+            lines.push({
+              key: `pp-${segIdx}-${key}`,
+              color,
+              data: [
+                { time: t0, value: val },
+                { time: t1, value: val },
+              ],
+              lineWidth: key === "pivot" ? 2 : 1,
+              lineStyle: key === "pivot" ? 0 : 2,
+            });
           }
         }
       }
