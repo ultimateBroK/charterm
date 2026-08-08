@@ -106,6 +106,8 @@ export type TradingChartProps = {
   visibleBars?: number;
   /** Additional margin bars to extend on the right (e.g. for future forecasts) */
   extraRightBars?: number;
+  /** Force total chart height (including sub-panes) to fit within specified height without expanding */
+  fitContainerHeight?: boolean;
 };
 
 type HoverInfo = {
@@ -246,6 +248,7 @@ export function TradingChart({
   className,
   visibleBars = 120,
   extraRightBars = 0,
+  fitContainerHeight = false,
 }: TradingChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -432,9 +435,9 @@ export function TradingChart({
     });
   }, [boxes, candles.length, extraRightBars]);
 
-  // Extra vertical room when oscillator panes are active (stable base height)
+  // Extra vertical room when oscillator panes are active (stable base height), or fit exactly when fitContainerHeight is true
   const paneCount = panes.length;
-  const totalHeight = height + paneCount * 96;
+  const totalHeight = fitContainerHeight ? height : height + paneCount * 96;
 
   // Create chart once (recreate only if base height changes — not pane toggles)
   useEffect(() => {
@@ -905,6 +908,7 @@ export function TradingChart({
               HistogramSeries,
               {
                 color: spec.color,
+                pane: paneIndex,
                 priceLineVisible: false,
                 lastValueVisible: Boolean(spec.lastValueVisible),
                 base: 0,
@@ -917,6 +921,7 @@ export function TradingChart({
               LineSeries,
               {
                 color: spec.color,
+                pane: paneIndex,
                 lineWidth: (spec.lineWidth ?? 1) as 1 | 2 | 3 | 4,
                 priceLineVisible: false,
                 lastValueVisible: Boolean(spec.lastValueVisible),

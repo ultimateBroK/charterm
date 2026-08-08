@@ -1,13 +1,32 @@
 "use client";
 
 import React, { memo } from "react";
-import { ArrowDownIcon, ArrowUpIcon, MinusIcon, HelpCircleIcon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  MinusIcon,
+  HelpCircleIcon,
+  SparklesIcon,
+  ZapIcon,
+  DicesIcon,
+  ActivityIcon,
+  TargetIcon,
+  GlobeIcon,
+} from "lucide-react";
 import { ForecastChart } from "@/components/charts/forecast-chart";
 import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
 import { barsToCandleData } from "@/lib/forex/candle";
 import type { DeskForecastResponse } from "@/lib/desk/forecast";
 import { cn } from "@/lib/utils";
 import { ChartFromResult, ErrorCard, LoadingRow } from "./common";
+
+function formatPrice(v: number) {
+  const a = Math.abs(v);
+  if (a >= 1000) return v.toFixed(0);
+  if (a >= 100) return v.toFixed(2);
+  if (a >= 1) return v.toFixed(4);
+  return v.toFixed(5);
+}
 
 function candleLabel(ts: number): string {
   const d = new Date(ts);
@@ -92,6 +111,8 @@ export const ForexForecastRender = memo(function ForexForecastRender({
   const hybrid = payload.hybrid;
   const lastForecastPt = forecastRes.forecast[forecastRes.forecast.length - 1];
   const projPrice = lastForecastPt ? lastForecastPt.value : 0;
+  const lastUcl = forecastRes.ucl[forecastRes.ucl.length - 1];
+  const lastLcl = forecastRes.lcl[forecastRes.lcl.length - 1];
 
   const candles = barsToCandleData(
     payload.bars.map((b) => ({
@@ -108,75 +129,134 @@ export const ForexForecastRender = memo(function ForexForecastRender({
     const d = forecastRes.direction;
     if (d === "up")
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-          <ArrowUpIcon className="size-3" /> TĂNG (UP)
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+          <ArrowUpIcon className="size-3" /> TĂNG (BULLISH)
         </span>
       );
     if (d === "down")
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-500">
-          <ArrowDownIcon className="size-3" /> GIẢM (DOWN)
+        <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-500">
+          <ArrowDownIcon className="size-3" /> GIẢM (BEARISH)
         </span>
       );
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-        <MinusIcon className="size-3" /> ĐI NGANG (FLAT)
+      <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+        <MinusIcon className="size-3" /> ĐI NGANG (NEUTRAL)
       </span>
     );
   })();
 
-  const confidenceLabel = (() => {
+  const confidenceBadge = (() => {
     const c = forecastRes.confidence;
     const map = {
-      high: { text: "Cao", cls: "text-emerald-600 dark:text-emerald-400" },
-      medium: { text: "Trung bình", cls: "text-amber-600 dark:text-amber-400" },
-      low: { text: "Thấp", cls: "text-red-500" },
+      high: { text: "High", cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" },
+      medium: { text: "Medium", cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30" },
+      low: { text: "Low", cls: "bg-red-500/15 text-red-500 border-red-500/30" },
     } as const;
     const m = map[c];
-    return <span className={cn("font-semibold tabular-nums", m.cls)}>{m.text}</span>;
+    return (
+      <span className={cn("inline-flex items-center rounded-md border px-1.5 py-0.2 text-[10px] font-semibold", m.cls)}>
+        {m.text}
+      </span>
+    );
   })();
 
-  const accStr = forecastRes.accuracy !== null ? `${(forecastRes.accuracy * 100).toFixed(1)}%` : "N/A";
+  const activeMcHits = (hybrid?.monteCarlo?.targetHitProbabilities || [])
+    .filter((h) => h.hitProbability > 0)
+    .slice(0, 4);
 
   return (
     <CollapsibleToolWrapper
       title={`Dự báo ${payload.symbol} (${payload.timeframe.toUpperCase()})`}
-      badge="Forecast"
+      badge="Forecast Engine"
       status="complete"
     >
       <div className="flex flex-col gap-3">
-        {/* Metric Header Bar */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 rounded-xl bg-muted/40 border border-border/50 p-2.5 text-xs">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              Hướng dự báo
-            </span>
-            <div>{directionBadge}</div>
+        {/* Executive Summary Cards Bar (Aligned with Forecast Page) */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Quick Verdict */}
+          <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary-soft/20 via-background to-background p-3 shadow-2xs flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                <SparklesIcon className="size-3 text-primary" /> Verdict
+              </span>
+              {directionBadge}
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-1.5">
+              <span className="text-xl font-black font-mono tracking-tight text-foreground">
+                {formatPrice(projPrice)}
+              </span>
+              <span className="text-[10px] text-muted-foreground font-medium">Target</span>
+            </div>
+            {lastUcl && lastLcl ? (
+              <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-0.5">
+                Range: {formatPrice(lastLcl.value)}–{formatPrice(lastUcl.value)}
+              </div>
+            ) : null}
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              Độ tin cậy
-            </span>
-            <div className="text-sm font-semibold">{confidenceLabel}</div>
+          {/* Hybrid Confluence */}
+          <div className="rounded-xl border border-border/50 bg-card p-3 shadow-2xs flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                <ZapIcon className="size-3 text-emerald-500" /> Confluence
+              </span>
+              <span className="text-xs font-bold text-emerald-500 dark:text-emerald-400">
+                {hybrid?.confluenceBias.toUpperCase() ?? "N/A"}
+              </span>
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-1">
+              <span className="text-xl font-black tabular-nums text-foreground">
+                {hybrid?.confluenceScore ?? 0}%
+              </span>
+              <span className="text-[10px] text-muted-foreground">Score</span>
+            </div>
+            <div className="w-full bg-muted rounded-full h-1 mt-1 overflow-hidden">
+              <div
+                className="bg-emerald-500 h-full rounded-full transition-all"
+                style={{ width: `${hybrid?.confluenceScore ?? 0}%` }}
+              />
+            </div>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              Giá mục tiêu
-            </span>
-            <span className="text-sm font-mono font-semibold tabular-nums text-foreground">
-              {projPrice.toFixed(projPrice >= 100 ? 2 : 4)}
-            </span>
+          {/* Monte Carlo Top Hit */}
+          <div className="rounded-xl border border-pink-500/30 bg-pink-500/5 p-3 shadow-2xs flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-pink-500 flex items-center gap-1">
+                <DicesIcon className="size-3" /> Monte Carlo (1k)
+              </span>
+              <span className="text-[9px] font-semibold text-pink-400 uppercase">Max Prob</span>
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-1.5">
+              <span className="text-xl font-black font-mono text-pink-500 dark:text-pink-400 tabular-nums">
+                {activeMcHits.length ? `${Math.round(activeMcHits[0]!.hitProbability * 100)}%` : "—"}
+              </span>
+              <span className="text-[10px] font-medium text-muted-foreground truncate max-w-[120px]">
+                {activeMcHits.length ? activeMcHits[0]!.label : "Target"}
+              </span>
+            </div>
+            <div className="text-[10px] font-mono text-muted-foreground/80 mt-0.5">
+              {activeMcHits.length ? `Price: ${formatPrice(activeMcHits[0]!.price)}` : "No target"}
+            </div>
           </div>
 
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-              Độ chính xác (R²)
-            </span>
-            <span className="text-sm font-mono font-semibold tabular-nums text-foreground">
-              {accStr} <span className="text-[10px] font-normal text-muted-foreground">(R²={forecastRes.r2.toFixed(2)})</span>
-            </span>
+          {/* Model Accuracy & R² */}
+          <div className="rounded-xl border border-border/50 bg-card p-3 shadow-2xs flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                <ActivityIcon className="size-3 text-blue-500" /> R² & Accuracy
+              </span>
+              {confidenceBadge}
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-1.5">
+              <span className="text-xl font-black font-mono text-foreground tabular-nums">
+                R²={forecastRes.r2.toFixed(2)}
+              </span>
+              <span className="text-[10px] text-muted-foreground">(R={forecastRes.r.toFixed(2)})</span>
+            </div>
+            <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-0.5">
+              Hit-rate: <span className="font-semibold text-foreground">{forecastRes.accuracy !== null ? `${(forecastRes.accuracy * 100).toFixed(0)}%` : "N/A"}</span>
+            </div>
           </div>
         </div>
 
@@ -186,8 +266,66 @@ export const ForexForecastRender = memo(function ForexForecastRender({
           data={candles}
           result={forecastRes}
           hybrid={hybrid}
-          height={380}
+          height={420}
         />
+
+        {/* Detailed Breakdown Strip for Chat UI */}
+        {activeMcHits.length > 0 || (hybrid?.smcTargets && hybrid.smcTargets.length > 0) ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 rounded-xl border border-border/40 bg-muted/20 p-2.5 text-xs">
+            {/* Monte Carlo Targets List */}
+            {activeMcHits.length > 0 ? (
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-pink-500 flex items-center gap-1">
+                  <DicesIcon className="size-3" /> Monte Carlo Targets (1k paths)
+                </span>
+                <div className="space-y-1">
+                  {activeMcHits.map((hit, idx) => {
+                    const pct = Math.round(hit.hitProbability * 100);
+                    return (
+                      <div key={idx} className="flex justify-between items-center text-[10px] font-mono bg-background/60 p-1.5 rounded border border-border/40">
+                        <span className="font-medium text-foreground">{hit.label} ({formatPrice(hit.price)})</span>
+                        <span className="font-bold text-pink-400">{pct}%</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            {/* SMC Targets & Stats */}
+            {hybrid ? (
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1">
+                  <TargetIcon className="size-3" /> SMC Magnets & Inter-market
+                </span>
+                <div className="space-y-1 text-[10px] font-mono">
+                  {hybrid.smcTargets.length > 0 ? (
+                    <div className="flex justify-between items-center bg-background/60 p-1.5 rounded border border-border/40">
+                      <span className="text-muted-foreground">SMC Magnets:</span>
+                      <span className="font-bold text-amber-500">{hybrid.smcTargets.length} targets active</span>
+                    </div>
+                  ) : null}
+                  <div className="flex justify-between items-center bg-background/60 p-1.5 rounded border border-border/40">
+                    <span className="text-muted-foreground">DXY Pearson r:</span>
+                    <span className="font-bold text-foreground">
+                      {hybrid.dxyCorrelation !== null && hybrid.dxyCorrelation !== undefined
+                        ? hybrid.dxyCorrelation.toFixed(2)
+                        : "N/A"}
+                    </span>
+                  </div>
+                  {hybrid.garch ? (
+                    <div className="flex justify-between items-center bg-background/60 p-1.5 rounded border border-border/40">
+                      <span className="text-muted-foreground">GARCH Volatility:</span>
+                      <span className="font-bold uppercase text-foreground">
+                        {hybrid.garch.regime} ({hybrid.garch.volatilityRatio.toFixed(2)}x)
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </CollapsibleToolWrapper>
   );
