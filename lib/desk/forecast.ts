@@ -1,0 +1,151 @@
+import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
+import type { ForexDataSource } from "@/lib/forex/data-source";
+import {
+  computeAutoRegression,
+  TREND_LENGTHS,
+  type AutoRegressionResult,
+} from "@/lib/forex/indicators";
+import { resolveForexSymbol, type ForexSymbol } from "@/lib/forex/instruments";
+import { analysisBarsOf } from "@/lib/forex/series-bars";
+import {
+  fetchForexSeries,
+  type ForexTimeframe,
+} from "@/lib/forex/series-fetcher";
+
+import { DEFAULT_WATCHLIST } from "./defaults";
+import { parseTimeframe } from "./watchlist";
+
+/**
+ * Gate TradFi klines hard cap (fetchGateKlines clamps limit to [300, 500]).
+ * With forecastBars=50 the longest usable trend length is 450.
+ */
+export const FORECAST_MAX_BARS = 500;
+/** Manual fit-length choices — must leave room for the forecast horizon */
+export const FORECAST_FIT_LENGTHS = [100, 200, 300, 400] as const;
+export const FORECAST_HORIZONS = [20, 50, 100] as const;
+
+export type DeskForecastResponse = {
+  kind: "forex_forecast";
+  symbol: ForexSymbol;
+  timeframe: ForexTimeframe;
+  /** closes of the fetched window (ascending time) */
+  closes: number[];
+  /** ms timestamps, parallel to closes */
+  timestamps: number[];
+  result: AutoRegressionResult;
+  bars: number;
+  from: string;
+  to: string;
+  note: string;
+  generatedAt: number;
+};
+
+export type ForecastQuery = {
+  symbol?: string | null;
+  timeframe?: string | null;
+  source?: ForexDataSource;
+  bypassCache?: boolean;
+  fitLength?: number | null;
+  forecastBars?: number | null;
+  autoLength?: boolean;
+};
+
+export function parseForecastSymbol(raw?: string | null): ForexSymbol {
+  if (raw?.trim()) {
+    const s = resolveForexSymbol(raw.trim());
+    if (s) return s;
+  }
+  return DEFAULT_WATCHLIST[0]!;
+}
+
+export function parseFitLength(raw?: string | null, fallback = 100): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.min(Math.max(Math.round(n), 50), 400);
+}
+
+export function parseForecastBars(raw?: string | null, fallback = 50): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.min(Math.max(Math.round(n), 10), 100);
+}
+
+/**
+ * Build the desk forecast: fetch ~500 bars from Gate, run the auto-regression
+ * indicator, cache the payload (key includes EVERY query filter).
+ */
+export async function buildDeskForecast(
+  options?: ForecastQuery,
+): Promise<DeskForecastResponse> {
+  const symbol = parseForecastSymbol(options?.symbol);
+  const timeframe = parseTimeframe(
+    typeof options?.timeframe === "string"
+      ? options.timeframe
+      : options?.timeframe,
+    "h1",
+  );
+  const fitLength = options?.fitLength ?? 100;
+  const forecastBars = options?.forecastBars ?? 50;
+  const autoLength = options?.autoLength ?? true;
+
+  const cKey = `desk_forecast:${symbol}:${timeframe}:${fitLength}:${forecastBars}:${autoLength}:${options?.source ?? "pref"}`;
+  if (!options?.bypassCache) {
+    const cached = cacheGet<DeskForecastResponse>(cKey);
+    if (cached) return cached;
+  }
+
+  const series = await fetchForexSeries({
+    symbol,
+    timeframe,
+    source: options?.source,
+    maxChartBars: FORECAST_MAX_BARS,
+    bypassCache: options?.bypassCache,
+  });
+  if ("error" in series) throw new Error(series.error);
+
+  const bars = analysisBarsOf(series);
+  if (bars.length < 2) {
+    throw new Error(`Không có đủ dữ liệu ${symbol} (${timeframe}).`);
+  }
+
+  const closes = bars.map((b) => b.close);
+  const timestamps = bars.map((b) => b.timestamp);
+  const result = computeAutoRegression(closes, {
+    fitLength,
+    forecastBars,
+    autoLength,
+  });
+
+  const noteParts: string[] = [];
+  if (autoLength && bars.length < 700) {
+    const maxLen =
+      [...TREND_LENGTHS]
+        .reverse()
+        .find((len) => len + forecastBars <= bars.length) ?? null;
+    noteParts.push(
+      `Nguồn dữ liệu giới hạn ${bars.length} bar (Gate tối đa ${FORECAST_MAX_BARS}) — các độ dài > ${maxLen} không được xét.`,
+    );
+  }
+  if (result.accuracy === null) {
+    noteParts.push(
+      "Không đủ lịch sử để tính độ chính xác walk-forward (cần thêm dữ liệu).",
+    );
+  }
+
+  const res: DeskForecastResponse = {
+    kind: "forex_forecast",
+    symbol,
+    timeframe,
+    closes,
+    timestamps,
+    result,
+    bars: bars.length,
+    from: series.from,
+    to: series.to,
+    note: noteParts.join(" "),
+    generatedAt: Date.now(),
+  };
+
+  cacheSet(cKey, res, ttlForTimeframe(timeframe));
+  return res;
+}
