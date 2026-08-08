@@ -16,6 +16,9 @@ import {
 import { computeKalmanFilter, type KalmanResult } from "./kalman";
 import type { SmcAnalysisExtended } from "../smc/run";
 
+import { computeMonteCarlo, type MonteCarloResult } from "./monte-carlo";
+import { computeGarchVolatility, type GarchVolatilityResult } from "./garch-volatility";
+
 export type SmcTargetLevel = {
   price: number;
   type: "fvg" | "liquidity" | "order_block";
@@ -37,6 +40,8 @@ export type SmcBox = {
 export type HybridForecastResult = {
   arResult: AutoRegressionResult;
   kalmanResult: KalmanResult;
+  garchResult: GarchVolatilityResult;
+  monteCarloResult: MonteCarloResult;
   confluenceScore: number; // 0 to 100
   confluenceBias: "bullish" | "bearish" | "neutral";
   dxyCorrelation: number | null;
@@ -44,6 +49,7 @@ export type HybridForecastResult = {
   smcBoxes: SmcBox[];
   kalmanPoints: ForecastPoint[];
 };
+
 
 export type HybridForecastOptions = {
   fitLength?: number;
@@ -90,6 +96,7 @@ export function computeHybridForecast(
 ): HybridForecastResult {
   const arResult = computeAutoRegression(closes, options);
   const kalmanResult = computeKalmanFilter(closes);
+  const garchResult = computeGarchVolatility(closes);
 
   // 1. DXY Inverse Correlation
   const dxyCorr =
@@ -169,23 +176,36 @@ export function computeHybridForecast(
     });
   }
 
-  // 3. Confluence Score (0 - 100)
+  // 3. Monte Carlo Simulation Engine
+  const lastFcPt = arResult.forecast[arResult.forecast.length - 1];
+  const mcTargets: Array<{ price: number; label: string }> = [
+    ...(lastFcPt ? [{ price: lastFcPt.value, label: "Forecast Target" }] : []),
+    ...smcTargets.map((t) => ({ price: t.price, label: t.label })),
+  ];
+
+  const monteCarloResult = computeMonteCarlo(closes, {
+    forecastBars: options?.forecastBars ?? 50,
+    numSimulations: 1000,
+    targets: mcTargets,
+  });
+
+  // 4. Confluence Score (0 - 100)
   let score = 0;
 
-  // AR Fit R² component (up to 30 pts)
-  score += Math.min(Math.round(arResult.r2 * 30), 30);
+  // AR Fit R² component (up to 25 pts)
+  score += Math.min(Math.round(arResult.r2 * 25), 25);
 
-  // Kalman Trend Direction component (up to 25 pts)
+  // Kalman Trend Direction component (up to 20 pts)
   if (
     (arResult.direction === "up" && kalmanResult.direction === "up") ||
     (arResult.direction === "down" && kalmanResult.direction === "down")
   ) {
-    score += 25;
+    score += 20;
   } else if (kalmanResult.direction !== "flat") {
-    score += 12;
+    score += 10;
   }
 
-  // SMC Order Flow component (up to 25 pts)
+  // SMC Order Flow component (up to 20 pts)
   if (smcResult && smcResult.structure.length > 0) {
     const lastEvent = smcResult.structure[smcResult.structure.length - 1]!;
     const isBull = lastEvent.direction === "bull";
@@ -193,26 +213,42 @@ export function computeHybridForecast(
       (isBull && arResult.direction === "up") ||
       (!isBull && arResult.direction === "down")
     ) {
-      score += 25;
+      score += 20;
     } else {
-      score += 12;
+      score += 10;
     }
   } else {
-    score += 15;
+    score += 12;
   }
 
-  // DXY Correlation component (up to 20 pts)
+  // DXY Correlation component (up to 15 pts)
   if (dxyCorr !== null) {
     if (dxyCorr < -0.7) {
-      score += 20; // Strong inverse correlation
+      score += 15; // Strong inverse correlation
     } else if (dxyCorr < -0.4) {
-      score += 12;
+      score += 10;
     } else {
       score += 5;
     }
   } else {
-    score += 10;
+    score += 8;
   }
+
+  // Monte Carlo & GARCH Volatility component (up to 20 pts)
+  if (garchResult.regime === "normal") {
+    score += 10;
+  } else if (garchResult.regime === "low") {
+    score += 8;
+  } else {
+    score += 5; // High volatility regime -> lower confidence stability
+  }
+
+  // Bonus for high Monte Carlo target hit probability
+  const maxHitProb = monteCarloResult.targetHitProbabilities.reduce(
+    (max, t) => Math.max(max, t.hitProbability),
+    0,
+  );
+  score += Math.round(maxHitProb * 10);
 
   score = Math.min(Math.max(score, 0), 100);
 
@@ -235,6 +271,8 @@ export function computeHybridForecast(
   return {
     arResult,
     kalmanResult,
+    garchResult,
+    monteCarloResult,
     confluenceScore: score,
     confluenceBias,
     dxyCorrelation: dxyCorr,
@@ -243,3 +281,4 @@ export function computeHybridForecast(
     kalmanPoints,
   };
 }
+
