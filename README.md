@@ -21,13 +21,13 @@ Kế hoạch: [`PLAN.md`](./PLAN.md) · Dashboard: [`docs/1-user-guide/overview.
 ## Setup
 
 ```bash
-deno install
+bun install
 cp .env.example .env.local
 # DEEPSEEK_API_KEY=sk-...  from https://platform.deepseek.com/api_keys
 # OPENAI_API_KEY=sk-...    (tùy chọn — fallback provider)
 # GEMINI_API_KEY=...        (tùy chọn — fallback provider)
 # Optional brand: NEXT_PUBLIC_BRAND_ID=fx-desk  (see docs/3-operations/branding-packaging.md)
-deno task dev
+bun dev
 ```
 
 Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: [http://localhost:3000/chat](http://localhost:3000/chat).
@@ -166,14 +166,14 @@ Trong UI (icon bánh răng):
 ## Cài thêm tool-ui
 
 ```bash
-deno run -A npm:shadcn@latest add @tool-ui/chart
-deno run -A npm:shadcn@latest add @tool-ui/approval-card
+bunx shadcn@latest add @tool-ui/chart
+bunx shadcn@latest add @tool-ui/approval-card
 ```
 
 Cập nhật assistant-ui:
 
 ```bash
-npx assistant-ui@latest update
+bunx assistant-ui@latest update
 ```
 
 ## Ghi chú bảo mật

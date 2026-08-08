@@ -42,9 +42,9 @@ docs/
 ## 🛠️ Lệnh Cài đặt & Chạy Nhanh
 
 ```bash
-deno install
+bun install
 cp .env.example .env.local
-deno task dev
+bun dev
 ```
 
 Setup tổng quan: [../README.md](../README.md) · Lộ trình triển khai: [../PLAN.md](../PLAN.md)

@@ -16,4 +16,4 @@ Implementation for the "terminal" Tool UI surface.
 
 Run this after edits:
 
-deno task test
+bun test

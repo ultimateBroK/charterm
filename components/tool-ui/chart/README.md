@@ -16,4 +16,4 @@ Implementation for the "chart" Tool UI surface.
 
 Run this after edits:
 
-deno task test
+bun test

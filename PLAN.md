@@ -21,14 +21,13 @@
 ## 2. Lộ trình & Trạng thái triển khai
 
 ### Phase 0 — Môi trường & Scaffold (Hoàn thành)
-- [x] Node 20+ / Deno + Pixi (quản lý Python environment `pixi.toml`)
+- [x] Node 20+ / Bun + Pixi (quản lý Python environment `pixi.toml`)
 - [x] Scaffold Next.js 16 App Router + Tailwind CSS 4 + shadcn UI
 - [x] `@ai-sdk/deepseek` integration với model `deepseek-v4-flash`
 - [x] Dual-theme (Dark AMOLED / Light Cool paper) + Liquid Glass UI tokens
 
 ### Phase 1 — Forex Domain & Tools (Hoàn thành)
-- [x] Toolkit 7 Forex tools: `analyze_forex`, `compare_forex`, `economic_calendar`, `forex_session`, `forex_smc`, `forex_full`, `forex_correlation`
-- [x] Demo UI tools: `get_weather`, `show_stats`, `run_demo_command`
+- [x] Registered 10 Tools AI: `analyze_forex`, `compare_forex`, `economic_calendar`, `forex_session`, `forex_smc`, `forex_full`, `forex_correlation`, `forex_web_analysis`, `show_plan`, `get_weather`
 - [x] Domain indicators: Fibonacci Auto TF pivots, AIO pattern S/R, EMA 21/34/89
 - [x] ICT Killzones (America/New_York DST-aware) & Silver Bullet windows
 
@@ -55,10 +54,10 @@
   - `backtest_runs` & `kv` (Key-Value persistence)
 - [x] Suppress experimental SQLite warnings (`lib/db/suppress-sqlite-warning.ts`)
 - [x] Brand Presets: 6 logo/brand options (`chat-lab`, `fx-desk`, `gridline`, `pulse-room`, `verdant`, `vertex-lab`)
-- [x] Packaging CLI scripts (`deno task package:check`, `deno task package:brand`, `deno task package:dist`)
+- [x] Packaging CLI scripts (`bun run package:check`, `bun run package:brand`, `bun run package:dist`)
 
 ### Phase 4 — Testing & Packaging (Hoàn thành)
-- [x] Suite unit & integration test (`deno task test`, `deno task test:forex`, `deno task test:gate`)
+- [x] Suite unit & integration test (`bun test`, `bun run test:forex`, `bun run test:gate`)
 - [x] Live tool smoke testing (`scripts/forex-tool-smoke.mts`)
 - [x] Dockerization (`Dockerfile` multi-stage build)
 
@@ -94,17 +93,17 @@
 
 ### Node.js / Next.js
 ```bash
-deno task dev            # Dev server (0.0.0.0:3000)
-deno task build          # Production build
-deno task typecheck      # TypeScript typecheck
-deno task test           # Full unit tests
-deno task test:forex     # Forex domain tests
-deno task test:gate      # Gate TradFi provider tests
-deno task db:clean       # Reset SQLite & re-seed XAUUSD watchlist
-deno task seed:forex     # Seed OHLC history
-deno task package:brand  # List 6 logo/brand presets
-deno task package:check  # Brand + model + path hygiene
-deno task package:dist   # Dist build + product metadata
+bun dev                  # Dev server (0.0.0.0:3000)
+bun run build            # Production build
+bun run typecheck        # TypeScript typecheck
+bun test                 # Full unit tests
+bun run test:forex       # Forex domain tests
+bun run test:gate        # Gate TradFi provider tests
+bun run db:clean         # Reset SQLite & re-seed XAUUSD watchlist
+bun run seed:forex       # Seed OHLC history
+bun run package:brand    # List 6 logo/brand presets
+bun run package:check    # Brand + model + path hygiene
+bun run package:dist     # Dist build + product metadata
 ```
 
 ### Python (Pixi Manager)
