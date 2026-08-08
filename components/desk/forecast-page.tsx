@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  ChevronDownIcon,
   MessageSquareIcon,
   MinusIcon,
   RefreshCwIcon,
@@ -14,11 +15,21 @@ import { ForecastChart } from "@/components/charts/forecast-chart";
 import { DeskLoadingState } from "@/components/loaders/dot-matrix";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/reui/dropdown-menu";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import { barsToCandleData } from "@/lib/forex/candle";
+import { listForexSymbols, type ForexSymbol } from "@/lib/forex/instruments";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { DEFAULT_WATCHLIST } from "@/lib/desk/defaults";
+import { DEFAULT_FOCUS_SYMBOL, DEFAULT_FORECAST_SYMBOLS } from "@/lib/desk/defaults";
 import type { DeskForecastResponse } from "@/lib/desk/forecast";
 
 import { DeskCard } from "./desk-card";
@@ -47,11 +58,16 @@ function candleLabel(ts: number): string {
 
 export function ForecastPageComponent() {
   const { t } = useI18n();
-  const [symbol, setSymbol] = useState<string>(DEFAULT_WATCHLIST[0]!);
+  const [symbol, setSymbol] = useState<string>(DEFAULT_FOCUS_SYMBOL);
   const [timeframe, setTimeframe] = useState<string>("h1");
   const [autoLength, setAutoLength] = useState(true);
   const [fitLength, setFitLength] = useState<number>(100);
   const [forecastBars, setForecastBars] = useState<number>(50);
+
+  const allSymbols = listForexSymbols();
+  const displaySymbols = DEFAULT_FORECAST_SYMBOLS.includes(symbol as ForexSymbol)
+    ? DEFAULT_FORECAST_SYMBOLS
+    : [...DEFAULT_FORECAST_SYMBOLS, symbol as ForexSymbol];
 
   const params = new URLSearchParams({
     symbol,
@@ -188,8 +204,8 @@ export function ForecastPageComponent() {
       >
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
           {/* Symbol chips */}
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.common.pair}>
-            {DEFAULT_WATCHLIST.map((s) => {
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.common.pair}>
+            {displaySymbols.map((s) => {
               const on = symbol === s;
               return (
                 <button
@@ -202,6 +218,33 @@ export function ForecastPageComponent() {
                 </button>
               );
             })}
+
+            {/* Dropdown for selecting any other pair */}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1 px-2 font-mono text-[11px] font-semibold uppercase border-border/60 bg-background/50 hover:bg-accent"
+                  >
+                    <ChevronDownIcon className="size-3 opacity-70" />
+                    <span>{t.common.all || "Tất cả"}</span>
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="start" className="w-48 max-h-64 overflow-y-auto">
+                <DropdownMenuLabel>{t.common.pair}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup value={symbol} onValueChange={setSymbol}>
+                  {allSymbols.map((s) => (
+                    <DropdownMenuRadioItem key={s} value={s} className="font-mono text-xs font-semibold uppercase">
+                      {s}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           <span className="hidden h-4 w-px bg-border sm:block" />

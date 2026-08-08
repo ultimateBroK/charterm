@@ -9,6 +9,25 @@ export const DEFAULT_WATCHLIST: ForexSymbol[] = [
   "XAUUSD",
 ];
 
+/** Popular symbols offered in Forecast desk */
+export const DEFAULT_FORECAST_SYMBOLS: ForexSymbol[] = [
+  "XAUUSD",
+  "EURUSD",
+  "GBPUSD",
+  "USDJPY",
+  "USDCHF",
+  "AUDUSD",
+  "USDCAD",
+  "NZDUSD",
+  "XAGUSD",
+  "BTCUSD",
+  "ETHUSD",
+  "NAS100",
+  "US30",
+  "US500",
+  "USIDX",
+];
+
 export const MAX_WATCHLIST = 8;
 
 export const DEFAULT_WATCHLIST_TF: ForexTimeframe = "h1";
