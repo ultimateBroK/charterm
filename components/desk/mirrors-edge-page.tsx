@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import {
   AudioLinesIcon,
   BookIcon,
+  BrainIcon,
   Building2Icon,
   CameraIcon,
   CompassIcon,
+  CpuIcon,
   EyeIcon,
   FingerprintIcon,
   FlagIcon,
   FootprintsIcon,
   Gamepad2Icon,
+  HandshakeIcon,
   HeartHandshakeIcon,
   KeyRoundIcon,
   LandmarkIcon,
@@ -22,6 +25,7 @@ import {
   ScaleIcon,
   ScrollTextIcon,
   ShieldIcon,
+  SkullIcon,
   SparklesIcon,
   SwordsIcon,
   UsersIcon,
@@ -50,6 +54,7 @@ const SECTIONS = [
   { id: "chuyen-dong", label: "Kể chuyện bằng chuyển động", icon: FootprintsIcon },
   { id: "an-du", label: "Ẩn dụ thị giác", icon: EyeIcon },
   { id: "chu-de", label: "Chủ đề lớn", icon: CompassIcon },
+  { id: "chinh-tri", label: "Ẩn dụ chính trị", icon: LandmarkIcon },
   { id: "bai-hoc", label: "Bài học", icon: LightbulbIcon },
   { id: "nhan-vat", label: "Nhân vật", icon: UsersIcon },
   { id: "so-sanh", label: "So sánh 2 phần", icon: SwordsIcon },
@@ -624,7 +629,7 @@ function SectionTitle({
       </div>
       <h3 className="mt-1.5 text-lg font-bold tracking-tight sm:text-xl">{title}</h3>
       {lead ? (
-        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
+        <p className="mt-1 w-full text-[13px] leading-relaxed text-muted-foreground text-pretty">
           {lead}
         </p>
       ) : null}
@@ -659,6 +664,142 @@ function StoryBlock({
         <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{body}</p>
       </div>
     </div>
+  );
+}
+
+/* ----- Political essay helpers ----- */
+
+function ChapterLabel({
+  num,
+  title,
+  icon: Icon,
+}: {
+  num: string;
+  title: string;
+  icon: typeof ScrollTextIcon;
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-red-500/20 bg-red-500/5 px-3 py-2.5">
+      <span
+        className="pointer-events-none absolute -right-2 -top-5 select-none text-[64px] font-black leading-none text-red-500/10"
+        aria-hidden
+      >
+        {num}
+      </span>
+      <h4 className="flex items-center gap-2 text-[13px] font-bold">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-red-500/15 text-red-500 ring-1 ring-red-500/30">
+          <Icon className="size-3.5" />
+        </span>
+        <span className="font-mono text-[11px] font-black text-red-500">{num}.</span>
+        {title}
+      </h4>
+    </div>
+  );
+}
+
+function SplitCard({
+  game,
+  reality,
+  gameLabel = "Trong game",
+  realityLabel = "Thực tế",
+}: {
+  game: string;
+  reality: string;
+  gameLabel?: string;
+  realityLabel?: string;
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border/40 bg-background/40 transition-all duration-300 hover:border-red-500/30 hover:shadow-lg hover:shadow-red-500/5">
+      <div className="grid sm:grid-cols-2">
+        <div className="border-b border-border/30 p-3 sm:border-b-0 sm:border-r">
+          <span className="inline-flex items-center gap-1 rounded-full border border-red-500/25 bg-red-500/5 px-2 py-0.5 text-[9.5px] font-black uppercase tracking-widest text-red-500">
+            <Gamepad2Icon className="size-3" /> {gameLabel}
+          </span>
+          <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">{game}</p>
+        </div>
+        <div className="p-3">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/5 px-2 py-0.5 text-[9.5px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+            <LandmarkIcon className="size-3" /> {realityLabel}
+          </span>
+          <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">{reality}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RegimePanel({
+  name,
+  tag,
+  icon: Icon,
+  points,
+  accent,
+}: {
+  name: string;
+  tag: string;
+  icon: typeof ScrollTextIcon;
+  points: string[];
+  accent: "red" | "emerald";
+}) {
+  const ring =
+    accent === "red"
+      ? "border-red-500/25 bg-red-500/5"
+      : "border-emerald-500/25 bg-emerald-500/5";
+  const text = accent === "red" ? "text-red-500" : "text-emerald-600 dark:text-emerald-400";
+  return (
+    <div className={cn("flex h-full flex-col gap-2 rounded-xl border p-3", ring)}>
+      <div className="flex items-center gap-2">
+        <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-lg ring-1", ring, text)}>
+          <Icon className="size-3.5" />
+        </span>
+        <div className="min-w-0">
+          <h5 className="truncate text-[12.5px] font-bold">{name}</h5>
+          <span className={cn("text-[9.5px] font-black uppercase tracking-widest", text)}>
+            {tag}
+          </span>
+        </div>
+      </div>
+      <ul className="flex flex-col gap-1.5">
+        {points.map((p) => (
+          <li key={p} className="flex gap-1.5 text-[12px] leading-relaxed text-muted-foreground">
+            <span className={cn("mt-1.5 size-1 shrink-0 rounded-full", accent === "red" ? "bg-red-500" : "bg-emerald-500")} />
+            {p}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function EssayHeader({
+  n,
+  game,
+  title,
+  icon: Icon,
+}: {
+  n: string;
+  game: string;
+  title: string;
+  icon: typeof ScrollTextIcon;
+}) {
+  return (
+    <motion.div
+      initial={false}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.4, ease: EASE }}
+      className="mt-4 flex items-center gap-2.5 rounded-xl border border-red-500/25 bg-gradient-to-r from-red-500/10 via-red-500/5 to-transparent px-3 py-2.5"
+    >
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-red-500/15 text-red-500 ring-1 ring-red-500/30">
+        <Icon className="size-4" />
+      </span>
+      <div className="min-w-0">
+        <div className="text-[9.5px] font-black uppercase tracking-[0.2em] text-red-500/90">
+          Bài luận {n} · {game}
+        </div>
+        <h4 className="truncate text-[13.5px] font-bold">{title}</h4>
+      </div>
+    </motion.div>
   );
 }
 
@@ -732,7 +873,7 @@ export function MirrorsEdgePage() {
     <div ref={pageRef} className="flex flex-col gap-2 sm:gap-2.5">
       <PageHeader
         title="Mirror's Edge"
-        description="Nghiên cứu cốt truyện, ẩn dụ đời thực và bài học cuộc sống từ 2 phần game của DICE/EA — bản mở rộng"
+        description="Cốt truyện · ẩn dụ đời thực · bài học cuộc sống · và bài luận ẩn dụ chính trị - xã hội từ 2 phần game của DICE/EA"
       />
 
       {/* Reading progress */}
@@ -789,7 +930,7 @@ export function MirrorsEdgePage() {
             initial={reduce ? false : { opacity: 0, y: 16 }}
             animate={reduce ? undefined : { opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.16, ease: EASE }}
-            className="max-w-2xl text-sm leading-relaxed text-muted-foreground"
+            className="w-full text-sm leading-relaxed text-muted-foreground text-pretty"
           >
             Hai trò chơi, một câu hỏi:{" "}
             <span className="font-semibold text-foreground">
@@ -1106,6 +1247,420 @@ export function MirrorsEdgePage() {
         </Stagger>
       </section>
 
+      {/* ---------------- Political allegory ---------------- */}
+      <section className="glass-surface relative overflow-hidden rounded-2xl p-3 sm:p-4">
+        <div className="pointer-events-none absolute -right-24 top-24 size-64 rounded-full bg-red-500/5 blur-3xl" />
+        <SectionTitle
+          id="chinh-tri"
+          icon={LandmarkIcon}
+          kicker="Bài luận chuyên sâu"
+          title="Hai bài luận về ẩn dụ chính trị - xã hội"
+          lead="Hai bài luận — một cho Mirror's Edge (2008), một cho Catalyst (2016) — đọc series như một tác phẩm dự báo xã hội (politico-fictional allegory): ai kiểm soát thông tin, ai được hưởng an toàn, ai trả giá bằng tự do. Chương đối chiếu cuối gộp cả hai game để soi vào các mô hình quản trị đời thực — từ 'tính hợp pháp dựa trên hiệu quả phát triển' đến giám sát không gian mạng."
+        />
+
+        {/* ============ Bài luận 1 · Mirror's Edge (2008) ============ */}
+        <EssayHeader n="1" game="Mirror's Edge (2008)" title="Chiếc lồng kính dát vàng" icon={ScrollTextIcon} />
+
+        {/* I — White City */}
+        <Reveal className="mt-4">
+          <ChapterLabel num="I" title="Bối cảnh nghệ thuật: 'Thành phố Trắng' và giới Runner" icon={Building2Icon} />
+          <div className="mt-2 flex flex-col gap-2">
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              Thành phố trong Mirror&apos;s Edge không khoác lên mình vẻ u tối, mưa giăng hay
+              ánh đèn neon mờ ảo của các tác phẩm cyberpunk truyền thống (như{" "}
+              <span className="font-semibold text-foreground">Blade Runner</span> hay{" "}
+              <span className="font-semibold text-foreground">Cyberpunk 2077</span>). Ngược
+              lại, nó tràn ngập ánh sáng mặt trời, những tòa nhà kính chọc trời trắng tinh và
+              kiến trúc tối giản (minimalism) — một vẻ đẹp "vô trùng".
+            </p>
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              Nhưng sự hoàn hảo thị giác đó che đậy một thực tế: thành phố được điều hành bởi
+              một thể chế quản trị độc tài — hợp tác phe phái giữa chính quyền và tập đoàn
+              (corporate/government regime). Để đạt được sự an toàn, tỷ lệ tội phạm gần bằng
+              không và nền kinh tế thịnh vượng, cư dân đã chấp nhận giao nộp{" "}
+              <span className="font-semibold text-foreground">
+                toàn bộ quyền riêng tư, quyền tự do ngôn luận và quyền giám sát chính quyền
+              </span>
+              . Không cần xiềng xích — chỉ cần một cuộc sống đủ dễ chịu.
+            </p>
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              Trong thế giới mà mọi cuộc gọi, email và giao dịch số đều bị hệ thống an ninh
+              tích hợp giám sát, ai muốn trao đổi thông tin nhạy cảm phải cậy nhờ{" "}
+              <span className="font-semibold text-foreground">Runners</span> — những kẻ ngoài
+              vòng pháp luật dùng parkour di chuyển trên mái nhà, không gian duy nhất nằm ngoài
+              tầm kiểm soát trực tiếp của camera và cảnh sát. Họ vận chuyển thông tin bằng vật
+              thể vật lý (đĩa cứng, thư tay) để đảm bảo tính riêng tư. Cốt truyện xoay quanh
+              Faith Connors khi cô bị cuốn vào âm mưu vu khống chị gái mình — một cảnh sát —
+              và sự bùng nổ của dự án giám sát diện rộng mang tên{" "}
+              <span className="font-semibold text-red-500">Project Icarus</span>.
+            </p>
+          </div>
+        </Reveal>
+
+        {/* II — Ba tầng ẩn dụ */}
+        <Reveal className="mt-4">
+          <ChapterLabel num="II" title="Ba tầng ẩn dụ và bài học cuộc sống" icon={CompassIcon} />
+          <div className="mt-2 flex flex-col gap-2">
+            <div className="rounded-xl border border-border/40 bg-background/40 p-3">
+              <h4 className="flex items-center gap-2 text-[13px] font-bold">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500 ring-1 ring-red-500/25">
+                  <KeyRoundIcon className="size-3.5" />
+                </span>
+                1. Chiếc lồng kính dát vàng (The Gilded Cage)
+              </h4>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                Xã hội trong game là hình mẫu của{" "}
+                <span className="font-semibold text-foreground">
+                  "chủ nghĩa tiêu dùng được kiểm soát"
+                </span>
+                : cư dân có công việc tốt, cuộc sống tiện nghi, đường phố sạch sẽ — đổi lại, họ
+                không được phép hoài nghi hay phản kháng. Game đặt câu hỏi triết học: một cuộc
+                sống bình yên trọn vẹn nhưng mất đi quyền tự quyết có thật sự là cuộc sống
+                đáng giá? Lồng có thể dát vàng, nhưng nó vẫn là lồng.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border/40 bg-background/40 p-3">
+              <h4 className="flex items-center gap-2 text-[13px] font-bold">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500 ring-1 ring-red-500/25">
+                  <CpuIcon className="size-3.5" />
+                </span>
+                2. Lệ thuộc hạ tầng số — và sự quay lưng của Runner
+              </h4>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                Khi toàn bộ luồng thông tin chuyển sang môi trường số mà chính quyền nắm chìa
+                khóa quản lý, sự riêng tư lập tức biến mất — dù dịch vụ có tiện lợi đến đâu.
+                Các Runner phải quay trở lại phương thức giao tiếp thô sơ nhất: vận động thể
+                chất, thư tay, gặp mặt trực tiếp. Bài học:{" "}
+                <span className="font-semibold text-foreground">
+                  hạ tầng số càng phổ quát, ai nắm hạ tầng càng nắm tất cả
+                </span>{" "}
+                — và đôi khi, cách bảo vệ sự độc lập là từ chối sự tiện lợi.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border/40 bg-background/40 p-3">
+              <h4 className="flex items-center gap-2 text-[13px] font-bold">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500 ring-1 ring-red-500/25">
+                  <EyeIcon className="size-3.5" />
+                </span>
+                3. Tầm nhìn từ tầng mái (Rooftop View)
+              </h4>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                Góc nhìn từ tầng mái của Faith phơi bày sự tương phản cấu trúc của thành phố —
+                và là ẩn dụ hoàn hảo cho việc thoát khỏi "dòng chảy số đông":
+              </p>
+              <div className="mt-2">
+                <SplitCard
+                  gameLabel="Mặt đất"
+                  realityLabel="Mái nhà"
+                  game="Nơi đám đông di chuyển theo dòng người được định sẵn, nằm gọn trong tầm kiểm soát của hệ thống. An toàn, đều đặn — và không nhìn thấy gì ngoài những gì được phép nhìn."
+                  reality="Nguy hiểm, trống trải, đòi hỏi thể lực và sự tập trung cao độ — nhưng mang lại tự do tuyệt đối và góc nhìn bao quát toàn bộ bản chất của thành phố: những mảng tối, những con đường tắt, sự sắp đặt của quyền lực."
+                />
+              </div>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                <span className="font-semibold text-red-500">Ứng dụng:</span> để thấy được bức
+                tranh toàn cảnh của xã hội hay cuộc sống, con người đôi khi phải bước ra khỏi
+                dòng chảy số đông, chấp nhận rủi ro để đứng ở một vị trí độc lập. Góc nhìn
+                không đến từ việc đi nhanh hơn đám đông — mà từ việc đứng cao hơn nó.
+              </p>
+            </div>
+          </div>
+        </Reveal>
+
+        {/* ============ Bài luận 2 · Catalyst (2016) ============ */}
+        <EssayHeader n="2" game="Mirror's Edge: Catalyst (2016)" title="Hai mặt của đồng xu kiểm soát" icon={LandmarkIcon} />
+
+        {/* I — Bản chất Glass */}
+        <Reveal className="mt-4">
+          <ChapterLabel num="I" title="Bản chất của Thành phố Glass" icon={Building2Icon} />
+          <div className="mt-2 flex flex-col gap-2">
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              Mirror&apos;s Edge: Catalyst (2016) không chỉ đơn thuần là một trò chơi hành động
+              - parkour thế giới mở, mà còn là một tác phẩm hư cấu lý thuyết chính trị. Bối cảnh
+              diễn ra tại <span className="font-semibold text-foreground">Cascadia</span>, một
+              quốc gia giả tưởng do Tập đoàn Conglomerate (gồm 13 tập đoàn lớn) nắm quyền cai
+              trị tuyệt đối thông qua lực lượng an ninh KrugerSec.
+            </p>
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              Bề ngoài, Thành phố Glass hiện lên là một đô thị cực kỳ hiện đại, sạch đẹp, hào
+              nhoáng và văn minh. Nhưng đằng sau vẻ đẹp vô trùng đó là một hệ thống kiểm soát
+              toàn trị kỹ thuật số:{" "}
+              <span className="font-semibold text-foreground">
+                quyền riêng tư bị xóa bỏ, tư tưởng bị định hướng, mọi hành vi đều bị giám sát
+                qua mạng lưới The Grid
+              </span>{" "}
+              — và những người không chịu kết nối, như giới Runner, bị xếp loại là tội phạm.
+              Glass không đáng sợ vì có tường cao; nó đáng sợ vì không ai nhìn thấy tường.
+            </p>
+          </div>
+        </Reveal>
+
+        {/* II — OmniStat vs Conglomerate */}
+        <Reveal className="mt-4">
+          <ChapterLabel num="II" title="OmniStat và Conglomerate — hai mặt của một đồng xu kiểm soát" icon={ScaleIcon} />
+          <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+            Trong lore của game, trước khi Conglomerate lên nắm quyền, Cascadia từng thuộc về
+            quốc gia <span className="font-semibold text-foreground">OmniStat</span>. Sự thay
+            đổi tên tuổi không phải là sự thay đổi bản chất — nó là sự thay đổi trang phục:
+          </p>
+          <Stagger className="mt-2 grid gap-2 sm:grid-cols-2">
+            <StaggerItem className="h-full">
+              <RegimePanel
+                name="OmniStat"
+                tag="Toàn trị nhân danh bình đẳng"
+                icon={ShieldIcon}
+                accent="red"
+                points={[
+                  "Nhà nước cộng sản toàn trị cổ điển: xóa bỏ tư hữu, thần thánh hóa tập thể.",
+                  "Nhân danh sự bình đẳng để tập trung quyền lực tuyệt đối vào tay Đảng/Nhà nước.",
+                  "Kiểm soát qua hệ tư tưởng: người dân không cần bị cầm tù nếu họ tin vào những gì được dạy.",
+                ]}
+              />
+            </StaggerItem>
+            <StaggerItem className="h-full">
+              <RegimePanel
+                name="Conglomerate"
+                tag="Tư bản độc tài (Corporate Authoritarianism)"
+                icon={Building2Icon}
+                accent="emerald"
+                points={[
+                  "Ra đời từ sự sụp đổ của OmniStat nhưng chọn hình thái kiểm soát mới: tập đoàn thay chính phủ.",
+                  "Kiểm soát qua thị trường, tiện nghi và nợ nần — dân chúng trở thành 'employs', công dân thành nhân sự.",
+                  "Bạo lực của KrugerSec chỉ là lớp vỏ; cái bẫy thật là cuộc sống đủ dễ chịu để không ai muốn đặt câu hỏi.",
+                ]}
+              />
+            </StaggerItem>
+          </Stagger>
+          <div className="mt-2 flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/5 p-3">
+            <ScaleIcon className="size-4 shrink-0 text-red-500" />
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              <span className="font-semibold text-red-500">Thông điệp triết học:</span> dù là
+              toàn trị dưới danh nghĩa cộng sản (OmniStat) hay toàn trị dưới danh nghĩa tư bản
+              thị trường (Conglomerate), điểm chung cuối cùng vẫn là sự tước đoạt tự do cá
+              nhân. Hai hệ tư tưởng đối đầu nhau trên lý thuyết — nhưng giống nhau ở chính xác
+              chỗ họ kiểm soát: con người.
+            </p>
+          </div>
+        </Reveal>
+
+        {/* III — Reflection */}
+        <Reveal className="mt-4">
+          <ChapterLabel num="III" title="Reflection — thao túng tư tưởng từ bên trong" icon={CpuIcon} />
+          <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+            Dự án trọng tâm của phản diện Gabriel Kruger là Reflection — công nghệ gắn chip
+              sinh học vào cơ thể người dân. Ban đầu được quảng cáo là ứng dụng hỗ trợ sức khỏe
+              và tiện ích số, nhưng mục đích thực sự là:{" "}
+              <span className="font-semibold text-foreground">
+                theo dõi cảm xúc và suy nghĩ của người dân, điều chỉnh hành vi, triệt tiêu mầm
+                mống phản kháng từ trong tư tưởng
+              </span>
+              .
+            </p>
+            <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+              Đây là ẩn dụ sắc bén cho công cụ kiểm soát tư tưởng và tuyên truyền. Trong các
+              chế độ toàn trị, kiểm soát không dừng lại ở hành động bên ngoài — nó hướng tới
+              việc &quot;uốn nắn&quot; tư tưởng người dân từ bên trong, khiến họ tự nguyện
+              muốn những gì quyền lực muốn. Reflection không cần cấm bạn nghĩ; nó chỉ cần bạn
+              không còn nghĩ ra điều gì khác.
+            </p>
+        </Reveal>
+
+        {/* IV — Đối chiếu đời thực */}
+        <Reveal className="mt-4">
+          <ChapterLabel num="IV" title="Đối chiếu với đời thực — bốn điểm tương đồng" icon={FlagIcon} />
+          <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+            Gộp cả hai thế giới trong game, ta thấy bốn điểm tương đồng rõ rệt với các mô hình
+            quản trị ngoài đời thực — không phải ở hình thức, mà ở cấu trúc đánh đổi:
+          </p>
+          <Stagger className="mt-2 flex flex-col gap-2">
+            <StaggerItem>
+              <SplitCard
+                game="Cả hai thành phố vận hành theo cùng một giao dịch ngầm: chính quyền cam kết an toàn, trật tự và phồn vinh — tội phạm gần bằng không, kinh tế thịnh vượng, đường phố sạch bóng. Đổi lại, người dân không can thiệp chính trị, không hoài nghi, và giao nộp quyền riêng tư."
+                reality="Các thể chế cộng sản (và nhiều nhà nước bán toàn trị) xây dựng tính hợp pháp dựa trên performance legitimacy — 'tính hợp pháp dựa trên hiệu quả phát triển'. Tại Việt Nam, từ Đổi Mới (1986), sự ổn định chính trị được duy trì bằng lời hứa tăng trưởng kinh tế và cải thiện đời sống vật chất; người dân chấp nhận sự lãnh đạo một đảng duy nhất để đổi lấy ổn định và cơ hội phát triển kinh tế cá nhân."
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <SplitCard
+                game="The Grid (Catalyst) ghi nhận mọi dữ liệu của công dân; Project Icarus (ME1) triệt hạ các kênh thông tin độc lập. Runner bị gán nhãn tội phạm chỉ vì từ chối kết nối — vì một kênh thông tin nằm ngoài tầm kiểm soát, tự nó đã là mối đe dọa."
+                reality="Trung Quốc là ví dụ điển hình nhất: Great Firewall, hệ thống tín dụng xã hội (Social Credit) và mạng camera AI nhận diện khuôn mặt. Tại Việt Nam: Luật An ninh mạng (2018) buộc công ty công nghệ lưu trữ dữ liệu người dùng trong nước; báo chí và mạng xã hội (Facebook, YouTube, TikTok) bị giám sát chặt; các lực lượng chuyên trách như 'Lực lượng 47' định hướng dư luận và phản bác quan điểm trái chiều — xuất phát từ tư duy: hỗn loạn thông tin sẽ dẫn đến mất ổn định chính trị."
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <SplitCard
+                game="Vẻ đẹp trắng tinh, kính tráng lệ là công cụ tuyên truyền mạnh nhất cho sự thành công của chế độ — trong khi những mảng tối công nghiệp và tầng lớp lao động bị giấu bên dưới bề mặt hoàn hảo, đúng như nghĩa đen của cái tên Glass."
+                reality="Sự bùng nổ các khu đô thị đắt đỏ (Vinhomes), tòa nhà chọc trời (Landmark 81, Bitexco) được truyền thông nhà nước dùng làm minh chứng cho sự 'quang vinh' và con đường đi lên đúng đắn. Đằng sau vẻ hào nhoáng là tranh chấp đất đai, khoảng cách giàu nghèo, ô nhiễm môi trường — những mảng tối tương tự bên dưới các tòa kính của Mirror's Edge."
+              />
+            </StaggerItem>
+            <StaggerItem>
+              <SplitCard
+                game="Runner không phải những kẻ khủng bố muốn lật đổ chính quyền bằng bạo lực — họ chỉ muốn duy trì sự trung lập và tự do lưu chuyển thông tin. Nhưng chính quyền vẫn gán nhãn họ là mối đe dọa an ninh."
+                reality="Trong các thể chế toàn trị hoặc đơn đảng, nhà báo độc lập, cá nhân phản biện và tổ chức xã hội dân sự (NGO) cố gắng cung cấp góc nhìn khách quan thường bị coi là 'lực lượng thù địch' hay 'diễn biến hòa bình'. Họ là những 'runner' đời thực: nỗ lực tìm không gian cho sự thật và tư duy độc lập trong một môi trường bị kiểm soát chặt chẽ."
+              />
+            </StaggerItem>
+          </Stagger>
+        </Reveal>
+
+        {/* V — Bất tuân dân sự */}
+        <Reveal className="mt-4">
+          <ChapterLabel num="V" title="Bài học cuộc sống & triết lý bất tuân dân sự" icon={CompassIcon} />
+          <div className="mt-2 flex flex-col gap-2">
+            <div className="rounded-xl border border-border/40 bg-background/40 p-3">
+              <h4 className="flex items-center gap-2 text-[13px] font-bold">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500 ring-1 ring-red-500/25">
+                  <HandshakeIcon className="size-3.5" />
+                </span>
+                1. Cái giá của tự do vs. sự an toàn giả tạo
+              </h4>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                Cư dân Glass sống trong sự an toàn ngăn nắp — nhưng thực chất họ chỉ là những
+                &quot;nô lệ tự do&quot; (comfortable slaves). Bài học:{" "}
+                <span className="font-semibold text-foreground">
+                  sự thoải mái về vật chất không thể thay thế cho tự do nhân phẩm
+                </span>
+                . Một xã hội phát triển thực sự không chỉ đo bằng thu nhập bình quân hay chiều
+                cao tòa nhà, mà bằng tự do tư duy và quyền được sống đúng với bản sắc của mỗi
+                cá nhân. Tiện nghi là thứ có thể bị thu hồi; nhân phẩm thì không nên bị đem
+                ra mặc cả.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border/40 bg-background/40 p-3">
+              <h4 className="flex items-center gap-2 text-[13px] font-bold">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500 ring-1 ring-red-500/25">
+                  <SwordsIcon className="size-3.5" />
+                </span>
+                2. Hai con đường phản kháng — Faith Connors vs. Rebecca Thane
+              </h4>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                Game đặt hai triết lý phản kháng đối đầu nhau:
+              </p>
+              <Stagger className="mt-2 grid gap-2 sm:grid-cols-2">
+                <StaggerItem className="h-full">
+                  <div className="flex h-full flex-col gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3">
+                    <div className="flex items-center gap-2">
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400">
+                        <FootprintsIcon className="size-3.5" />
+                      </span>
+                      <h5 className="text-[12.5px] font-bold">Faith & Runners</h5>
+                    </div>
+                    <p className="text-[12px] leading-relaxed text-muted-foreground">
+                      Phản kháng bằng sự thức tỉnh: bảo vệ sự thật, giữ gìn đạo đức nhân văn,
+                      và từ chối trở thành kẻ ác giống chính quyền áp bức. Không đánh đổi mạng
+                      người, không dùng phương tiện của kẻ thù.
+                    </p>
+                  </div>
+                </StaggerItem>
+                <StaggerItem className="h-full">
+                  <div className="flex h-full flex-col gap-2 rounded-xl border border-red-500/25 bg-red-500/5 p-3">
+                    <div className="flex items-center gap-2">
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-red-500/15 text-red-500 ring-1 ring-red-500/30">
+                        <SkullIcon className="size-3.5" />
+                      </span>
+                      <h5 className="text-[12.5px] font-bold">Rebecca & Black November</h5>
+                    </div>
+                    <p className="text-[12px] leading-relaxed text-muted-foreground">
+                      Chọn con đường bạo lực cực đoan: sẵn sàng khủng bố và hy sinh cả người
+                      dân lành để đập tan KrugerSec. Mục tiêu giống nhau — nhưng cái giá đo
+                      bằng máu của chính những người cần được giải phóng.
+                    </p>
+                  </div>
+                </StaggerItem>
+              </Stagger>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                <span className="font-semibold text-red-500">Bài học:</span> khi chống lại một
+                chế độ độc tài, ranh giới giữa &quot;người giải phóng&quot; và &quot;kẻ tàn bạo
+                mới&quot; rất mong manh. Nếu phản kháng bằng lòng căm thù và bạo lực mù quáng,
+                ta chỉ tạo ra một phiên bản áp bức mới — như OmniStat từng thay thế chế độ cũ,
+                hay như Black November có thể trở thành KrugerSec thứ hai nếu thắng.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-border/40 bg-background/40 p-3">
+              <h4 className="flex items-center gap-2 text-[13px] font-bold">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-500 ring-1 ring-red-500/25">
+                  <BrainIcon className="size-3.5" />
+                </span>
+                3. Vượt qua sự vô cảm xã hội (political apathy)
+              </h4>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                Đa số dân chúng Glass biết hệ thống có vấn đề, nhưng họ chọn im lặng — vì sợ
+                mất tiện nghi, vì sợ bị trừng phạt, vì tin rằng một người không đổi được gì.
+                Sự im lặng đó chính là thứ khiến hệ thống bền vững: nó không cần bạn yêu nó,
+                chỉ cần bạn không phản đối nó. Bài học:{" "}
+                <span className="font-semibold text-foreground">
+                  vô cảm chính trị là mảnh đất màu mỡ nhất cho mọi chế độ toàn trị
+                </span>
+                . Giữ một tư duy phản biện, không dễ dàng tin vào khẩu hiệu tuyên truyền —
+                chính là bước đầu tiên để bảo vệ bản thân và xã hội.
+              </p>
+            </div>
+          </div>
+        </Reveal>
+
+        {/* VI — Kết luận chung */}
+        <Reveal className="mt-4">
+          <ChapterLabel num="VI" title="Kết luận — lời cảnh báo mang tính thời đại" icon={ZapIcon} />
+          <div className="mt-2 flex flex-col gap-2">
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              Cả hai trò chơi — dù kể về âm mưu chính trị (ME1) hay đế chế tập đoàn (Catalyst) —
+              đều gửi cùng một lời cảnh báo:{" "}
+              <span className="font-semibold text-foreground">
+                thể chế kiểm soát, dù khoác áo xã hội chủ nghĩa (OmniStat) hay tư bản hiện đại
+                (Conglomerate), dù xây trên sợ hãi hay trên tiện nghi, đều thu tóm quyền lực
+                bằng cách kiểm soát thông tin và triệt tiêu tư duy độc lập
+              </span>
+              .
+            </p>
+            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+              Và lời cảnh báo về <span className="font-semibold text-foreground">sự êm đềm độc hại</span>:
+              một xã hội không có tiếng nói phản biện có thể rất sạch sẽ và an toàn — nhưng đó
+              là sự sạch sẽ của một phòng thí nghiệm bị kiểm soát. Với bối cảnh Việt Nam, câu
+              hỏi đặt ra là sự đánh đổi giữa ổn định hình thức và tự do thực chất — nguy cơ của
+              một &quot;xã hội thủy tinh&quot;:{" "}
+              <span className="font-semibold text-foreground">
+                trong suốt với chính quyền, nhưng mù mịt với người dân
+              </span>
+              .
+            </p>
+            <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-3.5">
+              <blockquote className="text-[13.5px] font-semibold italic leading-relaxed text-foreground/95">
+                &ldquo;Tự do không chỉ là quyền được đi lại — quan trọng hơn, nó là quyền được
+                tiếp cận thông tin trung thực và quyền được bất đồng. Sống trong bất kỳ thể
+                chế nào, duy trì một tinh thần phản biện và góc nhìn độc lập — như hành động
+                leo lên tầng mái của các Runner — là cách duy nhất để con người không bị biến
+                thành một cỗ máy tiệm tiến trong hệ thống kiểm soát.&rdquo;
+              </blockquote>
+            </div>
+            <Stagger className="grid gap-1.5 sm:grid-cols-3">
+              {[
+                { icon: EyeIcon, label: "Nhận thức", body: "Thấy được bức tường trước khi chạm vào nó." },
+                { icon: FootprintsIcon, label: "Hành động", body: "Tự do là năng lực, không phải giấy phép." },
+                { icon: HeartHandshakeIcon, label: "Kiên định", body: "Không trở thành kẻ ác khi chống lại kẻ ác." },
+              ].map((t) => {
+                const Icon = t.icon;
+                return (
+                  <StaggerItem key={t.label}>
+                    <div className="h-full rounded-xl border border-border/40 bg-background/40 p-3 text-center transition-colors duration-300 hover:border-red-500/30">
+                      <Icon className="mx-auto size-4 text-red-500" />
+                      <h5 className="mt-1 text-[11.5px] font-bold">{t.label}</h5>
+                      <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{t.body}</p>
+                    </div>
+                  </StaggerItem>
+                );
+              })}
+            </Stagger>
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.1} className="mt-3 text-[11px] leading-relaxed text-muted-foreground/80">
+          Hai bài luận dựa trên nội dung lore của game (White City, Project Icarus, OmniStat,
+          Conglomerate, Reflection, hệ thống caste) và phân tích đối chiếu do người dùng soạn —
+          quan điểm phản ánh góc nhìn cá nhân về chính thể, không phải tuyên bố chính thức của
+          nhà phát triển.
+        </Reveal>
+      </section>
+
       {/* ---------------- Life lessons ---------------- */}
       <section className="glass-surface rounded-2xl p-3 sm:p-4">
         <SectionTitle
@@ -1403,7 +1958,7 @@ export function MirrorsEdgePage() {
               <FootprintsIcon className="mr-1.5 inline size-4 text-red-500" />
               Đừng dừng lại
             </h3>
-            <p className="mt-0.5 max-w-xl text-[12.5px] leading-relaxed text-muted-foreground">
+            <p className="mt-0.5 w-full text-[12.5px] leading-relaxed text-muted-foreground text-pretty">
               Cả hai trò chơi đều kết thúc bằng cùng một hình ảnh: Faith vẫn đang chạy. Vì tự do
               không phải đích đến — nó là cách bạn di chuyển giữa những mái nhà của cuộc đời
               mình. Giữ đà. Đọc không gian. Và luôn nhìn thấy con đường đỏ.
