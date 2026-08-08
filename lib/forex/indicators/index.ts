@@ -29,4 +29,13 @@ export {
   type AioZone,
   type SupportResistanceResult,
 } from "./support-resistance";
+export {
+  computeAutoRegression,
+  TREND_LENGTHS,
+  type AutoRegressionOptions,
+  type AutoRegressionResult,
+  type ForecastPoint,
+  type ForecastDirection,
+  type ForecastConfidence,
+} from "./auto-regression";
 
