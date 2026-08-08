@@ -47,6 +47,16 @@ export type DeskForecastResponse = {
     smcTargets: SmcTargetLevel[];
     smcBoxes: SmcBox[];
     dxyCorrelation: number | null;
+    garch?: {
+      volatilityRatio: number;
+      regime: "high" | "normal" | "low";
+      dynamicMultiplier: number;
+    };
+    monteCarlo?: {
+      points: Array<{ index: number; q10: number; q50: number; q90: number }>;
+      targetHitProbabilities: Array<{ price: number; label: string; hitProbability: number }>;
+      simulationsRun: number;
+    };
   };
   barCount: number;
   from: string;
@@ -203,6 +213,16 @@ export async function buildDeskForecast(
       smcTargets: hybridForecast.smcTargets,
       smcBoxes: hybridForecast.smcBoxes,
       dxyCorrelation: hybridForecast.dxyCorrelation,
+      garch: {
+        volatilityRatio: hybridForecast.garchResult.volatilityRatio,
+        regime: hybridForecast.garchResult.regime,
+        dynamicMultiplier: hybridForecast.garchResult.dynamicMultiplier,
+      },
+      monteCarlo: {
+        points: hybridForecast.monteCarloResult.points,
+        targetHitProbabilities: hybridForecast.monteCarloResult.targetHitProbabilities,
+        simulationsRun: hybridForecast.monteCarloResult.simulationsRun,
+      },
     },
     barCount: bars.length,
     from: series.from,

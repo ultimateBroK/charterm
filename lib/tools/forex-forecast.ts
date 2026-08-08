@@ -93,8 +93,14 @@ export const forexForecastTool = tool({
         ? hybrid.dxyCorrelation.toFixed(2)
         : "N/A";
 
+      const garchRegime = hybrid?.garch?.regime.toUpperCase() ?? "NORMAL";
+      const mcHits = hybrid?.monteCarlo?.targetHitProbabilities
+        .map((h) => `${h.label}: ${(h.hitProbability * 100).toFixed(0)}%`)
+        .join("; ");
+      const mcStr = mcHits ? ` | MonteCarloHits=[${mcHits}]` : "";
+
       const modelBrief =
-        `FORECAST ${forecastData.symbol} (${forecastData.timeframe.toUpperCase()}): Direction=${dirStr} | Confidence=${confStr} | Accuracy=${accStr} | Fit R²=${r2Str} (R=${rStr}) | BestLength=${res.bestLength} | ForecastBars=${res.forecast.length} | ProjectedPrice=${projStr} | HybridScore=${scoreStr}/100 (${biasStr}) | DXY_Corr=${dxyCorrStr} | Bars=${forecastData.barCount}. ` +
+        `FORECAST ${forecastData.symbol} (${forecastData.timeframe.toUpperCase()}): Direction=${dirStr} | Confidence=${confStr} | Accuracy=${accStr} | Fit R²=${r2Str} (R=${rStr}) | BestLength=${res.bestLength} | ForecastBars=${res.forecast.length} | ProjectedPrice=${projStr} | HybridScore=${scoreStr}/100 (${biasStr}) | VolatilityRegime=${garchRegime} | DXY_Corr=${dxyCorrStr}${mcStr} | Bars=${forecastData.barCount}. ` +
         `Sử dụng thông số này để đưa ra câu kết luận Quick Verdict dứt khoát và phân tích ngắn gọn.`;
 
       return {
