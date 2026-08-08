@@ -80,6 +80,12 @@ export type CanvasState = {
   exportDiagram: () => string;
   loadTemplate: (templateName: "flowchart" | "erd" | "mindmap") => void;
 
+  selectAll: () => void;
+  deselectAll: () => void;
+  copySelected: () => void;
+  pasteCopied: () => void;
+  nudgeSelected: (dx: number, dy: number) => void;
+
   undo: () => void;
   redo: () => void;
   clear: () => void;
@@ -252,6 +258,65 @@ export const useCanvasStore = create<CanvasState>()(
         const remaining = prev.nodes.filter((n) => n.id !== nodeId);
         const historyUpdate = pushHistory(prev);
         set({ nodes: [targetNode, ...remaining], ...historyUpdate });
+      },
+
+      selectAll: () => {
+        const prev = get();
+        set({
+          nodes: prev.nodes.map((n) => ({ ...n, selected: true })),
+          edges: prev.edges.map((e) => ({ ...e, selected: true })),
+        });
+      },
+
+      deselectAll: () => {
+        const prev = get();
+        set({
+          nodes: prev.nodes.map((n) => ({ ...n, selected: false })),
+          edges: prev.edges.map((e) => ({ ...e, selected: false })),
+        });
+      },
+
+      copySelected: () => {
+        const prev = get();
+        const selected = prev.nodes.filter((n) => n.selected);
+        (window as unknown as { _canvasClipboard?: Node<CanvasNodeData>[] })._canvasClipboard = selected;
+      },
+
+      pasteCopied: () => {
+        const prev = get();
+        const clipboard = (window as unknown as { _canvasClipboard?: Node<CanvasNodeData>[] })._canvasClipboard;
+        if (!clipboard || clipboard.length === 0) return;
+
+        const idMap = new Map<string, string>();
+        const pastedNodes: Node<CanvasNodeData>[] = clipboard.map((n) => {
+          const newId = nextNodeId(n.type || "node");
+          idMap.set(n.id, newId);
+          return {
+            ...n,
+            id: newId,
+            selected: true,
+            position: { x: n.position.x + 35, y: n.position.y + 35 },
+            data: { ...n.data },
+          };
+        });
+
+        const unselectedNodes = prev.nodes.map((n) => ({ ...n, selected: false }));
+        const historyUpdate = pushHistory(prev);
+
+        set({
+          nodes: [...unselectedNodes, ...pastedNodes],
+          ...historyUpdate,
+        });
+      },
+
+      nudgeSelected: (dx, dy) => {
+        const prev = get();
+        const nextNodes = prev.nodes.map((n) =>
+          n.selected
+            ? { ...n, position: { x: n.position.x + dx, y: n.position.y + dy } }
+            : n,
+        );
+        set({ nodes: nextNodes });
       },
 
       updateEdgeData: (edgeId, patch) => {

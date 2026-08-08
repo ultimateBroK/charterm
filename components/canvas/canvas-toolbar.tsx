@@ -1,6 +1,8 @@
 "use client";
 
-import { type FC, memo, useCallback, useRef } from "react";
+import { type FC, memo, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Trash2Icon,
   Undo2Icon,
@@ -11,6 +13,8 @@ import {
   UploadIcon,
   DownloadIcon,
   SplineIcon,
+  KeyboardIcon,
+  XIcon,
 } from "lucide-react";
 import { useReactFlow } from "@xyflow/react";
 import { cn } from "@/lib/utils";
@@ -82,6 +86,13 @@ export function CanvasToolbar({ className }: CanvasToolbarProps) {
   const importDiagram = useCanvasStore((s) => s.importDiagram);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const reactFlow = useReactFlow();
 
   const handleFitView = useCallback(() => {
@@ -214,6 +225,84 @@ export function CanvasToolbar({ className }: CanvasToolbarProps) {
         onClick={handleExportJSON}
         hideTextOnSmall
       />
+
+      <div className="h-3.5 w-px bg-border/60 mx-0.5 shrink-0" />
+
+      <ToolbarButton
+        icon={KeyboardIcon}
+        label="Phím tắt"
+        onClick={() => setShowShortcuts(!showShortcuts)}
+        active={showShortcuts}
+      />
+
+      {mounted &&
+        createPortal(
+          <AnimatePresence mode="wait">
+            {showShortcuts && (
+              <motion.div
+                key="shortcuts-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
+                onClick={() => setShowShortcuts(false)}
+              >
+                <motion.div
+                  key="shortcuts-dialog"
+                  initial={{ opacity: 0, scale: 0.9, y: 15 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                  transition={{ type: "spring", damping: 25, stiffness: 340 }}
+                  className="flex w-full max-w-md flex-col rounded-2xl border border-[#27272a] bg-[#18181c] p-4 text-zinc-100 shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between border-b border-[#27272a] pb-3 mb-3">
+                    <div className="flex items-center gap-2">
+                      <KeyboardIcon className="size-4 text-blue-400" />
+                      <span className="text-sm font-semibold">Phím Tắt Thao Tác Canvas</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowShortcuts(false)}
+                      className="flex size-6 items-center justify-center rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors"
+                    >
+                      <XIcon className="size-4" />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-2 text-xs">
+                    {[
+                      { action: "Xóa Node / Kết nối đã chọn", key: "Delete / Backspace" },
+                      { action: "Sao chép (Copy)", key: "Ctrl + C / Cmd + C" },
+                      { action: "Dán (Paste)", key: "Ctrl + V / Cmd + V" },
+                      { action: "Nhân bản (Duplicate)", key: "Ctrl + D / Cmd + D" },
+                      { action: "Chọn tất cả (Select All)", key: "Ctrl + A / Cmd + A" },
+                      { action: "Hoàn tác (Undo)", key: "Ctrl + Z / Cmd + Z" },
+                      { action: "Làm lại (Redo)", key: "Ctrl + Shift + Z / Ctrl + Y" },
+                      { action: "Bỏ chọn tất cả", key: "Escape" },
+                      { action: "Di chuyển vị trí node", key: "Arrow Keys (Shift + 20px)" },
+                    ].map((item, i) => (
+                      <motion.div
+                        key={item.action}
+                        initial={{ opacity: 0, x: -8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.04 + i * 0.018, duration: 0.15 }}
+                        className="flex items-center justify-between py-1 border-b border-[#27272a]/40 last:border-0"
+                      >
+                        <span className="text-zinc-300">{item.action}</span>
+                        <kbd className="rounded border border-zinc-700 bg-[#111116] px-2 py-0.5 font-mono text-[11px] text-zinc-300">
+                          {item.key}
+                        </kbd>
+                      </motion.div>
+                    ))}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )}
     </div>
   );
 }

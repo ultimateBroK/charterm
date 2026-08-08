@@ -165,22 +165,100 @@ function CanvasInner() {
     [viewport, addNode, c],
   );
 
+  const copySelected = useCanvasStore((s) => s.copySelected);
+  const pasteCopied = useCanvasStore((s) => s.pasteCopied);
+  const selectAll = useCanvasStore((s) => s.selectAll);
+  const deselectAll = useCanvasStore((s) => s.deselectAll);
+  const nudgeSelected = useCanvasStore((s) => s.nudgeSelected);
+  const undo = useCanvasStore((s) => s.undo);
+  const redo = useCanvasStore((s) => s.redo);
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
+      const isCtrl = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+
+      // Delete / Backspace: Delete selected nodes or connections
       if (e.key === "Delete" || e.key === "Backspace") {
         deleteSelected();
       }
-      if ((e.metaKey || e.ctrlKey) && e.key === "d") {
+
+      // Ctrl/Cmd + D: Duplicate selected
+      if (isCtrl && key === "d") {
         e.preventDefault();
         duplicateSelected();
       }
+
+      // Ctrl/Cmd + C: Copy selected
+      if (isCtrl && key === "c") {
+        e.preventDefault();
+        copySelected();
+      }
+
+      // Ctrl/Cmd + V: Paste copied
+      if (isCtrl && key === "v") {
+        e.preventDefault();
+        pasteCopied();
+      }
+
+      // Ctrl/Cmd + A: Select All
+      if (isCtrl && key === "a") {
+        e.preventDefault();
+        selectAll();
+      }
+
+      // Ctrl/Cmd + Z: Undo / Redo
+      if (isCtrl && key === "z") {
+        e.preventDefault();
+        if (e.shiftKey) {
+          redo();
+        } else {
+          undo();
+        }
+      }
+
+      // Ctrl/Cmd + Y: Redo
+      if (isCtrl && key === "y") {
+        e.preventDefault();
+        redo();
+      }
+
+      // Escape: Deselect all
+      if (e.key === "Escape") {
+        deselectAll();
+      }
+
+      // Arrow Keys: Nudge selected nodes
+      if (
+        e.key === "ArrowUp" ||
+        e.key === "ArrowDown" ||
+        e.key === "ArrowLeft" ||
+        e.key === "ArrowRight"
+      ) {
+        e.preventDefault();
+        const step = e.shiftKey ? 20 : 5;
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+        nudgeSelected(dx, dy);
+      }
     };
+
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [deleteSelected, duplicateSelected]);
+  }, [
+    deleteSelected,
+    duplicateSelected,
+    copySelected,
+    pasteCopied,
+    selectAll,
+    deselectAll,
+    undo,
+    redo,
+    nudgeSelected,
+  ]);
 
   const onPaneContextMenu = useCallback((e: MouseEvent | React.MouseEvent) => {
     e.preventDefault();
