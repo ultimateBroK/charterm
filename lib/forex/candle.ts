@@ -7,6 +7,8 @@ export type CandleDatum = {
   t: string;
   /** Unix time in seconds (for interactive charts / lightweight-charts) */
   time?: number;
+  /** Raw timestamp in ms */
+  timestamp?: number;
   open: number;
   high: number;
   low: number;
@@ -48,6 +50,7 @@ export function barsToCandleData(
     .map((b) => ({
       t: labelFn(b.timestamp),
       time: toUnixSeconds(b.timestamp),
+      timestamp: b.timestamp,
       open: b.open,
       high: b.high,
       low: b.low,

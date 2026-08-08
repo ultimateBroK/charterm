@@ -38,6 +38,9 @@ export type TradingLine = {
   color: string;
   data: Array<{ time: number; value: number }>;
   lineWidth?: number;
+  lineStyle?: number;
+  priceLineVisible?: boolean;
+  lastValueVisible?: boolean;
 };
 
 /** Oscillator / sub-pane series (RSI, MACD, ADX, ATR…) */
@@ -86,6 +89,8 @@ export type TradingChartProps = {
   className?: string;
   /** Initial visible bars from the right (rest via scroll/zoom) */
   visibleBars?: number;
+  /** Additional margin bars to extend on the right (e.g. for future forecasts) */
+  extraRightBars?: number;
 };
 
 type HoverInfo = {
@@ -224,6 +229,7 @@ export function TradingChart({
   decimals = 2,
   className,
   visibleBars = 120,
+  extraRightBars = 0,
 }: TradingChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -510,10 +516,10 @@ export function TradingChart({
       const from = Math.max(0, n - visibleBars);
       chart.timeScale().setVisibleLogicalRange({
         from: from - 0.5,
-        to: n + 0.5,
+        to: n + (extraRightBars || 0) + 0.5,
       });
     }
-  }, [candles, ready, visibleBars]);
+  }, [candles, ready, visibleBars, extraRightBars]);
 
   // EMA / overlay lines on main pane — add/remove without remounting
   useEffect(() => {
@@ -541,13 +547,14 @@ export function TradingChart({
           s = chart.addSeries(LineSeries, {
             color: line.color,
             lineWidth: (line.lineWidth ?? 1) as 1 | 2 | 3 | 4,
+            ...(line.lineStyle != null ? { lineStyle: line.lineStyle as LineStyle } : {}),
             priceFormat: {
               type: "price",
               precision: decimals,
               minMove: Math.pow(10, -decimals),
             },
-            priceLineVisible: false,
-            lastValueVisible: false,
+            priceLineVisible: line.priceLineVisible ?? false,
+            lastValueVisible: line.lastValueVisible ?? false,
             crosshairMarkerVisible: false,
             autoscaleInfoProvider: () => null,
           });
@@ -556,6 +563,9 @@ export function TradingChart({
           s.applyOptions({
             color: line.color,
             lineWidth: (line.lineWidth ?? 1) as 1 | 2 | 3 | 4,
+            ...(line.lineStyle != null ? { lineStyle: line.lineStyle as LineStyle } : {}),
+            priceLineVisible: line.priceLineVisible ?? false,
+            lastValueVisible: line.lastValueVisible ?? false,
             priceFormat: {
               type: "price",
               precision: decimals,
