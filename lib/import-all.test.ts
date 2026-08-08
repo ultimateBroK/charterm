@@ -108,8 +108,6 @@ const MODULES: string[] = [
   "./forex/smc/swing",
   "./forex/smc/types",
   "./forex/to-chart",
-  "./gym/store",
-  "./gym/types",
   "./i18n/index",
   "./i18n/locale",
   "./i18n/messages",
