@@ -1,7 +1,7 @@
 "use client";
 
 import { type FC, memo, useCallback, useMemo } from "react";
-import { FileTextIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { FileTextIcon, PanelLeftCloseIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -16,13 +16,17 @@ import {
 type NotebookSidebarProps = {
   activeDate: string;
   onSelectDate: (date: string) => void;
+  onToggleCollapse?: () => void;
   className?: string;
+  style?: React.CSSProperties;
 };
 
 export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
   activeDate,
   onSelectDate,
+  onToggleCollapse,
   className,
+  style,
 }) => {
   const entries = useNotebookStore((s) => s.entries);
   const searchQuery = useNotebookStore((s) => s.searchQuery);
@@ -59,8 +63,9 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
 
   return (
     <aside
+      style={style}
       className={cn(
-        "flex h-full flex-col rounded-2xl md:rounded-3xl border border-border/40 bg-card/40 backdrop-blur-xl shadow-xs overflow-hidden",
+        "flex h-full flex-col rounded-2xl md:rounded-3xl border border-border/40 bg-card/85 backdrop-blur-md shadow-xs overflow-hidden",
         className,
       )}
     >
@@ -75,6 +80,16 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
           <PlusIcon className="size-3.5" />
           Hôm nay
         </motion.button>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/30 bg-muted/40 text-muted-foreground transition-all hover:bg-muted hover:text-foreground cursor-pointer"
+            title="Thu gọn danh sách ghi chú"
+          >
+            <PanelLeftCloseIcon className="size-4" />
+          </button>
+        )}
       </div>
 
       <div className="shrink-0 px-3.5 py-2.5">
@@ -107,8 +122,6 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
             return (
               <motion.div
                 key={entry.date}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.15 }}
                 className="relative"
@@ -130,11 +143,7 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
                   )}
                 >
                   {isActive && (
-                    <motion.div
-                      layoutId="active-notebook-entry-pill"
-                      className="absolute inset-0 rounded-xl bg-emerald-500/10 border border-emerald-500/25 shadow-xs z-0"
-                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
-                    />
+                    <div className="absolute inset-0 rounded-xl bg-emerald-500/10 border border-emerald-500/25 shadow-xs z-0" />
                   )}
 
                   <div className="relative z-10 flex items-center gap-2.5 overflow-hidden">
