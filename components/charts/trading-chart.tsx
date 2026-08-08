@@ -12,6 +12,7 @@ import {
   type IChartApi,
   type IPriceLine,
   type ISeriesApi,
+  type Logical,
   type LogicalRange,
   type UTCTimestamp,
 } from "lightweight-charts";
@@ -77,11 +78,25 @@ export type TradingMarker = {
   text: string;
 };
 
+export type TradingBox = {
+  id: string;
+  top: number;
+  bottom: number;
+  startBarIndex?: number;
+  endBarIndex?: number;
+  startTime?: number;
+  endTime?: number;
+  color: string;
+  borderColor?: string;
+  label?: string;
+};
+
 export type TradingChartProps = {
   candles: TradingCandle[];
   lines?: TradingLine[];
   levels?: TradingLevel[];
   markers?: TradingMarker[];
+  boxes?: TradingBox[];
   /** Sub-panes under the main price chart (RSI / MACD / ADX / ATR) */
   panes?: TradingPane[];
   height?: number;
@@ -224,6 +239,7 @@ export function TradingChart({
   lines = [],
   levels = [],
   markers = [],
+  boxes = [],
   panes = [],
   height = 460,
   decimals = 2,
@@ -252,6 +268,19 @@ export function TradingChart({
       y: number;
       text: string;
       position: "aboveBar" | "belowBar";
+    }>
+  >([]);
+
+  const [renderedBoxes, setRenderedBoxes] = useState<
+    Array<{
+      id: string;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      color: string;
+      borderColor?: string;
+      label?: string;
     }>
   >([]);
 
@@ -304,8 +333,8 @@ export function TradingChart({
         prev.every(
           (p, idx) =>
             p.id === list[idx]?.id &&
-            Math.abs(p.x - list[idx]!.x) < 2 &&
-            Math.abs(p.y - list[idx]!.y) < 2,
+            p.x === list[idx]!.x &&
+            p.y === list[idx]!.y,
         )
       ) {
         return prev;
@@ -313,6 +342,95 @@ export function TradingChart({
       return list;
     });
   }, [markers, candleMap]);
+
+  const updateBoxOverlay = useCallback(() => {
+    const chart = chartRef.current;
+    const series = candleSeriesRef.current;
+    if (!chart || !series || !boxes.length) {
+      setRenderedBoxes((prev) => (prev.length === 0 ? prev : []));
+      return;
+    }
+    const timeScale = chart.timeScale();
+    const containerW = containerRef.current?.clientWidth ?? 800;
+    const n = candles.length;
+
+    const list: Array<{
+      id: string;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      color: string;
+      borderColor?: string;
+      label?: string;
+    }> = [];
+
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i]!;
+      const yTop = series.priceToCoordinate(b.top);
+      const yBottom = series.priceToCoordinate(b.bottom);
+      if (yTop == null || yBottom == null) continue;
+
+      const y = Math.min(yTop, yBottom);
+      const h = Math.max(Math.abs(yBottom - yTop), 4);
+
+      let x: number | null = null;
+      if (typeof b.startBarIndex === "number" && b.startBarIndex >= 0) {
+        const coord = timeScale.logicalToCoordinate(b.startBarIndex as Logical);
+        if (coord != null) x = coord;
+      }
+      if (x == null && b.startTime) {
+        const coord = timeScale.timeToCoordinate(b.startTime as UTCTimestamp);
+        if (coord != null) x = coord;
+      }
+      if (x == null) x = 0;
+
+      let xEnd: number | null = null;
+      if (typeof b.endBarIndex === "number" && b.endBarIndex >= 0) {
+        const coord = timeScale.logicalToCoordinate(b.endBarIndex as Logical);
+        if (coord != null) xEnd = coord;
+      }
+      if (xEnd == null && b.endTime) {
+        const coord = timeScale.timeToCoordinate(b.endTime as UTCTimestamp);
+        if (coord != null) xEnd = coord;
+      }
+      if (xEnd == null) {
+        const endLogical = n - 1 + (extraRightBars || 0);
+        const coord = timeScale.logicalToCoordinate(endLogical as Logical);
+        xEnd = coord != null ? coord : containerW;
+      }
+
+      const w = Math.max(xEnd - x, 12);
+
+      list.push({
+        id: b.id || `box-${i}`,
+        x: Math.round(x),
+        y: Math.round(y),
+        width: Math.round(w),
+        height: Math.round(h),
+        color: b.color,
+        borderColor: b.borderColor,
+        label: b.label,
+      });
+    }
+
+    setRenderedBoxes((prev) => {
+      if (
+        prev.length === list.length &&
+        prev.every(
+          (p, idx) =>
+            p.id === list[idx]?.id &&
+            p.x === list[idx]!.x &&
+            p.y === list[idx]!.y &&
+            p.width === list[idx]!.width &&
+            p.height === list[idx]!.height,
+        )
+      ) {
+        return prev;
+      }
+      return list;
+    });
+  }, [boxes, candles.length, extraRightBars]);
 
   // Extra vertical room when oscillator panes are active (stable base height)
   const paneCount = panes.length;
@@ -414,6 +532,8 @@ export function TradingChart({
 
     chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
       if (range) visibleRangeRef.current = range;
+      updateMarkerOverlay();
+      updateBoxOverlay();
     });
 
     chart.subscribeCrosshairMove((param) => {
@@ -466,6 +586,49 @@ export function TradingChart({
     // height base only — pane toggles resize via applyOptions
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [height]);
+
+  // Event-driven & interaction-bound overlay position sync
+  useEffect(() => {
+    if (!ready) return;
+
+    updateMarkerOverlay();
+    updateBoxOverlay();
+
+    const chart = chartRef.current;
+    if (chart) {
+      chart.timeScale().subscribeVisibleLogicalRangeChange(updateBoxOverlay);
+      chart.timeScale().subscribeVisibleLogicalRangeChange(updateMarkerOverlay);
+    }
+
+    const container = containerRef.current;
+    if (!container) return;
+
+    let rAfId: number | null = null;
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.buttons > 0) {
+        if (rAfId !== null) cancelAnimationFrame(rAfId);
+        rAfId = requestAnimationFrame(() => {
+          updateMarkerOverlay();
+          updateBoxOverlay();
+        });
+      }
+    };
+
+    container.addEventListener("pointermove", handlePointerMove);
+
+    return () => {
+      if (rAfId !== null) cancelAnimationFrame(rAfId);
+      container.removeEventListener("pointermove", handlePointerMove);
+      if (chart) {
+        try {
+          chart.timeScale().unsubscribeVisibleLogicalRangeChange(updateBoxOverlay);
+          chart.timeScale().unsubscribeVisibleLogicalRangeChange(updateMarkerOverlay);
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+  }, [ready, updateMarkerOverlay, updateBoxOverlay]);
 
   // Resize chart when oscillator panes open/close without full remount
   useEffect(() => {
@@ -884,6 +1047,36 @@ export function TradingChart({
         style={{ height: totalHeight }}
         className="relative w-full overflow-hidden rounded-lg"
       >
+        <svg className="pointer-events-none absolute inset-0 z-10 size-full overflow-hidden">
+          {renderedBoxes.map((b) => (
+            <g key={b.id}>
+              <rect
+                x={b.x}
+                y={b.y}
+                width={b.width}
+                height={b.height}
+                fill={b.color}
+                stroke={b.borderColor || "transparent"}
+                strokeWidth={1}
+                rx={2}
+              />
+              {b.label && b.width > 30 ? (
+                <text
+                  x={Math.max(b.x + 6, 8)}
+                  y={b.y + Math.min(13, Math.max(10, b.height / 2 + 3))}
+                  fill={b.borderColor || "#f59e0b"}
+                  fontSize={9}
+                  fontWeight="bold"
+                  fontFamily="monospace"
+                  pointerEvents="none"
+                  className="select-none opacity-95"
+                >
+                  {b.label}
+                </text>
+              ) : null}
+            </g>
+          ))}
+        </svg>
         {renderedMarkers.map((m) => (
           <div
             key={m.id}

@@ -8,6 +8,7 @@ import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 
 import type {
+  TradingBox,
   TradingCandle,
   TradingLevel,
   TradingLine,
@@ -349,6 +350,8 @@ export function AnalyzePage() {
       }
     }
 
+    const boxes: TradingBox[] = [];
+
     if (smc.data) {
       const pd = smc.data.premiumDiscount;
       if (indicators.range && pd) {
@@ -373,47 +376,85 @@ export function AnalyzePage() {
           },
         );
       }
-      if (indicators.fvg) {
-        for (const f of smc.data.fvg.filter((x) => !x.mitigated).slice(0, 2)) {
-          const mid = (f.top + f.bottom) / 2;
-          levels.push({
-            price: mid,
-            title: f.direction === "bull" ? "FVG↑" : "FVG↓",
-            color:
-              f.direction === "bull"
-                ? "rgba(52,211,153,0.5)"
-                : "rgba(248,113,113,0.5)",
-            dashed: true,
+
+      const currentPrice = candleData.length > 0 ? candleData[candleData.length - 1]!.close : undefined;
+
+      // 1. FVG Rectangular Boxes
+      if (indicators.fvg && smc.data.fvg) {
+        const activeFvgs = smc.data.fvg
+          .filter((x) => !x.mitigated)
+          .sort((a, b) => {
+            if (!currentPrice) return 0;
+            const midA = (a.top + a.bottom) / 2;
+            const midB = (b.top + b.bottom) / 2;
+            return Math.abs(midA - currentPrice) - Math.abs(midB - currentPrice);
+          })
+          .slice(0, 4);
+
+        activeFvgs.forEach((f, i) => {
+          const isBull = f.direction === "bull";
+          boxes.push({
+            id: `fvg-${i}`,
+            top: f.top,
+            bottom: f.bottom,
+            startBarIndex: f.index ?? 0,
+            color: isBull ? "rgba(245, 158, 11, 0.16)" : "rgba(244, 63, 94, 0.16)",
+            borderColor: isBull ? "rgba(245, 158, 11, 0.7)" : "rgba(244, 63, 94, 0.7)",
+            label: `FVG (${isBull ? "BULL" : "BEAR"})`,
           });
-        }
+        });
       }
-      if (indicators.ob) {
-        for (const o of smc.data.orderBlocks
+
+      // 2. Order Block Rectangular Boxes
+      if (indicators.ob && smc.data.orderBlocks) {
+        const activeObs = smc.data.orderBlocks
           .filter((x) => x.status === "active" || x.status === "breaker")
-          .slice(0, 2)) {
-          const mid = (o.top + o.bottom) / 2;
-          levels.push({
-            price: mid,
-            title: o.direction === "bull" ? "OB↑" : "OB↓",
-            color: "rgba(244,114,182,0.55)",
-            dashed: true,
+          .sort((a, b) => {
+            if (!currentPrice) return 0;
+            const midA = (a.top + a.bottom) / 2;
+            const midB = (b.top + b.bottom) / 2;
+            return Math.abs(midA - currentPrice) - Math.abs(midB - currentPrice);
+          })
+          .slice(0, 4);
+
+        activeObs.forEach((o, i) => {
+          const isBull = o.direction === "bull";
+          boxes.push({
+            id: `ob-${i}`,
+            top: o.top,
+            bottom: o.bottom,
+            startBarIndex: o.index ?? 0,
+            color: isBull ? "rgba(16, 185, 129, 0.16)" : "rgba(239, 68, 68, 0.16)",
+            borderColor: isBull ? "rgba(16, 185, 129, 0.7)" : "rgba(239, 68, 68, 0.7)",
+            label: `OB (${isBull ? "BULL" : "BEAR"})`,
           });
-        }
+        });
       }
-      if (indicators.liq) {
-        for (const l of smc.data.liquidity
+
+      // 3. Liquidity Pool Rectangular Boxes
+      if (indicators.liq && smc.data.liquidity) {
+        const activeLiq = smc.data.liquidity
           .filter((x) => !x.swept)
-          .slice(0, 2)) {
-          levels.push({
-            price: l.level,
-            title: l.side === "buy_side" ? "BSL" : "SSL",
-            color:
-              l.side === "buy_side"
-                ? "rgba(52,211,153,0.55)"
-                : "rgba(251,113,133,0.55)",
-            dashed: true,
+          .sort((a, b) => {
+            if (!currentPrice) return 0;
+            return Math.abs(a.level - currentPrice) - Math.abs(b.level - currentPrice);
+          })
+          .slice(0, 4);
+
+        activeLiq.forEach((l, i) => {
+          const isBuy = l.side === "buy_side";
+          const margin = l.level * 0.0008;
+          boxes.push({
+            id: `liq-${i}`,
+            top: l.level + margin,
+            bottom: l.level - margin,
+            startBarIndex: l.startIndex ?? 0,
+            endBarIndex: l.endIndex,
+            color: isBuy ? "rgba(59, 130, 246, 0.18)" : "rgba(168, 85, 247, 0.18)",
+            borderColor: isBuy ? "rgba(59, 130, 246, 0.75)" : "rgba(168, 85, 247, 0.75)",
+            label: isBuy ? "BSL (LIQUIDITY)" : "SSL (LIQUIDITY)",
           });
-        }
+        });
       }
     }
 
@@ -583,7 +624,7 @@ export function AnalyzePage() {
       }
     }
 
-    return { lines, levels, panes };
+    return { lines, levels, boxes, panes };
   }, [series.data, smc.data, indicators]);
 
   // Institutional Price Action markers on candlestick chart (Decisive Reversals at Key Zones only)
@@ -813,9 +854,10 @@ export function AnalyzePage() {
               candles={candles}
               lines={chartModel.lines}
               levels={chartModel.levels}
+              boxes={chartModel.boxes}
               markers={combinedMarkers.length > 0 ? combinedMarkers : undefined}
               panes={chartModel.panes}
-              height={480}
+              height={540}
               decimals={series.data.snapshot.decimals}
               visibleBars={140}
               className="max-w-full"

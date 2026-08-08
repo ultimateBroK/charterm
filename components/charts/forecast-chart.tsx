@@ -4,11 +4,17 @@ import { memo, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { LineStyle } from "lightweight-charts";
 
+import type { DeskForecastResponse } from "@/lib/desk/forecast";
 import type { CandleDatum } from "@/lib/forex/candle";
 import type { AutoRegressionResult } from "@/lib/forex/indicators";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import type { TradingCandle, TradingLine, TradingLevel } from "./trading-chart";
+import type {
+  TradingCandle,
+  TradingLine,
+  TradingLevel,
+  TradingBox,
+} from "./trading-chart";
 
 const TradingChart = dynamic(
   () => import("@/components/charts/trading-chart").then((m) => m.TradingChart),
@@ -19,6 +25,7 @@ export type ForecastChartProps = {
   id: string;
   data: CandleDatum[];
   result: AutoRegressionResult;
+  hybrid?: DeskForecastResponse["hybrid"];
   className?: string;
   height?: number;
   upColor?: string;
@@ -30,6 +37,7 @@ const FIT_COLOR = "#60a5fa"; // blue-400
 const FORECAST_COLOR = "#a855f7"; // purple-500 — matches PineScript forecast
 const UCL_COLOR = "#a3e635"; // lime-400
 const LCL_COLOR = "#f87171"; // red-400
+const KALMAN_COLOR = "#2dd4bf"; // teal-400
 
 function formatTick(v: number) {
   if (Math.abs(v) >= 1000) return v.toFixed(0);
@@ -38,15 +46,16 @@ function formatTick(v: number) {
 }
 
 /**
- * Interactive TradingView forecast chart: nến thực tế + đường linear fit +
- * đường dự báo purple kéo dài tới tương lai + đường dải tin cậy UCL/LCL nét đứt.
+ * Interactive TradingView forecast chart: nến thực tế + Kalman Filter + linear fit +
+ * đường dự báo purple kéo dài tới tương lai + dải UCL/LCL + SMC target levels.
  */
 export const ForecastChart = memo(function ForecastChart({
   id,
   data,
   result,
+  hybrid,
   className,
-  height = 360,
+  height = 540,
   maxDisplayBars = 120,
 }: ForecastChartProps) {
   const { t } = useI18n();
@@ -91,9 +100,9 @@ export const ForecastChart = memo(function ForecastChart({
     return 5;
   }, [candles]);
 
-  // Construct lines for TradingView chart
-  const { lines, levels } = useMemo(() => {
-    if (!data.length || !candles.length) return { lines: [], levels: [] };
+  // Construct lines and boxes for TradingView chart
+  const { lines, levels, boxes } = useMemo(() => {
+    if (!data.length || !candles.length) return { lines: [], levels: [], boxes: [] };
 
     const lastCandle = candles[candles.length - 1]!;
     const lastTime = lastCandle.time;
@@ -186,7 +195,39 @@ export const ForecastChart = memo(function ForecastChart({
       },
     ];
 
-    const lastFc = result.forecast.length ? result.forecast[result.forecast.length - 1] : null;
+    // Optional Kalman Filter Trend Overlay
+    if (hybrid?.kalmanPoints && hybrid.kalmanPoints.length) {
+      const kalmanData: Array<{ time: number; value: number }> = [];
+      for (const p of hybrid.kalmanPoints) {
+        const bar = data[p.index];
+        if (bar) {
+          const timeSec =
+            bar.time ??
+            (bar.timestamp
+              ? bar.timestamp > 1e12
+                ? Math.floor(bar.timestamp / 1000)
+                : Math.floor(bar.timestamp)
+              : 0);
+          if (timeSec > 0) {
+            kalmanData.push({ time: timeSec, value: p.value });
+          }
+        }
+      }
+      if (kalmanData.length) {
+        linesList.push({
+          key: "kalman",
+          color: KALMAN_COLOR,
+          data: kalmanData,
+          lineWidth: 2,
+          lineStyle: LineStyle.Solid,
+        });
+      }
+    }
+
+    const lastFc = result.forecast.length
+      ? result.forecast[result.forecast.length - 1]
+      : null;
+
     const levelList: TradingLevel[] = lastFc
       ? [
           {
@@ -198,11 +239,24 @@ export const ForecastChart = memo(function ForecastChart({
         ]
       : [];
 
-    return { lines: linesList, levels: levelList };
-  }, [data, candles, result, intervalSec]);
+    const boxList: TradingBox[] = (hybrid?.smcBoxes || []).map((b) => ({
+      id: b.id,
+      top: b.top,
+      bottom: b.bottom,
+      startBarIndex: b.startBarIndex,
+      endBarIndex: b.endBarIndex,
+      color: b.color,
+      borderColor: b.borderColor,
+      label: b.label,
+    }));
+
+    return { lines: linesList, levels: levelList, boxes: boxList };
+  }, [data, candles, result, hybrid, intervalSec]);
 
   const lastCandle = candles.length ? candles[candles.length - 1] : null;
-  const lastForecast = result.forecast.length ? result.forecast[result.forecast.length - 1] : null;
+  const lastForecast = result.forecast.length
+    ? result.forecast[result.forecast.length - 1]
+    : null;
   const lastUcl = result.ucl.length ? result.ucl[result.ucl.length - 1] : null;
   const lastLcl = result.lcl.length ? result.lcl[result.lcl.length - 1] : null;
 
@@ -214,6 +268,7 @@ export const ForecastChart = memo(function ForecastChart({
           candles={candles}
           lines={lines}
           levels={levels}
+          boxes={boxes}
           height={height}
           decimals={decimals}
           visibleBars={maxDisplayBars}
@@ -223,6 +278,11 @@ export const ForecastChart = memo(function ForecastChart({
 
       {/* Legend & Summary Readout */}
       <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] text-muted-foreground/80">
+        {hybrid ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-emerald-500 dark:text-emerald-400">
+            Confluence {hybrid.confluenceScore}% ({hybrid.confluenceBias.toUpperCase()})
+          </span>
+        ) : null}
         <span className="inline-flex items-center gap-1.5 font-medium">
           <span
             className="inline-block h-1 w-3 rounded-full"
@@ -230,6 +290,15 @@ export const ForecastChart = memo(function ForecastChart({
           />
           R² {formatTick(result.r2)}
         </span>
+        {hybrid?.kalmanPoints?.length ? (
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span
+              className="inline-block h-1 w-3 rounded-full"
+              style={{ background: KALMAN_COLOR }}
+            />
+            Kalman
+          </span>
+        ) : null}
         <span className="inline-flex items-center gap-1.5 font-medium">
           <span
             className="inline-block h-1 w-3 rounded-full"
@@ -251,6 +320,11 @@ export const ForecastChart = memo(function ForecastChart({
           />
           LCL
         </span>
+        {hybrid?.dxyCorrelation !== null && hybrid?.dxyCorrelation !== undefined ? (
+          <span className="font-mono tabular-nums opacity-80">
+            DXY r: {hybrid.dxyCorrelation.toFixed(2)}
+          </span>
+        ) : null}
         {lastCandle ? (
           <span className="font-mono tabular-nums opacity-75">
             C {formatTick(lastCandle.close)}
@@ -258,7 +332,7 @@ export const ForecastChart = memo(function ForecastChart({
         ) : null}
         {lastForecast && lastUcl && lastLcl ? (
           <span className="font-mono tabular-nums opacity-75">
-            → {formatTick(lastForecast.value)} ({formatTick(lastLcl.value)}–{formatTick(lastUcl.value)})
+            → {formatTick(lastForecast.value)} ({formatTick(lastLcl.value)}–{formatTick(lastLcl.value)})
           </span>
         ) : null}
       </div>

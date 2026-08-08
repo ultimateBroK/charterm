@@ -289,7 +289,13 @@ export function ForecastPageComponent() {
             }
           />
         ) : data ? (
-          <ForecastChart id="desk-forecast" data={candles} result={data.result} />
+          <ForecastChart
+            id="desk-forecast"
+            data={candles}
+            result={data.result}
+            hybrid={data.hybrid}
+            height={540}
+          />
         ) : (
           <DeskLoadingState label={t.common.loading} />
         )}
@@ -299,6 +305,32 @@ export function ForecastPageComponent() {
       {data ? (
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+            {data.hybrid ? (
+              <>
+                {stat(
+                  "Confluence Rating",
+                  <span className="inline-flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400">
+                    {data.hybrid.confluenceScore}%
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] uppercase tracking-wider font-semibold">
+                      {data.hybrid.confluenceBias}
+                    </span>
+                  </span>,
+                )}
+                {stat(
+                  "SMC Target",
+                  data.hybrid.smcTargets.length > 0 ? (
+                    <span className="font-mono text-amber-500 font-semibold">
+                      {formatPrice(data.hybrid.smcTargets[0]!.price)}
+                      <span className="ml-1 text-[10px] font-normal text-muted-foreground">
+                        {data.hybrid.smcTargets[0]!.type.toUpperCase()}
+                      </span>
+                    </span>
+                  ) : (
+                    "—"
+                  ),
+                )}
+              </>
+            ) : null}
             {stat(t.forecast.direction, directionBadge)}
             {stat(t.forecast.r, data.result.r.toFixed(3))}
             {stat(t.forecast.r2, data.result.r2.toFixed(3))}

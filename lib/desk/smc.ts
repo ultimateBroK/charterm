@@ -35,18 +35,22 @@ export type DeskSmcResponse = {
     top: number;
     bottom: number;
     mitigated: boolean;
+    index?: number;
   }>;
   orderBlocks: Array<{
     direction: "bull" | "bear";
     top: number;
     bottom: number;
     status: "active" | "breaker" | "invalidated";
+    index?: number;
   }>;
   liquidity: Array<{
     side: "buy_side" | "sell_side";
     level: number;
     swept: boolean;
     members: number;
+    startIndex?: number;
+    endIndex?: number;
   }>;
   premiumDiscount: {
     zone: "premium" | "discount" | "equilibrium";
@@ -217,18 +221,22 @@ export async function buildDeskSmc(options?: {
       top: f.top,
       bottom: f.bottom,
       mitigated: f.mitigated,
+      index: f.index,
     })),
     orderBlocks: smc.orderBlocks.map((o) => ({
       direction: o.direction,
       top: o.top,
       bottom: o.bottom,
       status: o.status,
+      index: o.index,
     })),
     liquidity: smc.liquidity.map((l) => ({
       side: l.side,
       level: l.level,
       swept: l.swept,
       members: l.members,
+      startIndex: l.startIndex,
+      endIndex: l.endIndex,
     })),
     premiumDiscount: pd
       ? {
