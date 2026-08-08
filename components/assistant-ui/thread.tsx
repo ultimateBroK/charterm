@@ -39,7 +39,10 @@ import {
   ThreadPrimitive,
   type ToolCallMessagePartComponent,
   useAuiState,
+  useAui,
 } from "@assistant-ui/react";
+import { SlashCommandMenu } from "@/components/chat/slash-command-menu";
+import type { DeskSlashCommand } from "@/lib/desk/slash-commands";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -57,6 +60,7 @@ import {
 import {
   createContext,
   useContext,
+  useState,
   type ComponentType,
   type FC,
   type PropsWithChildren,
@@ -241,8 +245,35 @@ const ThreadSuggestionItem: FC = () => {
 };
 
 const Composer: FC = () => {
+  const [localInput, setLocalInput] = useState("");
+  const auiStateValue = useAuiState((s) => (s as any).composer?.value ?? "");
+  const aui = useAui();
+
+  const currentInput = localInput || auiStateValue;
+
+  const handleSelectSlashCommand = (cmd: DeskSlashCommand) => {
+    const textToInsert = cmd.example ? `${cmd.example} ` : `${cmd.command} `;
+    setLocalInput(textToInsert);
+    try {
+      const textarea = document.querySelector(".aui-composer-input") as HTMLTextAreaElement | null;
+      if (textarea) {
+        textarea.value = textToInsert;
+        textarea.dispatchEvent(new Event("input", { bubbles: true }));
+        textarea.focus();
+      }
+      if ((aui as any).composer?.setText) {
+        (aui as any).composer.setText(textToInsert);
+      }
+    } catch { /* ignore */ }
+  };
+
   return (
     <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col">
+      <SlashCommandMenu
+        input={currentInput}
+        onSelect={handleSelectSlashCommand}
+        onClose={() => setLocalInput("")}
+      />
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
@@ -250,12 +281,13 @@ const Composer: FC = () => {
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
-            placeholder="Send a message..."
+            placeholder="Send a message... (gõ / để mở Slash Commands)"
             className="aui-composer-input caret-primary placeholder:text-muted-foreground/70 max-h-40 min-h-11 w-full resize-none bg-transparent px-3 py-1.5 text-base outline-none leading-relaxed"
             rows={1}
             autoFocus
             enterKeyHint="send"
             aria-label="Message input"
+            onChange={(e) => setLocalInput(e.target.value)}
           />
           <ComposerAction />
         </div>

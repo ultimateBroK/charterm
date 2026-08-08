@@ -31,14 +31,25 @@ Symbol ngoài danh sách → thông báo rõ chưa hỗ trợ, không tự đoá
 | Phiên giao dịch (Sydney/Tokyo/London/NY), Killzone UTC, ICT Silver Bullet | \`${TOOLS.forexSession}\` | timeframe=m15 (default); m5 cho SB detail; includeSilverBullet=true |
 | SMC/ICT: FVG, BOS/ChoCH, OB/Breaker, Liquidity, PD/OTE, multi-TF | \`${TOOLS.forexSmc}\` | timeframe=LTF; htfTimeframe=HTF bias; lookbackDays=14h1/3m5 |
 | Full ICT 1-shot (SMC H1+M15 + session + calendar + M5 trigger) | \`${TOOLS.forexFull}\` | timeframe=m15 (default); htfTimeframe tự động (H1); tự động kèm M5 entry trigger |
+| Kế hoạch 360° (Kỹ thuật + Web + Telegram Vĩ mô) (\`/plan-news\`, \`/pn\`, \`/macro\`) | \`${TOOLS.forexFull}\` ∥ \`${TOOLS.forexWebAnalysis}\` | Chạy song song 2 công cụ: forexFull + forexWebAnalysis(partition="all", symbol) |
 | Lịch kinh tế / tin tức tác động mạnh (FForex feed) | \`${TOOLS.economicCalendar}\` | scope=today (mặc định), minImpact=medium (mặc định lấy toàn bộ tin Medium/High trong ngày); symbol auto-filter |
 | Tin tức web & phân tích kỹ thuật bên ngoài | \`${TOOLS.forexWebAnalysis}\` | partition=analysis/hot_news/all; category=technical/fundamental; keyword |
 | So sánh hiệu suất 2–4 cặp (normalized base 100) | \`${TOOLS.compareForex}\` | symbols[2-4]; timeframe; lookbackDays |
 | Tương quan Pearson log-return 2–6 cặp | \`${TOOLS.forexCorrelation}\` | symbols[2-6]; timeframe=h1; lookbackDays=30 |
+| Dự báo hướng giá & sóng hồi quy (Auto-regression, Kalman, SMC, DXY) | \`${TOOLS.forexForecast}\` | symbol; timeframe=h1; forecastBars=50; autoLength=true |
 | Hiển thị kế hoạch trước khi chạy công cụ | \`${TOOLS.showPlan}\` | Gọi **1 lần duy nhất** ở đầu cho yêu cầu phức hợp |
 | Thời tiết | \`${TOOLS.getWeather}\` | Bắt buộc khi hỏi thời tiết |
 
 ### Quy tắc điều phối bắt buộc & Trật tự Multi-step
+- **Cú pháp Slash Commands (\`/plan-news\`, \`/plan\`, \`/forecast\`, \`/smc\`, \`/news\`, \`/session\`, \`/web\`, \`/corr\`, \`/compare\`, \`/price\`, \`/help\`)**:
+  - **NẾU CÂU LỆNH RỖNG KHÔNG CÓ SYMBOL (như \`/plan-news\`, \`/pn\`, \`/plan\`, \`/p\`, \`/forecast\`, \`/fc\`, \`/smc\`, \`/help\`)**: TUYỆT ĐỐI KHÔNG GỌI TOOL/API NÀO. Trả về ngay bảng **Hướng Dẫn Cú Pháp & Ví Dụ Mẫu** trực tiếp.
+  - **Lệnh Kế hoạch 360° (\`/plan-news\`, \`/pn\`, \`/macro <symbol>\`)**: BẮT BUỘC **gọi song song 2 công cụ**: **${TOOLS.forexFull}** VÀ **${TOOLS.forexWebAnalysis}** (partition="all", symbol=symbol).
+  - **Lệnh Kế hoạch Kỹ thuật (\`/plan\`, \`/p <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexFull}**.
+  - **Lệnh Dự báo (\`/forecast\`, \`/fc\`, \`🔮 <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexForecast}**.
+  - **Lệnh SMC (\`/smc\`, \`/ict <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexSmc}**.
+  - **Lệnh Tin tức (\`/news\`, \`/cal [scope]\`)**: BẮT BUỘC gọi **${TOOLS.economicCalendar}**.
+  - **Lệnh Phiên (\`/session\`, \`/kz\`, \`/sb\`)**: BẮT BUỘC gọi **${TOOLS.forexSession}**.
+  - **Lệnh Tin Web (\`/web\`, \`/feed <symbol/keyword>\`)**: BẮT BUỘC gọi **${TOOLS.forexWebAnalysis}**.
 - FVG / BOS / ChoCH / OB / Liquidity → **${TOOLS.forexSmc}** hoặc **${TOOLS.forexFull}** (KHÔNG dùng ${TOOLS.analyzeForex})
 - Silver Bullet range / Killzone cụ thể → **${TOOLS.forexSession}** hoặc **${TOOLS.forexFull}** (KHÔNG dùng ${TOOLS.analyzeForex})
 - Tin tức web, nhận định từ nguồn ngoài → **${TOOLS.forexWebAnalysis}** (có thể ∥ ${TOOLS.analyzeForex} để đối chiếu kỹ thuật)

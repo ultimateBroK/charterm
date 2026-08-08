@@ -32,21 +32,25 @@ export function ChatWelcome() {
         {t.chat.tagline}
       </p>
       <ul className="mt-2 sm:mt-4 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
-        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1">
-          <CoinsIcon className="size-3 sm:size-3.5 text-bull" />
-          analyze_forex
+        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1 font-mono font-semibold">
+          <ChartLineIcon className="size-3 sm:size-3.5 text-amber-500" />
+          /pn XAUUSD (360° Plan)
         </li>
-        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1">
-          <ChartLineIcon className="size-3 sm:size-3.5 text-violet-500 dark:text-violet-300" />
-          forex_smc
+        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1 font-mono font-semibold">
+          <CoinsIcon className="size-3 sm:size-3.5 text-emerald-500" />
+          /plan XAUUSD
         </li>
-        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1">
-          <CloudSunIcon className="size-3 sm:size-3.5 text-warn" />
-          calendar
+        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1 font-mono font-semibold">
+          <ChartLineIcon className="size-3 sm:size-3.5 text-purple-500" />
+          /forecast XAUUSD
         </li>
-        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1">
-          <TerminalIcon className="size-3 sm:size-3.5 text-sky-500 dark:text-sky-300" />
-          sessions
+        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1 font-mono font-semibold">
+          <CloudSunIcon className="size-3 sm:size-3.5 text-blue-500" />
+          /news today
+        </li>
+        <li className="glass-chip text-muted-foreground inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1 font-mono font-semibold">
+          <TerminalIcon className="size-3 sm:size-3.5 text-sky-500" />
+          /session
         </li>
       </ul>
     </div>
