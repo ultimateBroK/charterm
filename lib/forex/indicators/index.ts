@@ -38,4 +38,17 @@ export {
   type ForecastDirection,
   type ForecastConfidence,
 } from "./auto-regression";
+export {
+  computeKalmanFilter,
+  type KalmanOptions,
+  type KalmanPoint,
+  type KalmanResult,
+} from "./kalman";
+export {
+  computeHybridForecast,
+  type HybridForecastOptions,
+  type HybridForecastResult,
+  type SmcTargetLevel,
+  type SmcBox,
+} from "./hybrid-forecast";
 

@@ -185,6 +185,92 @@ function walkForwardAccuracy(
 }
 
 /**
+ * Extract residual wave components from the fit window and project them forward.
+ * Returns an array of residual adjustments for steps 0..forecastBars-1.
+ */
+function forecastResiduals(
+  closes: number[],
+  bestLength: number,
+  slope: number,
+  intercept: number,
+  forecastBars: number,
+): number[] {
+  const n = bestLength;
+  const start = closes.length - n;
+
+  const residuals: number[] = new Array(n);
+  let meanAbsRes = 0;
+  for (let i = 0; i < n; i++) {
+    const yHat = slope * i + intercept;
+    const res = closes[start + i]! - yHat;
+    residuals[i] = res;
+    meanAbsRes += Math.abs(res);
+  }
+  meanAbsRes /= n;
+
+  if (meanAbsRes < 1e-9) {
+    return new Array(forecastBars).fill(0);
+  }
+
+  const minP = 6;
+  const maxP = Math.max(minP, Math.floor(n / 2));
+  type Harmonic = { period: number; amp: number; phase: number; power: number };
+  const harmonics: Harmonic[] = [];
+
+  for (let p = minP; p <= maxP; p++) {
+    let cosSum = 0;
+    let sinSum = 0;
+    const w = (2 * Math.PI) / p;
+    for (let i = 0; i < n; i++) {
+      const res = residuals[i]!;
+      cosSum += res * Math.cos(w * i);
+      sinSum += res * Math.sin(w * i);
+    }
+    const amp = (2 / n) * Math.sqrt(cosSum * cosSum + sinSum * sinSum);
+    const phase = Math.atan2(-sinSum, cosSum);
+    const power = cosSum * cosSum + sinSum * sinSum;
+    harmonics.push({ period: p, amp, phase, power });
+  }
+
+  harmonics.sort((a, b) => b.power - a.power);
+  const topHarmonics: Harmonic[] = [];
+  for (const h of harmonics) {
+    if (topHarmonics.every((existing) => Math.abs(existing.period - h.period) >= 3)) {
+      topHarmonics.push(h);
+      if (topHarmonics.length >= 2) break;
+    }
+  }
+
+  const lastResidual = residuals[n - 1]!;
+
+  let wave0 = 0;
+  for (const h of topHarmonics) {
+    const w = (2 * Math.PI) / h.period;
+    wave0 += h.amp * Math.cos(w * (n - 1) + h.phase);
+  }
+
+  const initialDelta = lastResidual - wave0;
+  const primaryPeriod = topHarmonics[0]?.period ?? 20;
+
+  const out: number[] = [];
+  for (let j = 0; j < forecastBars; j++) {
+    const futureIndex = n + j;
+    const damp = Math.exp(-j / (2.5 * primaryPeriod));
+
+    let waveVal = 0;
+    for (const h of topHarmonics) {
+      const w = (2 * Math.PI) / h.period;
+      waveVal += h.amp * damp * Math.cos(w * futureIndex + h.phase);
+    }
+
+    const deltaBlend = initialDelta * Math.exp(-j / 3);
+    out.push(waveVal + deltaBlend);
+  }
+
+  return out;
+}
+
+/**
  * Auto-regression trend forecast on a close series.
  *
  * Throws when there is not enough data for the chosen fit length + forecast
@@ -235,12 +321,21 @@ export function computeAutoRegression(
     fit.push({ index: closes.length - bestLength + i, value: slope * i + intercept });
   }
 
+  const resForecast = forecastResiduals(
+    closes,
+    bestLength,
+    slope,
+    intercept,
+    forecastBars,
+  );
+
   const forecast: ForecastPoint[] = [];
   const ucl: ForecastPoint[] = [];
   const lcl: ForecastPoint[] = [];
   for (let i = 0; i < forecastBars; i++) {
     const x = bestLength + i;
-    const yHat = slope * x + intercept;
+    const wave = resForecast[i] ?? 0;
+    const yHat = slope * x + intercept + wave;
     const se = s * Math.sqrt(1 + 1 / bestLength + ((x - xbar) * (x - xbar)) / sxx);
     forecast.push({ index: closes.length + i, value: yHat });
     ucl.push({ index: closes.length + i, value: yHat + T_MULT * se });
