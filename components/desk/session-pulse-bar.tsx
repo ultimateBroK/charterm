@@ -58,6 +58,8 @@ function pad2(n: number) {
   return String(n).padStart(2, "0");
 }
 
+import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
+
 /**
  * Overview session tile: live clocks + active progress + labeled day map + legend.
  */
@@ -70,7 +72,8 @@ export function SessionPulseBar({
   className?: string;
   error?: string | null;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
 
   if (error) {
     return (
@@ -98,16 +101,23 @@ export function SessionPulseBar({
     );
   }
 
+  const nowMs = Date.parse(data.nowUtc) || Date.now();
+  const nowDate = new Date(nowMs);
+  const isClosed = data.isClosed || isMarketClosed(nowDate);
+  const closedReason = marketClosedReason(nowDate, locale) || (isVi ? "Nghỉ cuối tuần" : "Weekend Close");
+
   const minute = data.minuteOfDay;
   const nowPct = (minute / (24 * 60)) * 100;
   const nowH = Math.floor(minute / 60);
   const nowM = minute % 60;
 
-  const activeSessions = FOREX_SESSIONS.filter((w) => isInWindow(minute, w));
-  const primary =
-    FOREX_SESSIONS.find((w) => w.id === data.sessions[0]?.id) ??
-    activeSessions[0] ??
-    null;
+  const activeSessions = isClosed ? [] : FOREX_SESSIONS.filter((w) => isInWindow(minute, w));
+  const primary = isClosed
+    ? null
+    : FOREX_SESSIONS.find((w) => w.id === data.sessions[0]?.id) ??
+      activeSessions[0] ??
+      null;
+
   const rem = primary
     ? windowRemainingMin(minute, {
         startMin: primary.startMin,
@@ -121,9 +131,8 @@ export function SessionPulseBar({
       })
     : null;
 
-  const nowMs = Date.parse(data.nowUtc) || Date.now();
-  const activeKz = ICT_KILLZONES.filter((w) => isInSessionWindow(nowMs, w));
-  const sb = data.silverBullets.find((s) => s.active);
+  const activeKz = isClosed ? [] : ICT_KILLZONES.filter((w) => isInSessionWindow(nowMs, w));
+  const sb = isClosed ? undefined : data.silverBullets.find((s) => s.active);
 
   return (
     <section
@@ -153,7 +162,29 @@ export function SessionPulseBar({
 
         {/* Active session callout */}
         <div className="glass-inset mt-3 rounded-xl p-3 border border-border/40">
-          {primary && rem != null && progress != null ? (
+          {isClosed ? (
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-red-500" />
+                  <p className="text-[10px] font-semibold tracking-wide text-red-500 uppercase">
+                    MARKET CLOSED
+                  </p>
+                </div>
+                <p className="mt-0.5 text-base font-bold tracking-tight text-foreground">
+                  {isVi ? "Thị trường đóng cửa" : "Market Closed"}
+                </p>
+                <p className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {closedReason}
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="inline-block rounded-md bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-500 font-mono">
+                  {isVi ? "Mở cửa Th2 (04:00)" : "Reopens Mon (04:00)"}
+                </span>
+              </div>
+            </div>
+          ) : primary && rem != null && progress != null ? (
             <>
               <div className="flex items-baseline justify-between gap-2">
                 <div className="min-w-0">
@@ -244,7 +275,7 @@ export function SessionPulseBar({
 
             {FOREX_SESSIONS.map((w) =>
               windowSegments(w).map((seg, i) => {
-                const active = isInWindow(minute, w);
+                const active = isClosed ? false : isInWindow(minute, w);
                 const meta = SESSION_META[w.id];
                 const wide = seg.widthPct >= 10;
                 return (
@@ -254,7 +285,7 @@ export function SessionPulseBar({
                     className={cn(
                       "absolute top-1.5 bottom-1.5 flex items-center justify-center overflow-hidden rounded-sm transition-all",
                       meta?.bar ?? "bg-primary/50",
-                      active ? "opacity-100 ring-1 ring-foreground/40 shadow-sm" : "opacity-45",
+                      active ? "opacity-100 ring-1 ring-foreground/40 shadow-sm" : "opacity-35 grayscale-25",
                     )}
                     style={{
                       left: `${seg.leftPct}%`,
@@ -296,7 +327,7 @@ export function SessionPulseBar({
       {/* Legend — each session status */}
       <ul className="mt-3 space-y-1.5 border-t border-border/30 pt-2.5">
         {FOREX_SESSIONS.map((w) => (
-          <SessionLegendRow key={w.id} win={w} minute={minute} />
+          <SessionLegendRow key={w.id} win={w} minute={minute} isClosed={isClosed} />
         ))}
       </ul>
     </section>
@@ -306,12 +337,14 @@ export function SessionPulseBar({
 function SessionLegendRow({
   win,
   minute,
+  isClosed,
 }: {
   win: SessionWindow;
   minute: number;
+  isClosed?: boolean;
 }) {
   const { t } = useI18n();
-  const active = isInWindow(minute, win);
+  const active = isClosed ? false : isInWindow(minute, win);
   const rem = windowRemainingMin(minute, win);
   const meta = SESSION_META[win.id];
 
