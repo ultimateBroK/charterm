@@ -32,6 +32,23 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
   },
   {
+    id: "plan-forecast",
+    command: "/plan-forecast",
+    aliases: ["/pf", "/pfcast", "/plan-fc"],
+    label: "Kế hoạch Kỹ thuật + Dự báo Hướng (SMC + Forecast Engine)",
+    description: "Kết hợp Phân tích Cấu trúc Kỹ thuật ICT/SMC VÀ Mô hình Dự báo sóng Auto-Regression + GenUI Chart.",
+    example: "/plan-forecast XAUUSD",
+    defaultSymbol: "XAUUSD",
+    defaultTimeframe: "h1",
+    category: "plan",
+    guidanceText: `🔮 **Cú Pháp Kế Hoạch + Dự Báo Hướng (/plan-forecast)**:
+- **Cú pháp**: \`/plan-forecast <symbol> [timeframe]\` (hoặc \`/pf <symbol>\`, \`/pfcast <symbol>\`)
+- **Ví dụ**: \`/plan-forecast XAUUSD\`, \`/pf EURUSD H1\`
+- **Tính năng**: Kích hoạt song song Kế hoạch ICT SMC Kỹ thuật VÀ Mô hình Dự báo Sóng Auto-Regression + dải tin cậy UCL/LCL + GenUI Forecast Chart.
+
+*Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
+  },
+  {
     id: "plan",
     command: "/plan",
     aliases: ["/p"],

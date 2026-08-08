@@ -32,6 +32,7 @@ Symbol ngoài danh sách → thông báo rõ chưa hỗ trợ, không tự đoá
 | SMC/ICT: FVG, BOS/ChoCH, OB/Breaker, Liquidity, PD/OTE, multi-TF | \`${TOOLS.forexSmc}\` | timeframe=LTF; htfTimeframe=HTF bias; lookbackDays=14h1/3m5 |
 | Full ICT 1-shot (SMC H1+M15 + session + calendar + M5 trigger) | \`${TOOLS.forexFull}\` | timeframe=m15 (default); htfTimeframe tự động (H1); tự động kèm M5 entry trigger |
 | Kế hoạch 360° (Kỹ thuật + Web + Telegram Vĩ mô) (\`/plan-news\`, \`/pn\`, \`/macro\`) | \`${TOOLS.forexFull}\` ∥ \`${TOOLS.forexWebAnalysis}\` | Chạy song song 2 công cụ: forexFull + forexWebAnalysis(partition="all", symbol) |
+| Kế hoạch Kỹ thuật + Dự báo Hướng (\`/plan-forecast\`, \`/pf\`, \`/pfcast\`) | \`${TOOLS.forexFull}\` ∥ \`${TOOLS.forexForecast}\` | Chạy song song 2 công cụ: forexFull + forexForecast(symbol) |
 | Lịch kinh tế / tin tức tác động mạnh (FForex feed) | \`${TOOLS.economicCalendar}\` | scope=today (mặc định), minImpact=medium (mặc định lấy toàn bộ tin Medium/High trong ngày); symbol auto-filter |
 | Tin tức web & phân tích kỹ thuật bên ngoài | \`${TOOLS.forexWebAnalysis}\` | partition=analysis/hot_news/all; category=technical/fundamental; keyword |
 | So sánh hiệu suất 2–4 cặp (normalized base 100) | \`${TOOLS.compareForex}\` | symbols[2-4]; timeframe; lookbackDays |
@@ -41,9 +42,10 @@ Symbol ngoài danh sách → thông báo rõ chưa hỗ trợ, không tự đoá
 | Thời tiết | \`${TOOLS.getWeather}\` | Bắt buộc khi hỏi thời tiết |
 
 ### Quy tắc điều phối bắt buộc & Trật tự Multi-step
-- **Cú pháp Slash Commands (\`/plan-news\`, \`/plan\`, \`/forecast\`, \`/smc\`, \`/news\`, \`/session\`, \`/web\`, \`/corr\`, \`/compare\`, \`/price\`, \`/help\`)**:
-  - **NẾU CÂU LỆNH RỖNG KHÔNG CÓ SYMBOL (như \`/plan-news\`, \`/pn\`, \`/plan\`, \`/p\`, \`/forecast\`, \`/fc\`, \`/smc\`, \`/help\`)**: TUYỆT ĐỐI KHÔNG GỌI TOOL/API NÀO. Trả về ngay bảng **Hướng Dẫn Cú Pháp & Ví Dụ Mẫu** trực tiếp.
+- **Cú pháp Slash Commands (\`/plan-news\`, \`/plan-forecast\`, \`/plan\`, \`/forecast\`, \`/smc\`, \`/news\`, \`/session\`, \`/web\`, \`/corr\`, \`/compare\`, \`/price\`, \`/help\`)**:
+  - **NẾU CÂU LỆNH RỖNG KHÔNG CÓ SYMBOL (như \`/plan-news\`, \`/pn\`, \`/plan-forecast\`, \`/pf\`, \`/plan\`, \`/p\`, \`/forecast\`, \`/fc\`, \`/smc\`, \`/help\`)**: TUYỆT ĐỐI KHÔNG GỌI TOOL/API NÀO. Trả về ngay bảng **Hướng Dẫn Cú Pháp & Ví Dụ Mẫu** trực tiếp.
   - **Lệnh Kế hoạch 360° (\`/plan-news\`, \`/pn\`, \`/macro <symbol>\`)**: BẮT BUỘC **gọi song song 2 công cụ**: **${TOOLS.forexFull}** VÀ **${TOOLS.forexWebAnalysis}** (partition="all", symbol=symbol).
+  - **Lệnh Kế hoạch + Dự báo (\`/plan-forecast\`, \`/pf\`, \`/pfcast <symbol>\`)**: BẮT BUỘC **gọi song song 2 công cụ**: **${TOOLS.forexFull}** VÀ **${TOOLS.forexForecast}** (symbol=symbol).
   - **Lệnh Kế hoạch Kỹ thuật (\`/plan\`, \`/p <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexFull}**.
   - **Lệnh Dự báo (\`/forecast\`, \`/fc\`, \`🔮 <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexForecast}**.
   - **Lệnh SMC (\`/smc\`, \`/ict <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexSmc}**.

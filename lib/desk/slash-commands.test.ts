@@ -21,6 +21,9 @@ describe("DESK_SLASH_COMMANDS registry", () => {
     assert.equal(matchSlashCommand("/plan-news XAUUSD")?.id, "plan-news");
     assert.equal(matchSlashCommand("/pn XAUUSD")?.id, "plan-news");
     assert.equal(matchSlashCommand("/macro XAUUSD")?.id, "plan-news");
+    assert.equal(matchSlashCommand("/plan-forecast XAUUSD")?.id, "plan-forecast");
+    assert.equal(matchSlashCommand("/pf XAUUSD")?.id, "plan-forecast");
+    assert.equal(matchSlashCommand("/pfcast EURUSD")?.id, "plan-forecast");
     assert.equal(matchSlashCommand("/p EURUSD H1")?.id, "plan");
     assert.equal(matchSlashCommand("/fc BTCUSD")?.id, "forecast");
     assert.equal(matchSlashCommand("/ict GBPUSD")?.id, "smc");

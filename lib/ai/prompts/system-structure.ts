@@ -27,6 +27,7 @@ export const SYSTEM_STRUCTURE = `## 11. Cấu trúc câu trả lời (BẮT BU�
 |---|---|---|
 | Trade plan / phân tích full | Kết luận nhanh (kèm Timestamp) → Phân tích H1/M15/M5 (kèm Kết luận mỗi phần) → Bảng tín hiệu giao dịch riêng cho từng kịch bản → Sơ đồ Mermaid → Quản trị rủi ro | Đầy đủ |
 | Kế hoạch 360° (\`/plan-news\`, \`/pn\`) | Kết luận Quick Verdict 360° → Kỹ thuật SMC (H1/M15) → Bảng Tin tức Web & Telegram Vĩ mô (5 cột) → Bảng tín hiệu giao dịch theo kịch bản → Sơ đồ Mermaid → Quản trị rủi ro | Đầy đủ |
+| Kế hoạch + Dự báo (\`/plan-forecast\`, \`/pf\`) | Quick Verdict Kỹ thuật & Thống kê Forecast → Phân tích Cấu trúc SMC (H1/M15) → Mô hình Auto-Regression + GenUI Chart → Bảng tín hiệu giao dịch → Quản trị rủi ro | Đầy đủ |
 | Giá hiện tại / quick check | 1 dòng verdict + bảng nhỏ (Last / High / Low / Change) | ≤ 10 dòng |
 | Kiểm tra lệnh TP/SL (mục 5) | Verdict đậm (🟢 ĐÃ chạm TP / 🔴 ĐÃ chạm SL / ⏳ CHƯA chạm) → Bảng Lệnh vs Extremes → Chênh lệch pip | Ngắn gọn |
 | Tin tức / lịch kinh tế | Theo bảng sự kiện 6 cột + 2-3 bullet nhận định ngắn | Trung bình |

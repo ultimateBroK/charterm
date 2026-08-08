@@ -20,10 +20,12 @@ function getCategoryIcon(cmd: DeskSlashCommand) {
   switch (cmd.id) {
     case "plan-news":
       return <SparklesIcon className="size-4 text-amber-500 animate-pulse" />;
+    case "plan-forecast":
+      return <TrendingUpIcon className="size-4 text-purple-500 animate-pulse" />;
     case "plan":
       return <BookOpenIcon className="size-4 text-emerald-500" />;
     case "forecast":
-      return <TrendingUpIcon className="size-4 text-purple-500" />;
+      return <TrendingUpIcon className="size-4 text-purple-400" />;
     case "smc":
       return <LayersIcon className="size-4 text-indigo-500" />;
     case "news":
@@ -52,11 +54,13 @@ export function SlashCommandMenu({
   onClose?: () => void;
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const trimmed = input.trim();
-  const isSlash = trimmed.startsWith("/");
+  // Menu only shows when input starts with '/' AND has NO spaces (user is typing command name)
+  const isSlash = trimmed.startsWith("/") && !trimmed.includes(" ") && !dismissed;
 
   const query = isSlash ? trimmed.slice(1).toLowerCase() : "";
   const filtered = isSlash
@@ -73,26 +77,44 @@ export function SlashCommandMenu({
     setSelectedIndex(0);
   }, [query]);
 
+  // Reset dismissed state when user clears or types a new single slash
+  useEffect(() => {
+    if (!trimmed.startsWith("/") || trimmed === "/" || trimmed.includes(" ")) {
+      setDismissed(false);
+    }
+  }, [trimmed]);
+
   useEffect(() => {
     if (!isSlash || filtered.length === 0) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "ArrowDown") {
         e.preventDefault();
+        e.stopPropagation();
         setSelectedIndex((prev) => (prev + 1) % filtered.length);
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        e.stopPropagation();
         setSelectedIndex((prev) => (prev - 1 + filtered.length) % filtered.length);
-      } else if (e.key === "Tab") {
+      } else if (e.key === "Enter" || e.key === "Tab") {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         const selected = filtered[selectedIndex];
-        if (selected) onSelect(selected);
+        if (selected) {
+          setDismissed(true);
+          onSelect(selected);
+          onClose?.();
+        }
       } else if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
+        setDismissed(true);
         onClose?.();
       }
     };
 
+    // Use capture phase so we intercept Enter/Tab before textarea form submission
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
   }, [isSlash, filtered, selectedIndex, onSelect, onClose]);
@@ -106,6 +128,12 @@ export function SlashCommandMenu({
 
   if (!isSlash || filtered.length === 0) return null;
 
+  const handleItemClick = (cmd: DeskSlashCommand) => {
+    setDismissed(true);
+    onSelect(cmd);
+    onClose?.();
+  };
+
   return (
     <div
       ref={menuRef}
@@ -115,7 +143,7 @@ export function SlashCommandMenu({
     >
       <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
         <span>Gợi ý Slash Commands ({filtered.length})</span>
-        <span className="font-mono text-[9px] lowercase opacity-75">Tab / ↑↓ để chọn</span>
+        <span className="font-mono text-[9px] lowercase opacity-75">Enter / Tab / ↑↓ để chọn</span>
       </div>
 
       <div className="flex flex-col gap-0.5">
@@ -128,10 +156,10 @@ export function SlashCommandMenu({
                 itemRefs.current[idx] = el;
               }}
               type="button"
-              onClick={() => onSelect(cmd)}
+              onClick={() => handleItemClick(cmd)}
               onMouseEnter={() => setSelectedIndex(idx)}
               className={cn(
-                "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors touch-manipulation",
+                "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors touch-manipulation cursor-pointer",
                 isSelected
                   ? "bg-primary-soft text-primary font-medium shadow-xs ring-1 ring-primary/20"
                   : "text-foreground hover:bg-muted/60",
