@@ -42,7 +42,7 @@
 
 ### Phase 2 — Research Desk Navigation & Pages (Hoàn thành)
 - [x] `DashboardShell` & responsive topbar/bottomnav với Dual Clock (UTC / UTC+7)
-- [x] Routes: Overview (`/`), Watchlist (`/watchlist`), Analyze (`/analyze`), Correlation (`/correlation`), Calendar (`/calendar`), Sessions (`/sessions`), Chat (`/chat`)
+- [x] Routes: Overview (`/`), Watchlist (`/watchlist`), Analyze (`/analyze`), Backtest (`/backtest`), Correlation (`/correlation`), Calendar (`/calendar`), Sessions (`/sessions`), Chat (`/chat`), Canvas (`/canvas`), Notebook (`/notebook`)
 - [x] Analyze presets: **Clean**, **Trend** (EMA21 + S/R), **SMC**
 - [x] AI Signal Card via `POST /api/desk/interpret`
 
@@ -68,8 +68,8 @@
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │ Browser (DashboardShell · DualClock UTC/UTC+7 · Liquid Glass)   │
-│ ├─ Desk Pages (/ · /watchlist · /analyze · /calendar · …)       │
-│ │    GET /api/desk/* → lib/desk → lib/forex                      │
+│ ├─ Desk Pages (/ · /watchlist · /analyze · /backtest · …)       │
+│ │    GET /api/desk/* → lib/desk → lib/forex (14 endpoints)      │
 │ │    POST /api/desk/interpret → AI Educational Signal            │
 │ └─ /chat ChatWorkspace · labToolkit · AssistantRuntime          │
 └────────────────────────────────┬────────────────────────────────┘
@@ -80,7 +80,7 @@
 │ Fallback chain + MinerU OCR (ảnh MT4/MT5) + MT5 DST inject     │
 │ tools: analyze_forex | compare_forex | economic_calendar        │
 │        forex_session | forex_smc | forex_full | correlation     │
-│        forex_web_analysis | show_plan | get_weather             │
+│        forex_web_analysis | show_plan | get_weather (10 tools)  │
 └───────────────┬──────────────────┬──────────────────┬───────────┘
                 │                  │                  │
          Dukascopy / Gate    Calendar feed        Open-Meteo
@@ -120,7 +120,7 @@ pixi run python scripts/fetch_forex_news.py   # Script cào tin tức forex
 - [`docs/1-user-guide/overview.md`](./docs/1-user-guide/overview.md) — Hướng dẫn sử dụng Research Desk
 - [`docs/1-user-guide/prompts.md`](./docs/1-user-guide/prompts.md) — Thư viện Prompt & Hướng dẫn hỏi AI
 - [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md) — Đặc tả kiến trúc & Giao diện
-- [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) — Hợp đồng 9 Forex tools & REST APIs (bao gồm `forex_web_analysis`, `show_plan`)
+- [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) — Hợp đồng 10 AI tools & 14 Desk REST APIs
 - [`docs/2-architecture/database.md`](./docs/2-architecture/database.md) — Quản lý Database & Drizzle Schema
 - [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) — Quy trình phối hợp tools (A–G)
 - [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md) — Quản lý Brand, Packaging & Pixi

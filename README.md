@@ -39,10 +39,13 @@ Mở [http://localhost:3000](http://localhost:3000) → **Overview**. Chat: [htt
 | `/` | Overview — hero XAUUSD, session pulse, market board |
 | `/watchlist` | Multi-pair table + editable prefs (SQLite) |
 | `/analyze` | TradingChart + presets Clean/Trend/SMC + AI signal + SMC tabs |
+| `/backtest` | Trading strategy backtest execution & metrics |
 | `/correlation` | Pearson log-return matrix |
 | `/calendar` | Economic calendar + timeline |
 | `/sessions` | FX sessions (UTC) · ICT killzones (**NY**) · Silver Bullet (NY) |
 | `/chat` | Full AI chat + forex tools |
+| `/canvas` | AI Workflow & Node-based research canvas |
+| `/notebook` | Research Notebook & Markdown notes |
 
 Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**. Chi tiết: [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md).
 
@@ -60,7 +63,6 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 | `forex_web_analysis` | News card | 13 analysis portals + 7 hot news sources (Kitco, Dukascopy, Investing.com, Fastbull...) |
 | `show_plan` | Plan card | Hiển thị luồng xử lý / kế hoạch trước khi chạy tool phức hợp |
 | `get_weather` | WeatherWidget | Open-Meteo |
-| `show_stats` / `run_demo_command` | Demo UI | Mock |
 
 ### Tài liệu
 
@@ -71,7 +73,7 @@ Desk data: `GET /api/desk/*` (không cần chat). Nguồn OHLC: **Gate TradFi**.
 | [`docs/1-user-guide/prompts.md`](./docs/1-user-guide/prompts.md) | Thư viện Prompt & Hướng dẫn hỏi AI |
 | [`docs/1-user-guide/concepts.md`](./docs/1-user-guide/concepts.md) | Thuật ngữ & Khái niệm Forex / ICT |
 | [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md) | Đặc tả kiến trúc & Giao diện |
-| [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) | Hợp đồng 9 Forex tools & REST APIs |
+| [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) | Hợp đồng 10 AI tools & 14 Desk REST APIs |
 | [`docs/2-architecture/database.md`](./docs/2-architecture/database.md) | Quản lý Database & Drizzle Schema |
 | [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) | Quy trình phối hợp tools (A–G) |
 | [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md) | Quản lý Brand, Packaging & Pixi |
@@ -124,7 +126,7 @@ docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 
 ```
 Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
-   ├─ Desk pages (/ · /watchlist · /analyze · /calendar · /sessions · /correlation)
+   ├─ Desk pages (/ · /watchlist · /analyze · /backtest · /correlation · /calendar · /sessions · /chat · /canvas · /notebook)
    │      GET /api/desk/*  → lib/desk → lib/forex (lean)
    │      POST /api/desk/interpret → educational AI signal (analyze)
    └─ /chat  ChatWorkspace + AssistantRuntime + labToolkit
@@ -132,14 +134,14 @@ Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
           Multi-Provider: DeepSeek | OpenAI | Google | Custom
           Fallback chain → auto-retry on failure
           MinerU OCR → trích xuất ảnh MT4/MT5 đính kèm thành text
-            tools: analyze_forex, forex_smc, forex_full, forex_web_analysis,
-                   show_plan, forex_session, forex_correlation, compare_forex,
-                   economic_calendar, get_weather
+            tools: analyze_forex, compare_forex, economic_calendar, forex_session,
+                   forex_smc, forex_full, forex_correlation, forex_web_analysis,
+                   show_plan, get_weather
 ```
 
 ## UI
 
-- **Desk nav:** Overview · Watchlist · Analyze · Corr · Calendar · Sessions · Chat.
+- **Desk nav:** Overview · Watchlist · Analyze · Backtest · Corr · Calendar · Sessions · Chat · Canvas · Notebook.
 - **Focus default:** **XAUUSD** (analyze, watchlist order, chat suggestions).
 - **Analyze presets:** Clean · Trend (**EMA21 + S/R**) · SMC; Fib Auto overlays on demand.
 - **Clocks:** UTC + UTC+7 on topbar, sessions hero, calendar events.
@@ -147,7 +149,7 @@ Browser  DashboardShell (nav · DualClock UTC/UTC+7 · brand)
 - **Brand:** 6 presets — `NEXT_PUBLIC_BRAND_ID` ([docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md)).
 - **Background:** Static emerald AMOLED; optional aurora `NEXT_PUBLIC_DESK_AURORA=1`.
 - **Loaders:** Dot-matrix 5×5 ([dot/matrix](https://dot-matrix-animations.vercel.app/)).
-- **SQLite:** Drizzle ORM + `node:sqlite` persistence (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `backtest_runs`, `kv`; `deno task db:clean` to reset).
+- **SQLite:** Drizzle ORM + `node:sqlite` persistence (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `backtest_runs`, `kv`; `bun run db:clean` to reset).
 - **MinerU OCR:** Tự động trích xuất nội dung bảng lệnh MT4/MT5 từ ảnh đính kèm — model chỉ nhận text, không có vision.
 - **Multi-Provider:** Client có thể chọn provider và gửi API key per-request; fallback chain tự động.
 

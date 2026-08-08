@@ -13,10 +13,13 @@ Tài liệu hướng dẫn thao tác trên giao diện **Research Desk** dành c
 | **Overview** | `/` | Command desk tổng quan — Focus hero (**XAUUSD**), session pulse 24h, market board, calendar strip, status rail. |
 | **Watchlist** | `/watchlist` | Quản lý danh sách các cặp tiền theo dõi (bảng H1), chỉnh sửa và lưu vào SQLite preferences. Tap vào cặp tiền để chuyển sang Analyze. |
 | **Analyze** | `/analyze?symbol=&tf=` | Biểu đồ TradingView tương tác (`TradingChart`), tùy chỉnh presets **Clean / Trend / SMC**, bật/tắt overlays, đọc AI Educational Signal card và các tab deep-dive (Bias, Levels, EMA, Structure). |
+| **Backtest** | `/backtest` | Giao diện kiểm thử chiến lược giao dịch (Backtesting execution engine & chỉ số Winrate, Profit Factor). |
+| **Correlation** | `/correlation` | Ma trận tương quan log-return Pearson giữa 2–6 cặp tiền. |
 | **Calendar** | `/calendar` | Lịch kinh tế tổng hợp — thông số Actual / Forecast / Previous & timeline các sự kiện trong ngày/tuần. |
 | **Sessions** | `/sessions` | Đồng hồ kép **UTC + UTC+7**, sơ đồ 24h, phiên giao dịch FX (UTC), ICT Killzones (**America/New_York**), Silver Bullet windows. |
-| **Correlation** | `/correlation` | Ma trận tương quan log-return Pearson giữa 2–6 cặp tiền. |
 | **Chat** | `/chat` | Trợ lý AI hội thoại tiếng Việt (Multi-Provider AI — DeepSeek, OpenAI, Google, Custom · thinking ON · `reasoningEffort: max`). Đính kèm ảnh MT4/MT5 — MinerU OCR tự động trích xuất nội dung. |
+| **Canvas** | `/canvas` | Giao diện kéo thả luồng phân tích dạng sơ đồ tư duy / node workflow canvas. |
+| **Notebook** | `/notebook` | Sổ tay ghi chú phân tích & lưu trữ ý tưởng giao dịch cá nhân. |
 
 ---
 

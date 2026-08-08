@@ -36,11 +36,11 @@ Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST AP
 
 | Lớp (Layer) | Thư mục / File | Trách nhiệm |
 |-------------|----------------|-------------|
-| **Desk UI** | `app/(desk)/*`, `components/desk/*` | Các trang Overview, Watchlist, Analyze, Calendar, Sessions, Correlation |
-| **Desk API** | `app/api/desk/*` | REST endpoints phục vụ dữ liệu Desk (`no-store` cache headers) |
+| **Desk UI** | `app/(desk)/*`, `components/desk/*` | Các trang Overview, Watchlist, Analyze, Backtest, Correlation, Calendar, Sessions, Chat, Canvas, Notebook |
+| **Desk API** | `app/api/desk/*` | 14 REST endpoints phục vụ dữ liệu Desk (`no-store` cache headers) |
 | **Desk Domain** | `lib/desk/*` | Quản lý Watchlist, Series nến, SMC, Correlation, Preferences, AI Interpret |
-| **Chat Route** | `app/api/chat/route.ts` | Khởi tạo model (multi-provider), System Prompt, đăng ký Zod tools và streamText |
-| **Tools Contract**| `lib/tools/*.ts` | Định nghĩa Zod input/output schema và phương thức `execute` (9 tools) |
+| **Chat Route** | `app/api/chat/route.ts` | Khởi tạo model (multi-provider), System Prompt, đăng ký 10 Zod tools và streamText |
+| **Tools Contract**| `lib/tools/*.ts` | Định nghĩa Zod input/output schema và phương thức `execute` (10 tools AI) |
 | **Forex Domain** | `lib/forex/*` | Tính toán chỉ báo (EMA, Fib, S/R), SMC, Sessions, News, Data sources |
 | **OCR** | `lib/ocr/mineru.ts` | MinerU — trích xuất nội dung ảnh MT4/MT5 thành Markdown text |
 | **Generative UI** | `toolkit/forex.tsx`, `components/tool-ui/*` | Map kết quả tool call thành các React Widgets tương tác |

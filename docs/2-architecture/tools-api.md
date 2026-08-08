@@ -1,10 +1,10 @@
 # Hợp đồng Tools & Desk REST APIs
 
-Tài liệu đặc tả chi tiết 9 công cụ Forex AI (Tools Zod Schema), các REST Endpoints của Research Desk và hợp đồng ứng xử của AI Model (System Prompt Rules).
+Tài liệu đặc tả chi tiết 10 công cụ AI Chat (Tools Zod Schema), 14 REST Endpoints của Research Desk và hợp đồng ứng xử của AI Model (System Prompt Rules).
 
 ---
 
-## 1. Catalog 9 Forex Tools + Utility Tools (`lib/tools/*.ts`)
+## 1. Catalog 10 AI Tools (`lib/tools/*.ts`)
 
 ### 1.1 `analyze_forex`
 - **Mục đích:** Truy vấn giá OHLC, biểu đồ nến, chỉ số đo lường và các mô hình kỹ thuật cổ điển.
@@ -38,17 +38,21 @@ Tài liệu đặc tả chi tiết 9 công cụ Forex AI (Tools Zod Schema), cá
 - **Mục đích:** Tính toán ma trận tương quan Pearson dựa trên log-return giữa 2–6 cặp tiền.
 - **Cơ chế:** Giao thoa timestamp (Timestamp intersection). Nếu số mẫu n < 3 hoặc biến động bằng 0, trả về `pearson: null` (không ghi `0`).
 
-### 1.8 `forex_web_analysis` *(Tool mới)*
+### 1.8 `forex_web_analysis`
 - **Mục đích:** Phân tích tin tức và bình luận kỹ thuật từ các nguồn web bên ngoài.
 - **Partition `analysis`** (13 portals): Kitco, Dukascopy Technical/Fundamental, DailyForex, Economies.com Gold, FX Leaders, Crux Investor, RoboForex, TradingKey, Forex.com, Investing.com XAUUSD, LiteFinance, Markets.com.
 - **Partition `hot_news`** (7 sources): Fastbull Express, Investing.com Economy/Forex/Commodities/Headlines, Telegram @vnwallstreet, @tintucvnws.
 - **Input Schema:** `partition?` (`analysis` | `hot_news` | `all`), `category?` (`technical` | `fundamental`), `keyword?`, `symbol?`.
 - **Ràng buộc:** Chỉ truy cập các nguồn được liệt kê trên. Không bỏ thêm nguồn khác ngoài danh sách.
 
-### 1.9 `show_plan` *(Tool mới)*
+### 1.9 `show_plan`
 - **Mục đích:** Hiển thị luồng xử lý và kế hoạch phân tích trước khi thực hiện các tool phức hợp (đa bước, đa tool).
 - **Quy tắc:** Chỉ gọi **1 lần duy nhất** ở đầu cho câu hỏi phức hợp. Không gọi lại sau khi đã có plan.
 - **Input Schema:** `plan` (string — mô tả các bước sẽ thực hiện), `estimatedSteps?` (number).
+
+### 1.10 `get_weather` (Utility Tool)
+- **Mục đích:** Tra cứu thời tiết hiện tại và dự báo 5 ngày tới cho địa điểm yêu cầu qua Open-Meteo API.
+- **Input Schema:** `location` (string — tên thành phố/địa danh).
 
 ---
 
@@ -66,6 +70,12 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho Desk UI và l
 | `/api/desk/correlation` | `GET` | `symbols` (comma-separated) | Ma trận tương quan log-return |
 | `/api/desk/prefs` | `GET`/`PUT` | `{ symbols?, dataSource? }` | Lấy/Cập nhật tùy chọn Watchlist & Nguồn dữ liệu |
 | `/api/desk/interpret` | `POST` | `{ series, smc }` | Phân tích AI sinh ra Educational Signal Card trên trang Analyze |
+| `/api/desk/backtest` | `GET`/`POST` | `symbol`, `timeframe`, `strategy` | Thực thi kiểm thử chiến lược giao dịch & thống kê kết quả |
+| `/api/desk/elliott` | `GET` | `symbol`, `timeframe` | Phân tích cấu trúc sóng Elliott Wave tự động |
+| `/api/desk/fibonacci` | `GET` | `symbol`, `timeframe` | Tính toán mốc Retracement / Extension Fibonacci |
+| `/api/desk/live-ticks` | `GET` | `symbol` | Cập nhật live tick real-time cho các cặp tiền chính |
+| `/api/desk/price` | `GET` | `symbol` | Tỷ giá hiện tại và chênh lệch spread |
+| `/api/desk/wyckoff` | `GET` | `symbol`, `timeframe` | Nhận diện pha tích lũy / phân phối Wyckoff (Accumulation/Distribution) |
 
 ---
 
