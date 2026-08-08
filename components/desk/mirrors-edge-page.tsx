@@ -810,6 +810,7 @@ function EssayHeader({
 export function MirrorsEdgePage() {
   const [active, setActive] = useState<string>(SECTIONS[0].id);
   const pageRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
 
   const progress = useMotionValue(0);
@@ -818,6 +819,22 @@ export function MirrorsEdgePage() {
     damping: 30,
     mass: 0.4,
   });
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const activeEl = nav.querySelector<HTMLElement>(`a[href="#${active}"]`);
+    if (!activeEl) return;
+
+    const navRect = nav.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+
+    if (activeRect.left < navRect.left || activeRect.right > navRect.right) {
+      const scrollLeft =
+        activeEl.offsetLeft - nav.clientWidth / 2 + activeEl.clientWidth / 2;
+      nav.scrollTo({ left: scrollLeft, behavior: "smooth" });
+    }
+  }, [active]);
 
   useEffect(() => {
     const el = pageRef.current;
@@ -1009,8 +1026,9 @@ export function MirrorsEdgePage() {
 
       {/* ---------------- Section chips ---------------- */}
       <nav
+        ref={navRef}
         aria-label="Mục trong trang"
-        className="sticky top-[7px] z-30 flex flex-wrap gap-1 rounded-2xl border border-border/40 bg-background/85 p-1.5 backdrop-blur-xl"
+        className="sticky top-[7px] z-30 flex items-center gap-1 overflow-x-auto rounded-2xl border border-border/40 bg-background/85 p-1.5 backdrop-blur-xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
         {SECTIONS.map((s) => {
           const Icon = s.icon;
@@ -1020,7 +1038,7 @@ export function MirrorsEdgePage() {
               key={s.id}
               href={`#${s.id}`}
               className={cn(
-                "relative flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition-colors touch-manipulation",
+                "relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition-colors touch-manipulation",
                 isActive
                   ? "text-red-500"
                   : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -1033,7 +1051,7 @@ export function MirrorsEdgePage() {
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
                 />
               )}
-              <Icon className="relative z-10 size-3.5" />
+              <Icon className="relative z-10 size-3.5 shrink-0" />
               <span className="relative z-10">{s.label}</span>
             </a>
           );
