@@ -33,6 +33,8 @@ function fmt(n: number, decimals: number) {
   });
 }
 
+import { isMarketClosed } from "@/lib/forex/holiday-utils";
+
 /** Upgraded Focus Hero tile with dynamic symbol selector, market bias pill, and fully localized labels. */
 export function OverviewHero({
   focus,
@@ -52,7 +54,8 @@ export function OverviewHero({
   const up = focus ? focus.changePct >= 0 : true;
   const dead = !focus || Boolean(focus.error) || focus.bars === 0;
 
-  const primarySession = session?.sessions[0];
+  const isClosed = session?.isClosed || isMarketClosed(new Date());
+  const primarySession = isClosed ? null : session?.sessions[0];
   const remMin =
     primarySession && session
       ? windowRemainingMin(session.minuteOfDay, {
@@ -171,8 +174,12 @@ export function OverviewHero({
               {symbol}
             </h2>
             <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
-              {focus?.label ?? "Gold / USD"}
-              {primarySession ? (
+              {isClosed ? (
+                <span className="text-amber-500 font-medium">
+                  {" "}
+                  · Market Closed (Reopens Mon 04:00 UTC+7)
+                </span>
+              ) : primarySession ? (
                 <span className="text-foreground/80">
                   {" "}
                   · {t.overview.sessionLabel} {primarySession.label}

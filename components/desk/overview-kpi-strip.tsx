@@ -30,6 +30,8 @@ import { useI18n } from "@/lib/i18n";
 import { formatEventTimeShortPair, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
+import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
+
 export function OverviewKpiStrip({
   session,
   calendar,
@@ -41,11 +43,27 @@ export function OverviewKpiStrip({
   watchlist?: WatchlistResponse | null;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
 
   // 1. Session status calculation
   const sessionInfo = useMemo(() => {
     if (!session) return null;
+    const nowMs = Date.parse(session.nowUtc) || Date.now();
+    const isClosed = session.isClosed || isMarketClosed(new Date(nowMs));
+    const closedReason = session.closedReason || marketClosedReason(new Date(nowMs)) || "Weekend Close";
+
+    if (isClosed) {
+      return {
+        isClosed: true,
+        closedReason,
+        primary: null,
+        rem: null,
+        activeKz: [],
+        sb: undefined,
+      };
+    }
+
     const minute = session.minuteOfDay;
     const active = FOREX_SESSIONS.filter((w) => isInWindow(minute, w));
     const primary =
@@ -59,11 +77,12 @@ export function OverviewKpiStrip({
         })
       : null;
 
-    const nowMs = Date.parse(session.nowUtc) || Date.now();
     const activeKz = ICT_KILLZONES.filter((w) => isInSessionWindow(nowMs, w));
     const sb = session.silverBullets.find((s) => s.active);
 
     return {
+      isClosed: false,
+      closedReason: null,
       primary,
       rem,
       activeKz,
@@ -107,7 +126,12 @@ export function OverviewKpiStrip({
             <GlobeIcon className="size-3 text-primary" />
             {t.overview.sessionsTitle}
           </span>
-          {sessionInfo?.primary ? (
+          {sessionInfo?.isClosed ? (
+            <span className="inline-flex items-center gap-1 text-red-500 font-mono text-[10px]">
+              <span className="size-1.5 rounded-full bg-red-500" />
+              CLOSED
+            </span>
+          ) : sessionInfo?.primary ? (
             <span className="inline-flex items-center gap-1 text-bull font-mono text-[10px]">
               <span className="size-1.5 rounded-full bg-bull animate-pulse" />
               LIVE
@@ -122,12 +146,18 @@ export function OverviewKpiStrip({
         <div className="mt-1.5 flex items-baseline justify-between gap-2">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold tracking-tight group-hover:text-primary">
-              {sessionInfo?.primary ? sessionInfo.primary.label : t.common.none}
+              {sessionInfo?.isClosed
+                ? (isVi ? "Nghỉ cuối tuần (Closed)" : "Weekend Close (Closed)")
+                : sessionInfo?.primary
+                  ? sessionInfo.primary.label
+                  : t.common.none}
             </p>
             <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-              {sessionInfo?.rem != null
-                ? `${formatDuration(sessionInfo.rem)} ${t.overview.remaining}`
-                : t.overview.heroSessionQuiet}
+              {sessionInfo?.isClosed
+                ? (isVi ? "Mở cửa lại Th2 (04:00 UTC+7)" : "Reopens Mon 04:00 UTC+7")
+                : sessionInfo?.rem != null
+                  ? `${formatDuration(sessionInfo.rem)} ${t.overview.remaining}`
+                  : t.overview.heroSessionQuiet}
             </p>
           </div>
 
