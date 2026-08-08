@@ -85,15 +85,14 @@ export function DashboardShell({
         }
       }
 
-      // Check if Netflix intro should play (fresh session entry OR triggered from Zen space)
+      // Play Netflix intro when entering page (unless disabled by user preference)
+      const disabled = sessionStorage.getItem("chart-lab:disable-intro") === "1";
       const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
-      const played = sessionStorage.getItem("chart-lab:intro-played") === "1";
 
-      if ((!played || triggered) && !isZenSpace) {
+      if (!disabled && !isZenSpace) {
         if (triggered) {
           sessionStorage.removeItem("chart-lab:trigger-intro");
         }
-        sessionStorage.setItem("chart-lab:intro-played", "1");
         setShowChartLabTransition(true);
         setContentVisible(false);
       } else {
@@ -106,6 +105,13 @@ export function DashboardShell({
       setContentVisible(true);
     }
 
+    const handlePlayIntroEvent = () => {
+      setShowChartLabTransition(true);
+      setContentVisible(false);
+    };
+
+    globalThis.addEventListener("chart-lab:play-netflix-intro", handlePlayIntroEvent);
+
     const timer = setTimeout(() => setEnableTransition(true), 150);
 
     const mq = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
@@ -116,6 +122,7 @@ export function DashboardShell({
     return () => {
       clearTimeout(timer);
       mq.removeEventListener("change", onChange);
+      globalThis.removeEventListener("chart-lab:play-netflix-intro", handlePlayIntroEvent);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- intentionally runs once on mount
 
@@ -125,7 +132,6 @@ export function DashboardShell({
     try {
       if (sessionStorage.getItem("chart-lab:trigger-intro") === "1") {
         sessionStorage.removeItem("chart-lab:trigger-intro");
-        sessionStorage.setItem("chart-lab:intro-played", "1");
         setShowChartLabTransition(true);
         setContentVisible(false);
       }
