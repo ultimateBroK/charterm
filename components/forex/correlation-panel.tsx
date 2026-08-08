@@ -53,7 +53,8 @@ export function CorrelationPanel({
   className,
   variant = "compact",
 }: CorrelationPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const isDesk = variant === "desk";
   const n = symbols.length;
 
@@ -69,10 +70,27 @@ export function CorrelationPanel({
   const rangeLabel =
     from && to ? `${from.slice(0, 10)} → ${to.slice(0, 10)}` : null;
 
+  const topPos = useMemo(() => {
+    const valid = pairs.filter((p) => p.pearson != null && p.pearson > 0);
+    return valid.sort((a, b) => (b.pearson ?? 0) - (a.pearson ?? 0))[0] ?? null;
+  }, [pairs]);
+
+  const topNeg = useMemo(() => {
+    const valid = pairs.filter((p) => p.pearson != null && p.pearson < 0);
+    return valid.sort((a, b) => (a.pearson ?? 0) - (b.pearson ?? 0))[0] ?? null;
+  }, [pairs]);
+
+  const avgAbsR = useMemo(() => {
+    const valid = pairs.filter((p) => p.pearson != null);
+    if (!valid.length) return 0;
+    const sum = valid.reduce((acc, p) => acc + Math.abs(p.pearson ?? 0), 0);
+    return sum / valid.length;
+  }, [pairs]);
+
   return (
     <div
       className={cn(
-        "w-full",
+        "w-full space-y-3",
         !isDesk &&
           "glass-surface max-w-(--thread-max-width) rounded-lg px-3 py-2",
         className,
@@ -80,11 +98,101 @@ export function CorrelationPanel({
       data-slot="forex-correlation"
       data-variant={variant}
     >
+      {/* Executive Summary Cards Banner */}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Card 1: Top Positive Correlation */}
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500">
+              {isVi ? "Tương quan thuận mạnh nhất" : "Strongest Positive (+r)"}
+            </span>
+            <span className="font-mono text-[10px] font-bold text-emerald-500 bg-emerald-500/15 px-1.5 py-0.5 rounded">
+              +r
+            </span>
+          </div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-xl font-black font-mono text-emerald-500 dark:text-emerald-400 tabular-nums">
+              {topPos?.pearson != null ? `+${topPos.pearson.toFixed(2)}` : "—"}
+            </span>
+            <span className="text-[11px] font-bold text-foreground truncate">
+              {topPos ? `${topPos.a} ↔ ${topPos.b}` : "None"}
+            </span>
+          </div>
+          <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-0.5">
+            {isVi ? "Biến động cùng chiều mạnh" : "Strong co-movement"}
+          </div>
+        </div>
+
+        {/* Card 2: Top Negative Correlation */}
+        <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-red-500">
+              {isVi ? "Tương quan nghịch mạnh nhất" : "Strongest Inverse (-r)"}
+            </span>
+            <span className="font-mono text-[10px] font-bold text-red-500 bg-red-500/15 px-1.5 py-0.5 rounded">
+              -r
+            </span>
+          </div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-xl font-black font-mono text-red-500 dark:text-red-400 tabular-nums">
+              {topNeg?.pearson != null ? topNeg.pearson.toFixed(2) : "—"}
+            </span>
+            <span className="text-[11px] font-bold text-foreground truncate">
+              {topNeg ? `${topNeg.a} ↔ ${topNeg.b}` : "None"}
+            </span>
+          </div>
+          <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-0.5">
+            {isVi ? "Phòng hộ rủi ro tự nhiên" : "Natural risk hedge"}
+          </div>
+        </div>
+
+        {/* Card 3: Average Matrix Coupling */}
+        <div className="rounded-xl border border-border/50 bg-card p-3 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {isVi ? "Mức liên kết trung bình (|r|)" : "Mean Matrix Coupling (|r|)"}
+            </span>
+            <span className="font-mono text-[10px] font-bold text-foreground bg-muted px-1.5 py-0.5 rounded">
+              {avgAbsR >= 0.6 ? "High Coupling" : "Low Coupling"}
+            </span>
+          </div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-xl font-black font-mono text-foreground tabular-nums">
+              {avgAbsR.toFixed(2)}
+            </span>
+            <span className="text-[10px] text-muted-foreground font-medium">Mean Coupling</span>
+          </div>
+          <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-0.5">
+            {isVi ? "Độ tương quan trung bình cặp" : "Average pair correlation"}
+          </div>
+        </div>
+
+        {/* Card 4: Matrix Dimension & TF */}
+        <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary-soft/10 via-background to-background p-3 shadow-2xs flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+              {isVi ? "Ma trận quan sát" : "Observed Matrix"}
+            </span>
+            <span className="font-mono text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded uppercase">
+              {timeframe}
+            </span>
+          </div>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-xl font-black font-mono text-foreground tabular-nums">
+              {n}×{n} ({pairs.length} {isVi ? "Cặp" : "Pairs"})
+            </span>
+          </div>
+          <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-0.5">
+            {rangeLabel ?? (isVi ? "30 ngày gần nhất" : "30 days lookback")}
+          </div>
+        </div>
+      </div>
+
       {/* Meta strip */}
       <div
         className={cn(
           "flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground",
-          isDesk ? "mb-4 text-[12px]" : "mb-2 text-[11px]",
+          isDesk ? "mb-2 text-[12px]" : "mb-1 text-[11px]",
         )}
       >
         <span className="font-semibold tracking-tight text-foreground">
