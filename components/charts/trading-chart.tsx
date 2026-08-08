@@ -908,7 +908,6 @@ export function TradingChart({
               HistogramSeries,
               {
                 color: spec.color,
-                pane: paneIndex,
                 priceLineVisible: false,
                 lastValueVisible: Boolean(spec.lastValueVisible),
                 base: 0,
@@ -921,7 +920,6 @@ export function TradingChart({
               LineSeries,
               {
                 color: spec.color,
-                pane: paneIndex,
                 lineWidth: (spec.lineWidth ?? 1) as 1 | 2 | 3 | 4,
                 priceLineVisible: false,
                 lastValueVisible: Boolean(spec.lastValueVisible),
