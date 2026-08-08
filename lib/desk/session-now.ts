@@ -11,7 +11,11 @@ import {
 
 import type { DeskSessionResponse } from "./types";
 
+import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
+
 export function buildSessionNow(at: Date = new Date()): DeskSessionResponse {
+  const closed = isMarketClosed(at);
+  const reason = marketClosedReason(at);
   const sessions = activeWindows(at, FOREX_SESSIONS).map((w) => ({
     id: w.id,
     label: w.label,
@@ -27,7 +31,7 @@ export function buildSessionNow(at: Date = new Date()): DeskSessionResponse {
     endMin: w.endMin,
   }));
 
-  const activeSb = new Set(activeSilverBullets(at).map((w) => w.id));
+  const activeSb = closed ? new Set<string>() : new Set(activeSilverBullets(at).map((w) => w.id));
   const silverBullets = SILVER_BULLET_WINDOWS.map((w) => ({
     id: w.id,
     label: w.label,
@@ -37,6 +41,8 @@ export function buildSessionNow(at: Date = new Date()): DeskSessionResponse {
   return {
     nowUtc: at.toISOString(),
     minuteOfDay: utcMinuteOfDay(at),
+    isClosed: closed,
+    closedReason: reason,
     sessions,
     killzones,
     silverBullets,

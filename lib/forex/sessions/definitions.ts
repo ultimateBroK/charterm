@@ -127,10 +127,14 @@ export function isInSessionWindow(
   return isInWindow(windowMinuteOfDay(ts, win), win);
 }
 
+import { isMarketClosed } from "../holiday-utils";
+
 export function activeWindows(
   at: number | Date = Date.now(),
   pool: SessionWindow[] = ALL_WINDOWS,
 ): SessionWindow[] {
+  const d = typeof at === "number" ? new Date(at) : at;
+  if (isMarketClosed(d)) return [];
   return pool.filter((w) => isInSessionWindow(at, w));
 }
 

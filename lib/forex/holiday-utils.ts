@@ -145,11 +145,15 @@ export function isMarketClosed(date: Date = new Date()): boolean {
 }
 
 /** Human-readable reason if market is closed, or null */
-export function marketClosedReason(date: Date = new Date()): string | null {
+export function marketClosedReason(
+  date: Date = new Date(),
+  locale: "vi" | "en" = "vi",
+): string | null {
   const d = dateKey(date);
+  const isEn = locale === "en";
   if (isForexHoliday(date)) {
     const name = HOLIDAY_NAMES[d] ? ` (${HOLIDAY_NAMES[d]})` : "";
-    return `Nghỉ Lễ / Holiday ${d}${name}`;
+    return isEn ? `Market Holiday ${d}${name}` : `Nghỉ Lễ ${d}${name}`;
   }
   if (isWeekend(date)) {
     const nyParts = new Intl.DateTimeFormat("en-US", {
@@ -157,11 +161,18 @@ export function marketClosedReason(date: Date = new Date()): string | null {
       weekday: "short",
     }).formatToParts(date);
     const weekdayStr = nyParts.find((p) => p.type === "weekday")?.value;
+    if (isEn) {
+      return weekdayStr === "Sun"
+        ? "Sunday — market closed for weekend"
+        : weekdayStr === "Sat"
+          ? "Saturday — market closed for weekend"
+          : "Friday evening — market closed for weekend";
+    }
     return weekdayStr === "Sun"
-      ? "Sunday — market closed for weekend"
+      ? "Chủ Nhật — Thị trường đóng cửa nghỉ cuối tuần"
       : weekdayStr === "Sat"
-        ? "Saturday — market closed for weekend"
-        : "Friday evening — market closed for weekend";
+        ? "Thứ Bảy — Thị trường đóng cửa nghỉ cuối tuần"
+        : "Tối Thứ Sáu — Thị trường đóng cửa nghỉ cuối tuần";
   }
   return null;
 }

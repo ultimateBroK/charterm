@@ -56,11 +56,11 @@ describe("marketClosedReason", () => {
     assert.match(r!, /2026-12-25/);
   });
   it("Sunday reason", () => {
-    const r = marketClosedReason(SUNDAY);
+    const r = marketClosedReason(SUNDAY, "en");
     assert.ok(r && r.includes("Sunday"));
   });
   it("Saturday reason", () => {
-    const r = marketClosedReason(SATURDAY);
+    const r = marketClosedReason(SATURDAY, "en");
     assert.ok(r && r.includes("Saturday"));
   });
   it("returns null when market is open", () => {
