@@ -16,8 +16,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "motion/react";
-
 import { useI18n } from "@/lib/i18n";
 import type { Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -84,14 +82,10 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
             )}
           >
             {active && (
-              <motion.div
-                layoutId="chartLabActiveNavPill"
-                className="absolute inset-0 rounded-xl bg-primary/10 border border-primary/25 shadow-xs"
-                transition={{ type: "spring", stiffness: 400, damping: 32 }}
-              />
+              <div className="absolute inset-0 rounded-xl bg-primary/10 border border-primary/25 shadow-xs" />
             )}
             {active && (
-              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary animate-in fade-in-0 slide-in-from-left-1 duration-200 z-10" />
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary z-10" />
             )}
             <Icon className={cn("size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110", active && "text-primary")} />
             {!collapsed ? (
