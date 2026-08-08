@@ -189,6 +189,7 @@ function buildIndicators(
       resistances: sr.resistances,
       method: sr.method,
       swingLength: sr.swingLength,
+      levels: sr.levels,
     },
   };
 }

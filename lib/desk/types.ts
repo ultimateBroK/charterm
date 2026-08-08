@@ -197,6 +197,15 @@ export type DeskSeriesIndicators = {
     resistances: number[];
     method: string;
     swingLength: number;
+    levels: Array<{
+      price: number;
+      kind: "support" | "resistance";
+      touches: number;
+      zoneHigh?: number;
+      zoneLow?: number;
+      index?: number;
+      pattern?: "r1" | "r2" | "s1" | "s2";
+    }>;
   };
 };
 

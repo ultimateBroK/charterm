@@ -345,8 +345,8 @@ export function AnalyzePage() {
       for (const lvl of series.data.indicators.sr.levels) {
         levels.push({
           price: lvl.price,
-          title: lvl.type.toUpperCase(),
-          color: lvl.type === "resistance" ? "rgba(248,113,113,0.75)" : "rgba(52,211,153,0.75)",
+          title: lvl.kind.toUpperCase(),
+          color: lvl.kind === "resistance" ? "rgba(248,113,113,0.75)" : "rgba(52,211,153,0.75)",
           dashed: true,
         });
       }
