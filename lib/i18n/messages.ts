@@ -18,6 +18,7 @@ export type Messages = {
     chat: string;
     canvas: string;
     notebook: string;
+    mirrorsEdge: string;
     desk: string;
     primary: string;
   };
@@ -574,6 +575,7 @@ const en: Messages = {
     chat: "Chat",
     canvas: "Canvas",
     notebook: "Notebook",
+    mirrorsEdge: "Mirror's Edge",
     desk: "Desk",
     primary: "Primary navigation",
   },
@@ -1143,6 +1145,7 @@ const vi: Messages = {
     chat: "Trò chuyện",
     canvas: "Sơ đồ",
     notebook: "Sổ tay",
+    mirrorsEdge: "Mirror's Edge",
     desk: "Desk",
     primary: "Điều hướng chính",
   },

@@ -7,6 +7,7 @@ import {
   CandlestickChartIcon,
   ClockIcon,
   FlaskConicalIcon,
+  FootprintsIcon,
   GitBranchPlusIcon,
   GitCompareArrowsIcon,
   LayoutDashboardIcon,
@@ -43,6 +44,7 @@ export const DESK_NAV: NavItem[] = [
   { href: "/chat", key: "chat", icon: MessageSquareIcon },
   { href: "/canvas", key: "canvas", icon: GitBranchPlusIcon },
   { href: "/notebook", key: "notebook", icon: BookOpenIcon },
+  { href: "/mirrors-edge", key: "mirrorsEdge", icon: FootprintsIcon },
 ];
 
 function isActive(pathname: string, item: NavItem) {
