@@ -15,7 +15,6 @@ export type Messages = {
     calendar: string;
     sessions: string;
     zen: string;
-    gym: string;
     chat: string;
     canvas: string;
     notebook: string;
@@ -572,7 +571,6 @@ const en: Messages = {
     calendar: "Calendar",
     sessions: "Sessions",
     zen: "Zen Space",
-    gym: "Gym Workout",
     chat: "Chat",
     canvas: "Canvas",
     notebook: "Notebook",
@@ -1142,7 +1140,6 @@ const vi: Messages = {
     calendar: "Lịch",
     sessions: "Phiên",
     zen: "Zen Space",
-    gym: "Gym Workout",
     chat: "Trò chuyện",
     canvas: "Sơ đồ",
     notebook: "Sổ tay",

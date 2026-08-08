@@ -6,7 +6,6 @@ import {
   CalendarIcon,
   CandlestickChartIcon,
   ClockIcon,
-  DumbbellIcon,
   FlaskConicalIcon,
   GitBranchPlusIcon,
   GitCompareArrowsIcon,
