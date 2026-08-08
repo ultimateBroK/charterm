@@ -13,6 +13,7 @@ import {
   LayoutDashboardIcon,
   ListIcon,
   MessageSquareIcon,
+  TrendingUpIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -35,6 +36,7 @@ export const DESK_NAV: NavItem[] = [
   { href: "/", key: "overview", icon: LayoutDashboardIcon, match: "exact" },
   { href: "/watchlist", key: "watchlist", icon: ListIcon },
   { href: "/analyze", key: "analyze", icon: CandlestickChartIcon },
+  { href: "/forecast", key: "forecast", icon: TrendingUpIcon },
   { href: "/backtest", key: "backtest", icon: FlaskConicalIcon },
   { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon },
   { href: "/calendar", key: "calendar", icon: CalendarIcon },

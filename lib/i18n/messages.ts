@@ -10,6 +10,7 @@ export type Messages = {
     overview: string;
     watchlist: string;
     analyze: string;
+    forecast: string;
     backtest: string;
     corr: string;
     calendar: string;
@@ -222,6 +223,28 @@ export type Messages = {
   chart: {
     up: string;
     down: string;
+  };
+  forecast: {
+    title: string;
+    description: string;
+    direction: string;
+    accuracy: string;
+    accuracySamples: string;
+    r: string;
+    r2: string;
+    projectedPrice: string;
+    confidence: string;
+    fitLength: string;
+    autoLength: string;
+    forecastBars: string;
+    forecastZone: string;
+    up: string;
+    down: string;
+    flat: string;
+    high: string;
+    medium: string;
+    low: string;
+    disclaimer: string;
   };
   overview: {
     title: string;
@@ -567,6 +590,7 @@ const en: Messages = {
     overview: "Overview",
     watchlist: "Watchlist",
     analyze: "Analyze",
+    forecast: "Forecast",
     backtest: "Backtest",
     corr: "Correlation",
     calendar: "Calendar",
@@ -787,6 +811,30 @@ const en: Messages = {
   chart: {
     up: "Up",
     down: "Down",
+  },
+  forecast: {
+    title: "Price Direction Forecast",
+    description:
+      "Auto-regression trend projection — fit strength (R²) and historical hit-rate included.",
+    direction: "Direction",
+    accuracy: "Historical accuracy",
+    accuracySamples: "windows",
+    r: "R (correlation)",
+    r2: "R² (fit)",
+    projectedPrice: "Projected price",
+    confidence: "Confidence",
+    fitLength: "Fit length",
+    autoLength: "Auto trend",
+    forecastBars: "Forecast bars",
+    forecastZone: "Forecast",
+    up: "Up",
+    down: "Down",
+    flat: "Flat",
+    high: "High",
+    medium: "Medium",
+    low: "Low",
+    disclaimer:
+      "Projection is a linear-trend extrapolation — NOT investment advice. The historical hit-rate is a past-performance statistic, not a guarantee.",
   },
   overview: {
     title: "Command desk",
@@ -1137,6 +1185,7 @@ const vi: Messages = {
     overview: "Tổng quan",
     watchlist: "Danh mục",
     analyze: "Phân tích",
+    forecast: "Dự đoán",
     backtest: "Backtest",
     corr: "Tương quan",
     calendar: "Lịch",
@@ -1358,6 +1407,30 @@ const vi: Messages = {
   chart: {
     up: "Tăng",
     down: "Giảm",
+  },
+  forecast: {
+    title: "Dự đoán hướng giá",
+    description:
+      "Hồi quy tuyến tính xu hướng — kèm độ khớp (R²) và độ chính xác lịch sử.",
+    direction: "Hướng dự báo",
+    accuracy: "Độ chính xác lịch sử",
+    accuracySamples: "cửa sổ",
+    r: "R (tương quan)",
+    r2: "R² (độ khớp)",
+    projectedPrice: "Giá dự báo",
+    confidence: "Mức tin cậy",
+    fitLength: "Độ dài hồi quy",
+    autoLength: "Tự tìm trend",
+    forecastBars: "Số nến dự báo",
+    forecastZone: "Dự báo",
+    up: "Tăng",
+    down: "Giảm",
+    flat: "Đi ngang",
+    high: "Cao",
+    medium: "Trung bình",
+    low: "Thấp",
+    disclaimer:
+      "Dự báo là phép ngoại suy xu hướng tuyến tính — KHÔNG phải lời khuyên đầu tư. Độ chính xác lịch sử là thống kê quá khứ, không đảm bảo tương lai.",
   },
   overview: {
     title: "Command desk",
