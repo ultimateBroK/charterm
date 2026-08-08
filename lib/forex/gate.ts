@@ -59,7 +59,7 @@ function toGateTradFiSymbol(forexSymbol: string): string | null {
     "XTIUSD", "XBRUSD", "XCU",
     // Indices
     "NAS100", "US30", "US500", "GER40", "UK100", "JPN225", "HK50",
-    "EUSTX50", "US2000", "CHCUSD",
+    "EUSTX50", "US2000", "CHCUSD", "USIDX",
   ]);
   return supported.has(forexSymbol) ? forexSymbol : null;
 }

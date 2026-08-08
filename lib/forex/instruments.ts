@@ -183,6 +183,13 @@ export const FOREX_PAIRS = {
     label: "Nikkei 225",
     decimals: 2,
   },
+  // US Dollar Index
+  USIDX: {
+    symbol: "USIDX",
+    instrument: "usidx",
+    label: "US Dollar Index (DXY)",
+    decimals: 3,
+  },
 } as const;
 
 export type ForexSymbol = keyof typeof FOREX_PAIRS;
@@ -230,6 +237,11 @@ const ALIASES: Record<string, ForexSymbol> = {
   ethereum: "ETHUSD",
   eth: "ETHUSD",
   "eth/usd": "ETHUSD",
+  usidx: "USIDX",
+  dxy: "USIDX",
+  usdx: "USIDX",
+  dollarindex: "USIDX",
+  "usd/index": "USIDX",
 };
 
 export function resolveForexSymbol(input: string): ForexSymbol | null {

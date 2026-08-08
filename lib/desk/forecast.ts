@@ -2,8 +2,12 @@ import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import {
   computeAutoRegression,
+  computeHybridForecast,
   TREND_LENGTHS,
   type AutoRegressionResult,
+  type ForecastPoint,
+  type SmcBox,
+  type SmcTargetLevel,
 } from "@/lib/forex/indicators";
 import { resolveForexSymbol, type ForexSymbol } from "@/lib/forex/instruments";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
@@ -11,6 +15,7 @@ import {
   fetchForexSeries,
   type ForexTimeframe,
 } from "@/lib/forex/series-fetcher";
+import { analyzeSmc } from "@/lib/forex/smc/run";
 
 import { DEFAULT_WATCHLIST } from "./defaults";
 import { parseTimeframe } from "./watchlist";
@@ -35,6 +40,14 @@ export type DeskForecastResponse = {
   /** raw OHLC for candle rendering (parallel to closes) */
   bars: Array<{ timestamp: number; open: number; high: number; low: number; close: number }>;
   result: AutoRegressionResult;
+  hybrid?: {
+    confluenceScore: number;
+    confluenceBias: "bullish" | "bearish" | "neutral";
+    kalmanPoints: ForecastPoint[];
+    smcTargets: SmcTargetLevel[];
+    smcBoxes: SmcBox[];
+    dxyCorrelation: number | null;
+  };
   barCount: number;
   from: string;
   to: string;
@@ -74,7 +87,7 @@ export function parseForecastBars(raw?: string | null, fallback = 50): number {
 
 /**
  * Build the desk forecast: fetch ~500 bars from Gate, run the auto-regression
- * indicator, cache the payload (key includes EVERY query filter).
+ * indicator + hybrid confluence engine (Kalman, SMC, DXY), cache the payload.
  */
 export async function buildDeskForecast(
   options?: ForecastQuery,
@@ -96,13 +109,31 @@ export async function buildDeskForecast(
     if (cached) return cached;
   }
 
-  const series = await fetchForexSeries({
-    symbol,
-    timeframe,
-    source: options?.source,
-    maxChartBars: FORECAST_MAX_BARS,
-    bypassCache: options?.bypassCache,
-  });
+  const isXauOrMajor =
+    symbol === "XAUUSD" ||
+    symbol === "EURUSD" ||
+    symbol === "GBPUSD" ||
+    symbol === "AUDUSD";
+
+  const [series, dxySeries] = await Promise.all([
+    fetchForexSeries({
+      symbol,
+      timeframe,
+      source: options?.source,
+      maxChartBars: FORECAST_MAX_BARS,
+      bypassCache: options?.bypassCache,
+    }),
+    isXauOrMajor
+      ? fetchForexSeries({
+          symbol: "USIDX",
+          timeframe,
+          source: options?.source,
+          maxChartBars: FORECAST_MAX_BARS,
+          bypassCache: options?.bypassCache,
+        }).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+
   if ("error" in series) throw new Error(series.error);
 
   const bars = analysisBarsOf(series);
@@ -113,6 +144,27 @@ export async function buildDeskForecast(
   const closes = bars.map((b) => b.close);
   const timestamps = bars.map((b) => b.timestamp);
   const result = computeAutoRegression(closes, {
+    fitLength,
+    forecastBars,
+    autoLength,
+  });
+
+  let smcResult = null;
+  try {
+    smcResult = analyzeSmc(bars);
+  } catch {
+    /* ignore SMC errors */
+  }
+
+  let dxyCloses: number[] | null = null;
+  if (dxySeries && !("error" in dxySeries)) {
+    const dxyBars = analysisBarsOf(dxySeries);
+    if (dxyBars.length >= 10) {
+      dxyCloses = dxyBars.map((b) => b.close);
+    }
+  }
+
+  const hybridForecast = computeHybridForecast(closes, smcResult, dxyCloses, {
     fitLength,
     forecastBars,
     autoLength,
@@ -148,6 +200,14 @@ export async function buildDeskForecast(
       close: b.close,
     })),
     result,
+    hybrid: {
+      confluenceScore: hybridForecast.confluenceScore,
+      confluenceBias: hybridForecast.confluenceBias,
+      kalmanPoints: hybridForecast.kalmanPoints,
+      smcTargets: hybridForecast.smcTargets,
+      smcBoxes: hybridForecast.smcBoxes,
+      dxyCorrelation: hybridForecast.dxyCorrelation,
+    },
     barCount: bars.length,
     from: series.from,
     to: series.to,
