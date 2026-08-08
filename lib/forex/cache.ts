@@ -101,8 +101,14 @@ export function cacheGet<T>(key: string): T | null {
     memory.set(key, parsed);
     evictOldestIfNeeded();
     return parsed.value;
-  } catch (readErr) {
-    console.warn(`[cache] disk read fail for ${key.slice(0, 80)}:`, readErr);
+  } catch {
+    // Corrupt or 0-byte file — purge immediately to prevent log spam & return null
+    try {
+      const fp = filePath(key);
+      if (existsSync(fp)) unlinkSync(fp);
+    } catch {
+      /* ignore unlink failure */
+    }
     return null;
   }
 }
@@ -121,8 +127,13 @@ export function cacheGetStale<T>(key: string): T | null {
     memory.set(key, parsed);
     evictOldestIfNeeded();
     return parsed.value;
-  } catch (staleErr) {
-    console.warn(`[cache] stale read fail for ${key.slice(0, 80)}:`, staleErr);
+  } catch {
+    try {
+      const fp = filePath(key);
+      if (existsSync(fp)) unlinkSync(fp);
+    } catch {
+      /* ignore unlink failure */
+    }
     return null;
   }
 }
