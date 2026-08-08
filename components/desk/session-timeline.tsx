@@ -45,6 +45,9 @@ function tickTransform(h: number): string {
  * Major labels every 3h; minor ticks every 1h; second row = UTC+7.
  */
 function HourAxis() {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+
   return (
     <div className="select-none px-0.5">
       {/* ticks aligned to bar width */}
@@ -96,7 +99,7 @@ function HourAxis() {
       <p className="mt-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
         {LABEL_UTC}{" "}
         <span className="font-normal normal-case tracking-normal text-muted-foreground/60">
-          · nhãn mỗi 3 giờ · vạch mỗi 1 giờ
+          {isVi ? "· nhãn mỗi 3 giờ · vạch mỗi 1 giờ" : "· 3h labels · 1h ticks"}
         </span>
       </p>
 
@@ -122,23 +125,27 @@ function HourAxis() {
       <p className="mt-0.5 text-[10px] font-medium tracking-wide text-primary uppercase">
         {LABEL_UTC7}{" "}
         <span className="font-normal normal-case tracking-normal text-muted-foreground/55">
-          · cùng vị trí trên thanh
+          {isVi ? "· cùng vị trí trên thanh" : "· same bar position"}
         </span>
       </p>
     </div>
   );
 }
 
+import { isMarketClosed } from "@/lib/forex/holiday-utils";
+
 function Track({
   label,
   windows,
   minuteOfDay,
   kind,
+  isClosed,
 }: {
   label: string;
   windows: SessionWindow[];
   minuteOfDay: number;
   kind: "session" | "killzone";
+  isClosed?: boolean;
 }) {
   const nowPct = (minuteOfDay / (24 * 60)) * 100;
   const nowH = Math.floor(minuteOfDay / 60);
@@ -181,10 +188,11 @@ function Track({
               key={`${w.id}-${i}`}
               title={w.label}
               className={cn(
-                "absolute top-1.5 bottom-1.5 rounded-sm",
+                "absolute top-1.5 bottom-1.5 rounded-sm transition-all",
                 kind === "session"
                   ? (SESSION_COLORS[w.id] ?? "bg-primary/40")
                   : KZ_COLOR,
+                isClosed && "opacity-25 grayscale",
               )}
               style={{
                 left: `${seg.leftPct}%`,
@@ -215,6 +223,8 @@ export function SessionTimeline({
   className?: string;
 }) {
   const { t } = useI18n();
+  const isClosed = isMarketClosed(new Date());
+
   return (
     <div className={cn("space-y-3", className)}>
       <Track
@@ -222,12 +232,14 @@ export function SessionTimeline({
         windows={FOREX_SESSIONS}
         minuteOfDay={minuteOfDay}
         kind="session"
+        isClosed={isClosed}
       />
       <Track
         label={t.sessions.timelineKillzones}
         windows={ICT_KILLZONES}
         minuteOfDay={minuteOfDay}
         kind="killzone"
+        isClosed={isClosed}
       />
 
       {/* One shared hour ruler under both bars */}

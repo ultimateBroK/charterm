@@ -117,6 +117,8 @@ function WindowRow({
   );
 }
 
+import { isMarketClosed } from "@/lib/forex/holiday-utils";
+
 function SessionWindowListImpl({
   windows,
   at,
@@ -132,13 +134,14 @@ function SessionWindowListImpl({
 }) {
   const ts = at != null ? (typeof at === "string" ? new Date(at) : at) : new Date();
   const dateObj = typeof ts === "number" ? new Date(ts) : ts;
+  const isClosed = isMarketClosed(dateObj);
 
   // Active first, then by start
   const sorted = [...windows].sort((a, b) => {
     const mA = windowMinuteOfDay(dateObj, a);
     const mB = windowMinuteOfDay(dateObj, b);
-    const aa = isInWindow(mA, a) ? 0 : 1;
-    const bb = isInWindow(mB, b) ? 0 : 1;
+    const aa = !isClosed && isInWindow(mA, a) ? 0 : 1;
+    const bb = !isClosed && isInWindow(mB, b) ? 0 : 1;
     if (aa !== bb) return aa - bb;
     return a.startMin - b.startMin;
   });
@@ -148,6 +151,7 @@ function SessionWindowListImpl({
       {sorted.map((w) => {
         const isNy = w.tz === "America/New_York";
         const mWin = windowMinuteOfDay(dateObj, w);
+        const active = isClosed ? false : isInWindow(mWin, w);
         const utcWin = toUtcClockWindow(w, dateObj);
         const dual = formatRangeDual(w.startMin, w.endMin);
 
@@ -156,8 +160,6 @@ function SessionWindowListImpl({
         const rangeUtc7 = isNy
           ? `${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))}`
           : dual.utc7;
-
-        const active = isInWindow(mWin, w);
         const progress = windowProgress(mWin, w);
         const remaining = windowRemainingMin(mWin, w);
 
@@ -202,10 +204,12 @@ function SilverBulletListImpl({
     return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
   };
 
+  const isClosed = isMarketClosed(dateObj);
+
   return (
     <div className={cn("space-y-1.5", className)}>
       {windows.map((w) => {
-        const active = isInEtWindow(mEt, w.startMinEt, w.endMinEt);
+        const active = isClosed ? false : isInEtWindow(mEt, w.startMinEt, w.endMinEt);
         let progress: number | null = null;
         let remaining: number | null = null;
         if (active) {

@@ -31,7 +31,7 @@ import {
 } from "./session-window-list";
 
 export function SessionsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { data, error, loading, refetch } =
     useDeskFetch<DeskSessionResponse>("/api/desk/session");
 
@@ -56,7 +56,7 @@ export function SessionsPage() {
 
   const minuteOfDay = utcMinuteOfDay(now ?? 0);
 
-  const closedReason = now != null ? marketClosedReason(new Date(now)) : null;
+  const closedReason = now != null ? marketClosedReason(new Date(now), locale) : null;
 
   return (
     <div className="flex flex-col space-y-2">

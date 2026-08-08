@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
 import {
   FOREX_SESSIONS,
   ICT_KILLZONES,
@@ -19,63 +18,23 @@ import {
 } from "@/lib/forex/sessions/window-math";
 import { marketClosedReason } from "@/lib/forex/holiday-utils";
 import { useI18n } from "@/lib/i18n";
-import {
-  formatTimePair,
-  LABEL_UTC,
-  LABEL_UTC7,
-} from "@/lib/time/display";
+import { formatTimePair, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
-
-function Cell({
-  label,
-  children,
-  className,
-  accent,
-}: {
-  label: string;
-  children: React.ReactNode;
-  className?: string;
-  accent?: "emerald" | "amber" | "violet" | "neutral";
-}) {
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-col justify-center gap-1 px-3 py-3 sm:px-4",
-        className,
-      )}
-    >
-      <p
-        className={cn(
-          "text-[10px] font-medium tracking-[0.08em] uppercase",
-          accent === "emerald" && "text-primary",
-          accent === "amber" && "text-amber-500/80",
-          accent === "violet" && "text-violet-400/80",
-          (!accent || accent === "neutral") && "text-muted-foreground",
-        )}
-      >
-        {label}
-      </p>
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
-
-function Divider() {
-  return (
-    <div
-      aria-hidden
-      className="hidden w-px shrink-0 self-stretch bg-gradient-to-b from-transparent via-border to-transparent sm:block"
-    />
-  );
-}
+import {
+  ClockIcon,
+  GlobeIcon,
+  ZapIcon,
+  TargetIcon,
+  AlertCircleIcon,
+} from "lucide-react";
 
 /**
- * Unified status strip: UTC · UTC+7 · session · KZ · remaining · SB
- * Replaces the sparse dual-clock + floating active-session layout.
+ * Executive Summary Cards Banner for /sessions page.
  */
 export function SessionHero({ className }: { className?: string }) {
-  const { t } = useI18n();
-  // null until mount — avoids SSR/client second mismatch (hydration error)
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
+
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
@@ -87,137 +46,128 @@ export function SessionHero({ className }: { className?: string }) {
   const instant = now ?? 0;
   const pair = now != null ? formatTimePair(now) : { utc: "--:--:--", utc7: "--:--:--" };
   const minute = utcMinuteOfDay(instant);
-  const closed = now != null ? marketClosedReason(new Date(now)) : null;
+  const closed = now != null ? marketClosedReason(new Date(now), locale) : null;
+  const isClosedBool = Boolean(closed);
+
   const sessions =
-    now != null ? FOREX_SESSIONS.filter((w) => isInWindow(minute, w)) : [];
+    now != null && !isClosedBool ? FOREX_SESSIONS.filter((w) => isInWindow(minute, w)) : [];
   const killzones =
-    now != null
+    now != null && !isClosedBool
       ? ICT_KILLZONES.filter((w) =>
           isInWindow(windowMinuteOfDay(new Date(now), w), w),
         )
       : [];
+
   const primary = sessions[0] ?? null;
   const remaining =
     primary != null ? windowRemainingMin(minute, primary) : null;
-  const sbActive = now != null ? activeSilverBullets(now) : [];
+  const sbActive = now != null && !isClosedBool ? activeSilverBullets(now) : [];
   const sbIdle =
     now != null
       ? SILVER_BULLET_WINDOWS.filter((w) => !sbActive.some((a) => a.id === w.id))
       : SILVER_BULLET_WINDOWS;
 
   return (
-    <div
-      className={cn(
-        "glass-elevated overflow-hidden rounded-2xl",
-        className,
-      )}
-    >
-      <div className="grid grid-cols-2 sm:flex sm:flex-row sm:items-stretch">
-        {/* UTC */}
-        <Cell label={LABEL_UTC} className="sm:min-w-[7.5rem] sm:flex-none">
-          <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-foreground sm:text-[1.65rem]">
-            {pair.utc}
-          </p>
-        </Cell>
-
-        <Divider />
-
-        {/* UTC+7 */}
-        <Cell
-          label={LABEL_UTC7}
-          accent="emerald"
-          className="sm:min-w-[7.5rem] sm:flex-none"
-        >
-          <p className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-primary sm:text-[1.65rem]">
+    <div className={cn("grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4", className)}>
+      {/* Card 1: Clock & Timezone */}
+      <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary-soft/20 via-background to-background p-3.5 shadow-2xs flex flex-col justify-between">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+            <ClockIcon className="size-3 text-primary" /> Realtime Clock
+          </span>
+          <span className="font-mono text-[10px] uppercase font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+            {LABEL_UTC7}
+          </span>
+        </div>
+        <div className="mt-2 flex items-baseline gap-2">
+          <span className="text-2xl font-black font-mono tracking-tight text-primary tabular-nums">
             {pair.utc7}
-          </p>
-        </Cell>
+          </span>
+        </div>
+        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1">
+          UTC: {pair.utc}
+        </div>
+      </div>
 
-        <Divider />
-
-        {/* Active session */}
-        <Cell
-          label={t.sessions.sessionLabel}
-          accent={closed ? "neutral" : "emerald"}
-          className="col-span-2 border-t border-border/40 sm:col-span-1 sm:flex-1 sm:border-t-0"
-        >
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <p
-              className={cn(
-                "truncate text-lg font-semibold tracking-tight",
-                closed
-                  ? "text-muted-foreground/60"
-                  : primary
-                    ? "text-primary"
-                    : "text-muted-foreground",
-              )}
-            >
-              {closed
-                ? t.sessions.marketClosed
-                : sessions.length
-                  ? sessions.map((s) => s.label).join(" · ")
-                  : t.common.quiet}
-            </p>
-            {remaining != null ? (
-              <span className="rounded-md bg-primary-soft px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary/90">
-                {formatRemaining(remaining)}
-              </span>
-            ) : null}
-          </div>
-        </Cell>
-
-        <Divider />
-
-        {/* Killzone */}
-        <Cell
-          label={t.sessions.killzoneLabel}
-          accent={killzones.length ? "amber" : "neutral"}
-          className="border-t border-border/40 sm:min-w-[8rem] sm:flex-none sm:border-t-0"
-        >
-          <p
+      {/* Card 2: Active Market Sessions */}
+      <div className="rounded-xl border border-border/50 bg-card p-3.5 shadow-2xs flex flex-col justify-between">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+            <GlobeIcon className="size-3 text-emerald-500" /> {t.sessions.sessionLabel}
+          </span>
+          <span
             className={cn(
-              "truncate text-sm font-semibold tracking-tight",
-              killzones.length ? "text-warn" : "text-muted-foreground/80",
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+              closed
+                ? "bg-amber-500/15 text-amber-500"
+                : sessions.length
+                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  : "bg-muted text-muted-foreground",
             )}
           >
+            {closed ? t.sessions.marketClosed : sessions.length ? `${sessions.length} Open` : t.common.quiet}
+          </span>
+        </div>
+        <div className="mt-2 flex items-baseline gap-1.5">
+          <span className="text-xl font-black text-foreground truncate max-w-[200px]">
+            {closed
+              ? t.sessions.marketClosed
+              : sessions.length
+                ? sessions.map((s) => s.label).join(" · ")
+                : t.common.quiet}
+          </span>
+        </div>
+        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1">
+          {closed
+            ? (isVi ? "Mở cửa lại Th2 (04:00 UTC+7)" : "Reopens Mon 04:00 UTC+7")
+            : remaining != null
+              ? `${isVi ? "Còn lại" : "Closes in"}: ${formatRemaining(remaining)}`
+              : (isVi ? "Khung giờ thị trường lắng đọng" : "Market Quiet Window")}
+        </div>
+      </div>
+
+      {/* Card 3: Active ICT Killzone */}
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 shadow-2xs flex flex-col justify-between">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1">
+            <ZapIcon className="size-3" /> {t.sessions.killzoneLabel}
+          </span>
+          <span className="text-[10px] font-bold text-amber-500 font-mono uppercase">
+            {killzones.length ? "Active KZ" : "No KZ"}
+          </span>
+        </div>
+        <div className="mt-2 flex items-baseline gap-1.5">
+          <span className="text-xl font-black text-amber-500 dark:text-amber-400 truncate max-w-[200px]">
             {killzones.length
               ? killzones.map((k) => k.label.replace(" Killzone", "")).join(" · ")
               : t.common.none}
-          </p>
-        </Cell>
+          </span>
+        </div>
+        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1">
+          {killzones.length ? (isVi ? "Cửa sổ biến động cao" : "High volatility window") : (isVi ? "Không có killzone mở" : "No active killzone")}
+        </div>
+      </div>
 
-        <Divider />
-
-        {/* Silver Bullet */}
-        <Cell
-          label={t.sessions.silverBulletLabel}
-          accent={sbActive.length ? "violet" : "neutral"}
-          className="border-t border-border/40 sm:min-w-[9rem] sm:flex-none sm:border-t-0"
-        >
-          <div className="flex flex-wrap gap-1">
-            {sbActive.length === 0 ? (
-              <span className="text-sm text-muted-foreground/80">—</span>
-            ) : (
-              sbActive.map((w) => (
-                <span
-                  key={w.id}
-                  className="rounded-md border border-violet-500/30 bg-violet-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-violet-400 dark:text-violet-200"
-                >
-                  {w.label.replace(" Silver Bullet", "")} · {t.common.now}
-                </span>
-              ))
-            )}
-            {sbActive.length === 0 &&
-              sbIdle.slice(0, 1).map((w) => (
-                <span
-                  key={w.id}
-                  className="text-[11px] text-muted-foreground/60"
-                >
-                  {t.sessions.nextOnMap}
-                </span>
-              ))}
-          </div>
-        </Cell>
+      {/* Card 4: ICT Silver Bullet */}
+      <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-3.5 shadow-2xs flex flex-col justify-between">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-violet-400 flex items-center gap-1">
+            <TargetIcon className="size-3" /> Silver Bullet
+          </span>
+          <span className="text-[10px] font-bold text-violet-400 font-mono uppercase">
+            {sbActive.length ? "Active 60m" : "Idle"}
+          </span>
+        </div>
+        <div className="mt-2 flex items-baseline gap-1.5">
+          <span className="text-xl font-black text-violet-400 dark:text-violet-300 truncate max-w-[200px]">
+            {sbActive.length
+              ? sbActive.map((w) => w.label.replace(" Silver Bullet", "")).join(" · ")
+              : sbIdle[0]?.label.replace(" Silver Bullet", "") ?? "—"}
+          </span>
+        </div>
+        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1">
+          {sbActive.length ? (isVi ? "Cửa sổ Silver Bullet đang diễn ra" : "Silver Bullet window active") : (isVi ? "Phiên Silver Bullet tiếp theo" : "Next Silver Bullet window")}
+        </div>
       </div>
     </div>
   );
