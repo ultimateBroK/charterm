@@ -3,6 +3,7 @@ import type { Mt5HistoryTrade, Mt5Position, Mt5AccountSummary } from "./types";
 export type SessionPerformance = {
   name: string;
   timeRange: string;
+  timeRangeUtc7?: string;
   flag: string;
   profitPercent: number;
   trades: number;
@@ -204,17 +205,20 @@ export const DEFAULT_MOCK_OVERVIEW: TradingOverviewData = {
   profitFactor: 1.01,
 
   weeklyDistribution: [
-    { day: "Tuesday", wins: 2, losses: 1, be: 0 },
-    { day: "Wednesday", wins: 2, losses: 5, be: 0 },
-    { day: "Thursday", wins: 1, losses: 3, be: 0 },
-    { day: "Friday", wins: 2, losses: 5, be: 0 },
-    { day: "Saturday", wins: 2, losses: 7, be: 0 },
+    { day: "Sunday", wins: 0, losses: 0, be: 0 },
+    { day: "Monday", wins: 2, losses: 1, be: 0 },
+    { day: "Tuesday", wins: 2, losses: 5, be: 0 },
+    { day: "Wednesday", wins: 1, losses: 3, be: 0 },
+    { day: "Thursday", wins: 2, losses: 5, be: 0 },
+    { day: "Friday", wins: 2, losses: 7, be: 0 },
+    { day: "Saturday", wins: 0, losses: 0, be: 0 },
   ],
 
   sessions: {
     london: {
       name: "London",
-      timeRange: "7 AM – 1 PM",
+      timeRange: "7 AM – 1 PM UTC",
+      timeRangeUtc7: "14:00 – 20:00 (UTC+7)",
       flag: "🇬🇧",
       profitPercent: 2.55,
       trades: 10,
@@ -223,7 +227,8 @@ export const DEFAULT_MOCK_OVERVIEW: TradingOverviewData = {
     },
     newYork: {
       name: "New York",
-      timeRange: "1 PM – 10 PM",
+      timeRange: "1 PM – 10 PM UTC",
+      timeRangeUtc7: "20:00 – 05:00 (UTC+7)",
       flag: "🇺🇸",
       profitPercent: -0.3,
       trades: 18,
@@ -232,7 +237,8 @@ export const DEFAULT_MOCK_OVERVIEW: TradingOverviewData = {
     },
     asia: {
       name: "Asia",
-      timeRange: "12 AM – 6 AM",
+      timeRange: "12 AM – 6 AM UTC",
+      timeRangeUtc7: "07:00 – 13:00 (UTC+7)",
       flag: "🇯🇵",
       profitPercent: -1.94,
       trades: 2,
@@ -242,6 +248,7 @@ export const DEFAULT_MOCK_OVERVIEW: TradingOverviewData = {
     outside: {
       name: "Outside",
       timeRange: "Other",
+      timeRangeUtc7: "Khác",
       flag: "🌐",
       profitPercent: 0.0,
       trades: 0,
@@ -411,7 +418,8 @@ export const DEFAULT_MOCK_OVERVIEW: TradingOverviewData = {
 export function calculateTradingOverview(
   history: Mt5HistoryTrade[],
   positions: Mt5Position[],
-  account: Mt5AccountSummary
+  account: Mt5AccountSummary,
+  serverOffsetHours: number = 3
 ): TradingOverviewData {
   const trades = (history ?? []).slice();
 
@@ -425,10 +433,15 @@ export function calculateTradingOverview(
     if (typeof dateStr === "number") return dateStr;
     if (!dateStr) return 0;
     const trimmed = String(dateStr).trim();
+    if (trimmed.endsWith("Z") || trimmed.includes("+") || (trimmed.includes("T") && trimmed.includes("-"))) {
+      const parsed = new Date(trimmed).getTime();
+      if (!isNaN(parsed)) return parsed;
+    }
     const match = trimmed.match(/^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/);
     if (match) {
       const [, y, m, d, hh, mm, ss] = match;
-      return Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss);
+      const utcMs = Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss);
+      return utcMs - serverOffsetHours * 3600 * 1000;
     }
     const parsed = new Date(trimmed).getTime();
     return isNaN(parsed) ? 0 : parsed;
@@ -591,11 +604,11 @@ export function calculateTradingOverview(
 
   // ── sessions (UTC hours) ─────────────────────────────────────────────────
   type SessionKey = "london" | "newYork" | "asia" | "outside";
-  const SESSION_META: Record<SessionKey, { name: string; timeRange: string; flag: string }> = {
-    london: { name: "London", timeRange: "7 AM – 1 PM", flag: "🇬🇧" },
-    newYork: { name: "New York", timeRange: "1 PM – 10 PM", flag: "🇺🇸" },
-    asia: { name: "Asia", timeRange: "12 AM – 6 AM", flag: "🇯🇵" },
-    outside: { name: "Outside", timeRange: "Other", flag: "🌐" },
+  const SESSION_META: Record<SessionKey, { name: string; timeRange: string; timeRangeUtc7: string; flag: string }> = {
+    london: { name: "London", timeRange: "7 AM – 1 PM UTC", timeRangeUtc7: "14:00 – 20:00 (UTC+7)", flag: "🇬🇧" },
+    newYork: { name: "New York", timeRange: "1 PM – 10 PM UTC", timeRangeUtc7: "20:00 – 05:00 (UTC+7)", flag: "🇺🇸" },
+    asia: { name: "Asia", timeRange: "12 AM – 6 AM UTC", timeRangeUtc7: "07:00 – 13:00 (UTC+7)", flag: "🇯🇵" },
+    outside: { name: "Outside", timeRange: "Other", timeRangeUtc7: "Khác", flag: "🌐" },
   };
   const sessionOf = (ts: number): SessionKey => {
     const h = new Date(ts).getUTCHours();
@@ -614,13 +627,10 @@ export function calculateTradingOverview(
     agg.trades++;
     if (pnl > 0.01) agg.wins++;
   }
-  const absPnlTotal = Math.max(
-    [...sessionAgg.values()].reduce((s, a) => s + Math.abs(a.pnl), 0),
-    0.0001,
-  );
+  const baseBalance = account.initialBalance || account.balance || 100000;
   const buildSession = (key: SessionKey): SessionPerformance => {
     const a = sessionAgg.get(key)!;
-    const profitPercent = (a.pnl / absPnlTotal) * 100;
+    const profitPercent = (a.pnl / baseBalance) * 100;
     return {
       ...SESSION_META[key],
       profitPercent: round2(profitPercent),

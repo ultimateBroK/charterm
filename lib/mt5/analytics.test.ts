@@ -86,11 +86,11 @@ describe("calculateTradingOverview", () => {
     ];
     const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
 
-    // sessions: london +100, newYork -40, asia +60
+    // sessions: london +100, newYork -40, asia +60 (ACCOUNT.balance = 102450.8)
     assert.equal(data.sessions.london.trades, 1);
-    assert.equal(data.sessions.london.profitPercent, 50); // 100/200
-    assert.equal(data.sessions.newYork.profitPercent, -20); // -40/200
-    assert.equal(data.sessions.asia.profitPercent, 30); // 60/200
+    assert.equal(data.sessions.london.profitPercent, 0.1); // 100 / 102450.8 * 100 = 0.1%
+    assert.equal(data.sessions.newYork.profitPercent, -0.04); // -40 / 102450.8 * 100 = -0.04%
+    assert.equal(data.sessions.asia.profitPercent, 0.06); // 60 / 102450.8 * 100 = 0.06%
     assert.equal(data.sessions.london.type, "PROFIT");
     assert.equal(data.sessions.newYork.type, "LOSS");
 
