@@ -155,8 +155,8 @@ export const Chart = memo(function Chart({
               dataKey={s.key}
               fill={seriesColors[i]}
               radius={4}
-              onClick={(data) =>
-                handleDataPointClick(s.key, s.label, data.payload, data.index)
+              onClick={(data, index) =>
+                handleDataPointClick(s.key, s.label, data.payload, index)
               }
               cursor={onDataPointClick ? "pointer" : undefined}
             />
@@ -174,10 +174,11 @@ export const Chart = memo(function Chart({
               activeDot={{
                 r: 5,
                 cursor: onDataPointClick ? "pointer" : undefined,
-                // Recharts types are incorrect - onClick receives (event, dotData) at runtime
+                // Recharts v3: onClick receives (dotProps, event) — payload/index
+                // are attached to the dot props at runtime
                 onClick: ((
-                  _: unknown,
                   dotData: { payload: Record<string, unknown>; index: number },
+                  _event: unknown,
                 ) => {
                   handleDataPointClick(
                     s.key,
@@ -185,7 +186,7 @@ export const Chart = memo(function Chart({
                     dotData.payload,
                     dotData.index,
                   );
-                }) as unknown as React.MouseEventHandler,
+                }) as unknown as (props: unknown, event: unknown) => void,
               }}
             />
           ))}
