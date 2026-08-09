@@ -145,15 +145,25 @@ describe("calculateTradingOverview", () => {
     ];
     const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
 
+    // Radar values are TRADE COUNTS per group (stable, honest MT5 data)
     assert.equal(data.radars.weekday.data.length, 7);
     const monday = data.radars.weekday.data.find((d) => d.label === "Monday");
     assert.ok(monday);
-    // Monday pnl = 80 + (-20) = 60; abs total = 140 → share = 42.86%
-    assert.equal(monday.value, 42.86);
-    assert.ok(data.radars.session.data.length >= 3);
+    assert.equal(monday.value, 2); // 2 trades on Monday
+    assert.equal(data.radars.weekday.subtitle, "2/7 active days");
+    assert.equal(data.radars.weekday.best, "Monday +$60 (2 trades)");
+
+    assert.equal(data.radars.session.data.length, 4);
+    const london = data.radars.session.data.find((d) => d.label === "London");
+    const newYork = data.radars.session.data.find((d) => d.label === "New York");
+    assert.ok(london && newYork);
+    assert.equal(london.value, 1);
+    assert.equal(newYork.value, 1);
+
     assert.equal(data.radars.pairs.data.length, 2);
     const xau = data.radars.pairs.data.find((d) => d.label === "XAUUSD.x");
     assert.ok(xau);
-    assert.equal(xau.value, Math.abs(Math.round(((80 + 40) / 140) * 100 * 100) / 100));
+    assert.equal(xau.value, 2);
+    assert.equal(data.radars.pairs.best, "XAUUSD.x +$120 (2 trades)");
   });
 });

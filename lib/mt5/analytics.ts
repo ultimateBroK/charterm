@@ -421,14 +421,29 @@ export function calculateTradingOverview(
   }
 
   // ── helpers ──────────────────────────────────────────────────────────────
+  const parseDateMs = (dateStr: string | number): number => {
+    if (typeof dateStr === "number") return dateStr;
+    if (!dateStr) return 0;
+    const trimmed = String(dateStr).trim();
+    const match = trimmed.match(/^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/);
+    if (match) {
+      const [, y, m, d, hh, mm, ss] = match;
+      return Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss);
+    }
+    const parsed = new Date(trimmed).getTime();
+    return isNaN(parsed) ? 0 : parsed;
+  };
+
   const tradePnl = (t: Mt5HistoryTrade) =>
     (t.profit || 0) + (t.swap || 0) + (t.commission || 0);
-  const closeTime = (t: Mt5HistoryTrade) => new Date(t.closeTime).getTime();
+  const closeTime = (t: Mt5HistoryTrade) => parseDateMs(t.closeTime);
   const dayKey = (ts: number) => new Date(ts).toISOString().slice(0, 10);
   const dayShort = (ts: number) =>
-    new Date(ts).toLocaleDateString("en-US", { month: "short", day: "2-digit" });
-  const weekdayName = (ts: number) =>
-    new Date(ts).toLocaleDateString("en-US", { weekday: "long" });
+    new Date(ts).toLocaleDateString("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
+  const weekdayName = (ts: number) => {
+    const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    return WEEKDAYS[new Date(ts).getUTCDay()];
+  };
   const fmtDuration = (ms: number) => {
     if (!ms || ms <= 0) return "—";
     const h = Math.floor(ms / 3_600_000);
@@ -787,34 +802,48 @@ export function calculateTradingOverview(
       type: h.type,
     }));
 
-  // ── radars ───────────────────────────────────────────────────────────────
-  const sharePct = (pnl: number) => (pnl / absPnlTotal) * 100;
+  // ── radars: trade counts per group (stable, honest MT5 data) ─────────────
+  // Values are NUMBER OF TRADES per weekday/session/symbol — unlike a P&L
+  // share, adding one trade only bumps its own group, so the radar keeps its
+  // shape across polls instead of distorting.
+  const fmtBestWorst = (label: string, a: { pnl: number; trades: number }) =>
+    `${label} ${a.pnl >= 0 ? "+" : ""}$${round2(a.pnl)} (${a.trades} trades)`;
 
-  // Weekday radar: |share %| as value, best/worst carry the sign
+  // Weekday radar: trades per weekday; best/worst carry the P&L info
   const weekdayRadarData = WEEKDAYS.map((day) => ({
     label: day,
-    value: Math.abs(round2(sharePct(weekdayAgg.get(day)!.pnl))),
+    value: weekdayAgg.get(day)!.trades,
   }));
-  const weekdayBest = [...weekdayAgg.entries()].filter(([, a]) => a.trades > 0).sort((a, b) => b[1].pnl - a[1].pnl)[0];
-  const weekdayWorst = [...weekdayAgg.entries()].filter(([, a]) => a.trades > 0).sort((a, b) => a[1].pnl - b[1].pnl)[0];
-  const fmtBestWorst = (day: string, a: { pnl: number; trades: number }) =>
-    `${day} ${a.pnl >= 0 ? "+" : ""}${round2(sharePct(a.pnl))}% (${a.trades} trades)`;
+  const activeWeekdays = [...weekdayAgg.entries()]
+    .filter(([, a]) => a.trades > 0)
+    .sort((a, b) => b[1].pnl - a[1].pnl);
+  const weekdayBest = activeWeekdays.length > 0 ? activeWeekdays[0] : null;
+  const weekdayWorst =
+    activeWeekdays.length > 1 && activeWeekdays[activeWeekdays.length - 1][1].pnl < activeWeekdays[0][1].pnl
+      ? activeWeekdays[activeWeekdays.length - 1]
+      : null;
 
   // Session radar
   const sessionRadarData = (Object.keys(SESSION_META) as SessionKey[]).map((k) => ({
     label: SESSION_META[k].name,
-    value: Math.abs(round2(sharePct(sessionAgg.get(k)!.pnl))),
+    value: sessionAgg.get(k)!.trades,
   }));
-  const sessionList = (Object.keys(SESSION_META) as SessionKey[]).map((k) => ({
-    key: k,
-    ...SESSION_META[k],
-    pnl: sessionAgg.get(k)!.pnl,
-    trades: sessionAgg.get(k)!.trades,
-  }));
-  const sessionBest = sessionList.filter((s) => s.trades > 0).sort((a, b) => b.pnl - a.pnl)[0];
-  const sessionWorst = sessionList.filter((s) => s.trades > 0).sort((a, b) => a.pnl - b.pnl)[0];
+  const activeSessions = (Object.keys(SESSION_META) as SessionKey[])
+    .map((k) => ({
+      key: k,
+      ...SESSION_META[k],
+      pnl: sessionAgg.get(k)!.pnl,
+      trades: sessionAgg.get(k)!.trades,
+    }))
+    .filter((s) => s.trades > 0)
+    .sort((a, b) => b.pnl - a.pnl);
+  const sessionBest = activeSessions.length > 0 ? activeSessions[0] : null;
+  const sessionWorst =
+    activeSessions.length > 1 && activeSessions[activeSessions.length - 1].pnl < activeSessions[0].pnl
+      ? activeSessions[activeSessions.length - 1]
+      : null;
 
-  // Pairs radar: top 5 symbols by |pnl share|
+  // Pairs radar: top 5 symbols by trade count (ties broken by |PnL|)
   const pairAgg = new Map<string, { pnl: number; trades: number }>();
   for (const trade of ordered) {
     const agg = pairAgg.get(trade.symbol) ?? { pnl: 0, trades: 0 };
@@ -822,33 +851,38 @@ export function calculateTradingOverview(
     agg.trades++;
     pairAgg.set(trade.symbol, agg);
   }
-  const pairsSorted = [...pairAgg.entries()].sort((a, b) => Math.abs(b[1].pnl) - Math.abs(a[1].pnl));
-  const topPairs = pairsSorted.slice(0, 5);
+  const pairsSorted = [...pairAgg.entries()].sort((a, b) => b[1].pnl - a[1].pnl);
+  const topPairs = [...pairAgg.entries()]
+    .sort((a, b) => b[1].trades - a[1].trades || Math.abs(b[1].pnl) - Math.abs(a[1].pnl))
+    .slice(0, 5);
   const pairsRadarData = topPairs.map(([symbol, a]) => ({
     label: symbol,
-    value: Math.abs(round2(sharePct(a.pnl))),
+    value: a.trades,
   }));
-  const pairsBest = topPairs[0];
-  const pairsWorst = topPairs[topPairs.length - 1];
+  const pairsBest = pairsSorted.length > 0 ? pairsSorted[0] : null;
+  const pairsWorst =
+    pairsSorted.length > 1 && pairsSorted[pairsSorted.length - 1][1].pnl < pairsSorted[0][1].pnl
+      ? pairsSorted[pairsSorted.length - 1]
+      : null;
 
   const radars = {
     weekday: {
-      subtitle: `${[...weekdayAgg.values()].filter((a) => a.pnl > 0).length}/7 profitable days`,
+      subtitle: `${activeWeekdays.length}/7 active days`,
       data: weekdayRadarData,
-      best: weekdayBest ? fmtBestWorst(weekdayBest[0], weekdayBest[1]) : "—",
-      worst: weekdayWorst ? fmtBestWorst(weekdayWorst[0], weekdayWorst[1]) : "—",
+      best: weekdayBest ? fmtBestWorst(weekdayBest[0], weekdayBest[1]) : "None",
+      worst: weekdayWorst ? fmtBestWorst(weekdayWorst[0], weekdayWorst[1]) : "None",
     },
     session: {
-      subtitle: `${sessionList.filter((s) => s.pnl > 0).length}/4 profitable sessions`,
+      subtitle: `${activeSessions.length}/4 active sessions`,
       data: sessionRadarData,
-      best: sessionBest ? fmtBestWorst(sessionBest.name, { pnl: sessionBest.pnl, trades: sessionBest.trades }) : "—",
-      worst: sessionWorst ? fmtBestWorst(sessionWorst.name, { pnl: sessionWorst.pnl, trades: sessionWorst.trades }) : "—",
+      best: sessionBest ? fmtBestWorst(sessionBest.name, { pnl: sessionBest.pnl, trades: sessionBest.trades }) : "None",
+      worst: sessionWorst ? fmtBestWorst(sessionWorst.name, { pnl: sessionWorst.pnl, trades: sessionWorst.trades }) : "None",
     },
     pairs: {
-      subtitle: pairsBest ? `${pairsBest[0]} leads with ${Math.abs(round2(sharePct(pairsBest[1].pnl)))}%` : "—",
+      subtitle: pairsBest ? `${pairsBest[0]} · ${pairsBest[1].trades} trades` : "None",
       data: pairsRadarData,
-      best: pairsBest ? fmtBestWorst(pairsBest[0], pairsBest[1]) : "—",
-      worst: pairsWorst ? fmtBestWorst(pairsWorst[0], pairsWorst[1]) : "—",
+      best: pairsBest ? fmtBestWorst(pairsBest[0], pairsBest[1]) : "None",
+      worst: pairsWorst ? fmtBestWorst(pairsWorst[0], pairsWorst[1]) : "None",
     },
   };
 

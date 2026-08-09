@@ -254,7 +254,7 @@ export function TradingOverviewCard({
                 innerRadius={55}
                 outerRadius={72}
                 paddingAngle={2}
-                pieProps={{ cx: "50%", cy: "75%" }}
+                pieProps={{ cx: "50%", cy: "75%", isAnimationActive: false }}
               />
             </EvilPieChart>
 
@@ -838,7 +838,7 @@ export function TradingOverviewCard({
                     outerRadius={75}
                     paddingAngle={2}
                     isClickable
-                    pieProps={{ cx: "50%", cy: "75%" }}
+                    pieProps={{ cx: "50%", cy: "75%", isAnimationActive: false }}
                   />
                 </EvilPieChart>
               </div>
@@ -999,11 +999,18 @@ export function TradingOverviewCard({
                 config={RADAR_WEEKDAY_CONFIG}
                 className="h-56 w-full"
               >
-                <EvilRadarChart.PolarGrid />
-                <EvilRadarChart.PolarAngleAxis dataKey="label" />
-                <EvilRadarChart.PolarRadiusAxis angle={30} domain={[0, 6]} />
+                <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.2} strokeDasharray="3 3" />
+                <EvilRadarChart.PolarAngleAxis dataKey="label" tick={{ fill: "currentColor", fontSize: 11 }} />
+                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={[0, "auto"]} />
                 <EvilRadarChart.Tooltip roundness="lg" />
-                <EvilRadarChart.Radar dataKey="value" variant="filled" isClickable>
+                <EvilRadarChart.Radar
+                  dataKey="value"
+                  variant="filled"
+                  fillOpacity={0.25}
+                  isGlowing
+                  isClickable
+                  radarProps={{ isAnimationActive: false }}
+                >
                   <EvilRadarChart.Dot variant="colored-border" />
                   <EvilRadarChart.ActiveDot variant="default" />
                 </EvilRadarChart.Radar>
@@ -1044,11 +1051,18 @@ export function TradingOverviewCard({
                 config={RADAR_SESSION_CONFIG}
                 className="h-56 w-full"
               >
-                <EvilRadarChart.PolarGrid />
-                <EvilRadarChart.PolarAngleAxis dataKey="label" />
-                <EvilRadarChart.PolarRadiusAxis angle={30} domain={[0, 4]} />
+                <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.2} strokeDasharray="3 3" />
+                <EvilRadarChart.PolarAngleAxis dataKey="label" tick={{ fill: "currentColor", fontSize: 11 }} />
+                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={[0, "auto"]} />
                 <EvilRadarChart.Tooltip roundness="lg" />
-                <EvilRadarChart.Radar dataKey="value" variant="filled" isClickable>
+                <EvilRadarChart.Radar
+                  dataKey="value"
+                  variant="filled"
+                  fillOpacity={0.25}
+                  isGlowing
+                  isClickable
+                  radarProps={{ isAnimationActive: false }}
+                >
                   <EvilRadarChart.Dot variant="colored-border" />
                   <EvilRadarChart.ActiveDot variant="default" />
                 </EvilRadarChart.Radar>
@@ -1089,11 +1103,18 @@ export function TradingOverviewCard({
                 config={RADAR_PAIRS_CONFIG}
                 className="h-56 w-full"
               >
-                <EvilRadarChart.PolarGrid />
-                <EvilRadarChart.PolarAngleAxis dataKey="label" />
-                <EvilRadarChart.PolarRadiusAxis angle={30} domain={[0, 5]} />
+                <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.2} strokeDasharray="3 3" />
+                <EvilRadarChart.PolarAngleAxis dataKey="label" tick={{ fill: "currentColor", fontSize: 11 }} />
+                <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={[0, "auto"]} />
                 <EvilRadarChart.Tooltip roundness="lg" />
-                <EvilRadarChart.Radar dataKey="value" variant="filled" isClickable>
+                <EvilRadarChart.Radar
+                  dataKey="value"
+                  variant="filled"
+                  fillOpacity={0.25}
+                  isGlowing
+                  isClickable
+                  radarProps={{ isAnimationActive: false }}
+                >
                   <EvilRadarChart.Dot variant="colored-border" />
                   <EvilRadarChart.ActiveDot variant="default" />
                 </EvilRadarChart.Radar>
