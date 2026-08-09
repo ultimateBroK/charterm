@@ -204,24 +204,40 @@ export async function fetchMt5FromMcp(
         if (historyData.result?.content?.[0]?.text) {
           const historyObj = JSON.parse(historyData.result.content[0].text);
           const rawHistory = historyObj.positions || [];
-          history = rawHistory.map((h: any, idx: number) => {
-            const rawType = String(h.action || h.type || h.order_type || h.position_type || "BUY").toUpperCase();
-            const isBuy = rawType.includes("BUY") || rawType === "0";
-            return {
-              ticket: h.position_id || h.ticket || h.position_ticket || h.id || (idx + 1),
-              symbol: h.symbol || "",
-              type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
-              volume: h.close_volume || h.open_volume || h.volume || 0,
-              openPrice: h.open_price || 0,
-              closePrice: h.close_price || 0,
-              profit: h.profit || 0,
-              swap: h.swap || 0,
-              commission: h.commission || 0,
-              openTime: h.open_time || h.create_time || "",
-              closeTime: h.close_time || h.open_time || new Date().toISOString(),
-              comment: h.comment || "",
-            };
-          });
+          history = rawHistory
+            .map((h: any, idx: number) => {
+              const rawType = String(h.action || h.type || h.order_type || h.position_type || "BUY").toUpperCase();
+              const isBuy = rawType.includes("BUY") || rawType === "0";
+              const openTime: string = h.open_time || h.create_time || "";
+              // CRITICAL: close_time must be present and different from open_time.
+              // If close_time is missing/same as open_time, this is a still-open deal
+              // (MT5 "entry IN" deal) — must NOT be treated as a closed trade.
+              const rawCloseTime: string = h.close_time || "";
+              const isGenuinelyClosed =
+                rawCloseTime.length > 0 && rawCloseTime !== openTime;
+              const closePrice: number = h.close_price || 0;
+
+              return {
+                ticket: h.position_id || h.ticket || h.position_ticket || h.id || (idx + 1),
+                symbol: h.symbol || "",
+                type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
+                volume: h.close_volume || h.open_volume || h.volume || 0,
+                openPrice: h.open_price || 0,
+                closePrice,
+                profit: h.profit || 0,
+                swap: h.swap || 0,
+                commission: h.commission || 0,
+                openTime,
+                closeTime: rawCloseTime,
+                comment: h.comment || "",
+                // Internal flag: only records with a real closeTime are eligible to trigger
+                // a "Trade Closed" notification.
+                _genuinelyClosed: isGenuinelyClosed && closePrice > 0,
+              };
+            })
+            // Filter out non-closed deals immediately at the parse stage
+            .filter((h: any) => h._genuinelyClosed)
+            .map(({ _genuinelyClosed, ...rest }: any) => rest); // strip internal flag
         }
       } catch (e) {
         console.error("Failed to parse MT5 history positions JSON", e);

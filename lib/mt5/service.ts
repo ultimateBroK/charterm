@@ -200,6 +200,9 @@ export async function processMt5WebhookPayload(
     svcState.currentAccount.initialBalance = parseFloat((svcState.currentAccount.balance - totalRealized).toFixed(2));
   }
 
+  /** Small helper to avoid Telegram rate-limit (1 msg/sec per chat). */
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
   let openedNotified = 0;
   let closedNotified = 0;
   let slTpModifiedNotified = 0;
@@ -246,6 +249,7 @@ export async function processMt5WebhookPayload(
           continue; // Skip for now, will notify on subsequent poll when EA sets TP & SL
         }
 
+        if (openedNotified > 0) await sleep(1100); // Rate-limit guard
         const msg = formatTradeOpenedMessage(telegramConfig, pos);
         const res = await sendTelegramMessage(botToken, chatId, msg);
 
@@ -278,6 +282,24 @@ export async function processMt5WebhookPayload(
         continue;
       }
 
+      // Second-layer guard: verify the history record is a genuine close deal.
+      // MT5 may include "entry IN" deals with closeTime == openTime or no closePrice.
+      // A genuine close MUST have: a non-empty closeTime different from openTime, AND closePrice > 0.
+      const isGenuineClose =
+        historyMatch.closeTime &&
+        historyMatch.closeTime.length > 0 &&
+        historyMatch.closeTime !== (historyMatch.openTime || "") &&
+        (historyMatch.closePrice ?? 0) > 0;
+
+      if (!isGenuineClose) {
+        // History record looks like an "entry IN" deal, not a close — skip
+        console.warn(
+          `[MT5 Service] Skipping false close for ticket #${pos.ticket}: closeTime="${historyMatch.closeTime}" openTime="${historyMatch.openTime}" closePrice=${historyMatch.closePrice}`
+        );
+        continue;
+      }
+
+      if (closedNotified > 0 || openedNotified > 0) await sleep(1100); // Rate-limit guard
       const msg = formatTradeClosedMessage(telegramConfig, historyMatch, svcState.currentAccount || undefined);
       const res = await sendTelegramMessage(botToken, chatId, msg);
 
