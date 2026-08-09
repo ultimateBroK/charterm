@@ -46,6 +46,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
+    "grammy": "^1.45.1",
     "lightweight-charts": "^5.2.0",
     "lucide-react": "^1.29.0",
     "mermaid": "^11.16.1",
