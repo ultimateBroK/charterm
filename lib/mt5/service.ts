@@ -183,7 +183,11 @@ export async function processMt5WebhookPayload(
     lastUpdated: new Date().toISOString(),
   };
   svcState.currentPositions = payload.positions || [];
-  if (payload.history) {
+
+  // CRITICAL: Only overwrite currentHistory if the new payload actually has records.
+  // If MT5 MCP returns history=[] due to a transient glitch, we preserve the last
+  // known history. Overwriting with [] was the root cause of false "Trade Closed" alerts.
+  if (payload.history && payload.history.length > 0) {
     svcState.currentHistory = payload.history;
   }
 
@@ -264,17 +268,17 @@ export async function processMt5WebhookPayload(
     );
 
     for (const pos of candidateClosed) {
-      // Find matching history trade to verify trade has actually closed in MT5!
-      // Prevents transient API network drops from sending fake trade closed alerts!
+      // CRITICAL: ALWAYS require a confirmed history record before sending close notification.
+      // This is the only authoritative proof that MT5 actually closed the trade.
+      // If no historyMatch exists → the position disappeared due to a transient API glitch
+      // (positions=[]) → we must NEVER send a false "Trade Closed" notification.
       const historyMatch = svcState.currentHistory.find((h) => h.ticket === pos.ticket);
-
-      // If currentHistory is populated and historyMatch is NOT found, position may still be open! Skip!
-      if (svcState.currentHistory.length > 0 && !historyMatch) {
+      if (!historyMatch) {
+        // No confirmed close in MT5 history — skip entirely, do NOT alert
         continue;
       }
 
-      const tradeToNotify = historyMatch || pos;
-      const msg = formatTradeClosedMessage(telegramConfig, tradeToNotify, svcState.currentAccount || undefined);
+      const msg = formatTradeClosedMessage(telegramConfig, historyMatch, svcState.currentAccount || undefined);
       const res = await sendTelegramMessage(botToken, chatId, msg);
 
       if (res.success) {
