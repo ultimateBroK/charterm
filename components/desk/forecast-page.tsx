@@ -522,16 +522,16 @@ export function ForecastPageComponent() {
           </div>
 
           {/* Card 2: SMC / ICT Order Flow & Targets */}
-          <div className="rounded-xl border border-border/50 bg-card p-4 space-y-3 shadow-2xs">
-            <div className="flex items-center gap-2 border-b border-border/40 pb-2.5">
+          <div className="flex flex-col rounded-xl border border-border/50 bg-card p-4 space-y-3 shadow-2xs">
+            <div className="flex items-center gap-2 border-b border-border/40 pb-2.5 shrink-0">
               <TargetIcon className="size-4 text-amber-500" />
               <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
                 {isVi ? "Cấu trúc Thị trường SMC & Magnet Targets" : "SMC Market Structure & Magnet Targets"}
               </h4>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between items-center text-[11px]">
+            <div className="flex flex-col flex-1 min-h-0 space-y-2 text-xs">
+              <div className="flex justify-between items-center text-[11px] shrink-0">
                 <span className="text-muted-foreground">{isVi ? "Số vùng Nam hút giá (FVG / Liquidity):" : "Price Magnets (FVG / Liquidity):"}</span>
                 <span className="font-mono font-bold text-amber-500">
                   {data.hybrid.smcTargets.length} Targets
@@ -539,11 +539,11 @@ export function ForecastPageComponent() {
               </div>
 
               {data.hybrid.smcTargets.length ? (
-                <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                <div className="flex-1 min-h-0 space-y-1.5 max-h-72 sm:max-h-80 overflow-y-auto pr-1 [scrollbar-width:thin]">
                   {data.hybrid.smcTargets.map((t, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between rounded-lg bg-muted/40 p-2 text-[11px] font-mono border border-border/40"
+                      className="flex items-center justify-between rounded-lg bg-muted/40 p-2 text-[11px] font-mono border border-border/40 hover:bg-muted/60 transition-colors"
                     >
                       <span className="font-medium text-foreground">{t.label}</span>
                       <span className="font-bold text-amber-500">{formatPrice(t.price)}</span>
