@@ -7,6 +7,8 @@ import type {
 } from "./types";
 import {
   sendTelegramMessage,
+  sendTelegramMessageToAll,
+  getTelegramChatIds,
   editTelegramMessage,
   formatTradeOpenedMessage,
   formatTradeClosedMessage,
@@ -27,7 +29,7 @@ declare global {
         currentHistory: Mt5HistoryTrade[];
         lastMarginWarningSentTime: number;
         hasInitializedSync: boolean;
-        ticketMessageIdMap: Map<number, number>;
+        ticketMessageIdMap: Map<number, Map<string, number>>; // ticket -> Map<chatId, messageId>
         notifiedOpeningTickets: Set<number>;
         notifiedClosedTickets: Set<number>;
       }
@@ -41,7 +43,7 @@ if (!globalThis.__mt5_service_state) {
     currentHistory: [],
     lastMarginWarningSentTime: 0,
     hasInitializedSync: false,
-    ticketMessageIdMap: new Map<number, number>(),
+    ticketMessageIdMap: new Map<number, Map<string, number>>(),
     notifiedOpeningTickets: new Set<number>(),
     notifiedClosedTickets: new Set<number>(),
   };
@@ -208,7 +210,9 @@ export async function processMt5WebhookPayload(
   let slTpModifiedNotified = 0;
   let marginCallNotified = false;
 
-  if (!telegramConfig || !telegramConfig.enabled || !telegramConfig.botToken || !telegramConfig.chatId) {
+  const targetChatIds = telegramConfig ? getTelegramChatIds(telegramConfig) : [];
+
+  if (!telegramConfig || !telegramConfig.enabled || !telegramConfig.botToken || targetChatIds.length === 0) {
     svcState.hasInitializedSync = true;
     return {
       success: true,
@@ -219,7 +223,7 @@ export async function processMt5WebhookPayload(
     };
   }
 
-  const { botToken, chatId } = telegramConfig;
+  const { botToken } = telegramConfig;
 
   // If this is the initial server sync, set baseline state without alerting pre-existing positions
   if (!svcState.hasInitializedSync) {
@@ -251,12 +255,16 @@ export async function processMt5WebhookPayload(
 
         if (openedNotified > 0) await sleep(1100); // Rate-limit guard
         const msg = formatTradeOpenedMessage(telegramConfig, pos);
-        const res = await sendTelegramMessage(botToken, chatId, msg);
+        const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg);
 
         if (res.success) {
-          if (res.messageId) {
-            svcState.ticketMessageIdMap.set(pos.ticket, res.messageId);
+          if (!svcState.ticketMessageIdMap.has(pos.ticket)) {
+            svcState.ticketMessageIdMap.set(pos.ticket, new Map());
           }
+          const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket)!;
+          res.messageIdMap.forEach((msgId, cId) => {
+            ticketMap.set(cId, msgId);
+          });
           svcState.notifiedOpeningTickets.add(pos.ticket);
           openedNotified++;
         }
@@ -301,7 +309,7 @@ export async function processMt5WebhookPayload(
 
       if (closedNotified > 0 || openedNotified > 0) await sleep(1100); // Rate-limit guard
       const msg = formatTradeClosedMessage(telegramConfig, historyMatch, svcState.currentAccount || undefined);
-      const res = await sendTelegramMessage(botToken, chatId, msg);
+      const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg);
 
       if (res.success) {
         svcState.notifiedClosedTickets.add(pos.ticket);
@@ -321,13 +329,15 @@ export async function processMt5WebhookPayload(
         const tpChanged = oldPos.tp !== pos.tp && telegramConfig.notifyTpModifications;
 
         if (slChanged || tpChanged) {
-          const messageId = svcState.ticketMessageIdMap.get(pos.ticket);
-          if (messageId) {
-            // Edit original trade opened message directly in place!
+          const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket);
+          if (ticketMap && ticketMap.size > 0) {
+            // Edit original trade opened message directly in place across channels!
             const updatedMsg = formatTradeOpenedMessage(telegramConfig, pos);
-            const editRes = await editTelegramMessage(botToken, chatId, messageId, updatedMsg);
-            if (editRes.success) {
-              slTpModifiedNotified++;
+            for (const [cId, messageId] of ticketMap.entries()) {
+              const editRes = await editTelegramMessage(botToken, cId, messageId, updatedMsg);
+              if (editRes.success) {
+                slTpModifiedNotified++;
+              }
             }
           }
         }
@@ -343,7 +353,7 @@ export async function processMt5WebhookPayload(
     now - svcState.lastMarginWarningSentTime > 15 * 60 * 1000
   ) {
     const msg = formatMarginCallWarningMessage(telegramConfig, svcState.currentAccount);
-    await sendTelegramMessage(botToken, chatId, msg);
+    await sendTelegramMessageToAll(botToken, targetChatIds, msg);
     svcState.lastMarginWarningSentTime = now;
     marginCallNotified = true;
   }
