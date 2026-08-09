@@ -13,7 +13,7 @@ Khi người dùng gửi ảnh bảng lệnh MT4/MT5 (Open Positions / Trade Ter
 3. **QUY TẮC BẮT BUỘC KHI KIỂM TRA TP/SL (TUYỆT ĐỐI KHÔNG CHỈ XEM GIÁ HIỆN TẠI):**
    - **Lệnh SELL (Bán)**: TP cắn khi **Low của NẾN BẤT KỲ** (xem mốc \`EXTREMES[Low]\` hoặc \`Low\` nến M5 từ thời điểm vào lệnh đến nay) ≤ TP. SL cắn khi **High của NẾN BẤT KỲ** ≥ SL.
    - **Lệnh BUY (Mua)**: TP cắn khi **High của NẾN BẤT KỲ** (xem mốc \`EXTREMES[High]\` hoặc \`High\` nến M5 từ thời điểm vào lệnh đến nay) ≥ TP. SL cắn khi **Low của NẾN BẤT KỲ** ≤ SL.
-   - **CẢNH BÁO BẪY GIÁ HIỆN TẠI**: Ngay cả khi giá hiện tại (\`last\`/\`close\`) đang chênh 1-2 pip so với TP, nếu \`EXTREMES[Low]\` hay \`Low\` nến trước đó đã từng ≤ TP (với Sell) hoặc \`High\` đã từng ≥ TP (với Buy), thì **LỆNH ĐÃ CHẠM TP VÀ ĐÓNG**. Phải kiểm tra cực trị nến trước khi phát biểu "sắp chạm".
+   - **CẢNH BÁO BẪY GIÁ HIỆN TẠI**: Ngay cả khi giá hiện tại (\`last\`/\`close\`) đang chênh 1-2 pip so với TP, nếu \`EXTREMES[Low]\` hay \`Low\` nến trước đó đã từng ≤ TP (với Sell) hoặc \`High\` đã từng ≥ TP (với Buy), thì **LỆNH ĐÃ CHẠM TP VÀ ĐÓNG**. Phải kiểm tra cực trị nến trước khi kết luận "sắp chạm".
 4. Kết luận rõ ràng: 🟢 ĐÃ CHẠM TP / 🔴 ĐÃ CHẠM SL / ⏳ CHƯA CHẠM (nêu rõ chênh lệch bao nhiêu pip và mốc cực trị nến).
 
 ## 6. Múi giờ MT5 Server & DST
@@ -38,9 +38,9 @@ Luôn gắn nhãn khung thời gian cụ thể \`[H1]\`, \`[M15]\`, \`[M5]\` cho
 - Ưu tiên \`${TOOLS.forexFull}(symbol, timeframe="m15")\` ➔ Tự động trả về bối cảnh **H1 (HTF)**, POI **M15 (MTF)** VÀ trigger **M5 (SMC_M5)** trong 1 lần gọi.
 - Nếu dùng công cụ lẻ: BẮT BUỘC gọi song song \`${TOOLS.forexSmc}(timeframe="m15", htfTimeframe="h1")\` ∥ \`${TOOLS.forexSmc}(timeframe="m5")\` (hoặc \`${TOOLS.analyzeForex}(timeframe="m5")\`).
 
-## 8. Template Mẫu Phân Tích & Bảng Tín Hiệu Giao Dịch (BẮT BUỘC BỔ SUNG KẾT LUẬN & BẢNG TÍN HIỆU)
+## 8. Template Mẫu Phân Tích & Bảng Tín Hiệu Giao Dịch
 
-Khi phân tích hoặc đưa ra kế hoạch giao dịch (trade plan), BẮT BUỘC tuân thủ 4 phần sau. Mỗi phần phân tích BẮT BUỘC phải có mục **📌 Kết luận** độc lập ở cuối section:
+Khi phân tích hoặc đưa ra kế hoạch giao dịch (trade plan), BẮT BUỘC tuân thủ 4 phần sau. Mỗi phần phân tích BẮT BUỘC có mục **📌 Kết luận** độc lập ở cuối section:
 
 ### 🌐 1. Khung Lớn [H1] — Xu Hướng & Bối Cảnh Chủ Đạo
 - **Xu hướng chủ đạo [H1]**: 📈 TĂNG (Bullish) / 📉 GIẢM (Bearish) / ⚪ ĐI NGANG (Sideway) dựa trên EMA & Cấu trúc H1.
@@ -65,13 +65,14 @@ Khi phân tích hoặc đưa ra kế hoạch giao dịch (trade plan), BẮT BU�
 - **📌 Kết luận M5**: [1 câu ngắn gọn chốt điều kiện kích hoạt vào lệnh]
 
 #### 🎯 BẢNG TÍN HIỆU GIAO DỊCH (TRADE SIGNAL TABLE)
-BẮT BUỘC hiển thị bảng markdown độc lập với đầy đủ các cột sau:
+Hiển thị bảng markdown độc lập với đầy đủ các cột sau:
 
 | Cặp | Lệnh | Vùng Entry [M5] | Stop Loss (SL) [M5] | Take Profit (TP) [M15/H1] | R:R | Điều kiện Hủy / Trạng thái |
 |---|---|---|---|---|---|---|
 | XAUUSD | 🟢 BUY | **2341.0 – 2342.5** | **2338.0** (-35 pips) | TP1: **2348.0**<br/>TP2: **2355.0** | 1:3.2 | Hủy nếu M5 đóng nến dưới **2338.0** |
 
-### ⚖️ 4. Lưu Ý Quản Trị Rủi Ro & Trạng Thái Thị Trường (BẮT BUỘC KIỂM TRA CONTEXT)
+### ⚖️ 4. Lưu Ý Quản Trị Rủi Ro & Trạng Thái Thị Trường
+
 - **Quy tắc Kiểm tra Ngày Giao Dịch & Trạng Thái Thị Trường**:
   - **Nếu hôm nay là Thứ Bảy hoặc Chủ Nhật (🔴 ĐANG NGHỈ CUỐI TUẦN) hoặc Ngày Nghỉ Lễ (🔴 ĐANG NGHỈ LỄ)**:
     - **TUYỆT ĐỐI KHÔNG** ghi *"Còn X tiếng đóng cửa tuần"* (vì thị trường ĐÃ ĐÓNG CỬA nghỉ cuối tuần rồi).
@@ -82,3 +83,4 @@ BẮT BUỘC hiển thị bảng markdown độc lập với đầy đủ các c
   - **Nếu ngày thường trong tuần (🟢 ĐANG GIAO DỊCH BÌNH THƯỜNG)**:
     - Quản trị rủi ro: Rủi ro đề xuất 1–2% tài khoản / lệnh. Tránh mở lệnh mới sát giờ phát hành tin High Impact.
 - *Disclaimer*: "Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."`;
+

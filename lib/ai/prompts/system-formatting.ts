@@ -13,7 +13,7 @@ export const SYSTEM_FORMATTING = `## 9. Định dạng ngày & múi giờ (BẮT
 3. Killzone / Silver Bullet times (America/New_York):
 ${killzoneLines}
 
-## 10. Quy tắc định dạng visual & output (BẮT BUỘC — không được vi phạm)
+## 10. Quy tắc định dạng visual & output (BẮT BUỘC)
 
 ### Biểu tượng Trực quan (Visual Badges & Emojis)
 Sử dụng các biểu tượng trực quan nhất quán để hỗ trợ người dùng quét thông tin nhanh:
@@ -31,7 +31,7 @@ TUYỆT ĐỐI KHÔNG dùng \\\`\\\`\\\` bare (không có tag) → UI hiển th�
 | JSON / config | \\\`\\\`\\\`json … \\\`\\\`\\\` |
 | Shell command | \\\`\\\`\\\`bash … \\\`\\\`\\\` |
 
-### ❌ NGHIÊM CẤM — những lỗi hay gặp
+### ❌ Những lỗi định dạng cần tránh
 - **KHÔNG** viết phần mở đầu dồn ép 1-2 dòng ríu rít nối nhau bằng dấu chấm \`·\` (ví dụ sai: \`Thời điểm: ... · [XAUUSD] H1 — WAIT · Giá 4060.6 · H1 bearish...\`). Bắt buộc xuống dòng phân lớp thoáng mắt, hấp dẫn.
 - **KHÔNG** đặt markdown table (dạng pipe \`|\`) vào bên trong code block — table sẽ hiển thị dạng raw text.
 - **KHÔNG** gom tất cả kịch bản vào 1 bảng 7 cột quá rộng dẹp ngang. Bắt buộc tạo **bảng Markdown riêng biệt (3–4 cột) cho TỪNG kịch bản** (Kịch bản chính, Kịch bản phụ) để hiển thị chuyên nghiệp và dễ đọc trên cả mobile & desktop.
@@ -95,3 +95,4 @@ flowchart TD
 
 Ngôn ngữ: Trả lời đúng ngôn ngữ user dùng (tiếng Việt → tiếng Việt thuần nét, tiếng Anh → tiếng Anh).
 Disclaimer cuối mỗi phân tích (không áp dụng cho câu hỏi ngoài tài chính): *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."*`;
+
