@@ -20,6 +20,7 @@ export type Messages = {
     canvas: string;
     notebook: string;
     mirrorsEdge: string;
+    mt5: string;
     desk: string;
     primary: string;
   };
@@ -245,6 +246,49 @@ export type Messages = {
     medium: string;
     low: string;
     disclaimer: string;
+  };
+  mt5Monitor: {
+    title: string;
+    description: string;
+    readOnlyBadge: string;
+    autoRefresh: string;
+    refreshNow: string;
+    off: string;
+    tabPositions: string;
+    tabMcp: string;
+    tabTelegram: string;
+    tabGuide: string;
+    balanceEquity: string;
+    initialBalance: string;
+    floatingPnl: string;
+    vsBalance: string;
+    freeMargin: string;
+    usedMargin: string;
+    marginLevel: string;
+    noPositions: string;
+    openPositionsTitle: string;
+    totalLots: string;
+    searchPlaceholder: string;
+    totalPnl: string;
+    ticket: string;
+    symbol: string;
+    type: string;
+    volume: string;
+    openPrice: string;
+    currentPrice: string;
+    sl: string;
+    tp: string;
+    tabHistory: string;
+    tabPropShield: string;
+    totalRealizedPnl: string;
+    winRate: string;
+    totalTrades: string;
+    dailyDrawdownLimit: string;
+    maxDrawdownLimit: string;
+    drawdownRemaining: string;
+    propFirmStatus: string;
+    closePrice: string;
+    closeTime: string;
   };
   overview: {
     title: string;
@@ -600,6 +644,7 @@ const en: Messages = {
     canvas: "Canvas",
     notebook: "Notebook",
     mirrorsEdge: "Mirror's Edge",
+    mt5: "Tài khoản MT5",
     desk: "Desk",
     primary: "Primary navigation",
   },
@@ -834,7 +879,50 @@ const en: Messages = {
     medium: "Medium",
     low: "Low",
     disclaimer:
-      "Projection is a linear-trend extrapolation — NOT investment advice. The historical hit-rate is a past-performance statistic, not a guarantee.",
+      "Statistical projection based on linear regression. Not financial advice.",
+  },
+  mt5Monitor: {
+    title: "MT5 Prop Monitor",
+    description: "Monitor MT5 account status, balance, open positions & Telegram alerts without running the desktop app on CachyOS.",
+    readOnlyBadge: "100% Read-Only Safe",
+    autoRefresh: "Auto refresh",
+    refreshNow: "Refresh",
+    off: "Off",
+    tabPositions: "Open Positions",
+    tabMcp: "MT5 Native MCP Server",
+    tabTelegram: "Telegram Bot Alerts",
+    tabGuide: "MQL5 EA Guide (Fallback)",
+    balanceEquity: "Balance & Equity",
+    initialBalance: "Initial balance",
+    floatingPnl: "Floating P/L",
+    vsBalance: "vs balance",
+    freeMargin: "Free Margin",
+    usedMargin: "Used Margin",
+    marginLevel: "Margin Level",
+    noPositions: "No open positions matching search.",
+    openPositionsTitle: "Open Positions",
+    totalLots: "Total Lot",
+    searchPlaceholder: "Filter symbol, ticket...",
+    totalPnl: "Total PnL",
+    ticket: "Ticket",
+    symbol: "Symbol",
+    type: "Type",
+    volume: "Volume",
+    openPrice: "Open Price",
+    currentPrice: "Current Price",
+    sl: "SL",
+    tp: "TP",
+    tabHistory: "Trade History",
+    tabPropShield: "Prop Shield & Risk",
+    totalRealizedPnl: "Total Realized P/L",
+    winRate: "Win Rate",
+    totalTrades: "Closed Trades",
+    dailyDrawdownLimit: "Daily Drawdown Limit",
+    maxDrawdownLimit: "Max Overall Drawdown",
+    drawdownRemaining: "Safety Buffer Remaining",
+    propFirmStatus: "Prop Firm Health",
+    closePrice: "Close Price",
+    closeTime: "Close Time",
   },
   overview: {
     title: "Command desk",
@@ -1195,6 +1283,7 @@ const vi: Messages = {
     canvas: "Sơ đồ",
     notebook: "Sổ tay",
     mirrorsEdge: "Mirror's Edge",
+    mt5: "Tài khoản MT5",
     desk: "Desk",
     primary: "Điều hướng chính",
   },
@@ -1430,7 +1519,50 @@ const vi: Messages = {
     medium: "Trung bình",
     low: "Thấp",
     disclaimer:
-      "Dự báo là phép ngoại suy xu hướng tuyến tính — KHÔNG phải lời khuyên đầu tư. Độ chính xác lịch sử là thống kê quá khứ, không đảm bảo tương lai.",
+      "Dự báo thống kê theo mô hình hồi quy. Không phải tư vấn tài chính.",
+  },
+  mt5Monitor: {
+    title: "Tài Khoản MT5 (Prop Monitor)",
+    description: "Theo dõi số dư, trạng thái vị thế & thông báo Telegram cho tài khoản MT5 trên CachyOS không cần mở ứng dụng.",
+    readOnlyBadge: "100% Read-Only Safe",
+    autoRefresh: "Tự động làm mới",
+    refreshNow: "Làm mới",
+    off: "Tắt",
+    tabPositions: "Vị Thế Đang Mở",
+    tabMcp: "Kết Nối MT5 Native MCP Server",
+    tabTelegram: "Cấu Hình Telegram Alerts",
+    tabGuide: "Hướng Dẫn EA MQL5 (Dự phòng)",
+    balanceEquity: "Số Dư & Tài Sản (Equity)",
+    initialBalance: "Số dư gốc (Balance)",
+    floatingPnl: "Lợi Nhuận Tạm Tính (P/L)",
+    vsBalance: "so với số dư",
+    freeMargin: "Ký Quỹ Trống (Free Margin)",
+    usedMargin: "Đã ký quỹ (Margin)",
+    marginLevel: "Mức Ký Quỹ (Margin Level)",
+    noPositions: "Không có vị thế nào khớp với tìm kiếm.",
+    openPositionsTitle: "Vị Thế Đang Mở (Open Positions)",
+    totalLots: "Tổng Lot",
+    searchPlaceholder: "Lọc cặp tiền, Ticket...",
+    totalPnl: "Tổng PnL",
+    ticket: "Ticket",
+    symbol: "Symbol",
+    type: "Loại",
+    volume: "Khối Lượng",
+    openPrice: "Giá Vào",
+    currentPrice: "Giá Hiện Tại",
+    sl: "SL",
+    tp: "TP",
+    tabHistory: "Lịch Sử Lệnh Đóng",
+    tabPropShield: "Bảo Vệ Tài Khoản Quỹ",
+    totalRealizedPnl: "Tổng P/L Đã Chốt",
+    winRate: "Tỷ Lệ Thắng",
+    totalTrades: "Tổng Lệnh Đã Đóng",
+    dailyDrawdownLimit: "Hạn Mức Sụt Giảm Ngày (Daily DD)",
+    maxDrawdownLimit: "Hạn Mức Sụt Giảm Tối Đa (Max DD)",
+    drawdownRemaining: "Hạn Mức An Toàn Còn Lại",
+    propFirmStatus: "Trạng Thái Sức Khỏe Quỹ",
+    closePrice: "Giá Đóng",
+    closeTime: "Thời Gian Đóng",
   },
   overview: {
     title: "Command desk",

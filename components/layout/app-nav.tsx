@@ -14,6 +14,7 @@ import {
   ListIcon,
   MessageSquareIcon,
   TrendingUpIcon,
+  WalletIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -45,6 +46,7 @@ export const DESK_NAV: NavItem[] = [
   { href: "/canvas", key: "canvas", icon: GitBranchPlusIcon },
   { href: "/notebook", key: "notebook", icon: BookOpenIcon },
   { href: "/mirrors-edge", key: "mirrorsEdge", icon: FootprintsIcon },
+  { href: "/mt5", key: "mt5", icon: WalletIcon },
 ];
 
 function isActive(pathname: string, item: NavItem) {
