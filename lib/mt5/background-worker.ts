@@ -121,8 +121,9 @@ export function ensureMt5BackgroundWorkerStarted(
   // Run initial poll tick
   pollMt5Once();
 
-  // Run continuous background loop every 500ms
+  // Run continuous background loop — lazy cadence: 2s is enough for Telegram
+  // alerts & a fresh cache (UI re-renders are driven by the client, not this).
   workerState.intervalId = setInterval(() => {
     pollMt5Once();
-  }, 500);
+  }, 2000);
 }
