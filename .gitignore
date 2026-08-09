@@ -26,6 +26,8 @@ codedb.snapshot
 
 # local data & caches
 /data
+# local MT5 bridge config — contains MCP api key + Telegram bot token
+/.data
 /.cache
 /indi-pine/1.pine
 .agents/
