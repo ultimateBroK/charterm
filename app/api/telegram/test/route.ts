@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendTelegramMessage, formatTestMessage } from "@/lib/telegram/bot";
+import { getTelegramChatIds, sendTelegramMessageToAll, formatTestMessage } from "@/lib/telegram/bot";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 
 export async function POST(req: NextRequest) {
   try {
     const config: TelegramNotificationConfig = await req.json();
+    const chatIds = config ? getTelegramChatIds(config) : [];
 
-    if (!config || !config.botToken || !config.chatId) {
+    if (!config || !config.botToken || chatIds.length === 0) {
       return NextResponse.json(
         { success: false, error: "Bot token and Chat ID are required" },
         { status: 400 }
@@ -14,18 +15,21 @@ export async function POST(req: NextRequest) {
     }
 
     const testMessage = formatTestMessage(config);
-    const result = await sendTelegramMessage(config.botToken, config.chatId, testMessage);
+    const result = await sendTelegramMessageToAll(config.botToken, chatIds, testMessage);
 
     if (!result.success) {
+      const errMsg = result.errors && result.errors.length > 0
+        ? result.errors.join("; ")
+        : "Failed to send test Telegram message";
       return NextResponse.json(
-        { success: false, error: result.error || "Failed to send test Telegram message" },
+        { success: false, error: errMsg },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
       success: true,
-      message: "Test message sent to Telegram successfully!",
+      message: `Test message sent to ${chatIds.length} channel(s) successfully!`,
     });
   } catch (error: any) {
     return NextResponse.json(

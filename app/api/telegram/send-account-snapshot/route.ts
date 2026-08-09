@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import {
-  sendTelegramMessage,
+  getTelegramChatIds,
+  sendTelegramMessageToAll,
   formatAccountSnapshotMessage,
 } from "@/lib/telegram/bot";
 import { getLatestMt5Result } from "@/lib/mt5/background-worker";
@@ -14,8 +15,9 @@ import {
 export async function POST(req: NextRequest) {
   try {
     const config: TelegramNotificationConfig = await req.json();
+    const chatIds = config ? getTelegramChatIds(config) : [];
 
-    if (!config.botToken || !config.chatId) {
+    if (!config || !config.botToken || chatIds.length === 0) {
       return NextResponse.json(
         { success: false, error: "Missing botToken or chatId" },
         { status: 400 }
@@ -40,14 +42,21 @@ export async function POST(req: NextRequest) {
     }
 
     const msg = formatAccountSnapshotMessage(config, account, positions, history);
-    const result = await sendTelegramMessage(config.botToken, config.chatId, msg);
+    const result = await sendTelegramMessageToAll(config.botToken, chatIds, msg);
 
     if (result.success) {
-      return NextResponse.json({ success: true });
+      return NextResponse.json({
+        success: true,
+        message: `Account snapshot sent to ${chatIds.length} channel(s)!`,
+      });
     }
 
+    const errMsg = result.errors && result.errors.length > 0
+      ? result.errors.join("; ")
+      : "Failed to send Telegram message";
+
     return NextResponse.json(
-      { success: false, error: result.error || "Failed to send Telegram message" },
+      { success: false, error: errMsg },
       { status: 500 }
     );
   } catch (error: any) {

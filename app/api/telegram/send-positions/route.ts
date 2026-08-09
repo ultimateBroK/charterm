@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendTelegramMessage, formatOpenPositionsSummaryMessage } from "@/lib/telegram/bot";
+import { getTelegramChatIds, sendTelegramMessageToAll, formatOpenPositionsSummaryMessage } from "@/lib/telegram/bot";
 import { getLatestMt5Result } from "@/lib/mt5/background-worker";
 import { getMt5AccountSummary, getMt5Positions } from "@/lib/mt5/service";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
@@ -7,8 +7,9 @@ import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 export async function POST(req: NextRequest) {
   try {
     const config: TelegramNotificationConfig = await req.json();
+    const chatIds = config ? getTelegramChatIds(config) : [];
 
-    if (!config || !config.botToken || !config.chatId) {
+    if (!config || !config.botToken || chatIds.length === 0) {
       return NextResponse.json(
         { success: false, error: "Bot token and Chat ID are required" },
         { status: 400 }
@@ -32,18 +33,21 @@ export async function POST(req: NextRequest) {
     }
 
     const summaryMessage = formatOpenPositionsSummaryMessage(config, account, positions);
-    const result = await sendTelegramMessage(config.botToken, config.chatId, summaryMessage);
+    const result = await sendTelegramMessageToAll(config.botToken, chatIds, summaryMessage);
 
     if (!result.success) {
+      const errMsg = result.errors && result.errors.length > 0
+        ? result.errors.join("; ")
+        : "Failed to send open positions summary";
       return NextResponse.json(
-        { success: false, error: result.error || "Failed to send open positions summary" },
+        { success: false, error: errMsg },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
       success: true,
-      message: "Open positions summary sent to Telegram!",
+      message: `Open positions summary sent to ${chatIds.length} channel(s)!`,
     });
   } catch (error: any) {
     return NextResponse.json(
