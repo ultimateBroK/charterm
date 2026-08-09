@@ -13,6 +13,8 @@ import {
   ShieldAlertIcon,
   ListOrderedIcon,
   LayoutDashboardIcon,
+  PlusIcon,
+  Trash2Icon,
 } from "lucide-react";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
@@ -54,10 +56,16 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
+        const parsedChatIds = Array.isArray(parsed.chatIds) && parsed.chatIds.length > 0
+          ? parsed.chatIds
+          : parsed.chatId ? [parsed.chatId] : [""];
+
         setConfig({
           ...DEFAULT_TELEGRAM_CONFIG,
           language: (locale as "vi" | "en") || "vi",
           ...parsed,
+          chatIds: parsedChatIds,
+          chatId: parsedChatIds[0] || "",
         });
       } else {
         setConfig((prev) => ({ ...prev, language: (locale as "vi" | "en") || "vi" }));
@@ -77,6 +85,57 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       onConfigChange(updated);
     }
   };
+
+  const currentChatIds = Array.isArray(config.chatIds) && config.chatIds.length > 0
+    ? config.chatIds
+    : [config.chatId || ""];
+
+  const handleUpdateChatId = (index: number, val: string) => {
+    const updated = [...currentChatIds];
+    updated[index] = val;
+    const newPrimary = updated.find((c) => c.trim().length > 0) || updated[0] || "";
+    const newConfig = {
+      ...config,
+      chatIds: updated,
+      chatId: newPrimary,
+    };
+    setConfig(newConfig);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
+    } catch (e) {}
+    if (onConfigChange) onConfigChange(newConfig);
+  };
+
+  const handleAddChatId = () => {
+    const updated = [...currentChatIds, ""];
+    const newConfig = {
+      ...config,
+      chatIds: updated,
+    };
+    setConfig(newConfig);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
+    } catch (e) {}
+    if (onConfigChange) onConfigChange(newConfig);
+  };
+
+  const handleRemoveChatId = (index: number) => {
+    let updated = currentChatIds.filter((_, i) => i !== index);
+    if (updated.length === 0) updated = [""];
+    const newPrimary = updated.find((c) => c.trim().length > 0) || updated[0] || "";
+    const newConfig = {
+      ...config,
+      chatIds: updated,
+      chatId: newPrimary,
+    };
+    setConfig(newConfig);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
+    } catch (e) {}
+    if (onConfigChange) onConfigChange(newConfig);
+  };
+
+  const hasValidChatId = currentChatIds.some((c) => c && c.trim().length > 0);
 
   const handleTestTelegram = async () => {
     setTestLoading(true);
@@ -254,16 +313,44 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
 
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1">
-            {m.tgChatIdLabel}
+            {m.tgChatIdsLabel || m.tgChatIdLabel}
           </label>
-          <input
-            type="text"
-            placeholder="e.g. 987654321 / -1001234567"
-            value={config.chatId}
-            onChange={(e) => updateConfig("chatId", e.target.value)}
-            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-sky-500 focus:outline-none font-mono"
-          />
-          <p className="text-[10px] text-muted-foreground mt-1">
+          <div className="space-y-2">
+            {currentChatIds.map((chatIdVal, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="e.g. 987654321 / -1001234567 / @my_channel"
+                  value={chatIdVal}
+                  onChange={(e) => handleUpdateChatId(idx, e.target.value)}
+                  className="flex-1 h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-sky-500 focus:outline-none font-mono"
+                />
+                {currentChatIds.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveChatId(idx)}
+                    className="size-9 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                    title={m.tgRemoveChatId || "Remove"}
+                  >
+                    <Trash2Icon className="size-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-2 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={handleAddChatId}
+              className="h-8 px-3 rounded-xl border border-dashed border-sky-500/40 hover:border-sky-500 bg-sky-500/5 hover:bg-sky-500/10 text-sky-500 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <PlusIcon className="size-3.5" />
+              <span>{m.tgAddChatId || "+ Thêm Chat ID / Channel ID"}</span>
+            </button>
+          </div>
+
+          <p className="text-[10px] text-muted-foreground mt-1.5">
             {m.tgChatIdHint}
           </p>
         </div>
@@ -274,7 +361,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         <button
           type="button"
           onClick={handleTestTelegram}
-          disabled={testLoading || !config.botToken || !config.chatId}
+          disabled={testLoading || !config.botToken || !hasValidChatId}
           className="h-9 px-4 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center gap-2 transition-all hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
         >
           <SendIcon className="size-3.5" />
@@ -284,7 +371,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         <button
           type="button"
           onClick={handleSendPositions}
-          disabled={positionsLoading || !config.botToken || !config.chatId}
+          disabled={positionsLoading || !config.botToken || !hasValidChatId}
           className="h-9 px-4 rounded-xl border border-border/60 bg-muted/40 hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
         >
           <ListOrderedIcon className="size-3.5 text-primary" />
@@ -294,7 +381,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         <button
           type="button"
           onClick={handleSendAccountSnapshot}
-          disabled={snapshotLoading || !config.botToken || !config.chatId}
+          disabled={snapshotLoading || !config.botToken || !hasValidChatId}
           className="h-9 px-4 rounded-xl border border-border/60 bg-violet-500/10 hover:bg-violet-500/20 text-violet-500 border-violet-500/30 text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
         >
           <LayoutDashboardIcon className="size-3.5" />
