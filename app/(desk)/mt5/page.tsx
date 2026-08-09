@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   RefreshCwIcon,
   BotIcon,
@@ -10,6 +10,7 @@ import {
   RadioIcon,
   CpuIcon,
   HistoryIcon,
+  BarChart3Icon,
 } from "lucide-react";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
@@ -17,6 +18,7 @@ import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { CachyOSGuideCard } from "@/components/mt5/cachyos-guide-card";
+import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
 import { AnimatedContent } from "@/components/reactbits/animated-content";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/service";
@@ -38,9 +40,14 @@ export default function Mt5MonitorPage() {
   const [positions, setPositions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
   const [history, setHistory] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"positions" | "history" | "integrations" | "guide">("positions");
+  const [activeTab, setActiveTab] = useState<"overview" | "positions" | "history" | "integrations" | "guide">("overview");
   const [autoRefreshSec, setAutoRefreshSec] = useState<number>(0.5);
   const [source, setSource] = useState<string>("demo");
+
+  // Lazy guard: track a signature of the last rendered payload. If a poll
+  // returns identical data (only `lastUpdated` differs), skip setState so React
+  // never re-renders the 9 charts for no-ops.
+  const lastPayloadRef = useRef<string>("");
 
   const fetchMt5Status = useCallback(async () => {
     setLoading(true);
@@ -74,6 +81,23 @@ export default function Mt5MonitorPage() {
       const res = await fetch(url.toString(), { headers });
       const data = await res.json();
       if (data.success && data.account) {
+        // Signature excludes lastUpdated so a heartbeat-only poll is a no-op.
+        const sig = JSON.stringify([
+          data.account.login,
+          data.account.balance,
+          data.account.equity,
+          data.account.margin,
+          data.account.freeMargin,
+          data.account.marginLevel,
+          data.account.floatingProfit,
+          data.positions || [],
+          data.history || [],
+          data.source || "",
+        ]);
+        if (sig === lastPayloadRef.current) {
+          return;
+        }
+        lastPayloadRef.current = sig;
         setAccount(data.account);
         setPositions(data.positions || []);
         setHistory(data.history || []);
@@ -90,13 +114,24 @@ export default function Mt5MonitorPage() {
     fetchMt5Status();
   }, [fetchMt5Status]);
 
-  // Auto-refresh interval
+  // Auto-refresh interval — lazy: polls fast while the tab is visible, drops to
+  // 5s while hidden (still keeps data fresh for when the user returns).
   useEffect(() => {
     if (autoRefreshSec <= 0) return;
-    const timer = setInterval(() => {
-      fetchMt5Status();
-    }, autoRefreshSec * 1000);
-    return () => clearInterval(timer);
+    let timer: ReturnType<typeof setInterval>;
+    const start = () => {
+      clearInterval(timer);
+      timer = setInterval(() => {
+        fetchMt5Status();
+      }, document.hidden ? 5000 : autoRefreshSec * 1000);
+    };
+    const onVisibility = () => start();
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [autoRefreshSec, fetchMt5Status]);
 
   return (
@@ -196,6 +231,20 @@ export default function Mt5MonitorPage() {
       <div className="flex items-center gap-2 border-b border-border/40 pb-2 overflow-x-auto">
         <button
           type="button"
+          onClick={() => setActiveTab("overview")}
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0 border",
+            activeTab === "overview"
+              ? "bg-amber-500/10 text-amber-400 border-amber-500/25 shadow-xs"
+              : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          )}
+        >
+          <BarChart3Icon className="size-4" />
+          <span>Trading Overview</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveTab("positions")}
           className={cn(
             "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0 border",
@@ -253,6 +302,12 @@ export default function Mt5MonitorPage() {
 
       {/* Active Tab View with Hardware-Accelerated Smooth Transition */}
       <AnimatedContent transitionKey={activeTab} distance={8} duration={0.18}>
+        {activeTab === "overview" && (
+          <div className="space-y-6">
+            <TradingOverviewCard history={history} positions={positions} account={account} />
+          </div>
+        )}
+
         {activeTab === "positions" && (
           <div className="space-y-6">
             <OpenPositionsTable positions={positions} />
