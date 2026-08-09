@@ -2,6 +2,8 @@ import assert from "node:assert";
 import { describe, it } from "node:test";
 import {
   escapeMarkdownV2,
+  escapeHtml,
+  tgEmoji,
   formatTradeOpenedMessage,
   formatTradeClosedMessage,
   formatSlTpModifiedMessage,
@@ -11,16 +13,33 @@ import {
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
 
 describe("Telegram Bot Formatters", () => {
-  it("escapes special MarkdownV2 characters correctly", () => {
-    const raw = "XAUUSD (BUY) - Ticket #12345. Profit: +$15.0!";
-    const escaped = escapeMarkdownV2(raw);
-    assert.ok(escaped.includes("\\("));
-    assert.ok(escaped.includes("\\)"));
-    assert.ok(escaped.includes("\\+"));
-    assert.ok(escaped.includes("\\!"));
+  it("escapeHtml escapes HTML special characters correctly", () => {
+    const raw = "XAUUSD <BUY> & \"Profit\" > $15 @ 100%";
+    const escaped = escapeHtml(raw);
+    assert.ok(escaped.includes("&lt;"));
+    assert.ok(escaped.includes("&gt;"));
+    assert.ok(escaped.includes("&amp;"));
+    assert.ok(escaped.includes("&quot;"));
+    // Regular chars must NOT be escaped
+    assert.ok(escaped.includes("XAUUSD"));
+    assert.ok(escaped.includes("$15"));
   });
 
-  it("formats trade opened notification correctly", () => {
+  it("escapeMarkdownV2 (compat shim) works the same as escapeHtml", () => {
+    const raw = "XAUUSD & <test>";
+    assert.strictEqual(escapeMarkdownV2(raw), escapeHtml(raw));
+  });
+
+  it("tgEmoji returns fallback-only when no emojiId", () => {
+    assert.strictEqual(tgEmoji("🚀"), "🚀");
+  });
+
+  it("tgEmoji returns <tg-emoji> tag when emojiId is provided", () => {
+    const result = tgEmoji("🚀", "1234567890");
+    assert.strictEqual(result, `<tg-emoji emoji-id="1234567890">🚀</tg-emoji>`);
+  });
+
+  it("formats trade opened notification correctly (HTML mode)", () => {
     const pos = {
       ticket: 1001,
       symbol: "EURUSD",
@@ -39,10 +58,13 @@ describe("Telegram Bot Formatters", () => {
     const msg = formatTradeOpenedMessage(DEFAULT_TELEGRAM_CONFIG, pos);
     assert.ok(msg.includes("EURUSD"));
     assert.ok(msg.includes("BUY"));
-    assert.ok(msg.includes(escapeMarkdownV2("1.085")));
+    assert.ok(msg.includes("1.085"));
+    // Message should use HTML bold tags, not MarkdownV2
+    assert.ok(msg.includes("<b>"));
+    assert.ok(!msg.includes("\\.")); // No MarkdownV2 escaping
   });
 
-  it("formats trade closed notification correctly", () => {
+  it("formats trade closed notification correctly (HTML mode)", () => {
     const trade = {
       ticket: 228955816,
       symbol: "BTCUSD",
@@ -76,7 +98,9 @@ describe("Telegram Bot Formatters", () => {
     const msg = formatTradeClosedMessage(DEFAULT_TELEGRAM_CONFIG, trade, account);
     assert.ok(msg.includes("BTCUSD"));
     assert.ok(msg.includes("228955816"));
-    assert.ok(msg.includes("49991\\.40"));
+    // In HTML mode, balance shows as plain "49991.40"
+    assert.ok(msg.includes("49991.40"));
+    assert.ok(!msg.includes("49991\\.40")); // No MarkdownV2 escaping
   });
 
   it("formats SL/TP modification message correctly", () => {
