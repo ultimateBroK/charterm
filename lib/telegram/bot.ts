@@ -169,6 +169,25 @@ export function formatTradeDuration(openTimeStr?: string, closeTimeStr?: string,
 }
 
 /**
+ * Extracts and sanitizes non-empty chat IDs from TelegramNotificationConfig.
+ * Handles both new multi-channel `chatIds: string[]` and legacy `chatId: string`.
+ */
+export function getTelegramChatIds(config: TelegramNotificationConfig): string[] {
+  const set = new Set<string>();
+  if (Array.isArray(config.chatIds)) {
+    for (const cid of config.chatIds) {
+      if (typeof cid === "string" && cid.trim().length > 0) {
+        set.add(cid.trim());
+      }
+    }
+  }
+  if (set.size === 0 && config.chatId && config.chatId.trim().length > 0) {
+    set.add(config.chatId.trim());
+  }
+  return Array.from(set);
+}
+
+/**
  * Sends a raw message to Telegram using grammY Bot SDK.
  * Uses HTML parse_mode to support animated <tg-emoji> tags.
  */
@@ -199,6 +218,54 @@ export async function sendTelegramMessage(
       };
     }
   }
+}
+
+/**
+ * Broadcasts a message to multiple Telegram chat IDs / channel IDs.
+ * Enforces rate limiting between chat ID sends to prevent Telegram HTTP 429.
+ */
+export async function sendTelegramMessageToAll(
+  botToken: string,
+  chatIds: string[],
+  text: string
+): Promise<{
+  success: boolean;
+  messageIdMap: Map<string, number>;
+  errors?: string[];
+}> {
+  if (!botToken || !chatIds || chatIds.length === 0) {
+    return {
+      success: false,
+      messageIdMap: new Map(),
+      errors: ["Bot token or Chat IDs missing"],
+    };
+  }
+
+  const messageIdMap = new Map<string, number>();
+  const errors: string[] = [];
+  let atLeastOneSuccess = false;
+
+  for (let i = 0; i < chatIds.length; i++) {
+    const chatId = chatIds[i];
+    if (i > 0) {
+      await new Promise((r) => setTimeout(r, 1100));
+    }
+    const res = await sendTelegramMessage(botToken, chatId, text);
+    if (res.success) {
+      atLeastOneSuccess = true;
+      if (res.messageId) {
+        messageIdMap.set(chatId, res.messageId);
+      }
+    } else if (res.error) {
+      errors.push(`Chat ${chatId}: ${res.error}`);
+    }
+  }
+
+  return {
+    success: atLeastOneSuccess,
+    messageIdMap,
+    errors: errors.length > 0 ? errors : undefined,
+  };
 }
 
 /**
@@ -579,7 +646,7 @@ export function formatAccountSnapshotMessage(
   lines.push(`<b>${escapeHtml(isVi ? "📋 THÔNG TIN TÀI KHOẢN" : "📋 ACCOUNT INFO")}</b>`);
   lines.push(`• <b>Account:</b> #${escapeHtml(account.login)}${account.name ? ` (${escapeHtml(account.name)})` : ""}`);
   lines.push(`• <b>Broker/Server:</b> ${escapeHtml(account.broker || "—")} / ${escapeHtml(account.server || "—")}`);
-  lines.push(`• <b>Currency:</b> ${escapeHtml(account.currency || "USD")} | <b>Leverage:</b> 1:${escapeHtml(account.leverage ?? 100)}`);
+  lines.push(`• <b>Currency:</b> ${escapeHtml(account.currency || "USD")}`);
   lines.push("");
 
   lines.push(`<b>${escapeHtml(isVi ? "💰 SỐ DƯ & EQUITY" : "💰 BALANCE & EQUITY")}</b>`);

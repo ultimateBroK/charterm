@@ -52,6 +52,7 @@ export type Mt5AccountSummary = {
 export type TelegramNotificationConfig = {
   botToken: string;
   chatId: string;
+  chatIds?: string[];
   enabled: boolean;
   language: "en" | "vi";
   notifySymbols: "all" | string;
@@ -84,6 +85,7 @@ export type TelegramNotificationConfig = {
 export const DEFAULT_TELEGRAM_CONFIG: TelegramNotificationConfig = {
   botToken: "",
   chatId: "",
+  chatIds: [""],
   enabled: false,
   language: "vi",
   notifySymbols: "all",
