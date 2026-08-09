@@ -33,7 +33,9 @@ type TelegramConfigPanelProps = {
 };
 
 export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
+  const m = t.mt5Monitor;
+
   const [config, setConfig] = useState<TelegramNotificationConfig>({
     ...DEFAULT_TELEGRAM_CONFIG,
     language: (locale as "vi" | "en") || "vi",
@@ -46,7 +48,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     text: string;
   } | null>(null);
 
-  // Load configuration from localStorage on mount
+  // Load configuration from localStorage on mount and sync language when locale changes
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -89,18 +91,18 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       if (data.success) {
         setStatusMessage({
           type: "success",
-          text: "Đã gửi tin nhắn thử nghiệm thành công tới Telegram!",
+          text: m.tgTestSuccess,
         });
       } else {
         setStatusMessage({
           type: "error",
-          text: data.error || "Gửi tin nhắn thất bại. Vui lòng kiểm tra Bot Token & Chat ID.",
+          text: data.error || m.tgTestFail,
         });
       }
     } catch (err: any) {
       setStatusMessage({
         type: "error",
-        text: err?.message || "Không thể kết nối đến API Telegram.",
+        text: err?.message || m.tgTestFail,
       });
     } finally {
       setTestLoading(false);
@@ -120,18 +122,18 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       if (data.success) {
         setStatusMessage({
           type: "success",
-          text: "Đã gửi danh sách vị thế đang mở tới Telegram!",
+          text: m.tgPositionsSuccess,
         });
       } else {
         setStatusMessage({
           type: "error",
-          text: data.error || "Không thể gửi vị thế.",
+          text: data.error || m.tgPositionsFail,
         });
       }
     } catch (err: any) {
       setStatusMessage({
         type: "error",
-        text: err?.message || "Lỗi kết nối.",
+        text: err?.message || m.tgPositionsFail,
       });
     } finally {
       setPositionsLoading(false);
@@ -151,18 +153,18 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       if (data.success) {
         setStatusMessage({
           type: "success",
-          text: "Đã đẩy báo cáo tài khoản MT5 lên Telegram!",
+          text: m.tgSnapshotSuccess,
         });
       } else {
         setStatusMessage({
           type: "error",
-          text: data.error || "Không thể gửi báo cáo tài khoản.",
+          text: data.error || m.tgSnapshotFail,
         });
       }
     } catch (err: any) {
       setStatusMessage({
         type: "error",
-        text: err?.message || "Lỗi kết nối.",
+        text: err?.message || m.tgSnapshotFail,
       });
     } finally {
       setSnapshotLoading(false);
@@ -179,13 +181,13 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           </div>
           <div>
             <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-              Cấu Hình Telegram Bot Alerts
+              {m.tgHeaderTitle}
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/20 font-bold uppercase">
-                100% Read-Only Safe
+                {m.readOnlyBadge}
               </span>
             </h3>
             <p className="text-xs text-muted-foreground">
-              Nhận thông báo vị thế, dời SL/TP và cảnh báo tài khoản trực tiếp qua Telegram Bot
+              {m.tgHeaderDesc}
             </p>
           </div>
         </div>
@@ -193,7 +195,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         {/* Enable Toggle */}
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold text-muted-foreground">
-            Kích hoạt Telegram:
+            {m.tgEnableToggle}
           </span>
           <button
             type="button"
@@ -236,7 +238,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1">
-            Telegram Bot Token
+            {m.tgBotTokenLabel}
           </label>
           <input
             type="password"
@@ -246,23 +248,23 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-sky-500 focus:outline-none font-mono"
           />
           <p className="text-[10px] text-muted-foreground mt-1">
-            Tạo bot mới qua Telegram @BotFather để lấy Token.
+            {m.tgBotTokenHint}
           </p>
         </div>
 
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1">
-            Telegram Chat ID
+            {m.tgChatIdLabel}
           </label>
           <input
             type="text"
-            placeholder="Ví dụ: 987654321 hoặc -1001234567"
+            placeholder="e.g. 987654321 / -1001234567"
             value={config.chatId}
             onChange={(e) => updateConfig("chatId", e.target.value)}
             className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-sky-500 focus:outline-none font-mono"
           />
           <p className="text-[10px] text-muted-foreground mt-1">
-            Nhắn tin cho bot @userinfobot để lấy ID cá nhân của bạn.
+            {m.tgChatIdHint}
           </p>
         </div>
       </div>
@@ -276,7 +278,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           className="h-9 px-4 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center gap-2 transition-all hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
         >
           <SendIcon className="size-3.5" />
-          {testLoading ? "Đang gửi..." : "Gửi tin thử nghiệm (Test Telegram)"}
+          {testLoading ? m.tgTestingBtn : m.tgTestBtn}
         </button>
 
         <button
@@ -286,7 +288,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           className="h-9 px-4 rounded-xl border border-border/60 bg-muted/40 hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
         >
           <ListOrderedIcon className="size-3.5 text-primary" />
-          {positionsLoading ? "Đang gửi..." : "Gửi danh sách vị thế đang mở"}
+          {positionsLoading ? m.tgPositionsLoading : m.tgPositionsBtn}
         </button>
 
         <button
@@ -296,15 +298,15 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           className="h-9 px-4 rounded-xl border border-border/60 bg-violet-500/10 hover:bg-violet-500/20 text-violet-500 border-violet-500/30 text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
         >
           <LayoutDashboardIcon className="size-3.5" />
-          {snapshotLoading ? "Đang gửi..." : "Đẩy báo cáo tài khoản lên Telegram"}
+          {snapshotLoading ? m.tgSnapshotLoading : m.tgSnapshotBtn}
         </button>
       </div>
 
-      {/* Detailed Toggles Matching User's Screenshot */}
+      {/* Detailed Toggles Matching User's Settings */}
       <div className="mt-6">
         <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
           <Settings2Icon className="size-4 text-sky-500" />
-          Tùy chỉnh nội dung tin nhắn Telegram (hệt như cài đặt EA)
+          {m.tgSectionDisplay}
         </h4>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
@@ -312,7 +314,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/20">
             <span className="font-medium flex items-center gap-2">
               <GlobeIcon className="size-3.5 text-muted-foreground" />
-              Telegram Message Language
+              {m.tgLangLabel}
             </span>
             <Select
               value={config.language}
@@ -330,119 +332,84 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
 
           {/* Option: Notify Trade Opening */}
           <ToggleItem
-            label="Notify trade opening"
+            label={m.tgNotifyOpening}
             checked={config.notifyTradeOpening}
             onChange={(v) => updateConfig("notifyTradeOpening", v)}
           />
 
-          {/* Option: Require both TP & SL set to notify */}
-          <ToggleItem
-            label="Chỉ gửi thông báo khi đã setup đủ cả SL & TP (Tối ưu EA)"
-            checked={config.requireBothTpSlToNotify}
-            onChange={(v) => updateConfig("requireBothTpSlToNotify", v)}
-          />
-
-          {/* Option: Edit Telegram Message on SL/TP Change */}
-          <ToggleItem
-            label="Tự động sửa (Edit) tin nhắn Telegram cũ khi sửa SL/TP"
-            checked={config.editMessageOnSlTpChange}
-            onChange={(v) => updateConfig("editMessageOnSlTpChange", v)}
-          />
-
           {/* Option: Notify Trade Closing */}
           <ToggleItem
-            label="Notify trade closing"
+            label={m.tgNotifyClosing}
             checked={config.notifyTradeClosing}
             onChange={(v) => updateConfig("notifyTradeClosing", v)}
           />
 
           {/* Option: Notify TP Modifications */}
           <ToggleItem
-            label="Notify TP modifications"
+            label={m.tgNotifyTpMod}
             checked={config.notifyTpModifications}
             onChange={(v) => updateConfig("notifyTpModifications", v)}
           />
 
           {/* Option: Notify SL Modifications */}
           <ToggleItem
-            label="Notify SL modifications"
+            label={m.tgNotifySlMod}
             checked={config.notifySlModifications}
             onChange={(v) => updateConfig("notifySlModifications", v)}
           />
 
           {/* Option: Show Take Profit */}
           <ToggleItem
-            label="Show 'Take Profit' in message"
+            label={m.tgShowTakeProfit}
             checked={config.showTakeProfit}
             onChange={(v) => updateConfig("showTakeProfit", v)}
           />
 
           {/* Option: Show Stop Loss */}
           <ToggleItem
-            label="Show 'Stop Loss' in message"
+            label={m.tgShowStopLoss}
             checked={config.showStopLoss}
             onChange={(v) => updateConfig("showStopLoss", v)}
           />
 
           {/* Option: Show Volume */}
           <ToggleItem
-            label="Show 'Volume' in message"
+            label={m.tgShowVolume}
             checked={config.showVolume}
             onChange={(v) => updateConfig("showVolume", v)}
           />
 
           {/* Option: Show Trade ID */}
           <ToggleItem
-            label="Show 'Trade ID' in message"
+            label={m.tgShowTradeId}
             checked={config.showTradeId}
             onChange={(v) => updateConfig("showTradeId", v)}
           />
 
           {/* Option: Show Comment */}
           <ToggleItem
-            label="Show 'Comment' in message"
+            label={m.tgShowComment}
             checked={config.showComment}
             onChange={(v) => updateConfig("showComment", v)}
           />
 
-          {/* Option: Show At Price When Trade Closed */}
-          <ToggleItem
-            label="Show 'At price:' when trade closed"
-            checked={config.showAtPriceClose}
-            onChange={(v) => updateConfig("showAtPriceClose", v)}
-          />
-
-          {/* Option: Show Net Profit/Loss */}
-          <ToggleItem
-            label="Show Net profit/loss (including commission & swap)"
-            checked={config.showNetProfitLoss}
-            onChange={(v) => updateConfig("showNetProfitLoss", v)}
-          />
-
-          {/* Option: Use Local Timezone */}
-          <ToggleItem
-            label="Standardize time to local timezone (UTC+7)"
-            checked={config.useLocalTimezone !== false}
-            onChange={(v) => updateConfig("useLocalTimezone", v)}
-          />
-
           {/* Option: Show Account Summary On Trade Closed */}
           <ToggleItem
-            label="Show 'Account Summary' on trade closed"
+            label={m.tgShowAccountSummaryOnClose}
             checked={config.showAccountSummaryOnClose !== false}
             onChange={(v) => updateConfig("showAccountSummaryOnClose", v)}
           />
 
           {/* Option: Show Total Account PnL */}
           <ToggleItem
-            label="Show 'Total Realized Account P/L' in Account Summary"
+            label={m.tgShowTotalAccountPnl}
             checked={config.showTotalAccountPnl !== false}
             onChange={(v) => updateConfig("showTotalAccountPnl", v)}
           />
 
           {/* Option: Show Emoji */}
           <ToggleItem
-            label="Show emoji in Telegram message"
+            label={m.tgShowEmoji}
             checked={config.showEmoji}
             onChange={(v) => updateConfig("showEmoji", v)}
           />

@@ -10,15 +10,14 @@ import {
   RadioIcon,
   CpuIcon,
   HistoryIcon,
-  ShieldAlertIcon,
 } from "lucide-react";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
 import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
-import { PropRiskCard } from "@/components/mt5/prop-risk-card";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { CachyOSGuideCard } from "@/components/mt5/cachyos-guide-card";
+import { AnimatedContent } from "@/components/reactbits/animated-content";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/service";
 import { useI18n } from "@/lib/i18n";
@@ -39,7 +38,7 @@ export default function Mt5MonitorPage() {
   const [positions, setPositions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
   const [history, setHistory] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"positions" | "history" | "propshield" | "mcp" | "telegram" | "guide">("positions");
+  const [activeTab, setActiveTab] = useState<"positions" | "history" | "integrations" | "guide">("positions");
   const [autoRefreshSec, setAutoRefreshSec] = useState<number>(0.5);
   const [source, setSource] = useState<string>("demo");
 
@@ -126,36 +125,34 @@ export default function Mt5MonitorPage() {
           </p>
         </div>
 
-        {/* Sync Controls with Synchronized Glassmorphism Styling */}
-        <div className="flex items-center gap-2.5">
-          <div className="h-9 flex items-center gap-1.5 text-xs text-muted-foreground bg-card/60 backdrop-blur-xl border border-border/50 rounded-xl px-3 shadow-xs transition-all hover:border-primary/40">
-            <span className="whitespace-nowrap font-medium">{m.autoRefresh}:</span>
-            <Select
-              value={String(autoRefreshSec)}
-              onValueChange={(val) => setAutoRefreshSec(Number(val))}
-            >
-              <SelectTrigger className="h-6 border-none bg-transparent hover:bg-primary/10 text-xs font-bold text-foreground focus:ring-0 shadow-none px-1.5 rounded-lg transition-colors">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="end" className="bg-card/95 border-border/60 backdrop-blur-2xl shadow-xl rounded-xl">
-                <SelectItem value="0.5">0.5s (Ultra Fast 500ms)</SelectItem>
-                <SelectItem value="1">1s (Super Fast)</SelectItem>
-                <SelectItem value="2">2s (Fast)</SelectItem>
-                <SelectItem value="5">5s</SelectItem>
-                <SelectItem value="10">10s</SelectItem>
-                <SelectItem value="30">30s</SelectItem>
-                <SelectItem value="0">{m.off}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        {/* Sync Controls */}
+        <div className="flex items-center gap-2">
+          <Select
+            value={String(autoRefreshSec)}
+            onValueChange={(val) => setAutoRefreshSec(Number(val))}
+          >
+            <SelectTrigger className="h-9 px-3 gap-2 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-xs font-medium text-muted-foreground hover:text-foreground transition-all focus:ring-0 shadow-xs cursor-pointer">
+              <span className="text-muted-foreground font-normal">{m.autoRefresh}:</span>
+              <span className="font-semibold text-foreground"><SelectValue /></span>
+            </SelectTrigger>
+            <SelectContent align="end" className="bg-card/95 border-border/60 backdrop-blur-2xl shadow-xl rounded-xl">
+              <SelectItem value="0.5">0.5s (Ultra Fast 500ms)</SelectItem>
+              <SelectItem value="1">1s (Super Fast)</SelectItem>
+              <SelectItem value="2">2s (Fast)</SelectItem>
+              <SelectItem value="5">5s</SelectItem>
+              <SelectItem value="10">10s</SelectItem>
+              <SelectItem value="30">30s</SelectItem>
+              <SelectItem value="0">{m.off}</SelectItem>
+            </SelectContent>
+          </Select>
 
           <button
             type="button"
             onClick={fetchMt5Status}
             disabled={loading}
-            className="h-9 px-3.5 rounded-xl border border-border/50 bg-card/60 backdrop-blur-xl hover:border-primary/40 hover:bg-card/80 text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs disabled:opacity-50"
+            className="h-9 px-3.5 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs disabled:opacity-50 cursor-pointer active:scale-95"
           >
-            <RefreshCwIcon className={cn("size-3.5 text-primary", loading && "animate-spin")} />
+            <RefreshCwIcon className={cn("size-3.5 text-muted-foreground", loading && "animate-spin text-primary")} />
             <span>{m.refreshNow}</span>
           </button>
         </div>
@@ -167,7 +164,7 @@ export default function Mt5MonitorPage() {
           <span className="text-muted-foreground font-medium">Account:</span>
           <span className="font-bold text-foreground">#{account.login || "180939"}</span>
           <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-            {account.isLive ? "LIVE REAL" : "DEMO"}
+            {account.isLive ? m.liveReal : m.demo}
           </span>
         </div>
 
@@ -188,7 +185,7 @@ export default function Mt5MonitorPage() {
 
         <div className="flex items-center gap-1.5 ml-auto text-emerald-500 font-semibold text-[11px]">
           <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>MT5 MCP Direct Connected (Latency ~12ms)</span>
+          <span>{m.connected}</span>
         </div>
       </div>
 
@@ -201,10 +198,10 @@ export default function Mt5MonitorPage() {
           type="button"
           onClick={() => setActiveTab("positions")}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0",
+            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0 border",
             activeTab === "positions"
-              ? "bg-primary/10 text-primary border border-primary/25 shadow-xs"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              ? "bg-primary/10 text-primary border-primary/25 shadow-xs"
+              : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
           )}
         >
           <LayersIcon className="size-4" />
@@ -215,10 +212,10 @@ export default function Mt5MonitorPage() {
           type="button"
           onClick={() => setActiveTab("history")}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0",
+            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0 border",
             activeTab === "history"
-              ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/25 shadow-xs"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/25 shadow-xs"
+              : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
           )}
         >
           <HistoryIcon className="size-4" />
@@ -227,54 +224,26 @@ export default function Mt5MonitorPage() {
 
         <button
           type="button"
-          onClick={() => setActiveTab("propshield")}
+          onClick={() => setActiveTab("integrations")}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0",
-            activeTab === "propshield"
-              ? "bg-amber-500/10 text-amber-500 border border-amber-500/25 shadow-xs"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-          )}
-        >
-          <ShieldAlertIcon className="size-4" />
-          <span>{m.tabPropShield}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("mcp")}
-          className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0",
-            activeTab === "mcp"
-              ? "bg-purple-500/10 text-purple-500 border border-purple-500/25 shadow-xs"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0 border",
+            activeTab === "integrations"
+              ? "bg-purple-500/10 text-purple-500 border-purple-500/25 shadow-xs"
+              : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
           )}
         >
           <CpuIcon className="size-4" />
-          <span>{m.tabMcp}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("telegram")}
-          className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0",
-            activeTab === "telegram"
-              ? "bg-sky-500/10 text-sky-500 border border-sky-500/25 shadow-xs"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-          )}
-        >
-          <BotIcon className="size-4" />
-          <span>{m.tabTelegram}</span>
+          <span>{m.tabIntegrations}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("guide")}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0",
+            "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200 shrink-0 border",
             activeTab === "guide"
-              ? "bg-slate-500/10 text-slate-400 border border-slate-500/25 shadow-xs"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+              ? "bg-slate-500/10 text-slate-400 border-slate-500/25 shadow-xs"
+              : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
           )}
         >
           <TerminalIcon className="size-4" />
@@ -282,30 +251,29 @@ export default function Mt5MonitorPage() {
         </button>
       </div>
 
-      {/* Active Tab View */}
-      {activeTab === "positions" && (
-        <div className="space-y-6">
-          <OpenPositionsTable positions={positions} />
-        </div>
-      )}
+      {/* Active Tab View with Hardware-Accelerated Smooth Transition */}
+      <AnimatedContent transitionKey={activeTab} distance={8} duration={0.18}>
+        {activeTab === "positions" && (
+          <div className="space-y-6">
+            <OpenPositionsTable positions={positions} />
+          </div>
+        )}
 
-      {activeTab === "history" && (
-        <div className="space-y-6">
-          <HistoryTradesTable history={history} />
-        </div>
-      )}
+        {activeTab === "history" && (
+          <div className="space-y-6">
+            <HistoryTradesTable history={history} />
+          </div>
+        )}
 
-      {activeTab === "propshield" && (
-        <div className="space-y-6">
-          <PropRiskCard account={account} />
-        </div>
-      )}
+        {activeTab === "integrations" && (
+          <div className="space-y-6">
+            <McpConfigPanel onConnected={fetchMt5Status} />
+            <TelegramConfigPanel />
+          </div>
+        )}
 
-      {activeTab === "mcp" && <McpConfigPanel onConnected={fetchMt5Status} />}
-
-      {activeTab === "telegram" && <TelegramConfigPanel />}
-
-      {activeTab === "guide" && <CachyOSGuideCard />}
+        {activeTab === "guide" && <CachyOSGuideCard />}
+      </AnimatedContent>
     </div>
   );
 }

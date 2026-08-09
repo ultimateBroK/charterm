@@ -11,7 +11,7 @@ import {
   BarChart2Icon,
 } from "lucide-react";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
-import { formatToLocalDateTime } from "@/lib/telegram/bot";
+import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/bot";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -19,12 +19,14 @@ type HistoryTradesTableProps = {
   history: Mt5HistoryTrade[];
 };
 
+type SortableHistoryField = keyof Mt5HistoryTrade;
+
 export function HistoryTradesTable({ history }: HistoryTradesTableProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const m = t.mt5Monitor;
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortField, setSortField] = useState<keyof Mt5HistoryTrade>("closeTime");
+  const [sortField, setSortField] = useState<SortableHistoryField>("closeTime");
   const [sortAsc, setSortAsc] = useState(false);
 
   const filteredHistory = history.filter(
@@ -34,8 +36,17 @@ export function HistoryTradesTable({ history }: HistoryTradesTableProps) {
   );
 
   const sortedHistory = [...filteredHistory].sort((a, b) => {
-    const valA = a[sortField] ?? "";
-    const valB = b[sortField] ?? "";
+    let valA: any;
+    let valB: any;
+
+    if (sortField === "closeTime" || sortField === "openTime") {
+      valA = new Date(a[sortField] || 0).getTime();
+      valB = new Date(b[sortField] || 0).getTime();
+    } else {
+      valA = a[sortField as keyof Mt5HistoryTrade] ?? 0;
+      valB = b[sortField as keyof Mt5HistoryTrade] ?? 0;
+    }
+
     if (valA < valB) return sortAsc ? -1 : 1;
     if (valA > valB) return sortAsc ? 1 : -1;
     return 0;
@@ -46,7 +57,7 @@ export function HistoryTradesTable({ history }: HistoryTradesTableProps) {
   const winRate = totalTrades > 0 ? (winningTrades.length / totalTrades) * 100 : 0;
   const totalProfit = history.reduce((acc, h) => acc + h.profit + h.swap + h.commission, 0);
 
-  const toggleSort = (field: keyof Mt5HistoryTrade) => {
+  const toggleSort = (field: SortableHistoryField) => {
     if (sortField === field) {
       setSortAsc(!sortAsc);
     } else {
@@ -65,7 +76,9 @@ export function HistoryTradesTable({ history }: HistoryTradesTableProps) {
           </div>
           <div>
             <div className="text-xs text-muted-foreground">{m.totalTrades}</div>
-            <div className="text-lg font-bold text-foreground">{totalTrades} trades</div>
+            <div className="text-lg font-bold text-foreground">
+              {totalTrades} {locale === "vi" ? "lệnh" : "trades"}
+            </div>
           </div>
         </div>
 
@@ -118,7 +131,14 @@ export function HistoryTradesTable({ history }: HistoryTradesTableProps) {
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-border/30 text-muted-foreground uppercase tracking-wider font-semibold">
-              <th className="py-2.5 px-3">{m.ticket}</th>
+              <th
+                className="py-2.5 px-3 cursor-pointer hover:text-foreground"
+                onClick={() => toggleSort("ticket")}
+              >
+                <div className="flex items-center gap-1">
+                  {m.ticket} <ArrowUpDownIcon className="size-3" />
+                </div>
+              </th>
               <th
                 className="py-2.5 px-3 cursor-pointer hover:text-foreground"
                 onClick={() => toggleSort("symbol")}
@@ -131,13 +151,29 @@ export function HistoryTradesTable({ history }: HistoryTradesTableProps) {
               <th className="py-2.5 px-3">{m.volume}</th>
               <th className="py-2.5 px-3">{m.openPrice}</th>
               <th className="py-2.5 px-3">{m.closePrice}</th>
-              <th className="py-2.5 px-3">{m.closeTime}</th>
+              <th
+                className="py-2.5 px-3 cursor-pointer hover:text-foreground"
+                onClick={() => toggleSort("openTime")}
+              >
+                <div className="flex items-center gap-1">
+                  {m.openTime} <ArrowUpDownIcon className="size-3" />
+                </div>
+              </th>
+              <th
+                className="py-2.5 px-3 cursor-pointer hover:text-foreground"
+                onClick={() => toggleSort("closeTime")}
+              >
+                <div className="flex items-center gap-1">
+                  {m.closeTime} <ArrowUpDownIcon className="size-3" />
+                </div>
+              </th>
+              <th className="py-2.5 px-3">{m.duration}</th>
               <th
                 className="py-2.5 px-3 text-right cursor-pointer hover:text-foreground"
                 onClick={() => toggleSort("profit")}
               >
                 <div className="flex items-center justify-end gap-1">
-                  Net P/L <ArrowUpDownIcon className="size-3" />
+                  {m.totalRealizedPnl} <ArrowUpDownIcon className="size-3" />
                 </div>
               </th>
             </tr>
@@ -146,16 +182,17 @@ export function HistoryTradesTable({ history }: HistoryTradesTableProps) {
             {sortedHistory.length === 0 ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={10}
                   className="py-8 text-center text-muted-foreground"
                 >
-                  Không có lịch sử lệnh nào.
+                  {m.noHistory}
                 </td>
               </tr>
             ) : (
               sortedHistory.map((h, idx) => {
                 const netPnl = h.profit + h.swap + h.commission;
                 const isWin = netPnl >= 0;
+                const durationText = formatTradeDuration(h.openTime, h.closeTime, locale === "vi");
 
                 return (
                   <tr
@@ -190,7 +227,13 @@ export function HistoryTradesTable({ history }: HistoryTradesTableProps) {
                       {h.closePrice || "-"}
                     </td>
                     <td className="py-3 px-3 text-muted-foreground text-[11px]">
+                      {h.openTime ? formatToLocalDateTime(h.openTime) : "-"}
+                    </td>
+                    <td className="py-3 px-3 text-muted-foreground text-[11px]">
                       {formatToLocalDateTime(h.closeTime)}
+                    </td>
+                    <td className="py-3 px-3 text-foreground font-mono text-[11px]">
+                      {durationText || "0s"}
                     </td>
                     <td className="py-3 px-3 text-right font-bold">
                       <span

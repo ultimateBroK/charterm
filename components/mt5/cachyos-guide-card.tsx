@@ -9,7 +9,12 @@ import {
   ShieldCheckIcon,
 } from "lucide-react";
 
+import { useI18n } from "@/lib/i18n";
+
 export function CachyOSGuideCard() {
+  const { t } = useI18n();
+  const m = t.mt5Monitor;
+
   return (
     <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs">
       <div className="flex items-center gap-2.5 pb-3 border-b border-border/40">
@@ -18,13 +23,13 @@ export function CachyOSGuideCard() {
         </div>
         <div>
           <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-            Hướng Dẫn Thiết Lập CachyOS (Linux / Wine)
+            {m.guideTitle}
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-500 font-bold uppercase border border-purple-500/20">
               CachyOS / Arch Linux
             </span>
           </h3>
           <p className="text-xs text-muted-foreground">
-            3 bước đơn giản để đồng bộ số dư & lệnh từ MT5 Wine về Web App không tốn phí
+            {m.guideSub}
           </p>
         </div>
       </div>
@@ -38,10 +43,10 @@ export function CachyOSGuideCard() {
             </span>
             <div>
               <h4 className="font-semibold text-foreground">
-                Tải file EA Read-Only Miễn Phí
+                {m.guideStep1Title}
               </h4>
               <p className="text-muted-foreground text-[11px] mt-0.5">
-                Mã nguồn MQL5 chỉ đọc thông tin tài khoản, tuyệt đối không can thiệp lệnh.
+                {m.guideStep1Desc}
               </p>
             </div>
           </div>
@@ -52,7 +57,7 @@ export function CachyOSGuideCard() {
             className="h-8 px-3.5 rounded-xl bg-primary text-primary-foreground font-semibold flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity shrink-0"
           >
             <DownloadIcon className="size-3.5" />
-            <span>Tải MT5_Prop_Monitor_ReadOnly.mq5</span>
+            <span>{m.guideStep1Btn}</span>
           </a>
         </div>
 
@@ -63,13 +68,13 @@ export function CachyOSGuideCard() {
           </span>
           <div>
             <h4 className="font-semibold text-foreground">
-              Bật tính năng WebRequest trên MT5 (Wine CachyOS)
+              {m.guideStep2Title}
             </h4>
             <p className="text-muted-foreground text-[11px] mt-0.5">
-              Mở MT5 trên Wine 👉 vào <code className="bg-muted px-1.5 py-0.5 rounded text-foreground font-mono">Tools → Options → Expert Advisors</code>.
+              {m.guideStep2Desc1}
             </p>
             <p className="text-muted-foreground text-[11px] mt-1">
-              Tích chọn <strong className="text-foreground">"Allow WebRequest for listed URL"</strong> và thêm đường dẫn:
+              {m.guideStep2Desc2}
             </p>
             <div className="mt-1.5 flex items-center gap-2">
               <code className="bg-background px-2.5 py-1 rounded-lg border border-border/60 font-mono text-primary text-[11px]">
@@ -86,13 +91,13 @@ export function CachyOSGuideCard() {
           </span>
           <div>
             <h4 className="font-semibold text-foreground">
-              Copy EA vào thư mục MQL5/Experts & Thả vào Chart
+              {m.guideStep3Title}
             </h4>
             <p className="text-muted-foreground text-[11px] mt-0.5">
-              Trong MT5, bấm <code className="bg-muted px-1.5 py-0.5 rounded text-foreground font-mono">File → Open Data Folder</code>, copy file <code className="text-foreground">MT5_Prop_Monitor_ReadOnly.mq5</code> vào <code className="text-foreground">MQL5/Experts/</code>.
+              {m.guideStep3Desc1}
             </p>
             <p className="text-muted-foreground text-[11px] mt-1">
-              Nhấp chuột phải vào Navigator 👉 Refresh 👉 Kéo EA thả vào 1 biểu đồ bất kỳ. Số dư và lệnh sẽ tự động đồng bộ ngay lập tức!
+              {m.guideStep3Desc2}
             </p>
           </div>
         </div>

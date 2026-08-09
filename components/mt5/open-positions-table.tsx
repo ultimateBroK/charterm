@@ -17,7 +17,7 @@ type OpenPositionsTableProps = {
 };
 
 export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const m = t.mt5Monitor;
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -63,7 +63,7 @@ export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
               {m.openPositionsTitle}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {positions.length} position(s) \\| {m.totalLots}:{" "}
+              {positions.length} {locale === "vi" ? "vị thế" : "position(s)"} | {m.totalLots}:{" "}
               <span className="font-semibold text-foreground">
                 {totalVolume.toFixed(2)} Lot
               </span>

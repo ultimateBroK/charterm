@@ -255,6 +255,7 @@ export type Messages = {
     refreshNow: string;
     off: string;
     tabPositions: string;
+    tabIntegrations: string;
     tabMcp: string;
     tabTelegram: string;
     tabGuide: string;
@@ -289,6 +290,86 @@ export type Messages = {
     propFirmStatus: string;
     closePrice: string;
     closeTime: string;
+    openTime: string;
+    duration: string;
+    realized: string;
+    safe: string;
+    safeMargin: string;
+    warning: string;
+    danger: string;
+    connected: string;
+    liveReal: string;
+    demo: string;
+    noHistory: string;
+    propShieldTitle: string;
+    propShieldBadge: string;
+    propShieldDesc: string;
+    accountStatusSafe: string;
+    accountStatusWarning: string;
+    accountStatusDanger: string;
+    mcpTitle: string;
+    mcpNativeBadge: string;
+    mcpDesc: string;
+    mcpEnableToggle: string;
+    mcpEndpointLabel: string;
+    mcpEndpointHint: string;
+    mcpApiKeyLabel: string;
+    mcpApiKeyPlaceholder: string;
+    mcpApiKeyHint: string;
+    mcpSafetyNotice: string;
+    mcpTestBtn: string;
+    mcpTestingBtn: string;
+    mcpSuccessMsg: string;
+    mcpSuccessDetails: string;
+    mcpErrorMsg: string;
+    mcpErrorDetails: string;
+    mcpConnectionError: string;
+    guideTitle: string;
+    guideSub: string;
+    guideStep1Title: string;
+    guideStep1Desc: string;
+    guideStep1Btn: string;
+    guideStep2Title: string;
+    guideStep2Desc1: string;
+    guideStep2Desc2: string;
+    guideStep3Title: string;
+    guideStep3Desc1: string;
+    guideStep3Desc2: string;
+    tgHeaderTitle: string;
+    tgHeaderDesc: string;
+    tgBotTokenLabel: string;
+    tgBotTokenHint: string;
+    tgChatIdLabel: string;
+    tgChatIdHint: string;
+    tgEnableToggle: string;
+    tgLangLabel: string;
+    tgTestBtn: string;
+    tgTestingBtn: string;
+    tgPositionsBtn: string;
+    tgPositionsLoading: string;
+    tgSnapshotBtn: string;
+    tgSnapshotLoading: string;
+    tgTestSuccess: string;
+    tgTestFail: string;
+    tgPositionsSuccess: string;
+    tgPositionsFail: string;
+    tgSnapshotSuccess: string;
+    tgSnapshotFail: string;
+    tgSectionEvents: string;
+    tgNotifyOpening: string;
+    tgNotifyClosing: string;
+    tgNotifySlMod: string;
+    tgNotifyTpMod: string;
+    tgMarginThreshold: string;
+    tgSectionDisplay: string;
+    tgShowEmoji: string;
+    tgShowVolume: string;
+    tgShowStopLoss: string;
+    tgShowTakeProfit: string;
+    tgShowTradeId: string;
+    tgShowComment: string;
+    tgShowAccountSummaryOnClose: string;
+    tgShowTotalAccountPnl: string;
   };
   overview: {
     title: string;
@@ -882,13 +963,14 @@ const en: Messages = {
       "Statistical projection based on linear regression. Not financial advice.",
   },
   mt5Monitor: {
-    title: "MT5 Prop Monitor",
+    title: "MT5 Monitor",
     description: "Monitor MT5 account status, balance, open positions & Telegram alerts without running the desktop app on CachyOS.",
     readOnlyBadge: "100% Read-Only Safe",
     autoRefresh: "Auto refresh",
     refreshNow: "Refresh",
     off: "Off",
     tabPositions: "Open Positions",
+    tabIntegrations: "MCP & Telegram Alerts",
     tabMcp: "MT5 Native MCP Server",
     tabTelegram: "Telegram Bot Alerts",
     tabGuide: "MQL5 EA Guide (Fallback)",
@@ -923,6 +1005,86 @@ const en: Messages = {
     propFirmStatus: "Prop Firm Health",
     closePrice: "Close Price",
     closeTime: "Close Time",
+    openTime: "Open Time",
+    duration: "Duration",
+    realized: "Realized",
+    safe: "Safe",
+    safeMargin: "9999.0% (Safe)",
+    warning: "Warning",
+    danger: "Danger",
+    connected: "MT5 MCP Direct Connected (Latency ~12ms)",
+    liveReal: "LIVE REAL",
+    demo: "DEMO",
+    noHistory: "No trade history found.",
+    propShieldTitle: "Prop Shield & Risk Safeguard",
+    propShieldBadge: "100% Passive Read-Only",
+    propShieldDesc: "Monitor drawdown limits to safeguard your prop firm account.",
+    accountStatusSafe: "ACCOUNT SAFE",
+    accountStatusWarning: "DRAWDOWN WARNING",
+    accountStatusDanger: "BREACH DANGER",
+    mcpTitle: "MT5 Native MCP Server Connection (Model Context Protocol)",
+    mcpNativeBadge: "MT5 Native Direct",
+    mcpDesc: "No MQL5 EA or WebRequest needed! Reads data directly from MT5 internal MCP port.",
+    mcpEnableToggle: "Enable MT5 MCP Client:",
+    mcpEndpointLabel: "Address / Endpoint URL",
+    mcpEndpointHint: "MCP URL displayed in MT5 Options 👉 MCP tab.",
+    mcpApiKeyLabel: "API Key",
+    mcpApiKeyPlaceholder: "Paste API Key shown in MT5 MCP tab...",
+    mcpApiKeyHint: "Copy the API Key code from MT5 Options 👉 MCP tab.",
+    mcpSafetyNotice: "100% Safe — Direct local connection on your CachyOS machine",
+    mcpTestBtn: "Test MT5 MCP Connection",
+    mcpTestingBtn: "Testing Connection...",
+    mcpSuccessMsg: "Successfully connected to MT5 MCP Server! ({server})",
+    mcpSuccessDetails: "Account #{login} ({broker}) - Balance: ${balance}",
+    mcpErrorMsg: "Failed to connect to MT5 MCP Server.",
+    mcpErrorDetails: "Please ensure 'Enable internal server' is checked in MT5 Options -> MCP.",
+    mcpConnectionError: "API Connection Error.",
+    guideTitle: "CachyOS Setup Guide (Linux / Wine)",
+    guideSub: "3 simple steps to sync balance & trades from MT5 Wine to Web App for free",
+    guideStep1Title: "Download Free Read-Only EA File",
+    guideStep1Desc: "MQL5 source code only reads account info, strictly no trade execution.",
+    guideStep1Btn: "Download MT5_Monitor_ReadOnly.mq5",
+    guideStep2Title: "Enable WebRequest in MT5 (Wine CachyOS)",
+    guideStep2Desc1: "Open MT5 on Wine 👉 go to Tools → Options → Expert Advisors.",
+    guideStep2Desc2: "Check 'Allow WebRequest for listed URL' and add URL:",
+    guideStep3Title: "Copy EA to MQL5/Experts & Drop onto Chart",
+    guideStep3Desc1: "In MT5, click File → Open Data Folder, copy file MT5_Prop_Monitor_ReadOnly.mq5 to MQL5/Experts/.",
+    guideStep3Desc2: "Right-click Navigator 👉 Refresh 👉 Drag EA onto any chart. Balance & trades will sync immediately!",
+    tgHeaderTitle: "Telegram Bot Alerts Configuration",
+    tgHeaderDesc: "Instant notifications for trade execution, SL/TP modifications, and margin alerts via Telegram Bot.",
+    tgBotTokenLabel: "Telegram Bot Token",
+    tgBotTokenHint: "Created via @BotFather on Telegram.",
+    tgChatIdLabel: "Chat ID / Channel ID",
+    tgChatIdHint: "Personal Chat ID or Group/Channel ID (e.g. -100xxxxxxxxxx).",
+    tgEnableToggle: "Enable Telegram Alerts:",
+    tgLangLabel: "Notification Language:",
+    tgTestBtn: "Test Message",
+    tgTestingBtn: "Sending...",
+    tgPositionsBtn: "Send Open Positions",
+    tgPositionsLoading: "Sending...",
+    tgSnapshotBtn: "Send Full Snapshot",
+    tgSnapshotLoading: "Sending...",
+    tgTestSuccess: "Test message sent successfully to Telegram!",
+    tgTestFail: "Failed to send test message. Please check Bot Token & Chat ID.",
+    tgPositionsSuccess: "Open positions summary sent to Telegram!",
+    tgPositionsFail: "Failed to send open positions summary.",
+    tgSnapshotSuccess: "Full account snapshot sent to Telegram!",
+    tgSnapshotFail: "Failed to send account snapshot.",
+    tgSectionEvents: "Event Notification Toggles",
+    tgNotifyOpening: "Notify on trade opening",
+    tgNotifyClosing: "Notify on trade closing",
+    tgNotifySlMod: "Notify on Stop Loss changes",
+    tgNotifyTpMod: "Notify on Take Profit changes",
+    tgMarginThreshold: "Margin Warning Threshold (%)",
+    tgSectionDisplay: "Message Display Settings",
+    tgShowEmoji: "Show icons & emojis",
+    tgShowVolume: "Show trade volume (Lot)",
+    tgShowStopLoss: "Show Stop Loss (SL)",
+    tgShowTakeProfit: "Show Take Profit (TP)",
+    tgShowTradeId: "Show Ticket ID (#id)",
+    tgShowComment: "Show trade comment",
+    tgShowAccountSummaryOnClose: "Show Account Summary on Close",
+    tgShowTotalAccountPnl: "Show Total Account P/L",
   },
   overview: {
     title: "Command desk",
@@ -1522,13 +1684,14 @@ const vi: Messages = {
       "Dự báo thống kê theo mô hình hồi quy. Không phải tư vấn tài chính.",
   },
   mt5Monitor: {
-    title: "Tài Khoản MT5 (Prop Monitor)",
+    title: "Tài Khoản MT5",
     description: "Theo dõi số dư, trạng thái vị thế & thông báo Telegram cho tài khoản MT5 trên CachyOS không cần mở ứng dụng.",
     readOnlyBadge: "100% Read-Only Safe",
     autoRefresh: "Tự động làm mới",
     refreshNow: "Làm mới",
     off: "Tắt",
     tabPositions: "Vị Thế Đang Mở",
+    tabIntegrations: "Cấu Hình MCP & Telegram",
     tabMcp: "Kết Nối MT5 Native MCP Server",
     tabTelegram: "Cấu Hình Telegram Alerts",
     tabGuide: "Hướng Dẫn EA MQL5 (Dự phòng)",
@@ -1563,6 +1726,86 @@ const vi: Messages = {
     propFirmStatus: "Trạng Thái Sức Khỏe Quỹ",
     closePrice: "Giá Đóng",
     closeTime: "Thời Gian Đóng",
+    openTime: "Thời Gian Mở",
+    duration: "Thời Gian Giữ",
+    realized: "Đã chốt",
+    safe: "An Toàn",
+    safeMargin: "9999.0% (An Toàn)",
+    warning: "Cảnh Báo",
+    danger: "Nguy Hiểm",
+    connected: "Đã kết nối MT5 MCP Direct (Độ trễ ~12ms)",
+    liveReal: "TÀI KHOẢN THẬT",
+    demo: "DEMO",
+    noHistory: "Không có lịch sử lệnh nào.",
+    propShieldTitle: "Bảo Vệ Tài Khoản Quỹ (Prop Shield)",
+    propShieldBadge: "100% Đọc Thụ Động An Toàn",
+    propShieldDesc: "Theo dõi hạn mức sụt giảm tài khoản (Drawdown Safeguard) để bảo vệ tài khoản quỹ của bạn.",
+    accountStatusSafe: "TÀI KHOẢN AN TOÀN",
+    accountStatusWarning: "CẢNH BÁO SỤT GIẢM (WARNING)",
+    accountStatusDanger: "NGUY HIỂM BREACH PHẠM QUY",
+    mcpTitle: "Kết Nối Qua MT5 Native MCP Server (Model Context Protocol)",
+    mcpNativeBadge: "Chính Hãng MT5 Native",
+    mcpDesc: "Không cần cài EA MQL5, không cần WebRequest! Đọc trực tiếp dữ liệu từ cổng MCP nội bộ của MT5.",
+    mcpEnableToggle: "Bật MT5 MCP Client:",
+    mcpEndpointLabel: "Địa chỉ / Endpoint URL",
+    mcpEndpointHint: "Đường dẫn MCP hiển thị trong tab Options 👉 MCP của MT5.",
+    mcpApiKeyLabel: "Mã API Key",
+    mcpApiKeyPlaceholder: "Dán API Key hiển thị ở tab MCP...",
+    mcpApiKeyHint: "Sao chép mã API Key trong tab Options 👉 MCP của MT5 dán vào đây.",
+    mcpSafetyNotice: "An toàn 100% — Kết nối trực tiếp trên máy CachyOS của bạn",
+    mcpTestBtn: "Kiểm Tra Kết Nối MT5 MCP",
+    mcpTestingBtn: "Đang thử kết nối...",
+    mcpSuccessMsg: "Kết nối thành công với MT5 MCP Server! ({server})",
+    mcpSuccessDetails: "Tài khoản #{login} ({broker}) - Số dư: ${balance}",
+    mcpErrorMsg: "Không thể kết nối đến MT5 MCP Server.",
+    mcpErrorDetails: "Hãy đảm bảo bạn đã tích chọn 'Enable internal server' trong phần Options -> MCP của MT5.",
+    mcpConnectionError: "Lỗi kết nối API.",
+    guideTitle: "Hướng Dẫn Thiết Lập CachyOS (Linux / Wine)",
+    guideSub: "3 bước đơn giản để đồng bộ số dư & lệnh từ MT5 Wine về Web App không tốn phí",
+    guideStep1Title: "Tải file EA Read-Only Miễn Phí",
+    guideStep1Desc: "Mã nguồn MQL5 chỉ đọc thông tin tài khoản, tuyệt đối không can thiệp lệnh.",
+    guideStep1Btn: "Tải MT5_Monitor_ReadOnly.mq5",
+    guideStep2Title: "Bật tính năng WebRequest trên MT5 (Wine CachyOS)",
+    guideStep2Desc1: "Mở MT5 trên Wine 👉 vào Tools → Options → Expert Advisors.",
+    guideStep2Desc2: "Tích chọn 'Allow WebRequest for listed URL' và thêm đường dẫn:",
+    guideStep3Title: "Copy EA vào thư mục MQL5/Experts & Thả vào Chart",
+    guideStep3Desc1: "Trong MT5, bấm File → Open Data Folder, copy file MT5_Prop_Monitor_ReadOnly.mq5 vào MQL5/Experts/.",
+    guideStep3Desc2: "Nhấp chuột phải vào Navigator 👉 Refresh 👉 Kéo EA thả vào 1 biểu đồ bất kỳ. Số dư và lệnh sẽ tự động đồng bộ ngay lập tức!",
+    tgHeaderTitle: "Cấu Hình Telegram Bot Alerts",
+    tgHeaderDesc: "Nhận thông báo tức thì khi mở/đóng lệnh, dời SL/TP và cảnh báo Margin Level qua Telegram Bot.",
+    tgBotTokenLabel: "Telegram Bot Token",
+    tgBotTokenHint: "Tạo bot qua @BotFather trên Telegram.",
+    tgChatIdLabel: "Chat ID / Channel ID",
+    tgChatIdHint: "ID Chat cá nhân hoặc ID Group/Channel (VD: -100xxxxxxxxxx).",
+    tgEnableToggle: "Bật Telegram Alerts:",
+    tgLangLabel: "Ngôn ngữ tin nhắn:",
+    tgTestBtn: "Gửi Tin Nhắn Thử Nghiệm",
+    tgTestingBtn: "Đang gửi...",
+    tgPositionsBtn: "Báo Cáo Vị Thế Đang Mở",
+    tgPositionsLoading: "Đang gửi...",
+    tgSnapshotBtn: "Gửi Báo Cáo Nhanh (Snapshot)",
+    tgSnapshotLoading: "Đang gửi...",
+    tgTestSuccess: "Đã gửi tin nhắn thử nghiệm thành công tới Telegram!",
+    tgTestFail: "Gửi tin nhắn thất bại. Vui lòng kiểm tra Bot Token & Chat ID.",
+    tgPositionsSuccess: "Đã gửi báo cáo vị thế đang mở tới Telegram!",
+    tgPositionsFail: "Gửi báo cáo vị thế thất bại.",
+    tgSnapshotSuccess: "Đã gửi báo cáo nhanh tài khoản tới Telegram!",
+    tgSnapshotFail: "Gửi báo cáo nhanh thất bại.",
+    tgSectionEvents: "Tùy Chọn Thông Báo Sự Kiện",
+    tgNotifyOpening: "Thông báo khi mở vị thế mới",
+    tgNotifyClosing: "Thông báo khi đóng vị thế",
+    tgNotifySlMod: "Thông báo khi dời Stop Loss (SL)",
+    tgNotifyTpMod: "Thông báo khi dời Take Profit (TP)",
+    tgMarginThreshold: "Ngưỡng Cảnh Báo Margin Level (%)",
+    tgSectionDisplay: "Cấu Hình Hiển Thị Tin Nhắn",
+    tgShowEmoji: "Hiển thị icon & emoji",
+    tgShowVolume: "Hiển thị khối lượng lệnh (Lot)",
+    tgShowStopLoss: "Hiển thị giá Stop Loss (SL)",
+    tgShowTakeProfit: "Hiển thị giá Take Profit (TP)",
+    tgShowTradeId: "Hiển thị Ticket ID (#id)",
+    tgShowComment: "Hiển thị Ghi chú (Comment)",
+    tgShowAccountSummaryOnClose: "Hiển thị Thông tin tài khoản khi đóng lệnh",
+    tgShowTotalAccountPnl: "Hiển thị Tổng P/L tài khoản khi đóng lệnh",
   },
   overview: {
     title: "Command desk",

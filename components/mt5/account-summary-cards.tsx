@@ -92,7 +92,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
               ${account.floatingProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </span>
             <span className="text-xs font-normal text-muted-foreground">
-              Chốt:{" "}
+              {m.realized}:{" "}
               <span className={cn("font-bold", isRealizedProfitable ? "text-emerald-500" : "text-rose-500")}>
                 {isRealizedProfitable ? "+" : ""}${totalRealizedPnl.toFixed(2)}
               </span>
@@ -176,7 +176,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           >
             {account.marginLevel > 0
               ? `${account.marginLevel.toFixed(1)}%`
-              : "9999.0% (An Toàn)"}
+              : m.safeMargin}
           </div>
           <div className="mt-2 w-full bg-muted/60 rounded-full h-2 overflow-hidden">
             <div
