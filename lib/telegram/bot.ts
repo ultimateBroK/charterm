@@ -517,8 +517,98 @@ export function formatOpenPositionsSummaryMessage(
 }
 
 /**
- * Format a test notification.
+ * Format full account snapshot for manual push notification.
+ * Includes account metrics, open positions summary, and recent history.
  */
+export function formatAccountSnapshotMessage(
+  config: TelegramNotificationConfig,
+  account: Mt5AccountSummary,
+  positions: Mt5Position[],
+  history: Mt5HistoryTrade[]
+): string {
+  const isVi = config.language === "vi";
+  const emoji = config.showEmoji ? "📊 🏦 " : "";
+  const now = formatToLocalDateTime(new Date().toISOString());
+
+  const floatSign = account.floatingProfit >= 0 ? "\\+" : "\\-";
+  const floatAbs = Math.abs(account.floatingProfit).toFixed(2);
+  const floatEmoji = account.floatingProfit >= 0 ? "🟩" : "🟥";
+
+  const marginLvl = account.marginLevel ?? 0;
+  const marginEmoji = marginLvl > 200 ? "🟢" : marginLvl > 100 ? "🟡" : "🔴";
+
+  let lines: string[] = [];
+  lines.push(`${emoji}*${escapeMarkdownV2(isVi ? "BÁO CÁO NHANH TÀI KHOẢN MT5" : "MT5 ACCOUNT SNAPSHOT")}*`);
+  lines.push(`_${escapeMarkdownV2(now)}_`);
+  lines.push("");
+
+  // === ACCOUNT METRICS ===
+  lines.push(`*${escapeMarkdownV2(isVi ? "📋 THÔNG TIN TÀI KHOẢN" : "📋 ACCOUNT INFO")}*`);
+  lines.push(`• *Account:* \\#${escapeMarkdownV2(account.login)}${account.name ? ` \\(${escapeMarkdownV2(account.name)}\\)` : ""}`);
+  lines.push(`• *Broker/Server:* ${escapeMarkdownV2(account.broker || "—")} \\/ ${escapeMarkdownV2(account.server || "—")}`);
+  lines.push(`• *Currency:* ${escapeMarkdownV2(account.currency || "USD")} \\| *Leverage:* 1\\:${escapeMarkdownV2(account.leverage ?? 100)}`);
+  lines.push("");
+
+  lines.push(`*${escapeMarkdownV2(isVi ? "💰 SỐ DƯ & EQUITY" : "💰 BALANCE & EQUITY")}*`);
+  lines.push(`• *Balance:* $${escapeMarkdownV2(account.balance.toFixed(2))}`);
+  lines.push(`• *Equity:* $${escapeMarkdownV2(account.equity.toFixed(2))}`);
+  lines.push(`• *Floating P/L:* ${floatEmoji} *${floatSign}$${escapeMarkdownV2(floatAbs)}*`);
+  lines.push(`• *Free Margin:* $${escapeMarkdownV2(account.freeMargin.toFixed(2))}`);
+  lines.push(`• *Margin Level:* ${marginEmoji} ${escapeMarkdownV2(marginLvl.toFixed(2))}\\%`);
+
+  if (account.totalRealizedProfit !== undefined) {
+    const realSign = account.totalRealizedProfit >= 0 ? "\\+" : "\\-";
+    const realAbs = Math.abs(account.totalRealizedProfit).toFixed(2);
+    const realEmoji = account.totalRealizedProfit >= 0 ? "🟩" : "🟥";
+    lines.push(`• *Realized P/L:* ${realEmoji} *${realSign}$${escapeMarkdownV2(realAbs)}*`);
+  }
+  lines.push("");
+
+  // === OPEN POSITIONS ===
+  lines.push(`*${escapeMarkdownV2(isVi ? `📂 VỊ THẾ ĐANG MỞ (${positions.length})` : `📂 OPEN POSITIONS (${positions.length})`)}*`);
+
+  if (positions.length === 0) {
+    lines.push(`_${escapeMarkdownV2(isVi ? "Không có vị thế nào." : "No open positions.")}_`);
+  } else {
+    positions.forEach((p, idx) => {
+      const pEmoji = p.type === "BUY" ? "🟢" : "🔴";
+      const pnlStr =
+        p.profit >= 0
+          ? `\\+$${escapeMarkdownV2(p.profit.toFixed(2))}`
+          : `\\-$${escapeMarkdownV2(Math.abs(p.profit).toFixed(2))}`;
+      const slStr = p.sl > 0 ? escapeMarkdownV2(p.sl) : escapeMarkdownV2(isVi ? "—" : "—");
+      const tpStr = p.tp > 0 ? escapeMarkdownV2(p.tp) : escapeMarkdownV2(isVi ? "—" : "—");
+      lines.push(
+        `${idx + 1}\\. ${pEmoji} *${escapeMarkdownV2(p.symbol)}* ${escapeMarkdownV2(p.type)} ${escapeMarkdownV2(p.volume)}L @ ${escapeMarkdownV2(p.openPrice)} \\| SL: ${slStr} TP: ${tpStr} \\| PnL: *${pnlStr}*`
+      );
+    });
+  }
+
+  // === RECENT HISTORY (last 5) ===
+  const recentHistory = [...history].slice(-5).reverse();
+  if (recentHistory.length > 0) {
+    lines.push("");
+    lines.push(`*${escapeMarkdownV2(isVi ? `📜 LỊCH SỬ GẦN ĐÂY (${recentHistory.length} lệnh)` : `📜 RECENT HISTORY (${recentHistory.length})`)}*`);
+    recentHistory.forEach((h, idx) => {
+      const hEmoji = h.type === "BUY" ? "🟢" : "🔴";
+      const netP = (h.profit || 0) + (h.swap || 0) + (h.commission || 0);
+      const isBreakeven = Math.abs(netP) < 0.005;
+      const isWin = netP >= 0.005;
+      const resultEmoji = isBreakeven ? "⚪" : isWin ? "✅" : "❌";
+      const pnlStr = isBreakeven
+        ? `$0\\.00`
+        : isWin
+        ? `\\+$${escapeMarkdownV2(netP.toFixed(2))}`
+        : `\\-$${escapeMarkdownV2(Math.abs(netP).toFixed(2))}`;
+      lines.push(
+        `${idx + 1}\\. ${hEmoji} ${resultEmoji} *${escapeMarkdownV2(h.symbol)}* ${escapeMarkdownV2(h.type)} ${escapeMarkdownV2(h.volume)}L \\| *${pnlStr}* \\(ID: \\#${escapeMarkdownV2(h.ticket)}\\)`
+      );
+    });
+  }
+
+  return lines.join("\n");
+}
+
 export function formatTestMessage(config: TelegramNotificationConfig): string {
   const isVi = config.language === "vi";
   const emoji = config.showEmoji ? "🚀 🔔 " : "";

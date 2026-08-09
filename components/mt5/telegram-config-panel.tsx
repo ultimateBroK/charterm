@@ -12,6 +12,7 @@ import {
   GlobeIcon,
   ShieldAlertIcon,
   ListOrderedIcon,
+  LayoutDashboardIcon,
 } from "lucide-react";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
@@ -39,6 +40,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
   });
   const [testLoading, setTestLoading] = useState(false);
   const [positionsLoading, setPositionsLoading] = useState(false);
+  const [snapshotLoading, setSnapshotLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
     text: string;
@@ -133,6 +135,37 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       });
     } finally {
       setPositionsLoading(false);
+    }
+  };
+
+  const handleSendAccountSnapshot = async () => {
+    setSnapshotLoading(true);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/telegram/send-account-snapshot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(config),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatusMessage({
+          type: "success",
+          text: "Đã đẩy báo cáo tài khoản MT5 lên Telegram!",
+        });
+      } else {
+        setStatusMessage({
+          type: "error",
+          text: data.error || "Không thể gửi báo cáo tài khoản.",
+        });
+      }
+    } catch (err: any) {
+      setStatusMessage({
+        type: "error",
+        text: err?.message || "Lỗi kết nối.",
+      });
+    } finally {
+      setSnapshotLoading(false);
     }
   };
 
@@ -253,7 +286,17 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           className="h-9 px-4 rounded-xl border border-border/60 bg-muted/40 hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
         >
           <ListOrderedIcon className="size-3.5 text-primary" />
-          {positionsLoading ? "Đang gửi..." : "Gửi danh sách vị thế đang mở ngay"}
+          {positionsLoading ? "Đang gửi..." : "Gửi danh sách vị thế đang mở"}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleSendAccountSnapshot}
+          disabled={snapshotLoading || !config.botToken || !config.chatId}
+          className="h-9 px-4 rounded-xl border border-border/60 bg-violet-500/10 hover:bg-violet-500/20 text-violet-500 border-violet-500/30 text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
+        >
+          <LayoutDashboardIcon className="size-3.5" />
+          {snapshotLoading ? "Đang gửi..." : "Đẩy báo cáo tài khoản lên Telegram"}
         </button>
       </div>
 
