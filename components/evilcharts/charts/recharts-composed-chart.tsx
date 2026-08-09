@@ -837,6 +837,11 @@ const CustomBar = ({
     />
   ) : null;
 
+  const realY = height < 0 ? y + height : y;
+  const realX = width < 0 ? x + width : x;
+  const absHeight = Math.abs(height);
+  const absWidth = Math.abs(width);
+
   if (variant === "stripped") {
     return (
       <g style={cursorStyle} onClick={onClick}>
@@ -846,8 +851,8 @@ const CustomBar = ({
           opacity={fillOpacity}
           className="transition-opacity duration-200"
         >
-          <rect x={x} y={y} width={width} height={height} fill={getFill()} />
-          <rect x={x} y={y} width={width} height={2} fill={`url(#${id}-bar-colors)`} />
+          <rect x={realX} y={realY} width={absWidth} height={absHeight} fill={getFill()} />
+          <rect x={realX} y={realY} width={absWidth} height={2} fill={`url(#${id}-bar-colors)`} />
         </motion.g>
         {hitArea}
       </g>
@@ -858,10 +863,10 @@ const CustomBar = ({
     <g style={cursorStyle} onClick={onClick}>
       <motion.g {...grow}>
         <rect
-          x={x}
-          y={y}
-          width={width}
-          height={height}
+          x={realX}
+          y={realY}
+          width={absWidth}
+          height={absHeight}
           rx={barRadius}
           ry={barRadius}
           fill={getFill()}

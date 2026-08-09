@@ -644,15 +644,18 @@ const CustomBar = (props: CustomBarProps) => {
   // Stripped bars round only their top corners; every other variant rounds all four
   const radius: RectRadius = isStripped ? [barRadius, barRadius, 0, 0] : barRadius;
 
+  const realY = height < 0 ? y + height : y;
+  const realX = width < 0 ? x + width : x;
+
   // The visible, painted bar — plus the stripped variant's solid top strip
   const visibleBar = (
     <>
       <Rectangle
-        x={x}
-        y={y}
+        x={realX}
+        y={realY}
         width={width}
         opacity={fillOpacity}
-        height={Math.max(0, height - 3)}
+        height={Math.max(0, Math.abs(height) - 3)}
         radius={radius}
         fill={fill}
         filter={filter}
