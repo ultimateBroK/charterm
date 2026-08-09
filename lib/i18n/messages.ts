@@ -251,6 +251,8 @@ export type Messages = {
     title: string;
     description: string;
     readOnlyBadge: string;
+    mcpDirectBadge: string;
+    disconnectedBadge: string;
     autoRefresh: string;
     refreshNow: string;
     off: string;
@@ -340,7 +342,10 @@ export type Messages = {
     tgBotTokenLabel: string;
     tgBotTokenHint: string;
     tgChatIdLabel: string;
+    tgChatIdsLabel: string;
     tgChatIdHint: string;
+    tgAddChatId: string;
+    tgRemoveChatId: string;
     tgEnableToggle: string;
     tgLangLabel: string;
     tgTestBtn: string;
@@ -966,6 +971,8 @@ const en: Messages = {
     title: "MT5 Monitor",
     description: "Monitor MT5 account status, balance, open positions & Telegram alerts without running the desktop app on CachyOS.",
     readOnlyBadge: "100% Read-Only Safe",
+    mcpDirectBadge: "MT5 Native MCP Direct",
+    disconnectedBadge: "MT5 MCP Disconnected",
     autoRefresh: "Auto refresh",
     refreshNow: "Refresh",
     off: "Off",
@@ -1055,7 +1062,10 @@ const en: Messages = {
     tgBotTokenLabel: "Telegram Bot Token",
     tgBotTokenHint: "Created via @BotFather on Telegram.",
     tgChatIdLabel: "Chat ID / Channel ID",
-    tgChatIdHint: "Personal Chat ID or Group/Channel ID (e.g. -100xxxxxxxxxx).",
+    tgChatIdsLabel: "Telegram Chat & Channel IDs (Multi-Channel)",
+    tgChatIdHint: "Personal Chat ID or Group/Channel ID (e.g. 987654321, -100xxxxxxxxxx, or @channel_name).",
+    tgAddChatId: "Add Channel / Group Chat ID",
+    tgRemoveChatId: "Remove",
     tgEnableToggle: "Enable Telegram Alerts:",
     tgLangLabel: "Notification Language:",
     tgTestBtn: "Test Message",
@@ -1687,6 +1697,8 @@ const vi: Messages = {
     title: "Tài Khoản MT5",
     description: "Theo dõi số dư, trạng thái vị thế & thông báo Telegram cho tài khoản MT5 trên CachyOS không cần mở ứng dụng.",
     readOnlyBadge: "100% Read-Only Safe",
+    mcpDirectBadge: "Kết Nối MT5 Native MCP",
+    disconnectedBadge: "Mất Kết Nối MT5 MCP",
     autoRefresh: "Tự động làm mới",
     refreshNow: "Làm mới",
     off: "Tắt",
@@ -1776,7 +1788,10 @@ const vi: Messages = {
     tgBotTokenLabel: "Telegram Bot Token",
     tgBotTokenHint: "Tạo bot qua @BotFather trên Telegram.",
     tgChatIdLabel: "Chat ID / Channel ID",
-    tgChatIdHint: "ID Chat cá nhân hoặc ID Group/Channel (VD: -100xxxxxxxxxx).",
+    tgChatIdsLabel: "Danh sách Chat ID & Channel ID (Bắn nhiều kênh)",
+    tgChatIdHint: "ID Chat cá nhân hoặc ID Group/Channel (VD: 987654321, -100xxxxxxxxxx, hoặc @ten_channel).",
+    tgAddChatId: "Thêm Chat ID / Channel ID",
+    tgRemoveChatId: "Xóa",
     tgEnableToggle: "Bật Telegram Alerts:",
     tgLangLabel: "Ngôn ngữ tin nhắn:",
     tgTestBtn: "Gửi Tin Nhắn Thử Nghiệm",

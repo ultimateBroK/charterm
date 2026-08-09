@@ -57,9 +57,14 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
     try {
       const url = new URL("/api/mt5/account", window.location.href);
       url.searchParams.set("mcpEndpoint", config.endpoint);
-      url.searchParams.set("apiKey", config.apiKey);
 
-      const res = await fetch(url.toString());
+      // API key via header, never in the URL
+      const headers: Record<string, string> = {};
+      if (config.apiKey) {
+        headers["x-mcp-api-key"] = config.apiKey;
+      }
+
+      const res = await fetch(url.toString(), { headers });
       const data = await res.json();
 
       if (data.success && data.source === "mt5-mcp" && data.account) {

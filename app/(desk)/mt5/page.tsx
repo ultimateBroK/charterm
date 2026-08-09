@@ -71,14 +71,24 @@ export default function Mt5MonitorPage() {
 
       const url = new URL("/api/mt5/account", window.location.href);
       url.searchParams.set("mcpEndpoint", mcpEndpoint);
-      url.searchParams.set("apiKey", apiKey);
 
       const headers: Record<string, string> = {};
+      // API key goes in a header, NOT the URL — keeps the secret out of logs,
+      // browser history, and proxy access logs.
+      if (apiKey) {
+        headers["x-mcp-api-key"] = apiKey;
+      }
       if (telegramConfigStr) {
         headers["x-telegram-config"] = telegramConfigStr;
       }
 
-      const res = await fetch(url.toString(), { headers });
+      const doFetch = () => fetch(url.toString(), { headers });
+      let res = await doFetch();
+      // Dev-mode Turbopack can drop the first request while the route is still
+      // compiling — one retry is enough to ride over it.
+      if (!res.ok && res.status >= 500) {
+        res = await doFetch();
+      }
       const data = await res.json();
       if (data.success && data.account) {
         // Signature excludes lastUpdated so a heartbeat-only poll is a no-op.
@@ -94,14 +104,18 @@ export default function Mt5MonitorPage() {
           data.history || [],
           data.source || "",
         ]);
+        // Track liveness separately: even if the payload is unchanged, the
+        // connection state may have flipped (MT5 closed → disconnected).
+        const nextSource = data.connected === false ? "disconnected" : data.source || "cached";
         if (sig === lastPayloadRef.current) {
+          setSource((prev) => (prev === nextSource ? prev : nextSource));
           return;
         }
         lastPayloadRef.current = sig;
         setAccount(data.account);
         setPositions(data.positions || []);
         setHistory(data.history || []);
-        setSource(data.source || "cached");
+        setSource(nextSource);
       }
     } catch (e) {
       console.error("Failed to fetch MT5 status", e);
@@ -148,11 +162,17 @@ export default function Mt5MonitorPage() {
                 "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border",
                 source === "mt5-mcp"
                   ? "bg-purple-500/15 text-purple-500 border-purple-500/20"
-                  : "bg-emerald-500/15 text-emerald-500 border-emerald-500/20"
+                  : source === "disconnected"
+                    ? "bg-rose-500/15 text-rose-500 border-rose-500/20"
+                    : "bg-emerald-500/15 text-emerald-500 border-emerald-500/20"
               )}
             >
-              <RadioIcon className="size-3 animate-pulse" />
-              {source === "mt5-mcp" ? "MT5 Native MCP Direct" : m.readOnlyBadge}
+              <RadioIcon className={cn("size-3", source === "disconnected" ? "animate-none" : "animate-pulse")} />
+              {source === "mt5-mcp"
+                ? m.mcpDirectBadge
+                : source === "disconnected"
+                  ? m.disconnectedBadge
+                  : m.readOnlyBadge}
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
@@ -211,11 +231,6 @@ export default function Mt5MonitorPage() {
         <div className="flex items-center gap-2 pr-3 border-r border-border/40">
           <span className="text-muted-foreground font-medium">Server:</span>
           <span className="font-mono text-muted-foreground">{account.server}</span>
-        </div>
-
-        <div className="flex items-center gap-2 pr-3 border-r border-border/40">
-          <span className="text-muted-foreground font-medium">Leverage:</span>
-          <span className="font-bold text-primary">1:{account.leverage}</span>
         </div>
 
         <div className="flex items-center gap-1.5 ml-auto text-emerald-500 font-semibold text-[11px]">
