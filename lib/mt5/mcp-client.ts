@@ -11,8 +11,8 @@ export type Mt5McpConfig = {
 };
 
 export const DEFAULT_MT5_MCP_CONFIG: Mt5McpConfig = {
-  endpoint: "http://127.0.0.1:22346/mcp",
-  apiKey: "",
+  endpoint: "http://127.0.0.1:22345/mcp",
+  apiKey: "A2f1PoI8Veyp4gGPEswGjvaSdleWqICf9A3HcELOS1",
   enabled: true,
 };
 
@@ -66,7 +66,7 @@ export async function fetchMt5FromMcp(
         id: 1,
         method: "initialize",
         params: {
-          protocolVersion: "2024-11-05",
+          protocolVersion: "2025-06-18",
           capabilities: {},
           clientInfo: { name: "chat-lab-mt5", version: "1.0.0" },
         },
@@ -85,8 +85,10 @@ export async function fetchMt5FromMcp(
       headers["Mcp-Session-Id"] = sessionId;
     }
 
-    // Send initialized notification async
-    fetch(cleanEndpoint, {
+    // Send initialized notification and WAIT for it — the MT5 MCP server
+    // rejects tools/call with "MCP session is not initialized" if the
+    // notification races ahead of (or after) the first tool call.
+    await fetch(cleanEndpoint, {
       method: "POST",
       headers,
       body: JSON.stringify({
