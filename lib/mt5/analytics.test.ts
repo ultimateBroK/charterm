@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { calculateTradingOverview } from "./analytics";
+import type { Mt5HistoryTrade, Mt5Position, Mt5AccountSummary } from "./types";
+
+const ACCOUNT: Mt5AccountSummary = {
+  login: 88492015,
+  broker: "FTMO",
+  server: "FTMO-Demo",
+  currency: "USD",
+  balance: 102450.8,
+  equity: 102450.8,
+  margin: 1850,
+  freeMargin: 100600.8,
+  marginLevel: 553.8,
+  floatingProfit: 2450.8,
+  leverage: 100,
+  isLive: false,
+  lastUpdated: "2026-08-09T12:00:00.000Z",
+};
+
+const trade = (
+  overrides: Partial<Mt5HistoryTrade> & Pick<Mt5HistoryTrade, "ticket" | "profit" | "closeTime">
+): Mt5HistoryTrade => ({
+  symbol: "XAUUSD.x",
+  type: "BUY",
+  volume: 0.1,
+  openPrice: 2400,
+  closePrice: 2410,
+  swap: 0,
+  commission: 0,
+  openTime: "2026-08-08T08:00:00.000Z",
+  ...overrides,
+});
+
+const emptyPositions: Mt5Position[] = [];
+
+describe("calculateTradingOverview", () => {
+  it("computes everything from real history — no mock leakage for 2 trades", () => {
+    const history = [
+      trade({ ticket: 1, profit: 100, closeTime: "2026-08-07T09:00:00.000Z" }), // win
+      trade({ ticket: 2, profit: -40, type: "SELL", closeTime: "2026-08-08T14:30:00.000Z" }), // loss
+    ];
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
+
+    assert.equal(data.netPnL, 60);
+    assert.equal(data.winsCount, 1);
+    assert.equal(data.lossesCount, 1);
+    assert.equal(data.beCount, 0);
+    assert.equal(data.tradingActivity.totalTrades, 2);
+    assert.equal(data.recentTrades.length, 2);
+    // cumulative curve built from the 2 real trades
+    assert.equal(data.cumulativePnl.current, 60);
+    assert.equal(data.dailyPnl.daysCount, 2);
+  });
+
+  it("computes net P&L, win rate, profit factor and R:R from real trades", () => {
+    const history = [
+      trade({ ticket: 1, profit: 200, closeTime: "2026-08-07T09:00:00.000Z" }),
+      trade({ ticket: 2, profit: -50, closeTime: "2026-08-08T10:00:00.000Z" }),
+      trade({ ticket: 3, profit: 150, closeTime: "2026-08-09T11:00:00.000Z" }),
+    ];
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
+
+    assert.equal(data.netPnL, 300);
+    assert.equal(data.winsCount, 2);
+    assert.equal(data.lossesCount, 1);
+    assert.equal(data.winRatePercent, 66.67);
+    assert.equal(data.profitFactor, 350 / 50); // 7
+    // avg win 175, avg loss -50 → R:R 3.5
+    assert.equal(data.avgRealizedRR, 3.5);
+    assert.equal(data.tradingActivity.totalTrades, 3);
+    assert.equal(data.tradingActivity.winningTrades, 2);
+    assert.equal(data.tradingActivity.losingTrades, 1);
+    assert.equal(data.tradingActivity.openTrades, 0);
+  });
+
+  it("derives sessions, weekly distribution, cumulative P&L and daily P&L from close times", () => {
+    const history = [
+      // London session (09:00 UTC), Monday
+      trade({ ticket: 1, profit: 100, closeTime: "2026-08-03T09:00:00.000Z" }),
+      // New York session (14:30 UTC), same Monday
+      trade({ ticket: 2, profit: -40, closeTime: "2026-08-03T14:30:00.000Z" }),
+      // Asia session (03:00 UTC), Tuesday
+      trade({ ticket: 3, profit: 60, closeTime: "2026-08-04T03:00:00.000Z" }),
+    ];
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
+
+    // sessions: london +100, newYork -40, asia +60
+    assert.equal(data.sessions.london.trades, 1);
+    assert.equal(data.sessions.london.profitPercent, 50); // 100/200
+    assert.equal(data.sessions.newYork.profitPercent, -20); // -40/200
+    assert.equal(data.sessions.asia.profitPercent, 30); // 60/200
+    assert.equal(data.sessions.london.type, "PROFIT");
+    assert.equal(data.sessions.newYork.type, "LOSS");
+
+    // weekly: Monday 2 trades, Tuesday 1 trade
+    const monday = data.weeklyDistribution.find((d) => d.day === "Monday");
+    const tuesday = data.weeklyDistribution.find((d) => d.day === "Tuesday");
+    assert.ok(monday);
+    assert.equal(monday.wins, 1);
+    assert.equal(monday.losses, 1);
+    assert.ok(tuesday);
+    assert.equal(tuesday.wins, 1);
+
+    // cumulative: 2 days, +120 total (100 - 40 + 60)
+    assert.equal(data.cumulativePnl.points.length, 2);
+    assert.equal(data.cumulativePnl.current, 120);
+    assert.equal(data.cumulativePnl.period, 120);
+    assert.equal(data.dailyPnl.daysCount, 2);
+    assert.equal(data.dailyPnl.points.length, 2);
+  });
+
+  it("returns the mock fallback only when history is empty", () => {
+    const empty = calculateTradingOverview([], emptyPositions, ACCOUNT);
+    assert.equal(empty.netPnL, 12.0); // DEFAULT_MOCK_OVERVIEW signature value
+    assert.equal(empty.winsCount, 9);
+  });
+
+  it("computes streaks, performance overview and long/short stats from sequence", () => {
+    const history = [
+      trade({ ticket: 1, profit: 10, openTime: "2026-08-01T08:00:00.000Z", closeTime: "2026-08-01T09:00:00.000Z" }),
+      trade({ ticket: 2, profit: 20, openTime: "2026-08-01T10:00:00.000Z", closeTime: "2026-08-01T11:00:00.000Z" }),
+      trade({ ticket: 3, profit: -30, openTime: "2026-08-01T12:00:00.000Z", closeTime: "2026-08-01T13:00:00.000Z" }),
+      trade({ ticket: 4, profit: 40, openTime: "2026-08-01T14:00:00.000Z", closeTime: "2026-08-01T15:00:00.000Z" }),
+    ];
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
+
+    assert.equal(data.streaksAndPatterns.maxWinStreak, 2);
+    assert.equal(data.streaksAndPatterns.maxLossStreak, 1);
+    assert.equal(data.performanceOverview.bestTrade, 40);
+    assert.equal(data.performanceOverview.worstTrade, -30);
+    assert.equal(data.longShortStats.win.totalWinners, 3);
+    assert.equal(data.longShortStats.loss.totalLosers, 1);
+    assert.equal(data.longShortStats.win.avgWinDuration, "1h 00m");
+    assert.equal(data.recentTrades.length, 4);
+    assert.equal(data.recentTrades[0].symbol, "XAUUSD.x");
+  });
+
+  it("aggregates radars (weekday, session, pairs) from real data", () => {
+    const history = [
+      trade({ ticket: 1, symbol: "XAUUSD.x", profit: 80, closeTime: "2026-08-03T09:00:00.000Z" }), // Monday London
+      trade({ ticket: 2, symbol: "EURUSD", profit: -20, closeTime: "2026-08-03T15:00:00.000Z" }), // Monday NY
+      trade({ ticket: 3, symbol: "XAUUSD.x", profit: 40, closeTime: "2026-08-04T04:00:00.000Z" }), // Tuesday Asia
+    ];
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
+
+    assert.equal(data.radars.weekday.data.length, 7);
+    const monday = data.radars.weekday.data.find((d) => d.label === "Monday");
+    assert.ok(monday);
+    // Monday pnl = 80 + (-20) = 60; abs total = 140 → share = 42.86%
+    assert.equal(monday.value, 42.86);
+    assert.ok(data.radars.session.data.length >= 3);
+    assert.equal(data.radars.pairs.data.length, 2);
+    const xau = data.radars.pairs.data.find((d) => d.label === "XAUUSD.x");
+    assert.ok(xau);
+    assert.equal(xau.value, Math.abs(Math.round(((80 + 40) / 140) * 100 * 100) / 100));
+  });
+});
