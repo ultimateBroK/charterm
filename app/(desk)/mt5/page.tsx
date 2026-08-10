@@ -45,13 +45,23 @@ export default function Mt5MonitorPage() {
   const [source, setSource] = useState<string>("demo");
   const [activeEndpoint, setActiveEndpoint] = useState<string>("");
 
+  useEffect(() => {
+    try {
+      const savedRefresh = localStorage.getItem("chat-lab:mt5-auto-refresh");
+      if (savedRefresh !== null) {
+        const parsed = parseFloat(savedRefresh);
+        if (!isNaN(parsed) && parsed >= 0) setAutoRefreshSec(parsed);
+      }
+    } catch (e) {}
+  }, []);
+
   // Lazy guard: track a signature of the last rendered payload. If a poll
   // returns identical data (only `lastUpdated` differs), skip setState so React
   // never re-renders the 9 charts for no-ops.
   const lastPayloadRef = useRef<string>("");
 
-  const fetchMt5Status = useCallback(async () => {
-    setLoading(true);
+  const fetchMt5Status = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       let mcpEndpoint = "http://127.0.0.1:22346/mcp";
       let apiKey = "";
@@ -119,12 +129,12 @@ export default function Mt5MonitorPage() {
     } catch (e) {
       console.error("Failed to fetch MT5 status", e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchMt5Status();
+    fetchMt5Status(false);
   }, [fetchMt5Status]);
 
   // Auto-refresh interval — lazy: polls fast while the tab is visible, drops to
@@ -135,7 +145,7 @@ export default function Mt5MonitorPage() {
     const start = () => {
       clearInterval(timer);
       timer = setInterval(() => {
-        fetchMt5Status();
+        fetchMt5Status(true);
       }, document.hidden ? 5000 : autoRefreshSec * 1000);
     };
     const onVisibility = () => start();
@@ -195,7 +205,13 @@ export default function Mt5MonitorPage() {
         <div className="flex items-center gap-2">
           <Select
             value={String(autoRefreshSec)}
-            onValueChange={(val) => setAutoRefreshSec(Number(val))}
+            onValueChange={(val) => {
+              const num = Number(val);
+              setAutoRefreshSec(num);
+              try {
+                localStorage.setItem("chat-lab:mt5-auto-refresh", String(num));
+              } catch (e) {}
+            }}
           >
             <SelectTrigger className="h-9 px-3 gap-2 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-xs font-medium text-muted-foreground hover:text-foreground transition-all focus:ring-0 shadow-xs cursor-pointer">
               <span className="text-muted-foreground font-normal">{m.autoRefresh}:</span>
@@ -214,7 +230,7 @@ export default function Mt5MonitorPage() {
 
           <button
             type="button"
-            onClick={fetchMt5Status}
+            onClick={() => fetchMt5Status(false)}
             disabled={loading}
             className="h-9 px-3.5 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs disabled:opacity-50 cursor-pointer active:scale-95"
           >
