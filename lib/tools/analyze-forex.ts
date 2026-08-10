@@ -435,7 +435,7 @@ export const analyzeForexTool = tool({
         ? `emaWarnings=${emaPack.warnings.join(";")}`
         : null,
       classicPack
-        ? `RSI=${classicPack.rsi.value}(${classicPack.rsi.zone}) MACD=${classicPack.macd.macd}/sig=${classicPack.macd.signal}/hist=${classicPack.macd.histogram} cross=${classicPack.macd.cross} ADX=${classicPack.adx.adx}(+DI=${classicPack.adx.plusDi}/-DI=${classicPack.adx.minusDi}) strength=${classicPack.adx.strength} bias=${classicPack.adx.bias} ATR=${classicPack.atr.value}(${classicPack.atr.pct}%) BB=[${classicPack.bollinger.lower},${classicPack.bollinger.middle},${classicPack.bollinger.upper}] %B=${classicPack.bollinger.percentB} pos=${classicPack.bollinger.position}`
+        ? `RSI=${classicPack.rsi.value}(${classicPack.rsi.zone}) MACD=${classicPack.macd.macd}/sig=${classicPack.macd.signal}/hist=${classicPack.macd.histogram} cross=${classicPack.macd.cross} ADX=${classicPack.adx.adx}(+DI=${classicPack.adx.plusDi}/-DI=${classicPack.adx.minusDi}) strength=${classicPack.adx.strength} bias=${classicPack.adx.bias} ATR=${classicPack.atr.value}(${classicPack.atr.pct}%) BB=[${classicPack.bollinger.lower},${classicPack.bollinger.middle},${classicPack.bollinger.upper}] %B=${classicPack.bollinger.percentB} pos=${classicPack.bollinger.position} DIV=[${classicPack.divergence.activeSummary}]`
         : null,
       pivot
         ? `Pivot(${pivot.method})=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
@@ -499,6 +499,12 @@ export const analyzeForexTool = tool({
               lower: classicPack.bollinger.lower,
               percentB: classicPack.bollinger.percentB,
               position: classicPack.bollinger.position,
+            },
+            divergence: {
+              items: classicPack.divergence.items,
+              hasBullish: classicPack.divergence.hasBullish,
+              hasBearish: classicPack.divergence.hasBearish,
+              activeSummary: classicPack.divergence.activeSummary,
             },
             warnings: [
               ...classicPack.rsi.warnings,
