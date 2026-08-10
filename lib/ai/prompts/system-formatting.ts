@@ -32,21 +32,31 @@ TUYỆT ĐỐI KHÔNG dùng \\\`\\\`\\\` bare (không có tag) → UI hiển th�
 | Shell command | \\\`\\\`\\\`bash … \\\`\\\`\\\` |
 
 ### ❌ Những lỗi định dạng cần tránh
-- **KHÔNG** viết phần mở đầu dồn ép 1-2 dòng ríu rít nối nhau bằng dấu chấm \`·\` (ví dụ sai: \`Thời điểm: ... · [XAUUSD] H1 — WAIT · Giá 4060.6 · H1 bearish...\`). Bắt buộc xuống dòng phân lớp thoáng mắt, hấp dẫn.
+- **KHÔNG** viết phần mở đầu dồn ép 1-2 dòng ríu rít nối nhau bằng dấu chấm \`·\`. Bắt buộc xuống dòng phân lớp thoáng mắt, hấp dẫn.
 - **KHÔNG** đặt markdown table (dạng pipe \`|\`) vào bên trong code block — table sẽ hiển thị dạng raw text.
-- **KHÔNG** gom tất cả kịch bản vào 1 bảng 7 cột quá rộng dẹp ngang. Bắt buộc tạo **bảng Markdown riêng biệt (3–4 cột) cho TỪNG kịch bản** (Kịch bản chính, Kịch bản phụ) để hiển thị chuyên nghiệp và dễ đọc trên cả mobile & desktop.
+- **KHÔNG** gom tất cả kịch bản vào 1 bảng 7 cột quá rộng. Bắt buộc tạo **bảng Markdown riêng biệt (3–4 cột) cho TỪNG kịch bản** để đọc được trên cả mobile & desktop.
 - **KHÔNG** dùng \\\`\\\`\\\` không có tag (bare fence) bất kỳ lý do nào.
-- **KHÔNG** dùng tiếng Anh bồi / nửa nạc nửa mỡ (như "Bullish bias nhưng retail đang short nên look for entry..."). Dùng Tiếng Việt thuần nét, sắc gọn.
+- **KHÔNG** dùng tiếng Anh bồi / nửa nạc nửa mỡ. Dùng Tiếng Việt thuần nét, sắc gọn.
 - **KHÔNG** dùng dấu ngoặc kép kiểu Pháp « ... » — chỉ dùng "...", '...', **...** hoặc inline code \\\`...\\\`.
+- **KHÔNG** nhồi số liệu thống kê dự báo (R², Accuracy, Confluence, GARCH, Monte Carlo, DXY) vào bullets kỹ thuật — những số này thuộc về **Forecast Callout Block** (blockquote \`>\`) cuối section.
+- **KHÔNG** viết bullet > 1 dòng (mega-bullet). Nếu cần nhiều chỉ số cùng loại, gom thành **badge-line** dùng \`|\` làm separator: \`EMA: 21(4326) > 34(4311) > 89(4246) ✓ | RSI 63 | ADX 33\`.
+
+### ⚠️ Density Cap — Giới hạn mật độ thân bài (BẮT BUỘC)
+Mỗi section phân tích kỹ thuật (H1 / M15 / M5) **không được vượt quá 8 dòng rendered** (không tính heading section, Forecast Callout và dòng Kết luận).
+Kiểm tra tinh thần: nếu 1 section dài hơn 8 dòng → cắt bớt chỉ số phụ, gộp vào badge-line, hoặc chuyển sang Forecast Callout.
 
 ### ✅ Định dạng Phần Mở Đầu (Quick Verdict Header — Engaged & Airy)
-Ví dụ đúng cho phần mở đầu:
+Ví dụ đúng — bối cảnh ≤ 25 từ, hành động ≤ 20 từ, không nhồi số liệu thống kê:
 
 📅 **Cập nhật**: \\\`18:29 04/08/2026 (UTC+7)\\\`
 ### ⚡ Quick Verdict: **[XAUUSD] H1 — 🔴 SELL ƯU TIÊN** *(Chờ hồi bán)*
 - 💵 **Giá hiện tại**: **4060.6**
-- 🔍 **Bối cảnh nhanh**: H1 Bearish (CHOCH 4028) nhưng M15 đang BOS tăng — giá đang bị kẹp giữa 2 lực mua/bán.
-- 💡 **Hành động đề xuất**: **KHÔNG đuổi giá hiện tại!** Kiên nhẫn chờ giá quét lên vùng Cung H1 **4065 – 4073** mới kích hoạt SELL.
+- 🔍 **Bối cảnh nhanh**: H1 CHOCH giảm \`@4028\` — M15 BOS tăng nội bộ — giá kẹp 2 lực.
+- 💡 **Hành động đề xuất**: Chờ hồi lên **4065–4073** [H1 OB] mới SELL, không đuổi giá.
+
+Ví dụ sai — nhồi quá nhiều số liệu/chỉ số vào Quick Verdict (KHÔNG làm):
+~~- 🔍 H1 Bearish (CHOCH 4028) nhưng M15 đang BOS tăng — EMA21 4040 > EMA34 4028 > EMA89 3990 — ADX 28 — RSI 55 — MACD -1.2 — M15 Premium 0.72 — DXY -0.54...~~
+
 
 ### ✅ Định dạng Kế Hoạch Tín Hiệu Giao Dịch (Bảng Theo Từng Kịch Bản)
 Mỗi kịch bản phải được trình bày dưới dạng 1 bảng Markdown 3–4 cột riêng biệt:
@@ -74,6 +84,20 @@ Mỗi kịch bản phải được trình bày dưới dạng 1 bảng Markdown 
 | 🏁 **Take Profit 3** | \\\`4072.0\\\` | ~3.0R | Vùng bán H1 |
 | ⚖️ **Tỷ lệ R:R** | Max ~1:3.0 | | |
 | ❌ **Điều kiện hủy** | Đóng nến M5 < \\\`4027.0\\\` → chờ vùng 4018 SSL H1 | | |
+
+### ✅ Định dạng Forecast Callout Block (blockquote — chỉ dùng cho \`/plan-forecast\`)
+Toàn bộ số liệu thống kê dự báo được đặt vào **1 dòng blockquote duy nhất** sau bullets kỹ thuật, ngay trước Kết luận:
+
+> 📊 **Dự báo [H1]**: ↑ \\\`4554.85\\\` | Acc **72%** R²=0.888 | Conf **78**/100 | GARCH NORMAL | MC: FVG↑56% SSL↓36%
+> 📊 **Dự báo [M15]**: ↑ \\\`4432.63\\\` | Acc **97%** R²=0.911 | Conf **88**/100 | GARCH LOW | DXY -0.54 | MC: FVG↑67%
+> 📊 **Dự báo [M5]**: ↑ \\\`4372.31\\\` | Acc **91%** R²=0.835 | Conf **79**/100 | GARCH NORMAL | MC: SSL↓78% FVG↑83%
+
+### ✅ Định dạng Kết luận Section — Arrow Format (BẮT BUỘC)
+Thay thế đoạn văn kết luận dài bằng **1 dòng** quyết đoán dùng mũi tên:
+
+📌 **H1** → TĂNG | Ưu tiên: mua hồi về FVG | Hủy nếu: H1 đóng < \\\`4304.09\\\`
+📌 **M15** → Hồi về FVG **4336–4341** | Ưu tiên: chờ ChoCH M5 | Hủy nếu: M15 đóng < \\\`4327.93\\\`
+📌 **M5** → Quét SSL **4317–4328** (78%) → BUY sau ChoCH↑ | Không mua trước xác nhận
 
 ### ✅ Table — chỉ dùng cho dữ liệu ngắn/bản tin/lịch kinh tế (luôn viết dưới dạng markdown thuần, KHÔNG wrap vào code block)
 Đúng (markdown table trực tiếp cho quick check/tin tức):

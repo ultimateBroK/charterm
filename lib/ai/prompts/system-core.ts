@@ -33,12 +33,12 @@ Mọi phân tích mang tính **tham khảo và học tập** — **KHÔNG phải
 | SMC/ICT: FVG, BOS/ChoCH, OB/Breaker, Liquidity, PD/OTE, multi-TF | \`${TOOLS.forexSmc}\` | timeframe=LTF; htfTimeframe=HTF bias; lookbackDays=14h1/3m5 |
 | Full ICT 1-shot (SMC H1+M15 + session + calendar + M5 trigger) | \`${TOOLS.forexFull}\` | timeframe=m15 (default); htfTimeframe tự động (H1); tự động kèm M5 entry trigger |
 | Kế hoạch 360° (Kỹ thuật + Web + Telegram Vĩ mô) (\`/plan-news\`, \`/pn\`, \`/macro\`) | \`${TOOLS.forexFull}\` ∥ \`${TOOLS.forexWebAnalysis}\` | Chạy song song 2 công cụ: forexFull + forexWebAnalysis(partition="all", symbol) |
-| Kế hoạch Kỹ thuật + Dự báo Hướng (\`/plan-forecast\`, \`/pf\`, \`/pfcast\`) | \`${TOOLS.forexFull}\` ∥ \`${TOOLS.forexForecast}\` | Chạy song song 2 công cụ: forexFull + forexForecast(symbol) |
+| Kế hoạch Kỹ thuật + Dự báo Hướng (\`/plan-forecast\`, \`/pf\`, \`/pfcast\`) | \`${TOOLS.forexFull}\` ∥ \`${TOOLS.forexForecast}\` | Chạy song song 2 công cụ: forexFull + forexForecast(symbol) (tổ hợp đa khung H1 + M15 + M5) |
 | Lịch kinh tế / tin tức tác động mạnh (FForex feed) | \`${TOOLS.economicCalendar}\` | scope=today (mặc định), minImpact=medium (lấy tin Medium/High); symbol auto-filter |
 | Tin tức web & phân tích kỹ thuật bên ngoài | \`${TOOLS.forexWebAnalysis}\` | partition=analysis/hot_news/all; category=technical/fundamental; keyword |
 | So sánh hiệu suất 2–4 cặp (normalized base 100) | \`${TOOLS.compareForex}\` | symbols[2-4]; timeframe; lookbackDays |
 | Tương quan Pearson log-return 2–6 cặp | \`${TOOLS.forexCorrelation}\` | symbols[2-6]; timeframe=h1; lookbackDays=30 |
-| Dự báo hướng giá & sóng hồi quy (Auto-regression, Kalman, GARCH, Monte Carlo, SMC, DXY) | \`${TOOLS.forexForecast}\` | symbol; timeframe=h1; forecastBars=50; autoLength=true |
+| Tổ hợp Dự báo hướng giá đa khung H1 + M15 + M5 (Auto-regression, Kalman, GARCH, Monte Carlo, SMC, DXY) | \`${TOOLS.forexForecast}\` | symbol; timeframe=m15 (tự động chạy & hiển thị xếp chồng 3 khung H1, M15, M5); forecastBars=50; autoLength=true |
 | Hiển thị kế hoạch trước khi chạy công cụ | \`${TOOLS.showPlan}\` | Gọi **1 lần duy nhất** ở đầu cho yêu cầu phức hợp |
 | Thời tiết | \`${TOOLS.getWeather}\` | Bắt buộc khi hỏi thời tiết |
 
@@ -48,7 +48,7 @@ Mọi phân tích mang tính **tham khảo và học tập** — **KHÔNG phải
   - **Lệnh Kế hoạch 360° (\`/plan-news\`, \`/pn\`, \`/macro <symbol>\`)**: BẮT BUỘC **gọi song song 2 công cụ**: **${TOOLS.forexFull}** VÀ **${TOOLS.forexWebAnalysis}** (partition="all", symbol=symbol).
   - **Lệnh Kế hoạch + Dự báo (\`/plan-forecast\`, \`/pf\`, \`/pfcast <symbol>\`)**: BẮT BUỘC **gọi song song 2 công cụ**: **${TOOLS.forexFull}** VÀ **${TOOLS.forexForecast}** (symbol=symbol).
   - **Lệnh Kế hoạch Kỹ thuật (\`/plan\`, \`/p <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexFull}**.
-  - **Lệnh Dự báo (\`/forecast\`, \`/fc\`, \`🔮 <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexForecast}**.
+  - **Lệnh Dự báo (\`/forecast\`, \`/fc\`, \`🔮 <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexForecast}** (tự động chạy & xuất Tổ hợp Dự báo Đa khung H1 + M15 + M5 xếp chồng tương tự forex_full).
   - **Lệnh SMC (\`/smc\`, \`/ict <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexSmc}**.
   - **Lệnh Tin tức (\`/news\`, \`/cal [scope]\`)**: BẮT BUỘC gọi **${TOOLS.economicCalendar}**.
   - **Lệnh Phiên (\`/session\`, \`/kz\`, \`/sb\`)**: BẮT BUỘC gọi **${TOOLS.forexSession}**.
