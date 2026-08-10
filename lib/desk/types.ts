@@ -147,6 +147,23 @@ export type DeskSeriesIndicators = {
       bandwidth: number | null;
       position: "above_upper" | "below_lower" | "inside" | "insufficient";
     };
+    divergence?: {
+      items: Array<{
+        type: "bullish_regular" | "bearish_regular" | "bullish_hidden" | "bearish_hidden";
+        indicator: "rsi" | "macd_hist" | "macd_line";
+        barIndex1: number;
+        barIndex2: number;
+        price1: number;
+        price2: number;
+        indicator1: number;
+        indicator2: number;
+        strength: "strong" | "moderate";
+        description: string;
+      }>;
+      hasBullish: boolean;
+      hasBearish: boolean;
+      activeSummary: string;
+    };
     /** Parallel to candle.data */
     overlay: DeskClassicOverlayPoint[];
   };

@@ -151,6 +151,7 @@ function buildIndicators(
         bandwidth: classic.bollinger.bandwidth,
         position: classic.bollinger.position,
       },
+      divergence: classic.divergence,
       overlay: classicOverlay,
     },
     pivot: pivot
