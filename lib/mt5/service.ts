@@ -300,20 +300,49 @@ export async function processMt5WebhookPayload(
     const prevMap = new Map(previousPositions.map((p) => [p.ticket, p]));
     for (const pos of svcState.currentPositions) {
       const oldPos = prevMap.get(pos.ticket);
-      if (oldPos && svcState.notifiedOpeningTickets.has(pos.ticket)) {
-        const slChanged = oldPos.sl !== pos.sl && telegramConfig.notifySlModifications;
-        const tpChanged = oldPos.tp !== pos.tp && telegramConfig.notifyTpModifications;
+      if (oldPos) {
+        const slChanged =
+          telegramConfig.notifySlModifications &&
+          Math.abs((oldPos.sl || 0) - (pos.sl || 0)) > 0.00001;
+        const tpChanged =
+          telegramConfig.notifyTpModifications &&
+          Math.abs((oldPos.tp || 0) - (pos.tp || 0)) > 0.00001;
 
         if (slChanged || tpChanged) {
           const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket);
-          if (ticketMap && ticketMap.size > 0) {
+          const editInPlaceConfig = telegramConfig.editMessageOnSlTpChange !== false;
+
+          let editedInPlace = false;
+
+          if (editInPlaceConfig && ticketMap && ticketMap.size > 0) {
             // Edit original trade opened message directly in place across channels!
             const updatedMsg = formatTradeOpenedMessage(telegramConfig, pos);
             for (const [cId, messageId] of ticketMap.entries()) {
+              if (slTpModifiedNotified > 0) await sleep(1100);
               const editRes = await editTelegramMessage(botToken, cId, messageId, updatedMsg);
               if (editRes.success) {
+                editedInPlace = true;
                 slTpModifiedNotified++;
               }
+            }
+          }
+
+          // Fallback: If edit in-place is disabled, OR position opened before bot start / server restart (ticketMap missing), OR edit in-place failed:
+          // Send a new notification message detailing the SL/TP change!
+          if (!editedInPlace) {
+            if (slTpModifiedNotified > 0 || openedNotified > 0) await sleep(1100);
+            const modMsg = formatSlTpModifiedMessage(
+              telegramConfig,
+              pos.ticket,
+              pos.symbol,
+              oldPos.sl,
+              pos.sl,
+              oldPos.tp,
+              pos.tp
+            );
+            const sendRes = await sendTelegramMessageToAll(botToken, targetChatIds, modMsg);
+            if (sendRes.success) {
+              slTpModifiedNotified++;
             }
           }
         }
