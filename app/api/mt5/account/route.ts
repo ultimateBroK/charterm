@@ -10,6 +10,8 @@ import {
   ensureMt5BackgroundWorkerStarted,
   getLatestMt5Result,
   isMt5Connected,
+  getMt5DetectedEndpoints,
+  getActiveMt5Endpoint,
 } from "@/lib/mt5/background-worker";
 
 export async function GET(req: NextRequest) {
@@ -27,19 +29,20 @@ export async function GET(req: NextRequest) {
     const telegramConfigHeader = req.headers.get("x-telegram-config") || "";
 
     // Ensure the single server-side background worker is running.
-    // This is idempotent — the worker only starts once thanks to globalThis singleton.
-    // The worker is the SOLE thread that calls processMt5WebhookPayload & sends Telegram.
-    // When endpoint/apiKey changed (UI edit), the worker re-polls immediately and we
-    // await it so the response reflects the NEW config, not a stale cache.
     await ensureMt5BackgroundWorkerStarted(mcpEndpoint, apiKey, telegramConfigHeader);
 
-    // ONLY read the latest cached result — never call pollMt5Once or processMt5WebhookPayload here.
-    // Calling those here alongside the running background worker is the exact cause of duplicate notifications.
     const workerResult = getLatestMt5Result();
     const connected = isMt5Connected();
+    const detectedEndpoints = getMt5DetectedEndpoints();
+    const activeEndpoint = getActiveMt5Endpoint();
 
     if (workerResult && workerResult.success && workerResult.account) {
-      return NextResponse.json({ ...workerResult, connected });
+      return NextResponse.json({
+        ...workerResult,
+        connected,
+        activeEndpoint: workerResult.activeEndpoint || activeEndpoint,
+        detectedEndpoints: workerResult.detectedEndpoints || detectedEndpoints,
+      });
     }
 
     // Fallback: return whatever is in service memory (may be mock data on cold start)
@@ -51,6 +54,8 @@ export async function GET(req: NextRequest) {
       success: true,
       source: "cached",
       connected,
+      activeEndpoint,
+      detectedEndpoints,
       account: summary,
       positions,
       history,
