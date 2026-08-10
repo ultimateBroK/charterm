@@ -7,6 +7,10 @@ import type { Locale } from "./locale";
  */
 export type Messages = {
   nav: {
+    secMarket: string;
+    secAnalytics: string;
+    secTrading: string;
+    secWorkspace: string;
     overview: string;
     watchlist: string;
     analyze: string;
@@ -721,6 +725,10 @@ export type Messages = {
 
 const en: Messages = {
   nav: {
+    secMarket: "Market Hub",
+    secAnalytics: "Analytics",
+    secTrading: "Trading System",
+    secWorkspace: "Workspace & AI",
     overview: "Overview",
     watchlist: "Watchlist",
     analyze: "Analyze",
@@ -1450,6 +1458,10 @@ const en: Messages = {
 
 const vi: Messages = {
   nav: {
+    secMarket: "Thị trường",
+    secAnalytics: "Phân tích",
+    secTrading: "Giao dịch",
+    secWorkspace: "AI & Ghi chép",
     overview: "Tổng quan",
     watchlist: "Danh mục",
     analyze: "Phân tích",

@@ -23,30 +23,39 @@ import type { Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type NavKey = keyof Messages["nav"];
+export type NavSectionKey = "secMarket" | "secAnalytics" | "secTrading" | "secWorkspace";
 
 export type NavItem = {
   href: string;
-  key: Exclude<NavKey, "desk">;
+  key: Exclude<NavKey, "desk" | NavSectionKey>;
   icon: LucideIcon;
+  section: NavSectionKey;
   match?: "exact" | "prefix";
   /** Hide from desktop side rail if needed */
   desktopOnly?: boolean;
 };
 
 export const DESK_NAV: NavItem[] = [
-  { href: "/", key: "overview", icon: LayoutDashboardIcon, match: "exact" },
-  { href: "/watchlist", key: "watchlist", icon: ListIcon },
-  { href: "/analyze", key: "analyze", icon: CandlestickChartIcon },
-  { href: "/forecast", key: "forecast", icon: TrendingUpIcon },
-  { href: "/backtest", key: "backtest", icon: FlaskConicalIcon },
-  { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon },
-  { href: "/calendar", key: "calendar", icon: CalendarIcon },
-  { href: "/sessions", key: "sessions", icon: ClockIcon },
-  { href: "/chat", key: "chat", icon: MessageSquareIcon },
-  { href: "/canvas", key: "canvas", icon: GitBranchPlusIcon },
-  { href: "/notebook", key: "notebook", icon: BookOpenIcon },
-  { href: "/mirrors-edge", key: "mirrorsEdge", icon: FootprintsIcon },
-  { href: "/mt5", key: "mt5", icon: WalletIcon },
+  // 1. Thị trường & Tổng quan (Market Hub)
+  { href: "/", key: "overview", icon: LayoutDashboardIcon, section: "secMarket", match: "exact" },
+  { href: "/watchlist", key: "watchlist", icon: ListIcon, section: "secMarket" },
+  { href: "/sessions", key: "sessions", icon: ClockIcon, section: "secMarket" },
+  { href: "/calendar", key: "calendar", icon: CalendarIcon, section: "secMarket" },
+
+  // 2. Phân tích & Dự báo (Analytics & Forecast)
+  { href: "/analyze", key: "analyze", icon: CandlestickChartIcon, section: "secAnalytics" },
+  { href: "/forecast", key: "forecast", icon: TrendingUpIcon, section: "secAnalytics" },
+  { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon, section: "secAnalytics" },
+
+  // 3. Hệ thống Giao dịch (Trading System)
+  { href: "/backtest", key: "backtest", icon: FlaskConicalIcon, section: "secTrading" },
+  { href: "/mirrors-edge", key: "mirrorsEdge", icon: FootprintsIcon, section: "secTrading" },
+  { href: "/mt5", key: "mt5", icon: WalletIcon, section: "secTrading" },
+
+  // 4. Trợ lý AI & Ghi chép (Workspace & AI)
+  { href: "/chat", key: "chat", icon: MessageSquareIcon, section: "secWorkspace" },
+  { href: "/canvas", key: "canvas", icon: GitBranchPlusIcon, section: "secWorkspace" },
+  { href: "/notebook", key: "notebook", icon: BookOpenIcon, section: "secWorkspace" },
 ];
 
 function isActive(pathname: string, item: NavItem) {
@@ -64,40 +73,74 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
   const pathname = usePathname() || "/";
   const { t } = useI18n();
 
+  let currentSection: NavSectionKey | null = null;
+
   return (
-    <nav className={cn("flex flex-col gap-1", className)} aria-label="Desk">
+    <nav className={cn("flex flex-col gap-0.5", className)} aria-label="Desk">
       {DESK_NAV.map((item) => {
         const active = isActive(pathname, item);
         const Icon = item.icon;
         const label = t.nav[item.key];
+
+        const isNewSection = item.section !== currentSection;
+        if (isNewSection) {
+          currentSection = item.section;
+        }
+
+        const sectionTitle = isNewSection ? t.nav[item.section] : null;
+
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            title={label}
-            className={cn(
-              "group relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-all duration-300 transform-gpu",
-              "min-h-11 touch-manipulation font-medium",
-              collapsed && "justify-center px-2",
-              active
-                ? "text-primary font-bold shadow-xs"
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          <div key={item.href} className="flex flex-col">
+            {isNewSection && (
+              <>
+                {!collapsed ? (
+                  <div
+                    className={cn(
+                      "px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 select-none",
+                      item.section === "secMarket" ? "pt-1" : "pt-3"
+                    )}
+                  >
+                    {sectionTitle}
+                  </div>
+                ) : (
+                  item.section !== "secMarket" && (
+                    <div className="my-1.5 mx-2 h-px bg-border/40" />
+                  )
+                )}
+              </>
             )}
-          >
-            {active && (
-              <div className="absolute inset-0 rounded-xl bg-primary/10 border border-primary/25 shadow-xs" />
-            )}
-            {active && (
-              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary z-10" />
-            )}
-            <Icon className={cn("size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110", active && "text-primary")} />
-            {!collapsed ? (
-              <span className="truncate font-semibold relative z-10">{label}</span>
-            ) : (
-              <span className="sr-only">{label}</span>
-            )}
-          </Link>
+            <Link
+              href={item.href}
+              onClick={onNavigate}
+              title={label}
+              className={cn(
+                "group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-all duration-300 transform-gpu",
+                "min-h-10 touch-manipulation font-medium",
+                collapsed && "justify-center px-2",
+                active
+                  ? "text-primary font-bold shadow-xs"
+                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              )}
+            >
+              {active && (
+                <div className="absolute inset-0 rounded-xl bg-primary/10 border border-primary/25 shadow-xs" />
+              )}
+              {active && (
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary z-10" />
+              )}
+              <Icon
+                className={cn(
+                  "size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110",
+                  active && "text-primary"
+                )}
+              />
+              {!collapsed ? (
+                <span className="truncate font-semibold relative z-10">{label}</span>
+              ) : (
+                <span className="sr-only">{label}</span>
+              )}
+            </Link>
+          </div>
         );
       })}
     </nav>
