@@ -63,5 +63,13 @@ export {
   type SmcTargetLevel,
   type SmcBox,
 } from "./hybrid-forecast";
+export {
+  computeDivergences,
+  type DivergencePack,
+  type DivergenceItem,
+  type DivergenceType,
+  type IndicatorSource,
+} from "./divergence";
+
 
 

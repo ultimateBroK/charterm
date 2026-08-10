@@ -13,6 +13,8 @@ import {
 
 import type { OhlcBar } from "../analyze";
 
+import { computeDivergences, type DivergencePack } from "./divergence";
+
 export type RsiPack = {
   period: number;
   value: number | null;
@@ -90,7 +92,9 @@ export type ClassicIndicatorPack = {
   adx: AdxPack;
   atr: AtrPack;
   bollinger: BollingerPack;
+  divergence: DivergencePack;
 };
+
 
 function round(n: number | null | undefined, decimals: number): number | null {
   if (n == null || !Number.isFinite(n)) return null;
@@ -436,5 +440,6 @@ export function computeClassicPack(
       series: bbSeries,
       warnings: bbWarnings,
     },
+    divergence: computeDivergences(bars, rsiSeries, macdSeries),
   };
 }
