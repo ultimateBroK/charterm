@@ -166,4 +166,23 @@ describe("calculateTradingOverview", () => {
     assert.equal(xau.value, 2);
     assert.equal(data.radars.pairs.best, "XAUUSD.x +$120 (2 trades)");
   });
+
+  it("correctly converts MT5 server local timestamps and accounts for serverOffsetHours", () => {
+    // MT5 server time "2026.08.10 01:30:00" with serverOffsetHours = 3 (UTC+3)
+    // 01:30:00 UTC+3 is 2026-08-09 22:30:00 UTC (Sunday)
+    const history = [
+      trade({
+        ticket: 101,
+        profit: 150,
+        openTime: "2026.08.10 00:30:00",
+        closeTime: "2026.08.10 01:30:00",
+      }),
+    ];
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT, 3);
+    assert.equal(data.recentTrades[0].closeDate, "09/08/26");
+    assert.equal(data.longShortStats.win.avgWinDuration, "1h 00m");
+    const sunday = data.weeklyDistribution.find((d) => d.day === "Sunday");
+    assert.ok(sunday);
+    assert.equal(sunday.wins, 1);
+  });
 });

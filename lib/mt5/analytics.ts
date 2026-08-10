@@ -771,7 +771,7 @@ export function calculateTradingOverview(
     const durations = list
       .map((t) => {
         if (!t.openTime) return 0;
-        return new Date(t.closeTime).getTime() - new Date(t.openTime).getTime();
+        return closeTime(t) - parseDateMs(t.openTime);
       })
       .filter((d) => d > 0);
     return durations.length ? fmtDuration(sum(durations) / durations.length) : "—";
@@ -804,13 +804,19 @@ export function calculateTradingOverview(
   const recentTrades: RecentTradeItem[] = ordered
     .slice(-5)
     .reverse()
-    .map((h) => ({
-      id: h.ticket,
-      closeDate: `${String(new Date(h.closeTime).getDate()).padStart(2, "0")}/${String(new Date(h.closeTime).getMonth() + 1).padStart(2, "0")}/${String(new Date(h.closeTime).getFullYear()).slice(-2)}`,
-      symbol: h.symbol,
-      pnl: round2(tradePnl(h)),
-      type: h.type,
-    }));
+    .map((h) => {
+      const d = new Date(closeTime(h));
+      const dd = String(d.getUTCDate()).padStart(2, "0");
+      const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const yy = String(d.getUTCFullYear()).slice(-2);
+      return {
+        id: h.ticket,
+        closeDate: `${dd}/${mm}/${yy}`,
+        symbol: h.symbol,
+        pnl: round2(tradePnl(h)),
+        type: h.type,
+      };
+    });
 
   // ── radars: trade counts per group (stable, honest MT5 data) ─────────────
   // Values are NUMBER OF TRADES per weekday/session/symbol — unlike a P&L
@@ -897,8 +903,8 @@ export function calculateTradingOverview(
   };
 
   // ── sparkline: cumulative P&L over time ──────────────────────────────────
-  const sparklineData = cumulativePoints.map((p) => ({
-    date: dayShort(new Date(p.date).getTime()),
+  const sparklineData = cumulativePoints.map((p, i) => ({
+    date: dayShort(dayBuckets[i]?.ts ?? parseDateMs(p.date)),
     value: p.cumulativePnl,
   }));
 
