@@ -15,6 +15,9 @@ import {
   LayoutDashboardIcon,
   PlusIcon,
   Trash2Icon,
+  ZapIcon,
+  TargetIcon,
+  CheckSquareIcon,
 } from "lucide-react";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
@@ -37,6 +40,7 @@ type TelegramConfigPanelProps = {
 export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps) {
   const { locale, t } = useI18n();
   const m = t.mt5Monitor;
+  const isVi = locale === "vi";
 
   const [config, setConfig] = useState<TelegramNotificationConfig>({
     ...DEFAULT_TELEGRAM_CONFIG,
@@ -44,7 +48,10 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
   });
   const [testLoading, setTestLoading] = useState(false);
   const [positionsLoading, setPositionsLoading] = useState(false);
+  const [directTradeLoading, setDirectTradeLoading] = useState(false);
   const [snapshotLoading, setSnapshotLoading] = useState(false);
+  const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
+  const [initializedSelected, setInitializedSelected] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
     text: string;
@@ -135,22 +142,49 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     if (onConfigChange) onConfigChange(newConfig);
   };
 
-  const hasValidChatId = currentChatIds.some((c) => c && c.trim().length > 0);
+  const validChatIds = currentChatIds.map((c) => (c ? c.trim() : "")).filter((c) => c.length > 0);
+  const hasValidChatId = validChatIds.length > 0;
 
-  const handleTestTelegram = async () => {
+  useEffect(() => {
+    if (validChatIds.length > 0 && !initializedSelected) {
+      setSelectedChannels(validChatIds);
+      setInitializedSelected(true);
+    }
+  }, [validChatIds, initializedSelected]);
+
+  const isAllSelected = validChatIds.length > 0 && validChatIds.every((id) => selectedChannels.includes(id));
+
+  const toggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedChannels([]);
+    } else {
+      setSelectedChannels([...validChatIds]);
+    }
+  };
+
+  const toggleChannel = (id: string) => {
+    if (selectedChannels.includes(id)) {
+      setSelectedChannels(selectedChannels.filter((c) => c !== id));
+    } else {
+      setSelectedChannels([...selectedChannels, id]);
+    }
+  };
+
+  const handleTestTelegram = async (overrideChannel?: string) => {
     setTestLoading(true);
     setStatusMessage(null);
     try {
+      const targetChatIds = overrideChannel ? [overrideChannel] : selectedChannels;
       const res = await fetch("/api/telegram/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
+        body: JSON.stringify({ config, targetChatIds }),
       });
       const data = await res.json();
       if (data.success) {
         setStatusMessage({
           type: "success",
-          text: m.tgTestSuccess,
+          text: data.message || m.tgTestSuccess,
         });
       } else {
         setStatusMessage({
@@ -168,20 +202,21 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     }
   };
 
-  const handleSendPositions = async () => {
+  const handleSendPositions = async (overrideChannel?: string) => {
     setPositionsLoading(true);
     setStatusMessage(null);
     try {
+      const targetChatIds = overrideChannel ? [overrideChannel] : selectedChannels;
       const res = await fetch("/api/telegram/send-positions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
+        body: JSON.stringify({ config, targetChatIds }),
       });
       const data = await res.json();
       if (data.success) {
         setStatusMessage({
           type: "success",
-          text: m.tgPositionsSuccess,
+          text: data.message || m.tgPositionsSuccess,
         });
       } else {
         setStatusMessage({
@@ -199,20 +234,53 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     }
   };
 
-  const handleSendAccountSnapshot = async () => {
-    setSnapshotLoading(true);
+  const handleSendDirectPositions = async (overrideChannel?: string) => {
+    setDirectTradeLoading(true);
     setStatusMessage(null);
     try {
-      const res = await fetch("/api/telegram/send-account-snapshot", {
+      const targetChatIds = overrideChannel ? [overrideChannel] : selectedChannels;
+      const res = await fetch("/api/telegram/send-direct-positions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
+        body: JSON.stringify({ config, targetChatIds }),
       });
       const data = await res.json();
       if (data.success) {
         setStatusMessage({
           type: "success",
-          text: m.tgSnapshotSuccess,
+          text: data.message || m.tgDirectTradeSuccess,
+        });
+      } else {
+        setStatusMessage({
+          type: "error",
+          text: data.error || m.tgDirectTradeFail,
+        });
+      }
+    } catch (err: any) {
+      setStatusMessage({
+        type: "error",
+        text: err?.message || m.tgDirectTradeFail,
+      });
+    } finally {
+      setDirectTradeLoading(false);
+    }
+  };
+
+  const handleSendAccountSnapshot = async (overrideChannel?: string) => {
+    setSnapshotLoading(true);
+    setStatusMessage(null);
+    try {
+      const targetChatIds = overrideChannel ? [overrideChannel] : selectedChannels;
+      const res = await fetch("/api/telegram/send-account-snapshot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config, targetChatIds }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatusMessage({
+          type: "success",
+          text: data.message || m.tgSnapshotSuccess,
         });
       } else {
         setStatusMessage({
@@ -301,6 +369,9 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           </label>
           <input
             type="password"
+            id="telegramBotToken"
+            name="telegramBotToken"
+            autoComplete="new-password"
             placeholder="123456789:ABCdefGHIjklMNO..."
             value={config.botToken}
             onChange={(e) => updateConfig("botToken", e.target.value)}
@@ -325,6 +396,18 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                   onChange={(e) => handleUpdateChatId(idx, e.target.value)}
                   className="flex-1 h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-sky-500 focus:outline-none font-mono"
                 />
+                {chatIdVal && chatIdVal.trim().length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => handleSendDirectPositions(chatIdVal.trim())}
+                    disabled={directTradeLoading || !config.botToken}
+                    className="h-9 px-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0 cursor-pointer disabled:opacity-50"
+                    title={isVi ? `Đẩy lệnh trực tiếp tới kênh ${chatIdVal}` : `Push direct trade alerts to ${chatIdVal}`}
+                  >
+                    <ZapIcon className="size-3.5" />
+                    <span className="hidden sm:inline">{isVi ? "Đẩy lệnh" : "Push"}</span>
+                  </button>
+                )}
                 {currentChatIds.length > 1 && (
                   <button
                     type="button"
@@ -346,7 +429,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               className="h-8 px-3 rounded-xl border border-dashed border-sky-500/40 hover:border-sky-500 bg-sky-500/5 hover:bg-sky-500/10 text-sky-500 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
             >
               <PlusIcon className="size-3.5" />
-              <span>{m.tgAddChatId || "+ Thêm Chat ID / Channel ID"}</span>
+              <span>{m.tgAddChatId || (locale === "vi" ? "+ Thêm Chat ID / Channel ID" : "+ Add Chat ID / Channel ID")}</span>
             </button>
           </div>
 
@@ -356,37 +439,104 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="mt-4 flex flex-wrap gap-2.5 pt-3 border-t border-border/30">
-        <button
-          type="button"
-          onClick={handleTestTelegram}
-          disabled={testLoading || !config.botToken || !hasValidChatId}
-          className="h-9 px-4 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center gap-2 transition-all hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
-        >
-          <SendIcon className="size-3.5" />
-          {testLoading ? m.tgTestingBtn : m.tgTestBtn}
-        </button>
+      {/* Action Buttons & Target Channel Selection (Checkboxes with Select All) */}
+      <div className="mt-4 pt-3 border-t border-border/30 space-y-3">
+        {validChatIds.length > 0 && (
+          <div className="p-3.5 rounded-xl border border-border/40 bg-muted/20 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 pb-2">
+              <div className="flex items-center gap-2">
+                <TargetIcon className="size-4 text-sky-500" />
+                <span className="text-xs font-semibold text-foreground">
+                  {isVi ? "Kênh nhận thông báo (Target Channels):" : "Target Channels:"}
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 font-mono font-medium">
+                  {selectedChannels.length}/{validChatIds.length} {isVi ? "đã chọn" : "selected"}
+                </span>
+              </div>
 
-        <button
-          type="button"
-          onClick={handleSendPositions}
-          disabled={positionsLoading || !config.botToken || !hasValidChatId}
-          className="h-9 px-4 rounded-xl border border-border/60 bg-muted/40 hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
-        >
-          <ListOrderedIcon className="size-3.5 text-primary" />
-          {positionsLoading ? m.tgPositionsLoading : m.tgPositionsBtn}
-        </button>
+              <button
+                type="button"
+                onClick={toggleSelectAll}
+                className="h-7 px-2.5 rounded-lg border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer select-none"
+              >
+                <CheckSquareIcon className="size-3.5" />
+                <span>{isAllSelected ? (isVi ? "Bỏ chọn tất cả" : "Deselect All") : (isVi ? "Chọn tất cả" : "Select All")}</span>
+              </button>
+            </div>
 
-        <button
-          type="button"
-          onClick={handleSendAccountSnapshot}
-          disabled={snapshotLoading || !config.botToken || !hasValidChatId}
-          className="h-9 px-4 rounded-xl border border-border/60 bg-violet-500/10 hover:bg-violet-500/20 text-violet-500 border-violet-500/30 text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
-        >
-          <LayoutDashboardIcon className="size-3.5" />
-          {snapshotLoading ? m.tgSnapshotLoading : m.tgSnapshotBtn}
-        </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              {validChatIds.map((cid, i) => {
+                const isChecked = selectedChannels.includes(cid);
+                return (
+                  <label
+                    key={cid + i}
+                    className={cn(
+                      "flex items-center gap-2.5 p-2 rounded-lg border text-xs font-mono transition-all cursor-pointer select-none",
+                      isChecked
+                        ? "bg-sky-500/10 border-sky-500/30 text-foreground font-semibold shadow-xs"
+                        : "bg-muted/30 border-border/30 text-muted-foreground hover:bg-muted/50"
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleChannel(cid)}
+                      className="size-4 rounded border-border/60 text-sky-500 focus:ring-sky-500/20 accent-sky-500 cursor-pointer"
+                    />
+                    <span className="truncate flex-1">
+                      <span className="font-sans font-bold text-sky-400 mr-1.5">
+                        {isVi ? `Kênh ${i + 1}:` : `Channel ${i + 1}:`}
+                      </span>
+                      {cid}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => handleTestTelegram()}
+            disabled={testLoading || !config.botToken || selectedChannels.length === 0}
+            className="h-9 px-4 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center gap-2 transition-all hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+          >
+            <SendIcon className="size-3.5" />
+            {testLoading ? m.tgTestingBtn : m.tgTestBtn}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSendDirectPositions()}
+            disabled={directTradeLoading || !config.botToken || selectedChannels.length === 0}
+            className="h-9 px-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50 shadow-xs"
+          >
+            <ZapIcon className="size-3.5" />
+            {directTradeLoading ? m.tgDirectTradeLoading : m.tgDirectTradeBtn}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSendPositions()}
+            disabled={positionsLoading || !config.botToken || selectedChannels.length === 0}
+            className="h-9 px-4 rounded-xl border border-border/60 bg-muted/40 hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
+          >
+            <ListOrderedIcon className="size-3.5 text-primary" />
+            {positionsLoading ? m.tgPositionsLoading : m.tgPositionsBtn}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSendAccountSnapshot()}
+            disabled={snapshotLoading || !config.botToken || selectedChannels.length === 0}
+            className="h-9 px-4 rounded-xl border border-border/60 bg-violet-500/10 hover:bg-violet-500/20 text-violet-500 border-violet-500/30 text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
+          >
+            <LayoutDashboardIcon className="size-3.5" />
+            {snapshotLoading ? m.tgSnapshotLoading : m.tgSnapshotBtn}
+          </button>
+        </div>
       </div>
 
       {/* Detailed Toggles Matching User's Settings */}

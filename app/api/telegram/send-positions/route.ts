@@ -6,8 +6,17 @@ import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 
 export async function POST(req: NextRequest) {
   try {
-    const config: TelegramNotificationConfig = await req.json();
-    const chatIds = config ? getTelegramChatIds(config) : [];
+    const body = await req.json();
+    const config: TelegramNotificationConfig = body.config || body;
+    const targetChatIds: string[] | undefined = body.targetChatIds;
+    const targetChatId: string | undefined = body.targetChatId;
+
+    let chatIds = config ? getTelegramChatIds(config) : [];
+    if (Array.isArray(targetChatIds) && targetChatIds.length > 0) {
+      chatIds = targetChatIds.map((c) => String(c).trim()).filter((c) => c.length > 0);
+    } else if (targetChatId && targetChatId.trim().length > 0 && targetChatId !== "all") {
+      chatIds = [targetChatId.trim()];
+    }
 
     if (!config || !config.botToken || chatIds.length === 0) {
       return NextResponse.json(

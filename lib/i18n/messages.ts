@@ -352,12 +352,16 @@ export type Messages = {
     tgTestingBtn: string;
     tgPositionsBtn: string;
     tgPositionsLoading: string;
+    tgDirectTradeBtn: string;
+    tgDirectTradeLoading: string;
     tgSnapshotBtn: string;
     tgSnapshotLoading: string;
     tgTestSuccess: string;
     tgTestFail: string;
     tgPositionsSuccess: string;
     tgPositionsFail: string;
+    tgDirectTradeSuccess: string;
+    tgDirectTradeFail: string;
     tgSnapshotSuccess: string;
     tgSnapshotFail: string;
     tgSectionEvents: string;
@@ -1072,12 +1076,16 @@ const en: Messages = {
     tgTestingBtn: "Sending...",
     tgPositionsBtn: "Send Open Positions",
     tgPositionsLoading: "Sending...",
+    tgDirectTradeBtn: "Push Direct Trade Alerts",
+    tgDirectTradeLoading: "Pushing trades...",
     tgSnapshotBtn: "Send Full Snapshot",
     tgSnapshotLoading: "Sending...",
     tgTestSuccess: "Test message sent successfully to Telegram!",
     tgTestFail: "Failed to send test message. Please check Bot Token & Chat ID.",
     tgPositionsSuccess: "Open positions summary sent to Telegram!",
     tgPositionsFail: "Failed to send open positions summary.",
+    tgDirectTradeSuccess: "Direct trade alerts pushed to Telegram successfully!",
+    tgDirectTradeFail: "Failed to push direct trade alerts.",
     tgSnapshotSuccess: "Full account snapshot sent to Telegram!",
     tgSnapshotFail: "Failed to send account snapshot.",
     tgSectionEvents: "Event Notification Toggles",
@@ -1798,12 +1806,16 @@ const vi: Messages = {
     tgTestingBtn: "Đang gửi...",
     tgPositionsBtn: "Báo Cáo Vị Thế Đang Mở",
     tgPositionsLoading: "Đang gửi...",
+    tgDirectTradeBtn: "Đẩy Lệnh Trực Tiếp (Direct Alerts)",
+    tgDirectTradeLoading: "Đang đẩy lệnh...",
     tgSnapshotBtn: "Gửi Báo Cáo Nhanh (Snapshot)",
     tgSnapshotLoading: "Đang gửi...",
     tgTestSuccess: "Đã gửi tin nhắn thử nghiệm thành công tới Telegram!",
     tgTestFail: "Gửi tin nhắn thất bại. Vui lòng kiểm tra Bot Token & Chat ID.",
     tgPositionsSuccess: "Đã gửi báo cáo vị thế đang mở tới Telegram!",
     tgPositionsFail: "Gửi báo cáo vị thế thất bại.",
+    tgDirectTradeSuccess: "Đã đẩy trực tiếp các vị thế đang mở tới Telegram!",
+    tgDirectTradeFail: "Gửi thông báo vị thế thất bại.",
     tgSnapshotSuccess: "Đã gửi báo cáo nhanh tài khoản tới Telegram!",
     tgSnapshotFail: "Gửi báo cáo nhanh thất bại.",
     tgSectionEvents: "Tùy Chọn Thông Báo Sự Kiện",
