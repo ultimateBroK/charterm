@@ -21,7 +21,7 @@ import { CachyOSGuideCard } from "@/components/mt5/cachyos-guide-card";
 import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
 import { AnimatedContent } from "@/components/reactbits/animated-content";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
-import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/service";
+import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
 import { useI18n } from "@/lib/i18n";
 import {
   Select,
