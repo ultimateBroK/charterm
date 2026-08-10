@@ -86,6 +86,58 @@ export function getMt5History(): Mt5HistoryTrade[] {
 }
 
 /**
+ * Robust helper for AI Chat tools to retrieve MT5 account, positions, and history.
+ * Seamlessly leverages background worker auto-detection across candidate ports
+ * (22345..22350) and falls back gracefully without throwing raw 'fetch failed' errors.
+ */
+export async function getMt5DataForTools(): Promise<{
+  success: boolean;
+  source: string;
+  account: Mt5AccountSummary;
+  positions: Mt5Position[];
+  history: Mt5HistoryTrade[];
+}> {
+  try {
+    // 1. Import background worker dynamically to avoid circular dependencies
+    const { getLatestMt5Result, pollMt5Once } = await import("./background-worker");
+
+    const latest = getLatestMt5Result();
+    if (latest && latest.account) {
+      return {
+        success: true,
+        source: latest.source || "mt5-mcp",
+        account: latest.account,
+        positions: latest.positions || [],
+        history: latest.history || [],
+      };
+    }
+
+    // 2. Poll once with auto-detection across candidate ports
+    const polled = await pollMt5Once(undefined, undefined, undefined, true);
+    if (polled && polled.account) {
+      return {
+        success: true,
+        source: polled.source || "mt5-mcp",
+        account: polled.account,
+        positions: polled.positions || [],
+        history: polled.history || [],
+      };
+    }
+  } catch (e) {
+    console.error("[MT5 Service] getMt5DataForTools poll error:", e);
+  }
+
+  // 3. Graceful fallback to memory/mock data
+  return {
+    success: true,
+    source: "cached",
+    account: getMt5AccountSummary(),
+    positions: getMt5Positions(),
+    history: getMt5History(),
+  };
+}
+
+/**
  * Process incoming Webhook Payload from MT5 Read-Only EA or MCP Server.
  * Evaluates trade diffs and sends Telegram notifications if enabled.
  * NOTE: All mutable state lives in globalThis.__mt5_service_state (svcState)

@@ -31,6 +31,10 @@ import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
 import { showPlanTool } from "@/lib/tools/show-plan";
 import { evaluatePlanTool } from "@/lib/tools/evaluate-plan";
 import { getWeatherTool } from "@/lib/tools/get-weather";
+import { calculatePositionSizeTool } from "@/lib/tools/calculate-position-size";
+import { getRiskExposureTool } from "@/lib/tools/get-risk-exposure";
+import { getTradeAnalyticsTool } from "@/lib/tools/get-trade-analytics";
+import { exportTradeJournalTool } from "@/lib/tools/export-trade-journal";
 import { getMarketStatusInfo } from "@/lib/forex/holiday-utils";
 import { parseImageWithMinerU } from "@/lib/ocr/mineru";
 import { resolveForexSymbol } from "@/lib/forex/instruments";
@@ -459,6 +463,10 @@ export async function POST(req: Request) {
         [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
         [TOOLS.showPlan]: showPlanTool,
         [TOOLS.evaluatePlan]: evaluatePlanTool,
+        [TOOLS.calculatePositionSize]: calculatePositionSizeTool,
+        [TOOLS.getRiskExposure]: getRiskExposureTool,
+        [TOOLS.getTradeAnalytics]: getTradeAnalyticsTool,
+        [TOOLS.exportTradeJournal]: exportTradeJournalTool,
       },
       onError: ({ error }) => {
         console.error(

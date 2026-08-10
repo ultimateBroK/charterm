@@ -16,6 +16,10 @@ export const TOOLS = {
   forexWebAnalysis: "forex_web_analysis",
   showPlan: "show_plan",
   evaluatePlan: "evaluate_plan",
+  calculatePositionSize: "calculate_position_size",
+  getRiskExposure: "get_risk_exposure",
+  getTradeAnalytics: "get_trade_analytics",
+  exportTradeJournal: "export_trade_journal",
   getWeather: "get_weather",
 } as const;
 
