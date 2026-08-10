@@ -11,7 +11,7 @@ import {
   BarChart2Icon,
 } from "lucide-react";
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
-import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/bot";
+import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
