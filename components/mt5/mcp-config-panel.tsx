@@ -34,6 +34,8 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
     details?: string;
   } | null>(null);
 
+  const [detectedEndpoints, setDetectedEndpoints] = useState<any[]>([]);
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -66,6 +68,14 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
 
       const res = await fetch(url.toString(), { headers });
       const data = await res.json();
+
+      if (data.detectedEndpoints && Array.isArray(data.detectedEndpoints)) {
+        setDetectedEndpoints(data.detectedEndpoints);
+      }
+
+      if (data.activeEndpoint && data.activeEndpoint !== config.endpoint) {
+        updateConfig("endpoint", data.activeEndpoint);
+      }
 
       if (data.success && data.source === "mt5-mcp" && data.account) {
         setStatus({
@@ -160,6 +170,65 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
         </div>
       )}
 
+      {/* Auto-detected Candidate Ports Section */}
+      <div className="mt-4 p-3 rounded-xl border border-border/40 bg-muted/30">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+            <RadioIcon className="size-3.5 text-purple-500 animate-pulse" />
+            Tự phát hiện cổng MT5 MCP (Auto-Detected Ports):
+          </span>
+          <span className="text-[10px] text-muted-foreground font-mono">
+            Candidate range: 22345 - 22350
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {detectedEndpoints.length === 0 ? (
+            <p className="text-[11px] text-muted-foreground italic">
+              Nhấn "Kiểm tra / Auto-Detect" bên dưới để quét các port MT5 MCP đang chạy.
+            </p>
+          ) : (
+            detectedEndpoints.map((ep) => {
+              const isSelected = config.endpoint === ep.endpoint;
+              return (
+                <button
+                  key={ep.endpoint}
+                  type="button"
+                  onClick={() => ep.online && updateConfig("endpoint", ep.endpoint)}
+                  disabled={!ep.online}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium border transition-all",
+                    ep.online
+                      ? isSelected
+                        ? "bg-purple-500/20 border-purple-500/50 text-purple-400 font-bold shadow-xs"
+                        : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer"
+                      : "bg-muted/40 border-border/40 text-muted-foreground/50 opacity-60 cursor-not-allowed"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      ep.online ? "bg-emerald-500" : "bg-muted-foreground/40"
+                    )}
+                  />
+                  <span>Port {ep.port || ep.endpoint}</span>
+                  {ep.online && isSelected && (
+                    <span className="text-[9px] px-1 bg-purple-500/30 rounded text-purple-300 font-sans">
+                      Active
+                    </span>
+                  )}
+                  {!ep.online && (
+                    <span className="text-[9px] text-muted-foreground/60 font-sans">
+                      Offline
+                    </span>
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1 flex items-center gap-1.5">
@@ -206,10 +275,10 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
           type="button"
           onClick={handleTestConnection}
           disabled={testing || !config.endpoint}
-          className="h-9 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50 shadow-xs"
+          className="h-9 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50 shadow-xs cursor-pointer"
         >
           <ZapIcon className="size-3.5" />
-          {testing ? m.mcpTestingBtn : m.mcpTestBtn}
+          {testing ? "Đang quét..." : "Kiểm tra / Auto-Detect"}
         </button>
       </div>
     </div>

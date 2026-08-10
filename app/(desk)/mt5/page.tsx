@@ -43,6 +43,7 @@ export default function Mt5MonitorPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "positions" | "history" | "integrations" | "guide">("overview");
   const [autoRefreshSec, setAutoRefreshSec] = useState<number>(0.5);
   const [source, setSource] = useState<string>("demo");
+  const [activeEndpoint, setActiveEndpoint] = useState<string>("");
 
   // Lazy guard: track a signature of the last rendered payload. If a poll
   // returns identical data (only `lastUpdated` differs), skip setState so React
@@ -73,8 +74,6 @@ export default function Mt5MonitorPage() {
       url.searchParams.set("mcpEndpoint", mcpEndpoint);
 
       const headers: Record<string, string> = {};
-      // API key goes in a header, NOT the URL — keeps the secret out of logs,
-      // browser history, and proxy access logs.
       if (apiKey) {
         headers["x-mcp-api-key"] = apiKey;
       }
@@ -84,12 +83,13 @@ export default function Mt5MonitorPage() {
 
       const doFetch = () => fetch(url.toString(), { headers });
       let res = await doFetch();
-      // Dev-mode Turbopack can drop the first request while the route is still
-      // compiling — one retry is enough to ride over it.
       if (!res.ok && res.status >= 500) {
         res = await doFetch();
       }
       const data = await res.json();
+      if (data.activeEndpoint) {
+        setActiveEndpoint(data.activeEndpoint);
+      }
       if (data.success && data.account) {
         // Signature excludes lastUpdated so a heartbeat-only poll is a no-op.
         const sig = JSON.stringify([
@@ -103,9 +103,8 @@ export default function Mt5MonitorPage() {
           data.positions || [],
           data.history || [],
           data.source || "",
+          data.activeEndpoint || "",
         ]);
-        // Track liveness separately: even if the payload is unchanged, the
-        // connection state may have flipped (MT5 closed → disconnected).
         const nextSource = data.connected === false ? "disconnected" : data.source || "cached";
         if (sig === lastPayloadRef.current) {
           setSource((prev) => (prev === nextSource ? prev : nextSource));
@@ -148,6 +147,16 @@ export default function Mt5MonitorPage() {
     };
   }, [autoRefreshSec, fetchMt5Status]);
 
+  const activePort = (() => {
+    try {
+      if (activeEndpoint) {
+        const u = new URL(activeEndpoint);
+        return u.port ? `Port ${u.port}` : "";
+      }
+    } catch (e) {}
+    return "";
+  })();
+
   return (
     <div className="space-y-6 pb-12">
       {/* Top Header & Account Information Bar */}
@@ -169,7 +178,9 @@ export default function Mt5MonitorPage() {
             >
               <RadioIcon className={cn("size-3", source === "disconnected" ? "animate-none" : "animate-pulse")} />
               {source === "mt5-mcp"
-                ? m.mcpDirectBadge
+                ? activePort
+                  ? `MT5 MCP (${activePort})`
+                  : m.mcpDirectBadge
                 : source === "disconnected"
                   ? m.disconnectedBadge
                   : m.readOnlyBadge}
