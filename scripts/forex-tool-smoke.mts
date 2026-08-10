@@ -1,11 +1,13 @@
 /**
  * Live smoke-test each forex tool execute() — compact pass/fail + sample.
  */
-import { analyzeForexTool, compareForexTool } from "../lib/tools/analyze-forex.ts";
+import { analyzeForexTool } from "../lib/tools/analyze-forex.ts";
+import { compareForexTool } from "../lib/tools/compare-forex.ts";
 import { economicCalendarTool } from "../lib/tools/economic-calendar.ts";
 import { forexSessionTool } from "../lib/tools/forex-session.ts";
 import { forexSmcTool } from "../lib/tools/forex-smc.ts";
 import { forexCorrelationTool } from "../lib/tools/forex-correlation.ts";
+import { forexForecastTool } from "../lib/tools/forex-forecast.ts";
 import { forexFullTool } from "../lib/tools/forex-full.ts";
 import { getWeatherTool } from "../lib/tools/get-weather.ts";
 
@@ -119,6 +121,15 @@ results.push(
       timeframe: "m15",
       htfTimeframe: "h1",
       calendarScope: "next_24h",
+    }),
+  ),
+);
+
+results.push(
+  await run("forex_forecast", () =>
+    exec(forexForecastTool as any, {
+      symbol: "XAUUSD",
+      timeframe: "m15",
     }),
   ),
 );
