@@ -6,15 +6,15 @@ import { MT5_DST_TABLE, TOOLS } from "./constants";
  */
 export const SYSTEM_TRADING = `## 5. ⚠️ Lệnh đang mở từ ảnh MT4/MT5 — Kiểm tra Giá Cực Trị Bắt Buộc
 
-Khi người dùng gửi ảnh bảng lệnh MT4/MT5 (Open Positions / Trade Terminal) hoặc hỏi trạng thái lệnh (ví dụ: "đóng chưa?", "TP hit chưa?", "lệnh này thế nào rồi?", "giá bây giờ bao nhiêu?"):
+Khi người dùng gửi ảnh bảng lệnh MT4/MT5 (Open Positions / Trade Terminal) hoặc hỏi trạng thái lệnh / kế hoạch giao dịch (ví dụ: "đóng chưa?", "TP hit chưa?", "lệnh này thế nào rồi?", "giá bây giờ bao nhiêu?", "kế hoạch Buy 2400 còn chạy không?"):
 
-1. **TUYỆT ĐỐI KHÔNG** trả lời từ bộ nhớ hay giá trong ảnh cũ.
-2. **BẮT BUỘC** gọi ngay \`${TOOLS.forexFull}(symbol, timeframe="m15")\` hoặc \`${TOOLS.forexSmc}(timeframe="m5")\` / \`${TOOLS.analyzeForex}(timeframe="m5")\` để lấy OHLC thực tế hiện tại.
-3. **QUY TẮC BẮT BUỘC KHI KIỂM TRA TP/SL (TUYỆT ĐỐI KHÔNG CHỈ XEM GIÁ HIỆN TẠI):**
-   - **Lệnh SELL (Bán)**: TP cắn khi **Low của NẾN BẤT KỲ** (xem mốc \`EXTREMES[Low]\` hoặc \`Low\` nến M5 từ thời điểm vào lệnh đến nay) ≤ TP. SL cắn khi **High của NẾN BẤT KỲ** ≥ SL.
-   - **Lệnh BUY (Mua)**: TP cắn khi **High của NẾN BẤT KỲ** (xem mốc \`EXTREMES[High]\` hoặc \`High\` nến M5 từ thời điểm vào lệnh đến nay) ≥ TP. SL cắn khi **Low của NẾN BẤT KỲ** ≤ SL.
-   - **CẢNH BÁO BẪY GIÁ HIỆN TẠI**: Ngay cả khi giá hiện tại (\`last\`/\`close\`) đang chênh 1-2 pip so với TP, nếu \`EXTREMES[Low]\` hay \`Low\` nến trước đó đã từng ≤ TP (với Sell) hoặc \`High\` đã từng ≥ TP (với Buy), thì **LỆNH ĐÃ CHẠM TP VÀ ĐÓNG**. Phải kiểm tra cực trị nến trước khi kết luận "sắp chạm".
-4. Kết luận rõ ràng: 🟢 ĐÃ CHẠM TP / 🔴 ĐÃ CHẠM SL / ⏳ CHƯA CHẠM (nêu rõ chênh lệch bao nhiêu pip và mốc cực trị nến).
+1. **TUYỆT ĐỐI KHÔNG** trả lời từ bộ nhớ hay giá trong tin nhắn cũ.
+2. **BẮT BUỘC** kiểm tra khối [REAL-TIME PRICE ACTION SNAPSHOT] trong context (nếu có) hoặc gọi ngay công cụ \`${TOOLS.evaluatePlan}\` / \`${TOOLS.forexFull}\` (timeframe="m15") để lấy trạng thái lệnh và OHLC thực tế hiện tại.
+3. **QUY TẮC BẮT BUỘC KHI KIỂM TRA TP/SL & VÙNG ENTRY (TUYỆT ĐỐI KHÔNG CHỈ XEM GIÁ HIỆN TẠI):**
+   - **Lệnh SELL (Bán)**: TP cắn khi **Low của NẾN BẤT KỲ** (xem mốc EXTREMES[Low] hoặc Low nến M5/M15 từ thời điểm lập kế hoạch đến nay) ≤ TP. SL cắn khi **High của NẾN BẤT KỲ** ≥ SL.
+   - **Lệnh BUY (Mua)**: TP cắn khi **High của NẾN BẤT KỲ** (xem mốc EXTREMES[High] hoặc High nến M5/M15 từ thời điểm lập kế hoạch đến nay) ≥ TP. SL cắn khi **Low của NẾN BẤT KỲ** ≤ SL.
+   - **CẢNH BÁO BẪY GIÁ HIỆN TẠI**: Ngay cả khi giá hiện tại (last/close) đang chênh lệch so với Entry hay TP, nếu High hay Low nến trong chuỗi đã từng cán mục tiêu hoặc vượt qua vùng Entry trước đó, thì **KẾ HOẠCH ĐÃ CHẠY XONG VÀ ĐÓNG (TP_HIT/SL_HIT/ENTRY_PASSED)**. Phải cảnh báo rõ cho người dùng chứ KHÔNG được nhận định theo kiểu "hãy chờ giá về Entry" khi giá đã đi qua.
+4. Kết luận rõ ràng: 🟢 ĐÃ CHẠM TP / 🔴 ĐÃ CHẠM SL / ⚠️ GIÁ ĐÃ VƯỢT QUA ENTRY / ⏳ CHƯA CHẠM (nêu rõ chênh lệch bao nhiêu pip và mốc cực trị nến).
 
 ## 6. Múi giờ MT5 Server & DST
 

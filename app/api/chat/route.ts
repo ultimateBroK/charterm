@@ -29,9 +29,14 @@ import { forexFullTool } from "@/lib/tools/forex-full";
 import { forexSmcTool } from "@/lib/tools/forex-smc";
 import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
 import { showPlanTool } from "@/lib/tools/show-plan";
+import { evaluatePlanTool } from "@/lib/tools/evaluate-plan";
 import { getWeatherTool } from "@/lib/tools/get-weather";
 import { getMarketStatusInfo } from "@/lib/forex/holiday-utils";
 import { parseImageWithMinerU } from "@/lib/ocr/mineru";
+import { resolveForexSymbol } from "@/lib/forex/instruments";
+import { fetchForexSeries } from "@/lib/forex/series-fetcher";
+import { analyzePriceAction } from "@/lib/forex/price-action";
+import { analysisBarsOf } from "@/lib/forex/series-bars";
 
 export const maxDuration = 90;
 
@@ -70,6 +75,54 @@ function isLocalhostRequest(req: Request): boolean {
   }
 
   return isHostLocal;
+}
+
+async function buildLivePriceSnapshot(userMessageText: string): Promise<string> {
+  if (!userMessageText || typeof userMessageText !== "string") return "";
+
+  const words = userMessageText.match(/\b([A-Za-z]{3,6}|vàng|gold|bitcoin|btc|dầu|wti|brent|cable|fiber)\b/gi);
+  if (!words) return "";
+
+  let resolvedSymbol: string | null = null;
+  for (const rawWord of words) {
+    const sym = resolveForexSymbol(rawWord);
+    if (sym) {
+      resolvedSymbol = sym;
+      break;
+    }
+  }
+
+  if (!resolvedSymbol) return "";
+
+  try {
+    const series = await fetchForexSeries({
+      symbol: resolvedSymbol as any,
+      timeframe: "m15",
+      lookbackDays: 1,
+    });
+
+    if ("error" in series) return "";
+
+    const bars = analysisBarsOf(series);
+    if (!bars || bars.length === 0) return "";
+
+    const lastBar = bars[bars.length - 1]!;
+    const highestHigh = Math.max(...bars.map((b) => b.high));
+    const lowestLow = Math.min(...bars.map((b) => b.low));
+    const decimals = resolvedSymbol.includes("JPY") || resolvedSymbol.includes("XAU") ? 2 : 5;
+
+    const pa = analyzePriceAction(bars, decimals);
+
+    return `\n\n[REAL-TIME PRICE ACTION SNAPSHOT - ${resolvedSymbol}]\n` +
+      `- Giá hiện tại (Close M15 mới nhất): ${lastBar.close.toFixed(decimals)}\n` +
+      `- Biến độ nến M15 gần nhất: Open=${lastBar.open.toFixed(decimals)}, High=${lastBar.high.toFixed(decimals)}, Low=${lastBar.low.toFixed(decimals)}, Close=${lastBar.close.toFixed(decimals)}\n` +
+      `- Cực trị trong chuỗi nến gần nhất: High cao nhất=${highestHigh.toFixed(decimals)}, Low thấp nhất=${lowestLow.toFixed(decimals)}\n` +
+      `- Mô hình & Cấu trúc Price Action: ${pa ? pa.summaryVi : "Chưa rõ"}\n` +
+      `- HƯỚNG DẪN AI: Khi đánh giá kế hoạch giao dịch (Buy/Sell, Entry, TP, SL) cho ${resolvedSymbol}, BẮT BUỘC so sánh các mốc giá trong kế hoạch với Giá hiện tại (${lastBar.close.toFixed(decimals)}) và các cực trị High (${highestHigh.toFixed(decimals)}) / Low (${lowestLow.toFixed(decimals)}). Nếu giá đã chạy qua vùng Entry hoặc chạm TP/SL trong chuỗi nến gần nhất, phải thông báo rõ kế hoạch đã đóng/qua điểm vào, KHÔNG được tư vấn chờ giá về điểm cũ nếu cấu trúc đã bị phá vỡ.`;
+  } catch (err) {
+    console.warn(`[chat] buildLivePriceSnapshot error for ${resolvedSymbol}:`, err);
+    return "";
+  }
 }
 
 export async function POST(req: Request) {
@@ -242,7 +295,23 @@ export async function POST(req: Request) {
 
   const marketStatus = getMarketStatusInfo(now);
 
-  const systemWithDate = `${SYSTEM_PROMPT}\n\nThời điểm hiện tại: ${dateUTC} ${timeUTC} UTC (${date7} ${time7} UTC+7) [${marketStatus.dayOfWeekVN}]. Đơn vị ngày hiển thị chuẩn: DD/MM/YYYY.\nGiờ MT5 server hiện tại: ${mt5DateStr} ${mt5Time} ${mt5Label}. Để đổi MT5 → UTC: trừ ${mt5OffsetHours}h. Để đổi MT5 → UTC+7: cộng ${7 - mt5OffsetHours}h.\n\n${marketStatus.summaryPromptText}${system ? `\n\n${system}` : ""}`;
+  const lastUserMsg = normalizedMessages.filter((m) => m.role === "user").at(-1);
+  let lastUserText = "";
+  if (lastUserMsg) {
+    const parts = (lastUserMsg as any).parts;
+    if (Array.isArray(parts)) {
+      lastUserText = parts
+        .filter((p: any) => p.type === "text" && typeof p.text === "string")
+        .map((p: any) => p.text)
+        .join("\n");
+    } else if (typeof (lastUserMsg as any).content === "string") {
+      lastUserText = (lastUserMsg as any).content;
+    }
+  }
+
+  const priceSnapshotText = await buildLivePriceSnapshot(lastUserText);
+
+  const systemWithDate = `${SYSTEM_PROMPT}\n\nThời điểm hiện tại: ${dateUTC} ${timeUTC} UTC (${date7} ${time7} UTC+7) [${marketStatus.dayOfWeekVN}]. Đơn vị ngày hiển thị chuẩn: DD/MM/YYYY.\nGiờ MT5 server hiện tại: ${mt5DateStr} ${mt5Time} ${mt5Label}. Để đổi MT5 → UTC: trừ ${mt5OffsetHours}h. Để đổi MT5 → UTC+7: cộng ${7 - mt5OffsetHours}h.\n\n${marketStatus.summaryPromptText}${priceSnapshotText}${system ? `\n\n${system}` : ""}`;
 
 
 
@@ -389,6 +458,7 @@ export async function POST(req: Request) {
         [TOOLS.forexForecast]: forexForecastTool,
         [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
         [TOOLS.showPlan]: showPlanTool,
+        [TOOLS.evaluatePlan]: evaluatePlanTool,
       },
       onError: ({ error }) => {
         console.error(

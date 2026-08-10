@@ -39,6 +39,7 @@ Mọi phân tích mang tính **tham khảo và học tập** — **KHÔNG phải
 | So sánh hiệu suất 2–4 cặp (normalized base 100) | \`${TOOLS.compareForex}\` | symbols[2-4]; timeframe; lookbackDays |
 | Tương quan Pearson log-return 2–6 cặp | \`${TOOLS.forexCorrelation}\` | symbols[2-6]; timeframe=h1; lookbackDays=30 |
 | Tổ hợp Dự báo hướng giá đa khung H1 + M15 + M5 (Auto-regression, Kalman, GARCH, Monte Carlo, SMC, DXY) | \`${TOOLS.forexForecast}\` | symbol; timeframe=m15 (tự động chạy & hiển thị xếp chồng 3 khung H1, M15, M5); forecastBars=50; autoLength=true |
+| Đánh giá kế hoạch / trạng thái lệnh (Buy/Sell, Entry, TP, SL, Pips, giá hiện tại vs mốc lệnh) | \`${TOOLS.evaluatePlan}\` | symbol; type=buy/sell; entryPrice; tp; sl; timeframe=m15 |
 | Hiển thị kế hoạch trước khi chạy công cụ | \`${TOOLS.showPlan}\` | Gọi **1 lần duy nhất** ở đầu cho yêu cầu phức hợp |
 | Thời tiết | \`${TOOLS.getWeather}\` | Bắt buộc khi hỏi thời tiết |
 
