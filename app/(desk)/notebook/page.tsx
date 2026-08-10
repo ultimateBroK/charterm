@@ -2,7 +2,7 @@ import { NotebookPage } from "@/components/notebook/notebook-page";
 
 export const metadata = {
   title: "Notebook | Chart Lab",
-  description: "Sổ tay cá nhân, nhật ký markdown",
+  description: "Personal notebook & markdown journal",
 };
 
 export default function Page() {

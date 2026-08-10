@@ -16,6 +16,7 @@ import { ForecastChart } from "@/components/charts/forecast-chart";
 import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
 import { barsToCandleData } from "@/lib/forex/candle";
 import type { DeskForecastResponse } from "@/lib/desk/forecast";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ChartFromResult, ErrorCard, LoadingRow } from "./common";
 
@@ -28,9 +29,12 @@ function formatPrice(v: number) {
 }
 
 function candleLabel(ts: number): string {
-  const d = new Date(ts);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  const dt = new Date(ts);
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  const hh = String(dt.getHours()).padStart(2, "0");
+  const mm = String(dt.getMinutes()).padStart(2, "0");
+  return `${d}/${m} ${hh}:${mm}`;
 }
 
 export const SingleForecastCard = memo(function SingleForecastCard({
@@ -40,42 +44,34 @@ export const SingleForecastCard = memo(function SingleForecastCard({
   payload: DeskForecastResponse;
   timeframeLabel?: string;
 }) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+  const { result: forecastRes, hybrid, bars, symbol } = payload;
   const tf = timeframeLabel || payload.timeframe.toUpperCase();
-  const forecastRes = payload.result;
-  const hybrid = payload.hybrid;
   const lastForecastPt = forecastRes.forecast[forecastRes.forecast.length - 1];
   const projPrice = lastForecastPt ? lastForecastPt.value : 0;
   const lastUcl = forecastRes.ucl[forecastRes.ucl.length - 1];
   const lastLcl = forecastRes.lcl[forecastRes.lcl.length - 1];
 
-  const candles = barsToCandleData(
-    payload.bars.map((b) => ({
-      timestamp: b.timestamp,
-      open: b.open,
-      high: b.high,
-      low: b.low,
-      close: b.close,
-    })),
-    candleLabel,
-  );
+  const candles = barsToCandleData(bars || [], candleLabel);
 
   const directionBadge = (() => {
     const d = forecastRes.direction;
     if (d === "up")
       return (
         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-          <ArrowUpIcon className="size-3" /> TĂNG (BULLISH)
+          <ArrowUpIcon className="size-3" /> {isVi ? "TĂNG (BULLISH)" : "BULLISH"}
         </span>
       );
     if (d === "down")
       return (
         <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-500">
-          <ArrowDownIcon className="size-3" /> GIẢM (BEARISH)
+          <ArrowDownIcon className="size-3" /> {isVi ? "GIẢM (BEARISH)" : "BEARISH"}
         </span>
       );
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-        <MinusIcon className="size-3" /> ĐI NGANG (NEUTRAL)
+        <MinusIcon className="size-3" /> {isVi ? "ĐI NGANG (NEUTRAL)" : "NEUTRAL"}
       </span>
     );
   })();
@@ -272,14 +268,18 @@ export const ForexForecastRender = memo(function ForexForecastRender({
   status?: { type: string };
   args?: { symbol?: string; timeframe?: string };
 }) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const isRunning = status?.type === "running" || result == null;
   const symLabel = args?.symbol?.toUpperCase() ?? "Forex";
-  const title = `Phân tích tổng hợp Dự báo ${symLabel} (H1 → M15 → M5)`;
+  const title = isVi
+    ? `Phân tích tổng hợp Dự báo ${symLabel} (H1 → M15 → M5)`
+    : `Multi-TF Forecast Analysis ${symLabel} (H1 → M15 → M5)`;
 
   if (isRunning) {
     return (
       <CollapsibleToolWrapper title={title} badge="Forecast Combo" status="running">
-        <LoadingRow label="Đang tính toán tổ hợp ma trận dự báo Auto-regression H1, M15 & M5…" />
+        <LoadingRow label={isVi ? "Đang tính toán tổ hợp ma trận dự báo Auto-regression H1, M15 & M5…" : "Calculating Auto-regression forecast matrix for H1, M15 & M5…"} />
       </CollapsibleToolWrapper>
     );
   }
@@ -293,11 +293,11 @@ export const ForexForecastRender = memo(function ForexForecastRender({
   ) {
     const helpMsg = (result as { helpMessage?: string }).helpMessage ?? "";
     return (
-      <CollapsibleToolWrapper title="Hướng dẫn Cú pháp Forecast" badge="Help" status="complete">
+      <CollapsibleToolWrapper title={isVi ? "Hướng dẫn Cú pháp Forecast" : "Forecast Syntax Guide"} badge="Help" status="complete">
         <div className="rounded-xl border border-primary/20 bg-primary-soft/10 p-3.5 text-xs text-foreground/90 space-y-2">
           <div className="flex items-center gap-2 font-semibold text-primary">
             <HelpCircleIcon className="size-4" />
-            <span>Cú pháp kích hoạt hệ thống Forecast</span>
+            <span>{isVi ? "Cú pháp kích hoạt hệ thống Forecast" : "Forecast System Syntax"}</span>
           </div>
           <div className="whitespace-pre-wrap font-mono text-[11px] leading-relaxed opacity-95">
             {helpMsg}
@@ -315,7 +315,7 @@ export const ForexForecastRender = memo(function ForexForecastRender({
     typeof (result as { error: unknown }).error === "string"
   ) {
     return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
         <ErrorCard message={(result as { error: string }).error} />
       </CollapsibleToolWrapper>
     );
@@ -335,7 +335,7 @@ export const ForexForecastRender = memo(function ForexForecastRender({
 
   if (!r) {
     return (
-      <CollapsibleToolWrapper title={title} badge="Dự báo" status="complete">
+      <CollapsibleToolWrapper title={title} badge={isVi ? "Dự báo" : "Forecast"} status="complete">
         <ChartFromResult result={result} />
       </CollapsibleToolWrapper>
     );
@@ -348,7 +348,9 @@ export const ForexForecastRender = memo(function ForexForecastRender({
     r.forecastM15?.symbol ||
     r.forecastM5?.symbol ||
     symLabel;
-  const comboTitle = `Phân tích tổng hợp Dự báo ${symbol} (H1 → M15 → M5)`;
+  const comboTitle = isVi
+    ? `Phân tích tổng hợp Dự báo ${symbol} (H1 → M15 → M5)`
+    : `Multi-TF Forecast Analysis ${symbol} (H1 → M15 → M5)`;
 
   if (hasCombo) {
     return (
@@ -373,7 +375,7 @@ export const ForexForecastRender = memo(function ForexForecastRender({
   }
 
   return (
-    <CollapsibleToolWrapper title={title} badge="Dự báo" status="complete">
+    <CollapsibleToolWrapper title={title} badge={isVi ? "Dự báo" : "Forecast"} status="complete">
       <ChartFromResult result={result} />
     </CollapsibleToolWrapper>
   );

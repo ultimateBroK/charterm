@@ -65,7 +65,8 @@ type CanvasToolbarProps = {
 };
 
 export function CanvasToolbar({ className }: CanvasToolbarProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const c = t.canvasUI;
 
   const undo = useCanvasStore((s) => s.undo);
@@ -230,7 +231,7 @@ export function CanvasToolbar({ className }: CanvasToolbarProps) {
 
       <ToolbarButton
         icon={KeyboardIcon}
-        label="Phím tắt"
+        label={isVi ? "Phím tắt" : "Shortcuts"}
         onClick={() => setShowShortcuts(!showShortcuts)}
         active={showShortcuts}
       />
@@ -260,7 +261,7 @@ export function CanvasToolbar({ className }: CanvasToolbarProps) {
                   <div className="flex items-center justify-between border-b border-[#27272a] pb-3 mb-3">
                     <div className="flex items-center gap-2">
                       <KeyboardIcon className="size-4 text-blue-400" />
-                      <span className="text-sm font-semibold">Phím Tắt Thao Tác Canvas</span>
+                      <span className="text-sm font-semibold">{isVi ? "Phím Tắt Thao Tác Canvas" : "Canvas Keyboard Shortcuts"}</span>
                     </div>
                     <button
                       type="button"
@@ -272,7 +273,7 @@ export function CanvasToolbar({ className }: CanvasToolbarProps) {
                   </div>
 
                   <div className="flex flex-col gap-2 text-xs">
-                    {[
+                    {(isVi ? [
                       { action: "Xóa Node / Kết nối đã chọn", key: "Delete / Backspace" },
                       { action: "Sao chép (Copy)", key: "Ctrl + C / Cmd + C" },
                       { action: "Dán (Paste)", key: "Ctrl + V / Cmd + V" },
@@ -282,7 +283,17 @@ export function CanvasToolbar({ className }: CanvasToolbarProps) {
                       { action: "Làm lại (Redo)", key: "Ctrl + Shift + Z / Ctrl + Y" },
                       { action: "Bỏ chọn tất cả", key: "Escape" },
                       { action: "Di chuyển vị trí node", key: "Arrow Keys (Shift + 20px)" },
-                    ].map((item, i) => (
+                    ] : [
+                      { action: "Delete Selected Node / Connection", key: "Delete / Backspace" },
+                      { action: "Copy Node", key: "Ctrl + C / Cmd + C" },
+                      { action: "Paste Node", key: "Ctrl + V / Cmd + V" },
+                      { action: "Duplicate Node", key: "Ctrl + D / Cmd + D" },
+                      { action: "Select All", key: "Ctrl + A / Cmd + A" },
+                      { action: "Undo Action", key: "Ctrl + Z / Cmd + Z" },
+                      { action: "Redo Action", key: "Ctrl + Shift + Z / Ctrl + Y" },
+                      { action: "Deselect All", key: "Escape" },
+                      { action: "Move Selected Node", key: "Arrow Keys (Shift + 20px)" },
+                    ]).map((item, i) => (
                       <motion.div
                         key={item.action}
                         initial={{ opacity: 0, x: -8 }}

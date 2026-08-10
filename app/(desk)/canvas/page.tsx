@@ -2,7 +2,7 @@ import { CanvasPage } from "@/components/canvas/canvas-page";
 
 export const metadata = {
   title: "Canvas | Chart Lab",
-  description: "Vẽ sơ đồ tự do, mindmap và flowchart tương tác",
+  description: "Freeform canvas, interactive mindmap, and flowchart",
 };
 
 export default function Page() {

@@ -17,7 +17,7 @@ export function WatchlistEditor({
   onSave: (next: string[]) => Promise<void> | void;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const all = listForexSymbols();
   const [selected, setSelected] = useState<string[]>(() => [...symbols]);
   const [saving, setSaving] = useState(false);
@@ -40,7 +40,9 @@ export function WatchlistEditor({
   return (
     <div className={cn("space-y-3", className)}>
       <p className="text-xs text-muted-foreground">
-        Chọn tối đa {MAX_WATCHLIST} cặp · thứ tự giữ nguyên · lưu SQLite server.
+        {locale === "vi"
+          ? `Chọn tối đa ${MAX_WATCHLIST} cặp · thứ tự giữ nguyên · lưu SQLite server.`
+          : `Select up to ${MAX_WATCHLIST} pairs · order preserved · saved to server.`}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {all.map((s) => {

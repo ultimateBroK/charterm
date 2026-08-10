@@ -23,7 +23,8 @@ type McpConfigPanelProps = {
 };
 
 export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const m = t.mt5Monitor;
 
   const [config, setConfig] = useState<Mt5McpConfig>(DEFAULT_MT5_MCP_CONFIG);
@@ -175,7 +176,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
             <RadioIcon className="size-3.5 text-purple-500 animate-pulse" />
-            Tự phát hiện cổng MT5 MCP (Auto-Detected Ports):
+            {isVi ? "Tự phát hiện cổng MT5 MCP (Auto-Detected Ports):" : "Auto-Detected MT5 MCP Ports:"}
           </span>
           <span className="text-[10px] text-muted-foreground font-mono">
             Candidate range: 22345 - 22350
@@ -185,7 +186,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
         <div className="flex flex-wrap gap-2">
           {detectedEndpoints.length === 0 ? (
             <p className="text-[11px] text-muted-foreground italic">
-              Nhấn "Kiểm tra / Auto-Detect" bên dưới để quét các port MT5 MCP đang chạy.
+              {isVi ? 'Nhấn "Kiểm tra / Auto-Detect" bên dưới để quét các port MT5 MCP đang chạy.' : 'Click "Test / Auto-Detect" below to scan running MT5 MCP ports.'}
             </p>
           ) : (
             detectedEndpoints.map((ep) => {
@@ -237,6 +238,9 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
           </label>
           <input
             type="text"
+            id="mt5McpEndpoint"
+            name="mt5McpEndpoint"
+            autoComplete="off"
             placeholder="http://127.0.0.1:22346/mcp"
             value={config.endpoint}
             onChange={(e) => updateConfig("endpoint", e.target.value)}
@@ -254,6 +258,9 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
           </label>
           <input
             type="password"
+            id="mt5McpApiKey"
+            name="mt5McpApiKey"
+            autoComplete="new-password"
             placeholder={m.mcpApiKeyPlaceholder}
             value={config.apiKey}
             onChange={(e) => updateConfig("apiKey", e.target.value)}
@@ -278,7 +285,9 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
           className="h-9 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50 shadow-xs cursor-pointer"
         >
           <ZapIcon className="size-3.5" />
-          {testing ? "Đang quét..." : "Kiểm tra / Auto-Detect"}
+          {testing
+            ? (isVi ? "Đang quét..." : "Scanning...")
+            : (isVi ? "Kiểm tra / Auto-Detect" : "Test / Auto-Detect")}
         </button>
       </div>
     </div>

@@ -742,7 +742,7 @@ const en: Messages = {
     canvas: "Canvas",
     notebook: "Notebook",
     mirrorsEdge: "Mirror's Edge",
-    mt5: "Tài khoản MT5",
+    mt5: "MT5 Account",
     desk: "Desk",
     primary: "Primary navigation",
   },

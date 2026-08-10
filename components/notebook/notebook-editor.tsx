@@ -23,6 +23,7 @@ import {
   PenIcon,
   SparklesIcon,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { highlight } from "sugar-high";
 import mermaid from "mermaid";
 import { cn } from "@/lib/utils";
@@ -58,8 +59,9 @@ const LANG_DISPLAY: Record<string, string> = {
 let mermaidInitialized = false;
 
 const MermaidBlock = memo(({ code }: { code: string }) => {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme ? resolvedTheme === "dark" : true;
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+  const isDark = typeof window !== "undefined" && document.documentElement.classList.contains("dark");
 
   const [svg, setSvg] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +89,7 @@ const MermaidBlock = memo(({ code }: { code: string }) => {
         }
       } catch (err) {
         if (isMounted) {
-          setError("Cú pháp Mermaid chưa hoàn chỉnh hoặc đang chỉnh sửa...");
+          setError(isVi ? "Cú pháp Mermaid chưa hoàn chỉnh hoặc đang chỉnh sửa..." : "Incomplete or editing Mermaid syntax...");
         }
       }
     };
@@ -97,7 +99,7 @@ const MermaidBlock = memo(({ code }: { code: string }) => {
     return () => {
       isMounted = false;
     };
-  }, [code, isDark]);
+  }, [code, isDark, isVi]);
 
   const handleCopy = useCallback(() => {
     navigator.clipboard.writeText(code);
@@ -120,12 +122,12 @@ const MermaidBlock = memo(({ code }: { code: string }) => {
           {copied ? (
             <>
               <CheckIcon className="size-3 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Đã chép</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{isVi ? "Đã chép" : "Copied"}</span>
             </>
           ) : (
             <>
               <CopyIcon className="size-3" />
-              <span>Sao chép code</span>
+              <span>{isVi ? "Sao chép code" : "Copy code"}</span>
             </>
           )}
         </button>
@@ -147,7 +149,7 @@ const MermaidBlock = memo(({ code }: { code: string }) => {
           />
         ) : (
           <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse">
-            Đang tải sơ đồ Mermaid...
+            {isVi ? "Đang tải sơ đồ Mermaid..." : "Loading Mermaid diagram..."}
           </div>
         )}
       </div>
@@ -157,6 +159,8 @@ const MermaidBlock = memo(({ code }: { code: string }) => {
 MermaidBlock.displayName = "MermaidBlock";
 
 const PreBlock = memo(({ children }: any) => {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [copied, setCopied] = useState(false);
 
   const codeElement = Array.isArray(children) ? children[0] : children;
@@ -206,12 +210,12 @@ const PreBlock = memo(({ children }: any) => {
           {copied ? (
             <>
               <CheckIcon className="size-3 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Đã chép</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{isVi ? "Đã chép" : "Copied"}</span>
             </>
           ) : (
             <>
               <CopyIcon className="size-3" />
-              <span>Sao chép</span>
+              <span>{isVi ? "Sao chép" : "Copy"}</span>
             </>
           )}
         </button>
@@ -561,6 +565,8 @@ function parseExtendedMarkdown(raw: string): string {
 }
 
 export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }) => {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const entries = useNotebookStore((s) => s.entries);
   const setEntry = useNotebookStore((s) => s.setEntry);
 
@@ -923,9 +929,9 @@ export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }
             </h2>
           </div>
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground bg-muted/40 rounded-full px-3 py-1 border border-border/30">
-            <span>{wordCount} từ</span>
+            <span>{wordCount} {isVi ? "từ" : "words"}</span>
             <span>·</span>
-            <span>{charCount} ký tự</span>
+            <span>{charCount} {isVi ? "ký tự" : "chars"}</span>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground/80">
@@ -938,7 +944,7 @@ export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }
               )}
             />
             <span className="text-[11px] font-medium">
-              {isSaving ? "Đang lưu..." : "Đã lưu"}
+              {isSaving ? (isVi ? "Đang lưu..." : "Saving...") : (isVi ? "Đã lưu" : "Saved")}
             </span>
           </div>
         </div>
@@ -991,7 +997,7 @@ export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }
                 ref={textareaRef}
                 value={localContent}
                 onChange={(e) => handleChange(e.target.value)}
-                placeholder="Bắt đầu viết nhật ký hôm nay... (hỗ trợ Markdown: # H1, ## H2, - danh sách, ```code```, ```mermaid```)"
+                placeholder={isVi ? "Bắt đầu viết nhật ký hôm nay... (hỗ trợ Markdown: # H1, ## H2, - danh sách, ```code```, ```mermaid```)" : "Start writing today's journal... (supports Markdown: # H1, ## H2, - list, ```code```, ```mermaid```)"}
                 className="h-full w-full resize-none bg-transparent p-5 font-sans text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/40 scrollbar-thin"
                 spellCheck={false}
               />
@@ -1011,14 +1017,14 @@ export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }
                 <div className="flex shrink-0 items-center justify-between border-b border-border/20 px-4 py-2 bg-muted/20">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
                     <PenIcon className="size-3 text-emerald-500" />
-                    Chỉnh sửa
+                    {isVi ? "Chỉnh sửa" : "Edit"}
                   </span>
                 </div>
                 <textarea
                   ref={textareaRef}
                   value={localContent}
                   onChange={(e) => handleChange(e.target.value)}
-                  placeholder="Bắt đầu viết nhật ký hôm nay..."
+                  placeholder={isVi ? "Bắt đầu viết nhật ký hôm nay..." : "Start writing today's journal..."}
                   className="h-full w-full resize-none bg-transparent p-4 font-sans text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/40 scrollbar-thin"
                   spellCheck={false}
                 />
@@ -1028,7 +1034,7 @@ export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }
                 <div className="flex shrink-0 items-center justify-between border-b border-border/20 px-4 py-2 bg-muted/20">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80 flex items-center gap-1.5">
                     <EyeIcon className="size-3 text-emerald-500" />
-                    Xem trước
+                    {isVi ? "Xem trước" : "Preview"}
                   </span>
                   <button
                     type="button"
@@ -1039,17 +1045,17 @@ export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }
                         ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20"
                         : "bg-muted text-muted-foreground hover:text-foreground"
                     )}
-                    title={syncScroll ? "Đang bật cuộn đồng bộ (nhấp để tắt)" : "Đang tắt cuộn đồng bộ (nhấp để bật)"}
+                    title={syncScroll ? (isVi ? "Đang bật cuộn đồng bộ (nhấp để tắt)" : "Sync scroll enabled (click to disable)") : (isVi ? "Đang tắt cuộn đồng bộ (nhấp để bật)" : "Sync scroll disabled (click to enable)")}
                   >
                     {syncScroll ? (
                       <>
                         <Link2Icon className="size-3" />
-                        <span>Cuộn đồng bộ</span>
+                        <span>{isVi ? "Cuộn đồng bộ" : "Sync Scroll"}</span>
                       </>
                     ) : (
                       <>
                         <Link2OffIcon className="size-3" />
-                        <span>Cuộn độc lập</span>
+                        <span>{isVi ? "Cuộn độc lập" : "Independent Scroll"}</span>
                       </>
                     )}
                   </button>
@@ -1060,7 +1066,7 @@ export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }
                 >
                   {previewEmpty ? (
                     <div className="flex h-full items-center justify-center text-sm text-muted-foreground/50 italic">
-                      Chưa có nội dung xem trước...
+                      {isVi ? "Chưa có nội dung xem trước..." : "No preview content yet..."}
                     </div>
                   ) : (
                     <ReactMarkdown
@@ -1087,7 +1093,7 @@ export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }
             >
               {previewEmpty ? (
                 <div className="flex h-full min-h-[300px] items-center justify-center text-sm text-muted-foreground/50 italic">
-                  Chưa có nội dung xem trước...
+                  {isVi ? "Chưa có nội dung xem trước..." : "No preview content yet..."}
                 </div>
               ) : (
                 <div className="mx-auto w-full max-w-4xl [&>:first-child]:mt-0">

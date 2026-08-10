@@ -5,6 +5,7 @@ import { FileTextIcon, PanelLeftCloseIcon, PlusIcon, SearchIcon, Trash2Icon } fr
 import { motion, AnimatePresence } from "motion/react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 import {
   useNotebookStore,
   todayStr,
@@ -28,6 +29,8 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
   className,
   style,
 }) => {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const entries = useNotebookStore((s) => s.entries);
   const searchQuery = useNotebookStore((s) => s.searchQuery);
   const setSearchQuery = useNotebookStore((s) => s.setSearchQuery);
@@ -78,14 +81,14 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
           className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 shadow-xs transition-all hover:bg-emerald-500/20"
         >
           <PlusIcon className="size-3.5" />
-          Hôm nay
+          {isVi ? "Hôm nay" : "Today"}
         </motion.button>
         {onToggleCollapse && (
           <button
             type="button"
             onClick={onToggleCollapse}
             className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/30 bg-muted/40 text-muted-foreground transition-all hover:bg-muted hover:text-foreground cursor-pointer"
-            title="Thu gọn danh sách ghi chú"
+            title={isVi ? "Thu gọn danh sách ghi chú" : "Collapse note list"}
           >
             <PanelLeftCloseIcon className="size-4" />
           </button>
@@ -98,7 +101,7 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm kiếm ghi chú..."
+            placeholder={isVi ? "Tìm kiếm ghi chú..." : "Search notes..."}
             className="h-8.5 rounded-xl border-border/40 bg-muted/40 pl-9 text-xs shadow-inner focus-visible:ring-emerald-500/30"
           />
         </div>
@@ -108,7 +111,7 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
         {filtered.length === 0 && (
           <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
             <FileTextIcon className="size-8 text-muted-foreground/30" />
-            <p className="text-xs text-muted-foreground font-medium">Chưa có ghi chú nào</p>
+            <p className="text-xs text-muted-foreground font-medium">{isVi ? "Chưa có ghi chú nào" : "No notes found"}</p>
           </div>
         )}
         <AnimatePresence initial={false}>
@@ -163,8 +166,8 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
                       </span>
                       <span className="truncate text-[10px] text-muted-foreground/70">
                         {wordCount > 0
-                          ? `${wordCount} từ · ${charCount} ký tự`
-                          : "Trống"}
+                          ? `${wordCount} ${isVi ? "từ" : "words"} · ${charCount} ${isVi ? "ký tự" : "chars"}`
+                          : (isVi ? "Trống" : "Empty")}
                       </span>
                     </div>
                   </div>
@@ -172,7 +175,7 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
                   <button
                     type="button"
                     onClick={(e) => handleDelete(e, entry.date)}
-                    title="Xóa ghi chú này"
+                    title={isVi ? "Xóa ghi chú này" : "Delete this note"}
                     className="relative z-10 opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-red-500 rounded-md hover:bg-red-500/10 transition-all"
                   >
                     <Trash2Icon className="size-3.5" />

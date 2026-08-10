@@ -7,6 +7,7 @@ import { SessionPanel } from "@/components/forex/session-panel";
 import { SmcPanel } from "@/components/forex/smc-panel";
 import { LinkPreviewList } from "@/components/tool-ui/link-preview/link-preview";
 import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
+import { useI18n } from "@/lib/i18n";
 import { ChartFromResult, ErrorCard, LoadingRow } from "./common";
 
 export const ForexAnalyzeRender = memo(function ForexAnalyzeRender({
@@ -18,16 +19,20 @@ export const ForexAnalyzeRender = memo(function ForexAnalyzeRender({
   status?: { type: string };
   args?: { symbol?: string; timeframe?: string; fromDate?: string };
 }) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const isRunning = status?.type === "running" || result == null;
   const resObj = typeof result === "object" && result !== null ? (result as { symbol?: string; timeframe?: string }) : null;
   const tfStr = resObj?.timeframe ?? args?.timeframe;
   const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
-  const title = `Biểu đồ & Phân tích kỹ thuật ${resObj?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex"}${tfLabel}`;
+  const title = isVi
+    ? `Biểu đồ & Phân tích kỹ thuật ${resObj?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex"}${tfLabel}`
+    : `Chart & Technical Analysis ${resObj?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex"}${tfLabel}`;
 
   if (isRunning) {
     return (
-      <CollapsibleToolWrapper title={title} badge="Phân tích kỹ thuật" status="running">
-        <LoadingRow label="Đang lấy dữ liệu nến & chỉ báo kỹ thuật…" />
+      <CollapsibleToolWrapper title={title} badge={isVi ? "Phân tích kỹ thuật" : "Technical Analysis"} status="running">
+        <LoadingRow label={isVi ? "Đang lấy dữ liệu nến & chỉ báo kỹ thuật…" : "Fetching candlestick & indicator data…"} />
       </CollapsibleToolWrapper>
     );
   }
@@ -39,14 +44,14 @@ export const ForexAnalyzeRender = memo(function ForexAnalyzeRender({
     typeof (result as { error: unknown }).error === "string"
   ) {
     return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
         <ErrorCard message={(result as { error: string }).error} />
       </CollapsibleToolWrapper>
     );
   }
 
   return (
-    <CollapsibleToolWrapper title={title} badge="Phân tích kỹ thuật" status="complete">
+    <CollapsibleToolWrapper title={title} badge={isVi ? "Phân tích kỹ thuật" : "Technical Analysis"} status="complete">
       <ChartFromResult result={result} />
     </CollapsibleToolWrapper>
   );
@@ -59,13 +64,15 @@ export const ForexCompareRender = memo(function ForexCompareRender({
   result?: unknown;
   status?: { type: string };
 }) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const isRunning = status?.type === "running" || result == null;
-  const title = "So sánh tương quan giá các cặp Forex";
+  const title = isVi ? "So sánh tương quan giá các cặp Forex" : "Forex Price Correlation Comparison";
 
   if (isRunning) {
     return (
-      <CollapsibleToolWrapper title={title} badge="So sánh" status="running">
-        <LoadingRow label="Đang so sánh các cặp forex…" />
+      <CollapsibleToolWrapper title={title} badge={isVi ? "So sánh" : "Compare"} status="running">
+        <LoadingRow label={isVi ? "Đang so sánh các cặp forex…" : "Comparing forex pairs…"} />
       </CollapsibleToolWrapper>
     );
   }
@@ -77,14 +84,14 @@ export const ForexCompareRender = memo(function ForexCompareRender({
     typeof (result as { error: unknown }).error === "string"
   ) {
     return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
         <ErrorCard message={(result as { error: string }).error} />
       </CollapsibleToolWrapper>
     );
   }
 
   return (
-    <CollapsibleToolWrapper title={title} badge="So sánh" status="complete">
+    <CollapsibleToolWrapper title={title} badge={isVi ? "So sánh" : "Compare"} status="complete">
       <ChartFromResult result={result} />
     </CollapsibleToolWrapper>
   );

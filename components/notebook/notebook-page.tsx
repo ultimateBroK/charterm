@@ -5,6 +5,7 @@ import { PanelLeftOpenIcon } from "lucide-react";
 import { todayStr } from "./notebook-store";
 import { NotebookSidebar } from "./notebook-sidebar";
 import { NotebookEditor } from "./notebook-editor";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const SIDEBAR_WIDTH_KEY = "chat-lab:notebook-sidebar-width";
@@ -14,6 +15,8 @@ const MIN_SIDEBAR_WIDTH = 200;
 const MAX_SIDEBAR_WIDTH = 450;
 
 export function NotebookPage() {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [activeDate, setActiveDate] = useState<string>(() => todayStr());
 
   const [collapsed, setCollapsed] = useState<boolean>(false);
@@ -175,7 +178,7 @@ export function NotebookPage() {
               "absolute -right-2 top-0 bottom-0 z-20 w-3 cursor-col-resize group flex items-center justify-center select-none touch-none",
               isResizing && "cursor-col-resize"
             )}
-            title="Kéo để thay đổi kích thước danh sách ghi chú (Nhấp đôi để đặt lại)"
+            title={isVi ? "Kéo để thay đổi kích thước danh sách ghi chú (Nhấp đôi để đặt lại)" : "Drag to resize note list (Double click to reset)"}
           >
             <div
               className={cn(
@@ -193,7 +196,7 @@ export function NotebookPage() {
           type="button"
           onClick={toggleCollapsed}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border/40 bg-card/60 text-muted-foreground transition-all duration-200 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 shadow-xs cursor-pointer animate-in fade-in-0 zoom-in-95"
-          title="Mở danh sách ghi chú"
+          title={isVi ? "Mở danh sách ghi chú" : "Open note list"}
         >
           <PanelLeftOpenIcon className="size-4" />
         </button>
