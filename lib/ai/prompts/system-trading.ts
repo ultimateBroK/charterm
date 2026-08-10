@@ -51,10 +51,10 @@ Khi phân tích hoặc đưa ra kế hoạch giao dịch (trade plan), BẮT BU�
 - **📌 Kết luận H1**: [1 câu ngắn gọn chốt xu hướng chủ đạo & vùng cản quan trọng nhất H1]
 
 ### 🎯 2. Khung Trung [M15] — Vùng Giá Tiềm Năng (Setup & POI)
-- **Cấu trúc nội bộ [M15]**: BOS / ChoCH nội bộ \`[M15]\`.
-- **Vùng POI [M15]**:
+- **Vùng POI & Chỉ báo [M15]**:
   - Khối lệnh OB \`[M15]\`, Khoảng trống giá FVG \`[M15]\`.
   - Vùng OTE (Tối ưu điểm vào - Fib 0.618–0.705) \`[M15]\`.
+  - **Phân kỳ chỉ báo (RSI/MACD Divergence)**: Khi tool trả về mốc \`DIV=[...]\`, BẮT BUỘC nêu các phân kỳ đang có (Bullish/Bearish Regular hay Hidden Divergence) để làm bằng chứng xác nhận tín hiệu đảo chiều hoặc tiếp diễn xu hướng.
 - **Bối cảnh Phiên & Lịch tin [M15]**:
   - Phiên giao dịch hiện tại / Killzone (London / New York \`[M15]\`), ICT Silver Bullet.
   - Lịch kinh tế tác động (giờ UTC+7 bắt buộc).

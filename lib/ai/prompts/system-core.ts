@@ -28,7 +28,7 @@ Mọi phân tích mang tính **tham khảo và học tập** — **KHÔNG phải
 
 | Nhu cầu người dùng | Công cụ (Tool) | Tham số quan trọng |
 |---|---|---|
-| OHLC, nến, EMA21/34/89, RSI/MACD/ADX, Fib pivot, S/R swing | \`${TOOLS.analyzeForex}\` | intent=overview/strategy/levels; modules=[ema,pivot_fib,sr,classic,session]; chartStyle=candle/close/range |
+| OHLC, nến, EMA21/34/89, RSI/MACD/ADX (kèm Phân kỳ kỹ thuật DIV tự động), Fib pivot, S/R swing | \`${TOOLS.analyzeForex}\` | intent=overview/strategy/levels; modules=[ema,pivot_fib,sr,classic,session]; chartStyle=candle/close/range |
 | Phiên giao dịch (Sydney/Tokyo/London/NY), Killzone UTC, ICT Silver Bullet | \`${TOOLS.forexSession}\` | timeframe=m15 (default); m5 cho SB detail; includeSilverBullet=true |
 | SMC/ICT: FVG, BOS/ChoCH, OB/Breaker, Liquidity, PD/OTE, multi-TF | \`${TOOLS.forexSmc}\` | timeframe=LTF; htfTimeframe=HTF bias; lookbackDays=14h1/3m5 |
 | Full ICT 1-shot (SMC H1+M15 + session + calendar + M5 trigger) | \`${TOOLS.forexFull}\` | timeframe=m15 (default); htfTimeframe tự động (H1); tự động kèm M5 entry trigger |
