@@ -633,14 +633,24 @@ describe("forexForecastTool", () => {
     assert.ok(outErr.error?.includes("không hợp lệ"));
   });
 
-  it("executes forecast and returns DeskForecastResponse envelope on valid symbol", async () => {
+  it("executes forecast and returns DeskForecastResponse envelope on valid symbol with multi-TF combo", async () => {
     stubGate();
     const out = (await forexForecastTool.execute!(
       { symbol: "XAUUSD", timeframe: "h1" },
       EXEC_OPTS,
-    )) as { kind?: string; data?: { symbol: string }; modelBrief?: string };
+    )) as {
+      kind?: string;
+      data?: { symbol: string };
+      forecastH1?: { timeframe: string };
+      forecastM15?: { timeframe: string };
+      forecastM5?: { timeframe: string };
+      modelBrief?: string;
+    };
     assert.equal(out.kind, "forex_forecast");
     assert.equal(out.data?.symbol, "XAUUSD");
-    assert.ok(out.modelBrief?.includes("FORECAST XAUUSD"));
+    assert.equal(out.forecastH1?.timeframe, "h1");
+    assert.equal(out.forecastM15?.timeframe, "m15");
+    assert.equal(out.forecastM5?.timeframe, "m5");
+    assert.ok(out.modelBrief?.includes("FORECAST COMBO XAUUSD"));
   });
 });

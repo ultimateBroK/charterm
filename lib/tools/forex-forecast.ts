@@ -20,19 +20,32 @@ const ForecastInputSchema = z.object({
   forecastBars: z.number().int().min(10).max(100).optional().default(50),
 });
 
+const SUB_TOOL_TIMEOUT_MS = 25_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms),
+    ),
+  ]);
+}
+
 export const FORECAST_HELP_GUIDANCE = `🔮 **Cú Pháp Độc Nhất & Hướng Dẫn Sử Dụng Forecast**:
 - **Slash Command**: \`/forecast <symbol> [timeframe] [forecastBars] [fitLength]\` (hoặc \`/fc <symbol> [tf]\`)
-  *Ví dụ*: \`/forecast XAUUSD h1 50\`, \`/fc EURUSD m15 20\`
+  *Ví dụ*: \`/forecast XAUUSD m15 50\`, \`/fc EURUSD h1 20\`
 - **Emoji Prefix**: \`🔮 <symbol> [timeframe]\`
   *Ví dụ*: \`🔮 XAUUSD H1\`, \`🔮 BTCUSD M15\`
 - **Format Chuẩn hóa**: \`forecast::<symbol>::<timeframe>::[bars]\`
+- **Tính năng**: Tự động chạy **Tổ hợp đa khung H1 + M15 + M5** cho bất kỳ cặp giao dịch nào.
 
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`;
 
 export const forexForecastTool = tool({
   description:
-    "Dự báo hướng giá & sóng hồi quy tuyến tính (Auto-regression) kết hợp Kalman filter, SMC order flow targets, và ma trận tương quan DXY cho bất kỳ cặp tiền, vàng, crypto, chỉ số. " +
-    `Cú pháp độc nhất: /forecast <symbol> [tf] [bars] [fit] hoặc /fc <symbol> [tf] hoặc 🔮 <symbol> [tf]. Supported symbols: ${supportedPairsHelp()}`,
+    "Dự báo hướng giá & sóng hồi quy tuyến tính (Auto-regression) kết hợp Kalman filter, SMC order flow targets, và ma trận tương quan DXY. " +
+    "Tự động tính toán TỔ HỢP ĐA KHUNG THỜI GIAN (H1, M15, M5) trong 1 lần gọi (giống forex-full). " +
+    `Cú pháp: /forecast <symbol> [tf] [bars] [fit] hoặc /fc <symbol> [tf] hoặc 🔮 <symbol> [tf]. Supported symbols: ${supportedPairsHelp()}`,
   inputSchema: zodSchema(ForecastInputSchema),
   outputSchema: zodSchema(
     z.union([
@@ -44,7 +57,11 @@ export const forexForecastTool = tool({
       z.object({
         kind: z.literal("forex_forecast"),
         data: z.custom<DeskForecastResponse>(),
+        forecastH1: z.custom<DeskForecastResponse>().optional(),
+        forecastM15: z.custom<DeskForecastResponse>().optional(),
+        forecastM5: z.custom<DeskForecastResponse>().optional(),
         modelBrief: z.string(),
+        errors: z.array(z.string()).optional(),
       }),
       z.object({ error: z.string() }),
     ]),
@@ -68,45 +85,119 @@ export const forexForecastTool = tool({
       };
     }
 
+    const requestedTf = (args.timeframe ?? "m15") as ForexTimeframe;
+    const autoLength = args.autoLength ?? true;
+    const fitLength = args.fitLength ?? 100;
+    const forecastBars = args.forecastBars ?? 50;
+
     try {
-      const forecastData = await buildDeskForecast({
-        symbol: resolved,
-        timeframe: (args.timeframe ?? "h1") as ForexTimeframe,
-        autoLength: args.autoLength ?? true,
-        fitLength: args.fitLength ?? 100,
-        forecastBars: args.forecastBars ?? 50,
-      });
+      const [h1Raw, m15Raw, m5Raw] = await Promise.allSettled([
+        withTimeout(
+          buildDeskForecast({
+            symbol: resolved,
+            timeframe: "h1",
+            autoLength,
+            fitLength,
+            forecastBars,
+          }),
+          SUB_TOOL_TIMEOUT_MS,
+          "FORECAST_H1",
+        ),
+        withTimeout(
+          buildDeskForecast({
+            symbol: resolved,
+            timeframe: "m15",
+            autoLength,
+            fitLength,
+            forecastBars,
+          }),
+          SUB_TOOL_TIMEOUT_MS,
+          "FORECAST_M15",
+        ),
+        withTimeout(
+          buildDeskForecast({
+            symbol: resolved,
+            timeframe: "m5",
+            autoLength,
+            fitLength,
+            forecastBars,
+          }),
+          SUB_TOOL_TIMEOUT_MS,
+          "FORECAST_M5",
+        ),
+      ]);
 
-      const res = forecastData.result;
-      const hybrid = forecastData.hybrid;
-      const lastForecastPt = res.forecast[res.forecast.length - 1];
-      const projectedPrice = lastForecastPt ? lastForecastPt.value : 0;
-      const accStr = res.accuracy !== null ? `${(res.accuracy * 100).toFixed(1)}%` : "N/A";
-      const confStr = res.confidence.toUpperCase();
-      const dirStr = res.direction.toUpperCase();
-      const projStr = projectedPrice.toFixed(projectedPrice >= 100 ? 2 : 4);
-      const r2Str = res.r2.toFixed(3);
-      const rStr = res.r.toFixed(3);
-      const biasStr = hybrid?.confluenceBias.toUpperCase() ?? "N/A";
-      const scoreStr = hybrid?.confluenceScore ?? "N/A";
-      const dxyCorrStr = hybrid?.dxyCorrelation !== null && hybrid?.dxyCorrelation !== undefined
-        ? hybrid.dxyCorrelation.toFixed(2)
-        : "N/A";
+      const errors: string[] = [];
+      const resolveSettled = (
+        r: PromiseSettledResult<DeskForecastResponse>,
+        tfLabel: string,
+      ): DeskForecastResponse | undefined => {
+        if (r.status === "fulfilled") return r.value;
+        errors.push(`${tfLabel}: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`);
+        return undefined;
+      };
 
-      const garchRegime = hybrid?.garch?.regime.toUpperCase() ?? "NORMAL";
-      const mcHits = hybrid?.monteCarlo?.targetHitProbabilities
-        .map((h) => `${h.label}: ${(h.hitProbability * 100).toFixed(0)}%`)
-        .join("; ");
-      const mcStr = mcHits ? ` | MonteCarloHits=[${mcHits}]` : "";
+      const forecastH1 = resolveSettled(h1Raw, "H1");
+      const forecastM15 = resolveSettled(m15Raw, "M15");
+      const forecastM5 = resolveSettled(m5Raw, "M5");
+
+      const primaryData =
+        (requestedTf === "h1" ? forecastH1 : requestedTf === "m5" ? forecastM5 : forecastM5) ??
+        forecastM15 ??
+        forecastH1 ??
+        forecastM5;
+
+      if (!primaryData) {
+        return {
+          error: errors.join(" · ") || "Forecast execution failed for all timeframes (H1, M15, M5)",
+        };
+      }
+
+      const formatTfBrief = (fc: DeskForecastResponse | undefined, tfName: string): string => {
+        if (!fc) return `${tfName}=ERROR/UNAVAILABLE`;
+        const res = fc.result;
+        const hybrid = fc.hybrid;
+        const lastPt = res.forecast[res.forecast.length - 1];
+        const projPrice = lastPt ? lastPt.value : 0;
+        const accStr = res.accuracy !== null ? `${(res.accuracy * 100).toFixed(1)}%` : "N/A";
+        const confStr = res.confidence.toUpperCase();
+        const dirStr = res.direction.toUpperCase();
+        const projStr = projPrice.toFixed(projPrice >= 100 ? 2 : 4);
+        const r2Str = res.r2.toFixed(3);
+        const rStr = res.r.toFixed(3);
+        const biasStr = hybrid?.confluenceBias.toUpperCase() ?? "N/A";
+        const scoreStr = hybrid?.confluenceScore ?? "N/A";
+        const dxyCorrStr =
+          hybrid?.dxyCorrelation !== null && hybrid?.dxyCorrelation !== undefined
+            ? hybrid.dxyCorrelation.toFixed(2)
+            : "N/A";
+
+        const garchRegime = hybrid?.garch?.regime.toUpperCase() ?? "NORMAL";
+        const mcHits = hybrid?.monteCarlo?.targetHitProbabilities
+          .map((h) => `${h.label}: ${(h.hitProbability * 100).toFixed(0)}%`)
+          .join("; ");
+        const mcStr = mcHits ? ` | MonteCarloHits=[${mcHits}]` : "";
+
+        return `${tfName}: Dir=${dirStr} | Conf=${confStr} | Acc=${accStr} | R²=${r2Str} (R=${rStr}) | Target=${projStr} | Confluence=${scoreStr}/100 (${biasStr}) | Volatility=${garchRegime} | DXY_Corr=${dxyCorrStr}${mcStr}`;
+      };
+
+      const briefH1 = formatTfBrief(forecastH1, "H1");
+      const briefM15 = formatTfBrief(forecastM15, "M15");
+      const briefM5 = formatTfBrief(forecastM5, "M5");
 
       const modelBrief =
-        `FORECAST ${forecastData.symbol} (${forecastData.timeframe.toUpperCase()}): Direction=${dirStr} | Confidence=${confStr} | Accuracy=${accStr} | Fit R²=${r2Str} (R=${rStr}) | BestLength=${res.bestLength} | ForecastBars=${res.forecast.length} | ProjectedPrice=${projStr} | HybridScore=${scoreStr}/100 (${biasStr}) | VolatilityRegime=${garchRegime} | DXY_Corr=${dxyCorrStr}${mcStr} | Bars=${forecastData.barCount}. ` +
-        `Sử dụng thông số này để đưa ra câu kết luận Quick Verdict dứt khoát và phân tích ngắn gọn.`;
+        `FORECAST COMBO ${primaryData.symbol} Multi-Timeframe (H1 + M15 + M5): ` +
+        `[${briefH1}] || [${briefM15}] || [${briefM5}]. ` +
+        `Sử dụng tổ hợp thông số đa khung này (H1 HTF bias -> M15 MTF trend -> M5 LTF trigger) để đưa ra câu kết luận Quick Verdict dứt khoát và phân tích tổ hợp sóng.`;
 
       return {
         kind: "forex_forecast" as const,
-        data: forecastData,
+        data: primaryData,
+        forecastH1,
+        forecastM15,
+        forecastM5,
         modelBrief,
+        errors: errors.length ? errors : undefined,
       };
     } catch (err) {
       const message = err instanceof Error ? err.message : "Forecast execution failed";
@@ -132,7 +223,8 @@ export const forexForecastTool = tool({
     const o = output as { modelBrief?: string };
     return {
       type: "text",
-      value: `${o.modelBrief || "Forecast computed"}. Tổng hợp kết quả dự báo Auto-regression & Confluence theo định dạng chuẩn.`,
+      value: `${o.modelBrief || "Forecast computed"}. Tổng hợp kết quả dự báo tổ hợp H1, M15, M5 theo định dạng chuẩn.`,
     };
   },
 });
+
