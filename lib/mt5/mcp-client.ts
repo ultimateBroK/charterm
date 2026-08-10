@@ -10,6 +10,8 @@ export type Mt5McpConfig = {
   enabled: boolean;
 };
 
+export const DEFAULT_CANDIDATE_PORTS = [22345, 22346, 22347, 22348, 22349, 22350];
+
 export const DEFAULT_MT5_MCP_CONFIG: Mt5McpConfig = {
   endpoint: "http://127.0.0.1:22345/mcp",
   apiKey: "A2f1PoI8Veyp4gGPEswGjvaSdleWqICf9A3HcELOS1",
@@ -35,7 +37,8 @@ type JsonRpcResponse<T = any> = {
  */
 export async function fetchMt5FromMcp(
   endpoint: string,
-  apiKey: string
+  apiKey: string,
+  options?: { timeoutMs?: number }
 ): Promise<{
   success: boolean;
   account?: Mt5AccountSummary;
@@ -47,6 +50,7 @@ export async function fetchMt5FromMcp(
     return { success: false, error: "MT5 MCP endpoint URL missing" };
   }
 
+  const timeoutMs = options?.timeoutMs || 5000;
   const cleanEndpoint = endpoint.trim();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -57,10 +61,14 @@ export async function fetchMt5FromMcp(
   }
 
   try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
     // 1. Initialize MCP session
     const initRes = await fetch(cleanEndpoint, {
       method: "POST",
       headers,
+      signal: controller.signal,
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 1,
@@ -71,7 +79,7 @@ export async function fetchMt5FromMcp(
           clientInfo: { name: "chat-lab-mt5", version: "1.0.0" },
         },
       }),
-    });
+    }).finally(() => clearTimeout(timer));
 
     if (!initRes.ok) {
       return {
