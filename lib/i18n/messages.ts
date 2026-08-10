@@ -123,6 +123,12 @@ export type Messages = {
     bbAbove: string;
     bbBelow: string;
     bbInside: string;
+    divTitle: string;
+    divNone: string;
+    divBullishReg: string;
+    divBearishReg: string;
+    divBullishHid: string;
+    divBearishHid: string;
     biasTitle: string;
     levelsTitle: string;
     structureTitle: string;
@@ -843,9 +849,15 @@ const en: Messages = {
     adxBiasBear: "Bearish DI",
     adxBiasNeutral: "No DI bias",
     atrHint: "Volatility · true range",
-    bbAbove: "Above upper band",
-    bbBelow: "Below lower band",
+    bbAbove: "Above upper",
+    bbBelow: "Below lower",
     bbInside: "Inside bands",
+    divTitle: "Divergence",
+    divNone: "No divergence detected",
+    divBullishReg: "Bullish Regular",
+    divBearishReg: "Bearish Regular",
+    divBullishHid: "Bullish Hidden",
+    divBearishHid: "Bearish Hidden",
     biasTitle: "Bias & range",
     levelsTitle: "Pivot & S/R",
     structureTitle: "Structure map",
@@ -1581,6 +1593,12 @@ const vi: Messages = {
     bbAbove: "Trên band trên",
     bbBelow: "Dưới band dưới",
     bbInside: "Trong dải BB",
+    divTitle: "Phân kỳ",
+    divNone: "Không phát hiện phân kỳ",
+    divBullishReg: "Phân kỳ Tăng Thường",
+    divBearishReg: "Phân kỳ Giảm Thường",
+    divBullishHid: "Phân kỳ Tăng Ẩn",
+    divBearishHid: "Phân kỳ Giảm Ẩn",
     biasTitle: "Bias & range",
     levelsTitle: "Pivot & S/R",
     structureTitle: "Bản đồ cấu trúc",

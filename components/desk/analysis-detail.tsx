@@ -250,6 +250,8 @@ function OscillatorsPanel({
           ? t.analyze.bbInside
           : t.analyze.emaInsufficient;
 
+  const divItems = classic.divergence?.items ?? [];
+
   return (
     <div className="space-y-3">
       {/* QUICK SUMMARY BADGES */}
@@ -261,7 +263,68 @@ function OscillatorsPanel({
           value={`${adxStrengthLabel} · ${adxBiasLabel}`}
           tone={adxBiasTone}
         />
+        {divItems.length > 0 ? (
+          <TonePill
+            label="Phân kỳ"
+            value={`${divItems.length} tín hiệu`}
+            tone={classic.divergence?.hasBullish ? "bull" : "bear"}
+          />
+        ) : null}
       </div>
+
+      {/* DIVERGENCE SECTION */}
+      {divItems.length > 0 ? (
+        <div className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-3">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+              <ZapIcon className="h-4 w-4 text-primary" />
+              {t.analyze.divTitle}
+            </span>
+            <span className="font-mono text-[11px] font-semibold text-primary">
+              {classic.divergence?.activeSummary}
+            </span>
+          </div>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {divItems.map((item, idx) => {
+              const tone = item.type.startsWith("bullish") ? "bull" : "bear";
+              const typeLabel =
+                item.type === "bullish_regular"
+                  ? t.analyze.divBullishReg
+                  : item.type === "bearish_regular"
+                    ? t.analyze.divBearishReg
+                    : item.type === "bullish_hidden"
+                      ? t.analyze.divBullishHid
+                      : t.analyze.divBearishHid;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-lg border border-border/50 bg-background/60 p-2 text-xs space-y-0.5"
+                >
+                  <div className="flex items-center justify-between font-bold">
+                    <span className="uppercase text-muted-foreground">
+                      {item.indicator === "rsi" ? "RSI" : "MACD Hist"}
+                    </span>
+                    <TonePill value={typeLabel} tone={tone} />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-tight pt-0.5">
+                    {item.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between rounded-xl border border-border/40 bg-muted/15 px-3 py-2 text-xs">
+          <span className="flex items-center gap-1.5 font-medium text-foreground/80">
+            <ZapIcon className="h-3.5 w-3.5 text-muted-foreground" />
+            {t.analyze.divTitle}:
+          </span>
+          <span className="font-medium text-muted-foreground text-[11px]">
+            {t.analyze.divNone}
+          </span>
+        </div>
+      )}
 
       {/* METRICS GRID */}
       <div className="grid gap-2 sm:grid-cols-2">
