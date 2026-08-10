@@ -10,6 +10,7 @@ import {
   FootprintsIcon,
   GitBranchPlusIcon,
   GitCompareArrowsIcon,
+  GraduationCapIcon,
   LayoutDashboardIcon,
   ListIcon,
   MessageSquareIcon,
@@ -49,6 +50,7 @@ export const DESK_NAV: NavItem[] = [
 
   // 3. Hệ thống Giao dịch (Trading System)
   { href: "/backtest", key: "backtest", icon: FlaskConicalIcon, section: "secTrading" },
+  { href: "/academy", key: "academy", icon: GraduationCapIcon, section: "secTrading" },
   { href: "/mirrors-edge", key: "mirrorsEdge", icon: FootprintsIcon, section: "secTrading" },
   { href: "/mt5", key: "mt5", icon: WalletIcon, section: "secTrading" },
 

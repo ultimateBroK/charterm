@@ -24,6 +24,7 @@ export type Messages = {
     canvas: string;
     notebook: string;
     mirrorsEdge: string;
+    academy: string;
     mt5: string;
     desk: string;
     primary: string;
@@ -742,6 +743,7 @@ const en: Messages = {
     canvas: "Canvas",
     notebook: "Notebook",
     mirrorsEdge: "Mirror's Edge",
+    academy: "Academy",
     mt5: "MT5 Account",
     desk: "Desk",
     primary: "Primary navigation",
@@ -1475,6 +1477,7 @@ const vi: Messages = {
     canvas: "Sơ đồ",
     notebook: "Sổ tay",
     mirrorsEdge: "Mirror's Edge",
+    academy: "Học viện",
     mt5: "Tài khoản MT5",
     desk: "Desk",
     primary: "Điều hướng chính",
