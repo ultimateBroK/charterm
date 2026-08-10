@@ -11,7 +11,6 @@ import {
   DicesIcon,
   ActivityIcon,
   TargetIcon,
-  GlobeIcon,
 } from "lucide-react";
 import { ForecastChart } from "@/components/charts/forecast-chart";
 import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
@@ -34,79 +33,14 @@ function candleLabel(ts: number): string {
   return `${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
-export const ForexForecastRender = memo(function ForexForecastRender({
-  result,
-  status,
-  args,
+export const SingleForecastCard = memo(function SingleForecastCard({
+  payload,
+  timeframeLabel,
 }: {
-  result?: unknown;
-  status?: { type: string };
-  args?: { symbol?: string; timeframe?: string };
+  payload: DeskForecastResponse;
+  timeframeLabel?: string;
 }) {
-  const isRunning = status?.type === "running" || result == null;
-  const symLabel = args?.symbol?.toUpperCase() ?? "Forex";
-  const tfLabel = args?.timeframe ? ` (${args.timeframe.toUpperCase()})` : "";
-  const title = `Dự báo xu hướng giá ${symLabel}${tfLabel}`;
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Forecast Engine" status="running">
-        <LoadingRow label="Đang tính toán ma trận Auto-regression, Kalman & SMC targets…" />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  // ── Case 1: Standalone /forecast slash command (Instant Help Guidance) ──
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "isHelp" in result &&
-    (result as { isHelp?: boolean }).isHelp
-  ) {
-    const helpMsg = (result as { helpMessage?: string }).helpMessage ?? "";
-    return (
-      <CollapsibleToolWrapper title="Hướng dẫn Cú pháp Forecast" badge="Help" status="complete">
-        <div className="rounded-xl border border-primary/20 bg-primary-soft/10 p-3.5 text-xs text-foreground/90 space-y-2">
-          <div className="flex items-center gap-2 font-semibold text-primary">
-            <HelpCircleIcon className="size-4" />
-            <span>Cú pháp kích hoạt hệ thống Forecast</span>
-          </div>
-          <div className="whitespace-pre-wrap font-mono text-[11px] leading-relaxed opacity-95">
-            {helpMsg}
-          </div>
-        </div>
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  // ── Case 2: Tool execution Error ──
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  // ── Case 3: Success DeskForecastResponse envelope ──
-  const payload =
-    typeof result === "object" && result !== null && "data" in result
-      ? ((result as { data: DeskForecastResponse }).data as DeskForecastResponse)
-      : (result as DeskForecastResponse);
-
-  if (!payload || !payload.result) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Dự báo" status="complete">
-        <ChartFromResult result={result} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
+  const tf = timeframeLabel || payload.timeframe.toUpperCase();
   const forecastRes = payload.result;
   const hybrid = payload.hybrid;
   const lastForecastPt = forecastRes.forecast[forecastRes.forecast.length - 1];
@@ -167,18 +101,18 @@ export const ForexForecastRender = memo(function ForexForecastRender({
 
   return (
     <CollapsibleToolWrapper
-      title={`Dự báo ${payload.symbol} (${payload.timeframe.toUpperCase()})`}
-      badge="Forecast Engine"
+      title={`Dự báo ${payload.symbol} (${tf})`}
+      badge={`Forecast ${tf}`}
       status="complete"
     >
       <div className="flex flex-col gap-3">
-        {/* Executive Summary Cards Bar (Aligned with Forecast Page) */}
+        {/* Executive Summary Cards Bar */}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {/* Quick Verdict */}
           <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary-soft/20 via-background to-background p-3 shadow-2xs flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                <SparklesIcon className="size-3 text-primary" /> Verdict
+                <SparklesIcon className="size-3 text-primary" /> Verdict ({tf})
               </span>
               {directionBadge}
             </div>
@@ -262,21 +196,20 @@ export const ForexForecastRender = memo(function ForexForecastRender({
 
         {/* Interactive TradingView Forecast Chart */}
         <ForecastChart
-          id={`chat-forecast-${payload.symbol}-${payload.timeframe}`}
+          id={`chat-forecast-${payload.symbol}-${tf}`}
           data={candles}
           result={forecastRes}
           hybrid={hybrid}
-          height={420}
+          height={380}
         />
 
-        {/* Detailed Breakdown Strip for Chat UI */}
+        {/* Detailed Breakdown Strip */}
         {activeMcHits.length > 0 || (hybrid?.smcTargets && hybrid.smcTargets.length > 0) ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 rounded-xl border border-border/40 bg-muted/20 p-2.5 text-xs">
-            {/* Monte Carlo Targets List */}
             {activeMcHits.length > 0 ? (
               <div className="space-y-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-pink-500 flex items-center gap-1">
-                  <DicesIcon className="size-3" /> Monte Carlo Targets (1k paths)
+                  <DicesIcon className="size-3" /> Monte Carlo Targets ({tf})
                 </span>
                 <div className="space-y-1">
                   {activeMcHits.map((hit, idx) => {
@@ -292,11 +225,10 @@ export const ForexForecastRender = memo(function ForexForecastRender({
               </div>
             ) : null}
 
-            {/* SMC Targets & Stats */}
             {hybrid ? (
               <div className="space-y-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1">
-                  <TargetIcon className="size-3" /> SMC Magnets & Inter-market
+                  <TargetIcon className="size-3" /> SMC Magnets ({tf})
                 </span>
                 <div className="space-y-1 text-[10px] font-mono">
                   {hybrid.smcTargets.length > 0 ? (
@@ -327,6 +259,122 @@ export const ForexForecastRender = memo(function ForexForecastRender({
           </div>
         ) : null}
       </div>
+    </CollapsibleToolWrapper>
+  );
+});
+
+export const ForexForecastRender = memo(function ForexForecastRender({
+  result,
+  status,
+  args,
+}: {
+  result?: unknown;
+  status?: { type: string };
+  args?: { symbol?: string; timeframe?: string };
+}) {
+  const isRunning = status?.type === "running" || result == null;
+  const symLabel = args?.symbol?.toUpperCase() ?? "Forex";
+  const title = `Phân tích tổng hợp Dự báo ${symLabel} (H1 → M15 → M5)`;
+
+  if (isRunning) {
+    return (
+      <CollapsibleToolWrapper title={title} badge="Forecast Combo" status="running">
+        <LoadingRow label="Đang tính toán tổ hợp ma trận dự báo Auto-regression H1, M15 & M5…" />
+      </CollapsibleToolWrapper>
+    );
+  }
+
+  // ── Case 1: Standalone /forecast slash command (Instant Help Guidance) ──
+  if (
+    typeof result === "object" &&
+    result !== null &&
+    "isHelp" in result &&
+    (result as { isHelp?: boolean }).isHelp
+  ) {
+    const helpMsg = (result as { helpMessage?: string }).helpMessage ?? "";
+    return (
+      <CollapsibleToolWrapper title="Hướng dẫn Cú pháp Forecast" badge="Help" status="complete">
+        <div className="rounded-xl border border-primary/20 bg-primary-soft/10 p-3.5 text-xs text-foreground/90 space-y-2">
+          <div className="flex items-center gap-2 font-semibold text-primary">
+            <HelpCircleIcon className="size-4" />
+            <span>Cú pháp kích hoạt hệ thống Forecast</span>
+          </div>
+          <div className="whitespace-pre-wrap font-mono text-[11px] leading-relaxed opacity-95">
+            {helpMsg}
+          </div>
+        </div>
+      </CollapsibleToolWrapper>
+    );
+  }
+
+  // ── Case 2: Tool execution Error ──
+  if (
+    typeof result === "object" &&
+    result !== null &&
+    "error" in result &&
+    typeof (result as { error: unknown }).error === "string"
+  ) {
+    return (
+      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
+        <ErrorCard message={(result as { error: string }).error} />
+      </CollapsibleToolWrapper>
+    );
+  }
+
+  const r =
+    typeof result === "object" && result !== null
+      ? (result as {
+          kind?: string;
+          data?: DeskForecastResponse;
+          forecastH1?: DeskForecastResponse;
+          forecastM15?: DeskForecastResponse;
+          forecastM5?: DeskForecastResponse;
+          errors?: string[];
+        })
+      : null;
+
+  if (!r) {
+    return (
+      <CollapsibleToolWrapper title={title} badge="Dự báo" status="complete">
+        <ChartFromResult result={result} />
+      </CollapsibleToolWrapper>
+    );
+  }
+
+  const hasCombo = !!(r.forecastH1 || r.forecastM15 || r.forecastM5);
+  const symbol =
+    r.data?.symbol ||
+    r.forecastH1?.symbol ||
+    r.forecastM15?.symbol ||
+    r.forecastM5?.symbol ||
+    symLabel;
+  const comboTitle = `Phân tích tổng hợp Dự báo ${symbol} (H1 → M15 → M5)`;
+
+  if (hasCombo) {
+    return (
+      <CollapsibleToolWrapper title={comboTitle} badge="Forecast Combo" status="complete">
+        <div className="my-1 flex w-full max-w-(--thread-max-width) flex-col gap-2">
+          {r.errors?.length ? (
+            <div className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn">
+              Partial: {r.errors.join(" · ")}
+            </div>
+          ) : null}
+          {r.forecastH1 ? <SingleForecastCard payload={r.forecastH1} timeframeLabel="H1" /> : null}
+          {r.forecastM15 ? <SingleForecastCard payload={r.forecastM15} timeframeLabel="M15" /> : null}
+          {r.forecastM5 ? <SingleForecastCard payload={r.forecastM5} timeframeLabel="M5" /> : null}
+        </div>
+      </CollapsibleToolWrapper>
+    );
+  }
+
+  const singlePayload = r.data || (result as DeskForecastResponse);
+  if (singlePayload && singlePayload.result) {
+    return <SingleForecastCard payload={singlePayload} />;
+  }
+
+  return (
+    <CollapsibleToolWrapper title={title} badge="Dự báo" status="complete">
+      <ChartFromResult result={result} />
     </CollapsibleToolWrapper>
   );
 });
