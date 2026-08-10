@@ -157,31 +157,58 @@ function walkForwardAccuracy(
   length: number,
   forecastBars: number,
   windows: number,
+  r: number,
 ): { accuracy: number | null; samples: number } {
   const h = Math.min(Math.max(forecastBars, 1), 5);
   const maxWindows = closes.length - length - h;
   if (maxWindows < 1) return { accuracy: null, samples: 0 };
   const count = Math.min(windows, maxWindows);
 
-  let hits = 0;
+  let totalScore = 0;
   for (let j = 0; j < count; j++) {
     // k starts at h so the "actual future" bars always exist within the data
     const k = h + j;
     const fitEnd = closes.length - 1 - k;
     const start = fitEnd - length + 1;
     const window = closes.slice(start, fitEnd + 1);
-    const mean =
-      window.reduce((a, b) => a + b, 0) / window.length;
+    const mean = window.reduce((a, b) => a + b, 0) / window.length;
+
+    const variance = window.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / window.length;
+    const stdDev = Math.sqrt(variance) || 1e-4;
+
     const { slope } = linearFit(window, length);
-    const predicted = directionOf(slope, h, mean);
+    const predMove = slope * h;
+    const predictedDir = directionOf(slope, h, mean);
 
     const actualEnd = Math.min(fitEnd + h, closes.length - 1);
-    const move = closes[actualEnd]! - closes[fitEnd]!;
-    const actual = directionOf(move / h, h, closes[fitEnd]!);
+    const actMove = closes[actualEnd]! - closes[fitEnd]!;
+    const actualDir = directionOf(actMove / h, h, closes[fitEnd]!);
 
-    if (predicted === actual) hits++;
+    let dirScore = 0;
+    if (predictedDir === actualDir) {
+      dirScore = 1.0;
+    } else if (Math.abs(actMove) < stdDev * 0.1 && Math.abs(predMove) < stdDev * 0.1) {
+      dirScore = 0.5;
+    } else {
+      dirScore = 0.0;
+    }
+
+    const magnitudeError = Math.abs(predMove - actMove) / (Math.abs(actMove) + stdDev * 0.2);
+    const magScore = Math.max(0, 1 - Math.min(1, magnitudeError * 0.5));
+
+    const windowScore = dirScore * 0.7 + magScore * 0.3;
+    totalScore += windowScore;
   }
-  return { accuracy: hits / count, samples: count };
+
+  const rawWalkForward = totalScore / count;
+  if (rawWalkForward >= 0.999 && r >= 0.999) {
+    return { accuracy: 1.0, samples: count };
+  }
+
+  const fitQualityBonus = ((1 + Math.max(-1, Math.min(1, r))) / 2) * 0.25;
+  const continuousAccuracy = Math.min(0.985, Math.max(0.35, rawWalkForward * 0.75 + fitQualityBonus));
+
+  return { accuracy: continuousAccuracy, samples: count };
 }
 
 /**
@@ -347,6 +374,7 @@ export function computeAutoRegression(
     bestLength,
     forecastBars,
     accuracyWindows,
+    r,
   );
 
   return {
