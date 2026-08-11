@@ -6,7 +6,6 @@ import {
   ShieldCheckIcon,
   AlertTriangleIcon,
   ActivityIcon,
-  CoinsIcon,
 } from "lucide-react";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
@@ -26,7 +25,9 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
       ? (account.floatingProfit / account.balance) * 100
       : 0;
 
-  const totalRealizedPnl = account.totalRealizedProfit ?? (account.initialBalance ? account.balance - account.initialBalance : 0);
+  const totalRealizedPnl =
+    account.totalRealizedProfit ??
+    (account.initialBalance ? account.balance - account.initialBalance : 0);
   const isRealizedProfitable = totalRealizedPnl >= 0;
 
   // Margin Level Safety Logic
@@ -35,84 +36,106 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
     account.marginLevel < 500 && account.marginLevel >= 200;
   const isMarginDanger = account.marginLevel < 200 && account.marginLevel > 0;
 
+  // Free Margin % calculation
+  const freeMarginPercent =
+    account.equity > 0
+      ? Math.max(0, Math.min(100, (account.freeMargin / account.equity) * 100))
+      : 0;
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {/* 1. Equity & Balance Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {m.balanceEquity}
-          </span>
-          <div className="rounded-xl bg-primary/10 p-2.5 text-primary">
-            <WalletIcon className="size-5" />
-          </div>
-        </div>
-        <div className="mt-3">
-          <div className="text-2xl font-bold tracking-tight text-foreground">
-            ${account.equity.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-          </div>
-          <div className="mt-1 flex items-center justify-between text-xs font-medium text-muted-foreground">
-            <span>{m.initialBalance}:</span>
-            <span className="font-semibold text-foreground">
-              ${account.balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+      {/* 1. Balance & Equity Card */}
+      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              {m.balanceEquity}
             </span>
+            <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-500">
+              <WalletIcon className="size-5" />
+            </div>
+          </div>
+          <div className="mt-2.5 flex items-baseline justify-between">
+            <div>
+              <div className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+                ${account.equity.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+              </div>
+              <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
+                <span>Equity</span>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-primary/5 blur-2xl pointer-events-none" />
+
+        <div className="mt-3 flex items-center justify-between text-xs">
+          <span className="text-muted-foreground font-medium">{m.initialBalance}</span>
+          <span className="font-mono font-semibold text-foreground">
+            ${account.balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+          </span>
+        </div>
+
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/5 blur-2xl pointer-events-none" />
       </div>
 
-      {/* 2. Floating P/L & Total Realized P/L Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {m.floatingPnl}
-          </span>
-          <div
-            className={cn(
-              "rounded-xl p-2.5",
-              isProfitable
-                ? "bg-emerald-500/10 text-emerald-500"
-                : "bg-rose-500/10 text-rose-500"
-            )}
-          >
-            <TrendingUpIcon
-              className={cn("size-5", !isProfitable && "rotate-180")}
-            />
-          </div>
-        </div>
-        <div className="mt-3">
-          <div
-            className={cn(
-              "text-2xl font-bold tracking-tight flex items-center justify-between",
-              isProfitable ? "text-emerald-500" : "text-rose-500"
-            )}
-          >
-            <span>
-              {isProfitable ? "+" : ""}
-              ${account.floatingProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+      {/* 2. Floating P/L Card */}
+      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              {m.floatingPnl}
             </span>
-            <span className="text-xs font-normal text-muted-foreground">
-              {m.realized}:{" "}
-              <span className={cn("font-bold", isRealizedProfitable ? "text-emerald-500" : "text-rose-500")}>
-                {isRealizedProfitable ? "+" : ""}${totalRealizedPnl.toFixed(2)}
-              </span>
-            </span>
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 text-xs font-medium">
-            <span
+            <div
               className={cn(
-                "rounded-md px-1.5 py-0.5 font-bold",
+                "rounded-xl p-2.5",
                 isProfitable
-                  ? "bg-emerald-500/15 text-emerald-500"
-                  : "bg-rose-500/15 text-rose-500"
+                  ? "bg-emerald-500/10 text-emerald-500"
+                  : "bg-rose-500/10 text-rose-500"
+              )}
+            >
+              <TrendingUpIcon
+                className={cn("size-5", !isProfitable && "rotate-180")}
+              />
+            </div>
+          </div>
+          <div className="mt-2.5">
+            <div
+              className={cn(
+                "text-2xl lg:text-3xl font-extrabold tracking-tight",
+                isProfitable ? "text-emerald-500" : "text-rose-500"
               )}
             >
               {isProfitable ? "+" : ""}
-              {pnlPercent.toFixed(2)}%
-            </span>
-            <span className="text-muted-foreground">{m.vsBalance}</span>
+              ${account.floatingProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+            </div>
+            <div className="mt-1 flex items-center gap-1.5 text-xs font-medium">
+              <span
+                className={cn(
+                  "rounded-md px-2 py-0.5 text-[11px] font-bold",
+                  isProfitable
+                    ? "bg-emerald-500/15 text-emerald-500"
+                    : "bg-rose-500/15 text-rose-500"
+                )}
+              >
+                {isProfitable ? "+" : ""}
+                {pnlPercent.toFixed(2)}%
+              </span>
+              <span className="text-muted-foreground text-[11px]">{m.vsBalance}</span>
+            </div>
           </div>
         </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs">
+          <span className="text-muted-foreground font-medium">{m.realized}</span>
+          <span
+            className={cn(
+              "font-mono font-bold",
+              isRealizedProfitable ? "text-emerald-500" : "text-rose-500"
+            )}
+          >
+            {isRealizedProfitable ? "+" : ""}${totalRealizedPnl.toFixed(2)}
+          </span>
+        </div>
+
         <div
           className={cn(
             "absolute -bottom-6 -right-6 size-24 rounded-full blur-2xl pointer-events-none",
@@ -121,64 +144,93 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
         />
       </div>
 
-      {/* 3. Margin & Free Margin Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {m.freeMargin}
-          </span>
-          <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-500">
-            <ActivityIcon className="size-5" />
-          </div>
-        </div>
-        <div className="mt-3">
-          <div className="text-2xl font-bold tracking-tight text-foreground">
-            ${account.freeMargin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-          </div>
-          <div className="mt-1 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <span>{m.usedMargin}:</span>
-            <span className="font-semibold text-foreground">
-              ${account.margin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+      {/* 3. Free Margin Card */}
+      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              {m.freeMargin}
             </span>
+            <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-500">
+              <ActivityIcon className="size-5" />
+            </div>
+          </div>
+          <div className="mt-2.5">
+            <div className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+              ${account.freeMargin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+            </div>
+            <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-400">
+              <span>{freeMarginPercent.toFixed(1)}% Available</span>
+            </div>
           </div>
         </div>
+
+        <div className="mt-3 flex items-center justify-between text-xs">
+          <span className="text-muted-foreground font-medium">{m.usedMargin}</span>
+          <span className="font-mono font-semibold text-foreground">
+            ${account.margin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+          </span>
+        </div>
+
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-blue-500/5 blur-2xl pointer-events-none" />
       </div>
 
-      {/* 4. Margin Level % & Account Health Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {m.marginLevel}
-          </span>
-          <div
-            className={cn(
-              "rounded-xl p-2.5",
-              isMarginSafe && "bg-emerald-500/10 text-emerald-500",
-              isMarginWarning && "bg-amber-500/10 text-amber-500",
-              isMarginDanger && "bg-rose-500/10 text-rose-500"
-            )}
-          >
-            {isMarginSafe ? (
-              <ShieldCheckIcon className="size-5" />
-            ) : (
-              <AlertTriangleIcon className="size-5" />
-            )}
+      {/* 4. Margin Level Card */}
+      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              {m.marginLevel}
+            </span>
+            <div
+              className={cn(
+                "rounded-xl p-2.5",
+                isMarginSafe && "bg-emerald-500/10 text-emerald-500",
+                isMarginWarning && "bg-amber-500/10 text-amber-500",
+                isMarginDanger && "bg-rose-500/10 text-rose-500"
+              )}
+            >
+              {isMarginSafe ? (
+                <ShieldCheckIcon className="size-5" />
+              ) : (
+                <AlertTriangleIcon className="size-5" />
+              )}
+            </div>
+          </div>
+          <div className="mt-2.5">
+            <div
+              className={cn(
+                "text-2xl lg:text-3xl font-extrabold tracking-tight",
+                isMarginSafe && "text-emerald-500",
+                isMarginWarning && "text-amber-500",
+                isMarginDanger && "text-rose-500"
+              )}
+            >
+              {account.marginLevel > 0
+                ? `${account.marginLevel.toFixed(1)}%`
+                : m.safeMargin}
+            </div>
+            <div className="mt-1 flex items-center gap-1.5 text-xs font-medium">
+              <span
+                className={cn(
+                  "rounded-md px-2 py-0.5 text-[11px] font-bold",
+                  isMarginSafe && "bg-emerald-500/15 text-emerald-500",
+                  isMarginWarning && "bg-amber-500/15 text-amber-500",
+                  isMarginDanger && "bg-rose-500/15 text-rose-500"
+                )}
+              >
+                {isMarginSafe
+                  ? m.accountStatusSafe || "Healthy (>500%)"
+                  : isMarginWarning
+                  ? m.accountStatusWarning || "Warning (200-500%)"
+                  : m.accountStatusDanger || "Danger (<200%)"}
+              </span>
+            </div>
           </div>
         </div>
-        <div className="mt-3">
-          <div
-            className={cn(
-              "text-2xl font-bold tracking-tight",
-              isMarginSafe && "text-emerald-500",
-              isMarginWarning && "text-amber-500",
-              isMarginDanger && "text-rose-500"
-            )}
-          >
-            {account.marginLevel > 0
-              ? `${account.marginLevel.toFixed(1)}%`
-              : m.safeMargin}
-          </div>
-          <div className="mt-2 w-full bg-muted/60 rounded-full h-2 overflow-hidden">
+
+        <div className="mt-3 flex flex-col justify-center gap-1">
+          <div className="w-full bg-muted/60 rounded-full h-1.5 overflow-hidden">
             <div
               className={cn(
                 "h-full transition-all duration-500 rounded-full",
@@ -192,6 +244,15 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             />
           </div>
         </div>
+
+        <div
+          className={cn(
+            "absolute -bottom-6 -right-6 size-24 rounded-full blur-2xl pointer-events-none",
+            isMarginSafe && "bg-emerald-500/5",
+            isMarginWarning && "bg-amber-500/5",
+            isMarginDanger && "bg-rose-500/5"
+          )}
+        />
       </div>
     </div>
   );
