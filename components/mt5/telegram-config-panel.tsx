@@ -362,7 +362,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       )}
 
       {/* Credentials Inputs */}
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1">
             {m.tgBotTokenLabel}
@@ -394,25 +394,25 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                   placeholder="e.g. 987654321 / -1001234567 / @my_channel"
                   value={chatIdVal}
                   onChange={(e) => handleUpdateChatId(idx, e.target.value)}
-                  className="flex-1 h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-sky-500 focus:outline-none font-mono"
+                  className="flex-1 h-9 min-w-0 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-sky-500 focus:outline-none font-mono"
                 />
                 {chatIdVal && chatIdVal.trim().length > 0 && (
                   <button
                     type="button"
                     onClick={() => handleSendDirectPositions(chatIdVal.trim())}
                     disabled={directTradeLoading || !config.botToken}
-                    className="h-9 px-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0 cursor-pointer disabled:opacity-50"
+                    className="h-9 px-3 rounded-xl border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer disabled:opacity-50"
                     title={isVi ? `Đẩy lệnh trực tiếp tới kênh ${chatIdVal}` : `Push direct trade alerts to ${chatIdVal}`}
                   >
                     <ZapIcon className="size-3.5" />
-                    <span className="hidden sm:inline">{isVi ? "Đẩy lệnh" : "Push"}</span>
+                    <span>{isVi ? "Đẩy lệnh" : "Push"}</span>
                   </button>
                 )}
                 {currentChatIds.length > 1 && (
                   <button
                     type="button"
                     onClick={() => handleRemoveChatId(idx)}
-                    className="size-9 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                    className="size-9 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                     title={m.tgRemoveChatId || "Remove"}
                   >
                     <Trash2Icon className="size-4" />
@@ -496,45 +496,45 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <button
             type="button"
             onClick={() => handleTestTelegram()}
             disabled={testLoading || !config.botToken || selectedChannels.length === 0}
-            className="h-9 px-4 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center gap-2 transition-all hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+            className="h-9 px-3.5 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs cursor-pointer"
           >
             <SendIcon className="size-3.5" />
-            {testLoading ? m.tgTestingBtn : m.tgTestBtn}
+            <span className="truncate">{testLoading ? m.tgTestingBtn : m.tgTestBtn}</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleSendDirectPositions()}
             disabled={directTradeLoading || !config.botToken || selectedChannels.length === 0}
-            className="h-9 px-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50 shadow-xs"
+            className="h-9 px-3.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-xs cursor-pointer"
           >
             <ZapIcon className="size-3.5" />
-            {directTradeLoading ? m.tgDirectTradeLoading : m.tgDirectTradeBtn}
+            <span className="truncate">{directTradeLoading ? m.tgDirectTradeLoading : m.tgDirectTradeBtn}</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleSendPositions()}
             disabled={positionsLoading || !config.botToken || selectedChannels.length === 0}
-            className="h-9 px-4 rounded-xl border border-border/60 bg-muted/40 hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
+            className="h-9 px-3.5 rounded-xl border border-border/60 bg-card/80 hover:bg-accent text-foreground text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
           >
             <ListOrderedIcon className="size-3.5 text-primary" />
-            {positionsLoading ? m.tgPositionsLoading : m.tgPositionsBtn}
+            <span className="truncate">{positionsLoading ? m.tgPositionsLoading : m.tgPositionsBtn}</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleSendAccountSnapshot()}
             disabled={snapshotLoading || !config.botToken || selectedChannels.length === 0}
-            className="h-9 px-4 rounded-xl border border-border/60 bg-violet-500/10 hover:bg-violet-500/20 text-violet-500 border-violet-500/30 text-xs font-semibold flex items-center gap-2 transition-all disabled:opacity-50"
+            className="h-9 px-3.5 rounded-xl border border-violet-500/35 bg-violet-500/15 hover:bg-violet-500/25 text-violet-400 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
           >
             <LayoutDashboardIcon className="size-3.5" />
-            {snapshotLoading ? m.tgSnapshotLoading : m.tgSnapshotBtn}
+            <span className="truncate">{snapshotLoading ? m.tgSnapshotLoading : m.tgSnapshotBtn}</span>
           </button>
         </div>
       </div>
@@ -546,7 +546,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           {m.tgSectionDisplay}
         </h4>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 text-xs">
           {/* Option: Language */}
           <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/20">
             <span className="font-medium flex items-center gap-2">
