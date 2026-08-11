@@ -1499,40 +1499,39 @@ export function TradingOverviewCard({
                 <stop offset="100%" stopColor="#f43f5e" />
               </linearGradient>
 
-              {/* Evil Charts 45-degree Diagonal Hatched Lines Pattern */}
+              {/* Vertical CRT Stem Fill Pattern */}
               <pattern
-                id="cumHatchTexture"
+                id="cumStemTexture"
                 patternUnits="userSpaceOnUse"
-                width="6"
-                height="6"
-                patternTransform="rotate(45)"
+                width="4"
+                height="4"
               >
-                <line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff" strokeWidth="1" />
+                <line x1="2" y1="0" x2="2" y2="4" stroke="#ffffff" strokeWidth="1.2" />
               </pattern>
 
-              <mask id="cumHatchMask">
-                <rect width="100%" height="100%" fill="url(#cumHatchTexture)" fillOpacity="0.28" />
+              <mask id="cumStemMask">
+                <rect width="100%" height="100%" fill="url(#cumStemTexture)" fillOpacity="0.35" />
               </mask>
 
-              <pattern id="cumHatchFill" patternUnits="userSpaceOnUse" width="100%" height="100%">
-                <rect width="100%" height="100%" fill="url(#cumSignGrad)" mask="url(#cumHatchMask)" />
+              <pattern id="cumStemFill" patternUnits="userSpaceOnUse" width="100%" height="100%">
+                <rect width="100%" height="100%" fill="url(#cumSignGrad)" mask="url(#cumStemMask)" />
               </pattern>
             </defs>
 
-            {/* Daily P&L Bars Overlay matching Image 1 */}
+            {/* Daily P&L Bars Floating Blocks Overlay matching Image 1 */}
             {cumShowDailyPnlBars && (
               <>
                 <Bar
                   dataKey="dayPnlPos"
-                  fill="rgba(16, 185, 129, 0.55)"
-                  barSize={28}
-                  radius={[4, 4, 0, 0]}
+                  fill="rgba(16, 185, 129, 0.45)"
+                  barSize={32}
+                  radius={[4, 4, 4, 4]}
                 />
                 <Bar
                   dataKey="dayPnlNeg"
-                  fill="rgba(244, 63, 94, 0.55)"
-                  barSize={28}
-                  radius={[0, 0, 4, 4]}
+                  fill="rgba(244, 63, 94, 0.45)"
+                  barSize={32}
+                  radius={[4, 4, 4, 4]}
                 />
               </>
             )}
@@ -1655,15 +1654,14 @@ export function TradingOverviewCard({
               </>
             )}
 
-            {/* Single Continuous Equity Area matching Evil Charts areaVariant='lines' */}
+            {/* Solid Smooth Equity Curve Line & CRT Vertical Stem Area matching Image 1 */}
             {(cumViewMode === "equity" || cumViewMode === "both") && (
               <Area
                 type="monotone"
                 dataKey="cumulativePnl"
                 stroke="url(#cumSignGrad)"
                 strokeWidth={2.5}
-                strokeDasharray="4 4"
-                fill="url(#cumHatchFill)"
+                fill="url(#cumStemFill)"
                 baseValue={0}
                 isAnimationActive={false}
               />
@@ -1749,6 +1747,7 @@ export function TradingOverviewCard({
                   label={{
                     value: divider.label,
                     position: "top",
+                    dy: -8,
                     fill: "#9ca3af",
                     fontSize: 10,
                     fontWeight: "bold",
