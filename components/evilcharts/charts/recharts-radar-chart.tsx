@@ -333,13 +333,14 @@ type TooltipProps = {
   variant?: TooltipVariant; // visual style of the tooltip surface
   roundness?: TooltipRoundness; // border-radius of the tooltip
   defaultIndex?: number; // data index shown by default with no hover
+  formatter?: (value: any, name: any, item: any, index: any, payload: any) => ReactNode;
 };
 
 /**
  * The hover tooltip. Reads the chart's selection from context so its content
  * dims unselected series. Hidden automatically while the chart is loading.
  */
-function Tooltip({ variant, roundness, defaultIndex }: TooltipProps) {
+function Tooltip({ variant, roundness, defaultIndex, formatter }: TooltipProps) {
   const { isLoading, selectedDataKey } = useRadarChart();
 
   if (isLoading) return null;
@@ -349,7 +350,7 @@ function Tooltip({ variant, roundness, defaultIndex }: TooltipProps) {
       defaultIndex={defaultIndex}
       cursor={false}
       content={
-        <ChartTooltipContent selected={selectedDataKey} roundness={roundness} variant={variant} />
+        <ChartTooltipContent selected={selectedDataKey} roundness={roundness} variant={variant} formatter={formatter} />
       }
     />
   );

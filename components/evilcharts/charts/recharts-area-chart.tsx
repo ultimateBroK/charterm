@@ -490,13 +490,14 @@ type TooltipProps = {
   roundness?: TooltipRoundness; // border-radius of the tooltip
   defaultIndex?: number; // data index shown by default with no hover
   cursor?: boolean; // whether the vertical cursor line follows the pointer
+  formatter?: ComponentProps<typeof ChartTooltipContent>["formatter"];
 };
 
 /**
  * The hover tooltip. Reads the chart's selection from context so its content
  * dims unselected series. Hidden automatically while the chart is loading.
  */
-function Tooltip({ variant, roundness, defaultIndex, cursor = true }: TooltipProps) {
+function Tooltip({ variant, roundness, defaultIndex, cursor = true, formatter }: TooltipProps) {
   const { isLoading, selectedDataKey } = useAreaChart();
 
   if (isLoading) return null;
@@ -506,7 +507,7 @@ function Tooltip({ variant, roundness, defaultIndex, cursor = true }: TooltipPro
       defaultIndex={defaultIndex}
       cursor={cursor ? { strokeDasharray: "3 3", strokeWidth: STROKE_WIDTH } : false}
       content={
-        <ChartTooltipContent selected={selectedDataKey} roundness={roundness} variant={variant} />
+        <ChartTooltipContent selected={selectedDataKey} roundness={roundness} variant={variant} formatter={formatter} />
       }
     />
   );

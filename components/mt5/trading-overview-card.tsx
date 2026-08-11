@@ -4,10 +4,30 @@ import React, { useState } from "react";
 import {
   InfoIcon,
   ChevronDownIcon,
+  ChevronUpIcon,
   TrendingUpIcon,
   TrendingDownIcon,
+  LayoutGrid,
+  Ban,
+  Star,
+  ArrowDown,
+  BarChart2,
+  Check,
+  SlidersHorizontal,
 } from "lucide-react";
-import { ReferenceLine, ReferenceDot } from "recharts";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
+import { ReferenceLine, ReferenceDot, ReferenceArea, Tooltip, Line, Area, Bar } from "recharts";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
 import { EvilComposedChart } from "@/components/evilcharts/charts/recharts-composed-chart";
@@ -38,6 +58,50 @@ const SPARK_CONFIG = {
   value: { label: "Net P&L", colors: EMERALD },
 } satisfies ChartConfig;
 
+function renderRadarDot(
+  dotProps: any,
+  data: any[],
+  mode: "none" | "best" | "worst" | "above_avg",
+  defaultColor = "#06b6d4"
+) {
+  const { cx, cy, payload } = dotProps;
+  if (!cx || !cy || !payload) return null;
+
+  if (mode === "none") {
+    return <circle cx={cx} cy={cy} r={3} fill={defaultColor} stroke="#000000" strokeWidth={1} />;
+  }
+
+  const validItems = data.filter((d) => typeof d.profitPercent === "number");
+  if (validItems.length === 0) {
+    return <circle cx={cx} cy={cy} r={3} fill={defaultColor} stroke="#000000" strokeWidth={1} />;
+  }
+
+  let shouldHighlight = false;
+
+  if (mode === "best") {
+    const maxVal = Math.max(...validItems.map((d) => d.profitPercent ?? 0));
+    shouldHighlight = payload.profitPercent === maxVal;
+  } else if (mode === "worst") {
+    const minVal = Math.min(...validItems.map((d) => d.profitPercent ?? 0));
+    shouldHighlight = payload.profitPercent === minVal;
+  } else if (mode === "above_avg") {
+    const total = validItems.reduce((acc, d) => acc + (d.profitPercent ?? 0), 0);
+    const avg = total / validItems.length;
+    shouldHighlight = (payload.profitPercent ?? 0) > avg;
+  }
+
+  if (!shouldHighlight) {
+    return <circle cx={cx} cy={cy} r={2.5} fill={defaultColor} opacity={0.3} />;
+  }
+
+  return (
+    <g key={`dot-${cx}-${cy}`}>
+      <circle cx={cx} cy={cy} r={7} fill="#ffffff" opacity={0.3} className="animate-pulse" />
+      <circle cx={cx} cy={cy} r={5} fill="#ffffff" stroke="#000000" strokeWidth={1.5} className="shadow-lg" />
+    </g>
+  );
+}
+
 const WEEKLY_CONFIG = {
   wins: { label: "Wins", colors: EMERALD },
   losses: { label: "Losses", colors: ROSE },
@@ -45,6 +109,10 @@ const WEEKLY_CONFIG = {
 
 const CUMULATIVE_CONFIG = {
   cumulativePnl: { label: "Cumulative P&L", colors: EMERALD },
+  pnlPos: { label: "Cumulative Gain", colors: EMERALD },
+  pnlNeg: { label: "Cumulative Loss", colors: ROSE },
+  dayPnlPos: { label: "Daily Profit Bar", colors: EMERALD },
+  dayPnlNeg: { label: "Daily Loss Bar", colors: ROSE },
 } satisfies ChartConfig;
 
 const DAILY_CONFIG = {
@@ -75,6 +143,75 @@ const RADAR_PAIRS_CONFIG = {
 // Shared card surface — the desk glass pattern (see account-summary-cards)
 const CARD =
   "bg-card/60 backdrop-blur-xl border border-border/50 rounded-2xl p-5 shadow-xs";
+
+function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
+  if (!active || !payload || payload.length === 0) return null;
+
+  const point = payload[0]?.payload;
+  if (!point) return null;
+
+  const fmt = (v: number) => (v < 0 ? `-$${Math.abs(v).toFixed(2)}` : `$${v.toFixed(2)}`);
+
+  return (
+    <div className="bg-[#0e0f12]/95 border border-border/80 rounded-xl p-3 shadow-2xl backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
+      <div className="font-bold text-foreground pb-1 border-b border-border/40 text-xs">
+        {label || point.date}
+      </div>
+
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-xs bg-emerald-400 shrink-0" />
+          <span className="text-muted-foreground font-medium">Cumulative P&L:</span>
+        </div>
+        <span className="font-mono font-bold text-foreground">{fmt(point.cumulativePnl)}</span>
+      </div>
+
+      {showStdDev && point.stdDevPlus2 !== undefined && (
+        <div className="pt-1.5 border-t border-border/30 space-y-1 text-[11px]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-xs bg-purple-400 shrink-0" />
+              <span className="text-muted-foreground">+2σ:</span>
+            </div>
+            <span className="font-mono font-bold text-purple-300">{fmt(point.stdDevPlus2)}</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-xs bg-purple-500/80 shrink-0" />
+              <span className="text-muted-foreground">-2σ:</span>
+            </div>
+            <span className="font-mono font-bold text-purple-300">{fmt(point.stdDevMinus2)}</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-xs bg-indigo-400 shrink-0" />
+              <span className="text-muted-foreground">+1σ:</span>
+            </div>
+            <span className="font-mono font-bold text-indigo-300">{fmt(point.stdDevPlus1)}</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-xs bg-indigo-500/80 shrink-0" />
+              <span className="text-muted-foreground">-1σ:</span>
+            </div>
+            <span className="font-mono font-bold text-indigo-300">{fmt(point.stdDevMinus1)}</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-xs bg-slate-300 shrink-0" />
+              <span className="text-muted-foreground">Mean:</span>
+            </div>
+            <span className="font-mono font-bold text-slate-200">{fmt(point.stdDevMean)}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function TradingOverviewCard({
   history,
@@ -115,18 +252,29 @@ export function TradingOverviewCard({
     };
 
     const latestTs = Math.max(...points.map((p) => parseTs(p.date)));
-    let durationMs = 0;
-    if (timeframe === "1D") durationMs = 24 * 60 * 60 * 1000;
-    else if (timeframe === "1W") durationMs = 7 * 24 * 60 * 60 * 1000;
-    else if (timeframe === "1M") durationMs = 30 * 24 * 60 * 60 * 1000;
-    else if (timeframe === "1Y") durationMs = 365 * 24 * 60 * 60 * 1000;
 
-    const cutoffTs = latestTs - durationMs;
-    const filteredPoints = points.filter((p) => parseTs(p.date) >= cutoffTs);
-    const activePoints = filteredPoints.length > 0 ? filteredPoints : points.slice(-1);
+    let activePoints: typeof points = [];
+    if (timeframe === "1D") {
+      activePoints = points.slice(-1);
+    } else if (timeframe === "1W") {
+      const cutoffTs = latestTs - 4.5 * 24 * 60 * 60 * 1000;
+      const filtered = points.filter((p) => parseTs(p.date) >= cutoffTs);
+      activePoints = filtered.length > 0 ? filtered : points.slice(-3);
+    } else if (timeframe === "1M") {
+      const cutoffTs = latestTs - 30 * 24 * 60 * 60 * 1000;
+      const filtered = points.filter((p) => parseTs(p.date) >= cutoffTs);
+      activePoints = filtered.length > 0 ? filtered : points.slice(-10);
+    } else if (timeframe === "1Y") {
+      const cutoffTs = latestTs - 365 * 24 * 60 * 60 * 1000;
+      const filtered = points.filter((p) => parseTs(p.date) >= cutoffTs);
+      activePoints = filtered.length > 0 ? filtered : points.slice(-250);
+    } else {
+      activePoints = points;
+    }
 
-    const periodPnL = activePoints.reduce((acc, p) => acc + (p.pnl || 0), 0);
+    const startCumulative = activePoints[0].cumulativePnl - (activePoints[0].pnl || 0);
     const currentPnL = activePoints[activePoints.length - 1].cumulativePnl;
+    const periodPnL = Math.abs(currentPnL - startCumulative);
 
     let peakVal = -Infinity;
     let troughVal = Infinity;
@@ -154,10 +302,357 @@ export function TradingOverviewCard({
       period: periodPnL,
       peak: peakVal === -Infinity ? 0 : peakVal,
       trough: troughVal === Infinity ? 0 : troughVal,
-      bestDayDate: markedPoints[peakIdx]?.date,
-      worstDayDate: markedPoints[troughIdx]?.date,
+      bestDayDate: data.cumulativePnl.bestDayDate,
+      worstDayDate: data.cumulativePnl.worstDayDate,
+      troughDate: markedPoints[troughIdx]?.date,
     };
   }, [data.cumulativePnl, timeframe]);
+
+  // Section 3 (Daily Net Cumulative P&L) Insights Overlay States
+  const [cumInsightsOpen, setCumInsightsOpen] = useState(false);
+  const [cumShowMa7, setCumShowMa7] = useState(true);
+  const [cumShowEma10, setCumShowEma10] = useState(true);
+  const [cumShowEma20, setCumShowEma20] = useState(true);
+  const [cumShowMa30, setCumShowMa30] = useState(true);
+  const [cumShowBollingerBands, setCumShowBollingerBands] = useState(false);
+  const [cumShowLinearReg, setCumShowLinearReg] = useState(false);
+
+  const [cumShowStdDevBands, setCumShowStdDevBands] = useState(false);
+  const [cumShowMarketRegime, setCumShowMarketRegime] = useState(false);
+  const [cumShowRollingSharpe, setCumShowRollingSharpe] = useState(false);
+
+  const [cumShowDailyPnlBars, setCumShowDailyPnlBars] = useState(false);
+  const [cumShowMonthlyDividers, setCumShowMonthlyDividers] = useState(false);
+
+  const [cumViewMode, setCumViewMode] = useState<"equity" | "drawdown" | "both">("equity");
+  const [cumXAxisDays, setCumXAxisDays] = useState<"trading" | "weekdays" | "calendar">("trading");
+
+  // Count active insights filters for button badge
+  const activeInsightsCount = [
+    cumShowMa7,
+    cumShowEma10,
+    cumShowEma20,
+    cumShowMa30,
+    cumShowBollingerBands,
+    cumShowLinearReg,
+    cumShowStdDevBands,
+    cumShowMarketRegime,
+    cumShowRollingSharpe,
+    cumShowDailyPnlBars,
+    cumShowMonthlyDividers,
+  ].filter(Boolean).length;
+
+  // Dynamic calculation for Cumulative P&L insights, indicators, drawdown, and x-axis options
+  const computedCumulativeData = React.useMemo(() => {
+    const rawPoints = filteredCumulative.points || [];
+    if (rawPoints.length === 0) {
+      return {
+        points: [],
+        monthDividers: [] as { date: string; label: string }[],
+        regimeSegments: [],
+        stdDevBands: { plus2: 0, plus1: 0, mean: 0, minus1: 0, minus2: 0 },
+        regime: "Neutral",
+        avgSharpe: 0,
+        latestSharpe: 0,
+        currentDrawdown: 0,
+      };
+    }
+
+    let points = rawPoints.map((p) => ({ ...p }));
+
+    // Expand points for Weekdays / Calendar if selected
+    if (cumXAxisDays === "weekdays" || cumXAxisDays === "calendar") {
+      const dateMap = new Map(rawPoints.map((p) => [p.date, p]));
+      const firstDate = new Date(rawPoints[0].date);
+      const lastDate = new Date(rawPoints[rawPoints.length - 1].date);
+      const filledPoints: typeof rawPoints = [];
+
+      let curr = new Date(firstDate);
+      let lastCumulative = rawPoints[0].cumulativePnl;
+
+      while (curr <= lastDate) {
+        const dateStr = curr.toISOString().split("T")[0];
+        const dayOfWeek = curr.getDay(); // 0: Sun, 6: Sat
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+        const shouldInclude = cumXAxisDays === "calendar" || !isWeekend;
+
+        if (shouldInclude) {
+          const existing = dateMap.get(dateStr);
+          if (existing) {
+            lastCumulative = existing.cumulativePnl;
+            filledPoints.push({ ...existing, isPeak: !!existing.isPeak, isTrough: !!existing.isTrough });
+          } else {
+            filledPoints.push({
+              date: dateStr,
+              pnl: 0,
+              cumulativePnl: lastCumulative,
+              isPeak: false,
+              isTrough: false,
+            });
+          }
+        }
+        curr.setDate(curr.getDate() + 1);
+      }
+      if (filledPoints.length > 0) {
+        points = filledPoints;
+      }
+    }
+
+    const n = points.length;
+    const cumulVals = points.map((p) => p.cumulativePnl);
+    const pnlVals = points.map((p) => p.pnl || 0);
+
+    // Linear Regression fit
+    let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+    for (let i = 0; i < n; i++) {
+      sumX += i;
+      sumY += cumulVals[i];
+      sumXY += i * cumulVals[i];
+      sumX2 += i * i;
+    }
+    const denom = n * sumX2 - sumX * sumX;
+    const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 0;
+    const intercept = n > 0 ? (sumY - slope * sumX) / n : 0;
+
+    // Standard Deviation of Cumulative P&L
+    const meanY = n > 0 ? sumY / n : 0;
+    const varianceY = n > 0 ? cumulVals.reduce((acc, v) => acc + Math.pow(v - meanY, 2), 0) / n : 0;
+    const stdDevY = Math.sqrt(varianceY);
+
+    // Exponential Moving Average multipliers
+    const k10 = 2 / (10 + 1);
+    const k20 = 2 / (20 + 1);
+    let prevEma10 = cumulVals[0] || 0;
+    let prevEma20 = cumulVals[0] || 0;
+
+    // Rolling Sharpe Ratio (30d lookback, annualized) with smooth trend calculation
+    const rawSharpes: number[] = points.map((p, idx) => {
+      const sharpeLookback = Math.max(0, idx - 29);
+      const pnlSlice = pnlVals.slice(sharpeLookback, idx + 1);
+      const avgPnl = pnlSlice.reduce((a, b) => a + b, 0) / pnlSlice.length;
+      const sampleDivisor = pnlSlice.length > 1 ? pnlSlice.length - 1 : 1;
+      const pnlVar = pnlSlice.reduce((acc, v) => acc + Math.pow(v - avgPnl, 2), 0) / sampleDivisor;
+      const pnlStd = Math.sqrt(pnlVar);
+
+      let s = pnlStd > 0.01 ? (avgPnl / pnlStd) * Math.sqrt(252) : (avgPnl >= 0 ? 1.0 : -1.0);
+      return Math.max(-3.5, Math.min(3.5, s));
+    });
+
+    const smoothedSharpes = rawSharpes.map((s, idx) => {
+      const start = Math.max(0, idx - 1);
+      const end = Math.min(rawSharpes.length - 1, idx + 1);
+      const slice = rawSharpes.slice(start, end + 1);
+      return slice.reduce((a, b) => a + b, 0) / slice.length;
+    });
+
+    let runningPeak = -Infinity;
+    const monthDividers: { date: string; label: string }[] = [];
+
+    const enrichedPoints = points.map((p, idx) => {
+      const val = p.cumulativePnl;
+
+      // MA 7
+      const ma7Slice = cumulVals.slice(Math.max(0, idx - 6), idx + 1);
+      const ma7 = ma7Slice.reduce((a, b) => a + b, 0) / ma7Slice.length;
+
+      // EMA 10 & 20
+      const ema10 = idx === 0 ? val : val * k10 + prevEma10 * (1 - k10);
+      prevEma10 = ema10;
+
+      const ema20 = idx === 0 ? val : val * k20 + prevEma20 * (1 - k20);
+      prevEma20 = ema20;
+
+      // MA 30
+      const ma30Slice = cumulVals.slice(Math.max(0, idx - 29), idx + 1);
+      const ma30 = ma30Slice.reduce((a, b) => a + b, 0) / ma30Slice.length;
+
+      // Bollinger Bands (20 period)
+      const bbSlice = cumulVals.slice(Math.max(0, idx - 19), idx + 1);
+      const bbSma = bbSlice.reduce((a, b) => a + b, 0) / bbSlice.length;
+      const bbVar = bbSlice.reduce((acc, v) => acc + Math.pow(v - bbSma, 2), 0) / bbSlice.length;
+      const bbStd = Math.sqrt(bbVar);
+      const bollingerUpper = bbSma + 2 * bbStd;
+      const bollingerLower = bbSma - 2 * bbStd;
+
+      // Linear Regression line
+      const linReg = slope * idx + intercept;
+
+      // Std-Dev Bands (+2σ, +1σ, Mean, -1σ, -2σ)
+      const stdDevUpper = meanY + 1 * stdDevY;
+      const stdDevLower = meanY - 1 * stdDevY;
+      const stdDevPlus2 = meanY + 2 * stdDevY;
+      const stdDevPlus1 = meanY + 1 * stdDevY;
+      const stdDevMean = meanY;
+      const stdDevMinus1 = meanY - 1 * stdDevY;
+      const stdDevMinus2 = meanY - 2 * stdDevY;
+
+      // Drawdown (Peak to Trough underwater value)
+      if (val > runningPeak) runningPeak = val;
+      const drawdown = val - runningPeak;
+
+      // Rolling Sharpe Ratio (smoothed 30d annualized)
+      const rollingSharpe = smoothedSharpes[idx];
+
+      // Month dividers detection with short month name (e.g. Aug)
+      if (idx > 0) {
+        const prevM = points[idx - 1].date.substring(0, 7);
+        const currM = p.date.substring(0, 7);
+        if (prevM !== currM) {
+          const mDate = new Date(p.date);
+          const mLabel = mDate.toLocaleString("en-US", { month: "short" });
+          monthDividers.push({ date: p.date, label: mLabel });
+        }
+      }
+
+      // Wide rectangular blocks for Daily P&L Bars overlay matching Image 1
+      const dayPnl = p.pnl || 0;
+      const dayPnlPos = dayPnl > 0 ? Math.max(50, Math.min(130, dayPnl * 2)) : 0;
+      const dayPnlNeg = dayPnl < 0 ? -Math.max(50, Math.min(130, Math.abs(dayPnl * 2))) : 0;
+
+      return {
+        ...p,
+        ma7,
+        ema10,
+        ema20,
+        ma30,
+        bollingerUpper,
+        bollingerLower,
+        linReg,
+        stdDevUpper,
+        stdDevLower,
+        stdDevPlus2,
+        stdDevPlus1,
+        stdDevMean,
+        stdDevMinus1,
+        stdDevMinus2,
+        drawdown,
+        rollingSharpe,
+        pnlPos: val >= 0 ? val : 0,
+        pnlNeg: val < 0 ? val : 0,
+        dayPnlPos,
+        dayPnlNeg,
+      };
+    });
+
+    // Regime segment calculation for background shading (Uptrend, Downtrend, Sideways)
+    const window = Math.min(5, Math.max(2, Math.floor(enrichedPoints.length / 5)));
+    const pointRegimes: { date: string; regime: "Uptrend" | "Downtrend" | "Sideways" }[] = [];
+
+    for (let i = 0; i < enrichedPoints.length; i++) {
+      const startIdx = Math.max(0, i - window + 1);
+      const pnlStart = enrichedPoints[startIdx].cumulativePnl;
+      const pnlEnd = enrichedPoints[i].cumulativePnl;
+      const diff = pnlEnd - pnlStart;
+
+      const windowSlice = enrichedPoints.slice(startIdx, i + 1).map((p) => p.cumulativePnl);
+      const minVal = Math.min(...windowSlice);
+      const maxVal = Math.max(...windowSlice);
+      const range = maxVal - minVal;
+
+      let r: "Uptrend" | "Downtrend" | "Sideways" = "Sideways";
+      if (diff > 50 && range > 60) {
+        r = "Uptrend";
+      } else if (diff < -50 && range > 60) {
+        r = "Downtrend";
+      } else {
+        r = "Sideways";
+      }
+      pointRegimes.push({ date: enrichedPoints[i].date, regime: r });
+    }
+
+    const regimeSegments: { startDate: string; endDate: string; regime: "Uptrend" | "Downtrend" | "Sideways" }[] = [];
+    let currentSeg: { startDate: string; endDate: string; regime: "Uptrend" | "Downtrend" | "Sideways" } | null = null;
+
+    for (const item of pointRegimes) {
+      if (!currentSeg) {
+        currentSeg = { startDate: item.date, endDate: item.date, regime: item.regime };
+      } else if (currentSeg.regime === item.regime) {
+        currentSeg.endDate = item.date;
+      } else {
+        regimeSegments.push(currentSeg);
+        currentSeg = { startDate: item.date, endDate: item.date, regime: item.regime };
+      }
+    }
+    if (currentSeg) {
+      regimeSegments.push(currentSeg);
+    }
+
+    const lastPoint = enrichedPoints[enrichedPoints.length - 1];
+    const regime = lastPoint ? lastPoint.ma7 >= lastPoint.ma30 ? "Bullish" : "Bearish" : "Neutral";
+
+    const avgSharpe =
+      enrichedPoints.length > 0
+        ? enrichedPoints.reduce((acc, p) => acc + p.rollingSharpe, 0) / enrichedPoints.length
+        : 0;
+
+    const currentDrawdown = lastPoint ? lastPoint.drawdown : 0;
+
+    const stdDevBands = {
+      plus2: meanY + 2 * stdDevY,
+      plus1: meanY + 1 * stdDevY,
+      mean: meanY,
+      minus1: meanY - 1 * stdDevY,
+      minus2: meanY - 2 * stdDevY,
+    };
+
+    const latestSharpe =
+      enrichedPoints.length > 0
+        ? enrichedPoints[enrichedPoints.length - 1].rollingSharpe
+        : 0;
+
+    return {
+      points: enrichedPoints,
+      monthDividers,
+      regimeSegments,
+      stdDevBands,
+      regime,
+      avgSharpe,
+      latestSharpe,
+      currentDrawdown,
+    };
+  }, [filteredCumulative.points, cumXAxisDays]);
+
+  // Dynamic Y-Axis Domain & Gradient Zero Offset calculation for active timeframe points
+  const { cumYDomain, cumYTicks, zeroOffsetPercent } = React.useMemo(() => {
+    const pts = computedCumulativeData.points || [];
+    if (pts.length === 0) {
+      return { cumYDomain: [-400, 600] as [number, number], cumYTicks: undefined, zeroOffsetPercent: 60 };
+    }
+
+    const vals = pts.map((p) => p.cumulativePnl);
+    let minVal = Math.min(...vals);
+    let maxVal = Math.max(...vals);
+
+    if (minVal === maxVal) {
+      minVal -= 100;
+      maxVal += 100;
+    }
+
+    const diff = maxVal - minVal;
+    const step = diff > 350 ? 100 : diff > 150 ? 50 : 25;
+    const floorMin = Math.floor((minVal - step * 0.2) / step) * step;
+    const ceilMax = Math.ceil((maxVal + step * 0.2) / step) * step;
+
+    const ticks: number[] = [];
+    for (let v = floorMin; v <= ceilMax; v += step) {
+      ticks.push(v);
+    }
+
+    let zeroPerc = 50;
+    if (ceilMax <= 0) {
+      zeroPerc = 0;
+    } else if (floorMin >= 0) {
+      zeroPerc = 100;
+    } else {
+      zeroPerc = ((ceilMax - 0) / (ceilMax - floorMin)) * 100;
+    }
+
+    return {
+      cumYDomain: [floorMin, ceilMax] as [number, number],
+      cumYTicks: ticks,
+      zeroOffsetPercent: zeroPerc,
+    };
+  }, [computedCumulativeData.points]);
 
   // Overlay dropdown states for Section 5 (Net Daily P&L)
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
@@ -169,6 +664,16 @@ export function TradingOverviewCard({
   const [showMonthlyDividers, setShowMonthlyDividers] = useState(true);
   const [xAxisMode, setXAxisMode] = useState<"trading" | "weekdays" | "calendar">("trading");
 
+  // Section 6 Radars (Weekday, Session, Pairs): Stats toggle (show/hide footer) & Highlight modes
+  const [showWeekdayStats, setShowWeekdayStats] = useState(true);
+  const [weekdayHighlightMode, setWeekdayHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
+
+  const [showSessionStats, setShowSessionStats] = useState(true);
+  const [sessionHighlightMode, setSessionHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
+
+  const [showPairsStats, setShowPairsStats] = useState(true);
+  const [pairsHighlightMode, setPairsHighlightMode] = useState<"none" | "best" | "worst" | "above_avg">("none");
+
   // Dynamic Net Daily P&L calculation based on Overlay settings and X-Axis mode
   const computedDailyPnlData = React.useMemo(() => {
     const rawPoints = data.dailyPnl.points || [];
@@ -179,26 +684,31 @@ export function TradingOverviewCard({
     let points = rawPoints.map((p) => ({ ...p }));
     if (xAxisMode === "weekdays" || xAxisMode === "calendar") {
       const dateMap = new Map(rawPoints.map((p) => [p.date, p]));
-      const firstDate = new Date(rawPoints[0].date);
-      const lastDate = new Date(rawPoints[rawPoints.length - 1].date);
+      const firstFullDate = rawPoints[0]?.fullDate;
+      const lastFullDate = rawPoints[rawPoints.length - 1]?.fullDate;
+      const firstTs = rawPoints[0]?.ts || (firstFullDate ? new Date(firstFullDate).getTime() : 0);
+      const lastTs = rawPoints[rawPoints.length - 1]?.ts || (lastFullDate ? new Date(lastFullDate).getTime() : 0);
 
-      const filled: typeof rawPoints = [];
-      const cur = new Date(firstDate);
-      while (cur <= lastDate) {
-        const dayOfWeek = cur.getDay();
-        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+      if (firstTs > 0 && lastTs > 0) {
+        const filled: typeof rawPoints = [];
+        const cur = new Date(firstTs);
+        const endDate = new Date(lastTs);
+        while (cur <= endDate) {
+          const dayOfWeek = cur.getUTCDay();
+          const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
 
-        if (xAxisMode === "calendar" || (xAxisMode === "weekdays" && !isWeekend)) {
-          const dateStr = cur.toLocaleDateString("en-US", { month: "short", day: "2-digit" });
-          if (dateMap.has(dateStr)) {
-            filled.push(dateMap.get(dateStr)!);
-          } else {
-            filled.push({ date: dateStr, pnl: 0 });
+          if (xAxisMode === "calendar" || (xAxisMode === "weekdays" && !isWeekend)) {
+            const dateStr = cur.toLocaleDateString("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
+            if (dateMap.has(dateStr)) {
+              filled.push(dateMap.get(dateStr)!);
+            } else {
+              filled.push({ date: dateStr, pnl: 0, fullDate: cur.toISOString().slice(0, 10), ts: cur.getTime() });
+            }
           }
+          cur.setUTCDate(cur.getUTCDate() + 1);
         }
-        cur.setDate(cur.getDate() + 1);
+        if (filled.length > 0) points = filled;
       }
-      points = filled;
     }
 
     const n = points.length;
@@ -311,20 +821,59 @@ export function TradingOverviewCard({
     const worstLoss = lossPnls.length ? -Math.max(...lossPnls) : 0;
     const avgLoss = lossPnls.length ? -(lossPnls.reduce((a, b) => a + b, 0) / lossPnls.length) : 0;
 
-    let currentStreak = 0;
+    const fmtDuration = (ms: number) => {
+      if (!ms || ms <= 0) return "--";
+      const totalMin = Math.round(ms / 60000);
+      const hrs = Math.floor(totalMin / 60);
+      const mins = totalMin % 60;
+      if (hrs > 0) return `${hrs}h ${mins}m`;
+      return `${mins}m`;
+    };
+
+    const calcAvgDuration = (arr: typeof filteredTrades) => {
+      if (!arr.length) return "--";
+      const totalMs = arr.reduce((s, t) => {
+        const open = t.openTime ? new Date(t.openTime).getTime() : 0;
+        const close = t.closeTime ? new Date(t.closeTime).getTime() : 0;
+        return s + (close > open ? close - open : 0);
+      }, 0);
+      return totalMs > 0 ? fmtDuration(totalMs / arr.length) : "--";
+    };
+
     let maxWinStreak = 0;
     let maxLossStreak = 0;
+    let curWin = 0;
+    let curLoss = 0;
+    const winStreaks: number[] = [];
+    const lossStreaks: number[] = [];
 
     filteredTrades.forEach((t) => {
       const pnl = (t.profit || 0) + (t.swap || 0) + (t.commission || 0);
       if (pnl > 0.001) {
-        currentStreak = currentStreak > 0 ? currentStreak + 1 : 1;
-        if (currentStreak > maxWinStreak) maxWinStreak = currentStreak;
+        if (curLoss > 0) {
+          lossStreaks.push(curLoss);
+          curLoss = 0;
+        }
+        curWin++;
+        maxWinStreak = Math.max(maxWinStreak, curWin);
       } else if (pnl < -0.001) {
-        currentStreak = currentStreak < 0 ? currentStreak - 1 : -1;
-        if (Math.abs(currentStreak) > maxLossStreak) maxLossStreak = Math.abs(currentStreak);
+        if (curWin > 0) {
+          winStreaks.push(curWin);
+          curWin = 0;
+        }
+        curLoss++;
+        maxLossStreak = Math.max(maxLossStreak, curLoss);
+      } else {
+        if (curWin > 0) winStreaks.push(curWin);
+        if (curLoss > 0) lossStreaks.push(curLoss);
+        curWin = 0;
+        curLoss = 0;
       }
     });
+    if (curWin > 0) winStreaks.push(curWin);
+    if (curLoss > 0) lossStreaks.push(curLoss);
+
+    const avgOf = (arr: number[]) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
 
     return {
       totalTrades: filteredTrades.length,
@@ -332,16 +881,16 @@ export function TradingOverviewCard({
         totalWinners: winTrades.length,
         bestWin: parseFloat(bestWin.toFixed(2)),
         avgWin: parseFloat(avgWin.toFixed(2)),
-        avgWinDuration: data.longShortStats.win.avgWinDuration,
-        avgWinStreak: winTrades.length > 0 ? parseFloat((maxWinStreak * 0.8).toFixed(2)) : 0,
+        avgWinDuration: calcAvgDuration(winTrades),
+        avgWinStreak: parseFloat(avgOf(winStreaks).toFixed(2)),
         maxWinStreak: maxWinStreak,
       },
       loss: {
         totalLosers: lossTrades.length,
         worstLoss: parseFloat(worstLoss.toFixed(2)),
         avgLoss: parseFloat(avgLoss.toFixed(2)),
-        avgLossDuration: data.longShortStats.loss.avgLossDuration,
-        avgLossStreak: lossTrades.length > 0 ? parseFloat((maxLossStreak * 0.8).toFixed(2)) : 0,
+        avgLossDuration: calcAvgDuration(lossTrades),
+        avgLossStreak: parseFloat(avgOf(lossStreaks).toFixed(2)),
         maxLossStreak: maxLossStreak,
       },
     };
@@ -721,56 +1270,570 @@ export function TradingOverviewCard({
               ))}
             </div>
 
-            <button className="h-8 px-3 rounded-xl border border-border/50 bg-card/60 text-xs font-semibold flex items-center gap-1 hover:bg-muted/40 transition-all">
-              <span>Insights</span>
-              <ChevronDownIcon className="size-3.5" />
-            </button>
+            {/* Insights Dropdown Popover */}
+            <Popover open={cumInsightsOpen} onOpenChange={setCumInsightsOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  className={cn(
+                    "h-8 px-3 rounded-xl border border-border/50 bg-card/60 text-xs font-semibold flex items-center gap-1.5 hover:bg-muted/40 transition-all select-none cursor-pointer",
+                    cumInsightsOpen && "border-amber-500/50 bg-amber-500/10 text-amber-400"
+                  )}
+                >
+                  <span>Insights</span>
+                  {cumInsightsOpen ? (
+                    <ChevronUpIcon className="size-3.5" />
+                  ) : (
+                    <ChevronDownIcon className="size-3.5" />
+                  )}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-72 bg-[#121316]/95 border-border/60 backdrop-blur-xl p-4 rounded-2xl shadow-2xl space-y-4 text-xs select-none"
+              >
+                {/* TREND LINES */}
+                <div>
+                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                    Trend Lines
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-[#a855f7]" />
+                        <span className="font-medium text-foreground">MA 7</span>
+                      </div>
+                      <Switch size="sm" checked={cumShowMa7} onCheckedChange={setCumShowMa7} />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-[#ec4899]" />
+                        <span className="font-medium text-foreground">EMA 10</span>
+                      </div>
+                      <Switch size="sm" checked={cumShowEma10} onCheckedChange={setCumShowEma10} />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-[#06b6d4]" />
+                        <span className="font-medium text-foreground">EMA 20</span>
+                      </div>
+                      <Switch size="sm" checked={cumShowEma20} onCheckedChange={setCumShowEma20} />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-[#f59e0b]" />
+                        <span className="font-medium text-foreground">MA 30</span>
+                      </div>
+                      <Switch size="sm" checked={cumShowMa30} onCheckedChange={setCumShowMa30} />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-indigo-400" />
+                        <span className="font-medium text-foreground">Bollinger Bands</span>
+                      </div>
+                      <Switch
+                        size="sm"
+                        checked={cumShowBollingerBands}
+                        onCheckedChange={setCumShowBollingerBands}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-teal-400" />
+                        <span className="font-medium text-foreground">Linear Regression</span>
+                      </div>
+                      <Switch
+                        size="sm"
+                        checked={cumShowLinearReg}
+                        onCheckedChange={setCumShowLinearReg}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* STATISTICAL */}
+                <div className="pt-2 border-t border-border/40">
+                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                    Statistical
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-blue-400" />
+                        <span className="font-medium text-foreground">Std-Dev Bands</span>
+                      </div>
+                      <Switch
+                        size="sm"
+                        checked={cumShowStdDevBands}
+                        onCheckedChange={setCumShowStdDevBands}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-emerald-400" />
+                        <span className="font-medium text-foreground">Market Regime</span>
+                      </div>
+                      <Switch
+                        size="sm"
+                        checked={cumShowMarketRegime}
+                        onCheckedChange={setCumShowMarketRegime}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-amber-400" />
+                        <span className="font-medium text-foreground">Rolling Sharpe</span>
+                      </div>
+                      <Switch
+                        size="sm"
+                        checked={cumShowRollingSharpe}
+                        onCheckedChange={setCumShowRollingSharpe}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* VISUAL AIDS */}
+                <div className="pt-2 border-t border-border/40">
+                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                    Visual Aids
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-emerald-500/80" />
+                        <span className="font-medium text-foreground">Daily P&L Bars</span>
+                      </div>
+                      <Switch
+                        size="sm"
+                        checked={cumShowDailyPnlBars}
+                        onCheckedChange={setCumShowDailyPnlBars}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-slate-400" />
+                        <span className="font-medium text-foreground">Monthly Dividers</span>
+                      </div>
+                      <Switch
+                        size="sm"
+                        checked={cumShowMonthlyDividers}
+                        onCheckedChange={setCumShowMonthlyDividers}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* VIEW MODE */}
+                <div className="pt-2 border-t border-border/40">
+                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                    View Mode
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/50 text-center">
+                    {(["equity", "drawdown", "both"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        onClick={() => setCumViewMode(mode)}
+                        className={cn(
+                          "py-1 rounded-lg text-xs capitalize transition-all font-semibold cursor-pointer",
+                          cumViewMode === mode
+                            ? "bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-xs"
+                            : "text-muted-foreground hover:text-foreground border border-transparent"
+                        )}
+                      >
+                        {mode === "equity" ? "Equity" : mode === "drawdown" ? "Drawdown" : "Both"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* X-AXIS DAYS */}
+                <div className="pt-2 border-t border-border/40">
+                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                    X-Axis Days
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/50 text-center">
+                    {(["trading", "weekdays", "calendar"] as const).map((days) => (
+                      <button
+                        key={days}
+                        onClick={() => setCumXAxisDays(days)}
+                        className={cn(
+                          "py-1 rounded-lg text-xs capitalize transition-all font-semibold cursor-pointer",
+                          cumXAxisDays === days
+                            ? "bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-xs"
+                            : "text-muted-foreground hover:text-foreground border border-transparent"
+                        )}
+                      >
+                        {days === "trading"
+                          ? "Trading"
+                          : days === "weekdays"
+                          ? "Weekdays"
+                          : "Calendar"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
         <div className="h-72 w-full relative">
           <EvilAreaChart
-            data={filteredCumulative.points}
+            data={computedCumulativeData.points}
             config={CUMULATIVE_CONFIG}
             className="h-72 w-full"
           >
             <EvilAreaChart.XAxis dataKey="date" />
-            <EvilAreaChart.YAxis tickFormatter={(val) => `$${val}`} />
-            <EvilAreaChart.Tooltip roundness="lg" />
-            <EvilAreaChart.Area
-              dataKey="cumulativePnl"
-              variant="gradient"
-              strokeVariant="solid"
-              strokeWidth={2.5}
-              curveType="monotone"
+            <EvilAreaChart.YAxis
+              domain={cumYDomain}
+              ticks={cumYTicks}
+              tickFormatter={(val) => (val < 0 ? `-$${Math.abs(val).toFixed(2)}` : `$${val.toFixed(2)}`)}
             />
+            <Tooltip content={<CustomCumulativeTooltip showStdDev={cumShowStdDevBands} />} />
+
+            <defs>
+              <linearGradient id="cumSignGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#10b981" />
+                <stop offset={`${zeroOffsetPercent}%`} stopColor="#10b981" />
+                <stop offset={`${zeroOffsetPercent + 0.1}%`} stopColor="#f43f5e" />
+                <stop offset="100%" stopColor="#f43f5e" />
+              </linearGradient>
+
+              {/* Evil Charts 45-degree Diagonal Hatched Lines Pattern */}
+              <pattern
+                id="cumHatchTexture"
+                patternUnits="userSpaceOnUse"
+                width="6"
+                height="6"
+                patternTransform="rotate(45)"
+              >
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff" strokeWidth="1" />
+              </pattern>
+
+              <mask id="cumHatchMask">
+                <rect width="100%" height="100%" fill="url(#cumHatchTexture)" fillOpacity="0.28" />
+              </mask>
+
+              <pattern id="cumHatchFill" patternUnits="userSpaceOnUse" width="100%" height="100%">
+                <rect width="100%" height="100%" fill="url(#cumSignGrad)" mask="url(#cumHatchMask)" />
+              </pattern>
+            </defs>
+
+            {/* Daily P&L Bars Overlay matching Image 1 */}
+            {cumShowDailyPnlBars && (
+              <>
+                <Bar
+                  dataKey="dayPnlPos"
+                  fill="rgba(16, 185, 129, 0.55)"
+                  barSize={28}
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="dayPnlNeg"
+                  fill="rgba(244, 63, 94, 0.55)"
+                  barSize={28}
+                  radius={[0, 0, 4, 4]}
+                />
+              </>
+            )}
+
+            {/* Market Regime Shaded Background Regions & Top Labels */}
+            {cumShowMarketRegime &&
+              computedCumulativeData.regimeSegments.map((seg, idx) => (
+                <ReferenceArea
+                  key={`regime-${idx}-${seg.startDate}-${seg.endDate}`}
+                  x1={seg.startDate}
+                  x2={seg.endDate}
+                  fill={
+                    seg.regime === "Uptrend"
+                      ? "rgba(16, 185, 129, 0.06)"
+                      : seg.regime === "Downtrend"
+                      ? "rgba(244, 63, 94, 0.12)"
+                      : "rgba(245, 158, 11, 0.08)"
+                  }
+                  stroke="none"
+                  label={{
+                    value: seg.regime,
+                    position: "top",
+                    fill:
+                      seg.regime === "Uptrend"
+                        ? "#10b981"
+                        : seg.regime === "Downtrend"
+                        ? "#f43f5e"
+                        : "#eab308",
+                    fontSize: 10,
+                    fontWeight: "bold",
+                    offset: 12,
+                  }}
+                />
+              ))}
+
+
+
+            {/* Bollinger Bands */}
+            {cumShowBollingerBands && (
+              <>
+                <Line
+                  type="monotone"
+                  dataKey="bollingerUpper"
+                  stroke="#818cf8"
+                  strokeDasharray="3 3"
+                  strokeWidth={1.2}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="bollingerLower"
+                  stroke="#818cf8"
+                  strokeDasharray="3 3"
+                  strokeWidth={1.2}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              </>
+            )}
+
+            {/* Std-Dev Translucent Shaded Bands & Reference Lines matching Image 1 */}
+            {cumShowStdDevBands && computedCumulativeData.stdDevBands && (
+              <>
+                <ReferenceArea
+                  y1={computedCumulativeData.stdDevBands.plus1}
+                  y2={computedCumulativeData.stdDevBands.plus2}
+                  fill="rgba(168, 85, 247, 0.12)"
+                  stroke="none"
+                />
+                <ReferenceArea
+                  y1={computedCumulativeData.stdDevBands.mean}
+                  y2={computedCumulativeData.stdDevBands.plus1}
+                  fill="rgba(147, 51, 234, 0.07)"
+                  stroke="none"
+                />
+                <ReferenceArea
+                  y1={computedCumulativeData.stdDevBands.minus1}
+                  y2={computedCumulativeData.stdDevBands.mean}
+                  fill="rgba(147, 51, 234, 0.07)"
+                  stroke="none"
+                />
+                <ReferenceArea
+                  y1={computedCumulativeData.stdDevBands.minus2}
+                  y2={computedCumulativeData.stdDevBands.minus1}
+                  fill="rgba(168, 85, 247, 0.12)"
+                  stroke="none"
+                />
+
+                <ReferenceLine
+                  y={computedCumulativeData.stdDevBands.plus2}
+                  stroke="rgba(168, 85, 247, 0.45)"
+                  strokeDasharray="2 2"
+                  label={{ value: "+2σ", position: "right", fill: "#c084fc", fontSize: 9 }}
+                />
+                <ReferenceLine
+                  y={computedCumulativeData.stdDevBands.plus1}
+                  stroke="rgba(192, 132, 252, 0.45)"
+                  strokeDasharray="2 2"
+                  label={{ value: "+1σ", position: "right", fill: "#c084fc", fontSize: 9 }}
+                />
+                <ReferenceLine
+                  y={computedCumulativeData.stdDevBands.mean}
+                  stroke="rgba(255, 255, 255, 0.35)"
+                  strokeDasharray="2 2"
+                  label={{ value: "x̄", position: "right", fill: "#9ca3af", fontSize: 9 }}
+                />
+                <ReferenceLine
+                  y={computedCumulativeData.stdDevBands.minus1}
+                  stroke="rgba(192, 132, 252, 0.45)"
+                  strokeDasharray="2 2"
+                  label={{ value: "-1σ", position: "right", fill: "#c084fc", fontSize: 9 }}
+                />
+                <ReferenceLine
+                  y={computedCumulativeData.stdDevBands.minus2}
+                  stroke="rgba(168, 85, 247, 0.45)"
+                  strokeDasharray="2 2"
+                  label={{ value: "-2σ", position: "right", fill: "#c084fc", fontSize: 9 }}
+                />
+              </>
+            )}
+
+            {/* Single Continuous Equity Area matching Evil Charts areaVariant='lines' */}
+            {(cumViewMode === "equity" || cumViewMode === "both") && (
+              <Area
+                type="monotone"
+                dataKey="cumulativePnl"
+                stroke="url(#cumSignGrad)"
+                strokeWidth={2.5}
+                strokeDasharray="4 4"
+                fill="url(#cumHatchFill)"
+                baseValue={0}
+                isAnimationActive={false}
+              />
+            )}
+
+            {/* Drawdown Curve */}
+            {(cumViewMode === "drawdown" || cumViewMode === "both") && (
+              <Area
+                type="monotone"
+                dataKey="drawdown"
+                stroke="#f43f5e"
+                fill="#f43f5e"
+                fillOpacity={0.15}
+                strokeWidth={2}
+                isAnimationActive={false}
+              />
+            )}
+
+            {/* Moving Averages & Trendlines */}
+            {cumShowMa7 && (
+              <Line
+                type="monotone"
+                dataKey="ma7"
+                stroke="#a855f7"
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+                dot={false}
+                isAnimationActive={false}
+              />
+            )}
+            {cumShowEma10 && (
+              <Line
+                type="monotone"
+                dataKey="ema10"
+                stroke="#ec4899"
+                strokeWidth={1.5}
+                strokeDasharray="3 3"
+                dot={false}
+                isAnimationActive={false}
+              />
+            )}
+            {cumShowEma20 && (
+              <Line
+                type="monotone"
+                dataKey="ema20"
+                stroke="#06b6d4"
+                strokeWidth={1.5}
+                strokeDasharray="3 3"
+                dot={false}
+                isAnimationActive={false}
+              />
+            )}
+            {cumShowMa30 && (
+              <Line
+                type="monotone"
+                dataKey="ma30"
+                stroke="#f59e0b"
+                strokeWidth={1.5}
+                strokeDasharray="4 4"
+                dot={false}
+                isAnimationActive={false}
+              />
+            )}
+            {cumShowLinearReg && (
+              <Line
+                type="monotone"
+                dataKey="linReg"
+                stroke="#14b8a6"
+                strokeWidth={2}
+                dot={false}
+                isAnimationActive={false}
+              />
+            )}
+
+            {/* Monthly Dividers matching Image 1 */}
+            {cumShowMonthlyDividers &&
+              computedCumulativeData.monthDividers.map((divider) => (
+                <ReferenceLine
+                  key={`month-${divider.date}`}
+                  x={divider.date}
+                  stroke="rgba(255, 255, 255, 0.25)"
+                  strokeDasharray="3 3"
+                  label={{
+                    value: divider.label,
+                    position: "top",
+                    fill: "#9ca3af",
+                    fontSize: 10,
+                    fontWeight: "bold",
+                  }}
+                />
+              ))}
+
             <ReferenceLine
               y={0}
+              stroke="rgba(255, 255, 255, 0.25)"
               strokeDasharray="3 3"
-              label={{ value: "Breakeven", position: "insideBottomRight", fill: "#9ca3af", fontSize: 10 }}
+              label={{ value: "Breakeven", position: "insideTopLeft", fill: "#6b7280", fontSize: 10 }}
             />
-            {filteredCumulative.bestDayDate && (
-              <ReferenceDot
-                x={filteredCumulative.bestDayDate}
-                y={filteredCumulative.peak}
-                r={5}
-                fill="#10b981"
-                stroke="#047857"
-                strokeWidth={2}
-                label={{ value: "Best Day", position: "top", fill: "#10b981", fontSize: 10, fontWeight: "bold" }}
-              />
-            )}
-            {filteredCumulative.worstDayDate && (
-              <ReferenceDot
-                x={filteredCumulative.worstDayDate}
-                y={filteredCumulative.trough}
-                r={5}
-                fill="#f43f5e"
-                stroke="#be123c"
-                strokeWidth={2}
-                label={{ value: "Worst Day", position: "bottom", fill: "#f43f5e", fontSize: 10, fontWeight: "bold" }}
-              />
-            )}
+
+            {filteredCumulative.bestDayDate && (() => {
+              const bestDotPoint = computedCumulativeData.points.find(
+                (p) => p.date === filteredCumulative.bestDayDate
+              );
+              return (
+                <ReferenceDot
+                  x={filteredCumulative.bestDayDate}
+                  y={bestDotPoint ? bestDotPoint.cumulativePnl : filteredCumulative.peak}
+                  r={5}
+                  fill="#10b981"
+                  stroke="#047857"
+                  strokeWidth={2}
+                  label={{
+                    value: "Best Day",
+                    position: "top",
+                    fill: "#10b981",
+                    fontSize: 10,
+                    fontWeight: "bold",
+                  }}
+                />
+              );
+            })()}
+            {filteredCumulative.worstDayDate && (() => {
+              const worstDotPoint = computedCumulativeData.points.find(
+                (p) => p.date === filteredCumulative.worstDayDate
+              );
+              return (
+                <ReferenceDot
+                  x={filteredCumulative.worstDayDate}
+                  y={worstDotPoint ? worstDotPoint.cumulativePnl : filteredCumulative.trough}
+                  r={5}
+                  fill="#f43f5e"
+                  stroke="#be123c"
+                  strokeWidth={2}
+                  label={{
+                    value: "Worst Day",
+                    position: "bottom",
+                    fill: "#f43f5e",
+                    fontSize: 10,
+                    fontWeight: "bold",
+                  }}
+                />
+              );
+            })()}
+
+            {/* Low point badge if end point is near trough */}
+            {(() => {
+              const lastP = computedCumulativeData.points[computedCumulativeData.points.length - 1];
+              if (!lastP) return null;
+              const isNearTrough = Math.abs(lastP.cumulativePnl - filteredCumulative.trough) < 15;
+              if (isNearTrough && lastP.date !== filteredCumulative.worstDayDate) {
+                return (
+                  <ReferenceDot
+                    x={lastP.date}
+                    y={lastP.cumulativePnl}
+                    r={5}
+                    fill="#f43f5e"
+                    stroke="#be123c"
+                    strokeWidth={2}
+                    label={{
+                      value: "▼ Low",
+                      position: "bottom",
+                      fill: "#f43f5e",
+                      fontSize: 10,
+                      fontWeight: "bold",
+                    }}
+                  />
+                );
+              }
+              return null;
+            })()}
           </EvilAreaChart>
         </div>
 
@@ -784,7 +1847,9 @@ export function TradingOverviewCard({
                 filteredCumulative.current >= 0 ? "text-emerald-500" : "text-rose-500"
               )}
             >
-              ${filteredCumulative.current.toFixed(2)}
+              {filteredCumulative.current < 0
+                ? `-$${Math.abs(filteredCumulative.current).toFixed(2)}`
+                : `$${filteredCumulative.current.toFixed(2)}`}
             </span>
           </div>
 
@@ -796,7 +1861,9 @@ export function TradingOverviewCard({
                 filteredCumulative.period >= 0 ? "text-emerald-500" : "text-rose-500"
               )}
             >
-              ${filteredCumulative.period.toFixed(2)}
+              {filteredCumulative.period < 0
+                ? `-$${Math.abs(filteredCumulative.period).toFixed(2)}`
+                : `$${filteredCumulative.period.toFixed(2)}`}
             </span>
           </div>
 
@@ -804,7 +1871,9 @@ export function TradingOverviewCard({
             <span className="size-2 rounded-full bg-emerald-500" />
             <span className="text-muted-foreground">Peak:</span>
             <span className="font-extrabold text-foreground">
-              ${filteredCumulative.peak.toFixed(2)}
+              {filteredCumulative.peak < 0
+                ? `-$${Math.abs(filteredCumulative.peak).toFixed(2)}`
+                : `$${filteredCumulative.peak.toFixed(2)}`}
             </span>
           </div>
 
@@ -812,10 +1881,119 @@ export function TradingOverviewCard({
             <span className="size-2 rounded-full bg-rose-500" />
             <span className="text-muted-foreground">Trough:</span>
             <span className="font-extrabold text-foreground">
-              ${filteredCumulative.trough.toFixed(2)}
+              {filteredCumulative.trough < 0
+                ? `-$${Math.abs(filteredCumulative.trough).toFixed(2)}`
+                : `$${filteredCumulative.trough.toFixed(2)}`}
             </span>
           </div>
+
+          {cumShowMarketRegime && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-muted-foreground">Regime:</span>
+              <span
+                className={cn(
+                  "font-extrabold px-1.5 py-0.5 rounded text-[10px]",
+                  computedCumulativeData.regime === "Bullish"
+                    ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                    : "bg-rose-500/10 text-rose-500 border border-rose-500/20"
+                )}
+              >
+                {computedCumulativeData.regime}
+              </span>
+            </div>
+          )}
+
+          {cumShowRollingSharpe && (
+            <div className="flex items-center gap-1.5">
+              <span className="text-muted-foreground">Rolling Sharpe:</span>
+              <span className="font-extrabold text-amber-400">
+                {computedCumulativeData.avgSharpe.toFixed(2)}
+              </span>
+            </div>
+          )}
         </div>
+
+        {/* Sub-chart Panel: Rolling Sharpe (30d, annualized) matching Image 1 */}
+        {cumShowRollingSharpe && (
+          <div className="mt-4 pt-4 border-t border-border/40">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                Rolling Sharpe (30d, annualized)
+              </span>
+              <span className="text-[10px] font-bold text-rose-500/80">Bad</span>
+            </div>
+
+            <div className="h-24 w-full relative">
+              <EvilAreaChart
+                data={computedCumulativeData.points}
+                config={{
+                  rollingSharpe: {
+                    label: "Rolling Sharpe",
+                    colors: { light: ["#10b981"], dark: ["#10b981"] },
+                  },
+                }}
+                className="h-24 w-full"
+              >
+                <EvilAreaChart.XAxis dataKey="date" />
+                <EvilAreaChart.YAxis domain={[-3.5, 3.5]} ticks={[-3, 0, 3]} />
+                <EvilAreaChart.Tooltip
+                  roundness="lg"
+                  formatter={(val: any) => [
+                    Number(val).toFixed(2),
+                    "Rolling Sharpe",
+                  ]}
+                />
+                <ReferenceLine
+                  y={0}
+                  stroke="rgba(255, 255, 255, 0.25)"
+                  strokeDasharray="3 3"
+                />
+
+                <defs>
+                  <linearGradient id="sharpeLineGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" />
+                    <stop offset="50%" stopColor="#10b981" />
+                    <stop offset="50.1%" stopColor="#f43f5e" />
+                    <stop offset="100%" stopColor="#f43f5e" />
+                  </linearGradient>
+                </defs>
+
+                <Line
+                  type="monotone"
+                  dataKey="rollingSharpe"
+                  stroke="url(#sharpeLineGrad)"
+                  strokeWidth={1.8}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+
+                {(() => {
+                  const lastP = computedCumulativeData.points[computedCumulativeData.points.length - 1];
+                  if (!lastP) return null;
+                  const val = lastP.rollingSharpe;
+                  const isNeg = val < 0;
+                  return (
+                    <ReferenceDot
+                      x={lastP.date}
+                      y={val}
+                      r={4}
+                      fill={isNeg ? "#f43f5e" : "#10b981"}
+                      stroke="#ffffff"
+                      strokeWidth={1.5}
+                      label={{
+                        value: val < 0 ? val.toFixed(2) : `+${val.toFixed(2)}`,
+                        position: "right",
+                        fill: isNeg ? "#f43f5e" : "#10b981",
+                        fontSize: 9,
+                        fontWeight: "bold",
+                      }}
+                    />
+                  );
+                })()}
+              </EvilAreaChart>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ───────────────────────────────────────────────────────────────────────────
@@ -928,7 +2106,7 @@ export function TradingOverviewCard({
       {/* ───────────────────────────────────────────────────────────────────────────
           SECTION 5: NET DAILY P&L
          ─────────────────────────────────────────────────────────────────────────── */}
-      <div className={cn(CARD, "relative")}>
+      <div className={cn(CARD, "relative z-30")}>
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-1.5 text-base font-bold text-foreground">
             <span>Net Daily P&L</span>
@@ -939,14 +2117,14 @@ export function TradingOverviewCard({
             <button
               onClick={() => setIsOverlayOpen(!isOverlayOpen)}
               className={cn(
-                "h-8 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all relative",
+                "h-8 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] relative select-none",
                 isOverlayOpen
-                  ? "border-amber-500/50 bg-amber-500/10 text-amber-400"
+                  ? "border-amber-500/50 bg-amber-500/10 text-amber-400 shadow-sm"
                   : "border-border/50 bg-card/60 hover:bg-muted/40 text-foreground"
               )}
             >
               <span>Overlay</span>
-              <ChevronDownIcon className={cn("size-3.5 transition-transform", isOverlayOpen && "rotate-180")} />
+              <ChevronDownIcon className={cn("size-3.5 transition-transform duration-200 ease-out", isOverlayOpen && "rotate-180")} />
               {(showMa7 || showMa30 || showLinearReg || showMonthlyDividers) && (
                 <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-amber-400" />
               )}
@@ -954,7 +2132,7 @@ export function TradingOverviewCard({
 
             {/* Overlay Dropdown Popover */}
             {isOverlayOpen && (
-              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-2xl p-4 shadow-2xl z-50 text-xs space-y-4">
+              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-2xl p-4 shadow-2xl z-50 text-xs space-y-4 animate-in fade-in-0 zoom-in-95 origin-top-right duration-200 ease-out">
                 {/* 1. AVERAGES */}
                 <div>
                   <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
@@ -1057,7 +2235,7 @@ export function TradingOverviewCard({
                   <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">
                     X-Axis Days
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {(
                       [
                         { id: "trading", label: "Trading Days Only", desc: "Only days with trades" },
@@ -1065,21 +2243,30 @@ export function TradingOverviewCard({
                         { id: "calendar", label: "Calendar Days (Mon–Sun)", desc: "Every day incl. weekends" },
                       ] as const
                     ).map((mode) => (
-                      <label key={mode.id} className="flex items-start gap-2.5 cursor-pointer group">
+                      <div
+                        key={mode.id}
+                        onClick={() => setXAxisMode(mode.id)}
+                        className={cn(
+                          "flex items-start gap-2.5 p-2 rounded-xl cursor-pointer transition-all border select-none",
+                          xAxisMode === mode.id
+                            ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
+                            : "border-transparent hover:bg-muted/50 text-foreground"
+                        )}
+                      >
                         <input
                           type="radio"
                           name="xAxisMode"
                           checked={xAxisMode === mode.id}
                           onChange={() => setXAxisMode(mode.id)}
-                          className="mt-0.5 accent-amber-500 cursor-pointer"
+                          className="mt-0.5 accent-amber-500 cursor-pointer pointer-events-none"
                         />
                         <div>
-                          <div className="font-semibold text-foreground group-hover:text-amber-400 transition-colors">
+                          <div className="font-semibold text-xs text-foreground">
                             {mode.label}
                           </div>
                           <div className="text-[10px] text-muted-foreground">{mode.desc}</div>
                         </div>
-                      </label>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -1382,7 +2569,7 @@ export function TradingOverviewCard({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Avg Win Streak</span>
-                    <span className="font-bold text-foreground">{computedLongShortStats.win.avgWinStreak}</span>
+                    <span className="font-bold text-foreground">{computedLongShortStats.win.avgWinStreak.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Max Win Streak</span>
@@ -1419,7 +2606,7 @@ export function TradingOverviewCard({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Avg Loss Streak</span>
-                    <span className="font-bold text-foreground">{computedLongShortStats.loss.avgLossStreak}</span>
+                    <span className="font-bold text-foreground">{computedLongShortStats.loss.avgLossStreak.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Max Loss Streak</span>
@@ -1449,7 +2636,7 @@ export function TradingOverviewCard({
               <button
                 onClick={() => setTradesTab("open")}
                 className={cn(
-                  "px-3 py-1 rounded-lg text-xs font-semibold transition-all border",
+                  "px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] border",
                   tradesTab === "open"
                     ? "bg-amber-500/10 text-amber-400 border-amber-500/25 shadow-xs"
                     : "border-transparent text-muted-foreground hover:text-foreground"
@@ -1510,9 +2697,90 @@ export function TradingOverviewCard({
                 <span>WEEKDAY</span>
                 <InfoIcon className="size-3.5 opacity-60" />
               </div>
-              <div className="flex items-center gap-1 bg-card/60 p-0.5 rounded-lg border border-border/40 text-[10px]">
-                <button className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-semibold">Stats</button>
-                <button className="px-2 py-0.5 text-muted-foreground">None</button>
+              <div className="flex items-center gap-2">
+                {/* Independent Stats Button */}
+                <button
+                  onClick={() => setShowWeekdayStats((prev) => !prev)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-full border text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                    showWeekdayStats
+                      ? "border-amber-500/50 bg-amber-500/10 text-amber-400 shadow-sm"
+                      : "border-border/50 text-muted-foreground hover:text-foreground hover:border-border"
+                  )}
+                >
+                  <LayoutGrid className="size-3.5" />
+                  <span>Stats</span>
+                </button>
+
+                {/* Independent Highlight Mode Dropdown */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className={cn(
+                        "px-2.5 py-1 rounded-full border text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                        weekdayHighlightMode !== "none"
+                          ? "border-amber-500/50 bg-amber-500/10 text-amber-400 shadow-sm"
+                          : "border-border/50 text-muted-foreground hover:text-foreground hover:border-border"
+                      )}
+                    >
+                      {weekdayHighlightMode === "none" && <Ban className="size-3.5" />}
+                      {weekdayHighlightMode === "best" && <Star className="size-3.5 text-amber-400" />}
+                      {weekdayHighlightMode === "worst" && <ArrowDown className="size-3.5 text-rose-400" />}
+                      {weekdayHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-emerald-400" />}
+                      <span>
+                        {weekdayHighlightMode === "none"
+                          ? "None"
+                          : weekdayHighlightMode === "best"
+                          ? "Best"
+                          : weekdayHighlightMode === "worst"
+                          ? "Worst"
+                          : "Above avg"}
+                      </span>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-36 bg-card/95 backdrop-blur-md border border-border/60 shadow-xl p-1 rounded-xl">
+                    <DropdownMenuItem
+                      onClick={() => setWeekdayHighlightMode("none")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Ban className={cn("size-3.5 transition-colors", weekdayHighlightMode === "none" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", weekdayHighlightMode === "none" ? "text-amber-400 font-semibold" : "text-foreground")}>None</span>
+                      </div>
+                      {weekdayHighlightMode === "none" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setWeekdayHighlightMode("best")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Star className={cn("size-3.5 transition-colors", weekdayHighlightMode === "best" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", weekdayHighlightMode === "best" ? "text-amber-400 font-semibold" : "text-foreground")}>Best</span>
+                      </div>
+                      {weekdayHighlightMode === "best" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setWeekdayHighlightMode("worst")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <ArrowDown className={cn("size-3.5 transition-colors", weekdayHighlightMode === "worst" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", weekdayHighlightMode === "worst" ? "text-amber-400 font-semibold" : "text-foreground")}>Worst</span>
+                      </div>
+                      {weekdayHighlightMode === "worst" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setWeekdayHighlightMode("above_avg")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <BarChart2 className={cn("size-3.5 transition-colors", weekdayHighlightMode === "above_avg" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", weekdayHighlightMode === "above_avg" ? "text-amber-400 font-semibold" : "text-foreground")}>Above avg</span>
+                      </div>
+                      {weekdayHighlightMode === "above_avg" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
             <p className="text-xs font-semibold text-emerald-500">{data.radars.weekday.subtitle}</p>
@@ -1526,14 +2794,33 @@ export function TradingOverviewCard({
                 <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.2} strokeDasharray="3 3" />
                 <EvilRadarChart.PolarAngleAxis dataKey="label" tick={{ fill: "currentColor", fontSize: 11 }} />
                 <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={[0, "auto"]} />
-                <EvilRadarChart.Tooltip roundness="lg" />
+                <EvilRadarChart.Tooltip
+                  roundness="lg"
+                  formatter={(value: any, name: any, item: any) => {
+                    const payload = item?.payload || {};
+                    const pct = typeof payload.profitPercent === "number" ? payload.profitPercent : (typeof value === "number" ? value : 0);
+                    const trades = payload.trades ?? 0;
+                    const isPos = pct >= 0;
+                    return (
+                      <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
+                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-emerald-400" : "text-rose-400")}>
+                          {isPos ? "+" : ""}{pct.toFixed(2)}%
+                        </div>
+                        <div className="text-xs text-muted-foreground">{trades} trades</div>
+                      </div>
+                    );
+                  }}
+                />
                 <EvilRadarChart.Radar
                   dataKey="value"
                   variant="filled"
                   fillOpacity={0.25}
                   isGlowing
                   isClickable
-                  radarProps={{ isAnimationActive: false }}
+                  radarProps={{
+                    isAnimationActive: false,
+                    dot: (dotProps: any) => renderRadarDot(dotProps, data.radars.weekday.data, weekdayHighlightMode, "#06b6d4"),
+                  }}
                 >
                   <EvilRadarChart.Dot variant="colored-border" />
                   <EvilRadarChart.ActiveDot variant="default" />
@@ -1542,16 +2829,40 @@ export function TradingOverviewCard({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 text-center text-xs pt-3 border-t border-border/30">
-            <div>
-              <span className="text-[10px] text-muted-foreground uppercase">BEST</span>
-              <div className="font-bold text-emerald-500 text-[11px] mt-0.5">{data.radars.weekday.best}</div>
+          {showWeekdayStats && (
+            <div className="grid grid-cols-2 text-center text-xs pt-3 border-t border-border/30 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">BEST</span>
+                {data.radars.weekday.bestDay ? (
+                  <div className="mt-0.5">
+                    <div className="font-extrabold text-[12px] text-emerald-500">
+                      {data.radars.weekday.bestDay} {(data.radars.weekday.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.weekday.bestPercent ?? 0).toFixed(2)}%
+                    </div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                      {data.radars.weekday.bestTrades} trades
+                    </div>
+                  </div>
+                ) : (
+                  <div className="font-bold text-[11px] text-emerald-500 mt-0.5">{data.radars.weekday.best}</div>
+                )}
+              </div>
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">WORST</span>
+                {data.radars.weekday.worstDay ? (
+                  <div className="mt-0.5">
+                    <div className="font-extrabold text-[12px] text-rose-500">
+                      {data.radars.weekday.worstDay} {(data.radars.weekday.worstPercent ?? 0).toFixed(2)}%
+                    </div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                      {data.radars.weekday.worstTrades} trades
+                    </div>
+                  </div>
+                ) : (
+                  <div className="font-bold text-[11px] text-rose-500 mt-0.5">{data.radars.weekday.worst}</div>
+                )}
+              </div>
             </div>
-            <div>
-              <span className="text-[10px] text-muted-foreground uppercase">WORST</span>
-              <div className="font-bold text-rose-500 text-[11px] mt-0.5">{data.radars.weekday.worst}</div>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Radar 2: SESSION PROFIT */}
@@ -1562,12 +2873,96 @@ export function TradingOverviewCard({
                 <span>SESSION PROFIT</span>
                 <InfoIcon className="size-3.5 opacity-60" />
               </div>
-              <div className="flex items-center gap-1 bg-card/60 p-0.5 rounded-lg border border-border/40 text-[10px]">
-                <button className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-semibold">Stats</button>
-                <button className="px-2 py-0.5 text-muted-foreground">None</button>
+              <div className="flex items-center gap-2">
+                {/* Independent Stats Button */}
+                <button
+                  onClick={() => setShowSessionStats((prev) => !prev)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-full border text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                    showSessionStats
+                      ? "border-amber-500/50 bg-amber-500/10 text-amber-400 shadow-sm"
+                      : "border-border/50 text-muted-foreground hover:text-foreground hover:border-border"
+                  )}
+                >
+                  <LayoutGrid className="size-3.5" />
+                  <span>Stats</span>
+                </button>
+
+                {/* Independent Highlight Mode Dropdown */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className={cn(
+                        "px-2.5 py-1 rounded-full border text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                        sessionHighlightMode !== "none"
+                          ? "border-amber-500/50 bg-amber-500/10 text-amber-400 shadow-sm"
+                          : "border-border/50 text-muted-foreground hover:text-foreground hover:border-border"
+                      )}
+                    >
+                      {sessionHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
+                      {sessionHighlightMode === "best" && <Star className="size-3.5 text-amber-400" />}
+                      {sessionHighlightMode === "worst" && <ArrowDown className="size-3.5 text-amber-400" />}
+                      {sessionHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-amber-400" />}
+                      <span>
+                        {sessionHighlightMode === "none"
+                          ? "None"
+                          : sessionHighlightMode === "best"
+                          ? "Best"
+                          : sessionHighlightMode === "worst"
+                          ? "Worst"
+                          : "Above avg"}
+                      </span>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-36 bg-card/95 backdrop-blur-md border border-border/60 shadow-xl p-1 rounded-xl">
+                    <DropdownMenuItem
+                      onClick={() => setSessionHighlightMode("none")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Ban className={cn("size-3.5 transition-colors", sessionHighlightMode === "none" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", sessionHighlightMode === "none" ? "text-amber-400 font-semibold" : "text-foreground")}>None</span>
+                      </div>
+                      {sessionHighlightMode === "none" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setSessionHighlightMode("best")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Star className={cn("size-3.5 transition-colors", sessionHighlightMode === "best" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", sessionHighlightMode === "best" ? "text-amber-400 font-semibold" : "text-foreground")}>Best</span>
+                      </div>
+                      {sessionHighlightMode === "best" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setSessionHighlightMode("worst")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <ArrowDown className={cn("size-3.5 transition-colors", sessionHighlightMode === "worst" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", sessionHighlightMode === "worst" ? "text-amber-400 font-semibold" : "text-foreground")}>Worst</span>
+                      </div>
+                      {sessionHighlightMode === "worst" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setSessionHighlightMode("above_avg")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <BarChart2 className={cn("size-3.5 transition-colors", sessionHighlightMode === "above_avg" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", sessionHighlightMode === "above_avg" ? "text-amber-400 font-semibold" : "text-foreground")}>Above avg</span>
+                      </div>
+                      {sessionHighlightMode === "above_avg" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
-            <p className="text-xs font-semibold text-amber-400">{data.radars.session.subtitle}</p>
+            <p className="text-xs font-medium">
+              <span className="font-extrabold text-amber-400">{data.radars.session.overlapPercent ?? 30}%</span>{" "}
+              <span className="text-muted-foreground">London/NY overlap</span>
+            </p>
 
             <div className="h-56 my-2">
               <EvilRadarChart
@@ -1578,14 +2973,33 @@ export function TradingOverviewCard({
                 <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.2} strokeDasharray="3 3" />
                 <EvilRadarChart.PolarAngleAxis dataKey="label" tick={{ fill: "currentColor", fontSize: 11 }} />
                 <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={[0, "auto"]} />
-                <EvilRadarChart.Tooltip roundness="lg" />
+                <EvilRadarChart.Tooltip
+                  roundness="lg"
+                  formatter={(value: any, name: any, item: any) => {
+                    const payload = item?.payload || {};
+                    const pct = typeof payload.profitPercent === "number" ? payload.profitPercent : (typeof value === "number" ? value : 0);
+                    const trades = payload.trades ?? 0;
+                    const isPos = pct >= 0;
+                    return (
+                      <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
+                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-emerald-400" : "text-rose-400")}>
+                          {isPos ? "+" : ""}{pct.toFixed(2)}%
+                        </div>
+                        <div className="text-xs text-muted-foreground">{trades} trades</div>
+                      </div>
+                    );
+                  }}
+                />
                 <EvilRadarChart.Radar
                   dataKey="value"
                   variant="filled"
                   fillOpacity={0.25}
                   isGlowing
                   isClickable
-                  radarProps={{ isAnimationActive: false }}
+                  radarProps={{
+                    isAnimationActive: false,
+                    dot: (dotProps: any) => renderRadarDot(dotProps, data.radars.session.data, sessionHighlightMode, "#f59e0b"),
+                  }}
                 >
                   <EvilRadarChart.Dot variant="colored-border" />
                   <EvilRadarChart.ActiveDot variant="default" />
@@ -1594,16 +3008,40 @@ export function TradingOverviewCard({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 text-center text-xs pt-3 border-t border-border/30">
-            <div>
-              <span className="text-[10px] text-muted-foreground uppercase">BEST</span>
-              <div className="font-bold text-emerald-500 text-[11px] mt-0.5">{data.radars.session.best}</div>
+          {showSessionStats && (
+            <div className="grid grid-cols-2 text-center text-xs pt-3 border-t border-border/30 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">BEST</span>
+                {data.radars.session.bestSession ? (
+                  <div className="mt-0.5">
+                    <div className="font-extrabold text-[12px] text-emerald-500">
+                      {data.radars.session.bestSession} {(data.radars.session.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.session.bestPercent ?? 0).toFixed(2)}%
+                    </div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                      {data.radars.session.bestTrades} trades
+                    </div>
+                  </div>
+                ) : (
+                  <div className="font-bold text-[11px] text-emerald-500 mt-0.5">{data.radars.session.best}</div>
+                )}
+              </div>
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">WORST</span>
+                {data.radars.session.worstSession ? (
+                  <div className="mt-0.5">
+                    <div className="font-extrabold text-[12px] text-rose-500">
+                      {data.radars.session.worstSession} {(data.radars.session.worstPercent ?? 0).toFixed(2)}%
+                    </div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                      {data.radars.session.worstTrades} trades
+                    </div>
+                  </div>
+                ) : (
+                  <div className="font-bold text-[11px] text-rose-500 mt-0.5">{data.radars.session.worst}</div>
+                )}
+              </div>
             </div>
-            <div>
-              <span className="text-[10px] text-muted-foreground uppercase">WORST</span>
-              <div className="font-bold text-rose-500 text-[11px] mt-0.5">{data.radars.session.worst}</div>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Radar 3: PAIRS */}
@@ -1614,12 +3052,96 @@ export function TradingOverviewCard({
                 <span>PAIRS</span>
                 <InfoIcon className="size-3.5 opacity-60" />
               </div>
-              <div className="flex items-center gap-1 bg-card/60 p-0.5 rounded-lg border border-border/40 text-[10px]">
-                <button className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-semibold">Stats</button>
-                <button className="px-2 py-0.5 text-muted-foreground">None</button>
+              <div className="flex items-center gap-2">
+                {/* Independent Stats Button */}
+                <button
+                  onClick={() => setShowPairsStats((prev) => !prev)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-full border text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                    showPairsStats
+                      ? "border-amber-500/50 bg-amber-500/10 text-amber-400 shadow-sm"
+                      : "border-border/50 text-muted-foreground hover:text-foreground hover:border-border"
+                  )}
+                >
+                  <LayoutGrid className="size-3.5" />
+                  <span>Stats</span>
+                </button>
+
+                {/* Independent Highlight Mode Dropdown */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      className={cn(
+                        "px-2.5 py-1 rounded-full border text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none",
+                        pairsHighlightMode !== "none"
+                          ? "border-amber-500/50 bg-amber-500/10 text-amber-400 shadow-sm"
+                          : "border-border/50 text-muted-foreground hover:text-foreground hover:border-border"
+                      )}
+                    >
+                      {pairsHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
+                      {pairsHighlightMode === "best" && <Star className="size-3.5 text-amber-400" />}
+                      {pairsHighlightMode === "worst" && <ArrowDown className="size-3.5 text-amber-400" />}
+                      {pairsHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-amber-400" />}
+                      <span>
+                        {pairsHighlightMode === "none"
+                          ? "None"
+                          : pairsHighlightMode === "best"
+                          ? "Best"
+                          : pairsHighlightMode === "worst"
+                          ? "Worst"
+                          : "Above avg"}
+                      </span>
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-36 bg-card/95 backdrop-blur-md border border-border/60 shadow-xl p-1 rounded-xl">
+                    <DropdownMenuItem
+                      onClick={() => setPairsHighlightMode("none")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Ban className={cn("size-3.5 transition-colors", pairsHighlightMode === "none" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", pairsHighlightMode === "none" ? "text-amber-400 font-semibold" : "text-foreground")}>None</span>
+                      </div>
+                      {pairsHighlightMode === "none" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setPairsHighlightMode("best")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Star className={cn("size-3.5 transition-colors", pairsHighlightMode === "best" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", pairsHighlightMode === "best" ? "text-amber-400 font-semibold" : "text-foreground")}>Best</span>
+                      </div>
+                      {pairsHighlightMode === "best" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setPairsHighlightMode("worst")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <ArrowDown className={cn("size-3.5 transition-colors", pairsHighlightMode === "worst" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", pairsHighlightMode === "worst" ? "text-amber-400 font-semibold" : "text-foreground")}>Worst</span>
+                      </div>
+                      {pairsHighlightMode === "worst" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setPairsHighlightMode("above_avg")}
+                      className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
+                    >
+                      <div className="flex items-center gap-2">
+                        <BarChart2 className={cn("size-3.5 transition-colors", pairsHighlightMode === "above_avg" ? "text-amber-400" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", pairsHighlightMode === "above_avg" ? "text-amber-400 font-semibold" : "text-foreground")}>Above avg</span>
+                      </div>
+                      {pairsHighlightMode === "above_avg" && <Check className="size-3.5 text-amber-400" />}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
-            <p className="text-xs font-semibold text-purple-500">{data.radars.pairs.subtitle}</p>
+            <p className="text-xs font-medium">
+              <span className="font-extrabold text-purple-400">{data.radars.pairs.leadSymbol ?? "USDEUR"}</span>{" "}
+              <span className="text-muted-foreground">leads with {data.radars.pairs.leadPercent ?? 0}%</span>
+            </p>
 
             <div className="h-56 my-2">
               <EvilRadarChart
@@ -1630,14 +3152,33 @@ export function TradingOverviewCard({
                 <EvilRadarChart.PolarGrid gridType="polygon" strokeOpacity={0.2} strokeDasharray="3 3" />
                 <EvilRadarChart.PolarAngleAxis dataKey="label" tick={{ fill: "currentColor", fontSize: 11 }} />
                 <EvilRadarChart.PolarRadiusAxis tick={false} axisLine={false} domain={[0, "auto"]} />
-                <EvilRadarChart.Tooltip roundness="lg" />
+                <EvilRadarChart.Tooltip
+                  roundness="lg"
+                  formatter={(value: any, name: any, item: any) => {
+                    const payload = item?.payload || {};
+                    const pct = typeof payload.profitPercent === "number" ? payload.profitPercent : (typeof value === "number" ? value : 0);
+                    const trades = payload.trades ?? 0;
+                    const isPos = pct >= 0;
+                    return (
+                      <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
+                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-emerald-400" : "text-rose-400")}>
+                          {isPos ? "+" : ""}{pct.toFixed(2)}%
+                        </div>
+                        <div className="text-xs text-muted-foreground">{trades} trades</div>
+                      </div>
+                    );
+                  }}
+                />
                 <EvilRadarChart.Radar
                   dataKey="value"
                   variant="filled"
                   fillOpacity={0.25}
                   isGlowing
                   isClickable
-                  radarProps={{ isAnimationActive: false }}
+                  radarProps={{
+                    isAnimationActive: false,
+                    dot: (dotProps: any) => renderRadarDot(dotProps, data.radars.pairs.data, pairsHighlightMode, "#a855f7"),
+                  }}
                 >
                   <EvilRadarChart.Dot variant="colored-border" />
                   <EvilRadarChart.ActiveDot variant="default" />
@@ -1646,16 +3187,40 @@ export function TradingOverviewCard({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 text-center text-xs pt-3 border-t border-border/30">
-            <div>
-              <span className="text-[10px] text-muted-foreground uppercase">BEST</span>
-              <div className="font-bold text-emerald-500 text-[11px] mt-0.5">{data.radars.pairs.best}</div>
+          {showPairsStats && (
+            <div className="grid grid-cols-2 text-center text-xs pt-3 border-t border-border/30 animate-in fade-in-0 slide-in-from-top-1 duration-200 ease-out">
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">BEST</span>
+                {data.radars.pairs.bestPair ? (
+                  <div className="mt-0.5">
+                    <div className="font-extrabold text-[12px] text-emerald-500">
+                      {data.radars.pairs.bestPair} {(data.radars.pairs.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.pairs.bestPercent ?? 0).toFixed(2)}%
+                    </div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                      {data.radars.pairs.bestTrades} trades
+                    </div>
+                  </div>
+                ) : (
+                  <div className="font-bold text-[11px] text-emerald-500 mt-0.5">{data.radars.pairs.best}</div>
+                )}
+              </div>
+              <div>
+                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">WORST</span>
+                {data.radars.pairs.worstPair ? (
+                  <div className="mt-0.5">
+                    <div className="font-extrabold text-[12px] text-rose-500">
+                      {data.radars.pairs.worstPair} {(data.radars.pairs.worstPercent ?? 0).toFixed(2)}%
+                    </div>
+                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                      {data.radars.pairs.worstTrades} trades
+                    </div>
+                  </div>
+                ) : (
+                  <div className="font-bold text-[11px] text-rose-500 mt-0.5">{data.radars.pairs.worst}</div>
+                )}
+              </div>
             </div>
-            <div>
-              <span className="text-[10px] text-muted-foreground uppercase">WORST</span>
-              <div className="font-bold text-purple-500 text-[11px] mt-0.5">{data.radars.pairs.worst}</div>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
