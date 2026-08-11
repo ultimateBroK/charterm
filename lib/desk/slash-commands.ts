@@ -202,6 +202,21 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
   },
 ];
 
+/**
+ * Render \`/command\` + aliases thành chuỗi inline backtick (vd: \`/plan-news\`, \`/pn\`, \`/macro\`).
+ * NGUỒN DUY NHẤT cho cú pháp slash command trong system prompt — cấm hardcode lại danh sách trong prompt.
+ */
+export function slashCommandSyntax(id: string): string {
+  const cmd = DESK_SLASH_COMMANDS.find((c) => c.id === id);
+  if (!cmd) throw new Error(`Unknown slash command id: ${id}`);
+  return [cmd.command, ...cmd.aliases].map((a) => `\`${a}\``).join(", ");
+}
+
+/** Danh sách lệnh chính (không kèm alias) cho dòng "Cú pháp Slash Commands" trong prompt. */
+export function slashCommandPrimaryLine(): string {
+  return DESK_SLASH_COMMANDS.map((c) => `\`${c.command}\``).join(", ");
+}
+
 /** Resolve input text to matched DeskSlashCommand or null */
 export function matchSlashCommand(input: string): DeskSlashCommand | null {
   const trimmed = input.trim().toLowerCase();
