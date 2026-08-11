@@ -187,7 +187,7 @@ export function IndicatorToggles({
 
       {/* Floating Popover Dropdown Menu for Overlays */}
       {compact && openMore ? (
-        <div className="glass-card absolute top-full right-0 z-50 mt-1.5 flex min-w-[280px] flex-col gap-3 rounded-xl border border-border/60 bg-popover/95 p-3 text-popover-foreground shadow-2xl backdrop-blur-md animate-in fade-in-50 zoom-in-95">
+        <div className="glass-card absolute top-full right-0 z-50 mt-1.5 flex min-w-[260px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl border border-border/60 bg-popover/95 p-3 text-popover-foreground shadow-2xl backdrop-blur-md animate-in fade-in-50 zoom-in-95">
           <div className="flex items-center justify-between border-b border-border/40 pb-1.5 text-[11px] font-semibold text-muted-foreground">
             <span>{labels?.more ?? "Overlays"}</span>
             <span className="text-[10px] font-normal text-muted-foreground/60">
