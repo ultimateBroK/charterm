@@ -157,7 +157,7 @@ export function DeskTopbar({
       {/* Right side: ReUI Live Clock, Status Badges & Settings Controls */}
       <div className="flex items-center gap-2 shrink-0">
         {/* ReUI Glass Market Clock Container */}
-        <div className="hidden md:inline-flex items-center rounded-lg border border-border/50 bg-card/60 px-2.5 py-1 shadow-2xs backdrop-blur-md">
+        <div className="hidden lg:inline-flex items-center rounded-lg border border-border/50 bg-card/60 px-2.5 py-1 shadow-2xs backdrop-blur-md">
           <DualClock variant="topbar" live />
         </div>
 

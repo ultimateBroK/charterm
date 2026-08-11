@@ -112,7 +112,7 @@ export function OverviewKpiStrip({
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:gap-3",
+        "grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:gap-3",
         className,
       )}
     >

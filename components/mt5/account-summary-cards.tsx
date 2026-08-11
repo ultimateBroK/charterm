@@ -36,7 +36,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
   const isMarginDanger = account.marginLevel < 200 && account.marginLevel > 0;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {/* 1. Equity & Balance Card */}
       <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md">
         <div className="flex items-center justify-between">

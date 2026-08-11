@@ -377,7 +377,7 @@ export function TradingOverviewCard({
       {/* ───────────────────────────────────────────────────────────────────────────
           SECTION 1: TOP 4 KPI CARDS
          ─────────────────────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Card 1: Net P&L */}
         <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group hover:border-primary/40 hover:shadow-md transition-all")}>
           <div>
@@ -553,9 +553,9 @@ export function TradingOverviewCard({
       {/* ───────────────────────────────────────────────────────────────────────────
           SECTION 2: WEEKLY TRADE DISTRIBUTION & SESSION GRID ROW
          ─────────────────────────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         {/* Weekly Trade Distribution */}
-        <div className={cn("lg:col-span-7", CARD, "flex flex-col justify-between")}>
+        <div className={cn("xl:col-span-7", CARD, "flex flex-col justify-between")}>
           <div className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-1.5 text-sm font-bold text-foreground">
@@ -616,7 +616,7 @@ export function TradingOverviewCard({
         </div>
 
         {/* 4 Sessions 2x2 Grid */}
-        <div className="lg:col-span-5 grid grid-cols-2 gap-4">
+        <div className="xl:col-span-5 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-4">
           {[
             data.sessions.london,
             data.sessions.newYork,

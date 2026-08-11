@@ -143,19 +143,19 @@ export function OverviewPage() {
           className="min-h-40 py-8"
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-3">
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-12 xl:gap-3">
           {/* Row 1 — Hero Focus Tile + Live Session Pulse */}
           <OverviewHero
             focus={focus}
             session={sess.data}
             watchlistItems={wl.data?.items}
             onSelectSymbol={(sym) => setFocusSymbol(sym)}
-            className="lg:col-span-7 lg:min-h-[300px]"
+            className="xl:col-span-7 xl:min-h-[300px]"
           />
           <SessionPulseBar
             data={sess.data}
             error={sess.error}
-            className="lg:col-span-5 lg:min-h-[300px]"
+            className="xl:col-span-5 xl:min-h-[300px]"
           />
 
           {/* Row 2 — Market Board + Calendar Timeline */}
@@ -173,7 +173,7 @@ export function OverviewPage() {
                 <Link href="/watchlist">{t.common.fullList}</Link>
               </Button>
             }
-            className="lg:col-span-7 lg:min-h-[340px]"
+            className="xl:col-span-7 xl:min-h-[340px]"
             bodyClassName="pt-0 pb-1"
           >
             {wl.error ? (
@@ -200,7 +200,7 @@ export function OverviewPage() {
           <OverviewCalendarList
             data={cal.data}
             error={cal.error}
-            className="lg:col-span-5 lg:min-h-[340px]"
+            className="xl:col-span-5 xl:min-h-[340px]"
           />
         </div>
       )}

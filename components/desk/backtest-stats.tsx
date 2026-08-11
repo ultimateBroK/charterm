@@ -35,7 +35,7 @@ export function BacktestStatsView({ stats }: Props) {
           <span>{t.backtest.profitTrackingTitle}</span>
         </div>
 
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {/* CARD 1: DEMO BALANCE & EQUITY GROWTH */}
           <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-background to-background p-4 shadow-sm">
             <div className="flex items-center justify-between">
