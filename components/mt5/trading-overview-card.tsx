@@ -310,10 +310,10 @@ export function TradingOverviewCard({
 
   // Section 3 (Daily Net Cumulative P&L) Insights Overlay States
   const [cumInsightsOpen, setCumInsightsOpen] = useState(false);
-  const [cumShowMa7, setCumShowMa7] = useState(true);
-  const [cumShowEma10, setCumShowEma10] = useState(true);
-  const [cumShowEma20, setCumShowEma20] = useState(true);
-  const [cumShowMa30, setCumShowMa30] = useState(true);
+  const [cumShowMa7, setCumShowMa7] = useState(false);
+  const [cumShowEma10, setCumShowEma10] = useState(false);
+  const [cumShowEma20, setCumShowEma20] = useState(false);
+  const [cumShowMa30, setCumShowMa30] = useState(false);
   const [cumShowBollingerBands, setCumShowBollingerBands] = useState(false);
   const [cumShowLinearReg, setCumShowLinearReg] = useState(false);
 
