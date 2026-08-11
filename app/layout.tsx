@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 
@@ -6,6 +7,20 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { getBrand } from "@/lib/brand";
 
 import "./globals.css";
+
+const sansFont = Inter({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const monoFont = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 const brand = getBrand();
 
@@ -56,8 +71,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" suppressHydrationWarning>
-      <body className="h-dvh bg-background text-foreground antialiased" suppressHydrationWarning>
+    <html lang="vi" className={`${sansFont.variable} ${monoFont.variable}`} suppressHydrationWarning>
+      <body className={`${sansFont.className} h-dvh bg-background text-foreground antialiased`} suppressHydrationWarning>
         <PwaRegister />
         <ThemeProvider
           attribute="class"
