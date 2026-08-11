@@ -10,13 +10,9 @@ import {
   BellIcon,
   EyeIcon,
   GlobeIcon,
-  ShieldAlertIcon,
-  ListOrderedIcon,
-  LayoutDashboardIcon,
   PlusIcon,
   Trash2Icon,
   ZapIcon,
-  TargetIcon,
   CheckSquareIcon,
 } from "lucide-react";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
@@ -47,9 +43,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     language: (locale as "vi" | "en") || "vi",
   });
   const [testLoading, setTestLoading] = useState(false);
-  const [positionsLoading, setPositionsLoading] = useState(false);
-  const [directTradeLoading, setDirectTradeLoading] = useState(false);
-  const [snapshotLoading, setSnapshotLoading] = useState(false);
+  const [testMode, setTestMode] = useState<"ping" | "direct" | "positions" | "snapshot">("ping");
   const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
   const [initializedSelected, setInitializedSelected] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
@@ -77,9 +71,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       } else {
         setConfig((prev) => ({ ...prev, language: (locale as "vi" | "en") || "vi" }));
       }
-    } catch (e) {
-      // ignore JSON parse error
-    }
+    } catch (e) {}
   }, [locale]);
 
   const updateConfig = (key: keyof TelegramNotificationConfig, value: any) => {
@@ -152,17 +144,8 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     }
   }, [validChatIds, initializedSelected]);
 
-  const isAllSelected = validChatIds.length > 0 && validChatIds.every((id) => selectedChannels.includes(id));
-
-  const toggleSelectAll = () => {
-    if (isAllSelected) {
-      setSelectedChannels([]);
-    } else {
-      setSelectedChannels([...validChatIds]);
-    }
-  };
-
   const toggleChannel = (id: string) => {
+    if (!id) return;
     if (selectedChannels.includes(id)) {
       setSelectedChannels(selectedChannels.filter((c) => c !== id));
     } else {
@@ -170,12 +153,17 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     }
   };
 
-  const handleTestTelegram = async (overrideChannel?: string) => {
+  const handleRunTestAlert = async () => {
     setTestLoading(true);
     setStatusMessage(null);
     try {
-      const targetChatIds = overrideChannel ? [overrideChannel] : selectedChannels;
-      const res = await fetch("/api/telegram/test", {
+      const targetChatIds = selectedChannels.length > 0 ? selectedChannels : validChatIds;
+      let endpoint = "/api/telegram/test";
+      if (testMode === "direct") endpoint = "/api/telegram/send-direct-positions";
+      if (testMode === "positions") endpoint = "/api/telegram/send-positions";
+      if (testMode === "snapshot") endpoint = "/api/telegram/send-account-snapshot";
+
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ config, targetChatIds }),
@@ -202,125 +190,28 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     }
   };
 
-  const handleSendPositions = async (overrideChannel?: string) => {
-    setPositionsLoading(true);
-    setStatusMessage(null);
-    try {
-      const targetChatIds = overrideChannel ? [overrideChannel] : selectedChannels;
-      const res = await fetch("/api/telegram/send-positions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config, targetChatIds }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setStatusMessage({
-          type: "success",
-          text: data.message || m.tgPositionsSuccess,
-        });
-      } else {
-        setStatusMessage({
-          type: "error",
-          text: data.error || m.tgPositionsFail,
-        });
-      }
-    } catch (err: any) {
-      setStatusMessage({
-        type: "error",
-        text: err?.message || m.tgPositionsFail,
-      });
-    } finally {
-      setPositionsLoading(false);
-    }
-  };
-
-  const handleSendDirectPositions = async (overrideChannel?: string) => {
-    setDirectTradeLoading(true);
-    setStatusMessage(null);
-    try {
-      const targetChatIds = overrideChannel ? [overrideChannel] : selectedChannels;
-      const res = await fetch("/api/telegram/send-direct-positions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config, targetChatIds }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setStatusMessage({
-          type: "success",
-          text: data.message || m.tgDirectTradeSuccess,
-        });
-      } else {
-        setStatusMessage({
-          type: "error",
-          text: data.error || m.tgDirectTradeFail,
-        });
-      }
-    } catch (err: any) {
-      setStatusMessage({
-        type: "error",
-        text: err?.message || m.tgDirectTradeFail,
-      });
-    } finally {
-      setDirectTradeLoading(false);
-    }
-  };
-
-  const handleSendAccountSnapshot = async (overrideChannel?: string) => {
-    setSnapshotLoading(true);
-    setStatusMessage(null);
-    try {
-      const targetChatIds = overrideChannel ? [overrideChannel] : selectedChannels;
-      const res = await fetch("/api/telegram/send-account-snapshot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config, targetChatIds }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setStatusMessage({
-          type: "success",
-          text: data.message || m.tgSnapshotSuccess,
-        });
-      } else {
-        setStatusMessage({
-          type: "error",
-          text: data.error || m.tgSnapshotFail,
-        });
-      }
-    } catch (err: any) {
-      setStatusMessage({
-        type: "error",
-        text: err?.message || m.tgSnapshotFail,
-      });
-    } finally {
-      setSnapshotLoading(false);
-    }
-  };
-
   return (
     <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs">
-      {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/40">
-        <div className="flex items-center gap-2.5">
-          <div className="rounded-xl bg-sky-500/10 p-2.5 text-sky-500">
+      {/* Header & Enable Toggle */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/40">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-500 shrink-0 mt-0.5">
             <BotIcon className="size-5" />
           </div>
-          <div>
-            <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-              {m.tgHeaderTitle}
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/20 font-bold uppercase">
-                {m.readOnlyBadge}
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold text-foreground flex flex-wrap items-center gap-2">
+              <span>{m.tgHeaderTitle}</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold uppercase border border-emerald-500/20 shrink-0">
+                100% Read-Only Safe
               </span>
             </h3>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {m.tgHeaderDesc}
             </p>
           </div>
         </div>
 
-        {/* Enable Toggle */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
           <span className="text-xs font-semibold text-muted-foreground">
             {m.tgEnableToggle}
           </span>
@@ -329,7 +220,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             onClick={() => updateConfig("enabled", !config.enabled)}
             className={cn(
               "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-              config.enabled ? "bg-sky-500" : "bg-muted"
+              config.enabled ? "bg-blue-600" : "bg-muted"
             )}
           >
             <span
@@ -342,40 +233,43 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         </div>
       </div>
 
-      {/* Status Banner */}
+      {/* Status Message */}
       {statusMessage && (
         <div
           className={cn(
-            "mt-4 p-3 rounded-xl border text-xs flex items-center gap-2 font-medium",
+            "mt-4 p-3 rounded-xl border text-xs flex items-start gap-2.5 font-medium",
             statusMessage.type === "success"
               ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-500"
               : "bg-rose-500/10 border-rose-500/25 text-rose-500"
           )}
         >
           {statusMessage.type === "success" ? (
-            <CheckCircle2Icon className="size-4 shrink-0" />
+            <CheckCircle2Icon className="size-4 shrink-0 mt-0.5" />
           ) : (
-            <AlertCircleIcon className="size-4 shrink-0" />
+            <AlertCircleIcon className="size-4 shrink-0 mt-0.5" />
           )}
-          <span>{statusMessage.text}</span>
+          <div>
+            <p className="font-semibold">{statusMessage.text}</p>
+          </div>
         </div>
       )}
 
-      {/* Credentials Inputs */}
-      <div className="mt-4 grid grid-cols-1 xl:grid-cols-2 gap-4">
+      {/* Bot Credentials & Unified Channels List */}
+      <div className="mt-4 space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1">
+          <label className="block text-xs font-semibold text-foreground mb-1 flex items-center gap-1.5">
+            <BotIcon className="size-3.5 text-muted-foreground" />
             {m.tgBotTokenLabel}
           </label>
           <input
             type="password"
-            id="telegramBotToken"
-            name="telegramBotToken"
+            id="tgBotToken"
+            name="tgBotToken"
             autoComplete="new-password"
-            placeholder="123456789:ABCdefGHIjklMNO..."
+            placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyZ..."
             value={config.botToken}
             onChange={(e) => updateConfig("botToken", e.target.value)}
-            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-sky-500 focus:outline-none font-mono"
+            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-blue-500 focus:outline-none font-mono"
           />
           <p className="text-[10px] text-muted-foreground mt-1">
             {m.tgBotTokenHint}
@@ -383,280 +277,219 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1">
-            {m.tgChatIdsLabel || m.tgChatIdLabel}
-          </label>
-          <div className="space-y-2">
-            {currentChatIds.map((chatIdVal, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="e.g. 987654321 / -1001234567 / @my_channel"
-                  value={chatIdVal}
-                  onChange={(e) => handleUpdateChatId(idx, e.target.value)}
-                  className="flex-1 h-9 min-w-0 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-sky-500 focus:outline-none font-mono"
-                />
-                {chatIdVal && chatIdVal.trim().length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => handleSendDirectPositions(chatIdVal.trim())}
-                    disabled={directTradeLoading || !config.botToken}
-                    className="h-9 px-3 rounded-xl border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer disabled:opacity-50"
-                    title={isVi ? `Đẩy lệnh trực tiếp tới kênh ${chatIdVal}` : `Push direct trade alerts to ${chatIdVal}`}
-                  >
-                    <ZapIcon className="size-3.5" />
-                    <span>{isVi ? "Đẩy lệnh" : "Push"}</span>
-                  </button>
-                )}
-                {currentChatIds.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveChatId(idx)}
-                    className="size-9 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                    title={m.tgRemoveChatId || "Remove"}
-                  >
-                    <Trash2Icon className="size-4" />
-                  </button>
-                )}
-              </div>
-            ))}
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <SendIcon className="size-3.5 text-muted-foreground" />
+              <span>{m.tgChatIdsLabel}</span>
+            </label>
+            <span className="text-[10px] text-muted-foreground font-mono">
+              {validChatIds.length} {isVi ? "kênh khả dụng" : "channels configured"}
+            </span>
           </div>
 
-          <div className="mt-2 flex items-center justify-between">
+          <div className="space-y-2">
+            {currentChatIds.map((chatId, idx) => {
+              const isSelected = selectedChannels.includes(chatId.trim());
+              return (
+                <div key={idx} className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleChannel(chatId.trim())}
+                    title={isSelected ? (isVi ? "Đang bật gửi kênh này" : "Enabled for alerts") : (isVi ? "Đang tắt gửi kênh này" : "Disabled for alerts")}
+                    className={cn(
+                      "size-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
+                      isSelected
+                        ? "bg-blue-600/15 border-blue-500/40 text-blue-400"
+                        : "bg-muted/30 border-border/40 text-muted-foreground/40 hover:bg-muted/50"
+                    )}
+                  >
+                    <CheckSquareIcon className="size-4" />
+                  </button>
+
+                  <input
+                    type="text"
+                    placeholder="-100xxxxxxxxx or @channel_name"
+                    value={chatId}
+                    onChange={(e) => handleUpdateChatId(idx, e.target.value)}
+                    className="flex-1 h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-blue-500 focus:outline-none font-mono"
+                  />
+
+                  {currentChatIds.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveChatId(idx)}
+                      className="size-9 rounded-xl border border-border/40 bg-muted/30 hover:bg-rose-500/10 hover:border-rose-500/30 text-muted-foreground hover:text-rose-400 flex items-center justify-center shrink-0 transition-all cursor-pointer"
+                    >
+                      <Trash2Icon className="size-4" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+
             <button
               type="button"
               onClick={handleAddChatId}
-              className="h-8 px-3 rounded-xl border border-dashed border-sky-500/40 hover:border-sky-500 bg-sky-500/5 hover:bg-sky-500/10 text-sky-500 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+              className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border/40 bg-muted/20 hover:bg-muted/40 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
             >
               <PlusIcon className="size-3.5" />
-              <span>{m.tgAddChatId || (locale === "vi" ? "+ Thêm Chat ID / Channel ID" : "+ Add Chat ID / Channel ID")}</span>
+              <span>{m.tgAddChatId}</span>
             </button>
           </div>
-
-          <p className="text-[10px] text-muted-foreground mt-1.5">
-            {m.tgChatIdHint}
-          </p>
         </div>
       </div>
 
-      {/* Action Buttons & Target Channel Selection (Checkboxes with Select All) */}
-      <div className="mt-4 pt-3 border-t border-border/30 space-y-3">
-        {validChatIds.length > 0 && (
-          <div className="p-3.5 rounded-xl border border-border/40 bg-muted/20 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 pb-2">
-              <div className="flex items-center gap-2">
-                <TargetIcon className="size-4 text-sky-500" />
-                <span className="text-xs font-semibold text-foreground">
-                  {isVi ? "Kênh nhận thông báo (Target Channels):" : "Target Channels:"}
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 font-mono font-medium">
-                  {selectedChannels.length}/{validChatIds.length} {isVi ? "đã chọn" : "selected"}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={toggleSelectAll}
-                className="h-7 px-2.5 rounded-lg border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer select-none"
-              >
-                <CheckSquareIcon className="size-3.5" />
-                <span>{isAllSelected ? (isVi ? "Bỏ chọn tất cả" : "Deselect All") : (isVi ? "Chọn tất cả" : "Select All")}</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              {validChatIds.map((cid, i) => {
-                const isChecked = selectedChannels.includes(cid);
-                return (
-                  <label
-                    key={cid + i}
-                    className={cn(
-                      "flex items-center gap-2.5 p-2 rounded-lg border text-xs font-mono transition-all cursor-pointer select-none",
-                      isChecked
-                        ? "bg-sky-500/10 border-sky-500/30 text-foreground font-semibold shadow-xs"
-                        : "bg-muted/30 border-border/30 text-muted-foreground hover:bg-muted/50"
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => toggleChannel(cid)}
-                      className="size-4 rounded border-border/60 text-sky-500 focus:ring-sky-500/20 accent-sky-500 cursor-pointer"
-                    />
-                    <span className="truncate flex-1">
-                      <span className="font-sans font-bold text-sky-400 mr-1.5">
-                        {isVi ? `Kênh ${i + 1}:` : `Channel ${i + 1}:`}
-                      </span>
-                      {cid}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <button
-            type="button"
-            onClick={() => handleTestTelegram()}
-            disabled={testLoading || !config.botToken || selectedChannels.length === 0}
-            className="h-9 px-3.5 rounded-xl bg-sky-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs cursor-pointer"
-          >
-            <SendIcon className="size-3.5" />
-            <span className="truncate">{testLoading ? m.tgTestingBtn : m.tgTestBtn}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSendDirectPositions()}
-            disabled={directTradeLoading || !config.botToken || selectedChannels.length === 0}
-            className="h-9 px-3.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-xs cursor-pointer"
-          >
-            <ZapIcon className="size-3.5" />
-            <span className="truncate">{directTradeLoading ? m.tgDirectTradeLoading : m.tgDirectTradeBtn}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSendPositions()}
-            disabled={positionsLoading || !config.botToken || selectedChannels.length === 0}
-            className="h-9 px-3.5 rounded-xl border border-border/60 bg-card/80 hover:bg-accent text-foreground text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
-          >
-            <ListOrderedIcon className="size-3.5 text-primary" />
-            <span className="truncate">{positionsLoading ? m.tgPositionsLoading : m.tgPositionsBtn}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSendAccountSnapshot()}
-            disabled={snapshotLoading || !config.botToken || selectedChannels.length === 0}
-            className="h-9 px-3.5 rounded-xl border border-violet-500/35 bg-violet-500/15 hover:bg-violet-500/25 text-violet-400 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
-          >
-            <LayoutDashboardIcon className="size-3.5" />
-            <span className="truncate">{snapshotLoading ? m.tgSnapshotLoading : m.tgSnapshotBtn}</span>
-          </button>
+      {/* Single Action Test Bar */}
+      <div className="mt-5 p-3.5 rounded-xl border border-border/40 bg-card/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <span className="text-xs font-semibold text-foreground shrink-0 flex items-center gap-1.5">
+            <ZapIcon className="size-3.5 text-blue-400" />
+            {isVi ? "Thử nghiệm:" : "Test Mode:"}
+          </span>
+          <Select value={testMode} onValueChange={(val: any) => setTestMode(val)}>
+            <SelectTrigger className="h-9 px-3 text-xs font-semibold rounded-xl border border-border/60 bg-muted/40 focus:ring-0 cursor-pointer flex-1 max-w-[240px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="start" className="bg-card/95 border-border/60 backdrop-blur-2xl rounded-xl">
+              <SelectItem value="ping">{isVi ? "🔔 Kiểm tra kết nối Bot (Ping Test)" : "🔔 Basic Ping Test"}</SelectItem>
+              <SelectItem value="direct">{isVi ? "⚡ Mẫu thông báo vào lệnh (Direct Trade)" : "⚡ Direct Trade Alert"}</SelectItem>
+              <SelectItem value="positions">{isVi ? "📊 Tổng hợp vị thế đang mở (Positions)" : "📊 Open Positions Summary"}</SelectItem>
+              <SelectItem value="snapshot">{isVi ? "📈 Báo cáo chỉ số tài khoản (Snapshot)" : "📈 Full Account Snapshot"}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
+
+        <button
+          type="button"
+          onClick={handleRunTestAlert}
+          disabled={testLoading || !config.botToken || !hasValidChatId}
+          className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-sm cursor-pointer shrink-0"
+        >
+          <SendIcon className={cn("size-3.5", testLoading && "animate-spin")} />
+          <span>{testLoading ? (isVi ? "Đang gửi..." : "Sending...") : (isVi ? "Gửi thông báo thử" : "Send Test Alert")}</span>
+        </button>
       </div>
 
-      {/* Detailed Toggles Matching User's Settings */}
-      <div className="mt-6">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
-          <Settings2Icon className="size-4 text-sky-500" />
-          {m.tgSectionDisplay}
+      {/* Message Settings & Display Options - Clean Grouped Container */}
+      <div className="mt-6 space-y-4">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <Settings2Icon className="size-3.5" />
+          {isVi ? "Cấu hình tùy chọn & Hiển thị tin nhắn" : "Message Display Settings"}
         </h4>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 text-xs">
-          {/* Option: Language */}
-          <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/20">
-            <span className="font-medium flex items-center gap-2">
-              <GlobeIcon className="size-3.5 text-muted-foreground" />
-              {m.tgLangLabel}
-            </span>
-            <Select
-              value={config.language}
-              onValueChange={(val) => updateConfig("language", val as "vi" | "en")}
-            >
-              <SelectTrigger className="h-7 border border-border/60 bg-muted/40 hover:bg-muted text-xs font-semibold text-foreground focus:ring-0 shadow-none px-2.5 rounded-lg">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="end" className="bg-card/95 border-border/60 backdrop-blur-2xl shadow-xl rounded-xl">
-                <SelectItem value="vi">Tiếng Việt</SelectItem>
-                <SelectItem value="en">English</SelectItem>
-              </SelectContent>
-            </Select>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Group 1: Notification Triggers */}
+          <div className="rounded-xl border border-border/40 bg-card/30 backdrop-blur-md overflow-hidden">
+            <div className="px-3.5 py-2.5 bg-muted/30 border-b border-border/40 flex items-center gap-2">
+              <BellIcon className="size-3.5 text-blue-400" />
+              <span className="text-xs font-semibold text-foreground">
+                {m.tgSectionEvents}
+              </span>
+            </div>
+
+            <div className="p-1 space-y-0.5">
+              {/* Language Selector */}
+              <div className="px-3 py-2 flex items-center justify-between border-b border-border/20">
+                <span className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                  <GlobeIcon className="size-3.5 text-muted-foreground" />
+                  {m.tgLangLabel}
+                </span>
+                <Select
+                  value={config.language}
+                  onValueChange={(val: "vi" | "en") => updateConfig("language", val)}
+                >
+                  <SelectTrigger className="h-8 px-2.5 text-xs font-semibold rounded-lg border border-border/60 bg-muted/40 w-[110px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end" className="bg-card/95 border-border/60 rounded-xl">
+                    <SelectItem value="vi">Tiếng Việt</SelectItem>
+                    <SelectItem value="en">English</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <ToggleRow
+                label={m.tgNotifyOpening}
+                checked={config.notifyTradeOpening}
+                onChange={(val) => updateConfig("notifyTradeOpening", val)}
+              />
+              <ToggleRow
+                label={m.tgNotifyClosing}
+                checked={config.notifyTradeClosing}
+                onChange={(val) => updateConfig("notifyTradeClosing", val)}
+              />
+              <ToggleRow
+                label={m.tgNotifyTpMod}
+                checked={config.notifyTpModifications}
+                onChange={(val) => updateConfig("notifyTpModifications", val)}
+              />
+              <ToggleRow
+                label={m.tgNotifySlMod}
+                checked={config.notifySlModifications}
+                onChange={(val) => updateConfig("notifySlModifications", val)}
+              />
+            </div>
           </div>
 
-          {/* Option: Notify Trade Opening */}
-          <ToggleItem
-            label={m.tgNotifyOpening}
-            checked={config.notifyTradeOpening}
-            onChange={(v) => updateConfig("notifyTradeOpening", v)}
-          />
+          {/* Group 2: Message Content Elements */}
+          <div className="rounded-xl border border-border/40 bg-card/30 backdrop-blur-md overflow-hidden">
+            <div className="px-3.5 py-2.5 bg-muted/30 border-b border-border/40 flex items-center gap-2">
+              <EyeIcon className="size-3.5 text-purple-400" />
+              <span className="text-xs font-semibold text-foreground">
+                {m.tgSectionDisplay}
+              </span>
+            </div>
 
-          {/* Option: Notify Trade Closing */}
-          <ToggleItem
-            label={m.tgNotifyClosing}
-            checked={config.notifyTradeClosing}
-            onChange={(v) => updateConfig("notifyTradeClosing", v)}
-          />
-
-          {/* Option: Notify TP Modifications */}
-          <ToggleItem
-            label={m.tgNotifyTpMod}
-            checked={config.notifyTpModifications}
-            onChange={(v) => updateConfig("notifyTpModifications", v)}
-          />
-
-          {/* Option: Notify SL Modifications */}
-          <ToggleItem
-            label={m.tgNotifySlMod}
-            checked={config.notifySlModifications}
-            onChange={(v) => updateConfig("notifySlModifications", v)}
-          />
-
-          {/* Option: Show Take Profit */}
-          <ToggleItem
-            label={m.tgShowTakeProfit}
-            checked={config.showTakeProfit}
-            onChange={(v) => updateConfig("showTakeProfit", v)}
-          />
-
-          {/* Option: Show Stop Loss */}
-          <ToggleItem
-            label={m.tgShowStopLoss}
-            checked={config.showStopLoss}
-            onChange={(v) => updateConfig("showStopLoss", v)}
-          />
-
-          {/* Option: Show Volume */}
-          <ToggleItem
-            label={m.tgShowVolume}
-            checked={config.showVolume}
-            onChange={(v) => updateConfig("showVolume", v)}
-          />
-
-          {/* Option: Show Trade ID */}
-          <ToggleItem
-            label={m.tgShowTradeId}
-            checked={config.showTradeId}
-            onChange={(v) => updateConfig("showTradeId", v)}
-          />
-
-          {/* Option: Show Comment */}
-          <ToggleItem
-            label={m.tgShowComment}
-            checked={config.showComment}
-            onChange={(v) => updateConfig("showComment", v)}
-          />
-
-          {/* Option: Show Account Summary On Trade Closed */}
-          <ToggleItem
-            label={m.tgShowAccountSummaryOnClose}
-            checked={config.showAccountSummaryOnClose !== false}
-            onChange={(v) => updateConfig("showAccountSummaryOnClose", v)}
-          />
-
-          {/* Option: Show Total Account PnL */}
-          <ToggleItem
-            label={m.tgShowTotalAccountPnl}
-            checked={config.showTotalAccountPnl !== false}
-            onChange={(v) => updateConfig("showTotalAccountPnl", v)}
-          />
-
-          {/* Option: Show Emoji */}
-          <ToggleItem
-            label={m.tgShowEmoji}
-            checked={config.showEmoji}
-            onChange={(v) => updateConfig("showEmoji", v)}
-          />
+            <div className="p-1 space-y-0.5">
+              <ToggleRow
+                label={m.tgShowStopLoss}
+                checked={config.showStopLoss}
+                onChange={(val) => updateConfig("showStopLoss", val)}
+              />
+              <ToggleRow
+                label={m.tgShowTakeProfit}
+                checked={config.showTakeProfit}
+                onChange={(val) => updateConfig("showTakeProfit", val)}
+              />
+              <ToggleRow
+                label={m.tgShowVolume}
+                checked={config.showVolume}
+                onChange={(val) => updateConfig("showVolume", val)}
+              />
+              <ToggleRow
+                label={m.tgShowTradeId}
+                checked={config.showTradeId}
+                onChange={(val) => updateConfig("showTradeId", val)}
+              />
+              <ToggleRow
+                label={m.tgShowComment}
+                checked={config.showComment}
+                onChange={(val) => updateConfig("showComment", val)}
+              />
+              <ToggleRow
+                label={m.tgShowAccountSummaryOnClose}
+                checked={config.showAccountSummaryOnClose}
+                onChange={(val) => updateConfig("showAccountSummaryOnClose", val)}
+              />
+              <ToggleRow
+                label={m.tgShowTotalAccountPnl}
+                checked={config.showTotalAccountPnl}
+                onChange={(val) => updateConfig("showTotalAccountPnl", val)}
+              />
+              <ToggleRow
+                label={m.tgShowEmoji}
+                checked={config.showEmoji}
+                onChange={(val) => updateConfig("showEmoji", val)}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function ToggleItem({
+function ToggleRow({
   label,
   checked,
   onChange,
@@ -666,19 +499,19 @@ function ToggleItem({
   onChange: (val: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/20">
-      <span className="font-medium text-foreground">{label}</span>
+    <div className="px-3 py-2 flex items-center justify-between hover:bg-muted/20 rounded-lg transition-colors border-b border-border/15 last:border-b-0">
+      <span className="text-xs font-medium text-foreground">{label}</span>
       <button
         type="button"
         onClick={() => onChange(!checked)}
         className={cn(
           "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-          checked ? "bg-sky-500" : "bg-muted"
+          checked ? "bg-blue-600" : "bg-muted"
         )}
       >
         <span
           className={cn(
-            "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+            "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
             checked ? "translate-x-4" : "translate-x-0"
           )}
         />
