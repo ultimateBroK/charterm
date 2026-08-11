@@ -259,10 +259,10 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
     <Fragment key={group.key}>
       <div
         data-slot="aui_thread-list-group-label"
-        className="sticky top-0 z-10 bg-background/90 backdrop-blur-xs text-muted-foreground/80 px-2 py-1.5 text-xs font-medium flex items-center gap-1.5 border-b border-border/10 mb-0.5"
+        className="sticky top-0 z-10 bg-background/95 backdrop-blur-md text-foreground/70 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 border-b border-border/10 mb-1"
       >
         <span>{getGroupLabel(group.key)}</span>
-        <span className="text-[10px] font-normal text-muted-foreground/50">
+        <span className="text-[10px] font-medium text-muted-foreground/60">
           ({group.indices.length})
         </span>
       </div>
@@ -290,7 +290,7 @@ export const ThreadListNew = forwardRef<
         variant="ghost"
         data-slot="aui_thread-list-new"
         className={cn(
-          "group relative flex h-9.5 w-full items-center justify-start gap-2.5 rounded-xl px-3 text-xs font-medium text-foreground bg-muted/30 hover:bg-muted/50 border border-border/30 hover:border-primary/40 transition-all duration-150 shadow-xs active:scale-[0.99] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+          "group relative flex h-9.5 w-full items-center justify-start gap-2.5 rounded-xl px-3 text-xs font-semibold text-foreground bg-muted/30 hover:bg-muted/50 border border-border/30 hover:border-primary/40 transition-all duration-150 shadow-xs active:scale-[0.99] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
           className,
         )}
         {...props}
@@ -305,7 +305,7 @@ export const ThreadListNew = forwardRef<
             </span>
             <span
               data-slot="aui_thread-list-new-label"
-              className={cn("whitespace-nowrap font-medium text-foreground group-hover:text-primary transition-colors", labelClassName)}
+              className={cn("whitespace-nowrap font-semibold text-foreground group-hover:text-primary transition-colors", labelClassName)}
             >
               {t.chat.newChat}
             </span>
@@ -384,7 +384,7 @@ export const ThreadListItem: FC = () => {
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
       title={rawTitle || t.chat.newChat}
-      className="group relative flex h-9 w-full min-w-0 items-center rounded-lg px-2 transition-all duration-150 focus-visible:outline-none hover:bg-accent/60 focus-visible:bg-accent/60 data-active:bg-primary/10 data-active:border-primary/20 has-focus-visible:bg-accent/60 has-data-[state=open]:bg-accent/60 select-none cursor-pointer"
+      className="group relative flex h-9.5 w-full min-w-0 items-center rounded-lg px-2.5 transition-all duration-150 focus-visible:outline-none hover:bg-accent/60 focus-visible:bg-accent/60 data-active:bg-primary/10 data-active:border-primary/20 has-focus-visible:bg-accent/60 has-data-[state=open]:bg-accent/60 select-none cursor-pointer"
     >
       <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 rounded-r-full bg-primary opacity-0 group-data-active:opacity-100 transition-opacity duration-150" />
       
@@ -392,17 +392,17 @@ export const ThreadListItem: FC = () => {
         data-slot="aui_thread-list-item-trigger"
         className="focus-visible:ring-ring/50 flex h-full min-w-0 flex-1 items-center gap-2 rounded-md text-start outline-none pe-1 group-hover:pe-7 group-has-focus-visible:pe-7 group-has-data-[state=open]:pe-7 group-data-active:pe-7"
       >
-        <MessageSquareIcon className="size-3.5 shrink-0 text-muted-foreground/60 group-hover:text-foreground group-data-active:text-primary transition-colors ms-0.5" />
+        <MessageSquareIcon className="size-3.5 shrink-0 text-muted-foreground/70 group-hover:text-primary group-data-active:text-primary transition-colors stroke-[2] ms-0.5" />
         
         <span
           data-slot="aui_thread-list-item-title"
-          className="min-w-0 flex-1 truncate text-xs text-muted-foreground group-hover:text-foreground group-data-active:text-foreground group-data-active:font-medium transition-colors"
+          className="min-w-0 flex-1 truncate text-xs font-medium text-foreground/85 group-hover:text-foreground group-data-active:text-foreground group-data-active:font-semibold transition-colors"
         >
           {cleanTitle ?? <ThreadListItemPrimitive.Title fallback={t.chat.newChat} />}
         </span>
         
         {formattedDate ? (
-          <span className="ml-1 shrink-0 text-[10px] text-muted-foreground/40 group-data-active:text-muted-foreground/60 group-hover:hidden group-data-active:group-hover:hidden font-mono">
+          <span className="ml-1 shrink-0 text-[10px] text-muted-foreground/50 group-data-active:text-muted-foreground/70 group-hover:hidden group-data-active:group-hover:hidden font-mono font-medium">
             {formattedDate}
           </span>
         ) : null}
