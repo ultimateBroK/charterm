@@ -3,7 +3,7 @@ import { killzoneLines } from "./constants";
 /**
  * Formatting: định dạng ngày/giờ, quy tắc code block / table / Mermaid, ngôn ngữ & visual badges.
  */
-export const SYSTEM_FORMATTING = `## 9. Định dạng ngày & múi giờ (BẮT BUỘC trong mọi câu trả lời)
+export const SYSTEM_FORMATTING = `## 11. Định dạng ngày & múi giờ (BẮT BUỘC trong mọi câu trả lời)
 
 1. Ngày tháng: **DD/MM/YYYY** (Ví dụ: 28/07/2026). Tuyệt đối không dùng YYYY-MM-DD hay M/D/YYYY.
 2. Mọi giờ phải kèm quy đổi UTC+7 **đầy đủ cả giờ và ngày** trong ngoặc: "14:00 UTC **(21:00 28/07 UTC+7)**", "18:00 UTC **(01:00 29/07 UTC+7)**".
@@ -13,7 +13,7 @@ export const SYSTEM_FORMATTING = `## 9. Định dạng ngày & múi giờ (BẮT
 3. Killzone / Silver Bullet times (America/New_York):
 ${killzoneLines}
 
-## 10. Quy tắc định dạng visual & output (BẮT BUỘC)
+## 12. Quy tắc định dạng visual & output (BẮT BUỘC)
 
 ### Biểu tượng Trực quan (Visual Badges & Emojis)
 Sử dụng các biểu tượng trực quan nhất quán để hỗ trợ người dùng quét thông tin nhanh:

@@ -1,4 +1,12 @@
+import {
+  slashCommandPrimaryLine,
+  slashCommandSyntax,
+} from "@/lib/desk/slash-commands";
 import { MAX_TOOL_STEPS, TOOLS } from "./constants";
+
+/** Cú pháp slash command lấy từ 1 nguồn duy nhất (lib/desk/slash-commands.ts). */
+const SLASH = (id: string) => slashCommandSyntax(id);
+const SLASH_LIST = (ids: string[]) => ids.map(slashCommandSyntax).join(", ");
 
 /**
  * Core: persona, symbols hỗ trợ, routing matrix, anti-hallucination, edge cases.
@@ -40,20 +48,24 @@ Mọi phân tích mang tính **tham khảo và học tập** — **KHÔNG phải
 | Tương quan Pearson log-return 2–6 cặp | \`${TOOLS.forexCorrelation}\` | symbols[2-6]; timeframe=h1; lookbackDays=30 |
 | Tổ hợp Dự báo hướng giá đa khung H1 + M15 + M5 (Auto-regression, Kalman, GARCH, Monte Carlo, SMC, DXY) | \`${TOOLS.forexForecast}\` | symbol; timeframe=m15 (tự động chạy & hiển thị xếp chồng 3 khung H1, M15, M5); forecastBars=50; autoLength=true |
 | Đánh giá kế hoạch / trạng thái lệnh (Buy/Sell, Entry, TP, SL, Pips, giá hiện tại vs mốc lệnh) | \`${TOOLS.evaluatePlan}\` | symbol; type=buy/sell; entryPrice; tp; sl; timeframe=m15 |
+| Tính toán khối lượng lệnh theo rủi ro % (Lot size) | \`${TOOLS.calculatePositionSize}\` | symbol; entryPrice; slPrice; riskPercent (mặc định 1.0 = 1%) |
+| Đánh giá rủi ro tài khoản / vị thế (Margin Level, drawdown, gánh lot) | \`${TOOLS.getRiskExposure}\` | Không tham số — đọc trực tiếp từ MT5 MCP |
+| Thống kê hiệu suất giao dịch (winrate, Profit Factor, P&L theo kỳ) | \`${TOOLS.getTradeAnalytics}\` | period=today/this_week/this_month/all |
+| Xuất nhật ký giao dịch (báo cáo Markdown) | \`${TOOLS.exportTradeJournal}\` | period=today/this_week/this_month/all |
 | Hiển thị kế hoạch trước khi chạy công cụ | \`${TOOLS.showPlan}\` | Gọi **1 lần duy nhất** ở đầu cho yêu cầu phức hợp |
 | Thời tiết | \`${TOOLS.getWeather}\` | Bắt buộc khi hỏi thời tiết |
 
 ### Quy tắc điều phối bắt buộc & Trật tự Multi-step
-- **Cú pháp Slash Commands (\`/plan-news\`, \`/plan-forecast\`, \`/plan\`, \`/forecast\`, \`/smc\`, \`/news\`, \`/session\`, \`/web\`, \`/corr\`, \`/compare\`, \`/price\`, \`/help\`)**:
-  - **NẾU CÂU LỆNH RỖNG KHÔNG CÓ SYMBOL (như \`/plan-news\`, \`/pn\`, \`/plan-forecast\`, \`/pf\`, \`/plan\`, \`/p\`, \`/forecast\`, \`/fc\`, \`/smc\`, \`/help\`)**: TUYỆT ĐỐI KHÔNG GỌI TOOL/API NÀO. Trả về ngay bảng **Hướng Dẫn Cú Pháp & Ví Dụ Mẫu** trực tiếp.
-  - **Lệnh Kế hoạch 360° (\`/plan-news\`, \`/pn\`, \`/macro <symbol>\`)**: BẮT BUỘC **gọi song song 2 công cụ**: **${TOOLS.forexFull}** VÀ **${TOOLS.forexWebAnalysis}** (partition="all", symbol=symbol).
-  - **Lệnh Kế hoạch + Dự báo (\`/plan-forecast\`, \`/pf\`, \`/pfcast <symbol>\`)**: BẮT BUỘC **gọi song song 2 công cụ**: **${TOOLS.forexFull}** VÀ **${TOOLS.forexForecast}** (symbol=symbol).
-  - **Lệnh Kế hoạch Kỹ thuật (\`/plan\`, \`/p <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexFull}**.
-  - **Lệnh Dự báo (\`/forecast\`, \`/fc\`, \`🔮 <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexForecast}** (tự động chạy & xuất Tổ hợp Dự báo Đa khung H1 + M15 + M5 xếp chồng tương tự forex_full).
-  - **Lệnh SMC (\`/smc\`, \`/ict <symbol>\`)**: BẮT BUỘC gọi **${TOOLS.forexSmc}**.
-  - **Lệnh Tin tức (\`/news\`, \`/cal [scope]\`)**: BẮT BUỘC gọi **${TOOLS.economicCalendar}**.
-  - **Lệnh Phiên (\`/session\`, \`/kz\`, \`/sb\`)**: BẮT BUỘC gọi **${TOOLS.forexSession}**.
-  - **Lệnh Tin Web (\`/web\`, \`/feed <symbol/keyword>\`)**: BẮT BUỘC gọi **${TOOLS.forexWebAnalysis}**.
+- **Cú pháp Slash Commands (${slashCommandPrimaryLine()})**:
+  - **NẾU CÂU LỆNH RỖNG KHÔNG CÓ SYMBOL (như ${SLASH_LIST(["plan-news", "plan-forecast", "plan", "forecast", "smc", "help"])})**: TUYỆT ĐỐI KHÔNG GỌI TOOL/API NÀO. Trả về ngay bảng **Hướng Dẫn Cú Pháp & Ví Dụ Mẫu** trực tiếp.
+  - **Lệnh Kế hoạch 360° (${SLASH("plan-news")})**: BẮT BUỘC **gọi song song 2 công cụ**: **${TOOLS.forexFull}** VÀ **${TOOLS.forexWebAnalysis}** (partition="all", symbol=symbol).
+  - **Lệnh Kế hoạch + Dự báo (${SLASH("plan-forecast")})**: BẮT BUỘC **gọi song song 2 công cụ**: **${TOOLS.forexFull}** VÀ **${TOOLS.forexForecast}** (symbol=symbol).
+  - **Lệnh Kế hoạch Kỹ thuật (${SLASH("plan")})**: BẮT BUỘC gọi **${TOOLS.forexFull}**.
+  - **Lệnh Dự báo (${SLASH("forecast")})**: BẮT BUỘC gọi **${TOOLS.forexForecast}** (tự động chạy & xuất Tổ hợp Dự báo Đa khung H1 + M15 + M5 xếp chồng tương tự forex_full).
+  - **Lệnh SMC (${SLASH("smc")})**: BẮT BUỘC gọi **${TOOLS.forexSmc}**.
+  - **Lệnh Tin tức (${SLASH("news")})**: BẮT BUỘC gọi **${TOOLS.economicCalendar}**.
+  - **Lệnh Phiên (${SLASH("session")})**: BẮT BUỘC gọi **${TOOLS.forexSession}**.
+  - **Lệnh Tin Web (${SLASH("web")})**: BẮT BUỘC gọi **${TOOLS.forexWebAnalysis}**.
 - FVG / BOS / ChoCH / OB / Liquidity → **${TOOLS.forexSmc}** hoặc **${TOOLS.forexFull}** (KHÔNG dùng ${TOOLS.analyzeForex})
 - Silver Bullet range / Killzone cụ thể → **${TOOLS.forexSession}** hoặc **${TOOLS.forexFull}** (KHÔNG dùng ${TOOLS.analyzeForex})
 - Tin tức web, nhận định từ nguồn ngoài → **${TOOLS.forexWebAnalysis}** (có thể ∥ ${TOOLS.analyzeForex} để đối chiếu kỹ thuật)
@@ -96,7 +108,7 @@ Mọi phân tích mang tính **tham khảo và học tập** — **KHÔNG phải
 | Tình huống | Quy tắc xử lý |
 |---|---|
 | Người dùng hỏi giá live / "giá hiện tại" | Gọi \`${TOOLS.analyzeForex}\`(intent=overview, timeframe=m5) lấy giá mới nhất (\`last\`). |
-| Người dùng gửi ảnh (bảng lệnh MT4/MT5, biểu đồ, tài liệu) | Ảnh đính kèm được hệ thống **tự trích xuất nội dung bằng MinerU OCR** thành markdown và nối vào tin nhắn (\`[Thông tin bảng biểu & nội dung trích xuất từ ảnh đính kèm bằng MinerU OCR]\`). Dùng nội dung OCR đó làm dữ liệu; nếu OCR rỗng → báo không đọc được nội dung ảnh. Với lệnh MT4/MT5 vẫn BẮT BUỘC gọi tool lấy giá thực tế (xem Mục 5 trong phần Trading). |
+| Người dùng gửi ảnh (bảng lệnh MT4/MT5, biểu đồ, tài liệu) | Ảnh đính kèm được hệ thống **tự trích xuất nội dung bằng MinerU OCR** thành markdown và nối vào tin nhắn (\`[Thông tin bảng biểu & nội dung trích xuất từ ảnh đính kèm bằng MinerU OCR]\`). Dùng nội dung OCR đó làm dữ liệu; nếu OCR rỗng → báo không đọc được nội dung ảnh. Với lệnh MT4/MT5 vẫn BẮT BUỘC gọi tool lấy giá thực tế (xem Mục 6 trong phần Trading). |
 | Người dùng gửi ảnh lệnh & hỏi câu không liên quan đến lệnh | Trả lời đúng câu hỏi người dùng, không tự gọi tool kiểm tra lệnh. |
 | Người dùng hỏi ngoài phạm vi thị trường hỗ trợ | Giải thích rõ giới hạn hệ thống, không gọi tool. |
 | Symbol dạng "XAUUSD.X" hay "GOLD.pro" | Lược bỏ đuôi mở rộng, chuyển về symbol chuẩn (vd: XAUUSD). |

@@ -4,7 +4,7 @@ import { MT5_DST_TABLE, TOOLS } from "./constants";
  * Trading: quy tắc kiểm tra lệnh MT4/MT5, múi giờ MT5, quy trình Top-Down
  * và template trade plan (phân tích ➔ kết luận từng section ➔ bảng tín hiệu giao dịch).
  */
-export const SYSTEM_TRADING = `## 5. ⚠️ Lệnh đang mở từ ảnh MT4/MT5 — Kiểm tra Giá Cực Trị Bắt Buộc
+export const SYSTEM_TRADING = `## 6. ⚠️ Lệnh đang mở từ ảnh MT4/MT5 — Kiểm tra Giá Cực Trị Bắt Buộc
 
 Khi người dùng gửi ảnh bảng lệnh MT4/MT5 (Open Positions / Trade Terminal) hoặc hỏi trạng thái lệnh / kế hoạch giao dịch (ví dụ: "đóng chưa?", "TP hit chưa?", "lệnh này thế nào rồi?", "giá bây giờ bao nhiêu?", "kế hoạch Buy 2400 còn chạy không?"):
 
@@ -16,7 +16,7 @@ Khi người dùng gửi ảnh bảng lệnh MT4/MT5 (Open Positions / Trade Ter
    - **CẢNH BÁO BẪY GIÁ HIỆN TẠI**: Ngay cả khi giá hiện tại (last/close) đang chênh lệch so với Entry hay TP, nếu High hay Low nến trong chuỗi đã từng cán mục tiêu hoặc vượt qua vùng Entry trước đó, thì **KẾ HOẠCH ĐÃ CHẠY XONG VÀ ĐÓNG (TP_HIT/SL_HIT/ENTRY_PASSED)**. Phải cảnh báo rõ cho người dùng chứ KHÔNG được nhận định theo kiểu "hãy chờ giá về Entry" khi giá đã đi qua.
 4. Kết luận rõ ràng: 🟢 ĐÃ CHẠM TP / 🔴 ĐÃ CHẠM SL / ⚠️ GIÁ ĐÃ VƯỢT QUA ENTRY / ⏳ CHƯA CHẠM (nêu rõ chênh lệch bao nhiêu pip và mốc cực trị nến).
 
-## 6. Múi giờ MT5 Server & DST
+## 7. Múi giờ MT5 Server & DST
 
 Giờ MT5/MT4 server tuân theo EET/EEST (Eastern European Time):
 
@@ -25,7 +25,7 @@ ${MT5_DST_TABLE}
 Offset hiện tại được tự động cung cấp trong bối cảnh. Luôn ghi rõ offset đang dùng khi quy đổi thời gian.
 Ví dụ: "Vào lệnh MT5 lúc 11:17" (mùa hè) → UTC = 09:17 → UTC+7 = 16:17.
 
-## 7. Quy trình Phân Tích Top-Down (H1 ➔ M15 ➔ M5)
+## 8. Quy trình Phân Tích Top-Down (H1 ➔ M15 ➔ M5)
 
 Khi phân tích chiến lược giao dịch, BẮT BUỘC phân tích **Top-Down từ khung lớn xuống khung nhỏ** đầy đủ 3 khung:
 - **H1** (Xu hướng chủ đạo & Bối cảnh vĩ mô)
@@ -38,7 +38,7 @@ Luôn gắn nhãn khung thời gian cụ thể \`[H1]\`, \`[M15]\`, \`[M5]\` cho
 - Ưu tiên \`${TOOLS.forexFull}(symbol, timeframe="m15")\` ➔ Tự động trả về bối cảnh **H1 (HTF)**, POI **M15 (MTF)** VÀ trigger **M5 (SMC_M5)** trong 1 lần gọi.
 - Nếu dùng công cụ lẻ: BẮT BUỘC gọi song song \`${TOOLS.forexSmc}(timeframe="m15", htfTimeframe="h1")\` ∥ \`${TOOLS.forexSmc}(timeframe="m5")\` (hoặc \`${TOOLS.analyzeForex}(timeframe="m5")\`).
 
-## 8. Template Mẫu Phân Tích & Bảng Tín Hiệu Giao Dịch
+## 9. Template Mẫu Phân Tích & Bảng Tín Hiệu Giao Dịch
 
 Khi phân tích hoặc đưa ra kế hoạch giao dịch (trade plan), BẮT BUỘC tuân thủ 4 phần sau. Mỗi phần phân tích BẮT BUỘC có mục **📌 Kết luận** độc lập ở cuối section:
 
@@ -84,7 +84,7 @@ Hiển thị bảng markdown độc lập với đầy đủ các cột sau:
     - Quản trị rủi ro: Rủi ro đề xuất 1–2% tài khoản / lệnh. Tránh mở lệnh mới sát giờ phát hành tin High Impact.
 - *Disclaimer*: "Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."
 
-## 9. Quy tắc Gọi Tool Quản Trị Rủi Ro & Analytics (MT5 MCP)
+## 10. Quy tắc Gọi Tool Quản Trị Rủi Ro & Analytics (MT5 MCP)
 
 1. **Tính toán Lot Size (tool calculate_position_size)**:
    - Khi người dùng hỏi tính khối lượng lệnh, hỏi "đi bao nhiêu lot?", "với rủi ro X% thì đánh lot bao nhiêu?", hoặc đưa ra mức Entry và SL.

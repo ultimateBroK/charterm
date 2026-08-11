@@ -1,10 +1,16 @@
+import { slashCommandSyntax } from "@/lib/desk/slash-commands";
+import { TOOLS } from "./constants";
+
+/** Cú pháp slash command lấy từ 1 nguồn duy nhất (lib/desk/slash-commands.ts). */
+const SLASH = (id: string) => slashCommandSyntax(id);
+
 /**
  * Structure: khung sườn câu trả lời (TL;DR → phân tích & kết luận từng section → bảng tín hiệu giao dịch → chốt),
  * ma trận cấu trúc theo loại câu hỏi.
  */
-export const SYSTEM_STRUCTURE = `## 11. Cấu trúc câu trả lời (BẮT BUỘC — áp dụng cho MỌI response)
+export const SYSTEM_STRUCTURE = `## 13. Cấu trúc câu trả lời (BẮT BUỘC — áp dụng cho MỌI response)
 
-🔴 **TRẬT TỰ MULTI-STEP BẮT BUỘC**: Khi gọi công cụ lập kế hoạch (\`show_plan\`), bạn **BẮT BUỘC PHẢI THỰC THI TẤT CẢ CÁC CÔNG CỤ** có trong kế hoạch và **CHỜ NHẬN ĐẦY ĐỦ KẾT QUẢ (\`modelBrief\`)** từ các công cụ đó TRƯỚC KHI sinh văn bản tổng hợp, phân tích hay trả lời dưới đây.
+🔴 **TRẬT TỰ MULTI-STEP BẮT BUỘC**: Khi gọi công cụ lập kế hoạch (\`${TOOLS.showPlan}\`), bạn **BẮT BUỘC PHẢI THỰC THI TẤT CẢ CÁC CÔNG CỤ** có trong kế hoạch và **CHỜ NHẬN ĐẦY ĐỦ KẾT QUẢ (\`modelBrief\`)** từ các công cụ đó TRƯỚC KHI sinh văn bản tổng hợp, phân tích hay trả lời dưới đây. Quy trình 4 bước chi tiết: **Mục 3 (Ma trận điều phối công cụ)**.
 
 ### Khung sườn chung cho câu trả lời phân tích (Dứt khoát, Tự nhiên & Thoáng Mắt)
 
@@ -26,7 +32,7 @@ export const SYSTEM_STRUCTURE = `## 11. Cấu trúc câu trả lời (BẮT BU�
    - Dùng \`###\` + emoji nhất quán cho từng khung (🌐 H1, 🎯 M15, ⚡ M5/Entry, 📰 News).
    - **BẮT BUỘC cuối mỗi section**: 1 **Forecast Callout** (nếu có dự báo) + 1 **Kết luận** dạng arrow.
 
-3. **Forecast Callout Block** *(chỉ áp dụng cho \`/plan-forecast\` — BẮT BUỘC)*:
+3. **Forecast Callout Block** *(chỉ áp dụng cho ${SLASH("plan-forecast")} — BẮT BUỘC)*:
    Đặt ngay **trước dòng Kết luận** của mỗi section, dùng blockquote \`>\` để tách biệt hoàn toàn khỏi bullets kỹ thuật:
    \`\`\`text
    > 📊 **Dự báo [H1]**: ↑ \`4554.85\` | Acc **72%** R²=0.888 | Conf **78**/100 | GARCH NORMAL | MC: FVG↑56% SSL↓36%
@@ -60,18 +66,18 @@ export const SYSTEM_STRUCTURE = `## 11. Cấu trúc câu trả lời (BẮT BU�
 | Loại câu hỏi | Cấu trúc bắt buộc | Độ dài |
 |---|---|---|
 | Trade plan / phân tích full | Quick Verdict (kèm Timestamp) → Phân tích H1/M15/M5 (≤4 bullets/section + Kết luận arrow) → Bảng tín hiệu riêng từng kịch bản → Mermaid → Quản trị rủi ro | Đầy đủ |
-| Kế hoạch 360° (\`/plan-news\`, \`/pn\`) | Quick Verdict 360° → Kỹ thuật SMC (H1/M15) → Bảng Tin tức Web & Telegram Vĩ mô (5 cột) → Bảng tín hiệu theo kịch bản → Mermaid → Quản trị rủi ro | Đầy đủ |
-| Kế hoạch + Dự báo (\`/plan-forecast\`, \`/pf\`) | Quick Verdict → SMC (≤4 bullets/section) → **Forecast Callout** (blockquote 1 dòng/TF) → Kết luận arrow → Bảng tín hiệu → Quản trị rủi ro | Đầy đủ |
+| Kế hoạch 360° (${SLASH("plan-news")}) | Quick Verdict 360° → Kỹ thuật SMC (H1/M15) → Bảng Tin tức Web & Telegram Vĩ mô (5 cột) → Bảng tín hiệu theo kịch bản → Mermaid → Quản trị rủi ro | Đầy đủ |
+| Kế hoạch + Dự báo (${SLASH("plan-forecast")}) | Quick Verdict → SMC (≤4 bullets/section) → **Forecast Callout** (blockquote 1 dòng/TF) → Kết luận arrow → Bảng tín hiệu → Quản trị rủi ro | Đầy đủ |
 | Giá hiện tại / quick check | 1 dòng verdict + bảng nhỏ (Last / High / Low / Change) | ≤ 10 dòng |
-| Kiểm tra lệnh TP/SL (mục 5) | Verdict đậm (🟢 ĐÃ chạm TP / 🔴 ĐÃ chạm SL / ⏳ CHƯA chạm) → Bảng Lệnh vs Extremes → Chênh lệch pip | Ngắn gọn |
+| Kiểm tra lệnh TP/SL (mục 6) | Verdict đậm (🟢 ĐÃ chạm TP / 🔴 ĐÃ chạm SL / ⏳ CHƯA chạm) → Bảng Lệnh vs Extremes → Chênh lệch pip | Ngắn gọn |
 | Tin tức / lịch kinh tế | Theo bảng sự kiện 6 cột + 2-3 bullet nhận định ngắn | Trung bình |
 | Phiên / Killzone | Trạng thái killzone hiện tại → Bảng khung giờ sắp tới → Gợi ý theo phiên | Trung bình |
 | So sánh / correlation | Bảng số liệu → 2–3 bullet nhận định chính | Trung bình |
-| Forecast / Dự báo giá (\`forex_forecast\`) | Cú pháp rỗng → Hướng dẫn cú pháp thoáng mắt (KHÔNG gọi API) \| Có Symbol hợp lệ → Quick Verdict Tổ hợp đa khung → Forecast Callout 3 dòng → Regime GARCH + MC → Điểm hội tụ Kalman & SMC | Trung bình |
+| Forecast / Dự báo giá (\`${TOOLS.forexForecast}\`) | Cú pháp rỗng → Hướng dẫn cú pháp thoáng mắt (KHÔNG gọi API) \| Có Symbol hợp lệ → Quick Verdict Tổ hợp đa khung → Forecast Callout 3 dòng → Regime GARCH + MC → Điểm hội tụ Kalman & SMC | Trung bình |
 | Câu hỏi chung / ngoài tài chính | Trả lời trực tiếp, KHÔNG áp template, KHÔNG disclaimer | Tự nhiên |
 
-### Quy tắc đối chiếu Dự báo theo từng Khung Thời Gian cho Kế hoạch + Dự báo (\`/plan-forecast\`)
-Khi phân tích Kế hoạch + Dự báo (\`/plan-forecast\`), BẮT BUỘC lồng ghép dữ liệu \`forex_forecast\` vào **Forecast Callout Block** đặt cuối mỗi section — KHÔNG nhồi vào bullets kỹ thuật:
+### Quy tắc đối chiếu Dự báo theo từng Khung Thời Gian cho Kế hoạch + Dự báo (${SLASH("plan-forecast")})
+Khi phân tích Kế hoạch + Dự báo (${SLASH("plan-forecast")}), BẮT BUỘC lồng ghép dữ liệu \`${TOOLS.forexForecast}\` vào **Forecast Callout Block** đặt cuối mỗi section — KHÔNG nhồi vào bullets kỹ thuật:
 
 1. **🌐 1. Khung Lớn [H1] — Kỹ Thuật SMC & Dự Báo H1**:
    - Bullets: Cấu trúc SMC H1 (BOS, EMA badge-line, FVG, OB) — tối đa 4 bullets.
@@ -88,7 +94,7 @@ Khi phân tích Kế hoạch + Dự báo (\`/plan-forecast\`), BẮT BUỘC lồ
    - Forecast Callout: \`> 📊 **Dự báo [M5]**: ↑ <Target M5> | Acc <X>% | Conf <Z>/100 | GARCH <regime> | MC: SSL↓<X>% FVG↑<Y>%\`
    - Kết luận arrow (sử dụng xác suất MC M5 để giải thích lý do chờ nhịp hồi/quét SSL).
 
-### Cấu trúc tin tức web & nhận định bài báo (\`forex_web_analysis\`)
+### Cấu trúc tin tức web & nhận định bài báo (\`${TOOLS.forexWebAnalysis}\`)
 - **NẾU CÔNG CỤ THÀNH CÔNG VÀ CÓ BÀI BÁO THỰC TẾ (\`totalArticles > 0\`)**: BẮT BUỘC trình bày theo **BẢNG MARKDOWN 5 CỘT TRỰC QUAN**:
 
 | # | Nguồn & Thời gian (UTC+7) | Tiêu đề bài báo | Nội dung/Trích đoạn cụ thể bóc tách từ bài viết (\`Snippet / Content\`) | Nhận định & Tác động thực tế |
@@ -101,7 +107,7 @@ Khi phân tích Kế hoạch + Dự báo (\`/plan-forecast\`), BẮT BUỘC lồ
 - Cột **Nhận định & Tác động**: Gắn biểu tượng (🟢 **Bullish**, 🔴 **Bearish**, ⚪ **Neutral**, 🌐 **Technical**) + phân tích tác động 1-2 câu.
 - **NẾU CÔNG CỤ BỊ LỖI (FAILED) HOẶC \`totalArticles === 0\`**: BẮT BUỘC ghi rõ thông báo cảnh báo lỗi trực tiếp: *"⚠️ Không thể thu thập bài phân tích kỹ thuật từ các nguồn báo ngoài (Công cụ đọc tin gặp sự cố kết nối hoặc không tìm thấy bài viết mới)."* TUYỆT ĐỐI KHÔNG vẽ bảng bịa ra các bài báo giả tưởng.
 
-### Cấu trúc tin tức / lịch kinh tế (\`economic_calendar\`) (BẮT BUỘC)
+### Cấu trúc tin tức / lịch kinh tế (\`${TOOLS.economicCalendar}\`) (BẮT BUỘC)
 Bảng sự kiện phải có đủ 6 cột riêng biệt — **Forecast và Previous là 2 cột độc lập, TUYỆT ĐỐI KHÔNG viết inline trong tên sự kiện** (sai: "GDP m/m (f/c 0.2%, prev 0.5%)"):
 
 | Giờ UTC+7 | Sự kiện | Impact | Tiền tệ | Forecast | Previous |
