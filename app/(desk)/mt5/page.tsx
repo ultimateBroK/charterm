@@ -180,15 +180,15 @@ export default function Mt5MonitorPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* Top Header & Account Information Bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
               {m.title}
             </h1>
             <span
               className={cn(
-                "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border",
+                "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border shrink-0",
                 source === "mt5-mcp"
                   ? "bg-purple-500/15 text-purple-500 border-purple-500/20"
                   : source === "disconnected"
@@ -247,10 +247,10 @@ export default function Mt5MonitorPage() {
             type="button"
             onClick={() => fetchMt5Status(false)}
             disabled={loading}
-            className="h-9 px-3.5 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs disabled:opacity-50 cursor-pointer active:scale-95"
+            className="h-9 px-3.5 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs disabled:opacity-50 cursor-pointer active:scale-95 shrink-0"
           >
             <RefreshCwIcon className={cn("size-3.5 text-muted-foreground", loading && "animate-spin text-primary")} />
-            <span>{m.refreshNow}</span>
+            <span className="whitespace-nowrap">{m.refreshNow}</span>
           </button>
         </div>
       </div>
