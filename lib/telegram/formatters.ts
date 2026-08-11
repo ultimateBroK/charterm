@@ -62,23 +62,18 @@ export function escapeMarkdownV2(text: string | number): string {
 /**
  * Formats MT5 datetime string (e.g. "2026.08.09 11:25:17" or ISO string) to standardized local time (Asia/Ho_Chi_Minh / UTC+7).
  */
-export function formatToLocalDateTime(timeInput?: string): string {
+export function formatToLocalDateTime(timeInput?: string, serverOffsetHours = 3): string {
   if (!timeInput) return new Date().toLocaleString("en-GB");
 
   try {
     const trimmed = timeInput.trim();
-    // Check if format is "YYYY.MM.DD HH:mm:ss" from MT5 server (EET / UTC+3 in summer)
-    if (/^\d{4}\.\d{2}\.\d{2}\s\d{2}:\d{2}:\d{2}$/.test(trimmed)) {
-      const parts = trimmed.split(/[\s.:]/);
-      const year = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const day = parseInt(parts[2], 10);
-      const hour = parseInt(parts[3], 10);
-      const min = parseInt(parts[4], 10);
-      const sec = parseInt(parts[5], 10);
 
-      // Convert MT5 EET (UTC+3) to UTC: subtract 3 hours
-      const utcDate = new Date(Date.UTC(year, month, day, hour - 3, min, sec));
+    // Check if format is MT5 local date (YYYY.MM.DD HH:mm:ss, YYYY-MM-DD HH:mm:ss, etc.) without explicit offset
+    const match = trimmed.match(/^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/);
+    if (match && !trimmed.endsWith("Z") && !/[+-]\d{2}:?\d{2}$/.test(trimmed)) {
+      const [, y, m, d, hh, mm, ss] = match;
+      const utcMs = Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss) - serverOffsetHours * 3600 * 1000;
+      const utcDate = new Date(utcMs);
 
       const localStr = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Ho_Chi_Minh",
@@ -94,7 +89,24 @@ export function formatToLocalDateTime(timeInput?: string): string {
       return `${localStr} (UTC+7)`;
     }
 
-    // Standard ISO string or timestamp
+    // Numeric timestamp (seconds or ms)
+    if (/^\d{9,13}$/.test(trimmed)) {
+      const val = Number(trimmed);
+      const ms = val < 1e11 ? val * 1000 : val;
+      const localStr = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).format(new Date(ms)).replace(",", "");
+      return `${localStr} (UTC+7)`;
+    }
+
+    // Standard ISO string or timestamp with explicit timezone
     const date = new Date(trimmed);
     if (!isNaN(date.getTime())) {
       const localStr = new Intl.DateTimeFormat("en-GB", {
