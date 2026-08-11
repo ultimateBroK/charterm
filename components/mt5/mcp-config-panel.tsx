@@ -52,6 +52,9 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
     } catch (e) {}
+    if (onConnected) {
+      onConnected();
+    }
   };
 
   const handleTestConnection = async () => {

@@ -13,6 +13,7 @@ import {
 } from "@/lib/lab-settings";
 
 import { useTradeJournalAutoSync } from "@/lib/desk/auto-sync-service";
+import { Mt5AutoConnect } from "@/components/mt5/mt5-auto-connect";
 
 import { DashboardShell } from "./dashboard-shell";
 
@@ -86,6 +87,7 @@ export function DeskProviders({ children }: { children: ReactNode }) {
       }
     >
       <TradeJournalAutoTracker />
+      <Mt5AutoConnect />
       <DashboardShell
         contentMode={fullViewportMode ? "chat" : "desk"}
         settings={settings}

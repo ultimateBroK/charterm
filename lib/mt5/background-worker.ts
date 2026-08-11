@@ -28,6 +28,7 @@ declare global {
     detectedEndpoints: McpEndpointStatus[];
     consecutiveFailures: number;
     lastDetectTimestamp: number;
+    autoRefreshSec: number;
   } | undefined;
 }
 
@@ -44,6 +45,7 @@ if (!globalThis.__mt5_background_worker) {
     detectedEndpoints: [],
     consecutiveFailures: 0,
     lastDetectTimestamp: 0,
+    autoRefreshSec: 0.5,
   };
   console.log(
     `[MT5 Worker] initialized with endpoint=${globalThis.__mt5_background_worker.endpoint}`
@@ -197,37 +199,76 @@ export async function pollMt5Once(
 }
 
 /**
- * Starts the server-side singleton MT5 background worker (runs every 2s).
+ * Schedules the next adaptive background tick based on auto-refresh configuration.
+ * - Auto-refresh == 0 (OFF): No background timer. Only polls on manual trigger / AI chat / Webhook.
+ * - Active Positions > 0: High-frequency polling (using configured autoRefreshSec, e.g. 0.5s, 1s, 2s) to capture live tick changes.
+ * - No Positions (Idle): Relaxed heartbeat (5s or configured autoRefreshSec).
+ */
+export function scheduleNextAdaptiveTick() {
+  if (workerState.intervalId) {
+    clearTimeout(workerState.intervalId as any);
+    clearInterval(workerState.intervalId as any);
+    workerState.intervalId = undefined;
+  }
+
+  // If autoRefreshSec is 0 (OFF), do NOT set an automatic background timer.
+  if (workerState.autoRefreshSec === 0) {
+    return;
+  }
+
+  const activePositionsCount = workerState.latestResult?.positions?.length || 0;
+  const isOffline = !workerState.lastPollOk;
+
+  const baseMs = Math.max(200, workerState.autoRefreshSec * 1000);
+
+  // Active trades -> exact configured interval (e.g. 500ms, 1s, 2s); Idle -> min 5s or baseMs; Offline -> 10s backoff
+  const nextDelayMs = isOffline ? 10000 : activePositionsCount > 0 ? baseMs : Math.max(baseMs, 5000);
+
+  workerState.intervalId = setTimeout(async () => {
+    await pollMt5Once();
+    scheduleNextAdaptiveTick();
+  }, nextDelayMs) as any;
+}
+
+/**
+ * Starts the server-side singleton MT5 background worker with Smart Adaptive Polling.
  * Guarantees exactly ONE thread evaluates MT5 events & Telegram alerts 24/7.
  */
 export function ensureMt5BackgroundWorkerStarted(
   endpoint = DEFAULT_MT5_MCP_CONFIG.endpoint,
   apiKey = "",
-  telegramConfigStr = ""
+  telegramConfigStr = "",
+  autoRefreshSec?: number
 ): Promise<void> {
   const configChanged =
     (endpoint && endpoint !== workerState.endpoint) ||
     (apiKey && apiKey !== workerState.apiKey) ||
-    (telegramConfigStr && telegramConfigStr !== workerState.telegramConfigStr);
+    (telegramConfigStr && telegramConfigStr !== workerState.telegramConfigStr) ||
+    (typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec) && autoRefreshSec !== workerState.autoRefreshSec);
 
   if (endpoint) workerState.endpoint = endpoint;
   if (apiKey) workerState.apiKey = apiKey;
   if (telegramConfigStr) workerState.telegramConfigStr = telegramConfigStr;
+  if (typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec) && autoRefreshSec !== workerState.autoRefreshSec) {
+    console.log(`[MT5 Worker] Updated autoRefreshSec: ${workerState.autoRefreshSec}s -> ${autoRefreshSec}s`);
+    workerState.autoRefreshSec = autoRefreshSec;
+  }
 
   if (!workerState.started) {
     workerState.started = true;
-    // Run initial poll tick with detection
+    // Run initial poll tick with detection, then schedule adaptive ticks
     return pollMt5Once(undefined, undefined, undefined, true).then(() => {
-      workerState.intervalId = setInterval(() => {
-        pollMt5Once();
-      }, 2000);
+      scheduleNextAdaptiveTick();
     });
   }
 
   if (configChanged) {
-    return pollMt5Once(undefined, undefined, undefined, true).then(() => {});
+    return pollMt5Once(undefined, undefined, undefined, true).then(() => {
+      scheduleNextAdaptiveTick();
+    });
   }
 
   return Promise.resolve();
 }
+
 

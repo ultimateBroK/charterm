@@ -1,0 +1,56 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+/**
+ * Global MT5 Auto-Connect Component.
+ * Runs silently on app mount to ensure the server-side MT5 background worker
+ * is initialized and auto-detected immediately, regardless of which page the user enters first
+ * (e.g. Chart Lab /canvas, Chat, Zen, etc.).
+ */
+export function Mt5AutoConnect() {
+  const initializedRef = useRef(false);
+
+  useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+
+    try {
+      let mcpEndpoint = "http://127.0.0.1:22346/mcp";
+      let apiKey = "";
+
+      const savedMcp = localStorage.getItem("chat-lab:mt5-mcp-config");
+      if (savedMcp) {
+        const parsed = JSON.parse(savedMcp);
+        if (parsed.endpoint) mcpEndpoint = parsed.endpoint;
+        if (parsed.apiKey) apiKey = parsed.apiKey;
+      }
+
+      const savedRefresh = localStorage.getItem("chat-lab:mt5-auto-refresh");
+      const savedTg = localStorage.getItem("chat-lab:telegram-config");
+
+      const url = new URL("/api/mt5/account", window.location.href);
+      url.searchParams.set("mcpEndpoint", mcpEndpoint);
+      if (savedRefresh !== null) {
+        url.searchParams.set("autoRefreshSec", savedRefresh);
+      }
+
+      const headers: Record<string, string> = {};
+      if (apiKey) {
+        headers["x-mcp-api-key"] = apiKey;
+      }
+      if (savedTg) {
+        headers["x-telegram-config"] = savedTg;
+      }
+
+      // Silent trigger to initialize background worker & auto-detection on server
+      fetch(url.toString(), { headers }).catch(() => {
+        // Ignore silent background connection errors on cold startup
+      });
+    } catch (e) {
+      // Ignore client-side storage access errors
+    }
+  }, []);
+
+  return null;
+}

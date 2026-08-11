@@ -27,9 +27,11 @@ export async function GET(req: NextRequest) {
     const apiKey =
       req.headers.get("x-mcp-api-key") || runtimeConfig.apiKey || DEFAULT_MT5_MCP_CONFIG.apiKey;
     const telegramConfigHeader = req.headers.get("x-telegram-config") || "";
+    const autoRefreshParam = searchParams.get("autoRefreshSec");
+    const autoRefreshSec = autoRefreshParam !== null ? parseFloat(autoRefreshParam) : undefined;
 
-    // Ensure the single server-side background worker is running.
-    await ensureMt5BackgroundWorkerStarted(mcpEndpoint, apiKey, telegramConfigHeader);
+    // Ensure the single server-side background worker is running with configured auto-refresh interval
+    await ensureMt5BackgroundWorkerStarted(mcpEndpoint, apiKey, telegramConfigHeader, autoRefreshSec);
 
     const workerResult = getLatestMt5Result();
     const connected = isMt5Connected();
