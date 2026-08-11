@@ -1,6 +1,7 @@
 "use client";
 
 import type { Toolkit } from "@assistant-ui/react";
+import { TOOLS } from "@/lib/ai/prompts/constants";
 import {
   EconomicCalendarRender,
   ForexAnalyzeRender,
@@ -14,47 +15,47 @@ import {
 } from "./forex/renders";
 
 export const forexToolkit: Toolkit = {
-  analyze_forex: {
+  [TOOLS.analyzeForex]: {
     type: "backend",
     display: "standalone",
     render: ForexAnalyzeRender,
   },
-  compare_forex: {
+  [TOOLS.compareForex]: {
     type: "backend",
     display: "standalone",
     render: ForexCompareRender,
   },
-  economic_calendar: {
+  [TOOLS.economicCalendar]: {
     type: "backend",
     display: "standalone",
     render: EconomicCalendarRender,
   },
-  forex_session: {
+  [TOOLS.forexSession]: {
     type: "backend",
     display: "standalone",
     render: ForexSessionRender,
   },
-  forex_smc: {
+  [TOOLS.forexSmc]: {
     type: "backend",
     display: "standalone",
     render: ForexSmcRender,
   },
-  forex_full: {
+  [TOOLS.forexFull]: {
     type: "backend",
     display: "standalone",
     render: ForexFullRender,
   },
-  forex_correlation: {
+  [TOOLS.forexCorrelation]: {
     type: "backend",
     display: "standalone",
     render: ForexCorrelationRender,
   },
-  forex_forecast: {
+  [TOOLS.forexForecast]: {
     type: "backend",
     display: "standalone",
     render: ForexForecastRender,
   },
-  forex_web_analysis: {
+  [TOOLS.forexWebAnalysis]: {
     type: "backend",
     display: "standalone",
     render: ForexWebAnalysisRender,

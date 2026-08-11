@@ -3,6 +3,7 @@
 import React from "react";
 import type { Toolkit } from "@assistant-ui/react";
 import { useAuiState } from "@assistant-ui/react";
+import { TOOLS } from "@/lib/ai/prompts/constants";
 import { PlanView } from "@/components/tool-ui/plan/plan";
 import { safeParseSerializablePlan, type StepStatus } from "@/components/tool-ui/plan/schema";
 import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
@@ -69,7 +70,7 @@ function normalizeToolName(name?: string): string | undefined {
     snake === "news" ||
     snake === "fetch_news"
   ) {
-    return "forex_web_analysis";
+    return TOOLS.forexWebAnalysis;
   }
   if (
     snake === "economic_calendar" ||
@@ -77,21 +78,21 @@ function normalizeToolName(name?: string): string | undefined {
     snake === "economic_news" ||
     snake === "calendar"
   ) {
-    return "economic_calendar";
+    return TOOLS.economicCalendar;
   }
   if (
     snake === "get_weather" ||
     snake === "getweather" ||
     snake === "weather"
   ) {
-    return "get_weather";
+    return TOOLS.getWeather;
   }
   if (
     snake === "forex_smc" ||
     snake === "forexsmc" ||
     snake === "smc"
   ) {
-    return "forex_smc";
+    return TOOLS.forexSmc;
   }
   if (
     snake === "forex_session" ||
@@ -99,7 +100,7 @@ function normalizeToolName(name?: string): string | undefined {
     snake === "session" ||
     snake === "sessions"
   ) {
-    return "forex_session";
+    return TOOLS.forexSession;
   }
   if (
     snake === "forex_full" ||
@@ -107,7 +108,7 @@ function normalizeToolName(name?: string): string | undefined {
     snake === "full" ||
     snake === "forex_full_ict"
   ) {
-    return "forex_full";
+    return TOOLS.forexFull;
   }
   if (
     snake === "analyze_forex" ||
@@ -115,28 +116,28 @@ function normalizeToolName(name?: string): string | undefined {
     snake === "analyze" ||
     snake === "forex_analyze"
   ) {
-    return "analyze_forex";
+    return TOOLS.analyzeForex;
   }
   if (
     snake === "compare_forex" ||
     snake === "compareforex" ||
     snake === "compare"
   ) {
-    return "compare_forex";
+    return TOOLS.compareForex;
   }
   if (
     snake === "forex_correlation" ||
     snake === "forexcorrelation" ||
     snake === "correlation"
   ) {
-    return "forex_correlation";
+    return TOOLS.forexCorrelation;
   }
   if (
     snake === "show_plan" ||
     snake === "showplan" ||
     snake === "plan"
   ) {
-    return "show_plan";
+    return TOOLS.showPlan;
   }
   return snake;
 }
@@ -187,15 +188,15 @@ function PlanRender({
       resolvedStatus = "completed";
     } else if (normStepTool) {
       const isSubToolOfFull =
-        normStepTool === "forex_smc" ||
-        normStepTool === "forex_session" ||
-        normStepTool === "economic_calendar" ||
-        normStepTool === "analyze_forex";
+        normStepTool === TOOLS.forexSmc ||
+        normStepTool === TOOLS.forexSession ||
+        normStepTool === TOOLS.economicCalendar ||
+        normStepTool === TOOLS.analyzeForex;
 
       const matchingCalls = toolCallParts.filter((p) => {
         const normName = normalizeToolName(p.toolName);
         if (normName === normStepTool) return true;
-        if (isSubToolOfFull && normName === "forex_full") return true;
+        if (isSubToolOfFull && normName === TOOLS.forexFull) return true;
         return false;
       });
 
@@ -293,7 +294,7 @@ function PlanRender({
 }
 
 export const planToolkit: Toolkit = {
-  show_plan: {
+  [TOOLS.showPlan]: {
     type: "backend",
     display: "standalone",
     render: PlanRender,

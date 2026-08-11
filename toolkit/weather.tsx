@@ -2,6 +2,7 @@
 
 import type { Toolkit } from "@assistant-ui/react";
 
+import { TOOLS } from "@/lib/ai/prompts/constants";
 import {
   WeatherWidget,
   type WeatherWidgetProps,
@@ -73,7 +74,7 @@ function WeatherToolRender({
 
 /** Backend tool UI for get_weather → WeatherWidget */
 export const weatherToolkit: Toolkit = {
-  get_weather: {
+  [TOOLS.getWeather]: {
     type: "backend",
     display: "standalone",
     render: WeatherToolRender,
