@@ -45,12 +45,20 @@ export default function Mt5MonitorPage() {
   const [source, setSource] = useState<string>("demo");
   const [activeEndpoint, setActiveEndpoint] = useState<string>("");
 
+  const autoRefreshSecRef = useRef<number>(0.5);
+  useEffect(() => {
+    autoRefreshSecRef.current = autoRefreshSec;
+  }, [autoRefreshSec]);
+
   useEffect(() => {
     try {
       const savedRefresh = localStorage.getItem("chat-lab:mt5-auto-refresh");
       if (savedRefresh !== null) {
         const parsed = parseFloat(savedRefresh);
-        if (!isNaN(parsed) && parsed >= 0) setAutoRefreshSec(parsed);
+        if (!isNaN(parsed) && parsed >= 0) {
+          setAutoRefreshSec(parsed);
+          autoRefreshSecRef.current = parsed;
+        }
       }
     } catch (e) {}
   }, []);
@@ -80,8 +88,10 @@ export default function Mt5MonitorPage() {
         if (savedTg) telegramConfigStr = savedTg;
       } catch (e) {}
 
+      const currentRefreshSec = autoRefreshSecRef.current;
       const url = new URL("/api/mt5/account", window.location.href);
       url.searchParams.set("mcpEndpoint", mcpEndpoint);
+      url.searchParams.set("autoRefreshSec", String(currentRefreshSec));
 
       const headers: Record<string, string> = {};
       if (apiKey) {
@@ -196,26 +206,31 @@ export default function Mt5MonitorPage() {
                   : m.readOnlyBadge}
             </span>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-1 max-w-xl">
             {m.description}
           </p>
         </div>
 
         {/* Sync Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+          <span className="text-xs text-muted-foreground font-medium shrink-0">
+            {m.autoRefresh}:
+          </span>
+
           <Select
             value={String(autoRefreshSec)}
             onValueChange={(val) => {
               const num = Number(val);
               setAutoRefreshSec(num);
+              autoRefreshSecRef.current = num;
               try {
                 localStorage.setItem("chat-lab:mt5-auto-refresh", String(num));
               } catch (e) {}
+              fetchMt5Status(true);
             }}
           >
-            <SelectTrigger className="h-9 px-3 gap-2 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-xs font-medium text-muted-foreground hover:text-foreground transition-all focus:ring-0 shadow-xs cursor-pointer">
-              <span className="text-muted-foreground font-normal">{m.autoRefresh}:</span>
-              <span className="font-semibold text-foreground"><SelectValue /></span>
+            <SelectTrigger className="h-9 min-w-[130px] max-w-[180px] px-3 gap-1.5 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-xs font-semibold text-foreground transition-all focus:ring-0 shadow-xs cursor-pointer">
+              <SelectValue />
             </SelectTrigger>
             <SelectContent align="end" className="bg-card/95 border-border/60 backdrop-blur-2xl shadow-xl rounded-xl">
               <SelectItem value="0.5">0.5s (Ultra Fast 500ms)</SelectItem>
@@ -365,7 +380,7 @@ export default function Mt5MonitorPage() {
         {activeTab === "integrations" && (
           <div className="space-y-6">
             <McpConfigPanel onConnected={fetchMt5Status} />
-            <TelegramConfigPanel />
+            <TelegramConfigPanel onConfigChange={() => fetchMt5Status(true)} />
           </div>
         )}
 
