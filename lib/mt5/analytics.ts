@@ -28,6 +28,8 @@ export type CumulativePnlPoint = {
 
 export type DailyPnlPoint = {
   date: string;
+  fullDate?: string;
+  ts?: number;
   pnl: number;
   ma7?: number;
   isBest?: boolean;
@@ -45,6 +47,9 @@ export type RecentTradeItem = {
 export type RadarPoint = {
   label: string;
   value: number;
+  profitPercent?: number;
+  pnl?: number;
+  trades?: number;
 };
 
 export type TradingOverviewData = {
@@ -161,19 +166,46 @@ export type TradingOverviewData = {
       subtitle: string;
       data: RadarPoint[];
       best: string;
+      bestPnl?: number;
+      bestDay?: string;
+      bestPercent?: number;
+      bestTrades?: number;
       worst: string;
+      worstPnl?: number;
+      worstDay?: string;
+      worstPercent?: number;
+      worstTrades?: number;
     };
     session: {
       subtitle: string;
+      overlapPercent?: number;
       data: RadarPoint[];
       best: string;
+      bestPnl?: number;
+      bestSession?: string;
+      bestPercent?: number;
+      bestTrades?: number;
       worst: string;
+      worstPnl?: number;
+      worstSession?: string;
+      worstPercent?: number;
+      worstTrades?: number;
     };
     pairs: {
       subtitle: string;
+      leadSymbol?: string;
+      leadPercent?: number;
       data: RadarPoint[];
       best: string;
+      bestPnl?: number;
+      bestPair?: string;
+      bestPercent?: number;
+      bestTrades?: number;
       worst: string;
+      worstPnl?: number;
+      worstPair?: string;
+      worstPercent?: number;
+      worstTrades?: number;
     };
   };
 };
@@ -372,38 +404,65 @@ export const DEFAULT_MOCK_OVERVIEW: TradingOverviewData = {
       subtitle: "2/7 profitable days",
       data: [
         { label: "Sunday", value: 0 },
-        { label: "Monday", value: 5.16 },
-        { label: "Tuesday", value: 1.2 },
-        { label: "Wednesday", value: 1.0 },
-        { label: "Thursday", value: 2.1 },
-        { label: "Friday", value: 3.82 },
-        { label: "Saturday", value: 1.5 },
+        { label: "Monday", value: 4 },
+        { label: "Tuesday", value: 9 },
+        { label: "Wednesday", value: 3 },
+        { label: "Thursday", value: 1 },
+        { label: "Friday", value: 5 },
+        { label: "Saturday", value: 0 },
       ],
-      best: "Monday +5.16% (3 trades)",
-      worst: "Friday -3.82% (9 trades)",
+      best: "Monday +3.08%",
+      bestPnl: 221.84,
+      bestDay: "Monday",
+      bestPercent: 3.08,
+      bestTrades: 4,
+      worst: "Tuesday -4.54%",
+      worstPnl: -332.9,
+      worstDay: "Tuesday",
+      worstPercent: -4.54,
+      worstTrades: 9,
     },
     session: {
-      subtitle: "33% London/NY overlap",
+      subtitle: "30% London/NY overlap",
+      overlapPercent: 30,
       data: [
-        { label: "London", value: 2.55 },
-        { label: "New York", value: 0.3 },
-        { label: "Asia", value: 1.94 },
-        { label: "Outside", value: 0 },
+        { label: "London", value: 2.67, profitPercent: 2.67, trades: 10 },
+        { label: "New York", value: 0.3, profitPercent: 0.3, trades: 4 },
+        { label: "Asia", value: -4.62, profitPercent: -4.62, trades: 4 },
+        { label: "Outside", value: 0, profitPercent: 0, trades: 0 },
       ],
-      best: "London +2.55% (10 trades)",
-      worst: "Asia -1.94% (2 trades)",
+      best: "London +2.67%",
+      bestPnl: 192.36,
+      bestSession: "London",
+      bestPercent: 2.67,
+      bestTrades: 10,
+      worst: "Asia -4.62%",
+      worstPnl: -332.9,
+      worstSession: "Asia",
+      worstPercent: -4.62,
+      worstTrades: 4,
     },
     pairs: {
-      subtitle: "XAUUSD.x leads with 100%",
+      subtitle: "USDEUR leads with 0%",
+      leadSymbol: "USDEUR",
+      leadPercent: 0,
       data: [
-        { label: "XAUUSD.x", value: 4.5 },
-        { label: "USDEUR", value: 0.1 },
-        { label: "EURUSD", value: 0.1 },
-        { label: "EURGBP", value: 0.1 },
-        { label: "GBPUSD", value: 0.1 },
+        { label: "XAUUSD.x", value: -4.68, profitPercent: -4.68, trades: 33 },
+        { label: "USDEUR", value: 0, profitPercent: 0, trades: 0 },
+        { label: "EURUSD", value: 0, profitPercent: 0, trades: 0 },
+        { label: "EURGBP", value: 0, profitPercent: 0, trades: 0 },
+        { label: "GBPUSD", value: 0, profitPercent: 0, trades: 0 },
       ],
-      best: "XAUUSD.x +0.33% (30 trades)",
-      worst: "USDEUR +0.00% (0 trades)",
+      best: "USDEUR +0.00%",
+      bestPnl: 0,
+      bestPair: "USDEUR",
+      bestPercent: 0,
+      bestTrades: 0,
+      worst: "XAUUSD.x -4.68%",
+      worstPnl: -336.8,
+      worstPair: "XAUUSD.x",
+      worstPercent: -4.68,
+      worstTrades: 33,
     },
   },
 };
@@ -430,19 +489,30 @@ export function calculateTradingOverview(
 
   // ── helpers ──────────────────────────────────────────────────────────────
   const parseDateMs = (dateStr: string | number): number => {
-    if (typeof dateStr === "number") return dateStr;
+    if (typeof dateStr === "number") {
+      return dateStr < 1e11 ? dateStr * 1000 : dateStr;
+    }
     if (!dateStr) return 0;
     const trimmed = String(dateStr).trim();
-    if (trimmed.endsWith("Z") || trimmed.includes("+") || (trimmed.includes("T") && trimmed.includes("-"))) {
+    if (!trimmed) return 0;
+
+    if (/^\d{9,13}$/.test(trimmed)) {
+      const val = Number(trimmed);
+      return val < 1e11 ? val * 1000 : val;
+    }
+
+    if (trimmed.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed)) {
       const parsed = new Date(trimmed).getTime();
       if (!isNaN(parsed)) return parsed;
     }
+
     const match = trimmed.match(/^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/);
     if (match) {
       const [, y, m, d, hh, mm, ss] = match;
       const utcMs = Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss);
       return utcMs - serverOffsetHours * 3600 * 1000;
     }
+
     const parsed = new Date(trimmed).getTime();
     return isNaN(parsed) ? 0 : parsed;
   };
@@ -450,12 +520,13 @@ export function calculateTradingOverview(
   const tradePnl = (t: Mt5HistoryTrade) =>
     (t.profit || 0) + (t.swap || 0) + (t.commission || 0);
   const closeTime = (t: Mt5HistoryTrade) => parseDateMs(t.closeTime);
-  const dayKey = (ts: number) => new Date(ts).toISOString().slice(0, 10);
+  const serverTimeMs = (ts: number) => ts + serverOffsetHours * 3600 * 1000;
+  const dayKey = (ts: number) => new Date(serverTimeMs(ts)).toISOString().slice(0, 10);
   const dayShort = (ts: number) =>
-    new Date(ts).toLocaleDateString("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
+    new Date(serverTimeMs(ts)).toLocaleDateString("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
   const weekdayName = (ts: number) => {
     const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    return WEEKDAYS[new Date(ts).getUTCDay()];
+    return WEEKDAYS[new Date(serverTimeMs(ts)).getUTCDay()];
   };
   const fmtDuration = (ms: number) => {
     if (!ms || ms <= 0) return "—";
@@ -560,6 +631,8 @@ export function calculateTradingOverview(
   // ── daily P&L (per-day bars + 7-day MA) ─────────────────────────────────
   const dailyPoints: DailyPnlPoint[] = dayBuckets.map((d) => ({
     date: dayShort(d.ts),
+    fullDate: d.key,
+    ts: d.ts,
     pnl: round2(d.pnl),
   }));
   dailyPoints.forEach((p, i) => {
@@ -645,7 +718,6 @@ export function calculateTradingOverview(
     asia: buildSession("asia"),
     outside: buildSession("outside"),
   };
-
   // ── streaks (trade sequence) ─────────────────────────────────────────────
   const streakStats = (seq: number[]) => {
     let maxWin = 0;
@@ -656,12 +728,18 @@ export function calculateTradingOverview(
     const lossStreaks: number[] = [];
     for (const p of seq) {
       if (p > 0.01) {
+        if (curLoss > 0) {
+          lossStreaks.push(curLoss);
+          curLoss = 0;
+        }
         curWin++;
-        curLoss = 0;
         maxWin = Math.max(maxWin, curWin);
       } else if (p < -0.01) {
+        if (curWin > 0) {
+          winStreaks.push(curWin);
+          curWin = 0;
+        }
         curLoss++;
-        curWin = 0;
         maxLoss = Math.max(maxLoss, curLoss);
       } else {
         if (curWin > 0) winStreaks.push(curWin);
@@ -739,47 +817,49 @@ export function calculateTradingOverview(
     return start.toISOString().slice(0, 10);
   };
   const monthKey = (ts: number) => new Date(ts).toISOString().slice(0, 7);
-  const groupBy = (fn: (ts: number) => string) => {
-    const m = new Map<string, number>();
-    for (const t of ordered) {
-      const k = fn(closeTime(t));
-      m.set(k, (m.get(k) ?? 0) + tradePnl(t));
-    }
-    return [...m.values()];
-  };
-  const weekPnl = groupBy(weekKey);
-  const monthPnl = groupBy(monthKey);
+
+  const byWeek = new Map<string, number>();
+  const byMonth = new Map<string, number>();
+  ordered.forEach((t, i) => {
+    const ts = closeTime(t);
+    const p = pnlSeq[i];
+    const wK = weekKey(ts);
+    const mK = monthKey(ts);
+    byWeek.set(wK, (byWeek.get(wK) ?? 0) + p);
+    byMonth.set(mK, (byMonth.get(mK) ?? 0) + p);
+  });
+  const weeklyPnLs = [...byWeek.values()];
+  const monthlyPnLs = [...byMonth.values()];
+
   const performanceOverview = {
     avgTradeWin: round2(avgWin),
     avgTradeLoss: round2(avgLoss),
-    weeklyBest: round2(Math.max(...weekPnl, 0)),
-    weeklyWorst: round2(Math.min(...weekPnl, 0)),
+    weeklyBest: round2(weeklyPnLs.length ? Math.max(...weeklyPnLs) : 0),
+    weeklyWorst: round2(weeklyPnLs.length ? Math.min(...weeklyPnLs) : 0),
     avgStreakWin: round2(streaks.avgWinStreak),
     avgStreakLoss: round2(streaks.avgLossStreak),
     bestTrade: round2(bestWin),
     worstTrade: round2(worstLoss),
-    monthlyBest: round2(Math.max(...monthPnl, 0)),
-    monthlyWorst: round2(Math.min(...monthPnl, 0)),
+    monthlyBest: round2(monthlyPnLs.length ? Math.max(...monthlyPnLs) : 0),
+    monthlyWorst: round2(monthlyPnLs.length ? Math.min(...monthlyPnLs) : 0),
     maxStreakWin: streaks.maxWinStreak,
     maxStreakLoss: streaks.maxLossStreak,
   };
 
-  // ── long/short win-loss stats (with durations) ───────────────────────────
+  // ── long / short stats ───────────────────────────────────────────────────
   const winTrades = ordered.filter((t) => tradePnl(t) > 0.01);
   const lossTrades = ordered.filter((t) => tradePnl(t) < -0.01);
-  const avgDuration = (list: Mt5HistoryTrade[]) => {
-    const durations = list
-      .map((t) => {
-        if (!t.openTime) return 0;
-        return closeTime(t) - parseDateMs(t.openTime);
-      })
-      .filter((d) => d > 0);
-    return durations.length ? fmtDuration(sum(durations) / durations.length) : "—";
+  const avgDuration = (arr: Mt5HistoryTrade[]) => {
+    if (!arr.length) return "—";
+    const totalMs = arr.reduce((s, t) => {
+      const open = parseDateMs(t.openTime || 0);
+      const close = parseDateMs(t.closeTime);
+      return s + (close > open ? close - open : 0);
+    }, 0);
+    return fmtDuration(totalMs / arr.length);
   };
   const winPnlSeq = winTrades.map(tradePnl);
   const lossPnlSeq = lossTrades.map((t) => -tradePnl(t));
-  const winStreaks = streakStats(winPnlSeq);
-  const lossStreaks = streakStats(lossPnlSeq);
   const longShortStats = {
     totalTrades,
     win: {
@@ -787,16 +867,16 @@ export function calculateTradingOverview(
       bestWin: round2(Math.max(...winPnlSeq, 0)),
       avgWin: round2(avgOf(winPnlSeq)),
       avgWinDuration: avgDuration(winTrades),
-      avgWinStreak: round2(winStreaks.avgWinStreak),
-      maxWinStreak: winStreaks.maxWinStreak,
+      avgWinStreak: round2(streaks.avgWinStreak),
+      maxWinStreak: streaks.maxWinStreak,
     },
     loss: {
       totalLosers: lossTrades.length,
       worstLoss: round2(-Math.max(...lossPnlSeq, 0)),
       avgLoss: round2(-avgOf(lossPnlSeq)),
       avgLossDuration: avgDuration(lossTrades),
-      avgLossStreak: round2(lossStreaks.avgLossStreak),
-      maxLossStreak: lossStreaks.maxLossStreak,
+      avgLossStreak: round2(streaks.avgLossStreak),
+      maxLossStreak: streaks.maxLossStreak,
     },
   };
 
@@ -825,11 +905,18 @@ export function calculateTradingOverview(
   const fmtBestWorst = (label: string, a: { pnl: number; trades: number }) =>
     `${label} ${a.pnl >= 0 ? "+" : ""}$${round2(a.pnl)} (${a.trades} trades)`;
 
-  // Weekday radar: trades per weekday; best/worst carry the P&L info
-  const weekdayRadarData = WEEKDAYS.map((day) => ({
-    label: day,
-    value: weekdayAgg.get(day)!.trades,
-  }));
+  // Weekday radar: plot profitPercent per weekday
+  const weekdayRadarData = WEEKDAYS.map((day) => {
+    const a = weekdayAgg.get(day)!;
+    const profitPercent = round2((a.pnl / baseBalance) * 100);
+    return {
+      label: day,
+      value: profitPercent,
+      profitPercent,
+      pnl: round2(a.pnl),
+      trades: a.trades,
+    };
+  });
   const activeWeekdays = [...weekdayAgg.entries()]
     .filter(([, a]) => a.trades > 0)
     .sort((a, b) => b[1].pnl - a[1].pnl);
@@ -839,11 +926,18 @@ export function calculateTradingOverview(
       ? activeWeekdays[activeWeekdays.length - 1]
       : null;
 
-  // Session radar
-  const sessionRadarData = (Object.keys(SESSION_META) as SessionKey[]).map((k) => ({
-    label: SESSION_META[k].name,
-    value: sessionAgg.get(k)!.trades,
-  }));
+  // Session radar: plot profitPercent per session
+  const sessionRadarData = (Object.keys(SESSION_META) as SessionKey[]).map((k) => {
+    const a = sessionAgg.get(k)!;
+    const profitPercent = round2((a.pnl / baseBalance) * 100);
+    return {
+      label: SESSION_META[k].name,
+      value: profitPercent,
+      profitPercent,
+      pnl: round2(a.pnl),
+      trades: a.trades,
+    };
+  });
   const activeSessions = (Object.keys(SESSION_META) as SessionKey[])
     .map((k) => ({
       key: k,
@@ -859,7 +953,8 @@ export function calculateTradingOverview(
       ? activeSessions[activeSessions.length - 1]
       : null;
 
-  // Pairs radar: top 5 symbols by trade count (ties broken by |PnL|)
+  // Pairs radar: top 5 symbols by P&L
+  const DEFAULT_PAIRS = ["XAUUSD.x", "USDEUR", "EURUSD", "EURGBP", "GBPUSD"];
   const pairAgg = new Map<string, { pnl: number; trades: number }>();
   for (const trade of ordered) {
     const agg = pairAgg.get(trade.symbol) ?? { pnl: 0, trades: 0 };
@@ -867,38 +962,95 @@ export function calculateTradingOverview(
     agg.trades++;
     pairAgg.set(trade.symbol, agg);
   }
-  const pairsSorted = [...pairAgg.entries()].sort((a, b) => b[1].pnl - a[1].pnl);
-  const topPairs = [...pairAgg.entries()]
-    .sort((a, b) => b[1].trades - a[1].trades || Math.abs(b[1].pnl) - Math.abs(a[1].pnl))
-    .slice(0, 5);
-  const pairsRadarData = topPairs.map(([symbol, a]) => ({
+
+  const actualPairs = [...pairAgg.entries()].map(([symbol, a]) => ({
     label: symbol,
-    value: a.trades,
+    pnl: a.pnl,
+    trades: a.trades,
+    profitPercent: round2((a.pnl / baseBalance) * 100),
   }));
-  const pairsBest = pairsSorted.length > 0 ? pairsSorted[0] : null;
-  const pairsWorst =
-    pairsSorted.length > 1 && pairsSorted[pairsSorted.length - 1][1].pnl < pairsSorted[0][1].pnl
-      ? pairsSorted[pairsSorted.length - 1]
+
+  const pairDataMap = new Map<string, { label: string; pnl: number; trades: number; profitPercent: number }>();
+  for (const p of actualPairs) {
+    pairDataMap.set(p.label, p);
+  }
+  for (const defSymbol of DEFAULT_PAIRS) {
+    if (pairDataMap.size >= 5) break;
+    if (!pairDataMap.has(defSymbol)) {
+      pairDataMap.set(defSymbol, { label: defSymbol, pnl: 0, trades: 0, profitPercent: 0 });
+    }
+  }
+
+  const top5Pairs = [...pairDataMap.values()].slice(0, 5);
+  const pairsRadarData = top5Pairs.map((p) => ({
+    label: p.label,
+    value: p.profitPercent,
+    profitPercent: p.profitPercent,
+    pnl: round2(p.pnl),
+    trades: p.trades,
+  }));
+
+  const sortedPairsByPnl = [...top5Pairs].sort((a, b) => b.pnl - a.pnl);
+  const pairsBestItem = sortedPairsByPnl[0];
+  const pairsWorstItem =
+    sortedPairsByPnl.length > 1 && sortedPairsByPnl[sortedPairsByPnl.length - 1].pnl < sortedPairsByPnl[0].pnl
+      ? sortedPairsByPnl[sortedPairsByPnl.length - 1]
       : null;
+
+  const leadPair = actualPairs.length > 0 ? [...actualPairs].sort((a, b) => b.trades - a.trades)[0] : null;
+  const leadSymbol = pairsBestItem ? pairsBestItem.label : (leadPair ? leadPair.label : "USDEUR");
+  const leadPercent = totalTrades > 0 && leadPair && leadPair.label === leadSymbol ? round2((leadPair.trades / totalTrades) * 100) : 0;
+
+  const profitableWeekdaysCount = [...weekdayAgg.values()].filter((a) => a.pnl > 0.01).length;
+  const londonTrades = sessionAgg.get("london")?.trades ?? 0;
+  const nyTrades = sessionAgg.get("newYork")?.trades ?? 0;
+  const overlapPercent = totalTrades > 0 ? round2(((londonTrades + nyTrades) / totalTrades) * 100) : 30;
 
   const radars = {
     weekday: {
-      subtitle: `${activeWeekdays.length}/7 active days`,
+      subtitle: `${profitableWeekdaysCount}/7 profitable days`,
       data: weekdayRadarData,
-      best: weekdayBest ? fmtBestWorst(weekdayBest[0], weekdayBest[1]) : "None",
-      worst: weekdayWorst ? fmtBestWorst(weekdayWorst[0], weekdayWorst[1]) : "None",
+      best: weekdayBest ? `${weekdayBest[0]} ${weekdayBest[1].pnl >= 0 ? "+" : ""}${round2((weekdayBest[1].pnl / baseBalance) * 100)}%` : "None",
+      bestPnl: weekdayBest ? weekdayBest[1].pnl : undefined,
+      bestTrades: weekdayBest ? weekdayBest[1].trades : 0,
+      bestDay: weekdayBest ? weekdayBest[0] : undefined,
+      bestPercent: weekdayBest ? round2((weekdayBest[1].pnl / baseBalance) * 100) : 0,
+      worst: weekdayWorst ? `${weekdayWorst[0]} ${round2((weekdayWorst[1].pnl / baseBalance) * 100)}%` : "None",
+      worstPnl: weekdayWorst ? weekdayWorst[1].pnl : undefined,
+      worstTrades: weekdayWorst ? weekdayWorst[1].trades : 0,
+      worstDay: weekdayWorst ? weekdayWorst[0] : undefined,
+      worstPercent: weekdayWorst ? round2((weekdayWorst[1].pnl / baseBalance) * 100) : 0,
     },
     session: {
-      subtitle: `${activeSessions.length}/4 active sessions`,
+      subtitle: `${overlapPercent}% London/NY overlap`,
+      overlapPercent,
       data: sessionRadarData,
-      best: sessionBest ? fmtBestWorst(sessionBest.name, { pnl: sessionBest.pnl, trades: sessionBest.trades }) : "None",
-      worst: sessionWorst ? fmtBestWorst(sessionWorst.name, { pnl: sessionWorst.pnl, trades: sessionWorst.trades }) : "None",
+      best: sessionBest ? `${sessionBest.name} ${sessionBest.pnl >= 0 ? "+" : ""}${round2((sessionBest.pnl / baseBalance) * 100)}%` : "None",
+      bestPnl: sessionBest ? sessionBest.pnl : undefined,
+      bestSession: sessionBest ? sessionBest.name : undefined,
+      bestPercent: sessionBest ? round2((sessionBest.pnl / baseBalance) * 100) : 0,
+      bestTrades: sessionBest ? sessionBest.trades : 0,
+      worst: sessionWorst ? `${sessionWorst.name} ${round2((sessionWorst.pnl / baseBalance) * 100)}%` : "None",
+      worstPnl: sessionWorst ? sessionWorst.pnl : undefined,
+      worstSession: sessionWorst ? sessionWorst.name : undefined,
+      worstPercent: sessionWorst ? round2((sessionWorst.pnl / baseBalance) * 100) : 0,
+      worstTrades: sessionWorst ? sessionWorst.trades : 0,
     },
     pairs: {
-      subtitle: pairsBest ? `${pairsBest[0]} · ${pairsBest[1].trades} trades` : "None",
+      subtitle: `${leadSymbol} leads with ${leadPercent}%`,
+      leadSymbol,
+      leadPercent,
       data: pairsRadarData,
-      best: pairsBest ? fmtBestWorst(pairsBest[0], pairsBest[1]) : "None",
-      worst: pairsWorst ? fmtBestWorst(pairsWorst[0], pairsWorst[1]) : "None",
+      best: pairsBestItem ? `${pairsBestItem.label} ${pairsBestItem.pnl >= 0 ? "+" : ""}${pairsBestItem.profitPercent}%` : "None",
+      bestPnl: pairsBestItem ? pairsBestItem.pnl : undefined,
+      bestPair: pairsBestItem ? pairsBestItem.label : undefined,
+      bestPercent: pairsBestItem ? pairsBestItem.profitPercent : 0,
+      bestTrades: pairsBestItem ? pairsBestItem.trades : 0,
+      worst: pairsWorstItem ? `${pairsWorstItem.label} ${pairsWorstItem.profitPercent}%` : "None",
+      worstPnl: pairsWorstItem ? pairsWorstItem.pnl : undefined,
+      worstPair: pairsWorstItem ? pairsWorstItem.label : undefined,
+      worstPercent: pairsWorstItem ? pairsWorstItem.profitPercent : 0,
+      worstTrades: pairsWorstItem ? pairsWorstItem.trades : 0,
     },
   };
 

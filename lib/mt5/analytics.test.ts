@@ -88,6 +88,8 @@ describe("calculateTradingOverview", () => {
 
     // sessions: london +100, newYork -40, asia +60 (ACCOUNT.balance = 102450.8)
     assert.equal(data.sessions.london.trades, 1);
+    assert.equal(data.sessions.newYork.trades, 1);
+    assert.equal(data.sessions.asia.trades, 1);
     assert.equal(data.sessions.london.profitPercent, 0.1); // 100 / 102450.8 * 100 = 0.1%
     assert.equal(data.sessions.newYork.profitPercent, -0.04); // -40 / 102450.8 * 100 = -0.04%
     assert.equal(data.sessions.asia.profitPercent, 0.06); // 60 / 102450.8 * 100 = 0.06%
@@ -145,26 +147,26 @@ describe("calculateTradingOverview", () => {
     ];
     const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
 
-    // Radar values are TRADE COUNTS per group (stable, honest MT5 data)
+    // Radar values plot profitPercent per group
     assert.equal(data.radars.weekday.data.length, 7);
     const monday = data.radars.weekday.data.find((d) => d.label === "Monday");
     assert.ok(monday);
-    assert.equal(monday.value, 2); // 2 trades on Monday
-    assert.equal(data.radars.weekday.subtitle, "2/7 active days");
-    assert.equal(data.radars.weekday.best, "Monday +$60 (2 trades)");
+    assert.equal(monday.value, 0.06);
+    assert.equal(data.radars.weekday.subtitle, "2/7 profitable days");
+    assert.equal(data.radars.weekday.best, "Monday +0.06%");
 
     assert.equal(data.radars.session.data.length, 4);
     const london = data.radars.session.data.find((d) => d.label === "London");
     const newYork = data.radars.session.data.find((d) => d.label === "New York");
     assert.ok(london && newYork);
-    assert.equal(london.value, 1);
-    assert.equal(newYork.value, 1);
+    assert.equal(london.value, 0.08);
+    assert.equal(newYork.value, -0.02);
 
-    assert.equal(data.radars.pairs.data.length, 2);
+    assert.equal(data.radars.pairs.data.length, 5);
     const xau = data.radars.pairs.data.find((d) => d.label === "XAUUSD.x");
     assert.ok(xau);
-    assert.equal(xau.value, 2);
-    assert.equal(data.radars.pairs.best, "XAUUSD.x +$120 (2 trades)");
+    assert.equal(xau.value, 0.12);
+    assert.equal(data.radars.pairs.best, "XAUUSD.x +0.12%");
   });
 
   it("correctly converts MT5 server local timestamps and accounts for serverOffsetHours", () => {
@@ -181,8 +183,8 @@ describe("calculateTradingOverview", () => {
     const data = calculateTradingOverview(history, emptyPositions, ACCOUNT, 3);
     assert.equal(data.recentTrades[0].closeDate, "09/08/26");
     assert.equal(data.longShortStats.win.avgWinDuration, "1h 00m");
-    const sunday = data.weeklyDistribution.find((d) => d.day === "Sunday");
-    assert.ok(sunday);
-    assert.equal(sunday.wins, 1);
+    const monday = data.weeklyDistribution.find((d) => d.day === "Monday");
+    assert.ok(monday);
+    assert.equal(monday.wins, 1);
   });
 });
