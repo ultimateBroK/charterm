@@ -49,7 +49,8 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
   const [chartLoading, setChartLoading] = useState(false);
   const [realPosLoading, setRealPosLoading] = useState(false);
   const [demoPosLoading, setDemoPosLoading] = useState(false);
-  const [testMode, setTestMode] = useState<"ping" | "direct" | "positions" | "snapshot">("ping");
+  const [realDispatchLoading, setRealDispatchLoading] = useState(false);
+
   const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
   const [initializedSelected, setInitializedSelected] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
@@ -159,43 +160,6 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     }
   };
 
-  const handleRunTestAlert = async () => {
-    setTestLoading(true);
-    setStatusMessage(null);
-    try {
-      const targetChatIds = selectedChannels.length > 0 ? selectedChannels : validChatIds;
-      let endpoint = "/api/telegram/test";
-      if (testMode === "direct") endpoint = "/api/telegram/send-direct-positions";
-      if (testMode === "positions") endpoint = "/api/telegram/send-positions";
-      if (testMode === "snapshot") endpoint = "/api/telegram/send-account-snapshot";
-
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config, targetChatIds }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setStatusMessage({
-          type: "success",
-          text: data.message || m.tgTestSuccess,
-        });
-      } else {
-        setStatusMessage({
-          type: "error",
-          text: data.error || m.tgTestFail,
-        });
-      }
-    } catch (err: any) {
-      setStatusMessage({
-        type: "error",
-        text: err?.message || m.tgTestFail,
-      });
-    } finally {
-      setTestLoading(false);
-    }
-  };
-
   /** Demo: render ONE position chart image (real klines + demo position). */
   const handleTestChart = async () => {
     setChartLoading(true);
@@ -242,6 +206,94 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       setStatusMessage({ type: "error", text: err?.message || m.tgChartFail });
     } finally {
       setLoading(false);
+    }
+  };
+
+  /** Test Alert Dispatch (Mock / Test Mode Only) */
+  const handleRunTestAlert = async (mode: "ping" | "chart" | "demo_positions") => {
+    if (mode === "chart") return handleTestChart();
+    if (mode === "demo_positions") return handleSendPositionCharts(true);
+
+    setTestLoading(true);
+    setStatusMessage(null);
+    try {
+      const targetChatIds = selectedChannels.length > 0 ? selectedChannels : validChatIds;
+      const res = await fetch("/api/telegram/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config, targetChatIds }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatusMessage({
+          type: "success",
+          text: data.message || m.tgTestSuccess,
+        });
+      } else {
+        setStatusMessage({
+          type: "error",
+          text: data.error || m.tgTestFail,
+        });
+      }
+    } catch (err: any) {
+      setStatusMessage({
+        type: "error",
+        text: err?.message || m.tgTestFail,
+      });
+    } finally {
+      setTestLoading(false);
+    }
+  };
+
+  /** Real Position & Account Dispatch (MT5 MCP Real Data) */
+  const handleRunRealDispatch = async (
+    mode: "real_charts" | "direct" | "positions" | "snapshot"
+  ) => {
+    if (mode === "real_charts") return handleSendPositionCharts(false);
+
+    setRealDispatchLoading(true);
+    setStatusMessage(null);
+
+    let endpoint = "/api/telegram/send-direct-positions";
+    let fallbackSuccess = m.tgDirectTradeSuccess;
+    let fallbackFail = m.tgDirectTradeFail;
+
+    if (mode === "positions") {
+      endpoint = "/api/telegram/send-positions";
+      fallbackSuccess = m.tgPositionsSuccess;
+      fallbackFail = m.tgPositionsFail;
+    } else if (mode === "snapshot") {
+      endpoint = "/api/telegram/send-account-snapshot";
+      fallbackSuccess = m.tgSnapshotSuccess;
+      fallbackFail = m.tgSnapshotFail;
+    }
+
+    try {
+      const targetChatIds = selectedChannels.length > 0 ? selectedChannels : validChatIds;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config, targetChatIds }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatusMessage({
+          type: "success",
+          text: data.message || fallbackSuccess,
+        });
+      } else {
+        setStatusMessage({
+          type: "error",
+          text: data.error || fallbackFail,
+        });
+      }
+    } catch (err: any) {
+      setStatusMessage({
+        type: "error",
+        text: err?.message || fallbackFail,
+      });
+    } finally {
+      setRealDispatchLoading(false);
     }
   };
 
@@ -394,78 +446,113 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         </div>
       </div>
 
-      {/* Single Action Test Bar */}
-      <div className="mt-5 p-3.5 rounded-xl border border-border/40 bg-card/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <span className="text-xs font-semibold text-foreground shrink-0 flex items-center gap-1.5">
-            <ZapIcon className="size-3.5 text-blue-400" />
-            {isVi ? "Thử nghiệm:" : "Test Mode:"}
-          </span>
-          <Select value={testMode} onValueChange={(val: any) => setTestMode(val)}>
-            <SelectTrigger className="h-9 px-3 text-xs font-semibold rounded-xl border border-border/60 bg-muted/40 focus:ring-0 cursor-pointer flex-1 max-w-[240px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="start" className="bg-card/95 border-border/60 backdrop-blur-2xl rounded-xl">
-              <SelectItem value="ping">{isVi ? "🔔 Kiểm tra kết nối Bot (Ping Test)" : "🔔 Basic Ping Test"}</SelectItem>
-              <SelectItem value="direct">{isVi ? "⚡ Mẫu thông báo vào lệnh (Direct Trade)" : "⚡ Direct Trade Alert"}</SelectItem>
-              <SelectItem value="positions">{isVi ? "📊 Tổng hợp vị thế đang mở (Positions)" : "📊 Open Positions Summary"}</SelectItem>
-              <SelectItem value="snapshot">{isVi ? "📈 Báo cáo chỉ số tài khoản (Snapshot)" : "📈 Full Account Snapshot"}</SelectItem>
-            </SelectContent>
-          </Select>
+      {/* Test Mode & Demo Alerts Section */}
+      <div className="mt-5 p-4 rounded-2xl border border-purple-500/20 bg-purple-500/5 backdrop-blur-md space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <FlaskConicalIcon className="size-4 text-purple-400" />
+            <span className="text-xs font-bold text-foreground">{m.tgTestSectionTitle}</span>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400 font-bold uppercase border border-purple-500/20">
+              Test Mode
+            </span>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRunTestAlert}
-          disabled={testLoading || !config.botToken || !hasValidChatId}
-          className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-sm cursor-pointer shrink-0"
-        >
-          <SendIcon className={cn("size-3.5", testLoading && "animate-spin")} />
-          <span>{testLoading ? (isVi ? "Đang gửi..." : "Sending...") : (isVi ? "Gửi thông báo thử" : "Send Test Alert")}</span>
-        </button>
-      </div>
-
-      {/* Position Chart Image Actions */}
-      <div className="mt-4 p-3.5 rounded-xl border border-border/40 bg-card/40">
-        <div className="flex items-center gap-2 mb-2.5">
-          <ImageIcon className="size-4 text-emerald-400" />
-          <span className="text-xs font-bold text-foreground">{m.tgChartSectionTitle}</span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold uppercase border border-emerald-500/20">
-            {isVi ? "Nền đen · TP/SL trên chart" : "Black theme · TP/SL drawn"}
-          </span>
-        </div>
-        <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
-          {isVi
-            ? "Ảnh chart nến đen tuyền kèm đường ENTRY / TP / SL. Tự động gửi kèm khi vào lệnh có đủ TP+SL; nếu lệnh vào chưa có TP/SL, ảnh sẽ được đẩy ngay khi bạn bổ sung. Ảnh demo vẽ bằng nến thật (Gate / MetaTrader MCP)."
-            : "Pure-black candlestick chart with ENTRY / TP / SL levels. Auto-sent with the trade-opened alert once both TP+SL exist; if the position opened without levels, the image is pushed the moment you add them. Demo images use REAL klines (Gate / MetaTrader MCP)."}
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          {m.tgTestSectionDesc}
         </p>
-        <div className="flex flex-col sm:flex-row gap-2">
+
+        {/* Direct Action Buttons Grid for Test / Demo */}
+        <div className="pt-1 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={() => handleRunTestAlert("ping")}
+            disabled={testLoading || !config.botToken || !hasValidChatId}
+            className="h-9.5 px-3.5 rounded-xl border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+          >
+            <ZapIcon className={cn("size-4 text-purple-400", testLoading && "animate-spin")} />
+            <span>{testLoading ? (isVi ? "Đang ping..." : "Pinging...") : (isVi ? "Ping Bot Test" : "Basic Ping Test")}</span>
+          </button>
+
           <button
             type="button"
             onClick={handleTestChart}
             disabled={chartLoading || !config.botToken || !hasValidChatId}
-            className="h-9 px-3.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-sm cursor-pointer flex-1"
+            className="h-9.5 px-3.5 rounded-xl border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-xs cursor-pointer"
           >
-            <ImageIcon className={cn("size-3.5", chartLoading && "animate-pulse")} />
-            <span>{chartLoading ? m.tgTestChartLoading : m.tgTestChartBtn}</span>
+            <ImageIcon className={cn("size-4 text-purple-400", chartLoading && "animate-pulse")} />
+            <span>{chartLoading ? m.tgTestChartLoading : (isVi ? "Test Ảnh Chart (Demo)" : "Single Chart Demo")}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => handleSendPositionCharts(false)}
-            disabled={realPosLoading || !config.botToken || !hasValidChatId}
-            className="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-sm cursor-pointer flex-1"
-          >
-            <SendHorizonalIcon className={cn("size-3.5", realPosLoading && "animate-pulse")} />
-            <span>{realPosLoading ? m.tgSendPositionChartsLoading : m.tgSendPositionChartsBtn}</span>
-          </button>
+
           <button
             type="button"
             onClick={() => handleSendPositionCharts(true)}
             disabled={demoPosLoading || !config.botToken || !hasValidChatId}
-            className="h-9 px-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer flex-1"
+            className="h-9.5 px-3.5 rounded-xl border border-purple-500/30 bg-purple-500/10 hover:bg-purple-500/20 text-purple-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
           >
-            <FlaskConicalIcon className={cn("size-3.5", demoPosLoading && "animate-pulse")} />
-            <span>{demoPosLoading ? m.tgTestChartLoading : m.tgSendDemoPositionChartsBtn}</span>
+            <FlaskConicalIcon className={cn("size-4 text-purple-400", demoPosLoading && "animate-pulse")} />
+            <span>{demoPosLoading ? (isVi ? "Đang vẽ demo..." : "Rendering...") : (isVi ? "Demo Vị Thế (Chart)" : "Demo Position (Chart)")}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Dedicated Manual Position Dispatch Section (Vùng Đẩy Vị Thế Thủ Công - MT5 MCP Real Data) */}
+      <div className="mt-4 p-4 rounded-2xl border border-blue-500/30 bg-blue-500/5 backdrop-blur-md space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <SendHorizonalIcon className="size-4 text-blue-400" />
+            <span className="text-xs font-bold text-foreground">{m.tgManualPushSectionTitle}</span>
+            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-400 font-bold uppercase border border-blue-500/20 flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              {isVi ? "Dữ liệu thực tế MT5" : "Real MT5 Data"}
+            </span>
+          </div>
+        </div>
+
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          {m.tgManualPushSectionDesc}
+        </p>
+
+        {/* Direct Action Buttons Grid for Real MT5 Data (Symmetrical 3-column layout) */}
+        <div className="pt-1 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            onClick={() =>
+              config.showPositionChart
+                ? handleSendPositionCharts(false)
+                : handleRunRealDispatch("direct")
+            }
+            disabled={realPosLoading || realDispatchLoading || !config.botToken || !hasValidChatId}
+            className="h-9.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-md shadow-blue-500/20 cursor-pointer"
+          >
+            <SendHorizonalIcon className={cn("size-4 text-white", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
+            <span>
+              {realPosLoading || realDispatchLoading
+                ? (isVi ? "Đang gửi vị thế..." : "Sending position...")
+                : (isVi
+                    ? `Đẩy Vị Thế Hiện Tại ${config.showPositionChart ? "(Kèm Chart)" : "(Chỉ Text)"}`
+                    : `Push Active Position ${config.showPositionChart ? "(With Chart)" : "(Text Only)"}`)}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleRunRealDispatch("positions")}
+            disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
+            className="h-9.5 px-3.5 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+          >
+            <SendIcon className="size-4 text-blue-400" />
+            <span>{isVi ? "Tóm Tắt Vị Thế (Text)" : "Positions Summary"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleRunRealDispatch("snapshot")}
+            disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
+            className="h-9.5 px-3.5 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+          >
+            <SendHorizonalIcon className="size-4 text-blue-400" />
+            <span>{isVi ? "Snapshot Tài Khoản" : "Account Snapshot"}</span>
           </button>
         </div>
       </div>
