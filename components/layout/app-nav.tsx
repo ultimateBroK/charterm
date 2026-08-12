@@ -7,13 +7,14 @@ import {
   CandlestickChartIcon,
   ClockIcon,
   FlaskConicalIcon,
-  FootprintsIcon,
+  Flower2Icon,
   GitBranchPlusIcon,
   GitCompareArrowsIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
   ListIcon,
   MessageSquareIcon,
+  NewspaperIcon,
   TrendingUpIcon,
   WalletIcon,
 } from "lucide-react";
@@ -24,7 +25,7 @@ import type { Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type NavKey = keyof Messages["nav"];
-export type NavSectionKey = "secMarket" | "secAnalytics" | "secTrading" | "secWorkspace";
+export type NavSectionKey = "secSpaces" | "secMarket" | "secAnalytics" | "secTrading" | "secWorkspace";
 
 export type NavItem = {
   href: string;
@@ -37,6 +38,10 @@ export type NavItem = {
 };
 
 export const DESK_NAV: NavItem[] = [
+  // 0. Không gian & Bài viết (Spaces & Blogs) — VỊ TRÍ ĐẦU TIÊN SIDEBAR
+  { href: "/blog", key: "blogSpace", icon: NewspaperIcon, section: "secSpaces" },
+  { href: "/zen", key: "zen", icon: Flower2Icon, section: "secSpaces" },
+
   // 1. Thị trường & Tổng quan (Market Hub)
   { href: "/", key: "overview", icon: LayoutDashboardIcon, section: "secMarket", match: "exact" },
   { href: "/watchlist", key: "watchlist", icon: ListIcon, section: "secMarket" },
@@ -51,7 +56,6 @@ export const DESK_NAV: NavItem[] = [
   // 3. Hệ thống Giao dịch (Trading System)
   { href: "/backtest", key: "backtest", icon: FlaskConicalIcon, section: "secTrading" },
   { href: "/academy", key: "academy", icon: GraduationCapIcon, section: "secTrading" },
-  { href: "/mirrors-edge", key: "mirrorsEdge", icon: FootprintsIcon, section: "secTrading" },
   { href: "/mt5", key: "mt5", icon: WalletIcon, section: "secTrading" },
 
   // 4. Trợ lý AI & Ghi chép (Workspace & AI)
@@ -99,13 +103,13 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
                   <div
                     className={cn(
                       "px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 select-none",
-                      item.section === "secMarket" ? "pt-1" : "pt-3"
+                      item.section === "secSpaces" ? "pt-1" : "pt-3"
                     )}
                   >
                     {sectionTitle}
                   </div>
                 ) : (
-                  item.section !== "secMarket" && (
+                  item.section !== "secSpaces" && (
                     <div className="my-1.5 mx-2 h-px bg-border/40" />
                   )
                 )}

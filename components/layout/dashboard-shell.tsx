@@ -55,6 +55,8 @@ export function DashboardShell({
   // ALL Hooks must be declared unconditionally at top level (Rules of Hooks)
   const pathname = usePathname() || "/";
   const isZenSpace = pathname.startsWith("/zen");
+  const isBlogSpace = pathname.startsWith("/blog");
+  const isStandaloneSpace = isZenSpace || isBlogSpace;
   const { resolvedTheme } = useTheme();
   const { t, locale } = useI18n();
 
@@ -89,7 +91,7 @@ export function DashboardShell({
       const disabled = sessionStorage.getItem("chart-lab:disable-intro") === "1";
       const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
 
-      if (!disabled && !isZenSpace) {
+      if (!disabled && !isStandaloneSpace) {
         if (triggered) {
           sessionStorage.removeItem("chart-lab:trigger-intro");
         }
@@ -126,9 +128,9 @@ export function DashboardShell({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- intentionally runs once on mount
 
-  // Watch for pathname/isZenSpace changes (e.g. returning from Zen space)
+  // Watch for pathname/isStandaloneSpace changes (e.g. returning from Zen/Blog space)
   useEffect(() => {
-    if (!mounted || isZenSpace) return;
+    if (!mounted || isStandaloneSpace) return;
     try {
       if (sessionStorage.getItem("chart-lab:trigger-intro") === "1") {
         sessionStorage.removeItem("chart-lab:trigger-intro");
@@ -138,7 +140,7 @@ export function DashboardShell({
     } catch {
       /* ignore */
     }
-  }, [pathname, isZenSpace, mounted]);
+  }, [pathname, isStandaloneSpace, mounted]);
 
   const toggleNav = () => {
     setEnableTransition(true);
@@ -187,8 +189,8 @@ export function DashboardShell({
     globalThis.addEventListener("mouseup", onMouseUp);
   };
 
-  // Standalone Zen Space bypass (after all hooks are declared)
-  if (isZenSpace) {
+  // Standalone Space bypass (Zen & Blog Spaces get their own dedicated shell)
+  if (isStandaloneSpace) {
     return (
       <div className="relative h-full w-full overflow-hidden dark:bg-black bg-background">
         {children}

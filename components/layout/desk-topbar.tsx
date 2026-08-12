@@ -174,23 +174,18 @@ export function DeskTopbar({
 
         {/* Action Controls */}
         <div className="flex items-center gap-1">
-          {/* Zen Space Quick Access Button with Zen Breathing Aura */}
+          {/* Zen Space Quick Access */}
           <Link href="/zen" className="relative group shrink-0">
-            {/* Breathing Aura Ring */}
-            <span className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-emerald-500/40 via-teal-400/40 to-emerald-500/40 opacity-75 blur-xs group-hover:opacity-100 transition duration-300 animate-pulse" />
             <Button
               variant="ghost"
-              size="sm"
+              size="icon"
               className={cn(
-                "relative h-7 gap-1.5 px-2.5 rounded-lg text-xs font-bold transition-all duration-300 transform-gpu group-hover:scale-105",
-                "bg-card/80 dark:bg-card/90 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 shadow-sm backdrop-blur-md",
-                pathname.startsWith("/zen") && "bg-emerald-500/25 ring-2 ring-emerald-500/60 text-emerald-500"
+                "size-8 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-all",
+                pathname.startsWith("/zen") && "bg-emerald-500/20 text-emerald-500"
               )}
-              title="Mở Không gian Zen & Chạm cỏ (Netflix Experience)"
+              title="Không gian Zen"
             >
-              <Flower2Icon className="size-3.5 text-emerald-500 animate-spin-slow group-hover:rotate-180 transition-transform duration-700" />
-              <span className="tracking-wide hidden xs:inline sm:inline">Zen</span>
-              <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
+              <Flower2Icon className="size-4 animate-spin-slow" />
             </Button>
           </Link>
 
