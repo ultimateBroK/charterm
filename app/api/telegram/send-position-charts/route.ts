@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTelegramChatIds, sendTelegramPhotoToAll, formatTradeOpenedMessage } from "@/lib/telegram/bot";
+import { getTelegramChatIds, sendTelegramPhotoToAll, formatPositionStatusChartMessage } from "@/lib/telegram/bot";
 import { renderPositionChartPng, buildDemoPosition, fetchChartBars } from "@/lib/telegram/chart-renderer";
-import { getLatestMt5Result } from "@/lib/mt5/background-worker";
+import { getLatestMt5Result, pollMt5Once } from "@/lib/mt5/background-worker";
 import { MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
 import type { TelegramNotificationConfig, Mt5Position } from "@/lib/mt5/types";
@@ -13,9 +13,7 @@ import type { TelegramNotificationConfig, Mt5Position } from "@/lib/mt5/types";
  *   - `demo: true`  → uses the mock demo positions (XAUUSD BUY, EURUSD SELL)
  *     so the user can preview the full real-order flow without touching MT5.
  *   - default       → REAL open orders fetched from the local MT5 MCP bridge
- *     (background worker cache), refused with 503 until a live poll exists.
- *
- * Positions without TP or SL are skipped (chart can't show what isn't set).
+ *     (background worker cache or on-demand poll).
  */
 export async function POST(req: NextRequest) {
   try {
@@ -34,7 +32,13 @@ export async function POST(req: NextRequest) {
 
     if (!config || !config.botToken || chatIds.length === 0) {
       return NextResponse.json(
-        { success: false, error: "Bot token and Chat ID are required" },
+        {
+          success: false,
+          error:
+            config?.language === "vi"
+              ? "Vui lòng nhập Telegram Bot Token và ít nhất 1 Chat ID hợp lệ."
+              : "Bot token and Chat ID are required.",
+        },
         { status: 400 }
       );
     }
@@ -73,14 +77,20 @@ export async function POST(req: NextRequest) {
         }
       }
     } else {
-      const workerResult = getLatestMt5Result();
-      // Guard: refuse to push mock/demo data as if it were live
+      let workerResult = getLatestMt5Result();
+      // If worker cache isn't available or offline, attempt a live poll on demand
+      if (!workerResult?.account) {
+        workerResult = await pollMt5Once();
+      }
+
       if (!workerResult?.account) {
         return NextResponse.json(
           {
             success: false,
             error:
-              "No live MT5 data available yet. Please wait for the background worker to poll at least once.",
+              config.language === "vi"
+                ? "Không kết nối được với MT5 MCP Terminal (http://127.0.0.1:22345/mcp). Vui lòng đảm bảo ứng dụng MT5 đang mở và MCP Server đang hoạt động."
+                : "Unable to connect to MT5 MCP Terminal (http://127.0.0.1:22345/mcp). Please verify MT5 terminal & MCP Server are running.",
           },
           { status: 503 }
         );
@@ -93,7 +103,7 @@ export async function POST(req: NextRequest) {
         success: true,
         message:
           config.language === "vi"
-            ? "Không có vị thế nào đang mở để vẽ chart."
+            ? "Hiện tại không có vị thế MT5 nào đang mở để vẽ chart."
             : "No open positions available to chart.",
         sent: 0,
         skipped: 0,
@@ -110,11 +120,11 @@ export async function POST(req: NextRequest) {
 
     for (let i = 0; i < positions.length; i++) {
       const pos = positions[i];
-      const hasLevels = pos.sl > 0 && pos.tp > 0;
+      const hasValidPrice = pos.openPrice > 0;
 
-      if (!hasLevels) {
+      if (!hasValidPrice) {
         skipped++;
-        errors.push(`#${pos.ticket} (${pos.symbol}): chưa có đủ TP+SL — bỏ qua`);
+        errors.push(`#${pos.ticket} (${pos.symbol}): không có giá mở lệnh hợp lệ — bỏ qua`);
         continue;
       }
       if (i > 0) {
@@ -141,11 +151,11 @@ export async function POST(req: NextRequest) {
 
         if (!png) {
           skipped++;
-          errors.push(`#${pos.ticket} (${pos.symbol}): không có dữ liệu nến`);
+          errors.push(`#${pos.ticket} (${pos.symbol}): không thể lấy dữ liệu biểu đồ nến`);
           continue;
         }
 
-        const caption = formatTradeOpenedMessage(config, pos);
+        const caption = formatPositionStatusChartMessage(config, pos);
         const res = await sendTelegramPhotoToAll(config.botToken, chatIds, png, caption);
         if (res.success) {
           sent++;
@@ -157,9 +167,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (sent === 0 && errors.length > 0 && skipped === 0) {
+    if (sent === 0 && errors.length > 0) {
       return NextResponse.json(
-        { success: false, error: errors.join(" | ") },
+        {
+          success: false,
+          error: errors.join(" | "),
+        },
         { status: 500 }
       );
     }
@@ -176,8 +189,8 @@ export async function POST(req: NextRequest) {
       success: true,
       message:
         config.language === "vi"
-          ? `Đã gửi ảnh chart ${sent}/${positions.length} ${scope} tới ${chatIds.length} kênh. (Bỏ qua: ${skipped})`
-          : `Position chart photos sent for ${sent}/${positions.length} ${scope} to ${chatIds.length} channel(s). (Skipped: ${skipped})`,
+          ? `Đã gửi ảnh chart ${sent}/${positions.length} ${scope} tới ${chatIds.length} kênh.`
+          : `Position chart photos sent for ${sent}/${positions.length} ${scope} to ${chatIds.length} channel(s).`,
       sent,
       skipped,
       errors: errors.length > 0 ? errors : undefined,

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTelegramChatIds, sendTelegramMessageToAll, formatOpenPositionsSummaryMessage } from "@/lib/telegram/bot";
-import { getLatestMt5Result } from "@/lib/mt5/background-worker";
+import { getLatestMt5Result, pollMt5Once } from "@/lib/mt5/background-worker";
 import { getMt5AccountSummary, getMt5Positions } from "@/lib/mt5/service";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 
@@ -20,26 +20,38 @@ export async function POST(req: NextRequest) {
 
     if (!config || !config.botToken || chatIds.length === 0) {
       return NextResponse.json(
-        { success: false, error: "Bot token and Chat ID are required" },
+        {
+          success: false,
+          error:
+            config?.language === "vi"
+              ? "Vui lòng nhập Telegram Bot Token và ít nhất 1 Chat ID hợp lệ."
+              : "Bot token and Chat ID are required.",
+        },
         { status: 400 }
       );
     }
 
-    // Prefer live data from the background worker cache (same pattern as send-account-snapshot)
-    const workerResult = getLatestMt5Result();
-    const account = workerResult?.account ?? getMt5AccountSummary();
-    const positions = workerResult?.positions ?? getMt5Positions();
+    // Prefer live data from the background worker cache; poll on demand if missing
+    let workerResult = getLatestMt5Result();
+    if (!workerResult?.account) {
+      workerResult = await pollMt5Once();
+    }
 
-    // Guard: refuse to send mock/demo data as if it were live
     if (!workerResult?.account) {
       return NextResponse.json(
         {
           success: false,
-          error: "No live MT5 data available yet. Please wait for the background worker to poll at least once.",
+          error:
+            config.language === "vi"
+              ? "Không kết nối được với MT5 MCP Terminal (http://127.0.0.1:22345/mcp). Vui lòng đảm bảo ứng dụng MT5 đang mở và MCP Server đang hoạt động."
+              : "Unable to connect to MT5 MCP Terminal (http://127.0.0.1:22345/mcp). Please verify MT5 terminal & MCP Server are running.",
         },
         { status: 503 }
       );
     }
+
+    const account = workerResult.account;
+    const positions = workerResult.positions ?? [];
 
     const summaryMessage = formatOpenPositionsSummaryMessage(config, account, positions);
     const result = await sendTelegramMessageToAll(config.botToken, chatIds, summaryMessage);

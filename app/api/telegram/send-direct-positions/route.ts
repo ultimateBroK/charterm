@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getTelegramChatIds,
   sendTelegramMessageToAll,
-  formatTradeOpenedMessage,
+  formatPositionStatusChartMessage,
 } from "@/lib/telegram/bot";
 import { getLatestMt5Result } from "@/lib/mt5/background-worker";
 import { getMt5Positions } from "@/lib/mt5/service";
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
     let successCount = 0;
     const errors: string[] = [];
 
-    // Send direct trade alert message for each open position individually
+    // Send position status report message for each open position individually
     for (let i = 0; i < positions.length; i++) {
       const pos = positions[i];
       if (i > 0) {
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
         await new Promise((r) => setTimeout(r, 1200));
       }
 
-      const alertMessage = formatTradeOpenedMessage(config, pos);
+      const alertMessage = formatPositionStatusChartMessage(config, pos);
       const res = await sendTelegramMessageToAll(config.botToken, chatIds, alertMessage);
 
       if (res.success) {
