@@ -11,6 +11,7 @@ import {
   sendTelegramPhotoToAll,
   getTelegramChatIds,
   editTelegramMessage,
+  editTelegramPhotoMedia,
   formatTradeOpenedMessage,
   formatTradeClosedMessage,
   formatSlTpModifiedMessage,
@@ -377,8 +378,18 @@ export async function processMt5WebhookPayload(
         continue;
       }
 
+      // Enrich history trade with TP/SL from open position if history deal lacks them (MT5 history deals often have sl=0, tp=0)
+      const slVal = (historyMatch.sl && historyMatch.sl > 0) ? historyMatch.sl : (pos.sl || 0);
+      const tpVal = (historyMatch.tp && historyMatch.tp > 0) ? historyMatch.tp : (pos.tp || 0);
+
+      const enrichedHistoryMatch: Mt5HistoryTrade = {
+        ...historyMatch,
+        sl: slVal,
+        tp: tpVal,
+      };
+
       if (closedNotified > 0 || openedNotified > 0) await sleep(1100); // Rate-limit guard
-      const msg = formatTradeClosedMessage(telegramConfig, historyMatch, svcState.currentAccount || undefined);
+      const msg = formatTradeClosedMessage(telegramConfig, enrichedHistoryMatch, svcState.currentAccount || undefined);
 
       let sentPhoto = false;
       if (telegramConfig.showPositionChart !== false) {
@@ -389,13 +400,14 @@ export async function processMt5WebhookPayload(
             {
               type: historyMatch.type,
               openPrice: historyMatch.openPrice,
-              sl: historyMatch.sl || 0,
-              tp: historyMatch.tp || 0,
+              sl: slVal,
+              tp: tpVal,
               currentPrice: historyMatch.closePrice,
               volume: historyMatch.volume,
               ticket: historyMatch.ticket,
               openTime: historyMatch.openTime,
               profit: historyMatch.profit,
+              isClosed: true,
             },
             {
               language: telegramConfig.language === "vi" ? "vi" : "en",
@@ -449,44 +461,101 @@ export async function processMt5WebhookPayload(
         if (slChanged || tpChanged) {
           const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket);
           const editInPlaceConfig = telegramConfig.editMessageOnSlTpChange !== false;
+          const showChart = telegramConfig.showPositionChart !== false;
 
           let editedInPlace = false;
+          const updatedMsg = formatTradeOpenedMessage(telegramConfig, pos);
 
-          if (editInPlaceConfig && ticketMap && ticketMap.size > 0) {
-            // Edit original trade opened message directly in place across channels!
-            const updatedMsg = formatTradeOpenedMessage(telegramConfig, pos);
-            for (const [cId, messageId] of ticketMap.entries()) {
-              if (slTpModifiedNotified > 0) await sleep(1100);
-              const editRes = await editTelegramMessage(botToken, cId, messageId, updatedMsg);
-              if (editRes.success) {
-                editedInPlace = true;
-                slTpModifiedNotified++;
-              }
+          // Render updated chart photo with new TP/SL levels
+          let newPng: Buffer | null = null;
+          if (showChart && pos.sl > 0 && pos.tp > 0) {
+            try {
+              const runtime = loadRuntimeMcpConfig();
+              newPng = await renderPositionChartPng(
+                pos.symbol,
+                {
+                  type: pos.type,
+                  openPrice: pos.openPrice,
+                  sl: pos.sl,
+                  tp: pos.tp,
+                  currentPrice: pos.currentPrice,
+                  volume: pos.volume,
+                  ticket: pos.ticket,
+                  openTime: pos.openTime,
+                },
+                {
+                  language: telegramConfig.language === "vi" ? "vi" : "en",
+                  mtMarketDataKey: runtime.mtMarketDataKey,
+                }
+              );
+            } catch (err) {
+              console.error(`[MT5 Service] Error rendering updated chart for #${pos.ticket}:`, err);
             }
           }
 
-          // Fallback: If edit in-place is disabled, OR position opened before bot start / server restart (ticketMap missing), OR edit in-place failed:
-          // Send a new notification message detailing the SL/TP change!
-          if (!editedInPlace) {
-            if (slTpModifiedNotified > 0 || openedNotified > 0) await sleep(1100);
-            const modMsg = formatSlTpModifiedMessage(
-              telegramConfig,
-              pos.ticket,
-              pos.symbol,
-              oldPos.sl,
-              pos.sl,
-              oldPos.tp,
-              pos.tp
-            );
-            const sendRes = await sendTelegramMessageToAll(botToken, targetChatIds, modMsg);
-            if (sendRes.success) {
+          if (editInPlaceConfig && ticketMap && ticketMap.size > 0) {
+            // Edit original trade opened message directly in place with new photo & caption!
+            for (const [cId, messageId] of ticketMap.entries()) {
+              if (!targetChatIds.includes(cId)) continue; // Skip channels that are currently unchecked/disabled!
+              if (slTpModifiedNotified > 0) await sleep(1100);
+
+              let editRes;
+              if (newPng) {
+                editRes = await editTelegramPhotoMedia(botToken, cId, messageId, newPng, updatedMsg);
+              } else {
+                editRes = await editTelegramMessage(botToken, cId, messageId, updatedMsg);
+              }
+
+              if (editRes.success) {
+                editedInPlace = true;
+                svcState.chartSentTickets.add(pos.ticket);
+              }
+            }
+            if (editedInPlace) {
               slTpModifiedNotified++;
             }
           }
 
-          // Position chart: if TP/SL were just (re)set and the image never went
-          // out (e.g. opened without levels, added later), push it NOW.
-          await maybeSendPositionChart(telegramConfig, botToken, targetChatIds, pos, true);
+          // Fallback: If edit in-place is disabled OR original messageId is missing (e.g. server restarted):
+          // Send updated photo message (or fallback text message detailing the SL/TP change)!
+          if (!editedInPlace) {
+            if (slTpModifiedNotified > 0 || openedNotified > 0) await sleep(1100);
+
+            let sendSuccess = false;
+
+            if (newPng) {
+              const photoRes = await sendTelegramPhotoToAll(botToken, targetChatIds, newPng, updatedMsg);
+              if (photoRes.success) {
+                sendSuccess = true;
+                if (!svcState.ticketMessageIdMap.has(pos.ticket)) {
+                  svcState.ticketMessageIdMap.set(pos.ticket, new Map());
+                }
+                const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket)!;
+                photoRes.messageIdMap?.forEach((msgId, cId) => ticketMap.set(cId, msgId));
+                svcState.chartSentTickets.add(pos.ticket);
+              }
+            }
+
+            if (!sendSuccess) {
+              const modMsg = formatSlTpModifiedMessage(
+                telegramConfig,
+                pos.ticket,
+                pos.symbol,
+                oldPos.sl,
+                pos.sl,
+                oldPos.tp,
+                pos.tp
+              );
+              const sendRes = await sendTelegramMessageToAll(botToken, targetChatIds, modMsg);
+              if (sendRes.success) {
+                sendSuccess = true;
+              }
+            }
+
+            if (sendSuccess) {
+              slTpModifiedNotified++;
+            }
+          }
         }
       }
     }

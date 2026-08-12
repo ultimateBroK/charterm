@@ -47,6 +47,7 @@ export type PositionChartLevels = {
   ticket?: number;
   profit?: number;
   openTime?: string;
+  isClosed?: boolean;
 };
 
 export type PositionChartSvgOptions = {
@@ -292,7 +293,16 @@ export function buildPositionChartSvg(
   // ── Header (Clean & Uncluttered Layout) ──────────────────────────────────
   const badgeColor = isBuy ? CHART_COLORS.badgeBuy : CHART_COLORS.badgeSell;
   const badgeText = isBuy ? "LONG" : "SHORT";
-  const title = isVi ? "VỊ THẾ MỞ" : "OPEN POSITION";
+  const isClosed =
+    position.isClosed === true ||
+    (sourceNote && (sourceNote.includes("Closed") || sourceNote.includes("chốt")));
+  const title = isClosed
+    ? isVi
+      ? "VỊ THẾ ĐÃ ĐÓNG"
+      : "CLOSED POSITION"
+    : isVi
+    ? "VỊ THẾ MỞ"
+    : "OPEN POSITION";
   const tf = timeframeLabel ? ` · ${timeframeLabel}` : "";
 
   // Left Title + Badge
@@ -403,12 +413,13 @@ export function buildPositionChartSvg(
     position.currentPrice! >= range.min &&
     position.currentPrice! <= range.max
   ) {
-    levelDefs.push({ key: "NOW", price: position.currentPrice!, color: CHART_COLORS.now });
+    const key = isClosed ? "CLOSE" : "NOW";
+    levelDefs.push({ key: key as any, price: position.currentPrice!, color: CHART_COLORS.now });
   }
 
   // Anti-overlap logic for labels
   type FormattedLabel = {
-    key: "ENTRY" | "TP" | "SL" | "NOW";
+    key: "ENTRY" | "TP" | "SL" | "NOW" | "CLOSE";
     price: number;
     color: string;
     dash?: string;

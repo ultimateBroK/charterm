@@ -245,3 +245,70 @@ export async function editTelegramMessage(
     }
   }
 }
+
+/**
+ * Edits an existing Telegram photo message in place, replacing both the photo image
+ * and its caption (HTML format). Uses editMessageMedia API.
+ */
+export async function editTelegramPhotoMedia(
+  botToken: string,
+  chatId: string,
+  messageId: number,
+  photo: Buffer | Uint8Array,
+  caption?: string
+): Promise<{ success: boolean; error?: string }> {
+  if (!botToken || !chatId || !messageId) {
+    return { success: false, error: "Missing parameters for photo edit" };
+  }
+
+  try {
+    const bot = new Bot(botToken);
+    await bot.api.editMessageMedia(
+      chatId,
+      messageId,
+      {
+        type: "photo",
+        media: new InputFile(photo),
+        caption,
+        parse_mode: "HTML",
+      }
+    );
+    return { success: true };
+  } catch (err: any) {
+    const errMsg = String(err?.message || err);
+    if (
+      errMsg.includes("message is not modified") ||
+      errMsg.includes("media is not modified")
+    ) {
+      return { success: true };
+    }
+
+    // Fallback: retry without HTML parsing if caption formatting failed
+    try {
+      const bot = new Bot(botToken);
+      const plainCaption = caption
+        ? caption
+            .replace(/<[^>]*>/g, "")
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"')
+        : undefined;
+      await bot.api.editMessageMedia(chatId, messageId, {
+        type: "photo",
+        media: new InputFile(photo),
+        caption: plainCaption,
+      });
+      return { success: true };
+    } catch (fallbackErr: any) {
+      // If editMessageMedia fails (e.g. original message was text-only), fallback to text edit
+      const textRes = await editTelegramMessage(botToken, chatId, messageId, caption || "");
+      if (textRes.success) return { success: true };
+
+      return {
+        success: false,
+        error: err?.message || fallbackErr?.message || "Telegram editMessageMedia failed",
+      };
+    }
+  }
+}
