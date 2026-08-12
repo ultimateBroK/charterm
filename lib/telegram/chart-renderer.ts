@@ -34,7 +34,9 @@ export type ChartBarSource = {
 const MIN_BARS = 30;
 const MAX_BARS = 110;
 
-const GATE_TF_PRIORITY: Array<"m15" | "h1" | "m5"> = ["m15", "h1", "m5"];
+// M5 first — the user wants the chart scaled to the 5-minute frame (real
+// price action around the entry), then m15/h1 as fallbacks.
+const GATE_TF_PRIORITY: Array<"m5" | "m15" | "h1"> = ["m5", "m15", "h1"];
 
 // Tiny RAM cache (60s) so several positions on the same symbol share one
 // kline fetch instead of hammering Gate / MetaTrader MCP.

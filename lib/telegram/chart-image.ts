@@ -139,13 +139,19 @@ export function buildPositionChartSvg(
   // Layout
   const padL = 84;
   const padR = 64;
+  // Right-side shift zone: level labels (TP/SL/ENTRY/NOW plates) live here,
+  // and the candle area STOPS before it — like MT5's "shift chart to the
+  // right", so the real candles near the edge are never covered by the
+  // price column.
+  const labelZone = 232;
   const padTop = 148;
   const padBottom = 64;
   const plotX0 = padL;
   const plotX1 = CHART_WIDTH - padR;
+  const candleX1 = plotX1 - labelZone; // candle area right edge (chart shift)
   const plotY0 = padTop;
   const plotY1 = CHART_HEIGHT - padBottom;
-  const plotW = plotX1 - plotX0;
+  const plotW = candleX1 - plotX0; // candles + time axis use the shifted area
   const plotH = plotY1 - plotY0;
 
   const bars = allBars.length > maxBars ? allBars.slice(-maxBars) : allBars;
@@ -273,10 +279,10 @@ export function buildPositionChartSvg(
       parts.push(`<text x="${xAt(tIdx(t)).toFixed(1)}" y="${CHART_HEIGHT - 26}" text-anchor="middle" font-family="${CHART_FONT}" font-size="20" fill="${CHART_COLORS.axisLabel}">${esc(fmtTime(bar.timestamp))}</text>`);
     }
   }
-  parts.push(`<text x="${plotX1}" y="${CHART_HEIGHT - 26}" text-anchor="end" font-family="${CHART_FONT}" font-size="20" fill="#3f3f3f">${isVi ? "Giờ Việt Nam (UTC+7)" : "Vietnam time (UTC+7)"}</text>`);
+  parts.push(`<text x="${plotX1}" y="${CHART_HEIGHT - 8}" text-anchor="end" font-family="${CHART_FONT}" font-size="20" fill="#3f3f3f">${isVi ? "Giờ Việt Nam (UTC+7)" : "Vietnam time (UTC+7)"}</text>`);
 
   if (sourceNote) {
-    parts.push(`<text x="${padL}" y="${CHART_HEIGHT - 10}" font-family="${CHART_FONT}" font-size="18" fill="#3f3f3f">${esc(sourceNote)}</text>`);
+    parts.push(`<text x="${padL}" y="${CHART_HEIGHT - 8}" font-family="${CHART_FONT}" font-size="18" fill="#3f3f3f">${esc(sourceNote)}</text>`);
   }
 
   parts.push("</svg>");

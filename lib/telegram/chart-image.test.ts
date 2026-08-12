@@ -106,6 +106,21 @@ describe("buildPositionChartSvg", () => {
     assert.ok(rects && rects.length > 5);
   });
 
+  it("shifts candles away from the right-edge label zone (chart shift)", () => {
+    const candleRects =
+      svg.match(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" fill="#(?:10b981|f43f5e)"/g) ?? [];
+    assert.ok(candleRects.length > 5, "candle rects found");
+    let maxRight = 0;
+    for (const r of candleRects) {
+      const m = r.match(/x="([\d.]+)" width="([\d.]+)"/);
+      if (!m) continue;
+      maxRight = Math.max(maxRight, Number(m[1]) + Number(m[2]));
+    }
+    // candle area ends at CHART_WIDTH - padR(64) - labelZone(232) = 1304;
+    // allow 8px slack so the last candle is never covered by level labels
+    assert.ok(maxRight <= 1312, `candles must not enter the label zone (max right edge ${maxRight})`);
+  });
+
   it("skips the NOW line when no currentPrice is given", () => {
     const noNow = buildPositionChartSvg({
       bars: makeBars(30),
