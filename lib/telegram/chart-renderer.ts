@@ -13,6 +13,7 @@
 import sharp from "sharp";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { fetchGateKlines } from "@/lib/forex/gate";
+import { resolveForexSymbol } from "@/lib/forex/instruments";
 import {
   buildPositionChartSvg,
   CHART_WIDTH,
@@ -70,9 +71,12 @@ async function fetchChartBarsUncached(
   symbol: string,
   mtMarketDataKey?: string
 ): Promise<ChartBarSource | null> {
+  // Normalize symbol (e.g. XAUUSD.x → XAUUSD, EURUSD.pro → EURUSD)
+  const cleanSymbol = resolveForexSymbol(symbol) || symbol.toUpperCase().split(".")[0] || symbol;
+
   for (const tf of GATE_TF_PRIORITY) {
     try {
-      const bars = await fetchGateKlines(symbol, tf, 300);
+      const bars = await fetchGateKlines(cleanSymbol, tf, 300);
       if (bars.length >= MIN_BARS) {
         return { bars: bars.slice(-MAX_BARS), timeframe: tf.toUpperCase(), source: "gate" };
       }
@@ -88,7 +92,7 @@ async function fetchChartBarsUncached(
       const tf: MtMarketDataTimeframe = "1h";
       const raw = await fetchMtMarketDataKlines(
         mtMarketDataKey,
-        symbol,
+        cleanSymbol,
         tf,
         fromIso,
         toIso
@@ -123,6 +127,43 @@ export async function renderPositionChartPng(
   const data = await fetchChartBars(symbol, opts.mtMarketDataKey);
   if (!data) return null;
 
+  let pos = { ...position };
+  if (data.bars.length > 0) {
+    const bars = data.bars;
+    const lastBar = bars[bars.length - 1]!;
+
+    // If openTime is missing (demo mode), anchor entry to ~30 bars ago for logical consistency
+    if (!pos.openTime) {
+      const entryIdx = Math.max(0, bars.length - 30);
+      const entryBar = bars[entryIdx]!;
+      const entryPrice = pos.openPrice && pos.openPrice > 0 ? pos.openPrice : entryBar.close;
+      const currentPrice = pos.currentPrice && pos.currentPrice > 0 ? pos.currentPrice : lastBar.close;
+
+      const type = pos.type ?? "BUY";
+      const digits = entryPrice < 20 ? 5 : 2;
+      const scale = Math.pow(10, -digits);
+      const contractSize = symbol.toUpperCase().includes("XAU") ? 100 : symbol.toUpperCase().includes("BTC") ? 1 : 100000;
+      const volume = pos.volume && pos.volume > 0 ? pos.volume : 0.1;
+
+      const profit =
+        pos.profit !== undefined
+          ? pos.profit
+          : type === "BUY"
+          ? (currentPrice - entryPrice) * volume * contractSize
+          : (entryPrice - currentPrice) * volume * contractSize;
+
+      pos = buildDemoPosition(symbol, entryPrice, {
+        ...pos,
+        openPrice: entryPrice,
+        currentPrice,
+        profit,
+        openTime: new Date(entryBar.timestamp).toISOString(),
+      });
+    } else if ((!pos.openPrice || pos.openPrice <= 0) && lastBar.close > 0) {
+      pos = buildDemoPosition(symbol, lastBar.close, pos);
+    }
+  }
+
   const sourceNote =
     opts.sourceNote ??
     (data.source === "gate"
@@ -132,7 +173,7 @@ export async function renderPositionChartPng(
   const svg = buildPositionChartSvg({
     bars: data.bars,
     symbol,
-    position,
+    position: pos,
     language: opts.language ?? "vi",
     timeframeLabel: data.timeframe,
     sourceNote,
@@ -155,28 +196,51 @@ export function buildDemoPosition(
   price: number,
   overrides: Partial<PositionChartLevels> = {}
 ): PositionChartLevels {
-  const digits = price < 20 ? 5 : 2;
+  let basePrice = price;
+  if (!Number.isFinite(basePrice) || basePrice <= 0) {
+    const sym = symbol.toUpperCase();
+    if (sym.includes("XAU") || sym.includes("GOLD")) basePrice = 2500;
+    else if (sym.includes("BTC")) basePrice = 60000;
+    else if (sym.includes("ETH")) basePrice = 3000;
+    else if (sym.includes("JPY")) basePrice = 155;
+    else if (sym.includes("EUR") || sym.includes("GBP")) basePrice = 1.1;
+    else basePrice = 100;
+  }
+
+  const openPrice =
+    overrides.openPrice && overrides.openPrice > 0
+      ? overrides.openPrice
+      : basePrice;
+
+  const digits = openPrice < 20 ? 5 : 2;
   const scale = Math.pow(10, -digits);
   const type = overrides.type ?? "BUY";
-  const openPrice = overrides.openPrice ?? price;
+
   const tp =
-    overrides.tp ??
-    (type === "BUY"
+    overrides.tp && overrides.tp > 0
+      ? overrides.tp
+      : type === "BUY"
       ? openPrice + 200 * scale * 2
-      : openPrice - 200 * scale * 2);
+      : openPrice - 200 * scale * 2;
+
   const sl =
-    overrides.sl ??
-    (type === "BUY"
+    overrides.sl && overrides.sl > 0
+      ? overrides.sl
+      : type === "BUY"
       ? openPrice - 150 * scale * 2
-      : openPrice + 150 * scale * 2);
+      : openPrice + 150 * scale * 2;
+
   return {
     type,
     openPrice,
     sl,
     tp,
-    volume: overrides.volume ?? 0.1,
+    volume: overrides.volume && overrides.volume > 0 ? overrides.volume : 0.1,
     ticket: overrides.ticket ?? 1000001,
-    currentPrice: overrides.currentPrice ?? openPrice,
+    currentPrice:
+      overrides.currentPrice && overrides.currentPrice > 0
+        ? overrides.currentPrice
+        : openPrice,
     profit: overrides.profit,
   };
 }
