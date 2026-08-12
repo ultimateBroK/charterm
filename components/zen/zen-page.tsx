@@ -9,9 +9,13 @@ import {
   TreesIcon,
   EyeIcon,
   SparklesIcon,
-  ArrowLeftIcon,
-  CandlestickChartIcon,
+  Volume2Icon,
+  VolumeXIcon,
+  PaletteIcon,
   SmileIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+  CheckIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BreathworkSection } from "@/components/wellness/breathwork-section";
@@ -19,161 +23,155 @@ import { TouchGrassSection } from "@/components/wellness/touch-grass-section";
 import { PostureEyecareSection } from "@/components/wellness/posture-eyecare-section";
 import { InteractiveZenSection } from "@/components/wellness/interactive-zen-section";
 import { NetflixTransition } from "./netflix-transition";
-import { DualClock } from "@/components/desk/dual-clock";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { ReturnToChartLabButton } from "@/components/layout/return-to-chart-lab-button";
+import { SpaceBrandBadge } from "@/components/layout/space-brand-badge";
+import { ambientAudioEngine } from "@/lib/wellness/ambient-audio";
+import { useWellnessStore } from "@/lib/wellness/store";
+import type { ZenTheme } from "@/lib/wellness/types";
 import { cn } from "@/lib/utils";
 
-const ZEN_SIDEBAR_ITEMS = [
-  { id: "breath", label: "Breathwork & Reset", sublabel: "Hít thở & Cắt cảm xúc", icon: HeartPulseIcon, color: "text-rose-600 dark:text-rose-400" },
-  { id: "grass", label: "Chạm Cỏ & Đi Dạo", sublabel: "Touch Grass Outdoor", icon: TreesIcon, color: "text-emerald-600 dark:text-emerald-400" },
-  { id: "posture", label: "Mắt & Tư Thế Ngồi", sublabel: "Bảo vệ mắt & Cột sống", icon: EyeIcon, color: "text-cyan-600 dark:text-cyan-400" },
-  { id: "zen-canvas", label: "Interactive Zen Canvas", sublabel: "Âm thanh & Canvas xả stress", icon: SparklesIcon, color: "text-amber-600 dark:text-amber-400" },
+const ZEN_NAV_ITEMS = [
+  { id: "breath", fullLabel: "Hơi Thở Thả Lỏng", shortLabel: "Hơi Thở", icon: HeartPulseIcon, color: "text-rose-500" },
+  { id: "grass", fullLabel: "Chạm Cỏ & Đi Dạo", shortLabel: "Chạm Cỏ", icon: TreesIcon, color: "text-emerald-500" },
+  { id: "posture", fullLabel: "Mắt & Cột Sống", shortLabel: "Mắt & Cột Sống", icon: EyeIcon, color: "text-cyan-500" },
+  { id: "zen-canvas", fullLabel: "Vườn Zen Tương Tác", shortLabel: "Vườn Zen", icon: SparklesIcon, color: "text-amber-500" },
+];
+
+const AMBIENT_SOUNDS = [
+  { id: "rain", label: "Mưa Rào", emoji: "🌧️", desc: "Tiếng mưa rơi nhẹ êm tai" },
+  { id: "waves", label: "Sóng Biển", emoji: "🌊", desc: "Sóng biển vỗ rì rầm bãi cát" },
+  { id: "bamboo", label: "Suối Tre", emoji: "🎋", desc: "Tiếng suối & chuông gió" },
+  { id: "singing-bowl", label: "Thố Xoay", emoji: "🧘", desc: "Tần số thư giãn 432Hz" },
+  { id: "forest", label: "Gió Rừng", emoji: "🌲", desc: "Tiếng gió lướt qua tán lá" },
 ];
 
 export function ZenPage() {
   const [activeTab, setActiveTab] = useState<string>("breath");
   const [showNetflixTransition, setShowNetflixTransition] = useState(true);
-  const [mounted, setMounted] = useState(false);
+  const [activeAudioTrack, setActiveAudioTrack] = useState<string | null>(null);
+  const [audioVolume, setAudioVolume] = useState(0.4);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const { zenTheme, setZenTheme } = useWellnessStore();
 
-  const activeItem = ZEN_SIDEBAR_ITEMS.find((item) => item.id === activeTab) || ZEN_SIDEBAR_ITEMS[0];
-
-  const handleReturnToChartLab = () => {
-    try {
-      sessionStorage.setItem("chart-lab:trigger-intro", "1");
-    } catch {
-      /* ignore */
+  const handleToggleAudio = (trackId: string) => {
+    if (activeAudioTrack === trackId) {
+      ambientAudioEngine.stopCurrentSound();
+      setActiveAudioTrack(null);
+    } else {
+      ambientAudioEngine.playTrack(trackId);
+      setActiveAudioTrack(trackId);
     }
   };
 
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const vol = parseFloat(e.target.value);
+    setAudioVolume(vol);
+    ambientAudioEngine.setVolume(vol);
+  };
+
+  // Dynamic background themes for ultimate relaxation
+  const getThemeClasses = () => {
+    switch (zenTheme) {
+      case "sunset":
+        return {
+          wrapper: "bg-gradient-to-br from-amber-50/80 via-orange-50/40 to-stone-100 dark:from-[#18120e] dark:via-[#110d0a] dark:to-[#0a0806]",
+          orb1: "bg-amber-400/20 dark:bg-amber-600/15",
+          orb2: "bg-orange-400/20 dark:bg-orange-600/15",
+          border: "border-amber-500/20 dark:border-amber-500/15",
+          pill: "bg-amber-500/15 dark:bg-gradient-to-r dark:from-amber-600/25 dark:to-orange-500/20 border-amber-500/30 text-amber-900 dark:text-amber-200",
+        };
+      case "midnight":
+        return {
+          wrapper: "bg-gradient-to-br from-sky-50/80 via-indigo-50/40 to-slate-100 dark:from-[#0a0f1d] dark:via-[#070a14] dark:to-[#04060b]",
+          orb1: "bg-sky-400/20 dark:bg-indigo-600/15",
+          orb2: "bg-indigo-400/20 dark:bg-sky-600/15",
+          border: "border-indigo-500/20 dark:border-indigo-500/15",
+          pill: "bg-indigo-500/15 dark:bg-gradient-to-r dark:from-indigo-600/25 dark:to-sky-500/20 border-indigo-500/30 text-indigo-900 dark:text-indigo-200",
+        };
+      case "sage":
+      default:
+        return {
+          wrapper: "bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-stone-100 dark:from-[#0d1612] dark:via-[#09100d] dark:to-[#050806]",
+          orb1: "bg-emerald-400/20 dark:bg-emerald-600/15",
+          orb2: "bg-teal-400/20 dark:bg-teal-600/15",
+          border: "border-emerald-500/20 dark:border-emerald-500/15",
+          pill: "bg-emerald-500/15 dark:bg-gradient-to-r dark:from-emerald-600/25 dark:to-teal-500/20 border-emerald-500/30 text-emerald-900 dark:text-emerald-200",
+        };
+    }
+  };
+
+  const themeStyle = getThemeClasses();
+  const currentPlayingTrack = AMBIENT_SOUNDS.find((s) => s.id === activeAudioTrack);
+
   return (
-    <div className="relative h-dvh w-full overflow-hidden p-2 sm:p-2.5 gap-2 sm:gap-2.5 flex flex-col md:flex-row bg-background dark:bg-black text-foreground antialiased selection:bg-emerald-500/30 font-sans transition-colors duration-300">
+    <div className={cn("relative h-dvh w-full overflow-hidden p-1.5 sm:p-3.5 gap-1.5 sm:gap-3 flex flex-col text-foreground antialiased selection:bg-emerald-500/30 font-sans transition-colors duration-700", themeStyle.wrapper)}>
       {/* Netflix Cinematic Intro Overlay */}
       {showNetflixTransition && (
         <NetflixTransition onComplete={() => setShowNetflixTransition(false)} />
       )}
 
-      {/* Main UI - Hidden while Netflix intro is running, fades in smoothly when done */}
+      {/* Main Sanctuary UI */}
       <div
         className={cn(
-          "flex flex-col md:flex-row w-full h-full flex-1 gap-2 sm:gap-2.5 overflow-hidden transition-opacity duration-500",
+          "flex flex-col w-full h-full flex-1 gap-1.5 sm:gap-3 overflow-hidden transition-opacity duration-700",
           showNetflixTransition ? "opacity-0 pointer-events-none invisible" : "opacity-100 visible"
         )}
       >
-        {/* Floating Animated Bio-Luminescent Orbs */}
-        <div className="fixed top-[-10%] left-[-5%] size-[550px] bg-emerald-400/20 dark:bg-emerald-600/15 rounded-full blur-[140px] pointer-events-none animate-pulse" />
-        <div className="fixed bottom-[-10%] right-[-5%] size-[500px] bg-teal-400/20 dark:bg-teal-500/15 rounded-full blur-[140px] pointer-events-none animate-pulse" />
+        {/* Soft Fluid Bio-Luminescent Ambient Orbs */}
+        <div className={cn("fixed top-[-10%] left-[-5%] size-[650px] rounded-full blur-[160px] pointer-events-none transition-colors duration-1000 animate-pulse", themeStyle.orb1)} />
+        <div className={cn("fixed bottom-[-10%] right-[-5%] size-[600px] rounded-full blur-[160px] pointer-events-none transition-colors duration-1000 animate-pulse", themeStyle.orb2)} />
 
-        {/* Desktop Standalone Zen Sidebar */}
-        <aside className="hidden md:flex w-64 shrink-0 glass-surface border border-emerald-500/20 rounded-2xl p-3 flex-col justify-between gap-4 backdrop-blur-2xl z-20 h-full overflow-hidden transition-colors duration-300 shadow-xs">
-          <div className="flex flex-col gap-4">
-            {/* Top Brand Logo & Return Button */}
-            <div className="flex flex-col gap-2.5">
-              <Link href="/" onClick={handleReturnToChartLab}>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full justify-start gap-2 rounded-xl px-3 py-2 text-xs font-extrabold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 transition-all duration-300 hover:scale-[1.02] shadow-xs"
+        {/* Multi-Screen Adaptive Topbar Header */}
+        <header className={cn("glass-surface border rounded-2xl sm:rounded-3xl p-2 sm:px-3.5 sm:py-2.5 flex flex-col md:flex-row items-center justify-between gap-2 backdrop-blur-3xl shrink-0 shadow-xs transition-colors duration-300 z-20", themeStyle.border)}>
+          
+          {/* Row 1: Brand & Right Controls (on Mobile) / Integrated Left (on Desktop) */}
+          <div className="flex items-center justify-between w-full md:w-auto gap-2 shrink-0">
+            {/* Left: Standardized Return to Chart Lab Button & Standardized Space Brand Badge */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <ReturnToChartLabButton />
+              <div className="h-4 w-px bg-border/40" />
+              <SpaceBrandBadge space="zen" />
+            </div>
+
+            {/* Right Controls for Mobile/Tablet (< md viewport) */}
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              {currentPlayingTrack && (
+                <button
+                  type="button"
+                  onClick={() => setIsSettingsOpen(true)}
+                  className="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold cursor-pointer"
+                  title="Soundscape đang phát"
                 >
-                  <ArrowLeftIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <CandlestickChartIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>Chart Lab</span>
-                </Button>
-              </Link>
+                  <Volume2Icon className="size-3 animate-pulse text-emerald-500" />
+                  <span>{currentPlayingTrack.emoji}</span>
+                </button>
+              )}
 
-              <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-black/40 border border-emerald-500/20">
-                <div className="size-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.3)] shrink-0">
-                  <Flower2Icon className="size-4 animate-spin-slow" />
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="font-extrabold text-[11px] tracking-wider uppercase text-slate-900 dark:text-emerald-100 truncate">
-                    ZEN SANCTUARY
-                  </span>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-medium">Không Gian Thư Giãn</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Navigation Items */}
-            <nav className="flex flex-col gap-1" aria-label="Zen Space Sidebar">
-              {ZEN_SIDEBAR_ITEMS.map((item) => {
-                const active = activeTab === item.id;
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={cn(
-                      "group relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-all duration-300 cursor-pointer touch-manipulation",
-                      active
-                        ? "text-slate-900 dark:text-white font-bold"
-                        : "text-slate-600 dark:text-muted-foreground hover:text-slate-900 dark:hover:text-foreground hover:bg-slate-200/50 dark:hover:bg-white/5"
-                    )}
-                  >
-                    {active && (
-                      <motion.div
-                        layoutId="activeZenSidebarPill"
-                        className="absolute inset-0 rounded-xl bg-emerald-500/15 dark:bg-gradient-to-r dark:from-emerald-600/30 dark:via-teal-500/25 dark:to-emerald-600/20 border border-emerald-500/30 dark:border-emerald-400/40 shadow-xs dark:shadow-[0_0_20px_rgba(16,185,129,0.3)]"
-                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                      />
-                    )}
-                    {active && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-0.5 rounded-r-full bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_#10b981] z-10" />
-                    )}
-                    <Icon className={cn("size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110", active ? "text-emerald-600 dark:text-emerald-400 scale-110" : item.color)} />
-                    <div className="flex flex-col min-w-0 relative z-10">
-                      <span className="text-xs font-extrabold tracking-wide truncate">{item.label}</span>
-                      <span className="text-[10px] text-slate-500 dark:text-emerald-100/50 font-normal truncate">{item.sublabel}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Bottom Trader Wellness Quote */}
-          <div className="p-3 rounded-xl bg-emerald-50/90 dark:bg-black/60 border border-emerald-500/20 flex flex-col gap-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              <SmileIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Trader Wellness Tip</span>
-            </div>
-            <p className="text-[10px] text-slate-700 dark:text-muted-foreground leading-relaxed italic">
-              &quot;Tâm trí tĩnh lặng và cơ thể khỏe mạnh là chìa khóa duy trì kỷ luật giao dịch dài hạn.&quot;
-            </p>
-          </div>
-        </aside>
-
-        {/* Mobile Top Header & Horizontal Scroll Navigation Bar */}
-        <div className="md:hidden glass-surface border border-emerald-500/20 rounded-xl backdrop-blur-2xl flex flex-col overflow-hidden shrink-0">
-          <div className="flex items-center justify-between px-3 py-2 border-b border-emerald-500/10 gap-2">
-            <Link href="/" onClick={handleReturnToChartLab}>
+              {/* Minimal Icon-Only Settings Button */}
               <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 gap-1.5 px-2.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 rounded-lg"
+                onClick={() => setIsSettingsOpen(true)}
+                variant="outline"
+                size="icon"
+                className={cn(
+                  "size-8 rounded-xl border transition-all duration-300 cursor-pointer shadow-xs shrink-0",
+                  isSettingsOpen || activeAudioTrack
+                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                    : "bg-background/60 border-border/50 text-foreground"
+                )}
+                title="Cài Đặt & Soundscape"
               >
-                <ArrowLeftIcon className="size-3.5" />
-                <span>Chart Lab</span>
+                <SlidersHorizontalIcon className="size-3.5 text-emerald-500" />
               </Button>
-            </Link>
 
-            <div className="flex items-center gap-2">
-              <Flower2Icon className="size-4 text-emerald-400 animate-spin-slow" />
-              <span className="font-extrabold text-xs tracking-wider uppercase text-slate-900 dark:text-emerald-100">
-                ZEN
-              </span>
+              <ThemeToggle />
             </div>
-
-            <ThemeToggle />
           </div>
 
-          {/* Mobile Compact Horizontal Scroll Tabs */}
-          <nav className="flex items-center gap-1.5 overflow-x-auto px-3 py-2 scrollbar-none touch-pan-x">
-            {ZEN_SIDEBAR_ITEMS.map((item) => {
+          {/* Center: Main Segmented Navigation Tab Pills */}
+          <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5 px-0.5 bg-background/40 dark:bg-black/30 border border-border/30 rounded-xl sm:rounded-2xl backdrop-blur-xl touch-pan-x w-full md:w-auto shrink-0" aria-label="Zen Space Navigation">
+            {ZEN_NAV_ITEMS.map((item) => {
               const active = activeTab === item.id;
               const Icon = item.icon;
               return (
@@ -182,51 +180,72 @@ export function ZenPage() {
                   type="button"
                   onClick={() => setActiveTab(item.id)}
                   className={cn(
-                    "flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-all duration-200 cursor-pointer touch-manipulation",
+                    "group relative flex items-center justify-center gap-1.5 rounded-lg sm:rounded-xl px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 flex-1 md:flex-none touch-manipulation",
                     active
-                      ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 shadow-xs"
-                      : "text-slate-600 dark:text-muted-foreground hover:text-foreground bg-slate-100 dark:bg-white/5 border border-transparent"
+                      ? "text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
                   )}
                 >
-                  <Icon className={cn("size-3.5 shrink-0", active ? "text-emerald-500" : item.color)} />
-                  <span className="whitespace-nowrap">{item.label}</span>
+                  {active && (
+                    <motion.div
+                      layoutId="activeZenTopPill"
+                      className={cn("absolute inset-0 rounded-lg sm:rounded-xl border backdrop-blur-md shadow-xs", themeStyle.pill)}
+                      transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                    />
+                  )}
+                  <Icon className={cn("size-3.5 sm:size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110", active ? "scale-110" : item.color)} />
+                  <span className="relative z-10 hidden lg:inline">{item.fullLabel}</span>
+                  <span className="relative z-10 lg:hidden">{item.shortLabel}</span>
                 </button>
               );
             })}
           </nav>
-        </div>
 
-        {/* Main Sanctuary Content Area */}
-        <main className="flex-1 flex flex-col min-w-0 min-h-0 relative z-10 gap-2 sm:gap-2.5">
-          {/* Desktop Topbar Header */}
-          <header className="hidden md:flex shrink-0 glass-surface border border-emerald-500/20 rounded-2xl px-4 py-2 backdrop-blur-2xl items-center justify-between gap-4 shadow-xs transition-colors duration-300">
-            <div className="flex items-center gap-2.5">
-              <div className="size-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                <activeItem.icon className="size-3.5" />
-              </div>
-              <div className="flex flex-col">
-                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">{activeItem.label}</h2>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-semibold leading-tight">{activeItem.sublabel}</span>
-              </div>
-            </div>
+          {/* Right: Sound Active Indicator & Minimal Icon-Only Settings Button (Desktop ≥ md) */}
+          <div className="hidden md:flex items-center gap-2 shrink-0">
+            {currentPlayingTrack && (
+              <button
+                type="button"
+                onClick={() => setIsSettingsOpen(true)}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-bold transition-all duration-300 hover:scale-105 cursor-pointer"
+                title="Đang phát soundscape tự nhiên — Chạm để tùy chỉnh"
+              >
+                <Volume2Icon className="size-3.5 animate-pulse text-emerald-500" />
+                <span>{currentPlayingTrack.emoji} {currentPlayingTrack.label}</span>
+              </button>
+            )}
 
-            <div className="flex items-center gap-2.5">
-              <div className="inline-flex items-center rounded-full border border-emerald-500/20 bg-slate-100/80 dark:bg-black/40 px-3 py-1 text-xs shadow-inner backdrop-blur-md text-slate-800 dark:text-foreground">
-                {mounted ? <DualClock variant="topbar" live /> : <span className="text-xs text-muted-foreground">00:00 UTC</span>}
-              </div>
-              <ThemeToggle />
-            </div>
-          </header>
+            {/* Minimal Icon-Only Settings Button */}
+            <Button
+              onClick={() => setIsSettingsOpen(true)}
+              variant="outline"
+              size="icon"
+              className={cn(
+                "size-8 sm:size-9 rounded-xl sm:rounded-2xl border transition-all duration-300 cursor-pointer shadow-xs shrink-0",
+                isSettingsOpen || activeAudioTrack
+                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                  : "bg-background/60 border-border/50 text-foreground"
+              )}
+              title="Cài Đặt & Soundscape"
+            >
+              <SlidersHorizontalIcon className="size-4 text-emerald-500" />
+            </Button>
 
-          {/* Content Body Workspace — NO SCROLL on page level; sections use h-full + internal scroll if needed */}
-          <div className="glass-surface border border-emerald-500/15 rounded-2xl flex-1 min-h-0 overflow-hidden p-3 sm:p-3.5">
+            <ThemeToggle />
+          </div>
+
+        </header>
+
+        {/* Main Content Workspace */}
+        <main className="flex-1 flex flex-col min-w-0 min-h-0 relative z-10">
+          <div className={cn("glass-surface border rounded-2xl sm:rounded-3xl flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 transition-colors duration-300 shadow-sm backdrop-blur-3xl scrollbar-none", themeStyle.border)}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2, ease: "easeInOut" }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: "easeInOut" }}
                 className="w-full h-full"
               >
                 {activeTab === "breath" && <BreathworkSection />}
@@ -237,7 +256,181 @@ export function ZenPage() {
             </AnimatePresence>
           </div>
         </main>
+
       </div>
+
+      {/* Floating Settings Sidebar (Sheet / Drawer Overlay) */}
+      <AnimatePresence>
+        {isSettingsOpen && (
+          <>
+            {/* Backdrop Blur Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              onClick={() => setIsSettingsOpen(false)}
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 cursor-pointer"
+            />
+
+            {/* Floating Glass Sidebar Panel */}
+            <motion.aside
+              initial={{ x: "100%", opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: "100%", opacity: 0 }}
+              transition={{ type: "spring", stiffness: 350, damping: 30 }}
+              className="fixed top-2 bottom-2 right-2 w-[340px] sm:w-[380px] max-w-[calc(100vw-16px)] glass-surface border border-emerald-500/20 rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 backdrop-blur-3xl z-50 shadow-2xl overflow-y-auto"
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-border/30 pb-3.5 shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-9 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shadow-inner">
+                    <SlidersHorizontalIcon className="size-4" />
+                  </div>
+                  <div className="flex flex-col">
+                    <h3 className="text-sm font-bold text-foreground">Cài Đặt Zen & Soundscape</h3>
+                    <span className="text-[11px] text-muted-foreground">Tùy chỉnh không gian an yên của bạn</span>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={() => setIsSettingsOpen(false)}
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 rounded-xl text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <XIcon className="size-4" />
+                </Button>
+              </div>
+
+              {/* Main Settings Sections */}
+              <div className="flex flex-col gap-5 flex-1 overflow-y-auto pr-1">
+                {/* 1. Ambient Soundscape Section */}
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                      <Volume2Icon className="size-3.5 text-emerald-500" />
+                      <span>Âm Thanh Tự Nhiên (Ambient)</span>
+                    </span>
+                    {activeAudioTrack && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleAudio(activeAudioTrack)}
+                        className="text-[10px] text-rose-500 hover:underline font-semibold cursor-pointer"
+                      >
+                        Tắt âm thanh
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    {AMBIENT_SOUNDS.map((snd) => {
+                      const isPlaying = activeAudioTrack === snd.id;
+                      return (
+                        <button
+                          key={snd.id}
+                          type="button"
+                          onClick={() => handleToggleAudio(snd.id)}
+                          className={cn(
+                            "flex items-center justify-between p-2.5 rounded-2xl border text-left transition-all duration-200 cursor-pointer touch-manipulation",
+                            isPlaying
+                              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-200 shadow-xs"
+                              : "bg-background/40 border-border/40 hover:bg-background/80 hover:border-emerald-500/25"
+                          )}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="text-lg">{snd.emoji}</span>
+                            <div className="flex flex-col min-w-0">
+                              <span className="text-xs font-bold leading-tight">{snd.label}</span>
+                              <span className="text-[10px] text-muted-foreground leading-tight">{snd.desc}</span>
+                            </div>
+                          </div>
+
+                          {isPlaying ? (
+                            <span className="size-6 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                              <CheckIcon className="size-3.5" />
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-muted-foreground font-semibold px-2 py-0.5 rounded-lg border border-border/40">
+                              Phát
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Volume Slider */}
+                  <div className="p-3 rounded-2xl bg-muted/40 border border-border/30 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
+                      <span>Âm lượng Soundscape:</span>
+                      <span className="font-mono text-emerald-600 dark:text-emerald-400">{Math.round(audioVolume * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={audioVolume}
+                      onChange={handleVolumeChange}
+                      className="w-full h-1.5 accent-emerald-500 cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                {/* 2. Vibe Theme Selector */}
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <PaletteIcon className="size-3.5 text-emerald-500" />
+                    <span>Tông Màu Vibe Không Gian</span>
+                  </span>
+
+                  <div className="grid grid-cols-1 gap-2">
+                    {[
+                      { id: "sage", name: "🌿 Rừng Sương (Sage)", desc: "Xanh lá mát mẻ & dịu êm" },
+                      { id: "sunset", name: "🌅 Hoàng Hôn (Sunset)", desc: "Tông hổ phách ấm áp" },
+                      { id: "midnight", name: "🌌 Đêm Tĩnh Lặng (Midnight)", desc: "Xanh chàm đắm chìm" },
+                    ].map((t) => {
+                      const selected = zenTheme === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setZenTheme(t.id as ZenTheme)}
+                          className={cn(
+                            "flex items-center justify-between p-2.5 rounded-2xl border text-left transition-all duration-200 cursor-pointer",
+                            selected
+                              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-200 shadow-xs"
+                              : "bg-background/40 border-border/40 hover:bg-background/80"
+                          )}
+                        >
+                          <div className="flex flex-col">
+                            <span className="text-xs font-bold">{t.name}</span>
+                            <span className="text-[10px] text-muted-foreground">{t.desc}</span>
+                          </div>
+
+                          {selected && <CheckIcon className="size-4 text-emerald-500" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer Quote */}
+              <div className="p-3 rounded-2xl bg-emerald-500/5 border border-emerald-500/15 flex flex-col gap-1 shrink-0">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  <SmileIcon className="size-3.5 text-emerald-500" />
+                  <span>Lời nhắn Zen</span>
+                </div>
+                <p className="text-[10px] text-muted-foreground italic leading-relaxed">
+                  &quot;Tận hưởng từng nhịp thở chậm. Sự bình an luôn bắt đầu từ bên trong.&quot;
+                </p>
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
