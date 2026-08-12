@@ -46,6 +46,19 @@ describe("computeChartRange", () => {
     assert.ok(range.max > 4700, `max ${range.max} must cover TP`);
   });
 
+  it("ignores zero or extreme outlier levels that would squish candle zoom", () => {
+    const bars = makeBars(50, 2690); // ~2682..2720 range (e.g. XAUUSD)
+    const range = computeChartRange(bars, {
+      type: "BUY",
+      openPrice: 0,
+      sl: 0,
+      tp: 0,
+    });
+    // Range should remain tight around bars (~2680..2720), not collapse to 0
+    assert.ok(range.min > 2600, `min ${range.min} must not be collapsed by 0 price level`);
+    assert.ok(range.max < 2800, `max ${range.max} must remain tight around bars`);
+  });
+
   it("handles flat/empty data without NaN", () => {
     const range = computeChartRange([], {
       type: "SELL",
@@ -96,7 +109,7 @@ describe("buildPositionChartSvg", () => {
 
   it("draws candles with the symbol badge and header", () => {
     assert.match(svg, />XAUUSD</);
-    assert.match(svg, /BUY · LONG/);
+    assert.match(svg, />LONG</);
     assert.match(svg, /0.5 LOT/);
     assert.match(svg, /#1049281/);
     assert.match(svg, /M15/);
@@ -116,9 +129,15 @@ describe("buildPositionChartSvg", () => {
       if (!m) continue;
       maxRight = Math.max(maxRight, Number(m[1]) + Number(m[2]));
     }
-    // candle area ends at CHART_WIDTH - padR(64) - labelZone(232) = 1304;
+    // candle area ends at CHART_WIDTH(1600) - padR(64) - labelZone(320) = 1216;
     // allow 8px slack so the last candle is never covered by level labels
-    assert.ok(maxRight <= 1312, `candles must not enter the label zone (max right edge ${maxRight})`);
+    assert.ok(maxRight <= 1224, `candles must not enter the expanded label zone (max right edge ${maxRight})`);
+  });
+
+  it("draws an entry candle marker and starts level lines from entry candle", () => {
+    assert.match(svg, /ENTRY 4402.23/);
+    assert.match(svg, />▲</);
+    assert.match(svg, /<circle cx="[\d.]+" cy="[\d.]+" r="4"/);
   });
 
   it("skips the NOW line when no currentPrice is given", () => {
@@ -128,7 +147,7 @@ describe("buildPositionChartSvg", () => {
       position: { type: "SELL", openPrice: 1.089, sl: 1.094, tp: 1.082 },
     });
     assert.doesNotMatch(noNow, /NOW /);
-    assert.match(noNow, /SELL · SHORT/);
+    assert.match(noNow, />SHORT</);
   });
 
   it("escapes symbol/ticket HTML entities", () => {
@@ -139,5 +158,31 @@ describe("buildPositionChartSvg", () => {
     });
     assert.doesNotMatch(weird, /<XAU>/);
     assert.match(weird, /&lt;XAU&gt;&amp;/);
+  });
+
+  it("prevents NOW label from overlapping ENTRY label when prices are close", () => {
+    const overlapping = buildPositionChartSvg({
+      bars: makeBars(30),
+      symbol: "XAUUSD.x",
+      position: {
+        type: "BUY",
+        openPrice: 4406.3,
+        currentPrice: 4404.9, // close to entry price (only 1.4 pts apart)
+        sl: 4396.3,
+        tp: 4436.3,
+      },
+    });
+    assert.match(overlapping, /ENTRY 4406.3/);
+    assert.match(overlapping, /NOW 4404.9/);
+
+    // Extract Y positions of label backing rects to verify vertical separation >= 36px
+    const rectYs = [...overlapping.matchAll(/<rect [^>]*y="([\d.]+)" [^>]*height="34"/g)].map((m) =>
+      parseFloat(m[1]!)
+    );
+    rectYs.sort((a, b) => a - b);
+    for (let i = 1; i < rectYs.length; i++) {
+      const diff = rectYs[i]! - rectYs[i - 1]!;
+      assert.ok(diff >= 35.9, `label vertical gap (${diff}px) must be >= 36px to avoid text overlap`);
+    }
   });
 });
