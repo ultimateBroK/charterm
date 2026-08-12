@@ -9,6 +9,7 @@ import {
   analyzePriceAction,
   type PriceActionAnalysis,
 } from "@/lib/forex/price-action";
+import { evaluateShortTermTrend } from "@/lib/signals/short-term";
 import type { Locale } from "@/lib/i18n/locale";
 
 import type { DeskSeriesIndicators } from "./types";

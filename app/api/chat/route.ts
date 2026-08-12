@@ -41,6 +41,7 @@ import { resolveForexSymbol } from "@/lib/forex/instruments";
 import { fetchForexSeries } from "@/lib/forex/series-fetcher";
 import { analyzePriceAction } from "@/lib/forex/price-action";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
+import { evaluateShortTermTrend } from "@/lib/signals/short-term";
 
 export const maxDuration = 90;
 
@@ -116,13 +117,16 @@ async function buildLivePriceSnapshot(userMessageText: string): Promise<string> 
     const decimals = resolvedSymbol.includes("JPY") || resolvedSymbol.includes("XAU") ? 2 : 5;
 
     const pa = analyzePriceAction(bars, decimals);
+    const stTrend = evaluateShortTermTrend(bars, "m15", decimals);
 
-    return `\n\n[REAL-TIME PRICE ACTION SNAPSHOT - ${resolvedSymbol}]\n` +
+    return `\n\n[REAL-TIME PRICE ACTION & SHORT-TERM TREND SNAPSHOT - ${resolvedSymbol}]\n` +
       `- Giá hiện tại (Close M15 mới nhất): ${lastBar.close.toFixed(decimals)}\n` +
       `- Biến độ nến M15 gần nhất: Open=${lastBar.open.toFixed(decimals)}, High=${lastBar.high.toFixed(decimals)}, Low=${lastBar.low.toFixed(decimals)}, Close=${lastBar.close.toFixed(decimals)}\n` +
       `- Cực trị trong chuỗi nến gần nhất: High cao nhất=${highestHigh.toFixed(decimals)}, Low thấp nhất=${lowestLow.toFixed(decimals)}\n` +
+      `- Đánh giá xu hướng ngắn hạn M15: ${stTrend.summaryVi}\n` +
+      `- Động lượng M15: RSI=${stTrend.momentum.rsiFast.toFixed(1)} (${stTrend.momentum.rsiSlope}), MACD=${stTrend.momentum.macdCross}, EMA Stack=${stTrend.emaAlignment}\n` +
       `- Mô hình & Cấu trúc Price Action: ${pa ? pa.summaryVi : "Chưa rõ"}\n` +
-      `- HƯỚNG DẪN AI: Khi đánh giá kế hoạch giao dịch (Buy/Sell, Entry, TP, SL) cho ${resolvedSymbol}, BẮT BUỘC so sánh các mốc giá trong kế hoạch với Giá hiện tại (${lastBar.close.toFixed(decimals)}) và các cực trị High (${highestHigh.toFixed(decimals)}) / Low (${lowestLow.toFixed(decimals)}). Nếu giá đã chạy qua vùng Entry hoặc chạm TP/SL trong chuỗi nến gần nhất, phải thông báo rõ kế hoạch đã đóng/qua điểm vào, KHÔNG được tư vấn chờ giá về điểm cũ nếu cấu trúc đã bị phá vỡ.`;
+      `- HƯỚNG DẪN AI: Khi đánh giá kế hoạch giao dịch (Buy/Sell, Entry, TP, SL) cho ${resolvedSymbol}, BẮT BUỘC kết hợp Đánh giá xu hướng ngắn hạn M15 ở trên và so sánh các mốc giá với Giá hiện tại (${lastBar.close.toFixed(decimals)}). Nếu giá đã chạy qua vùng Entry hoặc chạm TP/SL trong chuỗi nến gần nhất, phải thông báo rõ kế hoạch đã đóng/qua điểm vào, KHÔNG được tư vấn chờ giá về điểm cũ nếu cấu trúc đã bị phá vỡ.`;
   } catch (err) {
     console.warn(`[chat] buildLivePriceSnapshot error for ${resolvedSymbol}:`, err);
     return "";
