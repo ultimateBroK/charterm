@@ -375,6 +375,15 @@ export type Messages = {
     tgDirectTradeFail: string;
     tgSnapshotSuccess: string;
     tgSnapshotFail: string;
+    tgChartSectionTitle: string;
+    tgTestChartBtn: string;
+    tgTestChartLoading: string;
+    tgSendPositionChartsBtn: string;
+    tgSendPositionChartsLoading: string;
+    tgSendDemoPositionChartsBtn: string;
+    tgChartSuccess: string;
+    tgChartFail: string;
+    tgShowPositionChart: string;
     tgSectionEvents: string;
     tgNotifyOpening: string;
     tgNotifyClosing: string;
@@ -1110,6 +1119,15 @@ const en: Messages = {
     tgDirectTradeFail: "Failed to push direct trade alerts.",
     tgSnapshotSuccess: "Full account snapshot sent to Telegram!",
     tgSnapshotFail: "Failed to send account snapshot.",
+    tgChartSectionTitle: "Position Chart Image",
+    tgTestChartBtn: "Test Chart Image (Demo)",
+    tgTestChartLoading: "Rendering chart...",
+    tgSendPositionChartsBtn: "Push Real Positions (MT5 MCP)",
+    tgSendPositionChartsLoading: "Rendering real positions...",
+    tgSendDemoPositionChartsBtn: "Demo Push Positions",
+    tgChartSuccess: "Position chart image sent to Telegram!",
+    tgChartFail: "Failed to send position chart image.",
+    tgShowPositionChart: "Send chart image with trade entry (TP/SL drawn)",
     tgSectionEvents: "Event Notification Toggles",
     tgNotifyOpening: "Notify on trade opening",
     tgNotifyClosing: "Notify on trade closing",
@@ -1851,6 +1869,15 @@ const vi: Messages = {
     tgDirectTradeFail: "Gửi thông báo vị thế thất bại.",
     tgSnapshotSuccess: "Đã gửi báo cáo nhanh tài khoản tới Telegram!",
     tgSnapshotFail: "Gửi báo cáo nhanh thất bại.",
+    tgChartSectionTitle: "Ảnh Chart Vị Thế",
+    tgTestChartBtn: "Test Ảnh Chart (Demo)",
+    tgTestChartLoading: "Đang vẽ chart...",
+    tgSendPositionChartsBtn: "Bắn Vị Thế Thật (MT5 MCP)",
+    tgSendPositionChartsLoading: "Đang vẽ vị thế thật...",
+    tgSendDemoPositionChartsBtn: "Demo Bắn Vị Thế",
+    tgChartSuccess: "Đã gửi ảnh chart vị thế tới Telegram!",
+    tgChartFail: "Gửi ảnh chart vị thế thất bại.",
+    tgShowPositionChart: "Gửi kèm ảnh chart khi vào lệnh (vẽ TP/SL)",
     tgSectionEvents: "Tùy Chọn Thông Báo Sự Kiện",
     tgNotifyOpening: "Thông báo khi mở vị thế mới",
     tgNotifyClosing: "Thông báo khi đóng vị thế",

@@ -14,6 +14,9 @@ import {
   Trash2Icon,
   ZapIcon,
   CheckSquareIcon,
+  ImageIcon,
+  SendHorizonalIcon,
+  FlaskConicalIcon,
 } from "lucide-react";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
@@ -43,6 +46,9 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     language: (locale as "vi" | "en") || "vi",
   });
   const [testLoading, setTestLoading] = useState(false);
+  const [chartLoading, setChartLoading] = useState(false);
+  const [realPosLoading, setRealPosLoading] = useState(false);
+  const [demoPosLoading, setDemoPosLoading] = useState(false);
   const [testMode, setTestMode] = useState<"ping" | "direct" | "positions" | "snapshot">("ping");
   const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
   const [initializedSelected, setInitializedSelected] = useState(false);
@@ -187,6 +193,55 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       });
     } finally {
       setTestLoading(false);
+    }
+  };
+
+  /** Demo: render ONE position chart image (real klines + demo position). */
+  const handleTestChart = async () => {
+    setChartLoading(true);
+    setStatusMessage(null);
+    try {
+      const targetChatIds = selectedChannels.length > 0 ? selectedChannels : validChatIds;
+      const res = await fetch("/api/telegram/test-chart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config, targetChatIds }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatusMessage({ type: "success", text: data.message || m.tgChartSuccess });
+      } else {
+        setStatusMessage({ type: "error", text: data.error || m.tgChartFail });
+      }
+    } catch (err: any) {
+      setStatusMessage({ type: "error", text: err?.message || m.tgChartFail });
+    } finally {
+      setChartLoading(false);
+    }
+  };
+
+  /** Push position-status charts for REAL MT5 MCP orders (or demo). */
+  const handleSendPositionCharts = async (demo: boolean) => {
+    const setLoading = demo ? setDemoPosLoading : setRealPosLoading;
+    setLoading(true);
+    setStatusMessage(null);
+    try {
+      const targetChatIds = selectedChannels.length > 0 ? selectedChannels : validChatIds;
+      const res = await fetch("/api/telegram/send-position-charts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config, targetChatIds, demo }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatusMessage({ type: "success", text: data.message || m.tgChartSuccess });
+      } else {
+        setStatusMessage({ type: "error", text: data.error || m.tgChartFail });
+      }
+    } catch (err: any) {
+      setStatusMessage({ type: "error", text: err?.message || m.tgChartFail });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -370,6 +425,51 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
         </button>
       </div>
 
+      {/* Position Chart Image Actions */}
+      <div className="mt-4 p-3.5 rounded-xl border border-border/40 bg-card/40">
+        <div className="flex items-center gap-2 mb-2.5">
+          <ImageIcon className="size-4 text-emerald-400" />
+          <span className="text-xs font-bold text-foreground">{m.tgChartSectionTitle}</span>
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold uppercase border border-emerald-500/20">
+            {isVi ? "Nền đen · TP/SL trên chart" : "Black theme · TP/SL drawn"}
+          </span>
+        </div>
+        <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+          {isVi
+            ? "Ảnh chart nến đen tuyền kèm đường ENTRY / TP / SL. Tự động gửi kèm khi vào lệnh có đủ TP+SL; nếu lệnh vào chưa có TP/SL, ảnh sẽ được đẩy ngay khi bạn bổ sung. Ảnh demo vẽ bằng nến thật (Gate / MetaTrader MCP)."
+            : "Pure-black candlestick chart with ENTRY / TP / SL levels. Auto-sent with the trade-opened alert once both TP+SL exist; if the position opened without levels, the image is pushed the moment you add them. Demo images use REAL klines (Gate / MetaTrader MCP)."}
+        </p>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <button
+            type="button"
+            onClick={handleTestChart}
+            disabled={chartLoading || !config.botToken || !hasValidChatId}
+            className="h-9 px-3.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-sm cursor-pointer flex-1"
+          >
+            <ImageIcon className={cn("size-3.5", chartLoading && "animate-pulse")} />
+            <span>{chartLoading ? m.tgTestChartLoading : m.tgTestChartBtn}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSendPositionCharts(false)}
+            disabled={realPosLoading || !config.botToken || !hasValidChatId}
+            className="h-9 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-sm cursor-pointer flex-1"
+          >
+            <SendHorizonalIcon className={cn("size-3.5", realPosLoading && "animate-pulse")} />
+            <span>{realPosLoading ? m.tgSendPositionChartsLoading : m.tgSendPositionChartsBtn}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSendPositionCharts(true)}
+            disabled={demoPosLoading || !config.botToken || !hasValidChatId}
+            className="h-9 px-3.5 rounded-xl border border-border/50 bg-muted/20 hover:bg-muted/40 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer flex-1"
+          >
+            <FlaskConicalIcon className={cn("size-3.5", demoPosLoading && "animate-pulse")} />
+            <span>{demoPosLoading ? m.tgTestChartLoading : m.tgSendDemoPositionChartsBtn}</span>
+          </button>
+        </div>
+      </div>
+
       {/* Message Settings & Display Options - Clean Grouped Container */}
       <div className="mt-6 space-y-4">
         <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -480,6 +580,11 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                 label={m.tgShowEmoji}
                 checked={config.showEmoji}
                 onChange={(val) => updateConfig("showEmoji", val)}
+              />
+              <ToggleRow
+                label={m.tgShowPositionChart}
+                checked={config.showPositionChart !== false}
+                onChange={(val) => updateConfig("showPositionChart", val)}
               />
             </div>
           </div>
