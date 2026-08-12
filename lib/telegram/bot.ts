@@ -190,25 +190,57 @@ export async function editTelegramMessage(
 
   try {
     const bot = new Bot(botToken);
-    await bot.api.editMessageText(chatId, messageId, text, { parse_mode: "HTML" });
-    return { success: true };
+    try {
+      await bot.api.editMessageText(chatId, messageId, text, { parse_mode: "HTML" });
+      return { success: true };
+    } catch (err: any) {
+      const errMsg = String(err?.message || err);
+      if (errMsg.includes("message is not modified")) {
+        return { success: true };
+      }
+      if (
+        errMsg.includes("there is no text in the message to edit") ||
+        errMsg.includes("no text")
+      ) {
+        await bot.api.editMessageCaption(chatId, messageId, {
+          caption: text,
+          parse_mode: "HTML",
+        });
+        return { success: true };
+      }
+      throw err;
+    }
   } catch (err: any) {
     const errMsg = String(err?.message || err);
-    if (errMsg.includes("message is not modified")) {
-      // Content is identical, edit is considered successful
+    if (
+      errMsg.includes("message is not modified") ||
+      errMsg.includes("caption is not modified")
+    ) {
       return { success: true };
     }
 
-    // Only fallback if HTML parsing actually failed — strip tags and retry
+    // Only fallback if HTML parsing failed — strip tags and retry
     try {
       const bot = new Bot(botToken);
-      const plainText = text.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
-      await bot.api.editMessageText(chatId, messageId, plainText);
+      const plainText = text
+        .replace(/<[^>]*>/g, "")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"');
+      try {
+        await bot.api.editMessageText(chatId, messageId, plainText);
+      } catch (e: any) {
+        await bot.api.editMessageCaption(chatId, messageId, { caption: plainText });
+      }
       return { success: true };
     } catch (fallbackErr: any) {
       return {
         success: false,
-        error: err?.message || fallbackErr?.message || "Telegram API editMessageText failed",
+        error:
+          err?.message ||
+          fallbackErr?.message ||
+          "Telegram API edit message failed",
       };
     }
   }

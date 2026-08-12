@@ -202,10 +202,10 @@ export async function processMt5WebhookPayload(
     chatIds: string[],
     pos: Mt5Position,
     needsDelay = false
-  ): Promise<boolean> => {
-    if (config.showPositionChart === false) return false;
-    if (pos.sl <= 0 || pos.tp <= 0) return false;
-    if (svcState.chartSentTickets.has(pos.ticket)) return false;
+  ): Promise<{ success: boolean; messageIdMap?: Map<string, number> }> => {
+    if (config.showPositionChart === false) return { success: false };
+    if (pos.sl <= 0 || pos.tp <= 0) return { success: false };
+    if (svcState.chartSentTickets.has(pos.ticket)) return { success: false };
 
     if (needsDelay) await sleep(1100);
 
@@ -232,22 +232,22 @@ export async function processMt5WebhookPayload(
         console.warn(
           `[MT5 Service] No price data for ${pos.symbol} — skipping chart image for #${pos.ticket}`
         );
-        return false;
+        return { success: false };
       }
       const caption = formatTradeOpenedMessage(config, pos);
       const res = await sendTelegramPhotoToAll(botToken, chatIds, png, caption);
       if (res.success) {
         svcState.chartSentTickets.add(pos.ticket);
-        return true;
+        return { success: true, messageIdMap: res.messageIdMap };
       }
       console.warn(
         `[MT5 Service] Chart photo send failed for #${pos.ticket}:`,
         res.errors?.join("; ")
       );
-      return false;
+      return { success: false };
     } catch (e) {
       console.error(`[MT5 Service] Chart render failed for #${pos.ticket}:`, e);
-      return false;
+      return { success: false };
     }
   };
 
@@ -302,23 +302,41 @@ export async function processMt5WebhookPayload(
 
         if (openedNotified > 0) await sleep(1100); // Rate-limit guard
         const msg = formatTradeOpenedMessage(telegramConfig, pos);
-        const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg);
 
-        if (res.success) {
-          if (!svcState.ticketMessageIdMap.has(pos.ticket)) {
-            svcState.ticketMessageIdMap.set(pos.ticket, new Map());
+        let sentPhoto = false;
+
+        // First attempt: try sending photo with caption if chart feature is enabled and TP & SL are present
+        if (telegramConfig.showPositionChart !== false && hasBothTpSl) {
+          const chartRes = await maybeSendPositionChart(telegramConfig, botToken, targetChatIds, pos, false);
+          if (chartRes.success) {
+            sentPhoto = true;
+            if (!svcState.ticketMessageIdMap.has(pos.ticket)) {
+              svcState.ticketMessageIdMap.set(pos.ticket, new Map());
+            }
+            const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket)!;
+            chartRes.messageIdMap?.forEach((msgId, cId) => {
+              ticketMap.set(cId, msgId);
+            });
+            svcState.notifiedOpeningTickets.add(pos.ticket);
+            openedNotified++;
           }
-          const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket)!;
-          res.messageIdMap.forEach((msgId, cId) => {
-            ticketMap.set(cId, msgId);
-          });
-          svcState.notifiedOpeningTickets.add(pos.ticket);
-          openedNotified++;
+        }
 
-          // Push the position chart photo (ENTRY / TP / SL on black candles).
-          // Only when both TP & SL exist — otherwise it goes out later the
-          // moment the user adds the missing level (SL/TP modification path).
-          await maybeSendPositionChart(telegramConfig, botToken, targetChatIds, pos, true);
+        // Fallback: send text-only message if photo was not sent (chart disabled, missing TP/SL, no market data, or photo error)
+        if (!sentPhoto) {
+          const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg);
+
+          if (res.success) {
+            if (!svcState.ticketMessageIdMap.has(pos.ticket)) {
+              svcState.ticketMessageIdMap.set(pos.ticket, new Map());
+            }
+            const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket)!;
+            res.messageIdMap.forEach((msgId, cId) => {
+              ticketMap.set(cId, msgId);
+            });
+            svcState.notifiedOpeningTickets.add(pos.ticket);
+            openedNotified++;
+          }
         }
       }
     }
