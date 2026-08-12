@@ -7,10 +7,13 @@ import type { Locale } from "./locale";
  */
 export type Messages = {
   nav: {
+    secSpaces: string;
     secMarket: string;
     secAnalytics: string;
     secTrading: string;
     secWorkspace: string;
+    blogSpace: string;
+    blog: string;
     overview: string;
     watchlist: string;
     analyze: string;
@@ -745,10 +748,13 @@ export type Messages = {
 
 const en: Messages = {
   nav: {
+    secSpaces: "Spaces & Blogs",
     secMarket: "Market Hub",
     secAnalytics: "Analytics",
     secTrading: "Trading System",
     secWorkspace: "Workspace & AI",
+    blogSpace: "Blog Space",
+    blog: "Blog & Discourse",
     overview: "Overview",
     watchlist: "Watchlist",
     analyze: "Analyze",
@@ -1498,10 +1504,13 @@ const en: Messages = {
 
 const vi: Messages = {
   nav: {
+    secSpaces: "Không gian & Blog",
     secMarket: "Thị trường",
     secAnalytics: "Phân tích",
     secTrading: "Giao dịch",
     secWorkspace: "AI & Ghi chép",
+    blogSpace: "Blog Space",
+    blog: "Bài viết & Bàn luận",
     overview: "Tổng quan",
     watchlist: "Danh mục",
     analyze: "Phân tích",
