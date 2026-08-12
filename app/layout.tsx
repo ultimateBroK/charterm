@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Roboto, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 
@@ -8,9 +8,8 @@ import { getBrand } from "@/lib/brand";
 
 import "./globals.css";
 
-const sansFont = Roboto({
+const sansFont = Inter({
   subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "500", "700", "900"],
   variable: "--font-sans",
   display: "swap",
   fallback: ["system-ui", "-apple-system", "sans-serif"],
