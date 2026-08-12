@@ -201,7 +201,7 @@ export function getTelegramChatIds(config: TelegramNotificationConfig): string[]
 /**
  * Format notification when a new position is opened.
  * Clearly distinguishes BUY (LONG) vs SELL (SHORT).
- * Uses animated emoji via <tg-emoji> with HTML parse_mode.
+ * Uses clean Telegram HTML tags, code snippets, and consistent single emoji headers.
  */
 export function formatTradeOpenedMessage(
   config: TelegramNotificationConfig,
@@ -210,65 +210,132 @@ export function formatTradeOpenedMessage(
   const isVi = config.language === "vi";
   const isBuy = position.type === "BUY";
   const typeText = isBuy ? "BUY (LONG)" : "SELL (SHORT)";
-
-  // Header emoji based on trade direction
-  const headerAnimEmoji = isBuy ? "📈 🚀" : "📉 🔥";
-  const typeCircle = isBuy ? "🟢" : "🔴";
+  const headerEmoji = isBuy ? "🟢" : "🔴";
 
   const headerText = isVi
-    ? `MỞ VỊ THẾ ${isBuy ? "MUA (LONG)" : "BÁN (SHORT)"}`
-    : `NEW ${typeText} TRADE OPENED`;
+    ? `${headerEmoji} THÔNG BÁO MỞ LỆNH MỚI`
+    : `${headerEmoji} NEW TRADE OPENED`;
 
   let lines: string[] = [];
-  lines.push(
-    `${config.showEmoji ? `${headerAnimEmoji} ` : ""}<b>${escapeHtml(headerText)}</b>`
-  );
-  lines.push(
-    `<b>Symbol:</b> ${escapeHtml(position.symbol)} | <b>Type:</b> ${typeCircle} <b>${escapeHtml(typeText)}</b>`
-  );
+  lines.push(`<b>${escapeHtml(headerText)}</b>`);
+  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
+  lines.push(`• <b>${isVi ? "Cặp tiền (Symbol)" : "Symbol"}:</b> <code>${escapeHtml(position.symbol)}</code>`);
+  lines.push(`• <b>${isVi ? "Loại lệnh" : "Type"}:</b> ${headerEmoji} <b>${escapeHtml(typeText)}</b>`);
 
   if (config.showVolume) {
-    lines.push(`<b>Volume:</b> ${escapeHtml(position.volume)} Lot`);
+    lines.push(`• <b>${isVi ? "Khối lượng" : "Volume"}:</b> <code>${escapeHtml(position.volume)} Lot</code>`);
   }
 
-  lines.push(`<b>Open Price:</b> ${escapeHtml(position.openPrice)}`);
+  lines.push(`• <b>${isVi ? "Giá mở lệnh" : "Entry Price"}:</b> <code>${escapeHtml(position.openPrice)}</code>`);
 
   if (config.showStopLoss) {
     const slText =
       position.sl > 0
-        ? escapeHtml(position.sl)
+        ? `<code>${escapeHtml(position.sl)}</code>`
         : `<i>${escapeHtml(isVi ? "Chưa đặt" : "None")}</i>`;
-    lines.push(`<b>Stop Loss:</b> ${slText}`);
+    lines.push(`• <b>${isVi ? "Cắt lỗ (SL)" : "Stop Loss"}:</b> ${slText}`);
   }
 
   if (config.showTakeProfit) {
     const tpText =
       position.tp > 0
-        ? escapeHtml(position.tp)
+        ? `<code>${escapeHtml(position.tp)}</code>`
         : `<i>${escapeHtml(isVi ? "Chưa đặt" : "None")}</i>`;
-    lines.push(`<b>Take Profit:</b> ${tpText}`);
+    lines.push(`• <b>${isVi ? "Chốt lãi (TP)" : "Take Profit"}:</b> ${tpText}`);
   }
 
   if (config.showTradeId) {
-    lines.push(`<b>Ticket ID:</b> #${escapeHtml(position.ticket)}`);
+    lines.push(`• <b>${isVi ? "Mã lệnh (Ticket)" : "Ticket ID"}:</b> <code>#${escapeHtml(position.ticket)}</code>`);
   }
 
   if (config.showComment && position.comment) {
-    lines.push(`<b>Comment:</b> ${escapeHtml(position.comment)}`);
+    lines.push(`• <b>${isVi ? "Ghi chú" : "Comment"}:</b> <i>${escapeHtml(position.comment)}</i>`);
   }
 
   const timeFormatted =
     config.useLocalTimezone !== false
       ? formatToLocalDateTime(position.openTime)
       : position.openTime;
-  lines.push(`<b>Open Time:</b> ${escapeHtml(timeFormatted)}`);
+  lines.push(`• <b>${isVi ? "Thời gian mở" : "Open Time"}:</b> <i>${escapeHtml(timeFormatted)}</i>`);
+  return lines.join("\n");
+}
+
+/**
+ * Format notification for manual position status chart dispatch caption.
+ */
+export function formatPositionStatusChartMessage(
+  config: TelegramNotificationConfig,
+  position: Mt5Position
+): string {
+  const isVi = config.language === "vi";
+  const isBuy = position.type === "BUY";
+  const typeText = isBuy ? "BUY (LONG)" : "SELL (SHORT)";
+  const typeCircle = isBuy ? "🟢" : "🔴";
+
+  const headerText = isVi
+    ? `📊 BÁO CÁO TRẠNG THÁI VỊ THẾ`
+    : `📊 POSITION STATUS REPORT`;
+
+  let lines: string[] = [];
+  lines.push(`<b>${escapeHtml(headerText)}</b>`);
+  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
+  lines.push(`• <b>${isVi ? "Cặp tiền" : "Symbol"}:</b> <code>${escapeHtml(position.symbol)}</code>`);
+  lines.push(`• <b>${isVi ? "Loại lệnh" : "Type"}:</b> ${typeCircle} <b>${escapeHtml(typeText)}</b>`);
+
+  if (config.showVolume) {
+    lines.push(`• <b>${isVi ? "Khối lượng" : "Volume"}:</b> <code>${escapeHtml(position.volume)} Lot</code>`);
+  }
+
+  lines.push(`• <b>${isVi ? "Giá mở (Entry)" : "Entry Price"}:</b> <code>${escapeHtml(position.openPrice)}</code>`);
+
+  if (position.currentPrice && position.currentPrice > 0) {
+    lines.push(`• <b>${isVi ? "Giá hiện tại" : "Current Price"}:</b> <code>${escapeHtml(position.currentPrice)}</code>`);
+  }
+
+  if (config.showStopLoss) {
+    const slText =
+      position.sl > 0
+        ? `<code>${escapeHtml(position.sl)}</code>`
+        : `<i>${escapeHtml(isVi ? "Chưa đặt" : "None")}</i>`;
+    lines.push(`• <b>${isVi ? "Cắt lỗ (SL)" : "Stop Loss"}:</b> ${slText}`);
+  }
+
+  if (config.showTakeProfit) {
+    const tpText =
+      position.tp > 0
+        ? `<code>${escapeHtml(position.tp)}</code>`
+        : `<i>${escapeHtml(isVi ? "Chưa đặt" : "None")}</i>`;
+    lines.push(`• <b>${isVi ? "Chốt lãi (TP)" : "Take Profit"}:</b> ${tpText}`);
+  }
+
+  if (position.profit !== undefined) {
+    const netPnl = (position.profit || 0) + (position.swap || 0) + (position.commission || 0);
+    const pnlSign = netPnl >= 0 ? "+" : "-";
+    const pnlEmoji = netPnl >= 0 ? "🟩" : "🟥";
+    lines.push(
+      `• <b>${isVi ? "Lợi nhuận (P/L)" : "Current P/L"}:</b> ${pnlEmoji} <b>${pnlSign}$${escapeHtml(Math.abs(netPnl).toFixed(2))} USD</b>`
+    );
+  }
+
+  if (config.showTradeId) {
+    lines.push(`• <b>${isVi ? "Mã lệnh (Ticket)" : "Ticket ID"}:</b> <code>#${escapeHtml(position.ticket)}</code>`);
+  }
+
+  if (config.showComment && position.comment) {
+    lines.push(`• <b>${isVi ? "Ghi chú" : "Comment"}:</b> <i>${escapeHtml(position.comment)}</i>`);
+  }
+
+  const timeFormatted =
+    config.useLocalTimezone !== false
+      ? formatToLocalDateTime(position.openTime)
+      : position.openTime;
+  lines.push(`• <b>${isVi ? "Thời gian mở" : "Open Time"}:</b> <i>${escapeHtml(timeFormatted)}</i>`);
   return lines.join("\n");
 }
 
 /**
  * Format notification when a position is closed.
- * Includes holding duration and account metrics.
- * Uses animated emoji via <tg-emoji> with HTML parse_mode.
+ * Distinguishes TakeProfit Hit, StopLoss Hit, and Manual Close with details & account metrics.
  */
 export function formatTradeClosedMessage(
   config: TelegramNotificationConfig,
@@ -283,44 +350,63 @@ export function formatTradeClosedMessage(
   const isWin = netProfit >= 0.005;
   const isBuy = trade.type === "BUY";
   const typeText = isBuy ? "BUY (LONG)" : "SELL (SHORT)";
-
-  // Result emoji based on outcome
-  const resultAnimEmoji = config.showEmoji
-    ? isBreakeven
-      ? "⚪ ⚖️ "
-      : isWin
-      ? "✅ 💰 "
-      : "❌ 🔻 "
-    : "";
-
-  const headerText = isBreakeven
-    ? isVi
-      ? "ĐÓNG VỊ THẾ - HÒA VỐN (BREAKEVEN) ⚖️"
-      : "TRADE CLOSED - BREAKEVEN ⚖️"
-    : isWin
-    ? isVi
-      ? "ĐÓNG VỊ THẾ - CHỐT LÃI (PROFIT) 🎉"
-      : "TRADE CLOSED - PROFIT (WIN) 🎉"
-    : isVi
-    ? "ĐÓNG VỊ THẾ - CẮT LỖ (LOSS) 🔻"
-    : "TRADE CLOSED - LOSS 🔻";
-
   const typeCircle = isBuy ? "🟢" : "🔴";
 
+  const commentLower = ("comment" in trade && trade.comment ? trade.comment : "").toLowerCase();
+  const closePrice = "closePrice" in trade ? (trade.closePrice || 0) : 0;
+  const tp = ("tp" in trade && typeof trade.tp === "number") ? trade.tp : 0;
+  const sl = ("sl" in trade && typeof trade.sl === "number") ? trade.sl : 0;
+
+  let closeReason: "TP" | "SL" | "MANUAL" = "MANUAL";
+  if (commentLower.includes("[tp]") || commentLower.includes("tp") || commentLower.includes("takeprofit")) {
+    closeReason = "TP";
+  } else if (commentLower.includes("[sl]") || commentLower.includes("sl") || commentLower.includes("stoploss") || commentLower.includes("[so]")) {
+    closeReason = "SL";
+  } else if (tp > 0 && closePrice > 0 && Math.abs(closePrice - tp) <= Math.abs(trade.openPrice - tp) * 0.01) {
+    closeReason = "TP";
+  } else if (sl > 0 && closePrice > 0 && Math.abs(closePrice - sl) <= Math.abs(trade.openPrice - sl) * 0.01) {
+    closeReason = "SL";
+  }
+
+  let headerText = "";
+
+  if (closeReason === "TP") {
+    headerText = isVi
+      ? "🎯 CHẠM TAKE PROFIT (TP HIT)"
+      : "🎯 TAKE PROFIT (TP) HIT";
+  } else if (closeReason === "SL") {
+    headerText = isVi
+      ? "🛑 CHẠM STOP LOSS (SL HIT)"
+      : "🛑 STOP LOSS (SL) HIT";
+  } else {
+    headerText = isBreakeven
+      ? isVi
+        ? "⚖️ ĐÓNG VỊ THẾ THỦ CÔNG (BREAKEVEN)"
+        : "⚖️ TRADE CLOSED MANUALLY (BREAKEVEN)"
+      : isWin
+      ? isVi
+        ? "🎉 ĐÓNG VỊ THẾ THỦ CÔNG (CHỐT LÃI)"
+        : "🎉 TRADE CLOSED MANUALLY (PROFIT)"
+      : isVi
+      ? "🔻 ĐÓNG VỊ THẾ THỦ CÔNG (CẮT LỖ)"
+      : "🔻 TRADE CLOSED MANUALLY (LOSS)";
+  }
+
   let lines: string[] = [];
-  lines.push(`${resultAnimEmoji}<b>${escapeHtml(headerText)}</b>`);
+  lines.push(`<b>${escapeHtml(headerText)}</b>`);
+  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
   lines.push(
-    `<b>Symbol:</b> ${escapeHtml(trade.symbol)} | <b>Type:</b> ${typeCircle} <b>${escapeHtml(typeText)}</b>`
+    `• <b>${isVi ? "Cặp tiền" : "Symbol"}:</b> <code>${escapeHtml(trade.symbol)}</code> | <b>${isVi ? "Loại lệnh" : "Type"}:</b> ${typeCircle} <b>${escapeHtml(typeText)}</b>`
   );
 
   if (config.showVolume) {
-    lines.push(`<b>Volume:</b> ${escapeHtml(trade.volume)} Lot`);
+    lines.push(`• <b>${isVi ? "Khối lượng" : "Volume"}:</b> <code>${escapeHtml(trade.volume)} Lot</code>`);
   }
 
-  lines.push(`<b>Open Price:</b> ${escapeHtml(trade.openPrice)}`);
+  lines.push(`• <b>${isVi ? "Giá mở cửa" : "Open Price"}:</b> <code>${escapeHtml(trade.openPrice)}</code>`);
 
   if (config.showAtPriceClose && "closePrice" in trade && trade.closePrice) {
-    lines.push(`<b>Close Price:</b> ${escapeHtml(trade.closePrice)}`);
+    lines.push(`• <b>${isVi ? "Giá đóng cửa" : "Close Price"}:</b> <code>${escapeHtml(trade.closePrice)}</code>`);
   }
 
   if (config.showProfitLossClose || config.showNetProfitLoss) {
@@ -335,12 +421,12 @@ export function formatTradeClosedMessage(
 
     const pnlEmoji = isBreakeven ? "⚪" : isWin ? "🟩" : "🟥";
     lines.push(
-      `<b>Net Profit/Loss:</b> ${pnlEmoji} <b>${formattedProfit}</b>`
+      `• <b>${isVi ? "Lợi nhuận ròng" : "Net Profit/Loss"}:</b> ${pnlEmoji} <b>${formattedProfit}</b>`
     );
   }
 
   if (config.showTradeId) {
-    lines.push(`<b>Ticket ID:</b> #${escapeHtml(trade.ticket)}`);
+    lines.push(`• <b>${isVi ? "Mã lệnh (Ticket)" : "Ticket ID"}:</b> <code>#${escapeHtml(trade.ticket)}</code>`);
   }
 
   const openTimeStr = "openTime" in trade ? trade.openTime : "";
@@ -356,26 +442,26 @@ export function formatTradeClosedMessage(
       config.useLocalTimezone !== false
         ? formatToLocalDateTime(closeTimeStr)
         : closeTimeStr;
-    lines.push(`<b>Close Time:</b> ${escapeHtml(timeFormatted)}`);
+    lines.push(`• <b>${isVi ? "Thời gian đóng" : "Close Time"}:</b> <i>${escapeHtml(timeFormatted)}</i>`);
   }
 
   if (openTimeStr && closeTimeStr) {
     const durationStr = formatTradeDuration(openTimeStr, closeTimeStr, isVi);
     if (durationStr) {
       lines.push(
-        `<b>${escapeHtml(isVi ? "Thời gian giữ lệnh:" : "Holding Duration:")}</b> ⏱️ ${escapeHtml(durationStr)}`
+        `• <b>${escapeHtml(isVi ? "Thời gian giữ lệnh:" : "Holding Duration:")}</b> ⏱️ <i>${escapeHtml(durationStr)}</i>`
       );
     }
   }
 
-  // Account summary metrics requested by user
+  // Account summary metrics
   if (account && config.showAccountSummaryOnClose !== false) {
     lines.push("");
     lines.push(
       `<b>📋 ${escapeHtml(isVi ? "THÔNG TIN TÀI KHOẢN" : "ACCOUNT SUMMARY")}</b>`
     );
     lines.push(
-      `• <b>Total Balance:</b> $${escapeHtml(account.balance.toFixed(2))}`
+      `• <b>Total Balance:</b> <code>$${escapeHtml(account.balance.toFixed(2))} USD</code>`
     );
 
     if (config.showTotalAccountPnl !== false) {
@@ -386,13 +472,10 @@ export function formatTradeClosedMessage(
           ? account.balance - account.initialBalance
           : 0;
 
-      const formattedTotalPnl =
-        totalPnl >= 0
-          ? `+$${escapeHtml(totalPnl.toFixed(2))}`
-          : `-$${escapeHtml(Math.abs(totalPnl).toFixed(2))}`;
+      const pnlSign = totalPnl >= 0 ? "+" : "-";
       const totalPnlEmoji = totalPnl >= 0 ? "🟩" : "🟥";
       lines.push(
-        `• <b>Total Account P/L:</b> ${totalPnlEmoji} <b>${formattedTotalPnl}</b>`
+        `• <b>Total Account P/L:</b> ${totalPnlEmoji} <b>${pnlSign}$${escapeHtml(Math.abs(totalPnl).toFixed(2))} USD</b>`
       );
     }
   }
@@ -402,7 +485,6 @@ export function formatTradeClosedMessage(
 
 /**
  * Format SL/TP Modification notification.
- * Uses animated gear emoji via <tg-emoji>.
  */
 export function formatSlTpModifiedMessage(
   config: TelegramNotificationConfig,
@@ -414,25 +496,25 @@ export function formatSlTpModifiedMessage(
   newTp: number
 ): string {
   const isVi = config.language === "vi";
-  const emoji = config.showEmoji ? "⚙️ 📝 " : "";
 
   let lines: string[] = [];
   lines.push(
-    `${emoji}<b>${escapeHtml(isVi ? "CẬP NHẬT DỜI SL / TP" : "SL/TP MODIFIED")}</b>`
+    `<b>⚙️ ${escapeHtml(isVi ? "CẬP NHẬT DỜI SL / TP" : "SL/TP MODIFIED")}</b>`
   );
+  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
   lines.push(
-    `<b>Symbol:</b> ${escapeHtml(symbol)} | <b>Ticket:</b> #${escapeHtml(ticket)}`
+    `• <b>Symbol:</b> <code>${escapeHtml(symbol)}</code> | <b>Ticket:</b> <code>#${escapeHtml(ticket)}</code>`
   );
 
   if (oldSl !== newSl && config.showStopLoss) {
     lines.push(
-      `<b>SL:</b> ${escapeHtml(oldSl)} ➡️ <b>${escapeHtml(newSl)}</b>`
+      `• <b>SL:</b> <code>${escapeHtml(oldSl)}</code> ➔ <b><code>${escapeHtml(newSl)}</code></b>`
     );
   }
 
   if (oldTp !== newTp && config.showTakeProfit) {
     lines.push(
-      `<b>TP:</b> ${escapeHtml(oldTp)} ➡️ <b>${escapeHtml(newTp)}</b>`
+      `• <b>TP:</b> <code>${escapeHtml(oldTp)}</code> ➔ <b><code>${escapeHtml(newTp)}</code></b>`
     );
   }
 
@@ -441,31 +523,30 @@ export function formatSlTpModifiedMessage(
 
 /**
  * Format Margin Call Alert message.
- * Uses animated alarm/warning emoji via <tg-emoji>.
  */
 export function formatMarginCallWarningMessage(
   config: TelegramNotificationConfig,
   account: Mt5AccountSummary
 ): string {
   const isVi = config.language === "vi";
-  const emoji = config.showEmoji ? "🚨 ⚠️ " : "";
+  const pnlSign = account.floatingProfit >= 0 ? "+" : "-";
 
   return [
-    `${emoji}<b>${escapeHtml(
+    `<b>🚨 ${escapeHtml(
       isVi ? "CẢNH BÁO MỨC KÝ QUỸ (MARGIN WARNING)" : "MARGIN LEVEL WARNING"
     )}</b>`,
-    `<b>Account:</b> #${escapeHtml(account.login)} (${escapeHtml(account.broker)})`,
-    `<b>Margin Level:</b> <b>${escapeHtml(account.marginLevel.toFixed(1))}%</b> (Ngưỡng cảnh báo: ${escapeHtml(config.marginWarningThresholdPercent)}%)`,
-    `<b>Balance:</b> $${escapeHtml(account.balance.toFixed(2))}`,
-    `<b>Equity:</b> $${escapeHtml(account.equity.toFixed(2))}`,
-    `<b>Free Margin:</b> $${escapeHtml(account.freeMargin.toFixed(2))}`,
-    `<b>Floating P/L:</b> $${escapeHtml(account.floatingProfit.toFixed(2))}`,
+    `━━━━━━━━━━━━━━━━━━━━━`,
+    `• <b>Account:</b> <code>#${escapeHtml(account.login)}</code> (${escapeHtml(account.broker)})`,
+    `• <b>Margin Level:</b> 🔴 <b>${escapeHtml(account.marginLevel.toFixed(1))}%</b> (Cảnh báo: &lt;${escapeHtml(config.marginWarningThresholdPercent)}%)`,
+    `• <b>Balance:</b> <code>$${escapeHtml(account.balance.toFixed(2))} USD</code>`,
+    `• <b>Equity:</b> <code>$${escapeHtml(account.equity.toFixed(2))} USD</code>`,
+    `• <b>Free Margin:</b> <code>$${escapeHtml(account.freeMargin.toFixed(2))} USD</code>`,
+    `• <b>Floating P/L:</b> <code>${pnlSign}$${escapeHtml(Math.abs(account.floatingProfit).toFixed(2))} USD</code>`,
   ].join("\n");
 }
 
 /**
  * Format summary list of open positions.
- * Uses animated chart emoji via <tg-emoji>.
  */
 export function formatOpenPositionsSummaryMessage(
   config: TelegramNotificationConfig,
@@ -473,32 +554,44 @@ export function formatOpenPositionsSummaryMessage(
   positions: Mt5Position[]
 ): string {
   const isVi = config.language === "vi";
-  const emoji = config.showEmoji ? "📊 📋 " : "";
 
   let lines: string[] = [];
   lines.push(
-    `${emoji}<b>${escapeHtml(isVi ? "DANH SÁCH VỊ THẾ ĐANG MỞ" : "CURRENT OPEN POSITIONS")}</b>`
+    `<b>📊 ${escapeHtml(isVi ? "DANH SÁCH VỊ THẾ ĐANG MỞ" : "CURRENT OPEN POSITIONS SUMMARY")}</b>`
   );
   lines.push(
-    `<b>Account:</b> #${escapeHtml(account.login)} | <b>Equity:</b> $${escapeHtml(account.equity.toFixed(2))}`
+    `• <b>${isVi ? "Tài khoản" : "Account"}:</b> <code>#${escapeHtml(account.login)}</code>`
   );
-  lines.push(`<b>Total Positions:</b> ${escapeHtml(positions.length)}`);
-  lines.push("");
+  lines.push(
+    `• <b>Equity:</b> <code>$${escapeHtml(account.equity.toFixed(2))} USD</code>`
+  );
+  lines.push(
+    `• <b>${isVi ? "Tổng vị thế" : "Total Positions"}:</b> <code>${escapeHtml(positions.length)}</code>`
+  );
+  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
 
   if (positions.length === 0) {
     lines.push(
-      `<i>${escapeHtml(isVi ? "Không có vị thế nào đang mở." : "No open positions.")}</i>`
+      `<i>${escapeHtml(isVi ? "Hiện tại không có vị thế nào đang mở." : "No open positions currently active.")}</i>`
     );
   } else {
     positions.forEach((p, idx) => {
       const pEmoji = p.type === "BUY" ? "🟢" : "🔴";
-      const pnlStr =
-        p.profit >= 0
-          ? `+$${escapeHtml(p.profit.toFixed(2))}`
-          : `-$${escapeHtml(Math.abs(p.profit).toFixed(2))}`;
+      const pnlVal = p.profit ?? 0;
+      const pnlSign = pnlVal >= 0 ? "+" : "-";
+      const pnlEmoji = pnlVal >= 0 ? "🟩" : "🟥";
+      const pnlStr = `${pnlSign}$${escapeHtml(Math.abs(pnlVal).toFixed(2))} USD`;
+
+      const slStr = p.sl > 0 ? escapeHtml(p.sl) : (isVi ? "Chưa đặt" : "None");
+      const tpStr = p.tp > 0 ? escapeHtml(p.tp) : (isVi ? "Chưa đặt" : "None");
+
       lines.push(
-        `${idx + 1}. ${pEmoji} <b>${escapeHtml(p.symbol)}</b> ${escapeHtml(p.type)} ${escapeHtml(p.volume)} Lot @ ${escapeHtml(p.openPrice)} | PnL: <b>${pnlStr}</b> (ID: #${escapeHtml(p.ticket)})`
+        `${idx + 1}. ${pEmoji} <b>${escapeHtml(p.symbol)}</b> (<b>${escapeHtml(p.type)}</b> <code>${escapeHtml(p.volume)} Lot</code> @ <code>${escapeHtml(p.openPrice)}</code>)`
       );
+      lines.push(`   ├ <b>${isVi ? "P/L hiện tại" : "Current P/L"}:</b> ${pnlEmoji} <b>${pnlStr}</b>`);
+      lines.push(`   ├ <b>SL:</b> <code>${slStr}</code> | <b>TP:</b> <code>${tpStr}</code>`);
+      lines.push(`   └ <b>Ticket:</b> <code>#${escapeHtml(p.ticket)}</code>`);
+      if (idx < positions.length - 1) lines.push("");
     });
   }
 
@@ -508,7 +601,6 @@ export function formatOpenPositionsSummaryMessage(
 /**
  * Format full account snapshot for manual push notification.
  * Includes account metrics, open positions summary, and recent history.
- * Uses animated emoji via <tg-emoji>.
  */
 export function formatAccountSnapshotMessage(
   config: TelegramNotificationConfig,
@@ -517,59 +609,57 @@ export function formatAccountSnapshotMessage(
   history: Mt5HistoryTrade[]
 ): string {
   const isVi = config.language === "vi";
-  const emoji = config.showEmoji ? "📊 🏦 " : "";
   const now = formatToLocalDateTime(new Date().toISOString());
 
-  const floatSign = account.floatingProfit >= 0 ? "+" : "-";
-  const floatAbs = Math.abs(account.floatingProfit).toFixed(2);
-  const floatEmoji = account.floatingProfit >= 0 ? "🟩" : "🟥";
+  const floatVal = account.floatingProfit ?? 0;
+  const floatSign = floatVal >= 0 ? "+" : "-";
+  const floatEmoji = floatVal >= 0 ? "🟩" : "🟥";
 
   const marginLvl = account.marginLevel ?? 0;
   const marginEmoji = marginLvl > 200 ? "🟢" : marginLvl > 100 ? "🟡" : "🔴";
 
   let lines: string[] = [];
-  lines.push(`${emoji}<b>${escapeHtml(isVi ? "BÁO CÁO NHANH TÀI KHOẢN MT5" : "MT5 ACCOUNT SNAPSHOT")}</b>`);
-  lines.push(`<i>${escapeHtml(now)}</i>`);
-  lines.push("");
+  lines.push(`<b>📈 ${escapeHtml(isVi ? "BÁO CÁO TOÀN DIỆN TÀI KHOẢN MT5" : "MT5 ACCOUNT SNAPSHOT")}</b>`);
+  lines.push(`🕒 <i>${escapeHtml(now)}</i>`);
+  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
 
   // === ACCOUNT METRICS ===
-  lines.push(`<b>${escapeHtml(isVi ? "📋 THÔNG TIN TÀI KHOẢN" : "📋 ACCOUNT INFO")}</b>`);
-  lines.push(`• <b>Account:</b> #${escapeHtml(account.login)}${account.name ? ` (${escapeHtml(account.name)})` : ""}`);
-  lines.push(`• <b>Broker/Server:</b> ${escapeHtml(account.broker || "—")} / ${escapeHtml(account.server || "—")}`);
-  lines.push(`• <b>Currency:</b> ${escapeHtml(account.currency || "USD")}`);
+  lines.push(`<b>📋 ${escapeHtml(isVi ? "THÔNG TIN TÀI KHOẢN" : "ACCOUNT INFO")}</b>`);
+  lines.push(`• <b>${isVi ? "Tài khoản" : "Account"}:</b> <code>#${escapeHtml(account.login)}</code>${account.name ? ` (${escapeHtml(account.name)})` : ""}`);
+  lines.push(`• <b>Broker / Server:</b> <code>${escapeHtml(account.broker || "—")} / ${escapeHtml(account.server || "—")}</code>`);
+  lines.push(`• <b>${isVi ? "Loại tiền tệ" : "Currency"}:</b> <code>${escapeHtml(account.currency || "USD")}</code>`);
   lines.push("");
 
-  lines.push(`<b>${escapeHtml(isVi ? "💰 SỐ DƯ & EQUITY" : "💰 BALANCE & EQUITY")}</b>`);
-  lines.push(`• <b>Balance:</b> $${escapeHtml(account.balance.toFixed(2))}`);
-  lines.push(`• <b>Equity:</b> $${escapeHtml(account.equity.toFixed(2))}`);
-  lines.push(`• <b>Floating P/L:</b> ${floatEmoji} <b>${floatSign}$${escapeHtml(floatAbs)}</b>`);
-  lines.push(`• <b>Free Margin:</b> $${escapeHtml(account.freeMargin.toFixed(2))}`);
-  lines.push(`• <b>Margin Level:</b> ${marginEmoji} ${escapeHtml(marginLvl.toFixed(2))}%`);
+  lines.push(`<b>💰 ${escapeHtml(isVi ? "SỐ DƯ & QUYỀN SỞ HỮU" : "BALANCE & EQUITY")}</b>`);
+  lines.push(`• <b>Balance:</b> <code>$${escapeHtml(account.balance.toFixed(2))} USD</code>`);
+  lines.push(`• <b>Equity:</b> <code>$${escapeHtml(account.equity.toFixed(2))} USD</code>`);
+  lines.push(`• <b>Floating P/L:</b> ${floatEmoji} <b>${floatSign}$${escapeHtml(Math.abs(floatVal).toFixed(2))} USD</b>`);
+  lines.push(`• <b>Free Margin:</b> <code>$${escapeHtml(account.freeMargin.toFixed(2))} USD</code>`);
+  lines.push(`• <b>Margin Level:</b> ${marginEmoji} <b>${escapeHtml(marginLvl.toFixed(2))}%</b>`);
 
   if (account.totalRealizedProfit !== undefined) {
-    const realSign = account.totalRealizedProfit >= 0 ? "+" : "-";
-    const realAbs = Math.abs(account.totalRealizedProfit).toFixed(2);
-    const realEmoji = account.totalRealizedProfit >= 0 ? "🟩" : "🟥";
-    lines.push(`• <b>Realized P/L:</b> ${realEmoji} <b>${realSign}$${escapeHtml(realAbs)}</b>`);
+    const realVal = account.totalRealizedProfit;
+    const realSign = realVal >= 0 ? "+" : "-";
+    const realEmoji = realVal >= 0 ? "🟩" : "🟥";
+    lines.push(`• <b>Realized P/L:</b> ${realEmoji} <b>${realSign}$${escapeHtml(Math.abs(realVal).toFixed(2))} USD</b>`);
   }
   lines.push("");
 
   // === OPEN POSITIONS ===
-  lines.push(`<b>${escapeHtml(isVi ? `📂 VỊ THẾ ĐANG MỞ (${positions.length})` : `📂 OPEN POSITIONS (${positions.length})`)}</b>`);
+  lines.push(`<b>📂 ${escapeHtml(isVi ? `VỊ THẾ ĐANG MỞ (${positions.length})` : `OPEN POSITIONS (${positions.length})`)}</b>`);
 
   if (positions.length === 0) {
-    lines.push(`<i>${escapeHtml(isVi ? "Không có vị thế nào." : "No open positions.")}</i>`);
+    lines.push(`<i>${escapeHtml(isVi ? "Hiện tại không có vị thế nào đang mở." : "No open positions currently active.")}</i>`);
   } else {
     positions.forEach((p, idx) => {
       const pEmoji = p.type === "BUY" ? "🟢" : "🔴";
-      const pnlStr =
-        p.profit >= 0
-          ? `+$${escapeHtml(p.profit.toFixed(2))}`
-          : `-$${escapeHtml(Math.abs(p.profit).toFixed(2))}`;
+      const pnlVal = p.profit ?? 0;
+      const pnlSign = pnlVal >= 0 ? "+" : "-";
+      const pnlEmoji = pnlVal >= 0 ? "🟩" : "🟥";
       const slStr = p.sl > 0 ? escapeHtml(p.sl) : "—";
       const tpStr = p.tp > 0 ? escapeHtml(p.tp) : "—";
       lines.push(
-        `${idx + 1}. ${pEmoji} <b>${escapeHtml(p.symbol)}</b> ${escapeHtml(p.type)} ${escapeHtml(p.volume)}L @ ${escapeHtml(p.openPrice)} | SL: ${slStr} TP: ${tpStr} | PnL: <b>${pnlStr}</b>`
+        `${idx + 1}. ${pEmoji} <b>${escapeHtml(p.symbol)}</b> <b>${escapeHtml(p.type)}</b> <code>${escapeHtml(p.volume)}L</code> @ <code>${escapeHtml(p.openPrice)}</code> | SL: <code>${slStr}</code> TP: <code>${tpStr}</code> | PnL: ${pnlEmoji} <b>${pnlSign}$${escapeHtml(Math.abs(pnlVal).toFixed(2))}</b>`
       );
     });
   }
@@ -578,20 +668,15 @@ export function formatAccountSnapshotMessage(
   const recentHistory = [...history].slice(-5).reverse();
   if (recentHistory.length > 0) {
     lines.push("");
-    lines.push(`<b>${escapeHtml(isVi ? `📜 LỊCH SỬ GẦN ĐÂY (${recentHistory.length} lệnh)` : `📜 RECENT HISTORY (${recentHistory.length})`)}</b>`);
+    lines.push(`<b>📜 ${escapeHtml(isVi ? `LỊCH SỬ GẦN ĐÂY (${recentHistory.length} lệnh)` : `RECENT HISTORY (${recentHistory.length})`)}</b>`);
     recentHistory.forEach((h, idx) => {
       const hEmoji = h.type === "BUY" ? "🟢" : "🔴";
       const netP = (h.profit || 0) + (h.swap || 0) + (h.commission || 0);
-      const isBreakeven = Math.abs(netP) < 0.005;
-      const isWin = netP >= 0.005;
-      const resultEmoji = isBreakeven ? "⚪" : isWin ? "✅" : "❌";
-      const pnlStr = isBreakeven
-        ? `$0.00`
-        : isWin
-        ? `+$${escapeHtml(netP.toFixed(2))}`
-        : `-$${escapeHtml(Math.abs(netP).toFixed(2))}`;
+      const pnlSign = netP >= 0 ? "+" : "-";
+      const pnlEmoji = netP >= 0 ? "🟩" : "🟥";
+      const pnlStr = `${pnlSign}$${escapeHtml(Math.abs(netP).toFixed(2))} USD`;
       lines.push(
-        `${idx + 1}. ${hEmoji} ${resultEmoji} <b>${escapeHtml(h.symbol)}</b> ${escapeHtml(h.type)} ${escapeHtml(h.volume)}L | <b>${pnlStr}</b> (ID: #${escapeHtml(h.ticket)})`
+        `${idx + 1}. ${hEmoji} <b>${escapeHtml(h.symbol)}</b> ${escapeHtml(h.type)} <code>${escapeHtml(h.volume)}L</code> ➔ ${pnlEmoji} <b>${pnlStr}</b> <code>(#${escapeHtml(h.ticket)})</code>`
       );
     });
   }
@@ -601,22 +686,24 @@ export function formatAccountSnapshotMessage(
 
 export function formatTestMessage(config: TelegramNotificationConfig): string {
   const isVi = config.language === "vi";
-  const emoji = config.showEmoji ? "🚀 🔔 " : "";
 
   return [
-    `${emoji}<b>${escapeHtml(
+    `<b>🔔 ${escapeHtml(
       isVi
-        ? "THÔNG BÁO THỬ NGHIỆM TỪ CHAT LAB MT5 MONITOR"
-        : "TEST NOTIFICATION FROM CHAT LAB MT5 MONITOR"
+        ? "KIỂM TRA KẾT NỐI BOT TELEGRAM"
+        : "TELEGRAM BOT CONNECTION TEST"
     )}</b>`,
     `<i>${escapeHtml(
       isVi
-        ? "Chúc mừng! Kết nối Telegram Bot của bạn đã hoạt động chính xác."
-        : "Congratulations! Your Telegram Bot connection is working correctly."
+        ? "Chúc mừng! Kết nối Telegram Bot của bạn đang hoạt động chính xác."
+        : "Congratulations! Your Telegram Bot connection is working properly."
     )}</i>`,
-    `<b>Language:</b> ${escapeHtml(config.language)}`,
-    `<b>Notify Opening:</b> ${escapeHtml(config.notifyTradeOpening ? "YES" : "NO")}`,
-    `<b>Notify Closing:</b> ${escapeHtml(config.notifyTradeClosing ? "YES" : "NO")}`,
-    `<b>Margin Warning Threshold:</b> ${escapeHtml(config.marginWarningThresholdPercent)}%`,
+    `━━━━━━━━━━━━━━━━━━━━━`,
+    `• <b>${isVi ? "Hệ thống" : "System"}:</b> <code>Chat Lab MT5 Monitor</code>`,
+    `• <b>${isVi ? "Ngôn ngữ" : "Language"}:</b> <code>${escapeHtml(config.language)}</code>`,
+    `• <b>${isVi ? "Thông báo mở lệnh" : "Notify Opening"}:</b> <code>${escapeHtml(config.notifyTradeOpening ? (isVi ? "BẬT" : "YES") : (isVi ? "TẮT" : "NO"))}</code>`,
+    `• <b>${isVi ? "Thông báo đóng lệnh" : "Notify Closing"}:</b> <code>${escapeHtml(config.notifyTradeClosing ? (isVi ? "BẬT" : "YES") : (isVi ? "TẮT" : "NO"))}</code>`,
+    `• <b>${isVi ? "Ngưỡng cảnh báo Margin" : "Margin Warning Threshold"}:</b> <code>${escapeHtml(config.marginWarningThresholdPercent)}%</code>`,
+    `• <b>${isVi ? "Trạng thái" : "Status"}:</b> 🟩 <b>${escapeHtml(isVi ? "HOẠT ĐỘNG TỐT" : "ONLINE & READY")}</b>`,
   ].join("\n");
 }
