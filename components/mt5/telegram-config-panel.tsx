@@ -743,10 +743,10 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               value={config.autoSignalTimeframe || "m15"}
               onValueChange={(val) => updateConfig("autoSignalTimeframe", val)}
             >
-              <SelectTrigger className="h-8.5 text-xs rounded-xl border border-border/60 bg-muted/40 font-semibold w-full">
+              <SelectTrigger className="h-8.5 text-xs font-medium rounded-full border border-border/40 bg-black/90 px-3.5 hover:bg-card/80 w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent align="start" className="bg-[#0c1017] dark:bg-[#0c1017] border border-border/80 shadow-2xl rounded-xl z-[100]">
+              <SelectContent align="start">
                 <SelectItem value="m5">M5 (Siêu Ngắn Scalp)</SelectItem>
                 <SelectItem value="m15">M15 (Mặc định Trong Ngày)</SelectItem>
                 <SelectItem value="m30">M30 (Intraday Swing)</SelectItem>
@@ -763,10 +763,10 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               value={String(config.autoSignalMinScore || 70)}
               onValueChange={(val) => updateConfig("autoSignalMinScore", Number(val))}
             >
-              <SelectTrigger className="h-8.5 text-xs rounded-xl border border-border/60 bg-muted/40 font-semibold w-full">
+              <SelectTrigger className="h-8.5 text-xs font-medium rounded-full border border-border/40 bg-black/90 px-3.5 hover:bg-card/80 w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent align="start" className="bg-[#0c1017] dark:bg-[#0c1017] border border-border/80 shadow-2xl rounded-xl z-[100]">
+              <SelectContent align="start">
                 <SelectItem value="65">≥ 65% (Tín hiệu vừa)</SelectItem>
                 <SelectItem value="70">≥ 70% (Tín hiệu chuẩn - Khuyên dùng)</SelectItem>
                 <SelectItem value="75">≥ 75% (Tín hiệu mạnh)</SelectItem>
@@ -801,9 +801,9 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             type="button"
             onClick={handleRunAutoSignalDispatch}
             disabled={autoSignalLoading || !config.botToken || !hasValidChatId}
-            className="w-full h-9.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-md shadow-emerald-500/20 cursor-pointer active:scale-[0.99]"
+            className="w-full h-9.5 px-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer active:scale-[0.99]"
           >
-            <RadioIcon className={cn("size-4 text-white", autoSignalLoading && "animate-spin")} />
+            <RadioIcon className={cn("size-4 text-emerald-400", autoSignalLoading && "animate-spin")} />
             <span>
               {autoSignalLoading
                 ? (isVi ? "Đang quét các cặp và bắn tín hiệu..." : "Scanning & Dispatching Signals...")
@@ -873,10 +873,10 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                   value={config.language}
                   onValueChange={(val: "vi" | "en") => updateConfig("language", val)}
                 >
-                  <SelectTrigger className="h-8 px-2.5 text-xs font-semibold rounded-lg border border-border/60 bg-muted/40 w-[110px]">
+                  <SelectTrigger className="h-8 px-3.5 text-xs font-medium rounded-full border border-border/40 bg-black/90 hover:bg-card/80 w-[110px]">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent align="end" className="bg-[#0c1017] dark:bg-[#0c1017] border border-border/80 shadow-2xl rounded-xl z-[100]">
+                  <SelectContent align="end">
                     <SelectItem value="vi">Tiếng Việt</SelectItem>
                     <SelectItem value="en">English</SelectItem>
                   </SelectContent>

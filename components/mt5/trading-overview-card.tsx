@@ -14,6 +14,10 @@ import {
   BarChart2,
   Check,
   SlidersHorizontal,
+  DollarSign,
+  Target,
+  Percent,
+  PieChart,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -143,7 +147,7 @@ const RADAR_PAIRS_CONFIG = {
 
 // Shared card surface — the desk glass pattern (see account-summary-cards)
 const CARD =
-  "bg-card/60 backdrop-blur-xl border border-border/50 rounded-2xl p-5 shadow-xs";
+  "bg-card/40 backdrop-blur-xl border border-border/40 rounded-2xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 relative overflow-hidden";
 
 function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   if (!active || !payload || payload.length === 0) return null;
@@ -933,13 +937,25 @@ export function TradingOverviewCard({
         {/* Card 1: Net P&L */}
         <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group hover:border-primary/40 hover:shadow-md transition-all")}>
           <div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-              <span>Net P&L</span>
-              <InfoIcon className="size-3.5 opacity-60 hover:opacity-100 transition-opacity cursor-pointer" />
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <span>Net P&L</span>
+                <InfoIcon className="size-3.5 opacity-60 hover:opacity-100 transition-opacity cursor-pointer" />
+              </span>
+              <div
+                className={cn(
+                  "rounded-xl p-2.5 transition-colors",
+                  data.netPnL >= 0
+                    ? "bg-emerald-500/10 text-emerald-500"
+                    : "bg-rose-500/10 text-rose-500"
+                )}
+              >
+                <DollarSign className="size-5" />
+              </div>
             </div>
             <div
               className={cn(
-                "mt-3 text-3xl font-extrabold tracking-tight",
+                "mt-2.5 text-2xl lg:text-3xl font-extrabold tracking-tight",
                 data.netPnL >= 0 ? "text-emerald-500" : "text-rose-500"
               )}
             >
@@ -951,7 +967,7 @@ export function TradingOverviewCard({
             </p>
           </div>
           {/* Sparkline area chart */}
-          <div className="h-14 mt-4 -mx-5 -mb-5 relative">
+          <div className="h-14 mt-3 -mx-5 -mb-5 relative">
             <EvilAreaChart
               data={data.sparklineData}
               config={SPARK_CONFIG}
@@ -966,22 +982,33 @@ export function TradingOverviewCard({
               />
             </EvilAreaChart>
           </div>
+          <div
+            className={cn(
+              "absolute -bottom-6 -right-6 size-24 rounded-full blur-2xl pointer-events-none",
+              data.netPnL >= 0 ? "bg-emerald-500/5" : "bg-rose-500/5"
+            )}
+          />
         </div>
 
         {/* Card 2: Average Realized R:R */}
-        <div className={cn(CARD, "flex flex-col justify-between hover:border-primary/40 hover:shadow-md transition-all")}>
+        <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group hover:border-primary/40 hover:shadow-md transition-all")}>
           <div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-              <span>Average Realized R:R</span>
-              <InfoIcon className="size-3.5 opacity-60" />
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <span>Average Realized R:R</span>
+                <InfoIcon className="size-3.5 opacity-60" />
+              </span>
+              <div className="rounded-xl bg-cyan-500/10 p-2.5 text-cyan-500">
+                <Target className="size-5" />
+              </div>
             </div>
-            <div className="mt-3 text-3xl font-extrabold tracking-tight text-foreground">
+            <div className="mt-2.5 text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               {data.avgRealizedRR.toFixed(2)}
             </div>
           </div>
 
           {/* Slider scale gauge */}
-          <div className="mt-6 space-y-3">
+          <div className="mt-5 space-y-2.5">
             <div className="flex justify-between text-[10px] text-muted-foreground px-0.5 font-mono">
               <span>0</span>
               <span>1</span>
@@ -993,36 +1020,42 @@ export function TradingOverviewCard({
 
             <div className="relative h-2 bg-muted/40 rounded-full overflow-hidden">
               <div
-                className="absolute left-0 top-0 bottom-0 bg-rose-500/80 rounded-full"
+                className="absolute left-0 top-0 bottom-0 bg-cyan-500/80 rounded-full"
                 style={{ width: `${Math.min((data.avgRealizedRR / 5) * 100, 100)}%` }}
               />
               <div
-                className="absolute top-1/2 -translate-y-1/2 size-3 bg-rose-500 rounded-full border-2 border-background shadow-sm"
+                className="absolute top-1/2 -translate-y-1/2 size-3 bg-cyan-500 rounded-full border-2 border-background shadow-sm"
                 style={{ left: `calc(${Math.min((data.avgRealizedRR / 5) * 100, 100)}% - 6px)` }}
               />
             </div>
 
-            <div className="flex items-center justify-center gap-4 text-[11px] text-muted-foreground pt-1">
+            <div className="flex items-center justify-center gap-4 text-[11px] text-muted-foreground pt-0.5">
               <div className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-muted-foreground/50" />
                 <span>Target: {data.targetRR}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-rose-500" />
+                <span className="size-2 rounded-full bg-cyan-500" />
                 <span>Current: {data.avgRealizedRR.toFixed(2)}</span>
               </div>
             </div>
           </div>
+          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-cyan-500/5 blur-2xl pointer-events-none" />
         </div>
 
         {/* Card 3: Win Rate */}
-        <div className={cn(CARD, "flex flex-col justify-between hover:border-primary/40 hover:shadow-md transition-all")}>
+        <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group hover:border-primary/40 hover:shadow-md transition-all")}>
           <div>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-              <span>Win Rate</span>
-              <InfoIcon className="size-3.5 opacity-60" />
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <span>Win Rate</span>
+                <InfoIcon className="size-3.5 opacity-60" />
+              </span>
+              <div className="rounded-xl bg-purple-500/10 p-2.5 text-purple-500">
+                <Percent className="size-5" />
+              </div>
             </div>
-            <div className="mt-3 text-3xl font-extrabold tracking-tight text-foreground">
+            <div className="mt-2.5 text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               {data.winRatePercent.toFixed(2)}%
             </div>
             <p className="text-xs text-muted-foreground mt-1">
@@ -1031,7 +1064,7 @@ export function TradingOverviewCard({
           </div>
 
           {/* 3 mini bar pills */}
-          <div className="mt-4 flex items-end justify-center gap-4 pt-2">
+          <div className="mt-4 flex items-end justify-center gap-4 pt-1">
             <div className="flex flex-col items-center gap-1">
               <div className="w-7 h-10 bg-emerald-500/15 border border-emerald-500/30 rounded-lg flex items-center justify-center font-bold text-emerald-500 text-xs">
                 {data.winsCount}
@@ -1051,17 +1084,25 @@ export function TradingOverviewCard({
               <span className="text-[10px] font-semibold text-slate-400">BE</span>
             </div>
           </div>
+          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-purple-500/5 blur-2xl pointer-events-none" />
         </div>
 
         {/* Card 4: Profit Factor */}
-        <div className={cn(CARD, "flex flex-col justify-between hover:border-primary/40 hover:shadow-md transition-all")}>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-            <span>Profit Factor</span>
-            <InfoIcon className="size-3.5 opacity-60" />
+        <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group hover:border-primary/40 hover:shadow-md transition-all")}>
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <span>Profit Factor</span>
+                <InfoIcon className="size-3.5 opacity-60" />
+              </span>
+              <div className="rounded-xl bg-amber-500/10 p-2.5 text-amber-500">
+                <PieChart className="size-5" />
+              </div>
+            </div>
           </div>
 
           {/* Half-circle Arc Gauge */}
-          <div className="relative h-28 flex items-center justify-center my-auto">
+          <div className="relative h-24 flex items-center justify-center my-auto">
             <EvilPieChart
               data={[
                 { name: "Win", value: Math.max(data.profitFactor, 0.5) },
@@ -1070,19 +1111,19 @@ export function TradingOverviewCard({
               dataKey="value"
               nameKey="name"
               config={WIN_LOSS_CONFIG}
-              className="h-28 w-full"
+              className="h-24 w-full"
             >
               <EvilPieChart.Pie
                 startAngle={180}
                 endAngle={0}
-                innerRadius={55}
-                outerRadius={72}
+                innerRadius={50}
+                outerRadius={68}
                 paddingAngle={2}
                 pieProps={{ cx: "50%", cy: "75%", isAnimationActive: false }}
               />
             </EvilPieChart>
 
-            <div className="absolute inset-0 flex flex-col items-center justify-end pb-3">
+            <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
               <span className="text-2xl font-black tracking-tight text-foreground">
                 {data.profitFactor.toFixed(2)}
               </span>
@@ -1099,6 +1140,7 @@ export function TradingOverviewCard({
               <span>Loss</span>
             </div>
           </div>
+          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-amber-500/5 blur-2xl pointer-events-none" />
         </div>
       </div>
 

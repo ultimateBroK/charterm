@@ -45,13 +45,13 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {/* 1. Balance & Equity Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md flex flex-col justify-between">
+      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {m.balanceEquity}
             </span>
-            <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-500">
+            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2.5 text-emerald-500">
               <WalletIcon className="size-5" />
             </div>
           </div>
@@ -60,7 +60,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
               <div className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
                 ${account.equity.toLocaleString("en-US", { minimumFractionDigits: 2 })}
               </div>
-              <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
+              <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
                 <span>Equity</span>
               </div>
             </div>
@@ -74,11 +74,11 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           </span>
         </div>
 
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/5 blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.03] blur-3xl pointer-events-none" />
       </div>
 
       {/* 2. Floating P/L Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md flex flex-col justify-between">
+      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -86,10 +86,10 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             </span>
             <div
               className={cn(
-                "rounded-xl p-2.5",
+                "rounded-xl p-2.5 border",
                 isProfitable
-                  ? "bg-emerald-500/10 text-emerald-500"
-                  : "bg-rose-500/10 text-rose-500"
+                  ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                  : "bg-rose-500/10 text-rose-500 border-rose-500/20"
               )}
             >
               <TrendingUpIcon
@@ -110,10 +110,10 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             <div className="mt-1 flex items-center gap-1.5 text-xs font-medium">
               <span
                 className={cn(
-                  "rounded-md px-2 py-0.5 text-[11px] font-bold",
+                  "rounded-md border px-2 py-0.5 text-[11px] font-bold",
                   isProfitable
-                    ? "bg-emerald-500/15 text-emerald-500"
-                    : "bg-rose-500/15 text-rose-500"
+                    ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                    : "bg-rose-500/10 text-rose-500 border-rose-500/20"
                 )}
               >
                 {isProfitable ? "+" : ""}
@@ -138,20 +138,20 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
 
         <div
           className={cn(
-            "absolute -bottom-6 -right-6 size-24 rounded-full blur-2xl pointer-events-none",
-            isProfitable ? "bg-emerald-500/10" : "bg-rose-500/10"
+            "absolute -bottom-6 -right-6 size-24 rounded-full blur-3xl pointer-events-none",
+            isProfitable ? "bg-emerald-500/[0.03]" : "bg-rose-500/[0.03]"
           )}
         />
       </div>
 
       {/* 3. Free Margin Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md flex flex-col justify-between">
+      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {m.freeMargin}
             </span>
-            <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-500">
+            <div className="rounded-xl bg-blue-500/10 border border-blue-500/20 p-2.5 text-blue-500">
               <ActivityIcon className="size-5" />
             </div>
           </div>
@@ -159,7 +159,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             <div className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               ${account.freeMargin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </div>
-            <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-400">
+            <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-[11px] font-semibold text-blue-400">
               <span>{freeMarginPercent.toFixed(1)}% Available</span>
             </div>
           </div>
@@ -172,11 +172,11 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           </span>
         </div>
 
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-blue-500/5 blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-blue-500/[0.03] blur-3xl pointer-events-none" />
       </div>
 
       {/* 4. Margin Level Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-primary/40 hover:shadow-md flex flex-col justify-between">
+      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -184,10 +184,10 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             </span>
             <div
               className={cn(
-                "rounded-xl p-2.5",
-                isMarginSafe && "bg-emerald-500/10 text-emerald-500",
-                isMarginWarning && "bg-amber-500/10 text-amber-500",
-                isMarginDanger && "bg-rose-500/10 text-rose-500"
+                "rounded-xl p-2.5 border",
+                isMarginSafe && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+                isMarginWarning && "bg-amber-500/10 text-amber-500 border-amber-500/20",
+                isMarginDanger && "bg-rose-500/10 text-rose-500 border-rose-500/20"
               )}
             >
               {isMarginSafe ? (
@@ -213,10 +213,10 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             <div className="mt-1 flex items-center gap-1.5 text-xs font-medium">
               <span
                 className={cn(
-                  "rounded-md px-2 py-0.5 text-[11px] font-bold",
-                  isMarginSafe && "bg-emerald-500/15 text-emerald-500",
-                  isMarginWarning && "bg-amber-500/15 text-amber-500",
-                  isMarginDanger && "bg-rose-500/15 text-rose-500"
+                  "rounded-md border px-2 py-0.5 text-[11px] font-bold",
+                  isMarginSafe && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+                  isMarginWarning && "bg-amber-500/10 text-amber-500 border-amber-500/20",
+                  isMarginDanger && "bg-rose-500/10 text-rose-500 border-rose-500/20"
                 )}
               >
                 {isMarginSafe
@@ -247,10 +247,10 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
 
         <div
           className={cn(
-            "absolute -bottom-6 -right-6 size-24 rounded-full blur-2xl pointer-events-none",
-            isMarginSafe && "bg-emerald-500/5",
-            isMarginWarning && "bg-amber-500/5",
-            isMarginDanger && "bg-rose-500/5"
+            "absolute -bottom-6 -right-6 size-24 rounded-full blur-3xl pointer-events-none",
+            isMarginSafe && "bg-emerald-500/[0.03]",
+            isMarginWarning && "bg-amber-500/[0.03]",
+            isMarginDanger && "bg-rose-500/[0.03]"
           )}
         />
       </div>
