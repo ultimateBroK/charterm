@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { PlayIcon, PauseIcon, RotateCcwIcon, HeartPulseIcon } from "lucide-react";
+import { PlayIcon, PauseIcon, RotateCcwIcon, HeartPulseIcon, SparklesIcon, Volume2Icon, VolumeXIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BREATH_PATTERNS } from "@/lib/wellness/store";
+import { ambientAudioEngine } from "@/lib/wellness/ambient-audio";
 import type { BreathPattern } from "@/lib/wellness/types";
 
 export function BreathworkSection() {
@@ -15,6 +16,7 @@ export function BreathworkSection() {
   const [phaseSecondsLeft, setPhaseSecondsLeft] = useState(selectedPattern.inhaleSec);
   const [completedCycles, setCompletedCycles] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [soundChimeEnabled, setSoundChimeEnabled] = useState(true);
 
   useEffect(() => {
     setIsActive(false);
@@ -30,6 +32,10 @@ export function BreathworkSection() {
     const timer = setInterval(() => {
       setPhaseSecondsLeft((prev) => {
         if (prev > 1) return prev - 1;
+
+        if (soundChimeEnabled) {
+          ambientAudioEngine.playPhaseChime();
+        }
 
         if (phase === "inhale") {
           if (selectedPattern.holdInSec > 0) {
@@ -82,53 +88,43 @@ export function BreathworkSection() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isActive, phase, selectedPattern]);
+  }, [isActive, phase, selectedPattern, soundChimeEnabled]);
 
   const getPhaseInstruction = () => {
     switch (phase) {
-      case "inhale":  return "Hít vào từ từ";
-      case "holdIn":  return "Giữ nín thở";
-      case "exhale":  return "Thở ra chậm rãi";
-      case "holdOut": return "Nghỉ nín thở";
+      case "inhale":  return "Hít vào nhẹ nhàng...";
+      case "holdIn":  return "Giữ nín thở tự nhiên";
+      case "exhale":  return "Thở ra chậm rãi...";
+      case "holdOut": return "Nghỉ ngơi thả lỏng";
     }
   };
 
   const getPhaseEn = () => {
     switch (phase) {
-      case "inhale":  return "Inhale";
-      case "holdIn":  return "Hold";
-      case "exhale":  return "Exhale";
-      case "holdOut": return "Hold Out";
+      case "inhale":  return "Inhale Slowly";
+      case "holdIn":  return "Hold Gently";
+      case "exhale":  return "Exhale Smoothly";
+      case "holdOut": return "Rest Comfortably";
     }
   };
 
   const getOrbScale = () => {
     if (!isActive) return 1;
     switch (phase) {
-      case "inhale":  return 1.28;
-      case "holdIn":  return 1.28;
-      case "exhale":  return 0.82;
-      case "holdOut": return 0.82;
+      case "inhale":  return 1.22;
+      case "holdIn":  return 1.22;
+      case "exhale":  return 0.88;
+      case "holdOut": return 0.88;
     }
   };
 
   const getOrbGradient = () => {
-    if (isCompleted) return "from-emerald-400 via-teal-300 to-emerald-500";
+    if (isCompleted) return "from-emerald-400/90 via-teal-300/80 to-cyan-400/90";
     switch (phase) {
-      case "inhale":  return "from-emerald-400 via-teal-400 to-cyan-500";
-      case "holdIn":  return "from-amber-400 via-orange-400 to-yellow-500";
-      case "exhale":  return "from-teal-400 via-emerald-500 to-blue-500";
-      case "holdOut": return "from-indigo-400 via-purple-500 to-blue-600";
-    }
-  };
-
-  const getOrbGlow = () => {
-    if (isCompleted) return "shadow-[0_0_70px_rgba(16,185,129,0.7)]";
-    switch (phase) {
-      case "inhale":  return "shadow-[0_0_60px_rgba(16,185,129,0.6)]";
-      case "holdIn":  return "shadow-[0_0_60px_rgba(245,158,11,0.6)]";
-      case "exhale":  return "shadow-[0_0_60px_rgba(20,184,166,0.6)]";
-      case "holdOut": return "shadow-[0_0_60px_rgba(99,102,241,0.6)]";
+      case "inhale":  return "from-emerald-400/90 via-teal-300/80 to-cyan-400/90";
+      case "holdIn":  return "from-amber-300/90 via-teal-400/80 to-emerald-400/90";
+      case "exhale":  return "from-teal-400/90 via-cyan-400/80 to-emerald-500/90";
+      case "holdOut": return "from-emerald-500/80 via-teal-500/80 to-sky-400/80";
     }
   };
 
@@ -153,12 +149,12 @@ export function BreathworkSection() {
   };
 
   return (
-    <div className="flex flex-col h-full gap-2">
-
-      {/* ── Pattern Selector Row ── */}
-      <div className="shrink-0 rounded-xl border border-border/40 glass-surface p-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
-        <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider shrink-0 pl-1 pr-2 border-r border-border/30">
-          Bài
+    <div className="flex flex-col h-full gap-2 sm:gap-3">
+      {/* Pattern Selector Chips */}
+      <div className="shrink-0 rounded-xl sm:rounded-2xl border border-border/40 glass-surface p-2 sm:p-2.5 flex items-center gap-2 overflow-x-auto scrollbar-none backdrop-blur-2xl">
+        <span className="text-[10px] sm:text-[11px] text-muted-foreground font-medium uppercase tracking-wider shrink-0 pl-0.5 pr-1.5 border-r border-border/30 flex items-center gap-1">
+          <SparklesIcon className="size-3 text-emerald-500" />
+          <span className="hidden sm:inline">Bài thở</span>
         </span>
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-1">
           {BREATH_PATTERNS.map((p) => {
@@ -169,150 +165,163 @@ export function BreathworkSection() {
                 type="button"
                 onClick={() => setSelectedPattern(p)}
                 className={cn(
-                  "flex items-center gap-1.5 shrink-0 rounded-lg border px-2.5 py-1.5 transition-all duration-200 cursor-pointer",
+                  "flex items-center gap-1.5 shrink-0 rounded-lg sm:rounded-xl border px-2.5 py-1 sm:px-3 sm:py-2 transition-all duration-300 cursor-pointer touch-manipulation",
                   selected
-                    ? "border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shadow-sm"
-                    : "border-border/50 bg-card/60 text-muted-foreground hover:text-foreground hover:border-emerald-500/40 hover:bg-emerald-500/10"
+                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shadow-xs"
+                    : "border-border/40 bg-background/40 text-muted-foreground hover:text-foreground hover:bg-muted/40"
                 )}
               >
-                <div className="flex flex-col gap-0">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 whitespace-nowrap leading-tight">
-                    {p.category}
+                <div className="flex flex-col text-left">
+                  <span className="text-[10px] sm:text-[11px] font-bold whitespace-nowrap leading-tight">{p.name}</span>
+                  <span className="text-[8px] sm:text-[9px] text-muted-foreground/80 font-mono whitespace-nowrap leading-tight mt-0.5">
+                    {p.inhaleSec}s - {p.holdInSec}s - {p.exhaleSec}s - {p.holdOutSec}s
                   </span>
-                  <span className="text-[11px] font-bold whitespace-nowrap leading-tight">{p.name}</span>
                 </div>
-                <span className={cn(
-                  "px-1.5 py-0.5 rounded-md text-[9px] font-mono border whitespace-nowrap shrink-0 leading-tight",
-                  selected
-                    ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-700 dark:text-emerald-300"
-                    : "bg-muted/60 border-border/40 text-muted-foreground"
-                )}>
-                  {p.inhaleSec}-{p.holdInSec}-{p.exhaleSec}-{p.holdOutSec}
-                </span>
               </button>
             );
           })}
         </div>
+
+        {/* Soft Chime Toggle Button */}
+        <button
+          type="button"
+          onClick={() => setSoundChimeEnabled(!soundChimeEnabled)}
+          className={cn(
+            "p-1.5 sm:p-2 rounded-lg sm:rounded-xl border transition-all duration-200 shrink-0 cursor-pointer",
+            soundChimeEnabled
+              ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+              : "bg-background/40 border-border/30 text-muted-foreground"
+          )}
+          title={soundChimeEnabled ? "Đang bật chuông báo nhịp thở" : "Đang tắt chuông báo nhịp thở"}
+        >
+          {soundChimeEnabled ? <Volume2Icon className="size-3.5 sm:size-4" /> : <VolumeXIcon className="size-3.5 sm:size-4" />}
+        </button>
       </div>
 
-      {/* ── Main Orb Panel ── flex-1 fill, 3-zone layout: top / center / bottom */}
-      <div className="flex-1 min-h-0 rounded-2xl border border-emerald-500/25 bg-slate-50/90 dark:bg-gradient-to-b dark:from-[#091714] dark:to-[#030a08] shadow-xl backdrop-blur-3xl overflow-hidden flex flex-col">
-
-        {/* Zone 1 — Status (top, shrink-0) */}
-        <div className="flex flex-col items-center pt-5 pb-2 shrink-0 gap-1 px-4">
+      {/* Main Organic Breathing Visual Panel */}
+      <div className="flex-1 min-h-0 rounded-2xl sm:rounded-3xl border border-emerald-500/15 bg-gradient-to-b from-background/80 via-emerald-500/[0.02] to-background/90 shadow-sm backdrop-blur-3xl overflow-hidden flex flex-col justify-between p-3 sm:p-6">
+        
+        {/* Top Status & Instruction Header */}
+        <div className="flex flex-col items-center shrink-0 gap-1 text-center">
           <span
             className={cn(
-              "px-3.5 py-1 rounded-full text-xs font-black tracking-wide flex items-center gap-1.5 border transition-all duration-300",
+              "px-3 py-1 sm:px-4 sm:py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-wide flex items-center gap-1.5 border transition-all duration-500",
               isCompleted
-                ? "bg-emerald-500/25 border-emerald-400 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.4)]"
-                : "bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-300"
+                ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-700 dark:text-emerald-300 shadow-sm"
+                : "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300"
             )}
           >
-            <HeartPulseIcon className="size-3.5 text-rose-400 animate-pulse" />
+            <HeartPulseIcon className="size-3 text-rose-400 animate-pulse" />
             {isCompleted
-              ? `🎉 Hoàn Thành ${selectedPattern.totalCycles}/${selectedPattern.totalCycles} Vòng!`
+              ? `✨ Hoàn thành ${selectedPattern.totalCycles}/${selectedPattern.totalCycles} vòng thở`
               : `Vòng Thở: ${Math.min(completedCycles, selectedPattern.totalCycles)} / ${selectedPattern.totalCycles}`}
           </span>
 
           <AnimatePresence mode="wait">
             <motion.div
               key={isCompleted ? "done" : phase}
-              initial={{ opacity: 0, y: 3 }}
+              initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -3 }}
-              transition={{ duration: 0.18 }}
-              className="text-center"
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2 }}
+              className="flex flex-col items-center mt-1"
             >
               {isCompleted ? (
-                <p className="text-base font-black text-slate-900 dark:text-white">
-                  Bài tập hoàn tất — Tâm trí đã thả lỏng ✨
+                <p className="text-sm sm:text-lg font-bold text-foreground">
+                  Bài tập hoàn tất — Cơ thể & tâm trí đã thả lỏng 🌱
                 </p>
               ) : (
-                <div className="flex flex-col items-center">
-                  <p className="text-xl font-black text-slate-900 dark:text-white">{getPhaseInstruction()}</p>
-                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-widest">
+                <>
+                  <h3 className="text-xl sm:text-3xl font-bold text-foreground tracking-wide">
+                    {getPhaseInstruction()}
+                  </h3>
+                  <p className="text-[10px] sm:text-xs text-emerald-600 dark:text-emerald-400/90 font-medium uppercase tracking-widest mt-0.5">
                     {getPhaseEn()}
                   </p>
-                </div>
+                </>
               )}
             </motion.div>
           </AnimatePresence>
         </div>
 
-        {/* Zone 2 — Orb (flex-1, centered) */}
-        <div className="flex-1 min-h-0 flex items-center justify-center py-2">
-          <div className="relative size-44 sm:size-52 flex items-center justify-center">
-            {/* Outer rings */}
+        {/* Center Fluid Organic Breathing Orb */}
+        <div className="flex-1 min-h-0 flex items-center justify-center py-2 sm:py-4 relative">
+          <div className="relative size-36 sm:size-56 flex items-center justify-center">
+            
+            {/* Outer Blurred Soft Ambient Aura */}
             <motion.div
-              animate={{ scale: getOrbScale() * 1.22, opacity: [0.08, 0.32, 0.08] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute inset-0 rounded-full border border-emerald-400/30 pointer-events-none"
-            />
-            <motion.div
-              animate={{ scale: getOrbScale() * 1.08, opacity: [0.15, 0.5, 0.15] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute inset-3 rounded-full border border-teal-400/40 pointer-events-none"
+              animate={{ scale: getOrbScale() * 1.25, opacity: [0.15, 0.35, 0.15] }}
+              transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+              className={cn("absolute inset-0 rounded-full blur-xl sm:blur-2xl bg-gradient-to-tr transition-all duration-1000 pointer-events-none", getOrbGradient())}
             />
 
-            {/* Core Orb */}
+            {/* Middle Soft Fluid Breathing Layer */}
+            <motion.div
+              animate={{ scale: getOrbScale() * 1.1 }}
+              transition={{ duration: phase === "inhale" ? selectedPattern.inhaleSec : phase === "exhale" ? selectedPattern.exhaleSec : 0.8, ease: "easeInOut" }}
+              className={cn("absolute inset-1.5 sm:inset-2 rounded-full border border-emerald-400/30 bg-gradient-to-br opacity-40 transition-all duration-700 pointer-events-none", getOrbGradient())}
+            />
+
+            {/* Inner Core Breathing Orb */}
             <motion.div
               animate={{ scale: getOrbScale() }}
-              transition={{ duration: 1.2, ease: "easeInOut" }}
-              className={cn(
-                "relative size-40 sm:size-48 rounded-full bg-gradient-to-br border-2 border-white/20 flex flex-col items-center justify-center backdrop-blur-2xl transition-all duration-700",
-                getOrbGradient(),
-                getOrbGlow()
-              )}
+              transition={{ duration: phase === "inhale" ? selectedPattern.inhaleSec : phase === "exhale" ? selectedPattern.exhaleSec : 0.8, ease: "easeInOut" }}
+              className={cn("relative size-28 sm:size-44 rounded-full bg-gradient-to-tr shadow-lg flex flex-col items-center justify-center text-white transition-all duration-700 border border-white/30 backdrop-blur-md", getOrbGradient())}
             >
-              <span className="font-mono text-5xl font-black text-white drop-shadow-lg">
-                {isCompleted ? "✓" : phaseSecondsLeft}
-              </span>
-              <span className="text-[10px] font-black text-white/80 uppercase tracking-widest mt-0.5">
-                {isCompleted ? "HOÀN THÀNH" : "GIÂY"}
-              </span>
+              <div className="flex flex-col items-center justify-center drop-shadow-md">
+                <span className="font-bold text-3xl sm:text-5xl font-mono tracking-tight">
+                  {phaseSecondsLeft}
+                </span>
+                <span className="text-[9px] sm:text-[10px] uppercase font-bold tracking-widest opacity-90 mt-0.5">
+                  GIÂY
+                </span>
+              </div>
             </motion.div>
           </div>
         </div>
 
-        {/* Zone 3 — Controls (bottom, shrink-0) */}
-        <div className="flex flex-col items-center gap-3 pb-5 pt-2 shrink-0">
-          <div className="flex items-center gap-3">
+        {/* Bottom Action Controls & Helpful Tip */}
+        <div className="flex flex-col items-center shrink-0 gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <Button
-              size="default"
               onClick={handleToggleStart}
+              size="sm"
               className={cn(
-                "gap-2 font-black text-sm rounded-full px-8 py-5 shadow-xl transition-all duration-300 hover:scale-105",
-                isCompleted
-                  ? "bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 text-black shadow-[0_0_25px_rgba(16,185,129,0.5)]"
-                  : isActive
-                  ? "bg-amber-500 hover:bg-amber-400 text-black shadow-[0_0_25px_rgba(245,158,11,0.4)]"
-                  : "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 text-black shadow-[0_0_25px_rgba(16,185,129,0.4)]"
+                "rounded-xl sm:rounded-2xl px-5 sm:px-6 py-2 font-bold text-xs sm:text-sm shadow-md transition-all duration-300 gap-1.5 cursor-pointer h-9 sm:h-10",
+                isActive
+                  ? "bg-amber-500 hover:bg-amber-600 text-white"
+                  : "bg-emerald-600 hover:bg-emerald-500 text-white hover:scale-[1.02]"
               )}
             >
-              {isCompleted ? (
-                <><RotateCcwIcon className="size-4" />Thực hiện lại</>
-              ) : isActive ? (
-                <><PauseIcon className="size-4 fill-current" />Tạm dừng</>
+              {isActive ? (
+                <>
+                  <PauseIcon className="size-3.5 sm:size-4" />
+                  <span>Tạm Dừng</span>
+                </>
               ) : (
-                <><PlayIcon className="size-4 fill-current" />Bắt đầu Hít Thở</>
+                <>
+                  <PlayIcon className="size-3.5 sm:size-4" />
+                  <span>{isCompleted ? "Bắt Đầu Lại" : "Bắt Đầu Hít Thở"}</span>
+                </>
               )}
             </Button>
 
             <Button
-              size="icon"
-              variant="outline"
               onClick={handleReset}
-              className="rounded-full size-11 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15 bg-transparent"
+              variant="outline"
+              size="icon"
+              className="size-9 sm:size-10 rounded-xl sm:rounded-2xl border-border/50 hover:bg-muted/60 text-muted-foreground hover:text-foreground cursor-pointer"
+              title="Đặt lại nhịp thở"
             >
-              <RotateCcwIcon className="size-4" />
+              <RotateCcwIcon className="size-3.5 sm:size-4" />
             </Button>
           </div>
 
-          {/* Pattern desc */}
-          <p className="text-[10px] text-slate-400 dark:text-emerald-100/30 text-center max-w-xs px-4">
+          <p className="text-[10px] sm:text-[11px] text-muted-foreground/80 italic text-center line-clamp-1">
             {selectedPattern.description}
           </p>
         </div>
+
       </div>
     </div>
   );
