@@ -18,6 +18,7 @@
 import type { OhlcBar } from "./analyze";
 import { aggregateOhlcBars } from "./build-series-result";
 import type { ForexTimeframe } from "./series-types";
+import { resolveForexSymbol } from "./instruments";
 
 const GATE_BASE = "https://api.gateio.ws/api/v4";
 
@@ -81,9 +82,10 @@ type GateRoute =
   | null;
 
 function routeGateSymbol(forexSymbol: string): GateRoute {
-  const tradfi = toGateTradFiSymbol(forexSymbol);
+  const clean = resolveForexSymbol(forexSymbol) || forexSymbol.toUpperCase().split(".")[0] || forexSymbol;
+  const tradfi = toGateTradFiSymbol(clean);
   if (tradfi) return { type: "tradfi", gateSymbol: tradfi };
-  const spot = toGateSpotSymbol(forexSymbol);
+  const spot = toGateSpotSymbol(clean);
   if (spot) return { type: "spot", gateSymbol: spot };
   return null;
 }

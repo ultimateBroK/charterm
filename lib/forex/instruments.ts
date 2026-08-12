@@ -248,11 +248,32 @@ export function resolveForexSymbol(input: string): ForexSymbol | null {
   const raw = input.trim();
   if (!raw) return null;
   const upper = raw.toUpperCase().replace(/[\s/_-]+/g, "");
+
   if (upper in FOREX_PAIRS) return upper as ForexSymbol;
   for (const key of Object.keys(FOREX_PAIRS) as ForexSymbol[]) {
     if (key.replace("/", "") === upper) return key;
   }
-  return ALIASES[raw.toLowerCase().trim()] ?? null;
+
+  const aliasHit = ALIASES[raw.toLowerCase().trim()];
+  if (aliasHit) return aliasHit;
+
+  // Handle broker suffixes (e.g. XAUUSD.x, EURUSD.pro, XAUUSDm, BTCUSD.i)
+  if (upper.startsWith("GOLD") || upper.startsWith("XAU")) return "XAUUSD";
+  if (upper.startsWith("SILVER") || upper.startsWith("XAG")) return "XAGUSD";
+  if (upper.startsWith("BITCOIN") || upper.startsWith("BTC")) return "BTCUSD";
+  if (upper.startsWith("ETHEREUM") || upper.startsWith("ETH")) return "ETHUSD";
+
+  const knownSymbols = Object.keys(FOREX_PAIRS) as ForexSymbol[];
+  for (const sym of knownSymbols) {
+    if (upper.startsWith(sym)) {
+      return sym;
+    }
+  }
+
+  const baseName = upper.split(".")[0] || upper;
+  if (baseName in FOREX_PAIRS) return baseName as ForexSymbol;
+
+  return null;
 }
 
 export function listForexSymbols(): ForexSymbol[] {
