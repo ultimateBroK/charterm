@@ -1,3 +1,5 @@
+export type ZenTheme = "sage" | "sunset" | "midnight";
+
 export type BreathPattern = {
   id: string;
   name: string;
@@ -35,3 +37,4 @@ export type PostureStretchItem = {
   durationSec: number;
   completed: boolean;
 };
+

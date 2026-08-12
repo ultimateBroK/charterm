@@ -1,12 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { BreathPattern, WalkLog, PostureStretchItem } from "./types";
+import type { BreathPattern, WalkLog, PostureStretchItem, ZenTheme } from "./types";
 
 export const BREATH_PATTERNS: BreathPattern[] = [
   {
     id: "box-breathing",
-    name: "Box Breathing (4-4-4-4)",
-    description: "Kỹ thuật thở Hải quân SEAL giúp cân bằng hệ thần kinh và làm chủ cảm xúc tức thì.",
+    name: "Cân Bằng Tâm Trí (4-4-4-4)",
+    description: "Kỹ thuật thở cân bằng hệ thần kinh, giải tỏa căng thẳng và duy trì sự tĩnh lặng.",
     inhaleSec: 4,
     holdInSec: 4,
     exhaleSec: 4,
@@ -15,20 +15,31 @@ export const BREATH_PATTERNS: BreathPattern[] = [
     category: "calm",
   },
   {
+    id: "relaxing-478",
+    name: "Thở Thả Lỏng Deep Calm (4-7-8)",
+    description: "Nhịp thở xoa dịu giấc ngủ và thả lỏng toàn bộ các nhóm cơ trên cơ thể.",
+    inhaleSec: 4,
+    holdInSec: 7,
+    exhaleSec: 8,
+    holdOutSec: 0,
+    totalCycles: 4,
+    category: "calm",
+  },
+  {
     id: "panic-reset",
-    name: "Trading Cool-Down (Cắt cơn FOMO / Thua lỗ)",
-    description: "Bài thở khẩn cấp 3 phút xoa dịu tim đập nhanh và giận dữ sau cú dính Stop-loss.",
+    name: "Hơi Thở Xoa Dịu (Cool-Down)",
+    description: "Bài thở nhịp dài giúp hạ nhịp tim, xoa dịu cảm xúc tức thì khi gặp căng thẳng.",
     inhaleSec: 4,
     holdInSec: 2,
     exhaleSec: 6,
     holdOutSec: 2,
-    totalCycles: 8,
+    totalCycles: 6,
     category: "panic-reset",
   },
   {
     id: "deep-focus",
-    name: "Deep Focus Reset (4-6)",
-    description: "Tăng lượng Oxy lên não giúp tỉnh táo và tập trung trước khi vào phiên giao dịch chính.",
+    name: "Tỉnh Táo & Tập Trung (4-6)",
+    description: "Cung cấp lượng Oxy dồi dào cho não bộ, tạo sự minh mẫn trước khi làm việc.",
     inhaleSec: 4,
     holdInSec: 0,
     exhaleSec: 6,
@@ -39,10 +50,10 @@ export const BREATH_PATTERNS: BreathPattern[] = [
 ];
 
 export const POSTURE_STRETCHES: PostureStretchItem[] = [
-  { id: "p1", title: "Thẳng lưng & Thả lỏng vai", description: "Hạ hai vai xuống xa tai, cuộn vai ra sau và hít sâu.", durationSec: 20, completed: false },
+  { id: "p1", title: "Thẳng lưng & Thả lỏng vai", description: "Hạ hai vai xuống xa tai, cuộn vai nhẹ ra sau và hít sâu.", durationSec: 20, completed: false },
   { id: "p2", title: "Xoay cằm & Kéo dãn cơ cổ", description: "Xoay cằm nhẹ nhàng sang hai bên, giữ mỗi bên 10 giây.", durationSec: 20, completed: false },
-  { id: "p3", title: "Thả lỏng hàm & Nhắm mắt 20s", description: "Mở nhẹ khuôn miệng thả lỏng cơ hàm, nhắm mắt và nhìn vào khoảng không tối.", durationSec: 20, completed: false },
-  { id: "p4", title: "Xoay cổ tay & Ngón tay", description: "Đan các ngón tay và xoay tròn hai cổ tay theo chiều kim đồng hồ.", durationSec: 20, completed: false },
+  { id: "p3", title: "Thả lỏng cơ mặt & Nhắm mắt 20s", description: "Mở nhẹ khuôn miệng thả lỏng cơ hàm, nhắm mắt và nhìn vào khoảng không tối.", durationSec: 20, completed: false },
+  { id: "p4", title: "Xoay nhẹ cổ tay & Ngón tay", description: "Đan các ngón tay và xoay tròn hai cổ tay mềm mại.", durationSec: 20, completed: false },
 ];
 
 interface WellnessStore {
@@ -50,6 +61,7 @@ interface WellnessStore {
   completedStretches: string[];
   eyeCareTimerEnabled: boolean;
   eyeCareIntervalMins: number;
+  zenTheme: ZenTheme;
 
   // Actions
   addWalkLog: (log: WalkLog) => void;
@@ -57,6 +69,7 @@ interface WellnessStore {
   toggleStretch: (id: string) => void;
   resetStretches: () => void;
   setEyeCareTimerEnabled: (enabled: boolean) => void;
+  setZenTheme: (theme: ZenTheme) => void;
 }
 
 export const useWellnessStore = create<WellnessStore>()(
@@ -66,6 +79,7 @@ export const useWellnessStore = create<WellnessStore>()(
       completedStretches: [],
       eyeCareTimerEnabled: true,
       eyeCareIntervalMins: 20,
+      zenTheme: "sage",
 
       addWalkLog: (log) =>
         set((state) => ({
@@ -90,6 +104,8 @@ export const useWellnessStore = create<WellnessStore>()(
       resetStretches: () => set({ completedStretches: [] }),
 
       setEyeCareTimerEnabled: (enabled) => set({ eyeCareTimerEnabled: enabled }),
+
+      setZenTheme: (theme) => set({ zenTheme: theme }),
     }),
     {
       name: "trader-wellness-store",
