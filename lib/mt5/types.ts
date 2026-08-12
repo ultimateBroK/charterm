@@ -21,6 +21,8 @@ export type Mt5HistoryTrade = {
   volume: number;
   openPrice: number;
   closePrice: number;
+  sl?: number;
+  tp?: number;
   profit: number;
   swap: number;
   commission: number;

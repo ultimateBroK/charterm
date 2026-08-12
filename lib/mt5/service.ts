@@ -361,12 +361,56 @@ export async function processMt5WebhookPayload(
 
       if (closedNotified > 0 || openedNotified > 0) await sleep(1100); // Rate-limit guard
       const msg = formatTradeClosedMessage(telegramConfig, historyMatch, svcState.currentAccount || undefined);
-      const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg);
 
-      if (res.success) {
-        svcState.notifiedClosedTickets.add(pos.ticket);
-        closedNotified++;
-        svcState.ticketMessageIdMap.delete(pos.ticket);
+      let sentPhoto = false;
+      if (telegramConfig.showPositionChart !== false) {
+        try {
+          const runtime = loadRuntimeMcpConfig();
+          const png = await renderPositionChartPng(
+            historyMatch.symbol,
+            {
+              type: historyMatch.type,
+              openPrice: historyMatch.openPrice,
+              sl: historyMatch.sl || 0,
+              tp: historyMatch.tp || 0,
+              currentPrice: historyMatch.closePrice,
+              volume: historyMatch.volume,
+              ticket: historyMatch.ticket,
+              openTime: historyMatch.openTime,
+              profit: historyMatch.profit,
+            },
+            {
+              language: telegramConfig.language === "vi" ? "vi" : "en",
+              mtMarketDataKey: runtime.mtMarketDataKey,
+              sourceNote:
+                telegramConfig.language === "vi"
+                  ? "Ảnh chốt lệnh · Nguồn Gate / MT5 MCP"
+                  : "Closed Trade Chart · Source Gate / MT5 MCP",
+            }
+          );
+
+          if (png) {
+            const photoRes = await sendTelegramPhotoToAll(botToken, targetChatIds, png, msg);
+            if (photoRes.success) {
+              sentPhoto = true;
+              svcState.notifiedClosedTickets.add(pos.ticket);
+              closedNotified++;
+              svcState.ticketMessageIdMap.delete(pos.ticket);
+            }
+          }
+        } catch (err) {
+          console.error("[MT5 Service] Error rendering closed trade chart photo:", err);
+        }
+      }
+
+      // Fallback: send text notification if photo was not sent
+      if (!sentPhoto) {
+        const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg);
+        if (res.success) {
+          svcState.notifiedClosedTickets.add(pos.ticket);
+          closedNotified++;
+          svcState.ticketMessageIdMap.delete(pos.ticket);
+        }
       }
     }
   }
