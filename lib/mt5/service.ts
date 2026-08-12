@@ -8,6 +8,7 @@ import type {
 import {
   sendTelegramMessage,
   sendTelegramMessageToAll,
+  sendTelegramPhotoToAll,
   getTelegramChatIds,
   editTelegramMessage,
   formatTradeOpenedMessage,
@@ -15,6 +16,8 @@ import {
   formatSlTpModifiedMessage,
   formatMarginCallWarningMessage,
 } from "@/lib/telegram/bot";
+import { renderPositionChartPng } from "@/lib/telegram/chart-renderer";
+import { loadRuntimeMcpConfig } from "./runtime-config";
 
 // ---------------------------------------------------------------------------
 // Anchor ALL mutable state to globalThis so it survives Next.js HMR reloads.
@@ -32,6 +35,7 @@ declare global {
         ticketMessageIdMap: Map<number, Map<string, number>>; // ticket -> Map<chatId, messageId>
         notifiedOpeningTickets: Set<number>;
         notifiedClosedTickets: Set<number>;
+        chartSentTickets: Set<number>; // tickets whose position chart photo was already pushed
       }
     | undefined;
 }
@@ -46,6 +50,7 @@ if (!globalThis.__mt5_service_state) {
     ticketMessageIdMap: new Map<number, Map<string, number>>(),
     notifiedOpeningTickets: new Set<number>(),
     notifiedClosedTickets: new Set<number>(),
+    chartSentTickets: new Set<number>(),
   };
 }
 
@@ -181,6 +186,71 @@ export async function processMt5WebhookPayload(
   /** Small helper to avoid Telegram rate-limit (1 msg/sec per chat). */
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+  /**
+   * Renders and pushes the position chart photo (ENTRY / TP / SL drawn on a
+   * black candlestick chart). Rules:
+   *   - only when the user enabled `showPositionChart` (default ON)
+   *   - ONLY when BOTH TP and SL are set — no levels, no image
+   *   - once per ticket (chartSentTickets) — a later TP/SL edit re-pushes
+   *     a fresh image only if the first one never went out
+   * Data source: Gate TradFi → MetaTrader MarketData MCP fallback. If neither
+   * has the symbol, the text notification still goes out, image is skipped.
+   */
+  const maybeSendPositionChart = async (
+    config: TelegramNotificationConfig,
+    botToken: string,
+    chatIds: string[],
+    pos: Mt5Position,
+    needsDelay = false
+  ): Promise<boolean> => {
+    if (config.showPositionChart === false) return false;
+    if (pos.sl <= 0 || pos.tp <= 0) return false;
+    if (svcState.chartSentTickets.has(pos.ticket)) return false;
+
+    if (needsDelay) await sleep(1100);
+
+    try {
+      const runtime = loadRuntimeMcpConfig();
+      const png = await renderPositionChartPng(
+        pos.symbol,
+        {
+          type: pos.type,
+          openPrice: pos.openPrice,
+          sl: pos.sl,
+          tp: pos.tp,
+          currentPrice: pos.currentPrice,
+          volume: pos.volume,
+          ticket: pos.ticket,
+          openTime: pos.openTime,
+        },
+        {
+          language: config.language === "vi" ? "vi" : "en",
+          mtMarketDataKey: runtime.mtMarketDataKey,
+        }
+      );
+      if (!png) {
+        console.warn(
+          `[MT5 Service] No price data for ${pos.symbol} — skipping chart image for #${pos.ticket}`
+        );
+        return false;
+      }
+      const caption = formatTradeOpenedMessage(config, pos);
+      const res = await sendTelegramPhotoToAll(botToken, chatIds, png, caption);
+      if (res.success) {
+        svcState.chartSentTickets.add(pos.ticket);
+        return true;
+      }
+      console.warn(
+        `[MT5 Service] Chart photo send failed for #${pos.ticket}:`,
+        res.errors?.join("; ")
+      );
+      return false;
+    } catch (e) {
+      console.error(`[MT5 Service] Chart render failed for #${pos.ticket}:`, e);
+      return false;
+    }
+  };
+
   let openedNotified = 0;
   let closedNotified = 0;
   let slTpModifiedNotified = 0;
@@ -207,6 +277,7 @@ export async function processMt5WebhookPayload(
     svcState.currentPositions.forEach((p) => {
       // Seed pre-existing positions as notified so we don't spam on startup
       svcState.notifiedOpeningTickets.add(p.ticket);
+      svcState.chartSentTickets.add(p.ticket);
     });
     return {
       success: true,
@@ -243,6 +314,11 @@ export async function processMt5WebhookPayload(
           });
           svcState.notifiedOpeningTickets.add(pos.ticket);
           openedNotified++;
+
+          // Push the position chart photo (ENTRY / TP / SL on black candles).
+          // Only when both TP & SL exist — otherwise it goes out later the
+          // moment the user adds the missing level (SL/TP modification path).
+          await maybeSendPositionChart(telegramConfig, botToken, targetChatIds, pos, true);
         }
       }
     }
@@ -345,6 +421,10 @@ export async function processMt5WebhookPayload(
               slTpModifiedNotified++;
             }
           }
+
+          // Position chart: if TP/SL were just (re)set and the image never went
+          // out (e.g. opened without levels, added later), push it NOW.
+          await maybeSendPositionChart(telegramConfig, botToken, targetChatIds, pos, true);
         }
       }
     }
