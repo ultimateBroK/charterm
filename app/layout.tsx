@@ -13,6 +13,7 @@ const sansFont = Roboto({
   weight: ["300", "400", "500", "700", "900"],
   variable: "--font-sans",
   display: "swap",
+  fallback: ["system-ui", "-apple-system", "sans-serif"],
 });
 
 const monoFont = JetBrains_Mono({
@@ -20,6 +21,7 @@ const monoFont = JetBrains_Mono({
   weight: ["400", "500", "600", "700"],
   variable: "--font-mono",
   display: "swap",
+  fallback: ["ui-monospace", "monospace"],
 });
 
 const brand = getBrand();
