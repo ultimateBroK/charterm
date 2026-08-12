@@ -376,6 +376,10 @@ export type Messages = {
     tgSnapshotSuccess: string;
     tgSnapshotFail: string;
     tgChartSectionTitle: string;
+    tgManualPushSectionTitle: string;
+    tgManualPushSectionDesc: string;
+    tgTestSectionTitle: string;
+    tgTestSectionDesc: string;
     tgTestChartBtn: string;
     tgTestChartLoading: string;
     tgSendPositionChartsBtn: string;
@@ -1120,6 +1124,10 @@ const en: Messages = {
     tgSnapshotSuccess: "Full account snapshot sent to Telegram!",
     tgSnapshotFail: "Failed to send account snapshot.",
     tgChartSectionTitle: "Position Chart Image",
+    tgManualPushSectionTitle: "Manual Position Dispatch (MT5 MCP)",
+    tgManualPushSectionDesc: "Manually push active MT5 open positions with candlestick chart images to Telegram channels.",
+    tgTestSectionTitle: "Test Mode & Demo Alerts",
+    tgTestSectionDesc: "Send sample alerts and demo position charts to verify your Telegram setup.",
     tgTestChartBtn: "Test Chart Image (Demo)",
     tgTestChartLoading: "Rendering chart...",
     tgSendPositionChartsBtn: "Push Real Positions (MT5 MCP)",
@@ -1870,6 +1878,10 @@ const vi: Messages = {
     tgSnapshotSuccess: "Đã gửi báo cáo nhanh tài khoản tới Telegram!",
     tgSnapshotFail: "Gửi báo cáo nhanh thất bại.",
     tgChartSectionTitle: "Ảnh Chart Vị Thế",
+    tgManualPushSectionTitle: "Đẩy Vị Thế Thủ Công (MT5 MCP)",
+    tgManualPushSectionDesc: "Chủ động gửi ảnh biểu đồ nến kèm mức ENTRY, TP, SL cho toàn bộ vị thế thực tế đang mở trên MT5 sang Telegram.",
+    tgTestSectionTitle: "Chế Độ Thử Nghiệm & Test Alerts",
+    tgTestSectionDesc: "Thử nghiệm gửi các loại tin nhắn mẫu và biểu đồ nến demo để kiểm tra hiển thị trước khi chạy thực tế.",
     tgTestChartBtn: "Test Ảnh Chart (Demo)",
     tgTestChartLoading: "Đang vẽ chart...",
     tgSendPositionChartsBtn: "Bắn Vị Thế Thật (MT5 MCP)",
