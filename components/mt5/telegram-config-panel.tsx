@@ -876,7 +876,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                   <SelectTrigger className="h-8 px-2.5 text-xs font-semibold rounded-lg border border-border/60 bg-muted/40 w-[110px]">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent align="end" className="bg-card/95 border-border/60 rounded-xl">
+                  <SelectContent align="end" className="bg-[#0c1017] dark:bg-[#0c1017] border border-border/80 shadow-2xl rounded-xl z-[100]">
                     <SelectItem value="vi">Tiếng Việt</SelectItem>
                     <SelectItem value="en">English</SelectItem>
                   </SelectContent>

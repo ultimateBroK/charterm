@@ -232,7 +232,7 @@ export default function Mt5MonitorPage() {
             <SelectTrigger className="h-9 min-w-[130px] max-w-[180px] px-3 gap-1.5 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-xs font-semibold text-foreground transition-all focus:ring-0 shadow-xs cursor-pointer">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent align="end" className="bg-card/95 border-border/60 backdrop-blur-2xl shadow-xl rounded-xl">
+            <SelectContent align="end" className="bg-[#0c1017] dark:bg-[#0c1017] border border-border/80 shadow-2xl rounded-xl z-[100]">
               <SelectItem value="0.5">0.5s (Ultra Fast 500ms)</SelectItem>
               <SelectItem value="1">1s (Super Fast)</SelectItem>
               <SelectItem value="2">2s (Fast)</SelectItem>
