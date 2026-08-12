@@ -361,7 +361,7 @@ export default function Mt5MonitorPage() {
       <AnimatedContent transitionKey={activeTab} distance={8} duration={0.18}>
         {activeTab === "overview" && (
           <div className="space-y-6">
-            <TradingOverviewCard history={history} positions={positions} account={account} />
+            <TradingOverviewCard history={history} positions={positions} account={account} source={source} />
           </div>
         )}
 

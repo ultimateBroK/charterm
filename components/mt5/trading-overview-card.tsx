@@ -42,6 +42,7 @@ interface TradingOverviewCardProps {
   history: Mt5HistoryTrade[];
   positions: Mt5Position[];
   account: Mt5AccountSummary;
+  source?: string;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -217,10 +218,12 @@ export function TradingOverviewCard({
   history,
   positions,
   account,
+  source,
 }: TradingOverviewCardProps) {
+  const isMock = source === "demo" || (source !== "mt5-mcp" && account.login === 88492015);
   const data = React.useMemo(
-    () => calculateTradingOverview(history, positions, account),
-    [history, positions, account]
+    () => calculateTradingOverview(history, positions, account, 3, isMock),
+    [history, positions, account, isMock]
   );
   const [timeframe, setTimeframe] = useState<"All" | "1Y" | "1M" | "1W" | "1D">("All");
   const [directionFilter, setDirectionFilter] = useState<"All" | "Long" | "Short">("All");

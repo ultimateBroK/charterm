@@ -468,23 +468,222 @@ export const DEFAULT_MOCK_OVERVIEW: TradingOverviewData = {
 };
 
 /**
+ * Clean zeroed overview data for a real connected MT5 account with 0 closed trades.
+ */
+export const EMPTY_OVERVIEW: TradingOverviewData = {
+  netPnL: 0,
+  netPnLChangePercent: 0,
+  sparklineData: [],
+  avgRealizedRR: 0,
+  targetRR: 2.0,
+
+  winRatePercent: 0,
+  winRateChangePercent: 0,
+  winsCount: 0,
+  lossesCount: 0,
+  beCount: 0,
+
+  profitFactor: 0,
+
+  weeklyDistribution: [
+    { day: "Sunday", wins: 0, losses: 0, be: 0 },
+    { day: "Monday", wins: 0, losses: 0, be: 0 },
+    { day: "Tuesday", wins: 0, losses: 0, be: 0 },
+    { day: "Wednesday", wins: 0, losses: 0, be: 0 },
+    { day: "Thursday", wins: 0, losses: 0, be: 0 },
+    { day: "Friday", wins: 0, losses: 0, be: 0 },
+    { day: "Saturday", wins: 0, losses: 0, be: 0 },
+  ],
+
+  sessions: {
+    london: {
+      name: "London",
+      timeRange: "7 AM – 1 PM UTC",
+      timeRangeUtc7: "14:00 – 20:00 (UTC+7)",
+      flag: "🇬🇧",
+      profitPercent: 0,
+      trades: 0,
+      winRate: 0,
+      type: "BREAKEVEN",
+    },
+    newYork: {
+      name: "New York",
+      timeRange: "1 PM – 10 PM UTC",
+      timeRangeUtc7: "20:00 – 05:00 (UTC+7)",
+      flag: "🇺🇸",
+      profitPercent: 0,
+      trades: 0,
+      winRate: 0,
+      type: "BREAKEVEN",
+    },
+    asia: {
+      name: "Asia",
+      timeRange: "12 AM – 6 AM UTC",
+      timeRangeUtc7: "07:00 – 13:00 (UTC+7)",
+      flag: "🇯🇵",
+      profitPercent: 0,
+      trades: 0,
+      winRate: 0,
+      type: "BREAKEVEN",
+    },
+    outside: {
+      name: "Outside",
+      timeRange: "Other",
+      timeRangeUtc7: "Khác",
+      flag: "🌐",
+      profitPercent: 0,
+      trades: 0,
+      winRate: 0,
+      type: "BREAKEVEN",
+    },
+  },
+
+  cumulativePnl: {
+    current: 0,
+    period: 0,
+    peak: 0,
+    trough: 0,
+    points: [],
+  },
+
+  pnlStats: {
+    avgDailyPnL: 0,
+    avgTradePnL: 0,
+    avgWinningTrade: 0,
+    avgLosingTrade: 0,
+    avgWinningDay: 0,
+    avgLosingDay: 0,
+  },
+
+  tradingActivity: {
+    totalTrades: 0,
+    winningTrades: 0,
+    losingTrades: 0,
+    openTrades: 0,
+    tradingDays: 0,
+    avgDailyVolume: 0,
+  },
+
+  streaksAndPatterns: {
+    maxWinStreak: 0,
+    maxLossStreak: 0,
+    maxWinningDays: 0,
+    maxLosingDays: 0,
+  },
+
+  costsAndFees: {
+    totalCommissions: 0,
+    totalSwap: 0,
+  },
+
+  dailyPnl: {
+    daysCount: 0,
+    points: [],
+  },
+
+  performanceOverview: {
+    avgTradeWin: 0,
+    avgTradeLoss: 0,
+    weeklyBest: 0,
+    weeklyWorst: 0,
+    avgStreakWin: 0,
+    avgStreakLoss: 0,
+    bestTrade: 0,
+    worstTrade: 0,
+    monthlyBest: 0,
+    monthlyWorst: 0,
+    maxStreakWin: 0,
+    maxStreakLoss: 0,
+  },
+
+  longShortStats: {
+    totalTrades: 0,
+    win: {
+      totalWinners: 0,
+      bestWin: 0,
+      avgWin: 0,
+      avgWinDuration: "—",
+      avgWinStreak: 0,
+      maxWinStreak: 0,
+    },
+    loss: {
+      totalLosers: 0,
+      worstLoss: 0,
+      avgLoss: 0,
+      avgLossDuration: "—",
+      avgLossStreak: 0,
+      maxLossStreak: 0,
+    },
+  },
+
+  recentTrades: [],
+
+  radars: {
+    weekday: {
+      subtitle: "0/7 profitable days",
+      data: [
+        { label: "Sunday", value: 0, profitPercent: 0, trades: 0 },
+        { label: "Monday", value: 0, profitPercent: 0, trades: 0 },
+        { label: "Tuesday", value: 0, profitPercent: 0, trades: 0 },
+        { label: "Wednesday", value: 0, profitPercent: 0, trades: 0 },
+        { label: "Thursday", value: 0, profitPercent: 0, trades: 0 },
+        { label: "Friday", value: 0, profitPercent: 0, trades: 0 },
+        { label: "Saturday", value: 0, profitPercent: 0, trades: 0 },
+      ],
+      best: "None",
+      worst: "None",
+    },
+    session: {
+      subtitle: "No session data",
+      data: [
+        { label: "London", value: 0, profitPercent: 0, trades: 0 },
+        { label: "New York", value: 0, profitPercent: 0, trades: 0 },
+        { label: "Asia", value: 0, profitPercent: 0, trades: 0 },
+        { label: "Outside", value: 0, profitPercent: 0, trades: 0 },
+      ],
+      best: "None",
+      worst: "None",
+    },
+    pairs: {
+      subtitle: "No pairs data",
+      data: [],
+      best: "None",
+      worst: "None",
+    },
+  },
+};
+
+/**
  * Calculates complete trading overview analytics from raw MT5 history and positions.
  *
  * Every section is computed from the REAL history — nothing is borrowed from
- * DEFAULT_MOCK_OVERVIEW except when there are zero closed trades at all
- * (fresh account with no data yet).
+ * DEFAULT_MOCK_OVERVIEW except when there are zero closed trades at all on an unconnected demo/mock account.
  */
 export function calculateTradingOverview(
   history: Mt5HistoryTrade[],
   positions: Mt5Position[],
   account: Mt5AccountSummary,
-  serverOffsetHours: number = 3
+  serverOffsetHours: number = 3,
+  isMock?: boolean
 ): TradingOverviewData {
   const trades = (history ?? []).slice();
 
-  // No closed trades at all → nothing real to show; keep the demo fallback.
+  const isDemoMock =
+    isMock !== undefined
+      ? isMock
+      : account.login === 88492015 || account.name === "Prop Firm Demo Account";
+
   if (trades.length === 0) {
-    return DEFAULT_MOCK_OVERVIEW;
+    if (isDemoMock) {
+      return DEFAULT_MOCK_OVERVIEW;
+    }
+    return {
+      ...EMPTY_OVERVIEW,
+      tradingActivity: {
+        ...EMPTY_OVERVIEW.tradingActivity,
+        openTrades: (positions || []).length,
+      },
+    };
   }
 
   // ── helpers ──────────────────────────────────────────────────────────────
@@ -542,7 +741,16 @@ export function calculateTradingOverview(
 
   // Trades exist but none carry a close time → nothing real to aggregate.
   if (ordered.length === 0) {
-    return DEFAULT_MOCK_OVERVIEW;
+    if (isDemoMock) {
+      return DEFAULT_MOCK_OVERVIEW;
+    }
+    return {
+      ...EMPTY_OVERVIEW,
+      tradingActivity: {
+        ...EMPTY_OVERVIEW.tradingActivity,
+        openTrades: (positions || []).length,
+      },
+    };
   }
 
   // ── basic aggregates ─────────────────────────────────────────────────────

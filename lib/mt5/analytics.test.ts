@@ -113,10 +113,22 @@ describe("calculateTradingOverview", () => {
     assert.equal(data.dailyPnl.points.length, 2);
   });
 
-  it("returns the mock fallback only when history is empty", () => {
-    const empty = calculateTradingOverview([], emptyPositions, ACCOUNT);
-    assert.equal(empty.netPnL, 12.0); // DEFAULT_MOCK_OVERVIEW signature value
-    assert.equal(empty.winsCount, 9);
+  it("returns mock fallback when unconnected demo mode, but returns EMPTY_OVERVIEW when connected MT5 account has 0 trades", () => {
+    // Unconnected demo mode (ACCOUNT.login === 88492015)
+    const mockOverview = calculateTradingOverview([], emptyPositions, ACCOUNT, 3, true);
+    assert.equal(mockOverview.netPnL, 12.0); // DEFAULT_MOCK_OVERVIEW signature value
+    assert.equal(mockOverview.winsCount, 9);
+
+    // Connected real MT5 account with 0 trades
+    const realAccount: Mt5AccountSummary = { ...ACCOUNT, login: 414233820, broker: "Goat Funded Ltd." };
+    const emptyOverview = calculateTradingOverview([], emptyPositions, realAccount, 3, false);
+    assert.equal(emptyOverview.netPnL, 0);
+    assert.equal(emptyOverview.winRatePercent, 0);
+    assert.equal(emptyOverview.winsCount, 0);
+    assert.equal(emptyOverview.lossesCount, 0);
+    assert.equal(emptyOverview.profitFactor, 0);
+    assert.equal(emptyOverview.avgRealizedRR, 0);
+    assert.equal(emptyOverview.tradingActivity.totalTrades, 0);
   });
 
   it("computes streaks, performance overview and long/short stats from sequence", () => {
