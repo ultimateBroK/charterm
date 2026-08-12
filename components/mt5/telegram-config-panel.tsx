@@ -17,9 +17,12 @@ import {
   ImageIcon,
   SendHorizonalIcon,
   FlaskConicalIcon,
+  RadioIcon,
+  TrendingUpIcon,
 } from "lucide-react";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
+import { AVAILABLE_AUTO_SIGNAL_PAIRS } from "@/lib/signals/config";
 import { useI18n } from "@/lib/i18n";
 import {
   Select,
@@ -50,6 +53,8 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
   const [realPosLoading, setRealPosLoading] = useState(false);
   const [demoPosLoading, setDemoPosLoading] = useState(false);
   const [realDispatchLoading, setRealDispatchLoading] = useState(false);
+  const [autoSignalLoading, setAutoSignalLoading] = useState(false);
+  const [autoSignalResults, setAutoSignalResults] = useState<any[] | null>(null);
 
   const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
   const [initializedSelected, setInitializedSelected] = useState(false);
@@ -73,18 +78,27 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           ? parsed.activeChatIds
           : validIds;
 
-        setConfig({
+        const sysLang = (locale as "vi" | "en") || "vi";
+        const newConfig: TelegramNotificationConfig = {
           ...DEFAULT_TELEGRAM_CONFIG,
-          language: (locale as "vi" | "en") || "vi",
+          language: sysLang,
           ...parsed,
           chatIds: parsedChatIds,
           activeChatIds: activeIds,
           chatId: parsedChatIds[0] || "",
-        });
+        };
+        setConfig(newConfig);
         setSelectedChannels(activeIds);
         setInitializedSelected(true);
+        if (onConfigChange) onConfigChange(newConfig);
       } else {
-        setConfig((prev) => ({ ...prev, language: (locale as "vi" | "en") || "vi" }));
+        const sysLang = (locale as "vi" | "en") || "vi";
+        const newConfig: TelegramNotificationConfig = {
+          ...DEFAULT_TELEGRAM_CONFIG,
+          language: sysLang,
+        };
+        setConfig(newConfig);
+        if (onConfigChange) onConfigChange(newConfig);
       }
     } catch (e) {}
   }, [locale]);
@@ -327,6 +341,58 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       });
     } finally {
       setRealDispatchLoading(false);
+    }
+  };
+
+  const handleToggleAutoSignalPair = (symbol: string) => {
+    const current = config.autoSignalPairs || ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"];
+    let updated: string[];
+    if (current.includes(symbol)) {
+      updated = current.filter((s) => s !== symbol);
+    } else {
+      updated = [...current, symbol];
+    }
+    updateConfig("autoSignalPairs", updated);
+  };
+
+  const handleRunAutoSignalDispatch = async () => {
+    setAutoSignalLoading(true);
+    setStatusMessage(null);
+    setAutoSignalResults(null);
+
+    try {
+      const targetChatIds = selectedChannels.length > 0 ? selectedChannels : validChatIds;
+      const res = await fetch("/api/telegram/dispatch-signal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          config,
+          targetChatIds,
+          mode: "scan_all",
+        }),
+      });
+      const data = await res.json();
+      if (data.results) {
+        setAutoSignalResults(data.results);
+      }
+      if (data.success) {
+        setStatusMessage({
+          type: "success",
+          text: data.message || (isVi ? "Đã quét và phát tín hiệu tự động thành công!" : "Auto signals scanned and dispatched successfully!"),
+        });
+      } else {
+        setStatusMessage({
+          type: "error",
+          text: data.message || data.error || (isVi ? "Không có tín hiệu nào vượt ngưỡng điểm đồng thuận." : "No signals exceeded the confluence score threshold."),
+        });
+      }
+    } catch (err: any) {
+      setStatusMessage({
+        type: "error",
+        text: err?.message || (isVi ? "Lỗi bắn tín hiệu tự động" : "Auto signal dispatch error"),
+      });
+    } finally {
+      setAutoSignalLoading(false);
     }
   };
 
@@ -588,6 +654,195 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             <span>{isVi ? "Snapshot Tài Khoản" : "Account Snapshot"}</span>
           </button>
         </div>
+      </div>
+
+      {/* Auto-Signal Dispatcher Section (Hệ Thống Bắn Tín Hiệu Tự Động) */}
+      <div className="mt-4 p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 backdrop-blur-md space-y-4">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <RadioIcon className="size-4 text-emerald-400 animate-pulse" />
+            <span className="text-xs font-bold text-foreground">
+              {isVi ? "Hệ Thống Bắn Tín Hiệu Tự Động (Auto-Signal Dispatcher)" : "Auto-Signal Dispatcher Engine"}
+            </span>
+            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold uppercase border border-emerald-500/20 flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
+              {isVi ? "Xu hướng ngắn hạn & Confluence Score" : "Short-term & Confluence"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-muted-foreground">
+              {isVi ? "Tự động quét định kỳ:" : "Auto-Scan:"}
+            </span>
+            <button
+              type="button"
+              onClick={() => updateConfig("autoSignalEnabled", !config.autoSignalEnabled)}
+              className={cn(
+                "relative inline-flex h-5.5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                config.autoSignalEnabled ? "bg-emerald-600" : "bg-muted"
+              )}
+            >
+              <span
+                className={cn(
+                  "pointer-events-none inline-block size-4.5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                  config.autoSignalEnabled ? "translate-x-4.5" : "translate-x-0"
+                )}
+              />
+            </button>
+          </div>
+        </div>
+
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          {isVi
+            ? "Tự động phân tích xu hướng kỹ thuật ngắn hạn (M5/M15/M30/H1), tính toán điểm đồng thuận Confluence Score cho các cặp giao dịch đã chọn và phát tin nhắn Telegram kèm hình vẽ Chart phân tích."
+            : "Automatically evaluates short-term technical trends (M5/M15/M30/H1), calculates confluence scores, and dispatches rich Telegram signals with analysis charts."}
+        </p>
+
+        {/* Selected Trading Pairs Grid */}
+        <div className="space-y-2 pt-1">
+          <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+            <span className="flex items-center gap-1.5">
+              <TrendingUpIcon className="size-3.5 text-emerald-400" />
+              {isVi ? "Các cặp giao dịch được quét tín hiệu:" : "Monitored Trading Pairs:"}
+            </span>
+            <span className="text-[10px] font-mono text-muted-foreground">
+              {(config.autoSignalPairs || []).length} {isVi ? "cặp chọn" : "selected"}
+            </span>
+          </label>
+
+          <div className="flex flex-wrap gap-2">
+            {AVAILABLE_AUTO_SIGNAL_PAIRS.map((pair) => {
+              const isSelected = (config.autoSignalPairs || ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"]).includes(pair.symbol);
+              return (
+                <button
+                  key={pair.symbol}
+                  type="button"
+                  onClick={() => handleToggleAutoSignalPair(pair.symbol)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer",
+                    isSelected
+                      ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400 shadow-xs"
+                      : "bg-muted/30 border-border/40 text-muted-foreground/60 hover:bg-muted/50 hover:text-foreground"
+                  )}
+                >
+                  <span className={cn("size-2 rounded-full", isSelected ? "bg-emerald-400" : "bg-muted-foreground/30")} />
+                  <span>{pair.symbol}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Controls: Timeframe, Threshold, Send Chart */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div>
+            <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+              {isVi ? "Khung thời gian quét:" : "Scan Timeframe:"}
+            </label>
+            <Select
+              value={config.autoSignalTimeframe || "m15"}
+              onValueChange={(val) => updateConfig("autoSignalTimeframe", val)}
+            >
+              <SelectTrigger className="h-8.5 text-xs rounded-xl border border-border/60 bg-muted/40 font-semibold w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start" className="bg-[#0c1017] dark:bg-[#0c1017] border border-border/80 shadow-2xl rounded-xl z-[100]">
+                <SelectItem value="m5">M5 (Siêu Ngắn Scalp)</SelectItem>
+                <SelectItem value="m15">M15 (Mặc định Trong Ngày)</SelectItem>
+                <SelectItem value="m30">M30 (Intraday Swing)</SelectItem>
+                <SelectItem value="h1">H1 (Xu Hướng Chính)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+              {isVi ? "Ngưỡng Score tối thiểu:" : "Min Score Threshold:"}
+            </label>
+            <Select
+              value={String(config.autoSignalMinScore || 70)}
+              onValueChange={(val) => updateConfig("autoSignalMinScore", Number(val))}
+            >
+              <SelectTrigger className="h-8.5 text-xs rounded-xl border border-border/60 bg-muted/40 font-semibold w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start" className="bg-[#0c1017] dark:bg-[#0c1017] border border-border/80 shadow-2xl rounded-xl z-[100]">
+                <SelectItem value="65">≥ 65% (Tín hiệu vừa)</SelectItem>
+                <SelectItem value="70">≥ 70% (Tín hiệu chuẩn - Khuyên dùng)</SelectItem>
+                <SelectItem value="75">≥ 75% (Tín hiệu mạnh)</SelectItem>
+                <SelectItem value="80">≥ 80% (Chỉ tín hiệu cực mạnh)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+              {isVi ? "Đính kèm hình Chart:" : "Attach Chart PNG:"}
+            </label>
+            <button
+              type="button"
+              onClick={() => updateConfig("autoSignalSendChart", config.autoSignalSendChart === false ? true : false)}
+              className={cn(
+                "w-full h-8.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all cursor-pointer",
+                config.autoSignalSendChart !== false
+                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                  : "bg-muted/40 border-border/40 text-muted-foreground"
+              )}
+            >
+              <span>{config.autoSignalSendChart !== false ? (isVi ? "Bật vẽ Chart" : "Chart Enabled") : (isVi ? "Chỉ gửi Text" : "Text Only")}</span>
+              <ImageIcon className="size-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Action Button: Run Scan Now */}
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={handleRunAutoSignalDispatch}
+            disabled={autoSignalLoading || !config.botToken || !hasValidChatId}
+            className="w-full h-9.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-md shadow-emerald-500/20 cursor-pointer active:scale-[0.99]"
+          >
+            <RadioIcon className={cn("size-4 text-white", autoSignalLoading && "animate-spin")} />
+            <span>
+              {autoSignalLoading
+                ? (isVi ? "Đang quét các cặp và bắn tín hiệu..." : "Scanning & Dispatching Signals...")
+                : (isVi
+                    ? `Bắn Tín Hiệu Ngay (Quét ${(config.autoSignalPairs || []).length} Cặp Đã Chọn)`
+                    : `Dispatch Signals Now (Scan ${(config.autoSignalPairs || []).length} Pairs)`)}
+            </span>
+          </button>
+        </div>
+
+        {/* Real-time Scan Results Log */}
+        {autoSignalResults && autoSignalResults.length > 0 && (
+          <div className="mt-3 p-3 rounded-xl bg-card/40 border border-border/40 space-y-1.5 text-xs">
+            <span className="font-bold text-foreground block mb-1">
+              {isVi ? "Kết quả quét tín hiệu mới nhất:" : "Latest Scan Results:"}
+            </span>
+            <div className="space-y-1 max-h-40 overflow-y-auto pr-1">
+              {autoSignalResults.map((res, idx) => (
+                <div key={idx} className="flex items-center justify-between text-[11px] py-1 border-b border-border/20 last:border-b-0">
+                  <div className="flex items-center gap-2 font-mono">
+                    <span className="font-bold text-foreground">{res.symbol}</span>
+                    <span className="text-muted-foreground">({res.timeframe})</span>
+                    <span
+                      className={cn(
+                        "px-1.5 py-0.2 rounded text-[10px] font-bold uppercase",
+                        res.stance === "buy" ? "bg-emerald-500/20 text-emerald-400" : res.stance === "sell" ? "bg-rose-500/20 text-rose-400" : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      {res.stance} ({res.score}/100)
+                    </span>
+                  </div>
+                  <span className={cn("font-medium", res.dispatched ? "text-emerald-400" : "text-muted-foreground")}>
+                    {res.dispatched ? (isVi ? "✓ Đã gửi Telegram" : "✓ Sent") : (res.reason || (isVi ? "Chưa đủ điểm" : "Skipped"))}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Message Settings & Display Options - Clean Grouped Container */}
