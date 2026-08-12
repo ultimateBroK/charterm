@@ -68,13 +68,21 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           ? parsed.chatIds
           : parsed.chatId ? [parsed.chatId] : [""];
 
+        const validIds = parsedChatIds.map((c: string) => c.trim()).filter((c: string) => c.length > 0);
+        const activeIds = Array.isArray(parsed.activeChatIds)
+          ? parsed.activeChatIds
+          : validIds;
+
         setConfig({
           ...DEFAULT_TELEGRAM_CONFIG,
           language: (locale as "vi" | "en") || "vi",
           ...parsed,
           chatIds: parsedChatIds,
+          activeChatIds: activeIds,
           chatId: parsedChatIds[0] || "",
         });
+        setSelectedChannels(activeIds);
+        setInitializedSelected(true);
       } else {
         setConfig((prev) => ({ ...prev, language: (locale as "vi" | "en") || "vi" }));
       }
@@ -96,13 +104,28 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     ? config.chatIds
     : [config.chatId || ""];
 
+  const validChatIds = currentChatIds.map((c) => (c ? c.trim() : "")).filter((c) => c.length > 0);
+  const hasValidChatId = validChatIds.length > 0;
+
   const handleUpdateChatId = (index: number, val: string) => {
+    const oldVal = currentChatIds[index]?.trim();
     const updated = [...currentChatIds];
     updated[index] = val;
     const newPrimary = updated.find((c) => c.trim().length > 0) || updated[0] || "";
+
+    let updatedActive = [...selectedChannels];
+    if (oldVal && updatedActive.includes(oldVal)) {
+      updatedActive = updatedActive.map((c) => (c === oldVal ? val.trim() : c)).filter((c) => c.length > 0);
+    } else if (val.trim() && !updatedActive.includes(val.trim())) {
+      updatedActive.push(val.trim());
+    }
+
+    setSelectedChannels(updatedActive);
+
     const newConfig = {
       ...config,
       chatIds: updated,
+      activeChatIds: updatedActive,
       chatId: newPrimary,
     };
     setConfig(newConfig);
@@ -117,6 +140,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     const newConfig = {
       ...config,
       chatIds: updated,
+      activeChatIds: selectedChannels,
     };
     setConfig(newConfig);
     try {
@@ -126,12 +150,18 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
   };
 
   const handleRemoveChatId = (index: number) => {
+    const removedVal = currentChatIds[index]?.trim();
     let updated = currentChatIds.filter((_, i) => i !== index);
     if (updated.length === 0) updated = [""];
+
+    const updatedActive = selectedChannels.filter((c) => c !== removedVal);
+    setSelectedChannels(updatedActive);
+
     const newPrimary = updated.find((c) => c.trim().length > 0) || updated[0] || "";
     const newConfig = {
       ...config,
       chatIds: updated,
+      activeChatIds: updatedActive,
       chatId: newPrimary,
     };
     setConfig(newConfig);
@@ -141,23 +171,26 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
     if (onConfigChange) onConfigChange(newConfig);
   };
 
-  const validChatIds = currentChatIds.map((c) => (c ? c.trim() : "")).filter((c) => c.length > 0);
-  const hasValidChatId = validChatIds.length > 0;
-
   useEffect(() => {
     if (validChatIds.length > 0 && !initializedSelected) {
-      setSelectedChannels(validChatIds);
+      const activeIds = Array.isArray(config.activeChatIds)
+        ? config.activeChatIds
+        : validChatIds;
+      setSelectedChannels(activeIds);
       setInitializedSelected(true);
     }
-  }, [validChatIds, initializedSelected]);
+  }, [validChatIds, initializedSelected, config.activeChatIds]);
 
   const toggleChannel = (id: string) => {
     if (!id) return;
+    let updatedActive: string[];
     if (selectedChannels.includes(id)) {
-      setSelectedChannels(selectedChannels.filter((c) => c !== id));
+      updatedActive = selectedChannels.filter((c) => c !== id);
     } else {
-      setSelectedChannels([...selectedChannels, id]);
+      updatedActive = [...selectedChannels, id];
     }
+    setSelectedChannels(updatedActive);
+    updateConfig("activeChatIds", updatedActive);
   };
 
   /** Demo: render ONE position chart image (real klines + demo position). */
@@ -390,7 +423,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               <span>{m.tgChatIdsLabel}</span>
             </label>
             <span className="text-[10px] text-muted-foreground font-mono">
-              {validChatIds.length} {isVi ? "kênh khả dụng" : "channels configured"}
+              {selectedChannels.length}/{validChatIds.length} {isVi ? "kênh đang bật" : "active channels"}
             </span>
           </div>
 

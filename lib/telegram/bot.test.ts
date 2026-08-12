@@ -9,6 +9,7 @@ import {
   formatSlTpModifiedMessage,
   formatMarginCallWarningMessage,
   formatTradeDuration,
+  getTelegramChatIds,
 } from "./bot";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
 
@@ -146,5 +147,15 @@ describe("Telegram Bot Formatters", () => {
     const closeTime = "2026.08.09 12:13:26";
     const duration = formatTradeDuration(openTime, closeTime, true);
     assert.strictEqual(duration, "14 phút 20 giây");
+  });
+
+  it("getTelegramChatIds respects activeChatIds and excludes disabled channels", () => {
+    const config = {
+      ...DEFAULT_TELEGRAM_CONFIG,
+      chatIds: ["-1002473335464", "-1003818162040"],
+      activeChatIds: ["-1002473335464"],
+    };
+    const active = getTelegramChatIds(config);
+    assert.deepStrictEqual(active, ["-1002473335464"]);
   });
 });

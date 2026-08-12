@@ -55,6 +55,7 @@ export type TelegramNotificationConfig = {
   botToken: string;
   chatId: string;
   chatIds?: string[];
+  activeChatIds?: string[];
   enabled: boolean;
   language: "en" | "vi";
   notifySymbols: "all" | string;
