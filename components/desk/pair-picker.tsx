@@ -45,7 +45,7 @@ export function PairPicker({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 px-2.5 font-mono text-[12px] font-semibold tracking-tight border-border/80 bg-background/80 hover:bg-accent hover:text-accent-foreground backdrop-blur-sm"
+                className="h-8.5 gap-1.5 px-3.5 font-mono text-xs font-bold tracking-wider rounded-full border border-border/40 bg-black/90 hover:bg-card/80 hover:text-emerald-400 transition-all shadow-xs"
               >
                 {symbol}
                 <ChevronDownIcon className="size-3.5 opacity-60" />
@@ -54,10 +54,9 @@ export function PairPicker({
           />
           <DropdownMenuContent align="start" className="w-44 max-h-64 overflow-y-auto">
             <DropdownMenuLabel>{t.common.pair}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
             <DropdownMenuRadioGroup value={symbol} onValueChange={onSymbolChange}>
               {symbols.map((s) => (
-                <DropdownMenuRadioItem key={s} value={s} className="font-mono text-xs font-semibold">
+                <DropdownMenuRadioItem key={s} value={s} className="font-mono text-xs font-bold tracking-wider">
                   {s}
                 </DropdownMenuRadioItem>
               ))}
@@ -75,7 +74,7 @@ export function PairPicker({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 px-2.5 uppercase text-[12px] font-semibold tracking-tight border-border/80 bg-background/80 hover:bg-accent hover:text-accent-foreground backdrop-blur-sm"
+                className="h-8.5 gap-1.5 px-3.5 uppercase font-mono text-xs font-bold tracking-wider rounded-full border border-border/40 bg-black/90 hover:bg-card/80 hover:text-emerald-400 transition-all shadow-xs"
               >
                 {timeframe}
                 <ChevronDownIcon className="size-3.5 opacity-60" />
@@ -84,10 +83,9 @@ export function PairPicker({
           />
           <DropdownMenuContent align="start" className="w-36">
             <DropdownMenuLabel>{t.common.timeframe}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
             <DropdownMenuRadioGroup value={timeframe} onValueChange={onTimeframeChange}>
               {TIMEFRAMES.map((tf) => (
-                <DropdownMenuRadioItem key={tf} value={tf} className="uppercase text-xs font-semibold">
+                <DropdownMenuRadioItem key={tf} value={tf} className="uppercase font-mono text-xs font-bold tracking-wider">
                   {tf}
                 </DropdownMenuRadioItem>
               ))}

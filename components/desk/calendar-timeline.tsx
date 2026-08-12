@@ -314,95 +314,99 @@ export function CalendarHero({
   const focusTimePair = focus ? formatEventTimePair(focus.at) : null;
 
   return (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {/* Card 1: Next High-Impact Focus */}
-      <div className="rounded-xl border border-red-500/30 bg-gradient-to-br from-red-500/10 via-background to-background p-3.5 shadow-2xs flex flex-col justify-between">
+      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-4 shadow-xs transition-all duration-300 hover:border-border/70 hover:bg-card/60 flex flex-col justify-between">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-red-500 flex items-center gap-1">
-            <span className="size-2 rounded-full bg-red-500 animate-ping" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500 flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-rose-500 animate-ping" />
             {nextHigh ? t.calendar.nextHigh : t.calendar.nextUp}
           </span>
           {focus ? (
-            <span className="font-mono text-[10px] uppercase font-bold text-red-500 bg-red-500/15 px-1.5 py-0.5 rounded">
+            <span className="font-mono text-[10px] uppercase font-bold text-rose-500 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-md">
               {focus.currency}
             </span>
           ) : null}
         </div>
-        <div className="mt-2 space-y-1">
+        <div className="mt-2.5 space-y-1">
           <span className="text-base font-bold text-foreground line-clamp-1">
             {focus ? focus.title : t.calendar.noUpcoming}
           </span>
           {focus && focusTimePair ? (
             <div className="text-[11px] font-mono text-muted-foreground">
-              {focusTimePair.utc7} ({LABEL_UTC7}) · <span className="text-red-400 font-semibold">{formatRelativeMs(focus.ts - nowMs, t.calendar)}</span>
+              {focusTimePair.utc7} ({LABEL_UTC7}) · <span className="text-rose-400 font-semibold">{formatRelativeMs(focus.ts - nowMs, t.calendar)}</span>
             </div>
           ) : null}
         </div>
-        <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-1">
+        <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {focus ? `Prior: ${focus.previous ?? "—"} | Fcast: ${focus.forecast ?? "—"}` : "No high impact event"}
         </div>
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-rose-500/[0.03] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 2: High Impact News Count */}
-      <div className="rounded-xl border border-border/50 bg-card p-3.5 shadow-2xs flex flex-col justify-between">
+      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-4 shadow-xs transition-all duration-300 hover:border-border/70 hover:bg-card/60 flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             {t.calendar.highImpact}
           </span>
-          <span className="text-[10px] font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
             Tier-1 Alert
           </span>
         </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-3xl font-black font-mono tracking-tight text-red-500 tabular-nums">
+        <div className="mt-2.5 flex items-baseline gap-2">
+          <span className="text-3xl font-extrabold font-mono tracking-tight text-amber-500 tabular-nums">
             {totalHigh}
           </span>
           <span className="text-xs text-muted-foreground font-medium">Events</span>
         </div>
-        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1">
+        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {nextHigh ? `Next in: ${formatRelativeMs(nextHigh.ts - nowMs, t.calendar)}` : "No upcoming red news"}
         </div>
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-amber-500/[0.03] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 3: In Scope Events */}
-      <div className="rounded-xl border border-border/50 bg-card p-3.5 shadow-2xs flex flex-col justify-between">
+      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-4 shadow-xs transition-all duration-300 hover:border-border/70 hover:bg-card/60 flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             {t.calendar.inScope}
           </span>
-          <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
             Filtered
           </span>
         </div>
-        <div className="mt-2 flex items-baseline gap-2">
-          <span className="text-3xl font-black font-mono tracking-tight text-foreground tabular-nums">
+        <div className="mt-2.5 flex items-baseline gap-2">
+          <span className="text-3xl font-extrabold font-mono tracking-tight text-foreground tabular-nums">
             {events.length}
           </span>
           <span className="text-xs text-muted-foreground font-medium">Total</span>
         </div>
-        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1">
+        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {fill(t.calendar.highCount, { n: totalHigh })}
         </div>
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.03] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 4: Range & Data Source */}
-      <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary-soft/10 via-background to-background p-3.5 shadow-2xs flex flex-col justify-between">
+      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-4 shadow-xs transition-all duration-300 hover:border-border/70 hover:bg-card/60 flex flex-col justify-between">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500">
             {t.calendar.window}
           </span>
-          <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+          <span className="text-[10px] font-bold text-cyan-500 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md">
             {source === "forexfactory" ? "Forex Factory" : source === "fxempire" ? "FXEmpire" : "FF Weekly"}
           </span>
         </div>
-        <div className="mt-2 flex items-baseline gap-1.5">
-          <span className="text-lg font-black font-mono text-foreground truncate">
+        <div className="mt-2.5 flex items-baseline gap-1.5">
+          <span className="text-lg font-extrabold font-mono text-foreground truncate">
             {from && to ? `${from.slice(5, 10)} → ${to.slice(5, 10)}` : "Current Range"}
           </span>
         </div>
-        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1">
+        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {cached ? t.snapshot.cache : "Live Scrapling Data"}
         </div>
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-cyan-500/[0.03] blur-3xl pointer-events-none" />
       </div>
     </div>
   );

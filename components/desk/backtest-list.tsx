@@ -212,15 +212,14 @@ export function BacktestListView({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-xl border-border/60 bg-background px-3 text-xs font-medium">
+                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-black/90 px-3.5 text-xs font-medium hover:bg-card/80 transition-all shadow-xs">
                   {symbolFilter === "ALL" ? t.backtest.filterSymbol : symbolFilter}
                   <ChevronDownIcon className="size-3.5 opacity-60" />
                 </Button>
               }
             />
             <DropdownMenuContent align="start" className="w-44 max-h-60 overflow-y-auto">
-              <DropdownMenuLabel>{t.backtest.filterSymbol}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{t.backtest.filterSymbolLabel}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={symbolFilter} onValueChange={setSymbolFilter}>
                 <DropdownMenuRadioItem value="ALL">All Symbols</DropdownMenuRadioItem>
                 {uniqueSymbols.map((sym) => (
@@ -236,15 +235,14 @@ export function BacktestListView({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-xl border-border/60 bg-background px-3 text-xs font-medium">
+                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-black/90 px-3.5 text-xs font-medium hover:bg-card/80 transition-all shadow-xs">
                   {tfFilter === "ALL" ? t.backtest.filterTF : tfFilter.toUpperCase()}
                   <ChevronDownIcon className="size-3.5 opacity-60" />
                 </Button>
               }
             />
             <DropdownMenuContent align="start" className="w-40">
-              <DropdownMenuLabel>{t.backtest.filterTF}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{t.backtest.filterTFLabel}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={tfFilter} onValueChange={setTfFilter}>
                 <DropdownMenuRadioItem value="ALL">All Timeframes</DropdownMenuRadioItem>
                 {uniqueTimeframes.map((tf) => (
@@ -260,15 +258,14 @@ export function BacktestListView({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-xl border-border/60 bg-background px-3 text-xs font-medium">
+                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-black/90 px-3.5 text-xs font-medium hover:bg-card/80 transition-all shadow-xs">
                   {signalFilter === "ALL" ? t.backtest.filterSignal : signalFilter.toUpperCase()}
                   <ChevronDownIcon className="size-3.5 opacity-60" />
                 </Button>
               }
             />
             <DropdownMenuContent align="start" className="w-36">
-              <DropdownMenuLabel>{t.backtest.filterSignal}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{t.backtest.filterSignalLabel}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={signalFilter} onValueChange={setSignalFilter}>
                 <DropdownMenuRadioItem value="ALL">All Signals</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="buy">BUY</DropdownMenuRadioItem>
@@ -282,7 +279,7 @@ export function BacktestListView({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="sm" className="h-9 gap-1.5 rounded-xl border-border/60 bg-background px-3 text-xs font-medium">
+                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-black/90 px-3.5 text-xs font-medium hover:bg-card/80 transition-all shadow-xs">
                   {statusFilter === "ALL"
                     ? t.backtest.filterStatus
                     : statusFilter === "pending"
@@ -299,8 +296,7 @@ export function BacktestListView({
               }
             />
             <DropdownMenuContent align="start" className="w-44">
-              <DropdownMenuLabel>{t.backtest.filterStatus}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{t.backtest.filterStatusLabel}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
                 <DropdownMenuRadioItem value="ALL">All Statuses</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="pending">{t.backtest.statusPending}</DropdownMenuRadioItem>

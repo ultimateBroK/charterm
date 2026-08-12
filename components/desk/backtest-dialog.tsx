@@ -704,10 +704,10 @@ export function BacktestDetailDialog({
                   value={entryMode}
                   onValueChange={(v) => setEntryMode(v as EntryExecutionMode)}
                 >
-                  <SelectTrigger className="h-9 w-full rounded-xl border-border/60 bg-background dark:bg-background px-2.5 text-xs font-medium">
+                  <SelectTrigger className="h-9 w-full rounded-xl border border-border/50 bg-black/90 px-3 font-mono text-xs font-bold tracking-wider hover:bg-card/80 transition-all">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent position="popper" className="rounded-xl">
+                  <SelectContent position="popper">
                     <SelectItem value="touch" className="text-xs">{t.backtest.touchEntry}</SelectItem>
                     <SelectItem value="midpoint" className="text-xs">{t.backtest.midpointEntry}</SelectItem>
                     <SelectItem value="market" className="text-xs">{t.backtest.marketEntry}</SelectItem>
@@ -740,10 +740,10 @@ export function BacktestDetailDialog({
                   value={status}
                   onValueChange={(v) => setStatus(v as BacktestStatus)}
                 >
-                  <SelectTrigger className="h-9 w-full rounded-xl border-border/60 bg-background dark:bg-background px-3 text-xs font-semibold">
+                  <SelectTrigger className="h-9 w-full rounded-xl border border-border/50 bg-black/90 px-3 font-mono text-xs font-bold tracking-wider hover:bg-card/80 transition-all">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent position="popper" className="rounded-xl">
+                  <SelectContent position="popper">
                     <SelectItem value="pending" className="text-xs">Pending</SelectItem>
                     <SelectItem value="win" className="text-xs">Win</SelectItem>
                     <SelectItem value="loss" className="text-xs">Loss</SelectItem>
@@ -1059,10 +1059,10 @@ export function AddManualTradeDialog({
                 Symbol
               </label>
               <Select value={symbol} onValueChange={setSymbol}>
-                <SelectTrigger className="h-9 w-full rounded-xl border-border/60 bg-background dark:bg-background px-3 font-bold text-xs">
+                <SelectTrigger className="h-9 w-full rounded-xl border border-border/50 bg-black/90 px-3 font-mono text-xs font-bold tracking-wider hover:bg-card/80 transition-all">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent position="popper" className="max-h-72 rounded-xl">
+                <SelectContent position="popper" className="max-h-72">
                   {symbols.map((sym: string) => (
                     <SelectItem key={sym} value={sym} className="text-xs font-semibold">
                       {sym}
@@ -1077,10 +1077,10 @@ export function AddManualTradeDialog({
                 Timeframe
               </label>
               <Select value={timeframe} onValueChange={setTimeframe}>
-                <SelectTrigger className="h-9 w-full rounded-xl border-border/60 bg-background dark:bg-background px-3 font-bold text-xs uppercase">
+                <SelectTrigger className="h-9 w-full rounded-xl border border-border/50 bg-black/90 px-3 font-mono text-xs font-bold tracking-wider hover:bg-card/80 transition-all uppercase">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent position="popper" className="max-h-72 rounded-xl">
+                <SelectContent position="popper" className="max-h-72">
                   {TIMEFRAME_OPTIONS.map((tf) => (
                     <SelectItem key={tf} value={tf} className="text-xs font-semibold uppercase">
                       {tf.toUpperCase()}

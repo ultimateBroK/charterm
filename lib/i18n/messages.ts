@@ -653,6 +653,10 @@ export type Messages = {
     filterTF: string;
     filterSignal: string;
     filterStatus: string;
+    filterSymbolLabel: string;
+    filterTFLabel: string;
+    filterSignalLabel: string;
+    filterStatusLabel: string;
     searchPlaceholder: string;
     addManual: string;
     exportJSON: string;
@@ -1409,6 +1413,10 @@ const en: Messages = {
     filterTF: "All Timeframes",
     filterSignal: "All Signals",
     filterStatus: "All Statuses",
+    filterSymbolLabel: "Symbol",
+    filterTFLabel: "Timeframe",
+    filterSignalLabel: "Signal",
+    filterStatusLabel: "Status",
     searchPlaceholder: "Search symbol, headline, notes...",
     addManual: "Add Manual Trade",
     exportJSON: "Export JSON",
@@ -2166,6 +2174,10 @@ const vi: Messages = {
     filterTF: "Tất cả Khung thời gian",
     filterSignal: "Tất cả Tín hiệu",
     filterStatus: "Tất cả Trạng thái",
+    filterSymbolLabel: "Cặp tiền",
+    filterTFLabel: "Khung thời gian",
+    filterSignalLabel: "Tín hiệu",
+    filterStatusLabel: "Trạng thái",
     searchPlaceholder: "Tìm theo cặp tiền, tiêu đề, ghi chú...",
     addManual: "Thêm lệnh thủ công",
     exportJSON: "Xuất JSON",
