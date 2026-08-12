@@ -28,12 +28,14 @@ export function loadRuntimeMcpConfig(): Mt5McpConfig {
       const raw = JSON.parse(readFileSync(RUNTIME_CONFIG_PATH, "utf-8")) as {
         mcpEndpoint?: string;
         apiKey?: string;
+        mtMarketDataKey?: string;
       };
       if (raw.mcpEndpoint) {
         cached = {
           endpoint: raw.mcpEndpoint,
           apiKey: raw.apiKey || "",
           enabled: true,
+          mtMarketDataKey: raw.mtMarketDataKey || undefined,
         };
         console.log(`[MT5 Runtime Config] loaded: ${cached.endpoint}`);
         return cached;

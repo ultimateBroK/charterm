@@ -78,6 +78,7 @@ export type TelegramNotificationConfig = {
   showTotalAccountPnl: boolean;
   requireBothTpSlToNotify: boolean;
   editMessageOnSlTpChange: boolean;
+  showPositionChart: boolean;
   marginWarningThresholdPercent: number;
   maxDailyDrawdownPercent: number;
 };
@@ -111,6 +112,7 @@ export const DEFAULT_TELEGRAM_CONFIG: TelegramNotificationConfig = {
   showTotalAccountPnl: true,
   requireBothTpSlToNotify: true,
   editMessageOnSlTpChange: true,
+  showPositionChart: true,
   marginWarningThresholdPercent: 200,
   maxDailyDrawdownPercent: 5.0,
 };

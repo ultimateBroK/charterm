@@ -8,6 +8,10 @@ export type Mt5McpConfig = {
   endpoint: string; // e.g. http://127.0.0.1:22346/mcp
   apiKey: string;
   enabled: boolean;
+  /** Optional `mq-…` key for the official MetaTrader MarketData MCP
+   *  (https://www.metatrader.com/mcp) — fallback OHLCV source for
+   *  Telegram position charts when Gate TradFi lacks the symbol. */
+  mtMarketDataKey?: string;
 };
 
 export const DEFAULT_CANDIDATE_PORTS = [22345, 22346, 22347, 22348, 22349, 22350];

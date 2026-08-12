@@ -1,4 +1,4 @@
-import { Bot } from "grammy";
+import { Bot, InputFile } from "grammy";
 
 // Re-export all client-safe formatting utilities for backward compatibility on server routes
 export * from "./formatters";
@@ -67,6 +67,96 @@ export async function sendTelegramMessageToAll(
       await new Promise((r) => setTimeout(r, 1100));
     }
     const res = await sendTelegramMessage(botToken, chatId, text);
+    if (res.success) {
+      atLeastOneSuccess = true;
+      if (res.messageId) {
+        messageIdMap.set(chatId, res.messageId);
+      }
+    } else if (res.error) {
+      errors.push(`Chat ${chatId}: ${res.error}`);
+    }
+  }
+
+  return {
+    success: atLeastOneSuccess,
+    messageIdMap,
+    errors: errors.length > 0 ? errors : undefined,
+  };
+}
+
+/**
+ * Sends a photo (PNG buffer) with an HTML caption to a Telegram chat.
+ * Used for position charts showing ENTRY / TP / SL levels.
+ */
+export async function sendTelegramPhoto(
+  botToken: string,
+  chatId: string,
+  photo: Buffer | Uint8Array,
+  caption?: string
+): Promise<{ success: boolean; messageId?: number; error?: string }> {
+  if (!botToken || !chatId) {
+    return { success: false, error: "Bot token or Chat ID missing" };
+  }
+
+  try {
+    const bot = new Bot(botToken);
+    const res = await bot.api.sendPhoto(chatId, new InputFile(photo), {
+      caption,
+      parse_mode: "HTML",
+    });
+    return { success: true, messageId: res.message_id };
+  } catch (err: any) {
+    // Fallback: resend without HTML caption if parsing failed
+    try {
+      const bot = new Bot(botToken);
+      const plainCaption = caption
+        ? caption.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+        : undefined;
+      const res = await bot.api.sendPhoto(chatId, new InputFile(photo), {
+        caption: plainCaption,
+      });
+      return { success: true, messageId: res.message_id };
+    } catch (fallbackErr: any) {
+      return {
+        success: false,
+        error: err?.message || fallbackErr?.message || "Telegram sendPhoto failed",
+      };
+    }
+  }
+}
+
+/**
+ * Broadcasts a photo to multiple Telegram chat IDs with rate limiting
+ * (1100ms between channels, matching sendTelegramMessageToAll).
+ */
+export async function sendTelegramPhotoToAll(
+  botToken: string,
+  chatIds: string[],
+  photo: Buffer | Uint8Array,
+  caption?: string
+): Promise<{
+  success: boolean;
+  messageIdMap: Map<string, number>;
+  errors?: string[];
+}> {
+  if (!botToken || !chatIds || chatIds.length === 0) {
+    return {
+      success: false,
+      messageIdMap: new Map(),
+      errors: ["Bot token or Chat IDs missing"],
+    };
+  }
+
+  const messageIdMap = new Map<string, number>();
+  const errors: string[] = [];
+  let atLeastOneSuccess = false;
+
+  for (let i = 0; i < chatIds.length; i++) {
+    const chatId = chatIds[i];
+    if (i > 0) {
+      await new Promise((r) => setTimeout(r, 1100));
+    }
+    const res = await sendTelegramPhoto(botToken, chatId, photo, caption);
     if (res.success) {
       atLeastOneSuccess = true;
       if (res.messageId) {
