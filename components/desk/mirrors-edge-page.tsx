@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   ArrowLeftIcon,
@@ -60,6 +61,11 @@ import { cn } from "@/lib/utils";
 import { PageHeader } from "./page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
 
 /* ------------------------------------------------------------------ */
 /* Data Structures                                                     */
@@ -1327,10 +1333,16 @@ export function MirrorsEdgePage() {
   const [activeSection, setActiveSection] = useState<string>(SECTIONS[0].id);
   const [searchFilter, setSearchFilter] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [mobileTocOpen, setMobileTocOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
   const reduce = useReducedMotion();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Scrollspy & Progress handler
   useEffect(() => {
@@ -1395,6 +1407,15 @@ export function MirrorsEdgePage() {
       s.label.toLowerCase().includes(searchFilter.toLowerCase())
     );
   }, [searchFilter]);
+
+  const currentSection = useMemo(() => {
+    return SECTIONS.find((s) => s.id === activeSection) || SECTIONS[0];
+  }, [activeSection]);
+
+  const currentSectionIndex = useMemo(() => {
+    const idx = SECTIONS.findIndex((s) => s.id === activeSection);
+    return idx >= 0 ? idx + 1 : 1;
+  }, [activeSection]);
 
   return (
     <div ref={pageRef} className="relative space-y-8 pb-16">
@@ -1970,19 +1991,148 @@ export function MirrorsEdgePage() {
         </main>
       </div>
 
-      {/* Mobile Floating Back Button */}
-      <div className="lg:hidden fixed bottom-5 left-4 z-50">
-        <Link href="/blog">
-          <Button
-            variant="default"
-            size="sm"
-            className="gap-2 rounded-full text-xs font-bold shadow-lg shadow-red-500/30 bg-red-500 hover:bg-red-600 text-white border border-red-400/40"
-          >
-            <ArrowLeftIcon className="size-4" />
-            <span>Trở về Blog Space</span>
-          </Button>
-        </Link>
-      </div>
+      {/* Floating Companion TOC Pill & Sheet via React Portal directly to document.body — guarantees viewport-fixed positioning */}
+      {mounted &&
+        createPortal(
+          <>
+            <div className="lg:hidden fixed bottom-5 right-3 sm:right-6 z-50 flex items-center gap-2 max-w-[calc(100vw-1.5rem)] pointer-events-auto">
+              {/* Back to Top button when scrolled */}
+              <AnimatePresence>
+                {showBackToTop && (
+                  <motion.button
+                    initial={{ opacity: 0, scale: 0.8, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.8, y: 10 }}
+                    transition={{ duration: 0.2 }}
+                    onClick={() =>
+                      scrollerRef.current?.scrollTo({
+                        top: 0,
+                        behavior: reduce ? "auto" : "smooth",
+                      })
+                    }
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border/50 bg-card/90 text-muted-foreground hover:text-foreground hover:bg-muted shadow-2xl backdrop-blur-xl transition-all active:scale-95 cursor-pointer"
+                    title="Trở về đầu trang"
+                    aria-label="Trở về đầu trang"
+                  >
+                    <ArrowLeftIcon className="size-4 rotate-90" />
+                  </motion.button>
+                )}
+              </AnimatePresence>
+
+              {/* Dynamic Section Tracking Pill with anchored compact Popover */}
+              <Popover open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
+                <PopoverTrigger asChild>
+                  <motion.button
+                    initial={{ opacity: 0, scale: 0.9, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="group relative flex items-center gap-2 rounded-full border border-red-500/40 bg-card/95 dark:bg-card/90 p-1.5 pr-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.5),0_0_1px_1px_rgba(239,68,68,0.25)] backdrop-blur-2xl transition-all overflow-hidden cursor-pointer"
+                  >
+                    {/* Subtle specular gloss reflection line */}
+                    <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-red-400/30 to-transparent pointer-events-none" />
+
+                    {/* Active section icon */}
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-500 ring-1 ring-red-500/30">
+                      {(() => {
+                        const ActiveIcon = currentSection.icon;
+                        return <ActiveIcon className="size-3.5" />;
+                      })()}
+                    </span>
+
+                    {/* Active section info */}
+                    <div className="flex flex-col text-left min-w-0 max-w-[130px] sm:max-w-[190px]">
+                      <span className="text-[9px] font-mono font-bold text-red-500 uppercase tracking-wider leading-tight truncate">
+                        Phần {currentSectionIndex}/{SECTIONS.length}
+                      </span>
+                      <span className="text-xs font-bold text-foreground truncate group-hover:text-red-500 transition-colors leading-tight">
+                        {currentSection.label}
+                      </span>
+                    </div>
+
+                    <div className="h-3.5 w-px bg-border/50 shrink-0" />
+
+                    {/* TOC action label */}
+                    <div className="flex items-center gap-1 text-[11px] font-bold text-red-500 shrink-0">
+                      <ListFilterIcon className="size-3.5" />
+                      <span>Mục lục</span>
+                    </div>
+                  </motion.button>
+                </PopoverTrigger>
+
+                <PopoverContent
+                  side="top"
+                  align="end"
+                  sideOffset={10}
+                  className="w-[280px] sm:w-[320px] max-h-[380px] rounded-3xl border border-border/50 bg-card/95 dark:bg-card/95 p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-2xl flex flex-col gap-2.5 z-50 overflow-hidden"
+                >
+                  <div className="flex items-center justify-between border-b border-border/30 pb-2 px-1">
+                    <div className="flex items-center gap-2">
+                      <span className="flex size-6 items-center justify-center rounded-full bg-red-500/15 text-red-500">
+                        <ListFilterIcon className="size-3.5" />
+                      </span>
+                      <span className="text-xs font-extrabold text-foreground">
+                        Mục lục bài viết
+                      </span>
+                    </div>
+                    <Badge variant="outline" className="text-[9px] font-mono rounded-full px-2 py-0 border-border/40">
+                      {SECTIONS.length} phần
+                    </Badge>
+                  </div>
+
+                  {/* Compact Quick Search */}
+                  <div className="relative">
+                    <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
+                    <input
+                      type="text"
+                      placeholder="Lọc phần..."
+                      value={searchFilter}
+                      onChange={(e) => setSearchFilter(e.target.value)}
+                      className="w-full pl-7 pr-3 py-1 text-[11px] rounded-full border border-border/50 bg-background/80 focus:outline-none focus:border-red-500 transition-colors placeholder:text-muted-foreground"
+                    />
+                  </div>
+
+                  {/* Compact Sections List */}
+                  <div className="flex-1 overflow-y-auto space-y-1 pr-0.5 scrollbar-thin max-h-[220px]">
+                    {visibleSections.map((s) => {
+                      const Icon = s.icon;
+                      const isActive = activeSection === s.id;
+                      return (
+                        <button
+                          key={s.id}
+                          onClick={() => {
+                            setMobileTocOpen(false);
+                            setTimeout(() => {
+                              document.getElementById(s.id)?.scrollIntoView({
+                                behavior: reduce ? "auto" : "smooth",
+                                block: "start",
+                              });
+                            }, 100);
+                          }}
+                          className={cn(
+                            "w-full flex items-center justify-between p-2 rounded-xl text-[11px] font-medium transition-all text-left cursor-pointer",
+                            isActive
+                              ? "bg-red-500/15 text-red-500 border border-red-500/30 shadow-xs font-bold"
+                              : "bg-muted/30 text-foreground/80 hover:bg-muted hover:text-foreground"
+                          )}
+                        >
+                          <div className="flex items-center gap-2 truncate">
+                            <Icon className={cn("size-3.5 shrink-0", isActive ? "text-red-500" : "text-muted-foreground")} />
+                            <span className="truncate">{s.label}</span>
+                          </div>
+                          <span className="text-[9px] font-mono text-muted-foreground shrink-0 ml-1">
+                            {s.cat}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </>,
+          document.body
+        )}
     </div>
   );
 }
