@@ -295,5 +295,5 @@ export function EmeraldAurora({
   );
 }
 
-/** Alias matching React Bits export name */
+export { EmeraldAurora as Aurora };
 export default EmeraldAurora;

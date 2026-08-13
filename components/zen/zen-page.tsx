@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
+
+const EmeraldAurora = dynamic(
+  () =>
+    import("@/components/effects/emerald-aurora").then((m) => m.EmeraldAurora),
+  { ssr: false },
+);
 import {
   Flower2Icon,
   HeartPulseIcon,
@@ -32,10 +39,38 @@ import type { ZenTheme } from "@/lib/wellness/types";
 import { cn } from "@/lib/utils";
 
 const ZEN_NAV_ITEMS = [
-  { id: "breath", fullLabel: "Hơi Thở Thả Lỏng", shortLabel: "Hơi Thở", icon: HeartPulseIcon, color: "text-rose-500" },
-  { id: "grass", fullLabel: "Chạm Cỏ & Đi Dạo", shortLabel: "Chạm Cỏ", icon: TreesIcon, color: "text-emerald-500" },
-  { id: "posture", fullLabel: "Mắt & Cột Sống", shortLabel: "Mắt & Cột Sống", icon: EyeIcon, color: "text-cyan-500" },
-  { id: "zen-canvas", fullLabel: "Vườn Zen Tương Tác", shortLabel: "Vườn Zen", icon: SparklesIcon, color: "text-amber-500" },
+  {
+    id: "breath",
+    fullLabel: "Hơi Thở Thả Lỏng",
+    shortLabel: "Hơi Thở",
+    icon: HeartPulseIcon,
+    color: "text-rose-500",
+    activePillStyle: "bg-rose-500/15 dark:bg-rose-500/25 border-rose-500/40 text-rose-950 dark:text-rose-100",
+  },
+  {
+    id: "grass",
+    fullLabel: "Chạm Cỏ & Đi Dạo",
+    shortLabel: "Chạm Cỏ",
+    icon: TreesIcon,
+    color: "text-emerald-500",
+    activePillStyle: "bg-emerald-500/15 dark:bg-emerald-500/25 border-emerald-500/40 text-emerald-950 dark:text-emerald-100",
+  },
+  {
+    id: "posture",
+    fullLabel: "Mắt & Cột Sống",
+    shortLabel: "Mắt & Cột Sống",
+    icon: EyeIcon,
+    color: "text-cyan-500",
+    activePillStyle: "bg-cyan-500/15 dark:bg-cyan-500/25 border-cyan-500/40 text-cyan-950 dark:text-cyan-100",
+  },
+  {
+    id: "zen-canvas",
+    fullLabel: "Vườn Zen Tương Tác",
+    shortLabel: "Vườn Zen",
+    icon: SparklesIcon,
+    color: "text-amber-500",
+    activePillStyle: "bg-amber-500/15 dark:bg-amber-500/25 border-amber-500/40 text-amber-950 dark:text-amber-100",
+  },
 ];
 
 const AMBIENT_SOUNDS = [
@@ -71,26 +106,23 @@ export function ZenPage() {
     ambientAudioEngine.setVolume(vol);
   };
 
-  // Dynamic background themes for ultimate relaxation — synchronized with Blog & Desk Shell
+  // Dynamic WebGL Aurora colorStops configured per Vibe Theme (React Bits Aurora)
   const getThemeClasses = () => {
     switch (zenTheme) {
       case "sunset":
         return {
-          orb1: "bg-amber-500/10 dark:bg-amber-600/5",
-          orb2: "bg-orange-500/10 dark:bg-orange-600/5",
+          colorStops: ["#d97706", "#f59e0b", "#fbbf24"],
           pill: "bg-amber-500/15 dark:bg-gradient-to-r dark:from-amber-600/25 dark:to-orange-500/20 border-amber-500/30 text-amber-900 dark:text-amber-200",
         };
       case "midnight":
         return {
-          orb1: "bg-sky-500/10 dark:bg-indigo-600/5",
-          orb2: "bg-indigo-500/10 dark:bg-sky-600/5",
-          pill: "bg-indigo-500/15 dark:bg-gradient-to-r dark:from-indigo-600/25 dark:to-sky-500/20 border-indigo-500/30 text-indigo-900 dark:text-indigo-200",
+          colorStops: ["#5227FF", "#7cff67", "#5227FF"],
+          pill: "bg-purple-500/15 dark:bg-gradient-to-r dark:from-purple-600/25 dark:to-indigo-500/20 border-purple-500/30 text-purple-900 dark:text-purple-200",
         };
       case "sage":
       default:
         return {
-          orb1: "bg-emerald-500/10 dark:bg-emerald-600/5",
-          orb2: "bg-teal-500/10 dark:bg-teal-600/5",
+          colorStops: ["#059669", "#10b981", "#6ee7b7"],
           pill: "bg-emerald-500/15 dark:bg-gradient-to-r dark:from-emerald-600/25 dark:to-teal-500/20 border-emerald-500/30 text-emerald-900 dark:text-emerald-200",
         };
     }
@@ -113,9 +145,15 @@ export function ZenPage() {
           showNetflixTransition ? "opacity-0 pointer-events-none invisible" : "opacity-100 visible"
         )}
       >
-        {/* Soft Ambient Glow Orbs — matching Blog & Desk background aesthetics */}
-        <div className={cn("fixed top-[-10%] left-[-5%] size-[550px] rounded-full blur-[140px] pointer-events-none transition-colors duration-700", themeStyle.orb1)} />
-        <div className={cn("fixed bottom-[-10%] right-[-5%] size-[500px] rounded-full blur-[140px] pointer-events-none transition-colors duration-700", themeStyle.orb2)} />
+        {/* React Bits WebGL Aurora Background — Confined around the top nav bar with soft gradient mask */}
+        <div className="absolute top-0 left-0 right-0 h-48 sm:h-56 pointer-events-none z-0 overflow-hidden opacity-80 dark:opacity-75 [mask-image:linear-gradient(to_bottom,white_30%,transparent_100%)]">
+          <EmeraldAurora
+            colorStops={themeStyle.colorStops}
+            amplitude={1.0}
+            blend={0.9}
+            speed={0.8}
+          />
+        </div>
 
         {/* Multi-Screen Adaptive Topbar Header */}
         <header className="glass-surface border border-border/40 rounded-2xl p-2 sm:px-3.5 sm:py-2.5 flex flex-col md:flex-row items-center justify-between gap-2 backdrop-blur-2xl shrink-0 shadow-2xs transition-colors duration-300 z-20">
@@ -176,18 +214,18 @@ export function ZenPage() {
                   className={cn(
                     "group relative flex items-center justify-center gap-1.5 rounded-lg sm:rounded-xl px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 flex-1 md:flex-none touch-manipulation",
                     active
-                      ? "text-foreground shadow-xs"
+                      ? "text-foreground shadow-xs font-extrabold"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
                   )}
                 >
                   {active && (
                     <motion.div
                       layoutId="activeZenTopPill"
-                      className={cn("absolute inset-0 rounded-lg sm:rounded-xl border backdrop-blur-md shadow-xs", themeStyle.pill)}
+                      className={cn("absolute inset-0 rounded-lg sm:rounded-xl border backdrop-blur-md shadow-xs", item.activePillStyle)}
                       transition={{ type: "spring", stiffness: 350, damping: 30 }}
                     />
                   )}
-                  <Icon className={cn("size-3.5 sm:size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110", active ? "scale-110" : item.color)} />
+                  <Icon className={cn("size-3.5 sm:size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110", item.color, active && "scale-110")} />
                   <span className="relative z-10 hidden lg:inline">{item.fullLabel}</span>
                   <span className="relative z-10 lg:hidden">{item.shortLabel}</span>
                 </button>

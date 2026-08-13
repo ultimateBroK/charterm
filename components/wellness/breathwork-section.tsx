@@ -199,7 +199,7 @@ export function BreathworkSection() {
       </div>
 
       {/* Main Organic Breathing Visual Panel */}
-      <div className="flex-1 min-h-0 rounded-2xl sm:rounded-3xl border border-emerald-500/15 bg-gradient-to-b from-background/80 via-emerald-500/[0.02] to-background/90 shadow-sm backdrop-blur-3xl overflow-hidden flex flex-col justify-between p-3 sm:p-6">
+      <div className="flex-1 min-h-0 rounded-2xl sm:rounded-3xl border border-emerald-500/20 glass-surface bg-card/20 shadow-xs backdrop-blur-xl overflow-hidden flex flex-col justify-between p-3 sm:p-6">
         
         {/* Top Status & Instruction Header */}
         <div className="flex flex-col items-center shrink-0 gap-1 text-center">
