@@ -104,6 +104,70 @@ describe("Telegram Bot Formatters", () => {
     assert.ok(!msg.includes("49991\\.40")); // No MarkdownV2 escaping
   });
 
+  it("accurately detects SL hit with slippage (user screenshot scenario)", () => {
+    const trade = {
+      ticket: 29351487,
+      symbol: "XAUUSD.x",
+      type: "SELL" as const,
+      volume: 0.06,
+      openPrice: 4435.49,
+      closePrice: 4446.46,
+      sl: 4445.49,
+      tp: 4415.49,
+      profit: -66.12,
+      swap: 0,
+      commission: 0,
+      closeTime: "2026.08.13 07:34:12",
+    };
+
+    const msgVi = formatTradeClosedMessage({ ...DEFAULT_TELEGRAM_CONFIG, language: "vi" }, trade);
+    assert.ok(msgVi.includes("STOP LOSS"));
+    assert.ok(msgVi.includes("🛑 CHẠM STOP LOSS (SL HIT)"));
+
+    const msgEn = formatTradeClosedMessage({ ...DEFAULT_TELEGRAM_CONFIG, language: "en" }, trade);
+    assert.ok(msgEn.includes("🛑 STOP LOSS (SL) HIT"));
+  });
+
+  it("accurately detects TP hit for BUY trade with overshoot", () => {
+    const trade = {
+      ticket: 1002,
+      symbol: "EURUSD",
+      type: "BUY" as const,
+      volume: 0.1,
+      openPrice: 1.0850,
+      closePrice: 1.0905,
+      sl: 1.0800,
+      tp: 1.0900,
+      profit: 55.00,
+      swap: 0,
+      commission: 0,
+      closeTime: "2026.08.13 07:34:12",
+    };
+
+    const msg = formatTradeClosedMessage({ ...DEFAULT_TELEGRAM_CONFIG, language: "en" }, trade);
+    assert.ok(msg.includes("🎯 TAKE PROFIT (TP) HIT"));
+  });
+
+  it("identifies manual close correctly when price is far from SL and TP", () => {
+    const trade = {
+      ticket: 1003,
+      symbol: "XAUUSD",
+      type: "BUY" as const,
+      volume: 0.1,
+      openPrice: 4400.00,
+      closePrice: 4420.00,
+      sl: 4350.00,
+      tp: 4500.00,
+      profit: 200.00,
+      swap: 0,
+      commission: 0,
+      closeTime: "2026.08.13 07:34:12",
+    };
+
+    const msg = formatTradeClosedMessage({ ...DEFAULT_TELEGRAM_CONFIG, language: "en" }, trade);
+    assert.ok(msg.includes("TRADE CLOSED MANUALLY (PROFIT)"));
+  });
+
   it("formats SL/TP modification message correctly", () => {
     const msg = formatSlTpModifiedMessage(
       DEFAULT_TELEGRAM_CONFIG,

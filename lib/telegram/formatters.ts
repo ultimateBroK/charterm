@@ -369,14 +369,44 @@ export function formatTradeClosedMessage(
   const sl = ("sl" in trade && typeof trade.sl === "number") ? trade.sl : 0;
 
   let closeReason: "TP" | "SL" | "MANUAL" = "MANUAL";
-  if (commentLower.includes("[tp]") || commentLower.includes("tp") || commentLower.includes("takeprofit")) {
-    closeReason = "TP";
-  } else if (commentLower.includes("[sl]") || commentLower.includes("sl") || commentLower.includes("stoploss") || commentLower.includes("[so]")) {
+
+  const isSlComment = /\[sl\]|\bsl\b|stop\s*loss|\[so\]|\bso\b|stop\s*out/.test(commentLower);
+  const isTpComment = /\[tp\]|\btp\b|take\s*profit/.test(commentLower);
+
+  if (isSlComment && !isTpComment) {
     closeReason = "SL";
-  } else if (tp > 0 && closePrice > 0 && Math.abs(closePrice - tp) <= Math.abs(trade.openPrice - tp) * 0.01) {
+  } else if (isTpComment && !isSlComment) {
     closeReason = "TP";
-  } else if (sl > 0 && closePrice > 0 && Math.abs(closePrice - sl) <= Math.abs(trade.openPrice - sl) * 0.01) {
-    closeReason = "SL";
+  } else if (isSlComment && isTpComment) {
+    closeReason = netProfit < 0 ? "SL" : "TP";
+  } else {
+    const checkSlHit = (): boolean => {
+      if (sl <= 0 || closePrice <= 0) return false;
+      const tol = Math.max(sl * 0.0005, Math.abs(trade.openPrice - sl) * 0.1);
+      if (isBuy) {
+        return closePrice <= sl || Math.abs(closePrice - sl) <= tol;
+      } else {
+        return closePrice >= sl || Math.abs(closePrice - sl) <= tol;
+      }
+    };
+
+    const checkTpHit = (): boolean => {
+      if (tp <= 0 || closePrice <= 0) return false;
+      const tol = Math.max(tp * 0.0005, Math.abs(trade.openPrice - tp) * 0.1);
+      if (isBuy) {
+        return closePrice >= tp || Math.abs(closePrice - tp) <= tol;
+      } else {
+        return closePrice <= tp || Math.abs(closePrice - tp) <= tol;
+      }
+    };
+
+    if (netProfit < 0) {
+      if (checkSlHit()) closeReason = "SL";
+      else if (checkTpHit()) closeReason = "TP";
+    } else {
+      if (checkTpHit()) closeReason = "TP";
+      else if (checkSlHit()) closeReason = "SL";
+    }
   }
 
   let headerText = "";

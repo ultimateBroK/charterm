@@ -238,6 +238,8 @@ export async function fetchMt5FromMcp(
                 volume: h.close_volume || h.open_volume || h.volume || 0,
                 openPrice: h.open_price || 0,
                 closePrice,
+                sl: h.stop_loss || h.sl || 0,
+                tp: h.take_profit || h.tp || 0,
                 profit: h.profit || 0,
                 swap: h.swap || 0,
                 commission: h.commission || 0,
