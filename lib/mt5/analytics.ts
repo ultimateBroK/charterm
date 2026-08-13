@@ -807,12 +807,30 @@ export function calculateTradingOverview(
     .sort((a, b) => a[1].ts - b[1].ts)
     .map(([key, b]) => ({ key, ...b }));
 
-  // Cumulative series
+  // Cumulative series (trade-by-trade for exact equity curve)
   let running = 0;
-  const cumulativePoints: CumulativePnlPoint[] = dayBuckets.map((d) => {
-    running += d.pnl;
-    return { date: d.key, pnl: round2(d.pnl), cumulativePnl: round2(running) };
+  const cumulativePoints: CumulativePnlPoint[] = ordered.map((t, i) => {
+    const pnl = pnlSeq[i];
+    running += pnl;
+
+    const ts = closeTime(t);
+    let dateStr = dayKey(ts);
+    if (ts > 0) {
+      const d = new Date(serverTimeMs(ts));
+      const day = String(d.getUTCDate()).padStart(2, "0");
+      const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+      const hours = String(d.getUTCHours()).padStart(2, "0");
+      const mins = String(d.getUTCMinutes()).padStart(2, "0");
+      dateStr = `${day}/${month} ${hours}:${mins}`;
+    }
+
+    return {
+      date: dateStr,
+      pnl: round2(pnl),
+      cumulativePnl: round2(running),
+    };
   });
+
   // Mark global peak / trough on the cumulative curve
   let peakVal = -Infinity;
   let troughVal = Infinity;
@@ -1268,9 +1286,11 @@ export function calculateTradingOverview(
     value: p.cumulativePnl,
   }));
 
+  const calcNetPnLPercent = round2((netPnL / baseBalance) * 100);
+
   return {
     netPnL: round2(netPnL),
-    netPnLChangePercent: 0,
+    netPnLChangePercent: calcNetPnLPercent,
     sparklineData: sparklineData.length > 0 ? sparklineData : [{ date: "Day 1", value: 0 }],
     avgRealizedRR: round2(avgRealizedRR),
     targetRR: 2.0,

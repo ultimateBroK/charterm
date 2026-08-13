@@ -18,7 +18,8 @@ export type RenderGrowthChartOptions = {
 };
 
 /**
- * Render an account growth chart PNG (black theme, equity curve, stats grid).
+ * Render an account growth chart PNG (pure black theme, equity curve, stats grid).
+ * Matches position chart crispness and rasterization parameters.
  */
 export async function renderGrowthChartPng(
   opts: RenderGrowthChartOptions
@@ -29,9 +30,11 @@ export async function renderGrowthChartPng(
     language: opts.language || "vi",
   });
 
-  const png = await sharp(Buffer.from(svg))
-    .resize(GROWTH_CHART_WIDTH * 2, GROWTH_CHART_HEIGHT * 2) // 2x scale for ultra crisp rendering
-    .png({ quality: 95 })
+  const png = await sharp(Buffer.from(svg), {
+    density: 288, // 2x density (3200x1800 output)
+  })
+    .resize(GROWTH_CHART_WIDTH * 2, GROWTH_CHART_HEIGHT * 2, { kernel: "lanczos3" })
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
     .toBuffer();
 
   return png;

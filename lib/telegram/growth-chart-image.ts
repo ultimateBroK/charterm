@@ -1,15 +1,32 @@
 /**
  * Account Growth & Equity Curve SVG Builder — pure, no external deps.
  *
- * Renders a high-resolution 1600x900 vector canvas with a pure black background (#000000),
- * account metric badges, dynamic glow gradients, equity curve line, peak/trough markers,
- * zero baseline, and grid axes.
+ * Renders a high-resolution 1600x900 vector canvas on a PURE BLACK background (#000000)
+ * synchronized with the Telegram position chart theme and Trade History metrics.
+ * Features account metric cards, trade-by-trade equity curve, nice round Y-axis scale (with $0 baseline),
+ * peak/trough indicators, and max drawdown.
  */
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { TradingOverviewData, CumulativePnlPoint } from "@/lib/mt5/analytics";
 
 export const GROWTH_CHART_WIDTH = 1600;
 export const GROWTH_CHART_HEIGHT = 900;
+
+export const GROWTH_CHART_COLORS = {
+  bg: "#000000",
+  cardBg: "#09090b",
+  border: "#1f2937",
+  grid: "#141414",
+  gridZero: "#4b5563",
+  axisLabel: "#6b7280",
+  headerMuted: "#9ca3af",
+  text: "#f3f4f6",
+  up: "#10b981",
+  down: "#f43f5e",
+  sky: "#38bdf8",
+  amber: "#fbbf24",
+  footer: "#52525b",
+} as const;
 
 export const GROWTH_CHART_FONT =
   "'JetBrains Mono', 'JetBrainsMonoNL Nerd Font', 'Fantasque Sans Mono', ui-monospace, 'DejaVu Sans Mono', monospace";
@@ -20,13 +37,73 @@ export type GrowthChartOptions = {
   language?: "vi" | "en";
 };
 
-function escapeXml(str: string): string {
-  return str
+function esc(s: string | number): string {
+  return String(s)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
+}
+
+function fmtAxisPnl(val: number): string {
+  if (Math.abs(val) < 0.01) return "$0";
+  return val > 0 ? `+$${val.toFixed(0)}` : `-$${Math.abs(val).toFixed(0)}`;
+}
+
+/**
+ * Computes clean, human-friendly Y-axis scale with nice round step sizes
+ * that ALWAYS includes $0 as an explicit grid line.
+ */
+export function computeNiceYScale(
+  minVal: number,
+  maxVal: number,
+  targetTicks = 6
+): { yMin: number; yMax: number; ticks: number[] } {
+  let min = Math.min(0, minVal);
+  let max = Math.max(0, maxVal);
+
+  if (min === max) {
+    min -= 100;
+    max += 100;
+  }
+
+  const rawRange = max - min;
+  const pad = rawRange * 0.15;
+  const pMin = min - pad;
+  const pMax = max + pad;
+  const range = pMax - pMin;
+
+  const rawStep = range / (targetTicks - 1);
+  const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1, rawStep))));
+  const residual = rawStep / mag;
+
+  let niceStep: number;
+  if (residual <= 1.5) niceStep = 1 * mag;
+  else if (residual <= 3) niceStep = 2 * mag;
+  else if (residual <= 7) niceStep = 5 * mag;
+  else niceStep = 10 * mag;
+
+  niceStep = Math.max(1, Math.round(niceStep));
+
+  let tickMin = Math.floor(pMin / niceStep) * niceStep;
+  let tickMax = Math.ceil(pMax / niceStep) * niceStep;
+
+  if (min <= 0 && max >= 0) {
+    if (tickMin > 0) tickMin = 0;
+    if (tickMax < 0) tickMax = 0;
+  }
+
+  const ticks: number[] = [];
+  for (let val = tickMax; val >= tickMin - 1e-9; val -= niceStep) {
+    ticks.push(Math.round(val * 100) / 100);
+  }
+
+  return {
+    yMin: tickMin,
+    yMax: tickMax,
+    ticks,
+  };
 }
 
 export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
@@ -36,63 +113,75 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   const W = GROWTH_CHART_WIDTH;
   const H = GROWTH_CHART_HEIGHT;
 
-  const points: CumulativePnlPoint[] = overview.cumulativePnl?.points ?? [];
+  const rawPoints: CumulativePnlPoint[] = overview.cumulativePnl?.points ?? [];
 
-  // Metrics
+  // Key Metrics
   const netPnL = overview.netPnL ?? 0;
-  const netPnLPercent = overview.netPnLChangePercent ?? 0;
   const winRate = overview.winRatePercent ?? 0;
   const wins = overview.winsCount ?? 0;
   const losses = overview.lossesCount ?? 0;
   const be = overview.beCount ?? 0;
-  const profitFactor = overview.profitFactor ?? 1.0;
-  const totalTrades = overview.tradingActivity?.totalTrades ?? (wins + losses + be);
-  const initialBal = account.initialBalance || (account.balance - netPnL);
   const currentEquity = account.equity || account.balance || 0;
   const currentBalance = account.balance || 0;
 
+  const calcBaseBalance = account.initialBalance || (account ? account.balance - netPnL : 0);
+  const baseBalance = calcBaseBalance > 0 ? calcBaseBalance : (account.balance || 10000);
+  const netPnLPercent = overview.netPnLChangePercent !== undefined && overview.netPnLChangePercent !== 0
+    ? overview.netPnLChangePercent
+    : (netPnL / baseBalance) * 100;
+
   const isProfit = netPnL >= 0;
-  const themeColor = isProfit ? "#10b981" : "#f43f5e";
-  const themeGlow = isProfit ? "rgba(16, 185, 129, 0.25)" : "rgba(244, 63, 94, 0.25)";
-  const themeGradientId = isProfit ? "profitGradient" : "lossGradient";
+  const themeColor = isProfit ? GROWTH_CHART_COLORS.up : GROWTH_CHART_COLORS.down;
 
-  // Build chart points
+  // Build chart points accurately (trade-by-trade)
   let chartData: { label: string; pnl: number }[] = [];
-  if (points.length >= 2) {
-    chartData = points.map((p) => ({ label: p.date, pnl: p.cumulativePnl }));
-  } else if (points.length === 1) {
-    chartData = [
-      { label: "Start", pnl: 0 },
-      { label: points[0].date, pnl: points[0].cumulativePnl },
-    ];
+  if (rawPoints.length > 0) {
+    // Prepend initial zero baseline if first trade point is not zero
+    if (rawPoints[0].cumulativePnl !== 0) {
+      chartData.push({
+        label: isVi ? "Bắt đầu" : "Start",
+        pnl: 0,
+      });
+    }
+    rawPoints.forEach((p) => {
+      let formattedLabel = p.date;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(p.date)) {
+        const [, m, d] = p.date.split("-");
+        formattedLabel = `${d}/${m}`;
+      }
+      chartData.push({
+        label: formattedLabel,
+        pnl: p.cumulativePnl,
+      });
+    });
   } else {
-    // Fallback if no history points exist yet
     chartData = [
-      { label: "Start", pnl: 0 },
-      { label: "Current", pnl: netPnL },
+      { label: isVi ? "Bắt đầu" : "Start", pnl: 0 },
+      { label: isVi ? "Hiện tại" : "Current", pnl: netPnL },
     ];
   }
 
-  // Calculate min & max PnL for scaling
-  let minPnl = Math.min(0, ...chartData.map((d) => d.pnl));
-  let maxPnl = Math.max(0, ...chartData.map((d) => d.pnl));
+  // Calculate Max Drawdown from trade points
+  let peakSoFar = -Infinity;
+  let maxDd = 0;
+  chartData.forEach((d) => {
+    if (d.pnl > peakSoFar) peakSoFar = d.pnl;
+    const dd = peakSoFar - d.pnl;
+    if (dd > maxDd) maxDd = dd;
+  });
+  const maxDrawdown = Math.round(maxDd * 100) / 100;
+  const maxDrawdownPct = (maxDrawdown / baseBalance) * 100;
 
-  if (minPnl === maxPnl) {
-    minPnl -= 100;
-    maxPnl += 100;
-  }
-
-  // Padding margin
-  const range = maxPnl - minPnl;
-  const marginPnl = range * 0.15;
-  const yMin = minPnl - marginPnl;
-  const yMax = maxPnl + marginPnl;
+  // Compute nice Y-axis scale (with $0 baseline guaranteed)
+  const minPnlData = Math.min(...chartData.map((d) => d.pnl));
+  const maxPnlData = Math.max(...chartData.map((d) => d.pnl));
+  const { yMin, yMax, ticks: yTicks } = computeNiceYScale(minPnlData, maxPnlData, 6);
 
   // Chart bounds
-  const cLeft = 140;
+  const cLeft = 160;
   const cRight = 1520;
-  const cTop = 270;
-  const cBottom = 800;
+  const cTop = 275;
+  const cBottom = 780;
   const cW = cRight - cLeft;
   const cH = cBottom - cTop;
 
@@ -112,17 +201,10 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   // SVG Path strings
   const polyPoints = chartData.map((d, i) => `${getX(i).toFixed(1)},${getY(d.pnl).toFixed(1)}`);
   const linePath = `M ${polyPoints.join(" L ")}`;
-  const areaPath = `M ${polyPoints[0]} L ${polyPoints.join(" L ")} L ${getX(chartData.length - 1).toFixed(1)},${zeroY.toFixed(1)} L ${getX(0).toFixed(1)},${zeroY.toFixed(1)} Z`;
+  // Area path fills down to cBottom safely (no self-intersection or out-of-bounds bleed)
+  const areaPath = `M ${polyPoints[0]} L ${polyPoints.join(" L ")} L ${getX(chartData.length - 1).toFixed(1)},${cBottom.toFixed(1)} L ${getX(0).toFixed(1)},${cBottom.toFixed(1)} Z`;
 
-  // Grid Y ticks (5 ticks)
-  const yTicks: number[] = [];
-  const tickCount = 5;
-  for (let i = 0; i < tickCount; i++) {
-    const val = yMin + (i / (tickCount - 1)) * (yMax - yMin);
-    yTicks.push(val);
-  }
-
-  // Grid X ticks (max 6)
+  // Grid X ticks (max 6-8 evenly spaced ticks)
   const xTickIndices: number[] = [];
   const xStep = Math.max(1, Math.floor((chartData.length - 1) / 5));
   for (let i = 0; i < chartData.length; i += xStep) {
@@ -142,178 +224,153 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
 
   const lastIdx = chartData.length - 1;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <defs>
-    <style>
-      .txt-font { font-family: ${GROWTH_CHART_FONT}; }
-    </style>
+  const parts: string[] = [];
+  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+  parts.push(`  <defs>`);
+  parts.push(`    <linearGradient id="areaGrad" x1="0%" y1="0%" x2="0%" y2="100%">`);
+  parts.push(`      <stop offset="0%" stop-color="${themeColor}" stop-opacity="0.32"/>`);
+  parts.push(`      <stop offset="60%" stop-color="${themeColor}" stop-opacity="0.08"/>`);
+  parts.push(`      <stop offset="100%" stop-color="${themeColor}" stop-opacity="0.0"/>`);
+  parts.push(`    </linearGradient>`);
+  parts.push(`    <filter id="lineGlow" x="-20%" y="-20%" width="140%" height="140%">`);
+  parts.push(`      <feGaussianBlur stdDeviation="5" result="blur"/>`);
+  parts.push(`      <feComposite in="SourceGraphic" in2="blur" operator="over"/>`);
+  parts.push(`    </filter>`);
+  parts.push(`  </defs>`);
 
-    <!-- Background Linear & Radial Gradients -->
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#030712"/>
-      <stop offset="50%" stop-color="#000000"/>
-      <stop offset="100%" stop-color="#090d16"/>
-    </linearGradient>
+  // PURE BLACK BACKGROUND
+  parts.push(`  <rect width="${W}" height="${H}" fill="${GROWTH_CHART_COLORS.bg}"/>`);
 
-    <!-- Dynamic Translucent Area Gradient -->
-    <linearGradient id="${themeGradientId}" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="${themeColor}" stop-opacity="0.35"/>
-      <stop offset="50%" stop-color="${themeColor}" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="${themeColor}" stop-opacity="0.0"/>
-    </linearGradient>
+  // HEADER PANEL CONTAINER
+  parts.push(`  <rect x="50" y="32" width="1500" height="195" rx="16" fill="${GROWTH_CHART_COLORS.cardBg}" stroke="${GROWTH_CHART_COLORS.border}" stroke-width="1.5"/>`);
 
-    <!-- Header Card Gradient -->
-    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#111827" stop-opacity="0.9"/>
-      <stop offset="100%" stop-color="#1f2937" stop-opacity="0.6"/>
-    </linearGradient>
+  // Left Title + Badge
+  const titleText = isVi ? "BÁO CÁO TĂNG TRƯỜNG TÀI KHOẢN" : "ACCOUNT GROWTH REPORT";
+  parts.push(`  <text x="80" y="76" font-family="${GROWTH_CHART_FONT}" font-size="28" font-weight="bold" fill="${GROWTH_CHART_COLORS.text}">${esc(titleText)}</text>`);
 
-    <!-- Line Glow Filter -->
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="6" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
-  </defs>
+  const badgeText = isProfit ? (isVi ? "THẮNG" : "PROFIT") : (isVi ? "THUA" : "LOSS");
+  const badgeColor = themeColor;
+  const badgeW = badgeText.length * 11 + 32;
+  const badgeX = 80 + titleText.length * 17 + 20;
+  parts.push(`  <rect x="${badgeX}" y="50" width="${badgeW}" height="34" rx="8" fill="${badgeColor}"/>`);
+  parts.push(`  <text x="${(badgeX + badgeW / 2).toFixed(1)}" y="73" text-anchor="middle" font-family="${GROWTH_CHART_FONT}" font-size="18" font-weight="bold" fill="#000000">${esc(badgeText)}</text>`);
 
-  <!-- PURE BLACK BACKGROUND WITH GRADIENT SHADE -->
-  <rect width="${W}" height="${H}" fill="url(#bgGrad)" />
+  // Subheader
+  const subText = `Login #${account.login || "N/A"}   ·   ${account.server || "MT5 Terminal"}   ·   MT5 MCP Real Data`;
+  parts.push(`  <text x="80" y="106" font-family="${GROWTH_CHART_FONT}" font-size="18" fill="${GROWTH_CHART_COLORS.headerMuted}">${esc(subText)}</text>`);
 
-  <!-- DECORATIVE TOP HEADER BAR -->
-  <rect x="0" y="0" width="${W}" height="6" fill="${themeColor}" />
+  // Right Header: Net PnL & %
+  const pnlStr = `${netPnL >= 0 ? "+" : ""}${netPnL.toFixed(2)} USD`;
+  const pctStr = `(${netPnLPercent >= 0 ? "+" : ""}${netPnLPercent.toFixed(2)}%)`;
+  parts.push(`  <text text-anchor="end" x="1520" y="74" font-family="${GROWTH_CHART_FONT}" font-size="32" font-weight="bold" fill="${themeColor}">${esc(pnlStr)}</text>`);
+  parts.push(`  <text text-anchor="end" x="1520" y="106" font-family="${GROWTH_CHART_FONT}" font-size="20" font-weight="semibold" fill="${themeColor}">${esc(pctStr)}</text>`);
 
-  <!-- HEADER PANEL CONTAINER -->
-  <rect x="40" y="30" width="1520" height="200" rx="20" fill="url(#cardGrad)" stroke="#374151" stroke-width="1.5"/>
+  // 4 STATS CARDS GRID INSIDE HEADER
+  // Card 1: Balance
+  parts.push(`  <g transform="translate(80, 126)">`);
+  parts.push(`    <rect width="330" height="82" rx="10" fill="${GROWTH_CHART_COLORS.bg}" stroke="${GROWTH_CHART_COLORS.border}" stroke-width="1"/>`);
+  parts.push(`    <text x="18" y="30" font-family="${GROWTH_CHART_FONT}" font-size="13" font-weight="bold" fill="${GROWTH_CHART_COLORS.headerMuted}">${esc(isVi ? "SỐ DƯ (BALANCE)" : "BALANCE")}</text>`);
+  parts.push(`    <text x="18" y="62" font-family="${GROWTH_CHART_FONT}" font-size="22" font-weight="bold" fill="${GROWTH_CHART_COLORS.text}">$${currentBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</text>`);
+  parts.push(`  </g>`);
 
-  <!-- TITLE & SUBTITLE -->
-  <text x="70" y="75" fill="#ffffff" class="txt-font" font-size="24" font-weight="800" letter-spacing="0.5">
-    ${escapeXml(isVi ? "📈 BÁO CÁO ĐƯỜNG TĂNG TRƯỞNG TÀI KHOẢN" : "📈 ACCOUNT EQUITY & GROWTH REPORT")}
-  </text>
-  <text x="70" y="105" fill="#9ca3af" class="txt-font" font-size="14" font-weight="500">
-    MT5 MCP Real Data • Login #${account.login || "N/A"} (${escapeXml(account.server || "MT5 Terminal")})
-  </text>
+  // Card 2: Equity
+  parts.push(`  <g transform="translate(430, 126)">`);
+  parts.push(`    <rect width="330" height="82" rx="10" fill="${GROWTH_CHART_COLORS.bg}" stroke="${GROWTH_CHART_COLORS.border}" stroke-width="1"/>`);
+  parts.push(`    <text x="18" y="30" font-family="${GROWTH_CHART_FONT}" font-size="13" font-weight="bold" fill="${GROWTH_CHART_COLORS.headerMuted}">${esc(isVi ? "TÀI SẢN (EQUITY)" : "EQUITY")}</text>`);
+  parts.push(`    <text x="18" y="62" font-family="${GROWTH_CHART_FONT}" font-size="22" font-weight="bold" fill="${GROWTH_CHART_COLORS.sky}">$${currentEquity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</text>`);
+  parts.push(`  </g>`);
 
-  <!-- TOP RIGHT ACCOUNT BADGE -->
-  <g transform="translate(1280, 55)">
-    <rect width="250" height="40" rx="10" fill="${isProfit ? "rgba(16,185,129,0.15)" : "rgba(244,63,94,0.15)"}" stroke="${themeColor}" stroke-width="1"/>
-    <text x="125" y="25" fill="${themeColor}" class="txt-font" font-size="15" font-weight="700" text-anchor="middle">
-      ${isProfit ? "+" : ""}${netPnL.toFixed(2)} USD (${netPnLPercent >= 0 ? "+" : ""}${netPnLPercent.toFixed(2)}%)
-    </text>
-  </g>
+  // Card 3: Win Rate
+  parts.push(`  <g transform="translate(780, 126)">`);
+  parts.push(`    <rect width="340" height="82" rx="10" fill="${GROWTH_CHART_COLORS.bg}" stroke="${GROWTH_CHART_COLORS.border}" stroke-width="1"/>`);
+  parts.push(`    <text x="18" y="30" font-family="${GROWTH_CHART_FONT}" font-size="13" font-weight="bold" fill="${GROWTH_CHART_COLORS.headerMuted}">${esc(isVi ? "TỶ LỆ THẮNG (WIN RATE)" : "WIN RATE")}</text>`);
+  parts.push(`    <text x="18" y="62" font-family="${GROWTH_CHART_FONT}" font-size="22" font-weight="bold" fill="${GROWTH_CHART_COLORS.amber}">${winRate.toFixed(1)}% <tspan font-size="14" font-weight="normal" fill="${GROWTH_CHART_COLORS.headerMuted}">(${wins}W / ${losses}L / ${be}BE)</tspan></text>`);
+  parts.push(`  </g>`);
 
-  <!-- 4 STATS CARDS GRID INSIDE HEADER -->
-  <!-- Card 1: Balance -->
-  <g transform="translate(70, 130)">
-    <rect width="340" height="80" rx="12" fill="#030712" stroke="#1f2937" stroke-width="1"/>
-    <text x="20" y="30" fill="#9ca3af" class="txt-font" font-size="13" font-weight="600">${escapeXml(isVi ? "SỐ DƯ (BALANCE)" : "BALANCE")}</text>
-    <text x="20" y="62" fill="#f3f4f6" class="txt-font" font-size="22" font-weight="800">$${currentBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</text>
-  </g>
+  // Card 4: Max Drawdown
+  parts.push(`  <g transform="translate(1140, 126)">`);
+  parts.push(`    <rect width="380" height="82" rx="10" fill="${GROWTH_CHART_COLORS.bg}" stroke="${GROWTH_CHART_COLORS.border}" stroke-width="1"/>`);
+  parts.push(`    <text x="18" y="30" font-family="${GROWTH_CHART_FONT}" font-size="13" font-weight="bold" fill="${GROWTH_CHART_COLORS.headerMuted}">${esc(isVi ? "SỤT GIẢM TỐI ĐA (MAX DD)" : "MAX DRAWDOWN")}</text>`);
+  parts.push(`    <text x="18" y="62" font-family="${GROWTH_CHART_FONT}" font-size="22" font-weight="bold" fill="${GROWTH_CHART_COLORS.down}">-$${maxDrawdown.toFixed(2)} <tspan font-size="14" font-weight="normal" fill="${GROWTH_CHART_COLORS.headerMuted}">(-${maxDrawdownPct.toFixed(2)}%)</tspan></text>`);
+  parts.push(`  </g>`);
 
-  <!-- Card 2: Equity -->
-  <g transform="translate(430, 130)">
-    <rect width="340" height="80" rx="12" fill="#030712" stroke="#1f2937" stroke-width="1"/>
-    <text x="20" y="30" fill="#9ca3af" class="txt-font" font-size="13" font-weight="600">${escapeXml(isVi ? "TÀI SẢN (EQUITY)" : "EQUITY")}</text>
-    <text x="20" y="62" fill="#38bdf8" class="txt-font" font-size="22" font-weight="800">$${currentEquity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</text>
-  </g>
+  // MAIN CHART CONTAINER (Height 615, y=245..860)
+  parts.push(`  <rect x="50" y="245" width="1500" height="615" rx="16" fill="${GROWTH_CHART_COLORS.bg}" stroke="${GROWTH_CHART_COLORS.border}" stroke-width="1.5"/>`);
 
-  <!-- Card 3: Win Rate -->
-  <g transform="translate(790, 130)">
-    <rect width="340" height="80" rx="12" fill="#030712" stroke="#1f2937" stroke-width="1"/>
-    <text x="20" y="30" fill="#9ca3af" class="txt-font" font-size="13" font-weight="600">${escapeXml(isVi ? "TỶ LỆ THẮNG (WIN RATE)" : "WIN RATE")}</text>
-    <text x="20" y="62" fill="#fbbf24" class="txt-font" font-size="22" font-weight="800">${winRate.toFixed(1)}% <tspan font-size="13" font-weight="500" fill="#9ca3af">(${wins}W / ${losses}L / ${be}BE)</tspan></text>
-  </g>
+  // Y-AXIS GRID LINES & LABELS (Clean, round scale ticks)
+  yTicks.forEach((val) => {
+    const y = getY(val);
+    if (y < cTop - 5 || y > cBottom + 5) return;
+    const isZero = Math.abs(val) < 0.01;
+    const valText = fmtAxisPnl(val);
+    parts.push(`  <line x1="${cLeft}" y1="${y.toFixed(1)}" x2="${cRight}" y2="${y.toFixed(1)}" stroke="${isZero ? GROWTH_CHART_COLORS.gridZero : GROWTH_CHART_COLORS.grid}" stroke-width="${isZero ? "1.5" : "1"}" ${isZero ? 'stroke-dasharray="6 4"' : ""}/>`);
+    parts.push(`  <text x="${cLeft - 16}" y="${(y + 6).toFixed(1)}" text-anchor="end" font-family="${GROWTH_CHART_FONT}" font-size="20" fill="${isZero ? "#e5e7eb" : GROWTH_CHART_COLORS.axisLabel}" font-weight="${isZero ? "bold" : "normal"}">${esc(valText)}</text>`);
+  });
 
-  <!-- Card 4: Profit Factor & Trades -->
-  <g transform="translate(1150, 130)">
-    <rect width="370" height="80" rx="12" fill="#030712" stroke="#1f2937" stroke-width="1"/>
-    <text x="20" y="30" fill="#9ca3af" class="txt-font" font-size="13" font-weight="600">PROFIT FACTOR &amp; TRADES</text>
-    <text x="20" y="62" fill="#a7f3d0" class="txt-font" font-size="22" font-weight="800">${profitFactor.toFixed(2)} <tspan font-size="13" font-weight="500" fill="#9ca3af">(${totalTrades} ${escapeXml(isVi ? "lệnh" : "trades")})</tspan></text>
-  </g>
-
-  <!-- MAIN CHART BACKGROUND CONTAINER -->
-  <rect x="40" y="250" width="1520" height="580" rx="20" fill="#030712" stroke="#1f2937" stroke-width="1.5"/>
-
-  <!-- Y-AXIS GRID LINES & LABELS -->
-  ${yTicks
-    .map((val) => {
-      const y = getY(val);
-      if (y < cTop || y > cBottom) return "";
-      const isZeroLine = Math.abs(val) < 0.01;
-      return `
-    <line x1="${cLeft}" y1="${y.toFixed(1)}" x2="${cRight}" y2="${y.toFixed(1)}" stroke="${isZeroLine ? "#4b5563" : "#111827"}" stroke-width="${isZeroLine ? "1.5" : "1"}" ${isZeroLine ? 'stroke-dasharray="6,4"' : ""} />
-    <text x="${cLeft - 15}" y="${(y + 4).toFixed(1)}" fill="${isZeroLine ? "#e5e7eb" : "#6b7280"}" class="txt-font" font-size="12" font-weight="${isZeroLine ? "700" : "500"}" text-anchor="end">
-      ${val >= 0 ? "+" : ""}$${val.toFixed(0)}
-    </text>`;
-    })
-    .join("")}
-
-  <!-- X-AXIS GRID LINES & LABELS -->
-  ${xTickIndices
-    .map((idx) => {
-      const x = getX(idx);
-      const label = chartData[idx]?.label || "";
-      return `
-    <line x1="${x.toFixed(1)}" y1="${cTop}" x2="${x.toFixed(1)}" y2="${cBottom}" stroke="#111827" stroke-width="1" />
-    <text x="${x.toFixed(1)}" y="${cBottom + 25}" fill="#6b7280" class="txt-font" font-size="12" font-weight="500" text-anchor="middle">
-      ${escapeXml(label)}
-    </text>`;
-    })
-    .join("")}
-
-  <!-- ZERO PnL BASELINE HIGHLIGHT LABEL -->
-  ${
-    zeroY >= cTop && zeroY <= cBottom
-      ? `<text x="${cRight - 10}" y="${(zeroY - 8).toFixed(1)}" fill="#9ca3af" class="txt-font" font-size="11" font-weight="600" text-anchor="end">${escapeXml(isVi ? "Đường hòa vốn ($0)" : "Break-even Line ($0)")}</text>`
-      : ""
+  // ZERO BASELINE LABEL HIGHLIGHT
+  if (zeroY >= cTop && zeroY <= cBottom) {
+    const zeroLabel = isVi ? "Đường hòa vốn ($0)" : "Break-even Line ($0)";
+    const zeroLabelY = zeroY < cTop + 30 ? zeroY + 18 : zeroY - 8;
+    parts.push(`  <text x="${cRight - 12}" y="${zeroLabelY.toFixed(1)}" text-anchor="end" font-family="${GROWTH_CHART_FONT}" font-size="14" font-weight="bold" fill="${GROWTH_CHART_COLORS.headerMuted}">${esc(zeroLabel)}</text>`);
   }
 
-  <!-- FILLED AREA UNDER CURVE -->
-  <path d="${areaPath}" fill="url(#${themeGradientId})" />
+  // X-AXIS GRID LINES & LABELS
+  xTickIndices.forEach((idx) => {
+    const x = getX(idx);
+    const label = chartData[idx]?.label || "";
+    const anchor = idx === 0 ? "start" : idx === chartData.length - 1 ? "end" : "middle";
+    parts.push(`  <line x1="${x.toFixed(1)}" y1="${cTop}" x2="${x.toFixed(1)}" y2="${cBottom}" stroke="${GROWTH_CHART_COLORS.grid}" stroke-width="1"/>`);
+    parts.push(`  <text x="${x.toFixed(1)}" y="${cBottom + 36}" text-anchor="${anchor}" font-family="${GROWTH_CHART_FONT}" font-size="18" fill="${GROWTH_CHART_COLORS.axisLabel}">${esc(label)}</text>`);
+  });
 
-  <!-- SMOOTH GLOWING CURVE LINE -->
-  <path d="${linePath}" fill="none" stroke="${themeColor}" stroke-width="3.5" filter="url(#glow)" stroke-linecap="round" stroke-linejoin="round" />
+  // FILLED AREA UNDER CURVE
+  parts.push(`  <path d="${areaPath}" fill="url(#areaGrad)"/>`);
 
-  <!-- PEAK POINT MARKER (🚀) -->
-  ${(() => {
-    if (chartData.length < 2) return "";
+  // SMOOTH GLOWING CURVE LINE
+  parts.push(`  <path d="${linePath}" fill="none" stroke="${themeColor}" stroke-width="4" filter="url(#lineGlow)" stroke-linecap="round" stroke-linejoin="round"/>`);
+
+  // PEAK POINT MARKER
+  if (chartData.length >= 2 && chartData[peakIdx].pnl > 0) {
     const px = getX(peakIdx);
     const py = getY(chartData[peakIdx].pnl);
-    return `
-    <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7" fill="#10b981" stroke="#ffffff" stroke-width="2" />
-    <g transform="translate(${px.toFixed(1)}, ${(py - 16).toFixed(1)})">
-      <rect x="-45" y="-22" width="90" height="20" rx="6" fill="#10b981" />
-      <text x="0" y="-8" fill="#ffffff" class="txt-font" font-size="11" font-weight="800" text-anchor="middle">
-        PEAK +$${chartData[peakIdx].pnl.toFixed(0)}
-      </text>
-    </g>`;
-  })()}
+    const labelY = Math.max(cTop + 24, py - 20);
+    const peakText = `PEAK +$${chartData[peakIdx].pnl.toFixed(0)}`;
+    const badgeW = peakText.length * 11 + 24;
 
-  <!-- TROUGH POINT MARKER (📉) -->
-  ${(() => {
-    if (chartData.length < 2 || troughIdx === peakIdx) return "";
+    const badgeOffsetX = px > cRight - 100 ? -badgeW / 2 - 20 : px < cLeft + 100 ? badgeW / 2 + 20 : 0;
+
+    parts.push(`  <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7" fill="${GROWTH_CHART_COLORS.up}" stroke="#ffffff" stroke-width="2"/>`);
+    parts.push(`  <g transform="translate(${(px + badgeOffsetX).toFixed(1)}, ${labelY.toFixed(1)})">`);
+    parts.push(`    <rect x="${(-badgeW / 2).toFixed(1)}" y="-22" width="${badgeW}" height="24" rx="6" fill="${GROWTH_CHART_COLORS.up}"/>`);
+    parts.push(`    <text x="0" y="-5" text-anchor="middle" font-family="${GROWTH_CHART_FONT}" font-size="14" font-weight="bold" fill="#ffffff">${esc(peakText)}</text>`);
+    parts.push(`  </g>`);
+  }
+
+  // TROUGH POINT MARKER
+  if (chartData.length >= 2 && troughIdx !== peakIdx && chartData[troughIdx].pnl < 0) {
     const tx = getX(troughIdx);
     const ty = getY(chartData[troughIdx].pnl);
-    return `
-    <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="7" fill="#f43f5e" stroke="#ffffff" stroke-width="2" />
-    <g transform="translate(${tx.toFixed(1)}, ${(ty + 22).toFixed(1)})">
-      <rect x="-45" y="-4" width="90" height="20" rx="6" fill="#f43f5e" />
-      <text x="0" y="10" fill="#ffffff" class="txt-font" font-size="11" font-weight="800" text-anchor="middle">
-        LOW $${chartData[troughIdx].pnl.toFixed(0)}
-      </text>
-    </g>`;
-  })()}
+    const troughText = `LOW -$${Math.abs(chartData[troughIdx].pnl).toFixed(0)}`;
+    const badgeW = troughText.length * 11 + 24;
 
-  <!-- CURRENT FINAL POINT MARKER (🎯) -->
-  ${(() => {
-    const lx = getX(lastIdx);
-    const ly = getY(chartData[lastIdx].pnl);
-    return `
-    <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="8" fill="${themeColor}" stroke="#ffffff" stroke-width="2.5" />
-    <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="14" fill="none" stroke="${themeColor}" stroke-width="1.5" stroke-dasharray="3,3" />`;
-  })()}
+    const labelY = troughIdx === lastIdx ? Math.max(cTop + 24, ty - 28) : Math.min(cBottom - 10, ty + 24);
+    const badgeOffsetX = tx > cRight - 100 ? -badgeW / 2 - 20 : tx < cLeft + 100 ? badgeW / 2 + 20 : 0;
 
-  <!-- BOTTOM FOOTER WATERMARK -->
-  <text x="${W / 2}" y="875" fill="#4b5563" class="txt-font" font-size="13" font-weight="500" text-anchor="middle">
-    ${escapeXml(isVi ? "MT5 MCP Automatic Dispatcher • Antigravity Trading System" : "MT5 MCP Automatic Dispatcher • Antigravity Trading System")}
-  </text>
-</svg>`;
+    parts.push(`  <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="7" fill="${GROWTH_CHART_COLORS.down}" stroke="#ffffff" stroke-width="2"/>`);
+    parts.push(`  <g transform="translate(${(tx + badgeOffsetX).toFixed(1)}, ${labelY.toFixed(1)})">`);
+    parts.push(`    <rect x="${(-badgeW / 2).toFixed(1)}" y="-4" width="${badgeW}" height="24" rx="6" fill="${GROWTH_CHART_COLORS.down}"/>`);
+    parts.push(`    <text x="0" y="13" text-anchor="middle" font-family="${GROWTH_CHART_FONT}" font-size="14" font-weight="bold" fill="#ffffff">${esc(troughText)}</text>`);
+    parts.push(`  </g>`);
+  }
+
+  // CURRENT FINAL POINT MARKER
+  const lx = getX(lastIdx);
+  const ly = getY(chartData[lastIdx].pnl);
+  parts.push(`  <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="8" fill="${themeColor}" stroke="#ffffff" stroke-width="2.5"/>`);
+  parts.push(`  <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="14" fill="none" stroke="${themeColor}" stroke-width="1.5" stroke-dasharray="3 3"/>`);
+
+  // (Bottom corner watermark texts removed per user request)
+
+  parts.push(`</svg>`);
+  return parts.join("\n");
 }

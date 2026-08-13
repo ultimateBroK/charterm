@@ -309,9 +309,9 @@ export function buildPositionChartSvg(
   parts.push(`<text x="${padL}" y="62" font-family="${CHART_FONT}" font-size="42" font-weight="bold" fill="${CHART_COLORS.text}">${esc(symbol)}</text>`);
   const symbolWidthGuess = esc(symbol).length * 25;
   const badgeX = padL + symbolWidthGuess + 24;
-  const badgeW = badgeText.length * 14 + 32;
+  const badgeW = badgeText.length * 12 + 32;
   parts.push(`<rect x="${badgeX}" y="32" width="${badgeW}" height="36" rx="8" fill="${badgeColor}"/>`);
-  parts.push(`<text x="${badgeX + 16}" y="57" font-family="${CHART_FONT}" font-size="20" font-weight="bold" fill="#000000">${esc(badgeText)}</text>`);
+  parts.push(`<text x="${(badgeX + badgeW / 2).toFixed(1)}" y="57" text-anchor="middle" font-family="${CHART_FONT}" font-size="20" font-weight="bold" fill="#000000">${esc(badgeText)}</text>`);
 
   // Left Subheader (Meta & Frame)
   const metaBits: string[] = [];

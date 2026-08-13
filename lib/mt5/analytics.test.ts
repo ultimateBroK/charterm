@@ -105,8 +105,8 @@ describe("calculateTradingOverview", () => {
     assert.ok(tuesday);
     assert.equal(tuesday.wins, 1);
 
-    // cumulative: 2 days, +120 total (100 - 40 + 60)
-    assert.equal(data.cumulativePnl.points.length, 2);
+    // cumulative: trade-by-trade (3 trades), +120 total (100 - 40 + 60)
+    assert.equal(data.cumulativePnl.points.length, 3);
     assert.equal(data.cumulativePnl.current, 120);
     assert.equal(data.cumulativePnl.period, 120);
     assert.equal(data.dailyPnl.daysCount, 2);
