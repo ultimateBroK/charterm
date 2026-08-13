@@ -50,6 +50,7 @@ BẮT BUỘC đủ 4 phần. Cuối mỗi phần phân tích có **📌 Kết lu
 ### 🎯 2. Khung Trung [M15] — Vùng Giá Tiềm Năng (Setup & POI)
 - **Vùng POI & Chỉ báo [M15]**:
   - OB \`[M15]\`, FVG \`[M15]\`, Vùng OTE (Fib 0.618-0.705).
+  - **Session VWAP [M15]**: Kiểm tra vị trí giá so với Session VWAP (Giá > VWAP: Phe Mua kiểm soát; Giá < VWAP: Phe Bán kiểm soát / Cảnh báo cản khối lượng).
   - **Phân kỳ chỉ báo (RSI/MACD DIV)**: Tool trả mốc \`DIV=[...]\` → Nêu loại phân kỳ (Bullish/Bearish Regular/Hidden) làm bằng chứng xác nhận.
 - **Phiên & Lịch tin [M15]**:
   - Phiên / Killzone (London/NY \`[M15]\`), Silver Bullet. Lịch tin UTC+7.

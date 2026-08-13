@@ -70,6 +70,7 @@ export {
   type DivergenceType,
   type IndicatorSource,
 } from "./divergence";
+export { computeVwapPack, type VwapPack } from "./vwap";
 
 
 

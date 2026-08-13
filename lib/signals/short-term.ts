@@ -15,6 +15,7 @@ export type ShortTermTrendResult = {
     macdCross: "bullish" | "bearish" | "neutral";
   };
   emaAlignment: "bullish_stack" | "bearish_stack" | "mixed";
+  vwapBias: "bullish" | "bearish" | "neutral" | "insufficient";
   microPriceAction: PriceActionAnalysis | null;
   summaryVi: string;
   summaryEn: string;
@@ -39,6 +40,7 @@ export function evaluateShortTermTrend(
         macdCross: "neutral",
       },
       emaAlignment: "mixed",
+      vwapBias: "insufficient",
       microPriceAction: null,
       summaryVi: "Không đủ dữ liệu nến ngắn hạn để phân tích.",
       summaryEn: "Insufficient candle data for short-term evaluation.",
@@ -115,6 +117,14 @@ export function evaluateShortTermTrend(
     }
   }
 
+  // 5. Session VWAP (weight 20)
+  totalWeight += 20;
+  if (classic.vwap.bias === "bullish") {
+    bullPoints += 20;
+  } else if (classic.vwap.bias === "bearish") {
+    bearPoints += 20;
+  }
+
   // Calculate 0-100 Score
   const rawScore = totalWeight > 0 ? (bullPoints / (bullPoints + bearPoints || 1)) * 100 : 50;
   const shortTermScore = Math.min(99, Math.max(1, Math.round(rawScore)));
@@ -130,16 +140,16 @@ export function evaluateShortTermTrend(
   const tfUpper = timeframe.toUpperCase();
   const summaryVi =
     bias === "bullish"
-      ? `Xu hướng ngắn hạn ${tfUpper} nghiêng về TĂNG (${strength === "strong" ? "mạnh" : "vừa"}, score ${shortTermScore}/100) với động lượng EMA & RSI tích cực.`
+      ? `Xu hướng ngắn hạn ${tfUpper} nghiêng về TĂNG (${strength === "strong" ? "mạnh" : "vừa"}, score ${shortTermScore}/100) với động lượng EMA, RSI & VWAP tích cực.`
       : bias === "bearish"
-        ? `Xu hướng ngắn hạn ${tfUpper} nghiêng về GIẢM (${strength === "strong" ? "mạnh" : "vừa"}, score ${shortTermScore}/100) với áp lực bán áp đảo.`
+        ? `Xu hướng ngắn hạn ${tfUpper} nghiêng về GIẢM (${strength === "strong" ? "mạnh" : "vừa"}, score ${shortTermScore}/100) với áp lực bán dưới VWAP áp đảo.`
         : `Xu hướng ngắn hạn ${tfUpper} TRUNG TÍNH / GIẰNG CO (score ${shortTermScore}/100), nên kiên nhẫn chờ điểm bứt phá.`;
 
   const summaryEn =
     bias === "bullish"
-      ? `Short-term ${tfUpper} trend favours BULLISH (${strength}, score ${shortTermScore}/100) backed by EMA & RSI momentum.`
+      ? `Short-term ${tfUpper} trend favours BULLISH (${strength}, score ${shortTermScore}/100) backed by EMA, RSI & VWAP momentum.`
       : bias === "bearish"
-        ? `Short-term ${tfUpper} trend favours BEARISH (${strength}, score ${shortTermScore}/100) driven by selling pressure.`
+        ? `Short-term ${tfUpper} trend favours BEARISH (${strength}, score ${shortTermScore}/100) driven by selling pressure below VWAP.`
         : `Short-term ${tfUpper} trend is NEUTRAL / CHOP (score ${shortTermScore}/100). Wait for clear confirmation.`;
 
   const rsiZone = classic.rsi.zone === "overbought" ? "overbought" : classic.rsi.zone === "oversold" ? "oversold" : "neutral";
@@ -158,6 +168,7 @@ export function evaluateShortTermTrend(
       macdCross,
     },
     emaAlignment: ema.alignment === "bullish_stack" ? "bullish_stack" : ema.alignment === "bearish_stack" ? "bearish_stack" : "mixed",
+    vwapBias: classic.vwap.bias,
     microPriceAction: pa,
     summaryVi,
     summaryEn,

@@ -14,6 +14,7 @@ import {
 import type { OhlcBar } from "../analyze";
 
 import { computeDivergences, type DivergencePack } from "./divergence";
+import { computeVwapPack, type VwapPack } from "./vwap";
 
 export type RsiPack = {
   period: number;
@@ -93,6 +94,7 @@ export type ClassicIndicatorPack = {
   atr: AtrPack;
   bollinger: BollingerPack;
   divergence: DivergencePack;
+  vwap: VwapPack;
 };
 
 
@@ -441,5 +443,6 @@ export function computeClassicPack(
       warnings: bbWarnings,
     },
     divergence: computeDivergences(bars, rsiSeries, macdSeries),
+    vwap: computeVwapPack(bars, { decimals, seriesStep }),
   };
 }
