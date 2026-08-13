@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import path from "node:path";
 import type {
   Mt5AccountSummary,
   Mt5Position,
@@ -19,6 +21,48 @@ import {
 } from "@/lib/telegram/bot";
 import { renderPositionChartPng } from "@/lib/telegram/chart-renderer";
 import { loadRuntimeMcpConfig } from "./runtime-config";
+
+// ---------------------------------------------------------------------------
+// Disk persistence for Telegram ticket -> messageId map so it survives
+// server restarts / shutdowns.
+// ---------------------------------------------------------------------------
+const TICKET_MESSAGES_PATH = path.join(process.cwd(), ".data", "mt5-ticket-messages.json");
+
+function loadPersistedTicketMessageMap(): Map<number, Map<string, number>> {
+  const map = new Map<number, Map<string, number>>();
+  try {
+    if (existsSync(TICKET_MESSAGES_PATH)) {
+      const raw = JSON.parse(readFileSync(TICKET_MESSAGES_PATH, "utf-8")) as Record<string, Record<string, number>>;
+      for (const [ticketStr, chatMapObj] of Object.entries(raw)) {
+        const ticket = Number(ticketStr);
+        const chatMap = new Map<string, number>();
+        for (const [cId, msgId] of Object.entries(chatMapObj)) {
+          chatMap.set(cId, Number(msgId));
+        }
+        map.set(ticket, chatMap);
+      }
+    }
+  } catch (err) {
+    console.error("[MT5 Service] Failed to load persisted ticket message map:", err);
+  }
+  return map;
+}
+
+function savePersistedTicketMessageMap(map: Map<number, Map<string, number>>): void {
+  try {
+    const dir = path.dirname(TICKET_MESSAGES_PATH);
+    if (!existsSync(dir)) {
+      mkdirSync(dir, { recursive: true });
+    }
+    const obj: Record<string, Record<string, number>> = {};
+    for (const [ticket, chatMap] of map.entries()) {
+      obj[String(ticket)] = Object.fromEntries(chatMap.entries());
+    }
+    writeFileSync(TICKET_MESSAGES_PATH, JSON.stringify(obj, null, 2), "utf-8");
+  } catch (err) {
+    console.error("[MT5 Service] Failed to save persisted ticket message map:", err);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Anchor ALL mutable state to globalThis so it survives Next.js HMR reloads.
@@ -48,7 +92,7 @@ if (!globalThis.__mt5_service_state) {
     currentHistory: [],
     lastMarginWarningSentTime: 0,
     hasInitializedSync: false,
-    ticketMessageIdMap: new Map<number, Map<string, number>>(),
+    ticketMessageIdMap: loadPersistedTicketMessageMap(),
     notifiedOpeningTickets: new Set<number>(),
     notifiedClosedTickets: new Set<number>(),
     chartSentTickets: new Set<number>(),
@@ -318,6 +362,7 @@ export async function processMt5WebhookPayload(
             chartRes.messageIdMap?.forEach((msgId, cId) => {
               ticketMap.set(cId, msgId);
             });
+            savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
             svcState.notifiedOpeningTickets.add(pos.ticket);
             openedNotified++;
           }
@@ -335,6 +380,7 @@ export async function processMt5WebhookPayload(
             res.messageIdMap.forEach((msgId, cId) => {
               ticketMap.set(cId, msgId);
             });
+            savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
             svcState.notifiedOpeningTickets.add(pos.ticket);
             openedNotified++;
           }
@@ -426,6 +472,7 @@ export async function processMt5WebhookPayload(
               svcState.notifiedClosedTickets.add(pos.ticket);
               closedNotified++;
               svcState.ticketMessageIdMap.delete(pos.ticket);
+              savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
             }
           }
         } catch (err) {
@@ -440,6 +487,7 @@ export async function processMt5WebhookPayload(
           svcState.notifiedClosedTickets.add(pos.ticket);
           closedNotified++;
           svcState.ticketMessageIdMap.delete(pos.ticket);
+          savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
         }
       }
     }
@@ -532,6 +580,7 @@ export async function processMt5WebhookPayload(
                 }
                 const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket)!;
                 photoRes.messageIdMap?.forEach((msgId, cId) => ticketMap.set(cId, msgId));
+                savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
                 svcState.chartSentTickets.add(pos.ticket);
               }
             }
