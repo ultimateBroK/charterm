@@ -87,6 +87,8 @@ const CACHE_KEY = "desk:ai_signal_cache_v3";
 const MAX_CACHE_AGE_MS = 5 * 60 * 1000; // 5 minutes TTL
 const MAX_PRICE_DRIFT = 0.0015; // 0.15% price drift max
 
+const inMemoryCache = new Map<string, InterpretSignalResult>();
+
 function formatDistanceBadge(entry: number, targetStr: string, symbol: string): string | null {
   const match = targetStr.match(/\d+(\.\d+)?/);
   if (!match || isNaN(entry) || entry <= 0) return null;
@@ -113,15 +115,30 @@ function getCachedSignal(
   symbol: string,
   timeframe: string,
   locale: string,
-  currentLast?: number,
 ): InterpretSignalResult | null {
+  const key = `${symbol.toUpperCase()}_${timeframe.toLowerCase()}_${locale.toLowerCase()}`;
+
+  // 1. Check in-memory cache first
+  const mem = inMemoryCache.get(key);
+  if (mem) {
+    if (mem.fetchedAt) {
+      const age = Date.now() - new Date(mem.fetchedAt).getTime();
+      if (age <= 2 * 60 * 60 * 1000) {
+        return mem;
+      }
+    } else {
+      return mem;
+    }
+  }
+
+  // 2. Check localStorage
   const keysToTry = [CACHE_KEY, "desk:ai_signal_cache_v2", "desk:ai_signal_cache_v1"];
   for (const k of keysToTry) {
     try {
+      if (typeof window === "undefined") continue;
       const raw = localStorage.getItem(k);
       if (!raw) continue;
       const store = JSON.parse(raw);
-      const key = `${symbol.toUpperCase()}_${timeframe.toLowerCase()}_${locale.toLowerCase()}`;
       const cached = store[key] as InterpretSignalResult | undefined;
       if (!cached) continue;
 
@@ -133,6 +150,7 @@ function getCachedSignal(
         }
       }
 
+      inMemoryCache.set(key, cached);
       return cached;
     } catch {
       continue;
@@ -147,10 +165,12 @@ function setCachedSignal(
   locale: string,
   result: InterpretSignalResult,
 ) {
+  const key = `${symbol.toUpperCase()}_${timeframe.toLowerCase()}_${locale.toLowerCase()}`;
+  inMemoryCache.set(key, result);
   try {
+    if (typeof window === "undefined") return;
     const raw = localStorage.getItem(CACHE_KEY);
     const store = raw ? JSON.parse(raw) : {};
-    const key = `${symbol.toUpperCase()}_${timeframe.toLowerCase()}_${locale.toLowerCase()}`;
     store[key] = result;
     localStorage.setItem(CACHE_KEY, JSON.stringify(store));
   } catch {
@@ -360,7 +380,7 @@ export function AiSignalCard({
 
   // Restore cached signal or fallback to Backtest History when symbol, timeframe, or locale changes
   useEffect(() => {
-    let cached = getCachedSignal(symbol, timeframe, locale, last);
+    let cached = getCachedSignal(symbol, timeframe, locale);
     if (!cached) {
       // Fallback: Restore latest saved AI Signal record from Backtest History
       const records = getBacktestRecords();
@@ -411,7 +431,7 @@ export function AiSignalCard({
     }
     setSavedRecordId(null);
     setError(null);
-  }, [symbol, timeframe, locale, last]);
+  }, [symbol, timeframe, locale]);
 
   // Sync saved status with backtest store whenever result updates
   useEffect(() => {
