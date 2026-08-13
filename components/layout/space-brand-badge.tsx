@@ -13,8 +13,8 @@ const SPACE_CONFIGS = {
     href: "/zen",
     label: "ZEN",
     icon: Flower2Icon,
-    badgeStyle: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20",
-    iconColor: "text-emerald-500 animate-spin-slow",
+    badgeStyle: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/25 hover:bg-purple-500/20",
+    iconColor: "text-purple-500 animate-spin-slow",
   },
   blog: {
     href: "/blog",

@@ -94,6 +94,9 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
         }
 
         const sectionTitle = isNewSection ? t.nav[item.section] : null;
+        const isSpaceItem = item.section === "secSpaces";
+        const isBlog = item.key === "blogSpace";
+        const isZen = item.key === "zen";
 
         return (
           <div key={item.href} className="flex flex-col">
@@ -102,11 +105,16 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
                 {!collapsed ? (
                   <div
                     className={cn(
-                      "px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 select-none",
-                      item.section === "secSpaces" ? "pt-1" : "pt-3"
+                      "px-3 pb-1 text-[10px] font-bold uppercase tracking-wider select-none flex items-center justify-between",
+                      isSpaceItem
+                        ? "pt-1 text-emerald-500/90 dark:text-emerald-400/90 font-extrabold"
+                        : "pt-3 text-muted-foreground/60"
                     )}
                   >
-                    {sectionTitle}
+                    <span>{sectionTitle}</span>
+                    {isSpaceItem && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    )}
                   </div>
                 ) : (
                   item.section !== "secSpaces" && (
@@ -121,27 +129,62 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
               title={label}
               className={cn(
                 "group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-all duration-300 transform-gpu",
-                "min-h-10 touch-manipulation font-medium",
+                "min-h-10 touch-manipulation font-medium my-0.5",
                 collapsed && "justify-center px-2",
-                active
-                  ? "text-primary font-bold shadow-xs"
-                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                isBlog && (
+                  active
+                    ? "bg-gradient-to-r from-rose-500/25 via-red-500/15 to-rose-500/20 text-rose-950 dark:text-rose-100 font-bold border border-rose-500/40 shadow-xs shadow-rose-500/10"
+                    : "bg-rose-500/10 hover:bg-rose-500/20 text-rose-900 dark:text-rose-200 border border-rose-500/20 hover:border-rose-500/40 shadow-xs"
+                ),
+                isZen && (
+                  active
+                    ? "bg-gradient-to-r from-purple-500/25 via-indigo-500/15 to-purple-500/20 text-purple-950 dark:text-purple-100 font-bold border border-purple-500/40 shadow-xs shadow-purple-500/10"
+                    : "bg-purple-500/10 hover:bg-purple-500/20 text-purple-900 dark:text-purple-200 border border-purple-500/20 hover:border-purple-500/40 shadow-xs"
+                ),
+                !isSpaceItem && (
+                  active
+                    ? "text-primary font-bold shadow-xs"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                )
               )}
             >
-              {active && (
+              {!isSpaceItem && active && (
                 <div className="absolute inset-0 rounded-xl bg-primary/10 border border-primary/25 shadow-xs" />
               )}
               {active && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary z-10" />
+                <span
+                  className={cn(
+                    "absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full z-10",
+                    isBlog
+                      ? "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"
+                      : isZen
+                        ? "bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]"
+                        : "bg-primary"
+                  )}
+                />
               )}
               <Icon
                 className={cn(
                   "size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110",
-                  active && "text-primary"
+                  isBlog && "text-rose-600 dark:text-rose-400",
+                  isZen && "text-purple-600 dark:text-purple-400",
+                  !isSpaceItem && active && "text-primary"
                 )}
               />
               {!collapsed ? (
-                <span className="truncate font-semibold relative z-10">{label}</span>
+                <>
+                  <span className="truncate font-semibold relative z-10">{label}</span>
+                  {isBlog && (
+                    <span className="ml-auto text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 uppercase tracking-widest relative z-10">
+                      BLOG
+                    </span>
+                  )}
+                  {isZen && (
+                    <span className="ml-auto text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 uppercase tracking-widest relative z-10">
+                      ZEN
+                    </span>
+                  )}
+                </>
               ) : (
                 <span className="sr-only">{label}</span>
               )}

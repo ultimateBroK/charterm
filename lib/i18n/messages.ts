@@ -754,12 +754,12 @@ export type Messages = {
 
 const en: Messages = {
   nav: {
-    secSpaces: "Spaces & Blogs",
+    secSpaces: "Spaces",
     secMarket: "Market Hub",
     secAnalytics: "Analytics",
     secTrading: "Trading System",
     secWorkspace: "Workspace & AI",
-    blogSpace: "Blog Space",
+    blogSpace: "Blog",
     blog: "Blog & Discourse",
     overview: "Overview",
     watchlist: "Watchlist",
@@ -769,7 +769,7 @@ const en: Messages = {
     corr: "Correlation",
     calendar: "Calendar",
     sessions: "Sessions",
-    zen: "Zen Space",
+    zen: "Zen",
     chat: "Chat",
     canvas: "Canvas",
     notebook: "Notebook",
@@ -1516,12 +1516,12 @@ const en: Messages = {
 
 const vi: Messages = {
   nav: {
-    secSpaces: "Không gian & Blog",
+    secSpaces: "Spaces",
     secMarket: "Thị trường",
     secAnalytics: "Phân tích",
     secTrading: "Giao dịch",
     secWorkspace: "AI & Ghi chép",
-    blogSpace: "Blog Space",
+    blogSpace: "Blog",
     blog: "Bài viết & Bàn luận",
     overview: "Tổng quan",
     watchlist: "Danh mục",
@@ -1531,7 +1531,7 @@ const vi: Messages = {
     corr: "Tương quan",
     calendar: "Lịch",
     sessions: "Phiên",
-    zen: "Zen Space",
+    zen: "Zen",
     chat: "Trò chuyện",
     canvas: "Sơ đồ",
     notebook: "Sổ tay",

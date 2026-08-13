@@ -71,32 +71,26 @@ export function ZenPage() {
     ambientAudioEngine.setVolume(vol);
   };
 
-  // Dynamic background themes for ultimate relaxation
+  // Dynamic background themes for ultimate relaxation — synchronized with Blog & Desk Shell
   const getThemeClasses = () => {
     switch (zenTheme) {
       case "sunset":
         return {
-          wrapper: "bg-gradient-to-br from-amber-50/80 via-orange-50/40 to-stone-100 dark:from-[#18120e] dark:via-[#110d0a] dark:to-[#0a0806]",
-          orb1: "bg-amber-400/20 dark:bg-amber-600/15",
-          orb2: "bg-orange-400/20 dark:bg-orange-600/15",
-          border: "border-amber-500/20 dark:border-amber-500/15",
+          orb1: "bg-amber-500/10 dark:bg-amber-600/5",
+          orb2: "bg-orange-500/10 dark:bg-orange-600/5",
           pill: "bg-amber-500/15 dark:bg-gradient-to-r dark:from-amber-600/25 dark:to-orange-500/20 border-amber-500/30 text-amber-900 dark:text-amber-200",
         };
       case "midnight":
         return {
-          wrapper: "bg-gradient-to-br from-sky-50/80 via-indigo-50/40 to-slate-100 dark:from-[#0a0f1d] dark:via-[#070a14] dark:to-[#04060b]",
-          orb1: "bg-sky-400/20 dark:bg-indigo-600/15",
-          orb2: "bg-indigo-400/20 dark:bg-sky-600/15",
-          border: "border-indigo-500/20 dark:border-indigo-500/15",
+          orb1: "bg-sky-500/10 dark:bg-indigo-600/5",
+          orb2: "bg-indigo-500/10 dark:bg-sky-600/5",
           pill: "bg-indigo-500/15 dark:bg-gradient-to-r dark:from-indigo-600/25 dark:to-sky-500/20 border-indigo-500/30 text-indigo-900 dark:text-indigo-200",
         };
       case "sage":
       default:
         return {
-          wrapper: "bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-stone-100 dark:from-[#0d1612] dark:via-[#09100d] dark:to-[#050806]",
-          orb1: "bg-emerald-400/20 dark:bg-emerald-600/15",
-          orb2: "bg-teal-400/20 dark:bg-teal-600/15",
-          border: "border-emerald-500/20 dark:border-emerald-500/15",
+          orb1: "bg-emerald-500/10 dark:bg-emerald-600/5",
+          orb2: "bg-teal-500/10 dark:bg-teal-600/5",
           pill: "bg-emerald-500/15 dark:bg-gradient-to-r dark:from-emerald-600/25 dark:to-teal-500/20 border-emerald-500/30 text-emerald-900 dark:text-emerald-200",
         };
     }
@@ -106,7 +100,7 @@ export function ZenPage() {
   const currentPlayingTrack = AMBIENT_SOUNDS.find((s) => s.id === activeAudioTrack);
 
   return (
-    <div className={cn("relative h-dvh w-full overflow-hidden p-1.5 sm:p-3.5 gap-1.5 sm:gap-3 flex flex-col text-foreground antialiased selection:bg-emerald-500/30 font-sans transition-colors duration-700", themeStyle.wrapper)}>
+    <div className="relative h-dvh w-full overflow-hidden p-2 sm:p-2.5 gap-2 sm:gap-2.5 flex flex-col bg-background dark:bg-black text-foreground antialiased selection:bg-emerald-500/30 font-sans transition-colors duration-300">
       {/* Netflix Cinematic Intro Overlay */}
       {showNetflixTransition && (
         <NetflixTransition onComplete={() => setShowNetflixTransition(false)} />
@@ -115,22 +109,22 @@ export function ZenPage() {
       {/* Main Sanctuary UI */}
       <div
         className={cn(
-          "flex flex-col w-full h-full flex-1 gap-1.5 sm:gap-3 overflow-hidden transition-opacity duration-700",
+          "flex flex-col w-full h-full flex-1 gap-2 sm:gap-2.5 overflow-hidden transition-opacity duration-500",
           showNetflixTransition ? "opacity-0 pointer-events-none invisible" : "opacity-100 visible"
         )}
       >
-        {/* Soft Fluid Bio-Luminescent Ambient Orbs */}
-        <div className={cn("fixed top-[-10%] left-[-5%] size-[650px] rounded-full blur-[160px] pointer-events-none transition-colors duration-1000 animate-pulse", themeStyle.orb1)} />
-        <div className={cn("fixed bottom-[-10%] right-[-5%] size-[600px] rounded-full blur-[160px] pointer-events-none transition-colors duration-1000 animate-pulse", themeStyle.orb2)} />
+        {/* Soft Ambient Glow Orbs — matching Blog & Desk background aesthetics */}
+        <div className={cn("fixed top-[-10%] left-[-5%] size-[550px] rounded-full blur-[140px] pointer-events-none transition-colors duration-700", themeStyle.orb1)} />
+        <div className={cn("fixed bottom-[-10%] right-[-5%] size-[500px] rounded-full blur-[140px] pointer-events-none transition-colors duration-700", themeStyle.orb2)} />
 
         {/* Multi-Screen Adaptive Topbar Header */}
-        <header className={cn("glass-surface border rounded-2xl sm:rounded-3xl p-2 sm:px-3.5 sm:py-2.5 flex flex-col md:flex-row items-center justify-between gap-2 backdrop-blur-3xl shrink-0 shadow-xs transition-colors duration-300 z-20", themeStyle.border)}>
+        <header className="glass-surface border border-border/40 rounded-2xl p-2 sm:px-3.5 sm:py-2.5 flex flex-col md:flex-row items-center justify-between gap-2 backdrop-blur-2xl shrink-0 shadow-2xs transition-colors duration-300 z-20">
           
           {/* Row 1: Brand & Right Controls (on Mobile) / Integrated Left (on Desktop) */}
           <div className="flex items-center justify-between w-full md:w-auto gap-2 shrink-0">
             {/* Left: Standardized Return to Chart Lab Button & Standardized Space Brand Badge */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              <ReturnToChartLabButton />
+            <div className="flex items-center gap-2">
+              <ReturnToChartLabButton compact />
               <div className="h-4 w-px bg-border/40" />
               <SpaceBrandBadge space="zen" />
             </div>
@@ -238,7 +232,7 @@ export function ZenPage() {
 
         {/* Main Content Workspace */}
         <main className="flex-1 flex flex-col min-w-0 min-h-0 relative z-10">
-          <div className={cn("glass-surface border rounded-2xl sm:rounded-3xl flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 transition-colors duration-300 shadow-sm backdrop-blur-3xl scrollbar-none", themeStyle.border)}>
+          <div className="glass-surface border border-border/40 bg-card/40 rounded-2xl flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 transition-colors duration-300 shadow-xs backdrop-blur-xl scrollbar-none">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
