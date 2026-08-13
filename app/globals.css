@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "tw-shimmer";
+@import "katex/dist/katex.min.css";
 
 /* Tailwind v4 không quét node_modules; cần @source để sinh class cho caret/controls của Streamdown */
 @source "../node_modules/streamdown/dist/*.js";
