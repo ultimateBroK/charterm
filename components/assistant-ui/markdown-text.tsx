@@ -16,6 +16,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 
 import { MermaidDiagram } from "@/components/assistant-ui/mermaid-diagram";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
+import { sanitizeTableCellChildren } from "@/lib/markdown-sanitizer";
 import { cn } from "@/lib/utils";
 
 import { highlight } from "sugar-high";
@@ -201,11 +202,15 @@ const defaultComponents: Components = {
   table: ({ className, ...props }) => (
     <table className={cn("aui-md-table my-3 w-full border-separate border-spacing-0 overflow-y-auto", className)} {...props} />
   ),
-  th: ({ className, ...props }) => (
-    <th className={cn("aui-md-th bg-muted px-3 py-1.5 text-start font-medium first:rounded-ss-lg last:rounded-se-lg [[align=center]]:text-center [[align=right]]:text-right", className)} {...props} />
+  th: ({ className, children, ...props }) => (
+    <th className={cn("aui-md-th bg-muted px-3 py-1.5 text-start font-medium first:rounded-ss-lg last:rounded-se-lg [[align=center]]:text-center [[align=right]]:text-right", className)} {...props}>
+      {sanitizeTableCellChildren(children)}
+    </th>
   ),
-  td: ({ className, ...props }) => (
-    <td className={cn("aui-md-td border-muted-foreground/20 border-s border-b px-3 py-1.5 text-start last:border-e [[align=center]]:text-center [[align=right]]:text-right", className)} {...props} />
+  td: ({ className, children, ...props }) => (
+    <td className={cn("aui-md-td border-muted-foreground/20 border-s border-b px-3 py-1.5 text-start last:border-e [[align=center]]:text-center [[align=right]]:text-right", className)} {...props}>
+      {sanitizeTableCellChildren(children)}
+    </td>
   ),
   tr: ({ className, ...props }) => (
     <tr className={cn("aui-md-tr m-0 border-b p-0 first:border-t [&:last-child>td:first-child]:rounded-es-lg [&:last-child>td:last-child]:rounded-ee-lg", className)} {...props} />

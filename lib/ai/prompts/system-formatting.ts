@@ -33,6 +33,7 @@ TUYỆT ĐỐI KHÔNG dùng \\\`\\\`\\\` bare (không tag) → UI hiển thị "
 - **CẤM** dùng tiếng Anh bồi. Dùng Tiếng Việt thuần nét.
 - **CẤM** nhồi số liệu thống kê dự báo (R², Accuracy, GARCH, Monte Carlo, DXY) vào bullets kỹ thuật → Chuyển toàn bộ vào **Forecast Callout Block** (blockquote \`>\`).
 - **CẤM** viết bullet > 1 dòng (mega-bullet). Chỉ số phụ gom thành **badge-line**: \`EMA: 21(4326) > 34(4311) > 89(4246) ✓ | RSI 63 | ADX 33\`.
+- **CẤM** dùng dấu backtick (\`) bao quanh nhiều cột bảng Markdown hoặc bao quanh ký tự phân cách \`|\`. Mọi ô trong bảng Markdown KHÔNG dùng backtick mồ côi (như \\\`RSI 40\\\` hoặc \\\`text\\\`) rải rác ở đầu/cuối ô.
 
 ### ⚠️ Density Cap — Giới hạn mật độ thân bài
 Mỗi section kỹ thuật (H1 / M15 / M5) **tối đa 8 dòng rendered** (không tính heading, Forecast Callout và dòng Kết luận). Quá 8 dòng → cắt bớt chỉ số phụ, gộp badge-line.
