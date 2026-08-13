@@ -13,6 +13,13 @@ import {
   ForexSmcRender,
   ForexWebAnalysisRender,
 } from "./forex/renders";
+import {
+  RiskExposureRender,
+  CalculatePositionSizeRender,
+  TradeAnalyticsRender,
+  ExportTradeJournalRender,
+  EvaluatePlanRender,
+} from "./forex/trading-tool-renders";
 
 export const forexToolkit: Toolkit = {
   [TOOLS.analyzeForex]: {
@@ -59,5 +66,30 @@ export const forexToolkit: Toolkit = {
     type: "backend",
     display: "standalone",
     render: ForexWebAnalysisRender,
+  },
+  [TOOLS.getRiskExposure]: {
+    type: "backend",
+    display: "standalone",
+    render: RiskExposureRender,
+  },
+  [TOOLS.calculatePositionSize]: {
+    type: "backend",
+    display: "standalone",
+    render: CalculatePositionSizeRender,
+  },
+  [TOOLS.getTradeAnalytics]: {
+    type: "backend",
+    display: "standalone",
+    render: TradeAnalyticsRender,
+  },
+  [TOOLS.exportTradeJournal]: {
+    type: "backend",
+    display: "standalone",
+    render: ExportTradeJournalRender,
+  },
+  [TOOLS.evaluatePlan]: {
+    type: "backend",
+    display: "standalone",
+    render: EvaluatePlanRender,
   },
 };
