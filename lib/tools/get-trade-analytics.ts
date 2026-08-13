@@ -58,6 +58,24 @@ export const getTradeAnalyticsTool = tool({
         return {
           period,
           totalTrades: 0,
+          stats: {
+            totalTrades: 0,
+            winTrades: 0,
+            lossTrades: 0,
+            breakEvenCount: 0,
+            winRate: 0,
+            totalPnl: 0,
+            netProfit: 0,
+            profitFactor: 0,
+            realizedRrRatio: 0,
+            avgWin: 0,
+            avgLoss: 0,
+            grossProfit: 0,
+            grossLoss: 0,
+            bestTrade: null,
+            worstTrade: null,
+          },
+          symbolBreakdown: [],
           summaryVi: `Chưa ghi nhận lệnh giao dịch nào trong lịch sử cho khoảng thời gian '${period}'${symbolFilter ? ` (Symbol: ${symbolFilter})` : ""}.`,
         };
       }
@@ -126,6 +144,7 @@ export const getTradeAnalyticsTool = tool({
         symbol: sym,
         trades: stats.trades,
         winRate: parseFloat(((stats.wins / stats.trades) * 100).toFixed(1)),
+        pnl: parseFloat(stats.netProfit.toFixed(2)),
         netProfit: parseFloat(stats.netProfit.toFixed(2)),
       }));
 
@@ -148,18 +167,22 @@ export const getTradeAnalyticsTool = tool({
         `**Hiệu suất theo Cặp tiền:**\n` +
         symbolBreakdown.map((s) => `• ${s.symbol}: ${s.trades} lệnh | Winrate ${s.winRate}% | Net: $${s.netProfit >= 0 ? "+" : ""}${s.netProfit}`).join("\n");
 
-      return {
-        period,
+      const statsObj = {
         totalTrades,
+        winTrades: winningCount,
+        lossTrades: losingCount,
         winningCount,
         losingCount,
         breakEvenCount,
         winRate,
+        totalPnl: netProfit,
         netProfit,
         profitFactor,
         realizedRrRatio,
         avgWin,
         avgLoss,
+        grossProfit: parseFloat(grossProfit.toFixed(2)),
+        grossLoss: parseFloat(grossLoss.toFixed(2)),
         bestTrade: bestTrade
           ? {
               symbol: bestTrade.symbol,
@@ -176,6 +199,12 @@ export const getTradeAnalyticsTool = tool({
               profit: parseFloat((worstTrade.profit + worstTrade.swap + worstTrade.commission).toFixed(2)),
             }
           : null,
+      };
+
+      return {
+        period,
+        stats: statsObj,
+        ...statsObj,
         symbolBreakdown,
         summaryVi,
       };

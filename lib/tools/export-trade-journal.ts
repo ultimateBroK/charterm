@@ -49,7 +49,12 @@ export const exportTradeJournalTool = tool({
       if (history.length === 0) {
         return {
           period,
+          totalTrades: 0,
           tradeCount: 0,
+          totalPnl: 0,
+          totalNetProfit: 0,
+          winRate: 0,
+          trades: [],
           journalMarkdown: `### 📓 NHẬT KÝ GIAO DỊCH (${period.toUpperCase()})\n\nKhông có vị thế nào được hoàn tất trong khoảng thời gian được chọn.`,
         };
       }
@@ -57,10 +62,36 @@ export const exportTradeJournalTool = tool({
       let totalPnl = 0;
       let winningCount = 0;
 
+      const structuredTrades: Array<{
+        ticket: number;
+        symbol: string;
+        type: "BUY" | "SELL";
+        volume: number;
+        openPrice: number;
+        closePrice: number;
+        profit: number;
+        openTime?: string;
+        closeTime?: string;
+        comment?: string;
+      }> = [];
+
       const tradeRows = history.map((h) => {
         const netPnl = (h.profit || 0) + (h.swap || 0) + (h.commission || 0);
         totalPnl += netPnl;
         if (netPnl > 0) winningCount++;
+
+        structuredTrades.push({
+          ticket: h.ticket,
+          symbol: h.symbol,
+          type: h.type,
+          volume: h.volume,
+          openPrice: h.openPrice,
+          closePrice: h.closePrice,
+          profit: parseFloat(netPnl.toFixed(2)),
+          openTime: h.openTime,
+          closeTime: h.closeTime,
+          comment: h.comment,
+        });
 
         const icon = netPnl >= 0 ? "🟢" : "🔴";
         const formattedNet = `${netPnl >= 0 ? "+" : ""}$${netPnl.toFixed(2)}`;
@@ -90,9 +121,12 @@ export const exportTradeJournalTool = tool({
 
       return {
         period,
+        totalTrades: history.length,
         tradeCount: history.length,
+        totalPnl: parseFloat(totalPnl.toFixed(2)),
         totalNetProfit: parseFloat(totalPnl.toFixed(2)),
         winRate: parseFloat(winRate),
+        trades: structuredTrades,
         journalMarkdown,
       };
     } catch (e: any) {

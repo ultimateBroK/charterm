@@ -145,6 +145,7 @@ export const getRiskExposureTool = tool({
         totalOpenLots: parseFloat(totalOpenLots.toFixed(2)),
         floatingDdPercent,
         symbolBreakdown,
+        positions: targetPositions,
         warnings,
         summaryVi,
       };
