@@ -294,7 +294,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
 
   /** Real Position & Account Dispatch (MT5 MCP Real Data) */
   const handleRunRealDispatch = async (
-    mode: "real_charts" | "direct" | "positions" | "snapshot"
+    mode: "real_charts" | "direct" | "positions" | "snapshot" | "growth"
   ) => {
     if (mode === "real_charts") return handleSendPositionCharts(false);
 
@@ -313,6 +313,10 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       endpoint = "/api/telegram/send-account-snapshot";
       fallbackSuccess = m.tgSnapshotSuccess;
       fallbackFail = m.tgSnapshotFail;
+    } else if (mode === "growth") {
+      endpoint = "/api/telegram/send-account-growth";
+      fallbackSuccess = m.tgGrowthSuccess;
+      fallbackFail = m.tgGrowthFail;
     }
 
     try {
@@ -612,8 +616,8 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           {m.tgManualPushSectionDesc}
         </p>
 
-        {/* Direct Action Buttons Grid for Real MT5 Data (Symmetrical 3-column layout) */}
-        <div className="pt-1 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        {/* Direct Action Buttons Grid for Real MT5 Data (Symmetrical 4-column layout) */}
+        <div className="pt-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <button
             type="button"
             onClick={() =>
@@ -622,15 +626,15 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                 : handleRunRealDispatch("direct")
             }
             disabled={realPosLoading || realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="h-9.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 shadow-md shadow-blue-500/20 cursor-pointer"
+            className="h-9.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 shadow-md shadow-blue-500/20 cursor-pointer"
           >
-            <SendHorizonalIcon className={cn("size-4 text-white", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
-            <span>
+            <SendHorizonalIcon className={cn("size-4 text-white shrink-0", (realPosLoading || realDispatchLoading) && "animate-pulse")} />
+            <span className="truncate">
               {realPosLoading || realDispatchLoading
                 ? (isVi ? "Đang gửi vị thế..." : "Sending position...")
                 : (isVi
-                    ? `Đẩy Vị Thế Hiện Tại ${config.showPositionChart ? "(Kèm Chart)" : "(Chỉ Text)"}`
-                    : `Push Active Position ${config.showPositionChart ? "(With Chart)" : "(Text Only)"}`)}
+                    ? `Đẩy Vị Thế ${config.showPositionChart ? "(Chart)" : "(Text)"}`
+                    : `Push Position ${config.showPositionChart ? "(Chart)" : "(Text)"}`)}
             </span>
           </button>
 
@@ -638,20 +642,30 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             type="button"
             onClick={() => handleRunRealDispatch("positions")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="h-9.5 px-3.5 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+            className="h-9.5 px-3 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
           >
-            <SendIcon className="size-4 text-blue-400" />
-            <span>{isVi ? "Tóm Tắt Vị Thế (Text)" : "Positions Summary"}</span>
+            <SendIcon className="size-4 text-blue-400 shrink-0" />
+            <span className="truncate">{isVi ? "Tóm Tắt Vị Thế (Text)" : "Positions Summary"}</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleRunRealDispatch("snapshot")}
             disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
-            className="h-9.5 px-3.5 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 text-xs font-semibold flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+            className="h-9.5 px-3 rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
           >
-            <SendHorizonalIcon className="size-4 text-blue-400" />
-            <span>{isVi ? "Snapshot Tài Khoản" : "Account Snapshot"}</span>
+            <SendHorizonalIcon className="size-4 text-blue-400 shrink-0" />
+            <span className="truncate">{isVi ? "Snapshot Tài Khoản" : "Account Snapshot"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleRunRealDispatch("growth")}
+            disabled={realDispatchLoading || !config.botToken || !hasValidChatId}
+            className="h-9.5 px-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all disabled:opacity-50 cursor-pointer shadow-xs"
+          >
+            <TrendingUpIcon className="size-4 text-emerald-400 shrink-0" />
+            <span className="truncate">{isVi ? "Đường Tăng Trưởng (Chart)" : "Growth Chart"}</span>
           </button>
         </div>
       </div>

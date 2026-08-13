@@ -210,7 +210,7 @@ describe("Telegram Bot Formatters", () => {
     const openTime = "2026.08.09 11:59:06";
     const closeTime = "2026.08.09 12:13:26";
     const duration = formatTradeDuration(openTime, closeTime, true);
-    assert.strictEqual(duration, "14 phút 20 giây");
+    assert.strictEqual(duration, "00:14:20");
   });
 
   it("getTelegramChatIds respects activeChatIds and excludes disabled channels", () => {

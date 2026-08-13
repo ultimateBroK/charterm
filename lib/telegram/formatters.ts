@@ -4,6 +4,7 @@ import type {
   Mt5HistoryTrade,
   Mt5AccountSummary,
 } from "@/lib/mt5/types";
+import type { TradingOverviewData } from "@/lib/mt5/analytics";
 
 // ---------------------------------------------------------------------------
 // Telegram Animated Custom Emoji IDs (built-in sticker set, no Fragment needed)
@@ -62,8 +63,8 @@ export function escapeMarkdownV2(text: string | number): string {
 /**
  * Formats MT5 datetime string (e.g. "2026.08.09 11:25:17" or ISO string) to standardized local time (Asia/Ho_Chi_Minh / UTC+7).
  */
-export function formatToLocalDateTime(timeInput?: string, serverOffsetHours = 3): string {
-  if (!timeInput) return new Date().toLocaleString("en-GB");
+export function formatToLocalDateTime(timeInput?: string, includeTimezone = true, serverOffsetHours = 3): string {
+  if (!timeInput) return "";
 
   try {
     const trimmed = timeInput.trim();
@@ -86,24 +87,7 @@ export function formatToLocalDateTime(timeInput?: string, serverOffsetHours = 3)
         hour12: false,
       }).format(utcDate).replace(",", "");
 
-      return `${localStr} (UTC+7)`;
-    }
-
-    // Numeric timestamp (seconds or ms)
-    if (/^\d{9,13}$/.test(trimmed)) {
-      const val = Number(trimmed);
-      const ms = val < 1e11 ? val * 1000 : val;
-      const localStr = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Ho_Chi_Minh",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      }).format(new Date(ms)).replace(",", "");
-      return `${localStr} (UTC+7)`;
+      return includeTimezone ? `${localStr} (UTC+7)` : localStr;
     }
 
     // Standard ISO string or timestamp with explicit timezone
@@ -120,7 +104,7 @@ export function formatToLocalDateTime(timeInput?: string, serverOffsetHours = 3)
         hour12: false,
       }).format(date).replace(",", "");
 
-      return `${localStr} (UTC+7)`;
+      return includeTimezone ? `${localStr} (UTC+7)` : localStr;
     }
   } catch (e) {}
 
@@ -160,20 +144,12 @@ export function formatTradeDuration(openTimeStr?: string, closeTimeStr?: string,
     const mins = Math.floor((totalSeconds % 3600) / 60);
     const secs = totalSeconds % 60;
 
+    const pad = (n: number) => String(n).padStart(2, "0");
+
     if (days > 0) {
-      return isVi
-        ? `${days} ngày ${hours} giờ ${mins} phút`
-        : `${days}d ${hours}h ${mins}m`;
+      return `${days}d ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
     }
-    if (hours > 0) {
-      return isVi
-        ? `${hours} giờ ${mins} phút ${secs} giây`
-        : `${hours}h ${mins}m ${secs}s`;
-    }
-    if (mins > 0) {
-      return isVi ? `${mins} phút ${secs} giây` : `${mins}m ${secs}s`;
-    }
-    return isVi ? `${secs} giây` : `${secs}s`;
+    return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
   } catch (e) {
     return "";
   }
@@ -724,6 +700,58 @@ export function formatAccountSnapshotMessage(
 
   return lines.join("\n");
 }
+
+export function formatAccountGrowthMessage(
+  config: TelegramNotificationConfig,
+  account: Mt5AccountSummary,
+  overview: TradingOverviewData
+): string {
+  const isVi = config.language === "vi";
+  const now = config.useLocalTimezone
+    ? new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
+    : new Date().toISOString().replace("T", " ").substring(0, 19) + " UTC";
+
+  const netPnl = overview.netPnL ?? 0;
+  const netPnlPercent = overview.netPnLChangePercent ?? 0;
+  const pnlSign = netPnl >= 0 ? "+" : "-";
+  const pnlEmoji = netPnl >= 0 ? "🟩" : "🟥";
+
+  const winRate = overview.winRatePercent ?? 0;
+  const wins = overview.winsCount ?? 0;
+  const losses = overview.lossesCount ?? 0;
+  const be = overview.beCount ?? 0;
+  const profitFactor = overview.profitFactor ?? 1.0;
+  const totalTrades = overview.tradingActivity?.totalTrades ?? (wins + losses + be);
+
+  const peakPnl = overview.cumulativePnl?.peak ?? 0;
+  const troughPnl = overview.cumulativePnl?.trough ?? 0;
+
+  const lines: string[] = [];
+  lines.push(`<b>📈 ${escapeHtml(isVi ? "BÁO CÁO ĐƯỜNG TĂNG TRƯỞNG TÀI KHOẢN (GROWTH CHART)" : "ACCOUNT EQUITY & GROWTH REPORT")}</b>`);
+  lines.push(`🕒 <i>${escapeHtml(now)}</i>`);
+  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
+
+  lines.push(`🆔 <b>${isVi ? "Tài khoản" : "Account"}:</b> <code>#${escapeHtml(account.login)}</code>${account.name ? ` (${escapeHtml(account.name)})` : ""}`);
+  lines.push(`🏢 <b>Broker / Server:</b> <code>${escapeHtml(account.broker || "—")} / ${escapeHtml(account.server || "—")}</code>`);
+  lines.push("");
+
+  lines.push(`<b>💰 ${escapeHtml(isVi ? "THÔNG SỐ LỢI NHUẬN & QUYỀN SỞ HỮU" : "METRICS & EQUITY")}</b>`);
+  lines.push(`• <b>${isVi ? "Số dư" : "Balance"}:</b> <code>$${escapeHtml(account.balance.toFixed(2))} USD</code>`);
+  lines.push(`• <b>${isVi ? "Tài sản (Equity)" : "Equity"}:</b> <code>$${escapeHtml(account.equity.toFixed(2))} USD</code>`);
+  lines.push(`• <b>${isVi ? "Tổng Lợi Nhuận (Net PnL)" : "Net PnL"}:</b> ${pnlEmoji} <b>${pnlSign}$${escapeHtml(Math.abs(netPnl).toFixed(2))} USD (${netPnlPercent >= 0 ? "+" : ""}${escapeHtml(netPnlPercent.toFixed(2))}%)</b>`);
+  lines.push("");
+
+  lines.push(`<b>🎯 ${escapeHtml(isVi ? "HIỆU SUẤT GIAO DỊCH" : "PERFORMANCE METRICS")}</b>`);
+  lines.push(`• <b>${isVi ? "Tỷ lệ thắng (Win Rate)" : "Win Rate"}:</b> 🎯 <b>${escapeHtml(winRate.toFixed(1))}%</b> (<code>${wins}W / ${losses}L / ${be}BE</code>)`);
+  lines.push(`• <b>Profit Factor:</b> ⚖️ <b>${escapeHtml(profitFactor.toFixed(2))}</b> | <b>${isVi ? "Tổng lệnh" : "Total Trades"}:</b> <code>${totalTrades}</code>`);
+  lines.push(`• <b>${isVi ? "Lợi nhuận đỉnh (Peak)" : "Peak PnL"}:</b> 🚀 <code>+$${escapeHtml(peakPnl.toFixed(2))} USD</code>`);
+  lines.push(`• <b>${isVi ? "Sụt giảm lớn nhất (Trough)" : "Max Drawdown/Trough"}:</b> 📉 <code>$${escapeHtml(troughPnl.toFixed(2))} USD</code>`);
+  lines.push("");
+  lines.push(`<i>${escapeHtml(isVi ? "Dữ liệu phân tích thực tế từ MT5 MCP Terminal." : "Real-time analytics powered by MT5 MCP Terminal.")}</i>`);
+
+  return lines.join("\n");
+}
+
 
 export function formatTestMessage(config: TelegramNotificationConfig): string {
   const isVi = config.language === "vi";

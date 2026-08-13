@@ -378,6 +378,8 @@ export type Messages = {
     tgDirectTradeFail: string;
     tgSnapshotSuccess: string;
     tgSnapshotFail: string;
+    tgGrowthSuccess: string;
+    tgGrowthFail: string;
     tgChartSectionTitle: string;
     tgManualPushSectionTitle: string;
     tgManualPushSectionDesc: string;
@@ -1133,6 +1135,8 @@ const en: Messages = {
     tgDirectTradeFail: "Failed to push direct trade alerts.",
     tgSnapshotSuccess: "Full account snapshot sent to Telegram!",
     tgSnapshotFail: "Failed to send account snapshot.",
+    tgGrowthSuccess: "Account growth chart sent to Telegram!",
+    tgGrowthFail: "Failed to send account growth chart.",
     tgChartSectionTitle: "Position Chart Image",
     tgManualPushSectionTitle: "Manual Position Dispatch (MT5 MCP)",
     tgManualPushSectionDesc: "Manually push active MT5 open positions with candlestick chart images to Telegram channels.",
@@ -1894,6 +1898,8 @@ const vi: Messages = {
     tgDirectTradeFail: "Gửi thông báo vị thế thất bại.",
     tgSnapshotSuccess: "Đã gửi báo cáo nhanh tài khoản tới Telegram!",
     tgSnapshotFail: "Gửi báo cáo nhanh thất bại.",
+    tgGrowthSuccess: "Đã gửi biểu đồ đường tăng trưởng tài khoản tới Telegram!",
+    tgGrowthFail: "Gửi biểu đồ đường tăng trưởng thất bại.",
     tgChartSectionTitle: "Ảnh Chart Vị Thế",
     tgManualPushSectionTitle: "Đẩy Vị Thế Thủ Công (MT5 MCP)",
     tgManualPushSectionDesc: "Chủ động gửi ảnh biểu đồ nến kèm mức ENTRY, TP, SL cho toàn bộ vị thế thực tế đang mở trên MT5 sang Telegram.",
