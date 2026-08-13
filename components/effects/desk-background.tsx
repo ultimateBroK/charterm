@@ -24,24 +24,26 @@ export function DeskBackground({
     >
       {/* Base — pure black in dark; inherits light canvas from parent otherwise */}
       <div className="absolute inset-0 bg-background dark:bg-black" />
-      {/* Top brand wash */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: strong
-            ? "radial-gradient(ellipse 90% 55% at 50% -10%, var(--glow-primary), transparent 55%)"
-            : "radial-gradient(ellipse 85% 50% at 50% -8%, var(--glow-primary), transparent 52%)",
-        }}
-      />
+      {/* Top brand wash — only rendered for chat variant if enabled */}
+      {strong && (
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 90% 55% at 50% -10%, var(--glow-primary), transparent 55%)",
+          }}
+        />
+      )}
       {/* Side accent */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: strong
-            ? "radial-gradient(ellipse 50% 70% at 100% 40%, var(--glow-secondary), transparent 50%)"
-            : "radial-gradient(ellipse 45% 60% at 100% 30%, var(--glow-secondary), transparent 48%)",
-        }}
-      />
+      {strong && (
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 50% 70% at 100% 40%, var(--glow-secondary), transparent 50%)",
+          }}
+        />
+      )}
       {/* Soft vignette (dark only) */}
       <div
         className="absolute inset-0 hidden dark:block"

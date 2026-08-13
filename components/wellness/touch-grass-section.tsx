@@ -51,8 +51,8 @@ export function TouchGrassSection() {
     <div className="flex flex-col h-full min-h-[400px] gap-2.5 sm:gap-3">
       {/* Vertical-Responsive Stats Header Row */}
       <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5 shrink-0">
-        <div className="glass-surface border border-emerald-500/20 rounded-xl sm:rounded-2xl p-2 sm:p-3 flex items-center gap-2 sm:gap-3 shadow-xs">
-          <div className="size-7 sm:size-9 rounded-lg sm:rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+        <div className="glass-surface border border-emerald-500/20 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 flex items-center gap-2 sm:gap-3 shadow-xs">
+          <div className="size-7 sm:size-9 rounded-xl sm:rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
             <TreesIcon className="size-3.5 sm:size-4" />
           </div>
           <div className="flex flex-col min-w-0">
@@ -61,8 +61,8 @@ export function TouchGrassSection() {
           </div>
         </div>
 
-        <div className="glass-surface border border-teal-500/20 rounded-xl sm:rounded-2xl p-2 sm:p-3 flex items-center gap-2 sm:gap-3 shadow-xs">
-          <div className="size-7 sm:size-9 rounded-lg sm:rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-600 dark:text-teal-400 shrink-0">
+        <div className="glass-surface border border-teal-500/20 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 flex items-center gap-2 sm:gap-3 shadow-xs">
+          <div className="size-7 sm:size-9 rounded-xl sm:rounded-2xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-600 dark:text-teal-400 shrink-0">
             <FootprintsIcon className="size-3.5 sm:size-4" />
           </div>
           <div className="flex flex-col min-w-0">
@@ -71,8 +71,8 @@ export function TouchGrassSection() {
           </div>
         </div>
 
-        <div className="glass-surface border border-amber-500/20 rounded-xl sm:rounded-2xl p-2 sm:p-3 flex items-center gap-2 sm:gap-3 shadow-xs">
-          <div className="size-7 sm:size-9 rounded-lg sm:rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+        <div className="glass-surface border border-amber-500/20 rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 flex items-center gap-2 sm:gap-3 shadow-xs">
+          <div className="size-7 sm:size-9 rounded-xl sm:rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
             <SunIcon className="size-3.5 sm:size-4" />
           </div>
           <div className="flex flex-col min-w-0">
@@ -85,7 +85,7 @@ export function TouchGrassSection() {
       </div>
 
       {/* Main Journal Card */}
-      <div className="flex-1 min-h-0 glass-surface border border-emerald-500/15 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-xs backdrop-blur-3xl">
+      <div className="flex-1 min-h-0 glass-surface border border-emerald-500/15 rounded-3xl sm:rounded-[2.25rem] flex flex-col overflow-hidden shadow-xs backdrop-blur-3xl">
         {/* Card Top Action Bar */}
         <div className="flex items-center justify-between px-3.5 sm:px-5 py-3 border-b border-border/30 shrink-0 gap-2">
           <div className="flex flex-col gap-0.5 min-w-0">
@@ -100,7 +100,7 @@ export function TouchGrassSection() {
           <Button
             onClick={() => setShowAddForm(!showAddForm)}
             size="sm"
-            className="gap-1.5 font-semibold text-xs rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 h-8 sm:h-9 px-3 sm:px-4 transition-all duration-300 shadow-xs cursor-pointer"
+            className="gap-1.5 font-semibold text-xs rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 h-8 sm:h-9 px-3 sm:px-4 transition-all duration-300 shadow-xs cursor-pointer"
           >
             <PlusIcon className="size-3.5" />
             <span className="hidden sm:inline">{showAddForm ? "Đóng Nhập" : "Ghi Chép Mới"}</span>

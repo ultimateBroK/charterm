@@ -193,9 +193,9 @@ export function InteractiveZenSection() {
   return (
     <div className="flex flex-col h-full gap-3">
       {/* Top Controls Bar */}
-      <div className="shrink-0 rounded-2xl border border-emerald-500/15 glass-surface p-3 flex items-center justify-between gap-3 backdrop-blur-3xl">
+      <div className="shrink-0 rounded-full border border-emerald-500/15 glass-surface p-2.5 px-4 flex items-center justify-between gap-3 backdrop-blur-3xl">
         <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-500 shrink-0">
+          <div className="size-8 rounded-full bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-500 shrink-0">
             <SparklesIcon className="size-4 animate-spin-slow" />
           </div>
           <div className="flex flex-col">
@@ -209,7 +209,7 @@ export function InteractiveZenSection() {
             onClick={() => setPaletteIndex((prev) => (prev + 1) % PALETTES.length)}
             variant="outline"
             size="sm"
-            className="rounded-xl gap-1.5 text-[11px] font-semibold h-8 border-border/40 hover:bg-muted/50 cursor-pointer"
+            className="rounded-full gap-1.5 text-[11px] font-semibold h-8 border-border/40 hover:bg-muted/50 cursor-pointer px-3.5"
           >
             <RefreshCwIcon className="size-3" />
             <span>Đổi Màu Sóng</span>
@@ -218,7 +218,7 @@ export function InteractiveZenSection() {
       </div>
 
       {/* Main Interactive Workspace (Canvas + Singing Bowl Modal Overlay) */}
-      <div ref={containerRef} className="flex-1 min-h-0 rounded-3xl border border-emerald-500/15 glass-surface relative overflow-hidden flex flex-col items-center justify-center shadow-xs backdrop-blur-3xl">
+      <div ref={containerRef} className="flex-1 min-h-0 rounded-3xl sm:rounded-[2.25rem] border border-emerald-500/15 glass-surface relative overflow-hidden flex flex-col items-center justify-center shadow-xs backdrop-blur-3xl">
         {/* Kinetic Canvas */}
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full cursor-crosshair touch-none" />
 

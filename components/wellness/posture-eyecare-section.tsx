@@ -52,7 +52,7 @@ export function PostureEyecareSection() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 h-full min-h-[420px] overflow-y-auto scrollbar-none">
       {/* LEFT — Eye Care 20-20-20 Timer */}
-      <div className="glass-surface border border-cyan-500/15 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-xs backdrop-blur-3xl p-4 sm:p-5 justify-between min-h-[300px]">
+      <div className="glass-surface border border-cyan-500/15 rounded-3xl sm:rounded-[2.25rem] flex flex-col overflow-hidden shadow-xs backdrop-blur-3xl p-4 sm:p-5 justify-between min-h-[300px]">
         {/* Header */}
         <div className="flex items-center gap-3 shrink-0">
           <div className="size-9 sm:size-10 rounded-xl sm:rounded-2xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-600 dark:text-cyan-400 shrink-0 shadow-inner">
@@ -111,7 +111,7 @@ export function PostureEyecareSection() {
             onClick={() => setIsTimerRunning(!isTimerRunning)}
             variant="outline"
             size="sm"
-            className="rounded-xl sm:rounded-2xl gap-1.5 text-xs font-semibold px-3 sm:px-4 py-1.5 border-border/50 hover:bg-muted/50 cursor-pointer"
+            className="rounded-full gap-1.5 text-xs font-semibold px-4 sm:px-5 py-1.5 border-border/50 hover:bg-muted/50 cursor-pointer"
           >
             {isTimerRunning ? <PauseIcon className="size-3.5" /> : <PlayIcon className="size-3.5" />}
             <span>{isTimerRunning ? "Tạm Dừng" : "Tiếp Tục"}</span>
@@ -125,7 +125,7 @@ export function PostureEyecareSection() {
             }}
             variant="outline"
             size="sm"
-            className="rounded-xl sm:rounded-2xl gap-1.5 text-xs font-semibold px-3 sm:px-4 py-1.5 border-border/50 hover:bg-muted/50 cursor-pointer text-muted-foreground"
+            className="rounded-full gap-1.5 text-xs font-semibold px-4 sm:px-5 py-1.5 border-border/50 hover:bg-muted/50 cursor-pointer text-muted-foreground"
           >
             <RotateCcwIcon className="size-3.5" />
             <span>Đặt Lại (20m)</span>
@@ -134,7 +134,7 @@ export function PostureEyecareSection() {
       </div>
 
       {/* RIGHT — Posture Stretch Checklist */}
-      <div className="glass-surface border border-emerald-500/15 rounded-2xl sm:rounded-3xl flex flex-col overflow-hidden shadow-xs backdrop-blur-3xl p-4 sm:p-5 justify-between min-h-[300px]">
+      <div className="glass-surface border border-emerald-500/15 rounded-3xl sm:rounded-[2.25rem] flex flex-col overflow-hidden shadow-xs backdrop-blur-3xl p-4 sm:p-5 justify-between min-h-[300px]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border/30 pb-3 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3">

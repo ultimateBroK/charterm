@@ -156,7 +156,7 @@ export function ZenPage() {
         </div>
 
         {/* Multi-Screen Adaptive Topbar Header */}
-        <header className="glass-surface border border-border/40 rounded-2xl p-2 sm:px-3.5 sm:py-2.5 flex flex-col md:flex-row items-center justify-between gap-2 backdrop-blur-2xl shrink-0 shadow-2xs transition-colors duration-300 z-20">
+        <header className="glass-surface border border-border/40 rounded-3xl p-2 sm:px-4 sm:py-2.5 flex flex-col md:flex-row items-center justify-between gap-2 backdrop-blur-2xl shrink-0 shadow-2xs transition-colors duration-300 z-20">
           
           {/* Row 1: Brand & Right Controls (on Mobile) / Integrated Left (on Desktop) */}
           <div className="flex items-center justify-between w-full md:w-auto gap-2 shrink-0">
@@ -173,7 +173,7 @@ export function ZenPage() {
                 <button
                   type="button"
                   onClick={() => setIsSettingsOpen(true)}
-                  className="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold cursor-pointer"
                   title="Soundscape đang phát"
                 >
                   <Volume2Icon className="size-3 animate-pulse text-emerald-500" />
@@ -187,7 +187,7 @@ export function ZenPage() {
                 variant="outline"
                 size="icon"
                 className={cn(
-                  "size-8 rounded-xl border transition-all duration-300 cursor-pointer shadow-xs shrink-0",
+                  "size-8 rounded-full border transition-all duration-300 cursor-pointer shadow-xs shrink-0",
                   isSettingsOpen || activeAudioTrack
                     ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
                     : "bg-background/60 border-border/50 text-foreground"
@@ -202,7 +202,7 @@ export function ZenPage() {
           </div>
 
           {/* Center: Main Segmented Navigation Tab Pills */}
-          <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5 px-0.5 bg-background/40 dark:bg-black/30 border border-border/30 rounded-xl sm:rounded-2xl backdrop-blur-xl touch-pan-x w-full md:w-auto shrink-0" aria-label="Zen Space Navigation">
+          <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none py-1 px-1 bg-background/40 dark:bg-black/30 border border-border/30 rounded-full backdrop-blur-xl touch-pan-x w-full md:w-auto shrink-0" aria-label="Zen Space Navigation">
             {ZEN_NAV_ITEMS.map((item) => {
               const active = activeTab === item.id;
               const Icon = item.icon;
@@ -212,7 +212,7 @@ export function ZenPage() {
                   type="button"
                   onClick={() => setActiveTab(item.id)}
                   className={cn(
-                    "group relative flex items-center justify-center gap-1.5 rounded-lg sm:rounded-xl px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 flex-1 md:flex-none touch-manipulation",
+                    "group relative flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-[11px] sm:text-xs font-bold transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 flex-1 md:flex-none touch-manipulation",
                     active
                       ? "text-foreground shadow-xs font-extrabold"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
@@ -221,7 +221,7 @@ export function ZenPage() {
                   {active && (
                     <motion.div
                       layoutId="activeZenTopPill"
-                      className={cn("absolute inset-0 rounded-lg sm:rounded-xl border backdrop-blur-md shadow-xs", item.activePillStyle)}
+                      className={cn("absolute inset-0 rounded-full border backdrop-blur-md shadow-xs", item.activePillStyle)}
                       transition={{ type: "spring", stiffness: 350, damping: 30 }}
                     />
                   )}
@@ -239,7 +239,7 @@ export function ZenPage() {
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-bold transition-all duration-300 hover:scale-105 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-bold transition-all duration-300 hover:scale-105 cursor-pointer"
                 title="Đang phát soundscape tự nhiên — Chạm để tùy chỉnh"
               >
                 <Volume2Icon className="size-3.5 animate-pulse text-emerald-500" />
@@ -253,7 +253,7 @@ export function ZenPage() {
               variant="outline"
               size="icon"
               className={cn(
-                "size-8 sm:size-9 rounded-xl sm:rounded-2xl border transition-all duration-300 cursor-pointer shadow-xs shrink-0",
+                "size-8 sm:size-9 rounded-full border transition-all duration-300 cursor-pointer shadow-xs shrink-0",
                 isSettingsOpen || activeAudioTrack
                   ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
                   : "bg-background/60 border-border/50 text-foreground"
@@ -270,7 +270,7 @@ export function ZenPage() {
 
         {/* Main Content Workspace */}
         <main className="flex-1 flex flex-col min-w-0 min-h-0 relative z-10">
-          <div className="glass-surface border border-border/40 bg-card/40 rounded-2xl flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 transition-colors duration-300 shadow-xs backdrop-blur-xl scrollbar-none">
+          <div className="glass-surface border border-border/40 bg-card/40 rounded-3xl sm:rounded-[2.25rem] flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 transition-colors duration-300 shadow-xs backdrop-blur-xl scrollbar-none">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
