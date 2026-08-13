@@ -59,11 +59,11 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-4 rounded-3xl border border-border/50 bg-card/60 p-6 sm:p-8 backdrop-blur-md shadow-sm"
+        className="space-y-4 rounded-3xl sm:rounded-[2.25rem] border border-border/50 bg-card/60 p-6 sm:p-8 backdrop-blur-md shadow-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5">
-            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 font-bold">
+            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 font-bold rounded-full px-3">
               {post.categoryName}
             </Badge>
             <span className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
@@ -78,7 +78,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
             variant="outline"
             size="sm"
             onClick={handleCopy}
-            className="h-8 gap-1.5 rounded-xl text-xs font-semibold shrink-0"
+            className="h-8 gap-1.5 rounded-full px-4 text-xs font-semibold shrink-0"
           >
             {copied ? (
               <>

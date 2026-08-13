@@ -76,7 +76,7 @@ export function BlogSpaceShell({ children }: BlogSpaceShellProps) {
         <div className="fixed bottom-[-10%] right-[-5%] size-[500px] bg-amber-500/10 dark:bg-amber-600/5 rounded-full blur-[140px] pointer-events-none" />
 
         {/* Top Floating Space Header — overflow-hidden lets progress bar respect rounded corners */}
-        <header className="glass-surface relative flex h-12 shrink-0 items-center justify-between gap-3 rounded-2xl border border-border/40 px-3 sm:px-4 shadow-2xs backdrop-blur-2xl z-20 overflow-hidden">
+        <header className="glass-surface relative flex h-12 shrink-0 items-center justify-between gap-3 rounded-3xl border border-border/40 px-3 sm:px-4 shadow-2xs backdrop-blur-2xl z-20 overflow-hidden">
           <div className="flex items-center gap-2">
             {/* Compact icon-only return to Chart Lab */}
             <ReturnToChartLabButton compact />
@@ -94,7 +94,7 @@ export function BlogSpaceShell({ children }: BlogSpaceShellProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-all"
+                    className="h-7 gap-1.5 rounded-full px-3 text-xs font-semibold text-muted-foreground hover:bg-muted/70 hover:text-foreground transition-all"
                   >
                     <ArrowLeftIcon className="size-3.5" />
                     <span>Trở về Blog</span>
@@ -106,7 +106,7 @@ export function BlogSpaceShell({ children }: BlogSpaceShellProps) {
 
           {/* Right Header Actions */}
           <div className="flex items-center gap-2">
-            <div className="hidden lg:inline-flex items-center rounded-lg border border-border/50 bg-card/60 px-2.5 py-1 shadow-2xs backdrop-blur-md">
+            <div className="hidden lg:inline-flex items-center rounded-full border border-border/50 bg-card/60 px-3 py-1 shadow-2xs backdrop-blur-md">
               <DualClock variant="topbar" live />
             </div>
 
@@ -126,7 +126,7 @@ export function BlogSpaceShell({ children }: BlogSpaceShellProps) {
         {/* Space Body Content Container */}
         <main
           ref={mainRef}
-          className="relative flex-1 min-h-0 overflow-y-auto rounded-2xl border border-border/40 bg-card/40 p-4 sm:p-6 shadow-xs backdrop-blur-xl"
+          className="relative flex-1 min-h-0 overflow-y-auto rounded-3xl sm:rounded-[2.25rem] border border-border/40 bg-card/40 p-4 sm:p-6 shadow-xs backdrop-blur-xl"
         >
           {children}
         </main>
