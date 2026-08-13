@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   CheckCircle2,
   Circle,
@@ -79,11 +80,12 @@ export function PlanView({ plan, className }: PlanProps) {
                   : "Collapse plan"
             }
           >
-            {isPlanCollapsed ? (
-              <ChevronDown className="size-4" />
-            ) : (
-              <ChevronUp className="size-4" />
-            )}
+            <ChevronDown
+              className={cn(
+                "size-4 transition-transform duration-300 ease-in-out",
+                !isPlanCollapsed && "rotate-180",
+              )}
+            />
           </button>
         </div>
       </div>
@@ -97,17 +99,28 @@ export function PlanView({ plan, className }: PlanProps) {
       </div>
 
       {/* Plan Steps Accordion */}
-      {!isPlanCollapsed && (
-        <div className="mt-3 space-y-2">
-          {plan.steps.map((step, idx) => (
-            <CollapsiblePlanStepItem
-              key={step.id || idx}
-              step={step}
-              index={idx}
-            />
-          ))}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {!isPlanCollapsed && (
+          <motion.div
+            key="plan-steps"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="mt-3 space-y-2 pt-0.5">
+              {plan.steps.map((step, idx) => (
+                <CollapsiblePlanStepItem
+                  key={step.id || idx}
+                  step={step}
+                  index={idx}
+                />
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -223,25 +236,36 @@ function CollapsiblePlanStepItem({
       </button>
 
       {/* Step Body */}
-      {isOpen && (
-        <div className="border-t border-border/30 bg-background/40 p-2.5 text-xs text-muted-foreground space-y-2 animate-in fade-in-0 slide-in-from-top-1.5 duration-200 ease-out">
-          {step.description ? (
-            <p className="text-[11px] leading-relaxed text-foreground/80">
-              {step.description}
-            </p>
-          ) : null}
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            key="step-body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+            className="overflow-hidden border-t border-border/30 bg-background/40"
+          >
+            <div className="p-2.5 text-xs text-muted-foreground space-y-2">
+              {step.description ? (
+                <p className="text-[11px] leading-relaxed text-foreground/80">
+                  {step.description}
+                </p>
+              ) : null}
 
-          {step.tool ? (
-            <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground pt-1 border-t border-border/20">
-              <Sparkles className="size-3 text-primary/70" />
-              <span>
-                {locale === "vi" ? "Công cụ phụ trách:" : "Assigned tool:"}{" "}
-                <code className="font-mono font-semibold text-primary">{step.tool}</code>
-              </span>
+              {step.tool ? (
+                <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground pt-1 border-t border-border/20">
+                  <Sparkles className="size-3 text-primary/70" />
+                  <span>
+                    {locale === "vi" ? "Công cụ phụ trách:" : "Assigned tool:"}{" "}
+                    <code className="font-mono font-semibold text-primary">{step.tool}</code>
+                  </span>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
