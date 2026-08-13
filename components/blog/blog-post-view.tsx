@@ -52,21 +52,33 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
 
   return (
     <div className="relative min-h-full space-y-6 pb-16">
-      {/* Navigation Header Bar */}
-      <div className="flex items-center justify-between gap-4 border-b border-border/40 pb-4">
-        <Link href="/blog">
-          <Button variant="ghost" size="sm" className="gap-2 rounded-xl text-xs font-bold text-muted-foreground hover:text-foreground">
-            <ArrowLeftIcon className="size-4" />
-            <span>Trở về Blog Space</span>
-          </Button>
-        </Link>
 
-        <div className="flex items-center gap-2">
+
+      {/* Hero Header for Article */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="space-y-4 rounded-3xl border border-border/50 bg-card/60 p-6 sm:p-8 backdrop-blur-md shadow-sm"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 font-bold">
+              {post.categoryName}
+            </Badge>
+            <span className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
+              <ClockIcon className="size-3" />
+              {post.readTime}
+            </span>
+            <span className="text-xs text-muted-foreground font-mono">• {post.date}</span>
+          </div>
+
+          {/* Share button in hero header */}
           <Button
             variant="outline"
             size="sm"
             onClick={handleCopy}
-            className="h-8 gap-1.5 rounded-xl text-xs font-semibold"
+            className="h-8 gap-1.5 rounded-xl text-xs font-semibold shrink-0"
           >
             {copied ? (
               <>
@@ -80,25 +92,6 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
               </>
             )}
           </Button>
-        </div>
-      </div>
-
-      {/* Hero Header for Article */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-4 rounded-3xl border border-border/50 bg-card/60 p-6 sm:p-8 backdrop-blur-md shadow-sm"
-      >
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 font-bold">
-            {post.categoryName}
-          </Badge>
-          <span className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
-            <ClockIcon className="size-3" />
-            {post.readTime}
-          </span>
-          <span className="text-xs text-muted-foreground font-mono">• {post.date}</span>
         </div>
 
         <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">

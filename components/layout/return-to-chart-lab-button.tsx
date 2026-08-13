@@ -8,9 +8,11 @@ import { cn } from "@/lib/utils";
 type ReturnToChartLabButtonProps = {
   className?: string;
   variant?: "outline" | "ghost" | "default";
+  /** Icon-only compact mode for tight header spots */
+  compact?: boolean;
 };
 
-export function ReturnToChartLabButton({ className, variant = "outline" }: ReturnToChartLabButtonProps) {
+export function ReturnToChartLabButton({ className, variant = "outline", compact = false }: ReturnToChartLabButtonProps) {
   const handleReturnToChartLab = () => {
     try {
       sessionStorage.setItem("chart-lab:trigger-intro", "1");
@@ -19,6 +21,25 @@ export function ReturnToChartLabButton({ className, variant = "outline" }: Retur
       /* ignore */
     }
   };
+
+  if (compact) {
+    return (
+      <Link href="/" onClick={handleReturnToChartLab}>
+        <Button
+          variant={variant}
+          size="sm"
+          title="Chart Lab"
+          className={cn(
+            "gap-1 rounded-lg px-2 py-1 text-xs bg-background/60 hover:bg-background/90 text-foreground border-border/50 transition-all duration-200 shadow-xs shrink-0 h-7 cursor-pointer",
+            className
+          )}
+        >
+          <ArrowLeftIcon className="size-3 text-muted-foreground" />
+          <CandlestickChartIcon className="size-3 text-emerald-500" />
+        </Button>
+      </Link>
+    );
+  }
 
   return (
     <Link href="/" onClick={handleReturnToChartLab}>
