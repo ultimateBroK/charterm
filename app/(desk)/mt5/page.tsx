@@ -373,7 +373,7 @@ export default function Mt5MonitorPage() {
 
         {activeTab === "history" && (
           <div className="space-y-6">
-            <HistoryTradesTable history={history} />
+            <HistoryTradesTable history={history} account={account} />
           </div>
         )}
 
