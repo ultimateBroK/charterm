@@ -92,7 +92,7 @@ export function SessionsPage() {
       />
 
       {closedReason ? (
-        <div className="rounded-xl border border-warn/30 bg-warn/10 px-4 py-3">
+        <div className="rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3">
           <div className="flex items-center gap-2">
             <AlertTriangleIcon className="size-4 shrink-0 text-warn" />
             <span className="text-sm font-medium text-warn">

@@ -55,7 +55,7 @@ function WindowRow({
       : accent === "amber"
         ? "border-warn/30 bg-warn/5"
         : "border-violet-500/35 bg-violet-500/[0.1]"
-    : "border-border/40 bg-muted/20";
+    : "border glass-hairline bg-muted/20";
 
   return (
     <div

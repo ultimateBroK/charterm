@@ -118,24 +118,21 @@ export function OverviewHero({
   return (
     <section
       className={cn(
-        "glass-elevated relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-4 transition-all duration-300 sm:p-5",
-        up
-          ? "border-bull/25 shadow-[0_0_25px_-5px_rgba(16,185,129,0.12)]"
-          : "border-bear/25 shadow-[0_0_25px_-5px_rgba(239,68,68,0.12)]",
+        "glass-surface relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-4 transition-all duration-300 sm:p-5",
         className,
       )}
     >
       {/* Dynamic ambient background glow */}
       <div
         className={cn(
-          "pointer-events-none absolute -top-20 -right-20 size-56 rounded-full blur-3xl opacity-20 transition-all duration-500",
+          "pointer-events-none absolute -top-20 -right-20 size-56 rounded-full blur-3xl opacity-15 transition-all duration-500",
           up ? "bg-bull" : "bg-bear",
         )}
       />
 
       {/* Header: Title + Quick Symbol Selector */}
       <div className="relative z-10 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 pb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b glass-hairline pb-2.5">
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1.5 text-[10px] font-bold tracking-[0.1em] text-muted-foreground uppercase">
               <CompassIcon className="size-3 text-primary" />
@@ -232,7 +229,7 @@ export function OverviewHero({
       </div>
 
       {/* Main Price Display & SMA Metrics */}
-      <div className="relative z-10 mt-3.5 rounded-xl border border-border/40 bg-muted/20 p-3">
+      <div className="relative z-10 mt-3.5 rounded-xl border glass-hairline bg-muted/20 p-3">
         <div className="flex items-baseline justify-between">
           <div>
             <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">

@@ -119,7 +119,7 @@ export function OverviewKpiStrip({
       {/* Tile 1: Live Session Status */}
       <Link
         href="/sessions"
-        className="glass-surface group flex flex-col justify-between rounded-xl p-3 transition-all hover:border-primary/40 hover:bg-accent/30"
+        className="glass-surface group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:glass-accent-ring"
       >
         <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
           <span className="flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
@@ -185,7 +185,7 @@ export function OverviewKpiStrip({
       {/* Tile 2: Next Economic Event */}
       <Link
         href="/calendar"
-        className="glass-surface group flex flex-col justify-between rounded-xl p-3 transition-all hover:border-primary/40 hover:bg-accent/30"
+        className="glass-surface group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:glass-accent-ring"
       >
         <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
           <span className="flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
@@ -226,7 +226,7 @@ export function OverviewKpiStrip({
       {topMover ? (
         <Link
           href={`/analyze?symbol=${topMover.symbol}&tf=${topMover.timeframe}`}
-          className="glass-surface group flex flex-col justify-between rounded-xl p-3 transition-all hover:border-primary/40 hover:bg-accent/30"
+          className="glass-surface group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:glass-accent-ring"
         >
           <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
             <span className="flex items-center gap-1.5 uppercase tracking-wider text-[10px]">

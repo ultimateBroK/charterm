@@ -161,7 +161,7 @@ export function SessionPulseBar({
         </div>
 
         {/* Active session callout */}
-        <div className="glass-inset mt-3 rounded-xl p-3 border border-border/40">
+        <div className="glass-inset mt-3 rounded-xl p-3">
           {isClosed ? (
             <div className="flex items-baseline justify-between gap-2">
               <div className="min-w-0">
@@ -263,7 +263,7 @@ export function SessionPulseBar({
             </span>
           </div>
 
-          <div className="relative h-9 overflow-hidden rounded-xl border border-border/60 bg-muted/40 dark:bg-black/45">
+          <div className="relative h-9 overflow-hidden rounded-xl border glass-hairline bg-muted/30 dark:bg-black/45">
             {/* Hour ticks every 6h */}
             {[6, 12, 18].map((h) => (
               <div

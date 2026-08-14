@@ -316,7 +316,14 @@ export function CalendarHero({
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {/* Card 1: Next High-Impact Focus */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-4 shadow-xs transition-all duration-300 hover:border-border/70 hover:bg-card/60 flex flex-col justify-between">
+      <div
+        className={cn(
+          "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
+          focus
+            ? "bg-gradient-to-br from-rose-500/[0.14] via-rose-500/[0.04] to-transparent"
+            : "bg-gradient-to-br from-rose-500/[0.03] via-background/40 to-transparent",
+        )}
+      >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500 flex items-center gap-1.5">
             <span className="size-2 rounded-full bg-rose-500 animate-ping" />
@@ -341,11 +348,18 @@ export function CalendarHero({
         <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {focus ? `Prior: ${focus.previous ?? "—"} | Fcast: ${focus.forecast ?? "—"}` : "No high impact event"}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-rose-500/[0.03] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-rose-500/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 2: High Impact News Count */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-4 shadow-xs transition-all duration-300 hover:border-border/70 hover:bg-card/60 flex flex-col justify-between">
+      <div
+        className={cn(
+          "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
+          totalHigh > 0
+            ? "bg-gradient-to-br from-amber-500/[0.14] via-amber-500/[0.04] to-transparent"
+            : "bg-gradient-to-br from-amber-500/[0.04] via-background/40 to-transparent",
+        )}
+      >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             {t.calendar.highImpact}
@@ -363,11 +377,11 @@ export function CalendarHero({
         <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {nextHigh ? `Next in: ${formatRelativeMs(nextHigh.ts - nowMs, t.calendar)}` : "No upcoming red news"}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-amber-500/[0.03] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-amber-500/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 3: In Scope Events */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-4 shadow-xs transition-all duration-300 hover:border-border/70 hover:bg-card/60 flex flex-col justify-between">
+      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.08] via-emerald-500/[0.02] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             {t.calendar.inScope}
@@ -385,11 +399,11 @@ export function CalendarHero({
         <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {fill(t.calendar.highCount, { n: totalHigh })}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.03] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 4: Range & Data Source */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-4 shadow-xs transition-all duration-300 hover:border-border/70 hover:bg-card/60 flex flex-col justify-between">
+      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-500/[0.08] via-cyan-500/[0.02] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500">
             {t.calendar.window}
@@ -406,7 +420,7 @@ export function CalendarHero({
         <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {cached ? t.snapshot.cache : "Live Scrapling Data"}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-cyan-500/[0.03] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-cyan-500/[0.08] blur-3xl pointer-events-none" />
       </div>
     </div>
   );
@@ -639,7 +653,7 @@ function EventRow({
     <li
       id={e.isNext ? "cal-next" : e.isNextHigh ? "cal-next-high" : undefined}
       className={cn(
-        "group relative grid gap-2 border-b border-border/40 px-3 py-2.5 last:border-0 sm:grid-cols-[7.5rem_1fr_auto] sm:items-start sm:gap-3 sm:px-3.5 sm:py-3",
+        "group relative grid gap-2 border-b glass-hairline px-3 py-2.5 last:border-0 sm:grid-cols-[7.5rem_1fr_auto] sm:items-start sm:gap-3 sm:px-3.5 sm:py-3",
         e.status === "past" && !e.isNext && "opacity-55",
         e.isNext &&
           "bg-primary/5 ring-1 ring-inset ring-primary/20",

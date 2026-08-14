@@ -71,7 +71,7 @@ export function OverviewCalendarList({
         className,
       )}
     >
-      <header className="flex items-center justify-between gap-2 border-b border-border/40 px-4 py-3">
+      <header className="flex items-center justify-between gap-2 border-b glass-hairline px-4 py-3">
         <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-[13px] font-bold tracking-tight">
             <CalendarIcon className="size-3.5 text-warn" />
