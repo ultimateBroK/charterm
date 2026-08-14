@@ -137,7 +137,7 @@
 bun dev              # Chạy Next.js dev server
 bun run build        # Build production bundle
 bun run typecheck    # Kiểm tra TypeScript type safety
-bun test             # Chạy toàn bộ unit & integration tests
+bun run test         # Chạy toàn bộ unit & integration tests
 bun run test:forex   # Chạy test suite riêng cho domain Forex
 bun run db:clean     # Dọn dẹp & khởi tạo lại SQLite database
 bun run package:dist # Tạo gói đóng gói sản phẩm hoàn chỉnh

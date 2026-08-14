@@ -136,7 +136,7 @@ Giao diện `/zen` hỗ trợ quản trị cảm xúc và tâm lý trader:
 bun dev              # Chạy dev server Next.js
 bun run build        # Build production bundle
 bun run typecheck    # Kiểm tra TypeScript toàn bộ dự án
-bun test             # Chạy toàn bộ unit & integration tests
+bun run test         # Chạy toàn bộ unit & integration tests
 bun run test:forex   # Chạy test suite riêng cho domain Forex
 bun run test:gate    # Kiểm tra kết nối Gate TradFi data feed
 bun run db:clean     # Reset SQLite database & seed lại dữ liệu mặc định
