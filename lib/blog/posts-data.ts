@@ -58,7 +58,8 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "🔴",
       role: "Phân tích Văn hóa & Game Design",
     },
-    featured: true,
+    coverImage: "/images/blog/mirrors-edge-cover.jpg",
+    featured: false,
     tags: ["Mirror's Edge", "Game Philosophy", "Dystopia", "Parkour", "Freedom"],
     stats: [
       { label: "Năm ra mắt", value: "2008 & 2016" },
@@ -80,6 +81,7 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "🧘",
       role: "Chuyên gia Tâm lý & Market Behavior",
     },
+    coverImage: "/images/blog/zen-psychology-cover.jpg",
     featured: false,
     tags: ["Zen", "Trading Psychology", "FOMO & FUD", "RAIN Matrix", "Discipline", "Mindset"],
     stats: [
@@ -102,6 +104,7 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "⚡",
       role: "Institutional Market Analyst",
     },
+    coverImage: "/images/blog/market-structure-cover.jpg",
     featured: false,
     tags: ["Market Structure", "SMC", "Liquidity", "Order Flow", "IPDA", "Trading System"],
     stats: [

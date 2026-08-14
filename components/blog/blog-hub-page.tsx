@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import {
   BookOpenIcon,
@@ -8,20 +8,15 @@ import {
   SearchIcon,
   ClockIcon,
   ArrowRightIcon,
-  NewspaperIcon,
-  CompassIcon,
-  FlameIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   Share2Icon,
   CheckIcon,
   Gamepad2Icon,
   BrainIcon,
   LayersIcon,
-  TrendingUpIcon,
-  QuoteIcon,
+  ScaleIcon,
   XIcon,
-  ZapIcon,
-  ShieldCheckIcon,
-  EyeIcon,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { BLOG_POSTS, type BlogPostCategory, type BlogPost } from "@/lib/blog/posts-data";
@@ -29,126 +24,107 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const CATEGORIES: { id: BlogPostCategory | "all"; label: string; icon: typeof SparklesIcon; color: string }[] = [
-  { id: "all", label: "Tất cả bài viết", icon: SparklesIcon, color: "primary" },
-  { id: "game-philosophy", label: "Triết học & Game", icon: Gamepad2Icon, color: "red" },
-  { id: "trading-psychology", label: "Tâm lý Giao dịch", icon: BrainIcon, color: "emerald" },
-  { id: "market-structure", label: "Cấu trúc Thị trường", icon: LayersIcon, color: "amber" },
+const CATEGORIES: { id: BlogPostCategory | "all"; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "all", label: "Tất cả", icon: SparklesIcon },
+  { id: "social-political-analysis", label: "Xã hội & Tư pháp", icon: ScaleIcon },
+  { id: "game-philosophy", label: "Triết học & Game", icon: Gamepad2Icon },
+  { id: "trading-psychology", label: "Tâm lý Giao dịch", icon: BrainIcon },
+  { id: "market-structure", label: "Cấu trúc Thị trường", icon: LayersIcon },
 ];
 
-/* Custom Dynamic Visual Graphic Header for each article card */
-function ArticleCardGraphic({ category, slug }: { category: BlogPostCategory; slug: string }) {
-  if (slug === "mirrors-edge") {
-    return (
-      <div className="relative h-32 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-red-950/40 via-red-900/20 to-card border border-red-500/20 p-3 flex flex-col justify-between group-hover:border-red-500/40 transition-colors">
-        {/* Ambient Neon Red Glow */}
-        <div className="absolute -top-6 -right-6 size-24 rounded-full bg-red-500/20 blur-xl pointer-events-none" />
-        
-        {/* Runner Wireframe City Graphic */}
-        <svg viewBox="0 0 200 60" className="absolute inset-0 size-full opacity-30 pointer-events-none" aria-hidden>
-          <line x1="0" y1="50" x2="200" y2="50" stroke="currentColor" strokeWidth="1" className="text-red-500" />
-          <line x1="20" y1="50" x2="40" y2="20" stroke="currentColor" strokeWidth="1.5" className="text-red-500" />
-          <line x1="40" y1="20" x2="90" y2="20" stroke="currentColor" strokeWidth="1.5" className="text-red-500" />
-          <line x1="90" y1="20" x2="110" y2="35" stroke="currentColor" strokeWidth="1.5" className="text-red-500" />
-          <line x1="110" y1="35" x2="160" y2="35" stroke="currentColor" strokeWidth="1.5" className="text-red-500" />
-          <line x1="160" y1="35" x2="180" y2="10" stroke="currentColor" strokeWidth="1.5" className="text-red-500" />
-          <line x1="180" y1="10" x2="200" y2="10" stroke="currentColor" strokeWidth="1.5" className="text-red-500" />
-          <polyline points="30,50 60,25 95,38 135,15 175,28" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" className="text-red-500" />
-        </svg>
+const CATEGORY_COLORS: Record<BlogPostCategory, { badge: string; text: string; gradient: string }> = {
+  "social-political-analysis": {
+    badge: "bg-blue-100/90 text-blue-900 border-blue-300 dark:bg-blue-500/20 dark:text-blue-200 dark:border-blue-500/40",
+    text: "text-blue-600 dark:text-blue-400",
+    gradient: "from-blue-600/20 via-blue-500/5 to-transparent",
+  },
+  "game-philosophy": {
+    badge: "bg-rose-100/90 text-rose-900 border-rose-300 dark:bg-rose-500/20 dark:text-rose-200 dark:border-rose-500/40",
+    text: "text-rose-600 dark:text-rose-400",
+    gradient: "from-rose-600/20 via-rose-500/5 to-transparent",
+  },
+  "trading-psychology": {
+    badge: "bg-emerald-100/90 text-emerald-900 border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-500/40",
+    text: "text-emerald-600 dark:text-emerald-400",
+    gradient: "from-emerald-600/20 via-emerald-500/5 to-transparent",
+  },
+  "market-structure": {
+    badge: "bg-amber-100/90 text-amber-950 border-amber-300 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-500/40",
+    text: "text-amber-600 dark:text-amber-400",
+    gradient: "from-amber-600/20 via-amber-500/5 to-transparent",
+  },
+};
 
-        <div className="relative z-10 flex items-center justify-between">
-          <Badge className="bg-red-500/20 text-red-500 border-red-500/30 text-[10px] font-bold rounded-full px-2.5 py-0.5">
-            <EyeIcon className="size-3 mr-1" />
-            Dystopia & Parkour
-          </Badge>
-          <span className="text-[10px] font-mono font-bold text-red-400">ME 2008 · 2016</span>
-        </div>
-
-        <div className="relative z-10 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
-          <span className="text-red-400 font-bold">Runner Vision</span>
-          <span className="text-xs">🔴 DICE Studio</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (slug === "zen-psychology") {
-    return (
-      <div className="relative h-32 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950/40 via-emerald-900/20 to-card border border-emerald-500/20 p-3 flex flex-col justify-between group-hover:border-emerald-500/40 transition-colors">
-        {/* Ambient Teal Zen Glow */}
-        <div className="absolute -top-6 -right-6 size-24 rounded-full bg-emerald-500/20 blur-xl pointer-events-none" />
-
-        {/* Harmonic Zen Ripple Graphic */}
-        <svg viewBox="0 0 200 60" className="absolute inset-0 size-full opacity-35 pointer-events-none" aria-hidden>
-          <circle cx="100" cy="30" r="15" fill="none" stroke="currentColor" strokeWidth="1" className="text-emerald-500" />
-          <circle cx="100" cy="30" r="28" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" className="text-emerald-500" />
-          <circle cx="100" cy="30" r="42" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 4" className="text-emerald-500" />
-          <path d="M 20 40 Q 60 10 100 30 T 180 20" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-emerald-400" />
-        </svg>
-
-        <div className="relative z-10 flex items-center justify-between">
-          <Badge className="bg-emerald-500/20 text-emerald-500 border-emerald-500/30 text-[10px] font-bold rounded-full px-2.5 py-0.5">
-            <BrainIcon className="size-3 mr-1" />
-            Stoicism & Mindset
-          </Badge>
-          <span className="text-[10px] font-mono font-bold text-emerald-400">Kiểm soát FOMO</span>
-        </div>
-
-        <div className="relative z-10 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
-          <span className="text-emerald-400 font-bold">4 Trụ cột Zen</span>
-          <span className="text-xs">🧘 Tâm bất biến</span>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative h-32 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-amber-950/40 via-amber-900/20 to-card border border-amber-500/20 p-3 flex flex-col justify-between group-hover:border-amber-500/40 transition-colors">
-      {/* Ambient Gold Grid Glow */}
-      <div className="absolute -top-6 -right-6 size-24 rounded-full bg-amber-500/20 blur-xl pointer-events-none" />
-
-      {/* SMC Order Block Grid Graphic */}
-      <svg viewBox="0 0 200 60" className="absolute inset-0 size-full opacity-35 pointer-events-none" aria-hidden>
-        <rect x="25" y="15" width="30" height="25" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-amber-500" />
-        <rect x="85" y="25" width="35" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-amber-500" />
-        <rect x="145" y="10" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-amber-500" />
-        <path d="M 10 45 L 40 20 L 70 35 L 100 15 L 130 30 L 160 8 L 190 25" fill="none" stroke="currentColor" strokeWidth="2" className="text-amber-400" />
-        <circle cx="160" cy="8" r="3" fill="currentColor" className="text-amber-400" />
-      </svg>
-
-      <div className="relative z-10 flex items-center justify-between">
-        <Badge className="bg-amber-500/20 text-amber-500 border-amber-500/30 text-[10px] font-bold rounded-full px-2.5 py-0.5">
-          <LayersIcon className="size-3 mr-1" />
-          Smart Money Concepts
-        </Badge>
-        <span className="text-[10px] font-mono font-bold text-amber-400">IPDA Algorithm</span>
-      </div>
-
-      <div className="relative z-10 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
-        <span className="text-amber-400 font-bold">BOS · CHoCH · FVG</span>
-        <span className="text-xs">⚡ Bẫy Thanh khoản</span>
-      </div>
-    </div>
-  );
-}
+const AUTOPLAY_INTERVAL = 5000; // 5 seconds per slide
 
 export function BlogHubPage() {
   const [selectedCategory, setSelectedCategory] = useState<BlogPostCategory | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
-  const featuredPost = BLOG_POSTS.find((p) => p.featured) || BLOG_POSTS[0];
+  // Carousel State
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
+
+  // Refs for scrolling tags and articles
+  const tagsContainerRef = useRef<HTMLDivElement>(null);
+  const articlesSectionRef = useRef<HTMLDivElement>(null);
+
+  const bannerPosts = useMemo(() => BLOG_POSTS, []);
+
+  // Auto-advance banner slides
+  const nextSlide = useCallback(() => {
+    setSlideDirection(1);
+    setCurrentSlide((prev) => (prev + 1) % bannerPosts.length);
+  }, [bannerPosts.length]);
+
+  const prevSlide = useCallback(() => {
+    setSlideDirection(-1);
+    setCurrentSlide((prev) => (prev - 1 + bannerPosts.length) % bannerPosts.length);
+  }, [bannerPosts.length]);
+
+  useEffect(() => {
+    if (isPaused || searchQuery.trim() !== "") return;
+    const timer = setInterval(nextSlide, AUTOPLAY_INTERVAL);
+    return () => clearInterval(timer);
+  }, [isPaused, nextSlide, searchQuery]);
 
   const filteredPosts = useMemo(() => {
     return BLOG_POSTS.filter((post) => {
       const matchesCategory = selectedCategory === "all" || post.category === selectedCategory;
       const matchesSearch =
+        !searchQuery.trim() ||
         post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         post.subtitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        post.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
         post.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
       return matchesCategory && matchesSearch;
     });
   }, [selectedCategory, searchQuery]);
+
+  // Handle Category click with automatic smooth horizontal and vertical scrolling
+  const handleSelectCategory = (catId: BlogPostCategory | "all", e?: React.MouseEvent<HTMLButtonElement>) => {
+    setSelectedCategory(catId);
+
+    // Scroll active tag pill horizontally into center view
+    if (e?.currentTarget) {
+      e.currentTarget.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }
+
+    // Smoothly scroll down to articles section
+    if (articlesSectionRef.current) {
+      const topOffset = articlesSectionRef.current.getBoundingClientRect().top + window.pageYOffset - 80;
+      window.scrollTo({
+        top: topOffset,
+        behavior: "smooth",
+      });
+    }
+  };
 
   const handleCopyLink = (slug: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -159,218 +135,218 @@ export function BlogHubPage() {
     setTimeout(() => setCopiedSlug(null), 2000);
   };
 
+  const activeBannerPost = bannerPosts[currentSlide] || bannerPosts[0];
+  const bannerColors = CATEGORY_COLORS[activeBannerPost.category];
+
   return (
-    <div className="relative min-h-full space-y-8 pb-16">
-      {/* Dynamic Background Atmospheric Orbs */}
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute top-[5%] left-[20%] size-[500px] rounded-full bg-red-600/10 blur-[140px]" />
-        <div className="absolute top-[30%] right-[10%] size-[450px] rounded-full bg-emerald-600/10 blur-[130px]" />
-        <div className="absolute bottom-[15%] left-[10%] size-[500px] rounded-full bg-amber-600/10 blur-[140px]" />
-      </div>
+    <div className="relative min-h-full space-y-8 sm:space-y-10 pb-16 max-w-7xl mx-auto">
+      {/* Editorial Header Section */}
+      <header className="space-y-3 sm:space-y-4 pt-2">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <BookOpenIcon className="size-4 text-primary" />
+          <span>Research & Editorial Space</span>
+        </div>
 
-      {/* Hero Editorial Header Banner */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="relative overflow-hidden rounded-3xl sm:rounded-[2.25rem] border border-border/60 bg-gradient-to-br from-card/95 via-card/70 to-card/40 p-6 sm:p-8 md:p-10 shadow-2xl backdrop-blur-2xl"
-      >
-        {/* Specular gloss highlight bar */}
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent pointer-events-none" />
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-          {/* Left Column: Title & Mission */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3.5 py-1 text-xs font-bold text-red-500 shadow-xs">
-              <NewspaperIcon className="size-3.5 text-red-500 animate-pulse" />
-              <span className="tracking-wide uppercase">Không Gian Nghiên Cứu & Tạp Chí Tương Tác</span>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground text-pretty leading-tight">
-              Visualized Insights & Deep Philosophical Discourses
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground">
+              Góc Nhìn & Chuyên Khảo
             </h1>
-
-            <p className="text-sm sm:text-base leading-relaxed text-muted-foreground text-pretty">
-              Nơi chuyển hóa các chuyên khảo triết học, ẩn dụ nghệ thuật game, tâm lý giao dịch đỉnh cao và vi cấu trúc thị trường thành trải nghiệm trực quan sống động.
+            <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed">
+              Các bài viết nghiên cứu chuyên sâu về thể chế - xã hội, triết học nghệ thuật, tâm lý học hành vi và cấu trúc thị trường tài chính.
             </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <div className="flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-xs font-bold text-red-500">
-                <Gamepad2Icon className="size-3.5" />
-                <span>3 Chuyên Khảo Lớn</span>
-              </div>
-              <div className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-500">
-                <BrainIcon className="size-3.5" />
-                <span>15+ Sơ Đồ Động</span>
-              </div>
-              <div className="flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-500">
-                <LayersIcon className="size-3.5" />
-                <span>100% Interactive</span>
-              </div>
-            </div>
           </div>
 
-          {/* Right Column: Visual Interactive Pillars Widget */}
-          <div className="lg:col-span-5 grid grid-cols-1 gap-2.5">
-            <Link
-              href="/blog/mirrors-edge"
-              className="group p-3.5 rounded-2xl border border-red-500/25 bg-red-500/5 hover:bg-red-500/15 hover:border-red-500/40 transition-all flex items-center justify-between shadow-xs"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-500/20 text-red-500 text-base">
-                  🔴
-                </span>
-                <div>
-                  <div className="text-xs font-black text-foreground group-hover:text-red-500 transition-colors">
-                    Mirror's Edge Dystopia
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">Kể chuyện bằng parkour & tự do</div>
-                </div>
-              </div>
-              <ArrowRightIcon className="size-4 text-muted-foreground group-hover:text-red-500 group-hover:translate-x-1 transition-all" />
-            </Link>
-
-            <Link
-              href="/blog/zen-psychology"
-              className="group p-3.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 hover:bg-emerald-500/15 hover:border-emerald-500/40 transition-all flex items-center justify-between shadow-xs"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-500 text-base">
-                  🧘
-                </span>
-                <div>
-                  <div className="text-xs font-black text-foreground group-hover:text-emerald-500 transition-colors">
-                    Triết Lý Zen & Tâm Lý Trading
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">Nghệ thuật giữ tâm bất biến</div>
-                </div>
-              </div>
-              <ArrowRightIcon className="size-4 text-muted-foreground group-hover:text-emerald-500 group-hover:translate-x-1 transition-all" />
-            </Link>
-
-            <Link
-              href="/blog/market-structure"
-              className="group p-3.5 rounded-2xl border border-amber-500/25 bg-amber-500/5 hover:bg-amber-500/15 hover:border-amber-500/40 transition-all flex items-center justify-between shadow-xs"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-500 text-base">
-                  ⚡
-                </span>
-                <div>
-                  <div className="text-xs font-black text-foreground group-hover:text-amber-500 transition-colors">
-                    Cấu Trúc Thị Trường & SMC
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">Đọc vị bẫy thanh khoản IPDA</div>
-                </div>
-              </div>
-              <ArrowRightIcon className="size-4 text-muted-foreground group-hover:text-amber-500 group-hover:translate-x-1 transition-all" />
-            </Link>
+          {/* Quick total count */}
+          <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-muted-foreground self-start md:self-end">
+            <span className="font-bold text-foreground">{BLOG_POSTS.length}</span> bài viết xuất bản
           </div>
         </div>
-      </motion.div>
+      </header>
 
-      {/* Featured Editorial Post Showcase */}
-      {featuredPost && (
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="group relative"
-        >
-          <div className="absolute -inset-0.5 rounded-3xl sm:rounded-[2.25rem] bg-gradient-to-r from-red-600/40 via-rose-500/30 to-red-500/40 opacity-75 blur-lg group-hover:opacity-100 transition duration-500" />
-          
-          <div className="relative overflow-hidden rounded-3xl sm:rounded-[2.25rem] border border-red-500/40 bg-card/95 p-6 sm:p-8 md:p-10 shadow-2xl backdrop-blur-2xl">
-            {/* Background Decorative Accent */}
-            <div className="absolute -right-20 -bottom-20 size-80 rounded-full bg-red-500/10 blur-3xl pointer-events-none" />
+      {/* ============================================================ */}
+      {/* AUTO-PLAYING HERO BANNER CAROUSEL (Liquid Glass)             */}
+      {/* ============================================================ */}
+      <section
+        className="relative"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+      >
+        <div className="flex items-center justify-between gap-2 pb-2.5">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <SparklesIcon className="size-3.5 text-amber-500 animate-pulse" />
+            <span>Tiêu điểm nổi bật</span>
+          </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
-              <div className="lg:col-span-8 space-y-4">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Badge variant="default" className="bg-red-500 text-white font-bold rounded-full px-3.5 py-1 text-xs shadow-md shadow-red-500/30">
-                    <FlameIcon className="size-3 mr-1 animate-bounce" />
-                    Chuyên Khảo Tiêu Điểm
-                  </Badge>
-                  <Badge variant="outline" className="border-red-500/30 text-red-400 bg-red-500/5 rounded-full px-3 text-xs font-semibold">
-                    {featuredPost.categoryName}
-                  </Badge>
-                  <span className="text-xs font-mono text-muted-foreground flex items-center gap-1">
-                    <ClockIcon className="size-3 text-red-500" />
-                    {featuredPost.readTime}
-                  </span>
-                </div>
+          {/* Carousel Controls & Slide indicator */}
+          <div className="flex items-center gap-2">
+            <div className="text-xs font-mono text-muted-foreground">
+              <span className="font-bold text-foreground">{currentSlide + 1}</span> / {bannerPosts.length}
+            </div>
 
-                <Link href={`/blog/${featuredPost.slug}`} className="block group-hover:text-red-500 transition-colors">
-                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-foreground leading-tight">
-                    {featuredPost.title}
-                  </h2>
-                </Link>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={prevSlide}
+                className="liquid-glass-subtle size-7 rounded-full text-muted-foreground hover:text-foreground flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                title="Bài viết trước"
+                aria-label="Bài viết trước"
+              >
+                <ChevronLeftIcon className="size-4" />
+              </button>
 
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-3">
-                  {featuredPost.subtitle} — {featuredPost.excerpt}
-                </p>
-
-                {/* Core Stats Pills */}
-                <div className="grid grid-cols-3 gap-2.5 pt-1 max-w-lg">
-                  {featuredPost.stats?.map((st) => (
-                    <div key={st.label} className="p-2.5 rounded-xl border border-red-500/20 bg-red-500/5 text-center">
-                      <div className="text-[10px] text-muted-foreground font-mono">{st.label}</div>
-                      <div className="text-xs font-bold text-red-500 truncate">{st.value}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Tags list */}
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {featuredPost.tags.map((tag) => (
-                    <span key={tag} className="text-[11px] font-mono text-red-400/90 bg-red-500/10 border border-red-500/20 px-2.5 py-0.5 rounded-full">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Right Hero Action Card */}
-              <div className="lg:col-span-4 flex flex-col items-stretch lg:items-center justify-center p-6 rounded-2xl border border-red-500/30 bg-gradient-to-b from-red-500/10 via-red-500/5 to-transparent text-center space-y-4">
-                <div className="size-16 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center text-3xl shadow-lg shadow-red-500/20">
-                  🔴
-                </div>
-
-                <div>
-                  <div className="text-sm font-extrabold text-foreground">Faith Connors & Research Desk</div>
-                  <div className="text-[11px] text-muted-foreground">Khởi đầu huyền thoại Parkour</div>
-                </div>
-
-                <Link href={`/blog/${featuredPost.slug}`} className="w-full">
-                  <Button className="w-full gap-2 rounded-full font-bold shadow-xl shadow-red-500/30 bg-red-500 hover:bg-red-600 text-white border-none py-2.5">
-                    <span>Đọc chuyên khảo ngay</span>
-                    <ArrowRightIcon className="size-4" />
-                  </Button>
-                </Link>
-              </div>
+              <button
+                onClick={nextSlide}
+                className="liquid-glass-subtle size-7 rounded-full text-muted-foreground hover:text-foreground flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                title="Bài viết tiếp theo"
+                aria-label="Bài viết tiếp theo"
+              >
+                <ChevronRightIcon className="size-4" />
+              </button>
             </div>
           </div>
-        </motion.div>
-      )}
+        </div>
 
-      {/* Filter Tabs & Search Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 pt-2">
-        {/* Category Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        {/* Carousel Slide Card Container with Liquid Glass */}
+        <div className="liquid-glass relative overflow-hidden rounded-3xl min-h-[360px] sm:min-h-[340px] flex flex-col justify-between">
+          {/* Specular Liquid Glass Top Highlight */}
+          <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/30 to-transparent pointer-events-none z-20" />
+
+          {/* Animated Slide Content */}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeBannerPost.slug}
+              initial={{ opacity: 0, x: slideDirection * 40 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: slideDirection * -40 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch">
+                {/* Banner Image (Left) */}
+                <div className="lg:col-span-7 relative h-56 sm:h-72 lg:h-[340px] overflow-hidden bg-muted group border-b lg:border-b-0 lg:border-r border-border/50 dark:border-white/10">
+                  {activeBannerPost.coverImage && (
+                    <img
+                      src={activeBannerPost.coverImage}
+                      alt={activeBannerPost.title}
+                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-black/20 lg:to-black/60" />
+
+                  {/* Badge floating on image */}
+                  <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
+                    <Badge
+                      variant="secondary"
+                      className={cn("liquid-glass-subtle text-xs font-bold rounded-full px-3 py-0.5 shadow-sm backdrop-blur-md", bannerColors.badge)}
+                    >
+                      {activeBannerPost.categoryName}
+                    </Badge>
+                  </div>
+                </div>
+
+                {/* Banner Text Content (Right) */}
+                <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between space-y-4 relative">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <ClockIcon className="size-3 text-primary" />
+                        {activeBannerPost.readTime}
+                      </span>
+                      <span>•</span>
+                      <span>{activeBannerPost.date}</span>
+                    </div>
+
+                    <Link href={`/blog/${activeBannerPost.slug}`} className="block group">
+                      <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight leading-snug group-hover:text-primary transition-colors line-clamp-2">
+                        {activeBannerPost.title}
+                      </h2>
+                    </Link>
+
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-3">
+                      {activeBannerPost.excerpt}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-border/60 dark:border-white/10 flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-xl">{activeBannerPost.author.avatar}</span>
+                      <div>
+                        <div className="text-xs font-bold text-foreground leading-tight">{activeBannerPost.author.name}</div>
+                        <div className="text-[10px] text-muted-foreground font-mono">{activeBannerPost.author.role}</div>
+                      </div>
+                    </div>
+
+                    <Link href={`/blog/${activeBannerPost.slug}`}>
+                      <Button size="sm" className="rounded-full px-4 text-xs font-bold gap-1.5 shadow-xs cursor-pointer">
+                        <span>Đọc chuyên khảo</span>
+                        <ArrowRightIcon className="size-3.5" />
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Carousel Progress & Dots Bar */}
+          <div className="px-6 py-3 bg-muted/30 dark:bg-zinc-950/40 border-t border-border/40 dark:border-white/10 flex items-center justify-between gap-4">
+            {/* Dots navigation */}
+            <div className="flex items-center gap-1.5">
+              {bannerPosts.map((post, idx) => (
+                <button
+                  key={post.slug}
+                  onClick={() => {
+                    setSlideDirection(idx > currentSlide ? 1 : -1);
+                    setCurrentSlide(idx);
+                  }}
+                  className={cn(
+                    "h-2 rounded-full transition-all duration-300 cursor-pointer",
+                    idx === currentSlide
+                      ? "w-8 bg-primary shadow-xs"
+                      : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/60"
+                  )}
+                  title={post.title}
+                  aria-label={`Slide ${idx + 1}`}
+                />
+              ))}
+            </div>
+
+            {/* Subtle active post title snippet */}
+            <span className="text-[11px] font-mono text-muted-foreground truncate hidden sm:inline-block max-w-[280px]">
+              {activeBannerPost.title}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ============================================================ */}
+      {/* CATEGORY TAGS BAR (Liquid Glass Bar)                         */}
+      {/* ============================================================ */}
+      <div className="liquid-glass rounded-2xl p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sticky top-2 z-20 shadow-md">
+        {/* Specular highlight */}
+        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/25 to-transparent pointer-events-none" />
+
+        {/* Category Horizontal Scroll Pills */}
+        <div
+          ref={tagsContainerRef}
+          className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scroll-smooth custom-scrollbar"
+        >
           {CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id;
             const Icon = cat.icon;
             return (
               <button
                 key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
+                id={`cat-pill-${cat.id}`}
+                onClick={(e) => handleSelectCategory(cat.id, e)}
                 className={cn(
-                  "flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap select-none cursor-pointer",
+                  "flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer shrink-0",
                   active
-                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25 scale-[1.02]"
-                    : "bg-card/80 hover:bg-muted text-muted-foreground hover:text-foreground border border-border/50"
+                    ? "bg-foreground text-background shadow-xs font-bold scale-[1.02]"
+                    : "liquid-glass-subtle text-muted-foreground hover:text-foreground hover:bg-muted/80"
                 )}
               >
-                <Icon className="size-3.5" />
+                <Icon className="size-3.5 shrink-0" />
                 <span>{cat.label}</span>
               </button>
             );
@@ -378,137 +354,153 @@ export function BlogHubPage() {
         </div>
 
         {/* Search Input Bar */}
-        <div className="relative w-full md:w-80 shrink-0">
-          <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+        <div className="relative w-full sm:w-72 shrink-0">
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Tìm kiếm theo tiêu đề, thẻ, tác giả..."
+            placeholder="Tìm kiếm bài viết..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-full border border-border/60 bg-card/80 pl-9 pr-8 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all shadow-xs"
+            className="w-full rounded-full border border-border/80 dark:border-white/15 bg-background/80 dark:bg-zinc-950/70 pl-8.5 pr-8 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/50 transition-colors shadow-2xs"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground hover:text-foreground"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              <XIcon className="size-3.5" />
+              <XIcon className="size-3" />
             </button>
           )}
         </div>
       </div>
 
-      {/* Articles Grid */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`${selectedCategory}-${searchQuery}`}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
-          {filteredPosts.map((post, idx) => (
-            <motion.article
-              key={post.slug}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-border/60 bg-card/80 p-5 sm:p-6 shadow-sm transition-all duration-300 hover:border-primary/50 hover:shadow-2xl hover:shadow-primary/10 hover:-translate-y-1.5"
+      {/* ============================================================ */}
+      {/* ALL ARTICLES GRID (Liquid Glass Cards)                       */}
+      {/* ============================================================ */}
+      <section ref={articlesSectionRef} className="space-y-4 scroll-mt-24">
+        <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <span>Danh sách bài viết ({filteredPosts.length})</span>
+          {selectedCategory !== "all" && (
+            <button
+              onClick={() => setSelectedCategory("all")}
+              className="text-primary hover:underline cursor-pointer lowercase first-letter:uppercase font-normal font-mono"
             >
-              <div className="space-y-4">
-                {/* Visual Graphic Thumbnail */}
-                <ArticleCardGraphic category={post.category} slug={post.slug} />
+              xem tất cả
+            </button>
+          )}
+        </div>
 
-                {/* Article Header Info */}
-                <div className="flex items-center justify-between gap-2">
-                  <Badge
-                    variant="secondary"
-                    className={cn(
-                      "text-[10px] font-bold rounded-full px-2.5",
-                      post.category === "game-philosophy" && "bg-red-500/10 text-red-500 border-red-500/20",
-                      post.category === "trading-psychology" && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-                      post.category === "market-structure" && "bg-amber-500/10 text-amber-500 border-amber-500/20"
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredPosts.map((post) => {
+            const colors = CATEGORY_COLORS[post.category];
+            return (
+              <article
+                key={post.slug}
+                className="liquid-glass group flex flex-col justify-between rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:border-white/40 dark:hover:border-white/25"
+              >
+                {/* Specular Liquid Glass Top Rim Light */}
+                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/25 to-transparent pointer-events-none z-10" />
+
+                <div>
+                  {/* Article Thumbnail */}
+                  <Link href={`/blog/${post.slug}`} className="block relative h-48 sm:h-52 overflow-hidden bg-muted border-b border-border/50 dark:border-white/10">
+                    {post.coverImage ? (
+                      <img
+                        src={post.coverImage}
+                        alt={post.title}
+                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-muted/80 text-3xl">
+                        {post.author.avatar}
+                      </div>
                     )}
-                  >
-                    {post.categoryName}
-                  </Badge>
-                  <span className="text-[11px] font-mono text-muted-foreground flex items-center gap-1">
-                    <ClockIcon className="size-3" />
-                    {post.readTime}
-                  </span>
-                </div>
+                    <div className="absolute top-3 left-3 z-10">
+                      <Badge
+                        variant="secondary"
+                        className={cn("liquid-glass-subtle text-[11px] font-bold rounded-full px-2.5 py-0.5 backdrop-blur-md shadow-xs", colors.badge)}
+                      >
+                        {post.categoryName}
+                      </Badge>
+                    </div>
+                  </Link>
 
-                <Link href={`/blog/${post.slug}`} className="block">
-                  <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2 leading-snug">
-                    {post.title}
-                  </h3>
-                </Link>
+                  {/* Article Details */}
+                  <div className="p-5 sm:p-6 space-y-2.5">
+                    <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <ClockIcon className="size-3" />
+                        {post.readTime}
+                      </span>
+                      <span>•</span>
+                      <span>{post.date}</span>
+                    </div>
 
-                <p className="text-xs text-muted-foreground leading-relaxed line-clamp-3">
-                  {post.excerpt}
-                </p>
+                    <Link href={`/blog/${post.slug}`} className="block">
+                      <h3 className="text-base sm:text-lg font-bold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                        {post.title}
+                      </h3>
+                    </Link>
 
-                {/* Tags */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  {post.tags.slice(0, 3).map((tag) => (
-                    <span key={tag} className="text-[10px] font-mono text-muted-foreground/80 bg-muted/50 px-2 py-0.5 rounded-full">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Card Footer */}
-              <div className="mt-6 pt-4 border-t border-border/40 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">{post.author.avatar}</span>
-                  <div className="flex flex-col">
-                    <span className="text-[11px] font-bold text-foreground leading-tight">{post.author.name}</span>
-                    <span className="text-[9.5px] text-muted-foreground font-mono">{post.date}</span>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                      {post.excerpt}
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 rounded-full text-muted-foreground hover:text-foreground"
-                    onClick={(e) => handleCopyLink(post.slug, e)}
-                    title="Sao chép đường dẫn bài viết"
-                  >
-                    {copiedSlug === post.slug ? (
-                      <CheckIcon className="size-3.5 text-emerald-500" />
-                    ) : (
-                      <Share2Icon className="size-3.5" />
-                    )}
-                  </Button>
-                  <Link href={`/blog/${post.slug}`}>
-                    <Button variant="ghost" size="sm" className="h-7 px-3 rounded-full text-xs font-bold text-primary group-hover:translate-x-0.5 transition-transform">
-                      Đọc bài
-                      <ArrowRightIcon className="size-3 ml-1" />
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </motion.article>
-          ))}
-        </motion.div>
-      </AnimatePresence>
+                {/* Card Footer */}
+                <div className="p-5 sm:p-6 pt-0 border-t border-border/40 dark:border-white/10 mt-auto flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-base">{post.author.avatar}</span>
+                    <span className="text-xs font-semibold text-foreground/80 truncate max-w-[140px]">
+                      {post.author.name}
+                    </span>
+                  </div>
 
-      {filteredPosts.length === 0 && (
-        <div className="text-center py-16 space-y-3 rounded-3xl border border-border/40 bg-card/40 p-8 backdrop-blur-md">
-          <p className="text-sm text-muted-foreground">Không tìm thấy bài viết phù hợp với từ khóa của bạn.</p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-full text-xs"
-            onClick={() => { setSelectedCategory("all"); setSearchQuery(""); }}
-          >
-            Xóa bộ lọc
-          </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
+                      onClick={(e) => handleCopyLink(post.slug, e)}
+                      title="Sao chép liên kết"
+                    >
+                      {copiedSlug === post.slug ? (
+                        <CheckIcon className="size-3.5 text-emerald-500" />
+                      ) : (
+                        <Share2Icon className="size-3.5" />
+                      )}
+                    </Button>
+
+                    <Link href={`/blog/${post.slug}`}>
+                      <Button variant="ghost" size="sm" className="h-7 px-2.5 rounded-full text-xs font-bold text-foreground group-hover:text-primary cursor-pointer">
+                        Đọc bài <ArrowRightIcon className="size-3 ml-1 group-hover:translate-x-0.5 transition-transform" />
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
-      )}
+
+        {filteredPosts.length === 0 && (
+          <div className="liquid-glass text-center py-16 space-y-3 rounded-2xl p-8">
+            <p className="text-sm text-muted-foreground">Không tìm thấy bài viết phù hợp với từ khóa.</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-full text-xs"
+              onClick={() => {
+                setSelectedCategory("all");
+                setSearchQuery("");
+              }}
+            >
+              Xóa bộ lọc
+            </Button>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
