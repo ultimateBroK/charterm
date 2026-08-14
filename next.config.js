@@ -6,8 +6,19 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Next 16 blocks cross-origin dev resources (HMR/fonts) by default —
-  // allow LAN hosts so phones on the same network can test the dev server
-  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
+  // allow localhost and LAN hosts so browser tabs and phones get instant HMR/Fast Refresh
+  allowedDevOrigins: [
+    "localhost",
+    "localhost:*",
+    "127.0.0.1",
+    "127.0.0.1:*",
+    "0.0.0.0",
+    "0.0.0.0:*",
+    "192.168.*.*",
+    "10.*.*.*",
+    "172.*.*.*",
+    "*.local",
+  ],
   // @assistant-ui packages ship precompiled ESM dist — transpilePackages would
   // force Turbopack to re-process their whole source tree on every compile
   // Gate TradFi is pure HTTP fetch; no node-native deps needed
