@@ -141,7 +141,10 @@ export function BlogHubPage() {
   return (
     <div className="relative min-h-full space-y-8 sm:space-y-10 pb-16 max-w-7xl mx-auto">
       {/* Editorial Header Section */}
-      <header className="space-y-3 sm:space-y-4 pt-2">
+      <header className="relative overflow-hidden space-y-3 sm:space-y-4 p-5 sm:p-7 rounded-2xl sm:rounded-3xl border-2 border-border dark:border-white/20 ring-1 ring-black/5 dark:ring-white/10 bg-card/80 dark:bg-card/60 backdrop-blur-md shadow-md dark:shadow-xl">
+        {/* Top subtle ambient rim */}
+        <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/50 to-transparent pointer-events-none" />
+
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
           <BookOpenIcon className="size-4 text-primary" />
           <span>Research & Editorial Space</span>

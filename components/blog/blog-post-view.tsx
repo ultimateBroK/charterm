@@ -65,8 +65,11 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-3.5 sm:space-y-4 rounded-2xl sm:rounded-3xl border border-border/80 dark:border-border/50 bg-card dark:bg-card/60 p-5 sm:p-7 backdrop-blur-md shadow-[0_2px_16px_rgba(0,0,0,0.04)] dark:shadow-xs"
+        className="relative overflow-hidden space-y-3.5 sm:space-y-4 rounded-2xl sm:rounded-3xl border-2 border-border dark:border-white/20 ring-1 ring-black/5 dark:ring-white/10 bg-card dark:bg-card/70 p-5 sm:p-7 backdrop-blur-md shadow-md dark:shadow-xl dark:shadow-black/30"
       >
+        {/* Specular Ambient Rim Light */}
+        <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/60 dark:via-primary/40 to-transparent pointer-events-none" />
+
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 font-bold rounded-full px-3 shadow-2xs">
@@ -84,7 +87,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
             variant="outline"
             size="sm"
             onClick={handleCopy}
-            className="h-7 sm:h-8 gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold shrink-0 shadow-2xs cursor-pointer"
+            className="h-7 sm:h-8 gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold shrink-0 shadow-2xs cursor-pointer border-border/80 dark:border-white/20 hover:bg-accent"
           >
             {copied ? (
               <>
@@ -108,7 +111,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
           {post.subtitle}
         </p>
 
-        <div className="flex items-center gap-3 pt-2.5 border-t border-border/40 dark:border-border/30">
+        <div className="flex items-center gap-3 pt-3 border-t border-border dark:border-white/15">
           <span className="text-lg sm:text-xl">{post.author.avatar}</span>
           <div>
             <div className="text-xs font-bold text-foreground">{post.author.name}</div>
