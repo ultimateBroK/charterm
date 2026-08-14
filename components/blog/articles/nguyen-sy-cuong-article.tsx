@@ -41,12 +41,14 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BlogArticleShell } from "../blog-article-shell";
+import { NguyenSyCuongSlidev } from "../nguyen-sy-cuong-slidev";
 
 /* ------------------------------------------------------------------ */
 /* Table of Contents Sections                                         */
 /* ------------------------------------------------------------------ */
 
 const SECTIONS = [
+  { id: "slide-bao-cao", label: "Slide thuyết trình Slidev (10 Slides)", icon: LayersIcon, cat: "Slidev" },
   { id: "tong-quan", label: "Tổng quan & Bản chất sự kiện", icon: SparklesIcon, cat: "Overview" },
   { id: "tieu-su-boi-canh", label: "Tiểu sử & Bối cảnh chính trị", icon: BuildingIcon, cat: "Context" },
   { id: "dien-bien-su-viec", label: "Diễn biến sự việc & Timeline pháp lý", icon: CarIcon, cat: "Incident" },
@@ -157,6 +159,33 @@ export function NguyenSyCuongArticle() {
       topicLabel="Tư pháp & Thể chế"
       readTime="16 phút đọc"
     >
+      {/* ============================================================ */}
+      {/* SECTION 0: Slide Thuyết Trình Slidev (10 Slides Tóm Tắt)     */}
+      {/* ============================================================ */}
+      <section id="slide-bao-cao" className="scroll-mt-24 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 text-xs sm:text-sm font-bold uppercase tracking-wider">
+            <LayersIcon className="size-4" />
+            <span>Slidev Presentation Deck</span>
+          </div>
+          <Badge variant="outline" className="text-[11px] font-mono border-blue-500/30 text-blue-600 dark:text-blue-400 bg-blue-500/5">
+            10 Interactive Slides
+          </Badge>
+        </div>
+
+        <div>
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+            Tóm Tắt Toàn Diện: Slide Báo Cáo Nghiên Cứu
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1.5">
+            Bộ slide trình chiếu tương tác 10 trang phân tích đa chiều về vụ việc, diễn biến xử lý, phản ứng xã hội và bài học tính chính danh.
+          </p>
+        </div>
+
+        {/* Interactive Slidev Presentation Component */}
+        <NguyenSyCuongSlidev />
+      </section>
+
       {/* ============================================================ */}
       {/* SECTION 1: Tổng quan & Bản chất sự kiện                      */}
       {/* ============================================================ */}
