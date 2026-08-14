@@ -2,7 +2,13 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react";
+import {
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
+  SearchIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
+} from "lucide-react";
 
 import type { DeskSnapshotRow } from "@/lib/desk";
 import { DEFAULT_FOCUS_SYMBOL } from "@/lib/desk/defaults";
@@ -19,9 +25,9 @@ function fmt(n: number, decimals: number) {
   });
 }
 
-type FilterTab = "all" | "movers" | "forex" | "commodities";
+type FilterTab = "all" | "movers" | "gainers" | "losers" | "forex" | "commodities";
 
-/** Upgraded Dense row list with localized tab filters and direction badges. */
+/** Upgraded Dense row list with localized tab filters, search, and direction badges. */
 export function MarketBoard({
   items,
   highlightSymbol = DEFAULT_FOCUS_SYMBOL,
@@ -33,11 +39,26 @@ export function MarketBoard({
 }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<FilterTab>("all");
+  const [search, setSearch] = useState("");
 
   const filtered = useMemo(() => {
     let list = [...items];
+
+    if (search.trim()) {
+      const q = search.trim().toUpperCase();
+      list = list.filter(
+        (i) =>
+          i.symbol.toUpperCase().includes(q) ||
+          (i.label && i.label.toUpperCase().includes(q)),
+      );
+    }
+
     if (tab === "movers") {
       list = list.sort((a, b) => Math.abs(b.changePct) - Math.abs(a.changePct));
+    } else if (tab === "gainers") {
+      list = list.filter((i) => i.changePct > 0).sort((a, b) => b.changePct - a.changePct);
+    } else if (tab === "losers") {
+      list = list.filter((i) => i.changePct < 0).sort((a, b) => a.changePct - b.changePct);
     } else if (tab === "commodities") {
       list = list.filter((i) =>
         ["XAUUSD", "XAGUSD", "BTCUSD", "USOIL"].includes(i.symbol),
@@ -48,7 +69,7 @@ export function MarketBoard({
       );
     }
 
-    if (tab !== "movers") {
+    if (tab !== "movers" && tab !== "gainers" && tab !== "losers") {
       list.sort((a, b) => {
         if (a.symbol === highlightSymbol) return -1;
         if (b.symbol === highlightSymbol) return 1;
@@ -57,36 +78,52 @@ export function MarketBoard({
     }
 
     return list;
-  }, [items, tab, highlightSymbol]);
+  }, [items, tab, search, highlightSymbol]);
 
   return (
     <div className="flex flex-col">
-      {/* Quick Filter Tabs */}
-      <div className="flex items-center gap-1 border-b border-border/40 px-3 py-2 text-[11px]">
-        {(
-          [
-            { id: "all", label: t.common.all },
-            { id: "movers", label: t.overview.topMovers },
-            { id: "commodities", label: t.overview.commodities },
-            { id: "forex", label: t.overview.forex },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            onClick={() => setTab(item.id)}
-            className={cn(
-              "rounded-md px-2.5 py-1 font-medium transition-all cursor-pointer",
-              tab === item.id
-                ? "bg-primary/15 text-primary font-bold shadow-xs"
-                : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
+      {/* Quick Filter Tabs & Search */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b glass-hairline px-3 py-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-1">
+          {(
+            [
+              { id: "all", label: t.common.all },
+              { id: "movers", label: t.overview.topMovers },
+              { id: "gainers", label: t.overview.gainers },
+              { id: "losers", label: t.overview.losers },
+              { id: "forex", label: t.overview.forex },
+              { id: "commodities", label: t.overview.commodities },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id)}
+              className={cn(
+                "rounded-md px-2 py-0.5 font-medium transition-all cursor-pointer text-[10px] sm:text-[11px] sm:px-2.5 sm:py-1",
+                tab === item.id
+                  ? "bg-primary/15 text-primary font-bold shadow-xs"
+                  : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Search Input */}
+        <div className="relative min-w-[120px] max-w-[160px] flex-1 sm:flex-initial">
+          <SearchIcon className="absolute left-2 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search..."
+            className="w-full rounded-md border glass-hairline bg-background/50 pl-6 pr-2 py-0.5 text-[10px] sm:text-[11px] placeholder:text-muted-foreground/60 focus:border-primary/50 focus:outline-none"
+          />
+        </div>
       </div>
 
-      <ul className={cn("divide-y divide-border/30 px-1 py-1", className)}>
+      <ul className={cn("divide-y glass-hairline px-1 py-1", className)}>
         {filtered.map((row) => {
           const up = row.changePct >= 0;
           const dead = Boolean(row.error) || row.bars === 0;
@@ -99,7 +136,7 @@ export function MarketBoard({
                 className={cn(
                   "group flex items-center gap-3 px-2 py-2.5 transition-all touch-manipulation rounded-xl",
                   "hover:bg-accent/50",
-                  focus && "bg-primary/5 dark:bg-primary/10 border border-primary/20",
+                  focus && "bg-primary/5 dark:bg-primary/10 ring-1 ring-primary/25",
                 )}
               >
                 {/* Symbol & Label */}

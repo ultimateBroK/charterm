@@ -24,9 +24,11 @@ import {
 } from "@/lib/desk/defaults";
 import { useI18n, localizeError } from "@/lib/i18n";
 
+import { CurrencyStrengthMatrix } from "./currency-strength-matrix";
 import { DeskCard } from "./desk-card";
 import { EmptyState } from "./empty-state";
 import { MarketBoard } from "./market-board";
+import { MarketTickerMarquee } from "./market-ticker-marquee";
 import { OverviewCalendarList } from "./overview-calendar-list";
 import { OverviewHero } from "./overview-hero";
 import { OverviewKpiStrip } from "./overview-kpi-strip";
@@ -135,6 +137,11 @@ export function OverviewPage() {
         watchlist={wl.data}
       />
 
+      {/* Live Market Ticker Marquee */}
+      {wl.data?.items && wl.data.items.length > 0 && (
+        <MarketTickerMarquee items={wl.data.items} />
+      )}
+
       {/* Main Grid */}
       {loading && !wl.data && !sess.data ? (
         <DeskLoadingState
@@ -158,7 +165,13 @@ export function OverviewPage() {
             className="xl:col-span-5 xl:min-h-[300px]"
           />
 
-          {/* Row 2 — Market Board + Calendar Timeline */}
+          {/* Row 2 — Currency Strength Matrix */}
+          <CurrencyStrengthMatrix
+            items={wl.data?.items}
+            className="xl:col-span-12"
+          />
+
+          {/* Row 3 — Market Board + Calendar Timeline */}
           <DeskCard
             flush
             title={t.overview.watchlistTitle}

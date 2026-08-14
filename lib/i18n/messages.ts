@@ -462,6 +462,16 @@ export type Messages = {
     inMinutes: string;
     inHoursMinutes: string;
     inHours: string;
+    currencyStrength: string;
+    currencyStrengthDesc: string;
+    strongest: string;
+    weakest: string;
+    marketTicker: string;
+    allMarkets: string;
+    gainers: string;
+    losers: string;
+    goldTradingWindow: string;
+    overlapAlert: string;
   };
   kpi: {
     focusGold: string;
@@ -1220,6 +1230,16 @@ const en: Messages = {
     inMinutes: "In {n}m",
     inHoursMinutes: "In {h}h {m}m",
     inHours: "In {h}h",
+    currencyStrength: "Currency strength matrix",
+    currencyStrengthDesc: "Relative performance across major global currencies",
+    strongest: "Strongest",
+    weakest: "Weakest",
+    marketTicker: "Live ticker",
+    allMarkets: "All assets",
+    gainers: "Top gainers",
+    losers: "Top losers",
+    goldTradingWindow: "Golden overlap window",
+    overlapAlert: "High liquidity session overlap active",
   },
   kpi: {
     focusGold: "Focus · Gold",
@@ -1982,6 +2002,16 @@ const vi: Messages = {
     inMinutes: "Sau {n}m",
     inHoursMinutes: "Sau {h}h {m}m",
     inHours: "Sau {h}h",
+    currencyStrength: "Ma trận sức mạnh tiền tệ",
+    currencyStrengthDesc: "Sức mạnh tương quan giữa các đồng tiền chính & Kim loại",
+    strongest: "Mạnh nhất",
+    weakest: "Yếu nhất",
+    marketTicker: "Dải băng giá trực tiếp",
+    allMarkets: "Tất cả tài sản",
+    gainers: "Tăng nhiều nhất",
+    losers: "Giảm nhiều nhất",
+    goldTradingWindow: "Cửa sổ giao dịch vàng",
+    overlapAlert: "Giao thoa thanh khoản London - New York đang mở",
   },
   kpi: {
     focusGold: "Focus · Vàng",
