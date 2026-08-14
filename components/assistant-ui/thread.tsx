@@ -35,7 +35,6 @@ import {
   ErrorPrimitive,
   groupPartByType,
   MessagePrimitive,
-  SuggestionPrimitive,
   ThreadPrimitive,
   type ToolCallMessagePartComponent,
   useAuiState,
@@ -163,13 +162,6 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
       >
         <ThreadScrollToBottom />
         <ThreadFollowupSuggestions />
-        <AuiIf condition={isNewChatView}>
-          <div className="aui-thread-welcome-suggestions-shell">
-            <AuiIf condition={(s) => s.composer.isEmpty}>
-              <ThreadSuggestions />
-            </AuiIf>
-          </div>
-        </AuiIf>
         <Composer />
         <p className="text-muted-foreground/50 select-none text-center text-[10px] leading-none pt-0.5">
           AI Assistant can make mistakes. Verify important information.
@@ -210,36 +202,6 @@ const ThreadWelcome: FC = () => {
       <h1 className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-xl sm:text-2xl font-semibold duration-200">
         How can I help you today?
       </h1>
-    </div>
-  );
-};
-
-const ThreadSuggestions: FC = () => {
-  return (
-    <div className="aui-thread-welcome-suggestions flex w-full flex-col gap-1.5 sm:gap-2 px-1 sm:px-4">
-      <div className="w-full overflow-x-auto scrollbar-none pb-1">
-        <div className="flex w-max min-w-full items-center justify-start sm:justify-center gap-1.5 sm:gap-2 px-1">
-          <ThreadPrimitive.Suggestions>
-            {() => <ThreadSuggestionItem />}
-          </ThreadPrimitive.Suggestions>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const ThreadSuggestionItem: FC = () => {
-  return (
-    <div className="aui-thread-welcome-suggestion-display fade-in slide-in-from-bottom-2 animate-in fill-mode-both duration-200 shrink-0">
-      <SuggestionPrimitive.Trigger send asChild>
-        <Button
-          variant="ghost"
-          className="aui-thread-welcome-suggestion glass-chip text-foreground h-auto gap-1 sm:gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 sm:py-1.5 text-xs sm:text-sm font-normal whitespace-nowrap transition-colors hover:border-[color:var(--glass-border-accent)] dark:hover:bg-primary-soft [&_svg]:size-3.5 sm:[&_svg]:size-4"
-        >
-          <SuggestionPrimitive.Title className="aui-thread-welcome-suggestion-text-1 font-medium" />
-          <SuggestionPrimitive.Description className="aui-thread-welcome-suggestion-text-2 text-muted-foreground empty:hidden text-[10px] sm:text-xs" />
-        </Button>
-      </SuggestionPrimitive.Trigger>
     </div>
   );
 };
