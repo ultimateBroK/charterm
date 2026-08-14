@@ -1,6 +1,6 @@
 # Quản lý Brand, Đóng gói sản phẩm & Môi trường
 
-Tài liệu hướng dẫn chọn Brand presets, sử dụng các công cụ CLI đóng gói sản phẩm, thiết lập môi trường Python bằng Pixi và triển khai ứng dụng bằng Docker.
+Tài liệu hướng dẫn chọn Brand presets, sử dụng các công cụ CLI đóng gói sản phẩm, thiết lập môi trường Python bằng Pixi và triển khai ứng dụng bằng Docker / PWA.
 
 ---
 
@@ -63,10 +63,9 @@ pixi run python scripts/fetch_forex_news.py
 
 ---
 
-## 4. Triển khai Ứng dụng bằng Docker
+## 4. Triển khai Ứng dụng bằng Docker & PWA
 
-Dự án cung cấp `Dockerfile` multi-stage tối ưu dung lượng cho môi trường sản xuất:
-
+### Chạy bằng Docker
 ```bash
 # Build Docker image nội bộ
 docker build -t chat-lab:local .
@@ -75,4 +74,7 @@ docker build -t chat-lab:local .
 docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 ```
 
-Truy cập ứng dụng tại: `http://localhost:3000`.
+### Progressive Web App (PWA)
+Ứng dụng tích hợp sẵn Service Worker (`components/pwa-register.tsx`) và hỗ trợ màn hình fallback offline (`app/offline`). Người dùng có thể:
+1. Mở trình duyệt Chrome/Edge/Safari truy cập `http://localhost:3000`.
+2. Bấm icon **Install / Cài đặt ứng dụng** trên thanh địa chỉ để cài đặt như native desktop app.
