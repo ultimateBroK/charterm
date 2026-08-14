@@ -26,15 +26,15 @@ export function AcademyHubPage() {
   return (
     <div className="flex flex-col gap-2 sm:gap-2.5">
       <PageHeader
-        title={pick({ en: "Academy", vi: "Học viện" })}
+        title={pick({ en: "Trading Academy", vi: "Học viện Giao dịch" })}
         description={pick({
-          en: "A structured trading curriculum — fundamentals, analysis, indicators, candlestick reading, trading schools and risk management.",
-          vi: "Giáo trình trading có cấu trúc — kiến thức nền tảng, phân tích, chỉ báo, đọc nến, các trường phái giao dịch và quản trị rủi ro.",
+          en: "Comprehensive trading curriculum with interactive chart examples.",
+          vi: "Giáo trình giao dịch từ cơ bản đến nâng cao kèm biểu đồ minh họa.",
         })}
       />
 
       {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4 sm:p-6">
+      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.14] via-emerald-500/[0.04] to-transparent p-4 sm:p-6 transition-all duration-300 hover:glass-accent-ring">
         <div className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-emerald-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-10 size-48 rounded-full bg-teal-500/10 blur-3xl" />
         <div className="relative">

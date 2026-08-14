@@ -849,8 +849,8 @@ const en: Messages = {
     darkMode: "Dark",
   },
   analyze: {
-    title: "Analyze",
-    description: "Zoomable chart · indicators on demand · structure · educational only.",
+    title: "Technical Analysis",
+    description: "Multi-timeframe technical charts, SMC structure, and live indicators.",
     tabChart: "Chart",
     tabSmc: "SMC",
     tabSplit: "Split",
@@ -1005,9 +1005,9 @@ const en: Messages = {
     down: "Down",
   },
   forecast: {
-    title: "Price Direction Forecast",
+    title: "Price Forecast",
     description:
-      "Auto-regression trend projection — fit strength (R²) and historical hit-rate included.",
+      "Price trend projection based on regression models and historical accuracy.",
     direction: "Direction",
     accuracy: "Historical accuracy",
     accuracySamples: "windows",
@@ -1029,8 +1029,8 @@ const en: Messages = {
       "Statistical projection based on linear regression. Not financial advice.",
   },
   mt5Monitor: {
-    title: "MT5 Monitor",
-    description: "Monitor MT5 account status, balance, open positions & Telegram alerts without running the desktop app on CachyOS.",
+    title: "MT5 Account",
+    description: "Live MT5 account monitoring, open positions, and Telegram alerts.",
     readOnlyBadge: "100% Read-Only Safe",
     mcpDirectBadge: "MT5 Native MCP Direct",
     disconnectedBadge: "MT5 MCP Disconnected",
@@ -1419,7 +1419,7 @@ const en: Messages = {
   },
   backtest: {
     title: "Backtest & Trade Journal",
-    description: "Track saved AI signals, record trade outcomes, evaluate signal accuracy & win rate.",
+    description: "Trade journal, AI signal verification, and performance analytics.",
     saveSignal: "Save to Backtest",
     savedSignal: "Saved in Backtest",
     winRate: "Win Rate",
@@ -1622,8 +1622,8 @@ const vi: Messages = {
     darkMode: "Tối",
   },
   analyze: {
-    title: "Phân tích",
-    description: "Biểu đồ zoom · bật chỉ báo khi cần · cấu trúc · chỉ mang tính giáo dục.",
+    title: "Phân tích kỹ thuật",
+    description: "Biểu đồ kỹ thuật đa khung thời gian, cấu trúc SMC và chỉ báo thời gian thực.",
     tabChart: "Biểu đồ",
     tabSmc: "SMC",
     tabSplit: "Song song",
@@ -1778,9 +1778,9 @@ const vi: Messages = {
     down: "Giảm",
   },
   forecast: {
-    title: "Dự đoán hướng giá",
+    title: "Dự phóng xu hướng",
     description:
-      "Hồi quy tuyến tính xu hướng — kèm độ khớp (R²) và độ chính xác lịch sử.",
+      "Dự phóng xu hướng giá theo mô hình hồi quy và độ chuẩn xác lịch sử.",
     direction: "Hướng dự báo",
     accuracy: "Độ chính xác lịch sử",
     accuracySamples: "cửa sổ",
@@ -1802,8 +1802,8 @@ const vi: Messages = {
       "Dự báo thống kê theo mô hình hồi quy. Không phải tư vấn tài chính.",
   },
   mt5Monitor: {
-    title: "Tài Khoản MT5",
-    description: "Theo dõi số dư, trạng thái vị thế & thông báo Telegram cho tài khoản MT5 trên CachyOS không cần mở ứng dụng.",
+    title: "Tài khoản MT5",
+    description: "Giám sát số dư tài khoản MT5, vị thế mở và cảnh báo Telegram thời gian thực.",
     readOnlyBadge: "100% Read-Only Safe",
     mcpDirectBadge: "Kết Nối MT5 Native MCP",
     disconnectedBadge: "Mất Kết Nối MT5 MCP",
@@ -2192,7 +2192,7 @@ const vi: Messages = {
   },
   backtest: {
     title: "Backtest & Nhật ký Trade",
-    description: "Lưu tín hiệu AI, đối chiếu kết quả giao dịch, theo dõi tỷ lệ thắng (Win Rate) và độ chính xác.",
+    description: "Nhật ký giao dịch, kiểm chứng tín hiệu AI và thống kê hiệu suất lệnh.",
     saveSignal: "Lưu vào Backtest",
     savedSignal: "Đã lưu Backtest",
     winRate: "Tỷ lệ thắng",
