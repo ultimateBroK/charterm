@@ -74,11 +74,14 @@ const ZEN_NAV_ITEMS = [
 ];
 
 const AMBIENT_SOUNDS = [
-  { id: "rain", label: "Mưa Rào", emoji: "🌧️", desc: "Tiếng mưa rơi nhẹ êm tai" },
-  { id: "waves", label: "Sóng Biển", emoji: "🌊", desc: "Sóng biển vỗ rì rầm bãi cát" },
-  { id: "bamboo", label: "Suối Tre", emoji: "🎋", desc: "Tiếng suối & chuông gió" },
-  { id: "singing-bowl", label: "Thố Xoay", emoji: "🧘", desc: "Tần số thư giãn 432Hz" },
-  { id: "forest", label: "Gió Rừng", emoji: "🌲", desc: "Tiếng gió lướt qua tán lá" },
+  { id: "rain", label: "Mưa Rào", emoji: "🌧️", desc: "Tiếng mưa rơi nhẹ êm tai ngoài hiên" },
+  { id: "waves", label: "Sóng Biển", emoji: "🌊", desc: "Sóng biển vỗ rì rào bãi cát êm dịu" },
+  { id: "bamboo", label: "Suối Rừng", emoji: "🎋", desc: "Tiếng suối róc rách & nước chảy thanh mát" },
+  { id: "singing-bowl", label: "Thố Xoay", emoji: "🧘", desc: "Tần số chuông xoay Tây Tạng 432Hz" },
+  { id: "forest", label: "Gió Rừng", emoji: "🌲", desc: "Tiếng gió lướt qua tán thông râm ran" },
+  { id: "campfire", label: "Lửa Trại", emoji: "🔥", desc: "Tiếng củi reo tanh tách ấm cúng" },
+  { id: "birds", label: "Chim Hót", emoji: "🐦", desc: "Tiếng chim hót trong trẻo sớm mai" },
+  { id: "wind-chimes", label: "Chuông Gió", emoji: "🎐", desc: "Tiếng chuông gió ngân vang thanh tịnh" },
 ];
 
 export function ZenPage() {
