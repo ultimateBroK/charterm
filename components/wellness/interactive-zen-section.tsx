@@ -1,289 +1,273 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { SparklesIcon, Volume2Icon, VolumeXIcon, DiscIcon, WavesIcon, RefreshCwIcon } from "lucide-react";
+import { useState, useRef } from "react";
+import {
+  SparklesIcon,
+  RefreshCwIcon,
+  FishIcon,
+  PlusIcon,
+  WavesIcon,
+  LayoutGridIcon,
+  CheckIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ambientAudioEngine } from "@/lib/wellness/ambient-audio";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+} from "@/components/ui/popover";
+import { KoiPondCanvas, type KoiPondHandle, type PondTheme } from "./koi-pond-canvas";
+import { WoodenFishModal } from "./wooden-fish-modal";
 import { cn } from "@/lib/utils";
 
-type Petal = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  radius: number;
-  angle: number;
-  spin: number;
-  color: string;
-};
+export type MokugyoPosition =
+  | "center"
+  | "bottom-right"
+  | "bottom-left"
+  | "top-right"
+  | "top-left"
+  | "hidden";
 
-type Ripple = {
-  x: number;
-  y: number;
-  radius: number;
-  maxRadius: number;
-  alpha: number;
-  color: string;
-};
+const POSITION_OPTIONS: Array<{
+  id: MokugyoPosition;
+  label: string;
+  desc: string;
+  icon: string;
+}> = [
+  { id: "center", label: "Chính Giữa Hồ", desc: "Mõ gỗ nổi bật ở trung tâm để thiền định", icon: "🎯" },
+  { id: "bottom-right", label: "Góc Dưới Phải", desc: "Thu gọn góc phải, ngắm toàn cảnh hồ", icon: "↘️" },
+  { id: "bottom-left", label: "Góc Dưới Trái", desc: "Thu gọn góc trái phía dưới", icon: "↙️" },
+  { id: "top-right", label: "Góc Trên Phải", desc: "Thu gọn góc phải phía trên", icon: "↗️" },
+  { id: "top-left", label: "Góc Trên Trái", desc: "Thu gọn góc trái phía trên", icon: "↖️" },
+  { id: "hidden", label: "Ẩn Mõ Gỗ", desc: "Ẩn hoàn toàn để ngắm trọn đàn cá Koi", icon: "👁️" },
+];
 
-const PALETTES = [
-  ["#10b981", "#14b8a6", "#06b6d4", "#3b82f6", "#a78bfa"],
-  ["#f59e0b", "#f97316", "#10b981", "#06b6d4", "#ec4899"],
-  ["#6366f1", "#8b5cf6", "#ec4899", "#14b8a6", "#38bdf8"],
+const POND_THEME_OPTIONS: Array<{
+  id: PondTheme;
+  label: string;
+  badgeColor: string;
+  dotColor: string;
+}> = [
+  { id: "emerald", label: "Ngọc Bích", badgeColor: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30", dotColor: "#10b981" },
+  { id: "sunset", label: "Hoàng Hôn", badgeColor: "bg-amber-500/20 text-amber-400 border-amber-500/30", dotColor: "#f59e0b" },
+  { id: "midnight", label: "Dạ Nguyệt", badgeColor: "bg-indigo-500/20 text-indigo-400 border-indigo-500/30", dotColor: "#6366f1" },
 ];
 
 export function InteractiveZenSection() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const pondRef = useRef<KoiPondHandle | null>(null);
 
-  const [activeTrack, setActiveTrack] = useState<string | null>(null);
-  const [bowlRinging, setBowlRinging] = useState(false);
-  const [paletteIndex, setPaletteIndex] = useState(0);
+  const [theme, setTheme] = useState<PondTheme>("emerald");
+  const [interactiveMode, setInteractiveMode] = useState<"ripple" | "feed">("feed");
+  const [foodFedCount, setFoodFedCount] = useState(0);
+  const [mokugyoPos, setMokugyoPos] = useState<MokugyoPosition>("center");
+  const [posPopoverOpen, setPosPopoverOpen] = useState(false);
 
-  const ripplesRef = useRef<Ripple[]>([]);
-
-  const handleToggleSound = (trackId: string) => {
-    if (activeTrack === trackId) {
-      ambientAudioEngine.stopCurrentSound();
-      setActiveTrack(null);
-    } else {
-      ambientAudioEngine.playTrack(trackId);
-      setActiveTrack(trackId);
+  // Called when Mokugyo is struck to create a shockwave in the pond
+  const handleMokugyoStrike = () => {
+    if (pondRef.current) {
+      pondRef.current.createMokugyoShockwave();
     }
   };
 
-  const handleStrikeBowl = () => {
-    setBowlRinging(true);
-    ambientAudioEngine.playTrack("singing-bowl");
-    setActiveTrack("singing-bowl");
-
-    // Add a big center ripple on canvas
-    if (canvasRef.current) {
-      const cx = canvasRef.current.width / 2;
-      const cy = canvasRef.current.height / 2;
-      ripplesRef.current.push({
-        x: cx,
-        y: cy,
-        radius: 10,
-        maxRadius: 220,
-        alpha: 0.9,
-        color: PALETTES[paletteIndex][0],
-      });
-    }
-
-    setTimeout(() => {
-      setBowlRinging(false);
-    }, 2000);
+  const handleFoodConsumed = (amount: number) => {
+    setFoodFedCount((prev) => prev + amount);
   };
 
-  // Kinetic Water Ripple & Floating Petals Canvas
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+  const handleCycleTheme = () => {
+    const themes: PondTheme[] = ["emerald", "sunset", "midnight"];
+    const nextIdx = (themes.indexOf(theme) + 1) % themes.length;
+    setTheme(themes[nextIdx]);
+  };
 
-    let animId: number;
-
-    const resize = () => {
-      canvas.width = container.clientWidth;
-      canvas.height = container.clientHeight;
-    };
-    resize();
-
-    const ro = new ResizeObserver(resize);
-    ro.observe(container);
-
-    // Create floating petals
-    const petals: Petal[] = [];
-    const colors = PALETTES[paletteIndex];
-
-    for (let i = 0; i < 35; i++) {
-      petals.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        radius: 6 + Math.random() * 8,
-        angle: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 0.02,
-        color: colors[Math.floor(Math.random() * colors.length)],
-      });
+  // Get position style classes for the Wooden Fish wrapper
+  const getPositionClasses = () => {
+    switch (mokugyoPos) {
+      case "bottom-right":
+        return "absolute right-3 sm:right-5 bottom-12 z-20 w-60 sm:w-68 max-w-[280px] animate-in fade-in slide-in-from-bottom-3 duration-200";
+      case "bottom-left":
+        return "absolute left-3 sm:left-5 bottom-12 z-20 w-60 sm:w-68 max-w-[280px] animate-in fade-in slide-in-from-bottom-3 duration-200";
+      case "top-right":
+        return "absolute right-3 sm:right-5 top-3 z-20 w-60 sm:w-68 max-w-[280px] animate-in fade-in slide-in-from-top-3 duration-200";
+      case "top-left":
+        return "absolute left-3 sm:left-5 top-3 z-20 w-60 sm:w-68 max-w-[280px] animate-in fade-in slide-in-from-top-3 duration-200";
+      case "center":
+      default:
+        return "relative z-10 p-2 max-w-sm w-full mx-auto animate-in fade-in zoom-in-95 duration-200";
     }
-
-    // Pointer Interaction (adds ripples)
-    const handlePointerMove = (e: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      if (Math.random() > 0.3) {
-        ripplesRef.current.push({
-          x,
-          y,
-          radius: 5,
-          maxRadius: 50 + Math.random() * 40,
-          alpha: 0.6,
-          color: colors[Math.floor(Math.random() * colors.length)],
-        });
-      }
-    };
-
-    canvas.addEventListener("pointermove", handlePointerMove);
-
-    const render = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // 1. Render Ripples
-      for (let i = ripplesRef.current.length - 1; i >= 0; i--) {
-        const r = ripplesRef.current[i];
-        r.radius += 1.5;
-        r.alpha -= 0.012;
-
-        if (r.alpha <= 0 || r.radius >= r.maxRadius) {
-          ripplesRef.current.splice(i, 1);
-          continue;
-        }
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = r.color;
-        ctx.globalAlpha = Math.max(0, r.alpha);
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 2. Render Floating Petals
-      petals.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.angle += p.spin;
-
-        if (p.x < 0) p.x = canvas.width;
-        if (p.x > canvas.width) p.x = 0;
-        if (p.y < 0) p.y = canvas.height;
-        if (p.y > canvas.height) p.y = 0;
-
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.angle);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.radius, p.radius * 0.5, 0, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = 0.45;
-        ctx.fill();
-        ctx.restore();
-      });
-
-      animId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      cancelAnimationFrame(animId);
-      canvas.removeEventListener("pointermove", handlePointerMove);
-      ro.disconnect();
-    };
-  }, [paletteIndex]);
+  };
 
   return (
-    <div className="flex flex-col h-full gap-3">
-      {/* Top Controls Bar */}
-      <div className="shrink-0 rounded-full border border-emerald-500/15 glass-surface p-2.5 px-4 flex items-center justify-between gap-3 backdrop-blur-3xl">
-        <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-full bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-500 shrink-0">
-            <SparklesIcon className="size-4 animate-spin-slow" />
+    <div className="flex flex-col h-full gap-2">
+      {/* Sleek, Single-Row Top Header Bar */}
+      <div className="shrink-0 rounded-full border border-emerald-500/20 glass-surface px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 backdrop-blur-3xl shadow-xs overflow-x-auto scrollbar-none">
+        {/* Left: Branding & Active Theme Badge */}
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="size-7 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
+            <FishIcon className="size-3.5 animate-pulse" />
           </div>
-          <div className="flex flex-col">
-            <h3 className="text-xs font-bold text-foreground">Vườn Zen & Mặt Nước Tương Tác</h3>
-            <span className="text-[10px] text-muted-foreground">Rê chuột trên mặt nước để tạo gợn sóng bình yên</span>
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-xs font-bold text-foreground whitespace-nowrap">Hồ Cá Koi & Mõ Gỗ</h3>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full border",
+                POND_THEME_OPTIONS.find((t) => t.id === theme)?.badgeColor
+              )}
+            >
+              <span
+                className="size-1.5 rounded-full animate-pulse"
+                style={{ backgroundColor: POND_THEME_OPTIONS.find((t) => t.id === theme)?.dotColor }}
+              />
+              <span>{POND_THEME_OPTIONS.find((t) => t.id === theme)?.label}</span>
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Right: Quick Action Controls in a unified sleek row */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {/* Feed Mode Toggle */}
           <Button
-            onClick={() => setPaletteIndex((prev) => (prev + 1) % PALETTES.length)}
+            type="button"
+            onClick={() => setInteractiveMode(interactiveMode === "feed" ? "ripple" : "feed")}
+            variant={interactiveMode === "feed" ? "default" : "outline"}
+            size="sm"
+            className={cn(
+              "rounded-full h-7 text-[11px] font-bold gap-1 cursor-pointer transition-all px-3",
+              interactiveMode === "feed"
+                ? "bg-amber-500 hover:bg-amber-600 text-black border-amber-400 shadow-2xs"
+                : "border-border/40 hover:bg-muted/50 text-foreground"
+            )}
+            title="Chuyển chế độ Thả Mồi / Tạo Gợn Sóng"
+          >
+            {interactiveMode === "feed" ? (
+              <>
+                <span>🍞</span>
+                <span>Thả Mồi</span>
+              </>
+            ) : (
+              <>
+                <WavesIcon className="size-3 text-cyan-500" />
+                <span>Gợn Sóng</span>
+              </>
+            )}
+          </Button>
+
+          {/* Add Koi Button */}
+          <Button
+            type="button"
+            onClick={() => pondRef.current?.addKoi()}
             variant="outline"
             size="sm"
-            className="rounded-full gap-1.5 text-[11px] font-semibold h-8 border-border/40 hover:bg-muted/50 cursor-pointer px-3.5"
+            className="rounded-full h-7 text-[11px] font-semibold gap-1 border-border/40 hover:bg-muted/50 cursor-pointer px-2.5"
+            title="Thêm một chú cá Koi vào hồ"
           >
-            <RefreshCwIcon className="size-3" />
-            <span>Đổi Màu Sóng</span>
+            <PlusIcon className="size-3 text-emerald-500" />
+            <span className="hidden sm:inline">Thêm Cá</span>
           </Button>
+
+          {/* Change Theme Button */}
+          <Button
+            type="button"
+            onClick={handleCycleTheme}
+            variant="outline"
+            size="sm"
+            className="rounded-full h-7 text-[11px] font-semibold gap-1 border-border/40 hover:bg-muted/50 cursor-pointer px-2.5"
+            title="Đổi cảnh sắc nước hồ"
+          >
+            <RefreshCwIcon className="size-3 text-amber-500" />
+            <span className="hidden sm:inline">Cảnh Sắc</span>
+          </Button>
+
+          {/* Mokugyo Position Selector Popover */}
+          <Popover open={posPopoverOpen} onOpenChange={setPosPopoverOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={cn(
+                  "rounded-full h-7 px-2.5 text-[11px] font-semibold gap-1 border-border/40 hover:bg-muted/50 cursor-pointer",
+                  mokugyoPos !== "hidden" && "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-300"
+                )}
+                title="Chọn vị trí đặt Mõ Gỗ trên hồ cá"
+              >
+                <LayoutGridIcon className="size-3 text-amber-500" />
+                <span className="hidden sm:inline">Vị Trí Mõ</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              sideOffset={8}
+              className="w-72 p-3 rounded-2xl bg-background/95 dark:bg-zinc-950/95 border border-amber-500/30 backdrop-blur-2xl shadow-2xl z-50 flex flex-col gap-2"
+            >
+              <div className="flex items-center justify-between pb-1.5 border-b border-border/40">
+                <div className="flex items-center gap-1.5">
+                  <SparklesIcon className="size-3.5 text-amber-500" />
+                  <h4 className="text-xs font-bold text-foreground">Vị Trí Mõ Gỗ</h4>
+                </div>
+                <span className="text-[10px] text-muted-foreground">Chọn điểm đặt</span>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                {POSITION_OPTIONS.map((pos) => {
+                  const isSelected = mokugyoPos === pos.id;
+                  return (
+                    <button
+                      key={pos.id}
+                      type="button"
+                      onClick={() => {
+                        setMokugyoPos(pos.id);
+                        setPosPopoverOpen(false);
+                      }}
+                      className={cn(
+                        "flex items-center justify-between p-2 rounded-xl text-left transition-all cursor-pointer",
+                        isSelected
+                          ? "bg-amber-500/15 border border-amber-500/40 text-amber-900 dark:text-amber-200"
+                          : "hover:bg-muted/50 text-foreground border border-transparent"
+                      )}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-base leading-none">{pos.icon}</span>
+                        <div className="flex flex-col">
+                          <span className="text-xs font-bold">{pos.label}</span>
+                          <span className="text-[10px] text-muted-foreground line-clamp-1">{pos.desc}</span>
+                        </div>
+                      </div>
+                      {isSelected && <CheckIcon className="size-4 text-amber-500 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
 
-      {/* Main Interactive Workspace (Canvas + Singing Bowl Modal Overlay) */}
-      <div ref={containerRef} className="flex-1 min-h-0 rounded-3xl sm:rounded-[2.25rem] border border-emerald-500/15 glass-surface relative overflow-hidden flex flex-col items-center justify-center shadow-xs backdrop-blur-3xl">
-        {/* Kinetic Canvas */}
-        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full cursor-crosshair touch-none" />
+      {/* Main Kinetic Zen Workspace (Koi Pond Canvas + Mokugyo Wooden Fish) */}
+      <div className="flex-1 min-h-0 rounded-3xl sm:rounded-[2.25rem] border border-emerald-500/15 glass-surface relative overflow-hidden flex flex-col items-center justify-center shadow-xs backdrop-blur-3xl">
+        {/* Full 60FPS Continuous Koi Pond Canvas */}
+        <KoiPondCanvas
+          ref={pondRef}
+          theme={theme}
+          interactiveMode={interactiveMode}
+          onFoodConsumed={handleFoodConsumed}
+          className="absolute inset-0 w-full h-full"
+        />
 
-        {/* Center Tibetan Singing Bowl Interactive Module */}
-        <div className="relative z-10 flex flex-col items-center gap-4 p-6 bg-background/40 dark:bg-black/30 border border-border/30 backdrop-blur-2xl rounded-3xl max-w-sm text-center shadow-lg">
-          <div className="relative">
-            {/* Glowing Ring when bowl is struck */}
-            <div
-              className={cn(
-                "absolute -inset-4 rounded-full blur-xl transition-all duration-700 pointer-events-none",
-                bowlRinging
-                  ? "bg-amber-400/40 dark:bg-amber-500/30 scale-125 opacity-100"
-                  : "bg-transparent opacity-0 scale-90"
-              )}
+        {/* Positioned Mokugyo Wooden Fish Component */}
+        {mokugyoPos !== "hidden" && (
+          <div className={cn("pointer-events-auto", getPositionClasses())}>
+            <WoodenFishModal
+              onStrike={handleMokugyoStrike}
+              compact={mokugyoPos !== "center"}
             />
-
-            <button
-              type="button"
-              onClick={handleStrikeBowl}
-              className={cn(
-                "size-28 sm:size-32 rounded-full border-2 border-amber-500/40 bg-gradient-to-tr from-amber-500/20 via-orange-500/15 to-yellow-400/20 flex flex-col items-center justify-center text-amber-600 dark:text-amber-300 shadow-md transition-all duration-300 hover:scale-105 cursor-pointer touch-manipulation",
-                bowlRinging && "scale-110 border-amber-400 shadow-[0_0_30px_rgba(245,158,11,0.5)]"
-              )}
-              title="Chạm để gõ thố xoay Tây Tạng"
-            >
-              <DiscIcon className={cn("size-10 sm:size-12 transition-transform duration-700", bowlRinging && "rotate-180 scale-110 text-amber-400")} />
-              <span className="text-[10px] font-bold tracking-wider uppercase mt-1">
-                Gõ Thố Xoay
-              </span>
-            </button>
           </div>
+        )}
 
-          <div className="flex flex-col gap-1">
-            <h4 className="text-sm font-bold text-foreground">Thố Xoay Tĩnh Tâm (432Hz)</h4>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Chạm vào thố xoay để phát ra tần số âm thanh 432Hz giúp xoa dịu hệ thần kinh và làm dịu áp lực tức thì.
-            </p>
-          </div>
-
-          {/* Quick Natural Soundscape Switchers */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2 border-t border-border/30 w-full">
-            {[
-              { id: "rain", label: "Mưa Rào", emoji: "🌧️" },
-              { id: "waves", label: "Sóng Biển", emoji: "🌊" },
-              { id: "bamboo", label: "Suối Tre", emoji: "🎋" },
-              { id: "forest", label: "Gió Rừng", emoji: "🌲" },
-            ].map((snd) => {
-              const isPlaying = activeTrack === snd.id;
-              return (
-                <button
-                  key={snd.id}
-                  type="button"
-                  onClick={() => handleToggleSound(snd.id)}
-                  className={cn(
-                    "px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition-all duration-200 cursor-pointer",
-                    isPlaying
-                      ? "bg-emerald-500 text-white border-emerald-400 shadow-xs"
-                      : "bg-background/60 border-border/40 text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                  )}
-                >
-                  <span>{snd.emoji}</span>
-                  <span>{snd.label}</span>
-                </button>
-              );
-            })}
+        {/* Bottom Food Counter Badge Only */}
+        <div className="absolute bottom-3 left-3 sm:left-6 z-10 pointer-events-none">
+          <div className="pointer-events-auto flex items-center gap-1.5 px-3 py-1 rounded-full bg-background/80 dark:bg-black/70 border border-border/30 backdrop-blur-xl text-[11px] font-medium text-muted-foreground shadow-sm">
+            <span className="text-amber-500 font-bold">🍞 {foodFedCount}</span>
+            <span>viên thức ăn đã cho</span>
           </div>
         </div>
       </div>
