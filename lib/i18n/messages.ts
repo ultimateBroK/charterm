@@ -1177,9 +1177,9 @@ const en: Messages = {
     tgShowTotalAccountPnl: "Show Total Account P/L",
   },
   overview: {
-    title: "Command desk",
+    title: "Market Hub",
     description:
-      "Live dashboard · Quotes, sessions, calendar, and technicals.",
+      "Realtime market overview, active sessions, and economic events.",
     loading: "Loading desk snapshot…",
     watchlistTitle: "Market board",
     watchlistDesc: "H1 · focus pair",
@@ -1189,7 +1189,7 @@ const en: Messages = {
     sessionsTitle: "Sessions",
     sessionsDesc: "UTC · Silver Bullet",
     loadingSession: "Loading session clock…",
-    calendarTitle: "Economic calendar",
+    calendarTitle: "Economic Calendar",
     calendarUpcoming: "Upcoming events",
     calendarEmpty: "No upcoming events",
     highImpactCount: "{n} High Impact",
@@ -1252,8 +1252,8 @@ const en: Messages = {
     sbNow: "SB · now",
   },
   watchlist: {
-    title: "Watchlist",
-    description: "Major currency watchlist · H1 · Server synced.",
+    title: "Market Watchlist",
+    description: "Track live price action for major forex pairs and commodities.",
     editSymbols: "Edit symbols",
     saveWatchlist: "Save watchlist",
     loadFailed: "Could not load watchlist",
@@ -1288,9 +1288,9 @@ const en: Messages = {
     diagonal: "self",
   },
   calendar: {
-    title: "Economic calendar",
+    title: "Economic Calendar",
     description:
-      "Forex Factory & FXEmpire · Actual / Forecast / Previous · UTC & UTC+7",
+      "Key macroeconomic releases and financial events.",
     next24h: "Next 24h",
     today: "Today",
     tomorrow: "Tomorrow",
@@ -1347,9 +1347,9 @@ const en: Messages = {
     surprise: "vs F",
   },
   sessions: {
-    title: "Sessions & killzones",
+    title: "Trading Sessions & Killzones",
     description:
-      "24h global trading session map with dual UTC & UTC+7 clocks, killzones, and ICT Silver Bullet windows.",
+      "Global trading session hours and key ICT liquidity windows.",
     error: "Session error",
     loading: "Loading sessions…",
     sessionsCard: "Sessions",
@@ -1950,8 +1950,8 @@ const vi: Messages = {
     tgShowTotalAccountPnl: "Hiển thị Tổng P/L tài khoản khi đóng lệnh",
   },
   overview: {
-    title: "Command desk",
-    description: "Bảng điều khiển realtime · Phiên · Lịch · Kỹ thuật",
+    title: "Trung tâm thị trường",
+    description: "Tổng quan thị trường, phiên giao dịch và lịch kinh tế thời gian thực.",
     loading: "Đang tải snapshot desk…",
     watchlistTitle: "Bảng thị trường",
     watchlistDesc: "H1 · cặp ưu tiên",
@@ -1961,7 +1961,7 @@ const vi: Messages = {
     sessionsTitle: "Phiên",
     sessionsDesc: "UTC · Silver Bullet",
     loadingSession: "Đang tải đồng hồ phiên…",
-    calendarTitle: "Lịch · 24 giờ",
+    calendarTitle: "Lịch kinh tế",
     calendarUpcoming: "Sắp tới",
     calendarEmpty: "Không có sự kiện trong cửa sổ này.",
     highImpactCount: "{n} tin high impact",
@@ -2024,8 +2024,8 @@ const vi: Messages = {
     sbNow: "SB · đang diễn ra",
   },
   watchlist: {
-    title: "Danh mục",
-    description: "Danh mục cặp tiền chính · H1 · Đồng bộ máy chủ",
+    title: "Danh mục theo dõi",
+    description: "Theo dõi biến động giá các cặp tiền tệ và hàng hóa chính.",
     editSymbols: "Sửa cặp tiền",
     saveWatchlist: "Lưu danh mục",
     loadFailed: "Không tải được danh mục",
@@ -2062,7 +2062,7 @@ const vi: Messages = {
   calendar: {
     title: "Lịch kinh tế",
     description:
-      "Forex Factory & FXEmpire · Actual / Forecast / Previous · UTC & UTC+7",
+      "Lịch tin tức kinh tế và sự kiện tài chính quan trọng trong ngày.",
     next24h: "24h tới",
     today: "Hôm nay",
     tomorrow: "Ngày mai",
@@ -2119,9 +2119,9 @@ const vi: Messages = {
     surprise: "vs F",
   },
   sessions: {
-    title: "Phiên & killzone",
+    title: "Phiên giao dịch & Killzones",
     description:
-      "Bản đồ 24h UTC · đồng hồ kép · tiến độ · SB theo America/New_York.",
+      "Khung giờ mở cửa các phiên giao dịch thế giới và vùng thanh khoản ICT.",
     error: "Lỗi phiên",
     loading: "Đang tải phiên…",
     sessionsCard: "Phiên",
