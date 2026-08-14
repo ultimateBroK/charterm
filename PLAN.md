@@ -1,126 +1,152 @@
-# Kế hoạch & Trạng thái: Chart Lab — Research Desk (assistant-ui + tool-ui + DeepSeek V4 Flash)
+# Kế hoạch & Trạng thái: Chart Lab — Research Desk (assistant-ui + tool-ui + Multi-Provider AI)
 
-> **Trạng thái:** Implemented Full Research Desk + Chat Lab MVP (Production Ready) · + Philosophy & Weekly Recap  
-> **Ngày cập nhật:** 2026-08-01  
-> **Repo:** `chat-test` (Next.js 16 + assistant-ui + Multi-Provider AI + Gate TradFi/Dukascopy + Drizzle SQLite + MinerU OCR)
+> **Trạng thái:** Production Ready (Research Desk + AI Chat + MT5 Bridge + Telegram Automation + Zen Wellness)  
+> **Ngày cập nhật:** 2026-08-14  
+> **Repo:** `chat-test` (Next.js 16 + Bun + assistant-ui + Multi-Provider AI + 16 AI Tools + MT5 Webhook + Telegram Bot + Drizzle SQLite + MinerU OCR)
 
 ---
 
 ## 1. Mục tiêu hệ thống
 
-**Chart Lab — Research Desk** kết hợp giữa **Research Desk** cá nhân không dựa vào LLM và **Trợ lý AI Chat** chuyên sâu về Forex:
+**Chart Lab — Research Desk** là một nền tảng nghiên cứu thị trường tài chính và hỗ trợ giao dịch toàn diện:
 
-1. **Desk lean** — Xem OHLC snapshot, TradingView charts, lịch kinh tế, phiên giao dịch FX (UTC), ICT killzones (**America/New_York**), Silver Bullet, và phân tích SMC trực tiếp từ API (`GET /api/desk/*`) không cần qua LLM.
-2. **Chat UI** — Trợ lý AI hội thoại ngôn ngữ tự nhiên tích hợp `@assistant-ui/react`, `@assistant-ui/react-ai-sdk` và Generative UI (`@tool-ui/*`).
-3. **Backend model:** DeepSeek **V4 Flash** (`deepseek-v4-flash`) với chế độ `thinking: ON` và `reasoningEffort: max`.
-4. **Nguồn dữ liệu:** Dukascopy OHLC (mặc định) hoặc Gate TradFi; Economic Calendar (Forex Factory / FXEmpire); Open-Meteo (thời tiết).
-5. **Môi trường Python:** Sử dụng **Pixi** (`pixi.toml`) cho các script thu thập tin tức Python (`scripts/fetch_forex_news.py`).
+1. **Desk lean & Direct APIs** — Xem biểu đồ nến TradingView, snapshot tỷ giá, lịch kinh tế, phiên Forex (UTC), ICT Killzones (New York), Silver Bullet, cấu trúc SMC, dự báo xu hướng trực tiếp từ API (`GET /api/desk/*`) với hiệu năng cao, không bắt buộc qua LLM.
+2. **Chat UI & Gen UI** — Trợ lý AI hội thoại tiếng Việt thông minh với `@assistant-ui/react`, `@assistant-ui/react-ai-sdk` và Generative UI components (`@tool-ui/*`), trang bị 16 công cụ phân tích & quản trị rủi ro chuyên sâu.
+3. **Multi-Provider AI** — Hỗ trợ linh hoạt DeepSeek (`deepseek-v4-flash`), OpenAI (`gpt-4o-mini`), Google Gemini (`gemini-3.6-flash`), và Custom Endpoints với fallback chain tự động.
+4. **MT5 Bridge & Telegram Automation** — Tích hợp hai chiều với MetaTrader 5 qua Webhooks và hệ thống bot Telegram thông minh (bắn tín hiệu, gửi chart, theo dõi tăng trưởng tài khoản).
+5. **Trading Psychology & Wellness** — Tích hợp Zen Garden với đồng hồ Pomodoro, bài tập hít thở 4-7-8 và âm thanh thiên nhiên giúp trader ổn định tâm lý và giữ kỷ luật.
+6. **Môi trường chuẩn hóa** — Sử dụng **Bun** cho TypeScript/JavaScript và **Pixi** cho các tác vụ Python (`pixi.toml`).
 
 ---
 
-## 2. Lộ trình & Trạng thái triển khai
+## 2. Lộ trình & Tiến độ Triển khai Chi tiết
 
 ### Phase 0 — Môi trường & Scaffold (Hoàn thành)
-- [x] Node 20+ / Bun + Pixi (quản lý Python environment `pixi.toml`)
-- [x] Scaffold Next.js 16 App Router + Tailwind CSS 4 + shadcn UI
-- [x] `@ai-sdk/deepseek` integration với model `deepseek-v4-flash`
-- [x] Dual-theme (Dark AMOLED / Light Cool paper) + Liquid Glass UI tokens
+- [x] Node 20+ / Bun + Pixi (quản lý Python environment `pixi.toml`).
+- [x] Scaffold Next.js 16 App Router + Tailwind CSS 4 + shadcn UI.
+- [x] `@ai-sdk/deepseek`, `@ai-sdk/openai`, `@ai-sdk/react` integration.
+- [x] Dual-theme (Dark AMOLED / Light Cool paper) + Liquid Glass UI tokens.
 
-### Phase 1 — Forex Domain & Tools (Hoàn thành)
-- [x] Registered 10 Tools AI: `analyze_forex`, `compare_forex`, `economic_calendar`, `forex_session`, `forex_smc`, `forex_full`, `forex_correlation`, `forex_web_analysis`, `show_plan`, `get_weather`
-- [x] Domain indicators: Fibonacci Auto TF pivots, AIO pattern S/R, EMA 21/34/89
-- [x] ICT Killzones (America/New_York DST-aware) & Silver Bullet windows
-
-### Phase 5 — Extended Tools, Multi-Provider & Image Parsing (Hoàn thành)
-- [x] Tool mới `forex_web_analysis` — phân tích tin tức web từ 13 analysis portals + 7 hot news sources (Kitco, Dukascopy, DailyForex, Fastbull, Investing.com...)
-- [x] Tool mới `show_plan` — hiển thị luồng xử lý / kế hoạch trước khi gọi tool phức hợp
-- [x] **Multi-Provider AI**: hỗ trợ DeepSeek, OpenAI, Google Gemini, Custom endpoint với client API key per-request
-- [x] **Fallback chain**: auto-retry qua DeepSeek → OpenAI → Google khi provider chính lỗi
-- [x] **MinerU OCR**: tự động trích xuất nội dung từ ảnh MT4/MT5 đính kèm (`lib/ocr/mineru.ts`)
-- [x] **MT5 DST detection**: tự động phát hiện mùa hè/đông, inject offset EET/EEST vào system context
-- [x] **System Prompt v2**: thêm routing matrix đầy đủ, anti-hallucination rules, output format rules (Mermaid, table, code block tags)
+### Phase 1 — Forex Domain & Foundation Tools (Hoàn thành)
+- [x] 10 AI Tools nền tảng: `analyze_forex`, `compare_forex`, `economic_calendar`, `forex_session`, `forex_smc`, `forex_full`, `forex_correlation`, `forex_web_analysis`, `show_plan`, `get_weather`.
+- [x] Chỉ báo kỹ thuật: Fibonacci Auto TF pivots, AIO pattern S/R, EMA 21/34/89.
+- [x] ICT Killzones (America/New_York DST-aware) & Silver Bullet windows.
 
 ### Phase 2 — Research Desk Navigation & Pages (Hoàn thành)
-- [x] `DashboardShell` & responsive topbar/bottomnav với Dual Clock (UTC / UTC+7)
-- [x] Routes: Overview (`/`), Watchlist (`/watchlist`), Analyze (`/analyze`), Backtest (`/backtest`), Correlation (`/correlation`), Calendar (`/calendar`), Sessions (`/sessions`), Chat (`/chat`), Canvas (`/canvas`), Notebook (`/notebook`)
-- [x] Analyze presets: **Clean**, **Trend** (EMA21 + S/R), **SMC**
-- [x] AI Signal Card via `POST /api/desk/interpret`
+- [x] `DashboardShell` & responsive topbar/bottomnav với Dual Clock (UTC / UTC+7).
+- [x] Các trang cốt lõi: Overview (`/`), Watchlist (`/watchlist`), Analyze (`/analyze`), Backtest (`/backtest`), Correlation (`/correlation`), Calendar (`/calendar`), Sessions (`/sessions`), Chat (`/chat`), Canvas (`/canvas`), Notebook (`/notebook`).
+- [x] Analyze presets: **Clean**, **Trend** (EMA21 + S/R), **SMC**.
+- [x] AI Signal Card via `POST /api/desk/interpret`.
 
 ### Phase 3 — Database & Branding (Hoàn thành)
 - [x] Drizzle ORM + `node:sqlite` (`data/chat-lab.sqlite`):
   - `user_preferences` (theme, brandId, data source)
   - `watchlist_items` (custom order, symbols)
   - `chat_sessions` & `chat_messages` (lịch sử trò chuyện)
-  - `backtest_runs` & `kv` (Key-Value persistence)
-- [x] Suppress experimental SQLite warnings (`lib/db/suppress-sqlite-warning.ts`)
-- [x] Brand Presets: 6 logo/brand options (`chat-lab`, `fx-desk`, `gridline`, `pulse-room`, `verdant`, `vertex-lab`)
-- [x] Packaging CLI scripts (`bun run package:check`, `bun run package:brand`, `bun run package:dist`)
+  - `backtest_runs` (kết quả kiểm thử chiến lược)
+  - `kv` (Key-Value persistence cho snapshot & cache)
+- [x] Brand Presets: 6 logo/brand options (`chat-lab`, `fx-desk`, `gridline`, `pulse-room`, `verdant`, `vertex-lab`).
+- [x] Packaging CLI scripts (`bun run package:check`, `bun run package:brand`, `bun run package:dist`).
 
-### Phase 4 — Testing & Packaging (Hoàn thành)
-- [x] Suite unit & integration test (`bun test`, `bun run test:forex`, `bun run test:gate`)
-- [x] Live tool smoke testing (`scripts/forex-tool-smoke.mts`)
-- [x] Dockerization (`Dockerfile` multi-stage build)
+### Phase 4 — Multi-Provider, OCR & System Prompt v2 (Hoàn thành)
+- [x] Multi-Provider AI (DeepSeek, OpenAI, Google Gemini, Custom) với fallback chain tự động.
+- [x] MinerU OCR: tự động trích xuất nội dung bảng lệnh MT4/MT5 từ ảnh đính kèm.
+- [x] MT5 DST Detection tự động điều chỉnh offset múi giờ EET/EEST.
+- [x] System Prompt v2: Top-Down Multi-Timeframe analysis (H1 ➔ M15 ➔ M5), explicit TF tagging, anti-hallucination rules.
+
+### Phase 5 — Extended Risk & Trade Analytics Suite (Hoàn thành)
+- [x] Tool mới `calculate_position_size` — tính toán lot size và quản trị vốn.
+- [x] Tool mới `evaluate_plan` — chấm điểm và đánh giá tính khả thi kế hoạch giao dịch.
+- [x] Tool mới `export_trade_journal` — xuất nhật ký lệnh định dạng Markdown/JSON.
+- [x] Tool mới `forex_forecast` — dự báo kịch bản phân kỳ và xu hướng đa khung.
+- [x] Tool mới `get_risk_exposure` — đo lường rủi ro tổng thể danh mục mở.
+- [x] Tool mới `get_trade_analytics` — báo cáo phân tích hiệu suất và tâm lý giao dịch.
+
+### Phase 6 — MT5 Bridge & Telegram Automation (Hoàn thành)
+- [x] MT5 Webhook receiver (`/api/mt5/webhook`) và Account Monitor (`/api/mt5/account`).
+- [x] Trang giám sát lệnh MT5 Live Dashboard (`/mt5`).
+- [x] Live Ticks endpoint (`/api/desk/live-ticks`).
+- [x] Telegram Bot Suite (`grammy`):
+  - Dispatch Signal (`/api/telegram/dispatch-signal`)
+  - Direct Positions (`/api/telegram/send-direct-positions`)
+  - Account Snapshot & Charts (`/api/telegram/send-account-snapshot`, `/test-chart`)
+  - Account Growth Reports (`/api/telegram/send-account-growth`)
+
+### Phase 7 — Educational Academy, Blog & Aesthetic Modes (Hoàn thành)
+- [x] Chuyên trang **Trading Academy** (`/academy` và `/academy/[slug]`) với hệ thống bài học tương tác.
+- [x] Chuyên trang **Trading Blog** (`/blog` và `/blog/[slug]`) xuất bản nhận định thị trường.
+- [x] **Zen Garden & Wellness** (`/zen`): Focus timer, soundscape audio generator, bài tập thở 4-7-8.
+- [x] **Mirror's Edge Mode** (`/mirrors-edge`): Theme giao diện Cyberpunk high-adrenaline.
+
+### Phase 8 — PWA Offline Resilience & Localization (Hoàn thành)
+- [x] Service Worker PWA registration (`components/pwa-register.tsx`, `app/offline`).
+- [x] Hệ thống đa ngôn ngữ / i18n localization (`lib/i18n`).
 
 ---
 
-## 3. Kiến trúc hệ thống
+## 3. Kiến trúc Tổng thể Hệ thống
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│ Browser (DashboardShell · DualClock UTC/UTC+7 · Liquid Glass)   │
-│ ├─ Desk Pages (/ · /watchlist · /analyze · /backtest · …)       │
-│ │    GET /api/desk/* → lib/desk → lib/forex (14 endpoints)      │
-│ │    POST /api/desk/interpret → AI Educational Signal            │
-│ └─ /chat ChatWorkspace · labToolkit · AssistantRuntime          │
-└────────────────────────────────┬────────────────────────────────┘
-                                 │ POST /api/chat
-┌────────────────────────────────▼────────────────────────────────┐
-│ Next.js Route Handler                                           │
-│ Multi-Provider: DeepSeek | OpenAI | Google | Custom             │
-│ Fallback chain + MinerU OCR (ảnh MT4/MT5) + MT5 DST inject     │
-│ tools: analyze_forex | compare_forex | economic_calendar        │
-│        forex_session | forex_smc | forex_full | correlation     │
-│        forex_web_analysis | show_plan | get_weather (10 tools)  │
-└───────────────┬──────────────────┬──────────────────┬───────────┘
-                │                  │                  │
-         Dukascopy / Gate    Calendar feed        Open-Meteo
-         (.cache/forex/…)    (.cache/…)        Web portals (MinerU)
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ Browser (DashboardShell · DualClock UTC/UTC+7 · Liquid Glass Tokens)        │
+│ ├─ Desk Pages: Overview · Watchlist · Analyze · Backtest · Corr · Calendar │
+│ │              Sessions · Forecast · MT5 · Academy · Blog · Zen · Canvas    │
+│ │   GET /api/desk/*   → lib/desk → lib/forex                                │
+│ │   POST /api/desk/interpret → AI Educational Signal                         │
+│ │   POST /api/mt5/*   → Webhook & Account Tracker                           │
+│ └─ /chat  ChatWorkspace · AssistantRuntime · Generative Tool-UI             │
+└──────────────────────────────────────┬──────────────────────────────────────┘
+                                       │ POST /api/chat
+┌──────────────────────────────────────▼──────────────────────────────────────┐
+│ Next.js Route Handler (app/api/chat/route.ts)                               │
+│ Multi-Provider Router: DeepSeek | OpenAI | Google Gemini | Custom           │
+│ Auto Fallback Chain + MinerU OCR Image Parsing + MT5 DST Time Offset        │
+│                                                                             │
+│ 16 AI Tools Suite:                                                          │
+│ ├─ Market & TA: analyze_forex, compare_forex, forex_correlation, weather   │
+│ ├─ Timing & ICT: forex_session, forex_smc, forex_full, economic_calendar    │
+│ ├─ News & Intelligence: forex_web_analysis, show_plan, forex_forecast       │
+│ └─ Risk & Journal: calculate_position_size, evaluate_plan, get_risk_exposure│
+│                    get_trade_analytics, export_trade_journal                │
+└──────────────────┬───────────────────────┬───────────────────┬──────────────┘
+                   │                       │                   │
+            Gate / Dukascopy         Forex Factory       Telegram Bot
+            Live Ticks Engine       Web Portals (OCR)   MT5 EA Webhook
 ```
 
 ---
 
-## 4. Quản lý Môi trường & Scripts
+## 4. Scripts & Môi trường Vận hành
 
-### Node.js / Next.js
+### Bun (TypeScript / JavaScript)
 ```bash
-bun dev                  # Dev server (0.0.0.0:3000)
-bun run build            # Production build
-bun run typecheck        # TypeScript typecheck
-bun test                 # Full unit tests
-bun run test:forex       # Forex domain tests
-bun run test:gate        # Gate TradFi provider tests
-bun run db:clean         # Reset SQLite & re-seed XAUUSD watchlist
-bun run seed:forex       # Seed OHLC history
-bun run package:brand    # List 6 logo/brand presets
-bun run package:check    # Brand + model + path hygiene
-bun run package:dist     # Dist build + product metadata
+bun dev              # Chạy Next.js dev server
+bun run build        # Build production bundle
+bun run typecheck    # Kiểm tra TypeScript type safety
+bun test             # Chạy toàn bộ unit & integration tests
+bun run test:forex   # Chạy test suite riêng cho domain Forex
+bun run db:clean     # Dọn dẹp & khởi tạo lại SQLite database
+bun run package:dist # Tạo gói đóng gói sản phẩm hoàn chỉnh
 ```
 
-### Python (Pixi Manager)
+### Pixi (Python Manager)
 ```bash
-pixi run python scripts/fetch_forex_news.py   # Script cào tin tức forex
+pixi run python scripts/fetch_forex_news.py   # Script cào tin tức tự động
 ```
 
 ---
 
-## 5. Tài liệu liên quan
+## 5. Danh mục Tài liệu
 
 - [`README.md`](./README.md) — Hướng dẫn cài đặt & tổng quan stack
-- [`docs/README.md`](./docs/README.md) — Mục lục tài liệu tổng quan
+- [`docs/README.md`](./docs/README.md) — Mục lục tài liệu toàn diện
 - [`docs/1-user-guide/overview.md`](./docs/1-user-guide/overview.md) — Hướng dẫn sử dụng Research Desk
-- [`docs/1-user-guide/prompts.md`](./docs/1-user-guide/prompts.md) — Thư viện Prompt & Hướng dẫn hỏi AI
+- [`docs/1-user-guide/mt5-telegram.md`](./docs/1-user-guide/mt5-telegram.md) — Hướng dẫn MT5 Webhook & Telegram Bot
+- [`docs/1-user-guide/zen-wellness.md`](./docs/1-user-guide/zen-wellness.md) — Hướng dẫn Zen Garden & Tâm lý giao dịch
+- [`docs/1-user-guide/prompts.md`](./docs/1-user-guide/prompts.md) — Thư viện Prompt & Công thức đặt câu hỏi
+- [`docs/1-user-guide/concepts.md`](./docs/1-user-guide/concepts.md) — Thuật ngữ Forex & ICT
 - [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md) — Đặc tả kiến trúc & Giao diện
-- [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) — Hợp đồng 10 AI tools & 14 Desk REST APIs
-- [`docs/2-architecture/database.md`](./docs/2-architecture/database.md) — Quản lý Database & Drizzle Schema
-- [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) — Quy trình phối hợp tools (A–G)
-- [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md) — Quản lý Brand, Packaging & Pixi
+- [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) — Hợp đồng 16 AI tools & Desk REST APIs
+- [`docs/2-architecture/database.md`](./docs/2-architecture/database.md) — Drizzle SQLite Schema & Persistence
+- [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) — Quy trình phối hợp Tools (A–J)
+- [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md) — Brand Presets, Pixi & Packaging
