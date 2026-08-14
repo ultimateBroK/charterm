@@ -49,26 +49,29 @@ function applyScope(
   }
 
   if (scope === "today") {
-    const start = startOfUtcDay(new Date(now)).getTime();
-    const end = start + 24 * 3600_000;
+    const utcStart = startOfUtcDay(new Date(now)).getTime();
+    // Cover full day from 00:00 UTC+7 to 24:00 UTC
+    const start = utcStart - 7 * 3600_000;
+    const end = utcStart + 24 * 3600_000 + 7 * 3600_000;
     return {
       events: events.filter((e) => {
         const t = new Date(e.at).getTime();
         return t >= start && t < end;
       }),
-      scopeLabel: "today(UTC)",
+      scopeLabel: "today",
     };
   }
 
   if (scope === "tomorrow") {
-    const start = startOfUtcDay(new Date(now)).getTime() + 24 * 3600_000;
-    const end = start + 24 * 3600_000;
+    const utcStart = startOfUtcDay(new Date(now)).getTime() + 24 * 3600_000;
+    const start = utcStart - 7 * 3600_000;
+    const end = utcStart + 24 * 3600_000 + 7 * 3600_000;
     return {
       events: events.filter((e) => {
         const t = new Date(e.at).getTime();
         return t >= start && t < end;
       }),
-      scopeLabel: "tomorrow(UTC)",
+      scopeLabel: "tomorrow",
     };
   }
 
@@ -115,8 +118,8 @@ export async function buildDeskCalendar(options?: {
   source?: "forexfactory" | "fxempire";
   bypassCache?: boolean;
 }): Promise<DeskCalendarResponse> {
-  const scope = options?.scope ?? "next_24h";
-  const limit = options?.limit ?? 40;
+  const scope = options?.scope ?? "week";
+  const limit = options?.limit ?? 60;
   const preferredSource = options?.source ?? "forexfactory";
   const week = await fetchEconomicCalendar({
     preferredSource,

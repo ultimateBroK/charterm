@@ -28,7 +28,7 @@ import { PageHeader } from "./page-header";
 
 export function CalendarPage() {
   const { t } = useI18n();
-  const [scope, setScope] = useState<DeskCalendarScope>("next_24h");
+  const [scope, setScope] = useState<DeskCalendarScope>("today");
   const [source, setSource] = useState<"forexfactory" | "fxempire">("forexfactory");
   // Default: Med + High
   const [impacts, setImpacts] = useState(createDefaultImpactFilter);
@@ -37,7 +37,7 @@ export function CalendarPage() {
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   const { data, error, loading, refetch } = useDeskFetch<DeskCalendarResponse>(
-    `/api/desk/calendar?scope=${scope}&source=${source}&limit=100`,
+    `/api/desk/calendar?scope=${scope}&source=${source}&limit=120`,
   );
 
   useEffect(() => {
@@ -46,14 +46,7 @@ export function CalendarPage() {
     return () => clearInterval(id);
   }, []);
 
-  // Reset filters to defaults when changing scope
-  useEffect(() => {
-    setCcySelected(createDefaultCurrencySet());
-    setImpacts(createDefaultImpactFilter());
-  }, [scope]);
-
   const scopes: { id: DeskCalendarScope; label: string }[] = [
-    { id: "next_24h", label: t.calendar.next24h },
     { id: "today", label: t.calendar.today },
     { id: "tomorrow", label: t.calendar.tomorrow },
     { id: "upcoming_high", label: t.calendar.highImpact },

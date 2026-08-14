@@ -782,7 +782,7 @@ export function CalendarTimeline({
   nowMs: number;
   emptyLabel: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const groups = useMemo(() => {
     const map = new Map<string, Enriched[]>();
     for (const e of events) {
@@ -801,9 +801,16 @@ export function CalendarTimeline({
 
   if (events.length === 0) {
     return (
-      <p className="px-1 py-10 text-center text-sm text-muted-foreground">
-        {emptyLabel}
-      </p>
+      <div className="glass-surface rounded-2xl px-4 py-12 text-center">
+        <p className="text-sm font-semibold text-foreground">
+          {emptyLabel}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {locale === "vi"
+            ? "Không có sự kiện phù hợp trong phạm vi này. Bạn có thể chọn phạm vi Tuần (Week) hoặc bật thêm các bộ lọc."
+            : "No events matching the current filters. Try selecting 'Week' or enabling more currencies / impacts."}
+        </p>
+      </div>
     );
   }
 
