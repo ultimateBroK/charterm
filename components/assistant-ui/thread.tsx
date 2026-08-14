@@ -217,16 +217,34 @@ const Composer: FC = () => {
     const textToInsert = cmd.example ? `${cmd.example} ` : `${cmd.command} `;
     setLocalInput(textToInsert);
     try {
-      const textarea = document.querySelector(".aui-composer-input") as HTMLTextAreaElement | null;
-      if (textarea) {
-        textarea.value = textToInsert;
-        textarea.dispatchEvent(new Event("input", { bubbles: true }));
-        textarea.focus();
-      }
-      if ((aui as any).composer?.setText) {
+      if (typeof (aui as any).composer?.setText === "function") {
         (aui as any).composer.setText(textToInsert);
       }
-    } catch { /* ignore */ }
+      if (typeof (aui as any).thread?.composer === "function") {
+        try {
+          (aui as any).thread.composer().setText(textToInsert);
+        } catch { /* ignore */ }
+      }
+      const textarea = document.querySelector(".aui-composer-input") as HTMLTextAreaElement | null;
+      if (textarea) {
+        const nativeSetter = Object.getOwnPropertyDescriptor(
+          window.HTMLTextAreaElement.prototype,
+          "value",
+        )?.set;
+        if (nativeSetter) {
+          nativeSetter.call(textarea, textToInsert);
+        } else {
+          textarea.value = textToInsert;
+        }
+        textarea.dispatchEvent(new Event("input", { bubbles: true }));
+        textarea.dispatchEvent(new Event("change", { bubbles: true }));
+        textarea.focus();
+        const len = textToInsert.length;
+        textarea.setSelectionRange(len, len);
+      }
+    } catch {
+      /* ignore */
+    }
   };
 
   return (
@@ -234,7 +252,6 @@ const Composer: FC = () => {
       <SlashCommandMenu
         input={currentInput}
         onSelect={handleSelectSlashCommand}
-        onClose={() => setLocalInput("")}
       />
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div

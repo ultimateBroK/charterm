@@ -128,7 +128,9 @@ export function SlashCommandMenu({
 
   if (!isSlash || filtered.length === 0) return null;
 
-  const handleItemClick = (cmd: DeskSlashCommand) => {
+  const handleItemClick = (e: React.MouseEvent, cmd: DeskSlashCommand) => {
+    e.preventDefault();
+    e.stopPropagation();
     setDismissed(true);
     onSelect(cmd);
     onClose?.();
@@ -156,10 +158,13 @@ export function SlashCommandMenu({
                 itemRefs.current[idx] = el;
               }}
               type="button"
-              onClick={() => handleItemClick(cmd)}
+              onMouseDown={(e) => {
+                e.preventDefault(); // Prevents textarea from losing focus
+              }}
+              onClick={(e) => handleItemClick(e, cmd)}
               onMouseEnter={() => setSelectedIndex(idx)}
               className={cn(
-                "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors touch-manipulation cursor-pointer",
+                "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors touch-manipulation cursor-pointer select-none",
                 isSelected
                   ? "bg-primary-soft text-primary font-medium shadow-xs ring-1 ring-primary/20"
                   : "text-foreground hover:bg-muted/60",
