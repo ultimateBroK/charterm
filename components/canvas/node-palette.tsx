@@ -133,8 +133,8 @@ export function NodePalette({ className }: NodePaletteProps) {
   const loadTemplate = useCanvasStore((s) => s.loadTemplate);
 
   return (
-    <div className={cn("flex flex-col gap-4 p-3", className)}>
-      <div className="flex flex-col gap-2 rounded-2xl border border-border/40 bg-card/40 p-2.5 shadow-sm">
+    <div className={cn("flex flex-col gap-3 p-2.5", className)}>
+      <div className="glass-surface flex flex-col gap-2 rounded-2xl p-2.5 shadow-sm">
         <span className="px-1 text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground/70">
           {c.paletteBlocks}
         </span>
@@ -149,7 +149,7 @@ export function NodePalette({ className }: NodePaletteProps) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 rounded-2xl border border-border/40 bg-card/40 p-2.5 shadow-sm">
+      <div className="glass-surface flex flex-col gap-2 rounded-2xl p-2.5 shadow-sm">
         <span className="px-1 text-[10px] font-extrabold uppercase tracking-widest text-muted-foreground/70">
           {c.paletteTemplates}
         </span>
@@ -157,9 +157,9 @@ export function NodePalette({ className }: NodePaletteProps) {
           <button
             type="button"
             onClick={() => loadTemplate("flowchart")}
-            className="group flex w-full items-center gap-2.5 rounded-2xl border border-border/60 bg-muted/20 px-3 py-2 text-xs font-semibold text-foreground/90 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:shadow-md transition-all active:scale-[0.98]"
+            className="group flex w-full items-center gap-2.5 rounded-xl border border-border/40 bg-card/40 px-3 py-2 text-xs font-semibold text-foreground/90 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:shadow-xs transition-all active:scale-[0.98]"
           >
-            <div className="flex size-7 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-500 shrink-0">
+            <div className="flex size-7 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-500 shrink-0">
               <WorkflowIcon className="size-3.5" />
             </div>
             <span className="truncate font-medium">{c.tplFlowchart}</span>
@@ -167,9 +167,9 @@ export function NodePalette({ className }: NodePaletteProps) {
           <button
             type="button"
             onClick={() => loadTemplate("erd")}
-            className="group flex w-full items-center gap-2.5 rounded-2xl border border-border/60 bg-muted/20 px-3 py-2 text-xs font-semibold text-foreground/90 hover:border-blue-500/50 hover:bg-blue-500/10 hover:shadow-md transition-all active:scale-[0.98]"
+            className="group flex w-full items-center gap-2.5 rounded-xl border border-border/40 bg-card/40 px-3 py-2 text-xs font-semibold text-foreground/90 hover:border-blue-500/50 hover:bg-blue-500/10 hover:shadow-xs transition-all active:scale-[0.98]"
           >
-            <div className="flex size-7 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-500 shrink-0">
+            <div className="flex size-7 items-center justify-center rounded-lg border border-blue-500/20 bg-blue-500/10 text-blue-500 shrink-0">
               <GitForkIcon className="size-3.5" />
             </div>
             <span className="truncate font-medium">{c.tplErd}</span>
@@ -177,9 +177,9 @@ export function NodePalette({ className }: NodePaletteProps) {
           <button
             type="button"
             onClick={() => loadTemplate("mindmap")}
-            className="group flex w-full items-center gap-2.5 rounded-2xl border border-border/60 bg-muted/20 px-3 py-2 text-xs font-semibold text-foreground/90 hover:border-amber-500/50 hover:bg-amber-500/10 hover:shadow-md transition-all active:scale-[0.98]"
+            className="group flex w-full items-center gap-2.5 rounded-xl border border-border/40 bg-card/40 px-3 py-2 text-xs font-semibold text-foreground/90 hover:border-amber-500/50 hover:bg-amber-500/10 hover:shadow-xs transition-all active:scale-[0.98]"
           >
-            <div className="flex size-7 items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-500 shrink-0">
+            <div className="flex size-7 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-500 shrink-0">
               <BrainCircuitIcon className="size-3.5" />
             </div>
             <span className="truncate font-medium">{c.tplMindmap}</span>

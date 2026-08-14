@@ -43,9 +43,9 @@ const ToolbarButton: FC<ToolbarButtonProps> = memo(
       disabled={disabled}
       title={label}
       className={cn(
-        "flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1 text-[11px] font-semibold transition-all whitespace-nowrap",
-        "border border-border/70 bg-card/60 hover:bg-muted/70 disabled:opacity-30 disabled:cursor-not-allowed",
-        active && "bg-emerald-500/10 border-emerald-500/50 text-emerald-600 dark:text-emerald-400",
+        "flex shrink-0 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition-all whitespace-nowrap",
+        "border border-border/40 bg-card/40 hover:bg-muted/70 disabled:opacity-30 disabled:cursor-not-allowed",
+        active && "bg-emerald-500/15 border-emerald-500/40 text-emerald-500 font-bold shadow-xs",
         danger
           ? "hover:border-rose-500/40 hover:text-rose-500"
           : "text-muted-foreground hover:text-foreground",
@@ -146,7 +146,7 @@ export function CanvasToolbar({ className }: CanvasToolbarProps) {
   return (
     <div
       className={cn(
-        "flex flex-nowrap items-center gap-1 overflow-x-auto max-w-full scrollbar-none rounded-2xl border border-border/80 bg-card/95 p-1 shadow-xl backdrop-blur-md",
+        "glass-surface flex items-center gap-1.5 overflow-x-auto rounded-2xl p-1.5 shadow-lg",
         className,
       )}
     >

@@ -43,9 +43,9 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
       : 0;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
       {/* 1. Balance & Equity Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 flex flex-col justify-between">
+      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent p-4 sm:p-5 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -57,28 +57,35 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           </div>
           <div className="mt-2.5 flex items-baseline justify-between">
             <div>
-              <div className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+              <div className="text-2xl lg:text-3xl font-black font-mono tracking-tight text-foreground tabular-nums">
                 ${account.equity.toLocaleString("en-US", { minimumFractionDigits: 2 })}
               </div>
-              <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
+              <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-400">
                 <span>Equity</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-xs">
+        <div className="mt-3 flex items-center justify-between text-xs border-t border-border/30 pt-2">
           <span className="text-muted-foreground font-medium">{m.initialBalance}</span>
-          <span className="font-mono font-semibold text-foreground">
+          <span className="font-mono font-bold text-foreground">
             ${account.balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
           </span>
         </div>
 
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.03] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* 2. Floating P/L Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 flex flex-col justify-between">
+      <div
+        className={cn(
+          "glass-surface relative overflow-hidden rounded-2xl p-4 sm:p-5 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
+          isProfitable
+            ? "bg-gradient-to-br from-emerald-500/[0.14] via-emerald-500/[0.04] to-transparent"
+            : "bg-gradient-to-br from-rose-500/[0.14] via-rose-500/[0.04] to-transparent",
+        )}
+      >
         <div>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -100,7 +107,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           <div className="mt-2.5">
             <div
               className={cn(
-                "text-2xl lg:text-3xl font-extrabold tracking-tight",
+                "text-2xl lg:text-3xl font-black font-mono tracking-tight tabular-nums",
                 isProfitable ? "text-emerald-500" : "text-rose-500"
               )}
             >
@@ -124,7 +131,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-xs">
+        <div className="mt-3 flex items-center justify-between text-xs border-t border-border/30 pt-2">
           <span className="text-muted-foreground font-medium">{m.realized}</span>
           <span
             className={cn(
@@ -139,13 +146,13 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
         <div
           className={cn(
             "absolute -bottom-6 -right-6 size-24 rounded-full blur-3xl pointer-events-none",
-            isProfitable ? "bg-emerald-500/[0.03]" : "bg-rose-500/[0.03]"
+            isProfitable ? "bg-emerald-500/[0.08]" : "bg-rose-500/[0.08]"
           )}
         />
       </div>
 
       {/* 3. Free Margin Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 flex flex-col justify-between">
+      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500/[0.12] via-blue-500/[0.03] to-transparent p-4 sm:p-5 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -156,27 +163,34 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             </div>
           </div>
           <div className="mt-2.5">
-            <div className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+            <div className="text-2xl lg:text-3xl font-black font-mono tracking-tight text-foreground tabular-nums">
               ${account.freeMargin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </div>
-            <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-[11px] font-semibold text-blue-400">
+            <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-[11px] font-bold text-blue-400">
               <span>{freeMarginPercent.toFixed(1)}% Available</span>
             </div>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-xs">
+        <div className="mt-3 flex items-center justify-between text-xs border-t border-border/30 pt-2">
           <span className="text-muted-foreground font-medium">{m.usedMargin}</span>
-          <span className="font-mono font-semibold text-foreground">
+          <span className="font-mono font-bold text-foreground">
             ${account.margin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
           </span>
         </div>
 
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-blue-500/[0.03] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-blue-500/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* 4. Margin Level Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-5 shadow-xs transition-all duration-300 hover:border-border/80 hover:bg-card/60 flex flex-col justify-between">
+      <div
+        className={cn(
+          "glass-surface relative overflow-hidden rounded-2xl p-4 sm:p-5 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
+          isMarginSafe && "bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent",
+          isMarginWarning && "bg-gradient-to-br from-amber-500/[0.12] via-amber-500/[0.03] to-transparent",
+          isMarginDanger && "bg-gradient-to-br from-rose-500/[0.12] via-rose-500/[0.03] to-transparent",
+        )}
+      >
         <div>
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -200,7 +214,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           <div className="mt-2.5">
             <div
               className={cn(
-                "text-2xl lg:text-3xl font-extrabold tracking-tight",
+                "text-2xl lg:text-3xl font-black font-mono tracking-tight tabular-nums",
                 isMarginSafe && "text-emerald-500",
                 isMarginWarning && "text-amber-500",
                 isMarginDanger && "text-rose-500"
@@ -229,7 +243,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-col justify-center gap-1">
+        <div className="mt-3 flex flex-col justify-center gap-1 border-t border-border/30 pt-2">
           <div className="w-full bg-muted/60 rounded-full h-1.5 overflow-hidden">
             <div
               className={cn(
@@ -248,9 +262,9 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
         <div
           className={cn(
             "absolute -bottom-6 -right-6 size-24 rounded-full blur-3xl pointer-events-none",
-            isMarginSafe && "bg-emerald-500/[0.03]",
-            isMarginWarning && "bg-amber-500/[0.03]",
-            isMarginDanger && "bg-rose-500/[0.03]"
+            isMarginSafe && "bg-emerald-500/[0.08]",
+            isMarginWarning && "bg-amber-500/[0.08]",
+            isMarginDanger && "bg-rose-500/[0.08]"
           )}
         />
       </div>

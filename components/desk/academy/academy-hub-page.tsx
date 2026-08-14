@@ -64,7 +64,7 @@ export function AcademyHubPage() {
       </div>
 
       {/* Chapter grid */}
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         {ACADEMY_CHAPTERS.map((chapter, i) => {
           const Icon = chapterIcon(chapter.icon);
           const sectionCount = chapter.sections.length;
@@ -75,7 +75,7 @@ export function AcademyHubPage() {
           const card = (
             <Link
               href={`/academy/${chapter.slug}`}
-              className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/40 bg-card/60 p-3.5 backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-500/30 hover:shadow-lg hover:shadow-emerald-500/5 sm:p-4"
+              className="glass-surface group relative flex h-full flex-col overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring hover:-translate-y-0.5"
             >
               <div className="flex items-start gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 ring-1 ring-emerald-500/25 transition-transform duration-300 group-hover:scale-110">
@@ -117,7 +117,7 @@ export function AcademyHubPage() {
       </div>
 
       {/* How to use */}
-      <div className="rounded-2xl border border-border/40 bg-card/60 p-3.5 backdrop-blur-xl sm:p-4">
+      <div className="glass-surface rounded-2xl p-4 sm:p-5">
         <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-500/90">
           {pick({ en: "How to study", vi: "Cách học" })}
         </div>

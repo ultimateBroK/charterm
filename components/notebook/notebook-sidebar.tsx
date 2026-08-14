@@ -68,11 +68,11 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
     <aside
       style={style}
       className={cn(
-        "flex h-full flex-col rounded-2xl md:rounded-3xl border border-border/40 bg-card/85 backdrop-blur-md shadow-xs overflow-hidden",
+        "glass-surface flex h-full flex-col rounded-2xl md:rounded-3xl shadow-xs overflow-hidden",
         className,
       )}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-border/20 px-3.5 py-3 bg-card/60">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border/20 px-3.5 py-3 bg-card/40">
         <motion.button
           type="button"
           onClick={handleToday}

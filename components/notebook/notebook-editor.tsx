@@ -919,8 +919,8 @@ export const NotebookEditor: FC<NotebookEditorProps> = memo(({ date, className }
   ] as const;
 
   return (
-    <div className={cn("flex h-full w-full flex-col rounded-2xl md:rounded-3xl border border-border/40 bg-card/40 backdrop-blur-xl shadow-xs overflow-hidden", className)}>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border/20 px-5 py-3.5 bg-card/60">
+    <div className={cn("glass-surface flex h-full w-full flex-col rounded-2xl md:rounded-3xl shadow-xs overflow-hidden", className)}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border/20 px-5 py-3.5 bg-card/40">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <SparklesIcon className="size-4 text-emerald-500" />

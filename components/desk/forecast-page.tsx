@@ -319,67 +319,81 @@ export function ForecastPageComponent() {
 
       {/* Executive Summary Hero Banner */}
       {data ? (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {/* Quick Verdict */}
-          <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary-soft/20 via-background to-background p-3.5 shadow-xs flex flex-col justify-between">
+          <div
+            className={cn(
+              "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
+              data.result.direction === "up"
+                ? "bg-gradient-to-br from-emerald-500/[0.14] via-emerald-500/[0.04] to-transparent"
+                : data.result.direction === "down"
+                  ? "bg-gradient-to-br from-rose-500/[0.14] via-rose-500/[0.04] to-transparent"
+                  : "bg-gradient-to-br from-amber-500/[0.06] via-background/40 to-transparent",
+            )}
+          >
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                 <SparklesIcon className="size-3 text-primary" /> Quick Verdict
               </span>
               {directionBadge}
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-black font-mono tracking-tight text-foreground">
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="text-2xl font-black font-mono tracking-tight text-foreground tabular-nums">
                 {lastForecast ? formatPrice(lastForecast.value) : "—"}
               </span>
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {isVi ? "Mục tiêu" : "Target"}
               </span>
             </div>
             {lastUcl && lastLcl ? (
-              <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1">
+              <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
                 {isVi ? "Dải tin cậy:" : "Range:"} {formatPrice(lastLcl.value)} – {formatPrice(lastUcl.value)}
               </div>
             ) : null}
+            <div className={cn(
+              "absolute -bottom-6 -right-6 size-24 rounded-full blur-3xl pointer-events-none",
+              data.result.direction === "up" ? "bg-emerald-500/[0.08]" : data.result.direction === "down" ? "bg-rose-500/[0.08]" : "bg-amber-500/[0.04]",
+            )} />
           </div>
 
           {/* Confluence Rating */}
-          <div className="rounded-xl border border-border/50 bg-card p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                 <ZapIcon className="size-3 text-emerald-500" /> Hybrid Confluence
               </span>
-              <span className="text-xs font-semibold text-emerald-500 dark:text-emerald-400">
+              <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md uppercase">
                 {data.hybrid?.confluenceBias.toUpperCase() ?? "N/A"}
               </span>
             </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-black tabular-nums text-foreground">
+            <div className="mt-2.5 flex items-baseline gap-1.5">
+              <span className="text-2xl font-black font-mono tabular-nums text-foreground">
                 {data.hybrid?.confluenceScore ?? 0}%
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {isVi ? "Độ hợp lưu" : "Confluence"}
               </span>
             </div>
-            <div className="w-full bg-muted rounded-full h-1.5 mt-2 overflow-hidden">
+            <div className="w-full bg-muted/60 rounded-full h-1.5 mt-2.5 overflow-hidden">
               <div
                 className="bg-emerald-500 h-full rounded-full transition-all"
                 style={{ width: `${data.hybrid?.confluenceScore ?? 0}%` }}
               />
             </div>
+            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.08] blur-3xl pointer-events-none" />
           </div>
 
           {/* Monte Carlo Top Hit Probability */}
-          <div className="rounded-xl border border-fuchsia-500/30 bg-fuchsia-500/5 p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-fuchsia-500/[0.14] via-fuchsia-500/[0.04] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-fuchsia-500 flex items-center gap-1">
                 <DicesIcon className="size-3" /> Monte Carlo (1k Paths)
               </span>
-              <span className="text-[10px] font-semibold text-fuchsia-400 uppercase">
-                {isVi ? "Xác suất tối đa" : "Max Probability"}
+              <span className="text-[10px] font-bold text-fuchsia-400 bg-fuchsia-500/10 border border-fuchsia-500/20 px-2 py-0.5 rounded-md uppercase">
+                {isVi ? "Xác suất max" : "Max Prob"}
               </span>
             </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
+            <div className="mt-2.5 flex items-baseline gap-1.5">
               <span className="text-2xl font-black font-mono text-fuchsia-500 dark:text-fuchsia-400 tabular-nums">
                 {data.hybrid?.monteCarlo?.targetHitProbabilities.length
                   ? `${Math.round(data.hybrid.monteCarlo.targetHitProbabilities[0]!.hitProbability * 100)}%`
@@ -391,35 +405,37 @@ export function ForecastPageComponent() {
                   : "Target"}
               </span>
             </div>
-            <div className="text-[11px] font-mono text-muted-foreground/80 mt-1">
+            <div className="text-[11px] font-mono text-muted-foreground/80 mt-1.5">
               {data.hybrid?.monteCarlo?.targetHitProbabilities.length
                 ? `${isVi ? "Mức giá" : "Price"}: ${formatPrice(data.hybrid.monteCarlo.targetHitProbabilities[0]!.price)}`
                 : isVi ? "Chưa chọn target" : "No target"}
             </div>
+            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-fuchsia-500/[0.08] blur-3xl pointer-events-none" />
           </div>
 
           {/* Model Accuracy & Confidence */}
-          <div className="rounded-xl border border-border/50 bg-card p-3.5 shadow-xs flex flex-col justify-between">
+          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500/[0.12] via-blue-500/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
                 <ActivityIcon className="size-3 text-blue-500" /> {t.forecast.confidence} & R²
               </span>
               {confidenceBadge}
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
+            <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-2xl font-black font-mono text-foreground tabular-nums">
                 R²={data.result.r2.toFixed(2)}
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs font-medium text-muted-foreground">
                 (R={data.result.r.toFixed(2)})
               </span>
             </div>
-            <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1">
+            <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
               Walk-forward hit-rate:{" "}
               <span className="font-semibold text-foreground">
                 {data.result.accuracy !== null ? `${(data.result.accuracy * 100).toFixed(0)}%` : "N/A"}
               </span>
             </div>
+            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-blue-500/[0.08] blur-3xl pointer-events-none" />
           </div>
         </div>
       ) : null}

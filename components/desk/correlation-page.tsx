@@ -133,13 +133,13 @@ export function CorrelationPage() {
                 disabled={atMax}
                 onClick={() => toggle(s)}
                 className={cn(
-                  "rounded-lg border px-2.5 py-1.5 font-mono text-[12px] font-medium touch-manipulation transition-colors",
+                  "rounded-lg px-2.5 py-1.5 font-mono text-[12px] font-medium touch-manipulation transition-all",
                   "min-h-9 sm:min-h-8",
                   on
-                    ? "border-primary/35 bg-primary-soft text-primary shadow-[inset_0_0_0_1px_rgba(16,185,129,0.08)]"
+                    ? "border border-primary/40 bg-primary-soft text-primary font-bold shadow-xs"
                     : atMax
-                      ? "cursor-not-allowed border-border/30 text-muted-foreground/40"
-                      : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground/85",
+                      ? "cursor-not-allowed border border-border/30 text-muted-foreground/40 opacity-50"
+                      : "glass-surface text-muted-foreground hover:text-foreground hover:glass-accent-ring",
                 )}
               >
                 {s}
