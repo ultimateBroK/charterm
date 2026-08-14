@@ -1418,12 +1418,12 @@ export function MirrorsEdgePage() {
   }, [activeSection]);
 
   return (
-    <div ref={pageRef} className="relative space-y-8 pb-16">
+    <div ref={pageRef} className="relative space-y-6 pb-4">
       {/* Main 2-Column Blog Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Sticky Blog TOC Sidebar (Desktop) */}
-        <aside className="hidden lg:block lg:col-span-2 sticky top-4 space-y-3">
-          <div className="rounded-xl border border-border/50 bg-card/60 p-3 backdrop-blur-md space-y-3 shadow-sm">
+        <aside className="hidden lg:block lg:col-span-2 sticky top-4 space-y-2.5">
+          <div className="rounded-xl border border-border/50 bg-card/60 p-3 backdrop-blur-md space-y-2.5 shadow-xs">
             <div className="flex items-center justify-between border-b border-border/30 pb-2">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-500 flex items-center gap-1">
                 <ListFilterIcon className="size-3" /> Mục lục
@@ -1513,10 +1513,10 @@ export function MirrorsEdgePage() {
         </aside>
 
         {/* Right Main Article Body Column */}
-        <main className="lg:col-span-10 space-y-10">
+        <main className="lg:col-span-10 space-y-6 sm:space-y-8">
           {/* Section 1: Hero Banner & Intro Stats */}
-          <section id="tong-quan" className="scroll-mt-24 space-y-6">
-            <div className="relative overflow-hidden rounded-3xl border border-red-500/25 bg-card/70 p-6 sm:p-10 backdrop-blur-xl shadow-md space-y-5">
+          <section id="tong-quan" className="scroll-mt-24 space-y-4">
+            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-red-500/25 bg-card/70 p-4 sm:p-6 backdrop-blur-xl shadow-sm space-y-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="bg-red-500/10 text-red-500 border-red-500/20 font-bold">
                   ⚠️ Spoiler Full Story

@@ -58,15 +58,13 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
   }
 
   return (
-    <div className="relative min-h-full space-y-6 pb-16">
-
-
+    <div className="relative min-h-full space-y-4 sm:space-y-5 pb-6 sm:pb-8">
       {/* Hero Header for Article */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-4 rounded-3xl sm:rounded-[2.25rem] border border-border/50 bg-card/60 p-6 sm:p-8 backdrop-blur-md shadow-sm"
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="space-y-3.5 sm:space-y-4 rounded-2xl sm:rounded-3xl border border-border/50 bg-card/60 p-5 sm:p-7 backdrop-blur-md shadow-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -85,7 +83,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
             variant="outline"
             size="sm"
             onClick={handleCopy}
-            className="h-8 gap-1.5 rounded-full px-4 text-xs font-semibold shrink-0"
+            className="h-7 sm:h-8 gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold shrink-0"
           >
             {copied ? (
               <>
@@ -101,16 +99,16 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
           </Button>
         </div>
 
-        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
+        <h1 className="text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
           {post.title}
         </h1>
 
-        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+        <p className="text-xs sm:text-sm md:text-base text-muted-foreground leading-relaxed">
           {post.subtitle}
         </p>
 
-        <div className="flex items-center gap-3 pt-2 border-t border-border/30">
-          <span className="text-xl">{post.author.avatar}</span>
+        <div className="flex items-center gap-3 pt-2.5 border-t border-border/30">
+          <span className="text-lg sm:text-xl">{post.author.avatar}</span>
           <div>
             <div className="text-xs font-bold text-foreground">{post.author.name}</div>
             <div className="text-[10px] text-muted-foreground">{post.author.role}</div>
@@ -119,7 +117,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
       </motion.div>
 
       {/* Render Article Content dynamically based on slug */}
-      <div className="pt-2">
+      <div>
         {slug === "mirrors-edge" && <MirrorsEdgePage />}
         {slug === "zen-psychology" && <ZenPsychologyArticle />}
         {slug === "market-structure" && <MarketStructureArticle />}
