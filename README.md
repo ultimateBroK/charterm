@@ -1,15 +1,28 @@
-# Chart Lab — Research Desk · Multi-Provider AI (DeepSeek / OpenAI / Gemini)
+<div align="center">
+
+# 📊 Chart Lab — Research Desk
+### Nền Tảng Nghiên Cứu Forex Chuyên Sâu · Multi-Provider AI (DeepSeek / OpenAI / Gemini)
+
+<p align="center">
+  <a href="./PLAN.md"><b>📋 Kế hoạch Triển khai</b></a> •
+  <a href="./docs/README.md"><b>📚 Mục lục Tài liệu</b></a> •
+  <a href="./docs/1-user-guide/overview.md"><b>📖 Hướng dẫn Sử dụng</b></a> •
+  <a href="./docs/2-architecture/system-spec.md"><b>🏗️ Kiến trúc Hệ thống</b></a> •
+  <a href="./docs/3-operations/branding-packaging.md"><b>🎨 Thương hiệu & Đóng gói</b></a>
+</p>
+
+---
+
+</div>
 
 **Research Desk** chuyên sâu cá nhân: Overview / Watchlist / Analyze / Backtest / Correlation / Calendar / Sessions / Forecast / MT5 / Academy / Blog / Zen / Canvas / Notebook + **AI Chat** (assistant-ui + Generative tool-ui + **Multi-Provider AI** — DeepSeek, OpenAI, Google Gemini, Custom — thinking **ON**, `reasoningEffort: max`).
-
-Kế hoạch & Tiến độ: [`PLAN.md`](./PLAN.md) · Hướng dẫn sử dụng: [`docs/1-user-guide/overview.md`](./docs/1-user-guide/overview.md) · Kiến trúc: [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md) · Brand: [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md)
 
 ---
 
 ## ⚡ Tech Stack
 
 | Tầng | Công nghệ / Thư viện chính |
-|------|---------------------------|
+|:-----|:---------------------------|
 | **Framework** | Next.js 16 (App Router) + React 19 + TypeScript 5.9 |
 | **Package Manager** | **Bun** (JS/TS) + **Pixi** (Python scripts) |
 | **Chat UI & Gen UI** | `@assistant-ui/react` + `@assistant-ui/react-ai-sdk` + AI SDK **v7** + `@tool-ui/*` |
@@ -51,7 +64,7 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 ## 🧭 Danh mục Desk Routes
 
 | Đường dẫn | Tên phân hệ | Mô tả & Chức năng chính |
-|-----------|-------------|--------------------------|
+|:----------|:------------|:-------------------------|
 | `/` | **Overview** | Hero XAUUSD, Session pulse 24h, Market board, Status rail & Lịch tin vắn |
 | `/watchlist` | **Watchlist** | Bảng tỷ giá đa cặp tiền (H1), tùy chỉnh danh sách & lưu cấu hình SQLite |
 | `/analyze` | **Analyze** | Biểu đồ TradingChart + Presets (Clean / Trend / SMC) + AI Educational Signal Card |
@@ -74,7 +87,7 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 ## 🛠️ Danh mục 16 AI Tools (`lib/tools/`)
 
 | # | Tool | UI Component | Chức năng & Nguồn dữ liệu |
-|---|------|--------------|---------------------------|
+|---|:-----|:-------------|:--------------------------|
 | 1 | `analyze_forex` | Candle + Snapshot + Levels | Truy vấn OHLC, EMA 21/34/89, Fib Auto Pivots, Cản S/R AIO |
 | 2 | `compare_forex` | Normalized Chart | So sánh tương quan giá chuẩn hóa base 100 giữa 2–4 cặp tiền |
 | 3 | `economic_calendar` | Calendar Panel | Lịch tin Forex Factory / FXEmpire (scopes: today/tomorrow/next_24h/upcoming_high) |
@@ -101,7 +114,7 @@ Hệ thống cung cấp sẵn bộ API webhook và tự động hóa với Teleg
 - **Telegram Dispatch Signal (`/api/telegram/dispatch-signal`):** Gửi tín hiệu phân tích kèm biểu đồ và mốc giá SL/TP lên kênh Telegram.
 - **Telegram Snapshot & Growth (`/api/telegram/send-account-snapshot`, `/send-account-growth`):** Gửi báo cáo định kỳ tăng trưởng tài khoản kèm chart.
 
-Chi tiết xem tại: [`docs/1-user-guide/mt5-telegram.md`](./docs/1-user-guide/mt5-telegram.md).
+👉 *Chi tiết xem tại:* [Hướng dẫn MT5 & Telegram](./docs/1-user-guide/mt5-telegram.md).
 
 ---
 
@@ -112,11 +125,11 @@ Giao diện `/zen` hỗ trợ quản trị cảm xúc và tâm lý trader:
 - **Soundscape:** 6 âm thanh tự nhiên chất lượng cao (mưa rào, sóng biển, rừng thông, quán cà phê...).
 - **4-7-8 Breathing:** Bài tập hít thở khoa học giúp ổn định nhịp tim và giữ kỷ luật giao dịch.
 
-Chi tiết xem tại: [`docs/1-user-guide/zen-wellness.md`](./docs/1-user-guide/zen-wellness.md).
+👉 *Chi tiết xem tại:* [Hướng dẫn Zen Garden & Wellness](./docs/1-user-guide/zen-wellness.md).
 
 ---
 
-## 📜 Các lệnh Scripts thường dùng
+## 📜 Các Lệnh Scripts Thường Dùng
 
 ### Phát triển & Kiểm thử (Bun)
 ```bash
@@ -152,19 +165,19 @@ docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 
 ## 📚 Hệ thống Tài liệu
 
-| Tài liệu | Đường dẫn | Nội dung tóm tắt |
-|----------|-----------|------------------|
-| **Tổng quan Mục lục** | [`docs/README.md`](./docs/README.md) | Sơ đồ và cây thư mục toàn bộ tài liệu |
-| **HDSD Research Desk** | [`docs/1-user-guide/overview.md`](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết từng trang Desk |
-| **MT5 & Telegram** | [`docs/1-user-guide/mt5-telegram.md`](./docs/1-user-guide/mt5-telegram.md) | Cấu hình MT5 Webhook & Telegram Bot Alerts |
-| **Zen & Wellness** | [`docs/1-user-guide/zen-wellness.md`](./docs/1-user-guide/zen-wellness.md) | Hướng dẫn quản trị tâm lý giao dịch & Zen Garden |
-| **Thư viện Prompts** | [`docs/1-user-guide/prompts.md`](./docs/1-user-guide/prompts.md) | Công thức đặt câu hỏi & kho prompt mẫu |
-| **Thuật ngữ Forex/SMC** | [`docs/1-user-guide/concepts.md`](./docs/1-user-guide/concepts.md) | Giải thích các thuật ngữ ICT, Killzone, OTE, Fib |
-| **Đặc tả Kiến trúc** | [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md) | Phân tầng kiến trúc, Liquid Glass & Hydration rules |
-| **Hợp đồng Tools & API** | [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) | Zod Schema 16 AI tools & 20+ REST APIs |
-| **Database & Schema** | [`docs/2-architecture/database.md`](./docs/2-architecture/database.md) | Chi tiết Drizzle ORM SQLite & Key-Value persistence |
-| **Quy trình Workflows** | [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) | Các chuỗi tác vụ A–J & Anti-patterns |
-| **Brand & Packaging** | [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md) | 6 Brand presets, CLI packaging & Pixi |
+| Phân loại | Tài liệu | Nội dung tóm tắt |
+|:----------|:---------|:-----------------|
+| **Tổng quan** | [docs/README.md](./docs/README.md) | Sơ đồ và cây thư mục toàn bộ tài liệu |
+| **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết từng trang Desk |
+| **Người dùng** | [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) | Cấu hình MT5 Webhook & Telegram Bot Alerts |
+| **Người dùng** | [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) | Hướng dẫn quản trị tâm lý giao dịch & Zen Garden |
+| **Người dùng** | [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) | Công thức đặt câu hỏi & kho prompt mẫu |
+| **Người dùng** | [docs/1-user-guide/concepts.md](./docs/1-user-guide/concepts.md) | Giải thích các thuật ngữ ICT, Killzone, OTE, Fib |
+| **Kiến trúc** | [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) | Phân tầng kiến trúc, Liquid Glass & Hydration rules |
+| **Kiến trúc** | [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) | Zod Schema 16 AI tools & 20+ REST APIs |
+| **Kiến trúc** | [docs/2-architecture/database.md](./docs/2-architecture/database.md) | Chi tiết Drizzle ORM SQLite & Key-Value persistence |
+| **Vận hành** | [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) | Các chuỗi tác vụ A–J & Anti-patterns |
+| **Vận hành** | [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) | 6 Brand presets, CLI packaging & Pixi |
 
 ---
 

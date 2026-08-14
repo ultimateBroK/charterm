@@ -1,4 +1,18 @@
-# Tài liệu Chart Lab · Research Desk
+<div align="center">
+
+# 📚 Hệ Thống Tài Liệu: Chart Lab · Research Desk
+### Trung Tâm Kiến Trúc, Hướng Dẫn Vận Hành & Hợp Đồng Kỹ Thuật
+
+<p align="center">
+  <a href="../README.md"><b>🏠 Trang chủ</b></a> •
+  <a href="../PLAN.md"><b>📋 Kế hoạch</b></a> •
+  <a href="./1-user-guide/overview.md"><b>📖 Hướng dẫn Sử dụng</b></a> •
+  <a href="./2-architecture/system-spec.md"><b>🏗️ Kiến trúc</b></a>
+</p>
+
+---
+
+</div>
 
 Bộ tài liệu được tổ chức theo các nhóm đối tượng và chuyên đề:
 
@@ -23,7 +37,7 @@ docs/
 
 ---
 
-## 📚 Mục lục Chi tiết
+## 📑 Mục lục Chi tiết
 
 ### 1. Hướng dẫn Người dùng (User Guide)
 - **[HDSD Research Desk](./1-user-guide/overview.md)** — Chi tiết các trang Desk (Overview, Watchlist, Analyze, Backtest, Correlation, Calendar, Sessions, Forecast, MT5, Academy, Blog, Zen, Canvas, Notebook), tùy chỉnh Theme, Data Source và Fib Auto Pivots.
@@ -51,4 +65,4 @@ cp .env.example .env.local
 bun dev
 ```
 
-Setup tổng quan: [../README.md](../README.md) · Lộ trình triển khai: [../PLAN.md](../PLAN.md)
+Setup tổng quan: [README.md](../README.md) · Lộ trình triển khai: [PLAN.md](../PLAN.md)

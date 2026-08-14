@@ -102,7 +102,7 @@ Hệ thống hiệu ứng kính thủy tinh mờ (`backdrop-filter`) phân cấp
    - Sử dụng state mặc định đồng nhất với Server (`DEFAULT_LAB_SETTINGS`, `DEFAULT_INDICATORS`).
    - Đọc dữ liệu từ `localStorage` hoặc Client APIs trong `useEffect` sau khi mount.
 3. **Sử dụng Hook `useIsMounted()`**:
-   - Sử dụng hook [`hooks/use-mounted.ts`](file:///home/ultimatebrok/Projects/chat-test/hooks/use-mounted.ts) khi cần render thành phần phụ thuộc thông tin Client/Trình duyệt:
+   - Sử dụng hook [hooks/use-mounted.ts](file:///home/ultimatebrok/Projects/chat-test/hooks/use-mounted.ts) khi cần render thành phần phụ thuộc thông tin Client/Trình duyệt:
    ```tsx
    import { useIsMounted } from "@/hooks/use-mounted";
 

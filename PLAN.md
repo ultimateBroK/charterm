@@ -1,4 +1,18 @@
-# Kế hoạch & Trạng thái: Chart Lab — Research Desk (assistant-ui + tool-ui + Multi-Provider AI)
+<div align="center">
+
+# 📋 Kế hoạch & Trạng thái: Chart Lab — Research Desk
+### Next.js 16 + Bun + assistant-ui + Multi-Provider AI (DeepSeek / OpenAI / Gemini)
+
+<p align="center">
+  <a href="./README.md"><b>🏠 Trang chủ</b></a> •
+  <a href="./docs/README.md"><b>📚 Mục lục Tài liệu</b></a> •
+  <a href="./docs/1-user-guide/overview.md"><b>📖 Hướng dẫn Sử dụng</b></a> •
+  <a href="./docs/2-architecture/system-spec.md"><b>🏗️ Kiến trúc</b></a>
+</p>
+
+---
+
+</div>
 
 > **Trạng thái:** Production Ready (Research Desk + AI Chat + MT5 Bridge + Telegram Automation + Zen Wellness)  
 > **Ngày cập nhật:** 2026-08-14  
@@ -6,7 +20,7 @@
 
 ---
 
-## 1. Mục tiêu hệ thống
+## 1. Mục tiêu Hệ thống
 
 **Chart Lab — Research Desk** là một nền tảng nghiên cứu thị trường tài chính và hỗ trợ giao dịch toàn diện:
 
@@ -138,15 +152,15 @@ pixi run python scripts/fetch_forex_news.py   # Script cào tin tức tự độ
 
 ## 5. Danh mục Tài liệu
 
-- [`README.md`](./README.md) — Hướng dẫn cài đặt & tổng quan stack
-- [`docs/README.md`](./docs/README.md) — Mục lục tài liệu toàn diện
-- [`docs/1-user-guide/overview.md`](./docs/1-user-guide/overview.md) — Hướng dẫn sử dụng Research Desk
-- [`docs/1-user-guide/mt5-telegram.md`](./docs/1-user-guide/mt5-telegram.md) — Hướng dẫn MT5 Webhook & Telegram Bot
-- [`docs/1-user-guide/zen-wellness.md`](./docs/1-user-guide/zen-wellness.md) — Hướng dẫn Zen Garden & Tâm lý giao dịch
-- [`docs/1-user-guide/prompts.md`](./docs/1-user-guide/prompts.md) — Thư viện Prompt & Công thức đặt câu hỏi
-- [`docs/1-user-guide/concepts.md`](./docs/1-user-guide/concepts.md) — Thuật ngữ Forex & ICT
-- [`docs/2-architecture/system-spec.md`](./docs/2-architecture/system-spec.md) — Đặc tả kiến trúc & Giao diện
-- [`docs/2-architecture/tools-api.md`](./docs/2-architecture/tools-api.md) — Hợp đồng 16 AI tools & Desk REST APIs
-- [`docs/2-architecture/database.md`](./docs/2-architecture/database.md) — Drizzle SQLite Schema & Persistence
-- [`docs/3-operations/workflows.md`](./docs/3-operations/workflows.md) — Quy trình phối hợp Tools (A–J)
-- [`docs/3-operations/branding-packaging.md`](./docs/3-operations/branding-packaging.md) — Brand Presets, Pixi & Packaging
+- [README.md](./README.md) — Hướng dẫn cài đặt & tổng quan stack
+- [docs/README.md](./docs/README.md) — Mục lục tài liệu toàn diện
+- [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) — Hướng dẫn sử dụng Research Desk
+- [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) — Hướng dẫn MT5 Webhook & Telegram Bot
+- [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) — Hướng dẫn Zen Garden & Tâm lý giao dịch
+- [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) — Thư viện Prompt & Công thức đặt câu hỏi
+- [docs/1-user-guide/concepts.md](./docs/1-user-guide/concepts.md) — Thuật ngữ Forex & ICT
+- [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) — Đặc tả kiến trúc & Giao diện
+- [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) — Hợp đồng 16 AI tools & Desk REST APIs
+- [docs/2-architecture/database.md](./docs/2-architecture/database.md) — Drizzle SQLite Schema & Persistence
+- [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) — Quy trình phối hợp Tools (A–J)
+- [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) — Brand Presets, Pixi & Packaging
