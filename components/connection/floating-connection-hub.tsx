@@ -798,12 +798,12 @@ export function FloatingConnectionHub() {
           className={cn(
             "glass-elevated relative group h-12 w-12 rounded-full border transition-transform duration-200 flex items-center justify-center transform-gpu cursor-grab active:cursor-grabbing touch-none select-none",
             isOpen
-              ? "rotate-90 bg-zinc-900/90 border-zinc-700 text-foreground glass-accent-ring shadow-xl"
+              ? "rotate-90 bg-zinc-900 text-white dark:bg-zinc-900/90 dark:border-zinc-700 dark:text-foreground glass-accent-ring shadow-xl"
               : isMt5Live
-                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400 glass-accent-ring hover:scale-105 hover:bg-emerald-500/30 shadow-lg"
+                ? "bg-emerald-500 text-white border-emerald-600 dark:bg-emerald-500/20 dark:border-emerald-500/40 dark:text-emerald-400 glass-accent-ring hover:scale-105 hover:bg-emerald-600 dark:hover:bg-emerald-500/30 shadow-lg shadow-emerald-500/20"
                 : isMt5Demo
-                  ? "bg-amber-500/20 border-amber-500/40 text-amber-400 glass-accent-ring hover:scale-105 hover:bg-amber-500/30 shadow-lg"
-                  : "bg-zinc-800/60 border-border/40 text-muted-foreground hover:text-foreground hover:scale-105 hover:border-primary/40 shadow-lg"
+                  ? "bg-amber-500 text-white border-amber-600 dark:bg-amber-500/20 dark:border-amber-500/40 dark:text-amber-400 glass-accent-ring hover:scale-105 hover:bg-amber-600 dark:hover:bg-amber-500/30 shadow-lg shadow-amber-500/20"
+                  : "bg-background/95 border-border/80 text-foreground hover:text-foreground hover:scale-105 hover:border-primary/50 shadow-lg dark:bg-zinc-800/60 dark:border-border/40 dark:text-muted-foreground dark:hover:text-foreground"
           )}
           title={isVi ? "Kéo để di chuyển vị trí | Bấm để Mở kết nối MT5 & Telegram" : "Drag to move | Click to Open MT5 & Telegram Hub"}
         >
@@ -847,7 +847,7 @@ export function FloatingConnectionHub() {
       <div
         style={getDrawerPlacement()}
         className={cn(
-          "glass-elevated fixed z-50 flex h-[680px] max-h-[calc(100dvh-5.5rem)] flex-col rounded-3xl border border-border/40 p-0 shadow-2xl transform-gpu transition-all duration-300 ease-out md:w-[540px] overflow-hidden",
+          "glass-elevated fixed z-50 flex h-[680px] max-h-[calc(100dvh-5.5rem)] flex-col rounded-3xl border border-border/80 dark:border-border/40 p-0 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.18)] dark:shadow-2xl transform-gpu transition-all duration-300 ease-out md:w-[540px] overflow-hidden",
           !btnPos && "right-3 left-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:left-auto md:right-6 md:bottom-20 origin-bottom-right",
           isOpen
             ? "translate-y-0 scale-100 opacity-100 pointer-events-auto"
@@ -858,9 +858,9 @@ export function FloatingConnectionHub() {
         <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-purple-500/10 via-sky-500/5 to-transparent pointer-events-none" />
 
         {/* Liquid Glass Header */}
-        <div className="relative z-10 flex items-center justify-between border-b glass-hairline px-4 py-3 shrink-0">
+        <div className="relative z-10 flex items-center justify-between border-b glass-hairline px-4 py-3 shrink-0 bg-card/60 dark:bg-transparent">
           <div className="flex items-center gap-2.5">
-            <div className="glass-chip flex h-8.5 w-8.5 items-center justify-center rounded-xl text-purple-400">
+            <div className="glass-chip flex h-8.5 w-8.5 items-center justify-center rounded-xl text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-500/15 border-purple-200 dark:border-purple-500/20 shadow-xs">
               <SlidersHorizontalIcon className="h-4.5 w-4.5" />
             </div>
             <div>
@@ -868,7 +868,7 @@ export function FloatingConnectionHub() {
                 <h3 className="text-sm font-bold text-foreground tracking-tight">
                   {isVi ? "Trạm Quản Lý Kết Nối" : "Connections Hub"}
                 </h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/20 font-bold uppercase">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/20 font-bold uppercase shadow-xs">
                   {m.readOnlyBadge}
                 </span>
               </div>
@@ -885,11 +885,11 @@ export function FloatingConnectionHub() {
               size="icon"
               onClick={() => fetchMt5Status(false)}
               disabled={isSyncing}
-              className="glass-chip h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+              className="glass-chip h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer border-border/70 dark:border-border/40"
               title={m.refreshNow}
             >
               <RefreshCwIcon
-                className={cn("h-3.5 w-3.5", isSyncing && "animate-spin text-purple-400")}
+                className={cn("h-3.5 w-3.5", isSyncing && "animate-spin text-purple-600 dark:text-purple-400")}
               />
             </Button>
 
@@ -898,7 +898,7 @@ export function FloatingConnectionHub() {
               variant="ghost"
               size="icon"
               onClick={() => setIsOpen(false)}
-              className="glass-chip h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+              className="glass-chip h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer border-border/70 dark:border-border/40"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -907,18 +907,18 @@ export function FloatingConnectionHub() {
 
         {/* Global Status Health Bar */}
         <div className="relative z-10 grid grid-cols-2 gap-2 px-4 py-2 border-b glass-hairline glass-nav text-xs shrink-0">
-          <div className="glass-chip flex items-center gap-2 px-2.5 py-1 rounded-xl">
+          <div className="glass-chip flex items-center gap-2 px-2.5 py-1 rounded-xl bg-background/60 dark:bg-transparent border-border/70 dark:border-border/40">
             <span
               className={cn(
                 "h-2 w-2 rounded-full shrink-0 shadow-xs",
                 isMt5Live
                   ? "bg-emerald-500 animate-pulse"
                   : isMt5Demo
-                    ? "bg-amber-400"
+                    ? "bg-amber-500"
                     : "bg-rose-500"
               )}
             />
-            <span className="truncate font-semibold text-[11px]">
+            <span className="truncate font-semibold text-[11px] text-foreground">
               {isMt5Live
                 ? "MT5: " + m.mcpDirectBadge
                 : isMt5Demo
@@ -927,14 +927,14 @@ export function FloatingConnectionHub() {
             </span>
           </div>
 
-          <div className="glass-chip flex items-center gap-2 px-2.5 py-1 rounded-xl">
+          <div className="glass-chip flex items-center gap-2 px-2.5 py-1 rounded-xl bg-background/60 dark:bg-transparent border-border/70 dark:border-border/40">
             <span
               className={cn(
                 "h-2 w-2 rounded-full shrink-0 shadow-xs",
-                isTgConfigured ? "bg-sky-400" : "bg-zinc-600"
+                isTgConfigured ? "bg-sky-500" : "bg-zinc-400 dark:bg-zinc-600"
               )}
             />
-            <span className="truncate font-semibold text-[11px]">
+            <span className="truncate font-semibold text-[11px] text-foreground">
               {isTgConfigured
                 ? `TG: ${selectedChannels.length || validChatIds.length}/${validChatIds.length} ${isVi ? "Kênh" : "Channels"}`
                 : "TG: " + m.disconnectedBadge}
@@ -943,15 +943,15 @@ export function FloatingConnectionHub() {
         </div>
 
         {/* 5 Full Navigation Tabs */}
-        <div className="relative z-10 flex border-b glass-hairline px-3 pt-2 gap-1 shrink-0 overflow-x-auto bg-background/20 scrollbar-none">
+        <div className="relative z-10 flex border-b glass-hairline px-3 pt-2 gap-1 shrink-0 overflow-x-auto bg-muted/40 dark:bg-background/20 scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveTab("mt5")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "mt5"
-                ? "border-purple-500 text-purple-400 bg-purple-500/10 shadow-xs"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-purple-600 text-purple-700 bg-purple-50 dark:border-purple-500 dark:text-purple-300 dark:bg-purple-500/10 shadow-xs font-bold"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
             <CpuIcon className="h-3.5 w-3.5" />
@@ -962,10 +962,10 @@ export function FloatingConnectionHub() {
             type="button"
             onClick={() => setActiveTab("telegram")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "telegram"
-                ? "border-sky-500 text-sky-400 bg-sky-500/10 shadow-xs"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-sky-600 text-sky-700 bg-sky-50 dark:border-sky-500 dark:text-sky-300 dark:bg-sky-500/10 shadow-xs font-bold"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
             <BotIcon className="h-3.5 w-3.5" />
@@ -976,10 +976,10 @@ export function FloatingConnectionHub() {
             type="button"
             onClick={() => setActiveTab("dispatch")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "dispatch"
-                ? "border-blue-500 text-blue-400 bg-blue-500/10 shadow-xs"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-blue-600 text-blue-700 bg-blue-50 dark:border-blue-500 dark:text-blue-300 dark:bg-blue-500/10 shadow-xs font-bold"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
             <SendHorizonalIcon className="h-3.5 w-3.5" />
@@ -990,10 +990,10 @@ export function FloatingConnectionHub() {
             type="button"
             onClick={() => setActiveTab("signals")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "signals"
-                ? "border-emerald-500 text-emerald-400 bg-emerald-500/10 shadow-xs"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-emerald-600 text-emerald-700 bg-emerald-50 dark:border-emerald-500 dark:text-emerald-300 dark:bg-emerald-500/10 shadow-xs font-bold"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
             <SparklesIcon className="h-3.5 w-3.5" />
@@ -1004,10 +1004,10 @@ export function FloatingConnectionHub() {
             type="button"
             onClick={() => setActiveTab("display")}
             className={cn(
-              "flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "display"
-                ? "border-amber-500 text-amber-400 bg-amber-500/10 shadow-xs"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-amber-600 text-amber-700 bg-amber-50 dark:border-amber-500 dark:text-amber-300 dark:bg-amber-500/10 shadow-xs font-bold"
+                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
             <Settings2Icon className="h-3.5 w-3.5" />
@@ -1019,20 +1019,20 @@ export function FloatingConnectionHub() {
         {statusNotice && (
           <div
             className={cn(
-              "relative z-10 mx-4 mt-3 p-2.5 rounded-2xl border text-xs flex items-start gap-2 animate-in fade-in slide-in-from-top-1 shrink-0 glass-surface",
+              "relative z-10 mx-4 mt-3 p-2.5 rounded-2xl border text-xs flex items-start gap-2 animate-in fade-in slide-in-from-top-1 shrink-0 shadow-xs",
               statusNotice.type === "success"
-                ? "border-emerald-500/40 text-emerald-400 bg-emerald-500/10"
+                ? "border-emerald-500/30 text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10"
                 : statusNotice.type === "error"
-                  ? "border-rose-500/40 text-rose-400 bg-rose-500/10"
-                  : "border-sky-500/40 text-sky-400 bg-sky-500/10"
+                  ? "border-rose-500/30 text-rose-800 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/10"
+                  : "border-sky-500/30 text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/10"
             )}
           >
             {statusNotice.type === "success" ? (
-              <CheckCircle2Icon className="h-4 w-4 shrink-0 mt-0.5" />
+              <CheckCircle2Icon className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
             ) : statusNotice.type === "error" ? (
-              <AlertCircleIcon className="h-4 w-4 shrink-0 mt-0.5" />
+              <AlertCircleIcon className="h-4 w-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
             ) : (
-              <RadioIcon className="h-4 w-4 shrink-0 mt-0.5" />
+              <RadioIcon className="h-4 w-4 shrink-0 mt-0.5 text-sky-600 dark:text-sky-400" />
             )}
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{statusNotice.title}</p>
@@ -1058,9 +1058,9 @@ export function FloatingConnectionHub() {
           {activeTab === "mt5" && (
             <div className="space-y-4">
               {/* Master MCP Toggle & Status Header */}
-              <div className="glass-surface p-3.5 rounded-2xl flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="h-7 w-7 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-400">
+              <div className="glass-surface p-3.5 rounded-2xl flex items-center justify-between bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-8 w-8 rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400 flex items-center justify-center">
                     <ZapIcon className="h-4 w-4" />
                   </div>
                   <div>
@@ -1083,13 +1083,13 @@ export function FloatingConnectionHub() {
                   type="button"
                   onClick={() => updateMcpConfig("enabled", !mcpConfig.enabled)}
                   className={cn(
-                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                    mcpConfig.enabled ? "bg-purple-500" : "bg-muted"
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none shadow-inner",
+                    mcpConfig.enabled ? "bg-purple-600 dark:bg-purple-500" : "bg-muted-foreground/30 dark:bg-muted"
                   )}
                 >
                   <span
                     className={cn(
-                      "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                      "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
                       mcpConfig.enabled ? "translate-x-5" : "translate-x-0"
                     )}
                   />
@@ -1098,20 +1098,20 @@ export function FloatingConnectionHub() {
 
               {/* Account Quick Preview (Liquid Glass Card) */}
               {account && (
-                <div className="glass-surface p-3.5 rounded-2xl space-y-2.5">
+                <div className="glass-surface p-3.5 rounded-2xl space-y-2.5 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
                   <div className="flex items-center justify-between text-[11px]">
                     <div className="flex items-center gap-1.5">
-                      <ShieldCheckIcon className="size-3.5 text-emerald-400" />
+                      <ShieldCheckIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span className="font-mono font-medium text-foreground">
                         #{account.login} ({account.broker || "MetaQuotes"} · {account.server})
                       </span>
                     </div>
                     <span
                       className={cn(
-                        "px-2 py-0.5 rounded-full font-mono font-bold text-[10px] glass-chip",
+                        "px-2 py-0.5 rounded-full font-mono font-bold text-[10px] border shadow-xs",
                         account.floatingProfit >= 0
-                          ? "text-emerald-400 border-emerald-500/30"
-                          : "text-rose-400 border-rose-500/30"
+                          ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30"
+                          : "text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30"
                       )}
                     >
                       {account.floatingProfit >= 0 ? "+" : ""}$
@@ -1122,32 +1122,32 @@ export function FloatingConnectionHub() {
                   </div>
 
                   <div className="grid grid-cols-4 gap-1.5 text-center pt-2 border-t glass-hairline">
-                    <div className="glass-inset p-1.5 rounded-xl">
-                      <span className="text-[10px] text-muted-foreground block">
+                    <div className="glass-inset p-2 rounded-xl bg-background/70 dark:bg-transparent border border-border/60 dark:border-border/40">
+                      <span className="text-[10px] text-muted-foreground block font-medium">
                         Balance
                       </span>
                       <span className="font-semibold font-mono text-foreground text-[11px]">
                         ${account.balance.toLocaleString()}
                       </span>
                     </div>
-                    <div className="glass-inset p-1.5 rounded-xl">
-                      <span className="text-[10px] text-muted-foreground block">
+                    <div className="glass-inset p-2 rounded-xl bg-background/70 dark:bg-transparent border border-border/60 dark:border-border/40">
+                      <span className="text-[10px] text-muted-foreground block font-medium">
                         Equity
                       </span>
                       <span className="font-semibold font-mono text-foreground text-[11px]">
                         ${account.equity.toLocaleString()}
                       </span>
                     </div>
-                    <div className="glass-inset p-1.5 rounded-xl">
-                      <span className="text-[10px] text-muted-foreground block">
+                    <div className="glass-inset p-2 rounded-xl bg-background/70 dark:bg-transparent border border-border/60 dark:border-border/40">
+                      <span className="text-[10px] text-muted-foreground block font-medium">
                         {m.freeMargin}
                       </span>
                       <span className="font-semibold font-mono text-foreground text-[11px]">
                         ${account.freeMargin ? account.freeMargin.toLocaleString() : "0"}
                       </span>
                     </div>
-                    <div className="glass-inset p-1.5 rounded-xl">
-                      <span className="text-[10px] text-muted-foreground block">
+                    <div className="glass-inset p-2 rounded-xl bg-background/70 dark:bg-transparent border border-border/60 dark:border-border/40">
+                      <span className="text-[10px] text-muted-foreground block font-medium">
                         {m.marginLevel}
                       </span>
                       <span className="font-semibold font-mono text-foreground text-[11px]">
@@ -1162,10 +1162,10 @@ export function FloatingConnectionHub() {
                       <button
                         type="button"
                         onClick={() => setShowPositions(!showPositions)}
-                        className="w-full flex items-center justify-between text-[11px] text-muted-foreground hover:text-foreground py-1 px-2 rounded-lg glass-chip cursor-pointer"
+                        className="w-full flex items-center justify-between text-[11px] text-foreground font-semibold py-1.5 px-2.5 rounded-lg glass-chip bg-background/60 hover:bg-muted/50 dark:bg-transparent cursor-pointer border border-border/60 dark:border-border/40"
                       >
-                        <span className="flex items-center gap-1 font-semibold">
-                          <ActivityIcon className="size-3 text-purple-400" />
+                        <span className="flex items-center gap-1.5 font-semibold">
+                          <ActivityIcon className="size-3 text-purple-600 dark:text-purple-400" />
                           {isVi ? `Vị thế đang mở (${positions.length} lệnh)` : `${m.openPositionsTitle} (${positions.length})`}
                         </span>
                         {showPositions ? (
@@ -1176,19 +1176,19 @@ export function FloatingConnectionHub() {
                       </button>
 
                       {showPositions && (
-                        <div className="mt-2 space-y-1 max-h-40 overflow-y-auto pr-1">
+                        <div className="mt-2 space-y-1.5 max-h-40 overflow-y-auto pr-1">
                           {positions.map((p) => (
                             <div
                               key={p.ticket}
-                              className="glass-inset p-2 rounded-xl flex items-center justify-between text-[11px] font-mono"
+                              className="glass-inset p-2 rounded-xl flex items-center justify-between text-[11px] font-mono bg-background/70 dark:bg-transparent border border-border/60 dark:border-border/40"
                             >
                               <div className="flex items-center gap-1.5">
                                 <span
                                   className={cn(
                                     "px-1.5 py-0.2 text-[9px] font-bold rounded",
                                     p.type === "BUY"
-                                      ? "bg-emerald-500/20 text-emerald-400"
-                                      : "bg-rose-500/20 text-rose-400"
+                                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400"
+                                      : "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-400"
                                   )}
                                 >
                                   {p.type}
@@ -1203,7 +1203,7 @@ export function FloatingConnectionHub() {
                               <span
                                 className={cn(
                                   "font-bold",
-                                  p.profit >= 0 ? "text-emerald-400" : "text-rose-400"
+                                  p.profit >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                                 )}
                               >
                                 {p.profit >= 0 ? "+" : ""}${p.profit.toFixed(2)}
@@ -1218,13 +1218,13 @@ export function FloatingConnectionHub() {
               )}
 
               {/* Auto-detected Ports Grid */}
-              <div className="glass-surface p-3.5 rounded-2xl space-y-2.5">
+              <div className="glass-surface p-3.5 rounded-2xl space-y-2.5 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-foreground flex items-center gap-1.5">
-                    <RadioIcon className="size-3.5 text-purple-400 animate-pulse" />
+                    <RadioIcon className="size-3.5 text-purple-600 dark:text-purple-400 animate-pulse" />
                     {isVi ? "Cổng MT5 MCP Tự Nhận Diện:" : "Auto-Detected MCP Ports:"}
                   </span>
-                  <span className="text-[10px] text-muted-foreground font-mono">
+                  <span className="text-[10px] text-muted-foreground font-mono font-medium">
                     22345 - 22350
                   </span>
                 </div>
@@ -1253,15 +1253,15 @@ export function FloatingConnectionHub() {
                             "flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-mono border transition-all cursor-pointer",
                             ep.online
                               ? isSelected
-                                ? "bg-purple-500/30 border-purple-500 text-purple-200 font-bold glass-accent-ring"
-                                : "glass-chip text-emerald-400 hover:bg-emerald-500/20"
-                              : "glass-inset text-muted-foreground/40 opacity-50 cursor-not-allowed"
+                                ? "bg-purple-600 text-white border-purple-600 dark:bg-purple-500/30 dark:border-purple-500 dark:text-purple-200 font-bold shadow-xs glass-accent-ring"
+                                : "bg-background hover:bg-emerald-50 text-emerald-700 border-border hover:border-emerald-400 dark:glass-chip dark:text-emerald-400 dark:hover:bg-emerald-500/20 font-medium"
+                              : "bg-muted/30 text-muted-foreground/50 border-border/40 opacity-50 cursor-not-allowed"
                           )}
                         >
                           <span
                             className={cn(
                               "size-1.5 rounded-full shadow-xs",
-                              ep.online ? "bg-emerald-400" : "bg-zinc-600"
+                              ep.online ? (isSelected ? "bg-white" : "bg-emerald-500") : "bg-zinc-400 dark:bg-zinc-600"
                             )}
                           />
                           <span>Port {ep.port || ep.endpoint}</span>
@@ -1274,11 +1274,11 @@ export function FloatingConnectionHub() {
 
               {/* Endpoint URL Input */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
+                <label className="text-[11px] font-semibold text-foreground/80 dark:text-muted-foreground flex items-center gap-1">
                   <GlobeIcon className="size-3 text-muted-foreground" />
                   {m.mcpEndpointLabel}
                 </label>
-                <div className="glass-inset rounded-xl flex items-center px-3 py-1">
+                <div className="rounded-xl flex items-center px-3 py-1 bg-background/80 dark:bg-zinc-900/40 border border-border/80 dark:border-border/40 focus-within:border-purple-500 dark:focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-500/15 transition-all shadow-2xs">
                   <input
                     type="text"
                     value={mcpConfig.endpoint}
@@ -1294,7 +1294,7 @@ export function FloatingConnectionHub() {
 
               {/* API Key Input */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-muted-foreground flex items-center justify-between">
+                <label className="text-[11px] font-semibold text-foreground/80 dark:text-muted-foreground flex items-center justify-between">
                   <span className="flex items-center gap-1">
                     <KeyIcon className="size-3 text-muted-foreground" />
                     {m.mcpApiKeyLabel}
@@ -1302,13 +1302,13 @@ export function FloatingConnectionHub() {
                   <button
                     type="button"
                     onClick={() => setShowMcpKey(!showMcpKey)}
-                    className="text-[10px] text-purple-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                    className="text-[10px] text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-0.5 cursor-pointer font-medium"
                   >
                     {showMcpKey ? <EyeOffIcon className="size-2.5" /> : <EyeIcon className="size-2.5" />}
                     {showMcpKey ? (isVi ? "Ẩn" : "Hide") : (isVi ? "Hiện" : "Show")}
                   </button>
                 </label>
-                <div className="glass-inset rounded-xl flex items-center px-3 py-1">
+                <div className="rounded-xl flex items-center px-3 py-1 bg-background/80 dark:bg-zinc-900/40 border border-border/80 dark:border-border/40 focus-within:border-purple-500 dark:focus-within:border-purple-400 focus-within:ring-2 focus-within:ring-purple-500/15 transition-all shadow-2xs">
                   <input
                     type={showMcpKey ? "text" : "password"}
                     value={mcpConfig.apiKey || ""}
@@ -1324,9 +1324,9 @@ export function FloatingConnectionHub() {
 
               {/* Auto-Refresh Selector */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-muted-foreground flex items-center justify-between">
+                <label className="text-[11px] font-semibold text-foreground/80 dark:text-muted-foreground flex items-center justify-between">
                   <span>{m.autoRefresh}</span>
-                  <span className="font-mono text-purple-400 font-bold">
+                  <span className="font-mono text-purple-600 dark:text-purple-400 font-bold">
                     {autoRefreshSec === 0 ? m.off : `${autoRefreshSec}s`}
                   </span>
                 </label>
@@ -1339,8 +1339,8 @@ export function FloatingConnectionHub() {
                       className={cn(
                         "py-1 rounded-xl text-[11px] font-mono border transition-all cursor-pointer",
                         autoRefreshSec === sec
-                          ? "bg-purple-600 text-white border-purple-500 font-bold glass-accent-ring"
-                          : "glass-chip text-muted-foreground hover:text-foreground"
+                          ? "bg-purple-600 text-white border-purple-600 font-bold shadow-xs glass-accent-ring"
+                          : "glass-chip bg-background/50 hover:bg-muted/40 text-muted-foreground hover:text-foreground dark:bg-transparent border-border/70 dark:border-border/40"
                       )}
                     >
                       {sec === 0 ? m.off : `${sec}s`}
@@ -1355,7 +1355,7 @@ export function FloatingConnectionHub() {
                   type="button"
                   onClick={handleTestMcp}
                   disabled={isTestingMcp || !mcpConfig.endpoint}
-                  className="flex-1 h-9 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold gap-1.5 cursor-pointer shadow-sm"
+                  className="flex-1 h-9.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold gap-1.5 cursor-pointer shadow-xs"
                 >
                   <ZapIcon className="size-3.5" />
                   {isTestingMcp
@@ -1366,7 +1366,7 @@ export function FloatingConnectionHub() {
                 <Link
                   href="/mt5"
                   onClick={() => setIsOpen(false)}
-                  className="glass-chip h-9 px-3 rounded-xl hover:bg-zinc-800 text-muted-foreground hover:text-foreground text-xs font-semibold flex items-center justify-center gap-1 transition-all"
+                  className="glass-chip h-9.5 px-3 rounded-xl bg-background/60 hover:bg-muted/60 text-foreground dark:text-muted-foreground dark:hover:text-foreground dark:hover:bg-zinc-800 text-xs font-semibold flex items-center justify-center gap-1 transition-all border border-border/70 dark:border-border/40 shadow-2xs"
                   title={isVi ? "Mở trang MT5 Monitor đầy đủ" : "Open Full MT5 Monitor"}
                 >
                   <span>{m.title}</span>
@@ -1376,7 +1376,7 @@ export function FloatingConnectionHub() {
                 <a
                   href="/downloads/MT5_Prop_Monitor_ReadOnly.mq5"
                   download="MT5_Prop_Monitor_ReadOnly.mq5"
-                  className="glass-chip h-9 px-2.5 rounded-xl hover:bg-zinc-800 text-muted-foreground hover:text-foreground text-xs flex items-center justify-center transition-all"
+                  className="glass-chip h-9.5 px-2.5 rounded-xl bg-background/60 hover:bg-muted/60 text-foreground dark:text-muted-foreground dark:hover:text-foreground dark:hover:bg-zinc-800 text-xs flex items-center justify-center transition-all border border-border/70 dark:border-border/40 shadow-2xs"
                   title={isVi ? "Tải script EA MT5 Monitor" : "Download MT5 EA Script"}
                 >
                   <DownloadIcon className="size-3.5" />
@@ -1389,9 +1389,9 @@ export function FloatingConnectionHub() {
           {activeTab === "telegram" && (
             <div className="space-y-4">
               {/* Master Telegram Toggle */}
-              <div className="glass-surface p-3.5 rounded-2xl flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="h-7 w-7 rounded-xl bg-sky-500/15 flex items-center justify-center text-sky-400">
+              <div className="glass-surface p-3.5 rounded-2xl flex items-center justify-between bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-8 w-8 rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400 flex items-center justify-center">
                     <BellRingIcon className="h-4 w-4" />
                   </div>
                   <div>
@@ -1414,13 +1414,13 @@ export function FloatingConnectionHub() {
                   type="button"
                   onClick={() => updateTgConfig("enabled", !tgConfig.enabled)}
                   className={cn(
-                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                    tgConfig.enabled ? "bg-sky-500" : "bg-muted"
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none shadow-inner",
+                    tgConfig.enabled ? "bg-sky-600 dark:bg-sky-500" : "bg-muted-foreground/30 dark:bg-muted"
                   )}
                 >
                   <span
                     className={cn(
-                      "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                      "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
                       tgConfig.enabled ? "translate-x-5" : "translate-x-0"
                     )}
                   />
@@ -1429,21 +1429,21 @@ export function FloatingConnectionHub() {
 
               {/* Bot Token Input */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-muted-foreground flex items-center justify-between">
+                <label className="text-[11px] font-semibold text-foreground/80 dark:text-muted-foreground flex items-center justify-between">
                   <span className="flex items-center gap-1">
-                    <BotIcon className="size-3 text-sky-400" />
+                    <BotIcon className="size-3 text-sky-600 dark:text-sky-400" />
                     {m.tgBotTokenLabel}
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowTgToken(!showTgToken)}
-                    className="text-[10px] text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                    className="text-[10px] text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer font-medium"
                   >
                     {showTgToken ? <EyeOffIcon className="size-2.5" /> : <EyeIcon className="size-2.5" />}
                     {showTgToken ? (isVi ? "Ẩn" : "Hide") : (isVi ? "Hiện" : "Show")}
                   </button>
                 </label>
-                <div className="glass-inset rounded-xl flex items-center px-3 py-1">
+                <div className="rounded-xl flex items-center px-3 py-1 bg-background/80 dark:bg-zinc-900/40 border border-border/80 dark:border-border/40 focus-within:border-sky-500 dark:focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-500/15 transition-all shadow-2xs">
                   <input
                     type={showTgToken ? "text" : "password"}
                     value={tgConfig.botToken || ""}
@@ -1460,8 +1460,8 @@ export function FloatingConnectionHub() {
               {/* Multi-channel Chat IDs List */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
-                    <SendIcon className="size-3 text-sky-400" />
+                  <label className="text-[11px] font-semibold text-foreground/80 dark:text-muted-foreground flex items-center gap-1">
+                    <SendIcon className="size-3 text-sky-600 dark:text-sky-400" />
                     {m.tgChatIdsLabel}
                   </label>
                   <div className="flex items-center gap-2">
@@ -1469,7 +1469,7 @@ export function FloatingConnectionHub() {
                       <button
                         type="button"
                         onClick={toggleSelectAllChannels}
-                        className="text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
+                        className="text-[10px] text-muted-foreground hover:text-foreground font-medium cursor-pointer"
                       >
                         {selectedChannels.length === validChatIds.length
                           ? isVi
@@ -1483,7 +1483,7 @@ export function FloatingConnectionHub() {
                     <button
                       type="button"
                       onClick={handleAddChatId}
-                      className="text-[10px] text-sky-400 hover:text-sky-300 font-semibold flex items-center gap-0.5 cursor-pointer"
+                      className="text-[10px] text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 font-semibold flex items-center gap-0.5 cursor-pointer"
                     >
                       <PlusIcon className="size-3" />
                       {m.tgAddChatId}
@@ -1496,18 +1496,18 @@ export function FloatingConnectionHub() {
                     const clean = cid.trim();
                     const isChecked = selectedChannels.includes(clean) && clean.length > 0;
                     return (
-                      <div key={idx} className="glass-inset rounded-xl p-1.5 flex items-center gap-2">
+                      <div key={idx} className="rounded-xl p-1.5 flex items-center gap-2 bg-background/80 dark:bg-zinc-900/40 border border-border/80 dark:border-border/40 shadow-2xs">
                         <button
                           type="button"
                           onClick={() => handleToggleChannelActive(cid)}
                           disabled={!clean}
-                          className="text-sky-400 hover:text-sky-300 disabled:opacity-30 cursor-pointer pl-1"
+                          className="text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 disabled:opacity-30 cursor-pointer pl-1"
                           title={isChecked ? "Channel Active" : "Channel Muted"}
                         >
                           {isChecked ? (
-                            <CheckSquareIcon className="size-4 text-sky-400" />
+                            <CheckSquareIcon className="size-4 text-sky-600 dark:text-sky-400" />
                           ) : (
-                            <SquareIcon className="size-4 text-zinc-600" />
+                            <SquareIcon className="size-4 text-zinc-400 dark:text-zinc-600" />
                           )}
                         </button>
                         <input
@@ -1520,7 +1520,7 @@ export function FloatingConnectionHub() {
                         <button
                           type="button"
                           onClick={() => handleRemoveChatId(idx)}
-                          className="h-6 w-6 rounded-lg flex items-center justify-center text-muted-foreground hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                          className="h-6 w-6 rounded-lg flex items-center justify-center text-muted-foreground hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                         >
                           <Trash2Icon className="size-3" />
                         </button>
@@ -1531,7 +1531,7 @@ export function FloatingConnectionHub() {
               </div>
 
               {/* Language Selector (Synchronized with Global App Settings) */}
-              <div className="glass-surface p-3 rounded-2xl flex items-center justify-between">
+              <div className="glass-surface p-3 rounded-2xl flex items-center justify-between bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
                 <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                   <GlobeIcon className="size-3.5 text-muted-foreground" />
                   {m.tgLangLabel}
@@ -1545,8 +1545,8 @@ export function FloatingConnectionHub() {
                       className={cn(
                         "px-3 py-1 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
                         locale === lang
-                          ? "bg-sky-600 text-white border-sky-500 shadow-xs"
-                          : "glass-chip text-muted-foreground hover:text-foreground"
+                          ? "bg-sky-600 text-white border-sky-600 shadow-xs"
+                          : "glass-chip bg-background/50 hover:bg-muted/40 text-muted-foreground hover:text-foreground dark:bg-transparent border-border/70 dark:border-border/40"
                       )}
                     >
                       {lang === "vi" ? "Tiếng Việt" : "English"}
@@ -1561,15 +1561,15 @@ export function FloatingConnectionHub() {
           {activeTab === "dispatch" && (
             <div className="space-y-4">
               {/* Test Alerts Section */}
-              <div className="glass-surface p-3.5 rounded-2xl space-y-2.5">
+              <div className="glass-surface p-3.5 rounded-2xl space-y-2.5 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <FlaskConicalIcon className="size-4 text-purple-400" />
+                    <FlaskConicalIcon className="size-4 text-purple-600 dark:text-purple-400" />
                     <span className="font-bold text-foreground">
                       {m.tgTestSectionTitle}
                     </span>
                   </div>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400 font-bold uppercase border border-purple-500/20">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 font-bold uppercase border border-purple-200 dark:border-purple-500/20 shadow-xs">
                     Test Mode
                   </span>
                 </div>
@@ -1582,45 +1582,48 @@ export function FloatingConnectionHub() {
                     type="button"
                     onClick={handleTestTelegram}
                     disabled={testLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9 px-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-[11px] font-semibold gap-1.5 cursor-pointer"
+                    className="h-9 px-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 dark:bg-purple-600/20 dark:hover:bg-purple-600/30 dark:text-purple-300 dark:border-purple-500/30 text-[11px] font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    title={isVi ? "Gửi tin nhắn văn bản thử nghiệm tới Telegram" : "Send test message to Telegram"}
                   >
-                    <ZapIcon className={cn("size-3.5", testLoading && "animate-spin")} />
-                    <span>{testLoading ? m.tgTestingBtn : (isVi ? "Ping Bot Test" : m.tgTestBtn)}</span>
+                    <ZapIcon className={cn("size-3.5 shrink-0", testLoading && "animate-spin")} />
+                    <span className="truncate">{testLoading ? (isVi ? "Đang gửi..." : "Sending...") : (isVi ? "Tin Nhắn Test" : "Test Message")}</span>
                   </Button>
 
                   <Button
                     type="button"
                     onClick={handleTestChart}
                     disabled={chartLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9 px-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-[11px] font-semibold gap-1.5 cursor-pointer"
+                    className="h-9 px-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 dark:bg-purple-600/20 dark:hover:bg-purple-600/30 dark:text-purple-300 dark:border-purple-500/30 text-[11px] font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    title={isVi ? "Gửi ảnh biểu đồ nến demo thử nghiệm tới Telegram" : "Send demo candlestick chart image to Telegram"}
                   >
-                    <ImageIcon className={cn("size-3.5", chartLoading && "animate-pulse")} />
-                    <span>{chartLoading ? m.tgTestChartLoading : m.tgTestChartBtn}</span>
+                    <ImageIcon className={cn("size-3.5 shrink-0", chartLoading && "animate-pulse")} />
+                    <span className="truncate">{chartLoading ? (isVi ? "Đang tạo..." : "Generating...") : (isVi ? "Ảnh Chart Demo" : "Chart Demo")}</span>
                   </Button>
 
                   <Button
                     type="button"
                     onClick={() => handleRunRealDispatch("direct")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9 px-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-[11px] font-semibold gap-1.5 cursor-pointer"
+                    className="h-9 px-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 dark:bg-purple-600/20 dark:hover:bg-purple-600/30 dark:text-purple-300 dark:border-purple-500/30 text-[11px] font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    title={isVi ? "Gửi thông báo đẩy lệnh trực tiếp thử nghiệm tới Telegram" : "Push direct trade alerts to Telegram"}
                   >
-                    <SendHorizonalIcon className="size-3.5" />
-                    <span>{isVi ? "Direct Trade Push" : m.tgDirectTradeBtn}</span>
+                    <SendHorizonalIcon className="size-3.5 shrink-0" />
+                    <span className="truncate">{realDispatchLoading ? (isVi ? "Đang đẩy..." : "Pushing...") : (isVi ? "Bắn Lệnh Test" : "Direct Trade")}</span>
                   </Button>
                 </div>
               </div>
 
               {/* Real MT5 MCP Data Dispatch Section */}
-              <div className="glass-surface p-3.5 rounded-2xl space-y-2.5">
+              <div className="glass-surface p-3.5 rounded-2xl space-y-2.5 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <SendHorizonalIcon className="size-4 text-blue-400" />
+                    <SendHorizonalIcon className="size-4 text-blue-600 dark:text-blue-400" />
                     <span className="font-bold text-foreground">
                       {m.tgManualPushSectionTitle}
                     </span>
                   </div>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 font-bold uppercase border border-blue-500/20 flex items-center gap-1">
-                    <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 font-bold uppercase border border-blue-200 dark:border-blue-500/20 flex items-center gap-1 shadow-xs">
+                    <span className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
                     Real Data
                   </span>
                 </div>
@@ -1633,40 +1636,44 @@ export function FloatingConnectionHub() {
                     type="button"
                     onClick={() => handleRunRealDispatch("real_charts")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold gap-1.5 cursor-pointer shadow-sm"
+                    className="h-9.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold gap-1.5 cursor-pointer shadow-xs min-w-0"
+                    title={isVi ? "Gửi biểu đồ nến kèm Entry, SL, TP cho toàn bộ lệnh đang mở" : "Send candlestick chart images for all open positions"}
                   >
-                    <ImageIcon className="size-3.5" />
-                    <span className="truncate">{m.tgSendPositionChartsBtn}</span>
+                    <ImageIcon className="size-3.5 shrink-0" />
+                    <span className="truncate">{isVi ? "Gửi Ảnh Chart Vị Thế" : "Push Real Charts"}</span>
                   </Button>
 
                   <Button
                     type="button"
                     onClick={() => handleRunRealDispatch("positions")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="glass-chip h-9.5 px-3 rounded-xl text-blue-400 hover:bg-blue-500/10 text-xs font-semibold gap-1.5 cursor-pointer"
+                    className="h-9.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 dark:text-blue-300 dark:border-blue-500/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    title={isVi ? "Gửi báo cáo tổng hợp danh sách lệnh đang mở" : "Send open positions summary"}
                   >
-                    <SendIcon className="size-3.5" />
-                    <span className="truncate">{m.tgPositionsBtn}</span>
+                    <SendIcon className="size-3.5 shrink-0" />
+                    <span className="truncate">{isVi ? "Báo Cáo Vị Thế Mở" : "Send Open Positions"}</span>
                   </Button>
 
                   <Button
                     type="button"
                     onClick={() => handleRunRealDispatch("snapshot")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="glass-chip h-9.5 px-3 rounded-xl text-blue-400 hover:bg-blue-500/10 text-xs font-semibold gap-1.5 cursor-pointer"
+                    className="h-9.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 dark:text-blue-300 dark:border-blue-500/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    title={isVi ? "Gửi báo cáo nhanh tổng quan tài khoản (Balance, Equity, Margin)" : "Send full account snapshot"}
                   >
-                    <TrendingUpIcon className="size-3.5" />
-                    <span className="truncate">{m.tgSnapshotBtn}</span>
+                    <TrendingUpIcon className="size-3.5 shrink-0" />
+                    <span className="truncate">{isVi ? "Báo Cáo Snapshot" : "Send Full Snapshot"}</span>
                   </Button>
 
                   <Button
                     type="button"
                     onClick={() => handleRunRealDispatch("growth")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="glass-chip h-9.5 px-3 rounded-xl text-emerald-400 hover:bg-emerald-500/10 text-xs font-semibold gap-1.5 cursor-pointer"
+                    className="h-9.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-300 dark:border-emerald-500/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    title={isVi ? "Gửi biểu đồ đường tăng trưởng tài khoản" : "Send account growth curve chart"}
                   >
-                    <BarChart3Icon className="size-3.5" />
-                    <span className="truncate">{isVi ? "Đường Tăng Trưởng (Growth)" : "Growth Curve Chart"}</span>
+                    <BarChart3Icon className="size-3.5 shrink-0" />
+                    <span className="truncate">{isVi ? "Đường Tăng Trưởng" : "Growth Curve Chart"}</span>
                   </Button>
                 </div>
               </div>
@@ -1677,9 +1684,9 @@ export function FloatingConnectionHub() {
           {activeTab === "signals" && (
             <div className="space-y-4">
               {/* Auto Signals Master Switch */}
-              <div className="glass-surface p-3.5 rounded-2xl flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="h-7 w-7 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400">
+              <div className="glass-surface p-3.5 rounded-2xl flex items-center justify-between bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-8 w-8 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 flex items-center justify-center">
                     <SparklesIcon className="h-4 w-4" />
                   </div>
                   <div>
@@ -1702,13 +1709,13 @@ export function FloatingConnectionHub() {
                   type="button"
                   onClick={() => updateTgConfig("autoSignalEnabled", !tgConfig.autoSignalEnabled)}
                   className={cn(
-                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                    tgConfig.autoSignalEnabled ? "bg-emerald-500" : "bg-muted"
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none shadow-inner",
+                    tgConfig.autoSignalEnabled ? "bg-emerald-600 dark:bg-emerald-500" : "bg-muted-foreground/30 dark:bg-muted"
                   )}
                 >
                   <span
                     className={cn(
-                      "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                      "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
                       tgConfig.autoSignalEnabled ? "translate-x-5" : "translate-x-0"
                     )}
                   />
@@ -1718,8 +1725,8 @@ export function FloatingConnectionHub() {
               {/* Timeframe, Score, Chart Attach Row */}
               <div className="grid grid-cols-3 gap-2">
                 {/* Timeframe */}
-                <div className="glass-surface p-2.5 rounded-2xl space-y-1">
-                  <label className="text-[10px] font-semibold text-muted-foreground block">
+                <div className="glass-surface p-2.5 rounded-2xl space-y-1 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
+                  <label className="text-[10px] font-semibold text-foreground/80 dark:text-muted-foreground block">
                     {isVi ? "Khung quét:" : "Timeframe:"}
                   </label>
                   <div className="grid grid-cols-2 gap-1">
@@ -1731,8 +1738,8 @@ export function FloatingConnectionHub() {
                         className={cn(
                           "py-1 rounded-lg text-[10px] font-mono uppercase font-bold border transition-all cursor-pointer",
                           (tgConfig.autoSignalTimeframe || "m15") === tf
-                            ? "bg-emerald-600 text-white border-emerald-500 shadow-xs"
-                            : "glass-chip text-muted-foreground hover:text-foreground"
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                            : "glass-chip bg-background/50 hover:bg-muted/40 text-muted-foreground hover:text-foreground dark:bg-transparent border-border/70 dark:border-border/40"
                         )}
                       >
                         {tf}
@@ -1742,8 +1749,8 @@ export function FloatingConnectionHub() {
                 </div>
 
                 {/* Score */}
-                <div className="glass-surface p-2.5 rounded-2xl space-y-1">
-                  <label className="text-[10px] font-semibold text-muted-foreground block">
+                <div className="glass-surface p-2.5 rounded-2xl space-y-1 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
+                  <label className="text-[10px] font-semibold text-foreground/80 dark:text-muted-foreground block">
                     {isVi ? "Ngưỡng Score:" : "Min Score:"}
                   </label>
                   <div className="grid grid-cols-2 gap-1">
@@ -1755,8 +1762,8 @@ export function FloatingConnectionHub() {
                         className={cn(
                           "py-1 rounded-lg text-[10px] font-mono font-bold border transition-all cursor-pointer",
                           (tgConfig.autoSignalMinScore || 70) === score
-                            ? "bg-emerald-600 text-white border-emerald-500 shadow-xs"
-                            : "glass-chip text-muted-foreground hover:text-foreground"
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                            : "glass-chip bg-background/50 hover:bg-muted/40 text-muted-foreground hover:text-foreground dark:bg-transparent border-border/70 dark:border-border/40"
                         )}
                       >
                         {score}%
@@ -1766,18 +1773,18 @@ export function FloatingConnectionHub() {
                 </div>
 
                 {/* Attach Chart */}
-                <div className="glass-surface p-2.5 rounded-2xl space-y-1 flex flex-col justify-between">
-                  <label className="text-[10px] font-semibold text-muted-foreground block">
+                <div className="glass-surface p-2.5 rounded-2xl space-y-1 flex flex-col justify-between bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
+                  <label className="text-[10px] font-semibold text-foreground/80 dark:text-muted-foreground block">
                     {isVi ? "Vẽ Chart:" : "Chart PNG:"}
                   </label>
                   <button
                     type="button"
                     onClick={() => updateTgConfig("autoSignalSendChart", tgConfig.autoSignalSendChart === false ? true : false)}
                     className={cn(
-                      "w-full py-1.5 px-2 rounded-xl border text-[10px] font-semibold flex items-center justify-center gap-1 transition-all cursor-pointer",
+                      "w-full py-1.5 px-2 rounded-xl border text-[10px] font-semibold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs",
                       tgConfig.autoSignalSendChart !== false
-                        ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300"
-                        : "glass-inset text-muted-foreground"
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-500/20 dark:border-emerald-500/40 dark:text-emerald-300 font-bold"
+                        : "bg-background/60 text-muted-foreground border-border/60 dark:glass-inset"
                     )}
                   >
                     <ImageIcon className="size-3" />
@@ -1787,12 +1794,12 @@ export function FloatingConnectionHub() {
               </div>
 
               {/* Monitored Pairs Selector Grid */}
-              <div className="glass-surface p-3.5 rounded-2xl space-y-2">
+              <div className="glass-surface p-3.5 rounded-2xl space-y-2 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-foreground">
                     {isVi ? "Cặp Tiền & Tài Sản Quét Tín Hiệu:" : "Monitored Pairs & Assets:"}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-[10px] text-muted-foreground font-medium">
                     {(tgConfig.autoSignalPairs || []).length} / {AVAILABLE_AUTO_SIGNAL_PAIRS.length} active
                   </span>
                 </div>
@@ -1813,14 +1820,14 @@ export function FloatingConnectionHub() {
                         type="button"
                         onClick={() => toggleSignalPair(item.symbol)}
                         className={cn(
-                          "flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[11px] font-mono border transition-all cursor-pointer",
+                          "flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[11px] font-mono border transition-all cursor-pointer shadow-2xs",
                           isSelected
-                            ? "bg-emerald-500/20 border-emerald-500/50 text-emerald-300 font-bold glass-accent-ring"
-                            : "glass-inset text-muted-foreground hover:text-foreground"
+                            ? "bg-emerald-50 border-emerald-400 text-emerald-800 font-bold dark:bg-emerald-500/20 dark:border-emerald-500/50 dark:text-emerald-300 glass-accent-ring"
+                            : "bg-background/80 text-muted-foreground hover:text-foreground border-border/70 dark:glass-inset dark:text-muted-foreground dark:hover:text-foreground"
                         )}
                       >
                         <span>{item.symbol}</span>
-                        <span className="text-[9px] text-muted-foreground font-sans">
+                        <span className="text-[9px] text-muted-foreground font-sans font-normal">
                           {item.name.split("/")[0].trim()}
                         </span>
                       </button>
@@ -1835,7 +1842,7 @@ export function FloatingConnectionHub() {
                   type="button"
                   onClick={handleRunAutoSignalScan}
                   disabled={autoSignalLoading || !tgConfig.botToken || !validChatIds.length}
-                  className="w-full h-9.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold gap-2 cursor-pointer shadow-sm"
+                  className="w-full h-9.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold gap-2 cursor-pointer shadow-xs"
                 >
                   <SparklesIcon className={cn("size-3.5", autoSignalLoading && "animate-spin")} />
                   <span>
@@ -1850,7 +1857,7 @@ export function FloatingConnectionHub() {
 
               {/* Auto Signal Results preview */}
               {autoSignalResults && autoSignalResults.length > 0 && (
-                <div className="glass-surface p-3 rounded-2xl space-y-1.5">
+                <div className="glass-surface p-3 rounded-2xl space-y-1.5 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
                   <span className="font-bold text-foreground block mb-1">
                     {isVi ? "Kết quả quét tín hiệu gần nhất:" : "Latest Scan Results:"}
                   </span>
@@ -1863,13 +1870,13 @@ export function FloatingConnectionHub() {
                           <span
                             className={cn(
                               "px-1.5 py-0.2 rounded text-[10px] font-bold uppercase",
-                              res.stance === "buy" ? "bg-emerald-500/20 text-emerald-400" : res.stance === "sell" ? "bg-rose-500/20 text-rose-400" : "glass-chip text-muted-foreground"
+                              res.stance === "buy" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400" : res.stance === "sell" ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-400" : "bg-muted text-muted-foreground"
                             )}
                           >
                             {res.stance} ({res.score}/100)
                           </span>
                         </div>
-                        <span className={cn("font-medium", res.dispatched ? "text-emerald-400" : "text-muted-foreground")}>
+                        <span className={cn("font-medium", res.dispatched ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-muted-foreground")}>
                           {res.dispatched ? (isVi ? "✓ Đã gửi" : "✓ Sent") : (res.reason || (isVi ? "Chưa đủ điểm" : "Skipped"))}
                         </span>
                       </div>
@@ -1884,9 +1891,9 @@ export function FloatingConnectionHub() {
           {activeTab === "display" && (
             <div className="space-y-4">
               {/* Event Triggers Container */}
-              <div className="glass-surface p-3.5 rounded-2xl space-y-2">
+              <div className="glass-surface p-3.5 rounded-2xl space-y-2 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
                 <span className="font-bold text-foreground flex items-center gap-1.5 text-xs">
-                  <BellRingIcon className="size-3.5 text-sky-400" />
+                  <BellRingIcon className="size-3.5 text-sky-600 dark:text-sky-400" />
                   {m.tgSectionEvents}
                 </span>
 
@@ -1930,9 +1937,9 @@ export function FloatingConnectionHub() {
               </div>
 
               {/* Message Content & Visuals Container */}
-              <div className="glass-surface p-3.5 rounded-2xl space-y-2">
+              <div className="glass-surface p-3.5 rounded-2xl space-y-2 bg-card/70 dark:bg-transparent border-border/70 dark:border-border/40 shadow-xs">
                 <span className="font-bold text-foreground flex items-center gap-1.5 text-xs">
-                  <EyeIcon className="size-3.5 text-purple-400" />
+                  <EyeIcon className="size-3.5 text-purple-600 dark:text-purple-400" />
                   {m.tgSectionDisplay}
                 </span>
 
@@ -2004,16 +2011,16 @@ export function FloatingConnectionHub() {
         </div>
 
         {/* Liquid Glass Footer */}
-        <div className="relative z-10 flex items-center justify-between border-t glass-hairline px-4 py-2.5 glass-nav shrink-0 text-[11px]">
+        <div className="relative z-10 flex items-center justify-between border-t glass-hairline px-4 py-2.5 glass-nav shrink-0 text-[11px] bg-card/60 dark:bg-transparent">
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <ShieldCheckIcon className="size-3.5 text-emerald-400" />
+            <ShieldCheckIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>{isVi ? "Đồng bộ an toàn với máy chủ MT5" : "Auto-synced with MT5 Worker"}</span>
           </div>
 
           <Link
             href="/mt5"
             onClick={() => setIsOpen(false)}
-            className="text-purple-400 hover:text-purple-300 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
           >
             <span>{isVi ? "Mở MT5 Monitor đầy đủ" : "Full MT5 Monitor"}</span>
             <ExternalLinkIcon className="size-3" />
@@ -2034,19 +2041,19 @@ function ToggleSettingRow({
   onChange: (val: boolean) => void;
 }) {
   return (
-    <div className="px-2.5 py-1.5 flex items-center justify-between rounded-xl hover:bg-muted/30 transition-colors">
+    <div className="px-2.5 py-1.5 flex items-center justify-between rounded-xl hover:bg-muted/40 transition-colors">
       <span className="text-[11px] font-medium text-foreground">{label}</span>
       <button
         type="button"
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-          checked ? "bg-sky-500" : "bg-muted"
+          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none shadow-inner",
+          checked ? "bg-sky-600 dark:bg-sky-500" : "bg-muted-foreground/30 dark:bg-muted"
         )}
       >
         <span
           className={cn(
-            "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+            "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
             checked ? "translate-x-4" : "translate-x-0"
           )}
         />
