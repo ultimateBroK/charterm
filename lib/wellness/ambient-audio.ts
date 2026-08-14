@@ -1,17 +1,29 @@
 /**
- * Ambient Audio Synthesizer Engine for Zen Space
- * Uses Web Audio API to procedurally generate soothing natural soundscapes & chimes.
+ * Ambient Audio Soundscape Engine for Zen Space
+ * Plays real, studio-grade natural field recordings (Rain, Ocean, Stream, Tibetan Bowl, Forest Wind, Campfire, Birds)
+ * with seamless looping, smooth volume crossfading, and gentle breathwork bells.
  */
 
+const AMBIENT_TRACK_URLS: Record<string, string> = {
+  rain: "/audio/ambient/rain.mp3",
+  waves: "/audio/ambient/waves.mp3",
+  bamboo: "/audio/ambient/bamboo.mp3",
+  "singing-bowl": "/audio/ambient/singing-bowl.mp3",
+  forest: "/audio/ambient/forest.mp3",
+  campfire: "/audio/ambient/campfire.mp3",
+  birds: "/audio/ambient/birds.mp3",
+  "wind-chimes": "/audio/ambient/wind-chimes.mp3",
+};
+
 class AmbientSoundEngine {
-  private ctx: AudioContext | null = null;
+  private currentAudio: HTMLAudioElement | null = null;
   private currentTrackId: string | null = null;
-  private mainGain: GainNode | null = null;
-  private activeNodes: (AudioNode | number)[] = [];
-  private volume: number = 0.4;
-  private lfoTimer: number | null = null;
+  private volume: number = 0.5;
+  private fadeInterval: number | null = null;
+  private ctx: AudioContext | null = null;
 
   private initCtx() {
+    if (typeof window === "undefined") return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
@@ -19,14 +31,14 @@ class AmbientSoundEngine {
       }
     }
     if (this.ctx && this.ctx.state === "suspended") {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
   }
 
   public setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol));
-    if (this.mainGain && this.ctx) {
-      this.mainGain.gain.setTargetAtTime(this.volume * 0.3, this.ctx.currentTime, 0.1);
+    if (this.currentAudio) {
+      this.currentAudio.volume = this.volume;
     }
   }
 
@@ -35,40 +47,42 @@ class AmbientSoundEngine {
   }
 
   public stopCurrentSound() {
-    if (this.lfoTimer) {
-      window.clearInterval(this.lfoTimer);
-      this.lfoTimer = null;
+    if (this.fadeInterval) {
+      window.clearInterval(this.fadeInterval);
+      this.fadeInterval = null;
     }
 
-    if (this.mainGain && this.ctx) {
-      try {
-        this.mainGain.gain.setTargetAtTime(0.001, this.ctx.currentTime, 0.2);
-      } catch {
-        /* ignore */
-      }
-    }
-
-    setTimeout(() => {
-      this.activeNodes.forEach((node) => {
-        try {
-          if (typeof node !== "number" && "stop" in node && typeof (node as any).stop === "function") {
-            (node as any).stop();
-          }
-          if (typeof node !== "number" && "disconnect" in node) {
-            node.disconnect();
-          }
-        } catch {
-          /* ignore */
-        }
-      });
-      this.activeNodes = [];
+    if (!this.currentAudio) {
       this.currentTrackId = null;
-    }, 250);
+      return;
+    }
+
+    const audioToStop = this.currentAudio;
+    this.currentAudio = null;
+    this.currentTrackId = null;
+
+    // Smooth fade out over 300ms
+    try {
+      let currentVol = audioToStop.volume;
+      const step = currentVol / 10;
+      const timer = window.setInterval(() => {
+        if (audioToStop.volume > step) {
+          audioToStop.volume -= step;
+        } else {
+          window.clearInterval(timer);
+          audioToStop.pause();
+          audioToStop.currentTime = 0;
+          audioToStop.src = "";
+        }
+      }, 30);
+    } catch {
+      audioToStop.pause();
+      audioToStop.src = "";
+    }
   }
 
   public playTrack(trackId: string) {
-    this.initCtx();
-    if (!this.ctx) return;
+    if (typeof window === "undefined") return;
 
     if (this.currentTrackId === trackId) {
       this.stopCurrentSound();
@@ -77,234 +91,72 @@ class AmbientSoundEngine {
 
     this.stopCurrentSound();
 
-    setTimeout(() => {
-      if (!this.ctx) return;
+    const trackUrl = AMBIENT_TRACK_URLS[trackId] || AMBIENT_TRACK_URLS.rain;
+
+    try {
+      const audio = new Audio(trackUrl);
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.volume = 0;
+
+      const playPromise = audio.play();
+      this.currentAudio = audio;
       this.currentTrackId = trackId;
 
-      this.mainGain = this.ctx.createGain();
-      this.mainGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-      this.mainGain.gain.setTargetAtTime(this.volume * 0.3, this.ctx.currentTime, 0.3);
-      this.mainGain.connect(this.ctx.destination);
-
-      switch (trackId) {
-        case "rain":
-          this.createRainSound();
-          break;
-        case "waves":
-          this.createWavesSound();
-          break;
-        case "bamboo":
-          this.createBambooChimeSound();
-          break;
-        case "singing-bowl":
-          this.createSingingBowlSound();
-          break;
-        case "forest":
-          this.createForestBreezeSound();
-          break;
-        default:
-          this.createRainSound();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            // Smooth fade in
+            let vol = 0;
+            const targetVol = this.volume;
+            const step = targetVol / 15;
+            this.fadeInterval = window.setInterval(() => {
+              if (vol + step < targetVol) {
+                vol += step;
+                if (audio) audio.volume = vol;
+              } else {
+                if (audio) audio.volume = targetVol;
+                if (this.fadeInterval) {
+                  window.clearInterval(this.fadeInterval);
+                  this.fadeInterval = null;
+                }
+              }
+            }, 40);
+          })
+          .catch((err) => {
+            console.warn("[AmbientSoundEngine] Autoplay blocked or audio load error:", err);
+          });
       }
-    }, 300);
-  }
-
-  private createNoiseBuffer(duration = 3): AudioBuffer | null {
-    if (!this.ctx) return null;
-    const bufferSize = this.ctx.sampleRate * duration;
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const output = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      output[i] = Math.random() * 2 - 1;
+    } catch (e) {
+      console.warn("[AmbientSoundEngine] Error playing ambient track:", e);
     }
-    return buffer;
   }
 
-  // 1. Soft Rain Soundscape
-  private createRainSound() {
-    if (!this.ctx || !this.mainGain) return;
-    const buffer = this.createNoiseBuffer(4);
-    if (!buffer) return;
-
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-    noise.loop = true;
-
-    const lowpass = this.ctx.createBiquadFilter();
-    lowpass.type = "lowpass";
-    lowpass.frequency.setValueAtTime(650, this.ctx.currentTime);
-
-    const highpass = this.ctx.createBiquadFilter();
-    highpass.type = "highpass";
-    highpass.frequency.setValueAtTime(150, this.ctx.currentTime);
-
-    noise.connect(lowpass);
-    lowpass.connect(highpass);
-    highpass.connect(this.mainGain);
-    noise.start();
-
-    this.activeNodes.push(noise, lowpass, highpass);
-  }
-
-  // 2. Ocean Waves Soundscape (Rolling LFO)
-  private createWavesSound() {
-    if (!this.ctx || !this.mainGain) return;
-    const buffer = this.createNoiseBuffer(5);
-    if (!buffer) return;
-
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-    noise.loop = true;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(250, this.ctx.currentTime);
-
-    const waveGain = this.ctx.createGain();
-    waveGain.gain.setValueAtTime(0.2, this.ctx.currentTime);
-
-    noise.connect(filter);
-    filter.connect(waveGain);
-    waveGain.connect(this.mainGain);
-    noise.start();
-
-    let time = 0;
-    this.lfoTimer = window.setInterval(() => {
-      if (!this.ctx) return;
-      time += 0.1;
-      const waveCycle = (Math.sin(time * 0.8) + 1) / 2; // 0 to 1
-      const freq = 200 + waveCycle * 500;
-      const gainVal = 0.1 + waveCycle * 0.45;
-      filter.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.2);
-      waveGain.gain.setTargetAtTime(gainVal, this.ctx.currentTime, 0.2);
-    }, 100);
-
-    this.activeNodes.push(noise, filter, waveGain);
-  }
-
-  // 3. Bamboo Water & Wind Chime Soundscape
-  private createBambooChimeSound() {
-    if (!this.ctx || !this.mainGain) return;
-    const buffer = this.createNoiseBuffer(3);
-    if (!buffer) return;
-
-    const stream = this.ctx.createBufferSource();
-    stream.buffer = buffer;
-    stream.loop = true;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(500, this.ctx.currentTime);
-    filter.Q.setValueAtTime(1.5, this.ctx.currentTime);
-
-    stream.connect(filter);
-    filter.connect(this.mainGain);
-    stream.start();
-
-    // Occasional wind chime tones
-    const chimeFreqs = [528, 639, 741, 852, 963, 1056];
-    this.lfoTimer = window.setInterval(() => {
-      if (!this.ctx || !this.mainGain || Math.random() > 0.45) return;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      const freq = chimeFreqs[Math.floor(Math.random() * chimeFreqs.length)];
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-
-      gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.12, this.ctx.currentTime + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 2.5);
-
-      osc.connect(gain);
-      gain.connect(this.mainGain);
-      osc.start();
-      osc.stop(this.ctx.currentTime + 2.6);
-    }, 1800);
-
-    this.activeNodes.push(stream, filter);
-  }
-
-  // 4. Tibetan Singing Bowl Resonant Ambient
-  private createSingingBowlSound() {
-    if (!this.ctx || !this.mainGain) return;
-    const freqs = [216, 432, 648];
-
-    freqs.forEach((freq, idx) => {
-      if (!this.ctx || !this.mainGain) return;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-
-      const baseGain = 0.2 / (idx + 1);
-      gain.gain.setValueAtTime(baseGain, this.ctx.currentTime);
-
-      osc.connect(gain);
-      gain.connect(this.mainGain);
-      osc.start();
-      this.activeNodes.push(osc, gain);
-    });
-
-    let phase = 0;
-    this.lfoTimer = window.setInterval(() => {
-      if (!this.ctx || !this.mainGain) return;
-      phase += 0.08;
-      const shimmer = 0.25 + Math.sin(phase) * 0.1;
-      this.mainGain.gain.setTargetAtTime(shimmer * this.volume * 0.3, this.ctx.currentTime, 0.1);
-    }, 100);
-  }
-
-  // 5. Pine Forest Breeze Soundscape
-  private createForestBreezeSound() {
-    if (!this.ctx || !this.mainGain) return;
-    const buffer = this.createNoiseBuffer(5);
-    if (!buffer) return;
-
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-    noise.loop = true;
-
-    const bandpass = this.ctx.createBiquadFilter();
-    bandpass.type = "bandpass";
-    bandpass.frequency.setValueAtTime(320, this.ctx.currentTime);
-    bandpass.Q.setValueAtTime(0.8, this.ctx.currentTime);
-
-    noise.connect(bandpass);
-    bandpass.connect(this.mainGain);
-    noise.start();
-
-    let angle = 0;
-    this.lfoTimer = window.setInterval(() => {
-      if (!this.ctx) return;
-      angle += 0.05;
-      const sweep = 250 + Math.sin(angle) * 150;
-      bandpass.frequency.setTargetAtTime(sweep, this.ctx.currentTime, 0.3);
-    }, 150);
-
-    this.activeNodes.push(noise, bandpass);
-  }
-
-  // Soft Peaceful Breathwork Bell/Chime
+  // Soft Peaceful Breathwork Bell/Chime for breath phase transitions
   public playPhaseChime() {
     this.initCtx();
     if (!this.ctx) return;
 
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
 
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(432, this.ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(528, this.ctx.currentTime + 0.15);
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(432, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(528, this.ctx.currentTime + 0.15);
 
-    gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.08, this.ctx.currentTime + 0.05);
-    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 1.2);
+      gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.09, this.ctx.currentTime + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 1.2);
 
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
 
-    osc.start();
-    osc.stop(this.ctx.currentTime + 1.3);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 1.3);
+    } catch {
+      /* ignore chime errors */
+    }
   }
 }
 
