@@ -159,12 +159,12 @@ export function ZenPage() {
         </div>
 
         {/* Multi-Screen Adaptive Topbar Header */}
-        <header className="glass-surface border border-border/40 rounded-3xl p-2 sm:px-4 sm:py-2.5 flex flex-col md:flex-row items-center justify-between gap-2 backdrop-blur-2xl shrink-0 shadow-2xs transition-colors duration-300 z-20">
+        <header className="glass-surface border border-border/40 rounded-3xl p-1.5 sm:px-3.5 sm:py-2 flex flex-col md:flex-row items-center justify-between gap-1.5 sm:gap-2 backdrop-blur-2xl shrink-0 shadow-2xs transition-colors duration-300 z-20 overflow-hidden">
           
           {/* Row 1: Brand & Right Controls (on Mobile) / Integrated Left (on Desktop) */}
           <div className="flex items-center justify-between w-full md:w-auto gap-2 shrink-0">
             {/* Left: Standardized Return to Chart Lab Button & Standardized Space Brand Badge */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <ReturnToChartLabButton compact />
               <div className="h-4 w-px bg-border/40" />
               <SpaceBrandBadge space="zen" />
@@ -176,10 +176,14 @@ export function ZenPage() {
                 <button
                   type="button"
                   onClick={() => setIsSettingsOpen(true)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold cursor-pointer shrink-0"
                   title="Soundscape đang phát"
                 >
-                  <Volume2Icon className="size-3 animate-pulse text-emerald-500" />
+                  <span className="flex items-end gap-0.5 h-3 shrink-0" aria-hidden="true">
+                    <span className="w-0.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                    <span className="w-0.5 h-3 bg-emerald-500 rounded-full animate-pulse" />
+                    <span className="w-0.5 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                  </span>
                   <span>{currentPlayingTrack.emoji}</span>
                 </button>
               )}
@@ -200,12 +204,14 @@ export function ZenPage() {
                 <SlidersHorizontalIcon className="size-3.5 text-emerald-500" />
               </Button>
 
-              <ThemeToggle />
+              <div className="shrink-0">
+                <ThemeToggle />
+              </div>
             </div>
           </div>
 
           {/* Center: Main Segmented Navigation Tab Pills */}
-          <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none py-1 px-1 bg-background/40 dark:bg-black/30 border border-border/30 rounded-full backdrop-blur-xl touch-pan-x w-full md:w-auto shrink-0" aria-label="Zen Space Navigation">
+          <nav className="flex items-center gap-0.5 sm:gap-1 overflow-x-auto scrollbar-none py-0.5 sm:py-1 px-1 bg-background/40 dark:bg-black/30 border border-border/30 rounded-full backdrop-blur-xl touch-pan-x w-full md:w-auto shrink min-w-0" aria-label="Zen Space Navigation">
             {ZEN_NAV_ITEMS.map((item) => {
               const active = activeTab === item.id;
               const Icon = item.icon;
@@ -215,7 +221,7 @@ export function ZenPage() {
                   type="button"
                   onClick={() => setActiveTab(item.id)}
                   className={cn(
-                    "group relative flex items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-[11px] sm:text-xs font-bold transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 flex-1 md:flex-none touch-manipulation",
+                    "group relative flex items-center justify-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-bold transition-all duration-300 cursor-pointer whitespace-nowrap shrink-0 flex-1 md:flex-none touch-manipulation",
                     active
                       ? "text-foreground shadow-xs font-extrabold"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
@@ -229,24 +235,30 @@ export function ZenPage() {
                     />
                   )}
                   <Icon className={cn("size-3.5 sm:size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110", item.color, active && "scale-110")} />
-                  <span className="relative z-10 hidden lg:inline">{item.fullLabel}</span>
-                  <span className="relative z-10 lg:hidden">{item.shortLabel}</span>
+                  <span className="relative z-10 hidden xl:inline">{item.fullLabel}</span>
+                  <span className="relative z-10 xl:hidden">{item.shortLabel}</span>
                 </button>
               );
             })}
           </nav>
 
           {/* Right: Sound Active Indicator & Minimal Icon-Only Settings Button (Desktop ≥ md) */}
-          <div className="hidden md:flex items-center gap-2 shrink-0">
+          <div className="hidden md:flex items-center gap-1.5 sm:gap-2 shrink-0">
             {currentPlayingTrack && (
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-bold transition-all duration-300 hover:scale-105 cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-xs font-bold transition-all duration-300 hover:scale-105 hover:bg-emerald-500/25 cursor-pointer max-w-[140px] truncate shrink-0 shadow-2xs"
                 title="Đang phát soundscape tự nhiên — Chạm để tùy chỉnh"
               >
-                <Volume2Icon className="size-3.5 animate-pulse text-emerald-500" />
-                <span>{currentPlayingTrack.emoji} {currentPlayingTrack.label}</span>
+                {/* Animated Equalizer Visualizer */}
+                <span className="flex items-end gap-0.5 h-3 shrink-0" aria-hidden="true">
+                  <span className="w-0.5 h-2 bg-emerald-500 rounded-full animate-[pulse_0.8s_ease-in-out_infinite]" />
+                  <span className="w-0.5 h-3 bg-emerald-500 rounded-full animate-[pulse_0.5s_ease-in-out_infinite_0.2s]" />
+                  <span className="w-0.5 h-2 bg-emerald-500 rounded-full animate-[pulse_0.7s_ease-in-out_infinite_0.4s]" />
+                </span>
+                <span className="text-xs shrink-0">{currentPlayingTrack.emoji}</span>
+                <span className="truncate hidden lg:inline">{currentPlayingTrack.label}</span>
               </button>
             )}
 
@@ -256,17 +268,19 @@ export function ZenPage() {
               variant="outline"
               size="icon"
               className={cn(
-                "size-8 sm:size-9 rounded-full border transition-all duration-300 cursor-pointer shadow-xs shrink-0",
+                "size-8 rounded-full border transition-all duration-300 cursor-pointer shadow-xs shrink-0",
                 isSettingsOpen || activeAudioTrack
-                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
-                  : "bg-background/60 border-border/50 text-foreground"
+                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/30"
+                  : "bg-background/60 border-border/50 text-foreground hover:bg-muted/60"
               )}
               title="Cài Đặt & Soundscape"
             >
-              <SlidersHorizontalIcon className="size-4 text-emerald-500" />
+              <SlidersHorizontalIcon className="size-3.5 text-emerald-500" />
             </Button>
 
-            <ThemeToggle />
+            <div className="shrink-0">
+              <ThemeToggle />
+            </div>
           </div>
 
         </header>
