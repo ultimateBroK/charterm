@@ -85,12 +85,12 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
       <AccountGrowthChart history={history} account={account} />
 
       {/* Main Trade History Panel */}
-      <div className="rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="glass-surface p-4 sm:p-5 rounded-2xl shadow-xs space-y-4 transition-all duration-300">
         {/* Themed Stats Cards Grid */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {/* Card 1: Closed Trades */}
-          <div className="rounded-xl border border-border/40 bg-muted/20 p-3.5 flex items-center gap-3">
-            <div className="rounded-xl bg-primary/10 border border-primary/20 p-2.5 text-primary">
+          <div className="glass-inset p-3.5 rounded-xl flex items-center gap-3">
+            <div className="glass-chip rounded-xl p-2.5 text-primary">
               <HistoryIcon className="size-5" />
             </div>
             <div>
@@ -104,26 +104,26 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
           </div>
 
           {/* Card 2: Win Rate */}
-          <div className="rounded-xl border border-border/40 bg-muted/20 p-3.5 flex items-center gap-3">
-            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2.5 text-emerald-500">
+          <div className="glass-inset p-3.5 rounded-xl flex items-center gap-3">
+            <div className="glass-chip rounded-xl p-2.5 text-emerald-400">
               <AwardIcon className="size-5" />
             </div>
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 {m.winRate}
               </div>
-              <div className="text-lg font-bold text-emerald-500">{winRate.toFixed(1)}%</div>
+              <div className="text-lg font-bold text-emerald-400">{winRate.toFixed(1)}%</div>
             </div>
           </div>
 
           {/* Card 3: Total Realized PnL */}
-          <div className="rounded-xl border border-border/40 bg-muted/20 p-3.5 flex items-center gap-3">
+          <div className="glass-inset p-3.5 rounded-xl flex items-center gap-3">
             <div
               className={cn(
-                "rounded-xl p-2.5 border",
+                "glass-chip rounded-xl p-2.5 border",
                 totalProfit >= 0
-                  ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
-                  : "bg-rose-500/10 text-rose-500 border-rose-500/20"
+                  ? "text-emerald-400 border-emerald-500/30"
+                  : "text-rose-400 border-rose-500/30"
               )}
             >
               {totalProfit >= 0 ? (
@@ -136,7 +136,7 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
               <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 {m.totalRealizedPnl}
               </div>
-              <div className={cn("text-lg font-bold font-mono flex items-baseline gap-1.5", totalProfit >= 0 ? "text-emerald-500" : "text-rose-500")}>
+              <div className={cn("text-lg font-bold font-mono flex items-baseline gap-1.5", totalProfit >= 0 ? "text-emerald-400" : "text-rose-400")}>
                 <span>{totalProfit >= 0 ? "+" : ""}${totalProfit.toFixed(2)}</span>
                 <span className="text-xs font-semibold opacity-90">
                   ({totalProfit >= 0 ? "+" : ""}{totalProfitPct.toFixed(2)}%)
@@ -147,21 +147,21 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
         </div>
 
         {/* Controls & View Switcher Bar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-2 border-t border-border/40">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-2 border-t glass-hairline">
           <div className="flex items-center gap-3">
             <h3 className="text-base font-bold text-foreground">
               {m.tabHistory}
             </h3>
 
             {/* Mode Switcher: Cards vs Table */}
-            <div className="flex items-center bg-muted/30 p-1 rounded-xl border border-border/40 text-xs font-medium">
+            <div className="flex items-center glass-chip p-1 rounded-xl text-xs font-medium">
               <button
                 type="button"
                 onClick={() => setViewMode("cards")}
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer",
                   viewMode === "cards"
-                    ? "bg-card text-foreground shadow-xs font-bold border border-border/50"
+                    ? "bg-purple-600 text-white font-bold shadow-xs glass-accent-ring"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -174,7 +174,7 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer",
                   viewMode === "table"
-                    ? "bg-card text-foreground shadow-xs font-bold border border-border/50"
+                    ? "bg-purple-600 text-white font-bold shadow-xs glass-accent-ring"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -192,7 +192,7 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
               placeholder={m.searchPlaceholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-9 w-full sm:w-56 rounded-xl border border-border/60 bg-muted/40 pl-9 pr-3 text-xs focus:border-primary focus:outline-none"
+              className="glass-inset h-9 w-full sm:w-56 rounded-xl pl-9 pr-3 text-xs text-foreground focus:outline-none focus:glass-accent-ring"
             />
           </div>
         </div>

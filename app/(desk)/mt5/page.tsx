@@ -229,10 +229,10 @@ export default function Mt5MonitorPage() {
               fetchMt5Status(true);
             }}
           >
-            <SelectTrigger className="h-9 min-w-[130px] max-w-[180px] px-3 gap-1.5 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-xs font-semibold text-foreground transition-all focus:ring-0 shadow-xs cursor-pointer">
+            <SelectTrigger className="glass-chip h-9 min-w-[130px] max-w-[180px] px-3 gap-1.5 rounded-xl border text-xs font-semibold text-foreground transition-all focus:ring-0 shadow-xs cursor-pointer">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent align="end" className="bg-[#0c1017] dark:bg-[#0c1017] border border-border/80 shadow-2xl rounded-xl z-[100]">
+            <SelectContent align="end" className="glass-elevated border glass-hairline shadow-2xl rounded-2xl z-[100] p-1">
               <SelectItem value="0.5">0.5s (Ultra Fast 500ms)</SelectItem>
               <SelectItem value="1">1s (Super Fast)</SelectItem>
               <SelectItem value="2">2s (Fast)</SelectItem>
@@ -247,7 +247,7 @@ export default function Mt5MonitorPage() {
             type="button"
             onClick={() => fetchMt5Status(false)}
             disabled={loading}
-            className="h-9 px-3.5 rounded-xl border border-border/60 bg-card/60 hover:bg-muted/40 text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs disabled:opacity-50 cursor-pointer active:scale-95 shrink-0"
+            className="glass-chip h-9 px-3.5 rounded-xl border text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs disabled:opacity-50 cursor-pointer active:scale-95 shrink-0 hover:glass-accent-ring"
           >
             <RefreshCwIcon className={cn("size-3.5 text-muted-foreground", loading && "animate-spin text-primary")} />
             <span className="whitespace-nowrap">{m.refreshNow}</span>
@@ -256,26 +256,26 @@ export default function Mt5MonitorPage() {
       </div>
 
       {/* Detailed Account Metadata Sub-Header */}
-      <div className="flex flex-wrap items-center gap-3 text-xs bg-card/40 border border-border/40 rounded-2xl p-3.5 backdrop-blur-md">
-        <div className="flex items-center gap-2 pr-3 border-r border-border/40">
+      <div className="glass-surface flex flex-wrap items-center gap-3 text-xs rounded-2xl p-3.5 backdrop-blur-xl">
+        <div className="flex items-center gap-2 pr-3 border-r glass-hairline">
           <span className="text-muted-foreground font-medium">Account:</span>
           <span className="font-bold text-foreground">#{account.login || "180939"}</span>
-          <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+          <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 glass-chip">
             {account.isLive ? m.liveReal : m.demo}
           </span>
         </div>
 
-        <div className="flex items-center gap-2 pr-3 border-r border-border/40">
+        <div className="flex items-center gap-2 pr-3 border-r glass-hairline">
           <span className="text-muted-foreground font-medium">Broker:</span>
           <span className="font-semibold text-foreground">{account.broker}</span>
         </div>
 
-        <div className="flex items-center gap-2 pr-3 border-r border-border/40">
+        <div className="flex items-center gap-2 pr-3 border-r glass-hairline">
           <span className="text-muted-foreground font-medium">Server:</span>
           <span className="font-mono text-muted-foreground">{account.server}</span>
         </div>
 
-        <div className="flex items-center gap-1.5 ml-auto text-emerald-500 font-semibold text-[11px]">
+        <div className="flex items-center gap-1.5 ml-auto text-emerald-400 font-semibold text-[11px]">
           <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>{m.connected}</span>
         </div>

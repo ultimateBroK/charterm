@@ -401,17 +401,17 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
   };
 
   return (
-    <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs">
+    <div className="glass-surface rounded-2xl p-5 shadow-xs transition-all duration-300">
       {/* Header & Enable Toggle */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/40">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b glass-hairline">
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-500 shrink-0 mt-0.5">
+          <div className="glass-chip rounded-xl p-2.5 text-sky-400 shrink-0 mt-0.5">
             <BotIcon className="size-5" />
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-semibold text-foreground flex flex-wrap items-center gap-2">
               <span>{m.tgHeaderTitle}</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold uppercase border border-emerald-500/20 shrink-0">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold uppercase border border-emerald-500/20 glass-chip shrink-0">
                 100% Read-Only Safe
               </span>
             </h3>
@@ -430,7 +430,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             onClick={() => updateConfig("enabled", !config.enabled)}
             className={cn(
               "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-              config.enabled ? "bg-blue-600" : "bg-muted"
+              config.enabled ? "bg-sky-500" : "bg-muted"
             )}
           >
             <span
@@ -447,10 +447,10 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       {statusMessage && (
         <div
           className={cn(
-            "mt-4 p-3 rounded-xl border text-xs flex items-start gap-2.5 font-medium",
+            "mt-4 p-3 rounded-xl border text-xs flex items-start gap-2.5 font-medium glass-surface",
             statusMessage.type === "success"
-              ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-500"
-              : "bg-rose-500/10 border-rose-500/25 text-rose-500"
+              ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/10"
+              : "border-rose-500/30 text-rose-400 bg-rose-500/10"
           )}
         >
           {statusMessage.type === "success" ? (

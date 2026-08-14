@@ -51,11 +51,11 @@ export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xs">
+    <div className="glass-surface rounded-2xl p-5 shadow-xs transition-all duration-300">
       {/* Header & Controls */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/40">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b glass-hairline">
         <div className="flex items-center gap-2.5">
-          <div className="rounded-xl bg-primary/10 p-2 text-primary">
+          <div className="glass-chip rounded-xl p-2 text-primary">
             <LayersIcon className="size-5" />
           </div>
           <div>
@@ -64,7 +64,7 @@ export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
             </h3>
             <p className="text-xs text-muted-foreground">
               {positions.length} {locale === "vi" ? "vị thế" : "position(s)"} | {m.totalLots}:{" "}
-              <span className="font-semibold text-foreground">
+              <span className="font-semibold text-foreground font-mono">
                 {totalVolume.toFixed(2)} Lot
               </span>
             </p>
@@ -80,20 +80,20 @@ export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
               placeholder={m.searchPlaceholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-9 w-44 sm:w-56 rounded-xl border border-border/60 bg-muted/40 pl-9 pr-3 text-xs focus:border-primary focus:outline-none"
+              className="glass-inset h-9 w-44 sm:w-56 rounded-xl pl-9 pr-3 text-xs text-foreground focus:outline-none focus:glass-accent-ring"
             />
           </div>
 
           {/* Floating Total PnL Badge */}
           <div
             className={cn(
-              "px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5",
+              "px-3 py-1.5 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip",
               isTotalProfitable
-                ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-500"
-                : "bg-rose-500/10 border-rose-500/25 text-rose-500"
+                ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
+                : "bg-rose-500/10 border-rose-500/25 text-rose-400"
             )}
           >
-            <span>{m.totalPnl}:</span>
+            <span className="font-sans font-medium text-muted-foreground">{m.totalPnl}:</span>
             <span>
               {isTotalProfitable ? "+" : ""}${totalProfit.toFixed(2)}
             </span>
@@ -105,7 +105,7 @@ export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-border/30 text-muted-foreground uppercase tracking-wider font-semibold">
+            <tr className="border-b glass-hairline text-muted-foreground uppercase tracking-wider font-semibold">
               <th className="py-2.5 px-3">{m.ticket}</th>
               <th
                 className="py-2.5 px-3 cursor-pointer hover:text-foreground"
