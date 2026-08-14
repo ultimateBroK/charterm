@@ -15,15 +15,34 @@ import { cn } from "@/lib/utils";
 
 type BlogSpaceShellProps = {
   children: ReactNode;
+  showIntro?: boolean;
 };
 
-export function BlogSpaceShell({ children }: BlogSpaceShellProps) {
-  const [showNetflixTransition, setShowNetflixTransition] = useState(false);
+export function BlogSpaceShell({ children, showIntro = true }: BlogSpaceShellProps) {
   const pathname = usePathname() || "/blog";
-  const mainRef = useRef<HTMLElement>(null);
-
-  // Show "Trở về Blog" only when on an individual post (e.g. /blog/mirrors-edge)
   const isOnPost = pathname !== "/blog" && pathname.startsWith("/blog/");
+
+  // Show Netflix intro when entering /blog from outside, but skip on post pages or when returning from a post
+  const [showNetflixTransition, setShowNetflixTransition] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const isPost = window.location.pathname !== "/blog" && window.location.pathname.startsWith("/blog/");
+    if (isPost || !showIntro) return false;
+    try {
+      if (sessionStorage.getItem("skip_next_blog_intro") === "true") {
+        sessionStorage.removeItem("skip_next_blog_intro");
+        return false;
+      }
+    } catch {
+      // ignore
+    }
+    return true;
+  });
+
+  const handleTransitionComplete = () => {
+    setShowNetflixTransition(false);
+  };
+
+  const mainRef = useRef<HTMLElement>(null);
 
   // Reading progress tracking — driven by the <main> scroll container
   const progress = useMotionValue(0);
@@ -45,23 +64,12 @@ export function BlogSpaceShell({ children }: BlogSpaceShellProps) {
     };
   }, [progress]);
 
-  useEffect(() => {
-    try {
-      const hasPlayed = sessionStorage.getItem("blog-space:played-intro") === "1";
-      if (!hasPlayed) {
-        setShowNetflixTransition(true);
-        sessionStorage.setItem("blog-space:played-intro", "1");
-      }
-    } catch {
-      setShowNetflixTransition(false);
-    }
-  }, []);
 
   return (
     <div className="relative h-dvh w-full overflow-hidden p-2 sm:p-2.5 gap-2 sm:gap-2.5 flex flex-col bg-background dark:bg-black text-foreground antialiased selection:bg-rose-500/30 font-sans transition-colors duration-300">
       {/* Netflix Cinematic Intro Overlay */}
       {showNetflixTransition && (
-        <BlogNetflixTransition onComplete={() => setShowNetflixTransition(false)} />
+        <BlogNetflixTransition onComplete={handleTransitionComplete} />
       )}
 
       {/* Main Blog Space UI Shell */}
@@ -90,7 +98,14 @@ export function BlogSpaceShell({ children }: BlogSpaceShellProps) {
             {isOnPost && (
               <>
                 <div className="h-4 w-px bg-border/40" />
-                <Link href="/blog">
+                <Link
+                  href="/blog"
+                  onClick={() => {
+                    try {
+                      sessionStorage.setItem("skip_next_blog_intro", "true");
+                    } catch {}
+                  }}
+                >
                   <Button
                     variant="ghost"
                     size="sm"

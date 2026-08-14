@@ -40,7 +40,14 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
       <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
         <h2 className="text-xl font-bold text-foreground">Không tìm thấy bài viết</h2>
         <p className="text-sm text-muted-foreground">Bài viết bạn tìm kiếm không tồn tại hoặc đã được di chuyển.</p>
-        <Link href="/blog">
+        <Link
+          href="/blog"
+          onClick={() => {
+            try {
+              sessionStorage.setItem("skip_next_blog_intro", "true");
+            } catch {}
+          }}
+        >
           <Button variant="default">
             <ArrowLeftIcon className="size-4 mr-2" />
             Trở về Blog Space
