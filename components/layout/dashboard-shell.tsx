@@ -22,7 +22,7 @@ const EmeraldAurora = dynamic(
 import { AppNav } from "./app-nav";
 import { DeskTopbar } from "./desk-topbar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
-import { FloatingChatDrawer } from "@/components/chat/floating-chat-drawer";
+import { FloatingConnectionHub } from "@/components/connection/floating-connection-hub";
 import { AnimatedContent } from "@/components/reactbits/animated-content";
 import { ChartLabNetflixTransition } from "./chart-lab-netflix-transition";
 
@@ -318,7 +318,7 @@ export function DashboardShell({
         </div>
 
         <MobileBottomNav />
-        {contentMode === "desk" && <FloatingChatDrawer />}
+        {contentMode === "desk" && <FloatingConnectionHub />}
       </div>
     </div>
   );
