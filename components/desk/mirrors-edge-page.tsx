@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
-import { createPortal } from "react-dom";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   ArrowLeftIcon,
@@ -51,21 +50,14 @@ import {
 } from "lucide-react";
 import {
   motion,
-  useMotionValue,
   useReducedMotion,
-  useSpring,
   AnimatePresence,
 } from "motion/react";
 
 import { cn } from "@/lib/utils";
-import { PageHeader } from "./page-header";
+import { BlogArticleShell } from "@/components/blog/blog-article-shell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
 
 /* ------------------------------------------------------------------ */
 /* Data Structures                                                     */
@@ -967,45 +959,45 @@ function CityHierarchyDiagram() {
 
       <div className="space-y-2 max-w-2xl mx-auto pt-2">
         {/* Tier 1 */}
-        <div className="rounded-xl border border-red-500/40 bg-gradient-to-r from-red-500/20 via-red-500/10 to-red-500/5 p-3 text-center shadow-sm">
-          <div className="flex items-center justify-center gap-2 font-extrabold text-xs sm:text-sm text-red-500">
-            <LandmarkIcon className="size-4" />
+        <div className="rounded-xl border border-red-500/40 bg-gradient-to-r from-red-500/20 via-red-500/10 to-red-500/5 p-4 text-center shadow-sm">
+          <div className="flex items-center justify-center gap-2 font-extrabold text-sm sm:text-base text-red-500">
+            <LandmarkIcon className="size-4.5" />
             <span>Tầng 1: Hội đồng Conglomerate (13 Tập đoàn)</span>
           </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             CEO Gabriel Kruger & giới tài phiệt — Nắm toàn bộ chính quyền, truyền thông & quân đội tư nhân
           </p>
         </div>
 
         {/* Tier 2 */}
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-center">
-          <div className="flex items-center justify-center gap-2 font-bold text-xs sm:text-sm text-emerald-600 dark:text-emerald-400">
-            <ShieldIcon className="size-4" />
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-center">
+          <div className="flex items-center justify-center gap-2 font-bold text-sm sm:text-base text-emerald-600 dark:text-emerald-400">
+            <ShieldIcon className="size-4.5" />
             <span>Tầng 2: Lực lượng KrugerSec & Giám sát GridLink</span>
           </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             Quân đội, cảnh sát, hệ thống City Eyes & dự án nanite Reflection kiểm soát tâm trí
           </p>
         </div>
 
         {/* Tier 3 */}
-        <div className="rounded-xl border border-border/40 bg-background/50 p-3 text-center">
-          <div className="flex items-center justify-center gap-2 font-bold text-xs sm:text-sm text-foreground/90">
-            <UsersIcon className="size-4" />
+        <div className="rounded-xl border border-border/40 bg-background/50 p-4 text-center">
+          <div className="flex items-center justify-center gap-2 font-bold text-sm sm:text-base text-foreground/90">
+            <UsersIcon className="size-4.5" />
             <span>Tầng 3: Employs (MidCaste & LoCaste)</span>
           </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             Công dân thành phố Glass — Đổi tự do cá nhân & quyền riêng tư lấy tiện nghi vật chất
           </p>
         </div>
 
         {/* Tier 4 */}
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-center ring-1 ring-amber-500/20">
-          <div className="flex items-center justify-center gap-2 font-extrabold text-xs sm:text-sm text-amber-500">
-            <FootprintsIcon className="size-4" />
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-center ring-1 ring-amber-500/20">
+          <div className="flex items-center justify-center gap-2 font-extrabold text-sm sm:text-base text-amber-500">
+            <FootprintsIcon className="size-4.5" />
             <span>Tầng 4 (Ngoài hệ thống): Runners & Greylands Outcasts</span>
           </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             Faith Connors & giới Runner — Tồn tại ở rìa thành phố, di chuyển trên tầng mái & từ chối bị kiểm soát
           </p>
         </div>
@@ -1019,50 +1011,50 @@ function RegimeMetaphorVisualizer() {
   return (
     <div className="space-y-4">
       {/* OmniStat vs Conglomerate */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-red-500/30 bg-red-500/5 p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-red-500/20 text-red-500 font-bold text-xs">
-              <ShieldIcon className="size-4" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-red-500/30 bg-red-500/5 p-5 sm:p-6 space-y-3.5 shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-red-500/20 text-red-500 font-bold text-sm">
+              <ShieldIcon className="size-4.5" />
             </span>
             <div>
-              <h4 className="text-sm font-bold text-foreground">1. OmniStat Regime</h4>
-              <span className="text-[10px] font-bold text-red-500 uppercase tracking-widest">
+              <h4 className="text-base font-bold text-foreground">1. OmniStat Regime</h4>
+              <span className="text-xs font-bold text-red-500 uppercase tracking-widest">
                 Toàn trị nhân danh bình đẳng
               </span>
             </div>
           </div>
-          <ul className="space-y-1.5 text-xs text-muted-foreground">
+          <ul className="space-y-2 text-sm text-muted-foreground leading-relaxed">
             <li className="flex gap-2">
-              <span className="size-1.5 rounded-full bg-red-500 mt-1.5 shrink-0" />
+              <span className="size-1.5 rounded-full bg-red-500 mt-2 shrink-0" />
               <span>Nhà nước toàn trị cổ điển: xóa bỏ tư hữu, tập trung quyền lực tuyệt đối.</span>
             </li>
             <li className="flex gap-2">
-              <span className="size-1.5 rounded-full bg-red-500 mt-1.5 shrink-0" />
+              <span className="size-1.5 rounded-full bg-red-500 mt-2 shrink-0" />
               <span>Kiểm soát bằng hệ tư tưởng & khẩu hiệu tuyên truyền bình đẳng xã hội.</span>
             </li>
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-xs">
-              <Building2Icon className="size-4" />
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 sm:p-6 space-y-3.5 shadow-2xs">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+              <Building2Icon className="size-4.5" />
             </span>
             <div>
-              <h4 className="text-sm font-bold text-foreground">2. Conglomerate Regime</h4>
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+              <h4 className="text-base font-bold text-foreground">2. Conglomerate Regime</h4>
+              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
                 Tư bản độc tài (Corporate Authoritarianism)
               </span>
             </div>
           </div>
-          <ul className="space-y-1.5 text-xs text-muted-foreground">
+          <ul className="space-y-2 text-sm text-muted-foreground leading-relaxed">
             <li className="flex gap-2">
-              <span className="size-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+              <span className="size-1.5 rounded-full bg-emerald-500 mt-2 shrink-0" />
               <span>Tập đoàn thay thế nhà nước: kiểm soát qua nợ nần, tiêu dùng & tiện nghi.</span>
             </li>
             <li className="flex gap-2">
-              <span className="size-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+              <span className="size-1.5 rounded-full bg-emerald-500 mt-2 shrink-0" />
               <span>Người dân biến thành "employs" (nhân sự), tự do bị thương mại hóa.</span>
             </li>
           </ul>
@@ -1085,19 +1077,19 @@ function SplitCard({
   realityLabel?: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/40 bg-background/50 transition-all duration-300 hover:border-red-500/30 shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card/60 transition-all duration-300 hover:border-red-500/30 shadow-2xs">
       <div className="grid sm:grid-cols-2">
-        <div className="border-b border-border/30 p-3.5 sm:border-b-0 sm:border-r bg-red-500/[0.02]">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-red-500">
-            <Gamepad2Icon className="size-3" /> {gameLabel}
+        <div className="border-b border-border/40 p-4 sm:p-5 sm:border-b-0 sm:border-r bg-red-500/[0.02]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-red-500">
+            <Gamepad2Icon className="size-3.5" /> {gameLabel}
           </span>
-          <p className="mt-2.5 text-xs sm:text-[12.5px] leading-relaxed text-muted-foreground">{game}</p>
+          <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">{game}</p>
         </div>
-        <div className="p-3.5 bg-emerald-500/[0.02]">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-            <LandmarkIcon className="size-3" /> {realityLabel}
+        <div className="p-4 sm:p-5 bg-emerald-500/[0.02]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <LandmarkIcon className="size-3.5" /> {realityLabel}
           </span>
-          <p className="mt-2.5 text-xs sm:text-[12.5px] leading-relaxed text-muted-foreground">{reality}</p>
+          <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">{reality}</p>
         </div>
       </div>
     </div>
@@ -1330,192 +1322,15 @@ function InteractiveGlossary() {
 /* ------------------------------------------------------------------ */
 
 export function MirrorsEdgePage() {
-  const [activeSection, setActiveSection] = useState<string>(SECTIONS[0].id);
-  const [searchFilter, setSearchFilter] = useState("");
-  const [showBackToTop, setShowBackToTop] = useState(false);
-  const [mobileTocOpen, setMobileTocOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const pageRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const scrollerRef = useRef<HTMLElement | null>(null);
-  const reduce = useReducedMotion();
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Scrollspy & Progress handler
-  useEffect(() => {
-    const el = pageRef.current;
-    if (!el) return;
-
-    let scroller: HTMLElement | null = el.parentElement;
-    while (scroller && scroller !== document.body) {
-      const st = getComputedStyle(scroller);
-      if (
-        /(auto|scroll)/.test(st.overflowY) &&
-        scroller.scrollHeight > scroller.clientHeight + 50
-      ) {
-        break;
-      }
-      scroller = scroller.parentElement;
-    }
-    if (!scroller || scroller === document.body) {
-      scroller = document.scrollingElement as HTMLElement;
-    }
-
-    // Cache scroller for smooth-scroll helpers
-    scrollerRef.current = scroller;
-
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-
-      // Back-to-top visibility
-      setShowBackToTop(scroller.scrollTop > 200);
-
-      const viewportMid =
-        scroller.getBoundingClientRect().top + scroller.clientHeight * 0.3;
-      let current: (typeof SECTIONS)[number]["id"] = SECTIONS[0].id;
-      for (const s of SECTIONS) {
-        const node = document.getElementById(s.id);
-        if (node && node.getBoundingClientRect().top <= viewportMid) {
-          current = s.id;
-        }
-      }
-      setActiveSection(current);
-    };
-
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-
-    update();
-    scroller.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      cancelAnimationFrame(raf);
-      scroller.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, []);
-
-  // Filter sections for TOC sidebar search
-  const visibleSections = useMemo(() => {
-    if (!searchFilter) return SECTIONS;
-    return SECTIONS.filter((s) =>
-      s.label.toLowerCase().includes(searchFilter.toLowerCase())
-    );
-  }, [searchFilter]);
-
-  const currentSection = useMemo(() => {
-    return SECTIONS.find((s) => s.id === activeSection) || SECTIONS[0];
-  }, [activeSection]);
-
-  const currentSectionIndex = useMemo(() => {
-    const idx = SECTIONS.findIndex((s) => s.id === activeSection);
-    return idx >= 0 ? idx + 1 : 1;
-  }, [activeSection]);
-
   return (
-    <div ref={pageRef} className="relative space-y-6 pb-4">
-      {/* Main 2-Column Blog Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Sticky Blog TOC Sidebar (Desktop) */}
-        <aside className="hidden lg:block lg:col-span-2 sticky top-4 space-y-2.5">
-          <div className="rounded-xl border border-border/50 bg-card/60 p-3 backdrop-blur-md space-y-2.5 shadow-xs">
-            <div className="flex items-center justify-between border-b border-border/30 pb-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-500 flex items-center gap-1">
-                <ListFilterIcon className="size-3" /> Mục lục
-              </span>
-              <Badge variant="outline" className="text-[9px] font-mono px-1 py-0">
-                {SECTIONS.length}
-              </Badge>
-            </div>
-
-            {/* Sidebar quick search */}
-            <div className="relative">
-              <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Lọc phần..."
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                className="w-full pl-6 pr-2 py-1 text-[11px] rounded-lg border border-border/50 bg-background/80 focus:outline-none focus:border-red-500 transition-colors"
-              />
-            </div>
-
-            {/* Section Links */}
-            <nav className="space-y-0.5 max-h-[55vh] overflow-y-auto pr-0.5">
-              {visibleSections.map((s) => {
-                const Icon = s.icon;
-                const isActive = activeSection === s.id;
-                return (
-                  <a
-                    key={s.id}
-                    href={`#${s.id}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      document.getElementById(s.id)?.scrollIntoView({
-                        behavior: reduce ? "auto" : "smooth",
-                        block: "start",
-                      });
-                    }}
-                    className={cn(
-                      "flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-medium transition-all group cursor-pointer",
-                      isActive
-                        ? "bg-red-500/10 text-red-500 font-bold border border-red-500/25"
-                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                    )}
-                  >
-                    <Icon className={cn("size-3 shrink-0", isActive ? "text-red-500" : "opacity-70 group-hover:opacity-100")} />
-                    <span className="truncate">{s.label}</span>
-                  </a>
-                );
-              })}
-            </nav>
-
-            <div className="pt-2 border-t border-border/30 text-[11px] text-muted-foreground space-y-1 font-mono">
-              <div className="flex justify-between">
-                <span>Ước tính đọc:</span>
-                <span className="font-bold text-foreground">15 phút</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Chủ đề:</span>
-                <span className="font-bold text-red-500">Dystopia & Parkour</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Back to Top Button — animated, appears after scrolling 200px */}
-          <AnimatePresence>
-            {showBackToTop && (
-              <motion.button
-                key="back-to-top"
-                initial={{ opacity: 0, y: 8, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.9 }}
-                transition={{ type: "spring", stiffness: 300, damping: 24 }}
-                onClick={() =>
-                  scrollerRef.current?.scrollTo({
-                    top: 0,
-                    behavior: reduce ? "auto" : "smooth",
-                  })
-                }
-                className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-border/50 bg-card/60 text-[11px] font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/70 hover:border-red-500/30 transition-colors shadow-sm backdrop-blur-md"
-                aria-label="Trở về đầu trang"
-              >
-                <ArrowLeftIcon className="size-3 rotate-90" />
-                <span>Đầu trang</span>
-              </motion.button>
-            )}
-          </AnimatePresence>
-        </aside>
-
-        {/* Right Main Article Body Column */}
-        <main className="lg:col-span-10 space-y-6 sm:space-y-8">
-          {/* Section 1: Hero Banner & Intro Stats */}
-          <section id="tong-quan" className="scroll-mt-24 space-y-4">
+    <BlogArticleShell
+      sections={SECTIONS}
+      themeColor="red"
+      topicLabel="Dystopia & Parkour"
+      readTime="15 phút đọc"
+    >
+      {/* Section 1: Hero Banner & Intro Stats */}
+      <section id="tong-quan" className="scroll-mt-24 space-y-4">
             <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-red-500/25 bg-card/70 p-4 sm:p-6 backdrop-blur-xl shadow-sm space-y-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="bg-red-500/10 text-red-500 border-red-500/20 font-bold">
@@ -1637,22 +1452,22 @@ export function MirrorsEdgePage() {
               title="Kể chuyện bằng chuyển động (Movement as Narrative)"
               lead="Mirror's Edge không kể về tự do — nó khiến người chơi cảm nhận tự do bằng chính cơ thể thông qua vật lý góc nhìn thứ nhất."
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               {MOVEMENT_POINTS.map((p) => {
                 const Icon = p.icon;
                 return (
                   <div
                     key={p.title}
-                    className="rounded-2xl border border-border/60 bg-card/60 p-4.5 hover:border-red-500/40 hover:shadow-md transition-all space-y-2.5"
+                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 hover:border-red-500/40 hover:shadow-md transition-all space-y-3 shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-7 items-center justify-center rounded-xl bg-red-500/15 text-red-500 ring-1 ring-red-500/30">
-                        <Icon className="size-4" />
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-red-500/15 text-red-500 ring-1 ring-red-500/30">
+                        <Icon className="size-4.5" />
                       </span>
-                      <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">{p.title}</h4>
+                      <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">{p.title}</h4>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal">{p.body}</p>
-                    <Badge variant="outline" className="text-[10px] font-mono border-red-500/30 text-red-600 dark:text-red-400 bg-red-500/5">
+                    <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">{p.body}</p>
+                    <Badge variant="outline" className="text-xs font-mono border-red-500/30 text-red-600 dark:text-red-400 bg-red-500/5 px-2.5 py-0.5">
                       {p.badge}
                     </Badge>
                   </div>
@@ -1671,13 +1486,13 @@ export function MirrorsEdgePage() {
               lead="Ngôn ngữ thiết kế màu sắc của Mirror's Edge: Thành phố trắng tinh tượng trưng cho sự vô cảm toàn trị, màu đỏ tượng trưng cho sự sống & con đường tự do."
             />
             {/* Color Strip Banner */}
-            <div className="rounded-2xl border border-border/60 bg-card/70 p-4.5 space-y-3 shadow-sm">
-              <div className="flex justify-between text-xs font-extrabold uppercase tracking-wider">
+            <div className="rounded-2xl border border-border/60 bg-card/70 p-5 sm:p-6 space-y-3.5 shadow-2xs">
+              <div className="flex justify-between text-xs sm:text-sm font-extrabold uppercase tracking-wider">
                 <span className="text-slate-600 dark:text-slate-400">Trắng — Trật tự, Giám sát, Vô cảm</span>
                 <span className="text-red-600 dark:text-red-400">Đỏ — Con đường, Tự do, Phản kháng</span>
               </div>
-              <div className="h-3.5 rounded-full bg-gradient-to-r from-slate-100 via-slate-300 to-red-500 shadow-inner" />
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
+              <div className="h-4 rounded-full bg-gradient-to-r from-slate-100 via-slate-300 to-red-500 shadow-inner" />
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
                 Runner Vision tô đỏ những vật thể có thể tương tác (ống dẫn, mái nhà, gờ tường). Ẩn dụ trung tâm:{" "}
                 <span className="font-extrabold text-slate-900 dark:text-slate-100">
                   Con đường thoát khỏi hệ thống luôn hiện hữu, chỉ cần bạn học cách nhìn thấy nó.
@@ -1685,21 +1500,21 @@ export function MirrorsEdgePage() {
               </p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               {METAPHORS.map((m) => {
                 const Icon = m.icon;
                 return (
                   <div
                     key={m.title}
-                    className="rounded-2xl border border-border/60 bg-card/60 p-4.5 space-y-2.5 hover:border-red-500/40 hover:shadow-md transition-all"
+                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-3 hover:border-red-500/40 hover:shadow-md transition-all shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-7 items-center justify-center rounded-xl bg-red-500/15 text-red-500">
-                        <Icon className="size-4" />
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-red-500/15 text-red-500">
+                        <Icon className="size-4.5" />
                       </span>
-                      <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">{m.title}</h4>
+                      <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">{m.title}</h4>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal">{m.body}</p>
+                    <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">{m.body}</p>
                   </div>
                 );
               })}
@@ -1715,21 +1530,21 @@ export function MirrorsEdgePage() {
               title="Sáu chủ đề lớn xuyên suốt Series"
               lead="Tự do vs. An toàn, Giám sát & Algorithmic Control, Niềm tin & Phản bội, Chuyển động là Tự do, Gia đình và Chủ nghĩa tiêu dùng."
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               {THEMES.map((t) => {
                 const Icon = t.icon;
                 return (
                   <div
                     key={t.title}
-                    className="rounded-2xl border border-border/60 bg-card/60 p-4.5 space-y-2.5 hover:border-red-500/40 hover:shadow-md transition-all"
+                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-3 hover:border-red-500/40 hover:shadow-md transition-all shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-7 items-center justify-center rounded-xl bg-red-500/15 text-red-500">
-                        <Icon className="size-4" />
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-red-500/15 text-red-500">
+                        <Icon className="size-4.5" />
                       </span>
-                      <h4 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">{t.title}</h4>
+                      <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">{t.title}</h4>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-normal">{t.body}</p>
+                    <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">{t.body}</p>
                   </div>
                 );
               })}
@@ -1753,13 +1568,13 @@ export function MirrorsEdgePage() {
             <RegimeMetaphorVisualizer />
 
             {/* Real World Comparisons */}
-            <div className="space-y-3">
-              <h3 className="text-base font-extrabold text-foreground flex items-center gap-2">
-                <LandmarkIcon className="size-4 text-red-500" />
+            <div className="space-y-4">
+              <h3 className="text-lg font-extrabold text-foreground flex items-center gap-2">
+                <LandmarkIcon className="size-5 text-red-500" />
                 Đối chiếu 4 điểm tương đồng thực tế
               </h3>
 
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 <SplitCard
                   game="Cả hai thành phố vận hành theo cùng một giao dịch ngầm: chính quyền cam kết an toàn, trật tự và phồn vinh — đổi lại người dân giao nộp quyền riêng tư & không can thiệp chính trị."
                   reality="Các thể chế bán toàn trị xây dựng tính hợp pháp dựa trên Performance Legitimacy: duy trì ổn định chính trị bằng lời hứa tăng trưởng kinh tế & đời sống vật chất."
@@ -1800,23 +1615,23 @@ export function MirrorsEdgePage() {
               title="10 Bài học cuộc sống từ hành trình của Faith"
               lead="Một cuốn sách self-help viết bằng ngôn ngữ của cơ thể: Giữ đà, đọc không gian, đứng dậy sau cú ngã & không để hệ thống định nghĩa bạn."
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               {LESSONS.map((l, i) => {
                 const Icon = l.icon;
                 return (
                   <div
                     key={l.title}
-                    className="rounded-2xl border border-border/40 bg-card/40 p-4 space-y-2 hover:border-red-500/30 transition-all"
+                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-2.5 hover:border-red-500/30 transition-all shadow-2xs"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="size-6 rounded-full bg-red-500 text-white flex items-center justify-center text-xs font-bold">
+                    <div className="flex items-center gap-2.5">
+                      <span className="size-7 rounded-full bg-red-500 text-white flex items-center justify-center text-xs font-bold shrink-0">
                         {i + 1}
                       </span>
-                      <h4 className="text-sm font-bold text-foreground">{l.title}</h4>
+                      <h4 className="text-base sm:text-lg font-bold text-foreground">{l.title}</h4>
                     </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">{l.body}</p>
+                    <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">{l.body}</p>
                     {l.quote && (
-                      <blockquote className="border-l-2 border-red-500/50 pl-2 text-[11px] italic text-foreground/80 pt-1">
+                      <blockquote className="border-l-2 border-red-500/50 pl-3 text-xs sm:text-sm italic text-foreground/80 pt-1">
                         "{l.quote}"
                       </blockquote>
                     )}
@@ -1847,21 +1662,21 @@ export function MirrorsEdgePage() {
               title="So sánh Mirror's Edge (2008) vs Catalyst (2016)"
               lead="Đặt hai tựa game cạnh nhau trên các khía cạnh: Thiết kế thế giới, tông giọng, chiến đấu & di sản."
             />
-            <div className="overflow-x-auto rounded-2xl border border-border/50 bg-card/50 p-1">
-              <table className="w-full text-xs text-left border-collapse">
+            <div className="overflow-x-auto rounded-2xl border border-border/60 bg-card/60 p-1 shadow-2xs">
+              <table className="w-full text-sm text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border/40 bg-muted/40">
-                    <th className="p-3 font-bold text-foreground">Khía cạnh</th>
-                    <th className="p-3 font-bold text-red-500">Mirror's Edge (2008)</th>
-                    <th className="p-3 font-bold text-emerald-600 dark:text-emerald-400">Catalyst (2016)</th>
+                  <tr className="border-b border-border/40 bg-muted/40 text-xs sm:text-sm">
+                    <th className="p-3.5 font-bold text-foreground">Khía cạnh</th>
+                    <th className="p-3.5 font-bold text-red-500">Mirror's Edge (2008)</th>
+                    <th className="p-3.5 font-bold text-emerald-600 dark:text-emerald-400">Catalyst (2016)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/30">
+                <tbody className="divide-y divide-border/30 text-sm">
                   {COMPARISON.map((row) => (
                     <tr key={row.aspect} className="hover:bg-background/40 transition-colors">
-                      <td className="p-3 font-bold text-foreground">{row.aspect}</td>
-                      <td className="p-3 text-muted-foreground leading-relaxed">{row.me1}</td>
-                      <td className="p-3 text-muted-foreground leading-relaxed">{row.catalyst}</td>
+                      <td className="p-3.5 font-bold text-foreground">{row.aspect}</td>
+                      <td className="p-3.5 text-muted-foreground leading-relaxed">{row.me1}</td>
+                      <td className="p-3.5 text-muted-foreground leading-relaxed">{row.catalyst}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1878,18 +1693,18 @@ export function MirrorsEdgePage() {
               title="Di sản của Series trong ngành Game"
               lead="Tiên phong cho genre FPS Parkour, âm nhạc bất hủ của Solar Fields, và case-study giáo khoa về UI/HUD."
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               {LEGACY.map((l) => {
                 const Icon = l.icon;
                 return (
-                  <div key={l.title} className="rounded-2xl border border-border/40 bg-card/40 p-4 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="flex size-7 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
-                        <Icon className="size-4" />
+                  <div key={l.title} className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-2.5 shadow-2xs">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+                        <Icon className="size-4.5" />
                       </span>
-                      <h4 className="text-sm font-bold text-foreground">{l.title}</h4>
+                      <h4 className="text-base sm:text-lg font-bold text-foreground">{l.title}</h4>
                     </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">{l.body}</p>
+                    <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">{l.body}</p>
                   </div>
                 );
               })}
@@ -1917,18 +1732,18 @@ export function MirrorsEdgePage() {
               title="Trích dẫn đáng nhớ"
               lead="Những câu nói biểu tượng từ trailer, bài phê bình & nhạc sĩ series."
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               {QUOTES.map((q) => (
                 <div
                   key={q.text}
-                  className="rounded-2xl border border-border/40 bg-card/40 p-4 flex flex-col justify-between space-y-3"
+                  className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 flex flex-col justify-between space-y-3.5 shadow-2xs"
                 >
-                  <p className="text-xs sm:text-sm font-medium italic text-foreground leading-relaxed">
+                  <p className="text-sm sm:text-base font-medium italic text-foreground leading-relaxed">
                     &ldquo;{q.text}&rdquo;
                   </p>
-                  <div className="flex items-center justify-between pt-2 border-t border-border/30 text-[11px] text-muted-foreground">
+                  <div className="flex items-center justify-between pt-2.5 border-t border-border/30 text-xs sm:text-sm text-muted-foreground">
                     <span>{q.source}</span>
-                    <Badge variant="outline" className="text-[9px] font-mono border-red-500/30 text-red-500">
+                    <Badge variant="outline" className="text-xs font-mono border-red-500/30 text-red-500 px-2 py-0.5">
                       {q.game}
                     </Badge>
                   </div>
@@ -1955,9 +1770,9 @@ export function MirrorsEdgePage() {
             {/* Animated back-to-top CTA button */}
             <motion.button
               onClick={() =>
-                scrollerRef.current?.scrollTo({
+                window.scrollTo({
                   top: 0,
-                  behavior: reduce ? "auto" : "smooth",
+                  behavior: "smooth",
                 })
               }
               whileHover={{ scale: 1.06 }}
@@ -1987,152 +1802,6 @@ export function MirrorsEdgePage() {
               </motion.span>
             </motion.button>
           </div>
-
-        </main>
-      </div>
-
-      {/* Floating Companion TOC Pill & Sheet via React Portal directly to document.body — guarantees viewport-fixed positioning */}
-      {mounted &&
-        createPortal(
-          <>
-            <div className="lg:hidden fixed bottom-5 right-3 sm:right-6 z-50 flex items-center gap-2 max-w-[calc(100vw-1.5rem)] pointer-events-auto">
-              {/* Back to Top button when scrolled */}
-              <AnimatePresence>
-                {showBackToTop && (
-                  <motion.button
-                    initial={{ opacity: 0, scale: 0.8, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.8, y: 10 }}
-                    transition={{ duration: 0.2 }}
-                    onClick={() =>
-                      scrollerRef.current?.scrollTo({
-                        top: 0,
-                        behavior: reduce ? "auto" : "smooth",
-                      })
-                    }
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border/50 bg-card/90 text-muted-foreground hover:text-foreground hover:bg-muted shadow-2xl backdrop-blur-xl transition-all active:scale-95 cursor-pointer"
-                    title="Trở về đầu trang"
-                    aria-label="Trở về đầu trang"
-                  >
-                    <ArrowLeftIcon className="size-4 rotate-90" />
-                  </motion.button>
-                )}
-              </AnimatePresence>
-
-              {/* Dynamic Section Tracking Pill with anchored compact Popover */}
-              <Popover open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
-                <PopoverTrigger asChild>
-                  <motion.button
-                    initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.97 }}
-                    className="group relative flex items-center gap-2 rounded-full border border-red-500/40 bg-card/95 dark:bg-card/90 p-1.5 pr-3.5 shadow-[0_12px_32px_rgba(0,0,0,0.5),0_0_1px_1px_rgba(239,68,68,0.25)] backdrop-blur-2xl transition-all overflow-hidden cursor-pointer"
-                  >
-                    {/* Subtle specular gloss reflection line */}
-                    <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-red-400/30 to-transparent pointer-events-none" />
-
-                    {/* Active section icon */}
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-500 ring-1 ring-red-500/30">
-                      {(() => {
-                        const ActiveIcon = currentSection.icon;
-                        return <ActiveIcon className="size-3.5" />;
-                      })()}
-                    </span>
-
-                    {/* Active section info */}
-                    <div className="flex flex-col text-left min-w-0 max-w-[130px] sm:max-w-[190px]">
-                      <span className="text-[9px] font-mono font-bold text-red-500 uppercase tracking-wider leading-tight truncate">
-                        Phần {currentSectionIndex}/{SECTIONS.length}
-                      </span>
-                      <span className="text-xs font-bold text-foreground truncate group-hover:text-red-500 transition-colors leading-tight">
-                        {currentSection.label}
-                      </span>
-                    </div>
-
-                    <div className="h-3.5 w-px bg-border/50 shrink-0" />
-
-                    {/* TOC action label */}
-                    <div className="flex items-center gap-1 text-[11px] font-bold text-red-500 shrink-0">
-                      <ListFilterIcon className="size-3.5" />
-                      <span>Mục lục</span>
-                    </div>
-                  </motion.button>
-                </PopoverTrigger>
-
-                <PopoverContent
-                  side="top"
-                  align="end"
-                  sideOffset={10}
-                  className="w-[280px] sm:w-[320px] max-h-[380px] rounded-3xl border border-border/50 bg-card/95 dark:bg-card/95 p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-2xl flex flex-col gap-2.5 z-50 overflow-hidden"
-                >
-                  <div className="flex items-center justify-between border-b border-border/30 pb-2 px-1">
-                    <div className="flex items-center gap-2">
-                      <span className="flex size-6 items-center justify-center rounded-full bg-red-500/15 text-red-500">
-                        <ListFilterIcon className="size-3.5" />
-                      </span>
-                      <span className="text-xs font-extrabold text-foreground">
-                        Mục lục bài viết
-                      </span>
-                    </div>
-                    <Badge variant="outline" className="text-[9px] font-mono rounded-full px-2 py-0 border-border/40">
-                      {SECTIONS.length} phần
-                    </Badge>
-                  </div>
-
-                  {/* Compact Quick Search */}
-                  <div className="relative">
-                    <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
-                    <input
-                      type="text"
-                      placeholder="Lọc phần..."
-                      value={searchFilter}
-                      onChange={(e) => setSearchFilter(e.target.value)}
-                      className="w-full pl-7 pr-3 py-1 text-[11px] rounded-full border border-border/50 bg-background/80 focus:outline-none focus:border-red-500 transition-colors placeholder:text-muted-foreground"
-                    />
-                  </div>
-
-                  {/* Compact Sections List */}
-                  <div className="flex-1 overflow-y-auto space-y-1 pr-0.5 scrollbar-thin max-h-[220px]">
-                    {visibleSections.map((s) => {
-                      const Icon = s.icon;
-                      const isActive = activeSection === s.id;
-                      return (
-                        <button
-                          key={s.id}
-                          onClick={() => {
-                            setMobileTocOpen(false);
-                            setTimeout(() => {
-                              document.getElementById(s.id)?.scrollIntoView({
-                                behavior: reduce ? "auto" : "smooth",
-                                block: "start",
-                              });
-                            }, 100);
-                          }}
-                          className={cn(
-                            "w-full flex items-center justify-between p-2 rounded-xl text-[11px] font-medium transition-all text-left cursor-pointer",
-                            isActive
-                              ? "bg-red-500/15 text-red-500 border border-red-500/30 shadow-xs font-bold"
-                              : "bg-muted/30 text-foreground/80 hover:bg-muted hover:text-foreground"
-                          )}
-                        >
-                          <div className="flex items-center gap-2 truncate">
-                            <Icon className={cn("size-3.5 shrink-0", isActive ? "text-red-500" : "text-muted-foreground")} />
-                            <span className="truncate">{s.label}</span>
-                          </div>
-                          <span className="text-[9px] font-mono text-muted-foreground shrink-0 ml-1">
-                            {s.cat}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-          </>,
-          document.body
-        )}
-    </div>
+    </BlogArticleShell>
   );
 }
