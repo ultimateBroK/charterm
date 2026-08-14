@@ -1,4 +1,4 @@
-export type BlogPostCategory = "game-philosophy" | "trading-psychology" | "market-structure";
+export type BlogPostCategory = "game-philosophy" | "trading-psychology" | "market-structure" | "social-political-analysis";
 
 export type BlogPost = {
   slug: string;
@@ -21,6 +21,29 @@ export type BlogPost = {
 };
 
 export const BLOG_POSTS: BlogPost[] = [
+  {
+    slug: "nguyen-sy-cuong-case-study",
+    title: "Nghiên cứu vụ việc Nguyễn Sỹ Cương và tác động chính trị - xã hội",
+    subtitle: "Biểu tượng pháp lý, khủng hoảng truyền thông, cơ chế kiểm duyệt và thử thách niềm tin công chúng",
+    excerpt: "Phân tích toàn diện vụ việc cựu ĐBQH Nguyễn Sỹ Cương: Góc nhìn thể chế, đối chiếu tố tụng hình sự, làn sóng phản ứng xã hội từ 'Cây công lý' đến không gian mạng, và bài học so sánh quốc tế.",
+    category: "social-political-analysis",
+    categoryName: "Xã hội & Tư pháp",
+    readTime: "16 phút đọc",
+    date: "15 Tháng 8, 2026",
+    author: {
+      name: "Policy & Legal Insights Desk",
+      avatar: "⚖️",
+      role: "Nghiên cứu Pháp luật & Chính sách Công",
+    },
+    coverImage: "/images/blog/nguyen-sy-cuong-cover.jpg",
+    featured: true,
+    tags: ["Nguyễn Sỹ Cương", "Tư pháp & Pháp luật", "Kiểm duyệt truyền thông", "Xã hội học", "Chính sách công", "BTI 2026"],
+    stats: [
+      { label: "Thời gian chưa khởi tố", value: "14+ Tháng" },
+      { label: "Quy định Đ147 BLTTHS", value: "Tối đa 4 Tháng" },
+      { label: "Mức độ thảo luận", value: "1M+ Bài viết" },
+    ],
+  },
   {
     slug: "mirrors-edge",
     title: "Mirror's Edge — Nghiên cứu Ẩn dụ & Bài học Cuộc sống",

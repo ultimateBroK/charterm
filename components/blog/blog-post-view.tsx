@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { MirrorsEdgePage } from "@/components/desk/mirrors-edge-page";
 import { ZenPsychologyArticle } from "./articles/zen-psychology-article";
 import { MarketStructureArticle } from "./articles/market-structure-article";
+import { NguyenSyCuongArticle } from "./articles/nguyen-sy-cuong-article";
 
 type BlogPostViewProps = {
   slug: string;
@@ -64,11 +65,11 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-3.5 sm:space-y-4 rounded-2xl sm:rounded-3xl border border-border/50 bg-card/60 p-5 sm:p-7 backdrop-blur-md shadow-xs"
+        className="space-y-3.5 sm:space-y-4 rounded-2xl sm:rounded-3xl border border-border/80 dark:border-border/50 bg-card dark:bg-card/60 p-5 sm:p-7 backdrop-blur-md shadow-[0_2px_16px_rgba(0,0,0,0.04)] dark:shadow-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5">
-            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 font-bold rounded-full px-3">
+            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 font-bold rounded-full px-3 shadow-2xs">
               {post.categoryName}
             </Badge>
             <span className="text-xs text-muted-foreground flex items-center gap-1 font-mono">
@@ -83,7 +84,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
             variant="outline"
             size="sm"
             onClick={handleCopy}
-            className="h-7 sm:h-8 gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold shrink-0"
+            className="h-7 sm:h-8 gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold shrink-0 shadow-2xs cursor-pointer"
           >
             {copied ? (
               <>
@@ -107,7 +108,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
           {post.subtitle}
         </p>
 
-        <div className="flex items-center gap-3 pt-2.5 border-t border-border/30">
+        <div className="flex items-center gap-3 pt-2.5 border-t border-border/40 dark:border-border/30">
           <span className="text-lg sm:text-xl">{post.author.avatar}</span>
           <div>
             <div className="text-xs font-bold text-foreground">{post.author.name}</div>
@@ -121,6 +122,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
         {slug === "mirrors-edge" && <MirrorsEdgePage />}
         {slug === "zen-psychology" && <ZenPsychologyArticle />}
         {slug === "market-structure" && <MarketStructureArticle />}
+        {slug === "nguyen-sy-cuong-case-study" && <NguyenSyCuongArticle />}
       </div>
     </div>
   );
