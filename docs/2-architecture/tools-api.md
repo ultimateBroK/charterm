@@ -1,10 +1,10 @@
-# Hợp đồng Tools & Desk REST APIs
+# Hợp đồng Tools & REST APIs
 
-Tài liệu đặc tả chi tiết 10 công cụ AI Chat (Tools Zod Schema), 14 REST Endpoints của Research Desk và hợp đồng ứng xử của AI Model (System Prompt Rules).
+Tài liệu đặc tả chi tiết 16 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống REST Endpoints của Research Desk, MT5 Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
 
 ---
 
-## 1. Catalog 10 AI Tools (`lib/tools/*.ts`)
+## 1. Catalog 16 AI Tools (`lib/tools/*.ts`)
 
 ### 1.1 `analyze_forex`
 - **Mục đích:** Truy vấn giá OHLC, biểu đồ nến, chỉ số đo lường và các mô hình kỹ thuật cổ điển.
@@ -36,89 +36,111 @@ Tài liệu đặc tả chi tiết 10 công cụ AI Chat (Tools Zod Schema), 14 
 
 ### 1.7 `forex_correlation`
 - **Mục đích:** Tính toán ma trận tương quan Pearson dựa trên log-return giữa 2–6 cặp tiền.
-- **Cơ chế:** Giao thoa timestamp (Timestamp intersection). Nếu số mẫu n < 3 hoặc biến động bằng 0, trả về `pearson: null` (không ghi `0`).
+- **Cơ chế:** Giao thoa timestamp (Timestamp intersection). Nếu số mẫu n < 3 hoặc biến động bằng 0, trả về `pearson: null`.
 
 ### 1.8 `forex_web_analysis`
-- **Mục đích:** Phân tích tin tức và bình luận kỹ thuật từ các nguồn web bên ngoài.
-- **Partition `analysis`** (13 portals): Kitco, Dukascopy Technical/Fundamental, DailyForex, Economies.com Gold, FX Leaders, Crux Investor, RoboForex, TradingKey, Forex.com, Investing.com XAUUSD, LiteFinance, Markets.com.
-- **Partition `hot_news`** (7 sources): Fastbull Express, Investing.com Economy/Forex/Commodities/Headlines, Telegram @vnwallstreet, @tintucvnws.
+- **Mục đích:** Phân tích tin tức và bình luận kỹ thuật từ các nguồn web bên ngoài (13 portals phân tích + 7 nguồn hot news).
 - **Input Schema:** `partition?` (`analysis` | `hot_news` | `all`), `category?` (`technical` | `fundamental`), `keyword?`, `symbol?`.
-- **Ràng buộc:** Chỉ truy cập các nguồn được liệt kê trên. Không bỏ thêm nguồn khác ngoài danh sách.
 
-### 1.9 `show_plan`
+### 1.9 `calculate_position_size`
+- **Mục đích:** Tính toán kích thước vị thế (Lot Size), số pip dừng lỗ và mức rủi ro tài chính chính xác.
+- **Input Schema:** `accountBalance`, `riskPercentage`, `entryPrice`, `stopLossPrice`, `symbol`, `accountCurrency?`.
+- **Output:** `lotSize`, `riskAmount`, `stopLossPips`, `pipValue`.
+
+### 1.10 `evaluate_plan`
+- **Mục đích:** Đánh giá tính khả thi, tỷ lệ Risk:Reward (RR) và mức độ an toàn của kế hoạch giao dịch dự kiến.
+- **Input Schema:** `symbol`, `direction` (`BUY` | `SELL`), `entryPrice`, `stopLoss`, `takeProfit`, `timeframe?`, `strategyReasoning?`.
+- **Output:** `riskRewardRatio`, `feasibilityScore` (0–100), `riskWarnings`, `verdict` (`APPROVED` | `CAUTION` | `REJECTED`).
+
+### 1.11 `export_trade_journal`
+- **Mục đích:** Xuất nhật ký giao dịch và lịch sử lệnh ra định dạng Markdown bảng tổng hợp hoặc file dữ liệu.
+- **Input Schema:** `period?` (`today` | `week` | `month` | `all`), `format?` (`markdown` | `json`), `includeMetrics?`.
+
+### 1.12 `forex_forecast`
+- **Mục đích:** Dự báo xu hướng giá và các kịch bản phân kỳ đa khung thời gian.
+- **Input Schema:** `symbol`, `timeframe?`, `forecastHorizon?` (`intraday` | `swing` | `weekly`).
+- **Output:** `primaryScenario`, `alternativeScenario`, `keyLevels`, `confidenceScore`.
+
+### 1.13 `get_risk_exposure`
+- **Mục đích:** Đo lường và cảnh báo mức độ rủi ro tổng hợp của toàn bộ các lệnh đang mở (Open Positions).
+- **Input Schema:** `includeDrawdown?`, `groupCorrelation?`.
+- **Output:** `totalRiskPercentage`, `maxDrawdownRisk`, `correlatedExposureWarnings`.
+
+### 1.14 `get_trade_analytics`
+- **Mục đích:** Thống kê và phân tích chuyên sâu hiệu suất giao dịch cá nhân (Win rate, Profit factor, Sharpe ratio, Avg Win/Loss).
+- **Input Schema:** `timeRange?`, `symbol?`.
+
+### 1.15 `show_plan`
 - **Mục đích:** Hiển thị luồng xử lý và kế hoạch phân tích trước khi thực hiện các tool phức hợp (đa bước, đa tool).
-- **Quy tắc:** Chỉ gọi **1 lần duy nhất** ở đầu cho câu hỏi phức hợp. Không gọi lại sau khi đã có plan.
 - **Input Schema:** `plan` (string — mô tả các bước sẽ thực hiện), `estimatedSteps?` (number).
 
-### 1.10 `get_weather` (Utility Tool)
+### 1.16 `get_weather`
 - **Mục đích:** Tra cứu thời tiết hiện tại và dự báo 5 ngày tới cho địa điểm yêu cầu qua Open-Meteo API.
 - **Input Schema:** `location` (string — tên thành phố/địa danh).
 
 ---
 
-## 2. Research Desk REST APIs (`app/api/desk/*`)
+## 2. Danh mục REST APIs
 
+### 2.1 Desk REST APIs (`app/api/desk/*`)
 Tất cả các API này phục vụ dữ liệu trực tiếp cho Desk UI và luôn trả về response với header `cache: "no-store"`:
 
-| Endpoint | Method | Params / Query | Nội dung trả về |
-|----------|--------|----------------|-----------------|
+| Endpoint | Method | Query / Body Params | Nội dung trả về |
+|----------|--------|---------------------|-----------------|
 | `/api/desk/watchlist` | `GET` | `symbols?`, `timeframe?` | Danh sách nến H1 & thay đổi giá của các cặp trong watchlist |
 | `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?` | Lịch kinh tế tổng hợp |
 | `/api/desk/session` | `GET` | — | Snapshot trạng thái phiên FX hiện tại, Killzone & Silver Bullet |
 | `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | Chuỗi nến OHLC + EMA + Fib Auto + Pattern S/R |
 | `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Dữ liệu SMC chi tiết (FVG, OB, Swing, PD, OTE) |
 | `/api/desk/correlation` | `GET` | `symbols` (comma-separated) | Ma trận tương quan log-return |
-| `/api/desk/prefs` | `GET`/`PUT` | `{ symbols?, dataSource? }` | Lấy/Cập nhật tùy chọn Watchlist & Nguồn dữ liệu |
+| `/api/desk/forecast` | `GET` | `symbol`, `timeframe?` | Dữ liệu kịch bản dự báo xu hướng |
+| `/api/desk/live-ticks` | `GET` | `symbol` | Tỷ giá live tick thời gian thực |
+| `/api/desk/prefs` | `GET`/`PUT` | `{ symbols?, dataSource?, theme? }` | Lấy/Cập nhật tùy chọn người dùng & nguồn dữ liệu |
 | `/api/desk/interpret` | `POST` | `{ series, smc }` | Phân tích AI sinh ra Educational Signal Card trên trang Analyze |
-| `/api/desk/backtest` | `GET`/`POST` | `symbol`, `timeframe`, `strategy` | Thực thi kiểm thử chiến lược giao dịch & thống kê kết quả |
-| `/api/desk/elliott` | `GET` | `symbol`, `timeframe` | Phân tích cấu trúc sóng Elliott Wave tự động |
-| `/api/desk/fibonacci` | `GET` | `symbol`, `timeframe` | Tính toán mốc Retracement / Extension Fibonacci |
-| `/api/desk/live-ticks` | `GET` | `symbol` | Cập nhật live tick real-time cho các cặp tiền chính |
-| `/api/desk/price` | `GET` | `symbol` | Tỷ giá hiện tại và chênh lệch spread |
-| `/api/desk/wyckoff` | `GET` | `symbol`, `timeframe` | Nhận diện pha tích lũy / phân phối Wyckoff (Accumulation/Distribution) |
+
+### 2.2 MT5 & Live APIs (`app/api/mt5/*`)
+
+| Endpoint | Method | Payload / Query | Chức năng |
+|----------|--------|-----------------|-----------|
+| `/api/mt5/webhook` | `POST` | `{ account, positions }` | Tiếp nhận dữ liệu push trực tiếp từ MetaTrader 5 EA |
+| `/api/mt5/account` | `GET` | — | Trả về thông tin số dư, equity và open positions hiện tại |
+
+### 2.3 Telegram Bot APIs (`app/api/telegram/*`)
+
+| Endpoint | Method | Payload / Query | Chức năng |
+|----------|--------|-----------------|-----------|
+| `/api/telegram/test` | `GET`/`POST` | — | Kiểm tra kết nối bot Telegram |
+| `/api/telegram/dispatch-signal` | `POST` | `{ symbol, type, entry, sl, tp, riskReward, reasoning }` | Bắn tín hiệu phân tích giao dịch lên Telegram Channel |
+| `/api/telegram/send-positions` | `POST` | — | Gửi danh sách lệnh đang mở về Telegram |
+| `/api/telegram/send-account-snapshot` | `POST` | — | Chụp và gửi snapshot số dư tài khoản về Telegram |
+| `/api/telegram/send-account-growth` | `POST` | — | Gửi báo cáo tăng trưởng tài khoản kèm ảnh biểu đồ |
+| `/api/telegram/test-chart` | `GET`/`POST` | — | Test chức năng sinh biểu đồ và gửi qua bot |
 
 ---
 
 ## 3. Multi-Provider AI & MinerU OCR (`app/api/chat/route.ts`)
 
-### 3.1 Multi-Provider Support
-
-Route hỗ trợ nhiều provider AI với fallback chain tự động:
-
-| Provider | Model mặc định | Env Key |
-|----------|----------------|----------|
-| `deepseek` | `deepseek-chat` | `DEEPSEEK_API_KEY` |
-| `openai` | `gpt-4o-mini` | `OPENAI_API_KEY` |
-| `google` | `gemini-3.6-flash` | `GEMINI_API_KEY` |
-
-Client gửi `{ provider, modelId, apiKey }` trong body request. API key **không bao giờ lưu lại** trên server.
-
-**Fallback chain:** Nếu provider chính lỗi hoặc không có key, tự động thử DeepSeek → OpenAI → Google (chỉ khi có key tương ứng trong env).
+### 3.1 Multi-Provider Routing
+Route hỗ trợ 4 chế độ provider AI với fallback chain tự động:
+- **`deepseek` (mặc định):** Model `deepseek-v4-flash` hoặc `deepseek-chat`.
+- **`openai`:** Model `gpt-4o-mini` hoặc `gpt-4o`.
+- **`google`:** Model `gemini-3.6-flash`.
+- **`custom`:** Custom OpenAI-compatible endpoint.
 
 ### 3.2 MinerU OCR (`lib/ocr/mineru.ts`)
+Khi người dùng tải lên hình ảnh:
+1. Phát hiện ảnh trong tin nhắn đính kèm.
+2. Gọi MinerU OCR trích xuất thông số giao dịch (Symbol, Volume, Entry, SL, TP, PnL) thành văn bản Markdown.
+3. Ghép nội dung OCR vào context trước khi gửi đến model.
 
-Khi user đính kèm ảnh (MT4/MT5 bảng lệnh, chart, trade terminal), route tự động:
-1. Phát hiện `data:image/*` hoặc URL ảnh trong message hiện tại.
-2. Gọi MinerU API — trích xuất nội dung thành Markdown (giá, SL, TP, hướng lệnh...).
-3. Inject kết quả Markdown vào text part của message trước khi gửi tới model.
-4. Sàng lọc (sanitize) tất cả image parts — DeepSeek và Custom provider chỉ nhận text.
+---
 
-### 3.3 MT5 DST Detection
-
-Inject tự động vào system context:
-- **Mùa hè (cuối Mar → cuối Oct):** MT5 server = UTC+2 (EET/CEST); MT5 → UTC+7: cộng 5h.
-- **Mùa đông (cuối Oct → cuối Mar):** MT5 server = UTC+3 (MSK); MT5 → UTC+7: cộng 4h.
-
-## 4. System Prompt & Hợp đồng Hành vi Model
+## 4. System Prompt v2 & Quy chuẩn Hành vi Model
 
 - **Standard Trader Multi-Timeframe (Top-Down):** Phân tích kế hoạch giao dịch đi theo thứ tự **H1 ➔ M15 ➔ M5**:
   - **H1 (Khung lớn / HTF):** Primary Bias `[H1]`, Cấu trúc chính H1, Major S/R `[H1]`, HTF FVG/OB `[H1]`, BSL/SSL `[H1]`.
   - **M15 (Khung trung / MTF):** Internal Structure `[M15]`, Vùng POI canh mua/bán `[M15]`, Session Killzone / Silver Bullet `[M15]`.
   - **M5 (Khung bé / LTF):** Tín hiệu xác nhận `[M5]` (CHOCH/MSS, FVG M5), Limit Entry Zone `[M5]`, Stop Loss `[M5]`, Take Profit `[M15/H1]`, Risk:Reward ratio (≥ 1:2).
-- **Nói rõ nhãn khung thời gian (Explicit Timeframe Tagging):** Bắt buộc đính kèm nhãn `[H1]`, `[M15]`, `[M5]` trước từng nhận định, mốc giá, cản hay tín hiệu trong toàn bộ câu trả lời.
-- **Tool Routing Matrix:** Định hướng intent câu hỏi ➞ Tool phù hợp.
-- **Chống bịa đặt (Anti-hallucination):** Chỉ trích dẫn thông số có trong `modelBrief`. Khi tool lỗi, phải báo rõ lỗi thay vì tự đoán số.
-- **Tôn trọng Timeframe:** Không tự ý đổi khung thời gian người dùng yêu cầu.
-- **Xử lý ngày tháng:** Format chuẩn **DD/MM/YYYY**. Giờ luôn kèm UTC+7 trong ngoặc.
-- **Cấu trúc câu trả lời:** Top-Down Analysis (1. H1 Bias & Context ➔ 2. M15 MTF POI ➔ 3. M5 Entry & Risk Plan ➔ 4. Risk Warning & Educational Disclaimer).
-- **Output format rules:** Code block phải có language tag; table viết markdown thuần; Mermaid diagram có quy tắc làm đan nhãn an toàn (không xuống dòng literal, không bold/italic trong label).
+- **Explicit Timeframe Tagging:** Bắt buộc gắn nhãn `[H1]`, `[M15]`, `[M5]` trước từng mốc giá và nhận định.
+- **Anti-hallucination:** Chỉ sử dụng số liệu trả về từ tools. Khi tool lỗi, phải báo rõ ràng.
+- **Output Format Rules:** Code block có language tag; bảng biểu dùng markdown thuần; Mermaid diagram không dùng thẻ HTML hoặc định dạng in đậm trong nhãn.

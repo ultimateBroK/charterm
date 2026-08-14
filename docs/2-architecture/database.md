@@ -1,6 +1,6 @@
 # Quản lý Database & Drizzle ORM Schema
 
-Tài liệu chi tiết về cấu trúc cơ sở dữ liệu SQLite, Drizzle ORM schemas và các phương thức thao tác dữ liệu persistence trong dự án.
+Tài liệu chi tiết về cấu trúc cơ sở dữ liệu SQLite, Drizzle ORM schemas, Key-Value persistence và các phương thức thao tác dữ liệu trong dự án.
 
 ---
 
@@ -8,7 +8,7 @@ Tài liệu chi tiết về cấu trúc cơ sở dữ liệu SQLite, Drizzle ORM
 
 - **File CSDL:** `data/chat-lab.sqlite` (tự động tạo khi chạy app, được gitignore).
 - **Engine:** Trực tiếp sử dụng module tích hợp sẵn `node:sqlite` (`DatabaseSync`).
-- **Warning Suppressor:** Module `lib/db/suppress-sqlite-warning.ts` tự động lọc các cảnh báo thử nghiệm (`ExperimentalWarning: SQLite is an experimental feature`) khi chạy ứng dụng Node.js.
+- **Warning Suppressor:** Module `lib/db/suppress-sqlite-warning.ts` tự động lọc các cảnh báo thử nghiệm (`ExperimentalWarning: SQLite is an experimental feature`) khi chạy ứng dụng.
 
 ---
 
@@ -88,18 +88,25 @@ Hỗ trợ các API thao tác KV linh hoạt:
 - `kvRemove(key: string)` — Xóa key.
 - `kvList(prefix: string)` — Liệt kê danh sách các cặp key-value theo tiền tố prefix.
 
-**Các Key KV phổ biến:**
-- `desk:watchlist:symbols` — Lưu chuỗi JSON mảng danh sách symbol watchlist.
-- `desk:dataSource` — Lưu nguồn dữ liệu active (`"dukascopy"` | `"gate"`).
-- `chat-lab:*` — Lưu lịch sử các thread chat.
+**Các Key KV ứng dụng thực tế:**
+- `desk:watchlist:symbols` — Lưu mảng JSON danh sách symbol watchlist.
+- `desk:dataSource` — Lưu nguồn dữ liệu active (`"gate"` | `"dukascopy"`).
+- `mt5:account:snapshot` — Lưu snapshot thông tin tài khoản và lệnh mở MT5 mới nhất từ Webhook.
+- `chat-lab:threads:*` — Lưu trữ nội dung và danh sách thread của Chat Workspace.
 
 ---
 
-## 4. Các Lệnh Quản trị & Seed Dữ liệu
+## 4. Các Lệnh Quản trị Database
 
 ```bash
 # Xóa sạch SQLite database & tái thiết lập danh sách Watchlist mặc định (ưu tiên XAUUSD)
 bun run db:clean
+
+# Khởi tạo migration mới với drizzle-kit
+bun run db:generate
+
+# Mở Drizzle Studio trực quan trên nền web để xem và sửa dữ liệu
+bun run db:studio
 
 # Seed lịch sử dữ liệu OHLC cho XAUUSD và các cặp chính
 bun run seed:forex
