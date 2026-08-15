@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 
 const SIDEBAR_WIDTH_KEY = "chat-lab:notebook-sidebar-width";
 const SIDEBAR_COLLAPSED_KEY = "chat-lab:notebook-sidebar-collapsed";
-const DEFAULT_SIDEBAR_WIDTH = 280;
-const MIN_SIDEBAR_WIDTH = 200;
-const MAX_SIDEBAR_WIDTH = 450;
+const DEFAULT_SIDEBAR_WIDTH = 340;
+const MIN_SIDEBAR_WIDTH = 240;
+const MAX_SIDEBAR_WIDTH = 500;
 
 export function NotebookPage() {
   const { locale } = useI18n();
@@ -140,7 +140,7 @@ export function NotebookPage() {
   return (
     <div
       className={cn(
-        "relative flex h-full w-full gap-2 md:gap-3 p-3 overflow-hidden bg-background select-none",
+        "relative flex h-full w-full gap-2 md:gap-3 p-3 overflow-hidden select-none",
         isResizing && "cursor-col-resize select-none"
       )}
     >
@@ -195,7 +195,7 @@ export function NotebookPage() {
         <button
           type="button"
           onClick={toggleCollapsed}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border/40 bg-card/60 text-muted-foreground transition-all duration-200 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 shadow-xs cursor-pointer animate-in fade-in-0 zoom-in-95"
+          className="glass-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-muted-foreground transition-all duration-200 hover:text-emerald-600 dark:hover:text-emerald-400 shadow-xs cursor-pointer animate-in fade-in-0 zoom-in-95"
           title={isVi ? "Mở danh sách ghi chú" : "Open note list"}
         >
           <PanelLeftOpenIcon className="size-4" />

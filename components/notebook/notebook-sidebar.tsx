@@ -1,7 +1,18 @@
 "use client";
 
-import { type FC, memo, useCallback, useMemo } from "react";
-import { FileTextIcon, PanelLeftCloseIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { type FC, memo, useCallback, useMemo, useState } from "react";
+import {
+  FileTextIcon,
+  PanelLeftCloseIcon,
+  PlusIcon,
+  SearchIcon,
+  Trash2Icon,
+  CalendarIcon,
+  SparklesIcon,
+  TagIcon,
+  FilterIcon,
+  ClockIcon,
+} from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -22,6 +33,8 @@ type NotebookSidebarProps = {
   style?: React.CSSProperties;
 };
 
+type FilterType = "all" | "written" | "recent";
+
 export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
   activeDate,
   onSelectDate,
@@ -37,12 +50,39 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
   const deleteEntry = useNotebookStore((s) => s.deleteEntry);
   const today = todayStr();
 
+  const [activeFilter, setActiveFilter] = useState<FilterType>("all");
+
+  // Generate past 7 days for quick day-strip navigation
+  const past7Days = useMemo(() => {
+    const list: string[] = [];
+    const todayDate = new Date();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(todayDate);
+      d.setDate(todayDate.getDate() - i);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      list.push(`${y}-${m}-${day}`);
+    }
+    return list;
+  }, []);
+
   const filtered: NotebookEntry[] = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    const all = Object.values(entries);
+    let all = Object.values(entries);
+
+    // Apply quick filters
+    if (activeFilter === "written") {
+      all = all.filter((e) => e.content && e.content.trim().length > 0);
+    } else if (activeFilter === "recent") {
+      const recentDates = new Set(past7Days);
+      all = all.filter((e) => recentDates.has(e.date));
+    }
+
     if (!q) {
       return all.sort((a, b) => b.date.localeCompare(a.date));
     }
+
     return all
       .filter(
         (e) =>
@@ -50,7 +90,10 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
           formatDateDisplay(e.date).includes(q),
       )
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [entries, searchQuery]);
+  }, [entries, searchQuery, activeFilter, past7Days]);
+
+  const totalEntriesCount = Object.keys(entries).length;
+  const writtenEntriesCount = Object.values(entries).filter((e) => e.content?.trim()).length;
 
   const handleToday = useCallback(() => {
     onSelectDate(today);
@@ -60,74 +103,194 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
     (e: React.MouseEvent, date: string) => {
       e.stopPropagation();
       deleteEntry(date);
+      if (date === activeDate) {
+        const remainingDates = Object.keys(entries).filter((d) => d !== date);
+        if (remainingDates.length > 0) {
+          onSelectDate(remainingDates.sort().reverse()[0]);
+        } else {
+          onSelectDate(today);
+        }
+      }
     },
-    [deleteEntry],
+    [deleteEntry, activeDate, entries, onSelectDate, today],
   );
 
   return (
     <aside
       style={style}
       className={cn(
-        "glass-surface flex h-full flex-col rounded-2xl md:rounded-3xl shadow-xs overflow-hidden",
+        "glass-surface flex h-full flex-col rounded-2xl md:rounded-3xl shadow-xs overflow-hidden select-none",
         className,
       )}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-border/20 px-3.5 py-3 bg-card/40">
-        <motion.button
-          type="button"
-          onClick={handleToday}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 shadow-xs transition-all hover:bg-emerald-500/20"
-        >
-          <PlusIcon className="size-3.5" />
-          {isVi ? "Hôm nay" : "Today"}
-        </motion.button>
-        {onToggleCollapse && (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/30 bg-muted/40 text-muted-foreground transition-all hover:bg-muted hover:text-foreground cursor-pointer"
-            title={isVi ? "Thu gọn danh sách ghi chú" : "Collapse note list"}
-          >
-            <PanelLeftCloseIcon className="size-4" />
-          </button>
-        )}
-      </div>
+      {/* 1. Header Toolbar */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b glass-hairline px-3.5 py-3 glass-nav">
+        <div className="flex items-center gap-2">
+          <div className="glass-chip flex h-8 w-8 items-center justify-center rounded-xl text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/20 shadow-xs">
+            <FileTextIcon className="size-4" />
+          </div>
+          <div>
+            <h3 className="text-xs font-bold text-foreground">
+              {isVi ? "Nhật Ký & Ghi Chú" : "Journal & Notes"}
+            </h3>
+            <span className="text-[10px] text-muted-foreground font-mono">
+              {writtenEntriesCount} {isVi ? "bản ghi" : "entries"}
+            </span>
+          </div>
+        </div>
 
-      <div className="shrink-0 px-3.5 py-2.5">
-        <div className="relative">
-          <SearchIcon className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isVi ? "Tìm kiếm ghi chú..." : "Search notes..."}
-            className="h-8.5 rounded-xl border-border/40 bg-muted/40 pl-9 text-xs shadow-inner focus-visible:ring-emerald-500/30"
-          />
+        <div className="flex items-center gap-1.5">
+          <motion.button
+            type="button"
+            onClick={handleToday}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className="flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 text-xs font-bold shadow-xs cursor-pointer transition-all"
+            title={isVi ? "Mở ngày hôm nay" : "Open today"}
+          >
+            <PlusIcon className="size-3.5" />
+            <span className="text-[11px]">{isVi ? "Hôm nay" : "Today"}</span>
+          </motion.button>
+
+          {onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="glass-chip flex size-8 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-all hover:text-foreground cursor-pointer"
+              title={isVi ? "Thu gọn danh sách" : "Collapse list"}
+            >
+              <PanelLeftCloseIcon className="size-4" />
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2.5 py-1.5 space-y-1 scrollbar-thin">
+      {/* 2. Mini Day-Strip Switcher (Past 7 Days quick access) */}
+      <div className="shrink-0 px-3 py-2 border-b glass-hairline bg-card/20">
+        <div className="flex items-center justify-between mb-1 text-[10px] text-muted-foreground font-medium px-0.5">
+          <span className="flex items-center gap-1">
+            <CalendarIcon className="size-3 text-emerald-500" />
+            {isVi ? "Tuần này" : "This Week"}
+          </span>
+          <span className="font-mono text-[9px]">{formatDateDisplay(today)}</span>
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {past7Days.map((dateStr) => {
+            const isSelected = activeDate === dateStr;
+            const isToday = dateStr === today;
+            const hasContent = Boolean(entries[dateStr]?.content?.trim());
+            const dayNum = dateStr.split("-")[2];
+            const weekday = formatDateWeekday(dateStr);
+
+            return (
+              <button
+                key={dateStr}
+                type="button"
+                onClick={() => onSelectDate(dateStr)}
+                className={cn(
+                  "relative flex flex-col items-center py-1 px-0.5 rounded-lg text-[10px] transition-all cursor-pointer",
+                  isSelected
+                    ? "bg-emerald-600 text-white font-bold shadow-xs glass-accent-ring"
+                    : isToday
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/30"
+                      : "glass-chip text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                )}
+                title={formatDateDisplay(dateStr)}
+              >
+                <span className="text-[8px] uppercase tracking-tighter opacity-80">{weekday}</span>
+                <span className="text-xs font-mono font-bold leading-tight">{dayNum}</span>
+                {hasContent && !isSelected && (
+                  <span className="size-1 rounded-full bg-emerald-500 mt-0.5" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 3. Search & Filter Bar */}
+      <div className="shrink-0 px-3 py-2 space-y-2 border-b glass-hairline">
+        <div className="relative">
+          <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={isVi ? "Tìm kiếm nội dung ghi chú..." : "Search note contents..."}
+            className="glass-inset h-8 rounded-xl pl-8 pr-2 text-xs shadow-inner focus-visible:ring-emerald-500/30"
+          />
+        </div>
+
+        {/* Filter Pills */}
+        <div className="flex items-center gap-1">
+          {(
+            [
+              { key: "all", labelVi: "Tất cả", labelEn: "All" },
+              { key: "written", labelVi: "Đã viết", labelEn: "Written" },
+              { key: "recent", labelVi: "Gần đây", labelEn: "Recent" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveFilter(tab.key)}
+              className={cn(
+                "px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all cursor-pointer",
+                activeFilter === tab.key
+                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
+              )}
+            >
+              {isVi ? tab.labelVi : tab.labelEn}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 4. Filtered Entries List */}
+      <div className="flex-1 overflow-y-auto p-2 space-y-1.5 scrollbar-thin">
         {filtered.length === 0 && (
-          <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-            <FileTextIcon className="size-8 text-muted-foreground/30" />
-            <p className="text-xs text-muted-foreground font-medium">{isVi ? "Chưa có ghi chú nào" : "No notes found"}</p>
+          <div className="flex flex-col items-center justify-center gap-2 py-10 px-4 text-center">
+            <div className="glass-chip flex size-10 items-center justify-center rounded-2xl text-muted-foreground/40">
+              <FileTextIcon className="size-5" />
+            </div>
+            <p className="text-xs text-muted-foreground font-medium">
+              {searchQuery
+                ? (isVi ? "Không tìm thấy ghi chú phù hợp" : "No matching notes found")
+                : (isVi ? "Chưa có ghi chú nào được tạo" : "No notes yet")}
+            </p>
           </div>
         )}
-        <AnimatePresence initial={false}>
+
+        <AnimatePresence initial={false} mode="popLayout">
           {filtered.map((entry) => {
             const isActive = entry.date === activeDate;
-            const wordCount = entry.content.trim()
-              ? entry.content.trim().split(/\s+/).length
-              : 0;
-            const charCount = entry.content.length;
+            const content = entry.content.trim();
+            const wordCount = content ? content.split(/\s+/).length : 0;
+            const lines = content.split("\n").filter(Boolean);
+            const firstLine = lines[0]?.replace(/^[#\s\-*]+/, "") || (isVi ? "Ghi chú trống" : "Empty note");
+            const previewSnippet = lines.slice(1).join(" ").slice(0, 65);
 
             return (
               <motion.div
                 key={entry.date}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.15 }}
-                className="relative"
+                layout
+                initial={{ opacity: 0, scale: 0.94, y: -8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{
+                  opacity: 0,
+                  scale: 0.9,
+                  height: 0,
+                  marginTop: 0,
+                  marginBottom: 0,
+                  transition: { duration: 0.2, ease: [0.32, 0, 0.67, 0] },
+                }}
+                transition={{
+                  type: "spring",
+                  stiffness: 420,
+                  damping: 32,
+                  mass: 0.8,
+                }}
+                className="relative overflow-hidden rounded-xl"
               >
                 <div
                   role="button"
@@ -139,47 +302,73 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
                     }
                   }}
                   className={cn(
-                    "group relative flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left transition-all cursor-pointer select-none",
+                    "group relative flex w-full flex-col gap-1 rounded-xl p-2.5 text-left transition-colors cursor-pointer select-none",
                     isActive
-                      ? "text-emerald-600 dark:text-emerald-400 font-bold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/40",
+                      ? "text-foreground"
+                      : "hover:bg-muted/40 text-muted-foreground hover:text-foreground border border-transparent"
                   )}
                 >
+                  {/* Active selection glowing pill that smoothly glides between notes */}
                   {isActive && (
-                    <div className="absolute inset-0 rounded-xl bg-emerald-500/10 border border-emerald-500/25 shadow-xs z-0" />
+                    <motion.div
+                      layoutId="active-notebook-item-pill"
+                      className="absolute inset-0 rounded-xl glass-surface glass-accent-ring shadow-xs z-0 pointer-events-none"
+                      transition={{ type: "spring", stiffness: 450, damping: 32 }}
+                    />
                   )}
 
-                  <div className="relative z-10 flex items-center gap-2.5 overflow-hidden">
-                    <div className="flex shrink-0 flex-col items-center rounded-lg bg-muted/40 px-1.5 py-1 border border-border/30">
-                      <span className="text-[10px] font-bold leading-none text-muted-foreground">
+                  <div className="relative z-10 flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className={cn(
+                        "text-[10px] font-bold px-1.5 py-0.5 rounded-md transition-colors",
+                        isActive
+                          ? "bg-emerald-500 text-white font-extrabold"
+                          : "glass-chip text-muted-foreground"
+                      )}>
                         {formatDateWeekday(entry.date)}
                       </span>
-                    </div>
-                    <div className="flex flex-1 flex-col overflow-hidden">
-                      <span
-                        className={cn(
-                          "truncate text-xs font-semibold",
-                          isActive && "text-emerald-600 dark:text-emerald-400 font-extrabold",
-                        )}
-                      >
+                      <span className={cn(
+                        "text-xs font-bold font-mono tracking-tight transition-colors",
+                        isActive ? "text-emerald-600 dark:text-emerald-400 font-extrabold" : "text-foreground"
+                      )}>
                         {formatDateDisplay(entry.date)}
                       </span>
-                      <span className="truncate text-[10px] text-muted-foreground/70">
-                        {wordCount > 0
-                          ? `${wordCount} ${isVi ? "từ" : "words"} · ${charCount} ${isVi ? "ký tự" : "chars"}`
-                          : (isVi ? "Trống" : "Empty")}
+                      {entry.date === today && (
+                        <span className="text-[9px] px-1 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold uppercase">
+                          {isVi ? "Nay" : "Today"}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] text-muted-foreground font-mono">
+                        {wordCount > 0 ? `${wordCount}w` : "0w"}
                       </span>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDelete(e, entry.date)}
+                        title={isVi ? "Xóa ghi chú này" : "Delete this note"}
+                        className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-rose-500 rounded-md hover:bg-rose-500/10 transition-all cursor-pointer"
+                      >
+                        <Trash2Icon className="size-3" />
+                      </button>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={(e) => handleDelete(e, entry.date)}
-                    title={isVi ? "Xóa ghi chú này" : "Delete this note"}
-                    className="relative z-10 opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-red-500 rounded-md hover:bg-red-500/10 transition-all"
-                  >
-                    <Trash2Icon className="size-3.5" />
-                  </button>
+                  {/* Preview Title & Excerpt */}
+                  <div className="relative z-10 pl-0.5 space-y-0.5">
+                    <p className={cn(
+                      "text-xs font-semibold truncate transition-colors",
+                      isActive ? "text-foreground font-bold" : "text-foreground/90"
+                    )}>
+                      {firstLine}
+                    </p>
+                    {previewSnippet && (
+                      <p className="text-[11px] text-muted-foreground truncate leading-tight">
+                        {previewSnippet}...
+                      </p>
+                    )}
+                  </div>
                 </div>
               </motion.div>
             );
@@ -189,5 +378,5 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
     </aside>
   );
 });
-NotebookSidebar.displayName = "NotebookSidebar";
 
+NotebookSidebar.displayName = "NotebookSidebar";
