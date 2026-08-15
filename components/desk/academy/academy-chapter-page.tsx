@@ -78,7 +78,20 @@ export function AcademyChapterPage({
       raf = 0;
       const max = scroller.scrollHeight - scroller.clientHeight;
       progress.set(max > 0 ? scroller.scrollTop / max : 0);
-      const mid = scroller.getBoundingClientRect().top + scroller.clientHeight * 0.3;
+
+      // Check if user is scrolled to the bottom of container or window
+      const isScrollerAtBottom = max > 20 && scroller.scrollTop >= max - 48;
+      const docHeight = document.documentElement.scrollHeight;
+      const winHeight = window.innerHeight;
+      const winScroll = window.scrollY || document.documentElement.scrollTop || 0;
+      const isWinAtBottom = docHeight - winHeight > 20 && winScroll + winHeight >= docHeight - 48;
+
+      if ((isScrollerAtBottom || isWinAtBottom) && chapter.sections.length > 0) {
+        setActive(chapter.sections[chapter.sections.length - 1].id);
+        return;
+      }
+
+      const mid = scroller.getBoundingClientRect().top + scroller.clientHeight * 0.35;
       let current: string = chapter.sections[0]?.id ?? "";
       for (const s of chapter.sections) {
         const node = document.getElementById(s.id);
@@ -91,10 +104,12 @@ export function AcademyChapterPage({
     };
     update();
     scroller.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(raf);
       scroller.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
   }, [chapter.sections, progress]);
@@ -154,8 +169,27 @@ export function AcademyChapterPage({
               <a
                 key={s.id}
                 href={`#${s.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const target = document.getElementById(s.id);
+                  if (!target) return;
+                  let scroller: HTMLElement | null = pageRef.current?.parentElement ?? null;
+                  while (scroller && scroller !== document.body) {
+                    const st = getComputedStyle(scroller);
+                    if (/(auto|scroll)/.test(st.overflowY) && scroller.scrollHeight > scroller.clientHeight + 50) break;
+                    scroller = scroller.parentElement;
+                  }
+                  if (scroller && scroller !== document.body && scroller !== document.documentElement) {
+                    const scrollerRect = scroller.getBoundingClientRect();
+                    const targetRect = target.getBoundingClientRect();
+                    const offsetTop = targetRect.top - scrollerRect.top + scroller.scrollTop - 16;
+                    scroller.scrollTo({ top: offsetTop, behavior: "smooth" });
+                  } else {
+                    target.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                }}
                 className={cn(
-                  "relative rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                  "relative rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                   isActive ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground hover:text-foreground",
                 )}
               >
