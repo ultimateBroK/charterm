@@ -692,6 +692,24 @@ export function FloatingConnectionHub() {
     initY: 0,
   });
 
+  // Tab Navigation Refs for auto-scrolling active option into view
+  const tabNavRef = useRef<HTMLDivElement>(null);
+  const tabBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const tabBodyRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll active tab into view whenever it changes or drawer opens
+  useEffect(() => {
+    if (!isOpen) return;
+    const btn = tabBtnRefs.current[activeTab];
+    if (btn) {
+      btn.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    }
+  }, [activeTab, isOpen]);
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem("chat-lab:floating-btn-pos");
@@ -943,9 +961,15 @@ export function FloatingConnectionHub() {
         </div>
 
         {/* 5 Full Navigation Tabs */}
-        <div className="relative z-10 flex border-b glass-hairline px-3 pt-2 gap-1 shrink-0 overflow-x-auto bg-muted/40 dark:bg-background/20 scrollbar-none">
+        <div
+          ref={tabNavRef}
+          className="relative z-10 flex border-b glass-hairline px-3 pt-2 gap-1 shrink-0 overflow-x-auto scroll-smooth bg-muted/40 dark:bg-background/20 scrollbar-none"
+        >
           <button
             type="button"
+            ref={(el) => {
+              tabBtnRefs.current["mt5"] = el;
+            }}
             onClick={() => setActiveTab("mt5")}
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
@@ -960,6 +984,9 @@ export function FloatingConnectionHub() {
 
           <button
             type="button"
+            ref={(el) => {
+              tabBtnRefs.current["telegram"] = el;
+            }}
             onClick={() => setActiveTab("telegram")}
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
@@ -974,6 +1001,9 @@ export function FloatingConnectionHub() {
 
           <button
             type="button"
+            ref={(el) => {
+              tabBtnRefs.current["dispatch"] = el;
+            }}
             onClick={() => setActiveTab("dispatch")}
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
@@ -988,6 +1018,9 @@ export function FloatingConnectionHub() {
 
           <button
             type="button"
+            ref={(el) => {
+              tabBtnRefs.current["signals"] = el;
+            }}
             onClick={() => setActiveTab("signals")}
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
@@ -1002,6 +1035,9 @@ export function FloatingConnectionHub() {
 
           <button
             type="button"
+            ref={(el) => {
+              tabBtnRefs.current["display"] = el;
+            }}
             onClick={() => setActiveTab("display")}
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
@@ -1053,7 +1089,7 @@ export function FloatingConnectionHub() {
         )}
 
         {/* Scrollable Tab Body */}
-        <div className="relative z-10 flex-1 overflow-y-auto p-4 space-y-4 text-xs custom-scrollbar">
+        <div ref={tabBodyRef} className="relative z-10 flex-1 overflow-y-auto p-4 space-y-4 text-xs custom-scrollbar">
           {/* TAB 1: MT5 MCP SETTINGS */}
           {activeTab === "mt5" && (
             <div className="space-y-4">
