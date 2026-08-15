@@ -212,7 +212,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
         "relative overflow-hidden bg-slate-950 text-white flex flex-col",
         isFs
           ? "w-full h-full justify-between"
-          : "rounded-2xl sm:rounded-3xl border-2 border-border/90 dark:border-white/20 ring-1 ring-black/5 dark:ring-white/10 shadow-2xl backdrop-blur-xl min-h-[560px]"
+          : "rounded-2xl sm:rounded-3xl border border-border/70 dark:border-white/10 shadow-xl backdrop-blur-xl min-h-[560px]"
       )}
     >
       {/* Top Ambient Glow */}
@@ -489,7 +489,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
                 <div className="lg:col-span-5 flex flex-col justify-between min-h-0 gap-2">
                   <div
                     className={cn(
-                      "relative overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-white/20 bg-slate-900/80 shadow-2xl group flex-1",
+                      "relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-slate-900/80 shadow-xl group flex-1",
                       isFs
                         ? "min-h-[180px] sm:min-h-[220px] lg:min-h-[260px] shadow-blue-900/25 ring-1 ring-white/10"
                         : "min-h-[180px] sm:min-h-[220px]"

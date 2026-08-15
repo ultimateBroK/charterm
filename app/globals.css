@@ -446,47 +446,46 @@
   /* ── Liquid Glass UI for Blog Articles ── */
   .liquid-glass {
     position: relative;
-    background-color: rgba(255, 255, 255, 0.88);
+    background-color: rgba(255, 255, 255, 0.85);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid rgba(226, 232, 240, 0.95);
+    border: 1px solid rgba(226, 232, 240, 0.7);
     box-shadow: 
       0 1px 3px 0 rgba(0, 0, 0, 0.02),
       0 8px 32px 0 rgba(0, 0, 0, 0.03),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.6);
   }
 
   .dark .liquid-glass {
     background-color: rgba(12, 13, 18, 0.72);
     backdrop-filter: blur(24px) saturate(190%);
     -webkit-backdrop-filter: blur(24px) saturate(190%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: 
       0 4px 24px -2px rgba(0, 0, 0, 0.6),
       0 1px 2px 0 rgba(0, 0, 0, 0.4),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
-      inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
   }
 
   .liquid-glass-subtle {
     position: relative;
-    background-color: rgba(255, 255, 255, 0.65);
+    background-color: rgba(255, 255, 255, 0.6);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(226, 232, 240, 0.85);
+    border: 1px solid rgba(226, 232, 240, 0.6);
     box-shadow: 
       0 1px 2px 0 rgba(0, 0, 0, 0.01),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.5);
   }
 
   .dark .liquid-glass-subtle {
     background-color: rgba(18, 20, 26, 0.55);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: 
       0 2px 14px -2px rgba(0, 0, 0, 0.4),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
   }
 }
 

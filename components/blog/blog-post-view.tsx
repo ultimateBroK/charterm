@@ -65,7 +65,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="relative overflow-hidden space-y-3.5 sm:space-y-4 rounded-2xl sm:rounded-3xl border-2 border-border dark:border-white/20 ring-1 ring-black/5 dark:ring-white/10 bg-card dark:bg-card/70 p-5 sm:p-7 backdrop-blur-md shadow-md dark:shadow-xl dark:shadow-black/30"
+        className="relative overflow-hidden space-y-3.5 sm:space-y-4 rounded-2xl sm:rounded-3xl border border-border/70 dark:border-white/10 bg-card dark:bg-card/70 p-5 sm:p-7 backdrop-blur-md shadow-sm dark:shadow-xl dark:shadow-black/30"
       >
         {/* Specular Ambient Rim Light */}
         <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/60 dark:via-primary/40 to-transparent pointer-events-none" />
