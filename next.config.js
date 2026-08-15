@@ -18,6 +18,13 @@ const nextConfig = {
     "10.*.*.*",
     "172.*.*.*",
     "*.local",
+    "*.lhr.life",
+    "*.lhr.rocks",
+    "*.loca.lt",
+    "*.pinggy.link",
+    "*.trycloudflare.com",
+    "*.ngrok-free.app",
+    "*.ngrok.io",
   ],
   // @assistant-ui packages ship precompiled ESM dist — transpilePackages would
   // force Turbopack to re-process their whole source tree on every compile
