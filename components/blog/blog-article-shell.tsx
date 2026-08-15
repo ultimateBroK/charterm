@@ -9,9 +9,13 @@ import {
   ArrowLeftIcon,
   ArrowUpIcon,
   SparklesIcon,
+  QuoteIcon,
+  CheckIcon,
+  CopyIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverTrigger,
@@ -36,13 +40,14 @@ interface BlogArticleShellProps {
 }
 
 /* ============================================================ */
-/* REUSABLE EDITORIAL TYPOGRAPHY & LAYOUT PRIMITIVES             */
+/* REUSABLE EDITORIAL TYPOGRAPHY & LIQUID GLASS PRIMITIVES       */
 /* ============================================================ */
 
 export function ArticleSection({
   id,
   badge,
   title,
+  subtitle,
   icon: Icon,
   themeColor = "blue",
   children,
@@ -51,6 +56,7 @@ export function ArticleSection({
   id: string;
   badge?: string;
   title: string;
+  subtitle?: string;
   icon?: React.ComponentType<{ className?: string }>;
   themeColor?: BlogArticleShellTheme;
   children: React.ReactNode;
@@ -61,13 +67,20 @@ export function ArticleSection({
     <section id={id} className={cn("scroll-mt-24 space-y-4", className)}>
       {(badge || Icon) && (
         <div className={cn("flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider", theme.text)}>
-          {Icon && <Icon className="size-4" />}
+          {Icon && <Icon className="size-4 shrink-0" />}
           {badge && <span>{badge}</span>}
         </div>
       )}
-      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
-        {title}
-      </h2>
+      <div>
+        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+          {title}
+        </h2>
+        {subtitle && (
+          <p className="text-sm sm:text-base text-muted-foreground mt-1.5 leading-relaxed">
+            {subtitle}
+          </p>
+        )}
+      </div>
       {children}
     </section>
   );
@@ -76,19 +89,32 @@ export function ArticleSection({
 export function ArticleCard({
   children,
   className,
+  variant = "default",
 }: {
   children: React.ReactNode;
   className?: string;
+  variant?: "default" | "blue" | "emerald" | "amber" | "indigo" | "purple" | "red";
 }) {
+  const variantStyles = {
+    default: "border-border/60 dark:border-white/10 bg-card/60 dark:bg-zinc-950/70",
+    blue: "border-blue-500/30 bg-blue-500/[0.06] shadow-[0_0_30px_rgba(59,130,246,0.06)]",
+    emerald: "border-emerald-500/30 bg-emerald-500/[0.06] shadow-[0_0_30px_rgba(16,185,129,0.06)]",
+    amber: "border-amber-500/30 bg-amber-500/[0.06] shadow-[0_0_30px_rgba(245,158,11,0.06)]",
+    indigo: "border-indigo-500/30 bg-indigo-500/[0.06] shadow-[0_0_30px_rgba(99,102,241,0.06)]",
+    purple: "border-purple-500/30 bg-purple-500/[0.06] shadow-[0_0_30px_rgba(168,85,247,0.06)]",
+    red: "border-red-500/30 bg-red-500/[0.06] shadow-[0_0_30px_rgba(239,68,68,0.06)]",
+  };
+
   return (
     <div
       className={cn(
         "liquid-glass rounded-2xl sm:rounded-3xl p-5 sm:p-7 space-y-4 relative overflow-hidden transition-all duration-300",
+        variantStyles[variant],
         className
       )}
     >
       {/* Specular Liquid Glass Top Rim Light */}
-      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/25 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 dark:via-white/20 to-transparent pointer-events-none" />
       {children}
     </div>
   );
@@ -115,24 +141,28 @@ export function ArticleCallout({
   children,
   className,
 }: {
-  variant?: "info" | "warning" | "success" | "danger";
+  variant?: "info" | "warning" | "success" | "danger" | "purple" | "neutral";
   title?: string;
   icon?: React.ComponentType<{ className?: string }>;
   children: React.ReactNode;
   className?: string;
 }) {
   const variants = {
-    info: "border-blue-300/80 dark:border-blue-500/40 bg-blue-50/70 dark:bg-blue-500/10 text-blue-950 dark:text-blue-200 shadow-blue-500/5",
-    warning: "border-amber-300/80 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-500/10 text-amber-950 dark:text-amber-200 shadow-amber-500/5",
-    success: "border-emerald-300/80 dark:border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-500/10 text-emerald-950 dark:text-emerald-200 shadow-emerald-500/5",
-    danger: "border-red-300/80 dark:border-red-500/40 bg-red-50/70 dark:bg-red-500/10 text-red-950 dark:text-red-200 shadow-red-500/5",
+    info: "border-blue-500/30 bg-blue-500/[0.07] text-foreground/90",
+    warning: "border-amber-500/30 bg-amber-500/[0.07] text-foreground/90",
+    success: "border-emerald-500/30 bg-emerald-500/[0.07] text-foreground/90",
+    danger: "border-red-500/30 bg-red-500/[0.07] text-foreground/90",
+    purple: "border-indigo-500/30 bg-indigo-500/[0.07] text-foreground/90",
+    neutral: "border-border/60 dark:border-white/10 bg-card/50 dark:bg-zinc-950/60 text-foreground/90",
   };
 
   const titleColors = {
-    info: "text-blue-800 dark:text-blue-400",
-    warning: "text-amber-800 dark:text-amber-400",
-    success: "text-emerald-800 dark:text-emerald-400",
-    danger: "text-red-800 dark:text-red-400",
+    info: "text-blue-500 dark:text-blue-400",
+    warning: "text-amber-500 dark:text-amber-400",
+    success: "text-emerald-500 dark:text-emerald-400",
+    danger: "text-red-500 dark:text-red-400",
+    purple: "text-indigo-500 dark:text-indigo-400",
+    neutral: "text-foreground",
   };
 
   return (
@@ -144,15 +174,90 @@ export function ArticleCallout({
       )}
     >
       {/* Specular Liquid Glass Top Rim Light */}
-      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/70 dark:via-white/20 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 dark:via-white/20 to-transparent pointer-events-none" />
       {title && (
         <div className={cn("flex items-center gap-2 text-sm sm:text-base font-bold", titleColors[variant])}>
           {Icon && <Icon className="size-4.5 shrink-0" />}
           <span>{title}</span>
         </div>
       )}
-      <div className="text-sm sm:text-base leading-relaxed opacity-95">{children}</div>
+      <div className="text-sm sm:text-base leading-relaxed text-muted-foreground">{children}</div>
     </div>
+  );
+}
+
+export function ArticlePillarCard({
+  pillarNumber,
+  title,
+  children,
+  badgeColor = "blue",
+  className,
+}: {
+  pillarNumber: number | string;
+  title: string;
+  children: React.ReactNode;
+  badgeColor?: "blue" | "indigo" | "emerald" | "amber" | "red" | "slate" | "purple";
+  className?: string;
+}) {
+  const badgeStyles = {
+    blue: "bg-blue-500/15 text-blue-400 border-blue-500/30",
+    indigo: "bg-indigo-500/15 text-indigo-400 border-indigo-500/30",
+    emerald: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+    amber: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+    red: "bg-rose-500/15 text-rose-400 border-rose-500/30",
+    slate: "bg-slate-500/15 text-slate-300 border-slate-500/30",
+    purple: "bg-purple-500/15 text-purple-400 border-purple-500/30",
+  };
+
+  return (
+    <ArticleCard className={cn("space-y-3.5", className)}>
+      <div className="flex items-center gap-2.5 text-base sm:text-lg font-bold text-foreground">
+        <Badge variant="outline" className={cn("text-xs px-2.5 py-0.5 font-bold font-mono", badgeStyles[badgeColor])}>
+          Trụ cột {pillarNumber}
+        </Badge>
+        <h3 className="tracking-tight">{title}</h3>
+      </div>
+      {children}
+    </ArticleCard>
+  );
+}
+
+export function ArticleQuote({
+  quote,
+  context,
+  onCopy,
+  copied = false,
+  className,
+}: {
+  quote: string;
+  context?: string;
+  onCopy?: () => void;
+  copied?: boolean;
+  className?: string;
+}) {
+  return (
+    <ArticleCallout variant="warning" className={cn("space-y-3", className)}>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400 font-bold text-sm">
+          <QuoteIcon className="size-4.5 text-amber-500 dark:text-amber-400" />
+          <span>{context || "Trích dẫn"}</span>
+        </div>
+        {onCopy && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onCopy}
+            className="h-7 text-xs gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            {copied ? <CheckIcon className="size-3.5 text-emerald-500" /> : <CopyIcon className="size-3.5" />}
+            <span>{copied ? "Đã sao chép" : "Trích dẫn"}</span>
+          </Button>
+        )}
+      </div>
+      <blockquote className="text-sm sm:text-base italic text-foreground/90 border-l-2 border-amber-500 pl-4 py-1 leading-relaxed">
+        {quote}
+      </blockquote>
+    </ArticleCallout>
   );
 }
 
@@ -170,64 +275,64 @@ const THEME_STYLES: Record<
   }
 > = {
   blue: {
-    text: "text-blue-600 dark:text-blue-400",
-    bgHover: "hover:border-blue-300 hover:bg-blue-50/70 dark:hover:border-blue-500/40 dark:hover:bg-blue-500/5",
-    activeBg: "bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30 shadow-2xs",
-    border: "border-blue-200 dark:border-blue-500/30",
-    ring: "ring-blue-500/20 bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400 dark:ring-blue-500/30",
-    focusBorder: "focus:border-blue-500 focus:ring-1 focus:ring-blue-500/20",
-    gradientLine: "via-blue-500/40 dark:via-blue-400/30",
-    btn: "bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 shadow-xs",
+    text: "text-blue-500 dark:text-blue-400",
+    bgHover: "hover:border-blue-500/30 hover:bg-blue-500/10",
+    activeBg: "bg-blue-500/15 text-blue-300 border border-blue-500/30 shadow-2xs",
+    border: "border-blue-500/30",
+    ring: "ring-blue-500/25 bg-blue-500/15 text-blue-400 dark:ring-blue-500/30",
+    focusBorder: "focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/30",
+    gradientLine: "via-blue-400/40",
+    btn: "bg-blue-600 text-white hover:bg-blue-500 shadow-xs",
   },
   emerald: {
-    text: "text-emerald-600 dark:text-emerald-400",
-    bgHover: "hover:border-emerald-300 hover:bg-emerald-50/70 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-500/5",
-    activeBg: "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 shadow-2xs",
-    border: "border-emerald-200 dark:border-emerald-500/30",
-    ring: "ring-emerald-500/20 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 dark:ring-emerald-500/30",
-    focusBorder: "focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20",
-    gradientLine: "via-emerald-500/40 dark:via-emerald-400/30",
-    btn: "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 shadow-xs",
+    text: "text-emerald-500 dark:text-emerald-400",
+    bgHover: "hover:border-emerald-500/30 hover:bg-emerald-500/10",
+    activeBg: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-2xs",
+    border: "border-emerald-500/30",
+    ring: "ring-emerald-500/25 bg-emerald-500/15 text-emerald-400 dark:ring-emerald-500/30",
+    focusBorder: "focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30",
+    gradientLine: "via-emerald-400/40",
+    btn: "bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs",
   },
   amber: {
-    text: "text-amber-700 dark:text-amber-400",
-    bgHover: "hover:border-amber-300 hover:bg-amber-50/70 dark:hover:border-amber-500/40 dark:hover:bg-amber-500/5",
-    activeBg: "bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 shadow-2xs",
-    border: "border-amber-200 dark:border-amber-500/30",
-    ring: "ring-amber-500/20 bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400 dark:ring-amber-500/30",
-    focusBorder: "focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20",
-    gradientLine: "via-amber-500/40 dark:via-amber-400/30",
-    btn: "bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 shadow-xs",
+    text: "text-amber-500 dark:text-amber-400",
+    bgHover: "hover:border-amber-500/30 hover:bg-amber-500/10",
+    activeBg: "bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-2xs",
+    border: "border-amber-500/30",
+    ring: "ring-amber-500/25 bg-amber-500/15 text-amber-400 dark:ring-amber-500/30",
+    focusBorder: "focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30",
+    gradientLine: "via-amber-400/40",
+    btn: "bg-amber-600 text-white hover:bg-amber-500 shadow-xs",
   },
   red: {
-    text: "text-red-600 dark:text-red-400",
-    bgHover: "hover:border-red-300 hover:bg-red-50/70 dark:hover:border-red-500/40 dark:hover:bg-red-500/5",
-    activeBg: "bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30 shadow-2xs",
-    border: "border-red-200 dark:border-red-500/30",
-    ring: "ring-red-500/20 bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400 dark:ring-red-500/30",
-    focusBorder: "focus:border-red-500 focus:ring-1 focus:ring-red-500/20",
-    gradientLine: "via-red-500/40 dark:via-red-400/30",
-    btn: "bg-red-600 text-white hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600 shadow-xs",
+    text: "text-rose-500 dark:text-rose-400",
+    bgHover: "hover:border-rose-500/30 hover:bg-rose-500/10",
+    activeBg: "bg-rose-500/15 text-rose-300 border border-rose-500/30 shadow-2xs",
+    border: "border-rose-500/30",
+    ring: "ring-rose-500/25 bg-rose-500/15 text-rose-400 dark:ring-rose-500/30",
+    focusBorder: "focus:border-rose-500/60 focus:ring-1 focus:ring-rose-500/30",
+    gradientLine: "via-rose-400/40",
+    btn: "bg-rose-600 text-white hover:bg-rose-500 shadow-xs",
   },
   indigo: {
-    text: "text-indigo-600 dark:text-indigo-400",
-    bgHover: "hover:border-indigo-300 hover:bg-indigo-50/70 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/5",
-    activeBg: "bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 shadow-2xs",
-    border: "border-indigo-200 dark:border-indigo-500/30",
-    ring: "ring-indigo-500/20 bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400 dark:ring-indigo-500/30",
-    focusBorder: "focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20",
-    gradientLine: "via-indigo-500/40 dark:via-indigo-400/30",
-    btn: "bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 shadow-xs",
+    text: "text-indigo-500 dark:text-indigo-400",
+    bgHover: "hover:border-indigo-500/30 hover:bg-indigo-500/10",
+    activeBg: "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shadow-2xs",
+    border: "border-indigo-500/30",
+    ring: "ring-indigo-500/25 bg-indigo-500/15 text-indigo-400 dark:ring-indigo-500/30",
+    focusBorder: "focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30",
+    gradientLine: "via-indigo-400/40",
+    btn: "bg-indigo-600 text-white hover:bg-indigo-500 shadow-xs",
   },
   purple: {
-    text: "text-purple-600 dark:text-purple-400",
-    bgHover: "hover:border-purple-300 hover:bg-purple-50/70 dark:hover:border-purple-500/40 dark:hover:bg-purple-500/5",
-    activeBg: "bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/30 shadow-2xs",
-    border: "border-purple-200 dark:border-purple-500/30",
-    ring: "ring-purple-500/20 bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400 dark:ring-purple-500/30",
-    focusBorder: "focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20",
-    gradientLine: "via-purple-500/40 dark:via-purple-400/30",
-    btn: "bg-purple-600 text-white hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600 shadow-xs",
+    text: "text-purple-500 dark:text-purple-400",
+    bgHover: "hover:border-purple-500/30 hover:bg-purple-500/10",
+    activeBg: "bg-purple-500/15 text-purple-300 border border-purple-500/30 shadow-2xs",
+    border: "border-purple-500/30",
+    ring: "ring-purple-500/25 bg-purple-500/15 text-purple-400 dark:ring-purple-500/30",
+    focusBorder: "focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/30",
+    gradientLine: "via-purple-400/40",
+    btn: "bg-purple-600 text-white hover:bg-purple-500 shadow-xs",
   },
 };
 
@@ -278,10 +383,27 @@ export function BlogArticleShell({
     let raf = 0;
     const update = () => {
       raf = 0;
-      setShowBackToTop(scroller.scrollTop > 200 || window.scrollY > 200);
+      const isScrollerScrolled = (scroller.scrollTop || 0) > 200 || (window.scrollY || 0) > 200;
+      setShowBackToTop(isScrollerScrolled);
+
+      // Check if user has scrolled to the bottom of the container or window
+      const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+      const isScrollerAtBottom =
+        maxScroll > 20 && scroller.scrollTop >= maxScroll - 48;
+
+      const docHeight = document.documentElement.scrollHeight;
+      const winHeight = window.innerHeight;
+      const winScroll = window.scrollY || document.documentElement.scrollTop || 0;
+      const isWinAtBottom =
+        docHeight - winHeight > 20 && winScroll + winHeight >= docHeight - 48;
+
+      if ((isScrollerAtBottom || isWinAtBottom) && sections.length > 0) {
+        setActiveSection(sections[sections.length - 1].id);
+        return;
+      }
 
       const viewportMid =
-        scroller.getBoundingClientRect().top + scroller.clientHeight * 0.3;
+        scroller.getBoundingClientRect().top + scroller.clientHeight * 0.35;
       let current: string = sections[0]?.id || "";
       for (const s of sections) {
         const node = document.getElementById(s.id);
@@ -425,12 +547,7 @@ export function BlogArticleShell({
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 6 }}
-                onClick={() =>
-                  window.scrollTo({
-                    top: 0,
-                    behavior: "smooth",
-                  })
-                }
+                onClick={() => scrollToTop()}
                 className="liquid-glass-subtle w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[10px] font-bold font-mono text-muted-foreground hover:text-foreground transition-all cursor-pointer"
               >
                 <ArrowLeftIcon className={cn("size-3 rotate-90", theme.text)} />
@@ -457,7 +574,7 @@ export function BlogArticleShell({
                   exit={{ opacity: 0, scale: 0.8 }}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                  onClick={() => scrollToTop()}
                   className={cn(
                     "flex size-10 items-center justify-center rounded-full border bg-card/95 dark:bg-card/90 text-foreground shadow-xs hover:shadow-sm backdrop-blur-2xl transition-all cursor-pointer shrink-0",
                     theme.border
