@@ -25,6 +25,7 @@ const nextConfig = {
     "*.trycloudflare.com",
     "*.ngrok-free.app",
     "*.ngrok.io",
+    "*.ngrok-free.dev"
   ],
   // @assistant-ui packages ship precompiled ESM dist — transpilePackages would
   // force Turbopack to re-process their whole source tree on every compile
