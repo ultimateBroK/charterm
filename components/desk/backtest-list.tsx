@@ -194,7 +194,7 @@ export function BacktestListView({
   return (
     <div className="flex flex-col gap-4">
       {/* FILTER TOOLBAR */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-border/60 bg-card p-3 shadow-sm">
+      <div className="glass-surface flex flex-wrap items-center justify-between gap-2.5 rounded-2xl p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           {/* SEARCH */}
           <div className="relative min-w-[12rem] flex-1 sm:flex-initial">
@@ -328,11 +328,11 @@ export function BacktestListView({
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-border/60 bg-card shadow-sm overflow-hidden">
+        <div className="glass-surface rounded-2xl shadow-sm overflow-hidden">
           {/* DESKTOP TABLE */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border/60 bg-muted/30 font-semibold text-muted-foreground uppercase tracking-wider text-[10px]">
+              <thead className="border-b glass-hairline bg-muted/30 font-semibold text-muted-foreground uppercase tracking-wider text-[10px]">
                 <tr>
                   <th className="px-4 py-3">Time & Pair</th>
                   <th className="px-4 py-3">Signal & Source</th>
@@ -346,7 +346,7 @@ export function BacktestListView({
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/40">
+              <tbody className="divide-y glass-hairline">
                 {filteredRecords.map((r) => {
                   const dateStr = new Date(r.createdAt).toLocaleDateString(
                     undefined,
@@ -727,7 +727,7 @@ export function BacktestListView({
           </div>
 
           {/* MOBILE CARD LIST (< md) */}
-          <div className="block md:hidden divide-y divide-border/40">
+          <div className="block md:hidden divide-y glass-hairline">
             {filteredRecords.map((r) => (
               <div key={r.id} className="p-3.5 flex flex-col gap-2">
                 <div className="flex items-center justify-between">

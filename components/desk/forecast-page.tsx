@@ -479,8 +479,8 @@ export function ForecastPageComponent() {
       {data?.hybrid ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {/* Card 1: Monte Carlo & GARCH Volatility */}
-          <div className="rounded-xl border border-border/50 bg-card p-4 space-y-3 shadow-2xs">
-            <div className="flex items-center gap-2 border-b border-border/40 pb-2.5">
+          <div className="glass-surface relative overflow-hidden rounded-2xl p-4 space-y-3 shadow-2xs">
+            <div className="flex items-center gap-2 border-b glass-hairline pb-2.5">
               <DicesIcon className="size-4 text-fuchsia-500" />
               <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
                 {isVi ? "Mô phỏng Xác suất Monte Carlo & Volatility" : "Monte Carlo Probability & Volatility"}
@@ -527,7 +527,7 @@ export function ForecastPageComponent() {
               )}
 
               {data.hybrid.garch ? (
-                <div className="mt-3 pt-2 border-t border-border/30 flex items-center justify-between text-[11px]">
+                <div className="mt-3 pt-2 border-t glass-hairline flex items-center justify-between text-[11px]">
                   <span className="text-muted-foreground">GARCH Volatility Regime:</span>
                   <span className="font-mono font-semibold uppercase text-foreground">
                     {data.hybrid.garch.regime} ({data.hybrid.garch.volatilityRatio.toFixed(2)}x)
@@ -538,8 +538,8 @@ export function ForecastPageComponent() {
           </div>
 
           {/* Card 2: SMC / ICT Order Flow & Targets */}
-          <div className="flex flex-col rounded-xl border border-border/50 bg-card p-4 space-y-3 shadow-2xs">
-            <div className="flex items-center gap-2 border-b border-border/40 pb-2.5 shrink-0">
+          <div className="glass-surface relative overflow-hidden flex flex-col rounded-2xl p-4 space-y-3 shadow-2xs">
+            <div className="flex items-center gap-2 border-b glass-hairline pb-2.5 shrink-0">
               <TargetIcon className="size-4 text-amber-500" />
               <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
                 {isVi ? "Cấu trúc Thị trường SMC & Magnet Targets" : "SMC Market Structure & Magnet Targets"}
@@ -559,7 +559,7 @@ export function ForecastPageComponent() {
                   {data.hybrid.smcTargets.map((t, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between rounded-lg bg-muted/40 p-2 text-[11px] font-mono border border-border/40 hover:bg-muted/60 transition-colors"
+                      className="glass-inset flex items-center justify-between rounded-lg p-2 text-[11px] font-mono hover:bg-muted/60 transition-colors"
                     >
                       <span className="font-medium text-foreground">{t.label}</span>
                       <span className="font-bold text-amber-500">{formatPrice(t.price)}</span>
@@ -573,8 +573,8 @@ export function ForecastPageComponent() {
           </div>
 
           {/* Card 3: Inter-market Correlation & Regression Stats */}
-          <div className="rounded-xl border border-border/50 bg-card p-4 space-y-3 shadow-2xs">
-            <div className="flex items-center gap-2 border-b border-border/40 pb-2.5">
+          <div className="glass-surface relative overflow-hidden rounded-2xl p-4 space-y-3 shadow-2xs">
+            <div className="flex items-center gap-2 border-b glass-hairline pb-2.5">
               <GlobeIcon className="size-4 text-blue-500" />
               <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
                 {isVi ? "Liên thị trường & Thống kê Hồi quy" : "Inter-market & Regression Stats"}

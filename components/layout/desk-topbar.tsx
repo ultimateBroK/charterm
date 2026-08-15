@@ -76,7 +76,7 @@ export function DeskTopbar({
   return (
     <header
       className={cn(
-        "glass-surface flex h-11 shrink-0 items-center justify-between gap-2.5 rounded-xl border border-border/40 px-2.5 shadow-xs md:px-4 min-w-0 overflow-hidden",
+        "glass-surface flex h-11 shrink-0 items-center justify-between gap-2.5 rounded-xl px-2.5 shadow-xs md:px-4 min-w-0 overflow-hidden",
         "pt-[env(safe-area-inset-top,0px)]",
         className,
       )}
@@ -157,7 +157,7 @@ export function DeskTopbar({
       {/* Right side: ReUI Live Clock, Status Badges & Settings Controls */}
       <div className="flex items-center gap-2 shrink-0">
         {/* ReUI Glass Market Clock Container */}
-        <div className="hidden lg:inline-flex items-center rounded-lg border border-border/50 bg-card/60 px-2.5 py-1 shadow-2xs backdrop-blur-md">
+        <div className="hidden lg:inline-flex items-center rounded-lg glass-chip px-2.5 py-1 shadow-2xs">
           <DualClock variant="topbar" live />
         </div>
 
@@ -165,7 +165,7 @@ export function DeskTopbar({
         <div className="hidden items-center gap-1.5 lg:flex">
           <Badge
             variant="outline"
-            className="hidden font-mono text-[10px] lg:inline-flex border-border/60 bg-card/60 text-muted-foreground/80"
+            className="hidden font-mono text-[10px] lg:inline-flex glass-chip border-transparent text-muted-foreground/80"
           >
             <SparklesIcon className="size-2.5 text-amber-400 mr-0.5" />
             {settings.modelId || MODEL_ID}

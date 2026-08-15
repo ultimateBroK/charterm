@@ -499,7 +499,7 @@ export const ForecastChart = memo(function ForecastChart({
       data-slot="forecast-chart"
     >
       {/* Preset & Grouped Layer Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/40 bg-muted/20 p-2 text-xs">
+      <div className="glass-chip flex flex-wrap items-center justify-between gap-2 rounded-xl p-2 text-xs">
         {/* Presets Selection Chips */}
         <div className="flex flex-wrap items-center gap-1">
           <span className="text-[11px] font-semibold text-muted-foreground mr-1">Preset:</span>
@@ -662,7 +662,7 @@ export const ForecastChart = memo(function ForecastChart({
       </div>
 
       {/* TradingView interactive canvas */}
-      <div className={cn("overflow-hidden rounded-xl border border-border/40 bg-background/60 shadow-inner", isFullscreen && "flex-1")}>
+      <div className={cn("glass-surface overflow-hidden rounded-xl shadow-inner", isFullscreen && "flex-1")}>
         <TradingChart
           candles={candles}
           lines={lines}

@@ -827,8 +827,8 @@ function StoryFlowchart({
   const stepData = steps[activeStep];
 
   return (
-    <div className="rounded-2xl border border-border/50 bg-card/50 p-4 sm:p-6 backdrop-blur-md space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 pb-3">
+    <div className="glass-surface rounded-2xl p-4 sm:p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b glass-hairline pb-3">
         <div>
           <Badge variant="secondary" className="bg-red-500/10 text-red-500 border-red-500/20 font-bold text-[10px]">
             {badgeText}
@@ -944,8 +944,8 @@ function StoryFlowchart({
 /* Glass City Hierarchy Visualizer */
 function CityHierarchyDiagram() {
   return (
-    <div className="rounded-2xl border border-border/50 bg-card/60 p-4 sm:p-6 backdrop-blur-md space-y-4">
-      <div className="flex items-center justify-between border-b border-border/30 pb-3">
+    <div className="glass-surface rounded-2xl p-4 sm:p-6 space-y-4">
+      <div className="flex items-center justify-between border-b glass-hairline pb-3">
         <div>
           <span className="text-xs font-bold text-red-500 uppercase tracking-wider flex items-center gap-1.5">
             <LayersIcon className="size-3.5" /> Social Hierarchy
@@ -1141,8 +1141,8 @@ function CharacterVisualGrid() {
       {/* Roster Cards */}
       <div className="grid gap-4 lg:grid-cols-2">
         {filteredGroups.map((group) => (
-          <div key={group.key} className="rounded-2xl border border-border/50 bg-card/50 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-border/30 pb-2">
+          <div key={group.key} className="glass-surface rounded-2xl p-4 space-y-3">
+            <div className="flex items-center justify-between border-b glass-hairline pb-2">
               <h4 className="text-sm font-extrabold text-foreground">{group.title}</h4>
               <span className="text-[10px] text-muted-foreground font-mono">{group.subtitle}</span>
             </div>
@@ -1256,9 +1256,9 @@ function InteractiveGlossary() {
   }, [query, category]);
 
   return (
-    <div className="rounded-2xl border border-border/50 bg-card/50 p-4 sm:p-6 backdrop-blur-md space-y-4">
+    <div className="glass-surface rounded-2xl p-4 sm:p-6 space-y-4">
       {/* Search & Category Filter Header */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between border-b border-border/30 pb-4">
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between border-b glass-hairline pb-4">
         <div className="relative flex-1 max-w-sm">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <input

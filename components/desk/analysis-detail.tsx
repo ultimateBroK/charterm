@@ -680,8 +680,8 @@ function SmcStructurePanel({
 
       <div className="grid gap-2.5 sm:grid-cols-2">
         {sections.map((sec) => (
-          <div key={sec.title} className="rounded-xl border border-border/50 bg-background p-2.5 space-y-1.5">
-            <div className="flex items-center justify-between border-b border-border/30 pb-1.5 px-0.5">
+          <div key={sec.title} className="glass-surface rounded-xl p-2.5 space-y-1.5">
+            <div className="flex items-center justify-between border-b glass-hairline pb-1.5 px-0.5">
               <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                 {sec.title}
               </span>
@@ -776,7 +776,7 @@ export function AnalysisDetail({
         flush
         action={
           <div
-            className="glass-chip flex max-w-full flex-wrap rounded-xl p-1 gap-1 bg-muted/40 border border-border/50"
+            className="glass-chip flex max-w-full flex-wrap rounded-xl p-1 gap-1"
             role="tablist"
           >
             {tabList.map((x) => (
