@@ -1,5 +1,7 @@
 export type BlogPostCategory = "game-philosophy" | "trading-psychology" | "market-structure" | "social-political-analysis";
 
+export type BlogThemeColor = "blue" | "emerald" | "amber" | "red" | "indigo" | "purple";
+
 export type BlogPost = {
   slug: string;
   title: string;
@@ -14,6 +16,7 @@ export type BlogPost = {
     avatar: string;
     role: string;
   };
+  themeColor?: BlogThemeColor;
   coverImage?: string;
   featured?: boolean;
   tags: string[];
@@ -28,6 +31,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt: "Phân tích toàn diện vụ việc cựu ĐBQH Nguyễn Sỹ Cương: Góc nhìn thể chế, đối chiếu tố tụng hình sự, làn sóng phản ứng xã hội từ 'Cây công lý' đến không gian mạng, và bài học so sánh quốc tế.",
     category: "social-political-analysis",
     categoryName: "Xã hội & Tư pháp",
+    themeColor: "blue",
     readTime: "16 phút đọc",
     date: "15 Tháng 8, 2026",
     author: {
@@ -51,6 +55,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt: "Một góc nhìn sâu sắc về Mirror's Edge (2008) & Catalyst (2016): Cách DICE dùng parkour góc nhìn thứ nhất, gam màu tương phản và hình ảnh lồng kính Glass để nói về tự do, quyền kiểm soát và lòng trung thành.",
     category: "game-philosophy",
     categoryName: "Triết học & Game",
+    themeColor: "red",
     readTime: "12 phút đọc",
     date: "12 Tháng 8, 2026",
     author: {
@@ -74,6 +79,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt: "Thị trường tài chính là tấm gương phản chiếu trần trụi nhất bản ngã con người: Lòng tham, sự sợ hãi, hy vọng ảo tưởng và tiếc nuối. Khám phá 4 nguyên lý Zen, ma trận RAIN và lộ trình rèn luyện tâm bất biến.",
     category: "trading-psychology",
     categoryName: "Tâm lý Giao dịch",
+    themeColor: "emerald",
     readTime: "12 phút đọc",
     date: "14 Tháng 8, 2026",
     author: {
@@ -97,6 +103,7 @@ export const BLOG_POSTS: BlogPost[] = [
     excerpt: "Khám phá cách thuật toán định giá liên ngân hàng IPDA vận hành: Cấu trúc đa khung, Ma trận thanh khoản BSL/SSL, Inducement, High Probability OB, FVG và quy trình 5 bước Sweep & Reclaim.",
     category: "market-structure",
     categoryName: "Cấu trúc Thị trường",
+    themeColor: "amber",
     readTime: "15 phút đọc",
     date: "14 Tháng 8, 2026",
     author: {
