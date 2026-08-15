@@ -23,20 +23,22 @@ export function BlogSpaceShell({ children, showIntro = true }: BlogSpaceShellPro
   const isOnPost = pathname !== "/blog" && pathname.startsWith("/blog/");
 
   // Show Netflix intro when entering /blog from outside, but skip on post pages or when returning from a post
-  const [showNetflixTransition, setShowNetflixTransition] = useState(() => {
-    if (typeof window === "undefined") return false;
-    const isPost = window.location.pathname !== "/blog" && window.location.pathname.startsWith("/blog/");
-    if (isPost || !showIntro) return false;
+  const [showNetflixTransition, setShowNetflixTransition] = useState(false);
+
+  useEffect(() => {
+    if (!showIntro) return;
+    const isPost = pathname !== "/blog" && pathname.startsWith("/blog/");
+    if (isPost) return;
     try {
       if (sessionStorage.getItem("skip_next_blog_intro") === "true") {
         sessionStorage.removeItem("skip_next_blog_intro");
-        return false;
+        return;
       }
     } catch {
       // ignore
     }
-    return true;
-  });
+    setShowNetflixTransition(true);
+  }, [showIntro, pathname]);
 
   const handleTransitionComplete = () => {
     setShowNetflixTransition(false);
