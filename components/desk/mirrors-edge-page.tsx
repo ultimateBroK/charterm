@@ -1766,41 +1766,6 @@ export function MirrorsEdgePage() {
               Tự do không phải đích đến — nó là cách bạn di chuyển giữa những mái nhà của cuộc đời mình.
               Giữ đà. Đọc không gian. Và luôn nhìn thấy con đường đỏ.
             </p>
-
-            {/* Animated back-to-top CTA button */}
-            <motion.button
-              onClick={() =>
-                window.scrollTo({
-                  top: 0,
-                  behavior: "smooth",
-                })
-              }
-              whileHover={{ scale: 1.06 }}
-              whileTap={{ scale: 0.95 }}
-              transition={{ type: "spring", stiffness: 400, damping: 18 }}
-              className="relative inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-red-500 text-white font-bold text-xs shadow-lg shadow-red-500/30 overflow-hidden group"
-            >
-              {/* Shimmer sweep on hover */}
-              <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-12 pointer-events-none" />
-
-              {/* Pulsing glow ring */}
-              <motion.span
-                animate={{ opacity: [0.4, 0.9, 0.4], scale: [1, 1.4, 1] }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute inset-0 rounded-xl bg-red-400/20 pointer-events-none"
-              />
-
-              <span className="relative z-10">Trở về đầu trang</span>
-
-              {/* Arrow that bounces up on hover */}
-              <motion.span
-                className="relative z-10 text-base leading-none"
-                animate={{ y: [0, -2, 0] }}
-                transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
-              >
-                ↑
-              </motion.span>
-            </motion.button>
           </div>
     </BlogArticleShell>
   );

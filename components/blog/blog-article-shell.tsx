@@ -21,6 +21,7 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
+import { BlogArticleFooter } from "./blog-article-footer";
 
 export type BlogSectionItem = {
   id: string;
@@ -36,6 +37,7 @@ interface BlogArticleShellProps {
   themeColor?: BlogArticleShellTheme;
   topicLabel?: string;
   readTime?: string;
+  showFooter?: boolean;
   children: React.ReactNode;
 }
 
@@ -341,6 +343,7 @@ export function BlogArticleShell({
   themeColor = "blue",
   topicLabel = "Nghiên cứu",
   readTime = "12 phút",
+  showFooter = true,
   children,
 }: BlogArticleShellProps) {
   const [activeSection, setActiveSection] = useState<string>(sections[0]?.id || "");
@@ -558,7 +561,10 @@ export function BlogArticleShell({
         </aside>
 
         {/* Main Article Body Container — lg:col-span-10 */}
-        <main className="lg:col-span-10 space-y-6">{children}</main>
+        <main className="lg:col-span-10 space-y-6">
+          {children}
+          {showFooter && <BlogArticleFooter themeColor={themeColor} />}
+        </main>
       </div>
 
       {/* Floating Bottom-Right Floating TOC Bar (Mobile & Tablet) */}
