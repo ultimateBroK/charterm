@@ -16,6 +16,7 @@ export function ReturnToChartLabButton({ className, variant = "outline", compact
   const handleReturnToChartLab = () => {
     try {
       sessionStorage.setItem("chart-lab:trigger-intro", "1");
+      sessionStorage.removeItem("blog_intro_seen");
     } catch {
       /* ignore */
     }

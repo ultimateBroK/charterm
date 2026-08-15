@@ -125,7 +125,14 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
             )}
             <Link
               href={item.href}
-              onClick={onNavigate}
+              onClick={(e) => {
+                if (item.key !== "blogSpace") {
+                  try {
+                    sessionStorage.removeItem("blog_intro_seen");
+                  } catch {}
+                }
+                onNavigate?.();
+              }}
               title={label}
               className={cn(
                 "group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-all duration-300 transform-gpu",
