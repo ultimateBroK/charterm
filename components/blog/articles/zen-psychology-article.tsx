@@ -187,31 +187,77 @@ const ZEN_VOWS = [
   },
 ];
 
+const BOX_BREATHING_PHASES = [
+  {
+    key: "inhale",
+    label: "Hít vào",
+    guide: "Nạp đầy oxy • Mở rộng lồng ngực",
+    icon: "🌬️",
+    targetScale: 1.32,
+    color: "text-emerald-600 dark:text-emerald-400",
+    badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40",
+    glowClass: "from-emerald-500/25 via-teal-500/20 to-cyan-500/20 border-emerald-400/60 shadow-[0_0_40px_rgba(16,185,129,0.35)]",
+  },
+  {
+    key: "holdIn",
+    label: "Giữ hơi",
+    guide: "Nín thở • Giữ tâm tĩnh lặng",
+    icon: "⏸️",
+    targetScale: 1.32,
+    color: "text-amber-600 dark:text-amber-400",
+    badgeClass: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40",
+    glowClass: "from-amber-500/25 via-orange-500/20 to-emerald-500/20 border-amber-400/60 shadow-[0_0_40px_rgba(245,158,11,0.35)]",
+  },
+  {
+    key: "exhale",
+    label: "Thở ra",
+    guide: "Thả lỏng toàn thân • Xua tan áp lực",
+    icon: "💨",
+    targetScale: 1.0,
+    color: "text-cyan-600 dark:text-cyan-400",
+    badgeClass: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-500/40",
+    glowClass: "from-cyan-500/25 via-teal-500/20 to-blue-500/20 border-cyan-400/60 shadow-[0_0_40px_rgba(6,182,212,0.35)]",
+  },
+  {
+    key: "holdOut",
+    label: "Tĩnh lặng",
+    guide: "Khoảng không nghỉ ngơi • Buông thư bình an",
+    icon: "🧘",
+    targetScale: 1.0,
+    color: "text-purple-600 dark:text-purple-400",
+    badgeClass: "bg-purple-500/15 text-purple-800 dark:text-purple-300 border-purple-500/40",
+    glowClass: "from-purple-500/25 via-indigo-500/20 to-emerald-500/20 border-purple-400/60 shadow-[0_0_40px_rgba(168,85,247,0.35)]",
+  },
+] as const;
+
 import { BlogArticleShell } from "@/components/blog/blog-article-shell";
 
 export function ZenPsychologyArticle() {
   const [activeRainTab, setActiveRainTab] = useState(0);
   const [vowsChecked, setVowsChecked] = useState<Record<number, boolean>>({});
   const [isBreathing, setIsBreathing] = useState(false);
-  const [breathPhase, setBreathPhase] = useState<"Hít vào (4s)" | "Giữ tâm (4s)" | "Thở ra (4s)" | "Tĩnh lặng (4s)">("Hít vào (4s)");
+  const [breathTick, setBreathTick] = useState(0);
   const [journalCopied, setJournalCopied] = useState(false);
 
-  // Mindfulness Breathing animation cycle
+  // Single-tick clock for exact 16-second Box Breathing cycle (4s Inhale + 4s Hold + 4s Exhale + 4s Rest)
   useEffect(() => {
-    if (!isBreathing) return;
-    const phases: Array<"Hít vào (4s)" | "Giữ tâm (4s)" | "Thở ra (4s)" | "Tĩnh lặng (4s)"> = [
-      "Hít vào (4s)",
-      "Giữ tâm (4s)",
-      "Thở ra (4s)",
-      "Tĩnh lặng (4s)",
-    ];
-    let step = 0;
+    if (!isBreathing) {
+      setBreathTick(0);
+      return;
+    }
+
     const interval = setInterval(() => {
-      step = (step + 1) % phases.length;
-      setBreathPhase(phases[step]);
-    }, 4000);
+      setBreathTick((t) => t + 1);
+    }, 1000);
+
     return () => clearInterval(interval);
   }, [isBreathing]);
+
+  // Derived state guaranteeing 100% synchronization
+  const breathPhaseIndex = isBreathing ? Math.floor((breathTick % 16) / 4) : 0;
+  const secondsLeft = isBreathing ? 4 - (breathTick % 4) : 4;
+  const breathCycles = isBreathing ? Math.floor(breathTick / 16) : 0;
+  const currentPhase = BOX_BREATHING_PHASES[breathPhaseIndex];
 
   const toggleVow = (id: number) => {
     setVowsChecked((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -293,9 +339,9 @@ export function ZenPsychologyArticle() {
             </h3>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-            <Card className="p-5 sm:p-6 border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-500/5 gap-2.5 shadow-2xs">
+            <Card className="liquid-glass p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5 gap-2.5 shadow-2xs">
               <div className="flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-mono font-bold uppercase text-emerald-700 dark:text-emerald-400">Cốt Lõi Quyết Định</span>
+                <span className="text-xs sm:text-sm font-mono font-bold uppercase text-emerald-400">Cốt Lõi Quyết Định</span>
                 <Badge className="bg-emerald-600 text-white font-mono font-extrabold text-xs px-2.5 py-0.5">80%</Badge>
               </div>
               <div className="text-base sm:text-lg font-bold text-foreground">Tâm Lý Giao Dịch & Quản Trị Rủi Ro</div>
@@ -304,10 +350,10 @@ export function ZenPsychologyArticle() {
               </p>
             </Card>
 
-            <Card className="p-5 sm:p-6 border-border/80 dark:border-border/60 bg-card gap-2.5 shadow-2xs">
+            <Card className="liquid-glass p-5 sm:p-6 border-border/60 dark:border-white/10 bg-card/60 gap-2.5 shadow-2xs">
               <div className="flex items-center justify-between">
                 <span className="text-xs sm:text-sm font-mono font-bold uppercase text-muted-foreground">Công Cụ Hỗ Trợ</span>
-                <Badge variant="outline" className="font-mono font-bold text-xs px-2.5 py-0.5">20%</Badge>
+                <Badge variant="outline" className="font-mono font-bold text-xs px-2.5 py-0.5 border-white/10">20%</Badge>
               </div>
               <div className="text-base sm:text-lg font-bold text-foreground">Phân Tích Kỹ Thuật & Vĩ Mô</div>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -714,41 +760,164 @@ export function ZenPsychologyArticle() {
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
                 {/* Interactive Breathing Box Tool */}
-                <Card className="lg:col-span-5 p-5 sm:p-6 border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 flex flex-col justify-between items-center text-center space-y-4 shadow-2xs">
+                <Card className="liquid-glass lg:col-span-5 p-5 sm:p-6 border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/20 flex flex-col justify-between items-center text-center space-y-4 shadow-2xs">
                   <div className="space-y-1">
-                    <div className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1.5">
+                    <div className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-center gap-1.5">
                       <WindIcon className="size-4" /> Box Breathing (4-4-4-4)
                     </div>
                     <h4 className="text-sm sm:text-base font-bold text-foreground">Thanh Lọc Hơi Thở & Hạ Nhịp Tim</h4>
                   </div>
 
-                  {/* Animated Breathing Circle */}
-                  <div className="relative size-36 sm:size-44 flex items-center justify-center">
-                    <motion.div
-                      animate={
-                        isBreathing
-                          ? {
-                              scale: breathPhase.includes("Hít") || breathPhase.includes("Giữ") ? [1, 1.35] : [1.35, 1],
-                              opacity: [0.6, 0.9, 0.6],
-                            }
-                          : { scale: 1, opacity: 0.5 }
-                      }
-                      transition={{ duration: 4, ease: "easeInOut", repeat: Infinity }}
-                      className="absolute inset-0 rounded-full bg-emerald-500/20 border-2 border-emerald-500/40"
-                    />
-                    <div className="relative z-10 space-y-1 p-2">
-                      <span className="text-3xl sm:text-4xl">🧘</span>
-                      <div className="text-xs sm:text-sm font-bold font-mono text-emerald-700 dark:text-emerald-300">
-                        {isBreathing ? breathPhase : "Sẵn sàng"}
+                  {/* 4-Step Phase Pills (Box Breathing 4 cạnh) */}
+                  <div className="grid grid-cols-4 gap-1.5 w-full">
+                    {BOX_BREATHING_PHASES.map((p, idx) => {
+                      const isCurrent = isBreathing && breathPhaseIndex === idx;
+                      return (
+                        <div
+                          key={p.key}
+                          className={cn(
+                            "rounded-lg p-1.5 text-center transition-all duration-300 border text-[10px] sm:text-xs",
+                            isCurrent
+                              ? cn(p.badgeClass, "font-bold shadow-xs scale-102")
+                              : "bg-muted/40 text-muted-foreground border-border/40 opacity-70"
+                          )}
+                        >
+                          <div className="font-mono leading-none truncate">{idx + 1}. {p.label}</div>
+                          <div className="text-[9px] opacity-80 mt-0.5 font-mono">
+                            {isCurrent ? `${secondsLeft}s` : "4s"}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Animated Breathing Orb */}
+                  {(() => {
+                    const currentPhase = BOX_BREATHING_PHASES[breathPhaseIndex];
+                    return (
+                      <div className="relative size-44 sm:size-48 flex items-center justify-center my-2">
+                        {/* Outer Animated Aura Orb with Phase-specific Keyframe Motion */}
+                        <motion.div
+                          key={`orb-${breathPhaseIndex}-${isBreathing}`}
+                          initial={
+                            !isBreathing
+                              ? { scale: 1.0, opacity: 0.5 }
+                              : breathPhaseIndex === 0
+                              ? { scale: 1.0, opacity: 0.7 }
+                              : breathPhaseIndex === 1
+                              ? { scale: 1.32, opacity: 0.85 }
+                              : breathPhaseIndex === 2
+                              ? { scale: 1.32, opacity: 0.95 }
+                              : { scale: 1.0, opacity: 0.6 }
+                          }
+                          animate={
+                            !isBreathing
+                              ? { scale: 1.0, opacity: 0.5 }
+                              : breathPhaseIndex === 0
+                              ? { scale: [1.0, 1.32], opacity: [0.7, 1.0] } // Hít vào: mở rộng dần trong 4s
+                              : breathPhaseIndex === 1
+                              ? { scale: [1.32, 1.36, 1.32], opacity: [0.85, 1.0, 0.85] } // Giữ hơi: giữ căng lồng ngực & vi rung năng lượng
+                              : breathPhaseIndex === 2
+                              ? { scale: [1.32, 1.0], opacity: [1.0, 0.7] } // Thở ra: co lại dần trong 4s
+                              : { scale: [1.0, 0.96, 1.0], opacity: [0.6, 0.8, 0.6] } // Tĩnh lặng: buông thư sâu trong khoảng lặng
+                          }
+                          transition={
+                            !isBreathing
+                              ? { duration: 0.5 }
+                              : breathPhaseIndex === 0 || breathPhaseIndex === 2
+                              ? { duration: 4, ease: "easeInOut" }
+                              : { duration: 2, repeat: Infinity, ease: "easeInOut" }
+                          }
+                          className={cn(
+                            "absolute inset-0 rounded-full border-2 bg-gradient-to-br transition-colors duration-500",
+                            isBreathing
+                              ? currentPhase.glowClass
+                              : "bg-emerald-500/10 border-emerald-500/30"
+                          )}
+                        />
+
+                        {/* SVG Progress Ring */}
+                        {isBreathing && (
+                          <svg className="absolute inset-0 size-full -rotate-90 pointer-events-none p-1" viewBox="0 0 100 100">
+                            <circle
+                              cx="50"
+                              cy="50"
+                              r="44"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              className="text-muted/30"
+                            />
+                            <motion.circle
+                              key={`ring-${breathPhaseIndex}`}
+                              cx="50"
+                              cy="50"
+                              r="44"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="3.5"
+                              strokeLinecap="round"
+                              strokeDasharray="276.46"
+                              initial={{ strokeDashoffset: 276.46 }}
+                              animate={{ strokeDashoffset: 0 }}
+                              transition={{ duration: 4, ease: "linear" }}
+                              className={cn(
+                                breathPhaseIndex === 0 && "text-emerald-500",
+                                breathPhaseIndex === 1 && "text-amber-500",
+                                breathPhaseIndex === 2 && "text-cyan-500",
+                                breathPhaseIndex === 3 && "text-purple-500"
+                              )}
+                            />
+                          </svg>
+                        )}
+
+                        {/* Center Core Circle with Countdown & Icon */}
+                        <div className="relative z-10 flex flex-col items-center justify-center p-3 text-center space-y-0.5">
+                          <span className="text-3xl sm:text-4xl select-none transition-transform duration-300 transform">
+                            {isBreathing ? currentPhase.icon : "🧘"}
+                          </span>
+                          {isBreathing ? (
+                            <>
+                              <div className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight text-foreground leading-none">
+                                {secondsLeft}<span className="text-xs sm:text-sm text-muted-foreground ml-0.5 font-normal">s</span>
+                              </div>
+                              <div className={cn("text-xs sm:text-sm font-bold font-mono tracking-wide", currentPhase.color)}>
+                                {currentPhase.label}
+                              </div>
+                            </>
+                          ) : (
+                            <div className="text-xs sm:text-sm font-bold font-mono text-emerald-700 dark:text-emerald-300">
+                              Sẵn sàng
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    );
+                  })()}
+
+                  {/* Phase Guide & Cycles */}
+                  <div className="min-h-[2.5rem] flex flex-col items-center justify-center text-center">
+                    {isBreathing ? (
+                      <>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {BOX_BREATHING_PHASES[breathPhaseIndex].guide}
+                        </p>
+                        <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 mt-0.5 font-semibold">
+                          Chu kỳ đã xong: {breathCycles}
+                        </span>
+                      </>
+                    ) : (
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Nhịp thở 4-4-4-4 giúp cân bằng hệ thần kinh phó giao cảm trước phiên giao dịch
+                      </p>
+                    )}
                   </div>
 
                   <Button
                     onClick={() => setIsBreathing((v) => !v)}
                     variant={isBreathing ? "destructive" : "default"}
                     className={cn(
-                      "rounded-full px-6 font-bold shadow-md cursor-pointer text-xs sm:text-sm",
+                      "rounded-full px-6 font-bold shadow-md cursor-pointer text-xs sm:text-sm transition-all",
                       !isBreathing && "bg-emerald-600 hover:bg-emerald-700 text-white"
                     )}
                   >
