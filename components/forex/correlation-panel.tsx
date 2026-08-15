@@ -115,7 +115,7 @@ export function CorrelationPanel({
               {topPos?.pearson != null ? `+${topPos.pearson.toFixed(2)}` : "—"}
             </span>
             <span className="text-[11px] font-bold text-foreground truncate">
-              {topPos ? `${topPos.a} ↔ ${topPos.b}` : "None"}
+              {topPos ? `${topPos.a} ↔ ${topPos.b}` : (isVi ? "Không có" : "None")}
             </span>
           </div>
           <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-0.5">
@@ -138,7 +138,7 @@ export function CorrelationPanel({
               {topNeg?.pearson != null ? topNeg.pearson.toFixed(2) : "—"}
             </span>
             <span className="text-[11px] font-bold text-foreground truncate">
-              {topNeg ? `${topNeg.a} ↔ ${topNeg.b}` : "None"}
+              {topNeg ? `${topNeg.a} ↔ ${topNeg.b}` : (isVi ? "Không có" : "None")}
             </span>
           </div>
           <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-0.5">
@@ -153,14 +153,14 @@ export function CorrelationPanel({
               {isVi ? "Mức liên kết trung bình (|r|)" : "Mean Matrix Coupling (|r|)"}
             </span>
             <span className="font-mono text-[10px] font-bold text-foreground bg-muted px-1.5 py-0.5 rounded">
-              {avgAbsR >= 0.6 ? "High Coupling" : "Low Coupling"}
+              {avgAbsR >= 0.6 ? (isVi ? "Liên kết cao" : "High Coupling") : (isVi ? "Liên kết thấp" : "Low Coupling")}
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
             <span className="text-xl font-black font-mono text-foreground tabular-nums">
               {avgAbsR.toFixed(2)}
             </span>
-            <span className="text-[10px] text-muted-foreground font-medium">Mean Coupling</span>
+            <span className="text-[10px] text-muted-foreground font-medium">{isVi ? "Liên kết TB" : "Mean Coupling"}</span>
           </div>
           <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-0.5">
             {isVi ? "Độ tương quan trung bình cặp" : "Average pair correlation"}

@@ -131,7 +131,7 @@ export function computeCorrelationMatrix(
   if (!aligned) {
     return {
       error:
-        "Cần ≥2 series với ≥5 nến timestamp chung để tính correlation (align theo thời gian).",
+        "Need ≥2 series with ≥5 common timestamp bars to compute correlation (time-aligned).",
     };
   }
   const { symbols, closes, timestamps } = aligned;

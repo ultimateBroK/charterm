@@ -18,7 +18,7 @@ import {
   windowRemainingMin,
   windowSegments,
 } from "@/lib/forex/sessions/window-math";
-import { useI18n } from "@/lib/i18n";
+import { localizeError, useI18n } from "@/lib/i18n";
 import { LABEL_UTC } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
@@ -83,7 +83,7 @@ export function SessionPulseBar({
           className,
         )}
       >
-        <p className="text-xs text-destructive">{error}</p>
+        <p className="text-xs text-destructive">{localizeError(error, locale)}</p>
       </section>
     );
   }

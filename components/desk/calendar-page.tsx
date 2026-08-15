@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import type { DeskCalendarScope } from "@/lib/desk/calendar";
-import { useI18n } from "@/lib/i18n";
+import { localizeError, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import {
@@ -27,7 +27,7 @@ import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 
 export function CalendarPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [scope, setScope] = useState<DeskCalendarScope>("today");
   const [source, setSource] = useState<"forexfactory" | "fxempire">("forexfactory");
   // Default: Med + High
@@ -181,7 +181,7 @@ export function CalendarPage() {
       />
 
       {error ? (
-        <EmptyState title={t.calendar.error} description={error} />
+        <EmptyState title={t.calendar.error} description={localizeError(error, locale)} />
       ) : loading && !data ? (
         <DeskLoadingState
           pattern="loading"

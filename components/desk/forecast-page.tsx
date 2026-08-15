@@ -33,7 +33,7 @@ import {
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import { barsToCandleData } from "@/lib/forex/candle";
 import { listForexSymbols, type ForexSymbol } from "@/lib/forex/instruments";
-import { useI18n } from "@/lib/i18n";
+import { localizeError, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { DEFAULT_FOCUS_SYMBOL } from "@/lib/desk/defaults";
 import type { DeskForecastResponse } from "@/lib/desk/forecast";
@@ -453,8 +453,8 @@ export function ForecastPageComponent() {
           <DeskLoadingState label={t.common.loading} />
         ) : error ? (
           <EmptyState
-            title="Forecast Error"
-            description={error}
+            title={t.forecast.failed}
+            description={localizeError(error, locale)}
             action={
               <Button size="sm" variant="outline" onClick={refetch}>
                 <RefreshCwIcon className="size-3.5" aria-hidden />

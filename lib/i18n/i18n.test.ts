@@ -165,6 +165,25 @@ test("localizeError localizes known error classes per locale", () => {
   assert.ok(localizeError("No market data", "en").toLowerCase().includes("no market data"));
   assert.ok(localizeError("Unsupported pair", "vi").length > 0);
   assert.ok(localizeError("Invalid fromDate", "en").toLowerCase().includes("date"));
+  // Correlation error localization
+  assert.ok(
+    localizeError("Cần ≥2 series với ≥5 nến timestamp chung để tính correlation (align theo thời gian).", "en")
+      .toLowerCase()
+      .includes("need ≥2 series"),
+  );
+  assert.ok(
+    localizeError("Need ≥2 series with ≥5 common timestamp bars to compute correlation.", "vi")
+      .includes("Cần ≥2 series"),
+  );
+  assert.ok(
+    localizeError("Forex Factory calendar HTTP 500", "en")
+      .toLowerCase()
+      .includes("calendar"),
+  );
+  assert.ok(
+    localizeError("Forex Factory calendar HTTP 500", "vi")
+      .includes("lịch kinh tế"),
+  );
   // unknown error returns the raw message
   assert.equal(localizeError("boom", "en"), "boom");
 });

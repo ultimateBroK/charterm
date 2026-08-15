@@ -259,6 +259,7 @@ export type Messages = {
     high: string;
     medium: string;
     low: string;
+    failed: string;
     disclaimer: string;
   };
   mt5Monitor: {
@@ -1025,6 +1026,7 @@ const en: Messages = {
     high: "High",
     medium: "Medium",
     low: "Low",
+    failed: "Forecast failed",
     disclaimer:
       "Statistical projection based on linear regression. Not financial advice.",
   },
@@ -1798,6 +1800,7 @@ const vi: Messages = {
     high: "Cao",
     medium: "Trung bình",
     low: "Thấp",
+    failed: "Dự phóng thất bại",
     disclaimer:
       "Dự báo thống kê theo mô hình hồi quy. Không phải tư vấn tài chính.",
   },
@@ -2358,8 +2361,22 @@ export function localizeError(
   }
 
   if (
+    lower.includes("correlation") ||
+    lower.includes("tương quan") ||
+    lower.includes("≥2 series") ||
+    lower.includes(">=2 series") ||
+    lower.includes("2 series") ||
+    lower.includes("2 symbols")
+  ) {
+    return locale === "vi"
+      ? "Cần ≥2 series với ≥5 nến timestamp chung để tính tương quan (align theo thời gian)."
+      : "Need ≥2 series with ≥5 common timestamp bars to compute correlation (time-aligned).";
+  }
+
+  if (
     lower.includes("no market data") ||
-    lower.includes("không có dữ liệu")
+    lower.includes("không có dữ liệu") ||
+    lower.includes("empty series")
   ) {
     return locale === "vi"
       ? "Không có dữ liệu thị trường cho khoảng thời gian đã chọn."
@@ -2367,8 +2384,20 @@ export function localizeError(
   }
 
   if (
+    lower.includes("không đủ dữ liệu") ||
+    lower.includes("không có đủ dữ liệu") ||
+    lower.includes("insufficient") ||
+    lower.includes("not enough data")
+  ) {
+    return locale === "vi"
+      ? "Không đủ dữ liệu nến để phân tích hoặc dự báo trên khung thời gian đã chọn."
+      : "Insufficient candlestick data for analysis or forecasting on the selected timeframe.";
+  }
+
+  if (
     lower.includes("unsupported pair") ||
-    lower.includes("cặp không hỗ trợ")
+    lower.includes("cặp không hỗ trợ") ||
+    lower.includes("invalid symbol")
   ) {
     return locale === "vi"
       ? "Cặp tiền hoặc tài sản không được hỗ trợ."
@@ -2377,11 +2406,46 @@ export function localizeError(
 
   if (
     lower.includes("invalid fromdate") ||
-    lower.includes("fromdate không hợp lệ")
+    lower.includes("fromdate không hợp lệ") ||
+    lower.includes("invalid date")
   ) {
     return locale === "vi"
       ? "Khoảng thời gian bắt đầu không hợp lệ (Dùng YYYY-MM-DD)."
       : "Invalid start date format (Use YYYY-MM-DD).";
+  }
+
+  if (
+    lower.includes("calendar") ||
+    lower.includes("lịch kinh tế") ||
+    lower.includes("forex factory") ||
+    lower.includes("fxempire")
+  ) {
+    return locale === "vi"
+      ? "Dữ liệu lịch kinh tế tạm thời không khả dụng. Vui lòng thử lại sau."
+      : "Economic calendar data is currently unavailable. Please try again later.";
+  }
+
+  if (
+    lower.includes("session") ||
+    lower.includes("phiên giao dịch")
+  ) {
+    return locale === "vi"
+      ? "Dữ liệu phiên giao dịch tạm thời không khả dụng."
+      : "Market session data is currently unavailable.";
+  }
+
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("network down") ||
+    lower.includes("network error") ||
+    lower.includes("econnrefused") ||
+    lower.includes("không thể kết nối") ||
+    lower.includes("lỗi kết nối") ||
+    lower.includes("không thể tải")
+  ) {
+    return locale === "vi"
+      ? "Không thể tải dữ liệu thị trường. Vui lòng kiểm tra kết nối mạng và thử lại."
+      : "Unable to load market data. Please check your network connection and try again.";
   }
 
   return msg;

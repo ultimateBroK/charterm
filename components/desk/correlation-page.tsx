@@ -11,7 +11,7 @@ import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCorrelationResponse } from "@/lib/desk/correlation";
 import { DEFAULT_WATCHLIST } from "@/lib/desk/defaults";
 import { listForexSymbols } from "@/lib/forex/instruments";
-import { fill, useI18n } from "@/lib/i18n";
+import { fill, localizeError, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { DeskCard } from "./desk-card";
@@ -21,7 +21,7 @@ import { PageHeader } from "./page-header";
 const TIMEFRAMES = ["m5", "m15", "h1", "h2", "h4", "d1"] as const;
 
 export function CorrelationPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [picked, setPicked] = useState<string[]>(
     DEFAULT_WATCHLIST.slice(0, 4),
   );
@@ -164,7 +164,7 @@ export function CorrelationPage() {
         ) : error ? (
           <EmptyState
             title={t.correlation.failed}
-            description={error}
+            description={localizeError(error, locale)}
             chatQuery={chatQ}
             className="min-h-64 border-0 bg-transparent"
           />

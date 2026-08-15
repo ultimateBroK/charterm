@@ -10,7 +10,7 @@ import {
   LABEL_UTC,
   LABEL_UTC7,
 } from "@/lib/time/display";
-import { fill, useI18n } from "@/lib/i18n";
+import { fill, localizeError, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 function impactTone(impact: string) {
@@ -52,7 +52,7 @@ export function OverviewCalendarList({
   error?: string | null;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [highOnly, setHighOnly] = useState(false);
 
   const displayEvents = useMemo(() => {
@@ -108,7 +108,7 @@ export function OverviewCalendarList({
 
       <div className="min-h-0 flex-1 px-3 py-1.5">
         {error ? (
-          <p className="px-1.5 py-2 text-xs text-destructive">{error}</p>
+          <p className="px-1.5 py-2 text-xs text-destructive">{localizeError(error, locale)}</p>
         ) : displayEvents.length === 0 ? (
           <p className="px-1.5 py-4 text-center text-[12px] text-muted-foreground">
             {t.overview.calendarEmpty}

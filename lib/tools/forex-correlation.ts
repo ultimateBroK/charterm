@@ -81,7 +81,7 @@ export const forexCorrelationTool = tool({
       return {
         error:
           errors.map((e) => e.error).join(" · ") ||
-          "Cần ≥2 series hợp lệ để correlation.",
+          "Need ≥2 valid series to compute correlation.",
       };
     }
 

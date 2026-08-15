@@ -17,7 +17,7 @@ import {
   utcMinuteOfDay,
 } from "@/lib/forex/sessions/definitions";
 import { SILVER_BULLET_WINDOWS } from "@/lib/forex/sessions/silver-bullet";
-import { useI18n } from "@/lib/i18n";
+import { localizeError, useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { DeskCard } from "./desk-card";
@@ -109,7 +109,7 @@ export function SessionsPage() {
       ) : null}
 
       {error ? (
-        <EmptyState title={t.sessions.error} description={error} />
+        <EmptyState title={t.sessions.error} description={localizeError(error, locale)} />
       ) : loading && !data ? (
         <DeskLoadingState
           pattern="radar"
