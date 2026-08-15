@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -79,10 +79,23 @@ export function SlideDeck({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [copiedSlide, setCopiedSlide] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const slideDotItemRefs = useRef<Record<number, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Auto-scroll active slide progress step indicator into view
+  useEffect(() => {
+    const dot = slideDotItemRefs.current[currentSlideIndex];
+    if (dot) {
+      dot.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    }
+  }, [currentSlideIndex]);
 
   const totalSlides = slides.length;
   const currentSlide = slides[currentSlideIndex] || slides[0];
@@ -196,7 +209,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
   const renderSlideContent = (isFs: boolean) => (
     <div
       className={cn(
-        "relative overflow-hidden bg-slate-950 text-white flex flex-col transition-all",
+        "relative overflow-hidden bg-slate-950 text-white flex flex-col",
         isFs
           ? "w-full h-full justify-between"
           : "rounded-2xl sm:rounded-3xl border-2 border-border/90 dark:border-white/20 ring-1 ring-black/5 dark:ring-white/10 shadow-2xl backdrop-blur-xl min-h-[560px]"
@@ -354,152 +367,155 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, y: -10, filter: "blur(3px)" }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col justify-between h-full w-full gap-3 sm:gap-5 flex-1 min-h-0"
+            className="flex flex-col justify-between h-full w-full flex-1 min-h-0"
           >
-            {/* Header: Badge, Presenter info, Title & Subtitle */}
-            <div className={cn("space-y-1.5 shrink-0", isFs && "space-y-2")}>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    "rounded-lg font-mono font-bold tracking-wider uppercase bg-white/5",
-                    isFs ? "text-xs sm:text-sm px-3 py-0.5" : "text-xs px-2.5 py-0.5",
-                    currentSlide.accentColor || "text-blue-400 border-blue-500/40"
-                  )}
-                >
-                  📊 {currentSlide.badge}: {currentSlide.category}
-                </Badge>
-                {currentSlide.presenterInfo && (
+            {/* Main Content Area (Header + 2-Column Grid) */}
+            <div className="flex flex-col flex-1 min-h-0 justify-between gap-3 sm:gap-5">
+              {/* Header: Badge, Presenter info, Title & Subtitle */}
+              <div className={cn("space-y-1.5 shrink-0", isFs && "space-y-2")}>
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge
-                    variant="secondary"
+                    variant="outline"
                     className={cn(
-                      "bg-white/10 text-zinc-300 font-mono",
-                      isFs ? "text-xs sm:text-sm px-3 py-0.5" : "text-[11px] px-2.5 py-0.5"
+                      "rounded-lg font-mono font-bold tracking-wider uppercase bg-white/5",
+                      isFs ? "text-xs sm:text-sm px-3 py-0.5" : "text-xs px-2.5 py-0.5",
+                      currentSlide.accentColor || "text-blue-400 border-blue-500/40"
                     )}
                   >
-                    {currentSlide.presenterInfo}
+                    📊 {currentSlide.badge}: {currentSlide.category}
                   </Badge>
-                )}
-              </div>
-
-              {/* Title */}
-              <h3
-                className={cn(
-                  "font-black text-white tracking-tight leading-tight",
-                  isFs ? "text-xl sm:text-2xl lg:text-4xl xl:text-5xl" : "text-lg sm:text-xl lg:text-2xl"
-                )}
-              >
-                {currentSlide.title}
-              </h3>
-
-              {/* Subtitle */}
-              {currentSlide.subtitle && (
-                <p
-                  className={cn(
-                    "text-zinc-300 font-medium leading-relaxed max-w-5xl",
-                    isFs ? "text-xs sm:text-sm lg:text-base" : "text-xs sm:text-sm"
+                  {currentSlide.presenterInfo && (
+                    <Badge
+                      variant="secondary"
+                      className={cn(
+                        "bg-white/10 text-zinc-300 font-mono",
+                        isFs ? "text-xs sm:text-sm px-3 py-0.5" : "text-[11px] px-2.5 py-0.5"
+                      )}
+                    >
+                      {currentSlide.presenterInfo}
+                    </Badge>
                   )}
-                >
-                  {currentSlide.subtitle}
-                </p>
-              )}
-            </div>
-
-            {/* 2-Column Presentation Layout: Left (Points) + Right (Clean Photo & Caption) */}
-            <div
-              className={cn(
-                "grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-0 items-stretch",
-                isFs ? "gap-4 sm:gap-6 lg:gap-8 xl:gap-10" : "gap-4 sm:gap-5"
-              )}
-            >
-              {/* Left Column: Bullet Points */}
-              <div
-                className={cn(
-                  "lg:col-span-7 flex flex-col justify-between min-h-0",
-                  isFs ? "gap-2.5 sm:gap-3 lg:gap-3.5" : "gap-2.5"
-                )}
-              >
-                {currentSlide.points.map((point, idx) => (
-                  <motion.div
-                    key={idx}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.25, delay: idx * 0.05 }}
-                    className={cn(
-                      "rounded-2xl border transition-all leading-relaxed flex-1 flex flex-col justify-center",
-                      isFs
-                        ? "p-3.5 sm:p-4 lg:p-5 text-xs sm:text-sm lg:text-base xl:text-lg"
-                        : "p-3 sm:p-3.5 text-xs sm:text-sm",
-                      point.highlight
-                        ? "bg-gradient-to-r from-blue-900/50 via-indigo-900/40 to-slate-900/50 border-blue-500/50 text-blue-100 shadow-xl shadow-blue-500/10"
-                        : "bg-white/[0.04] border-white/10 text-zinc-200 hover:bg-white/[0.07]"
-                    )}
-                  >
-                    <div className="flex items-start gap-2.5 sm:gap-3.5">
-                      <span
-                        className={cn(
-                          "rounded-full bg-blue-400 shrink-0 shadow-md shadow-blue-400/80 mt-1.5",
-                          isFs ? "size-2 sm:size-2.5 lg:size-3" : "size-2"
-                        )}
-                      />
-                      <div className="space-y-1.5 flex-1">
-                        <div>
-                          <strong className="text-white font-bold">{point.label}: </strong>
-                          <span className="text-zinc-200">{point.content}</span>
-                        </div>
-
-                        {/* Subpoints */}
-                        {point.subpoints && point.subpoints.length > 0 && (
-                          <ul
-                            className={cn(
-                              "space-y-1.5 pl-3 border-l-2 border-blue-500/40 text-zinc-300 mt-1.5",
-                              isFs ? "text-xs sm:text-sm lg:text-base" : "text-xs"
-                            )}
-                          >
-                            {point.subpoints.map((sub, sIdx) => (
-                              <li key={sIdx} className="flex items-start gap-2">
-                                <span className="text-blue-400 font-bold">•</span>
-                                <span>{sub}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-
-              {/* Right Column: Clean Illustration Photograph & Footer Metadata */}
-              <div className="lg:col-span-5 flex flex-col justify-between min-h-0 gap-2">
-                <div
-                  className={cn(
-                    "relative overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-white/20 bg-slate-900/80 shadow-2xl group flex-1",
-                    isFs
-                      ? "min-h-[180px] sm:min-h-[220px] lg:min-h-[260px] shadow-blue-900/25 ring-1 ring-white/10"
-                      : "min-h-[180px] sm:min-h-[220px]"
-                  )}
-                >
-                  <img
-                    src={currentSlide.imageSrc}
-                    alt={currentSlide.imageAlt || currentSlide.title}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    loading="lazy"
-                  />
                 </div>
 
-                <div
+                {/* Title */}
+                <h3
                   className={cn(
-                    "flex items-center justify-between font-mono text-zinc-400 px-1 shrink-0",
-                    isFs ? "text-[11px] sm:text-xs" : "text-[10px] sm:text-[11px]"
+                    "font-black text-white tracking-tight leading-tight",
+                    isFs ? "text-xl sm:text-2xl lg:text-4xl xl:text-5xl" : "text-lg sm:text-xl lg:text-2xl"
                   )}
                 >
-                  <span className="truncate max-w-[220px] sm:max-w-[320px] text-zinc-300 font-sans">
-                    {currentSlide.imageCaption || currentSlide.imageAlt || "Ảnh minh họa"}
-                  </span>
-                  <span className="text-blue-400 font-bold ml-2 shrink-0">
-                    Slide {currentSlide.id}/{totalSlides}
-                  </span>
+                  {currentSlide.title}
+                </h3>
+
+                {/* Subtitle */}
+                {currentSlide.subtitle && (
+                  <p
+                    className={cn(
+                      "text-zinc-300 font-medium leading-relaxed max-w-5xl",
+                      isFs ? "text-xs sm:text-sm lg:text-base" : "text-xs sm:text-sm"
+                    )}
+                  >
+                    {currentSlide.subtitle}
+                  </p>
+                )}
+              </div>
+
+              {/* 2-Column Presentation Layout: Left (Points) + Right (Clean Photo & Caption) */}
+              <div
+                className={cn(
+                  "grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-0 items-stretch",
+                  isFs ? "gap-4 sm:gap-6 lg:gap-8 xl:gap-10" : "gap-4 sm:gap-5"
+                )}
+              >
+                {/* Left Column: Bullet Points */}
+                <div
+                  className={cn(
+                    "lg:col-span-7 flex flex-col justify-between min-h-0",
+                    isFs ? "gap-2.5 sm:gap-3 lg:gap-3.5" : "gap-2.5"
+                  )}
+                >
+                  {currentSlide.points.map((point, idx) => (
+                    <motion.div
+                      key={idx}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.25, delay: idx * 0.05 }}
+                      className={cn(
+                        "rounded-2xl border transition-colors duration-200 leading-relaxed flex-1 flex flex-col justify-center",
+                        isFs
+                          ? "p-3.5 sm:p-4 lg:p-5 text-xs sm:text-sm lg:text-base xl:text-lg"
+                          : "p-3 sm:p-3.5 text-xs sm:text-sm",
+                        point.highlight
+                          ? "bg-gradient-to-r from-blue-900/50 via-indigo-900/40 to-slate-900/50 border-blue-500/50 text-blue-100 shadow-xl shadow-blue-500/10"
+                          : "bg-white/[0.04] border-white/10 text-zinc-200 hover:bg-white/[0.07]"
+                      )}
+                    >
+                      <div className="flex items-start gap-2.5 sm:gap-3.5">
+                        <span
+                          className={cn(
+                            "rounded-full bg-blue-400 shrink-0 shadow-md shadow-blue-400/80 mt-1.5",
+                            isFs ? "size-2 sm:size-2.5 lg:size-3" : "size-2"
+                          )}
+                        />
+                        <div className="space-y-1.5 flex-1">
+                          <div>
+                            <strong className="text-white font-bold">{point.label}: </strong>
+                            <span className="text-zinc-200">{point.content}</span>
+                          </div>
+
+                          {/* Subpoints */}
+                          {point.subpoints && point.subpoints.length > 0 && (
+                            <ul
+                              className={cn(
+                                "space-y-1.5 pl-3 border-l-2 border-blue-500/40 text-zinc-300 mt-1.5",
+                                isFs ? "text-xs sm:text-sm lg:text-base" : "text-xs"
+                              )}
+                            >
+                              {point.subpoints.map((sub, sIdx) => (
+                                <li key={sIdx} className="flex items-start gap-2">
+                                  <span className="text-blue-400 font-bold">•</span>
+                                  <span>{sub}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+
+                {/* Right Column: Clean Illustration Photograph & Footer Metadata */}
+                <div className="lg:col-span-5 flex flex-col justify-between min-h-0 gap-2">
+                  <div
+                    className={cn(
+                      "relative overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-white/20 bg-slate-900/80 shadow-2xl group flex-1",
+                      isFs
+                        ? "min-h-[180px] sm:min-h-[220px] lg:min-h-[260px] shadow-blue-900/25 ring-1 ring-white/10"
+                        : "min-h-[180px] sm:min-h-[220px]"
+                    )}
+                  >
+                    <img
+                      src={currentSlide.imageSrc}
+                      alt={currentSlide.imageAlt || currentSlide.title}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  </div>
+
+                  <div
+                    className={cn(
+                      "flex items-center justify-between font-mono text-zinc-400 px-1 shrink-0",
+                      isFs ? "text-[11px] sm:text-xs" : "text-[10px] sm:text-[11px]"
+                    )}
+                  >
+                    <span className="truncate max-w-[220px] sm:max-w-[320px] text-zinc-300 font-sans">
+                      {currentSlide.imageCaption || currentSlide.imageAlt || "Ảnh minh họa"}
+                    </span>
+                    <span className="text-blue-400 font-bold ml-2 shrink-0">
+                      Slide {currentSlide.id}/{totalSlides}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -508,34 +524,39 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
             <AnimatePresence>
               {showNotes && currentSlide.speakerNotes && (
                 <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  className={cn(
-                    "overflow-hidden rounded-2xl border border-indigo-500/40 bg-indigo-950/60 backdrop-blur-xl shrink-0",
-                    isFs ? "p-3.5 sm:p-4" : "p-3 sm:p-3.5"
-                  )}
+                  initial={{ opacity: 0, height: 0, marginTop: 0 }}
+                  animate={{ opacity: 1, height: "auto", marginTop: isFs ? 16 : 12 }}
+                  exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                  transition={{ duration: 0.25, ease: [0.25, 1, 0.5, 1] }}
+                  className="overflow-hidden shrink-0"
                 >
-                  <div className="flex items-center justify-between mb-1">
-                    <div
+                  <div
+                    className={cn(
+                      "rounded-2xl border border-indigo-500/40 bg-indigo-950/60 backdrop-blur-xl",
+                      isFs ? "p-3.5 sm:p-4" : "p-3 sm:p-3.5"
+                    )}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <div
+                        className={cn(
+                          "flex items-center gap-2 font-bold text-indigo-300 uppercase tracking-wider",
+                          isFs ? "text-xs sm:text-sm" : "text-xs"
+                        )}
+                      >
+                        <MessageSquareIcon className="size-3.5 text-indigo-400" />
+                        <span>Ghi chú diễn giả (Speaker Notes)</span>
+                      </div>
+                      <span className="text-[10px] sm:text-xs font-mono text-zinc-400">Ấn phím N để đóng</span>
+                    </div>
+                    <p
                       className={cn(
-                        "flex items-center gap-2 font-bold text-indigo-300 uppercase tracking-wider",
+                        "text-indigo-100/90 leading-relaxed",
                         isFs ? "text-xs sm:text-sm" : "text-xs"
                       )}
                     >
-                      <MessageSquareIcon className="size-3.5 text-indigo-400" />
-                      <span>Ghi chú diễn giả (Speaker Notes)</span>
-                    </div>
-                    <span className="text-[10px] sm:text-xs font-mono text-zinc-400">Ấn phím N để đóng</span>
+                      {currentSlide.speakerNotes}
+                    </p>
                   </div>
-                  <p
-                    className={cn(
-                      "text-indigo-100/90 leading-relaxed",
-                      isFs ? "text-xs sm:text-sm" : "text-xs"
-                    )}
-                  >
-                    {currentSlide.speakerNotes}
-                  </p>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -610,13 +631,16 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
       {/* Slide Progress Step Indicators (Clickable) */}
       <div
         className={cn(
-          "relative border-t border-white/5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto shrink-0 bg-slate-900/70",
+          "relative border-t border-white/5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto scroll-smooth shrink-0 bg-slate-900/70",
           isFs ? "px-4 sm:px-8 lg:px-12 py-2 sm:py-2.5" : "px-3 sm:px-6 py-2"
         )}
       >
         {slides.map((slide, idx) => (
           <button
             key={slide.id}
+            ref={(el) => {
+              slideDotItemRefs.current[idx] = el;
+            }}
             onClick={() => goToSlide(idx)}
             className={cn(
               "h-1.5 sm:h-2 rounded-full transition-all duration-300 cursor-pointer",
@@ -710,7 +734,7 @@ ${currentSlide.speakerNotes ? `**Ghi chú:** *${currentSlide.speakerNotes}*` : "
   return (
     <>
       {/* Inline Embedded Deck inside Page / Article */}
-      <div className={cn("w-full transition-all duration-300 relative", className)}>
+      <div className={cn("w-full relative", className)}>
         {renderSlideContent(false)}
       </div>
 
