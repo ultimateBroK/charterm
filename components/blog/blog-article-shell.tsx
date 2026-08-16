@@ -28,6 +28,8 @@ export type BlogSectionItem = {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   cat?: string;
+  level?: number;
+  badge?: string;
 };
 
 export type BlogArticleShellTheme = "blue" | "emerald" | "amber" | "red" | "indigo" | "purple";
@@ -48,15 +50,17 @@ interface BlogArticleShellProps {
 export function ArticleSection({
   id,
   badge,
+  sectionBadge,
   title,
   subtitle,
   icon: Icon,
-  themeColor = "blue",
+  themeColor = "amber",
   children,
   className,
 }: {
   id: string;
   badge?: string;
+  sectionBadge?: string;
   title: string;
   subtitle?: string;
   icon?: React.ComponentType<{ className?: string }>;
@@ -64,26 +68,71 @@ export function ArticleSection({
   children: React.ReactNode;
   className?: string;
 }) {
-  const theme = THEME_STYLES[themeColor] || THEME_STYLES.blue;
+  const theme = THEME_STYLES[themeColor] || THEME_STYLES.amber || THEME_STYLES.blue;
+
+  // Smart extract section prefix if in title (e.g. "P1.1: Title", "P2: Title", "1.2: Title")
+  let displaySectionBadge = sectionBadge;
+  let cleanTitle = title;
+
+  if (!displaySectionBadge) {
+    const match = title.match(/^((?:P?\d+(?:\.\d+)*)|\d+)[:.\-]\s*(.*)$/i);
+    if (match) {
+      displaySectionBadge = match[1];
+      cleanTitle = match[2];
+    }
+  }
+
   return (
-    <section id={id} className={cn("scroll-mt-24 space-y-3.5", className)}>
-      {(badge || Icon) && (
-        <div className={cn("flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider", theme.text)}>
-          {Icon && <Icon className="size-3.5 shrink-0" />}
-          {badge && <span>{badge}</span>}
+    <section id={id} className={cn("scroll-mt-24 space-y-6 pt-2", className)}>
+      {/* Editorial Chapter Header Box */}
+      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-gradient-to-br from-card/85 via-card/45 to-background/90 p-5 sm:p-7 shadow-xs backdrop-blur-2xl transition-all">
+        {/* Specular Liquid Glass Top Rim Light */}
+        <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-amber-500/40 dark:via-amber-400/30 to-transparent pointer-events-none" />
+        
+        {/* Ambient Subtle Radial Glow */}
+        <div className="absolute -top-12 -left-12 size-44 rounded-full bg-amber-500/10 dark:bg-amber-500/15 blur-3xl pointer-events-none" />
+
+        <div className="relative space-y-3">
+          {/* Kicker bar: Category badge + Chapter pill badge */}
+          <div className="flex flex-wrap items-center gap-2">
+            {displaySectionBadge && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.8 rounded-lg text-xs font-mono font-black uppercase tracking-wider bg-amber-500/15 text-amber-500 dark:text-amber-400 border border-amber-500/30 shadow-2xs">
+                {Icon && <Icon className="size-3.5 shrink-0" />}
+                {displaySectionBadge}
+              </span>
+            )}
+            {badge && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-muted-foreground/80 dark:text-muted-foreground/70">
+                {!displaySectionBadge && Icon && <Icon className="size-3.5 shrink-0" />}
+                {displaySectionBadge && <span className="text-border/80">•</span>}
+                <span>{badge}</span>
+              </span>
+            )}
+          </div>
+
+          {/* Main Chapter Title */}
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-foreground tracking-tight leading-snug">
+            {cleanTitle}
+          </h2>
+
+          {/* Subtitle / Synopsis */}
+          {subtitle && (
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed pt-0.5 max-w-3xl">
+              {subtitle}
+            </p>
+          )}
+
+          {/* Bottom Accent Gradient Rule */}
+          <div className="pt-2">
+            <div className="h-[2px] w-20 rounded-full bg-gradient-to-r from-amber-500 to-amber-500/20" />
+          </div>
         </div>
-      )}
-      <div>
-        <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight">
-          {title}
-        </h2>
-        {subtitle && (
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
-            {subtitle}
-          </p>
-        )}
       </div>
-      {children}
+
+      {/* Main Section Content */}
+      <div className="space-y-4">
+        {children}
+      </div>
     </section>
   );
 }
@@ -462,13 +511,71 @@ export function BlogArticleShell({
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   };
 
+  // Helper to parse hierarchical badge and title
+  const parseSectionInfo = (s: BlogSectionItem) => {
+    if (s.badge) {
+      return {
+        badge: s.badge,
+        title: s.label,
+        level: s.level ?? 2,
+      };
+    }
+
+    const match = s.label.match(/^((?:P?\d+(?:\.\d+)*)|\d+)[:.]?\s*(.*)$/i);
+    if (match) {
+      const rawBadge = match[1];
+      const isSub = rawBadge.includes(".");
+      return {
+        badge: rawBadge,
+        title: match[2] || s.label,
+        level: s.level ?? (isSub ? 2 : 1),
+      };
+    }
+
+    return {
+      badge: undefined,
+      title: s.label,
+      level: s.level ?? 1,
+    };
+  };
+
   // Filter sections for TOC sidebar search
   const visibleSections = useMemo(() => {
     if (!searchFilter.trim()) return sections;
     return sections.filter((s) =>
-      s.label.toLowerCase().includes(searchFilter.toLowerCase())
+      s.label.toLowerCase().includes(searchFilter.toLowerCase()) ||
+      (s.cat && s.cat.toLowerCase().includes(searchFilter.toLowerCase()))
     );
   }, [searchFilter, sections]);
+
+  // Group sections by category when search is empty
+  const groupedSections = useMemo(() => {
+    if (searchFilter.trim()) {
+      return [{ category: null, items: visibleSections }];
+    }
+
+    const groups: { category: string | null; items: BlogSectionItem[] }[] = [];
+    let currentCat: string | null = null;
+    let currentItems: BlogSectionItem[] = [];
+
+    for (const s of visibleSections) {
+      const cat = s.cat || null;
+      if (cat !== currentCat) {
+        if (currentItems.length > 0) {
+          groups.push({ category: currentCat, items: currentItems });
+        }
+        currentCat = cat;
+        currentItems = [s];
+      } else {
+        currentItems.push(s);
+      }
+    }
+    if (currentItems.length > 0) {
+      groups.push({ category: currentCat, items: currentItems });
+    }
+
+    return groups;
+  }, [visibleSections, searchFilter]);
 
   const currentSection = useMemo(() => {
     return sections.find((s) => s.id === activeSection) || sections[0];
@@ -512,34 +619,68 @@ export function BlogArticleShell({
               />
             </div>
 
-            {/* Nav links */}
-            <nav className="space-y-0.5 max-h-[calc(100vh-220px)] overflow-y-auto pr-1 custom-scrollbar">
-              {visibleSections.map((s) => {
-                const Icon = s.icon;
-                const isActive = activeSection === s.id;
-                return (
-                  <button
-                    key={s.id}
-                    onClick={() => scrollToSection(s.id)}
-                    className={cn(
-                      "w-full text-left flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs transition-all duration-150 group cursor-pointer",
-                      isActive
-                        ? cn(theme.activeBg, "font-bold shadow-2xs")
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                    )}
-                  >
-                    <Icon
-                      className={cn(
-                        "size-3.5 shrink-0 transition-transform group-hover:scale-110",
-                        isActive
-                          ? theme.text
-                          : "text-muted-foreground group-hover:text-foreground"
-                      )}
-                    />
-                    <span className="truncate leading-tight">{s.label}</span>
-                  </button>
-                );
-              })}
+            {/* Nav links with Hierarchical Levels & Groupings */}
+            <nav className="space-y-2 max-h-[calc(100vh-220px)] overflow-y-auto pr-1 custom-scrollbar">
+              {groupedSections.map((group, gIdx) => (
+                <div key={gIdx} className="space-y-1">
+                  {group.category && (
+                    <div className="pt-1.5 pb-0.5 px-1 first:pt-0">
+                      <div className="flex items-center gap-1.5 text-[9.5px] font-mono font-extrabold uppercase tracking-wider text-muted-foreground/80 dark:text-muted-foreground/70">
+                        <span className={cn("size-1.5 rounded-full shrink-0", theme.text ? "bg-amber-400/80" : "bg-primary")} />
+                        <span className="truncate">{group.category}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className={cn(group.category ? "space-y-0.5 pl-1.5 border-l border-border/30 dark:border-border/20 ml-1" : "space-y-0.5")}>
+                    {group.items.map((s) => {
+                      const Icon = s.icon;
+                      const isActive = activeSection === s.id;
+                      const { badge, title, level } = parseSectionInfo(s);
+
+                      return (
+                        <button
+                          key={s.id}
+                          onClick={() => scrollToSection(s.id)}
+                          title={s.label}
+                          className={cn(
+                            "w-full text-left flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs transition-all duration-150 group cursor-pointer",
+                            level === 2 && "text-[11.5px]",
+                            isActive
+                              ? cn(theme.activeBg, "font-bold shadow-2xs")
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                          )}
+                        >
+                          {badge ? (
+                            <span
+                              className={cn(
+                                "font-mono text-[9.5px] px-1 py-0.2 rounded shrink-0 font-bold transition-colors",
+                                isActive
+                                  ? cn(theme.text, "bg-background/80 dark:bg-black/50 ring-1 ring-border/50")
+                                  : "bg-muted/60 text-muted-foreground group-hover:text-foreground group-hover:bg-muted"
+                              )}
+                            >
+                              {badge}
+                            </span>
+                          ) : (
+                            Icon && (
+                              <Icon
+                                className={cn(
+                                  "size-3.5 shrink-0 transition-transform group-hover:scale-110",
+                                  isActive
+                                    ? theme.text
+                                    : "text-muted-foreground group-hover:text-foreground"
+                                )}
+                              />
+                            )
+                          )}
+                          <span className="truncate leading-tight flex-1">{title}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
           </div>
 
@@ -672,39 +813,53 @@ export function BlogArticleShell({
                   />
                 </div>
 
-                {/* Section list */}
-                <div className="flex-1 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar max-h-[220px]">
-                  {visibleSections.map((s) => {
-                    const Icon = s.icon;
-                    const isActive = activeSection === s.id;
-                    return (
-                      <button
-                        key={s.id}
-                        onClick={() => {
-                          setMobileTocOpen(false);
-                          setTimeout(() => {
-                            scrollToSection(s.id);
-                          }, 100);
-                        }}
-                        className={cn(
-                          "w-full flex items-center justify-between p-2 rounded-xl text-[11px] font-medium transition-all text-left cursor-pointer",
-                          isActive
-                            ? theme.activeBg
-                            : "bg-muted/30 text-foreground/80 hover:bg-muted hover:text-foreground"
-                        )}
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <Icon className={cn("size-3.5 shrink-0", isActive ? theme.text : "text-muted-foreground")} />
-                          <span className="truncate">{s.label}</span>
+                {/* Section list with Hierarchical Layout */}
+                <div className="flex-1 overflow-y-auto space-y-2 pr-0.5 custom-scrollbar max-h-[220px]">
+                  {groupedSections.map((group, gIdx) => (
+                    <div key={gIdx} className="space-y-1">
+                      {group.category && (
+                        <div className="text-[9px] font-mono font-bold uppercase text-muted-foreground/80 px-1 pt-1">
+                          {group.category}
                         </div>
-                        {s.cat && (
-                          <span className="text-[9px] font-mono text-muted-foreground shrink-0 ml-1">
-                            {s.cat}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                      )}
+                      <div className={cn(group.category ? "pl-1.5 border-l border-border/30 space-y-1" : "space-y-1")}>
+                        {group.items.map((s) => {
+                          const Icon = s.icon;
+                          const isActive = activeSection === s.id;
+                          const { badge, title } = parseSectionInfo(s);
+
+                          return (
+                            <button
+                              key={s.id}
+                              onClick={() => {
+                                setMobileTocOpen(false);
+                                setTimeout(() => {
+                                  scrollToSection(s.id);
+                                }, 100);
+                              }}
+                              className={cn(
+                                "w-full flex items-center justify-between p-2 rounded-xl text-[11px] font-medium transition-all text-left cursor-pointer",
+                                isActive
+                                  ? theme.activeBg
+                                  : "bg-muted/30 text-foreground/80 hover:bg-muted hover:text-foreground"
+                              )}
+                            >
+                              <div className="flex items-center gap-1.5 truncate">
+                                {badge ? (
+                                  <span className="font-mono text-[9px] px-1 py-0.2 rounded bg-background/60 font-bold shrink-0">
+                                    {badge}
+                                  </span>
+                                ) : (
+                                  <Icon className={cn("size-3.5 shrink-0", isActive ? theme.text : "text-muted-foreground")} />
+                                )}
+                                <span className="truncate">{title}</span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </PopoverContent>
             </Popover>
