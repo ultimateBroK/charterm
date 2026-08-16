@@ -520,6 +520,23 @@
   transform-origin: 27px 7px;
 }
 
+/* ── Border Beam SVG Animation (Traces precise border perimeter) ── */
+@keyframes border-beam-svg {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+@utility animate-border-beam-svg {
+  animation: border-beam-svg var(--duration, 6s) linear infinite;
+}
+
+
+
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
