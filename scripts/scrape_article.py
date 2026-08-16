@@ -98,7 +98,7 @@ def get_best_image_url(img_tag: Tag) -> str:
 
 
 def download_image(url: str, dest_path: Path) -> bool:
-    """Tải hình ảnh về máy an toàn kèm User-Agent."""
+    """Tải hình ảnh về máy an toàn kèm User-Agent, tự động xử lý nền trắng nếu là ảnh trong suốt."""
     try:
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
@@ -110,6 +110,22 @@ def download_image(url: str, dest_path: Path) -> bool:
             if len(content) > 0:
                 with open(dest_path, "wb") as f:
                     f.write(content)
+
+                # Xử lý tự động chuyển ảnh trong suốt sang nền trắng chống tệp đen trong dark mode
+                try:
+                    from PIL import Image
+                    im = Image.open(dest_path)
+                    if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
+                        im_rgba = im.convert("RGBA")
+                        alpha = im_rgba.split()[-1]
+                        min_alpha, _ = alpha.getextrema()
+                        if min_alpha < 250:
+                            white_bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+                            composite = Image.alpha_composite(white_bg, im_rgba)
+                            composite.convert("RGB").save(dest_path, "PNG")
+                except Exception:
+                    pass
+
                 return True
     except Exception as e:
         print(f"  [!] Cảnh báo không thể tải ảnh {url}: {e}")
