@@ -46,9 +46,9 @@ export function EvilTransitRadarChart() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-[11px] font-mono text-blue-400">
-          <span className="size-1.5 rounded-full bg-blue-400 animate-ping" />
-          <span>EVIL CHART • RADAR</span>
+        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-[11px] font-mono text-blue-600 dark:text-blue-400 font-semibold">
+          <span className="size-1.5 rounded-full bg-blue-500" />
+          <span>ĐỐI SÁNH HẠ TẦNG • ĐÔ THỊ</span>
         </div>
       </div>
 

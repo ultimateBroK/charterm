@@ -69,9 +69,9 @@ export function EvilVinhomesFinancialChart() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-[11px] font-mono text-rose-400">
-          <span className="size-1.5 rounded-full bg-rose-400 animate-ping" />
-          <span>EVIL CHART • BAR</span>
+        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-[11px] font-mono text-rose-600 dark:text-rose-400 font-semibold">
+          <span className="size-1.5 rounded-full bg-rose-500" />
+          <span>BÁO CÁO TÀI CHÍNH • KHỦNG HOẢNG DÒNG TIỀN</span>
         </div>
       </div>
 

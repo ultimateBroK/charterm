@@ -44,9 +44,9 @@ export function EvilEnergyPieChart() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-[11px] font-mono text-amber-400">
-          <span className="size-1.5 rounded-full bg-amber-400 animate-ping" />
-          <span>EVIL CHART • DONUT</span>
+        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-[11px] font-mono text-amber-600 dark:text-amber-400 font-semibold">
+          <span className="size-1.5 rounded-full bg-amber-500" />
+          <span>CƠ CẤU NĂNG LƯỢNG • Q1/2025</span>
         </div>
       </div>
 
