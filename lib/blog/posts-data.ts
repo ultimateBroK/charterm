@@ -26,6 +26,31 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: "bi-kich-tan-the-gioi",
+    title: "Bi kịch tân thế giới",
+    subtitle: "Lịch sử luôn lặp lại, lần đầu là bi kịch, lần thứ hai là trò hề — Từ sai số của Columbus, cuộc săn lùng hương liệu đến cái chết của nền dân chủ Venezuela",
+    excerpt: "Công trình khảo cứu địa chính trị đồ sộ của Bocchi981 (r/VietTalk): Sai số 25% của Columbus, cơn khát hương liệu 60.000% lợi nhuận, Kỷ nguyên Lãnh chúa Caudillismo, Học thuyết Monroe, và cú trượt dài xuống địa ngục của Venezuela từ Hugo Chávez đến Nicolás Maduro.",
+    category: "social-political-analysis",
+    categoryName: "Địa chính trị & Lịch sử Kinh tế",
+    themeColor: "amber",
+    readTime: "45 phút đọc",
+    date: "16 Tháng 8, 2026",
+    author: {
+      name: "Bocchi981",
+      avatar: "🌎",
+      role: "Geopolitical Analyst • r/VietTalk",
+    },
+    coverImage: "/images/blog/bi-kich-tan-the-gioi/cover.jpg",
+    sourceUrl: "https://viettalk.substack.com/p/bi-kich-tan-the-gioi",
+    featured: true,
+    tags: ["Bi kịch tân thế giới", "Bocchi981", "VietTalk", "Địa chính trị", "Venezuela", "Hugo Chávez", "Maduro", "Columbus", "Học thuyết Monroe", "Lời nguyền tài nguyên"],
+    stats: [
+      { label: "Biên lợi nhuận Hương liệu", value: "6.000% - 60.000%" },
+      { label: "Siêu lạm phát Venezuela", value: "1.000.000%+" },
+      { label: "Dân số Tị nạn", value: "7.7+ Triệu Người" },
+    ],
+  },
+  {
     slug: "con-nguoi-khong-thuc-su-them-khat",
     title: "Con người không thực sự thèm khát tự do, mà muốn được cai trị",
     subtitle: "Vì tự do đi kèm với gánh nặng của trách nhiệm khủng khiếp và bắt buộc phải tự quyết giữa vô vàn lựa chọn mà chỉ cần sai một cái là rớt xuống vực sâu",
