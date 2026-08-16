@@ -90,7 +90,7 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "⚙️",
       role: "Philosopher • r/VietTalk",
     },
-    coverImage: "/images/blog/surgery-state-cover.png",
+    coverImage: "/images/blog/cuoc-ai-phau-co-may-quoc-gia-172025/cover.png",
     sourceUrl: "https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025",
     featured: true,
     tags: ["Cải cách thể chế", "Bocchi981", "VietTalk", "1.7.2025", "Tinh giản bộ máy", "Phép Vua Lệ Làng", "Kinh tế vĩ mô", "Số hóa VNeID"],
