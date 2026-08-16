@@ -42,6 +42,7 @@ export const MermaidDiagram = memo(function MermaidDiagram({
           fontSize: "12px",
         },
         securityLevel: "loose",
+        suppressErrorRendering: true,
         flowchart: {
           curve: "basis",
           htmlLabels: true,
