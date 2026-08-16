@@ -47,6 +47,7 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
+  ArticleImage,
 } from "../blog-article-shell";
 
 /* ------------------------------------------------------------------ */
@@ -286,20 +287,12 @@ export function ChuHeoChanCuuArticle() {
             </ArticleCallout>
 
             {/* Satirical Art 1 */}
-            <div className="my-6 space-y-2">
-              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/chu-heo-chan-cuu-cover.jpg"
-                  alt="Animal Farm Satire - Chú heo chăn cừu"
-                  fill
-                  className="object-cover transition-transform duration-500 hover:scale-105"
-                  priority
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Hình ảnh minh họa: Animal Farm (1954) — Bi kịch của bầy súc vật giao phó số phận cho kẻ có tài hùng biện.
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/chu-heo-chan-cuu/cover.jpg"
+              alt="Animal Farm (1954) – The EOFFTV Review - Chú heo chăn cừu"
+              caption="Hình ảnh minh họa: Animal Farm (1954) — Bi kịch của bầy súc vật giao phó số phận cho kẻ có tài hùng biện."
+              priority
+            />
           </div>
         </ArticleSection>
 
@@ -438,19 +431,11 @@ export function ChuHeoChanCuuArticle() {
             </div>
 
             {/* Satirical Art 2 */}
-            <div className="my-6 space-y-2">
-              <div className="relative aspect-[4/3] max-h-[420px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/chu-heo-scales-justice.jpg"
-                  alt="Cán cân công lý và hàng triệu người lao động"
-                  fill
-                  className="object-contain bg-zinc-950/60"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Hình ảnh minh họa: Cán cân công lý và mâu thuẫn giai cấp — Luật pháp không viết ra cho người yếu thế.
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/chu-heo-chan-cuu/fig-02.jpg"
+              alt="Two Scales Justice Dozens Workers Have Stock Illustration - Cán cân công lý"
+              caption="Hình ảnh minh họa: Cán cân công lý và mâu thuẫn giai cấp — Luật pháp không viết ra cho người yếu thế."
+            />
           </div>
         </ArticleSection>
 
@@ -485,19 +470,11 @@ export function ChuHeoChanCuuArticle() {
             </ArticleCard>
 
             {/* Satirical Art 3 */}
-            <div className="my-6 space-y-2">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/chu-heo-power-gun.jpg"
-                  alt="Tranh châm biếm Pawel Kuczynski - Súng và Sách"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Tranh châm biếm Pawel Kuczynski: Khi quyền lực nằm ở nòng súng, sách luật chỉ đóng vai trò che đậy.
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/chu-heo-chan-cuu/fig-03.jpg"
+              alt="Political Satire In Art By Pawel Kuczynski - Súng và Tiền"
+              caption="Tranh châm biếm Pawel Kuczynski: Khi quyền lực nằm ở nòng súng, sách luật chỉ đóng vai trò che đậy."
+            />
           </div>
         </ArticleSection>
 
@@ -542,19 +519,11 @@ export function ChuHeoChanCuuArticle() {
             </ArticleCallout>
 
             {/* Satirical Art 4 */}
-            <div className="my-6 space-y-2">
-              <div className="relative aspect-square max-h-[400px] w-full mx-auto overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/chu-heo-guard-contract.jpg"
-                  alt="Guard by Pawel Kuczynski - Khế ước và kẻ canh gác"
-                  fill
-                  className="object-contain bg-zinc-950/60"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Tác phẩm &quot;Guard&quot; của Pawel Kuczynski: Người gác cổng và ranh giới vô hình của các định chế.
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/chu-heo-chan-cuu/fig-04.jpg"
+              alt="Guard by Pawel Kuczynski - Khế ước và Kẻ canh gác"
+              caption="Tác phẩm 'Guard' của Pawel Kuczynski: Người gác cổng và ranh giới vô hình của các định chế."
+            />
           </div>
         </ArticleSection>
 
@@ -589,19 +558,11 @@ export function ChuHeoChanCuuArticle() {
             </ArticleCard>
 
             {/* Satirical Art 5 */}
-            <div className="my-6 space-y-2">
-              <div className="relative aspect-[16/11] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/chu-heo-satire-violence.jpg"
-                  alt="Tranh châm biếm bạo lực đẻ ra trật tự"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Tranh châm biếm Pawel Kuczynski: Trật tự xã hội và cái gốc rễ của sức mạnh bạo lực.
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/chu-heo-chan-cuu/fig-05.jpg"
+              alt="Pawel Kuczynski - Bạo lực duy trì trật tự"
+              caption="Tranh châm biếm Pawel Kuczynski: Trật tự xã hội và cái gốc rễ của sức mạnh bạo lực."
+            />
           </div>
         </ArticleSection>
 
@@ -637,19 +598,11 @@ export function ChuHeoChanCuuArticle() {
             </ArticleCallout>
 
             {/* Meme / Complexity Image */}
-            <div className="my-6 space-y-2">
-              <div className="relative aspect-[3/4] max-h-[480px] w-full mx-auto overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/chu-heo-complexity-trap.png"
-                  alt="Complexity Trap Diagram"
-                  fill
-                  className="object-contain bg-zinc-950/70"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Bẫy sự phức tạp: Khi ngôn từ hàn lâm trở thành màn sương che mắt thực tế.
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/chu-heo-chan-cuu/fig-06.png"
+              alt="Complexity Trap Diagram - Bẫy sự phức tạp"
+              caption="Bẫy sự phức tạp: Khi ngôn từ hàn lâm trở thành màn sương che mắt thực tế."
+            />
           </div>
         </ArticleSection>
 
@@ -749,19 +702,11 @@ export function ChuHeoChanCuuArticle() {
             </div>
 
             {/* Satirical Art 6 */}
-            <div className="my-6 space-y-2">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/chu-heo-carrot-illusion.jpg"
-                  alt="Ảo ảnh củ cà rốt và vặt lông cừu"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Tranh Pawel Kuczynski: Củ cà rốt treo trước mũi — Ảo ảnh kéo dài để duy trì guồng máy vặt lông.
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/chu-heo-chan-cuu/fig-07.jpg"
+              alt="Political Satire In Art By Pawel Kuczynski - Củ cà rốt và vặt lông cừu"
+              caption="Tranh Pawel Kuczynski: Củ cà rốt treo trước mũi — Ảo ảnh kéo dài để duy trì guồng máy vặt lông."
+            />
           </div>
         </ArticleSection>
 

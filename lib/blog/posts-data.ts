@@ -165,7 +165,7 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "🐷",
       role: "Philosopher • r/VietTalk",
     },
-    coverImage: "/images/blog/chu-heo-chan-cuu-cover.jpg",
+    coverImage: "/images/blog/chu-heo-chan-cuu/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/chu-heo-chan-cuu",
     featured: true,
     tags: ["Chú Heo Chăn Cừu", "Bocchi981", "VietTalk", "Khế ước xã hội", "Triết học Xã hội", "Bạo lực & Pháp luật", "Cui Bono", "Bản năng sinh tồn"],
