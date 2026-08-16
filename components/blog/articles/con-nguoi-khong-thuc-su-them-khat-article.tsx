@@ -41,6 +41,8 @@ import {
   ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
+import { EvilRegimeCollapseChart } from "../diagrams/evil-charts/evil-regime-collapse-chart";
+import { EvilDemocraticTransitionChart } from "../diagrams/evil-charts/evil-democratic-transition-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -478,6 +480,9 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
               ))}
             </div>
 
+            {/* EvilChart: Mô phỏng Động lực học 3 Trụ Cột Sụp Đổ */}
+            <EvilRegimeCollapseChart />
+
             <ArticleImage
               src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-08.png"
               alt="Người dân ngừng sợ"
@@ -615,6 +620,9 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                 <li><strong>Áp lực ngoại giao kinh tế mạnh mẽ:</strong> Củ cà rốt hội nhập quốc tế hoặc đòn trừng phạt cô lập từ bên ngoài.</li>
               </ol>
             </ArticleCard>
+
+            {/* EvilChart: Ma Trận 5 Điều Kiện Chuyển Đổi Dân Chủ Hòa Bình */}
+            <EvilDemocraticTransitionChart />
           </div>
         </ArticleSection>
 

@@ -40,6 +40,7 @@ import {
   ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
+import { EvilCtqScoreDistributionChart } from "../diagrams/evil-charts/evil-ctq-score-distribution-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -323,6 +324,9 @@ export function CtqEducationArticle() {
                 <div className="text-[11px] text-muted-foreground">Cao nhất toàn quốc (299/328 em ≥ 9.0)</div>
               </div>
             </div>
+
+            {/* EvilChart: Phổ Điểm Dị Tật Cây Thông Ngược CTQ vs Toàn Quốc */}
+            <EvilCtqScoreDistributionChart />
 
             <ArticleCallout variant="danger" icon={InfoIcon} title="Nghịch lý Khối Xã hội">
               Có <strong>148 học sinh thuộc ban Xã hội</strong> (chỉ chuyên Sử, Địa, GDCD, không học Lý, Hóa) nhưng điểm trung bình môn Toán của nhóm này vẫn đạt tới <strong>9,0 điểm</strong>. Bất kể năng lực hay khối học gì, chỉ cần ngồi trong dải SBD <code>0801631x – 0801664x</code> là điểm Toán tự động chạm trần. Cả 328 bài thi không có bài nào dưới trung bình (thấp nhất là 6.0 điểm).
