@@ -41,7 +41,7 @@ export function Part2Venezuela() {
         id="venezuela-cacao-bolivar"
         sectionBadge="P2.1"
         badge="Phần 2: Venezuela"
-        title="Trùm Cacao, Simón Bolívar & Kỷ Nguyên Lãnh Chúa Caudillismo"
+        title="2.1. Trùm Cacao, Simón Bolívar & Kỷ Nguyên Lãnh Chúa Caudillismo"
         subtitle="Từ 'Tiểu Venice' bùn lầy, quý tộc Grandes Cacaos khởi nghĩa vì túi tiền đến trăm năm nội chiến giành đặc quyền lãnh chúa."
       >
         {/* --- Ý 1: CHUYẾN ĐI THỨ 3 & THÀNH PHỐ MA ÁM LA ISABELA --- */}
@@ -321,17 +321,21 @@ export function Part2Venezuela() {
           Năm 1728, Tây Ban Nha cấp quyền độc quyền cho <strong>Công ty Guipuzcoana</strong> hoạt động như băng đảng mafia ép giá cacao xuống đáy. Tầng lớp Grandes Cacaos uất ức bắt tay buôn lậu với Anh và Hà Lan, biến bờ biển Venezuela thành điểm nóng xung đột thương mại.
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/bi-kich-tan-the-gioi/fig-43.jpg"
-          alt="Real Compania Guipuzcoana"
-          caption="Công ty Hoàng gia Guipuzcoana — Độc quyền bóp nghẹt nông dân và kích ngòi cho các phong trào buôn lậu và nổi loạn"
-        />
+        <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <ArticleImage
+            src="/images/blog/bi-kich-tan-the-gioi/fig-43.jpg"
+            alt="Real Compania Guipuzcoana"
+            caption="Công ty Hoàng gia Guipuzcoana — Độc quyền bóp nghẹt nông dân và kích ngòi cho các phong trào buôn lậu và nổi loạn"
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/bi-kich-tan-the-gioi/fig-44.jpg"
-          alt="Napoleon Bonaparte chiếm Tây Ban Nha"
-          caption="Napoleon Bonaparte chiếm Tây Ban Nha năm 1808 — Khởi đầu chuỗi biến động chính trị dẫn đến làn sóng độc lập tại Nam Mỹ"
-        />
+          <ArticleImage
+            src="/images/blog/bi-kich-tan-the-gioi/fig-44.jpg"
+            alt="Napoleon Bonaparte chiếm Tây Ban Nha"
+            caption="Napoleon Bonaparte chiếm Tây Ban Nha năm 1808 — Khởi đầu chuỗi biến động chính trị dẫn đến làn sóng độc lập tại Nam Mỹ"
+            containerClassName="my-0"
+          />
+        </div>
 
         <ArticleCard variant="default">
           <h4 className="mb-2 font-bold text-foreground">Cuộc cách mạng của những chiếc mặt nạ (19/4/1810)</h4>

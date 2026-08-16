@@ -42,7 +42,7 @@ export function Part4BucTuongNoLangAnLac() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="buc-tuong-no-2026-vinhomes"
-        title="Vậy Vingroup lấy tiền đâu ra để liên tục bơm cho VinFast? Bức tường nợ 2026 và 'Bò sữa' Vinhomes khô máu"
+        title="9. Vậy Vingroup lấy tiền đâu ra để liên tục bơm cho VinFast? Bức tường nợ 2026 và 'Bò sữa' Vinhomes khô máu"
         subtitle="Phân tích báo cáo tài chính SEC, Fitch Ratings đánh tụt hạng BB- và sự suy sụp dòng tiền Vinhomes"
         badge="Khủng hoảng Tài chính"
         icon={TrendingUpIcon}
@@ -179,7 +179,7 @@ graph TD
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="ngu-ngon-lang-an-lac-5-cau-hoi"
-        title="Ngụ ngôn Làng An Lạc & 5 Câu thần chú bẻ gãy mọi trò bịp bợm"
+        title="10. Ngụ ngôn Làng An Lạc & 5 Câu thần chú bẻ gãy mọi trò bịp bợm"
         subtitle="Câu chuyện về chiếc thuyền nhựa composite của anh Bách và bộ câu hỏi giúp người dân thức tỉnh"
         badge="Thức tỉnh & Tự vệ"
         icon={HistoryIcon}

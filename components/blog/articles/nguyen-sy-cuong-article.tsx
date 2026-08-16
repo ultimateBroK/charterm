@@ -183,7 +183,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="tong-quan"
         badge="Tổng quan nghiên cứu"
-        title="Bản chất sự kiện & Giới hạn tác động chính trị"
+        title="1. Bản chất sự kiện & Giới hạn tác động chính trị"
         icon={SparklesIcon}
         themeColor="blue"
       >
@@ -241,7 +241,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="tieu-su-boi-canh"
         badge="Hồ sơ nhân vật"
-        title="Tiểu sử & Bối cảnh chính trị của Nguyễn Sỹ Cương"
+        title="2. Tiểu sử & Bối cảnh chính trị của Nguyễn Sỹ Cương"
         icon={BuildingIcon}
         themeColor="indigo"
       >
@@ -311,7 +311,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="dien-bien-su-viec"
         badge="Hồ sơ vụ án & Đối chiếu tố tụng"
-        title="Diễn biến vụ tai nạn & Cơ sở pháp lý"
+        title="3. Diễn biến vụ tai nạn & Cơ sở pháp lý"
         icon={CarIcon}
         themeColor="blue"
       >
@@ -440,7 +440,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="hai-lan-song-truyen-thong"
         badge="Phân tích Truyền thông & Mạng Xã hội"
-        title="Phản ứng xã hội & Hai làn sóng truyền thông"
+        title="4. Phản ứng xã hội & Hai làn sóng truyền thông"
         icon={RadioIcon}
         themeColor="blue"
       >
@@ -533,7 +533,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="danh-gia-tac-dong"
         badge="Phân tích Tác động Đa chiều"
-        title="6 Đánh giá tác động chính trị - xã hội chuyên sâu"
+        title="5. 6 Đánh giá tác động chính trị - xã hội chuyên sâu"
         icon={GavelIcon}
         themeColor="blue"
       >
@@ -643,7 +643,7 @@ export function NguyenSyCuongArticle() {
       <ArticleSection
         id="tom-luoc-ket-luan"
         badge="Kết luận & Dự phóng"
-        title="Tóm lược & Khả năng vận hành của hệ thống"
+        title="6. Tóm lược & Khả năng vận hành của hệ thống"
         icon={ScaleIcon}
         themeColor="blue"
       >

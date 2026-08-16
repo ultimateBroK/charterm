@@ -57,16 +57,16 @@ import { EvilPersonaRadarChart } from "../diagrams/evil-charts/evil-persona-rada
 /* ------------------------------------------------------------------ */
 
 const SECTIONS = [
-  { id: "ngu-ngon-mo-dau", label: "1. Ngụ ngôn mở đầu & Bản năng", icon: SparklesIcon, cat: "Ngụ ngôn" },
-  { id: "heo-tien-si", label: "2. Con heo mặc áo Tiến sĩ", icon: BookOpenIcon, cat: "Thẩm quyền" },
-  { id: "ho-so-venezuela", label: "3. Hồ sơ Venezuela & Bẫy học thuật", icon: GlobeIcon, cat: "Case Study" },
-  { id: "sung-va-tien", label: "4. Thế giới vận hành bằng Súng & Tiền", icon: FlameIcon, cat: "Bản chất" },
-  { id: "khe-uoc-va-bao-luc", label: "5. Khế ước xã hội & Chi phí bạo lực", icon: ScaleIcon, cat: "Cơ chế" },
-  { id: "nguy-bien-tham-quyen", label: "6. Bệnh 'Đem đít lộn ngược lên đầu'", icon: AlertTriangleIcon, cat: "Ngụy biện" },
-  { id: "bay-complexity", label: "7. Bẫy Complexity & Thần chú học thuật", icon: LayersIcon, cat: "Tâm lý" },
-  { id: "bo-loc-cui-bono", label: "8. Ma trận 3 câu hỏi Cui Bono?", icon: SearchIcon, cat: "Phương pháp" },
-  { id: "hoa-nhap-khong-hoa-tan", label: "9. Hòa nhập nhưng không hòa tan", icon: ShieldCheckIcon, cat: "Chiến lược" },
-  { id: "thuoc-giai-doc-khao-sat", label: "10. Thuốc giải độc & Khảo sát cộng đồng", icon: RadioIcon, cat: "Tương tác" },
+  { id: "ngu-ngon-mo-dau", label: "Ngụ ngôn mở đầu & Bản năng", icon: SparklesIcon, cat: "Ngụ ngôn" },
+  { id: "heo-tien-si", label: "Con heo mặc áo Tiến sĩ", icon: BookOpenIcon, cat: "Thẩm quyền" },
+  { id: "ho-so-venezuela", label: "Hồ sơ Venezuela & Bẫy học thuật", icon: GlobeIcon, cat: "Case Study" },
+  { id: "sung-va-tien", label: "Thế giới vận hành bằng Súng & Tiền", icon: FlameIcon, cat: "Bản chất" },
+  { id: "khe-uoc-va-bao-luc", label: "Khế ước xã hội & Chi phí bạo lực", icon: ScaleIcon, cat: "Cơ chế" },
+  { id: "nguy-bien-tham-quyen", label: "Bệnh 'Đem đít lộn ngược lên đầu'", icon: AlertTriangleIcon, cat: "Ngụy biện" },
+  { id: "bay-complexity", label: "Bẫy Complexity & Thần chú học thuật", icon: LayersIcon, cat: "Tâm lý" },
+  { id: "bo-loc-cui-bono", label: "Ma trận 3 câu hỏi Cui Bono?", icon: SearchIcon, cat: "Phương pháp" },
+  { id: "hoa-nhap-khong-hoa-tan", label: "Hòa nhập nhưng không hòa tan", icon: ShieldCheckIcon, cat: "Chiến lược" },
+  { id: "thuoc-giai-doc-khao-sat", label: "Thuốc giải độc & Khảo sát cộng đồng", icon: RadioIcon, cat: "Tương tác" },
 ] as const;
 
 /* ------------------------------------------------------------------ */
@@ -271,7 +271,7 @@ export function ChuHeoChanCuuArticle() {
           id="ngu-ngon-mo-dau"
           badge="Phần 1: Khởi nguồn"
           icon={SparklesIcon}
-          title="Một con heo có thể chăn cừu được không?"
+          title="1. Một con heo có thể chăn cừu được không?"
           subtitle="Chuyện ngụ ngôn về những sinh vật không bao giờ tự quyết định số phận"
           themeColor="emerald"
         >
@@ -305,7 +305,7 @@ export function ChuHeoChanCuuArticle() {
           id="heo-tien-si"
           badge="Phần 2: Thẩm quyền"
           icon={BookOpenIcon}
-          title="Con Heo mặc áo Tiến sĩ & Hội chứng Cuồng tín"
+          title="2. Con Heo mặc áo Tiến sĩ & Hội chứng Cuồng tín"
           subtitle="Khi bằng cấp từ Harvard, Oxford hay Toronto trở thành 'Giấy phép lùa gà'"
           themeColor="emerald"
         >
@@ -333,7 +333,7 @@ export function ChuHeoChanCuuArticle() {
           id="ho-so-venezuela"
           badge="Phần 3: Case Study Thực tế"
           icon={GlobeIcon}
-          title="Hồ sơ Venezuela & Khuôn mẫu 'Thể dục cho Não bộ'"
+          title="3. Hồ sơ Venezuela & Khuôn mẫu 'Thể dục cho Não bộ'"
           subtitle="Cách các học giả biến nỗi đau triệu người thành bài tập tình huống lạnh lùng"
           themeColor="emerald"
         >
@@ -448,7 +448,7 @@ export function ChuHeoChanCuuArticle() {
           id="sung-va-tien"
           badge="Phần 4: Bản chất Quyền lực"
           icon={FlameIcon}
-          title="Thế giới vận hành bằng Súng & Tiền — Không phải Mực in"
+          title="4. Thế giới vận hành bằng Súng & Tiền — Không phải Mực in"
           subtitle="Sức sát thương thực tế và sự vô dụng của cuốn sách luật khi đối mặt với bạo lực"
           themeColor="emerald"
         >
@@ -458,15 +458,30 @@ export function ChuHeoChanCuuArticle() {
             </ArticleParagraph>
 
             <ArticleCallout variant="danger" icon={ShieldAlertIcon} title="Sợ mất cái vẻ 'Trung lập Học thuật'">
-              Không ai trong đám học giả dám đưa ra nhận định gai góc mang tính cá nhân như kiểu: Trump gây chiến để đánh lạc hướng khỏi vụ Epstein List ô nhục; các tập đoàn dầu khí (ExxonMobil, ConocoPhillips, Chevron) quay trở lại hút dầu giá rẻ; hay Maduro trở thành con cờ hết giá trị sử dụng. Nó dắt mày đi một vòng qua LHQ, qua Tòa án Hà Lan, rồi thả mày về đúng chỗ ban đầu: <strong>Trắng tay và Hoang mang.</strong>
+              Tại sao đám trí thức không bao giờ dám nói thẳng vào bản chất: <strong>THẾ GIỚI NÀY VẬN HÀNH BẰNG SÚNG VÀ TIỀN, CHỨ KHÔNG PHẢI MỰC IN TRÊN GIẤY?</strong> Vì nếu thừa nhận điều đó, chúng nó sẽ tự tay xóa bỏ tư cách &ldquo;chuyên gia&rdquo;, tự tay đạp đổ cái bục giảng êm ấm và tước đi sự tôn sùng mù quáng của bầy cừu.
             </ArticleCallout>
 
-            <ArticleParagraph>
-              Nếu một thằng ất ơ hàng xóm cầm cuốn &quot;Đạo đức kinh&quot; sang bảo mày cắt đầu trọc theo kiểu Mãn Thanh, mày sẽ đấm vỡ mồm nó hoặc gọi nó là thằng điên. Nhưng nếu thằng đó mặc bộ đồ xanh, đeo hàm sĩ quan, bên hông lủng lẳng khẩu K59, thì mày sẽ ngoan ngoãn cắt tóc, thậm chí vừa cắt vừa cảm ơn nó đã nhắc nhở.
-            </ArticleParagraph>
-
-            <ArticleCard variant="amber">
-              <div className="text-sm sm:text-base font-bold text-amber-500">
+            <ArticleCard variant="emerald" className="space-y-3">
+              <div className="text-base font-bold text-emerald-500">So sánh sức sát thương thực tế:</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <div className="p-3 rounded-xl bg-card border border-border/60 space-y-1">
+                  <div className="font-bold text-foreground flex items-center gap-1.5">
+                    <FileTextIcon className="size-4 text-blue-400" /> Nghị quyết của Liên Hợp Quốc
+                  </div>
+                  <p className="text-muted-foreground">
+                    In trên giấy bóng loáng, đóng dấu mộc đỏ chót, từ ngữ hoa mỹ. Nhưng khi xung đột nổ ra, nó không chặn nổi một viên đạn 9mm và không mua nổi một ổ bánh mì cho đứa trẻ tị nạn.
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-card border border-border/60 space-y-1">
+                  <div className="font-bold text-foreground flex items-center gap-1.5">
+                    <FlameIcon className="size-4 text-rose-400" /> Tàu sân bay & Hệ thống SWIFT
+                  </div>
+                  <p className="text-muted-foreground">
+                    Một nút bấm đóng băng tài khoản ngoại tệ từ Washington có thể đánh sụp một chính phủ trong 48 giờ. Một hạm đội áp sát bờ biển lập tức buộc kẻ cầm quyền phải ngồi vào bàn đàm phán.
+                  </p>
+                </div>
+              </div>
+              <div className="text-xs text-muted-foreground italic border-t border-border/40 pt-2">
                 Sự khác biệt nằm ở đâu? Không nằm ở cuốn sách luật dày cộp nó cầm, mà nằm ở KHẢ NĂNG GÂY SÁT THƯƠNG của nó.
               </div>
             </ArticleCard>
@@ -487,7 +502,7 @@ export function ChuHeoChanCuuArticle() {
           id="khe-uoc-va-bao-luc"
           badge="Phần 5: Cơ chế Thể chế"
           icon={ScaleIcon}
-          title="Khế ước Xã hội & Mục đích Tiết kiệm Chi phí Bạo lực"
+          title="5. Khế ước Xã hội & Mục đích Tiết kiệm Chi phí Bạo lực"
           subtitle="Cuốn sách luật là chiếc 'ống giảm thanh' cho khẩu súng của bộ máy cai trị"
           themeColor="emerald"
         >
@@ -539,7 +554,7 @@ export function ChuHeoChanCuuArticle() {
           id="nguy-bien-tham-quyen"
           badge="Phần 6: Lỗi Ngụy biện"
           icon={AlertTriangleIcon}
-          title="Bệnh 'Đem đít lộn ngược lên đầu' & Argument from Authority"
+          title="6. Bệnh 'Đem đít lộn ngược lên đầu' & Argument from Authority"
           subtitle="Bạo lực đẻ ra Trật tự, Luật pháp chỉ là biên bản nghiệm thu của bạo lực"
           themeColor="emerald"
         >
@@ -578,7 +593,7 @@ export function ChuHeoChanCuuArticle() {
           id="bay-complexity"
           badge="Phần 7: Tâm lý Đám đông"
           icon={LayersIcon}
-          title="Bẫy Complexity — Khi sự Phức tạp biến thành Thần chú"
+          title="7. Bẫy Complexity — Khi sự Phức tạp biến thành Thần chú"
           subtitle="Càng khó hiểu, bầy cừu càng vững tin và bám đuôi con heo để được khai sáng"
           themeColor="emerald"
         >
@@ -618,7 +633,7 @@ export function ChuHeoChanCuuArticle() {
           id="bo-loc-cui-bono"
           badge="Phần 8: Bộ lọc Tư duy"
           icon={SearchIcon}
-          title="Ma trận 3 Câu hỏi 'Cui Bono?' — Bóc trần Logic Lợi ích"
+          title="8. Ma trận 3 Câu hỏi 'Cui Bono?' — Bóc trần Logic Lợi ích"
           subtitle="Nhìn vào mục đích, động cơ và dòng tiền thay vì những lời hoa mỹ"
           themeColor="emerald"
         >
@@ -693,7 +708,7 @@ export function ChuHeoChanCuuArticle() {
                       <div className="text-xs font-bold text-emerald-500">1. Cui Bono (Ai lợi)?</div>
                       <div className="text-xs text-foreground/90">{CUI_BONO_CASES[selectedCuiBono].cuiBono}</div>
                     </div>
-                    <div className="p-3 rounded-xl border border-blue-500/30 bg-blue-500/5 space-y-1">
+                    <div className="p-3 rounded-xl border border-blue-500/30 bg-blue-50/5 space-y-1">
                       <div className="text-xs font-bold text-blue-400">2. Dòng tiền về đâu?</div>
                       <div className="text-xs text-foreground/90">{CUI_BONO_CASES[selectedCuiBono].cashFlow}</div>
                     </div>
@@ -722,7 +737,7 @@ export function ChuHeoChanCuuArticle() {
           id="hoa-nhap-khong-hoa-tan"
           badge="Phần 9: Chiến lược Sinh tồn"
           icon={ShieldCheckIcon}
-          title="Hòa nhập nhưng không Hòa tan — Sự Thận trọng của Kẻ Săn Mồi"
+          title="9. Hòa nhập nhưng không Hòa tan — Sự Thận trọng của Kẻ Săn Mồi"
           subtitle="Cách sống khôn ngoan nhất trong một thế giới đầy cạm bẫy và bạo lực ngầm"
           themeColor="emerald"
         >
@@ -812,7 +827,7 @@ export function ChuHeoChanCuuArticle() {
           id="thuoc-giai-doc-khao-sat"
           badge="Phần 10: Tương tác"
           icon={RadioIcon}
-          title="Thuốc Giải Độc & Khảo sát Độc giả VietTalk"
+          title="10. Thuốc Giải Độc & Khảo sát Độc giả VietTalk"
           subtitle="Viết cho những người tìm kiếm sự thật, không viết cho những kẻ nghiện thuốc mê"
           themeColor="emerald"
         >

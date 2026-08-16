@@ -68,17 +68,21 @@ export function Part3LehmanBrothersCollapseBailout() {
           </ArticleCard>
         </div>
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-56.png"
-          alt="Biểu đồ minh họa Hiệu ứng Cantillon trong phân phối tiền tệ"
-          caption="Cantillon Effect — Tiền mới tạo ra không phân phối đồng đều mà làm phình to tài sản của giới tinh hoa trước khi bào mòn tiền lương của người lao động."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-56.png"
+            alt="Biểu đồ minh họa Hiệu ứng Cantillon trong phân phối tiền tệ"
+            caption="Cantillon Effect — Tiền mới tạo ra không phân phối đồng đều mà làm phình to tài sản của giới tinh hoa trước khi bào mòn tiền lương của người lao động."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-57.jpg"
-          alt="Sự gia tăng bất bình đẳng tài sản sau các đợt nới lỏng định lượng của FED"
-          caption="Wealth Inequality — Sự phân hóa giàu nghèo sâu sắc bắt nguồn từ chính sách tiền rẻ của Cục Dự trữ Liên bang."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-57.jpg"
+            alt="Sự gia tăng bất bình đẳng tài sản sau các đợt nới lỏng định lượng của FED"
+            caption="Wealth Inequality — Sự phân hóa giàu nghèo sâu sắc bắt nguồn từ chính sách tiền rẻ của Cục Dự trữ Liên bang."
+            containerClassName="my-0"
+          />
+        </div>
       </ArticleSection>
 
       {/* ------------------------------------------------------------ */}
@@ -215,17 +219,21 @@ export function Part3LehmanBrothersCollapseBailout() {
           Trước mối đe dọa tháo chạy vốn của chủ nợ lớn nhất thế giới, ngày 7/9/2008 Hank Paulson buộc phải đặt Fannie Mae và Freddie Mac vào tình trạng <strong>&quot;giám hộ&quot; (Conservatorship)</strong> — thực chất là quốc hữu hóa công khai bằng tiền thuế của người dân Mỹ.
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-61.jpg"
-          alt="Bộ ba quyền lực Ben Bernanke, Tim Geithner và Hank Paulson"
-          caption="The Financial Crisis Triumvirate — Ben Bernanke (Chủ tịch FED), Tim Geithner (Chủ tịch Fed New York) và Hank Paulson (Bộ trưởng Tài chính) trong những ngày tháng 9 nghẹt thở."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-61.jpg"
+            alt="Bộ ba quyền lực Ben Bernanke, Tim Geithner và Hank Paulson"
+            caption="The Financial Crisis Triumvirate — Ben Bernanke (Chủ tịch FED), Tim Geithner (Chủ tịch Fed New York) và Hank Paulson (Bộ trưởng Tài chính) trong những ngày tháng 9 nghẹt thở."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-62.jpg"
-          alt="Bộ trưởng Tài chính Hank Paulson trên bìa báo New York Times"
-          caption="Can Hank Paulson Defuse This Crisis? — Paulson từ chối bảo lãnh tài chính cho Barclays mua lại Lehman vì lo ngại phản ứng giận dữ của cử tri sau vụ Bear Stearns."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-62.jpg"
+            alt="Bộ trưởng Tài chính Hank Paulson trên bìa báo New York Times"
+            caption="Can Hank Paulson Defuse This Crisis? — Paulson từ chối bảo lãnh tài chính cho Barclays mua lại Lehman vì lo ngại phản ứng giận dữ của cử tri sau vụ Bear Stearns."
+            containerClassName="my-0"
+          />
+        </div>
       </ArticleSection>
 
       {/* ------------------------------------------------------------ */}
@@ -280,17 +288,21 @@ export function Part3LehmanBrothersCollapseBailout() {
           Chỉ 24 giờ sau khi để Lehman phá sản, Bernanke và Paulson nhận ra <strong>AIG</strong> liên kết chằng chịt toàn bộ hệ thống. Ngày 16/9/2008, FED bơm gói tín dụng <strong>85 tỷ USD (sau tăng lên 182 tỷ USD)</strong> thâu tóm 79.9% cổ phần AIG.
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-65.jpg"
-          alt="Khủng hoảng tài chính 2008 tàn phá cuộc sống người dân"
-          caption="2008 Financial Crash — Người dân mất nhà, mất việc làm trong khi tiền thuế được dùng để bảo lãnh sòng bạc phái sinh."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-65.jpg"
+            alt="Khủng hoảng tài chính 2008 tàn phá cuộc sống người dân"
+            caption="2008 Financial Crash — Người dân mất nhà, mất việc làm trong khi tiền thuế được dùng để bảo lãnh sòng bạc phái sinh."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-66.jpg"
-          alt="Nhìn lại 10 năm sau cuộc khủng hoảng tài chính 2008"
-          caption="Backdoor Bailout — 85 tỷ USD của AIG chảy thẳng ra ngoài trả 100 cents/dollar cho các đối tác: Goldman Sachs nhận 13 tỷ USD, Societe Generale nhận 12 tỷ USD, Deutsche Bank nhận 8.5 tỷ USD."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-66.jpg"
+            alt="Nhìn lại 10 năm sau cuộc khủng hoảng tài chính 2008"
+            caption="Backdoor Bailout — 85 tỷ USD của AIG chảy thẳng ra ngoài trả 100 cents/dollar cho các đối tác: Goldman Sachs nhận 13 tỷ USD, Societe Generale nhận 12 tỷ USD, Deutsche Bank nhận 8.5 tỷ USD."
+            containerClassName="my-0"
+          />
+        </div>
 
         <div className="my-6">
           <MermaidDiagram
@@ -328,53 +340,63 @@ export function Part3LehmanBrothersCollapseBailout() {
           Tháng 9/2008, Paulson và Bernanke đến Quốc hội yêu cầu gói cứu trợ <strong>TARP (Troubled Asset Relief Program) 700 tỷ USD</strong>. Lần bỏ phiếu đầu tiên ngày 29/9 bị Hạ viện bác bỏ (205-228), chỉ số Dow Jones rơi tự do <strong>777 điểm trong một ngày</strong>. Nỗi sợ hãi tột độ đã buộc Quốc hội phải thông qua vào ngày 3/10/2008.
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-68.jpg"
-          alt="Kỷ niệm 10 năm khủng hoảng tài chính toàn cầu"
-          caption="The Bailout Machine — Chính phủ chuyển từ kế hoạch mua tài sản độc hại sang bơm vốn trực tiếp mua cổ phiếu ưu đãi của các ngân hàng."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-68.jpg"
+            alt="Kỷ niệm 10 năm khủng hoảng tài chính toàn cầu"
+            caption="The Bailout Machine — Chính phủ chuyển từ kế hoạch mua tài sản độc hại sang bơm vốn trực tiếp mua cổ phiếu ưu đãi của các ngân hàng."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-69.jpg"
-          alt="Hank Paulson điều trần trước Quốc hội Hoa Kỳ"
-          caption="Hank Paulson at Congress — 'Nếu chúng ta không hành động ngay bây giờ, chúng ta có thể sẽ không còn một nền kinh tế vào thứ Hai'."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-69.jpg"
+            alt="Hank Paulson điều trần trước Quốc hội Hoa Kỳ"
+            caption="Hank Paulson at Congress — 'Nếu chúng ta không hành động ngay bây giờ, chúng ta có thể sẽ không còn một nền kinh tế vào thứ Hai'."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-70.jpg"
-          alt="Bảng điện tử chứng khoán Dow Jones sụt giảm kỷ lục 777 điểm ngày 29/9/2008"
-          caption="Black Monday 2008 — Dow Jones bốc hơi 777 điểm buộc các nghị sĩ phải thay đổi lá phiếu."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-70.jpg"
+            alt="Bảng điện tử chứng khoán Dow Jones sụt giảm kỷ lục 777 điểm ngày 29/9/2008"
+            caption="Black Monday 2008 — Dow Jones bốc hơi 777 điểm buộc các nghị sĩ phải thay đổi lá phiếu."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-71.jpg"
-          alt="Yêu cầu truy tố các trùm tài phiệt Phố Wall"
-          caption="Prosecuting Wall Street — Làn sóng phẫn nộ đòi tống giam các lãnh đạo ngân hàng gây ra thảm họa."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-71.jpg"
+            alt="Yêu cầu truy tố các trùm tài phiệt Phố Wall"
+            caption="Prosecuting Wall Street — Làn sóng phẫn nộ đòi tống giam các lãnh đạo ngân hàng gây ra thảm họa."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-72.jpg"
-          alt="Phim Too Big To Fail tái hiện cuộc họp ngày 13 tháng 10 năm 2008"
-          caption="Too Big To Fail (2011) — Ngày 13/10/2008, Hank Paulson nhốt 9 CEO ngân hàng lớn nhất vào một phòng và ép tất cả phải ký nhận tiền TARP để xóa bỏ 'Bailout Stigma' (sự kỳ thị nhận cứu trợ)."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-72.jpg"
+            alt="Phim Too Big To Fail tái hiện cuộc họp ngày 13 tháng 10 năm 2008"
+            caption="Too Big To Fail (2011) — Ngày 13/10/2008, Hank Paulson nhốt 9 CEO ngân hàng lớn nhất vào một phòng và ép tất cả phải ký nhận tiền TARP để xóa bỏ 'Bailout Stigma' (sự kỳ thị nhận cứu trợ)."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-73.jpg"
-          alt="Hậu quả và sự phục hồi chậm chạp của nền kinh tế sau gói TARP"
-          caption="Aftermath of Bailouts — Ngân hàng dùng tiền cứu trợ để làm đẹp sổ sách và mua lại đối thủ thay vì đẩy mạnh cho vay nền kinh tế thực."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-73.jpg"
+            alt="Hậu quả và sự phục hồi chậm chạp của nền kinh tế sau gói TARP"
+            caption="Aftermath of Bailouts — Ngân hàng dùng tiền cứu trợ để làm đẹp sổ sách và mua lại đối thủ thay vì đẩy mạnh cho vay nền kinh tế thực."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-74.png"
-          alt="Phân tích chương trình giải cứu tài sản có vấn đề TARP"
-          caption="TARP Analysis — Hơn 20 tỷ USD tiền cứu trợ chảy thẳng vào túi các lãnh đạo ngân hàng dưới dạng tiền thưởng 'TARP Bonuses'."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-74.png"
+            alt="Phân tích chương trình giải cứu tài sản có vấn đề TARP"
+            caption="TARP Analysis — Hơn 20 tỷ USD tiền cứu trợ chảy thẳng vào túi các lãnh đạo ngân hàng dưới dạng tiền thưởng 'TARP Bonuses'."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-75.jpg"
-          alt="Phong trào Tea Party và sự phẫn nộ chính trị bùng nổ tại Mỹ"
-          caption="The Tea Party &amp; Occupy Wall Street — Sự giận dữ trước màn giải cứu bất công của chính quyền đã xé toạc nền chính trị Mỹ, mở đường cho chủ nghĩa dân túy trỗi dậy."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-75.jpg"
+            alt="Phong trào Tea Party và sự phẫn nộ chính trị bùng nổ tại Mỹ"
+            caption="The Tea Party &amp; Occupy Wall Street — Sự giận dữ trước màn giải cứu bất công của chính quyền đã xé toạc nền chính trị Mỹ, mở đường cho chủ nghĩa dân túy trỗi dậy."
+            containerClassName="my-0"
+          />
+        </div>
       </ArticleSection>
     </div>
   );

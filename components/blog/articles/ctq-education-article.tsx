@@ -46,16 +46,16 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "khoa-cu-ban-on", label: "1. Bản chất Khoa cử & Chiêu 'Ban ơn'", icon: GraduationCapIcon, cat: "Khởi nguồn" },
-  { id: "phong-kien-ao-do", label: "2. Phong kiến 'Áo Đỏ' & Trò Nhà cái", icon: BuildingIcon, cat: "Thể chế" },
-  { id: "bat-thuong-147-diem-10", label: "3. Hồ sơ 147 Điểm 10 & Biểu đồ Quái dị", icon: TrendingUpIcon, cat: "Dữ liệu" },
-  { id: "5-van-mau-tay-trang", label: "4. 5 Bài 'Văn Mẫu' Tẩy Trắng & Kiêu binh", icon: FileTextIcon, cat: "Phòng thủ" },
-  { id: "vo-kich-nguyen-ha-duy", label: "5. Vở kịch 'Nguyễn Hà Duy' & Logic Toán", icon: CalculatorIcon, cat: "Logic" },
-  { id: "chan-tuong-day-chuyen", label: "6. Mạng Lưới Thượng Tầng & 2 Giả Thuyết", icon: ShieldAlertIcon, cat: "Hội đồng" },
-  { id: "danh-tinh-phu-huynh-vip", label: "7. Bí mật Danh tính Phụ huynh VIP", icon: UsersIcon, cat: "Hồ sơ" },
-  { id: "chieu-tro-thi-lai", label: "8. Chiêu trò 'Đòi thi lại' & Chạy án", icon: ScaleIcon, cat: "Chạy án" },
-  { id: "hau-hoa-gop-ky-thi", label: "9. Hậu Họa Gộp Kỳ Thi (2015-2026)", icon: BuildingIcon, cat: "Hậu quả" },
-  { id: "loi-noi-doi-khoa-cu", label: "10. Lời Nói Dối Khoa Cử & Sinh Tồn", icon: SparklesIcon, cat: "Tổng kết" },
+  { id: "khoa-cu-ban-on", label: "Bản chất Khoa cử & Chiêu 'Ban ơn'", icon: GraduationCapIcon, cat: "Khởi nguồn" },
+  { id: "phong-kien-ao-do", label: "Phong kiến 'Áo Đỏ' & Trò Nhà cái", icon: BuildingIcon, cat: "Thể chế" },
+  { id: "bat-thuong-147-diem-10", label: "Hồ sơ 147 Điểm 10 & Biểu đồ Quái dị", icon: TrendingUpIcon, cat: "Dữ liệu" },
+  { id: "5-van-mau-tay-trang", label: "5 Bài 'Văn Mẫu' Tẩy Trắng & Kiêu binh", icon: FileTextIcon, cat: "Phòng thủ" },
+  { id: "vo-kich-nguyen-ha-duy", label: "Vở kịch 'Nguyễn Hà Duy' & Logic Toán", icon: CalculatorIcon, cat: "Logic" },
+  { id: "chan-tuong-day-chuyen", label: "Mạng Lưới Thượng Tầng & 2 Giả Thuyết", icon: ShieldAlertIcon, cat: "Hội đồng" },
+  { id: "danh-tinh-phu-huynh-vip", label: "Bí mật Danh tính Phụ huynh VIP", icon: UsersIcon, cat: "Hồ sơ" },
+  { id: "chieu-tro-thi-lai", label: "Chiêu trò 'Đòi thi lại' & Chạy án", icon: ScaleIcon, cat: "Chạy án" },
+  { id: "hau-hoa-gop-ky-thi", label: "Hậu Họa Gộp Kỳ Thi (2015-2026)", icon: BuildingIcon, cat: "Hậu quả" },
+  { id: "loi-noi-doi-khoa-cu", label: "Lời Nói Dối Khoa Cử & Sinh Tồn", icon: SparklesIcon, cat: "Tổng kết" },
 ];
 
 export function CtqEducationArticle() {
@@ -189,7 +189,7 @@ export function CtqEducationArticle() {
           id="khoa-cu-ban-on"
           badge="Phần 1: Nguồn gốc Lịch sử"
           icon={GraduationCapIcon}
-          title="Bản chất Khoa cử & Chiêu trò 'Ban ơn - Mua chuộc'"
+          title="1. Bản chất Khoa cử & Chiêu trò 'Ban ơn - Mua chuộc'"
           subtitle="Khi thi cử được giai cấp thống trị tạo ra như một lời hứa hẹn để ngăn chặn sự phản kháng"
           themeColor="red"
         >
@@ -256,7 +256,7 @@ export function CtqEducationArticle() {
           id="phong-kien-ao-do"
           badge="Phần 2: Thể chế Hiện đại"
           icon={BuildingIcon}
-          title="Phong kiến 'Áo Đỏ' & Trò chơi Nhà cái luôn thắng"
+          title="2. Phong kiến 'Áo Đỏ' & Trò chơi Nhà cái luôn thắng"
           subtitle="Luật chơi, cơ chế xử phạt và nhà cái điều hành vẫn giữ nguyên bản chất"
           themeColor="red"
         >
@@ -287,7 +287,7 @@ export function CtqEducationArticle() {
           id="bat-thuong-147-diem-10"
           badge="Phần 3: Dữ liệu Bất thường"
           icon={TrendingUpIcon}
-          title="Hồ sơ 147 Điểm 10 Môn Toán & Biểu đồ Quái dị"
+          title="3. Hồ sơ 147 Điểm 10 Môn Toán & Biểu đồ Quái dị"
           subtitle="Kính chiếu yêu thống kê lật tẩy vết nhơ không thể che giấu tại THPT Chuyên Tuyên Quang"
           themeColor="red"
         >
@@ -345,7 +345,7 @@ export function CtqEducationArticle() {
           id="5-van-mau-tay-trang"
           badge="Phần 4: Cơ chế Phòng thủ"
           icon={FileTextIcon}
-          title="5 Bài 'Văn Mẫu' Tẩy Trắng & Tâm lý Kiêu Binh"
+          title="4. 5 Bài 'Văn Mẫu' Tẩy Trắng & Tâm lý Kiêu Binh"
           subtitle="Bộ cẩm nang quen thuộc được phe nhóm lợi ích đem ra để bịt miệng dư luận"
           themeColor="red"
         >
@@ -396,7 +396,7 @@ export function CtqEducationArticle() {
           id="vo-kich-nguyen-ha-duy"
           badge="Phần 5: Lỗ hổng Logic"
           icon={CalculatorIcon}
-          title="Vở kịch 'Nguyễn Hà Duy' & Lỗ hổng Logic Toán học"
+          title="5. Vở kịch 'Nguyễn Hà Duy' & Lỗ hổng Logic Toán học"
           subtitle="Vạch trần lời khai nhận tội đơn lẻ bằng phép tính thời gian và xác suất"
           themeColor="red"
         >
@@ -460,7 +460,7 @@ export function CtqEducationArticle() {
           id="chan-tuong-day-chuyen"
           badge="Phần 6: Cơ chế Vận hành"
           icon={ShieldAlertIcon}
-          title="Mạng Lưới Thượng Tầng & 2 Giả Thuyết Gian Lận"
+          title="6. Mạng Lưới Thượng Tầng & 2 Giả Thuyết Gian Lận"
           subtitle="Ai đã trao chiếc chìa khóa vạn năng cho Thư ký điểm thi càn quét 15 phòng thi?"
           themeColor="red"
         >
@@ -508,7 +508,7 @@ export function CtqEducationArticle() {
           id="danh-tinh-phu-huynh-vip"
           badge="Phần 7: Hồ sơ Rò rỉ"
           icon={UsersIcon}
-          title="Bí mật Danh tính Phụ huynh VIP & Bảng Phong Thần"
+          title="7. Bí mật Danh tính Phụ huynh VIP & Bảng Phong Thần"
           subtitle="Tại sao truyền thông tuyệt đối né tránh việc công khai danh tính gia thế thí sinh?"
           themeColor="red"
         >
@@ -537,7 +537,7 @@ export function CtqEducationArticle() {
           id="chieu-tro-thi-lai"
           badge="Phần 8: Kịch bản Chạy án"
           icon={ScaleIcon}
-          title="Chiêu trò 'Đòi thi lại' & Màn Chạy án Nhân văn"
+          title="8. Chiêu trò 'Đòi thi lại' & Màn Chạy án Nhân văn"
           subtitle="Tại sao phụ huynh ban đầu chỉ xin thi lại mỗi môn Toán, và cú tát từ quyết định thi lại toàn bộ?"
           themeColor="red"
         >
@@ -622,7 +622,7 @@ export function CtqEducationArticle() {
           id="hau-hoa-gop-ky-thi"
           badge="Phần 9: Nhìn lại Thể chế"
           icon={BuildingIcon}
-          title="Hậu Họa Gộp Kỳ Thi (2015–2026) & Cỗ Máy Xay Thịt"
+          title="9. Hậu Họa Gộp Kỳ Thi (2015–2026) & Cỗ Máy Xay Thịt"
           subtitle="Khi quyền khảo thí bị thả lỏng về địa phương cho đám 'vua con' tự tung tự tác"
           themeColor="red"
         >
@@ -648,7 +648,7 @@ export function CtqEducationArticle() {
           id="loi-noi-doi-khoa-cu"
           badge="Phần 10: Tổng kết & Lời khuyên"
           icon={SparklesIcon}
-          title="Lời Nói Dối Khoa Cử & Lời Khuyên Sinh Tồn"
+          title="10. Lời Nói Dối Khoa Cử & Lời Khuyên Sinh Tồn"
           subtitle="Quy trình tẩy trắng lý lịch thế hệ NepoKid và lời nhắn nhủ đanh thép từ Bocchi981"
           themeColor="red"
         >

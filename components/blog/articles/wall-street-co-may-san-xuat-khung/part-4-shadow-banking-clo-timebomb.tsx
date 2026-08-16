@@ -57,23 +57,28 @@ export function Part4ShadowBankingCloTimebomb() {
           Sau cơn địa chấn 2008, chính quyền Barack Obama hứa hẹn &quot;một kỷ nguyên trách nhiệm mới&quot; với <strong>Đạo luật Dodd-Frank 2010</strong> dài hơn 2.300 trang.
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-76.jpg"
-          alt="Tổng thống Barack Obama và quyết định không truy tố hình sự Phố Wall"
-          caption="Obama &amp; Wall Street — Lời hứa cải cách mạnh mẽ nhanh chóng bị thỏa hiệp khi đội ngũ kinh tế do Timothy Geithner dẫn dắt chủ trương 'chữa trị' thay vì phẫu thuật."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-76.jpg"
+            alt="Tổng thống Barack Obama và quyết định không truy tố hình sự Phố Wall"
+            caption="Obama &amp; Wall Street — Lời hứa cải cách mạnh mẽ nhanh chóng bị thỏa hiệp khi đội ngũ kinh tế do Timothy Geithner dẫn dắt chủ trương 'chữa trị' thay vì phẫu thuật."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-77.png"
-          alt="Tranh biếm họa về các gói cứu trợ ngân hàng của chính phủ Mỹ"
-          caption="Federal Bailouts Cartoon — Dodd-Frank chỉ bắt các ngân hàng lớn viết 'di chúc sống' (living wills) chứ không dám chia nhỏ các đế chế Too Big To Fail."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-77.png"
+            alt="Tranh biếm họa về các gói cứu trợ ngân hàng của chính phủ Mỹ"
+            caption="Federal Bailouts Cartoon — Dodd-Frank chỉ bắt các ngân hàng lớn viết 'di chúc sống' (living wills) chứ không dám chia nhỏ các đế chế Too Big To Fail."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-78.jpg"
-          alt="Cách Phố Wall đục khoét và vô hiệu hóa đạo luật cải cách tài chính"
-          caption="How Wall Street Killed Financial Reform — Ngành tài chính chi hơn 1.3 tỷ USD trong 2 năm 2009-2010 để cài cắm hàng trăm lỗ hổng miễn trừ, biến Quy tắc Volcker thành tờ giấy lộn."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-78.jpg"
+            alt="Cách Phố Wall đục khoét và vô hiệu hóa đạo luật cải cách tài chính"
+            caption="How Wall Street Killed Financial Reform — Ngành tài chính chi hơn 1.3 tỷ USD trong 2 năm 2009-2010 để cài cắm hàng trăm lỗ hổng miễn trừ, biến Quy tắc Volcker thành tờ giấy lộn."
+            containerClassName="my-0"
+          />
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 my-4">
           <ArticleCard variant="default">
@@ -130,17 +135,21 @@ export function Part4ShadowBankingCloTimebomb() {
           <strong>CLO (Nghĩa vụ nợ thế chấp)</strong> chính là bản sao tái sinh của CDO năm 2008. Thay vì nợ nhà dưới chuẩn của công nhân, CLO gom các khoản <strong>Vay đòn bẩy cao (Leveraged Loans)</strong> cấp cho các công ty ngập đầu nợ nần: <em>United Airlines, Virgin Media, Burger King, American Airlines, Staples, Charter Communications...</em>
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-79.jpg"
-          alt="Cấu trúc sản phẩm Collateralized Loan Obligation (CLO)"
-          caption="The Collateralized Loan Obligation (CLO) — Cỗ máy chứng khoán hóa nợ doanh nghiệp có đòn bẩy cao (Leveraged Loans) được phân tầng thành 6 lớp từ AAA đến Equity."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-79.jpg"
+            alt="Cấu trúc sản phẩm Collateralized Loan Obligation (CLO)"
+            caption="The Collateralized Loan Obligation (CLO) — Cỗ máy chứng khoán hóa nợ doanh nghiệp có đòn bẩy cao (Leveraged Loans) được phân tầng thành 6 lớp từ AAA đến Equity."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-80.jpg"
-          alt="Cơ chế hoạt động của Collateralized Debt Obligation và CLO"
-          caption="CDO/CLO Mechanics — Bằng cách chia tách dòng tiền trả nợ, Phố Wall lại một lần nữa tạo ra 70% giá trị gói nợ đạt nhãn an toàn AAA giả tạo."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-80.jpg"
+            alt="Cơ chế hoạt động của Collateralized Debt Obligation và CLO"
+            caption="CDO/CLO Mechanics — Bằng cách chia tách dòng tiền trả nợ, Phố Wall lại một lần nữa tạo ra 70% giá trị gói nợ đạt nhãn an toàn AAA giả tạo."
+            containerClassName="my-0"
+          />
+        </div>
 
         <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/[0.05] my-4 space-y-2">
           <div className="font-bold text-xs text-rose-500 uppercase font-mono">Bản Chất Vụ Thâu Tóm Đòn Bẩy (LBO) Của Private Equity:</div>

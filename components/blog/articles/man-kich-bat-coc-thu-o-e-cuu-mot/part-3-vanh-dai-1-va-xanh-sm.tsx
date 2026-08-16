@@ -34,7 +34,7 @@ export function Part3VanhDai1VaXanhSM() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="vanh-dai-1-man-kich-don-duong"
-        title="Vành đai 1: Màn kịch bắt cóc Thủ đô để dọn đường cho VinFast"
+        title="7. Vành đai 1: Màn kịch bắt cóc Thủ đô để dọn đường cho VinFast"
         subtitle="Biến trung tâm 36 phố phường thành phòng thí nghiệm xã hội cưỡng bức và tước đoạt phương tiện mưu sinh duy nhất"
         badge="Cưỡng chế Đô thị"
         icon={CarIcon}
@@ -146,7 +146,7 @@ graph TD
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="giam-sat-anpr-hop-dong-no-le"
-        title="UBND Hà Nội thực thi chính sách thế nào? Giám sát ANPR 2.100 tỷ và Hợp đồng nô lệ Xanh SM"
+        title="8. UBND Hà Nội thực thi chính sách thế nào? Giám sát ANPR 2.100 tỷ và Hợp đồng nô lệ Xanh SM"
         subtitle="Mạng lưới camera nhận diện biển số tự động phạt nguội qua VNeID và cơ chế bào tiền tài xế công nghệ"
         badge="Thực thi & Bóc lột"
         icon={ScaleIcon}
@@ -199,17 +199,21 @@ graph TD
           Bắc Kinh có hơn 2.200 tuyến xe buýt với gần 30.000 xe điện hóa, quy hoạch đô thị theo định hướng giao thông công cộng (TOD) — xây nhà xoay quanh ga tàu điện. Còn cách làm của Hà Nội là <strong>chặt chân người ta trước, rồi đưa cho cặp nạng ọp ẹp (xe buýt hiện tại) và bảo &quot;giờ thì đi đi&quot;</strong> để dọn đường cho một Chaebol đang thoi thóp.
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-31.png"
-          alt="Quy hoạch đô thị TOD Bắc Kinh"
-          caption="Hình 31: Quy hoạch định hướng giao thông công cộng TOD tại Bắc Kinh"
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-31.png"
+            alt="Quy hoạch đô thị TOD Bắc Kinh"
+            caption="Hình 31: Quy hoạch định hướng giao thông công cộng TOD tại Bắc Kinh"
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-32.png"
-          alt="Sự tương phản hạ tầng giao thông"
-          caption="Hình 32: Hà Nội chọn con đường cưỡng bức tắt để giải cứu doanh nghiệp thay vì đầu tư hạ tầng công cộng thực chất"
-        />
+          <ArticleImage
+            src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-32.png"
+            alt="Sự tương phản hạ tầng giao thông"
+            caption="Hình 32: Hà Nội chọn con đường cưỡng bức tắt để giải cứu doanh nghiệp thay vì đầu tư hạ tầng công cộng thực chất"
+            containerClassName="my-0"
+          />
+        </div>
 
         <EvilTransitRadarChart />
 

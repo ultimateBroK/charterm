@@ -48,14 +48,14 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "khoi-nguon-quyen-luc", label: "1. Quyền Lực Kéo Lên Từ Đáy", icon: SparklesIcon, cat: "Khởi nguồn" },
-  { id: "dai-phan-quan-dostoevsky", label: "2. Huyền Thoại Đại Phán Quan", icon: BookOpenIcon, cat: "Triết học" },
-  { id: "nhu-cau-nguoi-cam-den", label: "3. Ảo Giác 'Người Cầm Đèn'", icon: EyeIcon, cat: "Tâm lý" },
-  { id: "plato-va-muon-gio-be-mang", label: "4. Plato & Chiêu 'Mượn Gió Bẻ Măng'", icon: FlameIcon, cat: "Thao túng" },
-  { id: "3-tru-cot-sup-do", label: "5. Khi Nào Khối U Độc Tài Chết?", icon: LayersIcon, cat: "Cơ chế" },
-  { id: "khoang-trong-quyen-luc", label: "6. Khoảng Trống Quyền Lực & Vòng Lặp", icon: ActivityIcon, cat: "Hệ quả" },
-  { id: "2-case-study-thanh-cong", label: "7. 2 Lối Thoát Hiếm Hoi: Tây Ban Nha & Hàn Quốc", icon: CompassIcon, cat: "Giải pháp" },
-  { id: "khao-sat-va-ket-luan", label: "8. Khảo Sát Cộng Đồng & Bài Học", icon: ShieldCheckIcon, cat: "Tổng kết" },
+  { id: "khoi-nguon-quyen-luc", label: "Quyền Lực Kéo Lên Từ Đáy", icon: SparklesIcon, cat: "Khởi nguồn" },
+  { id: "dai-phan-quan-dostoevsky", label: "Huyền Thoại Đại Phán Quan", icon: BookOpenIcon, cat: "Triết học" },
+  { id: "nhu-cau-nguoi-cam-den", label: "Ảo Giác 'Người Cầm Đèn'", icon: EyeIcon, cat: "Tâm lý" },
+  { id: "plato-va-muon-gio-be-mang", label: "Plato & Chiêu 'Mượn Gió Bẻ Măng'", icon: FlameIcon, cat: "Thao túng" },
+  { id: "3-tru-cot-sup-do", label: "Khi Nào Khối U Độc Tài Chết?", icon: LayersIcon, cat: "Cơ chế" },
+  { id: "khoang-trong-quyen-luc", label: "Khoảng Trống Quyền Lực & Vòng Lặp", icon: ActivityIcon, cat: "Hệ quả" },
+  { id: "2-case-study-thanh-cong", label: "2 Lối Thoát Hiếm Hoi: Tây Ban Nha & Hàn Quốc", icon: CompassIcon, cat: "Giải pháp" },
+  { id: "khao-sat-va-ket-luan", label: "Khảo Sát Cộng Đồng & Bài Học", icon: ShieldCheckIcon, cat: "Tổng kết" },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -263,7 +263,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="khoi-nguon-quyen-luc"
           badge="Phần 1: Nghịch lý Quyền lực"
           icon={SparklesIcon}
-          title="Quyền Lực Độc Tài: Được Kéo Lên Từ Dưới Đáy Xã Hội"
+          title="1. Quyền Lực Độc Tài: Được Kéo Lên Từ Dưới Đáy Xã Hội"
           subtitle="Tại sao đám đông lại tự nguyện trải thảm đỏ đón bạo chúa bước lên ngai vàng?"
           themeColor="purple"
         >
@@ -296,7 +296,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="dai-phan-quan-dostoevsky"
           badge="Phần 2: Tuyệt tác Văn học"
           icon={BookOpenIcon}
-          title="Huyền Thoại Đại Phán Quan (Anh Em Nhà Karamazov)"
+          title="2. Huyền Thoại Đại Phán Quan (Anh Em Nhà Karamazov)"
           subtitle="Dostoevsky và 3 cám dỗ trói buộc lương tâm nhân loại vĩnh viễn"
           themeColor="purple"
         >
@@ -371,7 +371,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="nhu-cau-nguoi-cam-den"
           badge="Phần 3: Tâm lý Đám đông"
           icon={EyeIcon}
-          title="Nhu Cầu 'Người Cầm Đèn' Trong Đêm Đen Vô Định"
+          title="3. Nhu Cầu 'Người Cầm Đèn' Trong Đêm Đen Vô Định"
           subtitle="Một lời nói dối có định hướng còn dễ chịu hơn một sự thật hỗn loạn không lối thoát"
           themeColor="purple"
         >
@@ -399,17 +399,21 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
               ))}
             </div>
 
-            <ArticleImage
-              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-04.png"
-              alt="Nhà tù có trật tự"
-              caption="Hình 4: Một nhà tù có trật tự luôn cho cảm giác an toàn hơn một khu rừng tự do đầy hiểm nguy."
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+              <ArticleImage
+                src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-04.png"
+                alt="Nhà tù có trật tự"
+                caption="Hình 4: Một nhà tù có trật tự luôn cho cảm giác an toàn hơn một khu rừng tự do đầy hiểm nguy."
+                containerClassName="my-0"
+              />
 
-            <ArticleImage
-              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-05.png"
-              alt="Uống rượu vang với bạo chúa"
-              caption="Hình 5: Bạo chúa được mời vào nhà uống rượu vang cùng tiếng reo hò của những người đã chán ngán việc tự tìm đường."
-            />
+              <ArticleImage
+                src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-05.png"
+                alt="Uống rượu vang với bạo chúa"
+                caption="Hình 5: Bạo chúa được mời vào nhà uống rượu vang cùng tiếng reo hò của những người đã chán ngán việc tự tìm đường."
+                containerClassName="my-0"
+              />
+            </div>
           </div>
         </ArticleSection>
 
@@ -420,7 +424,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="plato-va-muon-gio-be-mang"
           badge="Phần 4: Cơ chế Đàn áp"
           icon={FlameIcon}
-          title="Plato & Nghệ Thuật 'Khai Thác Khủng Hoảng Để Củng Cố Quyền Lực'"
+          title="4. Plato & Nghệ Thuật 'Khai Thác Khủng Hoảng Để Củng Cố Quyền Lực'"
           subtitle="Xóa nhòa ranh giới giữa 'phản biện' và 'phản quốc' để biến an ninh quốc gia thành tấm séc trắng"
           themeColor="purple"
         >
@@ -463,7 +467,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="3-tru-cot-sup-do"
           badge="Phần 5: Điểm Bùng Phát"
           icon={LayersIcon}
-          title="Khi Nào Khối U Độc Tài Này Sẽ Chết?"
+          title="5. Khi Nào Khối U Độc Tài Này Sẽ Chết?"
           subtitle="3 Chân kiềng sinh tử quyết định sự tồn vong hay sụp đổ của một chế độ toàn trị"
           themeColor="purple"
         >
@@ -483,23 +487,28 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             {/* EvilChart: Mô phỏng Động lực học 3 Trụ Cột Sụp Đổ */}
             <EvilRegimeCollapseChart />
 
-            <ArticleImage
-              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-08.png"
-              alt="Người dân ngừng sợ"
-              caption="Hình 8: Khi nỗi sợ hãi tan biến — Những cánh tay lao động cầm biểu ngữ xuống đường."
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-5">
+              <ArticleImage
+                src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-08.png"
+                alt="Người dân ngừng sợ"
+                caption="Hình 8: Khi nỗi sợ hãi tan biến — Những cánh tay lao động cầm biểu ngữ xuống đường."
+                containerClassName="my-0"
+              />
 
-            <ArticleImage
-              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-09.png"
-              alt="Đám cầm súng ngừng tin"
-              caption="Hình 9: Nòng súng quay lưng — Khi hệ thống công cụ bạo lực sụp đổ về mặt đạo đức và tiền lương."
-            />
+              <ArticleImage
+                src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-09.png"
+                alt="Đám cầm súng ngừng tin"
+                caption="Hình 9: Nòng súng quay lưng — Khi hệ thống công cụ bạo lực sụp đổ về mặt đạo đức và tiền lương."
+                containerClassName="my-0"
+              />
 
-            <ArticleImage
-              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-10.png"
-              alt="Bệ đỡ bên ngoài sụp đổ"
-              caption="Hình 10: Khi siêu cường bảo trợ rút ống thở — Con tàu chìm và trò chơi kết thúc."
-            />
+              <ArticleImage
+                src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-10.png"
+                alt="Bệ đỡ bên ngoài sụp đổ"
+                caption="Hình 10: Khi siêu cường bảo trợ rút ống thở — Con tàu chìm và trò chơi kết thúc."
+                containerClassName="my-0"
+              />
+            </div>
           </div>
         </ArticleSection>
 
@@ -510,7 +519,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="khoang-trong-quyen-luc"
           badge="Phần 6: Cạm bẫy Hậu suy tàn"
           icon={ActivityIcon}
-          title="Khi Cả 3 Chân Kiềng Cùng Gãy: Khoảng Trống Quyền Lực Đẫm Máu"
+          title="6. Khi Cả 3 Chân Kiềng Cùng Gãy: Khoảng Trống Quyền Lực Đẫm Máu"
           subtitle="Sự sụp đổ của một chế độ độc tài không phải là trang cuối, mà chỉ là dấu chấm hết của chương một"
           themeColor="purple"
         >
@@ -557,7 +566,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="2-case-study-thanh-cong"
           badge="Phần 7: Bài học Thực tế"
           icon={CompassIcon}
-          title="Vậy Có Lối Thoát Hòa Bình Không? 2 Case Study Kinh Điển"
+          title="7. Vậy Có Lối Thoát Hòa Bình Không? 2 Case Study Kinh Điển"
           subtitle="Tây Ban Nha (1975) & Hàn Quốc (1987) — Khi chuyển đổi ôn hòa là ván cờ mặc cả khôn ngoan của giới tinh hoa"
           themeColor="purple"
         >
@@ -633,7 +642,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           id="khao-sat-va-ket-luan"
           badge="Phần 8: Suy ngẫm"
           icon={ShieldCheckIcon}
-          title="Khảo Sát Ý Kiến Độc Giả & Bài Học Lịch Sử"
+          title="8. Khảo Sát Ý Kiến Độc Giả & Bài Học Lịch Sử"
           subtitle="Tự do không phải là món quà được ban tặng, mà là năng lực tự chịu trách nhiệm cho số phận"
           themeColor="purple"
         >

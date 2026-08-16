@@ -43,7 +43,7 @@ export function Part2NghichLyDienThanVinfast() {
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="nghich-ly-nhiet-dien-than"
-        title="Điện ở đâu mà cho xe chạy? Cắm sạc là nuôi sống chuỗi cung ứng than đá xuyên quốc gia"
+        title="5. Điện ở đâu mà cho xe chạy? Cắm sạc là nuôi sống chuỗi cung ứng than đá xuyên quốc gia"
         subtitle="54% sản lượng điện đến từ nhiệt điện than, bẫy công nghệ lò hơi PC và 2 thế hệ nhà máy điện than Việt Nam"
         badge="An ninh Năng lượng"
         icon={FlameIcon}
@@ -250,17 +250,21 @@ export function Part2NghichLyDienThanVinfast() {
           Đầu năm 2025, khi Trump trở lại Nhà Trắng, các ngân hàng lớn (BlackRock, JPMorgan, Citi, Morgan Stanley) ồ ạt rút khỏi liên minh GFANZ. Dòng vốn ESG tháo chạy gần 9 tỷ USD trong Q1/2025. Nếu JETP thành zombie, VN trói tương lai vào đây sẽ rơi vào cảnh &quot;xây giấc mơ trên nền xi măng vay nợ&quot;.
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-18.jpg"
-          alt="The Truth about Electric Cars | Lorenzo Makoy"
-          caption="Hình 18: Sự thật về xe điện — Tại sao chúng không xanh như quảng cáo khi chạy bằng điện than"
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-18.jpg"
+            alt="The Truth about Electric Cars | Lorenzo Makoy"
+            caption="Hình 18: Sự thật về xe điện — Tại sao chúng không xanh như quảng cáo khi chạy bằng điện than"
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-19.jpg"
-          alt="Why Electric Cars Are Worse for Your Health than Gas Cars in China | TIME"
-          caption="Hình 19: Báo cáo của tạp chí TIME về nghịch lý xe điện tại các nước phụ thuộc vào nhiệt điện than"
-        />
+          <ArticleImage
+            src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-19.jpg"
+            alt="Why Electric Cars Are Worse for Your Health than Gas Cars in China | TIME"
+            caption="Hình 19: Báo cáo của tạp chí TIME về nghịch lý xe điện tại các nước phụ thuộc vào nhiệt điện than"
+            containerClassName="my-0"
+          />
+        </div>
 
         <MermaidDiagram
           title="SƠ ĐỒ: NGHỊCH LÝ NHIỆT ĐIỆN THAN & CHU TRÌNH 'XE XANH' GIẢ CẦY"
@@ -292,7 +296,7 @@ graph TD
       {/* ------------------------------------------------------------ */}
       <ArticleSection
         id="giai-ma-cong-nghe-vinfast"
-        title="Lõi Xe VinFast: Trái Tim, Bộ Não Trung Quốc & Bức Tường Trụ Sạc Độc Quyền"
+        title="6. Lõi Xe VinFast: Trái Tim, Bộ Não Trung Quốc & Bức Tường Trụ Sạc Độc Quyền"
         subtitle="Chuỗi cung ứng CATL, Gotion High-Tech, linh kiện Thâm Quyến và đặc quyền chiếm dụng vỉa hè"
         badge="Chuỗi cung ứng & Độc quyền"
         icon={CpuIcon}
@@ -329,11 +333,13 @@ graph TD
             src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-20.png"
             alt="Lắp ráp cell pin và hệ thống điện tử"
             caption="Hình 20: Cell pin và hệ thống điện tử trên xe VinFast phụ thuộc hoàn toàn vào chuỗi cung ứng Trung Quốc"
+            containerClassName="my-0"
           />
           <ArticleImage
             src="/images/blog/man-kich-bat-coc-thu-o-e-cuu-mot/fig-21.png"
             alt="Khung gầm và chi tiết dập thân vỏ"
             caption="Hình 21: Nhà máy Hải Phòng là công xưởng lắp ráp OEM quy mô lớn các linh kiện nhập khẩu"
+            containerClassName="my-0"
           />
         </div>
 

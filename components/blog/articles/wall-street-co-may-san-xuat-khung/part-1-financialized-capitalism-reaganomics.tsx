@@ -232,17 +232,21 @@ export function Part1FinancializedCapitalismReaganomics() {
           Ở đỉnh điểm năm 1933, cứ 4 người lao động Mỹ lại có 1 người thất nghiệp với <strong>tỷ lệ thất nghiệp chính thức là 24.9%</strong> (~13 đến 15 triệu người). Các khu ổ chuột mọc lên khắp nước Mỹ, bị mỉa mai gọi là <strong>&quot;Hoovervilles&quot;</strong>.
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-03.jpg"
-          alt="Hàng dài người xếp hàng xin súp từ thiện trong cuộc Đại Suy thoái"
-          caption="Men Eating Soup During Great Depression — Hàng triệu người lao động bần cùng hóa, phải sống dựa vào các bữa ăn từ thiện của nhà nước."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-03.jpg"
+            alt="Hàng dài người xếp hàng xin súp từ thiện trong cuộc Đại Suy thoái"
+            caption="Men Eating Soup During Great Depression — Hàng triệu người lao động bần cùng hóa, phải sống dựa vào các bữa ăn từ thiện của nhà nước."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-04.jpg"
-          alt="Người vô gia cư sống dưới gầm cầu vượt thời kỳ Đại Suy thoái"
-          caption="Hobos Sitting Under Overpass — Bi kịch của sự 'tự điều chỉnh thị trường' khi lòng tham đầu cơ vượt ngoài tầm kiểm soát."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-04.jpg"
+            alt="Người vô gia cư sống dưới gầm cầu vượt thời kỳ Đại Suy thoái"
+            caption="Hobos Sitting Under Overpass — Bi kịch của sự 'tự điều chỉnh thị trường' khi lòng tham đầu cơ vượt ngoài tầm kiểm soát."
+            containerClassName="my-0"
+          />
+        </div>
 
         <ArticleCallout variant="success" title="Bức Tường Lửa: Đạo luật Glass-Steagall (Banking Act 1933)">
           <ArticleParagraph className="text-xs sm:text-sm">
@@ -349,29 +353,35 @@ export function Part1FinancializedCapitalismReaganomics() {
           </ArticlePillarCard>
         </div>
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-07.jpg"
-          alt="Friedrich Hayek - Nhà kinh tế học trường phái Áo"
-          caption="Friedrich Hayek — Tác giả cuốn 'The Road to Serfdom' (1944), người khởi xướng hệ tư tưởng chống can thiệp nhà nước cực đoan."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-07.jpg"
+            alt="Friedrich Hayek - Nhà kinh tế học trường phái Áo"
+            caption="Friedrich Hayek — Tác giả cuốn 'The Road to Serfdom' (1944), người khởi xướng hệ tư tưởng chống can thiệp nhà nước cực đoan."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-08.jpg"
-          alt="Cuốn sách Capitalism and Freedom của Milton Friedman"
-          caption="Capitalism and Freedom (1962) — Bản tuyên ngôn kinh tế của Milton Friedman cổ xúy thị trường tự do tuyệt đối và tối đa hóa giá trị cổ đông."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-08.jpg"
+            alt="Cuốn sách Capitalism and Freedom của Milton Friedman"
+            caption="Capitalism and Freedom (1962) — Bản tuyên ngôn kinh tế của Milton Friedman cổ xúy thị trường tự do tuyệt đối và tối đa hóa giá trị cổ đông."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-09.jpg"
-          alt="Loạt chương trình truyền hình Free to Choose năm 1980 của Milton Friedman"
-          caption="Free to Choose (1980) — Chiến dịch truyền thông đại chúng đưa học thuyết tân tự do thấm sâu vào tâm thức chính trị xã hội phương Tây."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-09.jpg"
+            alt="Loạt chương trình truyền hình Free to Choose năm 1980 của Milton Friedman"
+            caption="Free to Choose (1980) — Chiến dịch truyền thông đại chúng đưa học thuyết tân tự do thấm sâu vào tâm thức chính trị xã hội phương Tây."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-10.jpg"
-          alt="National Labor Relations Act - Bộ luật lao động từng bảo vệ công đoàn Mỹ"
-          caption="Labor Relations Act — Khế ước xã hội thời kỳ New Deal bảo vệ quyền lợi người lao động dần bị bóp nghẹt dưới làn sóng phi điều tiết."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-10.jpg"
+            alt="National Labor Relations Act - Bộ luật lao động từng bảo vệ công đoàn Mỹ"
+            caption="Labor Relations Act — Khế ước xã hội thời kỳ New Deal bảo vệ quyền lợi người lao động dần bị bóp nghẹt dưới làn sóng phi điều tiết."
+            containerClassName="my-0"
+          />
+        </div>
 
         <ArticleParagraph>
           Từ câu lạc bộ học thuật <strong>Mont Pelerin Society (1947)</strong> gồm 39 thành viên, trong 30 năm đã mọc lên hơn <strong>400 think tank tại 70 quốc gia</strong> (như Heritage Foundation, Cato Institute, IEA). Họ biến Neoliberalism thành &quot;thần thoại giải phóng&quot;: chính phủ là kẻ áp bức, thị trường là cứu tinh.
@@ -391,23 +401,28 @@ export function Part1FinancializedCapitalismReaganomics() {
           Năm 1970, Tổng thống thiên tả Salvador Allende lên nắm quyền tại Chile, quốc hữu hóa mỏ đồng và hệ thống ngân hàng. Cuộc khủng hoảng lạm phát 500% và đình công xe tải do CIA tài trợ đã tạo cớ cho cuộc đảo chính đẫm máu ngày 11/9/1973 của tướng <strong>Augusto Pinochet</strong>.
         </ArticleParagraph>
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-11.jpg"
-          alt="Tổng thống Salvador Allende trong những giờ phút cuối cùng tại dinh Moneda"
-          caption="Salvador Allende: Last Words — Cuộc đảo chính quân sự năm 1973 mở đường cho thí nghiệm kinh tế học tân tự do đầu tiên trên thế giới."
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-5">
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-11.jpg"
+            alt="Tổng thống Salvador Allende trong những giờ phút cuối cùng tại dinh Moneda"
+            caption="Salvador Allende: Last Words — Cuộc đảo chính quân sự năm 1973 mở đường cho thí nghiệm kinh tế học tân tự do đầu tiên trên thế giới."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-12.jpg"
-          alt="Bối cảnh bất ổn kinh tế Chile thời kỳ Allende"
-          caption="Chilean Economic Crisis — Tình trạng siêu lạm phát và khan hiếm hàng hóa trước cuộc đảo chính của Pinochet."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-12.jpg"
+            alt="Bối cảnh bất ổn kinh tế Chile thời kỳ Allende"
+            caption="Chilean Economic Crisis — Tình trạng siêu lạm phát và khan hiếm hàng hóa trước cuộc đảo chính của Pinochet."
+            containerClassName="my-0"
+          />
 
-        <ArticleImage
-          src="/images/blog/wall-street-co-may-san-xuat-khung/fig-13.jpg"
-          alt="Nhà độc tài quân sự Augusto Pinochet"
-          caption="Augusto Pinochet — Kẻ trao toàn quyền kiểm soát kinh tế Chile cho nhóm 'Chicago Boys'."
-        />
+          <ArticleImage
+            src="/images/blog/wall-street-co-may-san-xuat-khung/fig-13.jpg"
+            alt="Nhà độc tài quân sự Augusto Pinochet"
+            caption="Augusto Pinochet — Kẻ trao toàn quyền kiểm soát kinh tế Chile cho nhóm 'Chicago Boys'."
+            containerClassName="my-0"
+          />
+        </div>
 
         <ArticleParagraph>
           Pinochet trao toàn quyền điều hành kinh tế cho nhóm 25 nhà kinh tế học được đào tạo tại Đại học Chicago dưới trướng Milton Friedman, gọi là <strong>&quot;The Chicago Boys&quot;</strong> (đứng đầu bởi Sergio de Castro, Rolf Lüders, José Piñera, Hernán Büchi, Miguel Kast).
