@@ -12,6 +12,12 @@ import {
   QuoteIcon,
   CheckIcon,
   CopyIcon,
+  Maximize2Icon,
+  XIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+  RotateCcwIcon,
+  ExternalLinkIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -309,6 +315,186 @@ export function ArticleQuote({
         {quote}
       </blockquote>
     </ArticleCallout>
+  );
+}
+
+export function ArticleImage({
+  src,
+  alt,
+  caption,
+  priority = false,
+  className,
+  containerClassName,
+}: {
+  src: string;
+  alt: string;
+  caption?: string;
+  priority?: boolean;
+  className?: string;
+  containerClassName?: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
+
+  // Handle ESC key to close modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen]);
+
+  return (
+    <figure className={cn("my-6 sm:my-8 space-y-2.5 group", containerClassName)}>
+      <div
+        onClick={() => {
+          setZoom(1);
+          setIsOpen(true);
+        }}
+        className={cn(
+          "relative w-full overflow-hidden rounded-2xl border border-border/70 dark:border-white/10 bg-zinc-950/80 shadow-md transition-all duration-300 hover:border-amber-500/50 dark:hover:border-amber-400/40 hover:shadow-xl cursor-zoom-in flex items-center justify-center",
+          className
+        )}
+      >
+        {/* Specular rim */}
+        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 dark:via-white/20 to-transparent pointer-events-none z-10" />
+
+        {/* Fullsize image without cropping */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={alt}
+          loading={priority ? "eager" : "lazy"}
+          className="w-full h-auto max-h-[850px] object-contain mx-auto block transition-transform duration-300 group-hover:scale-[1.01]"
+        />
+
+        {/* Zoom hover indicator badge */}
+        <div className="absolute top-3 right-3 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-black/80 text-white backdrop-blur-md border border-white/20 shadow-lg">
+            <Maximize2Icon className="size-3.5" />
+            <span>Xem fullsize</span>
+          </span>
+        </div>
+      </div>
+
+      {caption && (
+        <figcaption className="text-center text-xs sm:text-sm text-muted-foreground italic px-2">
+          {caption}
+        </figcaption>
+      )}
+
+      {/* Lightbox Modal with AnimatePresence */}
+      {typeof document !== "undefined" && createPortal(
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              key="lightbox-modal"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-black/95 backdrop-blur-2xl p-3 sm:p-6 select-none"
+              onClick={() => setIsOpen(false)}
+            >
+              {/* Top Toolbar */}
+              <motion.div
+                initial={{ opacity: 0, y: -14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -14 }}
+                transition={{ duration: 0.2, delay: 0.04 }}
+                className="w-full max-w-6xl flex items-center justify-end z-20 gap-3 text-white/90"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                    title="Thu nhỏ"
+                  >
+                    <ZoomOutIcon className="size-4" />
+                  </button>
+                  <span className="font-mono text-xs text-white/70 min-w-[3rem] text-center">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
+                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                    title="Phóng to"
+                  >
+                    <ZoomInIcon className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoom(1)}
+                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer text-xs font-mono"
+                    title="Đặt lại (100%)"
+                  >
+                    <RotateCcwIcon className="size-4" />
+                  </button>
+                  <a
+                    href={src}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                    title="Mở tab mới"
+                  >
+                    <ExternalLinkIcon className="size-4" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setIsOpen(false)}
+                    className="p-2 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white transition-colors cursor-pointer ml-1 sm:ml-2"
+                    title="Đóng (ESC)"
+                  >
+                    <XIcon className="size-4" />
+                  </button>
+                </div>
+              </motion.div>
+
+              {/* Main Fullsize Image Area */}
+              <div
+                className="flex-1 w-full flex items-center justify-center overflow-auto p-2 sm:p-4 cursor-default"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget) setIsOpen(false);
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <motion.img
+                  src={src}
+                  alt={alt}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: zoom }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ type: "spring", stiffness: 350, damping: 28 }}
+                  style={{ transformOrigin: "center center" }}
+                  className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl select-none cursor-grab active:cursor-grabbing"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+
+              {/* Bottom Caption Bar */}
+              {caption && (
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 14 }}
+                  transition={{ duration: 0.2, delay: 0.04 }}
+                  className="w-full max-w-4xl text-center text-xs sm:text-sm text-white/80 italic px-5 py-2.5 bg-black/70 rounded-2xl border border-white/15 backdrop-blur-xl z-20 shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {caption}
+                </motion.div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
+    </figure>
   );
 }
 
