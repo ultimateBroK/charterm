@@ -482,7 +482,7 @@ export function ArticleImage({
           setIsOpen(true);
         }}
         className={cn(
-          "relative w-fit max-w-full overflow-hidden rounded-2xl border border-border/80 dark:border-white/15 shadow-md transition-all duration-300 hover:border-amber-500/50 dark:hover:border-amber-400/40 hover:shadow-xl cursor-zoom-in",
+          "relative w-fit max-w-full overflow-hidden rounded-2xl border border-border/80 dark:border-white/15 shadow-md transition-all duration-300 hover:border-amber-500/50 dark:hover:border-amber-400/40 hover:shadow-xl cursor-zoom-in bg-white",
           className
         )}
       >
@@ -496,7 +496,7 @@ export function ArticleImage({
           alt={alt}
           loading={priority ? "eager" : "lazy"}
           className={cn(
-            "w-auto max-w-full h-auto object-contain block rounded-2xl transition-transform duration-300 group-hover:scale-[1.015]",
+            "w-auto max-w-full h-auto object-contain block rounded-2xl transition-transform duration-300 group-hover:scale-[1.015] bg-white",
             maxHeight
           )}
         />
@@ -602,7 +602,7 @@ export function ArticleImage({
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ type: "spring", stiffness: 350, damping: 28 }}
                   style={{ transformOrigin: "center center" }}
-                  className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl select-none cursor-grab active:cursor-grabbing"
+                  className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl select-none cursor-grab active:cursor-grabbing bg-white"
                   onClick={(e) => e.stopPropagation()}
                 />
               </div>
