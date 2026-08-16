@@ -10,6 +10,7 @@ import {
   SparklesIcon,
   BookOpenIcon,
   BookmarkIcon,
+  ExternalLinkIcon,
 } from "lucide-react";
 import { motion, useScroll, useSpring } from "motion/react";
 import { BLOG_POSTS, type BlogPost } from "@/lib/blog/posts-data";
@@ -21,6 +22,13 @@ import { MirrorsEdgePage } from "@/components/desk/mirrors-edge-page";
 import { ZenPsychologyArticle } from "./articles/zen-psychology-article";
 import { MarketStructureArticle } from "./articles/market-structure-article";
 import { NguyenSyCuongArticle } from "./articles/nguyen-sy-cuong-article";
+import { ChuHeoChanCuuArticle } from "./articles/chu-heo-chan-cuu-article";
+import { CtqEducationArticle } from "./articles/ctq-education-article";
+import { ConNguoiKhongThemKhatArticle } from "./articles/con-nguoi-khong-thuc-su-them-khat-article";
+import { CuocDaiPhauCoMayQuocGiaArticle } from "./articles/cuoc-dai-phau-co-may-quoc-gia-article";
+import { MagaConQuaiVatArticle } from "./articles/maga-con-quai-vat-sinh-ra-tu-toan-article";
+import { KhiBaoChuaSinhRaArticle } from "./articles/khi-bao-chua-sinh-ra-tu-nen-dan-chu-article";
+import { HuyenThoaiThienTaiItArticle } from "./articles/huyen-thoai-thien-tai-it-13-tuoi-article";
 
 type BlogPostViewProps = {
   slug: string;
@@ -78,32 +86,48 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
             <span className="text-xs text-muted-foreground font-mono">• {post.date}</span>
           </div>
 
-          {/* Share button in hero header */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleCopy}
-            className="h-7 sm:h-8 gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold shrink-0 shadow-2xs cursor-pointer border-border/80 dark:border-white/20 hover:bg-accent"
-          >
-            {copied ? (
-              <>
-                <CheckIcon className="size-3.5 text-emerald-500" />
-                <span className="text-emerald-500">Đã chép link</span>
-              </>
-            ) : (
-              <>
-                <Share2Icon className="size-3.5" />
-                <span>Chia sẻ</span>
-              </>
+          {/* Action buttons in hero header */}
+          <div className="flex items-center gap-2">
+            {post.sourceUrl && (
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+                className="h-7 sm:h-8 gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold shrink-0 shadow-2xs border-border/80 dark:border-white/20 hover:bg-accent"
+              >
+                <Link href={post.sourceUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLinkIcon className="size-3.5 text-primary" />
+                  <span>Bài gốc</span>
+                </Link>
+              </Button>
             )}
-          </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopy}
+              className="h-7 sm:h-8 gap-1.5 rounded-full px-3 sm:px-4 text-xs font-semibold shrink-0 shadow-2xs cursor-pointer border-border/80 dark:border-white/20 hover:bg-accent"
+            >
+              {copied ? (
+                <>
+                  <CheckIcon className="size-3.5 text-emerald-500" />
+                  <span className="text-emerald-500">Đã chép link</span>
+                </>
+              ) : (
+                <>
+                  <Share2Icon className="size-3.5" />
+                  <span>Chia sẻ</span>
+                </>
+              )}
+            </Button>
+          </div>
         </div>
 
-        <h1 className="text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
+        <h1 className="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground leading-tight">
           {post.title}
         </h1>
 
-        <p className="text-xs sm:text-sm md:text-base text-muted-foreground leading-relaxed">
+        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
           {post.subtitle}
         </p>
 
@@ -118,6 +142,13 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
 
       {/* Render Article Content dynamically based on slug */}
       <div>
+        {slug === "con-nguoi-khong-thuc-su-them-khat" && <ConNguoiKhongThemKhatArticle />}
+        {slug === "cuoc-ai-phau-co-may-quoc-gia-172025" && <CuocDaiPhauCoMayQuocGiaArticle />}
+        {slug === "maga-con-quai-vat-sinh-ra-tu-toan" && <MagaConQuaiVatArticle />}
+        {slug === "khi-bao-chua-sinh-ra-tu-nen-dan-chu" && <KhiBaoChuaSinhRaArticle />}
+        {slug === "huyen-thoai-thien-tai-it-13-tuoi" && <HuyenThoaiThienTaiItArticle />}
+        {slug === "nen-giao-duc-chuyen-tuyen-quang-ctq" && <CtqEducationArticle />}
+        {slug === "chu-heo-chan-cuu" && <ChuHeoChanCuuArticle />}
         {slug === "mirrors-edge" && <MirrorsEdgePage />}
         {slug === "zen-psychology" && <ZenPsychologyArticle />}
         {slug === "market-structure" && <MarketStructureArticle />}
