@@ -6,7 +6,7 @@
 
 FROM oven/bun:1 AS deps
 WORKDIR /app
-COPY package.json bun.lock .npmrc ./
+COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 FROM oven/bun:1 AS builder
@@ -39,7 +39,6 @@ RUN groupadd --system --gid 1001 nodejs \
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/bun.lock ./bun.lock
-COPY --from=builder /app/.npmrc ./.npmrc
 COPY --from=builder /app/next.config.js ./next.config.js
 # drizzle-kit migrations are applied at startup by lib/db/migrate.ts
 COPY --from=builder /app/drizzle ./drizzle
