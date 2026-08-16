@@ -153,18 +153,18 @@ export function CtqEducationArticle() {
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-rose-500/30 bg-gradient-to-br from-rose-950/30 via-card/70 to-card/90 p-4 sm:p-6 shadow-sm"
+          className="relative overflow-hidden rounded-2xl border border-rose-200/90 bg-gradient-to-br from-rose-50/90 via-card to-rose-50/40 dark:border-rose-500/30 dark:from-rose-950/30 dark:via-card/70 dark:to-card/90 p-4 sm:p-6 shadow-xs dark:shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-rose-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse" />
+            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-rose-700 dark:text-rose-400 uppercase">
+              <SparklesIcon className="size-4 animate-pulse text-rose-600 dark:text-rose-400" />
               Đại án Gian lận Thi cử & Phân tích Thể chế
             </div>
             <Link
               href="https://viettalk.substack.com/p/nen-giao-duc-chuyen-tuyen-quang-ctq"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition-colors underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:text-rose-950 dark:text-rose-400 dark:hover:text-rose-300 transition-colors underline-offset-4 hover:underline"
             >
               <ExternalLinkIcon className="size-3" />
               Nguồn bài viết: VietTalk Substack
@@ -175,8 +175,8 @@ export function CtqEducationArticle() {
             “Muốn bị cấm thi thì gian lận một mình, Muốn được thi lại thì gian lận có tổ chức. Ăn cắp vặt thì đi tù, ăn cắp có tổ chức thì được làm lại cuộc đời.”
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-rose-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-rose-400">Tác giả: Bocchi981 • r/VietTalk</span>
+          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-rose-200 dark:border-rose-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
+            <span className="font-semibold text-rose-700 dark:text-rose-400">Tác giả: Bocchi981 • r/VietTalk</span>
             <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 15 Tháng 8, 2026</span>
           </div>
         </motion.div>
@@ -305,20 +305,20 @@ export function CtqEducationArticle() {
 
             {/* Thống kê bất thường */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-3.5 text-center space-y-1">
-                <div className="text-2xl font-black text-rose-500">147 / 328</div>
+              <div className="rounded-2xl border border-rose-200/90 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/20 p-3.5 text-center space-y-1 shadow-2xs">
+                <div className="text-2xl font-black text-rose-600 dark:text-rose-500">147 / 328</div>
                 <div className="text-xs font-semibold text-foreground">Điểm 10 Môn Toán</div>
                 <div className="text-[11px] text-muted-foreground">Chiếm hơn 95% điểm 10 toàn tỉnh</div>
               </div>
 
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-3.5 text-center space-y-1">
-                <div className="text-2xl font-black text-amber-500">2,2 Thí sinh</div>
+              <div className="rounded-2xl border border-amber-200/90 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 p-3.5 text-center space-y-1 shadow-2xs">
+                <div className="text-2xl font-black text-amber-700 dark:text-amber-500">2,2 Thí sinh</div>
                 <div className="text-xs font-semibold text-foreground">Tỉ lệ có 1 Điểm 10</div>
                 <div className="text-[11px] text-muted-foreground">Cứ ngồi cạnh nhau là có Thủ khoa</div>
               </div>
 
-              <div className="rounded-2xl border border-blue-500/30 bg-blue-950/20 p-3.5 text-center space-y-1">
-                <div className="text-2xl font-black text-blue-400">9.58 Điểm</div>
+              <div className="rounded-2xl border border-blue-200/90 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/20 p-3.5 text-center space-y-1 shadow-2xs">
+                <div className="text-2xl font-black text-blue-600 dark:text-blue-400">9.58 Điểm</div>
                 <div className="text-xs font-semibold text-foreground">Điểm Trung Bình Toán</div>
                 <div className="text-[11px] text-muted-foreground">Cao nhất toàn quốc (299/328 em ≥ 9.0)</div>
               </div>
@@ -560,8 +560,8 @@ export function CtqEducationArticle() {
             </ArticleCallout>
 
             {/* Substack Poll 1 */}
-            <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-4 sm:p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-mono font-bold text-rose-400 uppercase">
+            <div className="rounded-2xl border border-rose-200/90 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/20 p-4 sm:p-5 space-y-3 shadow-2xs">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold text-rose-700 dark:text-rose-400 uppercase">
                 <VoteIcon className="size-4" /> Thăm dò Ý kiến Độc giả
               </div>
               <h4 className="text-sm sm:text-base font-bold text-foreground">
@@ -586,7 +586,7 @@ export function CtqEducationArticle() {
                         "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
                         isSelected
                           ? "border-rose-500 bg-rose-500/20 font-bold text-foreground"
-                          : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
+                          : "border-border/80 bg-background/80 hover:bg-accent text-foreground/90"
                       )}
                     >
                       {poll1Vote !== null && (
@@ -598,7 +598,7 @@ export function CtqEducationArticle() {
                       <div className="relative flex items-center justify-between z-10">
                         <span>{opt}</span>
                         {poll1Vote !== null && (
-                          <span className="font-mono text-xs font-bold text-rose-400 shrink-0 ml-2">
+                          <span className="font-mono text-xs font-bold text-rose-700 dark:text-rose-400 shrink-0 ml-2">
                             {pct}% ({poll1Counts[idx].toLocaleString()})
                           </span>
                         )}

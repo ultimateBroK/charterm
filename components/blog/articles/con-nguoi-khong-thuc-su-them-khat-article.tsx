@@ -68,7 +68,7 @@ const GRAND_INQUISITOR_TEMPTATIONS = [
     sub: "Biến đá thành bánh mì",
     quote: "“Hãy cho họ bánh mì, rồi nhân loại sẽ chạy theo ngài như một đàn cừu.”",
     desc: "Người ta thà làm nô lệ ngoan ngoãn cho kẻ cho họ ăn, còn hơn là được tự do lựa chọn mà phải chịu cảnh chết đói. Nhu cầu no bụng dập tắt mọi khát khao phẩm giá.",
-    theme: "border-amber-500/30 bg-amber-950/20 text-amber-400",
+    theme: "border-amber-200 bg-amber-50/80 text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-400",
   },
   {
     id: "mystery",
@@ -77,7 +77,7 @@ const GRAND_INQUISITOR_TEMPTATIONS = [
     sub: "Gieo mình từ nóc đền thờ",
     quote: "“Con người cần những điều bí ẩn siêu nhiên để củng cố đức tin, chứ không cần một sự lựa chọn tự do.”",
     desc: "Đám đông không muốn đối diện với sự mông lung của hiện thực; họ cần một giáo điều thần bí hoặc một kịch bản số phận được vẽ sẵn để tôn thờ vô điều kiện.",
-    theme: "border-purple-500/30 bg-purple-950/20 text-purple-400",
+    theme: "border-purple-200 bg-purple-50/80 text-purple-950 dark:border-purple-500/30 dark:bg-purple-950/20 dark:text-purple-400",
   },
   {
     id: "authority",
@@ -86,7 +86,7 @@ const GRAND_INQUISITOR_TEMPTATIONS = [
     sub: "Quỳ lạy để nhận lấy các vương quốc trần gian",
     quote: "“Một quyền lực tuyệt đối trên toàn thế giới để tất cả cùng quy phục và xóa bỏ sự lựa chọn.”",
     desc: "Thứ nhân loại khao khát nhất là xóa bỏ hoàn toàn gánh nặng phải tự quyết định. Tòa án Dị giáo lấy đi tự do để ban cho họ hạnh phúc yếu đuối của những đứa trẻ được chăn dắt.",
-    theme: "border-rose-500/30 bg-rose-950/20 text-rose-400",
+    theme: "border-rose-200 bg-rose-50/80 text-rose-950 dark:border-rose-500/30 dark:bg-rose-950/20 dark:text-rose-400",
   },
 ];
 
@@ -119,21 +119,21 @@ const THREE_PILLARS_COLLAPSE = [
     title: "Trụ Cột 1: Người Dân Ngừng Sợ",
     subtitle: "Khi liều thuốc giảm đau bị quá liều và ngưỡng chịu đựng bị phá vỡ",
     detail: "Nỗi sợ là chất keo dính xã hội độc tài. Nhưng khi cái bụng đói meo, đồng tiền mất giá, con cái không có thuốc chữa và hai hiện thực song song (TV ca ngợi vs đời sống địa ngục) va chạm nhau, người dân nhận ra: 'Tao không còn gì để mất và tao không đơn độc'. Chế độ rơi vào thế lưỡng nan: Đàn áp quá mạnh tạo thánh tử đạo; đàn áp không đủ mạnh làm bộc lộ sự yếu đuối.",
-    color: "border-purple-500/30 bg-purple-950/20 text-purple-400",
+    color: "border-purple-200/90 bg-purple-50/60 text-foreground dark:border-purple-500/30 dark:bg-purple-950/20 dark:text-purple-400",
   },
   {
     num: "2",
     title: "Trụ Cột 2: Đám Cầm Súng Ngừng Tin",
     subtitle: "Điểm bùng phát biến cuộc biểu tình thành cách mạng",
     detail: "Tại sao lính buông súng, công an quay lưng? 1. Vì tiền: Ngân khố vỡ nợ không còn trả nổi lương bổng. 2. Vì niềm tin biến mất: Sĩ quan tham nhũng bỏ chạy, lính từ chối bắn vào đồng bào quê nhà (như VNCH 1975 trong 'Tháng Ba gãy súng'). 3. Kẻ cầm đầu mới: Một vị tướng làm đảo chính hoặc quay súng về phe nhân dân (như Ceaușescu ở Romania 1989).",
-    color: "border-rose-500/30 bg-rose-950/20 text-rose-400",
+    color: "border-rose-200/90 bg-rose-50/60 text-foreground dark:border-rose-500/30 dark:bg-rose-950/20 dark:text-rose-400",
   },
   {
     num: "3",
     title: "Trụ Cột 3: Bệ Đỡ Ngoại Bang Rút Lui",
     subtitle: "Không chế độ nào tồn tại nếu bị cô lập hoàn toàn khỏi bảo trợ quốc tế",
     detail: "Độc tài luôn cần một siêu cường bảo kê vũ khí, ngoại giao và tiền bạc (Liên Xô với Đông Âu, Mỹ với Nam Mỹ/Ngô Đình Diệm/Shah Iran). Khi bên bảo trợ kiệt quệ tài chính hoặc thấy chi phí quá đắt đỏ, họ rút ống thở. Tín hiệu phát đi rõ ràng: 'Con tàu đang chìm, hãy nhảy đi!'",
-    color: "border-blue-500/30 bg-blue-950/20 text-blue-400",
+    color: "border-blue-200/90 bg-blue-50/60 text-foreground dark:border-blue-500/30 dark:bg-blue-950/20 dark:text-blue-400",
   },
 ];
 
@@ -225,19 +225,19 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-purple-500/30 bg-gradient-to-br from-purple-950/40 via-card/80 to-card/90 p-5 sm:p-7 shadow-md backdrop-blur-xl"
+          className="relative overflow-hidden rounded-2xl border border-purple-200/90 bg-gradient-to-br from-purple-50/90 via-card to-purple-50/40 dark:border-purple-500/30 dark:from-purple-950/40 dark:via-card/80 dark:to-card/90 p-5 sm:p-7 shadow-xs dark:shadow-md backdrop-blur-xl"
         >
-          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-purple-500/10 pointer-events-none" />
+          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-purple-500/10 dark:text-purple-400/10 pointer-events-none" />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-purple-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse text-purple-400" />
+            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-purple-700 dark:text-purple-400 uppercase">
+              <SparklesIcon className="size-4 animate-pulse text-purple-600 dark:text-purple-400" />
               Tâm Lý Học Quyền Lực & Khảo Luận Hiện Sinh
             </div>
             <Link
               href="https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-400 hover:text-purple-300 transition-colors underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300 transition-colors underline-offset-4 hover:underline"
             >
               <ExternalLinkIcon className="size-3" />
               Bài viết gốc trên VietTalk Substack
@@ -248,8 +248,8 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             “Con người không thực sự thèm khát tự do, mà muốn được cai trị. Vì tự do đi kèm với gánh nặng của trách nhiệm khủng khiếp và bắt buộc phải tự quyết giữa vô vàn lựa chọn mà chỉ cần sai một cái là rớt xuống vực sâu.”
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-purple-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-purple-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
+          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-purple-200 dark:border-purple-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
+            <span className="font-semibold text-purple-700 dark:text-purple-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
             <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 2 Tháng 7, 2025</span>
           </div>
         </motion.div>
@@ -304,9 +304,9 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             </ArticleParagraph>
 
             {/* Interactive 3 Temptations Explorer */}
-            <div className="my-6 rounded-2xl border border-purple-500/30 bg-card p-4 sm:p-6 space-y-4 shadow-sm">
+            <div className="my-6 rounded-2xl border border-purple-200/90 dark:border-purple-500/30 bg-card p-4 sm:p-6 space-y-4 shadow-2xs">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="text-xs font-mono font-bold text-purple-400 uppercase flex items-center gap-2">
+                <div className="text-xs font-mono font-bold text-purple-700 dark:text-purple-400 uppercase flex items-center gap-2">
                   <BrainIcon className="size-4" /> 3 Cám Dỗ Của Đại Phán Quan
                 </div>
                 <span className="text-[11px] text-muted-foreground font-mono">Bấm từng cám dỗ để khám phá</span>
@@ -320,8 +320,8 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                     className={cn(
                       "p-3 rounded-xl border text-left transition-all cursor-pointer space-y-1",
                       activeTemptation === tmp.id
-                        ? tmp.theme + " ring-2 ring-purple-500/40 shadow-sm"
-                        : "border-border/70 bg-background/60 hover:bg-accent text-muted-foreground"
+                        ? tmp.theme + " ring-2 ring-purple-500/40 shadow-xs"
+                        : "border-border/80 bg-background/80 hover:bg-accent text-muted-foreground"
                     )}
                   >
                     <div className="text-[10px] font-mono font-bold">Cám dỗ #{tmp.num}</div>
@@ -343,7 +343,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                     <div className="text-sm font-bold text-foreground">
                       #{current.num}. {current.name} — <span className="text-xs font-normal text-muted-foreground">{current.sub}</span>
                     </div>
-                    <p className="text-xs sm:text-sm font-serif italic text-foreground/90 leading-relaxed">
+                    <p className="text-xs sm:text-sm font-serif italic text-foreground font-medium leading-relaxed">
                       {current.quote}
                     </p>
                     <div className="text-xs text-muted-foreground leading-relaxed pt-2 border-t border-border/40">
@@ -390,8 +390,8 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 my-4">
               {LANTERN_FUNCTIONS.map((fn, idx) => (
-                <div key={idx} className="rounded-xl border border-purple-500/20 bg-card/80 p-4 space-y-2">
-                  <div className="text-xs font-mono font-bold text-purple-400">{fn.title}</div>
+                <div key={idx} className="rounded-xl border border-purple-200/90 dark:border-purple-500/20 bg-card/90 dark:bg-card/80 p-4 space-y-2 shadow-2xs">
+                  <div className="text-xs font-mono font-bold text-purple-700 dark:text-purple-400">{fn.title}</div>
                   <p className="text-xs text-muted-foreground leading-relaxed">{fn.desc}</p>
                 </div>
               ))}
@@ -562,7 +562,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             </ArticleParagraph>
 
             {/* Interactive Case Study Tabs */}
-            <div className="my-6 rounded-2xl border border-purple-500/30 bg-card p-4 sm:p-6 space-y-4 shadow-sm">
+            <div className="my-6 rounded-2xl border border-purple-200/90 dark:border-purple-500/30 bg-card p-4 sm:p-6 space-y-4 shadow-2xs">
               <div className="flex items-center gap-2">
                 {SUCCESS_CASE_STUDIES.map((cs) => (
                   <button
@@ -571,8 +571,8 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                     className={cn(
                       "px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer",
                       activeCase === cs.id
-                        ? "border-purple-500 bg-purple-500/20 text-purple-300 shadow-2xs"
-                        : "border-border/70 bg-background/50 hover:bg-accent text-muted-foreground"
+                        ? "border-purple-600 bg-purple-50 text-purple-700 dark:border-purple-500 dark:bg-purple-500/20 dark:text-purple-300 shadow-2xs"
+                        : "border-border/80 bg-background/80 hover:bg-accent text-muted-foreground"
                     )}
                   >
                     {cs.country}
@@ -590,7 +590,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                     transition={{ duration: 0.2 }}
                     className="space-y-3"
                   >
-                    <div className="text-sm font-bold text-purple-400">{current.title}</div>
+                    <div className="text-sm font-bold text-purple-700 dark:text-purple-400">{current.title}</div>
                     <ul className="space-y-2 text-xs sm:text-sm text-foreground/90 list-disc list-inside">
                       {current.points.map((pt, i) => (
                         <li key={i} className="leading-relaxed">
@@ -604,7 +604,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
             </div>
 
             <ArticleCard variant="purple" className="space-y-2">
-              <div className="text-xs font-mono font-bold text-purple-400 flex items-center gap-1.5">
+              <div className="text-xs font-mono font-bold text-purple-700 dark:text-purple-400 flex items-center gap-1.5">
                 <CheckCircle2Icon className="size-4" /> 5 Điều Kiện Vàng Cho Một Cuộc Chuyển Đổi Hòa Bình:
               </div>
               <ol className="space-y-1.5 text-xs sm:text-sm text-foreground/90 list-decimal list-inside">
@@ -636,8 +636,8 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
 
             {/* Interactive Polls */}
             <div className="my-6 space-y-4">
-              <div className="rounded-2xl border border-purple-500/30 bg-purple-950/20 p-4 sm:p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-purple-400 uppercase">
+              <div className="rounded-2xl border border-purple-200/90 bg-purple-50/60 dark:border-purple-500/30 dark:bg-purple-950/20 p-4 sm:p-5 space-y-3 shadow-2xs">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-purple-700 dark:text-purple-400 uppercase">
                   <VoteIcon className="size-4" /> Thăm dò 1: Tâm Lý Chấp Nhận Sự Cai Trị
                 </div>
                 <h4 className="text-xs sm:text-sm font-bold text-foreground">
@@ -662,7 +662,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                           "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
                           isSelected
                             ? "border-purple-500 bg-purple-500/20 font-bold text-foreground"
-                            : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
+                            : "border-border/80 bg-background/80 hover:bg-accent text-foreground/90"
                         )}
                       >
                         {poll1Vote !== null && (
@@ -674,7 +674,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                         <div className="relative flex items-center justify-between z-10">
                           <span>{opt}</span>
                           {poll1Vote !== null && (
-                            <span className="font-mono text-xs font-bold text-purple-400 shrink-0 ml-2">
+                            <span className="font-mono text-xs font-bold text-purple-700 dark:text-purple-400 shrink-0 ml-2">
                               {pct}% ({poll1Counts[idx].toLocaleString()})
                             </span>
                           )}
@@ -685,8 +685,8 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-400 uppercase">
+              <div className="rounded-2xl border border-blue-200/90 bg-blue-50/60 dark:border-blue-500/30 dark:bg-blue-950/20 p-4 sm:p-5 space-y-3 shadow-2xs">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-700 dark:text-blue-400 uppercase">
                   <VoteIcon className="size-4" /> Thăm dò 2: Triển Vọng Chuyển Đổi Dân Chủ
                 </div>
                 <h4 className="text-xs sm:text-sm font-bold text-foreground">
@@ -711,7 +711,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                           "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
                           isSelected
                             ? "border-blue-500 bg-blue-500/20 font-bold text-foreground"
-                            : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
+                            : "border-border/80 bg-background/80 hover:bg-accent text-foreground/90"
                         )}
                       >
                         {poll2Vote !== null && (
@@ -723,7 +723,7 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
                         <div className="relative flex items-center justify-between z-10">
                           <span>{opt}</span>
                           {poll2Vote !== null && (
-                            <span className="font-mono text-xs font-bold text-blue-400 shrink-0 ml-2">
+                            <span className="font-mono text-xs font-bold text-blue-700 dark:text-blue-400 shrink-0 ml-2">
                               {pct}% ({poll2Counts[idx].toLocaleString()})
                             </span>
                           )}

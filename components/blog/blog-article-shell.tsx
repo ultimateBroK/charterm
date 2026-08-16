@@ -61,100 +61,100 @@ export const THEME_STYLES: Record<
   }
 > = {
   blue: {
-    text: "text-blue-500 dark:text-blue-400",
+    text: "text-blue-900 dark:text-blue-400",
     bgHover: "hover:border-blue-500/30 hover:bg-blue-500/10",
-    activeBg: "bg-blue-500/15 text-blue-300 border border-blue-500/30 shadow-2xs",
-    border: "border-blue-500/30",
-    ring: "ring-blue-500/25 bg-blue-500/15 text-blue-400 dark:ring-blue-500/30",
+    activeBg: "bg-blue-100/80 dark:bg-blue-500/15 text-blue-950 dark:text-blue-300 border border-blue-300 dark:border-blue-500/30 shadow-2xs font-bold",
+    border: "border-blue-200/90 dark:border-blue-500/30",
+    ring: "ring-blue-500/25 bg-blue-100/70 text-blue-900 dark:bg-blue-500/15 dark:text-blue-400",
     focusBorder: "focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/30",
-    gradientLine: "via-blue-400/40",
-    btn: "bg-blue-600 text-white hover:bg-blue-500 shadow-xs",
-    beamFrom: "#3b82f6",
-    beamTo: "#60a5fa",
-    badgeBg: "bg-blue-500/15 text-blue-500 dark:text-blue-400 border-blue-500/30",
+    gradientLine: "via-blue-500/40 dark:via-blue-400/40",
+    btn: "bg-blue-700 text-white hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500 shadow-xs",
+    beamFrom: "#1d4ed8",
+    beamTo: "#2563eb",
+    badgeBg: "bg-blue-100/70 text-blue-900 border-blue-300/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/30",
     specularRim: "via-blue-500/40 dark:via-blue-400/30",
     ambientGlow: "bg-blue-500/10 dark:bg-blue-500/15",
-    rule: "from-blue-500 to-blue-500/20",
+    rule: "from-blue-600 to-blue-600/20 dark:from-blue-500 dark:to-blue-500/20",
   },
   emerald: {
-    text: "text-emerald-500 dark:text-emerald-400",
+    text: "text-emerald-900 dark:text-emerald-400",
     bgHover: "hover:border-emerald-500/30 hover:bg-emerald-500/10",
-    activeBg: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-2xs",
-    border: "border-emerald-500/30",
-    ring: "ring-emerald-500/25 bg-emerald-500/15 text-emerald-400 dark:ring-emerald-500/30",
+    activeBg: "bg-emerald-100/80 dark:bg-emerald-500/15 text-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 shadow-2xs font-bold",
+    border: "border-emerald-200/90 dark:border-emerald-500/30",
+    ring: "ring-emerald-500/25 bg-emerald-100/70 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-400",
     focusBorder: "focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30",
-    gradientLine: "via-emerald-400/40",
-    btn: "bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs",
-    beamFrom: "#10b981",
-    beamTo: "#34d399",
-    badgeBg: "bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border-emerald-500/30",
+    gradientLine: "via-emerald-500/40 dark:via-emerald-400/40",
+    btn: "bg-emerald-700 text-white hover:bg-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-xs",
+    beamFrom: "#047857",
+    beamTo: "#059669",
+    badgeBg: "bg-emerald-100/70 text-emerald-900 border-emerald-300/80 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30",
     specularRim: "via-emerald-500/40 dark:via-emerald-400/30",
     ambientGlow: "bg-emerald-500/10 dark:bg-emerald-500/15",
-    rule: "from-emerald-500 to-emerald-500/20",
+    rule: "from-emerald-600 to-emerald-600/20 dark:from-emerald-500 dark:to-emerald-500/20",
   },
   amber: {
-    text: "text-amber-500 dark:text-amber-400",
+    text: "text-amber-900 dark:text-amber-400",
     bgHover: "hover:border-amber-500/30 hover:bg-amber-500/10",
-    activeBg: "bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-2xs",
-    border: "border-amber-500/30",
-    ring: "ring-amber-500/25 bg-amber-500/15 text-amber-400 dark:ring-amber-500/30",
+    activeBg: "bg-amber-100/80 dark:bg-amber-500/15 text-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30 shadow-2xs font-bold",
+    border: "border-amber-200/90 dark:border-amber-500/30",
+    ring: "ring-amber-500/25 bg-amber-100/70 text-amber-900 dark:bg-amber-500/15 dark:text-amber-400",
     focusBorder: "focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30",
-    gradientLine: "via-amber-400/40",
-    btn: "bg-amber-600 text-white hover:bg-amber-500 shadow-xs",
-    beamFrom: "#f59e0b",
-    beamTo: "#fbbf24",
-    badgeBg: "bg-amber-500/15 text-amber-500 dark:text-amber-400 border-amber-500/30",
+    gradientLine: "via-amber-500/40 dark:via-amber-400/40",
+    btn: "bg-amber-700 text-white hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-500 shadow-xs",
+    beamFrom: "#b45309",
+    beamTo: "#d97706",
+    badgeBg: "bg-amber-100/70 text-amber-900 border-amber-300/80 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30",
     specularRim: "via-amber-500/40 dark:via-amber-400/30",
     ambientGlow: "bg-amber-500/10 dark:bg-amber-500/15",
-    rule: "from-amber-500 to-amber-500/20",
+    rule: "from-amber-600 to-amber-600/20 dark:from-amber-500 dark:to-amber-500/20",
   },
   red: {
-    text: "text-rose-500 dark:text-rose-400",
+    text: "text-rose-900 dark:text-rose-400",
     bgHover: "hover:border-rose-500/30 hover:bg-rose-500/10",
-    activeBg: "bg-rose-500/15 text-rose-300 border border-rose-500/30 shadow-2xs",
-    border: "border-rose-500/30",
-    ring: "ring-rose-500/25 bg-rose-500/15 text-rose-400 dark:ring-rose-500/30",
+    activeBg: "bg-rose-100/80 dark:bg-rose-500/15 text-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30 shadow-2xs font-bold",
+    border: "border-rose-200/90 dark:border-rose-500/30",
+    ring: "ring-rose-500/25 bg-rose-100/70 text-rose-900 dark:bg-rose-500/15 dark:text-rose-400",
     focusBorder: "focus:border-rose-500/60 focus:ring-1 focus:ring-rose-500/30",
-    gradientLine: "via-rose-400/40",
-    btn: "bg-rose-600 text-white hover:bg-rose-500 shadow-xs",
-    beamFrom: "#f43f5e",
-    beamTo: "#fb7185",
-    badgeBg: "bg-rose-500/15 text-rose-500 dark:text-rose-400 border-rose-500/30",
+    gradientLine: "via-rose-500/40 dark:via-rose-400/40",
+    btn: "bg-rose-700 text-white hover:bg-rose-600 dark:bg-rose-600 dark:hover:bg-rose-500 shadow-xs",
+    beamFrom: "#be123c",
+    beamTo: "#e11d48",
+    badgeBg: "bg-rose-100/70 text-rose-900 border-rose-300/80 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/30",
     specularRim: "via-rose-500/40 dark:via-rose-400/30",
     ambientGlow: "bg-rose-500/10 dark:bg-rose-500/15",
-    rule: "from-rose-500 to-rose-500/20",
+    rule: "from-rose-600 to-rose-600/20 dark:from-rose-500 dark:to-rose-500/20",
   },
   indigo: {
-    text: "text-indigo-500 dark:text-indigo-400",
+    text: "text-indigo-900 dark:text-indigo-400",
     bgHover: "hover:border-indigo-500/30 hover:bg-indigo-500/10",
-    activeBg: "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shadow-2xs",
-    border: "border-indigo-500/30",
-    ring: "ring-indigo-500/25 bg-indigo-500/15 text-indigo-400 dark:ring-indigo-500/30",
+    activeBg: "bg-indigo-100/80 dark:bg-indigo-500/15 text-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-500/30 shadow-2xs font-bold",
+    border: "border-indigo-200/90 dark:border-indigo-500/30",
+    ring: "ring-indigo-500/25 bg-indigo-100/70 text-indigo-900 dark:bg-indigo-500/15 dark:text-indigo-400",
     focusBorder: "focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30",
-    gradientLine: "via-indigo-400/40",
-    btn: "bg-indigo-600 text-white hover:bg-indigo-500 shadow-xs",
-    beamFrom: "#6366f1",
-    beamTo: "#818cf8",
-    badgeBg: "bg-indigo-500/15 text-indigo-500 dark:text-indigo-400 border-indigo-500/30",
+    gradientLine: "via-indigo-500/40 dark:via-indigo-400/40",
+    btn: "bg-indigo-700 text-white hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500 shadow-xs",
+    beamFrom: "#4338ca",
+    beamTo: "#4f46e5",
+    badgeBg: "bg-indigo-100/70 text-indigo-900 border-indigo-300/80 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/30",
     specularRim: "via-indigo-500/40 dark:via-indigo-400/30",
     ambientGlow: "bg-indigo-500/10 dark:bg-indigo-500/15",
-    rule: "from-indigo-500 to-indigo-500/20",
+    rule: "from-indigo-600 to-indigo-600/20 dark:from-indigo-500 dark:to-indigo-500/20",
   },
   purple: {
-    text: "text-purple-500 dark:text-purple-400",
+    text: "text-purple-900 dark:text-purple-400",
     bgHover: "hover:border-purple-500/30 hover:bg-purple-500/10",
-    activeBg: "bg-purple-500/15 text-purple-300 border border-purple-500/30 shadow-2xs",
-    border: "border-purple-500/30",
-    ring: "ring-purple-500/25 bg-purple-500/15 text-purple-400 dark:ring-purple-500/30",
+    activeBg: "bg-purple-100/80 dark:bg-purple-500/15 text-purple-950 dark:text-purple-300 border border-purple-300 dark:border-purple-500/30 shadow-2xs font-bold",
+    border: "border-purple-200/90 dark:border-purple-500/30",
+    ring: "ring-purple-500/25 bg-purple-100/70 text-purple-900 dark:bg-purple-500/15 dark:text-purple-400",
     focusBorder: "focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/30",
-    gradientLine: "via-purple-400/40",
-    btn: "bg-purple-600 text-white hover:bg-purple-500 shadow-xs",
-    beamFrom: "#a855f7",
-    beamTo: "#c084fc",
-    badgeBg: "bg-purple-500/15 text-purple-500 dark:text-purple-400 border-purple-500/30",
+    gradientLine: "via-purple-500/40 dark:via-purple-400/40",
+    btn: "bg-purple-700 text-white hover:bg-purple-600 dark:bg-purple-600 dark:hover:bg-purple-500 shadow-xs",
+    beamFrom: "#7e22ce",
+    beamTo: "#9333ea",
+    badgeBg: "bg-purple-100/70 text-purple-900 border-purple-300/80 dark:bg-purple-500/15 dark:text-purple-400 dark:border-purple-500/30",
     specularRim: "via-purple-500/40 dark:via-purple-400/30",
     ambientGlow: "bg-purple-500/10 dark:bg-purple-500/15",
-    rule: "from-purple-500 to-purple-500/20",
+    rule: "from-purple-600 to-purple-600/20 dark:from-purple-500 dark:to-purple-500/20",
   },
 };
 
@@ -209,7 +209,7 @@ export function ArticleSection({
   return (
     <section id={id} className={cn("scroll-mt-24 space-y-6 pt-2", className)}>
       {/* Editorial Chapter Header Box with Precision Running Border Beam */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-gradient-to-br from-card/85 via-card/45 to-background/90 p-5 sm:p-7 shadow-xs backdrop-blur-2xl transition-all">
+      <div className="relative overflow-hidden rounded-2xl border border-border/80 dark:border-border/50 bg-card/95 dark:bg-gradient-to-br dark:from-card/85 dark:via-card/45 dark:to-background/90 p-5 sm:p-7 shadow-xs dark:shadow-none backdrop-blur-2xl transition-all">
         {/* Precision Running Border Beam (Traces exact border outline) */}
         <BorderBeam
           duration={6}
@@ -230,7 +230,7 @@ export function ArticleSection({
               </span>
             )}
             {badge && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-muted-foreground/80 dark:text-muted-foreground/70">
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-muted-foreground/90 dark:text-muted-foreground/70">
                 {!displaySectionBadge && Icon && <Icon className="size-3.5 shrink-0" />}
                 {displaySectionBadge && <span className="text-border/80">•</span>}
                 <span>{badge}</span>
@@ -271,13 +271,13 @@ export function ArticleCard({
   variant?: "default" | "blue" | "emerald" | "amber" | "indigo" | "purple" | "red";
 }) {
   const variantStyles = {
-    default: "border-border/60 dark:border-white/10 bg-card/60 dark:bg-zinc-950/70",
-    blue: "border-blue-500/30 bg-blue-500/[0.06] shadow-[0_0_30px_rgba(59,130,246,0.06)]",
-    emerald: "border-emerald-500/30 bg-emerald-500/[0.06] shadow-[0_0_30px_rgba(16,185,129,0.06)]",
-    amber: "border-amber-500/30 bg-amber-500/[0.06] shadow-[0_0_30px_rgba(245,158,11,0.06)]",
-    indigo: "border-indigo-500/30 bg-indigo-500/[0.06] shadow-[0_0_30px_rgba(99,102,241,0.06)]",
-    purple: "border-purple-500/30 bg-purple-500/[0.06] shadow-[0_0_30px_rgba(168,85,247,0.06)]",
-    red: "border-red-500/30 bg-red-500/[0.06] shadow-[0_0_30px_rgba(239,68,68,0.06)]",
+    default: "border-border/80 dark:border-white/10 bg-card/90 dark:bg-zinc-950/70 shadow-2xs",
+    blue: "border-blue-200/90 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-500/[0.08] shadow-[0_0_30px_rgba(59,130,246,0.04)] dark:shadow-[0_0_30px_rgba(59,130,246,0.06)]",
+    emerald: "border-emerald-200/90 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/[0.08] shadow-[0_0_30px_rgba(16,185,129,0.04)] dark:shadow-[0_0_30px_rgba(16,185,129,0.06)]",
+    amber: "border-amber-200/90 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-500/[0.08] shadow-[0_0_30px_rgba(245,158,11,0.04)] dark:shadow-[0_0_30px_rgba(245,158,11,0.06)]",
+    indigo: "border-indigo-200/90 dark:border-indigo-500/30 bg-indigo-50/60 dark:bg-indigo-500/[0.08] shadow-[0_0_30px_rgba(99,102,241,0.04)] dark:shadow-[0_0_30px_rgba(99,102,241,0.06)]",
+    purple: "border-purple-200/90 dark:border-purple-500/30 bg-purple-50/60 dark:bg-purple-500/[0.08] shadow-[0_0_30px_rgba(168,85,247,0.04)] dark:shadow-[0_0_30px_rgba(168,85,247,0.06)]",
+    red: "border-rose-200/90 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-500/[0.08] shadow-[0_0_30px_rgba(239,68,68,0.04)] dark:shadow-[0_0_30px_rgba(239,68,68,0.06)]",
   };
 
   return (
@@ -323,21 +323,21 @@ export function ArticleCallout({
   className?: string;
 }) {
   const variants = {
-    info: "border-blue-500/30 bg-blue-500/[0.07] text-foreground/90",
-    warning: "border-amber-500/30 bg-amber-500/[0.07] text-foreground/90",
-    success: "border-emerald-500/30 bg-emerald-500/[0.07] text-foreground/90",
-    danger: "border-red-500/30 bg-red-500/[0.07] text-foreground/90",
-    purple: "border-indigo-500/30 bg-indigo-500/[0.07] text-foreground/90",
-    neutral: "border-border/60 dark:border-white/10 bg-card/50 dark:bg-zinc-950/60 text-foreground/90",
+    info: "border-blue-200/90 bg-blue-50/60 text-foreground dark:border-blue-500/30 dark:bg-blue-500/[0.07]",
+    warning: "border-amber-200/90 bg-amber-50/60 text-foreground dark:border-amber-500/30 dark:bg-amber-500/[0.07]",
+    success: "border-emerald-200/90 bg-emerald-50/60 text-foreground dark:border-emerald-500/30 dark:bg-emerald-500/[0.07]",
+    danger: "border-rose-200/90 bg-rose-50/60 text-foreground dark:border-red-500/30 dark:bg-red-500/[0.07]",
+    purple: "border-purple-200/90 bg-purple-50/60 text-foreground dark:border-indigo-500/30 dark:bg-indigo-500/[0.07]",
+    neutral: "border-border/80 dark:border-white/10 bg-card/90 dark:bg-zinc-950/60 text-foreground",
   };
 
   const titleColors = {
-    info: "text-blue-500 dark:text-blue-400",
-    warning: "text-amber-500 dark:text-amber-400",
-    success: "text-emerald-500 dark:text-emerald-400",
-    danger: "text-red-500 dark:text-red-400",
-    purple: "text-indigo-500 dark:text-indigo-400",
-    neutral: "text-foreground",
+    info: "text-blue-900 dark:text-blue-400 font-bold",
+    warning: "text-amber-900 dark:text-amber-400 font-bold",
+    success: "text-emerald-900 dark:text-emerald-400 font-bold",
+    danger: "text-rose-900 dark:text-rose-400 font-bold",
+    purple: "text-purple-900 dark:text-purple-400 font-bold",
+    neutral: "text-foreground font-bold",
   };
 
   return (
@@ -351,7 +351,7 @@ export function ArticleCallout({
       {/* Specular Liquid Glass Top Rim Light */}
       <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 dark:via-white/20 to-transparent pointer-events-none" />
       {title && (
-        <div className={cn("flex items-center gap-2 text-xs sm:text-sm font-bold", titleColors[variant])}>
+        <div className={cn("flex items-center gap-2 text-xs sm:text-sm", titleColors[variant])}>
           {Icon && <Icon className="size-4 shrink-0" />}
           <span>{title}</span>
         </div>
@@ -375,13 +375,13 @@ export function ArticlePillarCard({
   className?: string;
 }) {
   const badgeStyles = {
-    blue: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-    indigo: "bg-indigo-500/15 text-indigo-400 border-indigo-500/30",
-    emerald: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-    amber: "bg-amber-500/15 text-amber-400 border-amber-500/30",
-    red: "bg-rose-500/15 text-rose-400 border-rose-500/30",
-    slate: "bg-slate-500/15 text-slate-300 border-slate-500/30",
-    purple: "bg-purple-500/15 text-purple-400 border-purple-500/30",
+    blue: "bg-blue-100/70 text-blue-900 border-blue-300/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/30",
+    indigo: "bg-indigo-100/70 text-indigo-900 border-indigo-300/80 dark:bg-indigo-500/15 dark:text-indigo-400 dark:border-indigo-500/30",
+    emerald: "bg-emerald-100/70 text-emerald-900 border-emerald-300/80 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/30",
+    amber: "bg-amber-100/70 text-amber-900 border-amber-300/80 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/30",
+    red: "bg-rose-100/70 text-rose-900 border-rose-300/80 dark:bg-rose-500/15 dark:text-rose-400 dark:border-rose-500/30",
+    slate: "bg-slate-100 text-slate-800 border-slate-300/80 dark:bg-slate-500/15 dark:text-slate-300 dark:border-slate-500/30",
+    purple: "bg-purple-100/70 text-purple-900 border-purple-300/80 dark:bg-purple-500/15 dark:text-purple-400 dark:border-purple-500/30",
   };
 
   return (
@@ -413,8 +413,8 @@ export function ArticleQuote({
   return (
     <ArticleCallout variant="warning" className={cn("space-y-2.5", className)}>
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-amber-500 dark:text-amber-400 font-bold text-xs sm:text-sm">
-          <QuoteIcon className="size-4 text-amber-500 dark:text-amber-400" />
+        <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-400 font-bold text-xs sm:text-sm">
+          <QuoteIcon className="size-4 text-amber-800 dark:text-amber-400" />
           <span>{context || "Trích dẫn"}</span>
         </div>
         {onCopy && (
@@ -429,7 +429,7 @@ export function ArticleQuote({
           </Button>
         )}
       </div>
-      <blockquote className="text-xs sm:text-sm italic text-foreground/90 border-l-2 border-amber-500 pl-3 py-0.5 leading-relaxed">
+      <blockquote className="text-xs sm:text-sm italic text-foreground/90 border-l-2 border-amber-600 dark:border-amber-500 pl-3 py-0.5 leading-relaxed">
         {quote}
       </blockquote>
     </ArticleCallout>

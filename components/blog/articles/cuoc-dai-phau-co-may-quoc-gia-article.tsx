@@ -109,28 +109,28 @@ const BROKEN_ENGINES = [
     title: "1. FDI Nhân Công Giá Rẻ",
     status: "Đã đến hồi kết",
     desc: "Cuộc chơi nhân công giá rẻ mạt đã cạn kiệt. FDI chuyển hướng sang các quốc gia có độ an toàn chuỗi cung ứng hoặc công nghệ cao hơn, trong khi năng suất lao động nội địa không bắt kịp.",
-    impactColor: "text-rose-400 border-rose-500/30 bg-rose-950/20",
+    impactColor: "text-rose-700 border-rose-200 bg-rose-50/80 dark:text-rose-400 dark:border-rose-500/30 dark:bg-rose-950/20",
   },
   {
     id: "export",
     title: "2. Xuất Khẩu Thô & Gậy Thuế Quan Trump",
     status: "Rủi ro sụp đổ trong một đêm",
     desc: "Kinh tế dựa vào thặng dư thương mại với Mỹ đối mặt với áp lực thuế quan trừng phạt từ chính quyền Trump (2025-2028), bị ép phải chọn phe và tách rời chuỗi cung ứng khỏi Trung Quốc.",
-    impactColor: "text-amber-400 border-amber-500/30 bg-amber-950/20",
+    impactColor: "text-amber-800 border-amber-200 bg-amber-50/80 dark:text-amber-400 dark:border-amber-500/30 dark:bg-amber-950/20",
   },
   {
     id: "remittance",
     title: "3. Kiều Hối Đang Chậm Lại",
     status: "Liên kết thế hệ phai nhạt",
     desc: "Khủng hoảng toàn cầu khiến dòng kiều hối giảm tốc. Thế hệ F2, F3 người Việt sinh ra ở hải ngoại không còn gắn kết máu thịt hay gửi tiền về như thế hệ cha mẹ vượt biên trước đây.",
-    impactColor: "text-blue-400 border-blue-500/30 bg-blue-950/20",
+    impactColor: "text-blue-700 border-blue-200 bg-blue-50/80 dark:text-blue-400 dark:border-blue-500/30 dark:bg-blue-950/20",
   },
   {
     id: "real-estate",
     title: "4. Bơm Tín Dụng Điên Cuồng Vào BĐS",
     status: "Quả bom nợ chực chờ nổ",
     desc: "Thị trường đóng băng sau các đại án Tân Hoàng Minh, SCB, Vạn Thịnh Phát. Hàng trăm nghìn tỷ trái phiếu doanh nghiệp rác lãi suất 20-30% biến thành nợ treo đe dọa hệ thống ngân hàng.",
-    impactColor: "text-purple-400 border-purple-500/30 bg-purple-950/20",
+    impactColor: "text-purple-700 border-purple-200 bg-purple-50/80 dark:text-purple-400 dark:border-purple-500/30 dark:bg-purple-950/20",
   },
 ];
 
@@ -215,19 +215,19 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-950/40 via-card/80 to-card/90 p-5 sm:p-7 shadow-md backdrop-blur-xl"
+          className="relative overflow-hidden rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-card to-amber-50/40 dark:border-amber-500/30 dark:from-amber-950/40 dark:via-card/80 dark:to-card/90 p-5 sm:p-7 shadow-xs dark:shadow-md backdrop-blur-xl"
         >
-          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-amber-500/10 pointer-events-none" />
+          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-amber-500/10 dark:text-amber-400/10 pointer-events-none" />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-amber-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse text-amber-400" />
+            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-amber-800 dark:text-amber-400 uppercase">
+              <SparklesIcon className="size-4 animate-pulse text-amber-600 dark:text-amber-400" />
               Khảo Luận Đại Phẫu Thể Chế 1.7.2025
             </div>
             <Link
               href="https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400 hover:text-amber-300 transition-colors underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 hover:text-amber-950 dark:text-amber-400 dark:hover:text-amber-300 transition-colors underline-offset-4 hover:underline"
             >
               <ExternalLinkIcon className="size-3" />
               Bài viết gốc trên VietTalk Substack
@@ -238,8 +238,8 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
             “Muốn biết chuyện gì đã, đang và sẽ xảy ra trong ít nhất là 5–10 năm tới với chính đất nước không? Vậy thì đừng bỏ qua bài viết này, mày sẽ hối hận nếu lướt qua đấy. Ngày 1.7.2025 là ngày 'Phép Vua' chính thức kết liễu 'Lệ Làng' sau một ngàn năm vật lộn.”
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-amber-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-amber-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
+          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-amber-200 dark:border-amber-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
+            <span className="font-semibold text-amber-800 dark:text-amber-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
             <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 2 Tháng 7, 2025</span>
           </div>
         </motion.div>
@@ -258,7 +258,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 my-3">
               <ArticleCard variant="amber" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-amber-400">1. Tinh gọn hay Trừ khử?</div>
+                <div className="text-xs font-mono font-bold text-amber-900 dark:text-amber-400">1. Tinh gọn hay Trừ khử?</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Đây là một cuộc &ldquo;tinh gọn bộ máy&rdquo; thông thường, hay là đòn ân huệ cuối cùng mà <strong>&ldquo;phép vua&rdquo;</strong> ban cho <strong>&ldquo;lệ làng&rdquo;</strong> sau ngàn năm cát cứ?
                 </p>
@@ -359,24 +359,24 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
             </ArticleParagraph>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 my-4">
-              <div className="rounded-xl border border-blue-500/30 bg-blue-950/20 p-4 space-y-2">
-                <div className="text-xs font-mono font-bold text-blue-400">🇩🇰 Đan Mạch (2007)</div>
+              <div className="rounded-xl border border-blue-200/90 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/20 p-4 space-y-2">
+                <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-400">🇩🇰 Đan Mạch (2007)</div>
                 <div className="text-xs font-bold text-foreground">Cải cách Kommunalreformen</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Xóa bỏ 13 hạt, giảm đô thị từ 271 xuống 98 theo nguyên lý &ldquo;kinh tế quy mô&rdquo; (economies of scale) để cung cấp dịch vụ công hiệu quả hơn.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 space-y-2">
-                <div className="text-xs font-mono font-bold text-amber-400">🇯🇵 Nhật Bản (1999-2010)</div>
+              <div className="rounded-xl border border-amber-200/90 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 p-4 space-y-2">
+                <div className="text-xs font-mono font-bold text-amber-800 dark:text-amber-400">🇯🇵 Nhật Bản (1999-2010)</div>
                 <div className="text-xs font-bold text-foreground">Sáp nhập Thời kỳ Bình Thành (Heisei)</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Giảm từ 3.232 xuống 1.727 đô thị do già hóa dân số và khủng hoảng ngân sách địa phương, nhưng trải qua hơn 10 năm tham vấn dân chủ rộng rãi.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-4 space-y-2">
-                <div className="text-xs font-mono font-bold text-rose-400">🇬🇷 Hy Lạp (2011)</div>
+              <div className="rounded-xl border border-rose-200/90 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/20 p-4 space-y-2">
+                <div className="text-xs font-mono font-bold text-rose-700 dark:text-rose-400">🇬🇷 Hy Lạp (2011)</div>
                 <div className="text-xs font-bold text-foreground">Chương trình Kallikratis</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Cắt giảm tàn bạo từ 1.034 xuống 325 đô thị sau khủng hoảng nợ công kinh hoàng. Áp đặt từ trên xuống để cứu vãn nền tài chính kiệt quệ — gần giống Việt Nam nhất.
@@ -409,10 +409,10 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
             </ArticleParagraph>
 
             {/* Interactive 4 Stages Component */}
-            <div className="my-6 rounded-2xl border border-amber-500/30 bg-card/80 p-4 sm:p-6 space-y-4 shadow-sm">
+            <div className="my-6 rounded-2xl border border-border/80 dark:border-amber-500/30 bg-card p-4 sm:p-6 space-y-4 shadow-2xs">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="text-xs font-mono font-bold text-amber-400 uppercase flex items-center gap-2">
-                  <HistoryIcon className="size-4" /> Tiến Trình 4 Giai Đoạn Chuẩn Bị
+                <div className="text-xs font-mono font-bold text-amber-900 dark:text-amber-400 uppercase flex items-center gap-2">
+                  <HistoryIcon className="size-4 text-amber-800 dark:text-amber-400" /> Tiến Trình 4 Giai Đoạn Chuẩn Bị
                 </div>
                 <span className="text-[11px] text-muted-foreground font-mono">Bấm từng giai đoạn để xem chi tiết</span>
               </div>
@@ -425,11 +425,11 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                     className={cn(
                       "p-3 rounded-xl border text-left transition-all cursor-pointer space-y-1",
                       activeStage === idx
-                        ? "border-amber-500 bg-amber-500/20 text-amber-300 shadow-2xs"
-                        : "border-border/70 bg-background/60 hover:bg-accent text-muted-foreground"
+                        ? "border-amber-600 bg-amber-100/80 text-amber-950 dark:border-amber-500 dark:bg-amber-500/20 dark:text-amber-300 shadow-2xs font-bold"
+                        : "border-border/80 bg-background/80 hover:bg-accent text-muted-foreground"
                     )}
                   >
-                    <div className="text-[10px] font-mono font-bold">{stg.time}</div>
+                    <div className={cn("text-[10px] font-mono", activeStage === idx ? "text-amber-900 dark:text-amber-400 font-bold" : "text-muted-foreground")}>{stg.time}</div>
                     <div className="text-xs font-bold text-foreground truncate">{stg.stage}</div>
                   </button>
                 ))}
@@ -442,20 +442,20 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.2 }}
-                  className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 sm:p-5 space-y-3"
+                  className="rounded-xl border border-stone-200 dark:border-amber-500/30 bg-stone-50/60 dark:bg-amber-950/20 p-4 sm:p-5 space-y-3 shadow-2xs"
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="text-sm font-bold text-amber-400">
+                    <div className="text-sm font-bold text-amber-950 dark:text-amber-400">
                       {PREPARATION_STAGES[activeStage].stage}: {PREPARATION_STAGES[activeStage].name}
                     </div>
-                    <Badge variant="outline" className="font-mono text-xs text-amber-300 border-amber-500/40">
+                    <Badge variant="outline" className="font-mono text-xs text-amber-900 border-amber-300 bg-amber-100/50 dark:text-amber-300 dark:border-amber-500/40 dark:bg-transparent">
                       {PREPARATION_STAGES[activeStage].time}
                     </Badge>
                   </div>
                   <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed">
                     {PREPARATION_STAGES[activeStage].action}
                   </p>
-                  <div className="text-xs font-mono text-amber-300/80 pt-2 border-t border-amber-500/20">
+                  <div className="text-xs font-mono text-amber-900 dark:text-amber-300/90 pt-2 border-t border-border/60 dark:border-amber-500/20">
                     🎯 Ý nghĩa chiến lược: {PREPARATION_STAGES[activeStage].significance}
                   </div>
                 </motion.div>
@@ -542,16 +542,16 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               {THREE_OBJECTIVES.map((obj) => (
                 <div
                   key={obj.num}
-                  className="rounded-2xl border border-amber-500/20 bg-card/90 p-4 sm:p-5 space-y-2 shadow-xs"
+                  className="rounded-2xl border border-border/80 dark:border-amber-500/20 bg-card p-4 sm:p-5 space-y-2 shadow-2xs"
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="size-6 rounded-lg bg-amber-500/20 text-amber-400 font-mono font-bold text-xs flex items-center justify-center border border-amber-500/30">
+                      <span className="size-6 rounded-lg bg-amber-100 text-amber-900 font-mono font-bold text-xs flex items-center justify-center border border-amber-300 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30">
                         {obj.num}
                       </span>
                       <div className="text-sm font-bold text-foreground">{obj.title}</div>
                     </div>
-                    <Badge variant="outline" className="text-[10px] font-mono text-amber-400 border-amber-500/30">
+                    <Badge variant="outline" className="text-[10px] font-mono text-amber-900 border-amber-300 dark:text-amber-400 dark:border-amber-500/30">
                       {obj.tag}
                     </Badge>
                   </div>
@@ -654,21 +654,21 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 my-3">
               <ArticleCard variant="red" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-rose-400">1. Đầu Não Tỉnh Bị Quá Tải</div>
+                <div className="text-xs font-mono font-bold text-rose-900 dark:text-rose-400">1. Đầu Não Tỉnh Bị Quá Tải</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Thay vì quản lý 10-15 huyện, Tỉnh phải xử lý chỉ đạo trực tiếp cho hàng trăm xã. Một quyết định sai lầm từ đỉnh sẽ gây tàn phá trên quy mô rộng lớn với tốc độ ánh sáng.
                 </p>
               </ArticleCard>
 
               <ArticleCard variant="amber" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-amber-400">2. Cấp Xã Bị 'Ngộp Thở'</div>
+                <div className="text-xs font-mono font-bold text-amber-900 dark:text-amber-400">2. Cấp Xã Bị 'Ngộp Thở'</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Cán bộ xã trở thành tấm lá chắn chịu trận trực tiếp: Vừa nhận lệnh dồn dập từ Tỉnh, vừa hứng trọn mọi cơn giận dữ của dân chúng khi bị thu hồi đất đai.
                 </p>
               </ArticleCard>
 
               <ArticleCard variant="purple" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-purple-400">3. Hiệu Ứng Sụp Đổ Domino</div>
+                <div className="text-xs font-mono font-bold text-purple-900 dark:text-purple-400">3. Hiệu Ứng Sụp Đổ Domino</div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Không còn vùng đệm cấp Huyện, một đốm lửa phản kháng đất đai ở xã sẽ bắn thẳng lên Tỉnh. Nếu xử lý sai, bất mãn sẽ bùng nổ thành khủng hoảng liên tỉnh ngay lập tức.
                 </p>
@@ -713,9 +713,9 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
 
             {/* Community Polls */}
             <div className="my-6 space-y-4">
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 sm:p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-amber-400 uppercase">
-                  <VoteIcon className="size-4" /> Thăm dò 1: Động Lực Cốt Lõi Của Đại Phẫu 1.7.2025
+              <div className="rounded-2xl border border-amber-200/90 bg-amber-50/60 dark:border-amber-500/30 dark:bg-amber-950/20 p-4 sm:p-5 space-y-3 shadow-2xs">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-amber-900 dark:text-amber-400 uppercase">
+                  <VoteIcon className="size-4 text-amber-800 dark:text-amber-400" /> Thăm dò 1: Động Lực Cốt Lõi Của Đại Phẫu 1.7.2025
                 </div>
                 <h4 className="text-xs sm:text-sm font-bold text-foreground">
                   Theo bạn, nguyên nhân căn cốt nhất thúc đẩy cuộc sáp nhập hành chính chưa từng có này là gì?
@@ -738,8 +738,8 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                         className={cn(
                           "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
                           isSelected
-                            ? "border-amber-500 bg-amber-500/20 font-bold text-foreground"
-                            : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
+                            ? "border-amber-600 bg-amber-100/80 font-bold text-amber-950 dark:border-amber-500 dark:bg-amber-500/20 dark:text-foreground"
+                            : "border-border/80 bg-background/80 hover:bg-accent text-foreground/90"
                         )}
                       >
                         {poll1Vote !== null && (

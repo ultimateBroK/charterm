@@ -188,24 +188,24 @@ export function BiKichTanTheGioiArticle() {
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-950/30 via-card/70 to-card/90 p-4 sm:p-6 shadow-sm"
+          className="relative overflow-hidden rounded-2xl border border-amber-200/90 bg-gradient-to-br from-amber-50/90 via-card to-amber-50/40 dark:border-amber-500/30 dark:from-amber-950/30 dark:via-card/70 dark:to-card/90 p-4 sm:p-6 shadow-xs dark:shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-amber-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse" />
+            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-amber-800 dark:text-amber-400 uppercase">
+              <SparklesIcon className="size-4 animate-pulse text-amber-600 dark:text-amber-400" />
               Khảo Cứu Địa Chính Trị Toàn Cầu & Thảm Kịch Venezuela
             </div>
             <Link
               href="https://viettalk.substack.com/p/bi-kich-tan-the-gioi"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-amber-950 dark:text-muted-foreground dark:hover:text-foreground transition-colors"
             >
               <span>Substack Gốc</span>
               <ExternalLinkIcon className="size-3" />
             </Link>
           </div>
-          <p className="mt-3 text-sm sm:text-base italic text-amber-200/90 font-serif">
+          <p className="mt-3 text-sm sm:text-base italic text-foreground font-serif leading-relaxed">
             &quot;Lịch sử luôn lặp lại, lần đầu là bi kịch, lần thứ hai là trò hề — Từ sai số 25% của Columbus đến ảo ảnh dầu mỏ XHCN của Hugo Chávez.&quot;
           </p>
         </motion.div>
@@ -235,9 +235,9 @@ export function BiKichTanTheGioiArticle() {
         {/* ------------------------------------------------------------------ */}
         <div className="my-10 grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Poll 1 */}
-          <div className="rounded-2xl border border-border/40 bg-card/40 p-6 shadow-xl backdrop-blur-md">
+          <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs">
             <div className="mb-4 flex items-center gap-2">
-              <VoteIcon className="h-5 w-5 text-amber-400" />
+              <VoteIcon className="h-5 w-5 text-amber-800 dark:text-amber-400" />
               <h4 className="font-bold text-foreground">Khảo sát 1: Đâu là nguyên nhân cốt lõi khiến Venezuela sụp đổ?</h4>
             </div>
             <div className="space-y-2">
@@ -255,21 +255,21 @@ export function BiKichTanTheGioiArticle() {
                     onClick={() => handleVotePoll1(idx)}
                     disabled={poll1Vote !== null}
                     className={cn(
-                      "relative w-full overflow-hidden rounded-xl border p-3 text-left text-xs transition-all",
+                      "relative w-full overflow-hidden rounded-xl border p-3 text-left text-xs transition-all cursor-pointer",
                       poll1Vote === idx
-                        ? "border-amber-500 bg-amber-500/10 text-amber-300 font-semibold"
-                        : "border-border/40 bg-muted/20 hover:border-border text-muted-foreground"
+                        ? "border-amber-600 bg-amber-100/80 text-amber-950 font-bold dark:border-amber-500 dark:bg-amber-500/15 dark:text-amber-300 shadow-2xs"
+                        : "border-border/80 bg-background/80 hover:bg-accent text-foreground/90"
                     )}
                   >
                     {poll1Vote !== null && (
                       <div
-                        className="absolute inset-0 -z-10 bg-amber-500/10 transition-all duration-500"
+                        className="absolute inset-0 -z-10 bg-amber-200/50 dark:bg-amber-500/10 transition-all duration-500"
                         style={{ width: `${pct}%` }}
                       />
                     )}
                     <div className="flex items-center justify-between">
                       <span>{opt}</span>
-                      {poll1Vote !== null && <span className="font-bold text-amber-400">{pct}% ({poll1Counts[idx]})</span>}
+                      {poll1Vote !== null && <span className="font-bold font-mono text-amber-900 dark:text-amber-400">{pct}% ({poll1Counts[idx]})</span>}
                     </div>
                   </button>
                 );
@@ -278,9 +278,9 @@ export function BiKichTanTheGioiArticle() {
           </div>
 
           {/* Poll 2 */}
-          <div className="rounded-2xl border border-border/40 bg-card/40 p-6 shadow-xl backdrop-blur-md">
+          <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs">
             <div className="mb-4 flex items-center gap-2">
-              <VoteIcon className="h-5 w-5 text-emerald-400" />
+              <VoteIcon className="h-5 w-5 text-emerald-800 dark:text-emerald-400" />
               <h4 className="font-bold text-foreground">Khảo sát 2: Một quốc gia giàu tài nguyên có thể tránh được Lời nguyền?</h4>
             </div>
             <div className="space-y-2">
@@ -297,21 +297,21 @@ export function BiKichTanTheGioiArticle() {
                     onClick={() => handleVotePoll2(idx)}
                     disabled={poll2Vote !== null}
                     className={cn(
-                      "relative w-full overflow-hidden rounded-xl border p-3 text-left text-xs transition-all",
+                      "relative w-full overflow-hidden rounded-xl border p-3 text-left text-xs transition-all cursor-pointer",
                       poll2Vote === idx
-                        ? "border-emerald-500 bg-emerald-500/10 text-emerald-300 font-semibold"
-                        : "border-border/40 bg-muted/20 hover:border-border text-muted-foreground"
+                        ? "border-emerald-600 bg-emerald-100/80 text-emerald-950 font-bold dark:border-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-300 shadow-2xs"
+                        : "border-border/80 bg-background/80 hover:bg-accent text-foreground/90"
                     )}
                   >
                     {poll2Vote !== null && (
                       <div
-                        className="absolute inset-0 -z-10 bg-emerald-500/10 transition-all duration-500"
+                        className="absolute inset-0 -z-10 bg-emerald-200/50 dark:bg-emerald-500/10 transition-all duration-500"
                         style={{ width: `${pct}%` }}
                       />
                     )}
                     <div className="flex items-center justify-between">
                       <span>{opt}</span>
-                      {poll2Vote !== null && <span className="font-bold text-emerald-400">{pct}% ({poll2Counts[idx]})</span>}
+                      {poll2Vote !== null && <span className="font-bold font-mono text-emerald-900 dark:text-emerald-400">{pct}% ({poll2Counts[idx]})</span>}
                     </div>
                   </button>
                 );

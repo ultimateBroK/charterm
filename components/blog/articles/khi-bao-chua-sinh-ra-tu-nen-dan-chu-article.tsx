@@ -101,7 +101,7 @@ const PLATO_REGIMES = [
     motto: "Cai trị bằng Trí tuệ & Triết lý",
     ruler: "Nhà thông thái / Triết gia",
     flaw: "Suy thoái khi thế hệ kế cận đánh mất đạo đức và ham muốn danh vọng.",
-    theme: "border-blue-500/30 bg-blue-950/20 text-blue-400",
+    theme: "border-blue-200 bg-blue-50/80 text-blue-950 dark:border-blue-500/30 dark:bg-blue-950/20 dark:text-blue-400",
   },
   {
     id: "timocracy",
@@ -111,7 +111,7 @@ const PLATO_REGIMES = [
     motto: "Cai trị bằng Quân phiệt & Ý chí",
     ruler: "Giới Tướng lĩnh & Chiến binh",
     flaw: "Lòng danh dự dần biến thành thèm khát của cải vật chất và mở rộng chiếm đóng.",
-    theme: "border-amber-500/30 bg-amber-950/20 text-amber-400",
+    theme: "border-amber-200 bg-amber-50/80 text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/20 dark:text-amber-400",
   },
   {
     id: "oligarchy",
@@ -121,7 +121,7 @@ const PLATO_REGIMES = [
     motto: "Cai trị bằng Tiền tài & Thao túng",
     ruler: "Giới Siêu giàu & Chủ ngân hàng",
     flaw: "Khoét sâu hố ngăn cách giàu nghèo đến cùng cực, bần cùng hóa đám đông lao động.",
-    theme: "border-purple-500/30 bg-purple-950/20 text-purple-400",
+    theme: "border-purple-200 bg-purple-50/80 text-purple-950 dark:border-purple-500/30 dark:bg-purple-950/20 dark:text-purple-400",
   },
   {
     id: "democracy",
@@ -131,7 +131,7 @@ const PLATO_REGIMES = [
     motto: "Cai trị bằng Tự do Tuyệt đối & Hỗn loạn",
     ruler: "Đám đông & Các nhà Hùng biện",
     flaw: "Say xỉn tự do, xóa nhòa kỷ cương, sinh ra vô chính phủ và căm phẫn âm ỉ.",
-    theme: "border-emerald-500/30 bg-emerald-950/20 text-emerald-400",
+    theme: "border-emerald-200 bg-emerald-50/80 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/20 dark:text-emerald-400",
   },
   {
     id: "tyranny",
@@ -141,7 +141,7 @@ const PLATO_REGIMES = [
     motto: "Cai trị bằng Bạo lực & Độc tài Cá nhân",
     ruler: "Kẻ Mị dân (Demagogue)",
     flaw: "Sinh ra trực tiếp từ lòng nền dân chủ suy đồi: nô lệ cho một con sói ăn thịt chính đồng loại.",
-    theme: "border-rose-500/40 bg-rose-950/30 text-rose-400",
+    theme: "border-rose-200 bg-rose-50/80 text-rose-950 dark:border-rose-500/40 dark:bg-rose-950/30 dark:text-rose-400",
   },
 ];
 
@@ -329,19 +329,19 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/40 via-card/80 to-card/90 p-5 sm:p-7 shadow-md backdrop-blur-xl"
+          className="relative overflow-hidden rounded-2xl border border-blue-200/90 bg-gradient-to-br from-blue-50/90 via-card to-blue-50/40 dark:border-blue-500/30 dark:from-blue-950/40 dark:via-card/80 dark:to-card/90 p-5 sm:p-7 shadow-xs dark:shadow-md backdrop-blur-xl"
         >
-          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-blue-500/10 pointer-events-none" />
+          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-blue-500/10 dark:text-blue-400/10 pointer-events-none" />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-blue-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse text-blue-400" />
+            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-blue-700 dark:text-blue-400 uppercase">
+              <SparklesIcon className="size-4 animate-pulse text-blue-600 dark:text-blue-400" />
               Khảo Luận Triết Học Chính Trị • The Republic
             </div>
             <Link
               href="https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition-colors underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 transition-colors underline-offset-4 hover:underline"
             >
               <ExternalLinkIcon className="size-3" />
               Bài viết gốc trên VietTalk Substack
@@ -352,8 +352,8 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
             “Bạo chúa sinh ra từ nền dân chủ: Nước Mỹ đang giãy chết. Đó không phải câu nói của tao mà là lời cảnh báo của Plato cách đây 2400 năm trước trong Book VIII - The Republic. Không ai là nô lệ giỏi hơn kẻ từng mê tự do nhất.”
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-blue-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-blue-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
+          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-blue-200 dark:border-blue-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
+            <span className="font-semibold text-blue-700 dark:text-blue-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
             <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 2 Tháng 7, 2025</span>
           </div>
         </motion.div>
@@ -668,14 +668,14 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                     className="rounded-xl border border-border/70 bg-background/60 p-3.5 sm:p-4 hover:border-blue-500/40 transition-colors space-y-1.5"
                   >
                     <div className="flex items-center justify-between flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-blue-100/70 text-blue-900 border border-blue-300/80 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/30">
                         {item.year}
                       </span>
                       <span className="text-xs font-bold text-foreground">{item.event}</span>
                     </div>
                     <div className="text-xs sm:text-sm font-semibold text-foreground/90">{item.title}</div>
                     <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
-                    <div className="text-[11px] font-mono text-amber-400/90 pt-1 border-t border-border/30">
+                    <div className="text-[11px] font-mono text-amber-900 dark:text-amber-400/90 pt-1 border-t border-border/40">
                       ⚡ Di chứng: {item.impact}
                     </div>
                   </div>
@@ -726,10 +726,10 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
               {EMPIRE_DECAY_SIGNS.map((item) => (
                 <div
                   key={item.num}
-                  className="rounded-2xl border border-blue-500/20 bg-card/90 p-4 sm:p-5 space-y-3 shadow-xs"
+                  className="rounded-2xl border border-border/80 dark:border-blue-500/20 bg-card p-4 sm:p-5 space-y-3 shadow-2xs"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="size-6 rounded-lg bg-blue-500/20 text-blue-400 font-mono font-bold text-xs flex items-center justify-center border border-blue-500/30">
+                    <span className="size-6 rounded-lg bg-blue-100/80 text-blue-950 font-mono font-bold text-xs flex items-center justify-center border border-blue-300 dark:bg-blue-500/20 dark:text-blue-400 dark:border-blue-500/30">
                       {item.num}
                     </span>
                     <div className="text-sm font-bold text-foreground">{item.title}</div>
@@ -738,15 +738,15 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
 
                   <div className="space-y-2 pt-1 border-t border-border/40 text-xs">
                     <div className="text-muted-foreground">
-                      <span className="font-mono text-[10px] font-bold text-amber-400">🏛️ La Mã / Lịch sử: </span>
+                      <span className="font-mono text-[10px] font-bold text-amber-900 dark:text-amber-400">🏛️ La Mã / Lịch sử: </span>
                       {item.rome}
                     </div>
                     <div className="text-muted-foreground">
-                      <span className="font-mono text-[10px] font-bold text-purple-400">📜 Đại Thanh / Ottoman: </span>
+                      <span className="font-mono text-[10px] font-bold text-purple-900 dark:text-purple-400">📜 Đại Thanh / Ottoman: </span>
                       {item.qing}
                     </div>
-                    <div className="text-foreground font-medium bg-blue-500/10 p-2 rounded-lg border border-blue-500/20">
-                      <span className="font-mono text-[10px] font-bold text-blue-400">🇺🇸 Nước Mỹ hôm nay: </span>
+                    <div className="text-foreground font-medium bg-blue-50 dark:bg-blue-500/10 p-2 rounded-lg border border-blue-200 dark:border-blue-500/20">
+                      <span className="font-mono text-[10px] font-bold text-blue-900 dark:text-blue-400">🇺🇸 Nước Mỹ hôm nay: </span>
                       {item.us}
                     </div>
                   </div>
@@ -786,7 +786,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <ArticleCard variant="blue" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-blue-400 flex items-center gap-1.5">
+                <div className="text-xs font-mono font-bold text-blue-900 dark:text-blue-400 flex items-center gap-1.5">
                   <UsersIcon className="size-4" /> 1. Khối Cử Tri Gốc Latinh (Hispanic)
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -795,7 +795,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
               </ArticleCard>
 
               <ArticleCard variant="purple" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-purple-400 flex items-center gap-1.5">
+                <div className="text-xs font-mono font-bold text-purple-900 dark:text-purple-400 flex items-center gap-1.5">
                   <UsersIcon className="size-4" /> 2. Cử Tri Nam Giới Da Màu & Dân Nghèo
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -804,7 +804,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
               </ArticleCard>
 
               <ArticleCard variant="amber" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-amber-400 flex items-center gap-1.5">
+                <div className="text-xs font-mono font-bold text-amber-900 dark:text-amber-400 flex items-center gap-1.5">
                   <BuildingIcon className="size-4" /> 3. Tầng Lớp Lao Động Vành Đai Rỉ Sét (Rust Belt)
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -813,7 +813,7 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
               </ArticleCard>
 
               <ArticleCard variant="red" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-rose-400 flex items-center gap-1.5">
+                <div className="text-xs font-mono font-bold text-rose-900 dark:text-rose-400 flex items-center gap-1.5">
                   <GlobeIcon className="size-4" /> 4. Thành Trì Xanh Đang Phai Màu
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -832,9 +832,9 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
 
             {/* Interactive Community Polls */}
             <div className="my-6 space-y-4">
-              <div className="rounded-2xl border border-blue-500/30 bg-blue-950/20 p-4 sm:p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-400 uppercase">
-                  <VoteIcon className="size-4" /> Thăm dò 1: Bản chất của Khủng hoảng Nước Mỹ
+              <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-3 shadow-2xs">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-900 dark:text-blue-400 uppercase">
+                  <VoteIcon className="size-4 text-blue-800 dark:text-blue-400" /> Thăm dò 1: Bản chất của Khủng hoảng Nước Mỹ
                 </div>
                 <h4 className="text-xs sm:text-sm font-bold text-foreground">
                   Theo bạn, yếu tố nào là nguyên nhân sâu xa nhất đẩy nền dân chủ phương Tây vào chu kỳ suy vong của Plato?
@@ -857,20 +857,20 @@ export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
                         className={cn(
                           "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
                           isSelected
-                            ? "border-blue-500 bg-blue-500/20 font-bold text-foreground"
-                            : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
+                            ? "border-blue-600 bg-blue-100/80 font-bold text-blue-950 dark:border-blue-500 dark:bg-blue-500/20 dark:text-foreground"
+                            : "border-border/80 bg-background/80 hover:bg-accent text-foreground/90"
                         )}
                       >
                         {poll1Vote !== null && (
                           <div
-                            className="absolute inset-y-0 left-0 bg-blue-500/15 transition-all duration-500"
+                            className="absolute inset-y-0 left-0 bg-blue-200/50 dark:bg-blue-500/15 transition-all duration-500"
                             style={{ width: `${pct}%` }}
                           />
                         )}
                         <div className="relative flex items-center justify-between z-10">
                           <span>{opt}</span>
                           {poll1Vote !== null && (
-                            <span className="font-mono text-xs font-bold text-blue-400 shrink-0 ml-2">
+                            <span className="font-mono text-xs font-bold text-blue-900 dark:text-blue-400 shrink-0 ml-2">
                               {pct}% ({poll1Counts[idx].toLocaleString()})
                             </span>
                           )}
