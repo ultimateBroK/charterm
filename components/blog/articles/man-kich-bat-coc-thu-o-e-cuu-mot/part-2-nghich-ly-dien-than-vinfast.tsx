@@ -47,7 +47,6 @@ export function Part2NghichLyDienThanVinfast() {
         subtitle="54% sản lượng điện đến từ nhiệt điện than, bẫy công nghệ lò hơi PC và 2 thế hệ nhà máy điện than Việt Nam"
         badge="An ninh Năng lượng"
         icon={FlameIcon}
-        themeColor="amber"
       >
         <ArticleParagraph>
           Cũng như xăng dầu múc từ dầu mỏ lên, điện không tự dưng mọc ra từ không khí hay niềm tin. Cái gọi là &quot;bảo vệ môi trường&quot; chỉ là chuyển rác thải từ chỗ này sang chỗ khác để trông nó &apos;sạch&apos; hơn, đằng sau cái ổ cắm điện là câu chuyện khác.
@@ -297,7 +296,6 @@ graph TD
         subtitle="Chuỗi cung ứng CATL, Gotion High-Tech, linh kiện Thâm Quyến và đặc quyền chiếm dụng vỉa hè"
         badge="Chuỗi cung ứng & Độc quyền"
         icon={CpuIcon}
-        themeColor="blue"
       >
         <ArticleParagraph>
           Mỗi chiếc xe điện bán ra với danh nghĩa &quot;sản phẩm thuần Việt&quot; thực ra được nuôi sống bằng <strong>trái tim, bộ não và hệ thần kinh của Trung Quốc</strong>:

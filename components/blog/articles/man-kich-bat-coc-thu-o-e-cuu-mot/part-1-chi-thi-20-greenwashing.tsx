@@ -138,7 +138,6 @@ export function Part1ChiThi20Greenwashing() {
         subtitle="Mệnh lệnh tăng trưởng GDP 8% bằng mọi giá và trò tháo xích tín dụng cho bầy chó săn sân sau"
         badge="Chính sách & Tín dụng"
         icon={FileTextIcon}
-        themeColor="amber"
       >
         <ArticleParagraph className="font-semibold text-foreground">
           Phần đầu tiên là mệnh lệnh đặt ra:
@@ -232,7 +231,6 @@ export function Part1ChiThi20Greenwashing() {
         subtitle="Vũ khí kiểm soát nhận thức bằng biệt ngữ chuyên môn và 4 đòn ngụy biện bịt miệng dư luận"
         badge="Ngụy biện Kỹ trị"
         icon={BookOpenIcon}
-        themeColor="purple"
       >
         <ArticleParagraph>
           Khi thằng dân đen nói: <em>&quot;Lũ chúng mày đang bơm tiền!&quot;</em>
@@ -393,7 +391,6 @@ graph TD
         subtitle="Bóc trần 4 nhóm cá mập đứng sau chia chác miếng bánh ngân sách và cơ chế độc quyền thị trường"
         badge="Lợi ích Sân sau"
         icon={BuildingIcon}
-        themeColor="blue"
       >
         <ArticleParagraph>
           Khi không thấy rõ thằng nhóm chính trị hay thế lực xã hội nào đang đứng sau mấy cái đề xuất hay chính sách nào đó, thì mày luôn phải hỏi: <strong>“Ai là đứa được hưởng lợi?” (Lenin, Báo Pravda số 84, ngày 11/4/1913)</strong>. Không quan trọng ai là kẻ trực tiếp đẩy cái chính sách đó ra đâu, bởi trong thời đại này, bất kỳ thằng nào có tiền cũng thuê được luật sư, nhà báo, nghị sĩ, giáo sư, thậm chí cả cha đạo để lên tiếng hộ.
@@ -478,7 +475,6 @@ graph TD
         subtitle="Vũ khí Trái phiếu Xanh ICMA, bẫy xếp hạng tín nhiệm S&P CICERO và Moody's Vigeo Eiris"
         badge="Bẫy Thể chế Toàn cầu"
         icon={GlobeIcon}
-        themeColor="emerald"
       >
         <ArticleParagraph>
           Có một cái mùi &quot;Greenwashing&quot; cực kỳ nồng nặc ở đây khi họ viện cớ đã ký COP26 và đám Seeder chạy bài bênh vực nhằm đạt mục tiêu cắt giảm 30% lượng khí Metan.

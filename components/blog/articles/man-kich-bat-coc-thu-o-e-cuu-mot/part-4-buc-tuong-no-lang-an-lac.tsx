@@ -46,7 +46,6 @@ export function Part4BucTuongNoLangAnLac() {
         subtitle="Phân tích báo cáo tài chính SEC, Fitch Ratings đánh tụt hạng BB- và sự suy sụp dòng tiền Vinhomes"
         badge="Khủng hoảng Tài chính"
         icon={TrendingUpIcon}
-        themeColor="amber"
       >
         <ArticleParagraph>
           Câu trả lời nằm ở <strong>Vinhomes</strong>, con bò sữa của cả tập đoàn. Fitch Ratings nhận định xếp hạng của Vinhomes bị &quot;hạn chế bởi hồ sơ của công ty mẹ Vingroup yếu hơn&quot; và dự báo &quot;việc đốt tiền mặt liên tục tại mảng xe điện VinFast sẽ phần lớn được bù đắp bởi dòng tiền vững chắc của Vinhomes&quot;. Fitch đã đánh tụt trái phiếu xuống hạng <strong>BB- (hạng rác - junk bond)</strong> để cảnh báo rủi ro cực cao.
@@ -184,7 +183,6 @@ graph TD
         subtitle="Câu chuyện về chiếc thuyền nhựa composite của anh Bách và bộ câu hỏi giúp người dân thức tỉnh"
         badge="Thức tỉnh & Tự vệ"
         icon={HistoryIcon}
-        themeColor="emerald"
       >
         <ArticleCard variant="emerald" className="space-y-3">
           <div className="font-bold text-emerald-400 text-base sm:text-lg flex items-center gap-2">

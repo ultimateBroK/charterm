@@ -38,7 +38,6 @@ export function Part3VanhDai1VaXanhSM() {
         subtitle="Biến trung tâm 36 phố phường thành phòng thí nghiệm xã hội cưỡng bức và tước đoạt phương tiện mưu sinh duy nhất"
         badge="Cưỡng chế Đô thị"
         icon={CarIcon}
-        themeColor="red"
       >
         <ArticleParagraph>
           <strong>Vành đai 1</strong> đó không phải là một con đường cao tốc trên trời. Nó là một tuyến đường vành đai lâu đời nhất, chạy xuyên qua những quận lõi, đông đúc và chật chội nhất của Hà Nội: Xã Đàn, Ô Chợ Dừa, Đại Cồ Việt, Trần Khát Chân... Đây chính là trái tim, là trung tâm hành chính, thương mại, và là nơi sinh sống của hàng triệu người.
@@ -151,7 +150,6 @@ graph TD
         subtitle="Mạng lưới camera nhận diện biển số tự động phạt nguội qua VNeID và cơ chế bào tiền tài xế công nghệ"
         badge="Thực thi & Bóc lột"
         icon={ScaleIcon}
-        themeColor="purple"
       >
         <ArticleParagraph>
           Một người thợ xây ở Hà Đông sáng chạy xe máy vào công trình ở Hoàn Kiếm sẽ bị xử lý như thế nào? Bộ máy quyền lực kết hợp hai phương pháp: <strong>bạo lực kiểu cũ và giám sát công nghệ cao</strong>.

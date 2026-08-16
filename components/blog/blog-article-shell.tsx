@@ -167,6 +167,12 @@ interface BlogArticleShellProps {
   children: React.ReactNode;
 }
 
+export const BlogArticleThemeContext = React.createContext<BlogArticleShellTheme>("blue");
+
+export function useBlogArticleTheme() {
+  return React.useContext(BlogArticleThemeContext);
+}
+
 /* ============================================================ */
 /* REUSABLE EDITORIAL TYPOGRAPHY & LIQUID GLASS PRIMITIVES       */
 /* ============================================================ */
@@ -178,7 +184,7 @@ export function ArticleSection({
   title,
   subtitle,
   icon: Icon,
-  themeColor = "amber",
+  themeColor,
   children,
   className,
 }: {
@@ -192,7 +198,9 @@ export function ArticleSection({
   children: React.ReactNode;
   className?: string;
 }) {
-  const theme = THEME_STYLES[themeColor] || THEME_STYLES.amber || THEME_STYLES.blue;
+  const shellTheme = React.useContext(BlogArticleThemeContext);
+  const effectiveThemeColor = themeColor || shellTheme || "blue";
+  const theme = THEME_STYLES[effectiveThemeColor] || THEME_STYLES.blue;
 
   // Smart extract section prefix if in title (e.g. "P1.1: Title", "P2: Title", "1.2: Title")
   let displaySectionBadge = sectionBadge;
@@ -824,9 +832,10 @@ export function BlogArticleShell({
   }, [activeSection, sections]);
 
   return (
-    <div ref={pageRef} className="relative space-y-6 pb-6">
-      {/* 2-Column Grid Layout matching Mirror's Edge & other blogs */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <BlogArticleThemeContext.Provider value={themeColor}>
+      <div ref={pageRef} className="relative space-y-6 pb-6">
+        {/* 2-Column Grid Layout matching Mirror's Edge & other blogs */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Sticky Blog TOC Sidebar (Desktop Only) — lg:col-span-2 */}
         <aside className="hidden lg:block lg:col-span-2 sticky top-4 space-y-2.5">
           <div className="liquid-glass rounded-2xl p-3.5 space-y-3 relative overflow-hidden">
@@ -1103,6 +1112,7 @@ export function BlogArticleShell({
           </div>,
           document.body
         )}
-    </div>
+      </div>
+    </BlogArticleThemeContext.Provider>
   );
 }
