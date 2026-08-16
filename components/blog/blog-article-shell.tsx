@@ -29,6 +29,22 @@ import {
 } from "@/components/ui/popover";
 import { BlogArticleFooter } from "./blog-article-footer";
 import { BorderBeam } from "@/components/ui/border-beam";
+import {
+  generateNumberedSections,
+  cleanSectionTitle,
+  BlogSectionNumberContext,
+  useSectionNumber,
+  type NumberingMode,
+  type SectionNumberMap,
+} from "./blog-autonumber";
+
+export {
+  generateNumberedSections,
+  cleanSectionTitle,
+  BlogSectionNumberContext,
+  useSectionNumber,
+};
+export type { NumberingMode, SectionNumberMap };
 
 export type BlogSectionItem = {
   id: string;
@@ -63,7 +79,7 @@ export const THEME_STYLES: Record<
   blue: {
     text: "text-blue-900 dark:text-blue-400",
     bgHover: "hover:border-blue-500/30 hover:bg-blue-500/10",
-    activeBg: "bg-blue-100/80 dark:bg-blue-500/15 text-blue-950 dark:text-blue-300 border border-blue-300 dark:border-blue-500/30 shadow-2xs font-bold",
+    activeBg: "bg-blue-100/80 dark:bg-blue-500/15 text-blue-950 dark:text-blue-300 border-blue-300 dark:border-blue-500/30 shadow-2xs font-semibold",
     border: "border-blue-200/90 dark:border-blue-500/30",
     ring: "ring-blue-500/25 bg-blue-100/70 text-blue-900 dark:bg-blue-500/15 dark:text-blue-400",
     focusBorder: "focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/30",
@@ -79,7 +95,7 @@ export const THEME_STYLES: Record<
   emerald: {
     text: "text-emerald-900 dark:text-emerald-400",
     bgHover: "hover:border-emerald-500/30 hover:bg-emerald-500/10",
-    activeBg: "bg-emerald-100/80 dark:bg-emerald-500/15 text-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 shadow-2xs font-bold",
+    activeBg: "bg-emerald-100/80 dark:bg-emerald-500/15 text-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/30 shadow-2xs font-semibold",
     border: "border-emerald-200/90 dark:border-emerald-500/30",
     ring: "ring-emerald-500/25 bg-emerald-100/70 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-400",
     focusBorder: "focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30",
@@ -95,7 +111,7 @@ export const THEME_STYLES: Record<
   amber: {
     text: "text-amber-900 dark:text-amber-400",
     bgHover: "hover:border-amber-500/30 hover:bg-amber-500/10",
-    activeBg: "bg-amber-100/80 dark:bg-amber-500/15 text-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30 shadow-2xs font-bold",
+    activeBg: "bg-amber-100/80 dark:bg-amber-500/15 text-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-500/30 shadow-2xs font-semibold",
     border: "border-amber-200/90 dark:border-amber-500/30",
     ring: "ring-amber-500/25 bg-amber-100/70 text-amber-900 dark:bg-amber-500/15 dark:text-amber-400",
     focusBorder: "focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30",
@@ -111,7 +127,7 @@ export const THEME_STYLES: Record<
   red: {
     text: "text-rose-900 dark:text-rose-400",
     bgHover: "hover:border-rose-500/30 hover:bg-rose-500/10",
-    activeBg: "bg-rose-100/80 dark:bg-rose-500/15 text-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-500/30 shadow-2xs font-bold",
+    activeBg: "bg-rose-100/80 dark:bg-rose-500/15 text-rose-950 dark:text-rose-300 border-rose-300 dark:border-rose-500/30 shadow-2xs font-semibold",
     border: "border-rose-200/90 dark:border-rose-500/30",
     ring: "ring-rose-500/25 bg-rose-100/70 text-rose-900 dark:bg-rose-500/15 dark:text-rose-400",
     focusBorder: "focus:border-rose-500/60 focus:ring-1 focus:ring-rose-500/30",
@@ -127,7 +143,7 @@ export const THEME_STYLES: Record<
   indigo: {
     text: "text-indigo-900 dark:text-indigo-400",
     bgHover: "hover:border-indigo-500/30 hover:bg-indigo-500/10",
-    activeBg: "bg-indigo-100/80 dark:bg-indigo-500/15 text-indigo-950 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-500/30 shadow-2xs font-bold",
+    activeBg: "bg-indigo-100/80 dark:bg-indigo-500/15 text-indigo-950 dark:text-indigo-300 border-indigo-300 dark:border-indigo-500/30 shadow-2xs font-semibold",
     border: "border-indigo-200/90 dark:border-indigo-500/30",
     ring: "ring-indigo-500/25 bg-indigo-100/70 text-indigo-900 dark:bg-indigo-500/15 dark:text-indigo-400",
     focusBorder: "focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30",
@@ -143,7 +159,7 @@ export const THEME_STYLES: Record<
   purple: {
     text: "text-purple-900 dark:text-purple-400",
     bgHover: "hover:border-purple-500/30 hover:bg-purple-500/10",
-    activeBg: "bg-purple-100/80 dark:bg-purple-500/15 text-purple-950 dark:text-purple-300 border border-purple-300 dark:border-purple-500/30 shadow-2xs font-bold",
+    activeBg: "bg-purple-100/80 dark:bg-purple-500/15 text-purple-950 dark:text-purple-300 border-purple-300 dark:border-purple-500/30 shadow-2xs font-semibold",
     border: "border-purple-200/90 dark:border-purple-500/30",
     ring: "ring-purple-500/25 bg-purple-100/70 text-purple-900 dark:bg-purple-500/15 dark:text-purple-400",
     focusBorder: "focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/30",
@@ -164,6 +180,8 @@ interface BlogArticleShellProps {
   topicLabel?: string;
   readTime?: string;
   showFooter?: boolean;
+  autoNumber?: boolean;
+  numberingMode?: NumberingMode;
   children: React.ReactNode;
 }
 
@@ -201,18 +219,12 @@ export function ArticleSection({
   const shellTheme = React.useContext(BlogArticleThemeContext);
   const effectiveThemeColor = themeColor || shellTheme || "blue";
   const theme = THEME_STYLES[effectiveThemeColor] || THEME_STYLES.blue;
+  const sectionNumber = useSectionNumber(id);
 
-  // Smart extract section prefix if in title (e.g. "P1.1: Title", "P2: Title", "1.2: Title")
-  let displaySectionBadge = sectionBadge;
-  let cleanTitle = title;
-
-  if (!displaySectionBadge) {
-    const match = title.match(/^((?:P?\d+(?:\.\d+)*)|\d+)[:.\-]\s*(.*)$/i);
-    if (match) {
-      displaySectionBadge = match[1];
-      cleanTitle = match[2];
-    }
-  }
+  // Smart extract section prefix if in title (e.g. "P1.1: Title", "P2: Title", "1.2: Title", "1. Title")
+  const { badge: extractedBadge, cleanTitle: parsedCleanTitle } = cleanSectionTitle(title);
+  const displaySectionBadge = sectionBadge || extractedBadge || sectionNumber?.badge;
+  const cleanTitle = parsedCleanTitle || title;
 
   return (
     <section id={id} className={cn("scroll-mt-24 space-y-6 pt-2", className)}>
@@ -248,6 +260,11 @@ export function ArticleSection({
 
           {/* Main Chapter Title */}
           <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-foreground tracking-tight leading-snug">
+            {displaySectionBadge && (
+              <span className="mr-2 font-mono tabular-nums text-foreground/90">
+                {displaySectionBadge}.
+              </span>
+            )}
             {cleanTitle}
           </h2>
 
@@ -633,13 +650,23 @@ export function ArticleImage({
 
 
 export function BlogArticleShell({
-  sections,
+  sections: rawSections,
   themeColor = "blue",
   topicLabel = "Nghiên cứu",
   readTime = "12 phút",
   showFooter = true,
+  autoNumber = true,
+  numberingMode = "auto",
   children,
 }: BlogArticleShellProps) {
+  const { sections, sectionMap } = useMemo(() => {
+    if (!autoNumber) {
+      const map: SectionNumberMap = {};
+      return { sections: rawSections as BlogSectionItem[], sectionMap: map };
+    }
+    return generateNumberedSections(rawSections, numberingMode);
+  }, [rawSections, autoNumber, numberingMode]);
+
   const [activeSection, setActiveSection] = useState<string>(sections[0]?.id || "");
   const [searchFilter, setSearchFilter] = useState("");
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -648,12 +675,32 @@ export function BlogArticleShell({
 
   const pageRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const activeItemRef = useRef<HTMLButtonElement | null>(null);
   const reduce = useReducedMotion();
   const theme = THEME_STYLES[themeColor] || THEME_STYLES.blue;
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Smoothly keep the active TOC item in view inside the sidebar nav when page scrolls
+  useEffect(() => {
+    if (activeItemRef.current && navRef.current) {
+      const nav = navRef.current;
+      const el = activeItemRef.current;
+      const navRect = nav.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+
+      if (elRect.top < navRect.top + 16 || elRect.bottom > navRect.bottom - 16) {
+        el.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+          inline: "nearest",
+        });
+      }
+    }
+  }, [activeSection]);
 
   // Scrollspy & container detection
   useEffect(() => {
@@ -759,9 +806,10 @@ export function BlogArticleShell({
   // Helper to parse hierarchical badge and title
   const parseSectionInfo = (s: BlogSectionItem) => {
     if (s.badge) {
+      const { cleanTitle } = cleanSectionTitle(s.label);
       return {
         badge: s.badge,
-        title: s.label,
+        title: cleanTitle || s.label,
         level: s.level ?? 2,
       };
     }
@@ -833,286 +881,292 @@ export function BlogArticleShell({
 
   return (
     <BlogArticleThemeContext.Provider value={themeColor}>
-      <div ref={pageRef} className="relative space-y-6 pb-6">
-        {/* 2-Column Grid Layout matching Mirror's Edge & other blogs */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Sticky Blog TOC Sidebar (Desktop Only) — lg:col-span-2 */}
-        <aside className="hidden lg:block lg:col-span-2 sticky top-4 space-y-2.5">
-          <div className="liquid-glass rounded-2xl p-3.5 space-y-3 relative overflow-hidden">
-            {/* Specular highlight */}
-            <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/20 to-transparent pointer-events-none" />
-            <div className="flex items-center justify-between border-b border-border/40 dark:border-border/30 pb-2">
-              <span className={cn("text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 font-mono", theme.text)}>
-                <ListFilterIcon className="size-3" /> Mục lục
-              </span>
-              <Badge variant="outline" className="text-[9px] font-mono px-1 py-0 border-border/50 dark:border-border/40">
-                {sections.length}
-              </Badge>
-            </div>
-
-            {/* Sidebar quick search */}
-            <div className="relative">
-              <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Lọc phần..."
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                className={cn(
-                  "w-full pl-6 pr-2 py-1 text-[11px] rounded-lg border border-border/50 bg-muted/40 dark:bg-muted/30 focus:outline-none transition-colors placeholder:text-muted-foreground",
-                  theme.focusBorder
-                )}
-              />
-            </div>
-
-            {/* Nav links with Hierarchical Levels & Groupings */}
-            <nav className="space-y-2 max-h-[calc(100vh-220px)] overflow-y-auto pr-1 custom-scrollbar">
-              {groupedSections.map((group, gIdx) => (
-                <div key={gIdx} className="space-y-1">
-                  {group.category && (
-                    <div className="pt-1.5 pb-0.5 px-1 first:pt-0">
-                      <div className="flex items-center gap-1.5 text-[9.5px] font-mono font-extrabold uppercase tracking-wider text-muted-foreground/80 dark:text-muted-foreground/70">
-                        <span className={cn("size-1.5 rounded-full shrink-0", theme.text ? "bg-amber-400/80" : "bg-primary")} />
-                        <span className="truncate">{group.category}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className={cn(group.category ? "space-y-0.5 pl-1.5 border-l border-border/30 dark:border-border/20 ml-1" : "space-y-0.5")}>
-                    {group.items.map((s) => {
-                      const Icon = s.icon;
-                      const isActive = activeSection === s.id;
-                      const { badge, title, level } = parseSectionInfo(s);
-
-                      return (
-                        <button
-                          key={s.id}
-                          onClick={() => scrollToSection(s.id)}
-                          title={s.label}
-                          className={cn(
-                            "w-full text-left flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs transition-all duration-150 group cursor-pointer",
-                            level === 2 && "text-[11.5px]",
-                            isActive
-                              ? cn(theme.activeBg, "font-bold shadow-2xs")
-                              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                          )}
-                        >
-                          {badge ? (
-                            <span
-                              className={cn(
-                                "font-mono text-[9.5px] px-1 py-0.2 rounded shrink-0 font-bold transition-colors",
-                                isActive
-                                  ? cn(theme.text, "bg-background/80 dark:bg-black/50 ring-1 ring-border/50")
-                                  : "bg-muted/60 text-muted-foreground group-hover:text-foreground group-hover:bg-muted"
-                              )}
-                            >
-                              {badge}
-                            </span>
-                          ) : (
-                            Icon && (
-                              <Icon
-                                className={cn(
-                                  "size-3.5 shrink-0 transition-transform group-hover:scale-110",
-                                  isActive
-                                    ? theme.text
-                                    : "text-muted-foreground group-hover:text-foreground"
-                                )}
-                              />
-                            )
-                          )}
-                          <span className="truncate leading-tight flex-1">{title}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </nav>
-          </div>
-
-          {/* Sidebar Back to Top */}
-          <AnimatePresence>
-            {showBackToTop && (
-              <motion.button
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 6 }}
-                onClick={() => scrollToTop()}
-                className="liquid-glass-subtle w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[10px] font-bold font-mono text-muted-foreground hover:text-foreground transition-all cursor-pointer"
-              >
-                <ArrowLeftIcon className={cn("size-3 rotate-90", theme.text)} />
-                <span>Lên đầu trang</span>
-              </motion.button>
-            )}
-          </AnimatePresence>
-        </aside>
-
-        {/* Main Article Body Container — lg:col-span-10 */}
-        <main className="lg:col-span-10 space-y-6">
-          {children}
-          {showFooter && <BlogArticleFooter themeColor={themeColor} />}
-        </main>
-      </div>
-
-      {/* Floating Bottom-Right Floating TOC Bar (Mobile & Tablet) */}
-      {mounted &&
-        createPortal(
-          <div className="lg:hidden fixed bottom-5 right-3 sm:right-6 z-50 flex items-center gap-2 max-w-[calc(100vw-1.5rem)] pointer-events-auto">
-            {/* Back to Top floating circular button */}
-            <AnimatePresence>
-              {showBackToTop && (
-                <motion.button
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => scrollToTop()}
-                  className={cn(
-                    "flex size-10 items-center justify-center rounded-full border bg-card/95 dark:bg-card/90 text-foreground shadow-xs hover:shadow-sm backdrop-blur-2xl transition-all cursor-pointer shrink-0",
-                    theme.border
-                  )}
-                  title="Trở về đầu trang"
-                  aria-label="Trở về đầu trang"
-                >
-                  <ArrowLeftIcon className="size-4 rotate-90" />
-                </motion.button>
-              )}
-            </AnimatePresence>
-
-            {/* Dynamic Section Tracking Pill with anchored compact Popover */}
-            <Popover open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
-              <PopoverTrigger asChild>
-                <motion.button
-                  initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                  className={cn(
-                    "group relative flex items-center gap-2 rounded-full border bg-card/95 dark:bg-card/90 p-1.5 pr-3.5 shadow-[0_2px_12px_0_rgba(0,0,0,0.04),0_1px_3px_0_rgba(0,0,0,0.02)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)] backdrop-blur-2xl transition-all overflow-hidden cursor-pointer",
-                    theme.border
-                  )}
-                >
-                  {/* Subtle specular gloss reflection line */}
-                  <div className={cn("absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent to-transparent pointer-events-none", theme.gradientLine)} />
-
-                  {/* Active section icon */}
-                  <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full ring-1", theme.ring)}>
-                    {(() => {
-                      const ActiveIcon = currentSection?.icon || SparklesIcon;
-                      return <ActiveIcon className="size-3.5" />;
-                    })()}
+      <BlogSectionNumberContext.Provider value={sectionMap}>
+        <div ref={pageRef} className="relative space-y-6 pb-6">
+          {/* 2-Column Grid Layout matching Mirror's Edge & other blogs */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left Sticky Blog TOC Sidebar (Desktop Only) — lg:col-span-2 */}
+            <aside className="hidden lg:block lg:col-span-2 sticky top-4 space-y-2.5 max-w-full">
+              <div className="liquid-glass rounded-2xl p-3.5 space-y-3 relative overflow-hidden">
+                {/* Specular highlight */}
+                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/20 to-transparent pointer-events-none" />
+                <div className="flex items-center justify-between border-b border-border/40 dark:border-border/30 pb-2">
+                  <span className={cn("text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 font-mono", theme.text)}>
+                    <ListFilterIcon className="size-3" /> Mục lục
                   </span>
-
-                  {/* Active section info */}
-                  <div className="flex flex-col text-left min-w-0 max-w-[130px] sm:max-w-[190px]">
-                    <span className={cn("text-[9px] font-mono font-bold uppercase tracking-wider leading-tight truncate", theme.text)}>
-                      Phần {currentSectionIndex}/{sections.length}
-                    </span>
-                    <span className="text-xs font-bold text-foreground truncate group-hover:text-foreground/90 transition-colors leading-tight">
-                      {currentSection?.label}
-                    </span>
-                  </div>
-
-                  <div className="h-3.5 w-px bg-border/50 shrink-0" />
-
-                  {/* TOC action label */}
-                  <div className={cn("flex items-center gap-1 text-[11px] font-bold shrink-0", theme.text)}>
-                    <ListFilterIcon className="size-3.5" />
-                    <span>Mục lục</span>
-                  </div>
-                </motion.button>
-              </PopoverTrigger>
-
-              <PopoverContent
-                side="top"
-                align="end"
-                sideOffset={10}
-                className="w-[280px] sm:w-[320px] max-h-[380px] rounded-3xl border border-border/80 dark:border-border/50 bg-card/95 dark:bg-card/95 p-3.5 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.06),0_2px_6px_-2px_rgba(0,0,0,0.03)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.4)] backdrop-blur-2xl flex flex-col gap-2.5 z-50 overflow-hidden"
-              >
-                <div className="flex items-center justify-between border-b border-border/30 pb-2 px-1">
-                  <div className="flex items-center gap-2">
-                    <span className={cn("flex size-6 items-center justify-center rounded-full", theme.ring)}>
-                      <ListFilterIcon className="size-3.5" />
-                    </span>
-                    <span className="text-xs font-extrabold text-foreground">
-                      Mục lục bài viết
-                    </span>
-                  </div>
-                  <Badge variant="outline" className="text-[9px] font-mono rounded-full px-2 py-0 border-border/40">
-                    {sections.length} phần
+                  <Badge variant="outline" className="text-[9px] font-mono px-1 py-0 border-border/50 dark:border-border/40">
+                    {sections.length}
                   </Badge>
                 </div>
 
-                {/* Search inside Popover */}
+                {/* Sidebar quick search */}
                 <div className="relative">
-                  <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
+                  <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
                   <input
                     type="text"
                     placeholder="Lọc phần..."
                     value={searchFilter}
                     onChange={(e) => setSearchFilter(e.target.value)}
                     className={cn(
-                      "w-full pl-7 pr-3 py-1 text-[11px] rounded-full border border-border/50 bg-background/80 focus:outline-none transition-colors placeholder:text-muted-foreground",
+                      "w-full pl-6 pr-2 py-1 text-[11px] rounded-lg border border-border/50 bg-muted/40 dark:bg-muted/30 focus:outline-none transition-colors placeholder:text-muted-foreground",
                       theme.focusBorder
                     )}
                   />
                 </div>
 
-                {/* Section list with Hierarchical Layout */}
-                <div className="flex-1 overflow-y-auto space-y-2 pr-0.5 custom-scrollbar max-h-[220px]">
+                {/* Nav links with Hierarchical Levels & Groupings */}
+                <nav
+                  ref={navRef}
+                  className="space-y-2 max-h-[calc(100vh-220px)] overflow-y-auto overflow-x-hidden pr-1 custom-scrollbar"
+                >
                   {groupedSections.map((group, gIdx) => (
                     <div key={gIdx} className="space-y-1">
                       {group.category && (
-                        <div className="text-[9px] font-mono font-bold uppercase text-muted-foreground/80 px-1 pt-1">
-                          {group.category}
+                        <div className="pt-1.5 pb-0.5 px-1 first:pt-0">
+                          <div className="flex items-center gap-1.5 text-[9.5px] font-mono font-extrabold uppercase tracking-wider text-muted-foreground/80 dark:text-muted-foreground/70">
+                            <span className={cn("size-1.5 rounded-full shrink-0", theme.text ? "bg-amber-400/80" : "bg-primary")} />
+                            <span className="truncate">{group.category}</span>
+                          </div>
                         </div>
                       )}
-                      <div className={cn(group.category ? "pl-1.5 border-l border-border/30 space-y-1" : "space-y-1")}>
+
+                      <div className={cn(group.category ? "space-y-0.5 pl-1.5 border-l border-border/30 dark:border-border/20 ml-1" : "space-y-0.5")}>
                         {group.items.map((s) => {
                           const Icon = s.icon;
                           const isActive = activeSection === s.id;
-                          const { badge, title } = parseSectionInfo(s);
+                          const { badge, title, level } = parseSectionInfo(s);
 
                           return (
                             <button
                               key={s.id}
-                              onClick={() => {
-                                setMobileTocOpen(false);
-                                setTimeout(() => {
-                                  scrollToSection(s.id);
-                                }, 100);
-                              }}
+                              ref={isActive ? activeItemRef : null}
+                              onClick={() => scrollToSection(s.id)}
+                              title={s.label}
                               className={cn(
-                                "w-full flex items-center justify-between p-2 rounded-xl text-[11px] font-medium transition-all text-left cursor-pointer",
+                                "w-full text-left flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs transition-colors duration-150 group cursor-pointer border border-transparent box-border overflow-hidden min-w-0",
+                                level === 2 && "text-[11.5px] pl-2",
                                 isActive
-                                  ? theme.activeBg
-                                  : "bg-muted/30 text-foreground/80 hover:bg-muted hover:text-foreground"
+                                  ? cn(theme.activeBg, "shadow-2xs")
+                                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50 font-medium"
                               )}
                             >
-                              <div className="flex items-center gap-1.5 truncate">
-                                {badge ? (
-                                  <span className="font-mono text-[9px] px-1 py-0.2 rounded bg-background/60 font-bold shrink-0">
-                                    {badge}
-                                  </span>
-                                ) : (
-                                  <Icon className={cn("size-3.5 shrink-0", isActive ? theme.text : "text-muted-foreground")} />
-                                )}
-                                <span className="truncate">{title}</span>
-                              </div>
+                              {badge ? (
+                                <span
+                                  className={cn(
+                                    "font-mono text-[9.5px] tabular-nums px-1 py-0.2 rounded shrink-0 font-bold transition-colors min-w-[1.25rem] text-center",
+                                    isActive
+                                      ? cn(theme.text, "bg-background/80 dark:bg-black/50 ring-1 ring-border/50")
+                                      : "bg-muted/60 text-muted-foreground group-hover:text-foreground group-hover:bg-muted"
+                                  )}
+                                >
+                                  {badge}
+                                </span>
+                              ) : (
+                                Icon && (
+                                  <Icon
+                                    className={cn(
+                                      "size-3.5 shrink-0 transition-transform group-hover:scale-110",
+                                      isActive
+                                        ? theme.text
+                                        : "text-muted-foreground group-hover:text-foreground"
+                                    )}
+                                  />
+                                )
+                              )}
+                              <span className="truncate leading-tight flex-1 block min-w-0 font-medium">{title}</span>
                             </button>
                           );
                         })}
                       </div>
                     </div>
                   ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>,
-          document.body
-        )}
-      </div>
+                </nav>
+              </div>
+
+              {/* Sidebar Back to Top */}
+              <AnimatePresence>
+                {showBackToTop && (
+                  <motion.button
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    onClick={() => scrollToTop()}
+                    className="liquid-glass-subtle w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[10px] font-bold font-mono text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                  >
+                    <ArrowLeftIcon className={cn("size-3 rotate-90", theme.text)} />
+                    <span>Lên đầu trang</span>
+                  </motion.button>
+                )}
+              </AnimatePresence>
+            </aside>
+
+            {/* Main Article Body Container — lg:col-span-10 */}
+            <main className="lg:col-span-10 space-y-6">
+              {children}
+              {showFooter && <BlogArticleFooter themeColor={themeColor} />}
+            </main>
+          </div>
+
+          {/* Floating Bottom-Right Floating TOC Bar (Mobile & Tablet) */}
+          {mounted &&
+            createPortal(
+              <div className="lg:hidden fixed bottom-5 right-3 sm:right-6 z-50 flex items-center gap-2 max-w-[calc(100vw-1.5rem)] pointer-events-auto">
+                {/* Back to Top floating circular button */}
+                <AnimatePresence>
+                  {showBackToTop && (
+                    <motion.button
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => scrollToTop()}
+                      className={cn(
+                        "flex size-10 items-center justify-center rounded-full border bg-card/95 dark:bg-card/90 text-foreground shadow-xs hover:shadow-sm backdrop-blur-2xl transition-all cursor-pointer shrink-0",
+                        theme.border
+                      )}
+                      title="Trở về đầu trang"
+                      aria-label="Trở về đầu trang"
+                    >
+                      <ArrowLeftIcon className="size-4 rotate-90" />
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+
+                {/* Dynamic Section Tracking Pill with anchored compact Popover */}
+                <Popover open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
+                  <PopoverTrigger asChild>
+                    <motion.button
+                      initial={{ opacity: 0, scale: 0.9, y: 10 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.97 }}
+                      className={cn(
+                        "group relative flex items-center gap-2 rounded-full border bg-card/95 dark:bg-card/90 p-1.5 pr-3.5 shadow-[0_2px_12px_0_rgba(0,0,0,0.04),0_1px_3px_0_rgba(0,0,0,0.02)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)] backdrop-blur-2xl transition-all overflow-hidden cursor-pointer",
+                        theme.border
+                      )}
+                    >
+                      {/* Subtle specular gloss reflection line */}
+                      <div className={cn("absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent to-transparent pointer-events-none", theme.gradientLine)} />
+
+                      {/* Active section icon */}
+                      <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full ring-1", theme.ring)}>
+                        {(() => {
+                          const ActiveIcon = currentSection?.icon || SparklesIcon;
+                          return <ActiveIcon className="size-3.5" />;
+                        })()}
+                      </span>
+
+                      {/* Active section info */}
+                      <div className="flex flex-col text-left min-w-0 max-w-[130px] sm:max-w-[190px]">
+                        <span className={cn("text-[9px] font-mono font-bold uppercase tracking-wider leading-tight truncate", theme.text)}>
+                          Phần {currentSectionIndex}/{sections.length}
+                        </span>
+                        <span className="text-xs font-bold text-foreground truncate group-hover:text-foreground/90 transition-colors leading-tight">
+                          {currentSection?.label}
+                        </span>
+                      </div>
+
+                      <div className="h-3.5 w-px bg-border/50 shrink-0" />
+
+                      {/* TOC action label */}
+                      <div className={cn("flex items-center gap-1 text-[11px] font-bold shrink-0", theme.text)}>
+                        <ListFilterIcon className="size-3.5" />
+                        <span>Mục lục</span>
+                      </div>
+                    </motion.button>
+                  </PopoverTrigger>
+
+                  <PopoverContent
+                    side="top"
+                    align="end"
+                    sideOffset={10}
+                    className="w-[280px] sm:w-[320px] max-h-[380px] rounded-3xl border border-border/80 dark:border-border/50 bg-card/95 dark:bg-card/95 p-3.5 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.06),0_2px_6px_-2px_rgba(0,0,0,0.03)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.4)] backdrop-blur-2xl flex flex-col gap-2.5 z-50 overflow-hidden"
+                  >
+                    <div className="flex items-center justify-between border-b border-border/30 pb-2 px-1">
+                      <div className="flex items-center gap-2">
+                        <span className={cn("flex size-6 items-center justify-center rounded-full", theme.ring)}>
+                          <ListFilterIcon className="size-3.5" />
+                        </span>
+                        <span className="text-xs font-extrabold text-foreground">
+                          Mục lục bài viết
+                        </span>
+                      </div>
+                      <Badge variant="outline" className="text-[9px] font-mono rounded-full px-2 py-0 border-border/40">
+                        {sections.length} phần
+                      </Badge>
+                    </div>
+
+                    {/* Search inside Popover */}
+                    <div className="relative">
+                      <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
+                      <input
+                        type="text"
+                        placeholder="Lọc phần..."
+                        value={searchFilter}
+                        onChange={(e) => setSearchFilter(e.target.value)}
+                        className={cn(
+                          "w-full pl-7 pr-3 py-1 text-[11px] rounded-full border border-border/50 bg-background/80 focus:outline-none transition-colors placeholder:text-muted-foreground",
+                          theme.focusBorder
+                        )}
+                      />
+                    </div>
+
+                    {/* Section list with Hierarchical Layout */}
+                    <div className="flex-1 overflow-y-auto overflow-x-hidden space-y-2 pr-0.5 custom-scrollbar max-h-[220px]">
+                      {groupedSections.map((group, gIdx) => (
+                        <div key={gIdx} className="space-y-1">
+                          {group.category && (
+                            <div className="text-[9px] font-mono font-bold uppercase text-muted-foreground/80 px-1 pt-1">
+                              {group.category}
+                            </div>
+                          )}
+                          <div className={cn(group.category ? "pl-1.5 border-l border-border/30 space-y-1" : "space-y-1")}>
+                            {group.items.map((s) => {
+                              const Icon = s.icon;
+                              const isActive = activeSection === s.id;
+                              const { badge, title } = parseSectionInfo(s);
+
+                              return (
+                                <button
+                                  key={s.id}
+                                  onClick={() => {
+                                    setMobileTocOpen(false);
+                                    setTimeout(() => {
+                                      scrollToSection(s.id);
+                                    }, 100);
+                                  }}
+                                  className={cn(
+                                    "w-full flex items-center justify-between p-2 rounded-xl text-[11px] font-medium transition-colors text-left cursor-pointer border border-transparent box-border overflow-hidden min-w-0",
+                                    isActive
+                                      ? theme.activeBg
+                                      : "bg-muted/30 text-foreground/80 hover:bg-muted hover:text-foreground"
+                                  )}
+                                >
+                                  <div className="flex items-center gap-1.5 truncate min-w-0 flex-1">
+                                    {badge ? (
+                                      <span className="font-mono text-[9px] tabular-nums px-1 py-0.2 rounded bg-background/60 font-bold shrink-0 min-w-[1.2rem] text-center">
+                                        {badge}
+                                      </span>
+                                    ) : (
+                                      <Icon className={cn("size-3.5 shrink-0", isActive ? theme.text : "text-muted-foreground")} />
+                                    )}
+                                    <span className="truncate block min-w-0">{title}</span>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>,
+              document.body
+            )}
+        </div>
+      </BlogSectionNumberContext.Provider>
     </BlogArticleThemeContext.Provider>
   );
 }
