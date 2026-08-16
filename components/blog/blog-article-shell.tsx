@@ -28,6 +28,7 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { BlogArticleFooter } from "./blog-article-footer";
+import { BorderBeam } from "@/components/ui/border-beam";
 
 export type BlogSectionItem = {
   id: string;
@@ -39,6 +40,123 @@ export type BlogSectionItem = {
 };
 
 export type BlogArticleShellTheme = "blue" | "emerald" | "amber" | "red" | "indigo" | "purple";
+
+export const THEME_STYLES: Record<
+  BlogArticleShellTheme,
+  {
+    text: string;
+    bgHover: string;
+    activeBg: string;
+    border: string;
+    ring: string;
+    focusBorder: string;
+    gradientLine: string;
+    btn: string;
+    beamFrom: string;
+    beamTo: string;
+    badgeBg: string;
+    specularRim: string;
+    ambientGlow: string;
+    rule: string;
+  }
+> = {
+  blue: {
+    text: "text-blue-500 dark:text-blue-400",
+    bgHover: "hover:border-blue-500/30 hover:bg-blue-500/10",
+    activeBg: "bg-blue-500/15 text-blue-300 border border-blue-500/30 shadow-2xs",
+    border: "border-blue-500/30",
+    ring: "ring-blue-500/25 bg-blue-500/15 text-blue-400 dark:ring-blue-500/30",
+    focusBorder: "focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/30",
+    gradientLine: "via-blue-400/40",
+    btn: "bg-blue-600 text-white hover:bg-blue-500 shadow-xs",
+    beamFrom: "#3b82f6",
+    beamTo: "#60a5fa",
+    badgeBg: "bg-blue-500/15 text-blue-500 dark:text-blue-400 border-blue-500/30",
+    specularRim: "via-blue-500/40 dark:via-blue-400/30",
+    ambientGlow: "bg-blue-500/10 dark:bg-blue-500/15",
+    rule: "from-blue-500 to-blue-500/20",
+  },
+  emerald: {
+    text: "text-emerald-500 dark:text-emerald-400",
+    bgHover: "hover:border-emerald-500/30 hover:bg-emerald-500/10",
+    activeBg: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-2xs",
+    border: "border-emerald-500/30",
+    ring: "ring-emerald-500/25 bg-emerald-500/15 text-emerald-400 dark:ring-emerald-500/30",
+    focusBorder: "focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30",
+    gradientLine: "via-emerald-400/40",
+    btn: "bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs",
+    beamFrom: "#10b981",
+    beamTo: "#34d399",
+    badgeBg: "bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 border-emerald-500/30",
+    specularRim: "via-emerald-500/40 dark:via-emerald-400/30",
+    ambientGlow: "bg-emerald-500/10 dark:bg-emerald-500/15",
+    rule: "from-emerald-500 to-emerald-500/20",
+  },
+  amber: {
+    text: "text-amber-500 dark:text-amber-400",
+    bgHover: "hover:border-amber-500/30 hover:bg-amber-500/10",
+    activeBg: "bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-2xs",
+    border: "border-amber-500/30",
+    ring: "ring-amber-500/25 bg-amber-500/15 text-amber-400 dark:ring-amber-500/30",
+    focusBorder: "focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30",
+    gradientLine: "via-amber-400/40",
+    btn: "bg-amber-600 text-white hover:bg-amber-500 shadow-xs",
+    beamFrom: "#f59e0b",
+    beamTo: "#fbbf24",
+    badgeBg: "bg-amber-500/15 text-amber-500 dark:text-amber-400 border-amber-500/30",
+    specularRim: "via-amber-500/40 dark:via-amber-400/30",
+    ambientGlow: "bg-amber-500/10 dark:bg-amber-500/15",
+    rule: "from-amber-500 to-amber-500/20",
+  },
+  red: {
+    text: "text-rose-500 dark:text-rose-400",
+    bgHover: "hover:border-rose-500/30 hover:bg-rose-500/10",
+    activeBg: "bg-rose-500/15 text-rose-300 border border-rose-500/30 shadow-2xs",
+    border: "border-rose-500/30",
+    ring: "ring-rose-500/25 bg-rose-500/15 text-rose-400 dark:ring-rose-500/30",
+    focusBorder: "focus:border-rose-500/60 focus:ring-1 focus:ring-rose-500/30",
+    gradientLine: "via-rose-400/40",
+    btn: "bg-rose-600 text-white hover:bg-rose-500 shadow-xs",
+    beamFrom: "#f43f5e",
+    beamTo: "#fb7185",
+    badgeBg: "bg-rose-500/15 text-rose-500 dark:text-rose-400 border-rose-500/30",
+    specularRim: "via-rose-500/40 dark:via-rose-400/30",
+    ambientGlow: "bg-rose-500/10 dark:bg-rose-500/15",
+    rule: "from-rose-500 to-rose-500/20",
+  },
+  indigo: {
+    text: "text-indigo-500 dark:text-indigo-400",
+    bgHover: "hover:border-indigo-500/30 hover:bg-indigo-500/10",
+    activeBg: "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shadow-2xs",
+    border: "border-indigo-500/30",
+    ring: "ring-indigo-500/25 bg-indigo-500/15 text-indigo-400 dark:ring-indigo-500/30",
+    focusBorder: "focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30",
+    gradientLine: "via-indigo-400/40",
+    btn: "bg-indigo-600 text-white hover:bg-indigo-500 shadow-xs",
+    beamFrom: "#6366f1",
+    beamTo: "#818cf8",
+    badgeBg: "bg-indigo-500/15 text-indigo-500 dark:text-indigo-400 border-indigo-500/30",
+    specularRim: "via-indigo-500/40 dark:via-indigo-400/30",
+    ambientGlow: "bg-indigo-500/10 dark:bg-indigo-500/15",
+    rule: "from-indigo-500 to-indigo-500/20",
+  },
+  purple: {
+    text: "text-purple-500 dark:text-purple-400",
+    bgHover: "hover:border-purple-500/30 hover:bg-purple-500/10",
+    activeBg: "bg-purple-500/15 text-purple-300 border border-purple-500/30 shadow-2xs",
+    border: "border-purple-500/30",
+    ring: "ring-purple-500/25 bg-purple-500/15 text-purple-400 dark:ring-purple-500/30",
+    focusBorder: "focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/30",
+    gradientLine: "via-purple-400/40",
+    btn: "bg-purple-600 text-white hover:bg-purple-500 shadow-xs",
+    beamFrom: "#a855f7",
+    beamTo: "#c084fc",
+    badgeBg: "bg-purple-500/15 text-purple-500 dark:text-purple-400 border-purple-500/30",
+    specularRim: "via-purple-500/40 dark:via-purple-400/30",
+    ambientGlow: "bg-purple-500/10 dark:bg-purple-500/15",
+    rule: "from-purple-500 to-purple-500/20",
+  },
+};
 
 interface BlogArticleShellProps {
   sections: readonly BlogSectionItem[] | BlogSectionItem[];
@@ -90,19 +208,23 @@ export function ArticleSection({
 
   return (
     <section id={id} className={cn("scroll-mt-24 space-y-6 pt-2", className)}>
-      {/* Editorial Chapter Header Box */}
+      {/* Editorial Chapter Header Box with Precision Running Border Beam */}
       <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-gradient-to-br from-card/85 via-card/45 to-background/90 p-5 sm:p-7 shadow-xs backdrop-blur-2xl transition-all">
-        {/* Specular Liquid Glass Top Rim Light */}
-        <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-amber-500/40 dark:via-amber-400/30 to-transparent pointer-events-none" />
-        
-        {/* Ambient Subtle Radial Glow */}
-        <div className="absolute -top-12 -left-12 size-44 rounded-full bg-amber-500/10 dark:bg-amber-500/15 blur-3xl pointer-events-none" />
+        {/* Precision Running Border Beam (Traces exact border outline) */}
+        <BorderBeam
+          duration={6}
+          borderWidth={1.5}
+          colorFrom={theme.beamFrom}
+          colorTo={theme.beamTo}
+          beamLength={24}
+          rx={16}
+        />
 
-        <div className="relative space-y-3">
+        <div className="relative z-1 space-y-3">
           {/* Kicker bar: Category badge + Chapter pill badge */}
           <div className="flex flex-wrap items-center gap-2">
             {displaySectionBadge && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.8 rounded-lg text-xs font-mono font-black uppercase tracking-wider bg-amber-500/15 text-amber-500 dark:text-amber-400 border border-amber-500/30 shadow-2xs">
+              <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.8 rounded-lg text-xs font-mono font-black uppercase tracking-wider shadow-2xs border", theme.badgeBg)}>
                 {Icon && <Icon className="size-3.5 shrink-0" />}
                 {displaySectionBadge}
               </span>
@@ -127,11 +249,6 @@ export function ArticleSection({
               {subtitle}
             </p>
           )}
-
-          {/* Bottom Accent Gradient Rule */}
-          <div className="pt-2">
-            <div className="h-[2px] w-20 rounded-full bg-gradient-to-r from-amber-500 to-amber-500/20" />
-          </div>
         </div>
       </div>
 
@@ -142,6 +259,7 @@ export function ArticleSection({
     </section>
   );
 }
+
 
 export function ArticleCard({
   children,
@@ -325,6 +443,7 @@ export function ArticleImage({
   priority = false,
   className,
   containerClassName,
+  maxHeight = "max-h-[340px] sm:max-h-[380px]",
 }: {
   src: string;
   alt: string;
@@ -332,6 +451,7 @@ export function ArticleImage({
   priority?: boolean;
   className?: string;
   containerClassName?: string;
+  maxHeight?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -347,40 +467,43 @@ export function ArticleImage({
   }, [isOpen]);
 
   return (
-    <figure className={cn("my-6 sm:my-8 space-y-2.5 group", containerClassName)}>
+    <figure className={cn("my-5 sm:my-7 space-y-2 group flex flex-col items-center w-full", containerClassName)}>
       <div
         onClick={() => {
           setZoom(1);
           setIsOpen(true);
         }}
         className={cn(
-          "relative w-full overflow-hidden rounded-2xl border border-border/70 dark:border-white/10 bg-zinc-950/80 shadow-md transition-all duration-300 hover:border-amber-500/50 dark:hover:border-amber-400/40 hover:shadow-xl cursor-zoom-in flex items-center justify-center",
+          "relative w-fit max-w-full overflow-hidden rounded-2xl border border-border/80 dark:border-white/15 shadow-md transition-all duration-300 hover:border-amber-500/50 dark:hover:border-amber-400/40 hover:shadow-xl cursor-zoom-in",
           className
         )}
       >
         {/* Specular rim */}
-        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 dark:via-white/20 to-transparent pointer-events-none z-10" />
+        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 dark:via-white/20 to-transparent pointer-events-none z-10" />
 
-        {/* Fullsize image without cropping */}
+        {/* Full image hugging frame without black letterboxing */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
           alt={alt}
           loading={priority ? "eager" : "lazy"}
-          className="w-full h-auto max-h-[850px] object-contain mx-auto block transition-transform duration-300 group-hover:scale-[1.01]"
+          className={cn(
+            "w-auto max-w-full h-auto object-contain block rounded-2xl transition-transform duration-300 group-hover:scale-[1.015]",
+            maxHeight
+          )}
         />
 
         {/* Zoom hover indicator badge */}
-        <div className="absolute top-3 right-3 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-black/80 text-white backdrop-blur-md border border-white/20 shadow-lg">
+        <div className="absolute top-2.5 right-2.5 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-black/85 text-white/95 backdrop-blur-md border border-white/20 shadow-lg">
             <Maximize2Icon className="size-3.5" />
-            <span>Xem fullsize</span>
+            <span>Phóng to</span>
           </span>
         </div>
       </div>
 
       {caption && (
-        <figcaption className="text-center text-xs sm:text-sm text-muted-foreground italic px-2">
+        <figcaption className="text-center text-xs sm:text-sm text-muted-foreground italic px-2 max-w-2xl">
           {caption}
         </figcaption>
       )}
@@ -498,80 +621,8 @@ export function ArticleImage({
   );
 }
 
-const THEME_STYLES: Record<
-  BlogArticleShellTheme,
-  {
-    text: string;
-    bgHover: string;
-    activeBg: string;
-    border: string;
-    ring: string;
-    focusBorder: string;
-    gradientLine: string;
-    btn: string;
-  }
-> = {
-  blue: {
-    text: "text-blue-500 dark:text-blue-400",
-    bgHover: "hover:border-blue-500/30 hover:bg-blue-500/10",
-    activeBg: "bg-blue-500/15 text-blue-300 border border-blue-500/30 shadow-2xs",
-    border: "border-blue-500/30",
-    ring: "ring-blue-500/25 bg-blue-500/15 text-blue-400 dark:ring-blue-500/30",
-    focusBorder: "focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/30",
-    gradientLine: "via-blue-400/40",
-    btn: "bg-blue-600 text-white hover:bg-blue-500 shadow-xs",
-  },
-  emerald: {
-    text: "text-emerald-500 dark:text-emerald-400",
-    bgHover: "hover:border-emerald-500/30 hover:bg-emerald-500/10",
-    activeBg: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shadow-2xs",
-    border: "border-emerald-500/30",
-    ring: "ring-emerald-500/25 bg-emerald-500/15 text-emerald-400 dark:ring-emerald-500/30",
-    focusBorder: "focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30",
-    gradientLine: "via-emerald-400/40",
-    btn: "bg-emerald-600 text-white hover:bg-emerald-500 shadow-xs",
-  },
-  amber: {
-    text: "text-amber-500 dark:text-amber-400",
-    bgHover: "hover:border-amber-500/30 hover:bg-amber-500/10",
-    activeBg: "bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-2xs",
-    border: "border-amber-500/30",
-    ring: "ring-amber-500/25 bg-amber-500/15 text-amber-400 dark:ring-amber-500/30",
-    focusBorder: "focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30",
-    gradientLine: "via-amber-400/40",
-    btn: "bg-amber-600 text-white hover:bg-amber-500 shadow-xs",
-  },
-  red: {
-    text: "text-rose-500 dark:text-rose-400",
-    bgHover: "hover:border-rose-500/30 hover:bg-rose-500/10",
-    activeBg: "bg-rose-500/15 text-rose-300 border border-rose-500/30 shadow-2xs",
-    border: "border-rose-500/30",
-    ring: "ring-rose-500/25 bg-rose-500/15 text-rose-400 dark:ring-rose-500/30",
-    focusBorder: "focus:border-rose-500/60 focus:ring-1 focus:ring-rose-500/30",
-    gradientLine: "via-rose-400/40",
-    btn: "bg-rose-600 text-white hover:bg-rose-500 shadow-xs",
-  },
-  indigo: {
-    text: "text-indigo-500 dark:text-indigo-400",
-    bgHover: "hover:border-indigo-500/30 hover:bg-indigo-500/10",
-    activeBg: "bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shadow-2xs",
-    border: "border-indigo-500/30",
-    ring: "ring-indigo-500/25 bg-indigo-500/15 text-indigo-400 dark:ring-indigo-500/30",
-    focusBorder: "focus:border-indigo-500/60 focus:ring-1 focus:ring-indigo-500/30",
-    gradientLine: "via-indigo-400/40",
-    btn: "bg-indigo-600 text-white hover:bg-indigo-500 shadow-xs",
-  },
-  purple: {
-    text: "text-purple-500 dark:text-purple-400",
-    bgHover: "hover:border-purple-500/30 hover:bg-purple-500/10",
-    activeBg: "bg-purple-500/15 text-purple-300 border border-purple-500/30 shadow-2xs",
-    border: "border-purple-500/30",
-    ring: "ring-purple-500/25 bg-purple-500/15 text-purple-400 dark:ring-purple-500/30",
-    focusBorder: "focus:border-purple-500/60 focus:ring-1 focus:ring-purple-500/30",
-    gradientLine: "via-purple-400/40",
-    btn: "bg-purple-600 text-white hover:bg-purple-500 shadow-xs",
-  },
-};
+
+
 
 export function BlogArticleShell({
   sections,
