@@ -140,7 +140,7 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "🎓",
       role: "Philosopher • r/VietTalk",
     },
-    coverImage: "/images/blog/ctq-education-cover.jpg",
+    coverImage: "/images/blog/nen-giao-duc-chuyen-tuyen-quang-ctq/cover.jpg",
     sourceUrl: "https://viettalk.substack.com/p/nen-giao-duc-chuyen-tuyen-quang-ctq",
     featured: true,
     tags: ["Chuyên Tuyên Quang", "CTQ", "Bocchi981", "VietTalk", "Gian lận thi cử", "Kỳ thi 2 trong 1", "Hà Giang 2018", "Giáo dục Việt Nam", "NepoKid"],

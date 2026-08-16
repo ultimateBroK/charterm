@@ -37,6 +37,7 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
+  ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
 import { Badge } from "@/components/ui/badge";
@@ -295,20 +296,12 @@ export function CtqEducationArticle() {
             </ArticleParagraph>
 
             {/* Banner báo chí Thanh Niên */}
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/8] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/ctq-school-banner.jpg"
-                  alt="319/328 thí sinh tại điểm thi Trường THPT chuyên Tuyên Quang"
-                  fill
-                  className="object-cover"
-                  priority
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Báo Thanh Niên: <a href="https://thanhnien.vn/319-328-thi-sinh-tai-diem-thi-truong-thpt-chuyen-tuyen-quang-se-do-truong-dh-top-1-18526071408453511.htm" target="_blank" rel="noopener noreferrer" className="text-rose-400 underline">319/328 thí sinh tại điểm thi Trường THPT chuyên Tuyên Quang sẽ đỗ trường ĐH tốp 1?</a>
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/nen-giao-duc-chuyen-tuyen-quang-ctq/cover.jpg"
+              alt="319/328 thí sinh tại điểm thi Trường THPT chuyên Tuyên Quang sẽ đỗ trường ĐH tốp 1?"
+              caption="Báo Thanh Niên: 319/328 thí sinh tại điểm thi Trường THPT chuyên Tuyên Quang sẽ đỗ trường ĐH tốp 1?"
+              priority
+            />
 
             {/* Thống kê bất thường */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
@@ -521,19 +514,11 @@ export function CtqEducationArticle() {
             </ArticleParagraph>
 
             {/* Bảng rò rỉ */}
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/13] max-h-[480px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/ctq-exam-score-table.png"
-                  alt="Danh sách rò rỉ chức vụ phụ huynh thí sinh Chuyên Tuyên Quang"
-                  fill
-                  className="object-contain bg-zinc-950/60"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Bảng thông tin rò rỉ: Danh sách nghề nghiệp phụ huynh gồm Tỉnh ủy viên, Giám đốc Sở, Phó GĐ Công an tỉnh, Phó Viện trưởng VKS, Trưởng phòng Thuế...
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/nen-giao-duc-chuyen-tuyen-quang-ctq/fig-02.png"
+              alt="Danh sách rò rỉ chức vụ phụ huynh thí sinh Chuyên Tuyên Quang"
+              caption="Bảng thông tin rò rỉ: Danh sách nghề nghiệp phụ huynh gồm Tỉnh ủy viên, Giám đốc Sở, Phó GĐ Công an tỉnh, Phó Viện trưởng VKS, Trưởng phòng Thuế..."
+            />
 
             <ArticleCallout variant="danger" icon={ShieldAlertIcon} title="Nguy cơ Sụp đổ Domino">
               Nếu khui danh tính của một người ra, hiệu ứng domino sẽ kéo sập toàn bộ mạng lưới từ khối Đảng (Ban Tổ chức, Ban Tuyên giáo Tỉnh ủy) sang khối Chính quyền (UBND, Sở ban ngành, Thanh tra, Thuế) và cả khối Vũ trang (Công an tỉnh). Việc Cơ quan An ninh điều tra A09 (Bộ Công an) phải rút hồ sơ lên Trung ương tối 17/7 là minh chứng cho thấy bộ máy tại địa phương đã hoàn toàn bị tê liệt vì bao che cho nhau.
