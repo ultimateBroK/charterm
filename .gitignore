@@ -34,6 +34,7 @@ codedb.snapshot
 .codedbrc
 .opencode/
 graphify-out/
+/scripts/__pycache__
 
 # debug
 npm-debug.log*
