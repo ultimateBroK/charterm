@@ -75,7 +75,7 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 | `/forecast` | **Forecast** | Dự báo xu hướng giá đa khung thời gian & phân tích kịch bản kỹ thuật |
 | `/mt5` | **MT5 Live** | Theo dõi tài khoản MT5, bảng lệnh mở, lịch sử giao dịch và kết nối Webhook |
 | `/academy` | **Academy** | Thư viện khóa học & cẩm nang đào tạo kỹ năng phân tích kỹ thuật / SMC |
-| `/blog` | **Blog** | Chuyên trang bài viết nhận định thị trường, nhật ký trading & tin tức vĩ mô |
+| `/blog` | **Blog** | Chuyên trang bài viết khảo cứu vĩ mô, trực quan hóa biểu đồ Evil Charts, phân tích thể chế & tâm lý |
 | `/zen` | **Zen Garden** | Trạng thái thiền định, âm thanh thư giãn, đồng hồ Pomodoro & bài tập thở |
 | `/mirrors-edge` | **Mirror's Edge** | Giao diện Cyberpunk high-adrenaline aesthetic dashboard độc đáo |
 | `/canvas` | **Canvas** | Sơ đồ tư duy & Canvas nghiên cứu luồng giao dịch dạng node kéo thả |
@@ -140,6 +140,8 @@ bun run test         # Chạy toàn bộ unit & integration tests
 bun run test:forex   # Chạy test suite riêng cho domain Forex
 bun run test:gate    # Kiểm tra kết nối Gate TradFi data feed
 bun run db:clean     # Reset SQLite database & seed lại dữ liệu mặc định
+bun run db:generate  # Tạo migration Drizzle ORM
+bun run db:studio    # Mở Drizzle Studio trực quan trên web
 bun run seed:forex   # Nạp dữ liệu lịch sử nến mẫu
 ```
 
@@ -150,9 +152,13 @@ bun run package:check  # Kiểm tra chuẩn hóa code, model & brand hygiene
 bun run package:dist   # Build gói phân phối production + metadata
 ```
 
-### Python Scripts (Pixi Environment)
+### Python Scripts & Pipelines (Pixi Environment)
 ```bash
-pixi run python scripts/fetch_forex_news.py   # Chạy script cào tin tức tự động
+pixi run fetch-news    # Chạy script cào tin tức thị trường tự động (scripts/fetch_forex_news.py)
+pixi run mineru-server # Khởi chạy MinerU OCR server cổng 8020
+pixi run scrape        # Chạy script cào & xử lý bài viết Substack (scripts/scrape_article.py)
+# Hoặc truyền URL trực tiếp:
+pixi run python scripts/scrape_article.py https://viettalk.substack.com/p/<slug>
 ```
 
 ### Docker Container
@@ -168,16 +174,16 @@ docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 | Phân loại | Tài liệu | Nội dung tóm tắt |
 |:----------|:---------|:-----------------|
 | **Tổng quan** | [docs/README.md](./docs/README.md) | Sơ đồ và cây thư mục toàn bộ tài liệu |
-| **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết từng trang Desk |
+| **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết từng trang Desk & Blog Space |
 | **Người dùng** | [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) | Cấu hình MT5 Webhook & Telegram Bot Alerts |
 | **Người dùng** | [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) | Hướng dẫn quản trị tâm lý giao dịch & Zen Garden |
 | **Người dùng** | [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) | Công thức đặt câu hỏi & kho prompt mẫu |
 | **Người dùng** | [docs/1-user-guide/concepts.md](./docs/1-user-guide/concepts.md) | Giải thích các thuật ngữ ICT, Killzone, OTE, Fib |
-| **Kiến trúc** | [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) | Phân tầng kiến trúc, Liquid Glass & Hydration rules |
+| **Kiến trúc** | [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) | Phân tầng kiến trúc, Content Pipeline & Hydration rules |
 | **Kiến trúc** | [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) | Zod Schema 16 AI tools & 20+ REST APIs |
 | **Kiến trúc** | [docs/2-architecture/database.md](./docs/2-architecture/database.md) | Chi tiết Drizzle ORM SQLite & Key-Value persistence |
-| **Vận hành** | [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) | Các chuỗi tác vụ A–J & Anti-patterns |
-| **Vận hành** | [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) | 6 Brand presets, CLI packaging & Pixi |
+| **Vận hành** | [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) | Các chuỗi tác vụ A–K & Anti-patterns |
+| **Vận hành** | [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) | 6 Brand presets, Pixi tasks & Packaging |
 
 ---
 

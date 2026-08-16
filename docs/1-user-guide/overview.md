@@ -20,7 +20,7 @@ Tài liệu hướng dẫn thao tác trên toàn bộ hệ thống giao diện *
 | **Forecast** | `/forecast` | Dự báo xu hướng giá và các kịch bản phân kỳ đa khung thời gian. |
 | **MT5 Live** | `/mt5` | Theo dõi trực tiếp tài khoản MetaTrader 5, bảng lệnh đang mở (Open Positions), lịch sử giao dịch và trạng thái kết nối Webhook. |
 | **Academy** | `/academy` | Thư viện đào tạo & bài học tương tác về phân tích kỹ thuật, phương pháp SMC, quản trị vốn và tâm lý trading. |
-| **Blog** | `/blog` | Chuyên trang tổng hợp bài viết phân tích thị trường, nhật ký giao dịch và chia sẻ kinh nghiệm. |
+| **Blog** | `/blog` & `/blog/[slug]` | Chuyên trang bài viết khảo cứu vĩ mô, cấu trúc thị trường, thể chế & tâm lý; tích hợp mục lục động và biểu đồ Evil Charts tương tác. |
 | **Zen Garden** | `/zen` | Không gian tĩnh tâm hỗ trợ kiểm soát tâm lý giao dịch: đồng hồ Pomodoro tập trung, âm thanh tự nhiên (Soundscape) và bài tập thở 4-7-8. |
 | **Mirror's Edge** | `/mirrors-edge` | Chế độ giao diện đặc biệt mang phong cách Cyberpunk / High-adrenaline aesthetic cho trải nghiệm thị giác mới lạ. |
 | **Canvas** | `/canvas` | Giao diện kéo thả luồng phân tích dạng sơ đồ tư duy / node workflow canvas (@xyflow/react). |
@@ -77,3 +77,19 @@ Biểu đồ tự động vẽ các đoạn Fibonacci Pivot (P màu cam, R1–3 
 
 - **Canvas (`/canvas`):** Dùng để thiết kế luồng tư duy phân tích đa bước. Bạn có thể kéo thả các node công cụ (SMC, Session, Indicator, AI Note), kết nối đường liên kết và lưu lại cấu trúc.
 - **Notebook (`/notebook`):** Soạn thảo ghi chú phân tích với trình biên tập Markdown hỗ trợ live preview, bảng biểu và lưu trữ tự động.
+
+---
+
+## 6. Chuyên Trang Blog & Trực Quan Hóa Bài Viết (`/blog`)
+
+Chuyên trang **Blog Space** cung cấp trải nghiệm đọc bài nghiên cứu và khảo cứu vĩ mô chuyên sâu:
+
+- **Bộ lọc & Tìm kiếm:** Lọc bài viết nhanh theo 4 danh mục chuyên đề (*Xã hội & Tư pháp*, *Triết học & Game*, *Tâm lý Giao dịch*, *Cấu trúc Thị trường*) hoặc tìm kiếm theo từ khóa / tác giả (`Bocchi981`, `VietTalk`...).
+- **Trải nghiệm Đọc Hiện đại (`BlogArticleShell`):**
+  - Thanh đo tiến trình đọc mượt mà (`ReadingProgressBar`) trên đỉnh trang.
+  - Mục lục thông minh (`Dynamic Table of Contents`) tự động bám theo cuộn trang và highlight phần đang đọc.
+  - Tự động điều chỉnh độ tương phản tối ưu cho cả Light Mode (Cool Paper) và Dark Mode (AMOLED).
+- **Biểu đồ Trực quan Tương tác (Evil Charts):**
+  - Biểu đồ tiến hóa bong bóng tài sản (*Asset Bubble Evolution*).
+  - Trục thời gian nợ đòn bẩy (*Leverage Debt Timeline*).
+  - Các khối trích dẫn câu nói (*Quote Callouts*) và trình phát âm thanh thu gọn (*Audio Player*).

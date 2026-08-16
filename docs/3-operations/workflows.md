@@ -69,6 +69,16 @@ get_risk_exposure() ∥ get_trade_analytics()
 ```
 Đo lường rủi ro danh mục mở, đánh giá thống kê lệnh đã đóng và xuất báo cáo nhật ký hoàn chỉnh.
 
+### Pipeline K — Quy trình Cào & Xuất bản Bài viết Nghiên cứu (Substack Ingestion & Interactive Publishing)
+```
+pixi run python scripts/scrape_article.py <Substack-URL>
+  ➔ Tải & làm phẳng nền trắng ảnh PNG transparent (public/images/blog/<slug>/)
+  ➔ Tạo bài viết Markdown chuẩn hóa (data/articles/<slug>.md)
+  ➔ Khai báo metadata & taxonomy (lib/blog/posts-data.ts)
+  ➔ Nhúng biểu đồ Evil Charts / Interactive Visualizers (components/blog/diagrams/evil-charts/*)
+```
+Quy trình tự động hóa tiếp nhận và xuất bản các bài viết khảo cứu vĩ mô, cấu trúc thể chế tài chính từ Substack/VietTalk sang định dạng trực quan hóa sinh động.
+
 ---
 
 ## 2. Mẫu Cấu trúc Câu Trả lời Tiêu chuẩn (Top-Down Multi-Timeframe)

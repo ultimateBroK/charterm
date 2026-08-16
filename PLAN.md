@@ -14,9 +14,9 @@
 
 </div>
 
-> **Trạng thái:** Production Ready (Research Desk + AI Chat + MT5 Bridge + Telegram Automation + Zen Wellness)  
-> **Ngày cập nhật:** 2026-08-14  
-> **Repo:** `chat-test` (Next.js 16 + Bun + assistant-ui + Multi-Provider AI + 16 AI Tools + MT5 Webhook + Telegram Bot + Drizzle SQLite + MinerU OCR)
+> **Trạng thái:** Production Ready (Research Desk + AI Chat + MT5 Bridge + Telegram Automation + Zen Wellness + Substack Blog Pipeline)  
+> **Ngày cập nhật:** 2026-08-16  
+> **Repo:** `chat-test` (Next.js 16 + Bun + assistant-ui + Multi-Provider AI + 16 AI Tools + MT5 Webhook + Telegram Bot + Drizzle SQLite + MinerU OCR + Substack Scraper)
 
 ---
 
@@ -96,6 +96,13 @@
 - [x] Service Worker PWA registration (`components/pwa-register.tsx`, `app/offline`).
 - [x] Hệ thống đa ngôn ngữ / i18n localization (`lib/i18n`).
 
+### Phase 9 — Interactive Research Blog & Substack Content Pipeline (Hoàn thành)
+- [x] Script cào bài viết Substack tự động (`scripts/scrape_article.py` & task `pixi run scrape`).
+- [x] Tự động tải, tối ưu hóa và làm phẳng nền trắng cho các ảnh PNG transparent (alpha-composite trong `download_image`).
+- [x] Tích hợp 8 bài viết khảo cứu chuyên sâu từ VietTalk với metadata và taxonomy phong phú (`data/articles/*.md`, `lib/blog/posts-data.ts`).
+- [x] Hệ thống thành phần đồ họa trực quan hóa tương tác (Evil Charts, Bubble Evolution, Leverage Timeline, Quote Highlights, Audio Player).
+- [x] Vỏ bọc bài viết thông minh (`BlogArticleShell`): Đọc tiến trình (Reading Progress Bar), Mục lục động (Dynamic TOC), Kế thừa theme Context và tối ưu hóa độ tương phản Light/Dark mode.
+
 ---
 
 ## 3. Kiến trúc Tổng thể Hệ thống
@@ -140,12 +147,16 @@ bun run typecheck    # Kiểm tra TypeScript type safety
 bun run test         # Chạy toàn bộ unit & integration tests
 bun run test:forex   # Chạy test suite riêng cho domain Forex
 bun run db:clean     # Dọn dẹp & khởi tạo lại SQLite database
+bun run db:generate  # Tạo migration Drizzle ORM
+bun run db:studio    # Mở Drizzle Studio trực quan trên web
 bun run package:dist # Tạo gói đóng gói sản phẩm hoàn chỉnh
 ```
 
 ### Pixi (Python Manager)
 ```bash
-pixi run python scripts/fetch_forex_news.py   # Script cào tin tức tự động
+pixi run fetch-news    # Script cào tin tức thị trường tự động (scripts/fetch_forex_news.py)
+pixi run mineru-server # Khởi động MinerU OCR server cổng 8020
+pixi run scrape        # Script cào và định dạng bài viết Substack (scripts/scrape_article.py)
 ```
 
 ---
@@ -154,13 +165,13 @@ pixi run python scripts/fetch_forex_news.py   # Script cào tin tức tự độ
 
 - [README.md](./README.md) — Hướng dẫn cài đặt & tổng quan stack
 - [docs/README.md](./docs/README.md) — Mục lục tài liệu toàn diện
-- [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) — Hướng dẫn sử dụng Research Desk
+- [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) — Hướng dẫn sử dụng Research Desk & Blog Space
 - [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) — Hướng dẫn MT5 Webhook & Telegram Bot
 - [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) — Hướng dẫn Zen Garden & Tâm lý giao dịch
 - [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) — Thư viện Prompt & Công thức đặt câu hỏi
 - [docs/1-user-guide/concepts.md](./docs/1-user-guide/concepts.md) — Thuật ngữ Forex & ICT
-- [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) — Đặc tả kiến trúc & Giao diện
+- [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) — Đặc tả kiến trúc, Giao diện & Content Pipeline
 - [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) — Hợp đồng 16 AI tools & Desk REST APIs
 - [docs/2-architecture/database.md](./docs/2-architecture/database.md) — Drizzle SQLite Schema & Persistence
-- [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) — Quy trình phối hợp Tools (A–J)
+- [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) — Quy trình phối hợp Tools & Content Ingestion (A–K)
 - [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) — Brand Presets, Pixi & Packaging

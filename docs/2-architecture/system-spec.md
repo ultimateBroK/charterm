@@ -43,7 +43,8 @@ Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST AP
 | Lớp (Layer) | Thư mục / File | Trách nhiệm chính |
 |-------------|----------------|-------------------|
 | **Desk UI** | `app/(desk)/*`, `components/desk/*` | Các trang chức năng: Overview, Watchlist, Analyze, Backtest, Correlation, Calendar, Sessions, Forecast, MT5, Academy, Blog, Zen, Canvas, Notebook |
-| **Discourse / Blog** | `app/(discourse)/*`, `components/blog/*` | Hệ thống CMS bài viết và chuyên mục đào tạo |
+| **Blog & Visualizers**| `app/(desk)/blog/*`, `components/blog/*`, `lib/blog/*` | Không gian bài viết, mục lục động (TOC), thanh tiến trình đọc, biểu đồ Evil Charts |
+| **Content Pipeline** | `scripts/scrape_article.py`, `data/articles/*` | Tự động cào Substack, tối ưu hóa ảnh PNG transparent & cấu trúc Markdown |
 | **Desk REST APIs** | `app/api/desk/*` | 15+ REST endpoints phục vụ dữ liệu trực tiếp cho Desk (`no-store` cache) |
 | **MT5 APIs** | `app/api/mt5/*` | Nhận webhook từ EA MT5, lưu trữ trạng thái tài khoản & danh sách vị thế |
 | **Telegram Suite** | `app/api/telegram/*`, `lib/telegram/*` | Dispatch tín hiệu, snapshot tài khoản, tạo chart và gửi báo cáo Telegram |
