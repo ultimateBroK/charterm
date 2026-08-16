@@ -115,7 +115,7 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "🦅",
       role: "Philosopher • r/VietTalk",
     },
-    coverImage: "/images/blog/tyrant-democracy-cover.png",
+    coverImage: "/images/blog/khi-bao-chua-sinh-ra-tu-nen-dan-chu/cover.png",
     sourceUrl: "https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu",
     featured: true,
     tags: ["Plato Republic", "Bocchi981", "VietTalk", "Dân chủ & Độc tài", "Demagogue", "Khủng hoảng Nước Mỹ", "Lịch sử La Mã", "Triết học Cổ điển"],
