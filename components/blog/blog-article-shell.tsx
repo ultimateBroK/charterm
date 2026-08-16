@@ -66,19 +66,19 @@ export function ArticleSection({
 }) {
   const theme = THEME_STYLES[themeColor] || THEME_STYLES.blue;
   return (
-    <section id={id} className={cn("scroll-mt-24 space-y-4", className)}>
+    <section id={id} className={cn("scroll-mt-24 space-y-3.5", className)}>
       {(badge || Icon) && (
-        <div className={cn("flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider", theme.text)}>
-          {Icon && <Icon className="size-4 shrink-0" />}
+        <div className={cn("flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider", theme.text)}>
+          {Icon && <Icon className="size-3.5 shrink-0" />}
           {badge && <span>{badge}</span>}
         </div>
       )}
       <div>
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-foreground tracking-tight">
+        <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-foreground tracking-tight">
           {title}
         </h2>
         {subtitle && (
-          <p className="text-sm sm:text-base text-muted-foreground mt-1.5 leading-relaxed">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
             {subtitle}
           </p>
         )}
@@ -110,7 +110,7 @@ export function ArticleCard({
   return (
     <div
       className={cn(
-        "liquid-glass rounded-2xl sm:rounded-3xl p-5 sm:p-7 space-y-4 relative overflow-hidden transition-all duration-300",
+        "liquid-glass rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3.5 relative overflow-hidden transition-all duration-300",
         variantStyles[variant],
         className
       )}
@@ -130,7 +130,7 @@ export function ArticleParagraph({
   className?: string;
 }) {
   return (
-    <p className={cn("text-base sm:text-lg leading-relaxed sm:leading-8 text-foreground/90 font-normal", className)}>
+    <p className={cn("text-sm sm:text-base leading-relaxed sm:leading-7 text-foreground/90 font-normal", className)}>
       {children}
     </p>
   );
@@ -170,7 +170,7 @@ export function ArticleCallout({
   return (
     <div
       className={cn(
-        "liquid-glass-subtle rounded-xl sm:rounded-2xl p-4 sm:p-5 space-y-2 relative overflow-hidden transition-all duration-300",
+        "liquid-glass-subtle rounded-xl sm:rounded-2xl p-3.5 sm:p-4.5 space-y-2 relative overflow-hidden transition-all duration-300",
         variants[variant],
         className
       )}
@@ -178,12 +178,12 @@ export function ArticleCallout({
       {/* Specular Liquid Glass Top Rim Light */}
       <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 dark:via-white/20 to-transparent pointer-events-none" />
       {title && (
-        <div className={cn("flex items-center gap-2 text-sm sm:text-base font-bold", titleColors[variant])}>
-          {Icon && <Icon className="size-4.5 shrink-0" />}
+        <div className={cn("flex items-center gap-2 text-xs sm:text-sm font-bold", titleColors[variant])}>
+          {Icon && <Icon className="size-4 shrink-0" />}
           <span>{title}</span>
         </div>
       )}
-      <div className="text-sm sm:text-base leading-relaxed text-muted-foreground">{children}</div>
+      <div className="text-xs sm:text-sm leading-relaxed text-muted-foreground">{children}</div>
     </div>
   );
 }
@@ -212,9 +212,9 @@ export function ArticlePillarCard({
   };
 
   return (
-    <ArticleCard className={cn("space-y-3.5", className)}>
-      <div className="flex items-center gap-2.5 text-base sm:text-lg font-bold text-foreground">
-        <Badge variant="outline" className={cn("text-xs px-2.5 py-0.5 font-bold font-mono", badgeStyles[badgeColor])}>
+    <ArticleCard className={cn("space-y-3", className)}>
+      <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-foreground">
+        <Badge variant="outline" className={cn("text-[11px] px-2 py-0.5 font-bold font-mono", badgeStyles[badgeColor])}>
           Trụ cột {pillarNumber}
         </Badge>
         <h3 className="tracking-tight">{title}</h3>
@@ -238,10 +238,10 @@ export function ArticleQuote({
   className?: string;
 }) {
   return (
-    <ArticleCallout variant="warning" className={cn("space-y-3", className)}>
+    <ArticleCallout variant="warning" className={cn("space-y-2.5", className)}>
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-amber-500 dark:text-amber-400 font-bold text-sm">
-          <QuoteIcon className="size-4.5 text-amber-500 dark:text-amber-400" />
+        <div className="flex items-center gap-1.5 text-amber-500 dark:text-amber-400 font-bold text-xs sm:text-sm">
+          <QuoteIcon className="size-4 text-amber-500 dark:text-amber-400" />
           <span>{context || "Trích dẫn"}</span>
         </div>
         {onCopy && (
@@ -249,14 +249,14 @@ export function ArticleQuote({
             variant="ghost"
             size="sm"
             onClick={onCopy}
-            className="h-7 text-xs gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+            className="h-6.5 text-[11px] sm:text-xs gap-1 text-muted-foreground hover:text-foreground cursor-pointer px-2"
           >
-            {copied ? <CheckIcon className="size-3.5 text-emerald-500" /> : <CopyIcon className="size-3.5" />}
-            <span>{copied ? "Đã sao chép" : "Trích dẫn"}</span>
+            {copied ? <CheckIcon className="size-3 text-emerald-500" /> : <CopyIcon className="size-3" />}
+            <span>{copied ? "Đã chép" : "Trích dẫn"}</span>
           </Button>
         )}
       </div>
-      <blockquote className="text-sm sm:text-base italic text-foreground/90 border-l-2 border-amber-500 pl-4 py-1 leading-relaxed">
+      <blockquote className="text-xs sm:text-sm italic text-foreground/90 border-l-2 border-amber-500 pl-3 py-0.5 leading-relaxed">
         {quote}
       </blockquote>
     </ArticleCallout>

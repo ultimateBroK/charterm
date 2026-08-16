@@ -247,7 +247,7 @@ export function NguyenSyCuongArticle() {
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
           <ArticleCard className="md:col-span-2 space-y-4">
-            <h3 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+            <h3 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
               <GavelIcon className="size-5 text-blue-400" />
               Quá trình công tác & Học vị
             </h3>
@@ -472,7 +472,7 @@ export function NguyenSyCuongArticle() {
 
         {activeWaveTab === "wave1" ? (
           <ArticleCard className="space-y-3.5 text-sm sm:text-base text-muted-foreground leading-relaxed">
-            <h3 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+            <h3 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
               <FlameIcon className="size-4.5 text-amber-500" />
               Giai đoạn 1: Bất bình ban đầu & Nghi vấn "chìm xuồng"
             </h3>
@@ -485,7 +485,7 @@ export function NguyenSyCuongArticle() {
           </ArticleCard>
         ) : (
           <ArticleCard variant="blue" className="space-y-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-            <h3 className="text-base sm:text-lg font-bold text-blue-400 flex items-center gap-2">
+            <h3 className="text-sm sm:text-base font-bold text-blue-400 flex items-center gap-2">
               <RadioIcon className="size-4.5 text-blue-400" />
               Giai đoạn 2: Chuỗi kích hoạt domino & "Cây Công Lý" (Tháng 8/2026)
             </h3>

@@ -204,12 +204,12 @@ export function MarketStructureArticle() {
             <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
               <CpuIcon className="size-4" /> Mở đầu
             </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               Bản Chất Thật của Thị Trường Tài Chính & Thuật Toán IPDA
             </h2>
           </div>
 
-          <div className="space-y-4 text-base sm:text-lg leading-relaxed sm:leading-8 text-foreground/90 font-normal">
+          <div className="space-y-3.5 text-sm sm:text-base leading-relaxed sm:leading-7 text-foreground/90 font-normal">
             <p className="first-letter:text-4xl sm:first-letter:text-5xl first-letter:font-extrabold first-letter:text-amber-500 first-letter:mr-3 first-letter:float-left first-letter:leading-none">
               Thị trường tài chính (Forex, Crypto, Stock, Indices) không hoạt động hoàn toàn theo quy luật cung cầu ngẫu nhiên của số đông trader cá nhân (Retail Traders). Thực tế, giá được điều phối bởi <strong>IPDA (Interbank Price Delivery Algorithm)</strong> — Thuật toán Phân phối Giá Liên ngân hàng — được các tổ chức tài chính lớn (Smart Money / Institutional Players) vận hành với hai mục tiêu tối thượng:
             </p>
@@ -285,7 +285,7 @@ export function MarketStructureArticle() {
             <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
               <BarChart3Icon className="size-4" /> Trực quan hóa tương tác
             </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               Biểu Đồ Nến Thực Chiến SMC (Live Trading Chart)
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -302,7 +302,7 @@ export function MarketStructureArticle() {
             <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
               <GitBranchIcon className="size-4" /> Chương 1
             </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               Cấu Trúc Thị Trường Chuyên Sâu (Market Structure)
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -574,7 +574,7 @@ export function MarketStructureArticle() {
             <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
               <TargetIcon className="size-4" /> Chương 2
             </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               Ma Trận Thanh Khoản (Liquidity Matrix) & Bẫy Dừng Lỗ
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -727,7 +727,7 @@ export function MarketStructureArticle() {
             <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
               <ShieldCheckIcon className="size-4" /> Chương 3
             </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               Ma Trận Order Flow — Dấu Chân Của Smart Money
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -909,7 +909,7 @@ export function MarketStructureArticle() {
             <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
               <ShieldAlertIcon className="size-4" /> Chương 4
             </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               Cơ Chế "Dừng Lỗ Ảo" (Stop Hunt) & Kịch Bản Sweep & Reclaim
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -1080,7 +1080,7 @@ export function MarketStructureArticle() {
             <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
               <CompassIcon className="size-4" /> Chương 5
             </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               Quy Trình Giao Dịch Thực Chiến & Bộ Quy Tắc
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">

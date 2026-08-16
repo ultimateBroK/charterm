@@ -295,7 +295,7 @@ export function ZenPsychologyArticle() {
             <SparklesIcon className="size-4 animate-pulse" />
             Châm ngôn Tĩnh tâm
           </div>
-          <p className="mt-3 text-base sm:text-xl md:text-2xl font-serif italic text-foreground font-medium leading-snug">
+          <p className="mt-3 text-sm sm:text-base md:text-lg font-serif italic text-foreground font-medium leading-snug">
             “Giữa cơn giông bão của thị trường, người chiến thắng không phải là người dự đoán được hướng đi của gió, mà là người biết giữ vững ngọn đèn trong tâm.”
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-between border-t border-emerald-200 dark:border-emerald-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
@@ -305,18 +305,18 @@ export function ZenPsychologyArticle() {
         </motion.div>
 
         {/* Section: Đấu Trường Tâm Trí */}
-        <section id="mo-dau" className="scroll-mt-24 space-y-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              <BrainIcon className="size-4" /> Mở đầu
+        <section id="mo-dau" className="scroll-mt-24 space-y-3.5">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <BrainIcon className="size-3.5" /> Mở đầu
             </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
               Thị Trường Tài Chính — Đấu Trường của Tâm Trí
             </h2>
           </div>
 
-          <div className="space-y-4 text-base sm:text-lg leading-relaxed sm:leading-8 text-foreground/90 font-normal">
-            <p className="first-letter:text-4xl sm:first-letter:text-5xl first-letter:font-extrabold first-letter:text-emerald-500 first-letter:mr-3 first-letter:float-left first-letter:leading-none">
+          <div className="space-y-3.5 text-sm sm:text-base leading-relaxed sm:leading-7 text-foreground/90 font-normal">
+            <p className="first-letter:text-3xl sm:first-letter:text-4xl first-letter:font-extrabold first-letter:text-emerald-500 first-letter:mr-2.5 first-letter:float-left first-letter:leading-none">
               Trong thế giới giao dịch tài chính (Stock, Crypto, Forex, Commodities), hầu hết nhà đầu tư dành 80% thời gian để tìm kiếm "chén thánh" phân tích kỹ thuật hoặc mô hình dự báo vĩ mô. Tuy nhiên, thực tế khốc liệt đã chứng minh rằng: Phân tích kỹ thuật và kiến thức thị trường chỉ chiếm 20% thành công, 80% còn lại được quyết định bởi Quản trị Rủi ro và Tâm lý Giao dịch.
             </p>
             <p>
@@ -537,7 +537,7 @@ export function ZenPsychologyArticle() {
               <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                 <CompassIcon className="size-4" /> Phần 2
               </div>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
                 4 Nguyên Lý Zen Ứng Dụng Trong Trading
               </h2>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -609,7 +609,7 @@ export function ZenPsychologyArticle() {
               <div className="flex items-center gap-2 text-xs sm:text-sm font-bold font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                 <TargetIcon className="size-4" /> Phần 3
               </div>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+              <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
                 Phương Pháp Rèn Luyện Kỷ Luật Thép & Tâm Bất Biến
               </h2>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
