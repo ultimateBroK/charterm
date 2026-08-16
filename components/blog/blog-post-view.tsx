@@ -28,6 +28,7 @@ import { ConNguoiKhongThucSuThemKhatArticle } from "./articles/con-nguoi-khong-t
 import { CuocDaiPhauCoMayQuocGiaArticle } from "./articles/cuoc-dai-phau-co-may-quoc-gia-article";
 import { KhiBaoChuaSinhRaTuNenDanChuArticle } from "./articles/khi-bao-chua-sinh-ra-tu-nen-dan-chu-article";
 import { BiKichTanTheGioiArticle } from "./articles/bi-kich-tan-the-gioi-article";
+import { ManKichBatCocThuDoArticle } from "./articles/man-kich-bat-coc-thu-o-e-cuu-mot-article";
 
 type BlogPostViewProps = {
   slug: string;
@@ -141,6 +142,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
 
       {/* Render Article Content dynamically based on slug */}
       <div>
+        {slug === "man-kich-bat-coc-thu-o-e-cuu-mot" && <ManKichBatCocThuDoArticle />}
         {slug === "bi-kich-tan-the-gioi" && <BiKichTanTheGioiArticle />}
         {slug === "con-nguoi-khong-thuc-su-them-khat" && <ConNguoiKhongThucSuThemKhatArticle />}
         {slug === "cuoc-ai-phau-co-may-quoc-gia-172025" && <CuocDaiPhauCoMayQuocGiaArticle />}
