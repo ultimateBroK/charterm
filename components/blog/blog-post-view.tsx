@@ -24,11 +24,9 @@ import { MarketStructureArticle } from "./articles/market-structure-article";
 import { NguyenSyCuongArticle } from "./articles/nguyen-sy-cuong-article";
 import { ChuHeoChanCuuArticle } from "./articles/chu-heo-chan-cuu-article";
 import { CtqEducationArticle } from "./articles/ctq-education-article";
-import { ConNguoiKhongThemKhatArticle } from "./articles/con-nguoi-khong-thuc-su-them-khat-article";
+import { ConNguoiKhongThucSuThemKhatArticle } from "./articles/con-nguoi-khong-thuc-su-them-khat-article";
 import { CuocDaiPhauCoMayQuocGiaArticle } from "./articles/cuoc-dai-phau-co-may-quoc-gia-article";
-import { MagaConQuaiVatArticle } from "./articles/maga-con-quai-vat-sinh-ra-tu-toan-article";
-import { KhiBaoChuaSinhRaArticle } from "./articles/khi-bao-chua-sinh-ra-tu-nen-dan-chu-article";
-import { HuyenThoaiThienTaiItArticle } from "./articles/huyen-thoai-thien-tai-it-13-tuoi-article";
+import { KhiBaoChuaSinhRaTuNenDanChuArticle } from "./articles/khi-bao-chua-sinh-ra-tu-nen-dan-chu-article";
 
 type BlogPostViewProps = {
   slug: string;
@@ -142,11 +140,9 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
 
       {/* Render Article Content dynamically based on slug */}
       <div>
-        {slug === "con-nguoi-khong-thuc-su-them-khat" && <ConNguoiKhongThemKhatArticle />}
+        {slug === "con-nguoi-khong-thuc-su-them-khat" && <ConNguoiKhongThucSuThemKhatArticle />}
         {slug === "cuoc-ai-phau-co-may-quoc-gia-172025" && <CuocDaiPhauCoMayQuocGiaArticle />}
-        {slug === "maga-con-quai-vat-sinh-ra-tu-toan" && <MagaConQuaiVatArticle />}
-        {slug === "khi-bao-chua-sinh-ra-tu-nen-dan-chu" && <KhiBaoChuaSinhRaArticle />}
-        {slug === "huyen-thoai-thien-tai-it-13-tuoi" && <HuyenThoaiThienTaiItArticle />}
+        {slug === "khi-bao-chua-sinh-ra-tu-nen-dan-chu" && <KhiBaoChuaSinhRaTuNenDanChuArticle />}
         {slug === "nen-giao-duc-chuyen-tuyen-quang-ctq" && <CtqEducationArticle />}
         {slug === "chu-heo-chan-cuu" && <ChuHeoChanCuuArticle />}
         {slug === "mirrors-edge" && <MirrorsEdgePage />}

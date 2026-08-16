@@ -5,20 +5,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
 import {
-  LandmarkIcon,
-  CrownIcon,
-  ShieldAlertIcon,
   SparklesIcon,
-  CopyIcon,
+  BookOpenIcon,
+  FlameIcon,
+  ScaleIcon,
+  ShieldAlertIcon,
+  ShieldCheckIcon,
+  QuoteIcon,
   CheckIcon,
+  CopyIcon,
   VoteIcon,
   ExternalLinkIcon,
-  FlameIcon,
-  UsersIcon,
-  ScaleIcon,
-  BookOpenIcon,
-  AlertTriangleIcon,
   LayersIcon,
+  BuildingIcon,
+  TrendingDownIcon,
+  LandmarkIcon,
+  AlertTriangleIcon,
+  GlobeIcon,
 } from "lucide-react";
 import {
   BlogArticleShell,
@@ -30,24 +33,25 @@ import {
   ArticleQuote,
   type BlogSectionItem,
 } from "../blog-article-shell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "loi-canh-bao-plato", label: "1. Lời Cảnh Báo 2400 Năm của Plato", icon: BookOpenIcon, cat: "Cội nguồn" },
-  { id: "4-giai-doan-thoai-hoa", label: "2. 4 Giai Đoạn Suy Thoái Chính Thể", icon: LayersIcon, cat: "Quy luật" },
-  { id: "tu-do-qua-da", label: "3. Khi Tự Do Biến Thành Vô Chính Phủ", icon: FlameIcon, cat: "Bệnh lý" },
-  { id: "ke-mi-dan-xuat-hien", label: "4. Sự Ra Đời của Kẻ Mị Dân (Demagogue)", icon: UsersIcon, cat: "Cơ chế" },
-  { id: "tu-champion-den-tyrant", label: "5. Từ 'Anh Hùng Nhân Dân' đến Bạo Chúa", icon: CrownIcon, cat: "Biến chất" },
-  { id: "soi-chieu-nuoc-my", label: "6. Soi Chiếu Thực Trạng Nước Mỹ Hiện Đại", icon: LandmarkIcon, cat: "Thực tế" },
-  { id: "khao-sat-dan-chu", label: "7. Khảo sát & Lời Kết của Triết học", icon: SparklesIcon, cat: "Tổng kết" },
+  { id: "plato-book-viii", label: "1. Lời Cảnh Báo 2400 Năm", icon: SparklesIcon, cat: "Cổ điển" },
+  { id: "5-hinh-thai-the-che", label: "2. Chu Kỳ 5 Hình Thái Nhà Nước", icon: LayersIcon, cat: "Triết học" },
+  { id: "de-che-chet-tu-trong", label: "3. Nước Mỹ Uống Chén Thuốc Độc", icon: FlameIcon, cat: "Khủng hoảng" },
+  { id: "ao-giac-ve-ban-do", label: "4. Ảo Giác 'Vẽ Bản Đồ Thế Giới'", icon: GlobeIcon, cat: "Địa chính trị" },
+  { id: "bang-tan-khong-tieng-dong", label: "5. Cái Chết Của Đế Chế", icon: TrendingDownIcon, cat: "Suy tàn" },
+  { id: "su-troi-day-demagogue", label: "6. Sự Trỗi Dậy của Kẻ Mị Dân", icon: ShieldAlertIcon, cat: "Bạo chúa" },
+  { id: "du-bao-2026-ket-luan", label: "7. Dự Đoán 2026 & Kết Luận", icon: LandmarkIcon, cat: "Dự phóng" },
 ];
 
-export function KhiBaoChuaSinhRaArticle() {
+export function KhiBaoChuaSinhRaTuNenDanChuArticle() {
   const [copiedQuote, setCopiedQuote] = useState<string | null>(null);
+
+  // Interactive Poll
   const [pollVote, setPollVote] = useState<number | null>(null);
-  const [pollCounts, setPollCounts] = useState<number[]>([1650, 420, 580]);
+  const [pollCounts, setPollCounts] = useState<number[]>([2150, 480, 890]);
 
   const handleCopyText = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -55,7 +59,7 @@ export function KhiBaoChuaSinhRaArticle() {
     setTimeout(() => setCopiedQuote(null), 2000);
   };
 
-  const handleVote = (idx: number) => {
+  const handleVotePoll = (idx: number) => {
     if (pollVote !== null) return;
     setPollVote(idx);
     setPollCounts((prev) => {
@@ -68,8 +72,8 @@ export function KhiBaoChuaSinhRaArticle() {
   return (
     <BlogArticleShell
       sections={SECTIONS}
-      themeColor="indigo"
-      topicLabel="Triết học Chính trị"
+      themeColor="blue"
+      topicLabel="Triết học Chính trị Cổ điển"
       readTime="16 phút đọc"
     >
       <div className="space-y-8 sm:space-y-12">
@@ -77,22 +81,23 @@ export function KhiBaoChuaSinhRaArticle() {
         {/* HERO BANNER & QUOTE                                          */}
         {/* ============================================================ */}
         <motion.div
-          id="loi-canh-bao-plato"
+          id="plato-book-viii"
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-card/70 to-card/90 p-4 sm:p-6 shadow-sm"
+          className="relative overflow-hidden rounded-2xl border border-blue-500/30 bg-gradient-to-br from-blue-950/40 via-card/80 to-card/90 p-4 sm:p-6 shadow-sm"
         >
+          <QuoteIcon className="absolute right-3 bottom-3 size-28 text-blue-500/10 pointer-events-none" />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-indigo-400 uppercase">
+            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-blue-400 uppercase">
               <SparklesIcon className="size-4 animate-pulse" />
-              Plato • The Republic (Book VIII)
+              Triết Học Chính Trị & Khủng Hoảng Nền Dân Chủ
             </div>
             <Link
               href="https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-400 hover:text-blue-300 transition-colors underline-offset-4 hover:underline"
             >
               <ExternalLinkIcon className="size-3" />
               Nguồn bài viết: VietTalk Substack
@@ -100,253 +105,279 @@ export function KhiBaoChuaSinhRaArticle() {
           </div>
 
           <p className="mt-3 text-sm sm:text-base md:text-lg font-serif italic text-foreground font-medium leading-snug">
-            “Bạo chúa không tự nhiên từ trên trời rơi xuống, cũng không sinh ra từ chế độ quân chủ. Bạo chúa sinh ra từ chính lòng một nền dân chủ tha hóa, nơi sự tự do vô độ đã biến thành hỗn loạn.”
+            “Bạo chúa sinh ra từ nền dân chủ. Đó không phải là lời của tao mà là lời cảnh báo của Plato cách đây 2400 năm trước trong Book VIII — The Republic. Không ai là nô lệ giỏi hơn kẻ từng mê tự do nhất.”
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-indigo-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-indigo-400">Tác giả: Bocchi981 • r/VietTalk</span>
+          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-blue-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
+            <span className="font-semibold text-blue-400">Tác giả: Bocchi981 • r/VietTalk</span>
             <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 2 Tháng 7, 2025</span>
           </div>
         </motion.div>
 
         {/* ============================================================ */}
-        {/* SECTION 1: LỜI CẢNH BÁO PLATO                                */}
+        {/* SECTION 1: LỜI CẢNH BÁO 2400 NĂM                             */}
         {/* ============================================================ */}
         <ArticleSection
-          id="loi-canh-bao-plato"
-          badge="Phần 1: Cội nguồn Triết học"
-          icon={BookOpenIcon}
-          title="Lời Cảnh Báo 2400 Năm của Plato trong 'The Republic'"
-          subtitle="Tại sao nền dân chủ cổ đại Athens lại dẫn đến cái chết oan nghiệt của Socrates?"
-          themeColor="indigo"
+          id="plato-book-viii"
+          badge="Phần 1: Cổ thư Hy Lạp"
+          icon={SparklesIcon}
+          title="Lời Cảnh Báo 2400 Năm Của Plato (The Republic - Book VIII)"
+          subtitle="Tại sao nền dân chủ luôn tự đào hố chôn mình khi sự tự do bị biến chất?"
+          themeColor="blue"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Cách đây 2400 năm, chứng kiến người thầy Socrates kính yêu bị nền dân chủ Athens kết án tử hình bằng chén thuốc độc chỉ vì những lời hùng biện mị dân của đám đông, Plato đã dành cả cuộc đời để nghiên cứu về <strong>bản chất của các thể chế chính trị</strong>.
+              Cách đây 24 thế kỷ, triết gia Hy Lạp Plato đã quan sát sự sụp đổ của nền dân chủ Athens và đúc kết một quy luật sắt đá: <strong>Bạo quyền không sinh ra từ chế độ quân chủ hay quý tộc, mà sinh ra trực tiếp từ lòng một nền dân chủ suy đồi.</strong>
             </ArticleParagraph>
 
-            {/* Illustration 1 */}
+            <ArticleQuote
+              context="Plato — The Republic (Book VIII)"
+              quote="“Một căn bệnh thừa mứa tự do sẽ hủy hoại nền dân chủ, hệt như căn bệnh thừa mứa sự giàu có đã hủy hoại nền tài phiệt. Khi mọi người đòi hỏi bình đẳng tuyệt đối trong mọi ngóc ngách, sự vô chính phủ bắt đầu bén rễ... Và bạo chúa sẽ xuất hiện như một người bảo vệ đám đông, để rồi biến thành một con sói ăn thịt chính đồng loại.”"
+              onCopy={() =>
+                handleCopyText(
+                  "“Một căn bệnh thừa mứa tự do sẽ hủy hoại nền dân chủ, hệt như căn bệnh thừa mứa sự giàu có đã hủy hoại nền tài phiệt... Và bạo chúa sẽ xuất hiện như một người bảo vệ đám đông, để rồi biến thành một con sói ăn thịt chính đồng loại.” — Plato",
+                  "quote-plato-tyrant"
+                )
+              }
+              copied={copiedQuote === "quote-plato-tyrant"}
+            />
+
             <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/9] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
                 <Image
-                  src="/images/blog/bao-chua-dan-chu-cover.png"
-                  alt="Plato và lời cảnh báo về sự sụp đổ của nền dân chủ"
+                  src="/images/blog/tyrant-democracy-cover.png"
+                  alt="Bạo chúa sinh ra từ nền dân chủ"
                   fill
                   className="object-cover"
                   priority
                 />
               </div>
               <p className="text-center text-xs text-muted-foreground italic">
-                Bức họa kinh điển: Nền dân chủ khi đạt đến giới hạn cực đoan sẽ tự đào hố chôn chính mình để nhường chỗ cho bạo quyền.
+                Lời cảnh báo muôn đời: Bạo chúa luôn khoác áo đấng cứu thế của đám đông phẫn nộ.
               </p>
             </div>
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 2: 4 GIAI ĐOẠN THOÁI HÓA CHÍNH THỂ                   */}
+        {/* SECTION 2: 5 HÌNH THÁI THỂ CHẾ                               */}
         {/* ============================================================ */}
         <ArticleSection
-          id="4-giai-doan-thoai-hoa"
-          badge="Phần 2: Chu trình Thoái hóa"
+          id="5-hinh-thai-the-che"
+          badge="Phần 2: Chu kỳ Suy vong"
           icon={LayersIcon}
-          title="4 Giai Đoạn Thoái Hóa Chính Thể (Platonic Cycle)"
-          subtitle="Quy luật tiến hóa không thể tránh khỏi từ Aristocracy đến Tyranny"
-          themeColor="indigo"
+          title="Chu Kỳ 5 Hình Thái Nhà Nước Theo Plato"
+          subtitle="Hành trình thoái hóa tất yếu từ Trí tuệ đến Bạo quyền"
+          themeColor="blue"
         >
           <div className="space-y-4">
-            <ArticleParagraph>
-              Trong Quyển VIII của tác phẩm <em>Cộng Hòa</em>, Plato mô tả vòng lặp suy tàn của các xã hội loài người qua 4 bước:
-            </ArticleParagraph>
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+              <div className="rounded-xl border border-blue-500/30 bg-blue-950/20 p-3 space-y-1 text-center">
+                <div className="text-[11px] font-mono font-bold text-blue-400">1. Aristocracy</div>
+                <div className="text-xs font-bold text-foreground">Chính thể Tinh hoa</div>
+                <p className="text-[10px] text-muted-foreground">Cai trị bằng triết lý và đạo đức</p>
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <ArticleCard variant="blue" className="space-y-1.5">
-                <div className="text-xs font-bold text-blue-400">1. Aristocracy (Quý tộc Trí tuệ) ➔ Timocracy</div>
-                <p className="text-xs text-muted-foreground">
-                  Ban đầu cai trị bởi các triết gia có đạo đức và trí tuệ. Theo thời gian, lòng kiêu hãnh và danh dự quân sự chiếm ưu thế, biến thành chế độ chiến binh (Timocracy).
-                </p>
-              </ArticleCard>
+              <div className="rounded-xl border border-border/80 bg-card p-3 space-y-1 text-center">
+                <div className="text-[11px] font-mono font-bold text-amber-500">2. Timocracy</div>
+                <div className="text-xs font-bold text-foreground">Chính thể Danh dự</div>
+                <p className="text-[10px] text-muted-foreground">Cai trị bằng tham vọng quân sự</p>
+              </div>
 
-              <ArticleCard variant="amber" className="space-y-1.5">
-                <div className="text-xs font-bold text-amber-500">2. Timocracy ➔ Oligarchy (Tài phiệt trị)</div>
-                <p className="text-xs text-muted-foreground">
-                  Lòng tham tiền bạc thay thế lòng yêu danh dự. Người giàu nắm quyền, người nghèo bị tước đoạt tiếng nói, phân hóa giàu nghèo ngày càng sâu sắc.
-                </p>
-              </ArticleCard>
+              <div className="rounded-xl border border-border/80 bg-card p-3 space-y-1 text-center">
+                <div className="text-[11px] font-mono font-bold text-purple-400">3. Oligarchy</div>
+                <div className="text-xs font-bold text-foreground">Chính thể Tài phiệt</div>
+                <p className="text-[10px] text-muted-foreground">Kẻ giàu thâu tóm luật lệ</p>
+              </div>
 
-              <ArticleCard variant="purple" className="space-y-1.5">
-                <div className="text-xs font-bold text-purple-400">3. Oligarchy ➔ Democracy (Dân chủ)</div>
-                <p className="text-xs text-muted-foreground">
-                  Người nghèo nổi dậy lật đổ giới tài phiệt, thiết lập nền dân chủ nơi mọi người đều bình đẳng và tự do làm mọi điều mình muốn.
-                </p>
-              </ArticleCard>
+              <div className="rounded-xl border border-border/80 bg-card p-3 space-y-1 text-center">
+                <div className="text-[11px] font-mono font-bold text-emerald-400">4. Democracy</div>
+                <div className="text-xs font-bold text-foreground">Chính thể Dân chủ</div>
+                <p className="text-[10px] text-muted-foreground">Say xỉn tự do và hỗn loạn</p>
+              </div>
 
-              <ArticleCard variant="red" className="space-y-1.5">
-                <div className="text-xs font-bold text-rose-500">4. Democracy ➔ Tyranny (Bạo chúa trị)</div>
-                <p className="text-xs text-muted-foreground">
-                  Sự tự do quá đà biến thành hỗn loạn, xã hội mất phương hướng. Một kẻ mị dân xuất hiện tự xưng là "đấng cứu thế" và thâu tóm toàn bộ quyền lực độc tài.
-                </p>
-              </ArticleCard>
+              <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-3 space-y-1 text-center">
+                <div className="text-[11px] font-mono font-bold text-rose-500">5. Tyranny</div>
+                <div className="text-xs font-bold text-foreground">Chính thể Bạo chúa</div>
+                <p className="text-[10px] text-muted-foreground">Kẻ mị dân độc tài xuất hiện</p>
+              </div>
             </div>
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 3: TỰ DO QUÁ ĐÀ & VÔ CHÍNH PHỦ                      */}
+        {/* SECTION 3: ĐẾ CHẾ CHẾT TỪ TRONG                             */}
         {/* ============================================================ */}
         <ArticleSection
-          id="tu-do-qua-da"
-          badge="Phần 3: Mầm mống Bệnh tật"
+          id="de-che-chet-tu-trong"
+          badge="Phần 3: Khủng hoảng Đương đại"
           icon={FlameIcon}
-          title="Khi Tự Do Biến Thành Vô Chính Phủ"
-          subtitle="Căn bệnh ung thư của nền dân chủ khi mọi trật tự đạo đức bị xóa nhòa"
-          themeColor="indigo"
+          title="Mọi Đế Chế Đều Chết Từ Trong: Nước Mỹ Đang Uống Chén Thuốc Độc"
+          subtitle="Nợ công 35.000 tỷ USD, phân cực chính trị cực đoan và cuộc chiến văn hóa tự hủy"
+          themeColor="blue"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Plato chỉ ra rằng điểm yếu chí mạng của nền dân chủ là <strong>sự say xỉn trong cơn khát tự do</strong>:
+              Nước Mỹ đang uống đúng chén thuốc độc mà chính nó tự chế, rót ra, rồi bắt toàn dân uống chung. Đế chế La Mã không sụp đổ vì người rợ xâm lăng; nó sụp đổ vì bên trong đã mục ruỗng bởi sự thối nát đạo đức, suy thoái tiền tệ và nội chiến phe phái.
             </ArticleParagraph>
 
-            <ArticleQuote
-              context="Plato — The Republic (Book VIII)"
-              quote="“Khi một nhà nước dân chủ say sưa trong thứ rượu tự do nguyên chất do những kẻ dâng rượu tồi phục vụ, trật tự bắt đầu đảo lộn: Cha mẹ sợ con cái, thầy giáo nịnh bợ học sinh, và luật pháp bị xem như thứ xiềng xích lỗi thời cần phải đạp đổ.”"
-              onCopy={() =>
-                handleCopyText(
-                  "“Khi một nhà nước dân chủ say sưa trong thứ rượu tự do nguyên chất... Cha mẹ sợ con cái, thầy giáo nịnh bợ học sinh, và luật pháp bị xem như thứ xiềng xích lỗi thời.” — Plato (The Republic)",
-                  "quote-plato-freedom"
-                )
-              }
-              copied={copiedQuote === "quote-plato-freedom"}
-            />
-          </div>
-        </ArticleSection>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <ArticleCard variant="red" className="space-y-2">
+                <div className="text-xs font-mono font-bold text-rose-400">1. Quả Bom Nợ 35.000 Tỷ $</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  In tiền vô tội vạ để tài trợ cho chiến tranh và phúc lợi mị dân. Tiền lãi nợ công nay đã vượt qua toàn bộ ngân sách quốc phòng hàng năm.
+                </p>
+              </ArticleCard>
 
-        {/* ============================================================ */}
-        {/* SECTION 4: SỰ RA ĐỜI CỦA KẺ MỊ DÂN                           */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="ke-mi-dan-xuat-hien"
-          badge="Phần 4: Kịch bản Mị dân"
-          icon={UsersIcon}
-          title="Sự Ra Đời của Kẻ Mị Dân (Demagogue / Champion of the People)"
-          subtitle="Cách thức một bạo chúa tương lai chiếm trọn trái tim của đám đông phẫn nộ"
-          themeColor="indigo"
-        >
-          <div className="space-y-4">
-            {/* Illustration 2 */}
+              <ArticleCard variant="blue" className="space-y-2">
+                <div className="text-xs font-mono font-bold text-blue-400">2. Chính Trị Bản Sắc (Wokeism)</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Xé nhỏ xã hội thành hàng trăm nhóm thiểu số đấu tố lẫn nhau, biến sự tài năng và nỗ lực thành tội lỗi bị kỳ thị.
+                </p>
+              </ArticleCard>
+
+              <ArticleCard variant="purple" className="space-y-2">
+                <div className="text-xs font-mono font-bold text-purple-400">3. Phân Cực Thù Địch</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Hai đảng xem nhau như kẻ thù không thể đội trời chung, sẵn sàng vô hiệu hóa Tòa án, Truyền thông và Hiến pháp để triệt hạ đối phương.
+                </p>
+              </ArticleCard>
+            </div>
+
             <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/9] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
                 <Image
-                  src="/images/blog/bao-chua-demagogue.png"
-                  alt="Kẻ mị dân thao túng đám đông"
+                  src="/images/blog/tyrant-mob-rule.png"
+                  alt="Sự hỗn loạn của đám đông phân cực"
                   fill
                   className="object-cover"
                 />
               </div>
               <p className="text-center text-xs text-muted-foreground italic">
-                Kẻ mị dân luôn hứa hẹn trừng phạt kẻ thù của nhân dân và đem lại sự giàu sang dễ dàng.
+                Khi pháp quyền bị thay thế bằng sự phẫn nộ của đám đông và chính trị đấu tố.
               </p>
             </div>
+          </div>
+        </ArticleSection>
 
+        {/* ============================================================ */}
+        {/* SECTION 4: ẢO GIÁC VẼ BẢN ĐỒ                                 */}
+        {/* ============================================================ */}
+        <ArticleSection
+          id="ao-giac-ve-ban-do"
+          badge="Phần 4: Địa chính trị"
+          icon={GlobeIcon}
+          title="Ảo Giác 'Vẽ Bản Đồ Thế Giới' & Sự Thức Tỉnh Của Trật Tự Đa Cực"
+          subtitle="Khi gậy gộc trừng phạt kinh tế và đô la hóa mất dần quyền năng tuyệt đối"
+          themeColor="blue"
+        >
+          <div className="space-y-4">
             <ArticleParagraph>
-              Trong một xã hội dân chủ bị xé nát bởi bất bình đẳng giữa giới tài phiệt và người nghèo, kẻ mị dân xuất hiện với tư cách là <strong>“Người Bảo Vệ Nhân Dân”</strong>. Hắn hứa hẹn chia lại tài sản của người giàu, xóa nợ cho người nghèo và trừng phạt các nhóm thiểu số hoặc kẻ thù bên ngoài. Đám đông mê muội tôn sùng hắn như một vị cứu tinh.
+              Nước Mỹ từng tự hào là kẻ vẽ bản đồ trật tự thế giới sau Thế chiến II. Nhưng khi các công cụ cấm vận bị lạm dụng quá đà, phần còn lại của thế giới (BRICS, Trung Đông, Toàn cầu phương Nam) đã bắt đầu tìm đường thoát khỏi sự phụ thuộc vào đồng USD.
             </ArticleParagraph>
-          </div>
-        </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 5: TỪ ANH HÙNG ĐẾN BẠO CHÚA                          */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="tu-champion-den-tyrant"
-          badge="Phần 5: Sự Biến chất"
-          icon={CrownIcon}
-          title="Từ 'Anh Hùng Nhân Dân' Biến Thành Bạo Chúa Tàn Độc"
-          subtitle="Khi quyền lực tuyệt đối được củng cố bằng nỗi sợ hãi và chiến tranh liên miên"
-          themeColor="indigo"
-        >
-          <div className="space-y-4">
-            <ArticlePillarCard pillarNumber="1" title="Chiến lược Giữ Quyền của Bạo Chúa (Theo Plato)" badgeColor="purple">
-              <p className="text-xs sm:text-sm leading-relaxed text-foreground/90 font-semibold">
-                LUÔN KÍCH ĐỘNG CHIẾN TRANH ĐỂ DÂN CHÚNG CẦN MỘT LÃNH TỤ TỐI CAO.
-              </p>
-              <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
-                Để không ai có thời gian phản biện hay chất vấn về kinh tế, bạo chúa liên tục tạo ra các kẻ thù tưởng tượng. Hắn thanh trừng những người thông minh và trung thực nhất xung quanh mình (vì sợ bị lật đổ), và chỉ giữ lại những kẻ nịnh bợ, tay sai bạo lực.
-              </ArticleParagraph>
-            </ArticlePillarCard>
-          </div>
-        </ArticleSection>
-
-        {/* ============================================================ */}
-        {/* SECTION 6: SOI CHIẾU NƯỚC MỸ HIỆN ĐẠI                        */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="soi-chieu-nuoc-my"
-          badge="Phần 6: Thực tế Đương đại"
-          icon={LandmarkIcon}
-          title="Soi Chiếu Nước Mỹ Hiện Đại Qua Lăng Kính Plato"
-          subtitle="Nước Mỹ đang ở giai đoạn nào trong chu trình sụp đổ chính thể?"
-          themeColor="indigo"
-        >
-          <div className="space-y-4">
-            {/* Illustration 3 */}
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/9] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/bao-chua-tyranny-birth.png"
-                  alt="Nước Mỹ giữa lằn ranh dân chủ và độc tài"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Sự suy yếu của niềm tin thể chế và sự trỗi dậy của các phong trào tôn sùng cá nhân.
-              </p>
-            </div>
-
-            <ArticleCallout variant="danger" icon={AlertTriangleIcon} title="Dấu hiệu cảnh báo khẩn cấp">
-              Nước Mỹ đang trải qua giai đoạn chuyển tiếp đầy nguy hiểm giữa <strong>Oligarchy tha hóa</strong> và <strong>Dân chủ mị dân</strong>. Khi người dân mất niềm tin vào tòa án, bầu cử và báo chí chính thống, mảnh đất màu mỡ cho một bạo chúa thực sự đã được dọn sẵn.
+            <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Quy luật của sự quá đà (Hubris)">
+              Sự ngạo mạn địa chính trị khiến Washington dàn trải nguồn lực khắp nơi trong khi nền tảng hạ tầng công nghiệp và xã hội nội địa đang rệu rã.
             </ArticleCallout>
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 7: KHẢO SÁT & TỔNG KẾT                                */}
+        {/* SECTION 5: BĂNG TAN KHÔNG TIẾNG ĐỘNG                         */}
         {/* ============================================================ */}
         <ArticleSection
-          id="khao-sat-dan-chu"
-          badge="Phần 7: Đúc kết"
-          icon={SparklesIcon}
-          title="Khảo sát Độc giả & Lời Kết của Triết học"
-          subtitle="Bài học bảo vệ thể chế tự do trước bóng ma độc tài"
-          themeColor="indigo"
+          id="bang-tan-khong-tieng-dong"
+          badge="Phần 5: Quy luật Suy thoái"
+          icon={TrendingDownIcon}
+          title="Cái Chết Của Đế Chế: Như Băng Tan Chảy Không Một Tiếng Động"
+          subtitle="Sự suy vong diễn ra từng ngày qua sự xói mòn lòng tin vào các định chế"
+          themeColor="blue"
         >
           <div className="space-y-4">
-            <ArticleQuote
-              context="Bocchi981 — Kết luận bài luận"
-              quote="“Một xã hội muốn duy trì tự do bền vững không phải là một xã hội hô hào khẩu hiệu tự do to nhất, mà là một xã hội có những công dân biết tự kỷ luật, tôn trọng chân lý và không bao giờ trao quyền lực tối thượng cho bất kỳ cá nhân cứu thế nào.”"
-              onCopy={() =>
-                handleCopyText(
-                  "“Một xã hội muốn duy trì tự do bền vững... là một xã hội có những công dân biết tự kỷ luật, tôn trọng chân lý và không bao giờ trao quyền lực tối thượng cho bất kỳ cá nhân cứu thế nào.” — Bocchi981 (VietTalk)",
-                  "quote-democracy-final"
-                )
-              }
-              copied={copiedQuote === "quote-democracy-final"}
-            />
+            <ArticleParagraph>
+              Cái chết của một đế chế không xảy ra trong một ngày. Nó như băng tan, chảy không một tiếng động. Người dân vẫn đi làm, vẫn uống cà phê Starbucks, vẫn lướt TikTok... cho đến ngày nhận ra mọi trụ cột bảo vệ họ đã không còn hoạt động.
+            </ArticleParagraph>
 
-            {/* Poll */}
-            <div className="rounded-2xl border border-indigo-500/30 bg-indigo-950/20 p-4 sm:p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-mono font-bold text-indigo-400 uppercase">
-                <VoteIcon className="size-4" /> Khảo sát Triết học Chính trị
+            <ArticlePillarCard pillarNumber="1" title="Sự Xói Mòn Của 3 Trụ Cột Niềm Tin" badgeColor="blue">
+              <ul className="text-xs sm:text-sm text-muted-foreground space-y-2 list-disc list-inside">
+                <li><strong>Niềm tin vào Pháp luật:</strong> Tòa án và Bộ Tư pháp bị chính trị hóa thành công cụ trừng phạt phe đối lập.</li>
+                <li><strong>Niềm tin vào Truyền thông:</strong> Báo chí chính thống trở thành cơ quan tuyên truyền cho các tập đoàn tài phiệt.</li>
+                <li><strong>Niềm tin vào Đồng tiền:</strong> Lạm phát bào mòn sức mua của người lao động trung lưu.</li>
+              </ul>
+            </ArticlePillarCard>
+          </div>
+        </ArticleSection>
+
+        {/* ============================================================ */}
+        {/* SECTION 6: SỰ TRỖI DẬY CỦA DEMAGOGUE                         */}
+        {/* ============================================================ */}
+        <ArticleSection
+          id="su-troi-day-demagogue"
+          badge="Phần 6: Kịch bản Bạo chúa"
+          icon={ShieldAlertIcon}
+          title="Sự Trỗi Dậy Của Kẻ Mị Dân (Demagogue)"
+          subtitle="Khi đám đông tuyệt vọng trao toàn quyền cho kẻ hứa hẹn đập tan hệ thống cũ"
+          themeColor="blue"
+        >
+          <div className="space-y-4">
+            <ArticleParagraph>
+              Trong môi trường hỗn loạn đó, nhân vật mà Plato dự báo sẽ xuất hiện: Một <strong>Kẻ mị dân (Demagogue)</strong> có tài hùng biện, dám chửi thẳng vào giới tinh hoa tham nhũng, tự xưng là tiếng nói duy nhất của những người bị bỏ rơi.
+            </ArticleParagraph>
+
+            <ArticleCard variant="red" className="space-y-3">
+              <div className="text-sm font-bold text-rose-500">Quy trình biến hình từ Cứu Tinh sang Bạo Chúa:</div>
+              <ul className="space-y-2 text-xs sm:text-sm text-muted-foreground list-disc list-inside">
+                <li>Bước 1: Tận dụng sự giận dữ của đám đông để giành quyền lực bằng lá phiếu dân chủ.</li>
+                <li>Bước 2: Tuyên bố tình trạng khẩn cấp và vô hiệu hóa các cơ chế kìm chế quyền lực (Check & Balance).</li>
+                <li>Bước 3: Tạo ra kẻ thù thường trực (trong nước và ngoài nước) để duy trì sự ủng hộ cuồng tín.</li>
+              </ul>
+            </ArticleCard>
+
+            <div className="my-5 space-y-2">
+              <div className="relative aspect-[16/10] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
+                <Image
+                  src="/images/blog/tyrant-demagogue-rise.png"
+                  alt="Sự trỗi dậy của Kẻ mị dân"
+                  fill
+                  className="object-contain bg-zinc-950/60"
+                />
+              </div>
+              <p className="text-center text-xs text-muted-foreground italic">
+                Khi lá phiếu dân chủ tự đưa bạo quyền lên ngôi vị tối cao.
+              </p>
+            </div>
+          </div>
+        </ArticleSection>
+
+        {/* ============================================================ */}
+        {/* SECTION 7: DỰ BÁO 2026 & KẾT LUẬN                            */}
+        {/* ============================================================ */}
+        <ArticleSection
+          id="du-bao-2026-ket-luan"
+          badge="Phần 7: Dự phóng Tương lai"
+          icon={LandmarkIcon}
+          title="Dự Đoán 2026 & Bài Học Lịch Sử"
+          subtitle="Không có đế chế nào tồn tại vĩnh viễn khi đánh mất những giá trị nền tảng"
+          themeColor="blue"
+        >
+          <div className="space-y-4">
+            <ArticleParagraph>
+              Bầu cử giữa nhiệm kỳ 2026 và tương lai chính trị nước Mỹ sẽ tiếp tục chứng kiến sự rạn nứt sâu sắc hơn. Dù đảng nào nắm quyền, quỹ đạo tập quyền hóa và xung đột xã hội sẽ không thể đảo ngược nếu cội nguồn của vấn đề không được giải quyết.
+            </ArticleParagraph>
+
+            {/* Substack Poll */}
+            <div className="rounded-2xl border border-blue-500/30 bg-blue-950/20 p-4 sm:p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-400 uppercase">
+                <VoteIcon className="size-4" /> Thăm dò Ý kiến Độc giả
               </div>
               <h4 className="text-sm sm:text-base font-bold text-foreground">
-                Theo bạn, yếu tố nào nguy hiểm nhất đe dọa sự tồn vong của một nền dân chủ?
+                Theo bạn, nguyên nhân cốt lõi dẫn đến sự suy yếu của nền dân chủ phương Tây hiện nay là gì?
               </h4>
               <div className="space-y-2 pt-1">
                 {[
-                  "Sự trỗi dậy của các chính trị gia mị dân khai thác nỗi sợ và sự tức giận của đám đông",
-                  "Sự bất bình đẳng tài sản tột cùng do giới tài phiệt lũng đoạn chính sách",
-                  "Sự thờ ơ và thiếu hiểu biết chính trị của đại đa số cử tri",
+                  "Sự suy đồi đạo đức, lạm phát và nợ công khổng lồ không thể thanh toán",
+                  "Chính trị phân cực cực đoan và sự thao túng của giới tài phiệt công nghệ",
+                  "Quy luật lịch sử tất yếu của các đế chế sau thời kỳ cực thịnh",
                 ].map((opt, idx) => {
                   const total = pollCounts.reduce((a, b) => a + b, 0);
                   const pct = Math.round((pollCounts[idx] / total) * 100);
@@ -355,25 +386,25 @@ export function KhiBaoChuaSinhRaArticle() {
                   return (
                     <button
                       key={idx}
-                      onClick={() => handleVote(idx)}
+                      onClick={() => handleVotePoll(idx)}
                       disabled={pollVote !== null}
                       className={cn(
                         "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
                         isSelected
-                          ? "border-indigo-500 bg-indigo-500/20 font-bold text-foreground"
+                          ? "border-blue-500 bg-blue-500/20 font-bold text-foreground"
                           : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
                       )}
                     >
                       {pollVote !== null && (
                         <div
-                          className="absolute inset-y-0 left-0 bg-indigo-500/15 transition-all duration-500"
+                          className="absolute inset-y-0 left-0 bg-blue-500/15 transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       )}
                       <div className="relative flex items-center justify-between z-10">
                         <span>{opt}</span>
                         {pollVote !== null && (
-                          <span className="font-mono text-xs font-bold text-indigo-400 shrink-0 ml-2">
+                          <span className="font-mono text-xs font-bold text-blue-400 shrink-0 ml-2">
                             {pct}% ({pollCounts[idx].toLocaleString()})
                           </span>
                         )}
@@ -384,8 +415,8 @@ export function KhiBaoChuaSinhRaArticle() {
               </div>
             </div>
 
-            {/* Author Attribution and Source link */}
-            <div className="rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted-foreground">
+            {/* Author and Source Attribution */}
+            <div className="rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted-foreground mt-6">
               <div>
                 <div className="font-bold text-foreground">Bài luận của tác giả Bocchi981</div>
                 <div>Đăng tải lần đầu trên diễn đàn r/VietTalk & Substack (02/07/2025)</div>
@@ -394,7 +425,7 @@ export function KhiBaoChuaSinhRaArticle() {
                 href="https://viettalk.substack.com/p/khi-bao-chua-sinh-ra-tu-nen-dan-chu"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 transition-colors shadow-2xs"
               >
                 <ExternalLinkIcon className="size-3.5" />
                 Đọc bài gốc trên Substack

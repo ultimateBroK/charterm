@@ -5,23 +5,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
 import {
-  BuildingIcon,
+  SparklesIcon,
+  BookOpenIcon,
+  FlameIcon,
+  ScaleIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  ScaleIcon,
-  SparklesIcon,
-  CopyIcon,
+  QuoteIcon,
   CheckIcon,
+  CopyIcon,
   VoteIcon,
   ExternalLinkIcon,
-  FlameIcon,
-  TrendingUpIcon,
-  LockIcon,
   LayersIcon,
+  BuildingIcon,
+  CoinsIcon,
+  TrendingUpIcon,
+  ActivityIcon,
+  AlertTriangleIcon,
   CpuIcon,
-  CreditCardIcon,
   LandmarkIcon,
-  MapPinIcon,
 } from "lucide-react";
 import {
   BlogArticleShell,
@@ -33,25 +35,26 @@ import {
   ArticleQuote,
   type BlogSectionItem,
 } from "../blog-article-shell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "cot-moc-1-7-2025", label: "1. Cột mốc 1/7/2025: 'Phép Vua' Kết Liễu 'Lệ Làng'", icon: LandmarkIcon, cat: "Bản chất" },
-  { id: "giai-ma-sinh-trac-hoc", label: "2. Quyết định 2345 & Sinh trắc học Tài chính", icon: CreditCardIcon, cat: "Công nghệ" },
-  { id: "sat-nhap-tinh-thanh", label: "3. Sáp nhập Địa giới: Triệt tiêu 'Vua con'", icon: MapPinIcon, cat: "Địa lý" },
-  { id: "luat-dat-dai-2024", label: "4. Luật Đất Đai: Siết van Dòng tiền Đầu cơ", icon: LayersIcon, cat: "Kinh tế" },
-  { id: "tap-quyen-so-hoa", label: "5. Tập quyền Tuyệt đối & Nhà nước Kỹ thuật số", icon: CpuIcon, cat: "Thể chế" },
-  { id: "xoa-so-phi-chinh-thuc", label: "6. Sự Cáo Chung của Kinh Tế Ngầm", icon: ShieldAlertIcon, cat: "Xã hội" },
-  { id: "cuc-dien-10-nam-toi", label: "7. Cục Diện 5–10 Năm Tới", icon: TrendingUpIcon, cat: "Dự phóng" },
-  { id: "khao-sat-the-che", label: "8. Khảo sát & Kịch bản Ứng biến", icon: SparklesIcon, cat: "Tổng kết" },
+  { id: "tong-quan-1-7-2025", label: "1. Bước Ngoặt 1.7.2025", icon: SparklesIcon, cat: "Bối cảnh" },
+  { id: "vi-sao-bay-gio", label: "2. Vì Sao Bây Giờ Mới Làm?", icon: LandmarkIcon, cat: "Nguyên nhân" },
+  { id: "tien-le-minh-mang", label: "3. Tiền Lệ Lịch Sử (1831 vs 2025)", icon: BookOpenIcon, cat: "Lịch sử" },
+  { id: "4-giai-doan-chuan-bi", label: "4. 4 Giai Đoạn Chuẩn Bị Ngầm", icon: LayersIcon, cat: "Chiến lược" },
+  { id: "ngan-sach-qua-bom-no", label: "5. Ngân Sách & Quả Bom Nợ", icon: CoinsIcon, cat: "Tài chính" },
+  { id: "muc-tieu-thuc-su", label: "6. 3 Mục Tiêu Tái Cấu Trúc", icon: BuildingIcon, cat: "Mục tiêu" },
+  { id: "rui-ro-nut-co-chai", label: "7. Áp Lực & Nút Cổ Chai", icon: ShieldAlertIcon, cat: "Rủi ro" },
+  { id: "tuong-lai-va-khuyen-nghi", label: "8. Kịch Bản & Lời Khuyên Thực Chiến", icon: ShieldCheckIcon, cat: "Khuyến nghị" },
 ];
 
 export function CuocDaiPhauCoMayQuocGiaArticle() {
   const [copiedQuote, setCopiedQuote] = useState<string | null>(null);
+
+  // Interactive Poll state
   const [pollVote, setPollVote] = useState<number | null>(null);
-  const [pollCounts, setPollCounts] = useState<number[]>([1920, 480, 710]);
+  const [pollCounts, setPollCounts] = useState<number[]>([1890, 420, 780]);
 
   const handleCopyText = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -59,7 +62,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
     setTimeout(() => setCopiedQuote(null), 2000);
   };
 
-  const handleVote = (idx: number) => {
+  const handleVotePoll = (idx: number) => {
     if (pollVote !== null) return;
     setPollVote(idx);
     setPollCounts((prev) => {
@@ -72,8 +75,8 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
   return (
     <BlogArticleShell
       sections={SECTIONS}
-      themeColor="red"
-      topicLabel="Thể chế & Kinh tế Chính trị"
+      themeColor="amber"
+      topicLabel="Cải cách Thể chế & Kinh tế"
       readTime="20 phút đọc"
     >
       <div className="space-y-8 sm:space-y-12">
@@ -81,22 +84,23 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
         {/* HERO BANNER & QUOTE                                          */}
         {/* ============================================================ */}
         <motion.div
-          id="cot-moc-1-7-2025"
+          id="tong-quan-1-7-2025"
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-rose-500/30 bg-gradient-to-br from-rose-950/40 via-card/70 to-card/90 p-4 sm:p-6 shadow-sm"
+          className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-950/40 via-card/80 to-card/90 p-4 sm:p-6 shadow-sm"
         >
+          <QuoteIcon className="absolute right-3 bottom-3 size-28 text-amber-500/10 pointer-events-none" />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-rose-400 uppercase">
+            <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-amber-400 uppercase">
               <SparklesIcon className="size-4 animate-pulse" />
-              Mổ xẻ Cải cách Thể chế & Kinh tế Việt Nam
+              Đại Phẫu Thể Chế & Kinh Tế Chính Trị
             </div>
             <Link
               href="https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-400 hover:text-rose-300 transition-colors underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400 hover:text-amber-300 transition-colors underline-offset-4 hover:underline"
             >
               <ExternalLinkIcon className="size-3" />
               Nguồn bài viết: VietTalk Substack
@@ -104,81 +108,86 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
           </div>
 
           <p className="mt-3 text-sm sm:text-base md:text-lg font-serif italic text-foreground font-medium leading-snug">
-            “Muốn biết chuyện gì đã, đang và sẽ xảy ra trong ít nhất 5-10 năm tới với chính đất nước này? Ngày 1/7/2025 chính là phát súng mở màn cho cuộc đại phẫu cỗ máy quốc gia, nơi 'Phép Vua' chính thức kết liễu 'Lệ Làng'.”
+            “Muốn biết chuyện gì đã, đang và sẽ xảy ra trong ít nhất là 5–10 năm tới với chính đất nước này không? Đây là cuộc tập trung quyền lực theo chiều dọc quy mô chưa từng có trong lịch sử: Ngày 'Phép Vua' chính thức kết liễu 'Lệ Làng'.”
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-rose-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-rose-400">Tác giả: Bocchi981 • r/VietTalk</span>
+          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-amber-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
+            <span className="font-semibold text-amber-400">Tác giả: Bocchi981 • r/VietTalk</span>
             <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 2 Tháng 7, 2025</span>
           </div>
         </motion.div>
 
         {/* ============================================================ */}
-        {/* SECTION 1: CỘT MỐC 1/7/2025                                  */}
+        {/* SECTION 1: BƯỚC NGOẶT 1.7.2025                               */}
         {/* ============================================================ */}
         <ArticleSection
-          id="cot-moc-1-7-2025"
-          badge="Phần 1: Cột mốc Lịch sử"
-          icon={LandmarkIcon}
-          title="Cột mốc 1/7/2025: 'Phép Vua' Kết Liễu 'Lệ Làng'"
-          subtitle="Bước ngoặt tái cấu trúc quyền lực trung ương và xóa bỏ cát cứ địa phương"
-          themeColor="red"
+          id="tong-quan-1-7-2025"
+          badge="Phần 1: Khởi nguồn Cải cách"
+          icon={SparklesIcon}
+          title="Bước Ngoặt 1.7.2025: Ngày 'Phép Vua' Kết Liễu 'Lệ Làng'"
+          subtitle="Cuộc tập trung quyền lực theo chiều dọc với quy mô chưa từng có trong lịch sử hiện đại"
+          themeColor="amber"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Ngày 1 tháng 7 năm 2025 không phải là một ngày bình thường như bao ngày khác. Đó là thời điểm hàng loạt đạo luật và quy định mang tính bản lề đồng loạt có hiệu lực: <strong>Quyết định 2345 của Ngân hàng Nhà nước về sinh trắc học</strong>, <strong>Luật Căn cước mới</strong>, <strong>Cải cách tiền lương</strong>, và ngay sau đó là <strong>Luật Đất đai 2024</strong> được đẩy hiệu lực sớm lên ngày 1/8/2024.
+              Ngày <strong>1 tháng 7 năm 2025</strong> không đơn thuần là một mốc thay đổi hành chính thông thường. Đây là ngày đánh dấu sự chấm dứt của kỷ nguyên <em>“Lệ làng lấn át Phép vua”</em>, xóa bỏ tình trạng phân tán quyền lực cục bộ kéo dài hàng thập kỷ của các “sứ quân tỉnh lẻ”.
             </ArticleParagraph>
 
-            {/* Illustration 1 */}
+            <ArticleCard variant="amber" className="space-y-3">
+              <div className="text-sm font-bold text-amber-400">Bản chất của cuộc đại phẫu:</div>
+              <div className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
+                Thu hồi toàn bộ quyền tài phán, dòng tiền ngân sách và quản lý đất đai từ cấp địa phương về thẳng Trung ương.
+              </div>
+              <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
+                Hàng loạt quyết sách lịch sử được kích hoạt đồng thời: Xóa bỏ cấp trung gian (huyện/xã), sáp nhập tỉnh thành, tinh giản triệt để biên chế công chức, và kiểm soát toàn diện tài sản công dân qua hệ sinh thái định danh số.
+              </ArticleParagraph>
+            </ArticleCard>
+
             <div className="my-5 space-y-2">
               <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
                 <Image
-                  src="/images/blog/dai-phau-co-may-cover.png"
-                  alt="Cuộc đại phẫu cỗ máy quốc gia 1.7.2025"
+                  src="/images/blog/surgery-state-cover.png"
+                  alt="Cuộc đại phẫu cỗ máy quốc gia"
                   fill
                   className="object-cover"
                   priority
                 />
               </div>
               <p className="text-center text-xs text-muted-foreground italic">
-                Cỗ máy nhà nước bước vào giai đoạn chuyển đổi tập quyền số hóa toàn diện chưa từng có trong lịch sử.
+                Tái cấu trúc cỗ máy nhà nước: Tập trung quyền lực tuyệt đối để chuẩn bị cho kỷ nguyên mới.
               </p>
             </div>
-
-            <ArticleCallout variant="danger" icon={ShieldAlertIcon} title="Sự cáo chung của 'Lệ Làng'">
-              Suốt hàng trăm năm qua, câu thành ngữ <em>“Phép vua thua lệ làng”</em> phản ánh tính cát cứ, phân mảnh và sự lộng quyền của các nhóm lợi ích địa phương. Nhưng bắt đầu từ 1/7/2025, với sự hỗ trợ của công nghệ dữ liệu lớn (Big Data) và định danh sinh trắc học tập trung, Trung ương đã nắm trọn từng mạch máu kinh tế, không để bất kỳ 'vua con' nào tự tung tự tác.
-            </ArticleCallout>
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 2: SINH TRẮC HỌC TÀI CHÍNH                           */}
+        {/* SECTION 2: VÌ SAO BÂY GIỜ MỚI LÀM?                          */}
         {/* ============================================================ */}
         <ArticleSection
-          id="giai-ma-sinh-trac-hoc"
-          badge="Phần 2: Mạch máu Tiền tệ"
-          icon={CreditCardIcon}
-          title="Quyết định 2345 & Sinh trắc học Tài chính"
-          subtitle="Cú siết toàn diện lên mọi tài khoản 'rác', tiền bẩn và giao dịch không rõ nguồn gốc"
-          themeColor="red"
+          id="vi-sao-bay-gio"
+          badge="Phần 2: Động lực Bắt buộc"
+          icon={LandmarkIcon}
+          title="Vì Sao Đến Bây Giờ Hà Nội Mới Dám Làm?"
+          subtitle="Khi mô hình cũ đã cạn kiệt dư địa và đe dọa trực tiếp sự tồn vong của chế độ"
+          themeColor="amber"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Quy định bắt buộc quét khuôn mặt và khớp dữ liệu căn cước gắn chip (NFC) khi chuyển khoản trên 10 triệu đồng hoặc tổng giao dịch ngày vượt quá 20 triệu đồng là đòn chí mạng giáng vào:
+              Tại sao suốt hàng chục năm qua không ai dám động vào ổ kiến lửa này mà đến thời điểm 2024–2025 mới quyết liệt hành động?
             </ArticleParagraph>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <ArticleCard variant="red" className="space-y-2">
-                <div className="text-xs font-mono font-bold uppercase text-rose-400">Triệt tiêu Tài khoản Mua bán / Thuê mướn</div>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Hàng triệu tài khoản ngân hàng ảo được các đường dây cờ bạc trực tuyến, lừa đảo xuyên biên giới và rửa tiền sử dụng đã bị vô hiệu hóa trong một đêm vì không thể đưa mặt thật ra xác thực.
+                <div className="text-xs font-mono font-bold uppercase text-rose-400">1. Cạn kiệt Tài nguyên Đất đai & FDI</div>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  Mô hình phân lô bán nền và thâm dụng lao động giá rẻ đã chạm trần. Không thể tiếp tục dựa vào việc các tỉnh tự xé rào thu hút FDI bằng cách phá giá đất và phá vỡ quy hoạch chung.
                 </p>
               </ArticleCard>
 
               <ArticleCard variant="amber" className="space-y-2">
-                <div className="text-xs font-mono font-bold uppercase text-amber-500">Thuế & Minh bạch Doanh thu Cá nhân</div>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Mọi dòng tiền kinh doanh online, kiều hối không chính thức và giao dịch thương mại phi chính thức đều được liên kết trực tiếp với mã định danh cá nhân và cơ quan thuế.
+                <div className="text-xs font-mono font-bold uppercase text-amber-400">2. Sự cồng kềnh ăn mòn Ngân sách</div>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  Hơn <strong>70% ngân sách thường xuyên</strong> chỉ dùng để trả lương cho bộ máy công chức hàng triệu người cồng kềnh, kém hiệu quả, không còn tiền để đầu tư hạ tầng chiến lược.
                 </p>
               </ArticleCard>
             </div>
@@ -186,225 +195,241 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 3: SÁP NHẬP ĐỊA GIỚI HÀNH CHÍNH                       */}
+        {/* SECTION 3: TIỀN LỆ MINH MẠNG                                */}
         {/* ============================================================ */}
         <ArticleSection
-          id="sat-nhap-tinh-thanh"
-          badge="Phần 3: Tái cấu trúc Địa lý"
-          icon={MapPinIcon}
-          title="Sáp nhập Địa giới: Triệt tiêu 'Vua con' Địa phương"
-          subtitle="Cuộc tinh gọn bộ máy cấp huyện, xã và liên kết vùng lớn nhất lịch sử"
-          themeColor="red"
+          id="tien-le-minh-mang"
+          badge="Phần 3: So sánh Lịch sử"
+          icon={BookOpenIcon}
+          title="Tiền Lệ Lịch Sử: Cải Cách Minh Mạng (1831–1832)"
+          subtitle="Đối chiếu bài học xóa bỏ Bắc Thành & Gia Định Thành với đại phẫu thể chế 2025"
+          themeColor="amber"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Song song với siết dòng tiền là đề án sáp nhập hàng trăm huyện, xã trên khắp cả nước và nhen nhóm kế hoạch sáp nhập các tỉnh thành nhỏ không đủ tiêu chí dân số hoặc diện tích.
+              Chuyện này có tiền lệ chưa? Trong lịch sử Việt Nam, cuộc cải cách của Vua Minh Mạng năm 1831–1832 chính là hình mẫu tương đồng nhất:
             </ArticleParagraph>
-
-            {/* Illustration 2 */}
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/10] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/dai-phau-sat-nhap-tinh.png"
-                  alt="Sáp nhập tỉnh thành và tinh gọn bộ máy"
-                  fill
-                  className="object-contain bg-zinc-950/60"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Cắt giảm các tầng nấc trung gian, giảm bớt chi phí nuôi bộ máy và xóa bỏ các 'vùng đệm' cát cứ của quan chức tỉnh.
-              </p>
-            </div>
-
-            <ArticleParagraph>
-              Khi địa giới hành chính được sáp nhập, số lượng ghế lãnh đạo giảm đi một nửa, các mạng lưới sân sau quen thói ăn bám ngân sách huyện/xã bị chặt đứt. Quyền điều phối ngân sách và quy hoạch đất đai được rút thẳng lên cấp vùng và trung ương.
-            </ArticleParagraph>
-          </div>
-        </ArticleSection>
-
-        {/* ============================================================ */}
-        {/* SECTION 4: LUẬT ĐẤT ĐAI 2024                                 */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="luat-dat-dai-2024"
-          badge="Phần 4: Thị trường Bất động sản"
-          icon={LayersIcon}
-          title="Luật Đất Đai: Siết van Dòng tiền Đầu cơ"
-          subtitle="Bỏ khung giá đất, tính giá theo thị trường và minh bạch hóa cơ sở dữ liệu quốc gia"
-          themeColor="red"
-        >
-          <div className="space-y-4">
-            <ArticleParagraph>
-              Bất động sản — nơi trú ẩn và rửa tiền an toàn nhất của giới giàu và quan chức suốt 30 năm qua — đã chính thức bị đưa vào kính hiển vi:
-            </ArticleParagraph>
-
-            {/* Illustration 3 */}
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/10] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/dai-phau-luat-dat-dai.png"
-                  alt="Luật Đất đai 2024 và siết thuế bất động sản"
-                  fill
-                  className="object-contain bg-zinc-950/60"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Bỏ khung giá đất, áp giá thị trường và định danh quyền sở hữu bất động sản qua số CCCD.
-              </p>
-            </div>
 
             <ArticleQuote
-              context="Bản chất cuộc chuyển dịch Đất đai"
-              quote="“Thời kỳ mua bán đất 'hai giá' (giá kê khai công chứng thấp hơn giá thực tế để trốn thuế) đã chết. Khi cơ sở dữ liệu đất đai kết nối với ngân hàng và thuế, bất kỳ dòng tiền bất minh nào chảy vào bất động sản đều để lại dấu vết không thể tẩy xóa.”"
+              context="Đối chiếu Lịch sử Minh Mạng vs Cải cách 2025"
+              quote="“Để chấm dứt sự cát cứ của các Tổng trấn quyền lực tại Bắc Thành và Gia Định Thành (như Lê Văn Duyệt), Vua Minh Mạng đã thẳng tay bãi bỏ cấp Thành, chia cả nước thành 30 tỉnh và 1 phủ Thừa Thiên, trực thuộc triều đình Huế. Năm 2025, quy trình tương tự được lặp lại nhưng với công cụ giám sát số hóa tối tân.”"
               onCopy={() =>
                 handleCopyText(
-                  "“Thời kỳ mua bán đất 'hai giá' đã chết. Khi cơ sở dữ liệu đất đai kết nối với ngân hàng và thuế, bất kỳ dòng tiền bất minh nào chảy vào bất động sản đều để lại dấu vết không thể tẩy xóa.” — Bocchi981 (VietTalk)",
-                  "quote-land"
+                  "“Để chấm dứt sự cát cứ của các Tổng trấn quyền lực tại Bắc Thành và Gia Định Thành, Vua Minh Mạng đã thẳng tay bãi bỏ cấp Thành, chia cả nước thành 30 tỉnh và 1 phủ Thừa Thiên... Năm 2025, quy trình tương tự được lặp lại nhưng với công cụ giám sát số hóa tối tân.”",
+                  "quote-minhmang"
                 )
               }
-              copied={copiedQuote === "quote-land"}
+              copied={copiedQuote === "quote-minhmang"}
             />
+
+            <div className="my-5 space-y-2">
+              <div className="relative aspect-[16/10] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
+                <Image
+                  src="/images/blog/surgery-le-lang-law.png"
+                  alt="Phép vua và Lệ làng qua các thời kỳ"
+                  fill
+                  className="object-contain bg-zinc-950/60"
+                />
+              </div>
+              <p className="text-center text-xs text-muted-foreground italic">
+                Cuộc đụng độ muôn thuở giữa Trung ương tập quyền và các nhóm lợi ích cát cứ địa phương.
+              </p>
+            </div>
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 5: TẬP QUYỀN SỐ HÓA                                  */}
+        {/* SECTION 4: 4 GIAI ĐOẠN CHUẨN BỊ NGẦM                         */}
         {/* ============================================================ */}
         <ArticleSection
-          id="tap-quyen-so-hoa"
-          badge="Phần 5: Mô hình Quản trị"
-          icon={CpuIcon}
-          title="Tập quyền Tuyệt đối & Nhà nước Kỹ thuật số"
-          subtitle="Dữ liệu trở thành công cụ tối thượng để kiểm soát toàn diện xã hội"
-          themeColor="red"
+          id="4-giai-doan-chuan-bi"
+          badge="Phần 4: Lộ trình Chiến lược"
+          icon={LayersIcon}
+          title="4 Giai Đoạn Chuẩn Bị Ngầm Cho Bước Ngoặt Lịch Sử"
+          subtitle="Một kế hoạch được bài binh bố trận công phu qua nhiều năm"
+          themeColor="amber"
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <ArticleCard variant="red" className="space-y-1.5">
+                <div className="text-xs font-mono font-bold uppercase text-rose-400">Giai đoạn 1: Đốt Lò Quét Sạch Sứ Quân</div>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Hạ bệ các liên minh tư bản thân hữu và các nhóm tài phiệt địa phương (Vạn Thịnh Phát, FLC, Tân Hoàng Minh, Thuận An, Phúc Sơn...).
+                </p>
+              </ArticleCard>
+
+              <ArticleCard variant="blue" className="space-y-1.5">
+                <div className="text-xs font-mono font-bold uppercase text-blue-400">Giai đoạn 2: Số Hóa VNeID & Căn Cước</div>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Định danh toàn bộ tài khoản ngân hàng, sinh trắc học, dữ liệu đất đai và phương tiện — khóa chặt mọi kẽ hở rửa tiền và trốn thuế.
+                </p>
+              </ArticleCard>
+
+              <ArticleCard variant="purple" className="space-y-1.5">
+                <div className="text-xs font-mono font-bold uppercase text-purple-400">Giai đoạn 3: Bố Trí Lực Lượng Vũ Trang</div>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Cài cắm các tướng lĩnh công an, quân đội vào nắm giữ các vị trí Bí thư, Chủ tịch tỉnh và cơ quan quản lý đầu não.
+                </p>
+              </ArticleCard>
+
+              <ArticleCard variant="amber" className="space-y-1.5">
+                <div className="text-xs font-mono font-bold uppercase text-amber-400">Giai đoạn 4: Kích Hoạt Cải Cách Thể Chế</div>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Ban hành các luật sửa đổi về đất đai, ngân sách, tổ chức chính quyền địa phương — chính thức khởi động đại phẫu 1.7.2025.
+                </p>
+              </ArticleCard>
+            </div>
+          </div>
+        </ArticleSection>
+
+        {/* ============================================================ */}
+        {/* SECTION 5: NGÂN SÁCH & QUẢ BOM NỢ                            */}
+        {/* ============================================================ */}
+        <ArticleSection
+          id="ngan-sach-qua-bom-no"
+          badge="Phần 5: Bài toán Dòng tiền"
+          icon={CoinsIcon}
+          title="Ngân Sách Quốc Gia & Quả Bom Nợ Địa Phương"
+          subtitle="Thu hồi 'bầu sữa tài khóa' để cứu vãn dòng máu kinh tế quốc gia"
+          themeColor="amber"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Cơ sở dữ liệu quốc gia về dân cư (VNeID) không còn đơn thuần là một ứng dụng hành chính, mà đã trở thành <strong>hệ điều hành của toàn bộ xã hội</strong>. Từ bằng lái xe, bảo hiểm y tế, sổ hộ khẩu, tài sản, thuế cho đến lịch sử di chuyển và giao dịch đều được tích hợp vào một mã định danh duy nhất.
+              Ngân sách quốc gia như một dòng sông đang cạn dần. Trong mô hình cũ, các tỉnh giữ lại phần lớn nguồn thu từ đất đai để tự chi tiêu cho các dự án tượng đài, cổng chào, trụ sở lãng phí.
             </ArticleParagraph>
 
-            <ArticlePillarCard pillarNumber="1" title="Nguyên lý Vận hành của Nhà nước Số" badgeColor="red">
-              <p className="text-xs sm:text-sm leading-relaxed text-foreground/90 font-semibold">
-                KHÔNG CẦN DÙNG BẠO LỰC CƠ HỌC — CHỈ CẦN VÔ HIỆU HÓA DANH TÍNH SỐ.
+            <ArticleCallout variant="danger" icon={ShieldAlertIcon} title="Xóa bỏ Quỹ Đen Tỉnh Lẻ">
+              Khi thu hồi quyền điều tiết ngân sách về Trung ương, các địa phương sẽ không còn cơ chế “tự tung tự tác”. Mọi dòng tiền thu từ thuế, đất đai, đấu giá sẽ chảy thẳng về Kho bạc Nhà nước tập trung.
+            </ArticleCallout>
+
+            <div className="my-5 space-y-2">
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
+                <Image
+                  src="/images/blog/surgery-fiscal-autonomy.png"
+                  alt="Tái cấu trúc dòng tiền ngân sách"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <p className="text-center text-xs text-muted-foreground italic">
+                Kiểm soát dòng tiền: Mọi nguồn thu từ địa phương được kéo về một đầu mối duy nhất.
               </p>
+            </div>
+          </div>
+        </ArticleSection>
+
+        {/* ============================================================ */}
+        {/* SECTION 6: 3 MỤC TIÊU TÁI CẤU TRÚC                           */}
+        {/* ============================================================ */}
+        <ArticleSection
+          id="muc-tieu-thuc-su"
+          badge="Phần 6: Đích đến Chiến lược"
+          icon={BuildingIcon}
+          title="3 Mục Tiêu Tái Cấu Trúc: Quyền Lực, Kinh Tế & Nhân Sự"
+          subtitle="Dọn đường cho các siêu dự án thế kỷ và cuộc sàng lọc lớn nhất lịch sử"
+          themeColor="amber"
+        >
+          <div className="space-y-4">
+            <ArticlePillarCard pillarNumber="1" title="Tăng Tốc Độ Truyền Lệnh & Cường Độ Kiểm Soát" badgeColor="amber">
               <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
-                Trong mô hình này, nếu một cá nhân bị khóa tài khoản định danh số hoặc tài khoản ngân hàng, họ sẽ lập tức bị cô lập khỏi toàn bộ nền kinh tế: không thể mua vé tàu xe, không thể thuê nhà, không thể chuyển tiền, không thể khám bệnh. Đó là hình thức cưỡng chế vô hình nhưng có sức mạnh tuyệt đối.
+                Xóa bỏ các cấp bậc trung gian giúp mệnh lệnh từ Bộ Chính trị và Chính phủ đi thẳng xuống cấp cơ sở chỉ trong vài giờ thay vì mất hàng tháng trời qua các ban bệ nhũng nhiễu.
+              </ArticleParagraph>
+            </ArticlePillarCard>
+
+            <ArticlePillarCard pillarNumber="2" title="Tái Quy Hoạch Không Gian Kinh Tế Cho Siêu Dự Án" badgeColor="amber">
+              <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
+                Dọn đường cho Dự án Đường sắt Tốc độ cao Bắc – Nam 70 tỷ USD, các cảng trung chuyển quốc tế và tổ hợp năng lượng hạt nhân — những công trình đòi hỏi mặt bằng liên tỉnh mà mô hình cát cứ cũ không thể giải phóng được.
+              </ArticleParagraph>
+            </ArticlePillarCard>
+
+            <ArticlePillarCard pillarNumber="3" title="Sàng Lọc & Thay Máu Bộ Máy Nhân Sự Cấp Cao" badgeColor="amber">
+              <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
+                Loại bỏ hàng vạn cán bộ quen thói đi cửa sau, thay thế bằng thế hệ kỹ trị trẻ, được trang bị công nghệ và tuyệt đối trung thành với trục quyền lực Trung ương.
               </ArticleParagraph>
             </ArticlePillarCard>
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 6: SỰ CÁO CHUNG CỦA KINH TẾ NGẦM                     */}
+        {/* SECTION 7: ÁP LỰC & NÚT CỔ CHAI                              */}
         {/* ============================================================ */}
         <ArticleSection
-          id="xoa-so-phi-chinh-thuc"
-          badge="Phần 6: Tác động Xã hội"
+          id="rui-ro-nut-co-chai"
+          badge="Phần 7: Thách thức & Rủi ro"
           icon={ShieldAlertIcon}
-          title="Sự Cáo Chung của Khu vực Kinh Tế Ngầm"
-          subtitle="Tầng lớp kinh doanh tự do, tiểu thương và người lao động phi chính thức sẽ đi về đâu?"
-          themeColor="red"
+          title="Áp Lực & Rủi Ro 'Nút Cổ Chai' Tại Trung Ương"
+          subtitle="Khi quyền lực quá tập trung, nguy cơ tê liệt vì quá tải và phản kháng thụ động"
+          themeColor="amber"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Việt Nam từng có một khu vực kinh tế phi chính thức khổng lồ (ước tính 25–30% GDP) dựa trên tiền mặt, buôn bán vỉa hè, cho vay mượn truyền miệng và trốn thuế tự nhiên. Khu vực này giúp hàng triệu người nghèo sinh tồn qua các cuộc khủng hoảng.
+              Tuy nhiên, mô hình tập quyền tuyệt đối cũng mang lại những rủi ro cấu trúc không nhỏ:
             </ArticleParagraph>
 
-            <ArticleParagraph>
-              Nhưng khi dòng tiền bị số hóa 100%, biên lợi nhuận của các mô hình kinh doanh nhỏ lẻ sẽ bị bào mòn bởi thuế VAT, thuế thu nhập cá nhân và chi phí tuân thủ quy định. Kẻ sống sót chỉ còn là các tập đoàn lớn có năng lực tối ưu hóa chi phí quy mô.
-            </ArticleParagraph>
-          </div>
-        </ArticleSection>
-
-        {/* ============================================================ */}
-        {/* SECTION 7: CỤC DIỆN 5-10 NĂM TỚI                             */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="cuc-dien-10-nam-toi"
-          badge="Phần 7: Dự phóng Tương lai"
-          icon={TrendingUpIcon}
-          title="Cục Diện 5–10 Năm Tới: 3 Xu Hướng Không Thể Đảo Ngược"
-          subtitle="Chuẩn bị gì trước bức tranh kinh tế và thể chế mới?"
-          themeColor="red"
-        >
-          <div className="space-y-4">
-            {/* Illustration 4 */}
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/9] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/dai-phau-cuc-dien-tuong-lai.png"
-                  alt="Cục diện phát triển 5-10 năm tới"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Bức tranh kinh tế phân hóa mạnh mẽ: Tinh hoa số hóa vs Tầng lớp bị đào thải.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="p-3.5 rounded-2xl border border-rose-500/30 bg-rose-950/20 space-y-1.5">
-                <div className="text-xs font-bold text-rose-400">1. Thuế & Minh bạch Gắt gao</div>
-                <p className="text-xs text-muted-foreground">
-                  Thuế sẽ trở thành nguồn thu sống còn của ngân sách. Mọi kẽ hở chuyển giá, trốn thuế sẽ bị AI quét và xử phạt tự động.
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <ArticleCard variant="red" className="space-y-2">
+                <div className="text-xs font-mono font-bold uppercase text-rose-400">Hội chứng 'Nằm im thở khẽ'</div>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  Khi quan chức sợ sai, không ai dám ký duyệt dự án, dẫn tới tình trạng trì trệ toàn bộ các thủ tục đầu tư công và cấp phép doanh nghiệp.
                 </p>
-              </div>
+              </ArticleCard>
 
-              <div className="p-3.5 rounded-2xl border border-amber-500/30 bg-amber-950/20 space-y-1.5">
-                <div className="text-xs font-bold text-amber-500">2. Bất động sản Dòng tiền</div>
-                <p className="text-xs text-muted-foreground">
-                  Đất nền đầu cơ bỏ hoang sẽ bị đánh thuế cao hoặc ứ đọng thanh khoản. Dòng tiền dịch chuyển sang BĐS tạo ra dòng tiền khai thác thật.
+              <ArticleCard variant="amber" className="space-y-2">
+                <div className="text-xs font-mono font-bold uppercase text-amber-400">Nút Cổ Chai Quyết Định</div>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  Hàng ngàn hồ sơ đổ dồn về một vài cơ quan đầu não Trung ương gây tắc nghẽn nghiêm trọng vì không đủ nhân lực thẩm định chuyên sâu.
                 </p>
-              </div>
-
-              <div className="p-3.5 rounded-2xl border border-blue-500/30 bg-blue-950/20 space-y-1.5">
-                <div className="text-xs font-bold text-blue-400">3. Chuyên nghiệp hóa Kỹ năng</div>
-                <p className="text-xs text-muted-foreground">
-                  Lao động tay chân đơn giản bị ép vào khuôn khổ pháp lý. Ai nắm bắt được công nghệ số và kỹ năng chuyên sâu mới trụ vững.
-                </p>
-              </div>
+              </ArticleCard>
             </div>
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 8: KHẢO SÁT & TỔNG KẾT                                */}
+        {/* SECTION 8: KỊCH BẢN & KHUYẾN NGHỊ                           */}
         {/* ============================================================ */}
         <ArticleSection
-          id="khao-sat-the-che"
-          badge="Phần 8: Đúc kết"
-          icon={SparklesIcon}
-          title="Khảo sát Độc giả & Lời khuyên Chiến lược"
-          subtitle="Thích nghi hay bị đào thải trong cỗ máy quốc gia mới"
-          themeColor="red"
+          id="tuong-lai-va-khuyen-nghi"
+          badge="Phần 8: Hành động Thực tế"
+          icon={ShieldCheckIcon}
+          title="Kịch Bản Tương Lai & Lời Khuyên Thực Chiến Cho Người Dân"
+          subtitle="Làm sao để bảo vệ tài sản và vị thế của bản thân trong kỷ nguyên mới?"
+          themeColor="amber"
         >
           <div className="space-y-4">
-            <ArticleQuote
-              context="Bocchi981 — Thông điệp cốt lõi"
-              quote="“Đừng bao giờ đối đầu với một cỗ máy nhà nước đang trong quá trình số hóa và siết chặt kỷ cương. Cách duy nhất để sống sót là: Hiểu rõ luật chơi mới, hợp pháp hóa dòng tiền của mình, và chuẩn bị sẵn phương án đa dạng hóa tài sản phòng vệ.”"
-              onCopy={() =>
-                handleCopyText(
-                  "“Đừng bao giờ đối đầu với một cỗ máy nhà nước đang trong quá trình số hóa và siết chặt kỷ cương. Cách duy nhất để sống sót là: Hiểu rõ luật chơi mới, hợp pháp hóa dòng tiền của mình, và chuẩn bị sẵn phương án đa dạng hóa tài sản phòng vệ.” — Bocchi981 (VietTalk)",
-                  "quote-strategy-17"
-                )
-              }
-              copied={copiedQuote === "quote-strategy-17"}
-            />
+            <ArticleCard variant="amber" className="space-y-3">
+              <div className="text-sm font-bold text-amber-400 flex items-center gap-2">
+                <ShieldCheckIcon className="size-4.5" />
+                4 Khuyến Nghị Sống Còn từ Bocchi981
+              </div>
+              <ul className="space-y-2 text-xs sm:text-sm text-foreground/90 list-disc list-inside">
+                <li>
+                  <strong>Không dựa vào quan hệ sân sau địa phương:</strong> Các đường dây bảo kê cũ sẽ bị quét sạch. Dựa vào quan chức tỉnh lẻ lúc này là tự sát.
+                </li>
+                <li>
+                  <strong>Tái cơ cấu danh mục Bất động sản:</strong> Bỏ ngay tư duy gom đất nông nghiệp, đất chờ quy hoạch ảo. Thuế tài sản và định danh BĐS thứ hai sẽ đánh rất nặng vào tài sản đầu cơ không tạo ra dòng tiền.
+                </li>
+                <li>
+                  <strong>Minh bạch dòng tiền & Tuân thủ thuế:</strong> Sinh trắc học và kiểm soát tài khoản sẽ khiến mọi khoản tiền mặt trôi nổi trở nên nguy hiểm. Hãy kinh doanh hợp chuẩn.
+                </li>
+                <li>
+                  <strong>Trang bị Phương án B:</strong> Đa dạng hóa tài sản (Vàng, Ngoại tệ, Kỹ năng quốc tế) để giữ vững thế chủ động trong mọi kịch bản vĩ mô.
+                </li>
+              </ul>
+            </ArticleCard>
 
-            {/* Poll */}
-            <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-4 sm:p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-mono font-bold text-rose-400 uppercase">
-                <VoteIcon className="size-4" /> Khảo sát Cải cách Thể chế
+            {/* Substack Poll */}
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 sm:p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-mono font-bold text-amber-400 uppercase">
+                <VoteIcon className="size-4" /> Thăm dò Độc giả
               </div>
               <h4 className="text-sm sm:text-base font-bold text-foreground">
-                Bạn đánh giá tác động lớn nhất của đợt đại phẫu thể chế 1/7/2025 là gì?
+                Theo bạn, tác động lớn nhất của đợt cải cách 1.7.2025 đối với nền kinh tế là gì?
               </h4>
               <div className="space-y-2 pt-1">
                 {[
-                  "Trung ương siết chặt kiểm soát dòng tiền và xóa bỏ hoàn toàn tính cát cứ của 'vua con' địa phương",
-                  "Minh bạch hóa nền kinh tế, giảm thiểu tội phạm lừa đảo và rửa tiền qua tài khoản rác",
-                  "Gia tăng gánh nặng thuế và chi phí tuân thủ lên vai các hộ kinh doanh nhỏ lẻ",
+                  "Chấm dứt nạn nhũng nhiễu cát cứ, tạo sân chơi minh bạch hơn",
+                  "Làm thị trường BĐS đầu cơ đóng băng và sàng lọc doanh nghiệp",
+                  "Tạo ra sự trì trệ trong ngắn hạn do bộ máy nằm im sợ sai",
                 ].map((opt, idx) => {
                   const total = pollCounts.reduce((a, b) => a + b, 0);
                   const pct = Math.round((pollCounts[idx] / total) * 100);
@@ -413,25 +438,25 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                   return (
                     <button
                       key={idx}
-                      onClick={() => handleVote(idx)}
+                      onClick={() => handleVotePoll(idx)}
                       disabled={pollVote !== null}
                       className={cn(
                         "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
                         isSelected
-                          ? "border-rose-500 bg-rose-500/20 font-bold text-foreground"
+                          ? "border-amber-500 bg-amber-500/20 font-bold text-foreground"
                           : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
                       )}
                     >
                       {pollVote !== null && (
                         <div
-                          className="absolute inset-y-0 left-0 bg-rose-500/15 transition-all duration-500"
+                          className="absolute inset-y-0 left-0 bg-amber-500/15 transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       )}
                       <div className="relative flex items-center justify-between z-10">
                         <span>{opt}</span>
                         {pollVote !== null && (
-                          <span className="font-mono text-xs font-bold text-rose-400 shrink-0 ml-2">
+                          <span className="font-mono text-xs font-bold text-amber-400 shrink-0 ml-2">
                             {pct}% ({pollCounts[idx].toLocaleString()})
                           </span>
                         )}
@@ -442,8 +467,8 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
               </div>
             </div>
 
-            {/* Author Attribution and Source link */}
-            <div className="rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted-foreground">
+            {/* Author and Source Attribution */}
+            <div className="rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted-foreground mt-6">
               <div>
                 <div className="font-bold text-foreground">Bài luận của tác giả Bocchi981</div>
                 <div>Đăng tải lần đầu trên diễn đàn r/VietTalk & Substack (02/07/2025)</div>
@@ -452,7 +477,7 @@ export function CuocDaiPhauCoMayQuocGiaArticle() {
                 href="https://viettalk.substack.com/p/cuoc-ai-phau-co-may-quoc-gia-172025"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold hover:bg-rose-700 transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-black font-semibold hover:bg-amber-400 transition-colors shadow-2xs"
               >
                 <ExternalLinkIcon className="size-3.5" />
                 Đọc bài gốc trên Substack
