@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   SparklesIcon,
   BookOpenIcon,
@@ -24,6 +24,11 @@ import {
   AlertTriangleIcon,
   BrainIcon,
   ActivityIcon,
+  HistoryIcon,
+  GlobeIcon,
+  RadioIcon,
+  ZapIcon,
+  CheckCircle2Icon,
 } from "lucide-react";
 import {
   BlogArticleShell,
@@ -33,29 +38,150 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
+  ArticleImage,
   type BlogSectionItem,
 } from "../blog-article-shell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "khoi-nguon-quyen-luc", label: "1. Khởi nguồn Quyền lực từ Dưới đáy", icon: SparklesIcon, cat: "Cốt lõi" },
-  { id: "dai-phan-quan-dostoevsky", label: "2. Huyền thoại Đại Phán Quan", icon: BookOpenIcon, cat: "Triết học" },
-  { id: "nhu-cau-nguoi-cam-den", label: "3. Nhu cầu 'Người Cầm Đèn'", icon: EyeIcon, cat: "Tâm lý" },
-  { id: "plato-say-xin-tu-do", label: "4. Plato & Cái bẫy Say xỉn Tự do", icon: ScaleIcon, cat: "Cổ điển" },
-  { id: "muon-gio-be-mang", label: "5. Chiêu 'Mượn Gió Bẻ Măng'", icon: FlameIcon, cat: "Thao túng" },
-  { id: "tam-giac-quy-bien-khung-hoang", label: "6. 3 Bài học Lịch sử Toàn cầu", icon: ShieldAlertIcon, cat: "Lịch sử" },
-  { id: "3-chan-kieng-quyen-luc", label: "7. Ba Chân Kiềng Sụp Đổ", icon: LayersIcon, cat: "Cơ chế" },
-  { id: "vong-lap-sau-sup-do", label: "8. Vòng lặp Bạo chúa Kế tiếp", icon: ActivityIcon, cat: "Hệ quả" },
-  { id: "loi-thoat-khac-ky", label: "9. Lối Thoát & Tự Do Nội Tâm", icon: CompassIcon, cat: "Giải pháp" },
+  { id: "khoi-nguon-quyen-luc", label: "1. Quyền Lực Kéo Lên Từ Đáy", icon: SparklesIcon, cat: "Khởi nguồn" },
+  { id: "dai-phan-quan-dostoevsky", label: "2. Huyền Thoại Đại Phán Quan", icon: BookOpenIcon, cat: "Triết học" },
+  { id: "nhu-cau-nguoi-cam-den", label: "3. Ảo Giác 'Người Cầm Đèn'", icon: EyeIcon, cat: "Tâm lý" },
+  { id: "plato-va-muon-gio-be-mang", label: "4. Plato & Chiêu 'Mượn Gió Bẻ Măng'", icon: FlameIcon, cat: "Thao túng" },
+  { id: "3-tru-cot-sup-do", label: "5. Khi Nào Khối U Độc Tài Chết?", icon: LayersIcon, cat: "Cơ chế" },
+  { id: "khoang-trong-quyen-luc", label: "6. Khoảng Trống Quyền Lực & Vòng Lặp", icon: ActivityIcon, cat: "Hệ quả" },
+  { id: "2-case-study-thanh-cong", label: "7. 2 Lối Thoát Hiếm Hoi: Tây Ban Nha & Hàn Quốc", icon: CompassIcon, cat: "Giải pháp" },
+  { id: "khao-sat-va-ket-luan", label: "8. Khảo Sát Cộng Đồng & Bài Học", icon: ShieldCheckIcon, cat: "Tổng kết" },
+];
+
+/* ------------------------------------------------------------------ */
+/* 3 Temptations of the Grand Inquisitor                              */
+/* ------------------------------------------------------------------ */
+
+const GRAND_INQUISITOR_TEMPTATIONS = [
+  {
+    id: "miracle",
+    num: "1",
+    name: "Phép Màu (Miracle)",
+    sub: "Biến đá thành bánh mì",
+    quote: "“Hãy cho họ bánh mì, rồi nhân loại sẽ chạy theo ngài như một đàn cừu.”",
+    desc: "Người ta thà làm nô lệ ngoan ngoãn cho kẻ cho họ ăn, còn hơn là được tự do lựa chọn mà phải chịu cảnh chết đói. Nhu cầu no bụng dập tắt mọi khát khao phẩm giá.",
+    theme: "border-amber-500/30 bg-amber-950/20 text-amber-400",
+  },
+  {
+    id: "mystery",
+    num: "2",
+    name: "Điều Bí Ẩn (Mystery)",
+    sub: "Gieo mình từ nóc đền thờ",
+    quote: "“Con người cần những điều bí ẩn siêu nhiên để củng cố đức tin, chứ không cần một sự lựa chọn tự do.”",
+    desc: "Đám đông không muốn đối diện với sự mông lung của hiện thực; họ cần một giáo điều thần bí hoặc một kịch bản số phận được vẽ sẵn để tôn thờ vô điều kiện.",
+    theme: "border-purple-500/30 bg-purple-950/20 text-purple-400",
+  },
+  {
+    id: "authority",
+    num: "3",
+    name: "Uy Quyền (Authority)",
+    sub: "Quỳ lạy để nhận lấy các vương quốc trần gian",
+    quote: "“Một quyền lực tuyệt đối trên toàn thế giới để tất cả cùng quy phục và xóa bỏ sự lựa chọn.”",
+    desc: "Thứ nhân loại khao khát nhất là xóa bỏ hoàn toàn gánh nặng phải tự quyết định. Tòa án Dị giáo lấy đi tự do để ban cho họ hạnh phúc yếu đuối của những đứa trẻ được chăn dắt.",
+    theme: "border-rose-500/30 bg-rose-950/20 text-rose-400",
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/* 3 Psychological Functions of the "Lantern Bearer"                  */
+/* ------------------------------------------------------------------ */
+
+const LANTERN_FUNCTIONS = [
+  {
+    title: "1. Đơn giản hóa thế giới",
+    desc: "Mọi sự phức tạp, đa chiều của kinh tế, địa chính trị và xã hội bỗng chốc được thu nhỏ thành một cuộc chiến nhị phân thô sơ giữa 'Chúng ta' (thiện) và 'Bọn chúng' (ác).",
+  },
+  {
+    title: "2. Xóa bỏ trách nhiệm cá nhân",
+    desc: "Người dân không cần phải suy nghĩ, tự vấn lương tâm hay chịu trách nhiệm cho số phận mình nữa. Việc duy nhất của họ là nhắm mắt tin tưởng và tuyệt đối tuân phục mệnh lệnh.",
+  },
+  {
+    title: "3. Mang lại cảm giác thuộc về",
+    desc: "Họ thoát khỏi nỗi cô đơn hiện sinh, trở thành một tế bào trong dòng thác phong trào vĩ đại, một đội quân chính nghĩa đi theo ngọn cờ của Đấng cứu thế.",
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/* 3 Pillars of Authoritarian Collapse Data                           */
+/* ------------------------------------------------------------------ */
+
+const THREE_PILLARS_COLLAPSE = [
+  {
+    num: "1",
+    title: "Trụ Cột 1: Người Dân Ngừng Sợ",
+    subtitle: "Khi liều thuốc giảm đau bị quá liều và ngưỡng chịu đựng bị phá vỡ",
+    detail: "Nỗi sợ là chất keo dính xã hội độc tài. Nhưng khi cái bụng đói meo, đồng tiền mất giá, con cái không có thuốc chữa và hai hiện thực song song (TV ca ngợi vs đời sống địa ngục) va chạm nhau, người dân nhận ra: 'Tao không còn gì để mất và tao không đơn độc'. Chế độ rơi vào thế lưỡng nan: Đàn áp quá mạnh tạo thánh tử đạo; đàn áp không đủ mạnh làm bộc lộ sự yếu đuối.",
+    color: "border-purple-500/30 bg-purple-950/20 text-purple-400",
+  },
+  {
+    num: "2",
+    title: "Trụ Cột 2: Đám Cầm Súng Ngừng Tin",
+    subtitle: "Điểm bùng phát biến cuộc biểu tình thành cách mạng",
+    detail: "Tại sao lính buông súng, công an quay lưng? 1. Vì tiền: Ngân khố vỡ nợ không còn trả nổi lương bổng. 2. Vì niềm tin biến mất: Sĩ quan tham nhũng bỏ chạy, lính từ chối bắn vào đồng bào quê nhà (như VNCH 1975 trong 'Tháng Ba gãy súng'). 3. Kẻ cầm đầu mới: Một vị tướng làm đảo chính hoặc quay súng về phe nhân dân (như Ceaușescu ở Romania 1989).",
+    color: "border-rose-500/30 bg-rose-950/20 text-rose-400",
+  },
+  {
+    num: "3",
+    title: "Trụ Cột 3: Bệ Đỡ Ngoại Bang Rút Lui",
+    subtitle: "Không chế độ nào tồn tại nếu bị cô lập hoàn toàn khỏi bảo trợ quốc tế",
+    detail: "Độc tài luôn cần một siêu cường bảo kê vũ khí, ngoại giao và tiền bạc (Liên Xô với Đông Âu, Mỹ với Nam Mỹ/Ngô Đình Diệm/Shah Iran). Khi bên bảo trợ kiệt quệ tài chính hoặc thấy chi phí quá đắt đỏ, họ rút ống thở. Tín hiệu phát đi rõ ràng: 'Con tàu đang chìm, hãy nhảy đi!'",
+    color: "border-blue-500/30 bg-blue-950/20 text-blue-400",
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/* 2 Case Studies of Successful Democratic Transitions                */
+/* ------------------------------------------------------------------ */
+
+const SUCCESS_CASE_STUDIES = [
+  {
+    id: "spain",
+    country: "🇪🇸 Tây Ban Nha",
+    title: "Cái Chết Của Bạo Chúa Franco & Con Ngựa Thành Troy (1975)",
+    points: [
+      "Di chúc sai lầm của Franco: Trao quyền cho Vua Juan Carlos I vì tưởng ông là bù nhìn ngoan ngoãn; nhưng nhà vua đã dùng chính uy quyền được trao để tháo dỡ toàn bộ chế độ.",
+      "Tầng lớp trung lưu trỗi dậy: 'Phép màu kinh tế' tạo ra thế hệ thành thị có học thức, khao khát dân chủ nhưng đòi hỏi chuyển đổi ôn hòa vì sợ tái diễn nội chiến.",
+      "Mặc cả của giới tinh hoa: Ký kết 'Hiệp ước Lãng quên' (Pact of Forgetting) chấp nhận ân xá để tránh vòng xoáy hận thù trả đũa.",
+      "Củ cà rốt Cộng đồng châu Âu: Tấm vé gia nhập EEC/EU buộc Tây Ban Nha phải duy trì nền dân chủ ổn định nếu không muốn bị cô lập.",
+    ],
+  },
+  {
+    id: "korea",
+    country: "🇰🇷 Hàn Quốc",
+    title: "Khi Con Rồng Kinh Tế Đòi Hỏi Linh Hồn Dân Chủ (1987)",
+    points: [
+      "Mâu thuẫn nội tại của phát triển: Nền kinh tế công nghệ cao cần lực lượng lao động có học thức — mà người có tri thức thì không chấp nhận bị chăn dắt như cừu.",
+      "Xã hội dân sự kiên cường: Phong trào sinh viên, công đoàn và tổ chức nhà thờ bền bỉ phản kháng sau thảm sát Gwangju 1980.",
+      "Giới hạn của bạo lực: Phong trào Dân chủ Tháng Sáu 1987 đẩy Chun Doo-hwan vào thế kẹt: Hoặc tạo Thiên An Môn thứ hai phá hủy kinh tế trước Olympic Seoul 1988, hoặc nhượng bộ.",
+      "Nội bộ rạn nứt: Roh Tae-woo bất ngờ 'phản thùng' chấp nhận bầu cử trực tiếp để tự bảo tồn; Mỹ gia tăng áp lực ngoại giao ngăn chặn đàn áp đẫm máu.",
+    ],
+  },
 ];
 
 export function ConNguoiKhongThucSuThemKhatArticle() {
   const [copiedQuote, setCopiedQuote] = useState<string | null>(null);
 
-  // Interactive Poll
-  const [pollVote, setPollVote] = useState<number | null>(null);
-  const [pollCounts, setPollCounts] = useState<number[]>([1420, 210, 680]);
+  // Active Temptation in Grand Inquisitor
+  const [activeTemptation, setActiveTemptation] = useState<string>("miracle");
+
+  // Active Case Study Tab
+  const [activeCase, setActiveCase] = useState<string>("spain");
+
+  // Interactive Poll 1
+  const [poll1Vote, setPoll1Vote] = useState<number | null>(null);
+  const [poll1Counts, setPoll1Counts] = useState<number[]>([2410, 480, 790]);
+
+  // Interactive Poll 2
+  const [poll2Vote, setPoll2Vote] = useState<number | null>(null);
+  const [poll2Counts, setPoll2Counts] = useState<number[]>([1950, 390, 1020]);
 
   const handleCopyText = (text: string, id: string) => {
     navigator.clipboard.writeText(text);
@@ -63,10 +189,20 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
     setTimeout(() => setCopiedQuote(null), 2000);
   };
 
-  const handleVotePoll = (idx: number) => {
-    if (pollVote !== null) return;
-    setPollVote(idx);
-    setPollCounts((prev) => {
+  const handleVotePoll1 = (idx: number) => {
+    if (poll1Vote !== null) return;
+    setPoll1Vote(idx);
+    setPoll1Counts((prev) => {
+      const next = [...prev];
+      next[idx] += 1;
+      return next;
+    });
+  };
+
+  const handleVotePoll2 = (idx: number) => {
+    if (poll2Vote !== null) return;
+    setPoll2Vote(idx);
+    setPoll2Counts((prev) => {
       const next = [...prev];
       next[idx] += 1;
       return next;
@@ -77,25 +213,25 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
     <BlogArticleShell
       sections={SECTIONS}
       themeColor="purple"
-      topicLabel="Triết học Chính trị & Tâm lý"
+      topicLabel="Triết học Chính trị & Tâm lý Học Đám đông"
       readTime="18 phút đọc"
     >
       <div className="space-y-8 sm:space-y-12">
         {/* ============================================================ */}
-        {/* HERO BANNER & QUOTE                                          */}
+        {/* HERO BANNER & PRIMARY QUOTE                                  */}
         {/* ============================================================ */}
         <motion.div
           id="khoi-nguon-quyen-luc"
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-purple-500/30 bg-gradient-to-br from-purple-950/40 via-card/80 to-card/90 p-4 sm:p-6 shadow-sm"
+          className="relative overflow-hidden rounded-2xl border border-purple-500/30 bg-gradient-to-br from-purple-950/40 via-card/80 to-card/90 p-5 sm:p-7 shadow-md backdrop-blur-xl"
         >
-          <QuoteIcon className="absolute right-3 bottom-3 size-28 text-purple-500/10 pointer-events-none" />
+          <QuoteIcon className="absolute right-3 bottom-3 size-32 text-purple-500/10 pointer-events-none" />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-purple-400 uppercase">
-              <SparklesIcon className="size-4 animate-pulse" />
-              Tâm lý Chính trị & Hiện sinh
+              <SparklesIcon className="size-4 animate-pulse text-purple-400" />
+              Tâm Lý Học Quyền Lực & Khảo Luận Hiện Sinh
             </div>
             <Link
               href="https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat"
@@ -104,483 +240,513 @@ export function ConNguoiKhongThucSuThemKhatArticle() {
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-400 hover:text-purple-300 transition-colors underline-offset-4 hover:underline"
             >
               <ExternalLinkIcon className="size-3" />
-              Nguồn bài viết: VietTalk Substack
+              Bài viết gốc trên VietTalk Substack
             </Link>
           </div>
 
-          <p className="mt-3 text-sm sm:text-base md:text-lg font-serif italic text-foreground font-medium leading-snug">
+          <p className="mt-4 text-base sm:text-lg md:text-xl font-serif italic text-foreground font-medium leading-relaxed">
             “Con người không thực sự thèm khát tự do, mà muốn được cai trị. Vì tự do đi kèm với gánh nặng của trách nhiệm khủng khiếp và bắt buộc phải tự quyết giữa vô vàn lựa chọn mà chỉ cần sai một cái là rớt xuống vực sâu.”
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between border-t border-purple-500/20 pt-3 text-xs sm:text-sm text-muted-foreground gap-2">
-            <span className="font-semibold text-purple-400">Tác giả: Bocchi981 • r/VietTalk</span>
+          <div className="mt-5 flex flex-wrap items-center justify-between border-t border-purple-500/20 pt-3.5 text-xs sm:text-sm text-muted-foreground gap-2">
+            <span className="font-semibold text-purple-400">Tác giả: Bocchi981 • Diễn đàn r/VietTalk</span>
             <span className="font-mono text-foreground/80 dark:text-muted-foreground">Xuất bản: 2 Tháng 7, 2025</span>
           </div>
         </motion.div>
 
         {/* ============================================================ */}
-        {/* SECTION 1: KHỞI NGUỒN QUYỀN LỰC TỪ DƯỚI ĐÁY                 */}
+        {/* SECTION 1: QUYỀN LỰC KÉO LÊN TỪ ĐÁY                          */}
         {/* ============================================================ */}
         <ArticleSection
           id="khoi-nguon-quyen-luc"
-          badge="Phần 1: Cốt lõi Vấn đề"
+          badge="Phần 1: Nghịch lý Quyền lực"
           icon={SparklesIcon}
-          title="Khởi Nguồn Quyền Lực: Được Kéo Lên Từ Dưới Đáy"
-          subtitle="Tại sao đám đông lại tự nguyện chấp nhận và tôn vinh sự cai trị bạo tàn?"
+          title="Quyền Lực Độc Tài: Được Kéo Lên Từ Dưới Đáy Xã Hội"
+          subtitle="Tại sao đám đông lại tự nguyện trải thảm đỏ đón bạo chúa bước lên ngai vàng?"
           themeColor="purple"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Tại sao con người lại chấp nhận sự cai trị? Bản chất của mối quan hệ giữa tự do và trật tự là gì? Quyền lực thực sự đến từ đâu?
+              Người ta nói rất nhiều về các chế độ độc tài từ Phát xít Đức, Liên Xô, Mao Trạch Đông cho đến Marcos, Franco hay Pinochet... Ai cũng thừa nhận đó là những cỗ máy khốn nạn nhất, vùi dập nhân phẩm con người dưới họng súng để một nhóm cầm quyền chia chác trên mồ hôi và nước mắt của dân tộc.
             </ArticleParagraph>
+
+            <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Câu hỏi nhức nhối">
+              Nhưng làm sao bọn chúng leo được tới đỉnh cao quyền lực mà không bị hất cẳng dù cái sai rành rành trước mắt? Hàng vạn sĩ quan quân đội, công an, cảnh sát cho đến những kẻ cận kề mỗi ngày — tại sao họ không đứng lên lật đổ cỗ máy đó đi?
+            </ArticleCallout>
 
             <ArticleParagraph>
-              Người ta nói rất nhiều về các chế độ độc tài trong lịch sử: Đức Quốc Xã, Liên Xô, Trung Quốc... Nhưng làm sao bọn chúng leo được tới đỉnh cao quyền lực đó mà không bị lật đổ dù sự sai trái rành rành trước mắt?
+              Đáp án trần trụi: <strong>Quyền lực độc tài không chỉ được áp đặt từ trên xuống, mà nó được kéo lên từ dưới đáy.</strong> Nó là một nhu cầu, một cơn khát của chính đám đông khi họ đã quá mệt mỏi, hoang mang và tuyệt vọng trước sự hỗn loạn. Một kẻ dân túy xuất hiện cung cấp liều thuốc cho nỗi sợ hãi, và đám đông mất phương hướng lập tức tìm thấy chỗ dựa dẫm.
             </ArticleParagraph>
 
-            <ArticleCard variant="purple" className="space-y-3">
-              <div className="text-sm font-bold text-purple-400">Đáp án trần trụi:</div>
-              <div className="text-sm sm:text-base font-extrabold text-foreground tracking-tight">
-                Quyền lực độc tài không chỉ được áp đặt từ trên xuống. Nó được kéo lên từ dưới đáy. Nó là một nhu cầu, một cơn khát của chính đám đông tuyệt vọng.
-              </div>
-              <ArticleParagraph className="text-xs sm:text-sm text-muted-foreground">
-                Như mọi kịch bản hoàn hảo nhất trong lịch sử, những bạo chúa không tự nhiên xuất hiện trong chân không. Họ xuất hiện khi đám đông mệt mỏi vì bất an, đói khát và sợ hãi, sẵn sàng dâng hiến tự do của mình để đổi lấy một chiếc bánh mì và một lời hứa hẹn bình yên giả tạo.
-              </ArticleParagraph>
-            </ArticleCard>
-
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/freedom-cage-cover.png"
-                  alt="Con người và chiếc lồng tự do"
-                  fill
-                  className="object-cover"
-                  priority
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Chiếc lồng tâm lý: Khi sự an toàn trong ngục tù trở nên hấp dẫn hơn sự bất định ngoài hoang dã.
-              </p>
-            </div>
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/cover.png"
+              alt="Con người không thực sự thèm khát tự do"
+              caption="Hình 1: Chiếc lồng tự nguyện — Khi sự tự do biến thành gánh nặng quá sức chịu đựng."
+              priority
+            />
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 2: ĐẠI PHÁN QUAN DOSTOEVSKY                         */}
+        {/* SECTION 2: ĐẠI PHÁN QUAN DOSTOEVSKY                          */}
         {/* ============================================================ */}
         <ArticleSection
           id="dai-phan-quan-dostoevsky"
-          badge="Phần 2: Triết học Hiện sinh"
+          badge="Phần 2: Tuyệt tác Văn học"
           icon={BookOpenIcon}
-          title="Huyền Thoại 'Đại Phán Quan' (Dostoevsky)"
-          subtitle="3 Cám dỗ trói buộc nhân loại: Phép màu, Điều bí ẩn và Uy quyền tối thượng"
+          title="Huyền Thoại Đại Phán Quan (Anh Em Nhà Karamazov)"
+          subtitle="Dostoevsky và 3 cám dỗ trói buộc lương tâm nhân loại vĩnh viễn"
           themeColor="purple"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Trong tuyệt tác <em>“Anh em nhà Karamazov”</em> của nhà văn Nga Fyodor Dostoevsky (ở quyển V, chương <em>“Đại Phán Quan”</em>), câu chuyện đối thoại giữa viên Đại Phán Quan già và Chúa Jesus khi Ngài tái lâm đã vạch trần bản chất yếu đuối nhất của con người:
+              Trong kiệt tác <em>Anh em nhà Karamazov</em> của đại văn hào Dostoevsky (Quyển V: &ldquo;Đại Phán Quan&rdquo;), khi Chúa Jesus trở lại trần gian, tên Đại Phán Quan già nua đã bắt giam Chúa vào ngục tối và đưa ra một lập luận sắt đá: <strong>Tự do lựa chọn giữa thiện và ác là một gánh nặng vượt quá sức chịu đựng của con người.</strong>
             </ArticleParagraph>
 
-            <ArticleQuote
-              context="Trích The Grand Inquisitor (Dostoevsky)"
-              quote="“Tự do lựa chọn giữa thiện và ác là một gánh nặng không thể chịu nổi đối với con người. Chúa đã đánh giá quá cao loài người khi trao cho họ sự tự do. Thứ con người thực sự thèm khát không phải là tự do, mà là Bánh Mì và một kẻ để quỳ lạy.”"
-              onCopy={() =>
-                handleCopyText(
-                  "“Tự do lựa chọn giữa thiện và ác là một gánh nặng không thể chịu nổi đối với con người. Chúa đã đánh giá quá cao loài người khi trao cho họ sự tự do. Thứ con người thực sự thèm khát không phải là tự do, mà là Bánh Mì và một kẻ để quỳ lạy.” — Dostoevsky (The Grand Inquisitor)",
-                  "quote-dostoevsky"
-                )
-              }
-              copied={copiedQuote === "quote-dostoevsky"}
-            />
-
-            <ArticleParagraph>
-              Đại Phán Quan chỉ ra 3 lần Chúa bị quỷ Sa-tăng cám dỗ trong sa mạc, tương ứng với 3 thứ trói buộc linh hồn nhân loại:
-            </ArticleParagraph>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-              <ArticleCard variant="purple" className="space-y-2">
-                <div className="text-xs font-mono font-bold uppercase text-purple-400">1. Phép màu (Miracle)</div>
-                <p className="text-xs sm:text-sm text-foreground/90 font-semibold">Biến đá thành bánh mì</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  “Hãy cho họ bánh mì, rồi nhân loại sẽ ngoan ngoãn bò theo như một đàn cừu biết ơn.” Con người thà làm nô lệ no bụng còn hơn làm kẻ tự do chết đói.
-                </p>
-              </ArticleCard>
-
-              <ArticleCard variant="blue" className="space-y-2">
-                <div className="text-xs font-mono font-bold uppercase text-blue-400">2. Điều bí ẩn (Mystery)</div>
-                <p className="text-xs sm:text-sm text-foreground/90 font-semibold">Gieo mình từ nóc đền thờ</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Con người không chịu nổi sự mơ hồ của lương tâm. Họ cần một giáo điều bí ẩn, một tín điều tuyệt đối để gửi gắm niềm tin mà không cần suy nghĩ.
-                </p>
-              </ArticleCard>
-
-              <ArticleCard variant="red" className="space-y-2">
-                <div className="text-xs font-mono font-bold uppercase text-rose-400">3. Uy quyền (Authority)</div>
-                <p className="text-xs sm:text-sm text-foreground/90 font-semibold">Toàn bộ vương quốc trần gian</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Một quyền lực duy nhất, tập trung, có khả năng thống nhất toàn nhân loại dưới một trật tự sắt đá, giải phóng họ khỏi trách nhiệm tự quyết định.
-                </p>
-              </ArticleCard>
-            </div>
-
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/11] max-h-[400px] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/freedom-grand-inquisitor.png"
-                  alt="Đại Phán Quan và Chúa Jesus"
-                  fill
-                  className="object-contain bg-zinc-950/60"
-                />
+            {/* Interactive 3 Temptations Explorer */}
+            <div className="my-6 rounded-2xl border border-purple-500/30 bg-card p-4 sm:p-6 space-y-4 shadow-sm">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="text-xs font-mono font-bold text-purple-400 uppercase flex items-center gap-2">
+                  <BrainIcon className="size-4" /> 3 Cám Dỗ Của Đại Phán Quan
+                </div>
+                <span className="text-[11px] text-muted-foreground font-mono">Bấm từng cám dỗ để khám phá</span>
               </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Hình ảnh minh họa: Cuộc đối thoại giữa Đại Phán Quan và Chúa — Trao bánh mì để tước đoạt linh hồn.
-              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {GRAND_INQUISITOR_TEMPTATIONS.map((tmp) => (
+                  <button
+                    key={tmp.id}
+                    onClick={() => setActiveTemptation(tmp.id)}
+                    className={cn(
+                      "p-3 rounded-xl border text-left transition-all cursor-pointer space-y-1",
+                      activeTemptation === tmp.id
+                        ? tmp.theme + " ring-2 ring-purple-500/40 shadow-sm"
+                        : "border-border/70 bg-background/60 hover:bg-accent text-muted-foreground"
+                    )}
+                  >
+                    <div className="text-[10px] font-mono font-bold">Cám dỗ #{tmp.num}</div>
+                    <div className="text-xs font-bold text-foreground">{tmp.name}</div>
+                  </button>
+                ))}
+              </div>
+
+              {(() => {
+                const current = GRAND_INQUISITOR_TEMPTATIONS.find((t) => t.id === activeTemptation) || GRAND_INQUISITOR_TEMPTATIONS[0];
+                return (
+                  <motion.div
+                    key={current.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className={cn("rounded-xl border p-4 sm:p-5 space-y-3", current.theme)}
+                  >
+                    <div className="text-sm font-bold text-foreground">
+                      #{current.num}. {current.name} — <span className="text-xs font-normal text-muted-foreground">{current.sub}</span>
+                    </div>
+                    <p className="text-xs sm:text-sm font-serif italic text-foreground/90 leading-relaxed">
+                      {current.quote}
+                    </p>
+                    <div className="text-xs text-muted-foreground leading-relaxed pt-2 border-t border-border/40">
+                      {current.desc}
+                    </div>
+                  </motion.div>
+                );
+              })()}
             </div>
+
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-02.png"
+              alt="Đại Phán Quan và Tòa án Dị giáo"
+              caption="Hình 2: Tòa án Dị giáo ban cho nhân loại sự che chở của đàn cừu để tước đoạt lương tâm tự do."
+            />
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 3: NHU CẦU NGƯỜI CẦM ĐÈN                            */}
+        {/* SECTION 3: ẢO GIÁC NGƯỜI CẦM ĐÈN                             */}
         {/* ============================================================ */}
         <ArticleSection
           id="nhu-cau-nguoi-cam-den"
           badge="Phần 3: Tâm lý Đám đông"
           icon={EyeIcon}
-          title="Nhu Cầu 'Người Cầm Đèn' & Cơn Khát Trút Bỏ Trách Nhiệm"
-          subtitle="Tại sao một lời nói dối có định hướng lại dễ chịu hơn một sự thật hỗn loạn?"
+          title="Nhu Cầu 'Người Cầm Đèn' Trong Đêm Đen Vô Định"
+          subtitle="Một lời nói dối có định hướng còn dễ chịu hơn một sự thật hỗn loạn không lối thoát"
           themeColor="purple"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Con người đa phần không thể sống mà chấp nhận <em>“không có lối thoát rõ ràng”</em> giữa một thế giới đầy biến động. Ai cũng mù, nhưng tất cả chúng ta đều tuyệt vọng cần một kẻ ra vẻ mình là <strong>“người cầm đèn”</strong>.
+              Con người đa phần không thể sống trong trạng thái &ldquo;vô định, không có lối thoát rõ ràng&rdquo; giữa thiên tai, đại dịch, khủng hoảng kinh tế hay chiến tranh. Ai cũng mù lòa đi giữa đêm tối, và chúng ta đều khao khát một kẻ ra vẻ mình là <strong>&ldquo;Người cầm đèn&rdquo;</strong>.
             </ArticleParagraph>
 
             <ArticleParagraph>
-              Gã cầm đèn không cần phải đưa ra một lối thoát thật sự. Gã chỉ cần chiếu ngọn đèn vào một con đường duy nhất, dù con đường đó có thể dẫn thẳng vào lò mổ. Gã chỉ tay và hô lớn: <em>“Hãy đi theo ta! Kẻ thù chính là bọn chúng kia kìa! Mọi vấn đề của các người là do bọn ngoại bang, bọn phản bội gây ra!”</em>
+              Gã không cần đưa ra một lối thoát thực sự; gã chỉ cần rọi ngọn đèn vào một con đường duy nhất (dù dẫn xuống vực thẳm) và hô to: <em>&ldquo;Hãy đi theo ta! Kẻ thù chính là bọn chúng kia kìa!&rdquo;</em>
             </ArticleParagraph>
 
-            <ArticlePillarCard pillarNumber="1" title="3 Thứ mà 'Kẻ Cầm Đèn' làm thỏa mãn đám đông" badgeColor="purple">
-              <ul className="text-xs sm:text-sm text-muted-foreground space-y-2 list-disc list-inside">
-                <li>
-                  <strong>Đơn giản hóa thế giới:</strong> Mọi sự phức tạp của kinh tế, chính trị, khủng hoảng bỗng chốc thu gọn lại thành một kẻ thù chung cụ thể để căm ghét.
-                </li>
-                <li>
-                  <strong>Xóa bỏ trách nhiệm cá nhân:</strong> Người dân không cần phải suy nghĩ, phân tích hay tự trách bản thân về những thất bại của chính mình. Mọi tội lỗi đã có kẻ khác gánh.
-                </li>
-                <li>
-                  <strong>Mang lại cảm giác thuộc về:</strong> Họ không còn là những cá nhân cô đơn, lạc lõng, mà trở thành một phần của tập thể vĩ đại đang chiến đấu vì lý tưởng chung.
-                </li>
-              </ul>
-            </ArticlePillarCard>
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-03.png"
+              alt="Người cầm đèn chỉ lối"
+              caption="Hình 3: Người cầm đèn giải phóng đám đông khỏi sự cô đơn và gánh nặng suy nghĩ."
+            />
 
-            <ArticleCallout variant="neutral" icon={LockIcon} title="Nhà tù trật tự vs Khu rừng tự do">
-              Cái khao khát này mạnh đến mức người ta sẵn sàng bỏ qua những lời nói dối và tội ác trơ trẽn. Bởi vì một lời nói dối có định hướng còn dễ chịu hơn một sự thật hỗn loạn. <strong>Một nhà tù có trật tự còn an toàn hơn một khu rừng tự do đầy hiểm nguy.</strong>
-            </ArticleCallout>
-
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/freedom-crowd-psychology.png"
-                  alt="Tâm lý đám đông và kẻ dẫn đường"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Đám đông chạy theo ngọn đuốc duy nhất trong đêm đen, dù ngọn đuốc đó đang dẫn về bờ vực.
-              </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 my-4">
+              {LANTERN_FUNCTIONS.map((fn, idx) => (
+                <div key={idx} className="rounded-xl border border-purple-500/20 bg-card/80 p-4 space-y-2">
+                  <div className="text-xs font-mono font-bold text-purple-400">{fn.title}</div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{fn.desc}</p>
+                </div>
+              ))}
             </div>
-          </div>
-        </ArticleSection>
 
-        {/* ============================================================ */}
-        {/* SECTION 4: PLATO & CÁI BẪY SAY XỈN TỰ DO                     */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="plato-say-xin-tu-do"
-          badge="Phần 4: Triết học Cổ điển"
-          icon={ScaleIcon}
-          title="Plato & Cái Bẫy 'Say Xỉn Tự Do' Sinh Ra Bạo Chúa"
-          subtitle="Khi tự do vô độ phá hủy mọi chuẩn mực, xã hội sẽ tự tìm đến chiếc gông cùm"
-          themeColor="purple"
-        >
-          <div className="space-y-4">
-            <ArticleParagraph>
-              Bi kịch lớn nhất không phải là việc một bạo chúa tước đi tự do. Bi kịch lớn nhất là một đám đông, khi đã đủ tuyệt vọng, sẽ <strong>tự tay mang tự do của mình dâng nộp cho bạo chúa</strong>.
-            </ArticleParagraph>
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-04.png"
+              alt="Nhà tù có trật tự"
+              caption="Hình 4: Một nhà tù có trật tự luôn cho cảm giác an toàn hơn một khu rừng tự do đầy hiểm nguy."
+            />
 
-            <ArticleParagraph>
-              Hơn 2400 năm trước trong tác phẩm <em>Cộng Hòa (The Republic)</em>, Plato đã lập luận rằng nền dân chủ là một hệ thống không bền vững. Vì sao? Vì nó tôn thờ tự do một cách vô độ.
-            </ArticleParagraph>
-
-            <ArticleQuote
-              context="Plato — The Republic (Book VIII)"
-              quote="“Khi một xã hội say xỉn tự do, nó sẽ rơi vào tình trạng vô chính phủ. Cha sợ con, thầy sợ trò, luật pháp bị xem thường. Và từ chính đống tro tàn hỗn loạn đó, người dân vì quá mệt mỏi sẽ tôn vinh một kẻ mị dân mạnh mẽ lên nắm quyền cứu thế — kẻ sau đó sẽ nhanh chóng biến thành một bạo chúa tàn bạo nhất.”"
-              onCopy={() =>
-                handleCopyText(
-                  "“Khi một xã hội say xỉn tự do, nó sẽ rơi vào tình trạng vô chính phủ... Và từ chính đống tro tàn hỗn loạn đó, người dân vì quá mệt mỏi sẽ tôn vinh một kẻ mị dân mạnh mẽ lên nắm quyền cứu thế — kẻ sau đó sẽ nhanh chóng biến thành một bạo chúa tàn bạo nhất.” — Plato",
-                  "quote-plato"
-                )
-              }
-              copied={copiedQuote === "quote-plato"}
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-05.png"
+              alt="Uống rượu vang với bạo chúa"
+              caption="Hình 5: Bạo chúa được mời vào nhà uống rượu vang cùng tiếng reo hò của những người đã chán ngán việc tự tìm đường."
             />
           </div>
         </ArticleSection>
 
         {/* ============================================================ */}
-        {/* SECTION 5: CHIÊU MƯỢN GIÓ BẺ MĂNG                           */}
+        {/* SECTION 4: PLATO & CHIÊU MƯỢN GIÓ BẺ MĂNG                   */}
         {/* ============================================================ */}
         <ArticleSection
-          id="muon-gio-be-mang"
-          badge="Phần 5: Chiến thuật Thao túng"
+          id="plato-va-muon-gio-be-mang"
+          badge="Phần 4: Cơ chế Đàn áp"
           icon={FlameIcon}
-          title="Chiêu 'Mượn Gió Bẻ Măng' — Khai Thác Khủng Hoảng"
-          subtitle="Kẻ thù nguy hiểm nhất của kẻ độc tài luôn nằm ở bên trong, không phải bên ngoài"
+          title="Plato & Nghệ Thuật 'Khai Thác Khủng Hoảng Để Củng Cố Quyền Lực'"
+          subtitle="Xóa nhòa ranh giới giữa 'phản biện' và 'phản quốc' để biến an ninh quốc gia thành tấm séc trắng"
           themeColor="purple"
         >
           <div className="space-y-4">
             <ArticleParagraph>
-              Hãy nhìn vào ví dụ thực tế: Chỉ 12 ngày sau khi Iran bị Israel không kích, việc đầu tiên chế độ Tehran làm khi có lệnh ngừng bắn không phải là lo cứu trợ người dân hay tái thiết cơ sở hạ tầng, mà là <strong>tăng cường đàn áp nội bộ, săn lùng người bất đồng chính kiến</strong>.
-            </ArticleParagraph>
-
-            <ArticleCallout variant="danger" icon={ShieldAlertIcon} title="Quy luật của các chế độ bạo quyền">
-              Kẻ thù lớn nhất của bọn độc tài không phải là thế lực nước ngoài, mà nằm chính bên trong lòng đất nước. Vì quyền lực mong manh nên chúng phải liên tục tạo ra cảm giác “nguy cơ ngoại xâm” để hợp thức hóa việc siết chặt nắm đấm cai trị.
-            </ArticleCallout>
-
-            <ArticleParagraph>
-              Chiêu bài <strong>“Mượn Gió Bẻ Măng”</strong> hay <em>“Khai thác Khủng hoảng để Củng cố Quyền lực”</em> vận hành bằng cách xóa nhòa ranh giới giữa <strong>“phản biện”</strong> và <strong>“phản quốc”</strong>. Bất cứ ai cất tiếng chỉ trích chính quyền về kinh tế, giáo dục hay tham nhũng đều bị dán nhãn là “tiếp tay cho giặc”, “phá hoại an ninh quốc gia”.
-            </ArticleParagraph>
-          </div>
-        </ArticleSection>
-
-        {/* ============================================================ */}
-        {/* SECTION 6: 3 BÀI HỌC LỊCH SỬ TOÀN CẦU                       */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="tam-giac-quy-bien-khung-hoang"
-          badge="Phần 6: Đối chiếu Lịch sử"
-          icon={ShieldAlertIcon}
-          title="3 Bài Học Lịch Sử: Chiếc Séct Trắng của Nỗi Sợ Hãi"
-          subtitle="Những cột mốc toàn cầu khi nỗi sợ biến công dân tự do thành đối tượng bị giám sát"
-          themeColor="purple"
-        >
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <ArticleCard variant="purple" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-purple-400">Nước Mỹ sau 11/9/2001</div>
-                <div className="text-xs sm:text-sm font-bold text-foreground">Đạo luật PATRIOT ACT</div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Lợi dụng cú sốc khủng bố để thông qua quyền nghe lén, theo dõi hàng loạt công dân không cần trát tòa, biến tự do cá nhân thành vật hiến tế cho an ninh.
-                </p>
-              </ArticleCard>
-
-              <ArticleCard variant="red" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-rose-400">Nước Nga 1999</div>
-                <div className="text-xs sm:text-sm font-bold text-foreground">Vụ Nổ Chung Cư Bí Ẩn</div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Các vụ nổ chung cư làm hàng trăm người chết đã tạo cớ cho cuộc chiến Chechnya lần 2, đưa một sĩ quan KGB vô danh lên đỉnh cao quyền lực tuyệt đối suốt 25 năm.
-                </p>
-              </ArticleCard>
-
-              <ArticleCard variant="amber" className="space-y-2">
-                <div className="text-xs font-mono font-bold text-amber-400">Thổ Nhĩ Kỳ 2016</div>
-                <div className="text-xs sm:text-sm font-bold text-foreground">Cuộc Đảo Chính Hụt</div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Erdogan gọi vụ đảo chính là "món quà của thượng đế" để thanh trừng hơn 100.000 thẩm phán, giáo viên, nhà báo và chuyển sang chế độ Tổng thống độc tôn.
-                </p>
-              </ArticleCard>
-            </div>
-
-            <div className="my-5 space-y-2">
-              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-border/80 shadow-md">
-                <Image
-                  src="/images/blog/freedom-panopticon.png"
-                  alt="Nhà tù Panopticon kỹ thuật số"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <p className="text-center text-xs text-muted-foreground italic">
-                Panopticon hiện đại: Nơi công dân tự kiểm duyệt hành vi dưới ánh mắt vô hình của bộ máy giám sát.
-              </p>
-            </div>
-          </div>
-        </ArticleSection>
-
-        {/* ============================================================ */}
-        {/* SECTION 7: BA CHÂN KIỀNG SỤP ĐỔ                             */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="3-chan-kieng-quyen-luc"
-          badge="Phần 7: Quy luật Suy tàn"
-          icon={LayersIcon}
-          title="Khi Nào Khối U Chết? Ba Chân Kiềng Của Quyền Lực"
-          subtitle="Lòng tin, Tiền bạc và Bạo lực — Khi nguồn cạn kiệt thì chế độ sụp đổ ra sao?"
-          themeColor="purple"
-        >
-          <div className="space-y-4">
-            <ArticleParagraph>
-              Một chế độ cai trị độc tài dựa trên sự đồng thuận cưỡng ép sẽ không tồn tại vĩnh viễn. Nó đứng trên một chiếc kiềng 3 chân:
-            </ArticleParagraph>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-2xl border border-purple-500/30 bg-purple-950/20 p-3.5 space-y-1.5 text-center">
-                <div className="text-xs font-mono font-bold text-purple-400 uppercase">Chân 1: Lòng Tin</div>
-                <p className="text-xs text-muted-foreground">
-                  Lời hứa hẹn về sự ổn định và bánh mì. Khi kinh tế kiệt quệ và bánh mì không còn, chân kiềng đầu tiên gãy vụn.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-3.5 space-y-1.5 text-center">
-                <div className="text-xs font-mono font-bold text-amber-400 uppercase">Chân 2: Tài Nguyên / Tiền</div>
-                <p className="text-xs text-muted-foreground">
-                  Ngân sách để nuôi bộ máy quan liêu, truyền thông và mua chuộc các phe nhóm lợi ích trung thành.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-rose-500/30 bg-rose-950/20 p-3.5 space-y-1.5 text-center">
-                <div className="text-xs font-mono font-bold text-rose-400 uppercase">Chân 3: Bạo Lực Cưỡng Chế</div>
-                <p className="text-xs text-muted-foreground">
-                  Lực lượng vũ trang và cảnh sát. Nhưng súng đạn cần tiền nuôi lính; khi hết tiền trả lương, nòng súng sẽ quay đầu.
-                </p>
-              </div>
-            </div>
-
-            <ArticleCallout variant="warning" icon={AlertTriangleIcon} title="Khi cả 3 chân kiềng cùng gãy">
-              Sự sụp đổ không diễn ra từ từ theo đường thẳng mà diễn ra theo hàm mũ: <strong>Âm ỉ rất lâu, rồi sụp đổ trong chớp mắt</strong> (như Liên Xô năm 1991 hay Mùa Xuân Ả Rập).
-            </ArticleCallout>
-          </div>
-        </ArticleSection>
-
-        {/* ============================================================ */}
-        {/* SECTION 8: VÒNG LẶP BẠO CHÚA KẾ TIẾP                         */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="vong-lap-sau-sup-do"
-          badge="Phần 8: Cảnh báo Hiện thực"
-          icon={ActivityIcon}
-          title="Vòng Lặp Sau Sụp Đổ: Bạo Chúa Mới Trong Chiếc Áo Mới"
-          subtitle="Nếu nhận thức của đám đông không thay đổi, ngục tù cũ sẽ chỉ nhường chỗ cho ngục tù mới"
-          themeColor="purple"
-        >
-          <div className="space-y-4">
-            <ArticleParagraph>
-              Nhưng sau khi bạo chúa ngã xuống, điều gì sẽ xảy ra? Liệu tự do có tự động nở hoa?
+              Hơn 2400 năm trước trong tác phẩm <em>Cộng Hòa</em>, Plato đã chỉ ra: <strong>Nền dân chủ tự đào mồ chôn mình khi nó say xỉn tự do vô độ.</strong> Sự hỗn loạn sẽ đẩy người dân đến chỗ tuyệt vọng, tự tay trao quyền cho một kẻ mạnh để tái lập trật tự bằng vũ lực.
             </ArticleParagraph>
 
             <ArticleParagraph>
-              Lịch sử chứng minh một sự thật nghiệt ngã: Một đám đông quen sống trong sự chăn dắt, khi đột ngột bị ném vào tự do, sẽ hoảng loạn và tìm kiếm ngay một <strong>kẻ chăn dắt mới</strong>. Cách mạng Pháp lật đổ Vua Louis XVI để rồi đưa Napoleon lên làm Hoàng đế. Cách mạng Nga lật đổ Sa hoàng để rồi đưa Stalin lên nắm quyền sinh sát.
+              Ví dụ tại Iran: Chỉ 12 ngày sau khi Israel ném bom ngừng bắn, việc đầu tiên chế độ làm không phải là tái thiết trường học, bệnh viện mà là tung Vệ binh Cách mạng và dân quân Basij ra đường đàn áp mầm mống chống đối. Kẻ thù mà độc tài sợ nhất không phải là thế lực bên ngoài, mà chính là <strong>người dân bị cai trị trong nước</strong>.
             </ArticleParagraph>
 
-            {/* Interactive Poll */}
-            <div className="rounded-2xl border border-purple-500/30 bg-purple-950/20 p-4 sm:p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-mono font-bold text-purple-400 uppercase">
-                <VoteIcon className="size-4" /> Khảo sát Nhận thức Độc giả
-              </div>
-              <h4 className="text-sm sm:text-base font-bold text-foreground">
-                Theo bạn, rào cản lớn nhất ngăn cản một xã hội tiến tới tự do thực sự là gì?
-              </h4>
-              <div className="space-y-2 pt-1">
-                {[
-                  "Sự sợ hãi trách nhiệm và thói quen muốn được bao bọc của đám đông",
-                  "Sự tàn bạo và tinh vi của bộ máy bạo lực cai trị",
-                  "Sự thiếu hụt giáo dục khai phóng và tư duy phản biện độc lập",
-                ].map((opt, idx) => {
-                  const total = pollCounts.reduce((a, b) => a + b, 0);
-                  const pct = Math.round((pollCounts[idx] / total) * 100);
-                  const isSelected = pollVote === idx;
-
-                  return (
-                    <button
-                      key={idx}
-                      onClick={() => handleVotePoll(idx)}
-                      disabled={pollVote !== null}
-                      className={cn(
-                        "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
-                        isSelected
-                          ? "border-purple-500 bg-purple-500/20 font-bold text-foreground"
-                          : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
-                      )}
-                    >
-                      {pollVote !== null && (
-                        <div
-                          className="absolute inset-y-0 left-0 bg-purple-500/15 transition-all duration-500"
-                          style={{ width: `${pct}%` }}
-                        />
-                      )}
-                      <div className="relative flex items-center justify-between z-10">
-                        <span>{opt}</span>
-                        {pollVote !== null && (
-                          <span className="font-mono text-xs font-bold text-purple-400 shrink-0 ml-2">
-                            {pct}% ({pollCounts[idx].toLocaleString()})
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </ArticleSection>
-
-        {/* ============================================================ */}
-        {/* SECTION 9: LỐI THOÁT KHẮC KỶ                                */}
-        {/* ============================================================ */}
-        <ArticleSection
-          id="loi-thoat-khac-ky"
-          badge="Phần 9: Giải pháp Cá nhân"
-          icon={CompassIcon}
-          title="Lối Thoát Thực Sự: Chủ Nghĩa Khắc Kỷ & Tự Do Nội Tâm"
-          subtitle="Không ai có thể giải phóng bạn nếu chính bạn không dám tự chịu trách nhiệm cho cuộc đời mình"
-          themeColor="purple"
-        >
-          <div className="space-y-4">
-            <ArticleParagraph>
-              Vậy có lối thoát không? Câu trả lời không nằm ở một cuộc biểu tình rầm rộ hay việc trông chờ một vị cứu tinh khác xuất hiện.
-            </ArticleParagraph>
-
-            <ArticleCard variant="purple" className="space-y-3">
-              <div className="text-sm font-bold text-purple-400 flex items-center gap-2">
-                <ShieldCheckIcon className="size-4.5" />
-                Nguyên tắc Tự chủ của Chủ nghĩa Khắc kỷ (Stoicism)
-              </div>
-              <ul className="space-y-2 text-xs sm:text-sm text-foreground/90 list-disc list-inside">
-                <li>
-                  <strong>Tách biệt những gì ta kiểm soát được và không kiểm soát được:</strong> Bạn không thể thay đổi cả một thể chế trong một đêm, nhưng bạn hoàn toàn kiểm soát được tư duy, kỹ năng, tài chính và tự do trong tâm trí của chính mình.
-                </li>
-                <li>
-                  <strong>Chấp nhận gánh nặng tự do:</strong> Dám tự ra quyết định, dám chấp nhận rủi ro và không đổ lỗi cho hoàn cảnh hay bất kỳ giáo điều nào.
-                </li>
-                <li>
-                  <strong>Xây dựng năng lực độc lập:</strong> Giảm sự phụ thuộc vào sự phân phát của nhà nước, trang bị kỹ năng toàn cầu, bảo vệ sức khỏe và tự do tài chính.
-                </li>
-              </ul>
-            </ArticleCard>
-
-            <ArticleQuote
-              context="Lời kết từ Bocchi981"
-              quote="“Một người thực sự tự do không phải là người sống trong một đất nước hoàn hảo, mà là người không bao giờ trao chìa khóa tâm trí mình cho bất kỳ kẻ cầm đèn nào.”"
-              onCopy={() =>
-                handleCopyText(
-                  "“Một người thực sự tự do không phải là người sống trong một đất nước hoàn hảo, mà là người không bao giờ trao chìa khóa tâm trí mình cho bất kỳ kẻ cầm đèn nào.” — Bocchi981 (r/VietTalk)",
-                  "quote-final"
-                )
-              }
-              copied={copiedQuote === "quote-final"}
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-06.png"
+              alt="Đàn áp sau khủng hoảng"
+              caption="Hình 6: Súng đạn hướng vào trong nước — Vũ khí tối thượng để bảo toàn ghế quyền lực."
             />
 
-            {/* Author and Source Attribution */}
-            <div className="rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted-foreground mt-6">
-              <div>
-                <div className="font-bold text-foreground">Bài luận của tác giả Bocchi981</div>
+            <ArticleCallout variant="danger" icon={ShieldAlertIcon} title="Chiêu trò 'Mượn Gió Bẻ Măng' trong lịch sử hiện đại">
+              <ul className="space-y-1 text-xs text-foreground/90 list-disc list-inside">
+                <li><strong>Nước Mỹ sau 11/9:</strong> Ban hành PATRIOT ACT để nghe lén toàn dân, coi mọi tiếng nói phản chiến là &ldquo;ủng hộ khủng bố&rdquo; (vụ việc Snowden bóc trần).</li>
+                <li><strong>Nước Nga 1999:</strong> Vụ đánh bom chung cư bí ẩn tạo cớ cho chiến dịch bàn tay sắt ở Chechnya, đưa Putin bước lên ngai vàng.</li>
+                <li><strong>Thổ Nhĩ Kỳ 2016:</strong> Erdogan dùng vụ đảo chính hụt để thanh trừng hơn 150.000 công chức, thẩm phán, tướng lĩnh và đóng cửa hàng trăm tòa báo.</li>
+                <li><strong>Thời kỳ COVID-19:</strong> Mã sức khỏe và vòng kim cô số hóa bị lạm dụng để kiểm soát di chuyển, dẹp yên biểu tình và trục lợi kit test/chuyến bay giải cứu.</li>
+              </ul>
+            </ArticleCallout>
+
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-07.png"
+              alt="An ninh quốc gia như tấm séc trắng"
+              caption="Hình 7: Tấm séc trắng an ninh quốc gia — Biến mọi lời phê bình thành tội phản quốc."
+            />
+          </div>
+        </ArticleSection>
+
+        {/* ============================================================ */}
+        {/* SECTION 5: 3 TRỤ CỘT SỤP ĐỔ                                  */}
+        {/* ============================================================ */}
+        <ArticleSection
+          id="3-tru-cot-sup-do"
+          badge="Phần 5: Điểm Bùng Phát"
+          icon={LayersIcon}
+          title="Khi Nào Khối U Độc Tài Này Sẽ Chết?"
+          subtitle="3 Chân kiềng sinh tử quyết định sự tồn vong hay sụp đổ của một chế độ toàn trị"
+          themeColor="purple"
+        >
+          <div className="space-y-4">
+            <div className="space-y-4 my-4">
+              {THREE_PILLARS_COLLAPSE.map((pil) => (
+                <div key={pil.num} className={cn("rounded-2xl border p-4 sm:p-5 space-y-2 shadow-xs", pil.color)}>
+                  <div className="text-sm font-bold text-foreground">{pil.title}</div>
+                  <div className="text-xs font-serif italic text-muted-foreground">{pil.subtitle}</div>
+                  <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed pt-1 border-t border-border/40">
+                    {pil.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-08.png"
+              alt="Người dân ngừng sợ"
+              caption="Hình 8: Khi nỗi sợ hãi tan biến — Những cánh tay lao động cầm biểu ngữ xuống đường."
+            />
+
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-09.png"
+              alt="Đám cầm súng ngừng tin"
+              caption="Hình 9: Nòng súng quay lưng — Khi hệ thống công cụ bạo lực sụp đổ về mặt đạo đức và tiền lương."
+            />
+
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-10.png"
+              alt="Bệ đỡ bên ngoài sụp đổ"
+              caption="Hình 10: Khi siêu cường bảo trợ rút ống thở — Con tàu chìm và trò chơi kết thúc."
+            />
+          </div>
+        </ArticleSection>
+
+        {/* ============================================================ */}
+        {/* SECTION 6: KHOẢNG TRỐNG QUYỀN LỰC & VÒNG LẶP                */}
+        {/* ============================================================ */}
+        <ArticleSection
+          id="khoang-trong-quyen-luc"
+          badge="Phần 6: Cạm bẫy Hậu suy tàn"
+          icon={ActivityIcon}
+          title="Khi Cả 3 Chân Kiềng Cùng Gãy: Khoảng Trống Quyền Lực Đẫm Máu"
+          subtitle="Sự sụp đổ của một chế độ độc tài không phải là trang cuối, mà chỉ là dấu chấm hết của chương một"
+          themeColor="purple"
+        >
+          <div className="space-y-4">
+            <ArticleParagraph>
+              Nhiều người ngây thơ tin rằng độc tài đổ thì dân chủ tự do sẽ lập tức nở hoa. Nhưng bi kịch lịch sử cho thấy điều tồi tệ hơn thường xuất hiện ngay sau đó: <strong>Khoảng trống quyền lực (Power vacuum)</strong>. Khi con hổ già chết đi, khu rừng biến thành bãi chiến trường đẫm máu cho bầy linh cẩu và chó sói xâu xé lãnh thổ.
+            </ArticleParagraph>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 my-3">
+              <ArticleCard variant="red" className="space-y-1.5">
+                <div className="text-xs font-mono font-bold text-rose-400">1. Nội Chiến Đẫm Máu</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Các nhóm sắc tộc, lãnh chúa vũ trang xâu xé như Libya và Syria sau khi Gaddafi và Assad mất quyền kiểm soát.
+                </p>
+              </ArticleCard>
+
+              <ArticleCard variant="purple" className="space-y-1.5">
+                <div className="text-xs font-mono font-bold text-purple-400">2. Bạo Chúa Mới Lên Ngôi</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Một vị tướng mới xuất hiện dẹp tan hỗn loạn bằng nắm đấm thép và tái lập vòng lặp độc tài.
+                </p>
+              </ArticleCard>
+
+              <ArticleCard variant="blue" className="space-y-1.5">
+                <div className="text-xs font-mono font-bold text-blue-400">3. Quốc Gia Tan Rã</div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Đất nước vỡ thành nhiều mảnh theo lằn ranh sắc tộc, tôn giáo như Liên Xô và Nam Tư thập niên 90.
+                </p>
+              </ArticleCard>
+            </div>
+
+            <ArticleImage
+              src="/images/blog/con-nguoi-khong-thuc-su-them-khat/fig-11.png"
+              alt="Bãi chiến trường khoảng trống quyền lực"
+              caption="Hình 11: Sau khi người cầm đèn cũ chết đi — Đám đông vẫn mù lòa và lại điên cuồng tìm kiếm một kẻ cầm đèn mới."
+            />
+          </div>
+        </ArticleSection>
+
+        {/* ============================================================ */}
+        {/* SECTION 7: 2 CASE STUDY THÀNH CÔNG                          */}
+        {/* ============================================================ */}
+        <ArticleSection
+          id="2-case-study-thanh-cong"
+          badge="Phần 7: Bài học Thực tế"
+          icon={CompassIcon}
+          title="Vậy Có Lối Thoát Hòa Bình Không? 2 Case Study Kinh Điển"
+          subtitle="Tây Ban Nha (1975) & Hàn Quốc (1987) — Khi chuyển đổi ôn hòa là ván cờ mặc cả khôn ngoan của giới tinh hoa"
+          themeColor="purple"
+        >
+          <div className="space-y-4">
+            <ArticleParagraph>
+              Chuyển đổi dân chủ hòa bình thành công là cực kỳ hiếm hoi trong lịch sử. Nó không đến từ chuyện &ldquo;toàn dân thức tỉnh&rdquo; viển vông, mà là <strong>kết quả của một ván bài chính trị tàn nhẫn</strong>, nơi các bên nhận ra thỏa hiệp là lựa chọn ít thiệt hại nhất cho lợi ích của chính họ.
+            </ArticleParagraph>
+
+            {/* Interactive Case Study Tabs */}
+            <div className="my-6 rounded-2xl border border-purple-500/30 bg-card p-4 sm:p-6 space-y-4 shadow-sm">
+              <div className="flex items-center gap-2">
+                {SUCCESS_CASE_STUDIES.map((cs) => (
+                  <button
+                    key={cs.id}
+                    onClick={() => setActiveCase(cs.id)}
+                    className={cn(
+                      "px-4 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer",
+                      activeCase === cs.id
+                        ? "border-purple-500 bg-purple-500/20 text-purple-300 shadow-2xs"
+                        : "border-border/70 bg-background/50 hover:bg-accent text-muted-foreground"
+                    )}
+                  >
+                    {cs.country}
+                  </button>
+                ))}
+              </div>
+
+              {(() => {
+                const current = SUCCESS_CASE_STUDIES.find((c) => c.id === activeCase) || SUCCESS_CASE_STUDIES[0];
+                return (
+                  <motion.div
+                    key={current.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-3"
+                  >
+                    <div className="text-sm font-bold text-purple-400">{current.title}</div>
+                    <ul className="space-y-2 text-xs sm:text-sm text-foreground/90 list-disc list-inside">
+                      {current.points.map((pt, i) => (
+                        <li key={i} className="leading-relaxed">
+                          {pt}
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.div>
+                );
+              })()}
+            </div>
+
+            <ArticleCard variant="purple" className="space-y-2">
+              <div className="text-xs font-mono font-bold text-purple-400 flex items-center gap-1.5">
+                <CheckCircle2Icon className="size-4" /> 5 Điều Kiện Vàng Cho Một Cuộc Chuyển Đổi Hòa Bình:
+              </div>
+              <ol className="space-y-1.5 text-xs sm:text-sm text-foreground/90 list-decimal list-inside">
+                <li><strong>Tầng lớp trung lưu đủ lớn:</strong> Khao khát tự do nhưng sợ hãi bạo loạn, thúc đẩy cải cách trong trật tự.</li>
+                <li><strong>Nội bộ chế độ rạn nứt:</strong> Phe cải cách thắng thế hoặc người kế vị &ldquo;phản thùng&rdquo; để tự bảo tồn.</li>
+                <li><strong>Quân đội đứng trung lập:</strong> Từ chối xả súng vào người dân biểu tình ôn hòa.</li>
+                <li><strong>Xã hội dân sự có tổ chức:</strong> Công đoàn, sinh viên, tôn giáo kiên trì duy trì áp lực đàm phán.</li>
+                <li><strong>Áp lực ngoại giao kinh tế mạnh mẽ:</strong> Củ cà rốt hội nhập quốc tế hoặc đòn trừng phạt cô lập từ bên ngoài.</li>
+              </ol>
+            </ArticleCard>
+          </div>
+        </ArticleSection>
+
+        {/* ============================================================ */}
+        {/* SECTION 8: KHẢO SÁT CỘNG ĐỒNG & KẾT LUẬN                     */}
+        {/* ============================================================ */}
+        <ArticleSection
+          id="khao-sat-va-ket-luan"
+          badge="Phần 8: Suy ngẫm"
+          icon={ShieldCheckIcon}
+          title="Khảo Sát Ý Kiến Độc Giả & Bài Học Lịch Sử"
+          subtitle="Tự do không phải là món quà được ban tặng, mà là năng lực tự chịu trách nhiệm cho số phận"
+          themeColor="purple"
+        >
+          <div className="space-y-4">
+            <ArticleParagraph>
+              Vậy còn Việt Nam thì sao? Khi mà xã hội dân sự chưa hình thành, tầng lớp trung lưu còn mải mê đầu cơ bất động sản, và mọi ngóc ngách đời sống đều bị công nghệ số hóa giám sát... Liệu chúng ta có hội tụ đủ những điều kiện vàng để thoát khỏi vòng xoáy của sự cai trị? Câu trả lời xin dành cho mỗi độc giả tự suy ngẫm.
+            </ArticleParagraph>
+
+            {/* Interactive Polls */}
+            <div className="my-6 space-y-4">
+              <div className="rounded-2xl border border-purple-500/30 bg-purple-950/20 p-4 sm:p-5 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-purple-400 uppercase">
+                  <VoteIcon className="size-4" /> Thăm dò 1: Tâm Lý Chấp Nhận Sự Cai Trị
+                </div>
+                <h4 className="text-xs sm:text-sm font-bold text-foreground">
+                  Theo bạn, lý do sâu kín nhất khiến đám đông chấp nhận đánh đổi tự do lấy trật tự độc tài là gì?
+                </h4>
+                <div className="space-y-2 pt-1">
+                  {[
+                    "Nỗi sợ phải tự chịu trách nhiệm cho các quyết định sinh tử giữa một thế giới hỗn loạn",
+                    "Nhu cầu sinh tồn: Thà làm nô lệ no bụng còn hơn tự do mà đói khát (Cám dỗ Bánh mì)",
+                    "Ảo tưởng an toàn: Tin vào những kẻ mị dân đóng vai 'Người cầm đèn' chỉ đường",
+                  ].map((opt, idx) => {
+                    const total = poll1Counts.reduce((a, b) => a + b, 0);
+                    const pct = Math.round((poll1Counts[idx] / total) * 100);
+                    const isSelected = poll1Vote === idx;
+
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => handleVotePoll1(idx)}
+                        disabled={poll1Vote !== null}
+                        className={cn(
+                          "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
+                          isSelected
+                            ? "border-purple-500 bg-purple-500/20 font-bold text-foreground"
+                            : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
+                        )}
+                      >
+                        {poll1Vote !== null && (
+                          <div
+                            className="absolute inset-y-0 left-0 bg-purple-500/15 transition-all duration-500"
+                            style={{ width: `${pct}%` }}
+                          />
+                        )}
+                        <div className="relative flex items-center justify-between z-10">
+                          <span>{opt}</span>
+                          {poll1Vote !== null && (
+                            <span className="font-mono text-xs font-bold text-purple-400 shrink-0 ml-2">
+                              {pct}% ({poll1Counts[idx].toLocaleString()})
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-mono font-bold text-blue-400 uppercase">
+                  <VoteIcon className="size-4" /> Thăm dò 2: Triển Vọng Chuyển Đổi Dân Chủ
+                </div>
+                <h4 className="text-xs sm:text-sm font-bold text-foreground">
+                  Theo bạn, yếu tố nào còn thiếu vắng nhất tại các quốc gia đang phát triển để có thể chuyển đổi hòa bình?
+                </h4>
+                <div className="space-y-2 pt-1">
+                  {[
+                    "Một xã hội dân sự có tổ chức bền bỉ và tầng lớp trung lưu dám lên tiếng",
+                    "Sự rạn nứt và tinh thần thỏa hiệp của các phe phái tinh hoa trong nội bộ chế độ",
+                    "Nhận thức của người dân về trách nhiệm tự do thay vì trông chờ đấng cứu thế",
+                  ].map((opt, idx) => {
+                    const total = poll2Counts.reduce((a, b) => a + b, 0);
+                    const pct = Math.round((poll2Counts[idx] / total) * 100);
+                    const isSelected = poll2Vote === idx;
+
+                    return (
+                      <button
+                        key={idx}
+                        onClick={() => handleVotePoll2(idx)}
+                        disabled={poll2Vote !== null}
+                        className={cn(
+                          "w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition-all relative overflow-hidden cursor-pointer",
+                          isSelected
+                            ? "border-blue-500 bg-blue-500/20 font-bold text-foreground"
+                            : "border-border/80 bg-background/60 hover:bg-accent text-foreground/90"
+                        )}
+                      >
+                        {poll2Vote !== null && (
+                          <div
+                            className="absolute inset-y-0 left-0 bg-blue-500/15 transition-all duration-500"
+                            style={{ width: `${pct}%` }}
+                          />
+                        )}
+                        <div className="relative flex items-center justify-between z-10">
+                          <span>{opt}</span>
+                          {poll2Vote !== null && (
+                            <span className="font-mono text-xs font-bold text-blue-400 shrink-0 ml-2">
+                              {pct}% ({poll2Counts[idx].toLocaleString()})
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Author Attribution */}
+            <div className="rounded-2xl border border-border/80 bg-muted/30 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted-foreground mt-8">
+              <div className="space-y-0.5">
+                <div className="font-bold text-foreground text-sm">Bài luận của tác giả Bocchi981</div>
                 <div>Đăng tải lần đầu trên diễn đàn r/VietTalk & Substack (02/07/2025)</div>
+                <div className="text-[11px] text-muted-foreground font-mono">11 hình ảnh phân tích chất lượng cao được lưu trữ cục bộ</div>
               </div>
               <Link
                 href="https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 text-white font-semibold hover:bg-purple-700 transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-600 text-white font-semibold hover:bg-purple-700 transition-colors shadow-2xs shrink-0"
               >
                 <ExternalLinkIcon className="size-3.5" />
                 Đọc bài gốc trên Substack

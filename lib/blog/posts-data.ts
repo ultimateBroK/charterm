@@ -65,7 +65,7 @@ export const BLOG_POSTS: BlogPost[] = [
       avatar: "🏛️",
       role: "Philosopher • r/VietTalk",
     },
-    coverImage: "/images/blog/freedom-cage-cover.png",
+    coverImage: "/images/blog/con-nguoi-khong-thuc-su-them-khat/cover.png",
     sourceUrl: "https://viettalk.substack.com/p/con-nguoi-khong-thuc-su-them-khat",
     featured: true,
     tags: ["Triết học Chính trị", "Bocchi981", "VietTalk", "Dostoevsky", "Đại Phán Quan", "Plato", "Tâm lý Đám đông", "Khắc kỷ Stoicism"],
