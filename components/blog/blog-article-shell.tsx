@@ -223,7 +223,7 @@ export function ArticleSection({
 
   // Smart extract section prefix if in title (e.g. "P1.1: Title", "P2: Title", "1.2: Title", "1. Title")
   const { badge: extractedBadge, cleanTitle: parsedCleanTitle } = cleanSectionTitle(title);
-  const displaySectionBadge = sectionBadge || extractedBadge || sectionNumber?.badge;
+  const displaySectionBadge = sectionBadge || sectionNumber?.badge || extractedBadge;
   const cleanTitle = parsedCleanTitle || title;
 
   return (
@@ -259,7 +259,7 @@ export function ArticleSection({
           </div>
 
           {/* Main Chapter Title */}
-          <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-foreground tracking-tight leading-snug">
+          <h2 className="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-foreground tracking-tight leading-snug">
             {displaySectionBadge && (
               <span className="mr-2 font-mono tabular-nums text-foreground/90">
                 {displaySectionBadge}.
@@ -270,7 +270,7 @@ export function ArticleSection({
 
           {/* Subtitle / Synopsis */}
           {subtitle && (
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed pt-0.5 max-w-3xl">
+            <p className="text-sm leading-relaxed text-muted-foreground pt-1 max-w-3xl font-normal">
               {subtitle}
             </p>
           )}
@@ -328,7 +328,7 @@ export function ArticleParagraph({
   className?: string;
 }) {
   return (
-    <p className={cn("text-sm sm:text-base leading-relaxed sm:leading-7 text-foreground/90 font-normal", className)}>
+    <p className={cn("text-[15px] sm:text-[16.5px] leading-[1.75] sm:leading-[1.8] text-foreground/90 font-normal tracking-[0.005em]", className)}>
       {children}
     </p>
   );
@@ -368,7 +368,7 @@ export function ArticleCallout({
   return (
     <div
       className={cn(
-        "liquid-glass-subtle rounded-xl sm:rounded-2xl p-3.5 sm:p-4.5 space-y-2 relative overflow-hidden transition-all duration-300",
+        "liquid-glass-subtle rounded-xl sm:rounded-2xl p-4 sm:p-5 space-y-2.5 relative overflow-hidden transition-all duration-300",
         variants[variant],
         className
       )}
@@ -376,12 +376,12 @@ export function ArticleCallout({
       {/* Specular Liquid Glass Top Rim Light */}
       <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 dark:via-white/20 to-transparent pointer-events-none" />
       {title && (
-        <div className={cn("flex items-center gap-2 text-xs sm:text-sm", titleColors[variant])}>
+        <div className={cn("flex items-center gap-2 text-sm sm:text-[15px] font-bold tracking-tight", titleColors[variant])}>
           {Icon && <Icon className="size-4 shrink-0" />}
           <span>{title}</span>
         </div>
       )}
-      <div className="text-xs sm:text-sm leading-relaxed text-muted-foreground">{children}</div>
+      <div className="text-[14px] sm:text-[15px] leading-relaxed text-foreground/85">{children}</div>
     </div>
   );
 }
@@ -412,12 +412,14 @@ export function ArticlePillarCard({
   return (
     <ArticleCard className={cn("space-y-3", className)}>
       <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-foreground">
-        <Badge variant="outline" className={cn("text-[11px] px-2 py-0.5 font-bold font-mono", badgeStyles[badgeColor])}>
+        <Badge variant="outline" className={cn("text-[11px] px-2 py-0.5 font-bold font-mono uppercase tracking-wider", badgeStyles[badgeColor])}>
           Trụ cột {pillarNumber}
         </Badge>
         <h3 className="tracking-tight">{title}</h3>
       </div>
-      {children}
+      <div className="text-[14px] sm:text-[15px] leading-relaxed text-foreground/85">
+        {children}
+      </div>
     </ArticleCard>
   );
 }
@@ -436,7 +438,7 @@ export function ArticleQuote({
   className?: string;
 }) {
   return (
-    <ArticleCallout variant="warning" className={cn("space-y-2.5", className)}>
+    <ArticleCallout variant="warning" className={cn("space-y-3", className)}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-400 font-bold text-xs sm:text-sm">
           <QuoteIcon className="size-4 text-amber-800 dark:text-amber-400" />
@@ -454,7 +456,7 @@ export function ArticleQuote({
           </Button>
         )}
       </div>
-      <blockquote className="text-xs sm:text-sm italic text-foreground/90 border-l-2 border-amber-600 dark:border-amber-500 pl-3 py-0.5 leading-relaxed">
+      <blockquote className="text-[14.5px] sm:text-[16px] italic text-foreground/95 border-l-2 border-amber-600 dark:border-amber-500 pl-3.5 py-1 leading-[1.7] font-serif">
         {quote}
       </blockquote>
     </ArticleCallout>
@@ -810,7 +812,7 @@ export function BlogArticleShell({
       return {
         badge: s.badge,
         title: cleanTitle || s.label,
-        level: s.level ?? 2,
+        level: s.level ?? (s.badge.includes(".") ? 2 : 1),
       };
     }
 

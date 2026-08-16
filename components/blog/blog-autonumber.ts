@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useMemo } from "react";
 import type { BlogSectionItem } from "./blog-article-shell";
 
-export type NumberingMode = "flat" | "hierarchical" | "auto";
+export type NumberingMode = "flat" | "hierarchical" | "per-category" | "auto";
 
 export interface SectionNumberInfo {
   badge: string;
@@ -37,9 +37,12 @@ export function cleanSectionTitle(rawTitle: string): { badge?: string; cleanTitl
 
 /**
  * Automatically calculates numbered badges and formatted labels for an array of sections.
- * - Flat mode: 1., 2., 3., 4...
- * - Hierarchical mode: 1.1, 1.2, 2.1, 3.1... (grouped by category)
- * - Auto mode: Detects if categories or existing sub-numbering exist.
+ * - Flat mode: 1., 2., 3., 4... (across all sections)
+ * - Hierarchical mode: 1.1, 1.2, 2.1, 3.1... (prefixed by category index)
+ * - Per-category mode: 1, 2, 3, 4... (restarts at 1 in each category/phần lớn)
+ * - Auto mode: Detects if categories exist and restarts at 1 in each category (per-category).
+ *              If sub-badges (1.1, 2.1) exist, uses hierarchical mode.
+ *              Otherwise falls back to flat mode.
  */
 export function generateNumberedSections(
   rawSections: readonly BlogSectionItem[] | BlogSectionItem[],
@@ -56,6 +59,8 @@ export function generateNumberedSections(
   const hasSubBadges = rawSections.some((s) => s.badge?.includes(".") || s.label?.match(/^\d+\.\d+/));
   const isHierarchical =
     mode === "hierarchical" || (mode === "auto" && hasCategories && hasSubBadges);
+  const isPerCategory =
+    mode === "per-category" || (mode === "auto" && hasCategories && !hasSubBadges);
 
   const sectionMap: SectionNumberMap = {};
   const categoryCounters: Record<string, number> = {};
@@ -64,8 +69,8 @@ export function generateNumberedSections(
   let flatCounter = 1;
 
   const sections: BlogSectionItem[] = rawSections.map((s, idx) => {
-    const { badge: existingBadge, cleanTitle } = cleanSectionTitle(s.label);
-    let assignedBadge = s.badge || existingBadge;
+    const { cleanTitle } = cleanSectionTitle(s.label);
+    let assignedBadge = s.badge;
 
     if (!assignedBadge) {
       if (isHierarchical && s.cat) {
@@ -76,9 +81,26 @@ export function generateNumberedSections(
         }
         categoryCounters[s.cat]++;
         assignedBadge = `${currentCatIndex}.${categoryCounters[s.cat]}`;
+      } else if (isPerCategory && s.cat) {
+        if (s.cat !== lastCat) {
+          currentCatIndex++;
+          lastCat = s.cat;
+          categoryCounters[s.cat] = 0;
+        }
+        categoryCounters[s.cat]++;
+        assignedBadge = `${categoryCounters[s.cat]}`;
       } else {
         assignedBadge = `${flatCounter}`;
         flatCounter++;
+      }
+    } else {
+      if (s.cat && s.cat !== lastCat) {
+        currentCatIndex++;
+        lastCat = s.cat;
+        categoryCounters[s.cat] = 0;
+      }
+      if (s.cat) {
+        categoryCounters[s.cat] = (categoryCounters[s.cat] || 0) + 1;
       }
     }
 
@@ -89,7 +111,7 @@ export function generateNumberedSections(
       badge: assignedBadge,
       cleanTitle,
       fullTitle,
-      index: idx + 1,
+      index: isPerCategory && s.cat ? categoryCounters[s.cat] : idx + 1,
       level,
     };
 
