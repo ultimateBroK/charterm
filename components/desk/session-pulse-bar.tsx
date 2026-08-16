@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import Link from "next/link";
 import { ClockIcon, ExternalLinkIcon, ZapIcon } from "lucide-react";
 
@@ -60,10 +61,59 @@ function pad2(n: number) {
 
 import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
 
+const SessionLegendRow = memo(function SessionLegendRow({
+  win,
+  minute,
+  isClosed,
+}: {
+  win: SessionWindow;
+  minute: number;
+  isClosed?: boolean;
+}) {
+  const { t } = useI18n();
+  const active = isClosed ? false : isInWindow(minute, win);
+  const rem = windowRemainingMin(minute, win);
+  const meta = SESSION_META[win.id];
+
+  return (
+    <li className="flex items-center gap-2 text-[11px]">
+      <span
+        className={cn(
+          "size-2 shrink-0 rounded-full transition-all",
+          meta?.dot ?? "bg-muted-foreground",
+          !active && "opacity-35 scale-90",
+          active && "ring-2 ring-primary/20 animate-pulse",
+        )}
+      />
+      <span
+        className={cn(
+          "w-18 shrink-0 font-semibold",
+          active ? meta?.text ?? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        {win.label}
+      </span>
+      <span className="min-w-0 flex-1 font-mono text-[10px] tabular-nums text-muted-foreground/80">
+        {minToHhMm(win.startMin)}–{minToHhMm(win.endMin)}
+      </span>
+      <span
+        className={cn(
+          "shrink-0 text-[10px] font-semibold tabular-nums",
+          active ? "text-primary font-bold" : "text-muted-foreground/50",
+        )}
+      >
+        {active && rem != null
+          ? `${formatDuration(rem)} ${t.overview.remaining}`
+          : t.overview.sessionOff}
+      </span>
+    </li>
+  );
+});
+
 /**
  * Overview session tile: live clocks + active progress + labeled day map + legend.
  */
-export function SessionPulseBar({
+export const SessionPulseBar = memo(function SessionPulseBar({
   data,
   className,
   error,
@@ -332,53 +382,4 @@ export function SessionPulseBar({
       </ul>
     </section>
   );
-}
-
-function SessionLegendRow({
-  win,
-  minute,
-  isClosed,
-}: {
-  win: SessionWindow;
-  minute: number;
-  isClosed?: boolean;
-}) {
-  const { t } = useI18n();
-  const active = isClosed ? false : isInWindow(minute, win);
-  const rem = windowRemainingMin(minute, win);
-  const meta = SESSION_META[win.id];
-
-  return (
-    <li className="flex items-center gap-2 text-[11px]">
-      <span
-        className={cn(
-          "size-2 shrink-0 rounded-full transition-all",
-          meta?.dot ?? "bg-muted-foreground",
-          !active && "opacity-35 scale-90",
-          active && "ring-2 ring-primary/20 animate-pulse",
-        )}
-      />
-      <span
-        className={cn(
-          "w-18 shrink-0 font-semibold",
-          active ? meta?.text ?? "text-foreground" : "text-muted-foreground",
-        )}
-      >
-        {win.label}
-      </span>
-      <span className="min-w-0 flex-1 font-mono text-[10px] tabular-nums text-muted-foreground/80">
-        {minToHhMm(win.startMin)}–{minToHhMm(win.endMin)}
-      </span>
-      <span
-        className={cn(
-          "shrink-0 text-[10px] font-semibold tabular-nums",
-          active ? "text-primary font-bold" : "text-muted-foreground/50",
-        )}
-      >
-        {active && rem != null
-          ? `${formatDuration(rem)} ${t.overview.remaining}`
-          : t.overview.sessionOff}
-      </span>
-    </li>
-  );
-}
+});

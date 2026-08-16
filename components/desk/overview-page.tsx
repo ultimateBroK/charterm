@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   CandlestickChartIcon,
@@ -65,11 +65,15 @@ export function OverviewPage() {
     }
   }, []);
 
-  const refreshAll = () => {
+  const refreshAll = useCallback(() => {
     wl.refetch();
     sess.refetch();
     cal.refetch();
-  };
+  }, [wl, sess, cal]);
+
+  const handleSelectSymbol = useCallback((sym: string) => {
+    setFocusSymbol(sym);
+  }, []);
 
   const loading = wl.loading || sess.loading || cal.loading;
   const pinHref = `/analyze?symbol=${pinned.symbol}&tf=${pinned.timeframe}`;
@@ -156,7 +160,7 @@ export function OverviewPage() {
             focus={focus}
             session={sess.data}
             watchlistItems={wl.data?.items}
-            onSelectSymbol={(sym) => setFocusSymbol(sym)}
+            onSelectSymbol={handleSelectSymbol}
             className="xl:col-span-7 xl:min-h-[300px]"
           />
           <SessionPulseBar

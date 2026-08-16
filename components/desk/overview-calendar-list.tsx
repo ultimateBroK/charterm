@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { memo, useState, useMemo } from "react";
 import Link from "next/link";
 import { BellIcon, CalendarIcon, FilterIcon } from "lucide-react";
 
-import type { DeskCalendarResponse } from "@/lib/desk";
+import type { DeskCalendarEvent, DeskCalendarResponse } from "@/lib/desk";
 import {
   formatEventTimeShortPair,
   LABEL_UTC,
@@ -40,10 +40,58 @@ function getCountdownText(eventTimeIso: string, t: ReturnType<typeof useI18n>["t
   }
 }
 
+const CalendarEventRow = memo(function CalendarEventRow({
+  event,
+  countdown,
+}: {
+  event: DeskCalendarEvent;
+  countdown: string | null;
+}) {
+  const pair = formatEventTimeShortPair(event.at);
+
+  return (
+    <li className="flex items-start gap-2.5 py-2.5 px-1 hover:bg-accent/30 rounded-lg transition-colors">
+      <span
+        className={cn(
+          "mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide",
+          impactTone(event.impact),
+        )}
+      >
+        {event.currency}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-1">
+          <p className="truncate text-[12px] font-semibold leading-snug">
+            {event.title}
+          </p>
+          {countdown && (
+            <span className="shrink-0 font-mono text-[9px] font-bold text-warn bg-warn/10 px-1.5 py-0.5 rounded">
+              {countdown}
+            </span>
+          )}
+        </div>
+        <p className="mt-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
+          {pair.utc}{" "}
+          <span className="opacity-60">{LABEL_UTC}</span>
+          <span className="mx-1 opacity-30">·</span>
+          <span className="font-semibold text-primary">{pair.utc7}</span>{" "}
+          <span className="opacity-60">{LABEL_UTC7}</span>
+        </p>
+      </div>
+      {event.impact === "high" ? (
+        <span className="mt-0.5 shrink-0 flex items-center gap-0.5 text-[9px] font-bold tracking-wide text-bear uppercase bg-bear/10 px-1 py-0.5 rounded">
+          <BellIcon className="size-2.5 animate-pulse" />
+          HIGH
+        </span>
+      ) : null}
+    </li>
+  );
+});
+
 /**
  * Calendar as a flat list tile with High-Impact toggle filter & localized countdowns.
  */
-export function OverviewCalendarList({
+export const OverviewCalendarList = memo(function OverviewCalendarList({
   data,
   error,
   className,
@@ -116,48 +164,13 @@ export function OverviewCalendarList({
         ) : (
           <ul className="divide-y divide-border/30">
             {displayEvents.map((e, i) => {
-              const pair = formatEventTimeShortPair(e.at);
               const countdown = getCountdownText(e.at, t);
-
               return (
-                <li
+                <CalendarEventRow
                   key={`${e.at}-${e.title}-${i}`}
-                  className="flex items-start gap-2.5 py-2.5 px-1 hover:bg-accent/30 rounded-lg transition-colors"
-                >
-                  <span
-                    className={cn(
-                      "mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide",
-                      impactTone(e.impact),
-                    )}
-                  >
-                    {e.currency}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <p className="truncate text-[12px] font-semibold leading-snug">
-                        {e.title}
-                      </p>
-                      {countdown && (
-                        <span className="shrink-0 font-mono text-[9px] font-bold text-warn bg-warn/10 px-1.5 py-0.5 rounded">
-                          {countdown}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 font-mono text-[10px] tabular-nums text-muted-foreground">
-                      {pair.utc}{" "}
-                      <span className="opacity-60">{LABEL_UTC}</span>
-                      <span className="mx-1 opacity-30">·</span>
-                      <span className="font-semibold text-primary">{pair.utc7}</span>{" "}
-                      <span className="opacity-60">{LABEL_UTC7}</span>
-                    </p>
-                  </div>
-                  {e.impact === "high" ? (
-                    <span className="mt-0.5 shrink-0 flex items-center gap-0.5 text-[9px] font-bold tracking-wide text-bear uppercase bg-bear/10 px-1 py-0.5 rounded">
-                      <BellIcon className="size-2.5 animate-pulse" />
-                      HIGH
-                    </span>
-                  ) : null}
-                </li>
+                  event={e}
+                  countdown={countdown}
+                />
               );
             })}
           </ul>
@@ -165,4 +178,4 @@ export function OverviewCalendarList({
       </div>
     </section>
   );
-}
+});

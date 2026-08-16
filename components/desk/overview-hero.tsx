@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import Link from "next/link";
 import {
   ArrowDownRightIcon,
@@ -36,7 +36,7 @@ function fmt(n: number, decimals: number) {
 import { isMarketClosed } from "@/lib/forex/holiday-utils";
 
 /** Upgraded Focus Hero tile with dynamic symbol selector, market bias pill, and fully localized labels. */
-export function OverviewHero({
+export const OverviewHero = memo(function OverviewHero({
   focus,
   session,
   watchlistItems,
@@ -356,4 +356,4 @@ export function OverviewHero({
       </div>
     </section>
   );
-}
+});

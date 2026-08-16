@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import Link from "next/link";
 import { ActivityIcon, FlameIcon, LayersIcon } from "lucide-react";
 
@@ -27,7 +27,7 @@ type CurrencyScore = {
   pairCount: number;
 };
 
-export function CurrencyStrengthMatrix({
+export const CurrencyStrengthMatrix = memo(function CurrencyStrengthMatrix({
   items,
   className,
 }: {
@@ -171,4 +171,4 @@ export function CurrencyStrengthMatrix({
       </div>
     </div>
   );
-}
+});
