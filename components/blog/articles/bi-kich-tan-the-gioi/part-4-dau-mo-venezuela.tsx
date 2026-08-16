@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   FlameIcon,
   DropletsIcon,
@@ -28,6 +27,7 @@ import {
   QrCodeIcon,
   WalletIcon,
   LayersIcon,
+  ExternalLinkIcon,
 } from "lucide-react";
 import {
   ArticleSection,
@@ -36,6 +36,7 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
+  ArticleImage,
 } from "../../blog-article-shell";
 import { Badge } from "@/components/ui/badge";
 
@@ -67,33 +68,17 @@ export function Part4DauMoVenezuela() {
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-112.jpg"
-                alt="Faja del Orinoco Venezuela Oil Belt"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Vành đai Orinoco — Bể dầu khổng lồ với trữ lượng được chứng minh lớn nhất thế giới, kéo dài dọc bờ sông Orinoco.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-112.jpg"
+          alt="Faja del Orinoco Venezuela Oil Belt"
+          caption="Vành đai Orinoco — Bể dầu khổng lồ với trữ lượng được chứng minh lớn nhất thế giới, kéo dài dọc bờ sông Orinoco." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-113.jpg"
-                alt="Orinoco Belt Geologic Map"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Bản đồ địa chất Vành đai Orinoco — Nơi dầu di cư lên tầng nông và bị vi khuẩn phân hủy sinh học thành dầu nặng.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-113.jpg"
+          alt="Orinoco Belt Geologic Map"
+          caption="Bản đồ địa chất Vành đai Orinoco — Nơi dầu di cư lên tầng nông và bị vi khuẩn phân hủy sinh học thành dầu nặng." containerClassName="my-0"
+        />
         </div>
 
         <ArticleCard variant="default">
@@ -104,49 +89,25 @@ export function Part4DauMoVenezuela() {
         </ArticleCard>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-114.jpg"
-                alt="Heavy Oil comparison"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Dầu siêu nặng Orinoco đặc quánh như mật rỉ đường, đòi hỏi các nhà máy Upgrader chuyên dụng tỷ đô mới xử lý nổi.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-114.jpg"
+          alt="Heavy Oil comparison"
+          caption="Dầu siêu nặng Orinoco đặc quánh như mật rỉ đường, đòi hỏi các nhà máy Upgrader chuyên dụng tỷ đô mới xử lý nổi." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-115.webp"
-                alt="Lago de asfalto Guanoco"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Hồ Guanoco — Hồ nhựa đường tự nhiên lộ thiên khổng lồ, bằng chứng sống cho áp suất địa chất ngầm của Venezuela.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-115.webp"
+          alt="Lago de asfalto Guanoco"
+          caption="Hồ Guanoco — Hồ nhựa đường tự nhiên lộ thiên khổng lồ, bằng chứng sống cho áp suất địa chất ngầm của Venezuela." containerClassName="my-0"
+        />
         </div>
 
         {/* Tiên phong Manuel Antonio Pulido */}
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-116.jpg"
-              alt="Compañía Minera Petrolia del Táchira 1878"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            12/10/1878: Manuel Antonio Pulido thành lập Petrolia del Táchira — Công ty dầu mỏ đầu tiên của Venezuela với giếng khoan Eureka (1883) sâu 60 mét
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-116.jpg"
+          alt="Compañía Minera Petrolia del Táchira 1878"
+          caption="12/10/1878: Manuel Antonio Pulido thành lập Petrolia del Táchira — Công ty dầu mỏ đầu tiên của Venezuela với giếng khoan Eureka (1883) sâu 60 mét"
+        />
 
         {/* --- Ý 2: ASPHALT COUP & ĐẠO LUẬT DẦU KHÍ 1922 --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
@@ -195,19 +156,11 @@ export function Part4DauMoVenezuela() {
           Ngày 14/12/1922, tại mỏ La Rosa bên hồ Maracaibo, giếng <strong>Barroso II</strong> do Shell khoan bất ngờ phát nổ như sấm rền. Cột dầu đen ngòm bắn phụt lên trời cao 40 mét, trút xuống <strong>100.000 thùng dầu mỗi ngày</strong> suốt 9 ngày liên tiếp. Tin tức làm rung chuyển sàn chứng khoán New York và London, mở màn cho cuộc xâu xé của bộ ba &quot;Bố Già&quot;: <strong>Standard Oil (Creole), Royal Dutch Shell, và Gulf Oil</strong>.
         </ArticleParagraph>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-117.jpg"
-              alt="Life in a Venezuelan Oil Camp"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Các trại dầu khép kín (Oil Camp) rào thép gai giữa rừng nhiệt đới: Bên trong là &quot;tiểu bang Texas&quot; có sân golf, rạp chiếu phim, máy lạnh; bên ngoài là khu ổ chuột lụp xụp của công nhân bản địa
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-117.jpg"
+          alt="Life in a Venezuelan Oil Camp"
+          caption="Các trại dầu khép kín (Oil Camp) rào thép gai giữa rừng nhiệt đới: Bên trong là &quot;tiểu bang Texas&quot; có sân golf, rạp chiếu phim, máy lạnh; bên ngoài là khu ổ chuột lụp xụp của công nhân bản địa"
+        />
 
         {/* Chiêu trò chuyển giá Aruba & Curaçao */}
         <ArticleCard variant="default">
@@ -262,19 +215,11 @@ export function Part4DauMoVenezuela() {
           Rạng sáng 23/1/1958, độc tài Pérez Jiménez ôm vali tiền trốn sang Mỹ trên chuyên cơ mang biệt danh <em>&quot;Vaca Sagrada&quot; (Con Bò Thiêng)</em>. Ba đảng lớn AD, COPEI và URD ký <strong>Hiệp ước Punto Fijo (1958)</strong> loại trừ Đảng Cộng sản PCV, thiết lập nền &quot;dân chủ có kiểm soát&quot; (Partyarchy) biến nhà nước thành cái máy rút tiền dầu mỏ để chia chác ghế bổng lộc.
         </ArticleParagraph>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-118.jpg"
-              alt="General Marcos Perez Jimenez"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Độc tài kỹ trị Marcos Pérez Jiménez — Biến Caracas thành đại công trường chọc trời trước khi ôm tiền đào tẩu sang Mỹ
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-118.jpg"
+          alt="General Marcos Perez Jimenez"
+          caption="Độc tài kỹ trị Marcos Pérez Jiménez — Biến Caracas thành đại công trường chọc trời trước khi ôm tiền đào tẩu sang Mỹ"
+        />
 
         <ArticleCard variant="default">
           <h4 className="font-bold text-foreground mb-2">&quot;Quốc hữu hóa Nhung lụa&quot; (1976) & Tập đoàn PDVSA</h4>
@@ -335,19 +280,11 @@ export function Part4DauMoVenezuela() {
           Sự trỗi dậy của Chávez minh chứng cho quy luật muôn đời của trò chơi quyền lực: Con người luôn sợ hãi gánh nặng tự do và trách nhiệm hiện sinh (<em>Escape from Freedom</em> của Erich Fromm). Khi nền dân chủ rơi vào tê liệt <em>&quot;cha chung không ai khóc&quot;</em>, đám đông sẽ tự nguyện trao quyền cho một gã độc tài đứng lên đập bàn hứa hẹn dọn dẹp đống rác rưởi.
         </ArticleParagraph>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-120.jpg"
-              alt="Lionel Royer - Vercingetorix Surrenders to Julius Caesar"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Vercingetorix đầu hàng Julius Caesar — Nền dân chủ La Mã tự sát để trao quyền lực tuyệt đối cho Caesar trở thành Dictator perpetuo
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-120.jpg"
+          alt="Lionel Royer - Vercingetorix Surrenders to Julius Caesar"
+          caption="Vercingetorix đầu hàng Julius Caesar — Nền dân chủ La Mã tự sát để trao quyền lực tuyệt đối cho Caesar trở thành Dictator perpetuo"
+        />
 
         <ArticleQuote
           quote="Kẻ có quyền lực tối cao là kẻ có quyền quyết định trạng thái ngoại lệ (The sovereign is he who has absolute control over the juridical order itself)."
@@ -368,19 +305,11 @@ export function Part4DauMoVenezuela() {
           Được Tổng thống Rafael Caldera ân xá năm 1994, Chávez cùng cáo già cánh tả <strong>Luis Miquilena</strong> phát động chiến dịch <em>&quot;Đi vào những hầm mộ của nhân dân&quot;</em> trên chiếc xe tải cũ nát, đánh vào 60% dân số nghèo cùng cực bị lãng quên. Năm 1998, khi giá dầu chạm đáy 8 USD/thùng, Chávez thắng cử áp đảo 56%.
         </ArticleParagraph>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-121.jpg"
-              alt="Venezuela anti-capitalist constitution"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Quốc hội Lập hiến 1999 (Constituyente) — Cú lừa pháp lý viết lại toàn bộ luật chơi, xóa bỏ Thượng viện và vô hiệu hóa Tam quyền phân lập
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-121.jpg"
+          alt="Venezuela anti-capitalist constitution"
+          caption="Quốc hội Lập hiến 1999 (Constituyente) — Cú lừa pháp lý viết lại toàn bộ luật chơi, xóa bỏ Thượng viện và vô hiệu hóa Tam quyền phân lập"
+        />
 
         <ArticleCard variant="red">
           <h4 className="font-bold text-foreground mb-2">Đảo chính 47 giờ (11/4/2002) & Thanh trừng 18.000 kỹ sư PDVSA</h4>
@@ -486,19 +415,11 @@ export function Part4DauMoVenezuela() {
 
         {/* Franklin Brito & Boligarchs */}
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-122.jpg"
-                alt="Franklin Brito hunger strike"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Franklin Brito — Nhà sinh học, nông dân tuyệt thực đến chết năm 2010 (nặng chưa đầy 35kg) bảo vệ quyền tư hữu đất đai bị nhà nước cướp bóc.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-122.jpg"
+          alt="Franklin Brito hunger strike"
+          caption="Franklin Brito — Nhà sinh học, nông dân tuyệt thực đến chết năm 2010 (nặng chưa đầy 35kg) bảo vệ quyền tư hữu đất đai bị nhà nước cướp bóc." containerClassName="my-0"
+        />
 
           <ArticleCard variant="default">
             <h4 className="font-bold text-foreground mb-2">Tài phiệt &quot;Boligarchs&quot; & Trò ma thuật Container Rỗng CADIVI</h4>
@@ -522,19 +443,11 @@ export function Part4DauMoVenezuela() {
           Năm 2007, theo lời khuyên của Fidel Castro, Chávez giải tán các đảng nhỏ để lập <strong>Đảng Xã hội Chủ nghĩa Thống nhất Venezuela (PSUV)</strong>, hợp nhất Đảng - Nhà nước - Quân đội. Khi giá dầu rơi từ $147 xuống $32 cuối năm 2008 (khủng hoảng Lehman Brothers), quỹ bình ổn FEM cạn kiệt, Chávez vay Trung Quốc hơn <strong>60 tỷ USD dưới dạng &quot;Loans-for-Oil&quot; (Vay tiền trả bằng dầu)</strong> và ép Ngân hàng Trung ương in tiền ảo vô tội vạ vào quỹ đen FONDEN.
         </ArticleParagraph>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-123.jpg"
-              alt="Wall Street Crisis 2008"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Khủng hoảng Phố Wall 2008 — Cú sập giá dầu bóc trần sự thật Venezuela là &quot;Hoàng đế cởi truồng&quot; không có một xu dự trữ
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-123.jpg"
+          alt="Wall Street Crisis 2008"
+          caption="Khủng hoảng Phố Wall 2008 — Cú sập giá dầu bóc trần sự thật Venezuela là &quot;Hoàng đế cởi truồng&quot; không có một xu dự trữ"
+        />
       </ArticleSection>
 
       {/* ================================================================== */}
@@ -657,7 +570,7 @@ export function Part4DauMoVenezuela() {
           context="Karl Marx — Ngày 18 tháng Sương Mù của Louis Bonaparte (1852)"
         />
 
-        {/* --- Ý 15: BẢN CHẤT THỊ TRƯỜNG, TIỀN TỆ & TÀI NGUYÊN MỚI AI --- */}
+        {/* --- Ý 15: BẢN CHẤT CỦA &quot;THỊ TRƯỜNG&quot;, SỰ MÙ LÒA CÓ HỆ THỐNG & TÀI NGUYÊN MỚI (AI / DỮ LIỆU) --- */}
         <div className="mb-6 border-b border-border/40 pb-3">
           <Badge variant="outline" className="mb-2 border-amber-500/40 text-amber-400">
             Khảo Cứu 4.15
@@ -711,6 +624,37 @@ export function Part4DauMoVenezuela() {
           </div>
         </div>
 
+        {/* --- BÀI LUẬN LIÊN QUAN (RECOMMENDED READING) --- */}
+        <div className="my-10 overflow-hidden rounded-2xl border border-border/50 bg-card/40 p-6 shadow-xl backdrop-blur-md">
+          <div className="flex flex-col md:flex-row items-center gap-6">
+            <div className="w-full md:w-1/2 shrink-0">
+              <ArticleImage
+                src="/images/blog/bi-kich-tan-the-gioi/fig-119.png"
+                alt="Con người không thực sự thèm khát tự do, mà muốn được cai trị"
+                containerClassName="my-0"
+              />
+            </div>
+            <div className="space-y-3">
+              <Badge variant="outline" className="border-indigo-500/40 text-indigo-400">
+                Bài Luận Khuyên Đọc Cùng Tác Giả
+              </Badge>
+              <h4 className="text-base sm:text-lg font-bold text-foreground">
+                Con người không thực sự thèm khát tự do, mà muốn được cai trị
+              </h4>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Khảo cứu triết học chính trị sâu sắc về tự do, gánh nặng của trách nhiệm và tâm lý bầy đàn luôn tự nguyện trao quyền lực cho những kẻ độc tài.
+              </p>
+              <a
+                href="/blog/con-nguoi-khong-thuc-su-them-khat"
+                className="inline-flex items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 transition-colors"
+              >
+                <span>Đọc bài phân tích này</span>
+                <ExternalLinkIcon className="size-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+
         {/* --- PHẦN DONATE CRYPTO & LỜI BẠT CỦA TÁC GIẢ BOCCHI981 --- */}
         <div className="my-10 rounded-2xl border border-border/60 bg-card/60 p-6 shadow-2xl backdrop-blur-lg">
           <div className="mb-4 flex items-center gap-3">
@@ -730,12 +674,11 @@ export function Part4DauMoVenezuela() {
               <Badge className="mb-3 bg-indigo-500/20 text-indigo-300 border-indigo-500/30">
                 Ethereum / BSC / Polygon (ERC20 / BEP20)
               </Badge>
-              <div className="relative mb-3 aspect-square w-44 overflow-hidden rounded-lg border border-border/50 bg-white p-2">
-                <Image
+              <div className="w-44 mb-3">
+                <ArticleImage
                   src="/images/blog/bi-kich-tan-the-gioi/fig-124.png"
                   alt="ETH USDT Donation QR Code"
-                  fill
-                  className="object-contain p-2"
+                  containerClassName="my-0"
                 />
               </div>
               <div className="font-mono text-xs text-muted-foreground break-all select-all bg-muted/40 p-2 rounded border border-border/30 w-full">
@@ -748,12 +691,11 @@ export function Part4DauMoVenezuela() {
               <Badge className="mb-3 bg-amber-500/20 text-amber-300 border-amber-500/30">
                 Bitcoin (BTC Native SegWit)
               </Badge>
-              <div className="relative mb-3 aspect-square w-44 overflow-hidden rounded-lg border border-border/50 bg-white p-2">
-                <Image
+              <div className="w-44 mb-3">
+                <ArticleImage
                   src="/images/blog/bi-kich-tan-the-gioi/fig-125.png"
                   alt="Bitcoin Donation QR Code"
-                  fill
-                  className="object-contain p-2"
+                  containerClassName="my-0"
                 />
               </div>
               <div className="font-mono text-xs text-muted-foreground break-all select-all bg-muted/40 p-2 rounded border border-border/30 w-full">

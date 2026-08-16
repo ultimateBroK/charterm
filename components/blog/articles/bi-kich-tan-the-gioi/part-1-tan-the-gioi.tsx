@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   CompassIcon,
   CoinsIcon,
@@ -27,6 +26,7 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
+  ArticleImage,
 } from "../../blog-article-shell";
 import { Badge } from "@/components/ui/badge";
 
@@ -58,19 +58,11 @@ export function Part1TanTheGioi() {
         </ArticleParagraph>
 
         {/* Cover Image */}
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/cover.jpg"
-              alt="Santa Maria Cristoforo Colombo"
-              fill
-              className="object-cover transition-transform duration-500 hover:scale-105"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Santa Maria Cristoforo Colombo — Một trong những chiếc thuyền buồm (caravel) nổi tiếng nhất lịch sử nhân loại
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/cover.jpg"
+          alt="Santa Maria Cristoforo Colombo"
+          caption="Santa Maria Cristoforo Colombo — Một trong những chiếc thuyền buồm (caravel) nổi tiếng nhất lịch sử nhân loại"
+        />
 
         {/* 4 Cơn ác mộng sinh tử trên biển */}
         <div className="my-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -145,19 +137,11 @@ export function Part1TanTheGioi() {
           context="Hội đồng Thẩm định Hoàng gia Tây Ban Nha (The Talavera Commission) tại Đại học Salamanca năm 1486"
         />
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-02.jpg"
-              alt="Hài cốt và thân thế bí ẩn của Christopher Columbus"
-              fill
-              className="object-cover transition-transform duration-500 hover:scale-105"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Hài cốt và thân thế bí ẩn của Christopher Columbus — Kẻ đánh bạc bằng mạng sống của thủy thủ đoàn
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-02.jpg"
+          alt="Hài cốt và thân thế bí ẩn của Christopher Columbus"
+          caption="Hài cốt và thân thế bí ẩn của Christopher Columbus — Kẻ đánh bạc bằng mạng sống của thủy thủ đoàn"
+        />
 
         {/* 3 ngày sinh tử */}
         <div className="my-6 rounded-xl border border-border/40 bg-muted/20 p-5">
@@ -183,19 +167,11 @@ export function Part1TanTheGioi() {
           </ArticleParagraph>
         </ArticleCallout>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-03.jpg"
-              alt="5 of the worst smells in medieval London"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Mùi hôi thối đặc trưng của đô thị châu Âu thời trung cổ: Rác rưởi, cống rãnh lộ thiên và thịt muối oi thiu
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-03.jpg"
+          alt="5 of the worst smells in medieval London"
+          caption="Mùi hôi thối đặc trưng của đô thị châu Âu thời trung cổ: Rác rưởi, cống rãnh lộ thiên và thịt muối oi thiu"
+        />
 
         {/* Bối cảnh 3 yếu tố dẫn tới cơn khát gia vị */}
         <div className="my-6 space-y-3">
@@ -237,33 +213,17 @@ export function Part1TanTheGioi() {
         </div>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-04.jpg"
-                alt="Early Modern Political Satire and Sex"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Quý tộc châu Âu dùng túi thơm gia vị đeo bên người để át đi mùi hôi hám của quần áo len ẩm mốc.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-04.jpg"
+          alt="Early Modern Political Satire and Sex"
+          caption="Quý tộc châu Âu dùng túi thơm gia vị đeo bên người để át đi mùi hôi hám của quần áo len ẩm mốc." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-05.jpg"
-                alt="Rat Plague Black Death"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Môi trường đô thị ngập rác rưởi nuôi dưỡng dịch hạch Cái Chết Đen cướp đi 1/3 dân số châu Âu.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-05.jpg"
+          alt="Rat Plague Black Death"
+          caption="Môi trường đô thị ngập rác rưởi nuôi dưỡng dịch hạch Cái Chết Đen cướp đi 1/3 dân số châu Âu." containerClassName="my-0"
+        />
         </div>
 
         <ArticleQuote
@@ -304,33 +264,17 @@ export function Part1TanTheGioi() {
         </ArticleCard>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-06.jpg"
-                alt="Nutmeg Tree Myristica Sp"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Cây Nhục đậu khấu (Nutmeg) — Thứ hạt thần thánh chỉ mọc trên đảo Run nhỏ bé ở quần đảo Banda Indonesia.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-06.jpg"
+          alt="Nutmeg Tree Myristica Sp"
+          caption="Cây Nhục đậu khấu (Nutmeg) — Thứ hạt thần thánh chỉ mọc trên đảo Run nhỏ bé ở quần đảo Banda Indonesia." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-07.webp"
-                alt="The Spice That Built Venice"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              The Spice That Built Venice — Độc quyền mậu dịch hương liệu Địa Trung Hải biến Venice thành siêu cường tài chính.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-07.webp"
+          alt="The Spice That Built Venice"
+          caption="The Spice That Built Venice — Độc quyền mậu dịch hương liệu Địa Trung Hải biến Venice thành siêu cường tài chính." containerClassName="my-0"
+        />
         </div>
 
         {/* Comparison: Nutmeg vs Cocaine vs Magellan */}
@@ -366,19 +310,11 @@ export function Part1TanTheGioi() {
           </ArticlePillarCard>
         </div>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-08.jpg"
-              alt="240 men started Magellans voyage Only 18 finished it"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Chuyến đi vòng quanh thế giới của Magellan: 270 người ra đi, chỉ 18 người sống sót trở về trên tàu Victoria với 26 tấn đinh hương
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-08.jpg"
+          alt="240 men started Magellans voyage Only 18 finished it"
+          caption="Chuyến đi vòng quanh thế giới của Magellan: 270 người ra đi, chỉ 18 người sống sót trở về trên tàu Victoria với 26 tấn đinh hương"
+        />
       </ArticleSection>
 
       {/* ================================================================== */}
@@ -401,52 +337,28 @@ export function Part1TanTheGioi() {
           </h3>
         </div>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-09.jpg"
-              alt="1453 The Fall of Constantinople"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            1453: Sultan Mehmed II của Ottoman đánh sập thành Constantinople, đóng sập con đường tơ lụa bộ hành
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-09.jpg"
+          alt="1453 The Fall of Constantinople"
+          caption="1453: Sultan Mehmed II của Ottoman đánh sập thành Constantinople, đóng sập con đường tơ lụa bộ hành"
+        />
 
         <ArticleParagraph>
           Năm 1453, Sultan Mehmed II đánh chiếm Constantinople, đóng sập Con đường Tơ lụa trên bộ. Hàng hóa phương Đông như <strong>Tơ lụa (Silk)</strong> và <strong>Đồ sứ hoa lam thời Minh (Vàng Trắng - Blue & White Porcelain)</strong> bị tắc nghẽn, giá vọt lên ngang với vàng ròng.
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-10.jpg"
-                alt="Imperial Blue and White Porcelain"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Đồ sứ hoa lam thời Minh — &quot;Vàng trắng&quot; mỏng như vỏ trứng, vang tiếng như chuông mà châu Âu suốt 3 thế kỷ không thể làm nhái được.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-10.jpg"
+          alt="Imperial Blue and White Porcelain"
+          caption="Đồ sứ hoa lam thời Minh — &quot;Vàng trắng&quot; mỏng như vỏ trứng, vang tiếng như chuông mà châu Âu suốt 3 thế kỷ không thể làm nhái được." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-11.png"
-                alt="Ottomans block of the Silk Road"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Bản đồ phong tỏa Con đường Tơ lụa của đế quốc Ottoman buộc bán đảo Iberia phải lao ra Đại Tây Dương tìm đường mới.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-11.png"
+          alt="Ottomans block of the Silk Road"
+          caption="Bản đồ phong tỏa Con đường Tơ lụa của đế quốc Ottoman buộc bán đảo Iberia phải lao ra Đại Tây Dương tìm đường mới." containerClassName="my-0"
+        />
         </div>
 
         {/* Thế kẹt của Bán đảo Iberia */}
@@ -463,33 +375,17 @@ export function Part1TanTheGioi() {
         </div>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-12.webp"
-                alt="Map of Iberian Peninsula"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Bán đảo Iberia ở rìa tận cùng thế giới bị dồn vào thế phải tìm đường biển vượt đại dương.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-12.webp"
+          alt="Map of Iberian Peninsula"
+          caption="Bán đảo Iberia ở rìa tận cùng thế giới bị dồn vào thế phải tìm đường biển vượt đại dương." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-13.webp"
-                alt="Vasco da Gama at Cape of Good Hope"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Vasco da Gama vượt Mũi Hảo Vọng sang Ấn Độ Dương mở đường cho đế quốc Bồ Đào Nha.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-13.webp"
+          alt="Vasco da Gama at Cape of Good Hope"
+          caption="Vasco da Gama vượt Mũi Hảo Vọng sang Ấn Độ Dương mở đường cho đế quốc Bồ Đào Nha." containerClassName="my-0"
+        />
         </div>
 
         <ArticleQuote
@@ -507,48 +403,24 @@ export function Part1TanTheGioi() {
           </h3>
         </div>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-14.jpg"
-              alt="Story of Potosi silver mine"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Mỏ bạc Potosí (Cerro Rico - Núi Giàu) ở Bolivia — 60% lượng bạc thế giới được đào bởi xương máu nô lệ
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-14.jpg"
+          alt="Story of Potosi silver mine"
+          caption="Mỏ bạc Potosí (Cerro Rico - Núi Giàu) ở Bolivia — 60% lượng bạc thế giới được đào bởi xương máu nô lệ"
+        />
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-15.jpg"
-                alt="Potosi Silver Mine 1590"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Địa ngục bên trong mỏ bạc Potosí năm 1590: Nô lệ lao động khổ sai trong hầm tối đầy khói độc thủy ngân.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-15.jpg"
+          alt="Potosi Silver Mine 1590"
+          caption="Địa ngục bên trong mỏ bạc Potosí năm 1590: Nô lệ lao động khổ sai trong hầm tối đầy khói độc thủy ngân." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-16.jpg"
-                alt="Spanish Treasure Fleet Galleons"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Hạm đội tàu kho báu Galleon chở hàng ngàn tấn bạc vượt Đại Tây Dương về cảng Seville.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-16.jpg"
+          alt="Spanish Treasure Fleet Galleons"
+          caption="Hạm đội tàu kho báu Galleon chở hàng ngàn tấn bạc vượt Đại Tây Dương về cảng Seville." containerClassName="my-0"
+        />
         </div>
 
         {/* Nghịch lý Bạc Tây Ban Nha */}
@@ -564,19 +436,11 @@ export function Part1TanTheGioi() {
           </div>
         </ArticleCard>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-17.jpg"
-              alt="The Manila Galleon Trade"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            The Manila Galleon — Tuyến đường huyết mạch nối bạc châu Mỹ với thị trường tơ lụa gốm sứ Trung Hoa nhà Minh
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-17.jpg"
+          alt="The Manila Galleon Trade"
+          caption="The Manila Galleon — Tuyến đường huyết mạch nối bạc châu Mỹ với thị trường tơ lụa gốm sứ Trung Hoa nhà Minh"
+        />
 
         {/* --- Ý 7: CÁCH MẠNG LƯƠNG THỰC KHOAI TÂY --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
@@ -595,33 +459,17 @@ export function Part1TanTheGioi() {
         </ArticleCallout>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-18.jpg"
-                alt="The Potato Eaters Van Gogh"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              &quot;Những người ăn khoai&quot; (Van Gogh) — Bữa ăn cứu đói kinh điển của tầng lớp lao động bần cùng châu Âu.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-18.jpg"
+          alt="The Potato Eaters Van Gogh"
+          caption="&quot;Những người ăn khoai&quot; (Van Gogh) — Bữa ăn cứu đói kinh điển của tầng lớp lao động bần cùng châu Âu." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-19.jpg"
-                alt="Der Konig uberall Frederick the Great"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Frederick Đại đế của Phổ cho lính canh cánh đồng khoai tây hoàng cung giả vờ ngủ gật để dân chúng vào ăn trộm về trồng.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-19.jpg"
+          alt="Der Konig uberall Frederick the Great"
+          caption="Frederick Đại đế của Phổ cho lính canh cánh đồng khoai tây hoàng cung giả vờ ngủ gật để dân chúng vào ăn trộm về trồng." containerClassName="my-0"
+        />
         </div>
 
         <ArticleParagraph>
@@ -629,33 +477,17 @@ export function Part1TanTheGioi() {
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-20.jpg"
-                alt="An Irish Eviction Great Famine"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Nông dân Ireland bị đuổi khỏi đất canh tác trong nạn đói khoai tây Great Famine do chính sách bóc lột của Anh.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-20.jpg"
+          alt="An Irish Eviction Great Famine"
+          caption="Nông dân Ireland bị đuổi khỏi đất canh tác trong nạn đói khoai tây Great Famine do chính sách bóc lột của Anh." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-21.webp"
-                alt="Slums in London Gustave Dore"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Khu ổ chuột London thế kỷ 19 qua nét vẽ Gustave Doré — Nơi hàng vạn nhân công sống lay lắt nhờ khoai tây giá rẻ.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-21.webp"
+          alt="Slums in London Gustave Dore"
+          caption="Khu ổ chuột London thế kỷ 19 qua nét vẽ Gustave Doré — Nơi hàng vạn nhân công sống lay lắt nhờ khoai tây giá rẻ." containerClassName="my-0"
+        />
         </div>
 
         <ArticleQuote
@@ -673,78 +505,38 @@ export function Part1TanTheGioi() {
           </h3>
         </div>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-22.jpg"
-              alt="Slave Ship Middle Passage"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Sơ đồ khoang tàu buôn nô lệ: Hàng trăm người bị nhồi nhét dưới hầm với tỷ lệ tử vong 15-20% trong hải trình Middle Passage
-          </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-22.jpg"
+          alt="Slave Ship Middle Passage"
+          caption="Sơ đồ khoang tàu buôn nô lệ: Hàng trăm người bị nhồi nhét dưới hầm với tỷ lệ tử vong 15-20% trong hải trình Middle Passage"
+        />
+
+        <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-23.jpg"
+          alt="White Mans Burden Cartoon"
+          caption="Mặt nạ &quot;Gánh nặng người da trắng&quot; (The White Man&apos;s Burden) che đậy bản chất cướp bóc thuộc địa." containerClassName="my-0"
+        />
+
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-24.jpg"
+          alt="Triangular Trade Map"
+          caption="Mậu dịch tam giác Đại Tây Dương — Cỗ máy hút máu nuôi sống các đô thị Liverpool, Nantes, Amsterdam." containerClassName="my-0"
+        />
         </div>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-23.jpg"
-                alt="White Mans Burden Cartoon"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Mặt nạ &quot;Gánh nặng người da trắng&quot; (The White Man&apos;s Burden) che đậy bản chất cướp bóc thuộc địa.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-25.jpg"
+          alt="Historical Handwashing"
+          caption="Sự giàu có tột bậc của các đô thị London, Paris được đánh đổi bằng xương máu của hàng triệu nô lệ và quặng bạc thuộc địa." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-24.jpg"
-                alt="Triangular Trade Map"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Mậu dịch tam giác Đại Tây Dương — Cỗ máy hút máu nuôi sống các đô thị Liverpool, Nantes, Amsterdam.
-            </div>
-          </div>
-        </div>
-
-        <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-25.jpg"
-                alt="Historical Handwashing"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Sự giàu có tột bậc của các đô thị London, Paris được đánh đổi bằng xương máu của hàng triệu nô lệ và quặng bạc thuộc địa.
-            </div>
-          </div>
-
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-26.png"
-                alt="Neocolonialism Political Cartoon"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Chủ nghĩa Thực dân Mới (Neocolonialism): Xiềng xích thế kỷ 21 chuyển từ súng hỏa mai sang áo vest, cà vạt, bẫy nợ USD, xếp hạng tín nhiệm và ngắt van SWIFT.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-26.png"
+          alt="Neocolonialism Political Cartoon"
+          caption="Chủ nghĩa Thực dân Mới (Neocolonialism): Xiềng xích thế kỷ 21 chuyển từ súng hỏa mai sang áo vest, cà vạt, bẫy nợ USD, xếp hạng tín nhiệm và ngắt van SWIFT." containerClassName="my-0"
+        />
         </div>
 
         <ArticleQuote

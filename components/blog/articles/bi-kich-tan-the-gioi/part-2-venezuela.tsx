@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   AnchorIcon,
   CoinsIcon,
@@ -28,6 +27,7 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
+  ArticleImage,
 } from "../../blog-article-shell";
 import { Badge } from "@/components/ui/badge";
 
@@ -63,33 +63,17 @@ export function Part2Venezuela() {
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-27.jpg"
-                alt="Theodor de Bry Black Legend Spanish Atrocities"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Hệ thống cống nạp tàn khốc: Thổ dân Taino bị chặt đứt 2 bàn tay đeo lủng lẳng trước cổ nếu không nộp đủ bụi vàng.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-27.jpg"
+          alt="Theodor de Bry Black Legend Spanish Atrocities"
+          caption="Hệ thống cống nạp tàn khốc: Thổ dân Taino bị chặt đứt 2 bàn tay đeo lủng lẳng trước cổ nếu không nộp đủ bụi vàng." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-28.jpg"
-                alt="Black Legend Wikipedia"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              &quot;Huyền thoại đen&quot; (Black Legend): Dân số bản địa Taino lao dốc không phanh vì lao dịch cưỡng bức và chó săn xé xác.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-28.jpg"
+          alt="Black Legend Wikipedia"
+          caption="&quot;Huyền thoại đen&quot; (Black Legend): Dân số bản địa Taino lao dốc không phanh vì lao dịch cưỡng bức và chó săn xé xác." containerClassName="my-0"
+        />
         </div>
 
         <ArticleCard variant="red">
@@ -118,19 +102,11 @@ export function Part2Venezuela() {
           context="Bản báo cáo Carta de Colón của Christopher Columbus gửi Quốc vương Ferdinand và Nữ hoàng Isabella ngày 18/10/1498"
         />
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-29.jpg"
-              alt="Christopher Columbus Archives"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Columbus vẽ nên ảo tưởng &quot;Thiên đường nơi hạ giới&quot; và kẹp theo ngọc trai Paria để che giấu sự hỗn loạn và đói khát tại thuộc địa
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-29.jpg"
+          alt="Christopher Columbus Archives"
+          caption="Columbus vẽ nên ảo tưởng &quot;Thiên đường nơi hạ giới&quot; và kẹp theo ngọc trai Paria để che giấu sự hỗn loạn và đói khát tại thuộc địa"
+        />
 
         {/* --- Ý 3: PHÁN QUAN BOBADILLA & VỤ KIỆN 300 NĂM --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
@@ -146,19 +122,11 @@ export function Part2Venezuela() {
           Tháng 8/1500, Phán quan Hoàng gia <strong>Francisco de Bobadilla</strong> cập cảng Santo Domingo, bắt gặp 2 xác người Tây Ban Nha bị treo cổ trên bến cảng. Bobadilla lập tức chiếm pháo đài, tước quyền và tống giam anh em Columbus.
         </ArticleParagraph>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-30.jpg"
-              alt="Christopher Columbus in chains"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Chính đầu bếp riêng của Columbus đã khóa còng số 8 vào tay chủ cũ; Columbus bị áp giải về Tây Ban Nha trong tủi nhục
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-30.jpg"
+          alt="Christopher Columbus in chains"
+          caption="Chính đầu bếp riêng của Columbus đã khóa còng số 8 vào tay chủ cũ; Columbus bị áp giải về Tây Ban Nha trong tủi nhục"
+        />
 
         <ArticleCard variant="default">
           <div className="flex items-center gap-2 font-bold text-foreground mb-2">
@@ -194,34 +162,24 @@ export function Part2Venezuela() {
           Năm 1499, Amerigo Vespucci cùng Alonso de Ojeda nhìn thấy những ngôi nhà sàn (<em>palafitos</em>) của thổ dân trên mặt nước Hồ Maracaibo, gợi nhớ thành phố quê hương nên đặt tên là <strong>&quot;Veneziola&quot;</strong>. Trong tiếng Tây Ban Nha, hậu tố <em>-uela</em> mang hàm ý châm biếm: <strong>&quot;Venice phiên bản lỗi / tồi tàn&quot;</strong>.
         </ArticleParagraph>
 
-        <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-32.jpg"
-                alt="Amerigo Vespucci"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Amerigo Vespucci — Nhà hàng hải sành truyền thông, người đã đặt tên cho châu Mỹ và Venezuela.
-            </div>
-          </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-31.jpg"
+          alt="Los Comuneros Rebellion"
+          caption="Khởi nghĩa Los Comuneros — Dân bản địa và người lai nổi dậy chống lại thuế khóa bóc lột của thực dân Tây Ban Nha"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-33.jpg"
-                alt="Map that gave America its name"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Bản đồ Waldseemüller 1507 — Lần đầu tiên cái tên &quot;America&quot; và &quot;Venezuela&quot; xuất hiện trên bản đồ thế giới.
-            </div>
-          </div>
+        <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-32.jpg"
+          alt="Amerigo Vespucci"
+          caption="Amerigo Vespucci — Nhà hàng hải sành truyền thông, người đã đặt tên cho châu Mỹ và Venezuela." containerClassName="my-0"
+        />
+
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-33.jpg"
+          alt="Map that gave America its name"
+          caption="Bản đồ Waldseemüller 1507 — Lần đầu tiên cái tên &quot;America&quot; và &quot;Venezuela&quot; xuất hiện trên bản đồ thế giới." containerClassName="my-0"
+        />
         </div>
 
         <ArticleCallout variant="danger" title="Chính sách 'Reducciones' & Quốc gia Nhân tạo (Artificial Nations)">
@@ -230,18 +188,18 @@ export function Part2Venezuela() {
           </ArticleParagraph>
         </ArticleCallout>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-34.jpg"
-              alt="Amerigo Vespucci Map"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Bản đồ Provincia de Venezuela 1528 — Phân định hành chính phục vụ mục tiêu duy nhất: Kiểm soát dòng tiền thuế chảy về chính quốc
-          </div>
+        <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-34.jpg"
+          alt="Amerigo Vespucci Map"
+          caption="Bản đồ Provincia de Venezuela 1528 — Phân định hành chính phục vụ mục tiêu kiểm soát dòng thuế về chính quốc." containerClassName="my-0"
+        />
+
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-35.webp"
+          alt="Spanish Conquistador Print"
+          caption="Conquistadors từ vùng Extremadura — Đám lính đánh thuê thất nghiệp, đói khát và tàn bạo nhất đổ bộ vào Tân thế giới." containerClassName="my-0"
+        />
         </div>
 
         {/* --- Ý 5: GÁN NỢ CHO NGÂN HÀNG ĐỨC WELSER & EL DORADO --- */}
@@ -259,33 +217,17 @@ export function Part2Venezuela() {
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-36.jpg"
-                alt="Nicolaus Federmann"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Nikolaus Federmann — Thống đốc Đức điều hành Venezuela theo tư duy chủ nợ siết nợ tàn khốc.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-36.jpg"
+          alt="Nicolaus Federmann"
+          caption="Nikolaus Federmann — Thống đốc Đức điều hành Venezuela theo tư duy chủ nợ siết nợ tàn khốc." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-37.jpg"
-                alt="Hernando De Soto Spanish Conquistador"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Bọn chủ nợ Đức xích thổ dân thành hàng dài bắt làm nô lệ, ai đi chậm thì chặt đầu tại chỗ để khỏi tốn công tháo xích.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-37.jpg"
+          alt="Hernando De Soto Spanish Conquistador"
+          caption="Bọn chủ nợ Đức xích thổ dân thành hàng dài bắt làm nô lệ, ai đi chậm thì chặt đầu tại chỗ để khỏi tốn công tháo xích." containerClassName="my-0"
+        />
         </div>
 
         {/* Ảo ảnh El Dorado */}
@@ -296,19 +238,11 @@ export function Part2Venezuela() {
           </ArticleParagraph>
         </ArticleCard>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-38.jpg"
-              alt="Muisca Gold Raft"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Bè vàng Muisca Raft — Nghi thức tôn giáo bản địa bị đám thực dân biến tướng thành truyền thuyết El Dorado điên rồ
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-38.jpg"
+          alt="Muisca Gold Raft"
+          caption="Bè vàng Muisca Raft — Nghi thức tôn giáo bản địa bị đám thực dân biến tướng thành truyền thuyết El Dorado điên rồ"
+        />
 
         <ArticleParagraph>
           Năm 1546, khi Tây Ban Nha phát hiện mỏ bạc Potosí giàu có, Charles V lật kèo đuổi bọn Đức. Quan chức Tây Ban Nha <strong>Juan de Carvajal</strong> mở tiệc phục kích, dùng dao rựa chặt đầu Thống đốc Đức Philipp von Hutten và Bartholomeus Welser VI tại El Tocuyo, gửi thông điệp đanh thép: <strong>&quot;Ở đây luật pháp là lưỡi kiếm của người Tây Ban Nha, không phải tờ giấy nợ của bọn Đức!&quot;</strong>.
@@ -329,33 +263,17 @@ export function Part2Venezuela() {
         </ArticleParagraph>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-39.png"
-                alt="Encomendero Abusing Labourer"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Hệ thống Encomienda (ủy thác): Đạo đức giả dưới danh nghĩa &quot;cải đạo cứu rỗi linh hồn&quot; để bóc lột thổ dân như nô lệ.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-39.png"
+          alt="Encomendero Abusing Labourer"
+          caption="Hệ thống Encomienda (ủy thác): Đạo đức giả dưới danh nghĩa &quot;cải đạo cứu rỗi linh hồn&quot; để bóc lột thổ dân như nô lệ." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-40.jpg"
-                alt="Chocolate in Painting"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Giáo hoàng phán &quot;Chất lỏng không phá vỡ quy tắc ăn chay&quot;, đưa sô-cô-la Caracas thành cứu tinh calo cho giới thượng lưu Công giáo.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-40.jpg"
+          alt="Chocolate in Painting"
+          caption="Giáo hoàng phán &quot;Chất lỏng không phá vỡ quy tắc ăn chay&quot;, đưa sô-cô-la Caracas thành cứu tinh calo cho giới thượng lưu Công giáo." containerClassName="my-0"
+        />
         </div>
 
         {/* Mantuano & Absentee Landlord */}
@@ -376,33 +294,17 @@ export function Part2Venezuela() {
         </div>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-41.jpg"
-                alt="Mantilla Veil"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Khăn trùm ren Mantilla — Biểu tượng phân biệt đẳng cấp thượng lưu của giới phụ nữ Mantuano Caracas.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-41.jpg"
+          alt="Mantilla Veil"
+          caption="Khăn trùm ren Mantilla — Biểu tượng phân biệt đẳng cấp thượng lưu của giới phụ nữ Mantuano Caracas." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-42.jpg"
-                alt="Casta System Painting"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Hệ thống đẳng cấp Casta: Peninsulares (TBN chính quốc) &gt; Criollos (Grandes Cacaos) &gt; Mestizos, Mulattos, Nô lệ da đen.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-42.jpg"
+          alt="Casta System Painting"
+          caption="Hệ thống đẳng cấp Casta: Peninsulares (TBN chính quốc) &gt; Criollos (Grandes Cacaos) &gt; Mestizos, Mulattos, Nô lệ da đen." containerClassName="my-0"
+        />
         </div>
 
         {/* --- Ý 7: ĐỘC QUYỀN GUIPUZCOANA & CÁCH MẠNG BOLÍVAR --- */}
@@ -419,19 +321,17 @@ export function Part2Venezuela() {
           Năm 1728, Tây Ban Nha cấp quyền độc quyền cho <strong>Công ty Guipuzcoana</strong> hoạt động như băng đảng mafia ép giá cacao xuống đáy. Tầng lớp Grandes Cacaos uất ức bắt tay buôn lậu với Anh và Hà Lan, biến bờ biển Venezuela thành điểm nóng xung đột thương mại.
         </ArticleParagraph>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-43.jpg"
-              alt="Real Compania Guipuzcoana"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Công ty Hoàng gia Guipuzcoana — Độc quyền bóp nghẹt nông dân và kích ngòi cho các phong trào buôn lậu và nổi loạn
-          </div>
-        </div>
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-43.jpg"
+          alt="Real Compania Guipuzcoana"
+          caption="Công ty Hoàng gia Guipuzcoana — Độc quyền bóp nghẹt nông dân và kích ngòi cho các phong trào buôn lậu và nổi loạn"
+        />
+
+        <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-44.jpg"
+          alt="Napoleon Bonaparte chiếm Tây Ban Nha"
+          caption="Napoleon Bonaparte chiếm Tây Ban Nha năm 1808 — Khởi đầu chuỗi biến động chính trị dẫn đến làn sóng độc lập tại Nam Mỹ"
+        />
 
         <ArticleCard variant="default">
           <h4 className="mb-2 font-bold text-foreground">Cuộc cách mạng của những chiếc mặt nạ (19/4/1810)</h4>
@@ -441,38 +341,42 @@ export function Part2Venezuela() {
         </ArticleCard>
 
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-45.png"
-                alt="Simon Bolivar Portrait"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Simón Bolívar — Thiếu gia Mantuano sở hữu đồn điền cacao và mỏ đồng bạt ngàn, người khởi xướng cuộc cách mạng giải phóng.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-45.png"
+          alt="Simon Bolivar Portrait"
+          caption="Simón Bolívar — Thiếu gia Mantuano sở hữu đồn điền cacao và mỏ đồng bạt ngàn, người khởi xướng cuộc cách mạng giải phóng." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-46.jpg"
-                alt="Battle of Ibarra Simon Bolivar"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Chiến trường Nam Mỹ đẫm máu — Nơi xương máu của lính nghèo chăn bò Llaneros xây nên danh vọng cho các tướng lĩnh.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-46.jpg"
+          alt="Battle of Ibarra Simon Bolivar"
+          caption="Chiến trường Nam Mỹ đẫm máu — Nơi xương máu của lính nghèo chăn bò Llaneros xây nên danh vọng cho các tướng lĩnh." containerClassName="my-0"
+        />
         </div>
 
         <ArticleParagraph>
           Vì hiến pháp 1811 chỉ trao quyền cho người giàu, tướng bảo hoàng <strong>José Tomás Boves</strong> đã dẫn dắt đội kỵ binh chăn bò <em>Llaneros</em> nghèo đói nổi dậy tàn sát giới quý tộc Mantuano. Năm 1814, Bolívar thua chạy trối chết sang Haiti. Tổng thống da đen <strong>Alexandre Pétion</strong> cấp súng đạn cho Bolívar với điều kiện duy nhất: <strong>&quot;Mày phải giải phóng nô lệ ở Nam Mỹ!&quot;</strong>.
         </ArticleParagraph>
+
+        <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-47.jpg"
+          alt="Simón Bolívar Legendary Liberator"
+          caption="Bolívar rút ra bài học: Không thể thắng nếu đa số dân nghèo và nô lệ đứng về phía kẻ thù." containerClassName="my-0"
+        />
+
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-48.jpg"
+          alt="Simon Bolivar British Legion"
+          caption="Lính đánh thuê Anh (British Legions) & kỵ binh Llaneros — Vũ khí bí mật giúp Bolívar lật ngược thế cờ." containerClassName="my-0"
+        />
+
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-49.jpg"
+          alt="Simon Bolivar Liberated Six Countries"
+          caption="Giải phóng 6 quốc gia Nam Mỹ nhưng thất bại trong việc thực thi lời hứa chia đất công bằng cho người nghèo." containerClassName="my-0"
+        />
+        </div>
 
         {/* --- Ý 8: CÚ LỪA CHIA ĐẤT & CÁI CHẾT CỦA BOLÍVAR --- */}
         <div className="mt-12 mb-6 border-b border-border/40 pb-3">
@@ -498,7 +402,7 @@ export function Part2Venezuela() {
 
           <div className="rounded-xl border border-rose-500/30 bg-card/40 p-4">
             <div className="flex items-center gap-2 font-bold text-rose-400 mb-1">
-              <UserXIcon className="size-4" />
+              <ScaleIcon className="size-4" />
               <h5>Cú lừa &quot;Luật về Tử Cung&quot; (Ley de Vientre 1821)</h5>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -507,18 +411,18 @@ export function Part2Venezuela() {
           </div>
         </div>
 
-        <div className="my-8 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-xl backdrop-blur-md">
-          <div className="relative aspect-[16/9] w-full overflow-hidden">
-            <Image
-              src="/images/blog/bi-kich-tan-the-gioi/fig-50.jpg"
-              alt="Death of Simon Bolivar 1830"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="border-t border-border/30 bg-muted/20 p-4 text-center text-xs text-muted-foreground">
-            Cái chết thảm hại của Bolívar (17/12/1830) tại Santa Marta — Khi chết phải mượn áo sơ mi của thương nhân Tây Ban Nha để khâm liệm
-          </div>
+        <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-50.jpg"
+          alt="Death of Simon Bolivar 1830"
+          caption="Cái chết thảm hại của Bolívar (17/12/1830) tại Santa Marta — Khi chết phải mượn áo sơ mi của thương nhân Tây Ban Nha để khâm liệm." containerClassName="my-0"
+        />
+
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-51.jpg"
+          alt="Simon Bolivar in Santa Marta"
+          caption="Những ngày cuối cùng ở trang trại San Pedro Alejandrino — Bị đám tướng lĩnh phản bội và ruồng bỏ trong nghèo đói cùng cực." containerClassName="my-0"
+        />
         </div>
 
         {/* 6 sự thật cay đắng của Bolívar */}
@@ -536,33 +440,17 @@ export function Part2Venezuela() {
 
         {/* 100 năm Caudillismo */}
         <div className="my-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-52.jpg"
-                alt="Jose Antonio Paez"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              José Antonio Páez — &quot;Bố già&quot; cai trị Venezuela như một trang trại bò khổng lồ, khởi đầu chu kỳ Caudillismo chém giết.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-52.jpg"
+          alt="Jose Antonio Paez"
+          caption="José Antonio Páez — &quot;Bố già&quot; cai trị Venezuela như một trang trại bò khổng lồ, khởi đầu chu kỳ Caudillismo chém giết." containerClassName="my-0"
+        />
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg">
-            <div className="relative aspect-[4/3] w-full">
-              <Image
-                src="/images/blog/bi-kich-tan-the-gioi/fig-53.jpg"
-                alt="Antonio Guzman Blanco"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="p-4 text-xs text-muted-foreground">
-              Antonio Guzmán Blanco — Độc tài mê nước Pháp, biến ngân khố thành máy ATM cá nhân và dựng tượng chính mình khắp nơi.
-            </div>
-          </div>
+          <ArticleImage
+          src="/images/blog/bi-kich-tan-the-gioi/fig-53.jpg"
+          alt="Antonio Guzman Blanco"
+          caption="Antonio Guzmán Blanco — Độc tài mê nước Pháp, biến ngân khố thành máy ATM cá nhân và dựng tượng chính mình khắp nơi." containerClassName="my-0"
+        />
         </div>
 
         <ArticleParagraph>
