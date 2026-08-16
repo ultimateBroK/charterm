@@ -57,6 +57,53 @@ const CATEGORY_COLORS: Record<BlogPostCategory, { badge: string; text: string; g
 
 const AUTOPLAY_INTERVAL = 5000; // 5 seconds per slide
 
+const hubContainerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.09,
+      delayChildren: 0.04,
+    },
+  },
+};
+
+const hubItemVariants = {
+  hidden: { opacity: 0, y: 18 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.45,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  },
+};
+
+const gridContainerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.07,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+const cardItemVariants = {
+  hidden: { opacity: 0, y: 22, scale: 0.98 },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      duration: 0.42,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  },
+};
+
 export function BlogHubPage() {
   const [selectedCategory, setSelectedCategory] = useState<BlogPostCategory | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -139,9 +186,17 @@ export function BlogHubPage() {
   const bannerColors = CATEGORY_COLORS[activeBannerPost.category];
 
   return (
-    <div className="relative min-h-full space-y-8 sm:space-y-10 pb-16 max-w-7xl mx-auto">
+    <motion.div
+      variants={hubContainerVariants}
+      initial="hidden"
+      animate="show"
+      className="relative min-h-full space-y-8 sm:space-y-10 pb-16 max-w-7xl mx-auto"
+    >
       {/* Editorial Header Section */}
-      <header className="relative overflow-hidden space-y-3 sm:space-y-4 p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-border/70 dark:border-white/10 bg-card/80 dark:bg-card/60 backdrop-blur-md shadow-sm dark:shadow-xl">
+      <motion.header
+        variants={hubItemVariants}
+        className="relative overflow-hidden space-y-3 sm:space-y-4 p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-border/70 dark:border-white/10 bg-card/80 dark:bg-card/60 backdrop-blur-md shadow-sm dark:shadow-xl"
+      >
         {/* Top subtle ambient rim */}
         <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/50 to-transparent pointer-events-none" />
 
@@ -165,12 +220,13 @@ export function BlogHubPage() {
             <span className="font-bold text-foreground">{BLOG_POSTS.length}</span> bài viết xuất bản
           </div>
         </div>
-      </header>
+      </motion.header>
 
       {/* ============================================================ */}
       {/* AUTO-PLAYING HERO BANNER CAROUSEL (Liquid Glass)             */}
       {/* ============================================================ */}
-      <section
+      <motion.section
+        variants={hubItemVariants}
         className="relative"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
@@ -320,12 +376,15 @@ export function BlogHubPage() {
             </span>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* ============================================================ */}
       {/* CATEGORY TAGS BAR (Liquid Glass Bar)                         */}
       {/* ============================================================ */}
-      <div className="liquid-glass rounded-2xl p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sticky top-2 z-20 shadow-md">
+      <motion.div
+        variants={hubItemVariants}
+        className="liquid-glass rounded-2xl p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sticky top-2 z-20 shadow-md"
+      >
         {/* Specular highlight */}
         <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/25 to-transparent pointer-events-none" />
 
@@ -375,12 +434,12 @@ export function BlogHubPage() {
             </button>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {/* ============================================================ */}
       {/* ALL ARTICLES GRID (Liquid Glass Cards)                       */}
       {/* ============================================================ */}
-      <section ref={articlesSectionRef} className="space-y-4 scroll-mt-24">
+      <motion.section variants={hubItemVariants} ref={articlesSectionRef} className="space-y-4 scroll-mt-24">
         <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground">
           <span>Danh sách bài viết ({filteredPosts.length})</span>
           {selectedCategory !== "all" && (
@@ -393,13 +452,20 @@ export function BlogHubPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <motion.div
+          variants={gridContainerVariants}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        >
           {filteredPosts.map((post) => {
             const colors = CATEGORY_COLORS[post.category];
             return (
-              <article
+              <motion.article
                 key={post.slug}
-                className="liquid-glass group flex flex-col justify-between rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:border-border dark:hover:border-white/20"
+                variants={cardItemVariants}
+                whileHover={{ y: -6, transition: { duration: 0.2 } }}
+                className="liquid-glass group flex flex-col justify-between rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-300 hover:border-border dark:hover:border-white/20"
               >
                 {/* Specular Liquid Glass Top Rim Light */}
                 <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/25 to-transparent pointer-events-none z-10" />
@@ -482,10 +548,10 @@ export function BlogHubPage() {
                     </Link>
                   </div>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
-        </div>
+        </motion.div>
 
         {filteredPosts.length === 0 && (
           <div className="liquid-glass text-center py-16 space-y-3 rounded-2xl p-8">
@@ -503,7 +569,7 @@ export function BlogHubPage() {
             </Button>
           </div>
         )}
-      </section>
-    </div>
+      </motion.section>
+    </motion.div>
   );
 }
