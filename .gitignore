@@ -51,5 +51,3 @@ yarn-error.log*
 next-env.d.ts
 .dirac-cache
 
-# throwaway debug scripts (contained live API keys)
-/scratch/
