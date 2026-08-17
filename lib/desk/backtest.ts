@@ -135,7 +135,50 @@ export type BacktestStats = {
     medium: ConfidenceGroupStats;
     low: ConfidenceGroupStats;
   };
+  /** P(win | directional score band) across closed AI signals */
+  scoreBands: ScoreBandStats[];
+  /** Per-factor win-rate attribution across closed AI signals */
+  factorAccuracy: Record<string, FactorAttribution>;
+  /** Same as factorAccuracy, aggregated per family */
+  familyAccuracy: Record<string, FactorAttribution>;
 };
+
+export type ScoreBandStats = {
+  band: string;
+  min: number;
+  max: number;
+  total: number;
+  wins: number;
+  losses: number;
+  winRate: number;
+};
+
+export type FactorAttribution = {
+  attempts: number;
+  correct: number;
+  winRate: number;
+};
+
+/** Bands aligned with resolveSignalTier (strong_sell → strong_buy). */
+export const SCORE_BANDS: Array<{ band: string; min: number; max: number }> = [
+  { band: "0–20", min: 0, max: 20 },
+  { band: "21–35", min: 21, max: 35 },
+  { band: "36–44", min: 36, max: 44 },
+  { band: "45–54", min: 45, max: 54 },
+  { band: "55–64", min: 55, max: 64 },
+  { band: "65–79", min: 65, max: 79 },
+  { band: "80–100", min: 80, max: 100 },
+];
+
+/**
+ * Directional score: how much the confluence supports the SIGNAL's own call.
+ * A sell at score 30 has conviction 70 (100 − 30) — bands must compare
+ * apples to apples regardless of buy/sell.
+ */
+export function directionalScore(r: Pick<BacktestRecord, "score" | "signal">): number | null {
+  if (r.score == null) return null;
+  return r.signal === "sell" ? 100 - r.score : r.score;
+}
 
 const STORAGE_KEY = "desk_backtest_records_v1";
 const SETTINGS_KEY = "desk_backtest_settings_v1";
@@ -623,6 +666,14 @@ export function calculateBacktestStats(records: BacktestRecord[]): BacktestStats
     low: { total: 0, wins: 0, losses: 0, be: 0, winRate: 0 },
   };
 
+  // Calibration accumulators (Phase 3)
+  const bandMap = new Map<
+    string,
+    { total: number; wins: number; losses: number }
+  >(SCORE_BANDS.map((b) => [b.band, { total: 0, wins: 0, losses: 0 }]));
+  const factorMap: Record<string, FactorAttribution> = {};
+  const famMap: Record<string, FactorAttribution> = {};
+
   let totalWinUsd = 0;
   let totalLossUsd = 0;
   let winCountUsd = 0;
@@ -658,6 +709,40 @@ export function calculateBacktestStats(records: BacktestRecord[]): BacktestStats
       if (r.status === "win") confMap[confKey].wins++;
       else if (r.status === "loss") confMap[confKey].losses++;
       else if (r.status === "breakeven") confMap[confKey].be++;
+    }
+
+    // Score-band calibration: P(win | directional score band)
+    if (isClosed && r.score != null) {
+      const dirScore = directionalScore(r);
+      const band = SCORE_BANDS.find(
+        (b) => dirScore != null && dirScore >= b.min && dirScore <= b.max,
+      );
+      if (band) {
+        const acc = bandMap.get(band.band)!;
+        acc.total++;
+        if (r.status === "win") acc.wins++;
+        else if (r.status === "loss") acc.losses++;
+      }
+    }
+
+    // Factor attribution: a directional factor "predicted" the call direction.
+    // correct = the factor's prediction matched what actually happened:
+    //   factor agreed with call → correct iff the trade won;
+    //   factor opposed the call → correct iff the trade lost.
+    if ((r.status === "win" || r.status === "loss") && r.factors && r.factors.length > 0) {
+      const won = r.status === "win";
+      const callBull = r.signal === "buy";
+      for (const f of r.factors) {
+        if (f.side === "neutral") continue;
+        const agreed = f.side === "bull" === callBull;
+        const correct = agreed === won;
+        const fAcc = (factorMap[f.id] ??= { attempts: 0, correct: 0, winRate: 0 });
+        fAcc.attempts++;
+        if (correct) fAcc.correct++;
+        const famAcc = (famMap[f.family] ??= { attempts: 0, correct: 0, winRate: 0 });
+        famAcc.attempts++;
+        if (correct) famAcc.correct++;
+      }
     }
 
     if (r.rrRatio != null && isClosed) {
@@ -719,6 +804,24 @@ export function calculateBacktestStats(records: BacktestRecord[]): BacktestStats
   }
 
   const initialBalance = settings.initialBalance || 10000;
+
+  // Finalize calibration stats
+  const scoreBands: ScoreBandStats[] = SCORE_BANDS.map((b) => {
+    const acc = bandMap.get(b.band)!;
+    const deciders = acc.wins + acc.losses;
+    return {
+      ...b,
+      ...acc,
+      winRate: deciders > 0 ? Math.round((acc.wins / deciders) * 100) : 0,
+    };
+  });
+  for (const m of [factorMap, famMap]) {
+    for (const k of Object.keys(m)) {
+      m[k].winRate =
+        m[k].attempts > 0 ? Math.round((m[k].correct / m[k].attempts) * 100) : 0;
+    }
+  }
+
   const roundedPnlUsd = Math.round(totalPnlUsd * 100) / 100;
   const currentBalance = Math.round((initialBalance + roundedPnlUsd) * 100) / 100;
   const growthPct = Math.round((roundedPnlUsd / initialBalance) * 10000) / 100;
@@ -759,5 +862,8 @@ export function calculateBacktestStats(records: BacktestRecord[]): BacktestStats
       largestLossUsd: Math.round(largestLossUsd * 100) / 100,
     },
     confidenceAccuracy: confMap,
+    scoreBands,
+    factorAccuracy: factorMap,
+    familyAccuracy: famMap,
   };
 }

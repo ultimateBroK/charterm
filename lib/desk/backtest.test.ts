@@ -516,6 +516,74 @@ describe("calculateBacktestStats", () => {
     assert.ok(s.profitTracking.totalLossUsd > 0);
   });
 
+  it("computes P(win | score band) with directional score for sells", () => {
+    const records: BacktestRecord[] = [
+      // buy score 70 → dir 70 (65–79 band), win
+      rec({ status: "win", signal: "buy", score: 70 }),
+      // buy score 90 → dir 90 (80–100 band), win
+      rec({ status: "win", signal: "buy", score: 90 }),
+      // sell score 30 → dir 70 (65–79 band), loss
+      rec({ status: "loss", signal: "sell", score: 30 }),
+      // sell score 10 → dir 90 (80–100 band), win
+      rec({ status: "win", signal: "sell", score: 10 }),
+      // pending — ignored
+      rec({ status: "pending", signal: "buy", score: 85 }),
+      // no score snapshot — ignored
+      rec({ status: "win", signal: "buy" }),
+    ];
+    const s = calculateBacktestStats(records);
+    const band70 = s.scoreBands.find((b) => b.band === "65–79")!;
+    assert.equal(band70.total, 2);
+    assert.equal(band70.wins, 1);
+    assert.equal(band70.winRate, 50);
+    const band90 = s.scoreBands.find((b) => b.band === "80–100")!;
+    assert.equal(band90.total, 2);
+    assert.equal(band90.wins, 2);
+    assert.equal(band90.winRate, 100);
+    // all other bands stay empty
+    assert.equal(s.scoreBands.find((b) => b.band === "45–54")!.total, 0);
+  });
+
+  it("attributes factor correctness across win/loss outcomes", () => {
+    const records: BacktestRecord[] = [
+      // BUY won: bull factors correct, bear factors wrong
+      rec({
+        status: "win",
+        signal: "buy",
+        factors: [
+          { id: "MTF", side: "bull", weight: 2, family: "trend" },
+          { id: "RSI", side: "bear", weight: 1, family: "momentum" },
+          { id: "ATR", side: "neutral", weight: 0.2, family: "volatility" },
+        ],
+      }),
+      // BUY lost: bull factors wrong, bear factors correct
+      rec({
+        status: "loss",
+        signal: "buy",
+        factors: [
+          { id: "MTF", side: "bull", weight: 2, family: "trend" },
+          { id: "RSI", side: "bear", weight: 1, family: "momentum" },
+        ],
+      }),
+      // breakeven — not attributed
+      rec({
+        status: "breakeven",
+        signal: "buy",
+        factors: [{ id: "MTF", side: "bull", weight: 2, family: "trend" }],
+      }),
+    ];
+    const s = calculateBacktestStats(records);
+    // MTF: 2 attempts (win+loss), correct on win only → 50%
+    assert.deepEqual(s.factorAccuracy.MTF, { attempts: 2, correct: 1, winRate: 50 });
+    // RSI (opposing): correct on loss only → 50%
+    assert.deepEqual(s.factorAccuracy.RSI, { attempts: 2, correct: 1, winRate: 50 });
+    // neutral ATR excluded entirely
+    assert.equal(s.factorAccuracy.ATR, undefined);
+    // family rollup: trend = MTF only; momentum = RSI only
+    assert.deepEqual(s.familyAccuracy.trend, { attempts: 2, correct: 1, winRate: 50 });
+    assert.deepEqual(s.familyAccuracy.momentum, { attempts: 2, correct: 1, winRate: 50 });
+  });
+
   it("returns zeroed stats for empty input", () => {
     const s = calculateBacktestStats([]);
     assert.equal(s.totalTrades, 0);
