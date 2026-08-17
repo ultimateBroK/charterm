@@ -17,7 +17,7 @@ import {
   getReasoningEffort,
   getChatModel,
 } from "@/lib/ai/model";
-import { getProvider, type ProviderId } from "@/lib/ai/providers";
+import { getProvider, PROVIDERS, type ProviderId } from "@/lib/ai/providers";
 import { MAX_TOOL_STEPS, SYSTEM_PROMPT, TOOLS } from "@/lib/ai/prompts";
 import { buildDynamicContext, formatSessionNowLine } from "@/lib/ai/prompts/dynamic-context";
 import { buildLivePriceSnapshot } from "@/lib/ai/prompts/live-price-snapshot";
@@ -104,15 +104,25 @@ export async function POST(req: Request) {
     );
   }
 
-  const {
-    messages,
-    system,
-    tools,
-    thinking,
-    provider: clientProvider,
-    modelId: clientModelId,
-    apiKey,
-  } = body;
+  const { messages, system, tools, thinking } = body;
+  const clientProvider =
+    body.provider ||
+    (req.headers.get("x-ai-provider") as ProviderId | null) ||
+    undefined;
+
+  const clientModelId =
+    body.modelId ||
+    req.headers.get("x-ai-model") ||
+    undefined;
+
+  const apiKey =
+    body.apiKey?.trim() ||
+    req.headers.get("x-api-key")?.trim() ||
+    req.headers.get("x-provider-key")?.trim() ||
+    (req.headers.get("authorization")?.startsWith("Bearer ")
+      ? req.headers.get("authorization")?.slice(7).trim()
+      : "") ||
+    "";
 
   if (!Array.isArray(messages)) {
     return Response.json(
@@ -167,12 +177,32 @@ export async function POST(req: Request) {
     };
   });
 
-  // ── Resolve provider / model ──────────────────────────────
+  // ── Resolve & sanitize provider / model on server ──────────────
+  const rawProvider = clientProvider;
+  const isKnownProvider = Boolean(rawProvider && PROVIDERS[rawProvider as ProviderId]);
+  const provider: ProviderId = isKnownProvider ? (rawProvider as ProviderId) : "deepseek";
 
-  const provider = clientProvider ?? "deepseek";
-  const modelId = clientModelId ?? "deepseek-chat";
+  const providerDef = getProvider(provider);
+  let modelId = clientModelId?.trim() || "";
 
-  console.log(`[chat] incoming request -> provider="${provider}", modelId="${modelId}", thinking=${thinking !== false}`);
+  // If model is unspecified or does not belong to provider's curated list, sanitize to default
+  if (providerDef) {
+    if (providerDef.models.length > 0) {
+      const isValidModel = providerDef.models.some((m) => m.id === modelId);
+      if (!isValidModel) {
+        if (modelId) {
+          console.warn(
+            `[chat] Model "${modelId}" does not belong to provider "${provider}". Re-routing to provider default: "${providerDef.defaultModel}".`,
+          );
+        }
+        modelId = providerDef.defaultModel || providerDef.models[0]?.id || "deepseek-v4-flash";
+      }
+    } else if (!modelId) {
+      modelId = providerDef.defaultModel || "local-model";
+    }
+  } else {
+    modelId = modelId || "deepseek-v4-flash";
+  }
 
   // Default: thinking ON. Client can pass thinking:false.
   const envThinking = process.env.DEEPSEEK_THINKING;
@@ -183,17 +213,11 @@ export async function POST(req: Request) {
         ? true
         : thinking !== false;
 
-  // For legacy DeepSeek-only mode (no client provider set)
-  if (provider === "deepseek" && !apiKey && allowServerKeys && !process.env.DEEPSEEK_API_KEY) {
-    return Response.json(
-      {
-        error:
-          "Missing API key. Set DEEPSEEK_API_KEY in .env.local or enter key in Settings.",
-        code: "CONFIG",
-      },
-      { status: 500 },
-    );
-  }
+  console.log(
+    `[chat] incoming request -> provider="${provider}" (${providerDef?.name ?? provider}), modelId="${modelId}", thinking=${thinkingEnabled}`,
+  );
+
+
 
   // Inject today's date in DD/MM/YYYY and current time (UTC & UTC+7), MT5
   // server time with DST detection, market status, live price snapshot,
@@ -351,6 +375,10 @@ export async function POST(req: Request) {
     }
     const effectiveKey = apiKey || serverKey;
 
+    console.log(
+      `[chat] executing chat -> provider="${provider}" (${providerDef?.name ?? provider}), modelId="${modelId}", thinking=${thinkingEnabled}, key=${effectiveKey ? `[present len=${effectiveKey.length}]` : "[EMPTY]"} (source: ${apiKey ? "client" : serverKey ? "server-env" : "none"})`,
+    );
+
     if (!effectiveKey) {
       const providerLabel = providerDef?.label || providerDef?.name || provider;
       const envHint = envVarName ? ` hoặc cấu hình ${envVarName} trong file .env.local` : "";
@@ -418,6 +446,10 @@ export async function POST(req: Request) {
     const result = streamText(streamOpts);
 
     return createUIMessageStreamResponse({
+      headers: {
+        "x-ai-provider": provider,
+        "x-ai-model": modelId,
+      },
       stream: toUIMessageStream({
         stream: result.stream,
         onError: (error) => {

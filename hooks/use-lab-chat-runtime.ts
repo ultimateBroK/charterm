@@ -35,6 +35,15 @@ type LabChatOptions = {
 function createDefaultLabTransport(): ChatTransport<UIMessage> {
   return new AssistantChatTransport({
     api: "/api/chat",
+    headers: () => {
+      const current = loadLabSettings();
+      const apiKey = current.apiKeys[current.provider] ?? "";
+      return {
+        "x-ai-provider": current.provider,
+        "x-ai-model": current.modelId,
+        ...(apiKey ? { "x-api-key": apiKey } : {}),
+      };
+    },
     body: () => {
       const current = loadLabSettings();
       return {
