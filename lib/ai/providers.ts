@@ -19,7 +19,8 @@ export type ProviderId =
   | "moonshot"
   | "zhipu"
   | "minimax"
-  | "qwen";
+  | "qwen"
+  | "lmstudio";
 
 export type ModelInfo = {
   id: string;
@@ -227,6 +228,20 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     accent: "#0284C7",
     supportsReasoning: true,
   },
+  lmstudio: {
+    id: "lmstudio",
+    name: "LM Studio",
+    label: "LM Studio",
+    baseURL: process.env.LMSTUDIO_BASE_URL || "http://localhost:1234/v1",
+    envKey: "LMSTUDIO_API_KEY",
+    defaultModel: "local-model",
+    models: [],
+    modelsEndpoint: process.env.LMSTUDIO_BASE_URL
+      ? `${process.env.LMSTUDIO_BASE_URL.replace(/\/v1\/?$/, "")}/v1/models`
+      : "http://localhost:1234/v1/models",
+    accent: "#06B6D4",
+    supportsReasoning: true,
+  },
 };
 
 export const PROVIDER_IDS = Object.keys(PROVIDERS) as ProviderId[];
@@ -246,14 +261,37 @@ export async function fetchProviderModels(
   apiKey: string,
 ): Promise<ModelInfo[]> {
   const provider = PROVIDERS[providerId];
-  if (!provider?.modelsEndpoint || !apiKey) return provider?.models ?? [];
+  if (!provider?.modelsEndpoint) return provider?.models ?? [];
+  if (!apiKey && providerId !== "lmstudio") return provider?.models ?? [];
 
   try {
+    // In browser, proxy through server route to prevent CORS / preflight issues on local servers
+    if (typeof window !== "undefined") {
+      const headers: Record<string, string> = {};
+      if (apiKey) {
+        headers.Authorization = `Bearer ${apiKey}`;
+      }
+      const res = await fetch(`/api/models?provider=${providerId}`, {
+        headers,
+        signal: AbortSignal.timeout(6000),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { models?: ModelInfo[] };
+        if (Array.isArray(json.models)) {
+          return json.models;
+        }
+      }
+    }
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (apiKey) {
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
+
     const res = await fetch(provider.modelsEndpoint, {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
+      headers,
       signal: AbortSignal.timeout(5000),
     });
 

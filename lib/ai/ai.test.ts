@@ -50,6 +50,7 @@ describe("getModel", () => {
     ["zhipu", "glm-5.2"],
     ["minimax", "MiniMax-M3"],
     ["qwen", "qwen3.8-max"],
+    ["lmstudio", "local-model"],
   ];
 
   for (const [providerId, modelId] of cases) {
@@ -137,11 +138,12 @@ describe("getProviderOptions", () => {
 describe("provider registry", () => {
   it("exposes all provider ids consistently", () => {
     assert.deepEqual(new Set(PROVIDER_IDS), new Set(Object.keys(PROVIDERS)));
-    assert.equal(PROVIDER_IDS.length, 9);
+    assert.equal(PROVIDER_IDS.length, 10);
   });
 
   it("looks up a provider by id", () => {
     assert.equal(getProvider("deepseek")?.name, "DeepSeek");
+    assert.equal(getProvider("lmstudio")?.name, "LM Studio");
   });
 
   it("returns undefined for an unknown provider id", () => {
@@ -160,9 +162,24 @@ describe("fetchProviderModels", () => {
     assert.deepEqual(models, PROVIDERS.deepseek.models);
   });
 
-  it("returns the curated list when no api key is provided", async () => {
+  it("returns the curated list when no api key is provided for cloud provider", async () => {
     const models = await fetchProviderModels("openai", "");
     assert.deepEqual(models, PROVIDERS.openai.models);
+  });
+
+  it("fetches models without api key for lmstudio local provider", async () => {
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          data: [{ id: "loaded-llama-3" }, { id: "text-embedding-3" }],
+        }),
+        { status: 200 },
+      )) as typeof fetch;
+
+    const models = await fetchProviderModels("lmstudio", "");
+    assert.deepEqual(models, [
+      { id: "loaded-llama-3", name: "loaded-llama-3", reasoning: false, tools: true },
+    ]);
   });
 
   it("fetches and filters chat models, excluding embeddings/audio", async () => {

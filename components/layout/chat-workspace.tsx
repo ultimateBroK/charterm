@@ -510,19 +510,17 @@ export function ChatWorkspace({
     () =>
       new AssistantChatTransport({
         api: "/api/chat",
-        body: {
-          thinking: settings.thinking,
-          provider: settings.provider,
-          modelId: settings.modelId,
-          apiKey: settings.apiKeys[settings.provider] ?? "",
+        body: () => {
+          const current = loadLabSettings();
+          return {
+            thinking: current.thinking,
+            provider: current.provider,
+            modelId: current.modelId,
+            apiKey: current.apiKeys[current.provider] ?? "",
+          };
         },
       }),
-    [
-      settings.thinking,
-      settings.provider,
-      settings.modelId,
-      settings.apiKeys,
-    ],
+    [],
   );
 
   const runtime = useLabChatRuntime({ transport });

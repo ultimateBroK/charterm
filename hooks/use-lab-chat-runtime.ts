@@ -22,6 +22,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { createFormattedHistoryProvider } from "@/lib/chat/history-provider";
 import { createSqliteApiStorage } from "@/lib/chat/sqlite-storage";
 
+import { loadLabSettings } from "@/lib/lab-settings";
+
 // assistant-ui assigns "__LOCALID_<id>" placeholders to threads that have not
 // been persisted yet; the adapter's initialize() decides the permanent remoteId.
 const LOCAL_ID_PREFIX = "__LOCALID_";
@@ -29,6 +31,21 @@ const LOCAL_ID_PREFIX = "__LOCALID_";
 type LabChatOptions = {
   transport?: ChatTransport<UIMessage>;
 };
+
+function createDefaultLabTransport(): ChatTransport<UIMessage> {
+  return new AssistantChatTransport({
+    api: "/api/chat",
+    body: () => {
+      const current = loadLabSettings();
+      return {
+        thinking: current.thinking,
+        provider: current.provider,
+        modelId: current.modelId,
+        apiKey: current.apiKeys[current.provider] ?? "",
+      };
+    },
+  });
+}
 
 function useDynamicChatTransport(
   transport: ChatTransport<UIMessage>,
@@ -50,7 +67,8 @@ function useDynamicChatTransport(
 }
 
 function useChatThreadRuntime(options?: LabChatOptions): AssistantRuntime {
-  const rawTransport = options?.transport ?? new AssistantChatTransport();
+  const defaultTransport = useMemo(() => createDefaultLabTransport(), []);
+  const rawTransport = options?.transport ?? defaultTransport;
   const transport = useDynamicChatTransport(rawTransport);
 
   const id = useAuiState((s) => s.threadListItem.id);

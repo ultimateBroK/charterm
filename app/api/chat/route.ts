@@ -224,6 +224,8 @@ export async function POST(req: Request) {
   const provider = clientProvider ?? "deepseek";
   const modelId = clientModelId ?? "deepseek-chat";
 
+  console.log(`[chat] incoming request -> provider="${provider}", modelId="${modelId}", thinking=${thinking !== false}`);
+
   // Default: thinking ON. Client can pass thinking:false.
   const envThinking = process.env.DEEPSEEK_THINKING;
   const thinkingEnabled =
@@ -323,8 +325,8 @@ export async function POST(req: Request) {
 
 
 
-  // ── MinerU Image Parsing & Message Normalization for DeepSeek / text-only models ──
-  const isTextOnlyProvider = provider === "deepseek" || provider === "qwen";
+  // ── MinerU Image Parsing & Message Normalization for DeepSeek / LM Studio / text-only models ──
+  const isTextOnlyProvider = provider === "deepseek" || provider === "qwen" || provider === "lmstudio";
 
   // Find the LAST user message index — only this one is the current turn.
   // All earlier messages in history do NOT need re-OCR (the OCR result was never
@@ -333,87 +335,104 @@ export async function POST(req: Request) {
     .filter(({ role }) => role === "user")
     .at(-1)?.i ?? -1;
 
+  const cleanedMessages: UIMessage[] = [];
+
   for (let idx = 0; idx < normalizedMessages.length; idx++) {
     const m = normalizedMessages[idx];
-    if (m.role !== "user") continue;
 
-    let parts = (m as any).parts || [];
+    if (isTextOnlyProvider) {
+      if (m.role === "user") {
+        let parts = (m as any).parts || [];
 
-    if (idx !== lastUserIdx) {
-      // ── History message: skip MinerU, but sanitize parts for text-only providers ──
-      if (isTextOnlyProvider) {
-        (m as any).parts = parts.filter(
+        if (idx === lastUserIdx) {
+          // ── Current (last) user message: extract images and run MinerU OCR ──
+          const imagesToParse: string[] = [];
+
+          const isImageData = (str: any) => {
+            if (typeof str !== "string") return false;
+            if (str.startsWith("data:image/")) return true;
+            if (/\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(str)) return true;
+            return false;
+          };
+
+          const walkForImages = (obj: any) => {
+            if (!obj) return;
+            if (typeof obj === "string") {
+              if (isImageData(obj)) imagesToParse.push(obj);
+              return;
+            }
+            if (Array.isArray(obj)) {
+              obj.forEach(walkForImages);
+              return;
+            }
+            if (typeof obj === "object") {
+              if (obj.type === "image" && obj.image) walkForImages(obj.image);
+              else if (obj.type === "file" && (obj.mimeType?.startsWith("image/") || obj.mediaType?.startsWith("image/"))) {
+                walkForImages(obj.data || obj.url);
+              } else if (obj.contentType?.startsWith("image/")) {
+                walkForImages(obj.url || obj.content);
+              } else {
+                if (obj.content) walkForImages(obj.content);
+                if (obj.parts) walkForImages(obj.parts);
+                if (obj.attachments) walkForImages(obj.attachments);
+                if (obj.experimental_attachments) walkForImages(obj.experimental_attachments);
+              }
+            }
+          };
+
+          walkForImages(m);
+
+          const uniqueImages = Array.from(new Set(imagesToParse));
+          if (uniqueImages.length > 0) {
+            console.log(`[chat] Found ${uniqueImages.length} image(s) in current message, processing with MinerU...`);
+            for (const imgData of uniqueImages) {
+              const mineruRes = await parseImageWithMinerU(imgData);
+              if (mineruRes.success && mineruRes.markdown) {
+                console.log(`[chat] MinerU extracted ${mineruRes.markdown.length} chars of Markdown content`);
+                parts.push({
+                  type: "text",
+                  text: `\n\n[Thông tin bảng biểu & nội dung trích xuất từ ảnh đính kèm bằng MinerU OCR]:\n${mineruRes.markdown}\n`,
+                });
+              } else {
+                console.warn(`[chat] MinerU extraction failed or empty:`, mineruRes.error || "No content");
+              }
+            }
+          }
+        }
+
+        // Keep text parts only for text-only / local models
+        parts = parts.filter(
           (p: any) => p.type === "text" && typeof p.text === "string" && p.text.trim().length > 0,
         );
-        delete (m as any).attachments;
-        delete (m as any).experimental_attachments;
-      }
-      continue;
-    }
-
-    // ── Current (last) user message: extract images and run MinerU OCR ──
-    const imagesToParse: string[] = [];
-
-    const isImageData = (str: any) => {
-      if (typeof str !== "string") return false;
-      if (str.startsWith("data:image/")) return true;
-      if (/\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(str)) return true;
-      return false;
-    };
-
-    const walkForImages = (obj: any) => {
-      if (!obj) return;
-      if (typeof obj === "string") {
-        if (isImageData(obj)) imagesToParse.push(obj);
-        return;
-      }
-      if (Array.isArray(obj)) {
-        obj.forEach(walkForImages);
-        return;
-      }
-      if (typeof obj === "object") {
-        if (obj.type === "image" && obj.image) walkForImages(obj.image);
-        else if (obj.type === "file" && (obj.mimeType?.startsWith("image/") || obj.mediaType?.startsWith("image/"))) {
-          walkForImages(obj.data || obj.url);
-        } else if (obj.contentType?.startsWith("image/")) {
-          walkForImages(obj.url || obj.content);
-        } else {
-          if (obj.content) walkForImages(obj.content);
-          if (obj.parts) walkForImages(obj.parts);
-          if (obj.attachments) walkForImages(obj.attachments);
-          if (obj.experimental_attachments) walkForImages(obj.experimental_attachments);
+        const textContent = parts.map((p: any) => p.text).join("\n").trim() || (typeof (m as any).content === "string" ? (m as any).content : "");
+        if (textContent.trim()) {
+          cleanedMessages.push({
+            id: m.id,
+            role: "user",
+            parts: [{ type: "text", text: textContent }],
+          } as UIMessage);
+        }
+      } else if (m.role === "assistant") {
+        let textContent = typeof (m as any).content === "string" ? (m as any).content : "";
+        if (Array.isArray((m as any).parts)) {
+          const textParts = (m as any).parts
+            .filter((p: any) => p.type === "text" && typeof p.text === "string" && p.text.trim().length > 0)
+            .map((p: any) => p.text)
+            .join("\n");
+          if (textParts) textContent = textParts;
+        }
+        if (textContent.trim()) {
+          cleanedMessages.push({
+            id: m.id,
+            role: "assistant",
+            parts: [{ type: "text", text: textContent }],
+          } as UIMessage);
         }
       }
-    };
-
-    walkForImages(m);
-
-    const uniqueImages = Array.from(new Set(imagesToParse));
-    if (uniqueImages.length > 0) {
-      console.log(`[chat] Found ${uniqueImages.length} image(s) in current message, processing with MinerU...`);
-      for (const imgData of uniqueImages) {
-        const mineruRes = await parseImageWithMinerU(imgData);
-        if (mineruRes.success && mineruRes.markdown) {
-          console.log(`[chat] MinerU extracted ${mineruRes.markdown.length} chars of Markdown content`);
-          parts.push({
-            type: "text",
-            text: `\n\n[Thông tin bảng biểu & nội dung trích xuất từ ảnh đính kèm bằng MinerU OCR]:\n${mineruRes.markdown}\n`,
-          });
-        } else {
-          console.warn(`[chat] MinerU extraction failed or empty:`, mineruRes.error || "No content");
-        }
-      }
+      // Note: Skip raw tool-response / system messages in history to prevent schema errors in LM Studio
+    } else {
+      cleanedMessages.push(m);
     }
-
-    // Sanitize parts for text-only providers (DeepSeek / custom)
-    if (isTextOnlyProvider) {
-      parts = parts.filter(
-        (p: any) => p.type === "text" && typeof p.text === "string" && p.text.trim().length > 0,
-      );
-      delete (m as any).attachments;
-      delete (m as any).experimental_attachments;
-    }
-    (m as any).parts = parts;
   }
 
   try {
@@ -425,6 +444,10 @@ export async function POST(req: Request) {
       if (!serverKey && provider === "qwen") {
         serverKey = process.env.ALIYUN_API_KEY || "";
       }
+    }
+    // LM Studio runs locally and typically does not require an API key
+    if (provider === "lmstudio" && !apiKey && !serverKey) {
+      serverKey = "lm-studio";
     }
     const effectiveKey = apiKey || serverKey;
 
@@ -448,30 +471,37 @@ export async function POST(req: Request) {
     );
     const providerOpts = getProviderOptions(provider, thinkingEnabled);
 
+    // LM Studio local models generally do not support OpenAI tool calling schemas (causing "Invalid type for input")
+    const supportsTools = provider !== "lmstudio";
+
     const streamOpts: Parameters<typeof streamText>[0] = {
       model,
-      messages: await convertToModelMessages(normalizedMessages),
+      messages: await convertToModelMessages(cleanedMessages.length > 0 ? cleanedMessages : normalizedMessages),
       system: systemWithDate,
       stopWhen: stepCountIs(MAX_TOOL_STEPS),
-      tools: {
-        ...frontendTools(tools ?? {}),
-        [TOOLS.getWeather]: getWeatherTool,
-        [TOOLS.analyzeForex]: analyzeForexTool,
-        [TOOLS.compareForex]: compareForexTool,
-        [TOOLS.economicCalendar]: economicCalendarTool,
-        [TOOLS.forexSession]: forexSessionTool,
-        [TOOLS.forexSmc]: forexSmcTool,
-        [TOOLS.forexFull]: forexFullTool,
-        [TOOLS.forexCorrelation]: forexCorrelationTool,
-        [TOOLS.forexForecast]: forexForecastTool,
-        [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
-        [TOOLS.showPlan]: showPlanTool,
-        [TOOLS.evaluatePlan]: evaluatePlanTool,
-        [TOOLS.calculatePositionSize]: calculatePositionSizeTool,
-        [TOOLS.getRiskExposure]: getRiskExposureTool,
-        [TOOLS.getTradeAnalytics]: getTradeAnalyticsTool,
-        [TOOLS.exportTradeJournal]: exportTradeJournalTool,
-      },
+      ...(supportsTools
+        ? {
+            tools: {
+              ...frontendTools(tools ?? {}),
+              [TOOLS.getWeather]: getWeatherTool,
+              [TOOLS.analyzeForex]: analyzeForexTool,
+              [TOOLS.compareForex]: compareForexTool,
+              [TOOLS.economicCalendar]: economicCalendarTool,
+              [TOOLS.forexSession]: forexSessionTool,
+              [TOOLS.forexSmc]: forexSmcTool,
+              [TOOLS.forexFull]: forexFullTool,
+              [TOOLS.forexCorrelation]: forexCorrelationTool,
+              [TOOLS.forexForecast]: forexForecastTool,
+              [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
+              [TOOLS.showPlan]: showPlanTool,
+              [TOOLS.evaluatePlan]: evaluatePlanTool,
+              [TOOLS.calculatePositionSize]: calculatePositionSizeTool,
+              [TOOLS.getRiskExposure]: getRiskExposureTool,
+              [TOOLS.getTradeAnalytics]: getTradeAnalyticsTool,
+              [TOOLS.exportTradeJournal]: exportTradeJournalTool,
+            },
+          }
+        : {}),
       onError: ({ error }) => {
         console.error(
           `[chat] stream error provider=${provider} model=${modelId} thinking=${thinkingEnabled}`,
@@ -491,7 +521,22 @@ export async function POST(req: Request) {
         stream: result.stream,
         onError: (error) => {
           console.error("[chat] UI stream error", error);
-          const rawMsg = error instanceof Error ? error.message : String(error);
+          let rawMsg = "";
+          if (error instanceof Error) {
+            rawMsg = error.message;
+          } else if (typeof error === "string") {
+            rawMsg = error;
+          } else if (typeof error === "object" && error !== null) {
+            const errObj = error as Record<string, any>;
+            rawMsg =
+              errObj.message ||
+              errObj.error?.message ||
+              (typeof errObj.error === "string" ? errObj.error : "") ||
+              JSON.stringify(error);
+          } else {
+            rawMsg = String(error);
+          }
+
           if (
             rawMsg.includes("Unauthorized") ||
             rawMsg.includes("401") ||
@@ -501,6 +546,23 @@ export async function POST(req: Request) {
             const providerLabel = providerDef?.label || providerDef?.name || provider;
             return `[Lỗi Xác Thực 401] API Key không hợp lệ hoặc đã hết hạn cho provider "${providerLabel}". Vui lòng kiểm tra lại API Key trong Cài đặt (Settings ⚙️) hoặc file .env.local.`;
           }
+
+          if (
+            rawMsg.toLowerCase().includes("context size") ||
+            rawMsg.toLowerCase().includes("context length") ||
+            rawMsg.toLowerCase().includes("exceeds the available context") ||
+            rawMsg.toLowerCase().includes("too many tokens")
+          ) {
+            return `[Lỗi Context Size trong LM Studio] Request vượt quá Context Size hiện tại của mô hình (${rawMsg}).\n👉 Cách khắc phục: Trong LM Studio -> Model Settings -> Tăng Context Length (n_ctx) lên 16384 hoặc 32768 tokens rồi Reload lại model.`;
+          }
+
+          if (
+            rawMsg.includes("Invalid type for 'input'") ||
+            rawMsg.includes("invalid_union")
+          ) {
+            return `[Lỗi Định Dạng LM Studio] LM Studio từ chối định dạng input (${rawMsg}).\n👉 Nguyên nhân & Cách khắc phục:\n1. Model đang nạp trong LM Studio có thể là model Embedding hoặc không hỗ trợ định dạng Chat.\n2. Vui lòng đảm bảo bạn đang nạp một mô hình Chat LLM (ví dụ: Qwen2.5-Instruct, Llama-3.1-Instruct, DeepSeek-R1-Distill) trong LM Studio.\n3. Hãy thử tạo một đoạn chat mới (New Chat ➕) để làm mới ngữ cảnh gửi sang LM Studio.`;
+          }
+
           return rawMsg || "An error occurred.";
         },
       }),

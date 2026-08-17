@@ -66,12 +66,16 @@ export function loadLabSettings(): LabSettings {
     /* ignore */
   }
 
-  // Sanitize modelId: ensure modelId matches provider
+  // Sanitize modelId: ensure modelId matches provider (for preset providers with fixed lists)
   const providerDef = PROVIDERS[provider];
   if (providerDef) {
-    const isValidForProvider = providerDef.models.some((m: { id: string }) => m.id === modelId);
-    if (!isValidForProvider) {
-      modelId = providerDef.defaultModel || providerDef.models[0]?.id || "deepseek-v4-pro";
+    if (providerDef.models.length > 0) {
+      const isValidForProvider = providerDef.models.some((m: { id: string }) => m.id === modelId);
+      if (!isValidForProvider) {
+        modelId = providerDef.defaultModel || providerDef.models[0]?.id || "deepseek-v4-pro";
+      }
+    } else if (!modelId) {
+      modelId = providerDef.defaultModel || "local-model";
     }
   }
 

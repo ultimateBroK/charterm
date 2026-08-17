@@ -226,6 +226,7 @@ function ProviderSection({
   const { t, locale } = useI18n();
   const provider = PROVIDERS[settings.provider];
   const [models, setModels] = useState<ModelInfo[]>(provider?.models ?? []);
+  const [allModels, setAllModels] = useState<ModelInfo[]>(provider?.models ?? []);
   const [fetching, setFetching] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const [customMode, setCustomMode] = useState(false);
@@ -234,23 +235,55 @@ function ProviderSection({
   const apiKey = settings.apiKeys[settings.provider] ?? "";
 
   useEffect(() => {
-    setModels(provider?.models ?? []);
     setCustomMode(false);
     setCustomId("");
-  }, [settings.provider]);
 
-  const selectedModel = models.find((m) => m.id === settings.modelId);
+    let cancelled = false;
+    const initialModels = provider?.models ?? [];
+    setModels(initialModels);
+    setAllModels(initialModels);
+
+    // Auto-discover models for local LM Studio without requiring manual refresh
+    if (settings.provider === "lmstudio") {
+      setFetching(true);
+      fetchProviderModels("lmstudio", apiKey)
+        .then((fetched) => {
+          if (!cancelled && fetched.length > 0) {
+            setModels(fetched);
+            setAllModels(fetched);
+            // If current model is empty, default or not in fetched list, auto-select first discovered model
+            if (!settings.modelId || settings.modelId === "local-model" || !fetched.some((m) => m.id === settings.modelId)) {
+              onChange({ ...settings, modelId: fetched[0].id });
+            }
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setFetching(false);
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.provider, apiKey]);
+
+  const selectedModel = allModels.find((m) => m.id === settings.modelId) || models.find((m) => m.id === settings.modelId);
 
   const handleRefreshModels = useCallback(async () => {
-    if (!apiKey) return;
+    if (!apiKey && settings.provider !== "lmstudio") return;
     setFetching(true);
     try {
       const fetched = await fetchProviderModels(settings.provider, apiKey);
-      setModels(fetched.length > 0 ? fetched : provider?.models ?? []);
+      const nextModels = fetched.length > 0 ? fetched : provider?.models ?? [];
+      setModels(nextModels);
+      setAllModels(nextModels);
+      if (fetched.length > 0 && (!settings.modelId || !fetched.some((m) => m.id === settings.modelId))) {
+        onChange({ ...settings, modelId: fetched[0].id });
+      }
     } finally {
       setFetching(false);
     }
-  }, [settings.provider, apiKey, provider?.models]);
+  }, [settings.provider, apiKey, provider?.models, settings.modelId, onChange]);
 
   const applyCustomModel = () => {
     const id = customId.trim();
@@ -278,9 +311,13 @@ function ProviderSection({
               onClick={() => {
                 let nextModelId = settings.modelId;
                 if (p) {
-                  const isValidInTarget = p.models.some((m) => m.id === settings.modelId);
-                  if (!isValidInTarget) {
-                    nextModelId = p.defaultModel || p.models[0]?.id || "deepseek-v4-pro";
+                  if (p.models.length > 0) {
+                    const isValidInTarget = p.models.some((m) => m.id === settings.modelId);
+                    if (!isValidInTarget) {
+                      nextModelId = p.defaultModel || p.models[0]?.id || "deepseek-v4-pro";
+                    }
+                  } else if (pid === "lmstudio") {
+                    nextModelId = settings.provider === "lmstudio" ? settings.modelId : (p.defaultModel || "");
                   }
                 }
                 onChange({
@@ -317,7 +354,7 @@ function ProviderSection({
                 variant="ghost"
                 size="icon"
                 className="size-6"
-                disabled={fetching || !apiKey}
+                disabled={fetching || (!apiKey && settings.provider !== "lmstudio")}
                 onClick={handleRefreshModels}
                 title="Fetch latest models from API"
               >
@@ -369,7 +406,16 @@ function ProviderSection({
                 className="glass-inset flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm hover:bg-muted/30 transition-colors"
               >
                 <span className="truncate">
-                  {(selectedModel?.name ?? settings.modelId) || "Select model..."}
+                  {(selectedModel?.name ?? settings.modelId) ||
+                    (fetching
+                      ? locale === "vi"
+                        ? "Đang quét model từ LM Studio..."
+                        : "Detecting models from LM Studio..."
+                      : settings.provider === "lmstudio"
+                        ? locale === "vi"
+                          ? "Chưa phát hiện model (bấm 🔄 để quét)"
+                          : "No model detected (click 🔄)"
+                        : "Select model...")}
                 </span>
                 <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
               </button>
@@ -382,16 +428,25 @@ function ProviderSection({
                 <div className="flex items-center gap-1.5 rounded-xl bg-muted/40 px-2 py-1">
                   <SearchIcon className="size-3 text-muted-foreground shrink-0" />
                   <input
-                    className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground/60"
+                    type="search"
+                    name="settings_models_filter_search"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-bwignore="true"
+                    data-form-type="other"
+                    className="flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground/60 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
                     placeholder="Filter models..."
                     onChange={(e) => {
-                      const q = e.target.value.toLowerCase();
+                      const q = e.target.value.toLowerCase().trim();
                       if (!q) {
-                        setModels(provider?.models ?? []);
+                        setModels(allModels);
                         return;
                       }
-                      const all = provider?.models ?? [];
-                      setModels(all.filter((m) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)));
+                      setModels(allModels.filter((m) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)));
                     }}
                   />
                 </div>
@@ -423,9 +478,26 @@ function ProviderSection({
                   );
                 })}
                 {models.length === 0 && (
-                  <p className="px-2.5 py-4 text-center text-xs text-muted-foreground">
-                    No models. Enter API key and click refresh, or use ✏️ to type manually.
-                  </p>
+                  <div className="px-3 py-3.5 text-center text-xs text-muted-foreground space-y-1">
+                    <p className="font-medium text-foreground">
+                      {settings.provider === "lmstudio"
+                        ? locale === "vi"
+                          ? "Chưa phát hiện model nào từ LM Studio"
+                          : "No models detected from LM Studio"
+                        : locale === "vi"
+                          ? "Không có model"
+                          : "No models available"}
+                    </p>
+                    <p className="text-[11px] leading-relaxed">
+                      {settings.provider === "lmstudio"
+                        ? locale === "vi"
+                          ? "Hãy chắc chắn LM Studio đang chạy Local Server (cổng 1234) rồi bấm 🔄 để quét model, hoặc bấm ✏️ để nhập ID model."
+                          : "Ensure LM Studio Local Server is running (port 1234), then click 🔄 to discover models or ✏️ to type ID."
+                        : locale === "vi"
+                          ? "Nhập API key và bấm 🔄 để tải model, hoặc dùng ✏️ để nhập ID."
+                          : "Enter API key and click 🔄, or use ✏️ to type manually."}
+                    </p>
+                  </div>
                 )}
               </div>
             </PopoverContent>
@@ -522,6 +594,11 @@ function ApiKeySection({
       <div className="space-y-1.5">
         <Label className="text-[11px] text-muted-foreground">
           {provider?.label ?? settings.provider} API Key
+          {settings.provider === "lmstudio" && (
+            <span className="ml-1 text-[10px] text-muted-foreground/70 font-normal">
+              ({locale === "vi" ? "Tùy chọn" : "Optional"})
+            </span>
+          )}
         </Label>
         <div className="relative">
           <input
@@ -529,7 +606,11 @@ function ApiKeySection({
             value={inputKey}
             onChange={(e) => setInputKey(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
-            placeholder={`sk-... (${provider?.envKey ?? "API key"})`}
+            placeholder={
+              settings.provider === "lmstudio"
+                ? "lm-studio (Tùy chọn cho local server)"
+                : `sk-... (${provider?.envKey ?? "API key"})`
+            }
             className="glass-inset w-full rounded-xl px-3 py-2 pr-9 text-sm font-mono outline-none placeholder:text-muted-foreground/50 focus:ring-1 focus:ring-primary/30"
             autoComplete="off"
             spellCheck={false}
@@ -547,9 +628,13 @@ function ApiKeySection({
           </button>
         </div>
         <p className="text-[10px] text-muted-foreground/70">
-          {locale === "vi"
-            ? "Key chỉ lưu trong trình duyệt, gửi trực tiếp đến API. Không lưu trên server."
-            : "Key is stored in browser only and sent directly to API. Never saved on server."}
+          {settings.provider === "lmstudio"
+            ? locale === "vi"
+              ? "LM Studio chạy local tại http://localhost:1234/v1. Không bắt buộc nhập API Key."
+              : "LM Studio runs locally at http://localhost:1234/v1. API Key is optional."
+            : locale === "vi"
+              ? "Key chỉ lưu trong trình duyệt, gửi trực tiếp đến API. Không lưu trên server."
+              : "Key is stored in browser only and sent directly to API. Never saved on server."}
         </p>
       </div>
 

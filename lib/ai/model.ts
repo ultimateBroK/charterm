@@ -76,6 +76,12 @@ export function getModel(
         baseURL: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
       })(modelId || "qwen3.8-max");
 
+    case "lmstudio":
+      return createOpenAI({
+        apiKey: key || process.env.LMSTUDIO_API_KEY || "lm-studio",
+        baseURL: process.env.LMSTUDIO_BASE_URL || "http://localhost:1234/v1",
+      })(modelId || "local-model");
+
     default:
       throw new Error(`Unknown provider: ${providerId}`);
   }
