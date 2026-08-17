@@ -29,8 +29,8 @@ const nextConfig = {
   ],
   // @assistant-ui packages ship precompiled ESM dist — transpilePackages would
   // force Turbopack to re-process their whole source tree on every compile
-  // Gate TradFi is pure HTTP fetch; no node-native deps needed
-  serverExternalPackages: [],
+  // Sharp uses native C++/libvips modules and grammy uses Node streams — exclude from Next.js server bundling
+  serverExternalPackages: ["sharp", "grammy"],
   experimental: {
     // lucide-react/recharts/date-fns are already in Next's default optimize list
     optimizePackageImports: ["@xyflow/react", "@assistant-ui/react"],
