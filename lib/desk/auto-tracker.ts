@@ -1,5 +1,10 @@
 import type { BacktestRecord, EntryExecutionMode } from "./backtest";
-import { updateBacktestRecord, getContractSize, getSymbolPipMultiplier } from "./backtest";
+import {
+  updateBacktestRecord,
+  getContractSize,
+  getSymbolPipMultiplier,
+  normalizeTimeframe,
+} from "./backtest";
 
 export type AutoTrackerProgress = {
   totalPending: number;
@@ -342,6 +347,28 @@ export function evaluateTradeOutcome(
 }
 
 /**
+ * How long a PENDING (unfilled limit) signal stays alive per timeframe.
+ * A setup that never touched its entry zone is dead — keeping it "pending"
+ * forever pollutes stats and re-scans the same stale setup every 3 minutes.
+ * FILLED (open position) records are never expired by this.
+ */
+export const SIGNAL_TTL_HOURS: Record<string, number> = {
+  m1: 3,
+  m5: 6,
+  m15: 12,
+  m30: 18,
+  h1: 24,
+  h2: 36,
+  h4: 72,
+  d1: 168,
+};
+
+export function signalTtlMs(timeframe: string): number {
+  const hours = SIGNAL_TTL_HOURS[normalizeTimeframe(timeframe)] ?? 24;
+  return hours * 3600_000;
+}
+
+/**
  * Auto-simulate pending signals against historical Gate TradFi candles.
  */
 export async function autoTrackPendingSignals(
@@ -367,6 +394,20 @@ export async function autoTrackPendingSignals(
   for (const record of targetRecords) {
     progress.processed++;
     onProgress?.({ ...progress });
+
+    // Expire stale UNFILLED setups before touching the network.
+    if (record.status === "pending") {
+      const ageMs = Date.now() - new Date(record.createdAt).getTime();
+      const ttlMs = signalTtlMs(record.timeframe);
+      if (!isNaN(ageMs) && ageMs > ttlMs) {
+        updateBacktestRecord(record.id, {
+          status: "canceled",
+          notes: `Hết hạn tín hiệu sau ${Math.round(ttlMs / 3600_000)}h không chạm vùng entry`,
+        });
+        updatedCount++;
+        continue;
+      }
+    }
 
     const bars = await fetchBarsForSymbol(record.symbol, record.timeframe);
     if (!bars || bars.length === 0) {

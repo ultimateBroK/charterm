@@ -520,4 +520,82 @@ describe("autoTrackPendingSignals", () => {
     ]);
     assert.deepEqual(res, { updatedCount: 0, wins: 0, losses: 0 });
   });
+
+  it("expires pending signals older than the timeframe TTL (no fetch)", async () => {
+    let fetchCalled = false;
+    g.fetch = async () => {
+      fetchCalled = true;
+      return { ok: true, json: async () => ({ candle: { data: [] } }) };
+    };
+
+    createBacktestRecord({
+      source: "manual",
+      symbol: "EURUSD",
+      timeframe: "h1", // TTL 24h
+      signal: "buy",
+      confidence: "medium",
+      headline: "expired",
+      priceAtSignal: 1.1,
+      decimals: 5,
+      entryPrice: 1.1,
+      stopLoss: 1.09,
+      takeProfit: 1.11,
+      status: "pending",
+      createdAt: new Date(Date.now() - 25 * 3600_000).toISOString(),
+    });
+
+    const res = await autoTrackPendingSignals(getBacktestRecords());
+    assert.equal(res.updatedCount, 1);
+    assert.equal(fetchCalled, false);
+
+    const stored = getBacktestRecords().find((r) => r.headline === "expired");
+    assert.equal(stored?.status, "canceled");
+    assert.match(stored?.notes || "", /Hết hạn tín hiệu/);
+  });
+
+  it("keeps pending signals within TTL alive for evaluation", async () => {
+    createBacktestRecord({
+      source: "manual",
+      symbol: "EURUSD",
+      timeframe: "h1", // TTL 24h — created now, well within
+      signal: "buy",
+      confidence: "medium",
+      headline: "fresh",
+      priceAtSignal: 1.1,
+      decimals: 5,
+      entryPrice: 1.1,
+      stopLoss: 1.09,
+      takeProfit: 1.11,
+      status: "pending",
+    });
+
+    const res = await autoTrackPendingSignals(getBacktestRecords());
+    const stored = getBacktestRecords().find((r) => r.headline === "fresh");
+    assert.equal(stored?.status, "pending");
+    assert.equal(res.wins + res.losses, 0); // no bars in mock → not resolved
+  });
+
+  it("does NOT expire filled (open) records regardless of age", async () => {
+    g.fetch = async () => ({ ok: true, json: async () => ({ bars: [] }) });
+
+    createBacktestRecord({
+      source: "manual",
+      symbol: "EURUSD",
+      timeframe: "h1",
+      signal: "buy",
+      confidence: "medium",
+      headline: "open-position",
+      priceAtSignal: 1.1,
+      decimals: 5,
+      entryPrice: 1.1,
+      stopLoss: 1.09,
+      takeProfit: 1.11,
+      status: "filled",
+      createdAt: new Date(Date.now() - 72 * 3600_000).toISOString(),
+    });
+
+    await autoTrackPendingSignals(getBacktestRecords());
+    const stored = getBacktestRecords().find((r) => r.headline === "open-position");
+    assert.equal(stored?.status, "filled");
+  });
 });
