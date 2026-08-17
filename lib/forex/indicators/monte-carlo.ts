@@ -93,10 +93,14 @@ export function computeMonteCarlo(
   const lastPrice = closes[closes.length - 1]!;
   const adjustedDrift = meanDrift - 0.5 * variance;
 
-  // 2. Perform N simulations over forecast horizon
+  // 2. Perform N simulations over forecast horizon with Merton Jump Diffusion
   // Matrix: pathValues[simIdx][stepIdx]
   const simulations: Float64Array[] = new Array(numSimulations);
   const targetHits: number[] = new Array(targets.length).fill(0);
+
+  // Jump Diffusion & Elastic Magnet parameters
+  const jumpIntensity = 0.03; // ~3% chance of fat-tail jump per bar
+  const jumpVolatility = dailyVolatility * 2.5;
 
   for (let sim = 0; sim < numSimulations; sim++) {
     const path = new Float64Array(forecastBars);
@@ -105,7 +109,31 @@ export function computeMonteCarlo(
 
     for (let step = 0; step < forecastBars; step++) {
       const z = randomStandardNormal();
-      currentP = currentP * Math.exp(adjustedDrift + dailyVolatility * z);
+
+      // Merton Jump component for Fat-Tails
+      let jumpComponent = 0;
+      if (Math.random() < jumpIntensity) {
+        jumpComponent = randomStandardNormal() * jumpVolatility;
+      }
+
+      // Elastic mean-reversion drift pull towards nearest target within 3%
+      let magnetDrift = 0;
+      if (targets.length > 0) {
+        let nearestTarget = targets[0]!.price;
+        let minDist = Math.abs(currentP - nearestTarget);
+        for (let t = 1; t < targets.length; t++) {
+          const d = Math.abs(currentP - targets[t]!.price);
+          if (d < minDist) {
+            minDist = d;
+            nearestTarget = targets[t]!.price;
+          }
+        }
+        if (minDist / currentP <= 0.03) {
+          magnetDrift = (nearestTarget - currentP) / currentP * 0.05;
+        }
+      }
+
+      currentP = currentP * Math.exp(adjustedDrift + magnetDrift + dailyVolatility * z + jumpComponent);
       path[step] = currentP;
 
       // Check SMC target hits along the path
