@@ -599,7 +599,8 @@ export const KoiPondCanvas = forwardRef<KoiPondHandle, KoiPondProps>(
       let lastTime = performance.now();
 
       const render = (time: number) => {
-        const dt = Math.min(32, time - lastTime) / 16.666;
+        const elapsed = lastTime > 0 ? time - lastTime : 16.666;
+        const dt = Math.max(0, Math.min(32, elapsed)) / 16.666;
         lastTime = time;
 
         const w = container.clientWidth;
@@ -1161,23 +1162,25 @@ export const KoiPondCanvas = forwardRef<KoiPondHandle, KoiPondProps>(
           r.radius += r.speed * dt;
           r.alpha -= (r.isShockwave ? 0.008 : 0.013) * dt;
 
-          if (r.alpha <= 0 || r.radius >= r.maxRadius) {
+          if (r.alpha <= 0 || r.radius >= r.maxRadius || r.radius <= 0) {
             ripplesRef.current.splice(i, 1);
             continue;
           }
 
+          const safeRadius = Math.max(0, r.radius);
+
           ctx.save();
           ctx.beginPath();
-          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          ctx.arc(r.x, r.y, safeRadius, 0, Math.PI * 2);
           ctx.strokeStyle = r.color;
           ctx.globalAlpha = Math.max(0, r.alpha);
           ctx.lineWidth = r.isShockwave ? 3.5 : 1.8;
           ctx.stroke();
 
           // Refraction inner echo ring
-          if (r.radius > 16) {
+          if (safeRadius > 16) {
             ctx.beginPath();
-            ctx.arc(r.x, r.y, r.radius * 0.78, 0, Math.PI * 2);
+            ctx.arc(r.x, r.y, safeRadius * 0.78, 0, Math.PI * 2);
             ctx.globalAlpha = Math.max(0, r.alpha * 0.4);
             ctx.lineWidth = 1.1;
             ctx.stroke();
