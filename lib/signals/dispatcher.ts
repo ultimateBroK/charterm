@@ -12,6 +12,12 @@ import { analyzeMtfStructure, analyzeSmc, smcModelBrief } from "@/lib/forex/smc"
 import { resolveForexSymbol, FOREX_PAIRS } from "@/lib/forex/instruments";
 import { analyzeSessions } from "@/lib/forex/sessions";
 import { activeSilverBullets } from "@/lib/forex/sessions/silver-bullet";
+import { fetchEconomicCalendar } from "@/lib/forex/calendar";
+import {
+  currenciesForPair,
+  isNewsSuppressed,
+  type NewsEventLite,
+} from "@/lib/signals/news-window";
 import { scoreMarketConfluence, resolveSignalTier, type InterpretInput } from "@/lib/desk/interpret";
 import type { DeskSmcResponse } from "@/lib/desk/smc";
 import { evaluateShortTermTrend } from "@/lib/signals/short-term";
@@ -35,6 +41,29 @@ export type SignalDispatchResult = {
 // In-memory cache to prevent duplicate alerts for the exact same symbol & stance within 15 minutes
 const DISPATCH_CACHE = new Map<string, { stance: string; score: number; dispatchedAt: number }>();
 const DUP_DISPATCH_TTL_MS = 15 * 60 * 1000;
+
+/** Calendar events for the news blackout check (fetchEconomicCalendar has its
+ * own RAM+TTL cache; this just avoids re-awaiting it per symbol). */
+let calendarEventsCache: NewsEventLite[] | null = null;
+
+async function loadCalendarEvents(): Promise<NewsEventLite[]> {
+  if (calendarEventsCache) return calendarEventsCache;
+  try {
+    const res = await fetchEconomicCalendar({ preferredSource: "forexfactory" });
+    if (!("error" in res)) {
+      calendarEventsCache = res.events.map((e) => ({
+        title: e.title,
+        currency: e.currency,
+        impact: e.impact,
+        at: e.at,
+      }));
+    }
+  } catch {
+    /* fail-open: no calendar → no suppression */
+  }
+  calendarEventsCache ??= [];
+  return calendarEventsCache;
+}
 
 export function computeSmcTradePlan(
   isBuy: boolean,
@@ -179,6 +208,7 @@ export async function dispatchSignalForSymbol(
   autoConfig: AutoSignalConfig,
   telegramConfig: TelegramNotificationConfig,
   targetChatIds: string[],
+  newsEvents?: NewsEventLite[],
 ): Promise<SignalDispatchResult> {
   const cleanSym = resolveForexSymbol(symbol) || symbol.toUpperCase();
   const tf = autoConfig.timeframe || "m15";
@@ -207,6 +237,31 @@ export async function dispatchSignalForSymbol(
       tierLabel: "NO_CHAT_ID",
       dispatched: false,
       error: isVi ? "Không có Chat ID Telegram nào được chọn." : "No Telegram Chat IDs selected.",
+    };
+  }
+
+  // News blackout: a signal fired ±N minutes around a high-impact release has
+  // no edge — skip the pair until the window passes.
+  const events =
+    newsEvents ?? (await loadCalendarEvents().catch(() => []));
+  const suppress = isNewsSuppressed(
+    events,
+    currenciesForPair(cleanSym),
+    Date.now(),
+    autoConfig.newsWindowMinutes ?? 45,
+  );
+  if (suppress.suppressed && suppress.event) {
+    const ev = suppress.event;
+    return {
+      symbol: cleanSym,
+      timeframe: tf,
+      score: 0,
+      stance: "wait",
+      tierLabel: "NEWS_BLACKOUT",
+      dispatched: false,
+      reason: isVi
+        ? `Trong cửa sổ đen tin tức: ${ev.title} (${ev.currency}, còn ${suppress.minutesTo} phút). Bỏ qua để tránh bị quét khi tin ra.`
+        : `Inside news blackout: ${ev.title} (${ev.currency}, ${suppress.minutesTo} min). Skipped to avoid release volatility.`,
     };
   }
 
@@ -525,8 +580,12 @@ export async function scanAndDispatchAutoSignals(
     ? autoConfig.selectedPairs
     : ["XAUUSD", "EURUSD", "GBPUSD", "USDJPY", "BTCUSD"];
 
+  // Fetch the calendar ONCE per scan — the blackout check is per-symbol
+  // (currency-matched) but the calendar itself is symbol-independent.
+  const newsEvents = await loadCalendarEvents().catch(() => []);
+
   for (const pair of pairs) {
-    const res = await dispatchSignalForSymbol(pair, autoConfig, telegramConfig, targetChatIds);
+    const res = await dispatchSignalForSymbol(pair, autoConfig, telegramConfig, targetChatIds, newsEvents);
     results.push(res);
   }
 

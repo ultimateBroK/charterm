@@ -5,6 +5,8 @@ export type AutoSignalConfig = {
   minConfluenceScore: number; // e.g. 65, 70, 75, 80
   sendChart: boolean;
   scanIntervalMinutes: number;
+  /** Skip dispatch ±N minutes around a high-impact event for the pair's currencies */
+  newsWindowMinutes?: number;
 };
 
 export const AVAILABLE_AUTO_SIGNAL_PAIRS = [
@@ -27,4 +29,5 @@ export const DEFAULT_AUTO_SIGNAL_CONFIG: AutoSignalConfig = {
   minConfluenceScore: 70,
   sendChart: true,
   scanIntervalMinutes: 15,
+  newsWindowMinutes: 45,
 };
