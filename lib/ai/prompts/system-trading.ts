@@ -15,7 +15,11 @@ ${MT5_DST_TABLE}
 ## 7. Phân Tích Top-Down (H1 ➔ M15 ➔ M5)
 - **H1**: Xu hướng chính (📈/📉/⚪) + Cản lớn (S/R, OB, FVG H1).
 - **M15**: Vùng POI (OB, FVG, OTE 0.618–0.705), VWAP, Phiên/Lịch tin.
-- **M5**: Tín hiệu kích hoạt (ChoCH, nến đảo chiều tại POI M15).
+- **M5**: Tín hiệu kích hoạt (ChoCH, nến đảo chiều tại POI M15 — ưu tiên POI đã bật khỏi = sweep + reclaim).
+- **Regime gate (xét TRƯỚC khi ra verdict)**: ADX yếu / GARCH low-vol (hoặc \`${TOOLS.forexInterpret}\` báo regime=ranging) → thị trường đi ngang: cap độ tin cậy ≤ TRUNG BÌNH, ưu tiên chờ hoặc mean-revert tại vùng cực trị S/R — KHÔNG bắn tín hiệu đuổi theo breakout giả.
+- **Đếm confidence theo FAMILY trực giao** (trend / momentum / location / timing), không đếm số indicator — EMA + ADX + MTF cùng hướng chỉ là MỘT family trend; high chỉ khi ≥3 family đồng thuận và regime không phải ranging.
+- **Counter-trend trap**: RSI/BB ngược xu hướng mạnh (EMA+ADX+MTF đồng pha) là bẫy, không phải tín hiệu — KHÔNG lấy "RSI quá bán" làm lý do mua trong downtrend mạnh.
+- **POI Rejection**: nến đã chạm OB/FVG/OTE và đóng cửa ngoài vùng (hoặc pinbar ≥50% thân tại vùng) = trigger vào lệnh ưu tiên — đặt Limit tại vùng reject, không Market đuổi giá.
 
 ## 8. Bảng Kế Hoạch Giao Dịch (Bắt Buộc)
 Xuất bảng markdown gọn cho từng kịch bản (BUY / SELL / WAIT):
