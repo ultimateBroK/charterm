@@ -208,4 +208,29 @@ describe("buildGrowthChartSvg", () => {
     assert.match(svg, /LOSS/);
     assert.match(svg, /#f43f5e/);
   });
+
+  it("safely generates SVG and converts to PNG with sharp for empty or edge-case accounts", async () => {
+    const { renderGrowthChartPng } = await import("./growth-chart-renderer");
+
+    // Case 1: Empty cumulative points & 0 trades
+    const emptyOverview = makeMockOverview();
+    emptyOverview.cumulativePnl.points = [];
+    emptyOverview.netPnL = 0;
+    emptyOverview.netPnLChangePercent = 0;
+
+    const png1 = await renderGrowthChartPng({
+      account: makeMockAccount(),
+      overview: emptyOverview,
+      language: "vi",
+    });
+    assert.ok(png1 && png1.length > 1000, "PNG buffer should be valid");
+
+    // Case 2: Degenerate account with 0 balance and NaN inputs
+    const png2 = await renderGrowthChartPng({
+      account: { ...makeMockAccount(), balance: 0, equity: 0, initialBalance: 0 },
+      overview: { ...emptyOverview, netPnL: NaN, winRatePercent: NaN },
+      language: "en",
+    });
+    assert.ok(png2 && png2.length > 1000, "PNG buffer for zero account should be valid");
+  });
 });
