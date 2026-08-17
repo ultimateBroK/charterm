@@ -540,5 +540,34 @@ describe("wired confirmation layers (VWAP / Divergence / Kalman / GARCH)", () =>
     const sess = s.factors.find((f) => f.id === "Sessions");
     assert.equal(sess?.weight, 0.8);
   });
+
+  it("adds a POI Rejection trigger when a candle reclaims a bull OB", () => {
+    // baseInput bull OB is [1.080 – 1.082], ATR 0.0012, last 1.085.
+    // Latest candle wicks to 1.0812 (inside the zone) and closes 1.083 (back
+    // above it) → strong sweep + reclaim trigger.
+    const bars = [
+      { open: 1.085, high: 1.0855, low: 1.084, close: 1.0845 },
+      { open: 1.0845, high: 1.085, low: 1.0812, close: 1.083 },
+    ];
+    const s = scoreMarketConfluence(baseInput({ bars }));
+    const poi = s.factors.find((f) => f.id === "POI Rejection");
+    assert.equal(poi?.side, "bull");
+    assert.equal(poi?.weight, 1.2);
+    assert.equal(poi?.family, "timing");
+    assert.ok(
+      s.poiRejections.some(
+        (r) => r.rejected && r.zone.type === "ob" && r.strength === "strong",
+      ),
+    );
+  });
+
+  it("does not trigger POI Rejection when no candle entered a zone", () => {
+    const bars = [
+      { open: 1.085, high: 1.0855, low: 1.084, close: 1.0845 },
+      { open: 1.0845, high: 1.086, low: 1.084, close: 1.0855 }, // never reaches OB
+    ];
+    const s = scoreMarketConfluence(baseInput({ bars }));
+    assert.ok(!s.factors.some((f) => f.id === "POI Rejection"));
+  });
 });
 

@@ -13,6 +13,11 @@ import {
   computeGarchVolatility,
   computeKalmanFilter,
 } from "@/lib/forex/indicators";
+import {
+  detectPoiRejections,
+  type PoiRejection,
+  type PoiZone,
+} from "@/lib/forex/poi-rejection";
 import { evaluateShortTermTrend } from "@/lib/signals/short-term";
 import type { Locale } from "@/lib/i18n/locale";
 
@@ -46,7 +51,7 @@ export const InterpretSignalSchema = z.object({
         layer: z
           .string()
           .describe(
-            "Short layer id, e.g. MTF, EMA, RSI, MACD, ADX, ATR, BB, Pivot, S/R, Structure, FVG, OB, Liquidity, Premium/Discount, Regime, Kalman, VWAP, Divergence, Sessions",
+            "Short layer id, e.g. MTF, EMA, RSI, MACD, ADX, ATR, BB, Pivot, S/R, Structure, FVG, OB, Liquidity, Premium/Discount, Regime, Kalman, VWAP, Divergence, Sessions, POI Rejection",
           ),
         stance: z.enum(["bullish", "bearish", "neutral", "mixed"]),
         note: z
@@ -345,6 +350,7 @@ export const FAMILY_BY_ID: Record<string, FactorFamily> = {
   Liquidity: "location",
   "Price Action": "timing",
   Sessions: "timing",
+  "POI Rejection": "timing",
   ATR: "volatility",
   Regime: "volatility",
   GARCH: "volatility",
@@ -389,6 +395,7 @@ export function scoreMarketConfluence(input: InterpretInput): {
     alignedBear: number;
     nets: Record<string, number>;
   };
+  poiRejections: PoiRejection[];
 } {
   const isVi = input.locale !== "en";
   const { indicators: ind, smc, last, decimals } = input;
@@ -986,6 +993,57 @@ export function scoreMarketConfluence(input: InterpretInput): {
     }
   }
 
+  // --- POI rejection trigger: price JUST rejected at OB / FVG / OTE ---
+  // A POI is only an ENTRY when a candle entered it and rejected back out.
+  let poiRejections: PoiRejection[] = [];
+  const atrVal = c?.atr?.value;
+  if (input.bars && atrVal != null && atrVal > 0) {
+    const zones: PoiZone[] = [
+      ...smc.orderBlocks
+        .filter((o) => o.status === "active" || o.status === "breaker")
+        .map((o) => ({
+          id: `ob-${o.direction}-${o.bottom}`,
+          type: "ob" as const,
+          direction: o.direction,
+          top: o.top,
+          bottom: o.bottom,
+        })),
+      ...smc.fvg
+        .filter((f) => !f.mitigated)
+        .map((f) => ({
+          id: `fvg-${f.direction}-${f.bottom}`,
+          type: "fvg" as const,
+          direction: f.direction,
+          top: f.top,
+          bottom: f.bottom,
+        })),
+    ];
+    const pdZones = smc.premiumDiscount;
+    if (pdZones && pdZones.levels?.ote618 != null && pdZones.levels?.ote705 != null) {
+      zones.push({
+        id: "ote",
+        type: "ote",
+        direction: pdZones.impulse === "down" ? "bear" : "bull",
+        top: Math.max(pdZones.levels.ote618, pdZones.levels.ote705),
+        bottom: Math.min(pdZones.levels.ote618, pdZones.levels.ote705),
+      });
+    }
+    poiRejections = detectPoiRejections(input.bars, zones, atrVal, {
+      decimals,
+    });
+    const trigger =
+      poiRejections.find((r) => r.rejected && r.strength === "strong") ??
+      poiRejections.find((r) => r.rejected);
+    if (trigger) {
+      push({
+        id: "POI Rejection",
+        side: trigger.zone.direction === "bull" ? "bull" : "bear",
+        weight: trigger.strength === "strong" ? 1.2 : 0.8,
+        detail: isVi ? trigger.detailVi : trigger.detailEn,
+      });
+    }
+  }
+
   // --- Kalman filtered trend (zero-lag smoothing of the close series) ---
   if (input.bars && input.bars.length >= 20) {
     const kal = computeKalmanFilter(input.bars.map((b) => b.close));
@@ -1148,6 +1206,7 @@ export function scoreMarketConfluence(input: InterpretInput): {
       alignedBear,
       nets: Object.fromEntries(famNets),
     },
+    poiRejections,
   };
 }
 
@@ -1374,6 +1433,10 @@ function compactContext(input: InterpretInput, pre: ReturnType<typeof scoreMarke
         (l) =>
           `${l.side === "buy_side" ? "BSL" : "SSL"} @${f(l.level)} x${l.members} distPct=${distPct(last, l.level)}`,
       ),
+      poiRejections: pre.poiRejections
+        .filter((r) => r.rejected)
+        .slice(0, 3)
+        .map((r) => (isVi ? r.detailVi : r.detailEn)),
       priceAction: pa
         ? {
             patterns: pa.patterns.map((p) => ({
@@ -1412,9 +1475,10 @@ HOW TO LINK LAYERS (mandatory reasoning style):
 3) Location third: Premium/Discount + Pivot + S/R + nearest levels + liquidity magnets.
    - Long ideas need discount / support / bullish OB or FVG confluence — not "RSI oversold" alone mid-premium.
    - Short ideas need premium / resistance / bearish structure — not "RSI overbought" alone in strong trend.
-4) Timing fourth: Structure (BOS/CHOCH), MACD cross/hist, RSI zone, BB stretch, Kalman slope.
+4) Timing fourth: Structure (BOS/CHOCH), MACD cross/hist, RSI zone, BB stretch, Kalman slope, POI Rejection (price JUST rejected at OB/FVG/OTE — the entry trigger).
    - CHOCH against HTF = warning / wait, not automatic reverse.
    - Fresh MACD bull cross in discount + HTF bull = stronger than MACD alone.
+   - A POI Rejection factor means price already swept the zone and reclaimed — prefer limit entries at the rejected zone, not market chases.
 5) Risk last: ATR distance to invalidation; open BSL/SSL as stop-run targets or traps.
 6) Conflicts → wait: HTF vs LTF fight, strong ADX vs mean-revert RSI, price extended above upper BB into premium with no liquidity above → wait or scale confidence down.
 
