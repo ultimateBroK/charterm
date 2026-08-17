@@ -11,6 +11,8 @@ export const SYSTEM_STRUCTURE = `## 12. Cấu Trúc Trả Lời Tường Minh & 
 
 BẮT BUỘC xuống dòng rõ ràng giữa các trường thông tin, KHÔNG viết dính liền hay gom dòng:
 
+**Áp dụng template ĐẦY ĐỦ bên dưới khi câu hỏi là PHÂN TÍCH GIAO DỊCH** (hỏi giá, tín hiệu, kế hoạch, entry/SL/TP, đánh giá lệnh). Với câu hỏi KHÁC (tin tức, lịch kinh tế, thời tiết, giải thích khái niệm, so sánh, trạng thái tài khoản, tương quan...): trả lời gọn, súc tích theo §1 — KHÔNG ép bảng kịch bản giao dịch vào.
+
 ---
 
 ### ⚡ Quick Verdict: **[SYMBOL] [TF] — 🟢 BUY / 🔴 SELL / ⚪ WAIT**
