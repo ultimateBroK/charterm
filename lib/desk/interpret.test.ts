@@ -520,5 +520,25 @@ describe("wired confirmation layers (VWAP / Divergence / Kalman / GARCH)", () =>
     assert.ok(!s.factors.some((f) => f.id === "Kalman"));
     assert.ok(!s.factors.some((f) => f.id === "GARCH"));
   });
+
+  it("scores session killzone timing as a neutral timing factor", () => {
+    const s = scoreMarketConfluence(
+      baseInput({
+        sessions: { activeKillzones: ["london"], silverBulletActive: true },
+      }),
+    );
+    const sess = s.factors.find((f) => f.id === "Sessions");
+    assert.equal(sess?.side, "neutral");
+    assert.equal(sess?.family, "timing");
+    assert.ok(s.available.includes("Sessions"));
+  });
+
+  it("scores Silver Bullet window without killzone labels", () => {
+    const s = scoreMarketConfluence(
+      baseInput({ sessions: { silverBulletActive: true } }),
+    );
+    const sess = s.factors.find((f) => f.id === "Sessions");
+    assert.equal(sess?.weight, 0.8);
+  });
 });
 

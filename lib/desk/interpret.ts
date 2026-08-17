@@ -46,7 +46,7 @@ export const InterpretSignalSchema = z.object({
         layer: z
           .string()
           .describe(
-            "Short layer id, e.g. MTF, EMA, RSI, MACD, ADX, ATR, BB, Pivot, S/R, Structure, FVG, OB, Liquidity, Premium/Discount, Regime, Kalman, VWAP, Divergence",
+            "Short layer id, e.g. MTF, EMA, RSI, MACD, ADX, ATR, BB, Pivot, S/R, Structure, FVG, OB, Liquidity, Premium/Discount, Regime, Kalman, VWAP, Divergence, Sessions",
           ),
         stance: z.enum(["bullish", "bearish", "neutral", "mixed"]),
         note: z
@@ -344,6 +344,7 @@ export const FAMILY_BY_ID: Record<string, FactorFamily> = {
   OB: "location",
   Liquidity: "location",
   "Price Action": "timing",
+  Sessions: "timing",
   ATR: "volatility",
   Regime: "volatility",
   GARCH: "volatility",
@@ -951,6 +952,39 @@ export function scoreMarketConfluence(input: InterpretInput): {
       });
     }
   } else missing.push("MTF");
+
+  // --- Session / killzone timing — never flips direction, it gates timing ---
+  if (input.sessions) {
+    const kz = input.sessions.activeKillzones ?? [];
+    if (kz.length > 0) {
+      push({
+        id: "Sessions",
+        side: "neutral",
+        weight: 0.6,
+        detail: isVi
+          ? `Killzone hoạt động: ${kz.join(", ")} — thời điểm thanh khoản cao`
+          : `Active killzones: ${kz.join(", ")} — high-liquidity timing`,
+      });
+    } else if (input.sessions.silverBulletActive) {
+      push({
+        id: "Sessions",
+        side: "neutral",
+        weight: 0.8,
+        detail: isVi
+          ? "Silver Bullet đang hoạt động — cửa sổ vào lệnh ưu tiên"
+          : "Silver Bullet active — priority entry window",
+      });
+    } else {
+      push({
+        id: "Sessions",
+        side: "neutral",
+        weight: 0.3,
+        detail: isVi
+          ? "Ngoài killzone — thanh khoản mỏng, tín hiệu kém tin cậy"
+          : "Outside killzones — thin liquidity, less reliable signals",
+      });
+    }
+  }
 
   // --- Kalman filtered trend (zero-lag smoothing of the close series) ---
   if (input.bars && input.bars.length >= 20) {

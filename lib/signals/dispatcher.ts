@@ -1,10 +1,19 @@
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
-import { computeClassicPack, computeEmaPack, computePivotPoints, computeSupportResistance } from "@/lib/forex/indicators";
+import {
+  computeClassicPack,
+  computeEmaPack,
+  computePivotPoints,
+  computeSupportResistance,
+  defaultSwingLength,
+} from "@/lib/forex/indicators";
 import { analyzePriceAction } from "@/lib/forex/price-action";
-import { analyzeSmc, smcModelBrief } from "@/lib/forex/smc";
+import { analyzeMtfStructure, analyzeSmc, smcModelBrief } from "@/lib/forex/smc";
 import { resolveForexSymbol, FOREX_PAIRS } from "@/lib/forex/instruments";
+import { analyzeSessions } from "@/lib/forex/sessions";
+import { activeSilverBullets } from "@/lib/forex/sessions/silver-bullet";
 import { scoreMarketConfluence, resolveSignalTier, type InterpretInput } from "@/lib/desk/interpret";
+import type { DeskSmcResponse } from "@/lib/desk/smc";
 import { evaluateShortTermTrend } from "@/lib/signals/short-term";
 import type { AutoSignalConfig } from "@/lib/signals/config";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
@@ -247,6 +256,75 @@ export async function dispatchSignalForSymbol(
     const smcRaw = analyzeSmc(bars, { decimals });
     const stTrend = evaluateShortTermTrend(bars, tf, decimals);
 
+    // MTF layer — same wiring as the desk/forex-smc path (desk/smc.ts).
+    // Auto-signals used to score WITHOUT the strongest layer (weight 2.0),
+    // so the auto path could contradict the desk path on identical data.
+    const htf =
+      tf === "m5" || tf === "m15" || tf === "m30"
+        ? "h1"
+        : tf === "h1" || tf === "h2"
+          ? "h4"
+          : "d1";
+    let mtf: DeskSmcResponse["mtf"] | undefined;
+    if (htf !== tf) {
+      const htfLb = htf === "d1" ? 60 : htf === "h4" ? 30 : 21;
+      const htfSeries = await fetchForexSeries({
+        symbol: cleanSym as any,
+        timeframe: htf as ForexTimeframe,
+        lookbackDays: htfLb,
+      });
+      if (!("error" in htfSeries)) {
+        const m = analyzeMtfStructure({
+          htfBars: analysisBarsOf(htfSeries),
+          ltfBars: bars,
+          htfTimeframe: htf,
+          ltfTimeframe: tf,
+          htfSwingLength: defaultSwingLength(htf as ForexTimeframe),
+          ltfSwingLength: defaultSwingLength(tf as ForexTimeframe),
+          decimals,
+        });
+        mtf = {
+          htfTimeframe: htf,
+          htfBias: m.htf.bias,
+          ltfBias: m.ltf.bias,
+          confluence: m.confluence,
+          narrative: m.narrative,
+          htfLastStructure: m.htf.lastStructure
+            ? {
+                type: m.htf.lastStructure.type,
+                direction: m.htf.lastStructure.direction,
+                level: m.htf.lastStructure.level,
+              }
+            : undefined,
+          ltfLastStructure: m.ltf.lastStructure
+            ? {
+                type: m.ltf.lastStructure.type,
+                direction: m.ltf.lastStructure.direction,
+                level: m.ltf.lastStructure.level,
+              }
+            : undefined,
+          htfZone: m.htf.premiumDiscount?.zone,
+          htfPosition: m.htf.premiumDiscount?.position,
+        };
+      }
+    }
+
+    // Session context (killzones + Silver Bullet) — was never passed to the
+    // score, so an entry at 2am scored identically to a London-open entry.
+    let sessions: InterpretInput["sessions"] = null;
+    try {
+      const sess = analyzeSessions(bars, { decimals, lastDayOnly: true });
+      sessions = {
+        activeKillzones: sess.activeKillzones,
+        silverBulletActive: activeSilverBullets().length > 0,
+      };
+    } catch {
+      sessions = null;
+    }
+
+    let brief = smcModelBrief(smcRaw, cleanSym, tf, { last: lastPrice });
+    if (mtf?.narrative) brief = `${brief} || MTF: ${mtf.narrative}`;
+
     const interpretInput: InterpretInput = {
       symbol: cleanSym,
       timeframe: tf,
@@ -265,8 +343,10 @@ export async function dispatchSignalForSymbol(
       },
       smc: {
         ...smcRaw,
-        modelBrief: smcModelBrief(smcRaw, cleanSym, tf, { last: lastPrice }),
+        mtf,
+        modelBrief: brief,
       },
+      sessions,
     };
 
     const confluence = scoreMarketConfluence(interpretInput);

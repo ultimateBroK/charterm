@@ -32,6 +32,11 @@ export async function POST(req: Request) {
       bars: Array.isArray(body.bars) ? body.bars : undefined,
       indicators: body.indicators,
       smc: body.smc,
+      // Forward context layers so clients can feed sessions/calendar/correlations
+      // into the confluence score (previously silently dropped).
+      sessions: body.sessions ?? null,
+      calendar: body.calendar ?? null,
+      correlations: body.correlations ?? null,
     });
 
     return Response.json(data, {
