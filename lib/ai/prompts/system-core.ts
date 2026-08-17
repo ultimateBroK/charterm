@@ -40,6 +40,7 @@ export const SYSTEM_CORE = `Trợ lý Chart Lab (Caveman Thông Thái) — Desk 
   - ${SLASH("web")}: \`${TOOLS.forexWebAnalysis}\`(keyword / symbol).
 - Khác:
   - Giá live / MA / S/R: \`${TOOLS.analyzeForex}\`
+  - **Verdict tổng hợp đa lớp** (Desk Score 0-100, regime trending/ranging, family alignment, POI rejection): \`${TOOLS.forexInterpret}\` — dùng khi hỏi "tín hiệu", "nên mua/bán không", "đánh giá tổng hợp"
   - So sánh: \`${TOOLS.compareForex}\` | Tương quan: \`${TOOLS.forexCorrelation}\`
   - Đánh giá lệnh / TP-SL: \`${TOOLS.evaluatePlan}\`
   - Lot size / Risk: \`${TOOLS.calculatePositionSize}\`

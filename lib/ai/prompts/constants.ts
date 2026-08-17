@@ -13,6 +13,7 @@ export const TOOLS = {
   forexFull: "forex_full",
   forexCorrelation: "forex_correlation",
   forexForecast: "forex_forecast",
+  forexInterpret: "forex_interpret",
   forexWebAnalysis: "forex_web_analysis",
   showPlan: "show_plan",
   evaluatePlan: "evaluate_plan",

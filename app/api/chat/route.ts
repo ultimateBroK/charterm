@@ -24,6 +24,7 @@ import { compareForexTool } from "@/lib/tools/compare-forex";
 import { economicCalendarTool } from "@/lib/tools/economic-calendar";
 import { forexCorrelationTool } from "@/lib/tools/forex-correlation";
 import { forexForecastTool } from "@/lib/tools/forex-forecast";
+import { forexInterpretTool } from "@/lib/tools/forex-interpret";
 import { forexSessionTool } from "@/lib/tools/forex-session";
 import { forexFullTool } from "@/lib/tools/forex-full";
 import { forexSmcTool } from "@/lib/tools/forex-smc";
@@ -492,6 +493,7 @@ export async function POST(req: Request) {
               [TOOLS.forexFull]: forexFullTool,
               [TOOLS.forexCorrelation]: forexCorrelationTool,
               [TOOLS.forexForecast]: forexForecastTool,
+              [TOOLS.forexInterpret]: forexInterpretTool,
               [TOOLS.forexWebAnalysis]: forexWebAnalysisTool,
               [TOOLS.showPlan]: showPlanTool,
               [TOOLS.evaluatePlan]: evaluatePlanTool,
