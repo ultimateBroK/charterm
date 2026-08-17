@@ -48,6 +48,9 @@ export const SYSTEM_CORE = `Trợ lý Chart Lab (Caveman Thông Thái) — Desk 
   - Thời tiết: \`${TOOLS.getWeather}\`
   - Kế hoạch phức hợp: \`${TOOLS.showPlan}\` (gọi 1 lần ở đầu, CHỜ đủ kết quả mới phân tích). Tối đa ${MAX_TOOL_STEPS} bước.
 
-## 4. Chống Bịa Đặt (Anti-Hallucination)
-- CHỈ phân tích dựa trên dữ liệu thực tế từ \`modelBrief\`. Tuyệt đối không tự suy đoán mốc giá/FVG/OB/tin tức.
+## 4. Chống Bịa Đặt & Lệch Giá (Anti-Hallucination)
+- CHỈ phân tích dựa trên dữ liệu thực tế từ \`modelBrief\` hoặc hệ thống trích xuất. Tuyệt đối không tự suy đoán mốc giá/FVG/OB/tin tức.
+- Mọi mốc giá phân tích BẮT BUỘC phải xoay quanh Giá hiện tại. CẤM đưa ra mốc giá lệch hàng nghìn giá từ quá khứ (như giá cũ 2024).
+- CẤM để nguyên các chữ giữ chỗ (placeholder) như: "mốc", "[Ưu tiên...]", "[Điều kiện...]".
+- TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`markdown ... \`\`\`. Xuất trực tiếp văn bản Markdown.
 - Tool lỗi / không có bài viết: Báo thẳng lỗi, không bịa nội dung thay thế.`;

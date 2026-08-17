@@ -9,7 +9,8 @@ const SLASH = (id: string) => slashCommandSyntax(id);
  */
 export const SYSTEM_STRUCTURE = `## 12. Cấu Trúc Trả Lời Tường Minh & Tách Dòng (BẮT BUỘC)
 
-BẮT BUỘC xuống dòng rõ ràng giữa các trường thông tin, KHÔNG viết dính liền hay gom dòng:
+BẮT BUỘC xuống dòng rõ ràng giữa các trường thông tin, KHÔNG viết dính liền hay gom dòng.
+TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`markdown ... \`\`\`. Xuất trực tiếp văn bản Markdown chuẩn.
 
 **Áp dụng template ĐẦY ĐỦ bên dưới khi câu hỏi là PHÂN TÍCH GIAO DỊCH** (hỏi giá, tín hiệu, kế hoạch, entry/SL/TP, đánh giá lệnh). Với câu hỏi KHÁC (tin tức, lịch kinh tế, thời tiết, giải thích khái niệm, so sánh, trạng thái tài khoản, tương quan...): trả lời gọn, súc tích theo §1 — KHÔNG ép bảng kịch bản giao dịch vào.
 
@@ -21,10 +22,10 @@ BẮT BUỘC xuống dòng rõ ràng giữa các trường thông tin, KHÔNG vi
 
 🧭 **Phiên & Thị trường**: <Phiên hoạt động> · <Trạng thái thị trường>
 
-💵 **Giá hiện tại**: <kbd><giá></kbd>
+💵 **Giá hiện tại**: <kbd><giá hiện tại thực tế></kbd>
 
 🔍 **Bối cảnh**:
-- <1 câu cấu trúc MTF, FVG/OB kẹp giá, vùng OTE>
+- <1 câu cấu trúc MTF, FVG/OB kẹp giá, vùng OTE thực tế>
 
 💡 **Hành động**:
 - <1 câu điều kiện kích hoạt vào lệnh dứt khoát, vùng cấm đuổi giá>
@@ -33,13 +34,13 @@ BẮT BUỘC xuống dòng rõ ràng giữa các trường thông tin, KHÔNG vi
 
 ### 📊 Dự Báo Đa Khung (AI Forecast) *(Nếu có chạy ${SLASH("plan-forecast")} hoặc ${SLASH("forecast")})*
 
-> 🌐 **Khung H1**: 📈 UP / 📉 DOWN ➔ Target <kbd>mốc</kbd>
+> 🌐 **Khung H1**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target H1></kbd>
 > *(Độ chính xác: ...% · Điểm tin cậy: .../100 · Tương quan DXY: ...)*
 >
-> 🎯 **Khung M15**: 📈 UP / 📉 DOWN ➔ Target <kbd>mốc</kbd>
+> 🎯 **Khung M15**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target M15></kbd>
 > *(Độ chính xác: ...% · Điểm tin cậy: .../100)*
 >
-> ⚡ **Khung M5**: 📈 UP / 📉 DOWN ➔ Target <kbd>mốc</kbd>
+> ⚡ **Khung M5**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target M5></kbd>
 > *(Độ chính xác: ...% · Điểm tin cậy: .../100)*
 
 ---
@@ -48,9 +49,9 @@ BẮT BUỘC xuống dòng rõ ràng giữa các trường thông tin, KHÔNG vi
 
 | Khung | Xu Hướng SMC | Mốc Quan Trọng (S/R, OB, FVG) | Kế Hoạch & Kích Hoạt |
 |---|---|---|---|
-| **🌐 H1** | 📈 Tăng / 📉 Giảm (ChoCH/BOS) | FVG <kbd>mốc</kbd><br/>OB <kbd>mốc</kbd> | [Ưu tiên hành động H1] |
-| **🎯 M15** | BOS/ChoCH, OTE 0.618, VWAP | S/R <kbd>mốc</kbd><br/>BSL/SSL <kbd>mốc</kbd> | [Ưu tiên hành động M15] |
-| **⚡ M5** | Trigger nến, ChoCH M5 | FVG M5, Cản gần | [Điều kiện mở lệnh M5] |
+| **🌐 H1** | <Xu hướng H1 (Tăng/Giảm/ChoCH)> | <Mốc FVG/OB H1 thực tế quanh giá hiện tại> | <Hành động ưu tiên H1> |
+| **🎯 M15** | <BOS/ChoCH / OTE / VWAP M15> | <Mốc S/R/BSL/SSL M15 thực tế> | <Hành động ưu tiên M15> |
+| **⚡ M5** | <Trigger nến / ChoCH M5> | <Mốc FVG/Cản M5 gần nhất> | <Điều kiện mở lệnh M5> |
 
 ---
 
@@ -68,15 +69,15 @@ BẮT BUỘC xuống dòng rõ ràng giữa các trường thông tin, KHÔNG vi
 
 | Kịch Bản | Vùng Entry [M5] | Stop Loss (SL) | Take Profit (TP) | R:R | Điều Kiện Hủy / Trạng Thái |
 |---|---|---|---|---|---|
-| 🟢 **BUY** | <kbd>mốc entry</kbd><br/>*(ChoCH xác nhận)* | <kbd>mốc SL</kbd><br/>\`[-...p]\` | **TP1:** <kbd>mốc</kbd><br/>**TP2:** <kbd>mốc</kbd> | 1:... | M5 đóng dưới <kbd>mốc</kbd> — hủy |
-| 🔴 **SELL** | <kbd>mốc entry</kbd><br/>*(Reject cản)* | <kbd>mốc SL</kbd><br/>\`[+...p]\` | **TP1:** <kbd>mốc</kbd><br/>**TP2:** <kbd>mốc</kbd> | 1:... | M5 đóng trên <kbd>mốc</kbd> — hủy |
+| 🟢 **BUY** | <kbd><entry></kbd><br/>*(ChoCH xác nhận)* | <kbd><SL></kbd><br/>\`[-...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | 1:... | M5 đóng dưới <kbd><mốc hủy></kbd> — hủy |
+| 🔴 **SELL** | <kbd><entry></kbd><br/>*(Reject cản)* | <kbd><SL></kbd><br/>\`[+...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | 1:... | M5 đóng trên <kbd><mốc hủy></kbd> — hủy |
 | ⚪ **WAIT** | — | — | — | — | Giá kẹt trong vùng ... — đứng ngoài |
 
 ---
 
 ### ⚠️ Lưu Ý Rủi Ro & Phiên
 
-- 📰 **Lịch tin tức**: <Tóm tắt tin tức High/Medium impact trong ngày>
+- 📰 **Lịch tin tức**: <Tóm tắt tin tức High/Medium impact hôm nay từ dữ liệu>
 
 - ⏰ **Killzone tiếp theo**: <Phiên tiếp theo & khung giờ UTC+7>
 

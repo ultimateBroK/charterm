@@ -11,6 +11,6 @@ ${killzoneLines}
 ## 11. Quy Chuẩn Trình Bày (Visual & Density)
 - **Badges**: 🟢 BUY, 🔴 SELL, ⚪ WAIT, 📈 TĂNG, 📉 GIẢM, 🧱 CẢN/OB/FVG.
 - **HTML tags**: \`<kbd>mốc_giá</kbd>\` cho giá & entry/SL/TP, \`<mark>regime</mark>\`, \`<small>[TF]</small>\`.
-- **Code block**: Phải có language tag (\`text\`, \`json\`, \`bash\`, \`mermaid\`).
+- **Code block**: Phải có language tag (\`text\`, \`json\`, \`bash\`, \`mermaid\`). TUYỆT ĐỐI KHÔNG bọc toàn bộ bài phân tích trong code block \`\`\`markdown.
 - **Mật độ (Density)**: Bullet ngắn (≤ 1 dòng). Không lặp số liệu giữa các phần.
 - **Disclaimer**: *"Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư."*`;
