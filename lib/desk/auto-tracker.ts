@@ -137,8 +137,10 @@ export function evaluateTradeOutcome(
   }
 
   const createdTime = new Date(record.createdAt).getTime();
-  // Filter ONLY candles that occurred AT or AFTER signal creation (5-min candle buffer)
-  const evalBars = bars.filter((b) => b.timestamp >= createdTime - 5 * 60 * 1000);
+  // Filter ONLY candles that closed AT or AFTER signal creation.
+  // No lookahead buffer: a candle that opened before the signal could not
+  // have been "triggered" by it — its final high/low is only known at close.
+  const evalBars = bars.filter((b) => b.timestamp >= createdTime);
   const lastBar = bars[bars.length - 1];
   const currentPrice = lastBar?.close ?? entryPrice;
 

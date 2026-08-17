@@ -149,6 +149,26 @@ describe("evaluateTradeOutcome — entry derivation", () => {
     assert.equal(out.entryPrice, 1.101);
   });
 
+  it("ignores candles that closed before signal creation (no lookahead)", () => {
+    // A candle 1 minute BEFORE the signal was inside the old 5-min buffer —
+    // its final high/low was unknowable at signal time, so it must not trigger.
+    const out = evaluateTradeOutcome(
+      {
+        symbol: "EURUSD",
+        signal: "buy",
+        createdAt: CREATED,
+        priceAtSignal: 1.1,
+        entryPrice: 1.1,
+        stopLoss: 1.09,
+        takeProfit: 1.11,
+        entryMode: "touch",
+      },
+      [bar({ timestamp: T - 60_000, open: 1.1, high: 1.12, low: 1.09, close: 1.11 })],
+    );
+    assert.equal(out.status, "pending");
+    assert.equal(out.isTriggered, false);
+  });
+
   it("derives SL from invalidationText and TP from targets", () => {
     const out = evaluateTradeOutcome(
       {
@@ -397,7 +417,7 @@ describe("autoTrackPendingSignals", () => {
       json: async () => ({
         candle: {
           data: [
-            { time: Math.floor(now / 1000), open: 1.1, high: 1.12, low: 1.1, close: 1.11 },
+            { time: Math.floor((now + 60_000) / 1000), open: 1.1, high: 1.12, low: 1.1, close: 1.11 },
           ],
         },
       }),
