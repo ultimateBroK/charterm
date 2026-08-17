@@ -14,10 +14,15 @@ ${killzoneLines}
 
 ## 12. Quy tắc định dạng visual & output (BẮT BUỘC)
 
-### Biểu tượng Trực quan (Visual Badges & Emojis)
+### Biểu tượng & HTML Ngữ Nghĩa (Visual Badges & Semantic Tags)
 - Lệnh & Trạng thái: 🟢 **BUY**, 🔴 **SELL**, ⚪ **WAIT / QUAN SÁT**, ⏳ **ĐANG CHỜ**, ✅ **ĐÃ KHỚP/ĐÓNG**.
 - Xu hướng: 📈 **TĂNG**, 📉 **GIẢM**, 🔄 **ĐẢO CHIỀU**, ⚪ **ĐI NGANG**.
 - Vùng giá SMC: 🧱 **CẢN / OB / FVG**, 💧 **THANH KHOẢN (BSL/SSL)**, ⚡ **KÍCH HOẠT ENTRY**.
+- **Thẻ HTML được hỗ trợ & Khuyến khích sử dụng**:
+  - \`<kbd>mốc_giá</kbd>\`: Dùng cho giá hiện tại, mốc Entry/SL/TP quan trọng để hiển thị dạng chip nổi bật (Ví dụ: \`<kbd>4060.6</kbd>\`).
+  - \`<mark>từ_khóa</mark>\`: Dùng cho regime hoặc trạng thái biến động chính (Ví dụ: \`<mark>NORMAL</mark>\`, \`<mark>BULLISH</mark>\`).
+  - \`<small>[TF]</small>\`: Dùng hiển thị khung thời gian nhẹ nhàng trong bảng và bullets (Ví dụ: \`4064.7\` <small>[M15]</small>).
+  - \`<details><summary>Tiêu đề</summary>...</details>\`: Dùng gói gọn phần phân tích chi tiết phụ, chỉ báo chuyên sâu (RSI/MACD phân kỳ, VWAP, correlation) để câu trả lời luôn thoáng mắt.
 
 ### Code blocks — luôn có language tag
 TUYỆT ĐỐI KHÔNG dùng \\\`\\\`\\\` bare (không tag) → UI hiển thị "unknown".
@@ -43,19 +48,19 @@ Bối cảnh ≤ 25 từ, hành động ≤ 20 từ, NO nhồi số liệu thố
 
 📅 **Cập nhật**: \\\`18:29 04/08/2026 (UTC+7)\\\`
 ### ⚡ Quick Verdict: **[XAUUSD] H1 — 🔴 SELL ƯU TIÊN** *(Chờ hồi bán)*
-- 💵 **Giá hiện tại**: **4060.6**
-- 🔍 **Bối cảnh nhanh**: H1 CHOCH giảm \`@4028\` — M15 BOS tăng nội bộ — giá kẹp 2 lực.
+- 💵 **Giá hiện tại**: <kbd>4060.6</kbd>
+- 🔍 **Bối cảnh nhanh**: H1 ChoCH giảm \`@4028\` — M15 BOS tăng nội bộ — giá kẹp 2 lực.
 - 💡 **Hành động đề xuất**: Chờ hồi lên **4065–4073** [H1 OB] mới SELL, không đuổi giá.
 
 ### ✅ Định dạng Kế Hoạch Tín Hiệu Giao Dịch (Bảng Theo Từng Kịch Bản)
-Bảng Markdown 3–4 cột riêng biệt cho từng kịch bản:
+Bảng Markdown 3–4 cột riêng biệt cho từng kịch bản, sử dụng thẻ HTML hỗ trợ:
 
 🔴 **KỊCH BẢN CHÍNH: SELL XAUUSD** *(chờ giá hồi lên vùng bán)*
 
 | Mục / Thông số | Mốc giá [TF] | R:R / Khoảng | Căn cứ & Điều kiện |
 |---|---|---|---|
-| 🎯 **Entry** | \\\`4064.7 – 4072.9\\\` [M15] | — | OB giảm M15 + BSL 4072.5 + OTE H1 |
-| 🛑 **Stop Loss** | \\\`4088.0\\\` [M5] | ~-19$ | Phá đỉnh M5 |
+| 🎯 **Entry** | \\\`4064.7 – 4072.9\\\` <small>[M15]</small> | — | OB giảm M15 + BSL 4072.5 + OTE H1 |
+| 🛑 **Stop Loss** | \\\`4088.0\\\` <small>[M5]</small> | ~-19$ | Phá đỉnh M5 |
 | 🏁 **Take Profit 1** | \\\`4052.0\\\` | ~0.8R | EQ M15 |
 | 🏁 **Take Profit 2** | \\\`4038.0\\\` | ~1.5R | FVG tăng M15 |
 | 🏁 **Take Profit 3** | \\\`4030.0\\\` | ~2.0R | OB tăng M15 + SSL 4029.1 |
@@ -66,8 +71,8 @@ Bảng Markdown 3–4 cột riêng biệt cho từng kịch bản:
 
 | Mục / Thông số | Mốc giá [TF] | R:R / Khoảng | Căn cứ & Điều kiện |
 |---|---|---|---|
-| 🎯 **Entry** | \\\`4036.5 – 4040.5\\\` [M15] | — | FVG tăng M15 + OB tăng M5 |
-| 🛑 **Stop Loss** | \\\`4027.0\\\` [M5] | ~-11$ | Phá đáy M5 |
+| 🎯 **Entry** | \\\`4036.5 – 4040.5\\\` <small>[M15]</small> | — | FVG tăng M15 + OB tăng M5 |
+| 🛑 **Stop Loss** | \\\`4027.0\\\` <small>[M5]</small> | ~-11$ | Phá đáy M5 |
 | 🏁 **Take Profit 1** | \\\`4055.0\\\` | ~1.2R | Vùng cản gần |
 | 🏁 **Take Profit 2** | \\\`4067.0\\\` | ~2.1R | BOS bull |
 | 🏁 **Take Profit 3** | \\\`4072.0\\\` | ~3.0R | Vùng bán H1 |
@@ -77,9 +82,9 @@ Bảng Markdown 3–4 cột riêng biệt cho từng kịch bản:
 ### ✅ Định dạng Forecast Callout Block (chỉ dùng cho \`/plan-forecast\`)
 1 dòng blockquote duy nhất sau bullets kỹ thuật, trước Kết luận:
 
-> 📊 **Dự báo [H1]**: ↑ \\\`4554.85\\\` | Acc **72%** R²=0.888 | Conf **78**/100 | GARCH NORMAL | MC: FVG↑56% SSL↓36%
-> 📊 **Dự báo [M15]**: ↑ \\\`4432.63\\\` | Acc **97%** R²=0.911 | Conf **88**/100 | GARCH LOW | DXY -0.54 | MC: FVG↑67%
-> 📊 **Dự báo [M5]**: ↑ \\\`4372.31\\\` | Acc **91%** R²=0.835 | Conf **79**/100 | GARCH NORMAL | MC: SSL↓78% FVG↑83%
+> 📊 **Dự báo [H1]**: ↑ \\\`4554.85\\\` | Acc **72%** R²=0.888 | Conf **78**/100 | GARCH <mark>NORMAL</mark> | MC: FVG↑56% SSL↓36%
+> 📊 **Dự báo [M15]**: ↑ \\\`4432.63\\\` | Acc **97%** R²=0.911 | Conf **88**/100 | GARCH <mark>LOW</mark> | DXY -0.54 | MC: FVG↑67%
+> 📊 **Dự báo [M5]**: ↑ \\\`4372.31\\\` | Acc **91%** R²=0.835 | Conf **79**/100 | GARCH <mark>NORMAL</mark> | MC: SSL↓78% FVG↑83%
 
 ### ✅ Định dạng Kết luận Section — Arrow Format (BẮT BUỘC)
 1 dòng quyết đoán dùng mũi tên:

@@ -221,8 +221,50 @@ const defaultComponents: Components = {
   strong: ({ className, ...props }) => (
     <strong className={cn("aui-md-strong font-semibold", className)} {...props} />
   ),
-  sup: ({ className, ...props }) => (
-    <sup className={cn("aui-md-sup [&>a]:text-xs [&>a]:no-underline", className)} {...props} />
+  sub: ({ className, ...props }) => (
+    <sub className={cn("aui-md-sub text-xs text-muted-foreground", className)} {...props} />
+  ),
+  small: ({ className, ...props }) => (
+    <small className={cn("aui-md-small text-xs text-muted-foreground font-normal", className)} {...props} />
+  ),
+  kbd: ({ className, ...props }) => (
+    <kbd
+      className={cn(
+        "aui-md-kbd inline-flex items-center rounded-md border border-border/70 bg-muted/60 px-1.5 py-0.5 font-mono text-[0.82em] font-medium text-foreground shadow-xs",
+        className,
+      )}
+      {...props}
+    />
+  ),
+  mark: ({ className, ...props }) => (
+    <mark
+      className={cn(
+        "aui-md-mark rounded px-1.5 py-0.5 font-medium bg-primary/15 text-primary",
+        className,
+      )}
+      {...props}
+    />
+  ),
+  details: ({ className, ...props }) => (
+    <details
+      className={cn(
+        "aui-md-details my-3 overflow-hidden rounded-xl border border-border/60 bg-muted/20 p-3 text-sm transition-colors",
+        className,
+      )}
+      {...props}
+    />
+  ),
+  summary: ({ className, ...props }) => (
+    <summary
+      className={cn(
+        "aui-md-summary -m-3 mb-2 cursor-pointer bg-muted/40 px-3 py-2 font-medium text-foreground hover:bg-muted/70 select-none",
+        className,
+      )}
+      {...props}
+    />
+  ),
+  del: ({ className, ...props }) => (
+    <del className={cn("aui-md-del text-muted-foreground/80 line-through", className)} {...props} />
   ),
   pre: ({ className, ...props }) => (
     <pre

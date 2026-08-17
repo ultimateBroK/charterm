@@ -21,7 +21,7 @@ export const SYSTEM_STRUCTURE = `## 13. Cấu trúc câu trả lời (BẮT BU�
    Format chuẩn:
    📅 **Cập nhật**: \`HH:mm DD/MM/YYYY (UTC+7)\`
    ### ⚡ Quick Verdict: **[SYMBOL] [TF] — 🟢 BUY / 🔴 SELL / ⚪ WAIT**
-   - 💵 **Giá hiện tại**: **<giá>**
+   - 💵 **Giá hiện tại**: <kbd><giá></kbd>
    - 🔍 **Bối cảnh nhanh**: <1-2 điểm kỹ thuật — ≤ 25 từ>
    - 💡 **Hành động đề xuất**: <hành động dứt khoát — ≤ 20 từ>
 
@@ -35,9 +35,9 @@ export const SYSTEM_STRUCTURE = `## 13. Cấu trúc câu trả lời (BẮT BU�
 3. **Forecast Callout Block** *(chỉ áp dụng cho ${SLASH("plan-forecast")} — BẮT BUỘC)*:
    Đặt ngay **trước dòng Kết luận** từng section, dùng blockquote \`>\` để tách biệt:
    \`\`\`text
-   > 📊 **Dự báo [H1]**: ↑ \`4554.85\` | Acc **72%** R²=0.888 | Conf **78**/100 | GARCH NORMAL | MC: FVG↑56% SSL↓36%
-   > 📊 **Dự báo [M15]**: ↑ \`4432.63\` | Acc **97%** R²=0.911 | Conf **88**/100 | GARCH LOW | DXY -0.54 | MC: FVG↑67%
-   > 📊 **Dự báo [M5]**: ↑ \`4372.31\` | Acc **91%** R²=0.835 | Conf **79**/100 | GARCH NORMAL | MC: SSL↓78% FVG↑83%
+   > 📊 **Dự báo [H1]**: ↑ \`4554.85\` | Acc **72%** R²=0.888 | Conf **78**/100 | GARCH <mark>NORMAL</mark> | MC: FVG↑56% SSL↓36%
+   > 📊 **Dự báo [M15]**: ↑ \`4432.63\` | Acc **97%** R²=0.911 | Conf **88**/100 | GARCH <mark>LOW</mark> | DXY -0.54 | MC: FVG↑67%
+   > 📊 **Dự báo [M5]**: ↑ \`4372.31\` | Acc **91%** R²=0.835 | Conf **79**/100 | GARCH <mark>NORMAL</mark> | MC: SSL↓78% FVG↑83%
    \`\`\`
    - Thống kê mô hình (R², Accuracy, Confluence, GARCH, DXY, Monte Carlo) **CHỈ xuất hiện ở đây**, NO lặp lại trong bullets kỹ thuật.
    - Cố định 1 dòng/khung: Hướng + Target + Acc + R² + Conf + GARCH + MC key probs (tối đa 2 xác suất MC chính).
@@ -101,5 +101,5 @@ Bảng sự kiện đủ 6 cột độc lập — Forecast và Previous là 2 c�
 ### Quy tắc cô đọng (Desk Trader Rules)
 - **Nói ít hiểu nhiều**: Loại bỏ 100% từ thừa, câu dông dài, lặp giải thích.
 - Mỗi số liệu chỉ nêu **1 lần** ở section phù hợp nhất — NO nhắc lại ở cả Quick Verdict lẫn thân bài.
-- Mốc giá quan trọng (entry, SL, TP, S/R, FVG/OB) phải **in đậm** kèm TF \`[H1]\`/\`[M15]\`/\`[M5]\`.
+- Mốc giá quan trọng (entry, SL, TP, S/R, FVG/OB) phải **in đậm** kèm TF \`[H1]\`/\`[M15]\`/\`[M5]\` hoặc bọc trong \`<kbd>\`.
 - Emoji heading nhất quán: 🌐 H1/Bối cảnh, 🎯 M15/Setup, ⚡ M5/Entry, 📰 News, 🕐 Session, 📊 Data/Forecast Callout, ⚖️ Risk.`;
