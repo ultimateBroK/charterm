@@ -184,7 +184,6 @@ export async function POST(req: Request) {
         : thinking !== false;
 
   // For legacy DeepSeek-only mode (no client provider set)
-  const isLegacyDeepSeek = !clientProvider && !process.env.DEEPSEEK_API_KEY;
   if (provider === "deepseek" && !apiKey && allowServerKeys && !process.env.DEEPSEEK_API_KEY) {
     return Response.json(
       {
