@@ -202,6 +202,22 @@ describe("evaluateTradeOutcome — entry derivation", () => {
     assert.equal(out.stopLoss, 1985); // 2000 - 15
     assert.equal(out.takeProfit, 2030); // 2000 + 30
   });
+
+  it("applies percent-based default SL/TP for crypto (no 0.003 blanket)", () => {
+    const out = evaluateTradeOutcome(
+      {
+        symbol: "BTCUSD",
+        signal: "buy",
+        createdAt: CREATED,
+        priceAtSignal: 97000,
+        entryPrice: 97000,
+        entryMode: "market",
+      },
+      [bar({ timestamp: T - 10 * 60_000 })],
+    );
+    assert.equal(out.stopLoss, 96515); // 97000 * 0.995
+    assert.equal(out.takeProfit, 97970); // 97000 * 1.01
+  });
 });
 
 describe("evaluateTradeOutcome — resolution", () => {

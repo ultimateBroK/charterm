@@ -60,6 +60,27 @@ async function fetchBarsForSymbol(symbol: string, timeframe: string) {
   }
 }
 
+/**
+ * Sensible per-asset default SL/TP distances when a record is missing levels.
+ * Percent-based for 1-unit contracts (crypto/indices), fixed distances for
+ * XAU/XAG and standard forex. Never a single 0.003 blanket value — that was
+ * nonsense for BTC/USD (TP ~0.006 away) and XAU alike.
+ */
+export function defaultSlTpForSymbol(
+  symbol: string,
+  price: number,
+): { sl: number; tp: number } {
+  const sym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
+  if (sym.includes("JPY")) return { sl: 0.3, tp: 0.6 }; // ~30/60 pips
+  if (sym.includes("XAU") || sym.includes("GOLD")) return { sl: 15, tp: 30 };
+  if (sym.includes("XAG") || sym.includes("SILVER")) return { sl: 0.5, tp: 1 };
+  if (getContractSize(sym) === 1) {
+    // Crypto / indices: proportional to price (~0.5% SL / 1% TP)
+    return { sl: price * 0.005, tp: price * 0.01 };
+  }
+  return { sl: 0.003, tp: 0.006 }; // standard forex ~30/60 pips
+}
+
 export type EvaluatedTradeOutcome = {
   status: "win" | "loss" | "filled" | "pending" | "invalidated";
   isTriggered: boolean;
@@ -127,12 +148,12 @@ export function evaluateTradeOutcome(
   }
 
   if (!stopLoss || !takeProfit) {
-    const defaultDist = record.symbol.includes("JPY") ? 0.3 : record.symbol.includes("XAU") ? 15.0 : 0.003;
+    const { sl, tp } = defaultSlTpForSymbol(record.symbol, entryPrice);
     if (!stopLoss) {
-      stopLoss = record.signal === "buy" ? entryPrice - defaultDist : entryPrice + defaultDist;
+      stopLoss = record.signal === "buy" ? entryPrice - sl : entryPrice + sl;
     }
     if (!takeProfit) {
-      takeProfit = record.signal === "buy" ? entryPrice + defaultDist * 2 : entryPrice - defaultDist * 2;
+      takeProfit = record.signal === "buy" ? entryPrice + tp : entryPrice - tp;
     }
   }
 
