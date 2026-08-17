@@ -1467,7 +1467,7 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
       system,
       prompt: `Build a trader-style signal from this desk snapshot. Link layers; respect dataInventory.missing; use preScore as scaffold then apply playbook overrides.\n\n${JSON.stringify(ctx, null, 2)}`,
       providerOptions: getDeepSeekProviderOptions(false),
-      temperature: 0.1,
+      temperature: 0,
     });
 
     // Stance & Confidence alignment: ensure LLM output stance and confidence reflect deterministic preScore math,
