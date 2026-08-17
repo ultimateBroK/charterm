@@ -14,6 +14,14 @@ export type BacktestStatus =
 
 export type EntryExecutionMode = "touch" | "midpoint" | "market";
 
+/** Compact confluence snapshot for calibration (no localized detail text). */
+export type SignalFactorSnapshot = {
+  id: string;
+  side: "bull" | "bear" | "neutral";
+  weight: number;
+  family: string;
+};
+
 export type BacktestRecord = {
   id: string;
   createdAt: string; // ISO string
@@ -46,6 +54,10 @@ export type BacktestRecord = {
   reasons?: string[];
   risks?: string[];
   notes?: string;
+  /** 0–100 deterministic confluence score at signal time (calibration data) */
+  score?: number;
+  /** Factor snapshot at signal time — powers factor/family win-rate attribution */
+  factors?: SignalFactorSnapshot[];
 };
 
 /**
@@ -127,6 +139,9 @@ export type BacktestStats = {
 
 const STORAGE_KEY = "desk_backtest_records_v1";
 const SETTINGS_KEY = "desk_backtest_settings_v1";
+
+/** Shared with the server-side MT5 drift matcher (lib/desk/mt5-drift.ts). */
+export const BACKTEST_STORAGE_KEY = STORAGE_KEY;
 
 export type BacktestSettings = {
   initialBalance: number; // Default 10000

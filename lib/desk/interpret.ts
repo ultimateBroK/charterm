@@ -272,7 +272,13 @@ export type InterpretSignalResult = z.infer<typeof InterpretSignalSchema> & {
       alignedBear: number;
       nets: Record<string, number>;
     };
-    factors: Array<{ id: string; side: "bull" | "bear" | "neutral"; weight: number; detail: string }>;
+    factors: Array<{
+      id: string;
+      side: "bull" | "bear" | "neutral";
+      weight: number;
+      detail: string;
+      family: string;
+    }>;
     available: string[];
     missing: string[];
   };

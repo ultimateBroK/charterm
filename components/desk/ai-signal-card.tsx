@@ -493,6 +493,14 @@ export function AiSignalCard({
       status: "pending",
       reasons: result.reasons,
       risks: result.risks,
+      // Calibration snapshot: deterministic score + factor attribution data
+      score: result.preScore?.score,
+      factors: result.preScore?.factors?.map((f) => ({
+        id: f.id,
+        side: f.side,
+        weight: f.weight,
+        family: f.family,
+      })),
     });
 
     setSavedRecordId(rec.id);
