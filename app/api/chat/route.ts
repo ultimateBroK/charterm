@@ -229,7 +229,7 @@ export async function POST(req: Request) {
 
 
   // ── MinerU Image Parsing & Message Normalization for DeepSeek / LM Studio / text-only models ──
-  const isTextOnlyProvider = provider === "deepseek" || provider === "qwen" || provider === "lmstudio";
+  const isTextOnlyProvider = provider === "deepseek" || provider === "lmstudio";
 
   // Find the LAST user message index — only this one is the current turn.
   // All earlier messages in history do NOT need re-OCR (the OCR result was never
@@ -344,9 +344,6 @@ export async function POST(req: Request) {
     let serverKey = "";
     if (allowServerKeys && envVarName) {
       serverKey = process.env[envVarName] || "";
-      if (!serverKey && provider === "qwen") {
-        serverKey = process.env.ALIYUN_API_KEY || "";
-      }
     }
     // LM Studio runs locally and typically does not require an API key
     if (provider === "lmstudio" && !apiKey && !serverKey) {

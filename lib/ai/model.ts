@@ -18,6 +18,11 @@ export function getModel(
   apiKey: string,
 ): LanguageModel {
   const key = apiKey || "";
+  const provider = getProvider(providerId);
+  const targetModelId =
+    modelId?.trim() ||
+    provider?.defaultModel ||
+    (providerId === "deepseek" ? DEEPSEEK_MODEL : "deepseek-v4-flash");
 
   switch (providerId) {
     case "deepseek": {
@@ -25,62 +30,14 @@ export function getModel(
         apiKey: key || process.env.DEEPSEEK_API_KEY || "",
         baseURL: process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com",
       });
-      return ds(modelId || "deepseek-chat");
+      return ds(targetModelId);
     }
-
-    case "openai":
-      return createOpenAI({
-        apiKey: key || process.env.OPENAI_API_KEY || "",
-      })(modelId || "gpt-4o");
-
-    // All other providers use OpenAI-compatible client
-    case "anthropic":
-      return createOpenAI({
-        apiKey: key || process.env.ANTHROPIC_API_KEY || "",
-        baseURL: "https://api.anthropic.com/v1",
-      })(modelId || "claude-sonnet-4-20250514");
-
-    case "google":
-      return createOpenAI({
-        apiKey: key || process.env.GEMINI_API_KEY || "",
-        baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
-      })(modelId || "gemini-3.6-flash");
-
-    case "xai":
-      return createOpenAI({
-        apiKey: key || process.env.XAI_API_KEY || "",
-        baseURL: "https://api.x.ai/v1",
-      })(modelId || "grok-3");
-
-    case "moonshot":
-      return createOpenAI({
-        apiKey: key || process.env.MOONSHOT_API_KEY || "",
-        baseURL: "https://api.moonshot.cn/v1",
-      })(modelId || "kimi-k3");
-
-    case "zhipu":
-      return createOpenAI({
-        apiKey: key || process.env.ZHIPU_API_KEY || "",
-        baseURL: "https://open.bigmodel.cn/api/paas/v4",
-      })(modelId || "glm-5.2");
-
-    case "minimax":
-      return createOpenAI({
-        apiKey: key || process.env.MINIMAX_API_KEY || "",
-        baseURL: "https://api.minimax.chat/v1",
-      })(modelId || "MiniMax-M3");
-
-    case "qwen":
-      return createOpenAI({
-        apiKey: key || process.env.QWEN_API_KEY || process.env.ALIYUN_API_KEY || "",
-        baseURL: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
-      })(modelId || "qwen3.8-max");
 
     case "lmstudio":
       return createOpenAI({
         apiKey: key || process.env.LMSTUDIO_API_KEY || "lm-studio",
         baseURL: process.env.LMSTUDIO_BASE_URL || "http://localhost:1234/v1",
-      })(modelId || "local-model");
+      })(targetModelId || "local-model");
 
     default:
       throw new Error(`Unknown provider: ${providerId}`);

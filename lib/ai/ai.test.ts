@@ -42,14 +42,6 @@ import {
 describe("getModel", () => {
   const cases: Array<[ProviderId, string]> = [
     ["deepseek", "deepseek-chat"],
-    ["openai", "gpt-4o"],
-    ["anthropic", "claude-sonnet-4-20250514"],
-    ["google", "gemini-3.6-flash"],
-    ["xai", "grok-3"],
-    ["moonshot", "kimi-k3"],
-    ["zhipu", "glm-5.2"],
-    ["minimax", "MiniMax-M3"],
-    ["qwen", "qwen3.8-max"],
     ["lmstudio", "local-model"],
   ];
 
@@ -127,10 +119,6 @@ describe("getProviderOptions", () => {
   it("returns undefined for DeepSeek when thinking is disabled", () => {
     assert.equal(getProviderOptions("deepseek", false), undefined);
   });
-
-  it("returns undefined for a reasoning provider without @ai-sdk thinking (openai)", () => {
-    assert.equal(getProviderOptions("openai", true), undefined);
-  });
 });
 
 // ── providers.ts ─────────────────────────────────────────────────
@@ -138,7 +126,7 @@ describe("getProviderOptions", () => {
 describe("provider registry", () => {
   it("exposes all provider ids consistently", () => {
     assert.deepEqual(new Set(PROVIDER_IDS), new Set(Object.keys(PROVIDERS)));
-    assert.equal(PROVIDER_IDS.length, 10);
+    assert.equal(PROVIDER_IDS.length, 2);
   });
 
   it("looks up a provider by id", () => {
@@ -162,11 +150,6 @@ describe("fetchProviderModels", () => {
     assert.deepEqual(models, PROVIDERS.deepseek.models);
   });
 
-  it("returns the curated list when no api key is provided for cloud provider", async () => {
-    const models = await fetchProviderModels("openai", "");
-    assert.deepEqual(models, PROVIDERS.openai.models);
-  });
-
   it("fetches models without api key for lmstudio local provider", async () => {
     globalThis.fetch = (async () =>
       new Response(
@@ -187,20 +170,20 @@ describe("fetchProviderModels", () => {
       new Response(
         JSON.stringify({
           data: [
-            { id: "gpt-neo" },
+            { id: "my-custom-model" },
             { id: "text-embedding-3-large" },
             { id: "whisper-1" },
             { id: "dall-e-3" },
-            { id: "gpt-turbo" },
+            { id: "local-qwen-7b" },
           ],
         }),
         { status: 200 },
       )) as typeof fetch;
 
-    const models = await fetchProviderModels("openai", "key");
+    const models = await fetchProviderModels("lmstudio", "");
     const ids = models.map((m) => m.id);
-    assert.ok(ids.includes("gpt-neo"));
-    assert.ok(ids.includes("gpt-turbo"));
+    assert.ok(ids.includes("my-custom-model"));
+    assert.ok(ids.includes("local-qwen-7b"));
     assert.ok(!ids.some((id) => id.includes("embedding")));
     assert.ok(!ids.includes("whisper-1"));
   });
@@ -208,15 +191,15 @@ describe("fetchProviderModels", () => {
   it("falls back to curated list when the response is not ok", async () => {
     globalThis.fetch = (async () =>
       new Response("", { status: 500 })) as typeof fetch;
-    const models = await fetchProviderModels("openai", "key");
-    assert.deepEqual(models, PROVIDERS.openai.models);
+    const models = await fetchProviderModels("lmstudio", "");
+    assert.deepEqual(models, PROVIDERS.lmstudio.models);
   });
 
   it("falls back to curated list when data.data is not an array", async () => {
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ data: null }), { status: 200 })) as typeof fetch;
-    const models = await fetchProviderModels("openai", "key");
-    assert.deepEqual(models, PROVIDERS.openai.models);
+    const models = await fetchProviderModels("lmstudio", "");
+    assert.deepEqual(models, PROVIDERS.lmstudio.models);
   });
 
   it("falls back to curated list when all models are filtered out", async () => {
@@ -225,16 +208,16 @@ describe("fetchProviderModels", () => {
         JSON.stringify({ data: [{ id: "text-embedding-3" }, { id: "whisper-1" }] }),
         { status: 200 },
       )) as typeof fetch;
-    const models = await fetchProviderModels("openai", "key");
-    assert.deepEqual(models, PROVIDERS.openai.models);
+    const models = await fetchProviderModels("lmstudio", "");
+    assert.deepEqual(models, PROVIDERS.lmstudio.models);
   });
 
   it("falls back to curated list when fetch throws", async () => {
     globalThis.fetch = (async () => {
       throw new Error("network down");
     }) as typeof fetch;
-    const models = await fetchProviderModels("openai", "key");
-    assert.deepEqual(models, PROVIDERS.openai.models);
+    const models = await fetchProviderModels("lmstudio", "");
+    assert.deepEqual(models, PROVIDERS.lmstudio.models);
   });
 });
 

@@ -77,19 +77,19 @@ test("loadLabSettings merges a stored partial payload", () => {
       thinking: false,
       locale: "en",
       dataSource: "gate",
-      provider: "openai",
-      modelId: "gpt-4o",
+      provider: "lmstudio",
+      modelId: "my-local-llama",
     }),
   );
-  ls.setItem("chat-lab:api-keys", JSON.stringify({ openai: "sk-test" }));
+  ls.setItem("chat-lab:api-keys", JSON.stringify({ lmstudio: "sk-test" }));
 
   const s = loadLabSettings();
   assert.equal(s.thinking, false);
   assert.equal(s.locale, "en");
   assert.equal(s.dataSource, "gate");
-  assert.equal(s.provider, "openai");
-  assert.equal(s.modelId, "gpt-4o");
-  assert.deepEqual(s.apiKeys, { openai: "sk-test" });
+  assert.equal(s.provider, "lmstudio");
+  assert.equal(s.modelId, "my-local-llama");
+  assert.deepEqual(s.apiKeys, { lmstudio: "sk-test" });
 });
 
 test("loadLabSettings ignores malformed JSON", () => {
@@ -108,7 +108,7 @@ test("loadLabSettings resets modelId if it does not belong to selected preset pr
   );
   const s = loadLabSettings();
   assert.equal(s.provider, "deepseek");
-  assert.equal(s.modelId, "deepseek-v4-pro");
+  assert.equal(s.modelId, "deepseek-v4-flash");
 });
 
 test("saveLabSettings persists settings and separates api keys", () => {
@@ -116,17 +116,17 @@ test("saveLabSettings persists settings and separates api keys", () => {
     thinking: false,
     locale: "en",
     dataSource: "gate",
-    provider: "anthropic",
-    modelId: "claude-sonnet-5-20250630",
-    apiKeys: { anthropic: "sk-a" },
+    provider: "deepseek",
+    modelId: "deepseek-v4-pro",
+    apiKeys: { deepseek: "sk-ds" },
   };
   saveLabSettings(settings);
 
   const stored = JSON.parse(ls.getItem(LAB_SETTINGS_KEY)!);
   // api keys are stored separately, not in the main blob
   assert.equal(stored.apiKeys, undefined);
-  assert.equal(stored.provider, "anthropic");
-  assert.deepEqual(JSON.parse(ls.getItem("chat-lab:api-keys")!), { anthropic: "sk-a" });
+  assert.equal(stored.provider, "deepseek");
+  assert.deepEqual(JSON.parse(ls.getItem("chat-lab:api-keys")!), { deepseek: "sk-ds" });
   // locale is persisted for first-paint detection
   assert.equal(ls.getItem("chat-lab:locale"), "en");
 });
@@ -136,9 +136,9 @@ test("save then load round-trips the settings", () => {
     thinking: true,
     locale: "vi",
     dataSource: "gate",
-    provider: "google",
-    modelId: "gemini-3.6-flash",
-    apiKeys: { google: "g-key" },
+    provider: "lmstudio",
+    modelId: "my-local-llama",
+    apiKeys: { lmstudio: "local-key" },
   };
   saveLabSettings(settings);
   assert.deepEqual(loadLabSettings(), settings);
