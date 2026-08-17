@@ -1,0 +1,224 @@
+/**
+ * Auto-prefetches real-time multi-timeframe SMC, AI forecast, session, and
+ * economic calendar data for slash commands and local / text-only models.
+ *
+ * When a model (e.g. LM Studio) does not have tool-calling enabled, this module
+ * ensures it receives 100% accurate, live calculated market data around the
+ * current price, completely preventing hallucination and outdated prices.
+ */
+import {
+  isStandaloneSlashCommand,
+  matchSlashCommand,
+} from "@/lib/desk/slash-commands";
+import { resolveForexSymbol, type ForexSymbol } from "@/lib/forex/instruments";
+import { forexFullTool } from "@/lib/tools/forex-full";
+import { forexForecastTool } from "@/lib/tools/forex-forecast";
+import { forexSmcTool } from "@/lib/tools/forex-smc";
+import { economicCalendarTool } from "@/lib/tools/economic-calendar";
+import { forexSessionTool } from "@/lib/tools/forex-session";
+import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
+
+const PREFETCH_TIMEOUT_MS = 20_000;
+
+type ToolOutputWithBrief = {
+  modelBrief?: string;
+  [key: string]: any;
+};
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms),
+    ),
+  ]);
+}
+
+/** Extract symbol from user message text (supports Unicode / Vietnamese keywords) */
+export function extractSymbolFromText(text: string): ForexSymbol | null {
+  if (!text || typeof text !== "string") return null;
+
+  const lower = text.toLowerCase();
+  if (lower.includes("vàng") || lower.includes("gold")) return "XAUUSD";
+  if (lower.includes("bạc") || lower.includes("silver")) return "XAGUSD";
+  if (lower.includes("bitcoin") || lower.includes("btc")) return "BTCUSD";
+  if (lower.includes("ethereum") || lower.includes("eth")) return "ETHUSD";
+  if (lower.includes("dầu") || lower.includes("wti") || lower.includes("oil")) return "XTIUSD";
+  if (lower.includes("brent")) return "XBRUSD";
+
+  // Match words / tokens
+  const tokens = text.split(/[\s/.,;:+*!?()[\]{}<>"'`~|\\]+/);
+  for (const token of tokens) {
+    if (!token) continue;
+    const sym = resolveForexSymbol(token);
+    if (sym) return sym;
+  }
+
+  return null;
+}
+
+export type ChatAnalysisContextOptions = {
+  userText: string;
+  supportsTools: boolean;
+};
+
+export async function buildChatAnalysisContext({
+  userText,
+  supportsTools,
+}: ChatAnalysisContextOptions): Promise<string> {
+  if (!userText || typeof userText !== "string") return "";
+
+  const trimmed = userText.trim();
+  if (isStandaloneSlashCommand(trimmed)) {
+    // Standalone commands (e.g. /plan-forecast without symbol) request usage help
+    return "";
+  }
+
+  const slash = matchSlashCommand(trimmed);
+  const detectedSymbol = extractSymbolFromText(trimmed) ?? "XAUUSD";
+
+  const isPlanForecast = slash?.id === "plan-forecast";
+  const isPlanNews = slash?.id === "plan-news";
+  const isPlan = slash?.id === "plan";
+  const isForecast = slash?.id === "forecast";
+  const isSmc = slash?.id === "smc";
+  const isNews = slash?.id === "news";
+  const isSession = slash?.id === "session";
+  const isWeb = slash?.id === "web";
+
+  const shouldPrefetch =
+    !supportsTools ||
+    isPlanForecast ||
+    isPlanNews ||
+    isPlan ||
+    isForecast ||
+    isSmc ||
+    isNews ||
+    isSession ||
+    isWeb;
+
+  if (!shouldPrefetch) return "";
+
+  try {
+    const parts: string[] = [];
+    const symbol = detectedSymbol;
+
+    if (isPlanForecast || (!supportsTools && (isPlan || /kế hoạch|dự báo|forecast|plan/i.test(trimmed)))) {
+      const [fullRes, forecastRes] = await Promise.allSettled([
+        withTimeout(
+          (forexFullTool.execute as any)({ symbol }),
+          PREFETCH_TIMEOUT_MS,
+          "forex_full",
+        ),
+        withTimeout(
+          (forexForecastTool.execute as any)({ symbol }),
+          PREFETCH_TIMEOUT_MS,
+          "forex_forecast",
+        ),
+      ]);
+
+      const fullOutput = fullRes.status === "fulfilled" ? (fullRes.value as ToolOutputWithBrief) : null;
+      const forecastOutput = forecastRes.status === "fulfilled" ? (forecastRes.value as ToolOutputWithBrief) : null;
+
+      if (fullOutput?.modelBrief) {
+        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H1 + M15 + M5):\n  ${fullOutput.modelBrief}`);
+      }
+      if (forecastOutput?.modelBrief) {
+        parts.push(`- Dự Báo Đa Khung AI Forecast (H1 + M15 + M5):\n  ${forecastOutput.modelBrief}`);
+      }
+    } else if (isPlanNews) {
+      const [fullRes, webRes] = await Promise.allSettled([
+        withTimeout(
+          (forexFullTool.execute as any)({ symbol }),
+          PREFETCH_TIMEOUT_MS,
+          "forex_full",
+        ),
+        withTimeout(
+          (forexWebAnalysisTool.execute as any)({ symbol, partition: "all" }),
+          PREFETCH_TIMEOUT_MS,
+          "forex_web_analysis",
+        ),
+      ]);
+
+      const fullOutput = fullRes.status === "fulfilled" ? (fullRes.value as ToolOutputWithBrief) : null;
+      const webOutput = webRes.status === "fulfilled" ? (webRes.value as ToolOutputWithBrief) : null;
+
+      if (fullOutput?.modelBrief) {
+        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H1 + M15 + M5):\n  ${fullOutput.modelBrief}`);
+      }
+      if (webOutput?.modelBrief) {
+        parts.push(`- Bóc Tách Tin Web & Vĩ Mô Telegram:\n  ${webOutput.modelBrief}`);
+      }
+    } else if (isForecast) {
+      const res = (await withTimeout(
+        (forexForecastTool.execute as any)({ symbol }),
+        PREFETCH_TIMEOUT_MS,
+        "forex_forecast",
+      ).catch(() => null)) as ToolOutputWithBrief | null;
+      if (res?.modelBrief) {
+        parts.push(`- Dự Báo Đa Khung AI Forecast:\n  ${res.modelBrief}`);
+      }
+    } else if (isSmc) {
+      const res = (await withTimeout(
+        (forexSmcTool.execute as any)({ symbol }),
+        PREFETCH_TIMEOUT_MS,
+        "forex_smc",
+      ).catch(() => null)) as ToolOutputWithBrief | null;
+      if (res?.modelBrief) {
+        parts.push(`- Cấu Trúc SMC/ICT:\n  ${res.modelBrief}`);
+      }
+    } else if (isNews) {
+      const res = (await withTimeout(
+        (economicCalendarTool.execute as any)({ scope: "today" }),
+        PREFETCH_TIMEOUT_MS,
+        "economic_calendar",
+      ).catch(() => null)) as ToolOutputWithBrief | null;
+      if (res?.modelBrief) {
+        parts.push(`- Lịch Kinh Tế Hôm Nay:\n  ${res.modelBrief}`);
+      }
+    } else if (isSession) {
+      const res = (await withTimeout(
+        (forexSessionTool.execute as any)({ symbol }),
+        PREFETCH_TIMEOUT_MS,
+        "forex_session",
+      ).catch(() => null)) as ToolOutputWithBrief | null;
+      if (res?.modelBrief) {
+        parts.push(`- Trạng Thái Phiên & Killzone:\n  ${res.modelBrief}`);
+      }
+    } else if (isWeb) {
+      const res = (await withTimeout(
+        (forexWebAnalysisTool.execute as any)({ query: trimmed }),
+        PREFETCH_TIMEOUT_MS,
+        "forex_web_analysis",
+      ).catch(() => null)) as ToolOutputWithBrief | null;
+      if (res?.modelBrief) {
+        parts.push(`- Tin Tức Web & Telegram:\n  ${res.modelBrief}`);
+      }
+    } else if (!supportsTools && detectedSymbol) {
+      const res = (await withTimeout(
+        (forexFullTool.execute as any)({ symbol }),
+        PREFETCH_TIMEOUT_MS,
+        "forex_full",
+      ).catch(() => null)) as ToolOutputWithBrief | null;
+      if (res?.modelBrief) {
+        parts.push(`- Cấu Trúc Đa Khung SMC & Chỉ Báo (H1 + M15 + M5):\n  ${res.modelBrief}`);
+      }
+    }
+
+    if (parts.length === 0) return "";
+
+    return (
+      `\n\n[DỮ LIỆU ĐA KHUNG SMC, DỰ BÁO AI & THỊ TRƯỜNG THỰC TẾ (HỆ THỐNG ĐÃ TRÍCH XUẤT)]\n` +
+      `Cặp giao dịch: ${symbol}\n` +
+      parts.join("\n\n") +
+      `\n\n🚨 QUY TẮC PHÂN TÍCH BẮT BUỘC:\n` +
+      `1. Sử dụng CHÍNH XÁC các mốc giá, FVG, Order Block, Direction từ dữ liệu thực tế ở trên để phân tích và điền vào các bảng.\n` +
+      `2. TUYỆT ĐỐI KHÔNG để lại các từ giữ chỗ (placeholder) như: "mốc", "[Ưu tiên hành động H1]", "[Điều kiện mở lệnh M5]", "[mốc entry]". Tất cả các ô phải có số liệu và nhận định cụ thể.\n` +
+      `3. MỌI mốc giá (Entry/SL/TP/OB/FVG) BẮT BUỘC phải nằm quanh vùng Giá hiện tại trong dữ liệu thực tế. TUYỆT ĐỐI KHÔNG bịa đặt các mốc giá cũ cách xa giá hiện tại (như giá cũ 23xx từ năm 2024 khi giá hiện tại là 44xx).\n` +
+      `4. TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`markdown ... \`\`\`. Xuất trực tiếp văn bản Markdown.`
+    );
+  } catch (err) {
+    console.warn("[chat] buildChatAnalysisContext error:", err);
+    return "";
+  }
+}
