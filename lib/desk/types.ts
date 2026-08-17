@@ -164,6 +164,22 @@ export type DeskSeriesIndicators = {
       hasBearish: boolean;
       activeSummary: string;
     };
+    vwap?: {
+      anchorType: "session" | "daily" | "full";
+      vwap: number | null;
+      upper1: number | null;
+      lower1: number | null;
+      upper2: number | null;
+      lower2: number | null;
+      bias: "bullish" | "bearish" | "neutral" | "insufficient";
+      position:
+        | "above_upper2"
+        | "above_upper1"
+        | "inside_bands"
+        | "below_lower1"
+        | "below_lower2"
+        | "insufficient";
+    };
     /** Parallel to candle.data */
     overlay: DeskClassicOverlayPoint[];
   };

@@ -9,6 +9,10 @@ import {
   analyzePriceAction,
   type PriceActionAnalysis,
 } from "@/lib/forex/price-action";
+import {
+  computeGarchVolatility,
+  computeKalmanFilter,
+} from "@/lib/forex/indicators";
 import { evaluateShortTermTrend } from "@/lib/signals/short-term";
 import type { Locale } from "@/lib/i18n/locale";
 
@@ -652,6 +656,81 @@ export function scoreMarketConfluence(input: InterpretInput): {
     }
   } else missing.push("BB");
 
+  // --- Divergence (RSI/MACD) — computed by the classic pack but never scored ---
+  const div = c?.divergence;
+  if (div && div.items.length > 0) {
+    const bullItems = div.items.filter((i) =>
+      i.type.startsWith("bullish"),
+    );
+    const bearItems = div.items.filter((i) =>
+      i.type.startsWith("bearish"),
+    );
+    const regBull = bullItems.some((i) => i.type === "bullish_regular");
+    const regBear = bearItems.some((i) => i.type === "bearish_regular");
+    const hasStrong = (list: typeof div.items) =>
+      list.some((i) => i.strength === "strong");
+    const summary = div.activeSummary.slice(0, 90);
+    if (bullItems.length > bearItems.length) {
+      push({
+        id: "Divergence",
+        side: "bull",
+        weight: regBull ? (hasStrong(bullItems) ? 1.2 : 0.9) : 0.6,
+        detail: isVi
+          ? `${bullItems.length} phân kỳ tăng (${summary}) — xác nhận đảo chiều/tiếp diễn`
+          : `${bullItems.length} bullish divergences (${summary}) — reversal/continuation confirmation`,
+      });
+    } else if (bearItems.length > bullItems.length) {
+      push({
+        id: "Divergence",
+        side: "bear",
+        weight: regBear ? (hasStrong(bearItems) ? 1.2 : 0.9) : 0.6,
+        detail: isVi
+          ? `${bearItems.length} phân kỳ giảm (${summary}) — xác nhận đảo chiều/tiếp diễn`
+          : `${bearItems.length} bearish divergences (${summary}) — reversal/continuation confirmation`,
+      });
+    } else {
+      push({
+        id: "Divergence",
+        side: "neutral",
+        weight: 0.4,
+        detail: isVi
+          ? `Phân kỳ hai chiều đan xen (${summary})`
+          : `Mixed-direction divergences (${summary})`,
+      });
+    }
+  }
+
+  // --- VWAP — momentum/location anchor (only surfaced by short-term evaluator) ---
+  const vw = c?.vwap;
+  if (vw && vw.bias !== "insufficient") {
+    if (vw.bias === "bullish") {
+      push({
+        id: "VWAP",
+        side: "bull",
+        weight: 0.7,
+        detail: isVi
+          ? `Giá trên VWAP — momentum nghiêng mua`
+          : `Price above VWAP — bullish momentum`,
+      });
+    } else if (vw.bias === "bearish") {
+      push({
+        id: "VWAP",
+        side: "bear",
+        weight: 0.7,
+        detail: isVi
+          ? `Giá dưới VWAP — momentum nghiêng bán`
+          : `Price below VWAP — bearish momentum`,
+      });
+    } else {
+      push({
+        id: "VWAP",
+        side: "neutral",
+        weight: 0.3,
+        detail: isVi ? "Giá quanh VWAP" : "Price at VWAP",
+      });
+    }
+  }
+
   // --- Pivot / S/R location ---
   if (ind.pivot) {
     const p = ind.pivot.pivot;
@@ -873,11 +952,72 @@ export function scoreMarketConfluence(input: InterpretInput): {
     }
   } else missing.push("MTF");
 
-  // --- Regime gate (ADX) & orthogonal family nets ---
+  // --- Kalman filtered trend (zero-lag smoothing of the close series) ---
+  if (input.bars && input.bars.length >= 20) {
+    const kal = computeKalmanFilter(input.bars.map((b) => b.close));
+    const slope = kal.currentSlope.toExponential(1);
+    if (kal.direction === "up") {
+      push({
+        id: "Kalman",
+        side: "bull",
+        weight: 0.7,
+        detail: isVi
+          ? `Kalman lọc xu hướng TĂNG (slope ${slope})`
+          : `Kalman trend UP (slope ${slope})`,
+      });
+    } else if (kal.direction === "down") {
+      push({
+        id: "Kalman",
+        side: "bear",
+        weight: 0.7,
+        detail: isVi
+          ? `Kalman lọc xu hướng GIẢM (slope ${slope})`
+          : `Kalman trend DOWN (slope ${slope})`,
+      });
+    } else {
+      push({
+        id: "Kalman",
+        side: "neutral",
+        weight: 0.4,
+        detail: isVi
+          ? "Kalman phẳng — chưa có đà rõ"
+          : "Kalman flat — no clear momentum",
+      });
+    }
+  }
+
+  // --- Volatility regime (GARCH(1,1)) — computed from the same close series ---
+  const garch =
+    input.bars && input.bars.length >= 30
+      ? computeGarchVolatility(input.bars.map((b) => b.close))
+      : null;
+  if (garch) {
+    if (garch.regime === "low") {
+      push({
+        id: "GARCH",
+        side: "neutral",
+        weight: 1,
+        detail: isVi
+          ? `GARCH vol thấp (ratio ${garch.volatilityRatio.toFixed(2)}) — nén biên độ, chờ breakout`
+          : `GARCH low vol (ratio ${garch.volatilityRatio.toFixed(2)}) — squeeze, wait for breakout`,
+      });
+    } else if (garch.regime === "high") {
+      push({
+        id: "GARCH",
+        side: "neutral",
+        weight: 0.6,
+        detail: isVi
+          ? `GARCH vol cao (ratio ${garch.volatilityRatio.toFixed(2)}) — SL rộng hơn / chờ pullback`
+          : `GARCH high vol (ratio ${garch.volatilityRatio.toFixed(2)}) — wider stops / wait for pullback`,
+      });
+    }
+  }
+
+  // --- Regime gate (ADX + GARCH) & orthogonal family nets ---
   const adxStrength = c?.adx?.strength;
   const adxVal = c?.adx?.adx;
   let regime: "trending" | "ranging" | "mixed" = "mixed";
-  if (adxStrength === "weak") regime = "ranging";
+  if (adxStrength === "weak" || garch?.regime === "low") regime = "ranging";
   else if (adxStrength === "strong" || adxStrength === "very_strong") {
     regime = "trending";
   }
@@ -924,8 +1064,8 @@ export function scoreMarketConfluence(input: InterpretInput): {
       side: "neutral",
       weight: 1.2,
       detail: isVi
-        ? `Thị trường sideway (ADX ${adxVal ?? "—"} yếu) — ưu tiên chờ breakout hoặc mean-revert tại vùng cực trị`
-        : `Ranging regime (ADX ${adxVal ?? "—"} weak) — prefer waiting or mean-revert at extremes`,
+        ? `Thị trường sideway (ADX ${adxVal ?? "—"} yếu${garch?.regime === "low" ? " / GARCH nén biên độ" : ""}) — ưu tiên chờ breakout hoặc mean-revert tại vùng cực trị`
+        : `Ranging regime (ADX ${adxVal ?? "—"} weak${garch?.regime === "low" ? " / GARCH squeeze" : ""}) — prefer waiting or mean-revert at extremes`,
     });
   }
 
@@ -1114,6 +1254,21 @@ function compactContext(input: InterpretInput, pre: ReturnType<typeof scoreMarke
               bandwidth: c.bollinger.bandwidth,
               position: c.bollinger.position,
             },
+            vwap: c.vwap
+              ? {
+                  vwap: c.vwap.vwap != null ? f(c.vwap.vwap) : null,
+                  bias: c.vwap.bias,
+                  position: c.vwap.position,
+                }
+              : null,
+            divergence: c.divergence
+              ? {
+                  activeSummary: c.divergence.activeSummary,
+                  items: c.divergence.items
+                    .slice(0, 4)
+                    .map((d) => `${d.indicator} ${d.type}(${d.strength})`),
+                }
+              : null,
           }
         : null,
       pivot: ind.pivot

@@ -428,3 +428,97 @@ describe("factor families, regime gate & family confidence", () => {
   });
 });
 
+describe("wired confirmation layers (VWAP / Divergence / Kalman / GARCH)", () => {
+  const classicAny = (input: InterpretInput) =>
+    input.indicators.classic as Record<string, unknown>;
+
+  it("scores VWAP bias as a momentum factor", () => {
+    const input = baseInput();
+    classicAny(input).vwap = {
+      anchorType: "daily",
+      vwap: 1.084,
+      upper1: 1.086,
+      lower1: 1.082,
+      upper2: 1.088,
+      lower2: 1.08,
+      bias: "bullish",
+      position: "above_upper1",
+    };
+    const s = scoreMarketConfluence(input);
+    const vwap = s.factors.find((f) => f.id === "VWAP");
+    assert.equal(vwap?.side, "bull");
+    assert.equal(vwap?.family, "momentum");
+  });
+
+  it("scores a fresh strong bullish divergence as confirmation", () => {
+    const input = baseInput();
+    classicAny(input).divergence = {
+      items: [
+        {
+          type: "bullish_regular",
+          indicator: "rsi",
+          barIndex1: 10,
+          barIndex2: 12,
+          price1: 1.08,
+          price2: 1.078,
+          indicator1: 30,
+          indicator2: 38,
+          strength: "strong",
+          description: "",
+        },
+      ],
+      hasBullish: true,
+      hasBearish: false,
+      activeSummary: "RSI bullish_regular",
+    };
+    const s = scoreMarketConfluence(input);
+    const div = s.factors.find((f) => f.id === "Divergence");
+    assert.equal(div?.side, "bull");
+    assert.equal(div?.weight, 1.2);
+  });
+
+  it("adds a Kalman trend factor when bars are long enough", () => {
+    const bars = Array.from({ length: 40 }, (_, i) => ({
+      open: 1.08 + i * 0.0002,
+      high: 1.081 + i * 0.0002,
+      low: 1.079 + i * 0.0002,
+      close: 1.0805 + i * 0.0002,
+    }));
+    const s = scoreMarketConfluence(baseInput({ bars }));
+    const kal = s.factors.find((f) => f.id === "Kalman");
+    assert.ok(kal, "Kalman factor should exist");
+    assert.equal(kal?.family, "trend");
+    assert.equal(kal?.side, "bull");
+  });
+
+  it("flags GARCH low-vol as ranging even with strong ADX", () => {
+    // Big swings early, dead-flat later → current vol far below long-run mean
+    const bars = [
+      ...Array.from({ length: 15 }, (_, i) => ({
+        open: 1.08 + (i % 2) * 0.01,
+        high: 1.09 + (i % 2) * 0.01,
+        low: 1.075 + (i % 2) * 0.01,
+        close: 1.08 + (i % 2) * 0.01,
+      })),
+      ...Array.from({ length: 15 }, () => ({
+        open: 1.08,
+        high: 1.08,
+        low: 1.08,
+        close: 1.08,
+      })),
+    ];
+    const s = scoreMarketConfluence(baseInput({ bars }));
+    assert.ok(s.factors.some((f) => f.id === "GARCH"));
+    assert.equal(s.regime, "ranging"); // GARCH low overrides ADX strong
+    assert.ok(s.factors.some((f) => f.id === "Regime"));
+  });
+
+  it("skips derived layers when bars are too short", () => {
+    const s = scoreMarketConfluence(
+      baseInput({ bars: Array.from({ length: 5 }, () => ({ open: 1.08, high: 1.081, low: 1.079, close: 1.0805 })) }),
+    );
+    assert.ok(!s.factors.some((f) => f.id === "Kalman"));
+    assert.ok(!s.factors.some((f) => f.id === "GARCH"));
+  });
+});
+
