@@ -60,23 +60,23 @@ export function computeNiceYScale(
   maxVal: number,
   targetTicks = 6
 ): { yMin: number; yMax: number; ticks: number[] } {
-  let min = Math.min(0, minVal);
-  let max = Math.max(0, maxVal);
+  let min = Math.min(0, Number.isFinite(minVal) ? minVal : 0);
+  let max = Math.max(0, Number.isFinite(maxVal) ? maxVal : 0);
 
-  if (min === max) {
-    min -= 100;
-    max += 100;
+  if (min === max || !Number.isFinite(min) || !Number.isFinite(max)) {
+    min = Math.min(0, Number.isFinite(min) ? min : 0) - 100;
+    max = Math.max(0, Number.isFinite(max) ? max : 0) + 100;
   }
 
-  const rawRange = max - min;
+  const rawRange = Math.max(1, max - min);
   const pad = rawRange * 0.15;
   const pMin = min - pad;
   const pMax = max + pad;
-  const range = pMax - pMin;
+  const range = Math.max(1, pMax - pMin);
 
-  const rawStep = range / (targetTicks - 1);
-  const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1, rawStep))));
-  const residual = rawStep / mag;
+  const rawStep = Math.max(0.01, range / Math.max(1, targetTicks - 1));
+  const mag = Math.pow(10, Math.floor(Math.log10(Math.max(0.01, rawStep))));
+  const residual = rawStep / (mag || 1);
 
   let niceStep: number;
   if (residual <= 1.5) niceStep = 1 * mag;
@@ -99,6 +99,10 @@ export function computeNiceYScale(
     ticks.push(Math.round(val * 100) / 100);
   }
 
+  if (ticks.length === 0) {
+    ticks.push(tickMax, 0, tickMin);
+  }
+
   return {
     yMin: tickMin,
     yMax: tickMax,
@@ -113,20 +117,24 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   const W = GROWTH_CHART_WIDTH;
   const H = GROWTH_CHART_HEIGHT;
 
-  const rawPoints: CumulativePnlPoint[] = overview.cumulativePnl?.points ?? [];
+  const rawPoints: CumulativePnlPoint[] = overview?.cumulativePnl?.points ?? [];
 
-  // Key Metrics
-  const netPnL = overview.netPnL ?? 0;
-  const winRate = overview.winRatePercent ?? 0;
-  const wins = overview.winsCount ?? 0;
-  const losses = overview.lossesCount ?? 0;
-  const be = overview.beCount ?? 0;
-  const currentEquity = account.equity || account.balance || 0;
-  const currentBalance = account.balance || 0;
+  // Key Metrics with robust finite number guards
+  const netPnL = Number.isFinite(overview?.netPnL) ? overview.netPnL : 0;
+  const winRate = Number.isFinite(overview?.winRatePercent) ? overview.winRatePercent : 0;
+  const wins = Number.isFinite(overview?.winsCount) ? overview.winsCount : 0;
+  const losses = Number.isFinite(overview?.lossesCount) ? overview.lossesCount : 0;
+  const be = Number.isFinite(overview?.beCount) ? overview.beCount : 0;
+  const currentBalance = Number.isFinite(account?.balance) ? account.balance : 0;
+  const currentEquity = Number.isFinite(account?.equity)
+    ? account.equity
+    : currentBalance > 0
+    ? currentBalance
+    : 0;
 
-  const calcBaseBalance = account.initialBalance || (account ? account.balance - netPnL : 0);
-  const baseBalance = calcBaseBalance > 0 ? calcBaseBalance : (account.balance || 10000);
-  const netPnLPercent = overview.netPnLChangePercent !== undefined && overview.netPnLChangePercent !== 0
+  const rawBaseBalance = account?.initialBalance || (account ? currentBalance - netPnL : 0);
+  const baseBalance = Number.isFinite(rawBaseBalance) && rawBaseBalance > 0 ? rawBaseBalance : (currentBalance > 0 ? currentBalance : 10000);
+  const netPnLPercent = overview?.netPnLChangePercent !== undefined && Number.isFinite(overview.netPnLChangePercent) && overview.netPnLChangePercent !== 0
     ? overview.netPnLChangePercent
     : (netPnL / baseBalance) * 100;
 
@@ -144,21 +152,27 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
       });
     }
     rawPoints.forEach((p) => {
-      let formattedLabel = p.date;
+      let formattedLabel = p.date || "";
       if (/^\d{4}-\d{2}-\d{2}$/.test(p.date)) {
         const [, m, d] = p.date.split("-");
         formattedLabel = `${d}/${m}`;
       }
+      const safePnl = Number.isFinite(p.cumulativePnl) ? p.cumulativePnl : 0;
       chartData.push({
-        label: formattedLabel,
-        pnl: p.cumulativePnl,
+        label: formattedLabel || (isVi ? "Lệnh" : "Trade"),
+        pnl: safePnl,
       });
     });
-  } else {
+  }
+
+  // Ensure at least 2 points exist for continuous area/line rendering
+  if (chartData.length === 0) {
     chartData = [
       { label: isVi ? "Bắt đầu" : "Start", pnl: 0 },
       { label: isVi ? "Hiện tại" : "Current", pnl: netPnL },
     ];
+  } else if (chartData.length === 1) {
+    chartData.unshift({ label: isVi ? "Bắt đầu" : "Start", pnl: 0 });
   }
 
   // Calculate Max Drawdown from trade points
@@ -169,12 +183,13 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
     const dd = peakSoFar - d.pnl;
     if (dd > maxDd) maxDd = dd;
   });
-  const maxDrawdown = Math.round(maxDd * 100) / 100;
-  const maxDrawdownPct = (maxDrawdown / baseBalance) * 100;
+  const maxDrawdown = Number.isFinite(maxDd) ? Math.round(maxDd * 100) / 100 : 0;
+  const rawMaxDrawdownPct = (maxDrawdown / baseBalance) * 100;
+  const maxDrawdownPct = Number.isFinite(rawMaxDrawdownPct) ? rawMaxDrawdownPct : 0;
 
   // Compute nice Y-axis scale (with $0 baseline guaranteed)
-  const minPnlData = Math.min(...chartData.map((d) => d.pnl));
-  const maxPnlData = Math.max(...chartData.map((d) => d.pnl));
+  const minPnlData = Math.min(...chartData.map((d) => (Number.isFinite(d.pnl) ? d.pnl : 0)));
+  const maxPnlData = Math.max(...chartData.map((d) => (Number.isFinite(d.pnl) ? d.pnl : 0)));
   const { yMin, yMax, ticks: yTicks } = computeNiceYScale(minPnlData, maxPnlData, 6);
 
   // Chart bounds
@@ -185,14 +200,16 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   const cW = cRight - cLeft;
   const cH = cBottom - cTop;
 
-  // Mapping helpers
+  // Mapping helpers with zero-division protection
   const getX = (index: number) => {
     if (chartData.length <= 1) return cLeft + cW / 2;
     return cLeft + (index / (chartData.length - 1)) * cW;
   };
 
   const getY = (val: number) => {
-    const ratio = (val - yMin) / (yMax - yMin);
+    const ySpan = yMax - yMin;
+    if (ySpan <= 0) return (cBottom + cTop) / 2;
+    const ratio = (val - yMin) / ySpan;
     return cBottom - ratio * cH;
   };
 
