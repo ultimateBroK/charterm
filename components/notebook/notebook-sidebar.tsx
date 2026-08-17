@@ -213,10 +213,20 @@ export const NotebookSidebar: FC<NotebookSidebarProps> = memo(({
         <div className="relative">
           <SearchIcon className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
+            type="search"
+            name="notebook_notes_search"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
+            data-form-type="other"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isVi ? "Tìm kiếm nội dung ghi chú..." : "Search note contents..."}
-            className="glass-inset h-8 rounded-xl pl-8 pr-2 text-xs shadow-inner focus-visible:ring-emerald-500/30"
+            className="glass-inset h-8 rounded-xl pl-8 pr-2 text-xs shadow-inner focus-visible:ring-emerald-500/30 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
           />
         </div>
 

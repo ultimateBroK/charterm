@@ -66,13 +66,23 @@ export const ThreadListSearch = forwardRef<
       />
       <Input
         ref={ref}
-        type="text"
+        type="search"
+        name="chat_threads_search"
+        id="chat-threads-search-input"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        data-lpignore="true"
+        data-1p-ignore="true"
+        data-bwignore="true"
+        data-form-type="other"
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         aria-label={t.chat.searchPlaceholder}
         placeholder={t.chat.searchPlaceholder}
         className={cn(
-          "h-8.5 border-border/30 bg-muted/30 focus-visible:bg-background focus-visible:border-primary/50 text-xs transition-all shadow-2xs rounded-lg ps-8 pe-7",
+          "h-8.5 border-border/30 bg-muted/30 focus-visible:bg-background focus-visible:border-primary/50 text-xs transition-all shadow-2xs rounded-lg ps-8 pe-7 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
           className,
         )}
         {...props}
