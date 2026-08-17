@@ -100,7 +100,7 @@ export async function sendTelegramPhoto(
 
   try {
     const bot = new Bot(botToken);
-    const res = await bot.api.sendPhoto(chatId, new InputFile(photo), {
+    const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
       caption,
       parse_mode: "HTML",
     });
@@ -112,7 +112,7 @@ export async function sendTelegramPhoto(
       const plainCaption = caption
         ? caption.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
         : undefined;
-      const res = await bot.api.sendPhoto(chatId, new InputFile(photo), {
+      const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
         caption: plainCaption,
       });
       return { success: true, messageId: res.message_id };
@@ -268,7 +268,7 @@ export async function editTelegramPhotoMedia(
       messageId,
       {
         type: "photo",
-        media: new InputFile(photo),
+        media: new InputFile(photo, "chart.png"),
         caption,
         parse_mode: "HTML",
       }
@@ -296,7 +296,7 @@ export async function editTelegramPhotoMedia(
         : undefined;
       await bot.api.editMessageMedia(chatId, messageId, {
         type: "photo",
-        media: new InputFile(photo),
+        media: new InputFile(photo, "chart.png"),
         caption: plainCaption,
       });
       return { success: true };

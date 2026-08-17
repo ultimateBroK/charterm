@@ -30,7 +30,7 @@ export async function renderGrowthChartPng(
     language: opts.language || "vi",
   });
 
-  const png = await sharp(Buffer.from(svg), {
+  const png = await sharp(Buffer.from(svg, "utf-8"), {
     density: 288, // 2x density (3200x1800 output)
   })
     .resize(GROWTH_CHART_WIDTH * 2, GROWTH_CHART_HEIGHT * 2, { kernel: "lanczos3" })
