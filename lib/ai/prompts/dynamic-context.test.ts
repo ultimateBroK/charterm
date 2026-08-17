@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildDynamicContext } from "./dynamic-context";
+import { buildDynamicContext, formatSessionNowLine } from "./dynamic-context";
 import { formatLivePriceSnapshot } from "./live-price-snapshot";
+import type { DeskSessionResponse } from "@/lib/desk/types";
 
 // Summer date → MT5 DST active (UTC+2 / Helsinki)
 const SUMMER = new Date("2026-08-17T10:00:00.000Z");
@@ -50,6 +51,44 @@ describe("buildDynamicContext", () => {
     const out = buildDynamicContext(SUMMER, { priceSnapshot: "", newsLine: "" });
     assert.ok(!out.includes("undefined"));
     assert.ok(!out.includes("null"));
+  });
+});
+
+describe("formatSessionNowLine", () => {
+  const base: DeskSessionResponse = {
+    nowUtc: SUMMER.toISOString(),
+    minuteOfDay: 600,
+    isClosed: false,
+    closedReason: null,
+    sessions: [],
+    killzones: [],
+    silverBullets: [],
+    fetchedAt: SUMMER.toISOString(),
+  };
+
+  it("renders active sessions, killzones and Silver Bullet", () => {
+    const out = formatSessionNowLine({
+      ...base,
+      sessions: [{ id: "london", label: "London", kind: "session", startMin: 0, endMin: 60 }],
+      killzones: [{ id: "london_kz", label: "London KZ", kind: "killzone", startMin: 0, endMin: 60 }],
+      silverBullets: [
+        { id: "london_sb", label: "London SB", active: true },
+        { id: "ny_sb", label: "NY SB", active: false },
+      ],
+    });
+    assert.ok(out?.includes("London"));
+    assert.ok(out?.includes("London KZ"));
+    assert.ok(out?.includes("Silver Bullet ACTIVE"));
+  });
+
+  it("returns null when nothing is active", () => {
+    assert.equal(formatSessionNowLine(base), null);
+  });
+
+  it("flags a closed market instead of sessions", () => {
+    const out = formatSessionNowLine({ ...base, isClosed: true, closedReason: "Cuối tuần" });
+    assert.ok(out?.includes("đóng cửa"));
+    assert.ok(out?.includes("Cuối tuần"));
   });
 });
 

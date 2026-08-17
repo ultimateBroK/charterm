@@ -9,16 +9,35 @@
  * Pure function of `now` (plus optional extras) — unit-testable.
  */
 import { getMarketStatusInfo } from "@/lib/forex/holiday-utils";
+import type { DeskSessionResponse } from "@/lib/desk/types";
+
+/** Render the active-session line for the prompt (null when nothing active). */
+export function formatSessionNowLine(s: DeskSessionResponse): string | null {
+  if (s.isClosed) {
+    return `🕐 Thị trường đóng cửa (${s.closedReason || "cuối tuần/lễ"})`;
+  }
+  const parts: string[] = [];
+  if (s.sessions.length > 0) {
+    parts.push(`Phiên: ${s.sessions.map((x) => x.label).join(", ")}`);
+  }
+  if (s.killzones.length > 0) {
+    parts.push(`Killzone: ${s.killzones.map((x) => x.label).join(", ")}`);
+  }
+  if (s.silverBullets.some((x) => x.active)) {
+    parts.push("⚡ Silver Bullet ACTIVE");
+  }
+  return parts.length > 0 ? `🕐 ${parts.join(" | ")}` : null;
+}
 
 export type DynamicContextExtras = {
   /** Optional live price-action snapshot (from buildLivePriceSnapshot) */
-  priceSnapshot?: string;
+  priceSnapshot?: string | null;
   /** Optional active killzone line (e.g. "🕐 Killzone đang hoạt động: London KZ") */
-  killzonesLine?: string;
+  killzonesLine?: string | null;
   /** Optional high-impact news line (e.g. "⚠️ Tin sắp ra: NFP 19:30 UTC+7") */
-  newsLine?: string;
+  newsLine?: string | null;
   /** Client-supplied system string appended at the very end */
-  clientSystem?: string;
+  clientSystem?: string | null;
 };
 
 /** Last Sunday of a month (0-based month index), UTC. */

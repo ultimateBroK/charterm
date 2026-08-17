@@ -19,8 +19,10 @@ import {
 } from "@/lib/ai/model";
 import { getProvider, type ProviderId } from "@/lib/ai/providers";
 import { MAX_TOOL_STEPS, SYSTEM_PROMPT, TOOLS } from "@/lib/ai/prompts";
-import { buildDynamicContext } from "@/lib/ai/prompts/dynamic-context";
+import { buildDynamicContext, formatSessionNowLine } from "@/lib/ai/prompts/dynamic-context";
 import { buildLivePriceSnapshot } from "@/lib/ai/prompts/live-price-snapshot";
+import { loadUpcomingHighImpactNewsLine } from "@/lib/ai/prompts/upcoming-news";
+import { buildSessionNow } from "@/lib/desk/session-now";
 import { analyzeForexTool } from "@/lib/tools/analyze-forex";
 import { compareForexTool } from "@/lib/tools/compare-forex";
 import { economicCalendarTool } from "@/lib/tools/economic-calendar";
@@ -213,10 +215,15 @@ export async function POST(req: Request) {
     }
   }
 
-  const priceSnapshotText = await buildLivePriceSnapshot(lastUserText);
+  const [priceSnapshotText, newsLine] = await Promise.all([
+    buildLivePriceSnapshot(lastUserText),
+    loadUpcomingHighImpactNewsLine(now),
+  ]);
 
   const systemWithDate = `${SYSTEM_PROMPT}\n\n${buildDynamicContext(now, {
     priceSnapshot: priceSnapshotText,
+    killzonesLine: formatSessionNowLine(buildSessionNow(now)),
+    newsLine,
     clientSystem: system,
   })}`;
 
