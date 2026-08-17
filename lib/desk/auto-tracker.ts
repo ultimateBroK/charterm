@@ -11,20 +11,38 @@ export type AutoTrackerProgress = {
 };
 
 /**
- * Helper to parse numbers from strings like "1.0850 - 1.0855" or "1.0850"
+ * Parse a price range from free text.
+ *
+ * Without `reference`: legacy behavior — min/max of the first two numbers.
+ * With `reference`: keep only numbers within ±50% of the reference price,
+ * then take min/max/avg of the survivors. This filters out non-price numbers
+ * like Fib ratios — "4380.5 (below OTE 0.705 Fib level)" used to yield
+ * min=0.705/avg≈2190, silently corrupting the stop loss.
  */
-export function parsePriceRange(text?: string): { min?: number; max?: number; avg?: number } {
+export function parsePriceRange(
+  text?: string,
+  reference?: number,
+): { min?: number; max?: number; avg?: number } {
   if (!text) return {};
   const matches = text.match(/\d+(\.\d+)?/g);
   if (!matches || matches.length === 0) return {};
-  const nums = matches.map(Number).filter((n) => !isNaN(n));
+  let nums = matches
+    .map(Number)
+    .filter((n) => !isNaN(n) && Number.isFinite(n) && n > 0);
   if (nums.length === 0) return {};
+
+  if (reference != null && Number.isFinite(reference) && reference > 0) {
+    const plausible = nums.filter(
+      (n) => Math.abs(n - reference) / reference <= 0.5,
+    );
+    if (plausible.length > 0) nums = plausible;
+  }
 
   if (nums.length === 1) {
     return { min: nums[0], max: nums[0], avg: nums[0] };
   }
-  const min = Math.min(nums[0], nums[1]);
-  const max = Math.max(nums[0], nums[1]);
+  const min = Math.min(...nums);
+  const max = Math.max(...nums);
   return { min, max, avg: (min + max) / 2 };
 }
 
@@ -121,7 +139,7 @@ export function evaluateTradeOutcome(
   const mode = overrideEntryMode || record.entryMode || "touch";
 
   let entryPrice = record.entryPrice;
-  const entryRange = parsePriceRange(record.entryZone);
+  const entryRange = parsePriceRange(record.entryZone, record.priceAtSignal);
 
   if (!entryPrice) {
     if (mode === "midpoint" && entryRange.avg) {
@@ -137,13 +155,13 @@ export function evaluateTradeOutcome(
 
   let stopLoss = record.stopLoss;
   if (!stopLoss && record.invalidationText) {
-    const parsedSL = parsePriceRange(record.invalidationText);
+    const parsedSL = parsePriceRange(record.invalidationText, entryPrice);
     if (parsedSL.avg) stopLoss = parsedSL.avg;
   }
 
   let takeProfit = record.takeProfit;
   if (!takeProfit && record.targets?.[0]) {
-    const parsedTP = parsePriceRange(record.targets[0]);
+    const parsedTP = parsePriceRange(record.targets[0], entryPrice);
     if (parsedTP.avg) takeProfit = parsedTP.avg;
   }
 

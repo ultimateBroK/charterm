@@ -94,6 +94,32 @@ describe("parsePriceRange", () => {
       avg: (1.085 + 1.0855) / 2,
     });
   });
+
+  it("filters non-price numbers (Fib ratios) when a reference is given", () => {
+    // Regression: "4380.5 (below OTE 0.705 Fib level)" used to parse
+    // min=0.705 / avg≈2190, corrupting the stop loss.
+    assert.deepEqual(parsePriceRange("4380.5 (below OTE 0.705 Fib level)", 4380.5), {
+      min: 4380.5,
+      max: 4380.5,
+      avg: 4380.5,
+    });
+  });
+
+  it("keeps a wide but plausible zone with a reference", () => {
+    assert.deepEqual(parsePriceRange("2330 – 2380", 2350), {
+      min: 2330,
+      max: 2380,
+      avg: 2355,
+    });
+  });
+
+  it("falls back to legacy behavior without a reference", () => {
+    assert.deepEqual(parsePriceRange("4380.5 (below OTE 0.705 Fib level)"), {
+      min: 0.705,
+      max: 4380.5,
+      avg: (0.705 + 4380.5) / 2,
+    });
+  });
 });
 
 describe("evaluateTradeOutcome — entry derivation", () => {

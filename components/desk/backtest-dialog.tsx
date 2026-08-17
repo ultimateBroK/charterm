@@ -276,7 +276,7 @@ export function BacktestDetailDialog({
     const tp = takeProfit ? parseFloat(takeProfit) : record.takeProfit ?? evaluatedOutcome?.takeProfit;
 
     // Entry Zone Band if range exists
-    const entryRange = parsePriceRange(record.entryZone);
+    const entryRange = parsePriceRange(record.entryZone, entry);
     if (entryRange.min && entryRange.max && entryRange.min !== entryRange.max) {
       bands.push({
         top: entryRange.max,
