@@ -77,7 +77,7 @@ export const SLIDES_DATA: SlideData[] = [
     title: "Sự im lặng bất thường của cơ quan chức năng",
     points: [
       {
-        label: "Tai nạn",
+        label: "Tai nạn (30/5/2025)",
         content: "Xe BMW X3 lao sang làn ngược chiều, tông xe máy. Nữ sinh bị đứt lìa chân, tử vong rạng sáng 7/6/2025 sau nhiều ngày cấp cứu.",
       },
       {
@@ -85,16 +85,16 @@ export const SLIDES_DATA: SlideData[] = [
         content: "Công an kiểm tra nồng độ cồn (kết quả: không vi phạm). Báo chí trong nước chỉ đưa tin với tên viết tắt 'N.S.C'.",
       },
       {
-        label: "Tình trạng hiện tại (8/2026)",
-        content: "Hơn 14 tháng trôi qua, chưa có quyết định khởi tố, không bắt giam, không công bố hình ảnh hay kết luận điều tra chính thức.",
+        label: "Thông tin 17/8/2026",
+        content: "Sau 14+ tháng im lặng, truyền thông nêu kết luận đi sai làn nhưng gia đình nạn nhân 'đề nghị miễn truy cứu TNHS' theo Khoản 3 Điều 29 BLHS sau khi nhận bồi thường dân sự.",
         highlight: true,
       },
       {
-        label: "Vi phạm tố tụng",
-        content: "Theo Điều 147 BLTTHS 2015, cơ quan điều tra phải ra quyết định trong vòng 20 ngày (gia hạn tối đa 4 tháng). Ông Cương hiện đã nghỉ hưu, không còn hưởng quyền miễn trừ đại biểu Quốc hội.",
+        label: "Bản chất pháp lý",
+        content: "Điều 260 BLHS không phải tội khởi tố theo yêu cầu bị hại (Đ155 BLTTHS). Điều 29 K3 chỉ quy định 'CÓ THỂ được miễn' — quyền định đoạt thuộc cơ quan tố tụng.",
       },
     ],
-    speakerNotes: "Nhấn mạnh mốc thời gian vi phạm tố tụng: 20 ngày vs 14+ tháng (hơn 420 ngày). Sự im lặng kéo dài chính là khởi nguồn cho nghi vấn bao che quyền lực.",
+    speakerNotes: "Nhấn mạnh mốc thời gian vi phạm tố tụng: 20 ngày vs 14+ tháng (hơn 420 ngày). Việc viện dẫn hòa giải dân sự để miễn trách nhiệm hình sự sau 14 tháng tạo dư chấn bất bình đẳng pháp luật.",
     imageSrc: "/images/blog/slide-timeline-hien-truong.jpg",
     imageAlt: "Hiện trường khám nghiệm điều tra tai nạn giao thông tại Hà Nội",
     imageCaption: "Ảnh minh họa: Khám nghiệm hiện trường vụ án & Quy trình tố tụng hình sự",
