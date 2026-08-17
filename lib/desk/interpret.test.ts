@@ -5,6 +5,7 @@ import {
   scoreMarketConfluence,
   buildFallbackSignal,
   ensureThreeTargets,
+  confluenceConfidence,
   type InterpretInput,
 } from "./interpret";
 
@@ -277,6 +278,153 @@ describe("ensureThreeTargets — context-only targets", () => {
     );
     assert.equal(out.length, 3);
     assert.deepEqual(out, ["1.12000", "1.13000", "1.14000"]);
+  });
+});
+
+describe("factor families, regime gate & family confidence", () => {
+  it("assigns orthogonal families to factors", () => {
+    const s = scoreMarketConfluence(baseInput());
+    for (const id of ["Trend", "EMA", "ADX", "MTF", "Structure"]) {
+      for (const f of s.factors.filter((x) => x.id === id)) {
+        assert.equal(f.family, "trend", `${id} should be trend family`);
+      }
+    }
+    assert.equal(s.factors.find((f) => f.id === "RSI")?.family, "momentum");
+    assert.equal(s.factors.find((f) => f.id === "MACD")?.family, "momentum");
+    assert.equal(s.factors.find((f) => f.id === "Pivot")?.family, "location");
+    assert.equal(s.factors.find((f) => f.id === "Premium/Discount")?.family, "location");
+    assert.equal(s.factors.find((f) => f.id === "ATR")?.family, "volatility");
+  });
+
+  it("gates the score toward wait in a ranging regime (weak ADX)", () => {
+    const ranging = scoreMarketConfluence(
+      baseInput({
+        indicators: {
+          ...baseInput().indicators,
+          classic: {
+            ...baseInput().indicators.classic!,
+            adx: {
+              ...baseInput().indicators.classic!.adx,
+              adx: 12,
+              plusDi: 18,
+              minusDi: 17,
+              strength: "weak",
+              bias: "neutral",
+            },
+          },
+        },
+      }),
+    );
+    assert.equal(ranging.regime, "ranging");
+    assert.ok(ranging.factors.some((f) => f.id === "Regime"));
+    // Directional weights halved → score pulled back vs the trending same-setup
+    assert.ok(ranging.score < scoreMarketConfluence(baseInput()).score);
+  });
+
+  it("downgrades RSI oversold against a strong bearish trend (trap, not signal)", () => {
+    const s = scoreMarketConfluence(
+      baseInput({
+        trend: "down",
+        indicators: {
+          ...baseInput().indicators,
+          ema: {
+            ...baseInput().indicators.ema,
+            alignment: "bearish_stack",
+            priceVsEma: { above21: false, above34: false, above89: false },
+          },
+          classic: {
+            ...baseInput().indicators.classic!,
+            rsi: {
+              ...baseInput().indicators.classic!.rsi,
+              value: 28,
+              zone: "oversold",
+            },
+            adx: {
+              ...baseInput().indicators.classic!.adx,
+              adx: 34,
+              plusDi: 14,
+              minusDi: 26,
+              strength: "strong",
+              bias: "bearish",
+            },
+          },
+        },
+        smc: {
+          ...baseInput().smc,
+          structure: [{ type: "choch", direction: "bear", level: 1.09 }],
+        },
+      }),
+    );
+    const rsi = s.factors.find((f) => f.id === "RSI");
+    assert.equal(rsi?.side, "neutral");
+    assert.equal(rsi?.weight, 0.4);
+    assert.ok(
+      (rsi?.detail ?? "").includes("hạ cấp") ||
+        (rsi?.detail ?? "").includes("downgraded"),
+    );
+  });
+
+  it("family confidence: ≥3 aligned families + trending regime → high", () => {
+    const s = scoreMarketConfluence(baseInput());
+    assert.equal(confluenceConfidence(s), "high");
+  });
+
+  it("family confidence is capped in a ranging regime", () => {
+    const ranging = scoreMarketConfluence(
+      baseInput({
+        indicators: {
+          ...baseInput().indicators,
+          classic: {
+            ...baseInput().indicators.classic!,
+            adx: {
+              ...baseInput().indicators.classic!.adx,
+              adx: 12,
+              strength: "weak",
+              bias: "neutral",
+            },
+          },
+        },
+      }),
+    );
+    assert.notEqual(confluenceConfidence(ranging), "high");
+  });
+
+  it("single-family story can never reach high confidence", () => {
+    // Only the trend family aligns (MTF 2.0) — momentum/location neutral.
+    const s = scoreMarketConfluence(
+      baseInput({
+        indicators: {
+          ...baseInput().indicators,
+          classic: {
+            ...baseInput().indicators.classic!,
+            rsi: { ...baseInput().indicators.classic!.rsi, value: 50, zone: "neutral" },
+            macd: {
+              ...baseInput().indicators.classic!.macd,
+              macd: 0,
+              signal: 0,
+              histogram: 0,
+              cross: "none",
+            },
+          },
+        },
+        smc: {
+          ...baseInput().smc,
+          fvg: [],
+          orderBlocks: [],
+          premiumDiscount: {
+            zone: "equilibrium",
+            position: 0.5,
+            equilibrium: 1.086,
+            dealingRangeHigh: 1.095,
+            dealingRangeLow: 1.077,
+            impulse: "up",
+            levels: { ote618: 1.081, ote705: 1.08, fib50: 1.086 },
+          },
+        },
+      }),
+    );
+    assert.equal(s.familyAlignment.alignedBull, 1);
+    assert.equal(confluenceConfidence(s), "low");
   });
 });
 

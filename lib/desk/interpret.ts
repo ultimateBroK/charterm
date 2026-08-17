@@ -25,7 +25,7 @@ export const InterpretSignalSchema = z.object({
   confidence: z
     .enum(["low", "medium", "high"])
     .describe(
-      "high only when ≥3 independent layers align and ADX/MTF not fighting; medium if 2 align; low if thin or mixed",
+      "high only when ≥3 independent FAMILIES align (trend/momentum/location/timing — not 3 trend indicators) and ADX/MTF not fighting; medium if 2 families align; low if thin or mixed",
     ),
   headline: z
     .string()
@@ -42,7 +42,7 @@ export const InterpretSignalSchema = z.object({
         layer: z
           .string()
           .describe(
-            "Short layer id, e.g. MTF, EMA, RSI, MACD, ADX, ATR, BB, Pivot, S/R, Structure, FVG, OB, Liquidity, Premium/Discount",
+            "Short layer id, e.g. MTF, EMA, RSI, MACD, ADX, ATR, BB, Pivot, S/R, Structure, FVG, OB, Liquidity, Premium/Discount, Regime, Kalman, VWAP, Divergence",
           ),
         stance: z.enum(["bullish", "bearish", "neutral", "mixed"]),
         note: z
@@ -257,6 +257,12 @@ export type InterpretSignalResult = z.infer<typeof InterpretSignalSchema> & {
     bullPct?: number;
     bearPct?: number;
     scorePct?: number;
+    regime?: "trending" | "ranging" | "mixed";
+    familyAlignment?: {
+      alignedBull: number;
+      alignedBear: number;
+      nets: Record<string, number>;
+    };
     factors: Array<{ id: string; side: "bull" | "bear" | "neutral"; weight: number; detail: string }>;
     available: string[];
     missing: string[];
@@ -301,11 +307,50 @@ export type InterpretInput = {
   correlations?: Array<{ pair: string; correlation: number }> | null;
 };
 
+export type FactorFamily =
+  | "trend"
+  | "momentum"
+  | "location"
+  | "timing"
+  | "volatility";
+
+/**
+ * Orthogonal analysis families. Factors in the SAME family measure the same
+ * underlying thing (trend, momentum, location, timing, volatility) — counting
+ * EMA + ADX + MTF as "3 independent layers" was wrong: they all measure trend.
+ * Confidence now counts ALIGNED FAMILIES, not raw factor count.
+ */
+export const FAMILY_BY_ID: Record<string, FactorFamily> = {
+  Trend: "trend",
+  EMA: "trend",
+  ADX: "trend",
+  Structure: "trend",
+  "Price Action Structure": "trend",
+  MTF: "trend",
+  Kalman: "trend",
+  RSI: "momentum",
+  MACD: "momentum",
+  Divergence: "momentum",
+  VWAP: "momentum",
+  BB: "momentum",
+  Pivot: "location",
+  "S/R": "location",
+  "Premium/Discount": "location",
+  FVG: "location",
+  OB: "location",
+  Liquidity: "location",
+  "Price Action": "timing",
+  ATR: "volatility",
+  Regime: "volatility",
+  GARCH: "volatility",
+};
+
 type Factor = {
   id: string;
   side: "bull" | "bear" | "neutral";
   weight: number;
   detail: string;
+  family: FactorFamily;
 };
 
 function fmt(n: number, decimals: number) {
@@ -333,6 +378,12 @@ export function scoreMarketConfluence(input: InterpretInput): {
   factors: Factor[];
   available: string[];
   missing: string[];
+  regime: "trending" | "ranging" | "mixed";
+  familyAlignment: {
+    alignedBull: number;
+    alignedBear: number;
+    nets: Record<string, number>;
+  };
 } {
   const isVi = input.locale !== "en";
   const { indicators: ind, smc, last, decimals } = input;
@@ -340,9 +391,13 @@ export function scoreMarketConfluence(input: InterpretInput): {
   const available: string[] = [];
   const missing: string[] = [];
 
-  const push = (f: Factor) => {
-    factors.push(f);
-    if (!available.includes(f.id)) available.push(f.id);
+  const push = (f: Omit<Factor, "family">) => {
+    const factor: Factor = {
+      ...f,
+      family: FAMILY_BY_ID[f.id] ?? "momentum",
+    };
+    factors.push(factor);
+    if (!available.includes(factor.id)) available.push(factor.id);
   };
 
   // --- Price Action ---
@@ -818,6 +873,66 @@ export function scoreMarketConfluence(input: InterpretInput): {
     }
   } else missing.push("MTF");
 
+  // --- Regime gate (ADX) & orthogonal family nets ---
+  const adxStrength = c?.adx?.strength;
+  const adxVal = c?.adx?.adx;
+  let regime: "trending" | "ranging" | "mixed" = "mixed";
+  if (adxStrength === "weak") regime = "ranging";
+  else if (adxStrength === "strong" || adxStrength === "very_strong") {
+    regime = "trending";
+  }
+
+  const familyNet = (): Map<FactorFamily, number> => {
+    const m = new Map<FactorFamily, number>();
+    for (const f of factors) {
+      const delta =
+        f.side === "bull" ? f.weight : f.side === "bear" ? -f.weight : 0;
+      m.set(f.family, (m.get(f.family) ?? 0) + delta);
+    }
+    return m;
+  };
+
+  // Counter-trend penalty: mean-revert oscillators (RSI/BB) AGAINST a strong
+  // trend family are traps, not confirmation. "RSI oversold" in a strong
+  // downtrend is a warning, so downgrade it to neutral instead of counting it.
+  const trendNet = familyNet().get("trend") ?? 0;
+  if (Math.abs(trendNet) >= 2.5) {
+    for (const f of factors) {
+      if ((f.id === "RSI" || f.id === "BB") && f.side !== "neutral") {
+        const opposing = trendNet > 0 ? f.side === "bear" : f.side === "bull";
+        if (opposing) {
+          f.side = "neutral";
+          f.weight = Math.min(f.weight, 0.4);
+          f.detail += isVi
+            ? " — ngược xu hướng mạnh, hạ cấp"
+            : " — against strong trend, downgraded";
+        }
+      }
+    }
+  }
+
+  // Ranging regime gate: halve every directional weight so the score drifts
+  // toward 50 (wait) in chop instead of emitting noisy directional signals.
+  if (regime === "ranging") {
+    for (const f of factors) {
+      if (f.side !== "neutral") {
+        f.weight = Number((f.weight * 0.5).toFixed(2));
+      }
+    }
+    push({
+      id: "Regime",
+      side: "neutral",
+      weight: 1.2,
+      detail: isVi
+        ? `Thị trường sideway (ADX ${adxVal ?? "—"} yếu) — ưu tiên chờ breakout hoặc mean-revert tại vùng cực trị`
+        : `Ranging regime (ADX ${adxVal ?? "—"} weak) — prefer waiting or mean-revert at extremes`,
+    });
+  }
+
+  const famNets = familyNet();
+  const alignedBull = [...famNets.values()].filter((n) => n >= 0.8).length;
+  const alignedBear = [...famNets.values()].filter((n) => n <= -0.8).length;
+
   let bull = 0;
   let bear = 0;
   let neutral = 0;
@@ -853,7 +968,39 @@ export function scoreMarketConfluence(input: InterpretInput): {
     factors,
     available: avail,
     missing: miss,
+    regime,
+    familyAlignment: {
+      alignedBull,
+      alignedBear,
+      nets: Object.fromEntries(famNets),
+    },
   };
+}
+
+export type ConfluenceConfidence = "low" | "medium" | "high";
+
+/**
+ * Family-based confidence: how many ORTHOGONAL families side with the call.
+ * A single strong family (e.g. MTF 2.0 alone) no longer grants "high" — the
+ * old "≥3 independent layers" counted EMA/ADX/MTF as independent when they
+ * all measure trend. high = ≥3 aligned families, ≤1 opposed, trending regime;
+ * medium = ≥2 aligned; otherwise low. Ranging regime caps at medium.
+ */
+export function confluenceConfidence(pre: {
+  regime: "trending" | "ranging" | "mixed";
+  familyAlignment: { alignedBull: number; alignedBear: number };
+}): ConfluenceConfidence {
+  const aligned = Math.max(
+    pre.familyAlignment.alignedBull,
+    pre.familyAlignment.alignedBear,
+  );
+  const opposed = Math.min(
+    pre.familyAlignment.alignedBull,
+    pre.familyAlignment.alignedBear,
+  );
+  if (aligned >= 3 && opposed <= 1 && pre.regime !== "ranging") return "high";
+  if (aligned >= 2) return "medium";
+  return "low";
 }
 
 function compactContext(input: InterpretInput, pre: ReturnType<typeof scoreMarketConfluence>) {
@@ -917,6 +1064,8 @@ function compactContext(input: InterpretInput, pre: ReturnType<typeof scoreMarke
       bull: pre.bull,
       bear: pre.bear,
       net: pre.net,
+      regime: pre.regime,
+      familyAlignment: pre.familyAlignment,
       hint:
         pre.net >= 1.5
           ? "scaffold_lean_long"
@@ -1068,13 +1217,13 @@ CRITICAL RULE FOR TIMEFRAME TAGGING:
 
 HOW TO LINK LAYERS (mandatory reasoning style):
 1) Price Action & Structure first: Candlestick patterns (Pinbar rejection, Engulfing) + Market Structure (HH/HL vs LH/LL).
-2) Regime second: ADX + MTF + EMA stack → is this trend or range?
-   - ADX weak / mixed MTF → prefer wait or mean-revert ONLY at clear S/R or discount/premium extremes.
-   - ADX strong + MTF aligned → trade WITH the bias; pullbacks > breakouts into thin air.
+2) Regime second: ADX + GARCH (see preScore.regime) + MTF + EMA stack → is this trend or range?
+   - ADX weak / GARCH low-vol (regime=ranging) → prefer wait or mean-revert ONLY at clear S/R or discount/premium extremes. Cap confidence at medium.
+   - ADX strong + MTF aligned (regime=trending) → trade WITH the bias; pullbacks > breakouts into thin air. Mean-revert RSI/BB against this trend is a TRAP — the deterministic score already downgrades it.
 3) Location third: Premium/Discount + Pivot + S/R + nearest levels + liquidity magnets.
    - Long ideas need discount / support / bullish OB or FVG confluence — not "RSI oversold" alone mid-premium.
    - Short ideas need premium / resistance / bearish structure — not "RSI overbought" alone in strong trend.
-4) Timing fourth: Structure (BOS/CHOCH), MACD cross/hist, RSI zone, BB stretch.
+4) Timing fourth: Structure (BOS/CHOCH), MACD cross/hist, RSI zone, BB stretch, Kalman slope.
    - CHOCH against HTF = warning / wait, not automatic reverse.
    - Fresh MACD bull cross in discount + HTF bull = stronger than MACD alone.
 5) Risk last: ATR distance to invalidation; open BSL/SSL as stop-run targets or traps.
@@ -1084,9 +1233,10 @@ SIGNAL RULES:
 - buy only if location + direction layers mostly agree for long (use preScore as scaffold, not gospel).
 - sell only if location + direction agree for short.
 - wait when edge is thin, data sparse (many missing layers), or layers fight.
-- confidence high: ≥3 independent directional layers align AND no major conflict.
-- confidence medium: 2 align or mild conflict managed by clear invalidation.
-- confidence low: sparse data, weak ADX chop, or single-layer story.
+- Count CONFIDENCE by ORTHOGONAL FAMILIES (trend / momentum / location / timing / volatility), not by indicator count — EMA + ADX + MTF aligned is ONE trend family, not three.
+- confidence high: ≥3 independent families align AND no major conflict AND regime is not ranging.
+- confidence medium: 2 families align, or mild conflict managed by clear invalidation, or ranging regime.
+- confidence low: sparse data, weak ADX chop, or single-family story.
 
 TARGET & ENTRY VALIDITY RULES (CRITICAL):
 - Current market price is \`last\`. Signals must be FUTURE-LOOKING for the current timeframe, NOT already triggered or passed.
@@ -1173,12 +1323,8 @@ export function buildFallbackSignal(
   const signal: "buy" | "sell" | "wait" =
     pre.net >= 1.5 ? "buy" : pre.net <= -1.5 ? "sell" : "wait";
 
-  const confidence: "low" | "medium" | "high" =
-    Math.abs(pre.net) >= 3.5
-      ? "high"
-      : Math.abs(pre.net) >= 1.5
-        ? "medium"
-        : "low";
+  const confidence: ConfluenceConfidence =
+    signal === "wait" ? "low" : confluenceConfidence(pre);
 
   const headline =
     signal === "buy"
@@ -1451,7 +1597,6 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
     // Stance & Confidence alignment: ensure LLM output stance and confidence reflect deterministic preScore math,
     // UNLESS the LLM identifies mixed/conflicting market conditions and explicitly calls "wait".
     const alignedSignal: "buy" | "sell" | "wait" = tierInfo.signal;
-    const alignedConfidence: "low" | "medium" | "high" = tierInfo.confidence;
 
     const finalSignal =
       object.signal === "wait"
@@ -1464,7 +1609,7 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
       finalSignal === "wait"
         ? (object.confidence ?? "low")
         : Math.abs(pre.net) >= 1.5
-          ? alignedConfidence
+          ? confluenceConfidence(pre)
           : object.confidence;
 
     const finalTierInfo =
