@@ -35,6 +35,8 @@ import {
   ChevronRightIcon,
   HelpCircleIcon,
   LockIcon,
+  TrendingDownIcon,
+  ShieldXIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -57,12 +59,15 @@ import { NguyenSyCuongSlidev } from "../nguyen-sy-cuong-slidev";
 
 const SECTIONS = [
   { id: "slide-bao-cao", label: "Slide thuyết trình Slidev (10 Slides)", icon: LayersIcon, cat: "Slidev" },
-  { id: "tong-quan", label: "Tổng quan & Bản chất sự kiện", icon: SparklesIcon, cat: "Overview" },
-  { id: "tieu-su-boi-canh", label: "Tiểu sử & Bối cảnh chính trị", icon: BuildingIcon, cat: "Context" },
-  { id: "dien-bien-su-viec", label: "Diễn biến sự việc & Timeline pháp lý", icon: CarIcon, cat: "Incident" },
-  { id: "hai-lan-song-truyen-thong", label: "Phản ứng xã hội & Hai làn sóng", icon: RadioIcon, cat: "Media" },
-  { id: "danh-gia-tac-dong", label: "6 Đánh giá tác động chuyên sâu", icon: GavelIcon, cat: "Impact" },
-  { id: "tom-luoc-ket-luan", label: "Tóm lược & Dự phóng kịch bản", icon: ScaleIcon, cat: "Summary" },
+  { id: "tong-quan", label: "1. Tổng quan & Bản chất sự kiện", icon: SparklesIcon, cat: "Overview" },
+  { id: "timeline-14-thang", label: "2. Timeline 14 tháng & Bước ngoặt Thời sự 17/8/2026", icon: ClockIcon, cat: "Timeline" },
+  { id: "giai-ma-phap-ly", label: "3. Giải mã pháp lý: Điều 260 vs. Điều 29 Khoản 3 BLHS", icon: GavelIcon, cat: "Legal" },
+  { id: "mang-luoi-quyen-luc", label: "4. Mạng lưới quyền lực & Nghịch lý thể chế", icon: BuildingIcon, cat: "Network" },
+  { id: "cuoc-chien-truyen-thong", label: "5. Cuộc chiến truyền thông & Nhãn dán 'Phản động'", icon: RadioIcon, cat: "Media" },
+  { id: "phan-ung-xa-hoi", label: "6. Phản ứng xã hội, 'Cây Công Lý' & Gen Z", icon: MapPinIcon, cat: "Society" },
+  { id: "tac-dong-chinh-danh", label: "7. Tác động tính chính danh & Sự tồn vong chế độ", icon: ScaleIcon, cat: "Legitimacy" },
+  { id: "so-sanh-quoc-te", label: "8. So sánh quốc tế: Bài học vụ Lý Cương (TQ 2010)", icon: GlobeIcon, cat: "Global" },
+  { id: "du-bao-ket-luan", label: "9. Dự báo kịch bản & Tổng kết nghiên cứu", icon: ShieldCheckIcon, cat: "Summary" },
 ] as const;
 
 /* ------------------------------------------------------------------ */
@@ -71,14 +76,14 @@ const SECTIONS = [
 
 const CASE_COMPARISONS = [
   {
-    caseName: "Vụ Nguyễn Sỹ Cương (2025–2026)",
-    suspect: "Nguyễn Sỹ Cương (64 tuổi) — Cựu ĐBQH Khóa XIII, XIV, Cựu Chánh TT Bộ Nội vụ",
-    vehicle: "BMW X3 30H-369.09",
-    victim: "Nữ sinh 18 tuổi tử vong (Đỗ Ngọc Phương Thùy)",
-    duration: "14+ tháng chưa khởi tố (Tính đến tháng 8/2026)",
-    procedureStatus: "Chưa công bố hình ảnh, chưa khởi tố bị can, chưa có quyết định tố tụng công khai",
+    caseName: "Vụ Nguyễn Sỹ Cương (Hà Nội, 2025–2026)",
+    suspect: "Nguyễn Sỹ Cương (64 tuổi) — Cựu ĐBQH Khóa XIII-XIV, Cựu Chánh TT Bộ Nội vụ",
+    vehicle: "BMW X3 30H-369.09 (Lấn làn ngược chiều)",
+    victim: "Nữ sinh 18 tuổi tử vong (Đỗ Ngọc Phương Thùy), cha gãy chân",
+    duration: "14+ tháng im lặng; 17/8/2026 công bố 'gia đình bãi nại đề nghị miễn TNHS'",
+    procedureStatus: "Không bắt giam, không khởi tố công khai suốt 14 tháng; vận dụng Đ29 K3 BLHS",
     color: "border-blue-500/40 bg-blue-500/10 text-blue-400",
-    badge: "Vụ việc đang nghiên cứu",
+    badge: "Vụ án nghiên cứu",
   },
   {
     caseName: "Vụ Nguyễn Văn Sáu (Hà Nội)",
@@ -86,17 +91,17 @@ const CASE_COMPARISONS = [
     vehicle: "Ô tô con cá nhân",
     victim: "1 người tử vong, 2 người bị thương",
     duration: "Khoảng 3 tháng",
-    procedureStatus: "Khởi tố vụ án, khởi tố bị can theo đúng quy trình tố tụng tiêu chuẩn",
+    procedureStatus: "Khởi tố vụ án, khởi tố bị can và đưa ra xét xử công khai theo đúng hạn",
     color: "border-amber-500/40 bg-amber-500/10 text-amber-400",
-    badge: "Đối chiếu tố tụng nhanh",
+    badge: "Đối chiếu tố tụng chuẩn",
   },
   {
     caseName: "Vụ Nữ sinh 14 tuổi (Vĩnh Long)",
-    suspect: "Đối tượng dân sự thông thường",
-    vehicle: "Xe gắn máy / Ô tô địa phương",
+    suspect: "Đối tượng dân sự bình thường",
+    vehicle: "Xe gắn máy / Phương tiện cơ giới",
     victim: "Nữ sinh 14 tuổi tử vong",
-    duration: "Khôi phục điều tra sau khi bị từ chối 2 lần",
-    procedureStatus: "Viện kiểm sát nhân dân Tối cao trực tiếp can thiệp ra lệnh phục hồi điều tra",
+    duration: "Phục hồi điều tra sau khi địa phương đình chỉ 2 lần",
+    procedureStatus: "Viện kiểm sát nhân dân Tối cao can thiệp trực tiếp để phục hồi điều tra",
     color: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
     badge: "VKSND Tối cao can thiệp",
   },
@@ -105,10 +110,10 @@ const CASE_COMPARISONS = [
     suspect: "Lý Khởi Minh (con trai Phó Cục trưởng Công an Lý Cương)",
     vehicle: "Volkswagen Magotan",
     victim: "1 nữ sinh tử vong, 1 sinh viên bị thương nặng",
-    duration: "Xử lý trong vòng vài tuần đến vài tháng",
-    procedureStatus: "Truyền hình quốc gia phát sóng lời xin lỗi; tuyên án 6 năm tù sau 3 tháng",
+    duration: "Xử lý trong vòng 3 tháng",
+    procedureStatus: "Truyền hình CCTV phát sóng lời xin lỗi; tòa tuyên án 6 năm tù giam",
     color: "border-rose-500/40 bg-rose-500/10 text-rose-400",
-    badge: "Bài học khủng hoảng quốc tế",
+    badge: "Kinh nghiệm quốc tế",
   },
 ];
 
@@ -118,24 +123,24 @@ const CASE_COMPARISONS = [
 
 const LI_GANG_COMPARISON = [
   {
-    category: "Hành vi sau tai nạn & Ứng xử truyền thông",
+    category: "Hành vi sau tai nạn & Ứng xử công khai",
     details: [
-      "Vụ Lý Cương: Thủ phạm thét lớn 'Bố tôi là Lý Cương', cố lái xe bỏ chạy nhưng bị chặn giữ ngay tại cổng trường.",
-      "Vụ Nguyễn Sỹ Cương: Người điều khiển rời khỏi hiện trường; con trai là ca sĩ Lâm Phúc đăng bài gay gắt quy kết người dùng mạng 'chống phá'.",
+      "Vụ Lý Cương (TQ 2010): Thủ phạm thét lớn 'Bố tôi là Lý Cương', cố lái xe bỏ chạy nhưng bị sinh viên và bảo vệ chặn giữ ngay tại cổng trường.",
+      "Vụ Nguyễn Sỹ Cương (VN 2025): Người điều khiển rời khỏi hiện trường; con trai là ca sĩ Lâm Phúc đăng bài gay gắt quy kết người dùng mạng là 'phản động, chống phá'.",
     ],
   },
   {
-    category: "Phản ứng của cơ quan chức năng & Tuyên giáo",
+    category: "Phản ứng của cơ quan tuyên giáo & truyền thông",
     details: [
-      "Vụ Lý Cương: Ban Tuyên giáo TƯ Trung Quốc ban đầu hạn chế tin tức, nhưng CCTV sau đó phát sóng Lý Cương khóc xin lỗi công khai, xoa dịu dư luận.",
-      "Vụ Nguyễn Sỹ Cương: Báo chí chính thống hoàn toàn im lặng sau các bản tin ban đầu viết tắt 'N.S.C.'; các nền tảng số bị yêu cầu ẩn từ khóa.",
+      "Vụ Lý Cương (TQ 2010): Ban Tuyên giáo TƯ Trung Quốc ban đầu hạn chế tin tức, nhưng CCTV sau đó phát sóng Lý Cương khóc xin lỗi công khai, xoa dịu áp lực xã hội.",
+      "Vụ Nguyễn Sỹ Cương (VN 2025): Báo chí chính thống hoàn toàn im lặng sau các bản tin viết tắt 'N.S.C.'; cơ quan chức năng yêu cầu các mạng xã hội chặn từ khóa.",
     ],
   },
   {
-    category: "Kết quả xử lý tố tụng & Trách nhiệm pháp lý",
+    category: "Quy trình tố tụng & Kết cục pháp lý",
     details: [
-      "Vụ Lý Cương: Khởi tố nhanh chóng, Lý Khởi Minh bị tuyên 6 năm tù, bồi thường cho gia đình nạn nhân.",
-      "Vụ Nguyễn Sỹ Cương: Sau hơn 14 tháng chưa có quyết định khởi tố bị can công khai, tạo ra khoảng trống niềm tin thể chế kéo dài.",
+      "Vụ Lý Cương (TQ 2010): Khởi tố nhanh chóng, Lý Khởi Minh bị tuyên 6 năm tù, bồi thường cho gia đình nạn nhân.",
+      "Vụ Nguyễn Sỹ Cương (VN 2025): Kéo dài 14+ tháng không quyết định tố tụng; ngày 17/8/2026 đưa tin 'gia đình nạn nhân đề nghị miễn TNHS' để mở đường đình chỉ/miễn trách nhiệm.",
     ],
   },
 ];
@@ -159,8 +164,8 @@ export function NguyenSyCuongArticle() {
     <BlogArticleShell
       sections={SECTIONS}
       themeColor="blue"
-      topicLabel="Tư pháp & Thể chế"
-      readTime="16 phút đọc"
+      topicLabel="Tư pháp & Thể chế Chính sách"
+      readTime="20 phút đọc"
     >
       {/* ============================================================ */}
       {/* SECTION 0: Slide Thuyết Trình Slidev (10 Slides Tóm Tắt)     */}
@@ -169,11 +174,10 @@ export function NguyenSyCuongArticle() {
         id="slide-bao-cao"
         badge="Slidev Presentation Deck"
         title="Tóm Tắt Toàn Diện: Slide Báo Cáo Nghiên Cứu"
-        subtitle="Bộ slide trình chiếu tương tác 10 trang phân tích đa chiều về vụ việc, diễn biến xử lý, phản ứng xã hội và bài học tính chính danh."
+        subtitle="Bộ slide trình chiếu tương tác 10 trang phân tích đa chiều về vụ việc, diễn biến xử lý, phản ứng xã hội và bài học tính chính danh thể chế."
         icon={LayersIcon}
         themeColor="blue"
       >
-        {/* Interactive Slidev Presentation Component */}
         <NguyenSyCuongSlidev />
       </ArticleSection>
 
@@ -208,11 +212,15 @@ export function NguyenSyCuongArticle() {
           </div>
 
           <ArticleParagraph>
-            Vụ việc <strong className="text-blue-400 font-bold">Nguyễn Sỹ Cương</strong> — cựu đại biểu Quốc hội điều khiển xe BMW tông tử vong một nữ sinh 18 tuổi tại Hà Nội ngày 30/5/2025 nhưng sau hơn 14 tháng chưa bị khởi tố — về bản chất là một{" "}
+            Vụ việc <strong className="text-blue-400 font-bold">Nguyễn Sỹ Cương</strong> — cựu Đại biểu Quốc hội điều khiển xe BMW lao sang làn ngược chiều tông tử vong nữ sinh 18 tuổi tại Hà Nội ngày 30/5/2025, sau 14 tháng im lặng được truyền thông đưa tin “đủ điều kiện miễn truy cứu trách nhiệm hình sự” — về bản chất là một{" "}
             <strong className="text-foreground underline decoration-blue-500/40 underline-offset-4 font-bold">
-              sự kiện pháp luật - truyền thông có tính biểu tượng cao
+              sự kiện pháp luật - truyền thông có tính biểu tượng cấu trúc sâu sắc
             </strong>
-            , phản ánh sự giằng co căng thẳng giữa cơ chế kiểm duyệt thông tin, đặc quyền của giới chức và niềm tin công chúng, chứ không phải một biến cố có khả năng định hình sinh mạng của chế độ chính trị Việt Nam.
+            .
+          </ArticleParagraph>
+
+          <ArticleParagraph>
+            Nó không đơn thuần là một tai nạn giao thông cá nhân, mà là điểm hội tụ của ba xung lực thể chế then chốt: <strong className="text-foreground">Đặc quyền của mạng lưới quan chức</strong>, <strong className="text-foreground">cơ chế kiểm duyệt gán nhãn chính trị hóa</strong>, và <strong className="text-foreground">sự xói mòn tính chính danh của khẩu hiệu “thượng tôn pháp luật”</strong> trong nhận thức của thế hệ trẻ.
           </ArticleParagraph>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -221,7 +229,7 @@ export function NguyenSyCuongArticle() {
               title="Cấp độ Tác động Thực tế"
               icon={AlertTriangleIcon}
             >
-              Tác động sâu sắc đến <strong className="text-foreground font-semibold">uy tín của bộ máy tư pháp và hệ thống truyền thông nhà nước</strong> ở mức độ chính sách - xã hội và niềm tin thế hệ trẻ.
+              Tác động tiêu cực sâu sắc đến <strong className="text-foreground font-semibold">uy tín của bộ máy tư pháp, truyền thông nhà nước và niềm tin của tầng lớp thị dân Gen Z</strong>.
             </ArticleCallout>
 
             <ArticleCallout
@@ -229,152 +237,156 @@ export function NguyenSyCuongArticle() {
               title="Phạm trù Đánh giá Thể chế"
               icon={ShieldCheckIcon}
             >
-              Trong khuôn khổ kiểm soát của ĐCSVN, vụ việc nằm ở phạm trù <strong className="text-foreground font-semibold">"sự cố niềm tin"</strong>, chưa chuyển hóa thành khủng hoảng chính trị tồn vong chế độ.
+              Trong cấu trúc kiểm soát toàn diện của chế độ, vụ việc là <strong className="text-foreground font-semibold">"vết nứt niềm tin nghiêm trọng"</strong>, chưa đủ điều kiện chuyển hóa thành khủng hoảng sụp đổ chính trị ngay lập tức.
             </ArticleCallout>
           </div>
         </ArticleCard>
       </ArticleSection>
 
       {/* ============================================================ */}
-      {/* SECTION 2: Tiểu sử và bối cảnh chính trị                     */}
+      {/* SECTION 2: Timeline 14 Tháng & Bước Ngoặt 17/8/2026          */}
       {/* ============================================================ */}
       <ArticleSection
-        id="tieu-su-boi-canh"
-        badge="Hồ sơ nhân vật"
-        title="2. Tiểu sử & Bối cảnh chính trị của Nguyễn Sỹ Cương"
-        icon={BuildingIcon}
-        themeColor="indigo"
+        id="timeline-14-thang"
+        badge="Biên niên sử sự kiện"
+        title="2. Timeline 14 Tháng: Từ Hiện Trường Đến Bản Tin Thời Sự 17/8/2026"
+        icon={ClockIcon}
+        themeColor="amber"
       >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-          <ArticleCard className="md:col-span-2 space-y-4">
-            <h3 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
-              <GavelIcon className="size-5 text-blue-400" />
-              Quá trình công tác & Học vị
-            </h3>
-            <p className="text-sm sm:text-base leading-relaxed text-muted-foreground">
-              Nguyễn Sỹ Cương sinh ngày <strong className="text-foreground">3/11/1961</strong> tại Khương Đình, Thanh Xuân, Hà Nội. Ông sở hữu bằng Cử nhân Đại học Luật, là thanh tra viên cao cấp, cao cấp lý luận chính trị và gia nhập ĐCSVN ngày 17/12/1986.
-            </p>
-            <ul className="space-y-2 text-sm sm:text-base text-muted-foreground">
-              <li className="flex items-start gap-2.5">
-                <span className="text-blue-400 font-bold text-base">•</span>
-                <span><strong className="text-foreground">2008–2011:</strong> Chánh Thanh tra Bộ Nội vụ.</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="text-blue-400 font-bold text-base">•</span>
-                <span><strong className="text-foreground">2011–2016:</strong> Đại biểu Quốc hội khóa XIII (Đoàn Ninh Thuận), Ủy viên Thường trực Ủy ban Pháp luật.</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="text-blue-400 font-bold text-base">•</span>
-                <span><strong className="text-foreground">2016–2021:</strong> Đại biểu Quốc hội khóa XIV, Phó Chủ nhiệm Ủy ban Đối ngoại của Quốc hội, Chủ tịch Nhóm nghị sĩ hữu nghị Việt Nam – Thổ Nhĩ Kỳ.</span>
-              </li>
-            </ul>
-          </ArticleCard>
-
-          <ArticleCard variant="indigo" className="flex flex-col justify-between space-y-4">
-            <div>
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-400">
-                Mạng lưới Chính trị Gia đình
-              </span>
-              <h4 className="text-sm sm:text-base font-bold text-foreground mt-1.5">Yếu tố Vợ & Con trai</h4>
-              <div className="mt-3 space-y-2.5 text-sm text-muted-foreground leading-relaxed">
-                <p>
-                  <strong className="text-foreground">Vợ: Bà Lâm Thị Phương Thanh</strong> — Ủy viên Trung ương Đảng, giữ chức Bộ trưởng Bộ Văn hóa, Thể thao và Du lịch (bổ nhiệm 8/4/2026).
-                </p>
-                <p>
-                  <strong className="text-foreground">Con trai: Nguyễn Lâm Phúc</strong> — Ca sĩ chuyên nghiệp (nghệ danh Lâm Phúc).
-                </p>
-              </div>
+        <ArticleCard className="space-y-4">
+          <div className="relative border-l-2 border-blue-500/30 pl-5 ml-2 space-y-6 text-sm sm:text-base text-muted-foreground">
+            {/* Timeline Item 1 */}
+            <div className="relative">
+              <div className="absolute -left-[27px] top-0.5 size-3.5 rounded-full border-2 border-blue-500 bg-background" />
+              <Badge variant="outline" className="mb-1 border-blue-500/40 text-blue-400 bg-blue-500/10 font-mono text-xs">
+                13:15 · 30/5/2025 — Hiện trường tai nạn
+              </Badge>
+              <p className="leading-relaxed mt-1">
+                Chiếc BMW X3 màu đen biển kiểm soát <span className="font-mono text-blue-400 font-bold">30H-369.09</span> do ông Nguyễn Sỹ Cương điều khiển lưu thông trên đường Nguyễn Huy Tự (phường Bạch Đằng, Hai Bà Trưng, Hà Nội) bất ngờ lao sang làn ngược chiều với tốc độ cao, tông trực diện vào xe máy của ông Đỗ Việt Hùng chở con gái <strong className="text-foreground">Đỗ Ngọc Phương Thùy (Mina, 18 tuổi)</strong>.
+              </p>
             </div>
-            <div className="rounded-xl bg-indigo-500/10 border border-indigo-500/30 p-3 text-xs sm:text-sm text-indigo-300 font-medium">
-              Vị thế quyền lực gia đình là tâm điểm chú ý trong làn sóng dư luận tháng 8/2026.
-            </div>
-          </ArticleCard>
-        </div>
 
-        {/* Nghịch lý tư pháp: Trích dẫn Quốc hội 2020 */}
-        <ArticleQuote
-          context="Nghịch lý Lịch sử: Phát ngôn bảo vệ ngành Tư pháp (15/6/2020)"
-          quote="Trong nhiệm kỳ Quốc hội, ông Cương nổi tiếng với hình tượng 'nói thẳng', chất vấn gay gắt về tai nạn giao thông và trục lợi chính sách. Đặc biệt ngày 15/6/2020, khi ĐBQH Lưu Bình Nhưỡng nêu 'chưa bao giờ niềm tin vào ngành tư pháp thấp như hiện nay', chính ông Cương đã gay gắt phản bác, gọi đó là 'phủ nhận trắng trợn ngành tư pháp'. Sự trớ trêu xuất hiện khi chính ông về sau lại chưa bị truy cứu trách nhiệm sau tai nạn chết người."
-          onCopy={() =>
-            handleCopyText(
-              "Ngày 15/6/2020, khi ĐBQH Lưu Bình Nhưỡng nhận định 'chưa bao giờ niềm tin vào ngành tư pháp thấp như hiện nay', ông Nguyễn Sỹ Cương đã phản bác, gọi nhận định này là 'phủ nhận trắng trợn ngành tư pháp'.",
-              "quote-1"
-            )
-          }
-          copied={copiedQuote === "quote-1"}
-        />
+            {/* Timeline Item 2 */}
+            <div className="relative">
+              <div className="absolute -left-[27px] top-0.5 size-3.5 rounded-full border-2 border-rose-500 bg-background" />
+              <Badge variant="outline" className="mb-1 border-rose-500/40 text-rose-400 bg-rose-500/10 font-mono text-xs">
+                7/6/2025 — Nạn nhân tử vong
+              </Badge>
+              <p className="leading-relaxed mt-1">
+                Sau 8 ngày cấp cứu trong tình trạng đứt lìa chân phải và đa chấn thương nội tạng, nữ sinh Đỗ Ngọc Phương Thùy qua đời tại bệnh viện ngay trước thềm kỳ thi tốt nghiệp THPT năm 2025.
+              </p>
+            </div>
+
+            {/* Timeline Item 3 */}
+            <div className="relative">
+              <div className="absolute -left-[27px] top-0.5 size-3.5 rounded-full border-2 border-amber-500 bg-background" />
+              <Badge variant="outline" className="mb-1 border-amber-500/40 text-amber-400 bg-amber-500/10 font-mono text-xs">
+                Tháng 6/2025 – Tháng 7/2026 — 14 tháng "Im lặng tuyệt đối"
+              </Badge>
+              <p className="leading-relaxed mt-1">
+                Báo chí nhà nước ban đầu chỉ đưa tin viết tắt <span className="font-mono text-foreground font-bold">"N.S.C. (sinh năm 1961)"</span> rồi hoàn toàn không có cập nhật. Cơ quan CSĐT Công an Hà Nội không ra quyết định khởi tố công khai hay tạm giam tài xế, vi phạm quy định thời hạn 4 tháng tại Điều 147 BLTTHS.
+              </p>
+            </div>
+
+            {/* Timeline Item 4 */}
+            <div className="relative">
+              <div className="absolute -left-[27px] top-0.5 size-3.5 rounded-full border-2 border-purple-500 bg-background" />
+              <Badge variant="outline" className="mb-1 border-purple-500/40 text-purple-400 bg-purple-500/10 font-mono text-xs">
+                12/8 – 15/8/2026 — Bùng nổ "Cây Công Lý" & 1 Triệu Post Threads
+              </Badge>
+              <p className="leading-relaxed mt-1">
+                Chuỗi kích hoạt từ việc quản lý văn hóa và quan hệ gia đình (vợ là Bộ trưởng Bộ VHTTDL Lâm Thị Phương Thanh) khiến vụ việc bùng nổ trở lại. Giới trẻ tạo tọa độ <em>"Cây BMW NSC 30525"</em> và đặt hoa tưởng niệm tại gốc cây số 55 Nguyễn Huy Tự trước khi bị lực lượng chức năng dọn dẹp.
+              </p>
+            </div>
+
+            {/* Timeline Item 5 */}
+            <div className="relative">
+              <div className="absolute -left-[27px] top-0.5 size-3.5 rounded-full border-2 border-emerald-500 bg-emerald-500" />
+              <Badge variant="outline" className="mb-1 border-emerald-500/40 text-emerald-400 bg-emerald-500/10 font-mono text-xs">
+                17/8/2026 — Bước ngoặt Thời sự 19h: "Miễn truy cứu TNHS"
+              </Badge>
+              <p className="leading-relaxed mt-1">
+                Bản tin Thời sự truyền hình chính thức đưa tin: Khám nghiệm hiện trường xác định tài xế đi sai làn; tuy nhiên gia đình nạn nhân đã nhận bồi thường dân sự và có văn bản <em>"đề nghị miễn truy cứu trách nhiệm hình sự"</em>, do đó ông Cương đủ điều kiện xem xét miễn trách nhiệm hình sự.
+              </p>
+            </div>
+          </div>
+        </ArticleCard>
       </ArticleSection>
 
       {/* ============================================================ */}
-      {/* SECTION 3: Diễn biến sự việc & Timeline pháp lý             */}
+      {/* SECTION 3: Giải Mã Pháp Lý Kỹ Thuật                          */}
       {/* ============================================================ */}
       <ArticleSection
-        id="dien-bien-su-viec"
-        badge="Hồ sơ vụ án & Đối chiếu tố tụng"
-        title="3. Diễn biến vụ tai nạn & Cơ sở pháp lý"
-        icon={CarIcon}
+        id="giai-ma-phap-ly"
+        badge="Phân tích Pháp lý Chuyên sâu"
+        title="3. Giải Mã Pháp Lý: Điều 260 vs. Khoản 3 Điều 29 Bộ Luật Hình Sự"
+        icon={GavelIcon}
         themeColor="blue"
       >
         <ArticleCard className="space-y-5">
-          {/* Timeline Steps */}
-          <div className="space-y-4 text-sm sm:text-base text-muted-foreground">
-            <div className="flex gap-3.5 items-start">
-              <Badge variant="outline" className="shrink-0 mt-0.5 border-blue-500/40 text-blue-400 bg-blue-500/10 font-mono text-xs px-2.5 py-0.5">
-                13:15 · 30/5/2025
-              </Badge>
-              <div className="leading-relaxed">
-                <strong className="text-foreground">Hiện trường tai nạn:</strong> Chiếc BMW X3 màu đen, biển số <span className="font-mono text-blue-400 font-bold">30H-369.09</span> chạy trên đường Nguyễn Huy Tự (phường Bạch Đằng, Hai Bà Trưng, Hà Nội) bất ngờ lao sang làn ngược chiều với tốc độ cao, tông trực diện xe máy chở 2 cha con đi đúng chiều.
+          <ArticleParagraph>
+            Về mặt kỹ thuật lập pháp, việc cơ quan tố tụng đưa ra nhận định “đủ điều kiện miễn truy cứu trách nhiệm hình sự” không phải là một quyết định ngẫu nhiên, mà là sự vận dụng có tính toán các kẽ hở giữa <strong className="text-foreground">Bộ luật Hình sự 2015</strong> và <strong className="text-foreground">Bộ luật Tố tụng Hình sự 2015</strong>:
+          </ArticleParagraph>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-blue-400 font-bold text-sm">
+                <FileTextIcon className="size-4" />
+                <span>Điều 260 BLHS 2015</span>
               </div>
+              <h4 className="font-semibold text-foreground text-sm">Tội Vi Phạm Luật Giao Thông</h4>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Lái xe lấn làn gây chết 1 người thuộc Khoản 1, khung hình phạt <strong>1–5 năm tù</strong>. Tội này có tính chất lỗi vô ý nhưng gây hậu quả chết người đặc biệt nghiêm trọng.
+              </p>
             </div>
 
-            <div className="flex gap-3.5 items-start">
-              <Badge variant="outline" className="shrink-0 mt-0.5 border-rose-500/40 text-rose-400 bg-rose-500/10 font-mono text-xs px-2.5 py-0.5">
-                Hậu quả
-              </Badge>
-              <div className="leading-relaxed">
-                Người cha (ông Đỗ Việt Hùng) gãy chân; con gái 18 tuổi (<strong className="text-foreground">Đỗ Ngọc Phương Thùy</strong>, sinh năm 2007, tên thường gọi Mina) bị đứt lìa chân phải, nguy kịch. Chiếc BMW đâm vào gốc cây số 55 biến dạng đầu xe.
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                <GavelIcon className="size-4" />
+                <span>Khoản 3 Điều 29 BLHS 2015</span>
               </div>
+              <h4 className="font-semibold text-foreground text-sm">Chế Định Miễn TNHS Do Vô Ý</h4>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Người phạm tội nghiêm trọng do vô ý gây chết người, nếu <em>tự nguyện bồi thường</em> và <em>được người bị hại đề nghị miễn</em> thì <strong>"CÓ THỂ ĐƯỢC MIỄN"</strong>.
+              </p>
             </div>
 
-            <div className="flex gap-3.5 items-start">
-              <Badge variant="outline" className="shrink-0 mt-0.5 border-amber-500/40 text-amber-400 bg-amber-500/10 font-mono text-xs px-2.5 py-0.5">
-                7/6/2025
-              </Badge>
-              <div className="leading-relaxed">
-                Nạn nhân Đỗ Ngọc Phương Thùy tử vong tại bệnh viện sau 8 ngày cấp cứu, chỉ ít ngày trước kỳ thi tốt nghiệp THPT. Lễ viếng tổ chức ngày 11/6 tại Nhà tang lễ Quốc gia.
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-2">
+              <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
+                <ShieldXIcon className="size-4" />
+                <span>Điều 155 BLTTHS 2015</span>
               </div>
-            </div>
-
-            <div className="flex gap-3.5 items-start">
-              <Badge variant="outline" className="shrink-0 mt-0.5 border-emerald-500/40 text-emerald-400 bg-emerald-500/10 font-mono text-xs px-2.5 py-0.5">
-                Tố tụng hiện tại
-              </Badge>
-              <div className="leading-relaxed">
-                Hồ sơ được chuyển sang Cơ quan CSĐT Công an TP. Hà Nội. Báo chí trong nước chỉ đưa tên viết tắt <span className="font-mono text-foreground font-bold">"N.S.C."</span> (sinh năm 1961). Sau hơn <strong className="text-foreground">14 tháng</strong>, ông Cương vẫn chưa bị bắt giam hay khởi tố công khai.
-              </div>
+              <h4 className="font-semibold text-foreground text-sm">Khởi Tố Theo Yêu Cầu Bị Hại</h4>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Điều 260 <strong>KHÔNG</strong> thuộc danh mục khởi tố theo yêu cầu. Nhà nước có nghĩa vụ công tố độc lập vì an toàn trật tự chung, chứ không phụ thuộc ý chí cá nhân.
+              </p>
             </div>
           </div>
 
-          {/* Legal Code Box */}
           <ArticleCallout
-            variant="info"
-            title="Đối chiếu Điều 147 Bộ luật Tố tụng Hình sự 2015"
-            icon={GavelIcon}
+            variant="warning"
+            title="3 Điểm Nghịch Lý Về Mặt Bản Chất Pháp Lý"
+            icon={AlertTriangleIcon}
           >
-            <p className="leading-relaxed">
-              Theo <strong className="text-foreground">Điều 147 BLTTHS 2015</strong>, cơ quan điều tra phải ra một trong ba quyết định (Khởi tố vụ án hình sự, Không khởi tố vụ án, hoặc Tạm đình chỉ giải quyết) trong thời hạn <span className="font-bold text-foreground">20 ngày</span> kể từ khi tiếp nhận tố giác. Trường hợp phức tạp có thể gia hạn 2 lần nhưng <strong className="text-amber-400">tối đa không quá 4 tháng</strong>.
-            </p>
-            <div className="text-xs sm:text-sm text-blue-300 font-mono pt-1">
-              * Về mặt pháp lý: Do đã kết thúc nhiệm kỳ ĐBQH từ năm 2021, ông Nguyễn Sỹ Cương hiện là công dân bình thường, không còn quyền miễn trừ tư pháp.
+            <div className="space-y-2.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
+              <div>
+                <strong className="text-foreground">1. Từ "CÓ THỂ" biến thành "ĐƯƠNG NHIÊN ĐƯỢC MIỄN":</strong> Khoản 3 Điều 29 dùng cụm từ <em>"có thể được miễn"</em> — trao quyền tùy nghi xem xét cho cơ quan điều tra dựa trên tính chất nguy hiểm của hành vi và dư luận xã hội. Khi cơ quan tố tụng chọn áp dụng tối đa quyền miễn trừ này cho cựu quan chức, đó là quyết định mang tính chính trị chứ không phải bắt buộc luật định.
+              </div>
+              <div>
+                <strong className="text-foreground">2. Kịch bản 'Dàn xếp bồi thường + Bãi nại':</strong> Để có được tờ đơn "đề nghị miễn truy cứu", một cuộc thương lượng tài chính ngầm quy mô lớn đã diễn ra giữa gia đình cựu quan chức và thân nhân nạn nhân. Công lý hình sự bị chuyển hóa thành một món nợ dân sự có thể mua đứt bằng tiền.
+              </div>
+              <div>
+                <strong className="text-foreground">3. Vi phạm thủ tục Điều 147 BLTTHS:</strong> Thời hạn 4 tháng bị kéo dài thành 14 tháng chính là "thời gian chết" được tạo ra để các bên hoàn tất thỏa thuận tài chính và đợi dư luận lắng xuống, vi phạm nghiêm trọng tính kịp thời của tố tụng hình sự.
+              </div>
             </div>
           </ArticleCallout>
         </ArticleCard>
 
         {/* Interactive Case Comparison Switcher */}
-        <div className="space-y-3.5">
+        <div className="space-y-3.5 pt-3">
           <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
             <LayersIcon className="size-4 text-blue-400" />
-            <span>Đối chiếu quy trình tố tụng với các vụ việc tương tự</span>
+            <span>Đối chiếu quy trình tố tụng với các tiền lệ</span>
           </h3>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -435,164 +447,228 @@ export function NguyenSyCuongArticle() {
       </ArticleSection>
 
       {/* ============================================================ */}
-      {/* SECTION 4: Phản ứng xã hội & Hai làn sóng truyền thông       */}
+      {/* SECTION 4: Mạng Lưới Quyền Lực & Nghịch Lý Thể Chế          */}
       {/* ============================================================ */}
       <ArticleSection
-        id="hai-lan-song-truyen-thong"
-        badge="Phân tích Truyền thông & Mạng Xã hội"
-        title="4. Phản ứng xã hội & Hai làn sóng truyền thông"
-        icon={RadioIcon}
-        themeColor="blue"
+        id="mang-luoi-quyen-luc"
+        badge="Hồ sơ nhân vật & Thể chế"
+        title="4. Mạng Lưới Quyền Lực Gia Thế & Nghịch Lý Lịch Sử"
+        icon={BuildingIcon}
+        themeColor="indigo"
       >
-        {/* Interactive Wave Switcher */}
-        <div className="flex rounded-xl liquid-glass-subtle p-1 border border-white/10">
-          <button
-            onClick={() => setActiveWaveTab("wave1")}
-            className={cn(
-              "flex-1 rounded-lg py-2.5 text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer",
-              activeWaveTab === "wave1"
-                ? "bg-blue-600 text-white shadow-xs"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
-            )}
-          >
-            Làn sóng thứ nhất (Tháng 5–6/2025)
-          </button>
-          <button
-            onClick={() => setActiveWaveTab("wave2")}
-            className={cn(
-              "flex-1 rounded-lg py-2.5 text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer",
-              activeWaveTab === "wave2"
-                ? "bg-blue-600 text-white shadow-xs"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
-            )}
-          >
-            Làn sóng thứ hai (Tháng 8/2026) — Bùng nổ đa nền tảng
-          </button>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+          <ArticleCard className="md:col-span-2 space-y-4">
+            <h3 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
+              <GavelIcon className="size-5 text-blue-400" />
+              Hồ sơ cựu Đại biểu Quốc hội Nguyễn Sỹ Cương
+            </h3>
+            <p className="text-sm sm:text-base leading-relaxed text-muted-foreground">
+              Sinh ngày <strong className="text-foreground">3/11/1961</strong> tại Hà Nội, có bằng Cử nhân Luật học, là thanh tra viên cao cấp, cao cấp lý luận chính trị và gia nhập Đảng từ năm 1986.
+            </p>
+            <ul className="space-y-2 text-sm sm:text-base text-muted-foreground">
+              <li className="flex items-start gap-2.5">
+                <span className="text-blue-400 font-bold text-base">•</span>
+                <span><strong className="text-foreground">2008–2011:</strong> Chánh Thanh tra Bộ Nội vụ.</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="text-blue-400 font-bold text-base">•</span>
+                <span><strong className="text-foreground">2011–2016:</strong> ĐBQH khóa XIII, Ủy viên Thường trực Ủy ban Pháp luật Quốc hội.</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="text-blue-400 font-bold text-base">•</span>
+                <span><strong className="text-foreground">2016–2021:</strong> ĐBQH khóa XIV, Phó Chủ nhiệm Ủy ban Đối ngoại Quốc hội.</span>
+              </li>
+            </ul>
+          </ArticleCard>
+
+          <ArticleCard variant="indigo" className="flex flex-col justify-between space-y-4">
+            <div>
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-400">
+                Mạng Lưới Gia Đình
+              </span>
+              <h4 className="text-sm sm:text-base font-bold text-foreground mt-1.5">Vợ Bộ Trưởng & Con Ca Sĩ</h4>
+              <div className="mt-3 space-y-2.5 text-sm text-muted-foreground leading-relaxed">
+                <p>
+                  <strong className="text-foreground">Vợ: Bà Lâm Thị Phương Thanh</strong> — Ủy viên Trung ương Đảng, Bộ trưởng Bộ Văn hóa, Thể thao và Du lịch (bổ nhiệm 8/4/2026).
+                </p>
+                <p>
+                  <strong className="text-foreground">Con trai: Nguyễn Lâm Phúc</strong> — Ca sĩ (á quân Vietnam Idol).
+                </p>
+              </div>
+            </div>
+            <div className="rounded-xl bg-indigo-500/10 border border-indigo-500/30 p-3 text-xs sm:text-sm text-indigo-300 font-medium">
+              Vị thế quản lý truyền thông và văn hóa tạo ra xung đột lợi ích trực tiếp trong việc kiểm duyệt.
+            </div>
+          </ArticleCard>
         </div>
 
-        {activeWaveTab === "wave1" ? (
-          <ArticleCard className="space-y-3.5 text-sm sm:text-base text-muted-foreground leading-relaxed">
-            <h3 className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
-              <FlameIcon className="size-4.5 text-amber-500" />
-              Giai đoạn 1: Bất bình ban đầu & Nghi vấn "chìm xuồng"
-            </h3>
-            <p>
-              Sự việc ban đầu gây phẫn nộ trên mạng xã hội sau thông tin nữ sinh tử vong. Tuy nhiên, báo chí chính thống đưa tin rất dè dặt, sử dụng tên viết tắt "N.S.C." và không cập nhật tiến trình điều tra.
-            </p>
-            <p>
-              Cư dân mạng đặt nghi vấn về nguồn gốc chiếc xe BMW đắt tiền khi đối chiếu với mức lương công chức nhà nước. Con trai ông Cương là ca sĩ Lâm Phúc đã đăng bài phản bác gay gắt, cáo buộc người chỉ trích là "phản động", "chống phá" với ngôn từ đe dọa, khiến dư luận thêm bức xúc trước khi vụ việc dần lắng xuống vì thiếu thông tin tiếp nối.
-            </p>
-          </ArticleCard>
-        ) : (
-          <ArticleCard variant="blue" className="space-y-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-            <h3 className="text-sm sm:text-base font-bold text-blue-400 flex items-center gap-2">
-              <RadioIcon className="size-4.5 text-blue-400" />
-              Giai đoạn 2: Chuỗi kích hoạt domino & "Cây Công Lý" (Tháng 8/2026)
-            </h3>
-
-            {/* Justice Tree Memorial Visual */}
-            <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-white/10 bg-black/60 group my-3 shadow-md">
-              <img
-                src="/images/blog/justice-tree-memorial.jpg"
-                alt="Hiện trường tưởng niệm tại Cây Công Lý số 55 Nguyễn Huy Tự, Hà Nội"
-                className="w-full h-48 sm:h-72 object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
-              <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-zinc-300 font-mono">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <MapPinIcon className="size-3.5 text-amber-400" />
-                  Biểu tượng "Cây Công Lý" (55 Nguyễn Huy Tự, Hà Nội) — Hoa và nến tưởng niệm nạn nhân Mina
-                </span>
-                <Badge variant="outline" className="text-[10px] border-amber-400/40 text-amber-300 bg-black/80 hidden sm:inline-flex">
-                  Tháng 8/2026
-                </Badge>
-              </div>
-            </div>
-
-            <div className="space-y-3 text-foreground/90">
-              <div className="flex gap-2.5">
-                <span className="text-blue-400 font-bold shrink-0">1. Ngòi nổ văn hóa:</span>
-                <span className="text-muted-foreground">Sau khi bà Lâm Thị Phương Thanh nhậm chức Bộ trưởng Bộ VHTTDL (8/4/2026), việc cơ quan chức năng yêu cầu rapper MCK gỡ album đã dẫn dắt cộng đồng người hâm mộ phát hiện mối liên hệ gia đình với ca sĩ Lâm Phúc.</span>
-              </div>
-              <div className="flex gap-2.5">
-                <span className="text-blue-400 font-bold shrink-0">2. Bùng nổ Threads:</span>
-                <span className="text-muted-foreground">Ngày 12/8/2026, từ khóa <strong className="text-foreground">"Nguyễn Sỹ Cương"</strong> lọt Top thịnh hành Threads với hơn 1 triệu bài viết, nhanh chóng lan rộng sang VOZ, Reddit, Facebook, TikTok và YouTube.</span>
-              </div>
-              <div className="flex gap-2.5">
-                <span className="text-blue-400 font-bold shrink-0">3. Biểu tượng "Cây Công Lý":</span>
-                <span className="text-muted-foreground">Cư dân mạng đánh dấu gốc cây số 55 Nguyễn Huy Tự trên Google Maps là <em>"Cây BMW NSC 30525"</em> với hàng nghìn lượt đánh giá 5 sao, kêu gọi đặt hoa tưởng niệm nạn nhân Mina. Chiều 14/8, hoa bị thu dọn dưới sự giám sát của lực lượng chức năng.</span>
-              </div>
-            </div>
-          </ArticleCard>
-        )}
+        {/* Nghịch lý tư pháp: Trích dẫn Quốc hội 2020 */}
+        <ArticleQuote
+          context="Nghịch lý Lịch sử: Lời chất vấn bảo vệ ngành Tư pháp ngày 15/6/2020"
+          quote="Trong nhiệm kỳ Quốc hội, ông Cương nổi tiếng với hình tượng 'nói thẳng', chất vấn gay gắt về an toàn giao thông. Đặc biệt ngày 15/6/2020, khi ĐBQH Lưu Bình Nhưỡng nêu 'chưa bao giờ niềm tin vào ngành tư pháp thấp như hiện nay', chính ông Cương đã gay gắt phản bác, gọi đó là 'phủ nhận trắng trợn ngành tư pháp'. Sự trớ trêu xuất hiện khi chính ông về sau lại được miễn truy cứu sau một vụ tai nạn chết người rõ ràng."
+          onCopy={() =>
+            handleCopyText(
+              "Ngày 15/6/2020, khi ĐBQH Lưu Bình Nhưỡng nhận định 'chưa bao giờ niềm tin vào ngành tư pháp thấp như hiện nay', ông Nguyễn Sỹ Cương đã phản bác, gọi nhận định này là 'phủ nhận trắng trợn ngành tư pháp'.",
+              "quote-1"
+            )
+          }
+          copied={copiedQuote === "quote-1"}
+        />
       </ArticleSection>
 
       {/* ============================================================ */}
-      {/* SECTION 5: 6 Đánh giá tác động chính trị - xã hội            */}
+      {/* SECTION 5: Cuộc Chiến Truyền Thông & Nhãn Dán "Phản Động"   */}
       {/* ============================================================ */}
       <ArticleSection
-        id="danh-gia-tac-dong"
-        badge="Phân tích Tác động Đa chiều"
-        title="5. 6 Đánh giá tác động chính trị - xã hội chuyên sâu"
-        icon={GavelIcon}
+        id="cuoc-chien-truyen-thong"
+        badge="Phân tích Tuyên truyền & Kiểm duyệt"
+        title="5. Cuộc Chiến Truyền Thông & Vũ Khí Hóa Nhãn Dán 'Phản Động'"
+        icon={RadioIcon}
+        themeColor="red"
+      >
+        <ArticleCard className="space-y-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
+          <ArticleParagraph>
+            Một trong những khía cạnh gây phẫn nộ dư luận sâu sắc nhất không chỉ nằm ở bản thân vụ tai nạn, mà là cách thức bộ máy truyền thông và tuyên giáo phản ứng khi vụ việc được công chúng mổ xẻ:
+          </ArticleParagraph>
+
+          <div className="space-y-3 pt-1">
+            <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4 space-y-2">
+              <h4 className="font-bold text-foreground flex items-center gap-2 text-sm">
+                <ShieldAlertIcon className="size-4 text-rose-400" />
+                Vũ khí hóa nhãn dán "Thế lực thù địch / Phản động"
+              </h4>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Khi dư luận đặt câu hỏi về trách nhiệm hình sự và chiếc xe BMW, phản ứng từ phía gia đình (qua các phát ngôn của con trai trong nhóm chat) và hệ thống kiểm duyệt là quy chụp người chất vấn là <em>"phản động, chống phá Đảng và Nhà nước"</em>. Đây là một mẫu hình (pattern) kinh điển: Khi không thể giải trình minh bạch về mặt pháp lý, hệ thống lựa chọn nâng tầm một vụ tai nạn dân sự thành vấn đề "an ninh quốc gia" để hợp thức hóa việc trừng phạt và bịt miệng dư luận.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-card/40 p-4 space-y-2">
+              <h4 className="font-bold text-foreground flex items-center gap-2 text-sm">
+                <FlameIcon className="size-4 text-amber-400" />
+                Nghịch lý kiểm duyệt: Hiệu ứng Streisand ngược
+              </h4>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Việc yêu cầu các nền tảng số (Threads, Facebook) lọc từ khóa và chỉ thị báo chí im lặng đã phản tác dụng. Sự im lặng bất thường của báo chí chính thống thúc đẩy người dùng chuyển dịch sang Reddit, TikTok, VOZ và các kênh truyền thông độc lập, đẩy từ khóa lên hơn 1 triệu lượt thảo luận và quốc tế hóa vụ việc qua nhiều bản dịch tiếng Anh.
+              </p>
+            </div>
+          </div>
+        </ArticleCard>
+      </ArticleSection>
+
+      {/* ============================================================ */}
+      {/* SECTION 6: Phản Ứng Xã Hội & "Cây Công Lý"                   */}
+      {/* ============================================================ */}
+      <ArticleSection
+        id="phan-ung-xa-hoi"
+        badge="Xã hội học & Không gian số"
+        title="6. Phản Ứng Xã Hội: Từ 'Cây Công Lý' Đến Sự Thức Tỉnh Của Gen Z"
+        icon={MapPinIcon}
+        themeColor="emerald"
+      >
+        <ArticleCard variant="blue" className="space-y-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
+          {/* Justice Tree Memorial Visual */}
+          <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-white/10 bg-black/60 group my-2 shadow-md">
+            <img
+              src="/images/blog/justice-tree-memorial.jpg"
+              alt="Hiện trường tưởng niệm tại Cây Công Lý số 55 Nguyễn Huy Tự, Hà Nội"
+              className="w-full h-48 sm:h-72 object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
+            <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-zinc-300 font-mono">
+              <span className="flex items-center gap-1.5 font-medium">
+                <MapPinIcon className="size-3.5 text-amber-400" />
+                Biểu tượng "Cây Công Lý" (55 Nguyễn Huy Tự, Hà Nội) — Hoa và nến tưởng niệm nạn nhân Mina
+              </span>
+              <Badge variant="outline" className="text-[10px] border-amber-400/40 text-amber-300 bg-black/80 hidden sm:inline-flex">
+                Tháng 8/2026
+              </Badge>
+            </div>
+          </div>
+
+          <div className="space-y-3 text-foreground/90">
+            <div className="flex gap-2.5">
+              <span className="text-blue-400 font-bold shrink-0">1. Không gian tưởng niệm số & Thực địa:</span>
+              <span className="text-muted-foreground">Giới trẻ kết hợp định vị Google Maps <em>("Cây BMW NSC 30525")</em> với hành động đặt hoa tại gốc cây số 55 Nguyễn Huy Tự. Dù hoa bị dọn dẹp và có lực lượng giám sát, hành động này đã biến địa điểm tai nạn thành một "không gian tưởng niệm công dân".</span>
+            </div>
+            <div className="flex gap-2.5">
+              <span className="text-blue-400 font-bold shrink-0">2. Sự chuyển dịch nhận thức Gen Z:</span>
+              <span className="text-muted-foreground">Thế hệ Gen Z vốn bị coi là thờ ơ chính trị đã nhận ra: Sự an toàn của một nữ sinh 18 tuổi đi đúng đường có thể bị tước đoạt bởi một chiếc BMW đi sai làn, và công lý sau đó có thể bị vô hiệu hóa bởi quyền lực. Nỗi sợ biến thành sự tỉnh thức về quyền bình đẳng trước pháp luật.</span>
+            </div>
+          </div>
+        </ArticleCard>
+      </ArticleSection>
+
+      {/* ============================================================ */}
+      {/* SECTION 7: Tác Động Tính Chính Danh & Sự Tồn Vong Chế Độ     */}
+      {/* ============================================================ */}
+      <ArticleSection
+        id="tac-dong-chinh-danh"
+        badge="Khoa học Chính trị & Thể chế"
+        title="7. Tác Động Tính Chính Danh & Đánh Giá Sự Tồn Vong Của Thể Chế"
+        icon={ScaleIcon}
         themeColor="blue"
       >
-        {/* Dimension 1: Uy tín tư pháp */}
-        <ArticlePillarCard
-          pillarNumber="1"
-          title="Tác động đến uy tín tư pháp và nguyên tắc thượng tôn pháp luật"
-          badgeColor="blue"
-        >
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Vụ việc bộc lộ khoảng cách sâu sắc giữa các quy định của Bộ luật Tố tụng Hình sự và thực tế thi hành. Khi một cựu ĐBQH có thân nhân là Bộ trưởng – Ủy viên Trung ương Đảng gây tai nạn chết người nhưng sau 14 tháng chưa có quyết định tố tụng công khai, công chúng có cơ sở vững chắc để nghi ngờ tính bình đẳng trước pháp luật.
-          </p>
-          <div className="rounded-xl border border-white/10 bg-card/80 p-3.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            <strong className="text-foreground">Đối chiếu BTI 2026:</strong> Báo cáo Chỉ số Chuyển đổi Bertelsmann 2026 nhận định các chiến dịch chống tiêu cực tại Việt Nam thường có nguy cơ hoạt động như công cụ nội bộ nếu không thể xử lý triệt để các vấn đề tham nhũng mang tính cấu trúc.
+        <ArticleCard className="space-y-5">
+          <ArticleParagraph>
+            Một câu hỏi lớn được đặt ra: <strong className="text-foreground">Vụ việc này có đe dọa sự tồn vong của chế độ hay không?</strong> Dưới góc độ phân tích khoa học chính trị khách quan:
+          </ArticleParagraph>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-2">
+              <h4 className="font-bold text-foreground text-sm flex items-center gap-2">
+                <ShieldCheckIcon className="size-4 text-emerald-400" />
+                Về Mặt Ngắn Hạn: Chưa Đe Dọa Sụp Đổ Ngay
+              </h4>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Chế độ vẫn duy trì sự kiểm soát tuyệt đối đối với lực lượng vũ trang, hệ thống công an, bộ máy hành chính và các hạ tầng viễn thông trọng yếu. Việc thiếu vắng một tổ chức đối lập khiến các làn sóng bức xúc mạng xã hội chưa thể chuyển hóa thành hành động chính trị có tổ chức làm sụp đổ chế độ ngay lập tức.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 space-y-2">
+              <h4 className="font-bold text-foreground text-sm flex items-center gap-2">
+                <TrendingDownIcon className="size-4 text-rose-400" />
+                Về Mặt Dài Hạn: Xói Mòn Vốn Xã Hội & Tính Chính Danh
+              </h4>
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                Vụ việc là một "vết rạn nứt cấu trúc" nghiêm trọng. Nó làm cạn kiệt nguồn vốn xã hội (Social Capital) và triệt tiêu niềm tin của tầng lớp thị dân trẻ vào khẩu hiệu "Nhà nước pháp quyền". Khi chi phí kiểm duyệt và duy trì quyền lực tăng cao, hệ thống sẽ trở nên xơ cứng và dễ tổn thương trước các khủng hoảng kinh tế - xã hội lớn.
+              </p>
+            </div>
           </div>
-        </ArticlePillarCard>
 
-        {/* Dimension 2: Nghịch lý kiểm duyệt */}
-        <ArticlePillarCard
-          pillarNumber="2"
-          title="Uy tín truyền thông nhà nước & Nghịch lý của chiến lược kiểm duyệt"
-          badgeColor="indigo"
-        >
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Chiến lược im lặng của báo chí chính thống cùng yêu cầu các nền tảng mạng xã hội hạn chế hiển thị — do chính cơ quan của người có quan hệ gia đình quản lý — đã gây phản ứng ngược (hiệu ứng Streisand). Sự im lặng không làm giảm quan tâm mà trở thành chất xúc tác khiến làn sóng thứ hai bùng nổ đa nền tảng và vươn tầm quốc tế hóa qua nhiều bản dịch.
-          </p>
-        </ArticlePillarCard>
+          <div className="space-y-3 pt-2">
+            <h4 className="text-sm font-bold text-foreground">3 Trụ Cột Bị Xói Mòn Trực Tiếp:</h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <div className="liquid-glass-subtle rounded-xl p-3.5 border border-white/10 space-y-1">
+                <strong className="text-blue-400">1. Uy tín tư pháp:</strong>
+                <p className="text-muted-foreground">Khoảng cách giữa luật viết trên giấy và thực tế áp dụng cho thấy luật pháp có thể bị uốn cong bởi tiền và quan hệ.</p>
+              </div>
+              <div className="liquid-glass-subtle rounded-xl p-3.5 border border-white/10 space-y-1">
+                <strong className="text-indigo-400">2. Tính chính danh "Đốt lò":</strong>
+                <p className="text-muted-foreground">Thông điệp "không có vùng cấm" bị thách thức khi một vụ tai nạn giao thông rõ mười mươi lại có "vùng cấm vô hình".</p>
+              </div>
+              <div className="liquid-glass-subtle rounded-xl p-3.5 border border-white/10 space-y-1">
+                <strong className="text-amber-400">3. Uy tín truyền thông công:</strong>
+                <p className="text-muted-foreground">Việc im lặng 14 tháng rồi đưa tin "miễn truy cứu" khiến công chúng mất niềm tin vào các bản tin chính thống.</p>
+              </div>
+            </div>
+          </div>
+        </ArticleCard>
+      </ArticleSection>
 
-        {/* Dimension 3: Niềm tin giới trẻ */}
-        <ArticlePillarCard
-          pillarNumber="3"
-          title="Niềm tin xã hội & Sự chuyển dịch nhận thức của thế hệ trẻ"
-          badgeColor="emerald"
-        >
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Chủ thể phản ứng lần này phần lớn là giới trẻ Gen Z trên Threads và Reddit — những không gian số phi tập trung. Đáng chú ý, cảm xúc không chỉ dừng ở sự phẫn nộ với một vụ tai nạn cá nhân mà chuyển dịch sang phản biện các vấn đề cấu trúc: đặc quyền gia thế, sự bất bình đẳng tư pháp và giới hạn tự do biểu đạt văn hóa.
-          </p>
-        </ArticlePillarCard>
-
-        {/* Dimension 4: Bối cảnh "Đốt lò" */}
-        <ArticlePillarCard
-          pillarNumber="4"
-          title="Đặt trong bối cảnh chiến dịch chống tham nhũng dưới sự lãnh đạo của Tô Lâm"
-          badgeColor="amber"
-        >
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Vụ việc diễn ra khi Tổng Bí thư Tô Lâm tiếp tục đẩy mạnh công cuộc phòng chống tham nhũng với cam kết "không có vùng cấm, không có ngoại lệ". Việc một cựu quan chức cấp cao chưa bị xử lý sau một vụ việc rõ ràng như tai nạn giao thông tạo ra sự tương phản với thông điệp chính thức, đe dọa làm tổn thương tính chính danh của chiến dịch.
-          </p>
-        </ArticlePillarCard>
-
-        {/* Dimension 5: So sánh Lý Cương (Trung Quốc 2010) */}
-        <ArticlePillarCard
-          pillarNumber="5"
-          title="So sánh quốc tế: Bài học từ 'Vụ tai nạn Lý Cương' (Trung Quốc 2010)"
-          badgeColor="red"
-        >
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Vụ tai nạn năm 2010 tại Đại học Hà Bắc khi Lý Khởi Minh thét lớn <em className="text-foreground font-bold">"Bố ta là Lý Cương!"</em> đã trở thành biểu tượng toàn cầu về đặc quyền quan chức. So sánh hai trường hợp giúp nhận diện rõ sự khác biệt trong chiến lược quản trị khủng hoảng:
-          </p>
+      {/* ============================================================ */}
+      {/* SECTION 8: So Sánh Quốc Tế (Vụ Lý Cương 2010)                 */}
+      {/* ============================================================ */}
+      <ArticleSection
+        id="so-sanh-quoc-te"
+        badge="Nghiên cứu Đối chiếu Quốc tế"
+        title="8. So Sánh Quốc Tế: Bài Học Từ Vụ 'Bố Tôi Là Lý Cương' (Trung Quốc 2010)"
+        icon={GlobeIcon}
+        themeColor="red"
+      >
+        <ArticleCard variant="blue" className="space-y-4">
+          <ArticleParagraph>
+            Vụ án Lý Cương tại Đại học Hà Bắc (Trung Quốc 2010) là một trường hợp đối chiếu kinh điển về cách thức hai chế độ chính trị tương đồng xử lý khủng hoảng đặc quyền quan chức:
+          </ArticleParagraph>
 
           <div className="space-y-3 pt-1">
             {LI_GANG_COMPARISON.map((item, idx) => (
@@ -612,57 +688,44 @@ export function NguyenSyCuongArticle() {
               </div>
             ))}
           </div>
-        </ArticlePillarCard>
 
-        {/* Dimension 6: Giới hạn phương pháp luận */}
-        <ArticlePillarCard
-          pillarNumber="6"
-          title="Ba giới hạn phương pháp luận trong nghiên cứu chính sách"
-          badgeColor="slate"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs sm:text-sm text-muted-foreground">
-            <div className="liquid-glass-subtle rounded-xl p-4 space-y-1.5 border border-white/10 bg-card/40">
-              <span className="font-bold text-foreground">1. Nguồn tin chính thống:</span>
-              <p className="leading-relaxed">Thông tin chính thức từ cơ quan chức năng còn hạn chế, nhiều dữ liệu dựa trên nguồn quan sát xã hội và truyền thông hải ngoại.</p>
-            </div>
-            <div className="liquid-glass-subtle rounded-xl p-4 space-y-1.5 border border-white/10 bg-card/40">
-              <span className="font-bold text-foreground">2. Độ trễ chính sách:</span>
-              <p className="leading-relaxed">Cần thêm thời gian quan sát các động thái tố tụng và xử lý kỷ luật của Đảng trong các tuần tới.</p>
-            </div>
-            <div className="liquid-glass-subtle rounded-xl p-4 space-y-1.5 border border-white/10 bg-card/40">
-              <span className="font-bold text-foreground">3. Khác biệt thể chế:</span>
-              <p className="leading-relaxed">Mô hình so sánh quốc tế (như Trung Quốc 2010) chỉ mang tính đối chiếu tham khảo do bối cảnh kinh tế - xã hội có sự khác biệt.</p>
-            </div>
+          <div className="rounded-xl border border-white/10 bg-card/80 p-3.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            <strong className="text-foreground">Bài học rút ra:</strong> Trung Quốc lựa chọn "hy sinh cá nhân" để bảo vệ tính chính danh của toàn bộ hệ thống (kết án 6 năm tù, công khai xin lỗi trên CCTV). Ngược lại, chiến lược tại Việt Nam đến thời điểm hiện tại chọn bảo vệ mạng lưới cá nhân bằng sự im lặng kéo dài và kết thúc bằng việc "miễn truy cứu", dẫn đến rủi ro xói mòn uy tín thể chế lâu dài hơn.
           </div>
-        </ArticlePillarCard>
+        </ArticleCard>
       </ArticleSection>
 
       {/* ============================================================ */}
-      {/* SECTION 6: Tóm lược & Dự phóng kịch bản                      */}
+      {/* SECTION 9: Dự Báo Kịch Bản & Tổng Kết Nghiên Cứu            */}
       {/* ============================================================ */}
       <ArticleSection
-        id="tom-luoc-ket-luan"
-        badge="Kết luận & Dự phóng"
-        title="6. Tóm lược & Khả năng vận hành của hệ thống"
-        icon={ScaleIcon}
+        id="du-bao-ket-luan"
+        badge="Kết luận & Dự báo"
+        title="9. Dự Báo Kịch Bản Tương Lai & Tổng Kết Nghiên Cứu"
+        icon={ShieldCheckIcon}
         themeColor="blue"
       >
         <ArticleCard className="space-y-5 text-sm sm:text-base leading-relaxed text-foreground/90">
           <ArticleParagraph>
-            Vụ Nguyễn Sỹ Cương hội tụ ba yếu tố làm nên tính biểu tượng: <strong className="text-foreground">Cựu ĐBQH từng tham gia làm luật</strong>, <strong className="text-foreground">tai nạn gây chết người có nạn nhân trẻ tuổi dễ gây đồng cảm</strong>, và <strong className="text-foreground">phản ứng chính thức bất thường</strong> (im lặng kéo dài về mặt tố tụng, kiểm duyệt mạng xã hội do chính cơ quan của thân nhân người liên quan thực hiện).
+            Vụ việc Nguyễn Sỹ Cương để lại một di sản nghiên cứu thể chế quan trọng: Trong kỷ nguyên số hóa và mạng xã hội phi tập trung, mô hình kiểm soát thông tin truyền thống không còn có thể hoàn toàn bưng bít sự thật.
           </ArticleParagraph>
 
           <ArticleCallout
             variant="info"
-            title="Dự báo Kịch bản Khả dĩ nhất (Most Probable Scenario):"
+            title="Dự báo 2 Kịch bản Chính sách Tiếp Theo:"
           >
-            <p className="leading-relaxed sm:leading-7 text-muted-foreground">
-              Trong cấu trúc thể chế hiện hành, các phong trào tự phát trên không gian mạng chưa đủ sức trở thành khủng hoảng chính trị đe dọa sinh mạng chế độ. Khả năng cao nhất là hệ thống sẽ thực hiện các bước <strong className="text-foreground">"gỡ rối" vào thời điểm thích hợp</strong> (như công bố khởi tố theo đúng luật, thực hiện các biện pháp kỷ luật hoặc điều chỉnh nhân sự) để tái lập uy tín tư pháp mà không làm xáo trộn cấu trúc quyền lực, đồng thời tiếp tục hoàn thiện các cơ chế quản trị thông tin không gian mạng.
-            </p>
+            <div className="space-y-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              <p>
+                <strong className="text-foreground font-semibold">Kịch bản 1 — Khép lại hồ sơ tố tụng và siết chặt không gian số:</strong> Cơ quan điều tra chính thức ra quyết định đình chỉ/không khởi tố căn cứ vào đơn bãi nại của gia đình nạn nhân (Khoản 3 Điều 29 BLHS). Đồng thời đẩy mạnh các biện pháp kỹ thuật ngăn chặn từ khóa trên mạng xã hội.
+              </p>
+              <p>
+                <strong className="text-foreground font-semibold">Kịch bản 2 — Xử lý kỷ luật Đảng nội bộ:</strong> Nếu áp lực dư luận tiếp tục ảnh hưởng tiêu cực tới uy tín của chiến dịch chống tham nhũng trước Đại hội XIV, Ủy ban Kiểm tra Trung ương có thể xem xét kỷ luật Đảng hoặc điều chỉnh nhân sự để xoa dịu xã hội.
+              </p>
+            </div>
           </ArticleCallout>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3 text-xs sm:text-sm text-muted-foreground border-t border-border/40">
-            <span className="font-mono">Tài liệu tham khảo: Điều 147 BLTTHS 2015, BTI 2026, Tư liệu Quốc hội khóa XIV.</span>
+            <span className="font-mono">Tài liệu nghiên cứu: Điều 260, Điều 29 BLHS 2015; Điều 147, Điều 155 BLTTHS 2015; BTI Index 2026.</span>
             <Button
               variant="outline"
               size="sm"
