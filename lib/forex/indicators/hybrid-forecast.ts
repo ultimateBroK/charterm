@@ -37,6 +37,14 @@ export type SmcBox = {
   borderColor: string;
 };
 
+export type ConvergenceStatus = {
+  isTripleConvergence: boolean;
+  agreementCount: number;
+  bias: "bullish" | "bearish" | "neutral";
+  uciScore: number;
+  summary: string;
+};
+
 export type HybridForecastResult = {
   arResult: AutoRegressionResult;
   kalmanResult: KalmanResult;
@@ -44,6 +52,7 @@ export type HybridForecastResult = {
   monteCarloResult: MonteCarloResult;
   confluenceScore: number; // 0 to 100
   confluenceBias: "bullish" | "bearish" | "neutral";
+  convergenceStatus: ConvergenceStatus;
   dxyCorrelation: number | null;
   smcTargets: SmcTargetLevel[];
   smcBoxes: SmcBox[];
@@ -252,7 +261,7 @@ export function computeHybridForecast(
 
   score = Math.min(Math.max(score, 0), 100);
 
-  // Determine Confluence Bias
+  // Determine Confluence Bias & Convergence Analysis
   let confluenceBias: "bullish" | "bearish" | "neutral" = "neutral";
   if (score >= 65) {
     if (arResult.direction === "up" || kalmanResult.direction === "up") {
@@ -261,6 +270,45 @@ export function computeHybridForecast(
       confluenceBias = "bearish";
     }
   }
+
+  // Unified Convergence Index (UCI) & Triple Convergence Validation
+  let bullCount = 0;
+  let bearCount = 0;
+
+  if (arResult.direction === "up") bullCount++;
+  if (arResult.direction === "down") bearCount++;
+
+  if (kalmanResult.direction === "up") bullCount++;
+  if (kalmanResult.direction === "down") bearCount++;
+
+  if (smcResult && smcResult.structure.length > 0) {
+    const lastStructure = smcResult.structure[smcResult.structure.length - 1]!;
+    if (lastStructure.direction === "bull") bullCount++;
+    if (lastStructure.direction === "bear") bearCount++;
+  }
+
+  if (monteCarloResult.meanDrift > 0.0001) bullCount++;
+  if (monteCarloResult.meanDrift < -0.0001) bearCount++;
+
+  const maxAgreement = Math.max(bullCount, bearCount);
+  const convergenceBias: "bullish" | "bearish" | "neutral" =
+    bullCount >= 3 ? "bullish" : bearCount >= 3 ? "bearish" : confluenceBias;
+
+  const isTripleConvergence = maxAgreement >= 3 && score >= 70;
+  const uciScore = Math.min(
+    Math.round(score * 0.6 + (maxAgreement / 4) * 40),
+    100,
+  );
+
+  const convergenceStatus: ConvergenceStatus = {
+    isTripleConvergence,
+    agreementCount: maxAgreement,
+    bias: convergenceBias,
+    uciScore,
+    summary: isTripleConvergence
+      ? `Triple Convergence Confirmed (${convergenceBias.toUpperCase()}): ${maxAgreement}/4 quantitative & structural layers fully aligned with UCI ${uciScore}%.`
+      : `Mixed Convergence (${convergenceBias.toUpperCase()}): ${maxAgreement}/4 layers aligned (UCI ${uciScore}%).`,
+  };
 
   // Map Kalman points for chart overlay
   const kalmanPoints: ForecastPoint[] = kalmanResult.points.map((p) => ({
@@ -275,6 +323,7 @@ export function computeHybridForecast(
     monteCarloResult,
     confluenceScore: score,
     confluenceBias,
+    convergenceStatus,
     dxyCorrelation: dxyCorr,
     smcTargets,
     smcBoxes,

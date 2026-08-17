@@ -43,6 +43,13 @@ export type DeskForecastResponse = {
   hybrid?: {
     confluenceScore: number;
     confluenceBias: "bullish" | "bearish" | "neutral";
+    convergenceStatus?: {
+      isTripleConvergence: boolean;
+      agreementCount: number;
+      bias: "bullish" | "bearish" | "neutral";
+      uciScore: number;
+      summary: string;
+    };
     kalmanPoints: ForecastPoint[];
     smcTargets: SmcTargetLevel[];
     smcBoxes: SmcBox[];
@@ -209,6 +216,7 @@ export async function buildDeskForecast(
     hybrid: {
       confluenceScore: hybridForecast.confluenceScore,
       confluenceBias: hybridForecast.confluenceBias,
+      convergenceStatus: hybridForecast.convergenceStatus,
       kalmanPoints: hybridForecast.kalmanPoints,
       smcTargets: hybridForecast.smcTargets,
       smcBoxes: hybridForecast.smcBoxes,

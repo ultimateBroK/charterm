@@ -360,24 +360,32 @@ export function ForecastPageComponent() {
           <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                <ZapIcon className="size-3 text-emerald-500" /> Hybrid Confluence
+                <ZapIcon className="size-3 text-emerald-500" /> {data.hybrid?.convergenceStatus?.isTripleConvergence ? "✨ Triple Convergence" : "Hybrid Confluence"}
               </span>
-              <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md uppercase">
+              <span className={cn(
+                "text-xs font-bold px-2 py-0.5 rounded-md uppercase border",
+                data.hybrid?.convergenceStatus?.isTripleConvergence
+                  ? "text-amber-500 bg-amber-500/10 border-amber-500/30 animate-pulse"
+                  : "text-emerald-500 bg-emerald-500/10 border-emerald-500/20"
+              )}>
                 {data.hybrid?.confluenceBias.toUpperCase() ?? "N/A"}
               </span>
             </div>
             <div className="mt-2.5 flex items-baseline gap-1.5">
               <span className="text-2xl font-black font-mono tabular-nums text-foreground">
-                {data.hybrid?.confluenceScore ?? 0}%
+                {data.hybrid?.convergenceStatus?.uciScore ?? data.hybrid?.confluenceScore ?? 0}%
               </span>
               <span className="text-xs font-semibold text-muted-foreground">
-                {isVi ? "Độ hợp lưu" : "Confluence"}
+                {data.hybrid?.convergenceStatus?.isTripleConvergence ? (isVi ? "Điểm UCI Hợp Lưu" : "UCI Score") : (isVi ? "Độ hợp lưu" : "Confluence")}
               </span>
             </div>
             <div className="w-full bg-muted/60 rounded-full h-1.5 mt-2.5 overflow-hidden">
               <div
-                className="bg-emerald-500 h-full rounded-full transition-all"
-                style={{ width: `${data.hybrid?.confluenceScore ?? 0}%` }}
+                className={cn(
+                  "h-full rounded-full transition-all",
+                  data.hybrid?.convergenceStatus?.isTripleConvergence ? "bg-amber-500" : "bg-emerald-500"
+                )}
+                style={{ width: `${data.hybrid?.convergenceStatus?.uciScore ?? data.hybrid?.confluenceScore ?? 0}%` }}
               />
             </div>
             <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.08] blur-3xl pointer-events-none" />

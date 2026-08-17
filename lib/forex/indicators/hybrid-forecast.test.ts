@@ -17,5 +17,22 @@ describe("computeHybridForecast", () => {
     assert.equal(res.confluenceBias, "bullish");
     assert.ok(res.dxyCorrelation !== null && res.dxyCorrelation < 0);
     assert.equal(res.kalmanPoints.length, 120);
+    assert.ok(res.convergenceStatus.uciScore > 50, `uci=${res.convergenceStatus.uciScore}`);
+    assert.equal(res.convergenceStatus.bias, "bullish");
+  });
+
+  it("nhận diện Triple Convergence khi các phân hệ đồng thuận xu hướng", () => {
+    const strongTrendCloses = Array.from({ length: 150 }, (_, i) => 2000 + i * 5);
+    const inverseDxy = Array.from({ length: 150 }, (_, i) => 105 - i * 0.1);
+
+    const res = computeHybridForecast(strongTrendCloses, null, inverseDxy, {
+      fitLength: 100,
+      forecastBars: 20,
+      autoLength: false,
+    });
+
+    assert.equal(res.convergenceStatus.bias, "bullish");
+    assert.ok(res.convergenceStatus.agreementCount >= 3);
+    assert.ok(res.convergenceStatus.uciScore >= 70);
   });
 });
