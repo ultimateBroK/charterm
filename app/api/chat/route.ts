@@ -19,6 +19,8 @@ import {
 } from "@/lib/ai/model";
 import { getProvider, type ProviderId } from "@/lib/ai/providers";
 import { MAX_TOOL_STEPS, SYSTEM_PROMPT, TOOLS } from "@/lib/ai/prompts";
+import { buildDynamicContext } from "@/lib/ai/prompts/dynamic-context";
+import { buildLivePriceSnapshot } from "@/lib/ai/prompts/live-price-snapshot";
 import { analyzeForexTool } from "@/lib/tools/analyze-forex";
 import { compareForexTool } from "@/lib/tools/compare-forex";
 import { economicCalendarTool } from "@/lib/tools/economic-calendar";
@@ -36,13 +38,7 @@ import { calculatePositionSizeTool } from "@/lib/tools/calculate-position-size";
 import { getRiskExposureTool } from "@/lib/tools/get-risk-exposure";
 import { getTradeAnalyticsTool } from "@/lib/tools/get-trade-analytics";
 import { exportTradeJournalTool } from "@/lib/tools/export-trade-journal";
-import { getMarketStatusInfo } from "@/lib/forex/holiday-utils";
 import { parseImageWithMinerU } from "@/lib/ocr/mineru";
-import { resolveForexSymbol } from "@/lib/forex/instruments";
-import { fetchForexSeries } from "@/lib/forex/series-fetcher";
-import { analyzePriceAction } from "@/lib/forex/price-action";
-import { analysisBarsOf } from "@/lib/forex/series-bars";
-import { evaluateShortTermTrend } from "@/lib/signals/short-term";
 
 export const maxDuration = 90;
 
@@ -81,57 +77,6 @@ function isLocalhostRequest(req: Request): boolean {
   }
 
   return isHostLocal;
-}
-
-async function buildLivePriceSnapshot(userMessageText: string): Promise<string> {
-  if (!userMessageText || typeof userMessageText !== "string") return "";
-
-  const words = userMessageText.match(/\b([A-Za-z]{3,6}|vàng|gold|bitcoin|btc|dầu|wti|brent|cable|fiber)\b/gi);
-  if (!words) return "";
-
-  let resolvedSymbol: string | null = null;
-  for (const rawWord of words) {
-    const sym = resolveForexSymbol(rawWord);
-    if (sym) {
-      resolvedSymbol = sym;
-      break;
-    }
-  }
-
-  if (!resolvedSymbol) return "";
-
-  try {
-    const series = await fetchForexSeries({
-      symbol: resolvedSymbol as any,
-      timeframe: "m15",
-      lookbackDays: 1,
-    });
-
-    if ("error" in series) return "";
-
-    const bars = analysisBarsOf(series);
-    if (!bars || bars.length === 0) return "";
-
-    const lastBar = bars[bars.length - 1]!;
-    const highestHigh = Math.max(...bars.map((b) => b.high));
-    const lowestLow = Math.min(...bars.map((b) => b.low));
-    const decimals = resolvedSymbol.includes("JPY") || resolvedSymbol.includes("XAU") ? 2 : 5;
-
-    const pa = analyzePriceAction(bars, decimals);
-    const stTrend = evaluateShortTermTrend(bars, "m15", decimals);
-
-    return `\n\n[REAL-TIME PRICE ACTION & SHORT-TERM TREND SNAPSHOT - ${resolvedSymbol}]\n` +
-      `- Giá hiện tại (Close M15 mới nhất): ${lastBar.close.toFixed(decimals)}\n` +
-      `- Biến độ nến M15 gần nhất: Open=${lastBar.open.toFixed(decimals)}, High=${lastBar.high.toFixed(decimals)}, Low=${lastBar.low.toFixed(decimals)}, Close=${lastBar.close.toFixed(decimals)}\n` +
-      `- Cực trị trong chuỗi nến gần nhất: High cao nhất=${highestHigh.toFixed(decimals)}, Low thấp nhất=${lowestLow.toFixed(decimals)}\n` +
-      `- Đánh giá xu hướng ngắn hạn M15: ${stTrend.summaryVi}\n` +
-      `- Động lượng M15: RSI=${stTrend.momentum.rsiFast.toFixed(1)} (${stTrend.momentum.rsiSlope}), MACD=${stTrend.momentum.macdCross}, EMA Stack=${stTrend.emaAlignment}\n` +
-      `- Mô hình & Cấu trúc Price Action: ${pa ? pa.summaryVi : "Chưa rõ"}\n` +
-      `- HƯỚNG DẪN AI: Khi đánh giá kế hoạch giao dịch (Buy/Sell, Entry, TP, SL) cho ${resolvedSymbol}, BẮT BUỘC kết hợp Đánh giá xu hướng ngắn hạn M15 ở trên và so sánh các mốc giá với Giá hiện tại (${lastBar.close.toFixed(decimals)}). Nếu giá đã chạy qua vùng Entry hoặc chạm TP/SL trong chuỗi nến gần nhất, phải thông báo rõ kế hoạch đã đóng/qua điểm vào, KHÔNG được tư vấn chờ giá về điểm cũ nếu cấu trúc đã bị phá vỡ.`;
-  } catch (err) {
-    console.warn(`[chat] buildLivePriceSnapshot error for ${resolvedSymbol}:`, err);
-    return "";
-  }
 }
 
 export async function POST(req: Request) {
@@ -249,62 +194,10 @@ export async function POST(req: Request) {
     );
   }
 
-  // Inject today's date in DD/MM/YYYY and current time (UTC & UTC+7)
+  // Inject today's date in DD/MM/YYYY and current time (UTC & UTC+7), MT5
+  // server time with DST detection, market status, live price snapshot,
+  // active killzones + upcoming news (all in lib/ai/prompts/dynamic-context).
   const now = new Date();
-  const partsUTC = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "UTC",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(now);
-  const parts7 = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(now);
-
-  const dateUTC = `${partsUTC.find((p) => p.type === "day")?.value}/${partsUTC.find((p) => p.type === "month")?.value}/${partsUTC.find((p) => p.type === "year")?.value}`;
-  const timeUTC = `${partsUTC.find((p) => p.type === "hour")?.value}:${partsUTC.find((p) => p.type === "minute")?.value}`;
-  const date7 = `${parts7.find((p) => p.type === "day")?.value}/${parts7.find((p) => p.type === "month")?.value}/${parts7.find((p) => p.type === "year")?.value}`;
-  const time7 = `${parts7.find((p) => p.type === "hour")?.value}:${parts7.find((p) => p.type === "minute")?.value}`;
-
-  // Detect whether MT5 server is currently in DST (summer = UTC+2) or non-DST (winter = UTC+3).
-  // Most brokers follow EET/EEST (Eastern European Time):
-  //   DST active: last Sun of March → last Sun of October  → UTC+2 (CEST/EET)
-  //   DST inactive: last Sun of October → last Sun of March → UTC+3 (MSK / EET winter)
-  const lastSundayOf = (year: number, month: number): Date => {
-    const d = new Date(Date.UTC(year, month, 1)); // 1st day of next month
-    d.setUTCDate(0); // last day of target month
-    d.setUTCDate(d.getUTCDate() - d.getUTCDay()); // back to last Sunday
-    return d;
-  };
-  const utcYear = now.getUTCFullYear();
-  const dstStart = lastSundayOf(utcYear, 2); // last Sun March (month index 2 → 0-based)
-  const dstEnd   = lastSundayOf(utcYear, 9); // last Sun October
-  const isMt5Summer = now >= dstStart && now < dstEnd;
-  const mt5OffsetHours = isMt5Summer ? 2 : 3;
-  const mt5Label = isMt5Summer ? "UTC+2 (Mùa hè / DST)" : "UTC+3 (Mùa đông / non-DST)";
-  const mt5Time = new Intl.DateTimeFormat("en-GB", {
-    timeZone: isMt5Summer ? "Europe/Helsinki" : "Europe/Moscow",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(now);
-  const mt5DateStr = new Intl.DateTimeFormat("en-GB", {
-    timeZone: isMt5Summer ? "Europe/Helsinki" : "Europe/Moscow",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(now).split("/").join("/");
-
-  const marketStatus = getMarketStatusInfo(now);
 
   const lastUserMsg = normalizedMessages.filter((m) => m.role === "user").at(-1);
   let lastUserText = "";
@@ -322,7 +215,10 @@ export async function POST(req: Request) {
 
   const priceSnapshotText = await buildLivePriceSnapshot(lastUserText);
 
-  const systemWithDate = `${SYSTEM_PROMPT}\n\nThời điểm hiện tại: ${dateUTC} ${timeUTC} UTC (${date7} ${time7} UTC+7) [${marketStatus.dayOfWeekVN}]. Đơn vị ngày hiển thị chuẩn: DD/MM/YYYY.\nGiờ MT5 server hiện tại: ${mt5DateStr} ${mt5Time} ${mt5Label}. Để đổi MT5 → UTC: trừ ${mt5OffsetHours}h. Để đổi MT5 → UTC+7: cộng ${7 - mt5OffsetHours}h.\n\n${marketStatus.summaryPromptText}${priceSnapshotText}${system ? `\n\n${system}` : ""}`;
+  const systemWithDate = `${SYSTEM_PROMPT}\n\n${buildDynamicContext(now, {
+    priceSnapshot: priceSnapshotText,
+    clientSystem: system,
+  })}`;
 
 
 

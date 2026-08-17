@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { buildDynamicContext } from "./dynamic-context";
+import { formatLivePriceSnapshot } from "./live-price-snapshot";
+
+// Summer date → MT5 DST active (UTC+2 / Helsinki)
+const SUMMER = new Date("2026-08-17T10:00:00.000Z");
+// Winter date → MT5 non-DST (UTC+3 / Moscow)
+const WINTER = new Date("2026-01-15T10:00:00.000Z");
+
+describe("buildDynamicContext", () => {
+  it("includes UTC/UTC+7 timestamps and the market day", () => {
+    const out = buildDynamicContext(SUMMER);
+    assert.match(out, /17\/08\/2026 \d{2}:\d{2} UTC/);
+    assert.match(out, /UTC\+7/);
+    assert.match(out, /\[Thứ/);
+  });
+
+  it("detects MT5 summer DST → UTC+2 (Helsinki)", () => {
+    const out = buildDynamicContext(SUMMER);
+    assert.match(out, /Giờ MT5 server hiện tại: .* UTC\+2 \(Mùa hè \/ DST\)/);
+    assert.match(out, /Để đổi MT5 → UTC: trừ 2h/);
+    assert.match(out, /Để đổi MT5 → UTC\+7: cộng 5h/);
+  });
+
+  it("detects MT5 winter non-DST → UTC+3 (Moscow)", () => {
+    const out = buildDynamicContext(WINTER);
+    assert.match(out, /UTC\+3 \(Mùa đông \/ non-DST\)/);
+    assert.match(out, /trừ 3h/);
+    assert.match(out, /cộng 4h/);
+  });
+
+  it("appends optional killzone / news / price-snapshot / client-system lines", () => {
+    const out = buildDynamicContext(SUMMER, {
+      killzonesLine: "🕐 Killzone đang hoạt động: London KZ",
+      newsLine: "⚠️ Tin sắp ra: Nonfarm Payrolls 19:30 UTC+7",
+      priceSnapshot: "[REAL-TIME PRICE ACTION SNAPSHOT - XAUUSD]",
+      clientSystem: "Bạn là trợ lý riêng.",
+    });
+    assert.ok(out.includes("London KZ"));
+    assert.ok(out.includes("Nonfarm Payrolls"));
+    assert.ok(out.includes("REAL-TIME PRICE ACTION SNAPSHOT"));
+    assert.ok(out.includes("Bạn là trợ lý riêng."));
+    // clientSystem is appended last
+    assert.ok(out.indexOf("Bạn là trợ lý riêng.") > out.indexOf("Nonfarm Payrolls"));
+  });
+
+  it("omits empty optional lines gracefully", () => {
+    const out = buildDynamicContext(SUMMER, { priceSnapshot: "", newsLine: "" });
+    assert.ok(!out.includes("undefined"));
+    assert.ok(!out.includes("null"));
+  });
+});
+
+describe("formatLivePriceSnapshot", () => {
+  it("renders a grounded snapshot with the AI instruction", () => {
+    const out = formatLivePriceSnapshot({
+      symbol: "XAUUSD",
+      lastClose: 4100.5,
+      open: 4098,
+      high: 4102,
+      low: 4095,
+      highestHigh: 4110,
+      lowestLow: 4085,
+      decimals: 2,
+      shortTermVi: "Xu hướng ngắn hạn M15 nghiêng về TĂNG",
+      rsi: 58.4,
+      rsiSlope: "up",
+      macdCross: "bullish",
+      emaAlignment: "bullish_stack",
+      priceActionVi: "Pinbar tăng gần đây",
+    });
+    assert.match(out, /XAUUSD/);
+    assert.match(out, /4100\.50/);
+    assert.match(out, /RSI=58\.4 \(up\)/);
+    assert.match(out, /HƯỚNG DẪN AI/);
+    assert.match(out, /KHÔNG được tư vấn chờ giá về điểm cũ/);
+  });
+});
