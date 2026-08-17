@@ -15,6 +15,7 @@ import {
   PROVIDERS,
   PROVIDER_IDS,
   clearApiKeys,
+  deleteApiKey,
   fetchProviderModels,
   getProvider,
   loadApiKeys,
@@ -275,10 +276,22 @@ describe("api key storage helpers", () => {
     assert.deepEqual(loadApiKeys(), {});
   });
 
+  it("merges multiple provider keys without deleting existing ones", () => {
+    installLocalStorage();
+    saveApiKeys({ deepseek: "sk-ds" });
+    assert.deepEqual(loadApiKeys(), { deepseek: "sk-ds" });
+    saveApiKeys({ qwen: "sk-qwen" });
+    assert.deepEqual(loadApiKeys(), { deepseek: "sk-ds", qwen: "sk-qwen" });
+    deleteApiKey("deepseek");
+    assert.deepEqual(loadApiKeys(), { qwen: "sk-qwen" });
+    clearApiKeys();
+  });
+
   it("saveApiKeys/clearApiKeys swallow errors when localStorage is absent", () => {
     cleanup();
     assert.doesNotThrow(() => saveApiKeys({ openai: "x" }));
     assert.doesNotThrow(() => clearApiKeys());
+    assert.doesNotThrow(() => deleteApiKey("openai"));
   });
 });
 

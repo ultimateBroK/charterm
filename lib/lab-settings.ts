@@ -83,9 +83,11 @@ export function loadLabSettings(): LabSettings {
 }
 
 export function saveLabSettings(settings: LabSettings) {
+  if (typeof window === "undefined") return;
   try {
-    // Save apiKeys separately for cleaner storage
-    saveApiKeys(settings.apiKeys);
+    if (settings.apiKeys && typeof settings.apiKeys === "object") {
+      saveApiKeys(settings.apiKeys);
+    }
     const { apiKeys: _, ...rest } = settings;
     localStorage.setItem(LAB_SETTINGS_KEY, JSON.stringify(rest));
   } catch {

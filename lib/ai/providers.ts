@@ -172,21 +172,52 @@ export function loadApiKeys(): ApiKeys {
   if (typeof window === "undefined") return {};
   try {
     const raw = localStorage.getItem(API_KEYS_KEY);
-    return raw ? (JSON.parse(raw) as ApiKeys) : {};
+    const keysFromApiKeys = raw ? (JSON.parse(raw) as ApiKeys) : {};
+
+    // Fallback: also check if stored in chat-lab:settings
+    const rawSettings = localStorage.getItem("chat-lab:settings");
+    const parsedSettings = rawSettings ? JSON.parse(rawSettings) : null;
+    const keysFromSettings =
+      parsedSettings?.apiKeys && typeof parsedSettings.apiKeys === "object"
+        ? (parsedSettings.apiKeys as ApiKeys)
+        : {};
+
+    return { ...keysFromSettings, ...keysFromApiKeys };
   } catch {
     return {};
   }
 }
 
 export function saveApiKeys(keys: ApiKeys) {
+  if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(API_KEYS_KEY, JSON.stringify(keys));
+    if (!keys || typeof keys !== "object") return;
+    const existing = loadApiKeys();
+    const merged = { ...existing };
+    for (const [k, v] of Object.entries(keys)) {
+      if (typeof v === "string" && v.trim().length > 0) {
+        merged[k as ProviderId] = v.trim();
+      }
+    }
+    localStorage.setItem(API_KEYS_KEY, JSON.stringify(merged));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function deleteApiKey(providerId: ProviderId) {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = loadApiKeys();
+    delete existing[providerId];
+    localStorage.setItem(API_KEYS_KEY, JSON.stringify(existing));
   } catch {
     /* ignore */
   }
 }
 
 export function clearApiKeys() {
+  if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(API_KEYS_KEY);
   } catch {

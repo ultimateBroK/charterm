@@ -43,6 +43,9 @@ import {
   PROVIDERS,
   PROVIDER_IDS,
   fetchProviderModels,
+  loadApiKeys,
+  saveApiKeys,
+  deleteApiKey,
   type ProviderId,
   type ModelInfo,
 } from "@/lib/ai/providers";
@@ -300,7 +303,7 @@ function ProviderSection({
       </p>
 
       {/* Provider grid */}
-      <div className="glass-chip grid grid-cols-3 gap-1 rounded-xl p-1">
+      <div className="glass-chip grid grid-cols-2 gap-1 rounded-xl p-1">
         {PROVIDER_IDS.map((pid) => {
           const p = PROVIDERS[pid];
           const active = settings.provider === pid;
@@ -314,14 +317,19 @@ function ProviderSection({
                   if (p.models.length > 0) {
                     const isValidInTarget = p.models.some((m) => m.id === settings.modelId);
                     if (!isValidInTarget) {
-                      nextModelId = p.defaultModel || p.models[0]?.id || "deepseek-v4-pro";
+                      nextModelId = p.defaultModel || p.models[0]?.id || "deepseek-v4-flash";
                     }
                   } else if (pid === "lmstudio") {
                     nextModelId = settings.provider === "lmstudio" ? settings.modelId : (p.defaultModel || "");
                   }
                 }
+                const freshKeys = loadApiKeys();
                 onChange({
                   ...settings,
+                  apiKeys: {
+                    ...freshKeys,
+                    ...settings.apiKeys,
+                  },
                   provider: pid,
                   modelId: nextModelId,
                 });
@@ -537,22 +545,28 @@ function ApiKeySection({
 }) {
   const { t, locale } = useI18n();
   const provider = PROVIDERS[settings.provider];
-  const storedKey = settings.apiKeys[settings.provider] ?? "";
+  const currentKeys = typeof window !== "undefined" ? loadApiKeys() : {};
+  const storedKey = settings.apiKeys[settings.provider] || currentKeys[settings.provider] || "";
 
   const [inputKey, setInputKey] = useState(storedKey);
   const [showKey, setShowKey] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
-    setInputKey(settings.apiKeys[settings.provider] ?? "");
+    const keys = loadApiKeys();
+    const activeKey = settings.apiKeys[settings.provider] || keys[settings.provider] || "";
+    setInputKey(activeKey);
     setSavedSuccess(false);
   }, [settings.provider, settings.apiKeys]);
 
   const handleSave = () => {
     const trimmed = inputKey.trim();
+    saveApiKeys({ [settings.provider]: trimmed });
+    const freshKeys = loadApiKeys();
     const nextSettings = {
       ...settings,
       apiKeys: {
+        ...freshKeys,
         ...settings.apiKeys,
         [settings.provider]: trimmed,
       },
@@ -564,15 +578,22 @@ function ApiKeySection({
 
   const handleClear = () => {
     setInputKey("");
+    deleteApiKey(settings.provider);
+    const freshKeys = loadApiKeys();
+    const nextApiKeys = { ...freshKeys, ...settings.apiKeys };
+    delete nextApiKeys[settings.provider];
     const nextSettings = {
       ...settings,
-      apiKeys: {
-        ...settings.apiKeys,
-        [settings.provider]: "",
-      },
+      apiKeys: nextApiKeys,
     };
     onChange(nextSettings);
     setSavedSuccess(false);
+  };
+
+  const handleBlur = () => {
+    if (inputKey.trim() !== storedKey) {
+      handleSave();
+    }
   };
 
   const isDirty = inputKey !== storedKey;
@@ -604,7 +625,22 @@ function ApiKeySection({
           <input
             type={showKey ? "text" : "password"}
             value={inputKey}
-            onChange={(e) => setInputKey(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setInputKey(val);
+              const trimmed = val.trim();
+              saveApiKeys({ [settings.provider]: trimmed });
+              const freshKeys = loadApiKeys();
+              onChange({
+                ...settings,
+                apiKeys: {
+                  ...freshKeys,
+                  ...settings.apiKeys,
+                  [settings.provider]: trimmed,
+                },
+              });
+            }}
+            onBlur={handleBlur}
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
             placeholder={
               settings.provider === "lmstudio"
