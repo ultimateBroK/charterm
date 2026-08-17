@@ -1112,13 +1112,17 @@ OUTPUT RULES:
 - confluence[] only for layers that exist; stance must match the facts.
 `.trim();
 
-function symbolPipUnit(price: number): number {
-  if (price > 1000) return 1.0; // Gold / BTC
-  if (price > 100) return 0.01; // JPY
-  return 0.0001; // Standard Forex
-}
-
-function ensureThreeTargets(
+/**
+ * Build the final target list from CONTEXT ONLY — never synthesize prices.
+ *
+ * Keeps the caller's targets that lie beyond `last` in the signal direction,
+ * then adds the nearest real S/R level (resistance for buy / support for sell)
+ * if it is not already present. Returns 0–3 targets; an empty list means no
+ * real context level existed — that is honest, not a bug. The old version
+ * fabricated T2/T3 as `last ± riskStep × 1.2/1.5`, violating the playbook rule
+ * "Use ONLY numbers/levels present in the JSON" and polluting backtest TP.
+ */
+export function ensureThreeTargets(
   existingTargets: string[] | undefined,
   signal: "buy" | "sell" | "wait",
   last: number,
@@ -1126,10 +1130,9 @@ function ensureThreeTargets(
   supp?: number,
   res?: number,
 ): string[] {
-  if (signal === "wait") {
-    return [];
-  }
+  if (signal === "wait") return [];
   const f = (n: number) => n.toFixed(decimals);
+
   const parsedNums = (existingTargets || [])
     .map((t) => {
       const match = t.match(/\d+(\.\d+)?/);
@@ -1138,50 +1141,25 @@ function ensureThreeTargets(
     .filter((n) => !isNaN(n));
 
   const validNums: number[] = [];
+  const pushIf = (n: number | undefined, ok: (x: number) => boolean) => {
+    if (n == null || !Number.isFinite(n) || !ok(n)) return;
+    // De-dupe near-identical levels (relative 0.05%)
+    const dup = validNums.some(
+      (v) => Math.abs(v - n) / Math.max(Math.abs(n), 1e-9) < 0.0005,
+    );
+    if (!dup) validNums.push(n);
+  };
+
   if (signal === "buy") {
-    validNums.push(...parsedNums.filter((n) => n > last));
-    if (res && res > last && !validNums.includes(res)) validNums.push(res);
-  } else if (signal === "sell") {
-    validNums.push(...parsedNums.filter((n) => n < last));
-    if (supp && supp < last && !validNums.includes(supp)) validNums.push(supp);
+    parsedNums.forEach((n) => pushIf(n, (x) => x > last));
+    pushIf(res, (x) => x > last);
   } else {
-    validNums.push(...parsedNums);
+    parsedNums.forEach((n) => pushIf(n, (x) => x < last));
+    pushIf(supp, (x) => x < last);
   }
 
   validNums.sort((a, b) => (signal === "buy" ? a - b : b - a));
-
-  const baseUnit =
-    symbolPipUnit(last) * (last > 1000 ? 150 : last > 100 ? 15 : 0.0015);
-  const riskStep = Math.max(
-    signal === "buy" && supp ? Math.abs(last - supp) : signal === "sell" && res ? Math.abs(res - last) : 0,
-    baseUnit,
-  );
-
-  const finalTargets: string[] = [];
-
-  // T1
-  const t1 = validNums[0] ?? (signal === "buy" ? last + riskStep * 1.0 : last - riskStep * 1.0);
-  finalTargets.push(f(t1));
-
-  // T2
-  const t2 =
-    validNums[1] && (signal === "buy" ? validNums[1] > t1 : validNums[1] < t1)
-      ? validNums[1]
-      : signal === "buy"
-        ? t1 + riskStep * 1.2
-        : t1 - riskStep * 1.2;
-  finalTargets.push(f(t2));
-
-  // T3
-  const t3 =
-    validNums[2] && (signal === "buy" ? validNums[2] > t2 : validNums[2] < t2)
-      ? validNums[2]
-      : signal === "buy"
-        ? t2 + riskStep * 1.5
-        : t2 - riskStep * 1.5;
-  finalTargets.push(f(t3));
-
-  return finalTargets;
+  return validNums.slice(0, 3).map(f);
 }
 
 export function buildFallbackSignal(

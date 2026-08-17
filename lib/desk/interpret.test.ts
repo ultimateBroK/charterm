@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   scoreMarketConfluence,
   buildFallbackSignal,
+  ensureThreeTargets,
   type InterpretInput,
 } from "./interpret";
 
@@ -228,6 +229,54 @@ describe("scoreMarketConfluence", () => {
     const score = scoreMarketConfluence(input);
     assert.ok(score.available.includes("Price Action"));
     assert.ok(score.factors.some((f) => f.id === "Price Action" && f.side === "bull"));
+  });
+});
+
+describe("ensureThreeTargets — context-only targets", () => {
+  it("keeps valid LLM targets and the nearest real resistance for buy", () => {
+    const out = ensureThreeTargets(
+      ["1.1200", "1.1350"],
+      "buy",
+      1.1,
+      5,
+      1.08,
+      1.125,
+    );
+    assert.deepEqual(out, ["1.12000", "1.12500", "1.13500"]);
+  });
+
+  it("returns an empty list instead of fabricating prices when no level exists", () => {
+    // Old behavior invented T1/T2/T3 as last ± riskStep — a fabricated price
+    // that later polluted backtest TP. Now: no context level → no targets.
+    assert.deepEqual(ensureThreeTargets([], "buy", 1.1, 5), []);
+    assert.deepEqual(ensureThreeTargets([], "sell", 1.1, 5), []);
+  });
+
+  it("drops LLM targets that lie on the wrong side of last", () => {
+    const out = ensureThreeTargets(["1.08", "1.12"], "buy", 1.1, 5);
+    assert.deepEqual(out, ["1.12000"]); // 1.08 is below last → invalid for buy
+  });
+
+  it("adds the nearest real support as a target for sell", () => {
+    const out = ensureThreeTargets([], "sell", 1.1, 5, 1.085, 1.12);
+    assert.deepEqual(out, ["1.08500"]);
+  });
+
+  it("returns no targets for wait", () => {
+    assert.deepEqual(ensureThreeTargets(["1.2"], "wait", 1.1, 5), []);
+  });
+
+  it("caps at 3 targets and de-dupes near-identical levels", () => {
+    const out = ensureThreeTargets(
+      ["1.1200", "1.1205", "1.1300", "1.1400"],
+      "buy",
+      1.1,
+      5,
+      1.08,
+      1.1201, // within 0.05% of 1.1200 → deduped
+    );
+    assert.equal(out.length, 3);
+    assert.deepEqual(out, ["1.12000", "1.13000", "1.14000"]);
   });
 });
 
