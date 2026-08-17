@@ -10,6 +10,9 @@ import {
   StreamdownTextPrimitive,
   useIsStreamdownCodeBlock,
 } from "@assistant-ui/react-streamdown";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import rehypeRaw from "rehype-raw";
 import type { Components } from "react-markdown";
 import { type FC, memo, useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
@@ -49,8 +52,6 @@ const CustomSyntaxHighlighter: FC<SyntaxHighlighterProps> = ({ language, code, c
   }
 };
 
-
-
 // ── Language display map ──────────────────────────────────────────────────────
 
 const LANG_DISPLAY: Record<string, string> = {
@@ -79,14 +80,30 @@ function resolveLanguageLabel(raw: string | null | undefined): string | null {
   return LANG_DISPLAY[lower] ?? raw;
 }
 
+// ── MarkdownBlockRenderer — render embedded markdown blocks richly ───────────
+
+const MarkdownBlockRenderer: FC<SyntaxHighlighterProps> = ({ code }) => {
+  return (
+    <div className="aui-md-embedded-block my-1">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeRaw]}
+        components={defaultComponents}
+      >
+        {code}
+      </ReactMarkdown>
+    </div>
+  );
+};
+
 // ── CodeHeader ────────────────────────────────────────────────────────────────
 
 const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
   const { isCopied, copyToClipboard } = useCopyToClipboard();
   const label = resolveLanguageLabel(language);
 
-  // Hide the header bar entirely for mermaid (diagram shows inline instead)
-  if (language === "mermaid") return null;
+  // Hide the header bar entirely for mermaid & markdown (diagrams and markdown blocks render inline)
+  if (language === "mermaid" || language === "markdown" || language === "md") return null;
 
   const onCopy = () => {
     if (!code || isCopied) return;
@@ -150,6 +167,8 @@ const MarkdownTextImpl = () => {
         } as StreamdownTextComponents}
         componentsByLanguage={{
           mermaid: { SyntaxHighlighter: MermaidDiagram },
+          markdown: { SyntaxHighlighter: MarkdownBlockRenderer },
+          md: { SyntaxHighlighter: MarkdownBlockRenderer },
         }}
         controls={false}
         caret="block"

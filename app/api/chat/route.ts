@@ -23,6 +23,7 @@ import { buildDynamicContext, formatSessionNowLine } from "@/lib/ai/prompts/dyna
 import { buildLivePriceSnapshot } from "@/lib/ai/prompts/live-price-snapshot";
 import { buildChatAnalysisContext } from "@/lib/ai/prompts/chat-analysis-context";
 import { loadUpcomingHighImpactNewsLine } from "@/lib/ai/prompts/upcoming-news";
+import { unwrapMarkdownStream } from "@/lib/ai/stream-unwrapper";
 import { buildSessionNow } from "@/lib/desk/session-now";
 import { analyzeForexTool } from "@/lib/tools/analyze-forex";
 import { compareForexTool } from "@/lib/tools/compare-forex";
@@ -455,7 +456,7 @@ export async function POST(req: Request) {
         "x-ai-model": modelId,
       },
       stream: toUIMessageStream({
-        stream: result.stream,
+        stream: result.stream.pipeThrough(unwrapMarkdownStream()),
         onError: (error) => {
           console.error("[chat] UI stream error", error);
           let rawMsg = "";
