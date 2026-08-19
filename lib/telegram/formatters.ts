@@ -346,8 +346,13 @@ export function formatTradeClosedMessage(
 
   let closeReason: "TP" | "SL" | "MANUAL" = "MANUAL";
 
-  const isSlComment = /\[sl\]|\bsl\b|stop\s*loss|\[so\]|\bso\b|stop\s*out/.test(commentLower);
-  const isTpComment = /\[tp\]|\btp\b|take\s*profit/.test(commentLower);
+  // MT5 puts [sl], [tp], or [so] (stop out) in the comment for automatic SL/TP executions.
+  const isSlComment =
+    /\[sl[\s\d.]*\]|^sl(\s+[\d.]+)?$|stop\s*loss|\[so[\s\d.]*\]|^so(\s+[\d.]+)?$|stop\s*out/i.test(
+      commentLower
+    );
+  const isTpComment =
+    /\[tp[\s\d.]*\]|^tp(\s+[\d.]+)?$|take\s*profit/i.test(commentLower);
 
   if (isSlComment && !isTpComment) {
     closeReason = "SL";
@@ -356,23 +361,25 @@ export function formatTradeClosedMessage(
   } else if (isSlComment && isTpComment) {
     closeReason = netProfit < 0 ? "SL" : "TP";
   } else {
+    // If no explicit broker comment tag, determine strictly based on whether price actually reached or breached SL/TP:
+    // For BUY: SL is hit if closePrice <= sl; TP is hit if closePrice >= tp
+    // For SELL: SL is hit if closePrice >= sl; TP is hit if closePrice <= tp
+    // Small float epsilon (1e-4) handles minor floating point differences without capturing manual early closes.
     const checkSlHit = (): boolean => {
       if (sl <= 0 || closePrice <= 0) return false;
-      const tol = Math.max(sl * 0.0005, Math.abs(trade.openPrice - sl) * 0.1);
       if (isBuy) {
-        return closePrice <= sl || Math.abs(closePrice - sl) <= tol;
+        return closePrice <= sl + 0.0001;
       } else {
-        return closePrice >= sl || Math.abs(closePrice - sl) <= tol;
+        return closePrice >= sl - 0.0001;
       }
     };
 
     const checkTpHit = (): boolean => {
       if (tp <= 0 || closePrice <= 0) return false;
-      const tol = Math.max(tp * 0.0005, Math.abs(trade.openPrice - tp) * 0.1);
       if (isBuy) {
-        return closePrice >= tp || Math.abs(closePrice - tp) <= tol;
+        return closePrice >= tp - 0.0001;
       } else {
-        return closePrice <= tp || Math.abs(closePrice - tp) <= tol;
+        return closePrice <= tp + 0.0001;
       }
     };
 
