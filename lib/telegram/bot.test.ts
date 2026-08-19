@@ -148,6 +148,32 @@ describe("Telegram Bot Formatters", () => {
     assert.ok(msg.includes("🎯 TAKE PROFIT (TP) HIT"));
   });
 
+  it("identifies manual close correctly when closed manually at loss before reaching SL", () => {
+    // Exact scenario from user: SELL order Entry 4340.38, SL 4350.38, closed manually at 4348.33 (loss of $48)
+    const trade = {
+      ticket: 30993825,
+      symbol: "XAUUSD.x",
+      type: "SELL" as const,
+      volume: 0.06,
+      openPrice: 4340.38,
+      closePrice: 4348.33,
+      sl: 4350.38,
+      tp: 4320.38,
+      profit: -48.00,
+      swap: 0,
+      commission: 0,
+      closeTime: "2026.08.19 08:33:51",
+    };
+
+    const msgVi = formatTradeClosedMessage({ ...DEFAULT_TELEGRAM_CONFIG, language: "vi" }, trade);
+    assert.ok(msgVi.includes("ĐÓNG VỊ THẾ THỦ CÔNG (CẮT LỖ)"));
+    assert.ok(!msgVi.includes("CHẠM STOP LOSS"));
+
+    const msgEn = formatTradeClosedMessage({ ...DEFAULT_TELEGRAM_CONFIG, language: "en" }, trade);
+    assert.ok(msgEn.includes("TRADE CLOSED MANUALLY (LOSS)"));
+    assert.ok(!msgEn.includes("STOP LOSS (SL) HIT"));
+  });
+
   it("identifies manual close correctly when price is far from SL and TP", () => {
     const trade = {
       ticket: 1003,
