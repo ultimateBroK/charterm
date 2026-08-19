@@ -181,6 +181,22 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
 - **Tính năng**: Bảng giá live 1 dòng, phần trăm thay đổi và biên độ High/Low H1.`,
   },
   {
+    id: "lot",
+    command: "/lot",
+    aliases: ["/risk", "/size", "/volume"],
+    label: "Tính toán Khối lượng Lệnh & Quản trị Rủi ro",
+    description: "Tính Lot size tối ưu theo % rủi ro tài khoản MT5, khoảng cách SL và loại tài sản.",
+    example: "/lot XAUUSD 2340 2335 1%",
+    defaultSymbol: "XAUUSD",
+    category: "analysis",
+    guidanceText: `🧮 **Cú Pháp Tính Khối Lượng Lệnh (/lot)**:
+- **Cú pháp**: \`/lot <symbol> <entry> <sl> [risk% hoặc $risk] [balance]\` (hoặc \`/risk\`, \`/size\`, \`/volume\`)
+- **Ví dụ**: \`/lot XAUUSD 2340 2335 1%\`, \`/risk EURUSD 1.0850 1.0820 $50\`
+- **Tính năng**: Tự động kết nối số dư MT5 live, tính khoảng cách Stop Loss và quy đổi Lot size chuẩn xác theo quy tắc quản trị vốn.
+
+*Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
+  },
+  {
     id: "help",
     command: "/help",
     aliases: ["/?"],
@@ -193,6 +209,7 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
 - \`/plan <symbol> [tf]\` (\`/p\`) — Kế hoạch Kỹ thuật 1-Shot
 - \`/forecast <symbol> [tf]\` (\`/fc\`) — Dự báo xu hướng & sóng hồi quy
 - \`/smc <symbol> [tf]\` (\`/ict\`) — Phân tích cấu trúc SMC/ICT
+- \`/lot <symbol> <entry> <sl>\` (\`/risk\`, \`/volume\`) — Tính khối lượng vào lệnh chuẩn
 - \`/news [scope] [impact]\` (\`/cal\`) — Lịch kinh tế & tin tức
 - \`/session\` (\`/kz\`, \`/sb\`) — Đèn phiên, Killzone & Silver Bullet
 - \`/web <symbol/keyword>\` (\`/feed\`) — Tìm bài báo web & Telegram
