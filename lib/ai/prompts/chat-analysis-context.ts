@@ -17,6 +17,7 @@ import { forexSmcTool } from "@/lib/tools/forex-smc";
 import { economicCalendarTool } from "@/lib/tools/economic-calendar";
 import { forexSessionTool } from "@/lib/tools/forex-session";
 import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
+import { calculatePositionSizeTool } from "@/lib/tools/calculate-position-size";
 
 const PREFETCH_TIMEOUT_MS = 20_000;
 
@@ -82,6 +83,7 @@ export async function buildChatAnalysisContext({
   const isPlan = slash?.id === "plan";
   const isForecast = slash?.id === "forecast";
   const isSmc = slash?.id === "smc";
+  const isLot = slash?.id === "lot";
   const isNews = slash?.id === "news";
   const isSession = slash?.id === "session";
   const isWeb = slash?.id === "web";
@@ -93,6 +95,7 @@ export async function buildChatAnalysisContext({
     isPlan ||
     isForecast ||
     isSmc ||
+    isLot ||
     isNews ||
     isSession ||
     isWeb;
@@ -166,6 +169,27 @@ export async function buildChatAnalysisContext({
       ).catch(() => null)) as ToolOutputWithBrief | null;
       if (res?.modelBrief) {
         parts.push(`- Cấu Trúc SMC/ICT:\n  ${res.modelBrief}`);
+      }
+    } else if (isLot) {
+      const numbers = trimmed.match(/\b\d+(?:\.\d+)?\b/g)?.map(Number) ?? [];
+      const entryPrice = numbers[0];
+      const slPrice = numbers[1];
+      if (entryPrice && slPrice) {
+        const riskPctMatch = trimmed.match(/(\d+(?:\.\d+)?)\s*%/);
+        const riskPercent = riskPctMatch ? Number(riskPctMatch[1]) : 1.0;
+        const res = (await withTimeout(
+          (calculatePositionSizeTool.execute as any)({
+            symbol,
+            entryPrice,
+            slPrice,
+            riskPercent,
+          }),
+          PREFETCH_TIMEOUT_MS,
+          "calculate_position_size",
+        ).catch(() => null)) as ToolOutputWithBrief | null;
+        if (res && "summaryVi" in res) {
+          parts.push(`- Khuyến Nghị Khối Lượng (Position Sizing):\n  ${(res as any).summaryVi}`);
+        }
       }
     } else if (isNews) {
       const res = (await withTimeout(

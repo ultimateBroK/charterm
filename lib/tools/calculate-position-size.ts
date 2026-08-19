@@ -159,6 +159,8 @@ export const calculatePositionSizeTool = tool({
       direction,
       entryPrice,
       slPrice,
+      riskPercent,
+      lossPerLot,
       recommendedLot,
       targetRiskDollars: parseFloat(targetRiskDollars.toFixed(2)),
       actualRiskUsd,
