@@ -65,13 +65,13 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 
 ---
 
-### 🎯 Bảng Kế Hoạch Tín Hiệu Giao Dịch
+### 🎯 Bảng Kế Hoạch Tín Hiệu Giao Dịch & Quản Trị Khối Lượng
 
-| Kịch Bản | Vùng Entry [M5] | Stop Loss (SL) | Take Profit (TP) | R:R | Điều Kiện Hủy / Trạng Thái |
-|---|---|---|---|---|---|
-| 🟢 **BUY** | <kbd><entry></kbd><br/>*(ChoCH xác nhận)* | <kbd><SL></kbd><br/>\`[-...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | 1:... | M5 đóng dưới <kbd><mốc hủy></kbd> — hủy |
-| 🔴 **SELL** | <kbd><entry></kbd><br/>*(Reject cản)* | <kbd><SL></kbd><br/>\`[+...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | 1:... | M5 đóng trên <kbd><mốc hủy></kbd> — hủy |
-| ⚪ **WAIT** | — | — | — | — | Giá kẹt trong vùng ... — đứng ngoài |
+| Kịch Bản | Vùng Entry [M5] | Stop Loss (SL) | Take Profit (TP) | R:R | Khuyến Nghị Volume (Risk 1%) | Điều Kiện Hủy / Trạng Thái |
+|---|---|---|---|---|---|---|
+| 🟢 **BUY** | <kbd><entry></kbd><br/>*(ChoCH xác nhận)* | <kbd><SL></kbd><br/>\`[-...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | 1:... | <kbd><số lot> Lot</kbd><br/>*(Risk ~$100 / $10k vốn)* | M5 đóng dưới <kbd><mốc hủy></kbd> — hủy |
+| 🔴 **SELL** | <kbd><entry></kbd><br/>*(Reject cản)* | <kbd><SL></kbd><br/>\`[+...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | 1:... | <kbd><số lot> Lot</kbd><br/>*(Risk ~$100 / $10k vốn)* | M5 đóng trên <kbd><mốc hủy></kbd> — hủy |
+| ⚪ **WAIT** | — | — | — | — | Đứng ngoài | Giá kẹt trong vùng ... — đứng ngoài |
 
 ---
 
@@ -80,6 +80,8 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 - 📰 **Lịch tin tức**: <Tóm tắt tin tức High/Medium impact hôm nay từ dữ liệu>
 
 - ⏰ **Killzone tiếp theo**: <Phiên tiếp theo & khung giờ UTC+7>
+
+- 🛡️ **Quản trị vốn & Volume**: <Khuyến nghị rủi ro tối đa 1.0% - 2.0% tài khoản cho mỗi setup, không all-in / nhồi lệnh ngược xu hướng>
 
 - 🌐 **Rủi ro thị trường**: <Cảnh báo DXY / Cuối tuần / Tránh gap>
 

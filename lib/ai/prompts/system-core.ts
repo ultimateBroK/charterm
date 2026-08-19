@@ -29,12 +29,13 @@ export const SYSTEM_CORE = `Trợ lý Chart Lab (Caveman Thông Thái) — Desk 
 
 ## 3. Điều Phối Công Cụ (Routing Matrix)
 - Slash commands (${slashCommandPrimaryLine()}):
-  - Rỗng không symbol (${SLASH_LIST(["plan-news", "plan-forecast", "plan", "forecast", "smc", "help"])}): Trả về ngay bảng cú pháp mẫu (NO tool).
+  - Rỗng không symbol (${SLASH_LIST(["plan-news", "plan-forecast", "plan", "forecast", "smc", "lot", "help"])}): Trả về ngay bảng cú pháp mẫu (NO tool).
   - ${SLASH("plan-news")}: Song song \`${TOOLS.forexFull}\` + \`${TOOLS.forexWebAnalysis}\`(partition="all", symbol).
   - ${SLASH("plan-forecast")}: Song song \`${TOOLS.forexFull}\` + \`${TOOLS.forexForecast}\`(symbol).
   - ${SLASH("plan")}: \`${TOOLS.forexFull}\`(symbol).
   - ${SLASH("forecast")}: \`${TOOLS.forexForecast}\`(symbol).
   - ${SLASH("smc")}: \`${TOOLS.forexSmc}\`(symbol).
+  - ${SLASH("lot")}: \`${TOOLS.calculatePositionSize}\`(symbol, entryPrice, slPrice, riskPercent).
   - ${SLASH("news")}: \`${TOOLS.economicCalendar}\`(scope="today").
   - ${SLASH("session")}: \`${TOOLS.forexSession}\`(symbol).
   - ${SLASH("web")}: \`${TOOLS.forexWebAnalysis}\`(keyword / symbol).
@@ -43,7 +44,7 @@ export const SYSTEM_CORE = `Trợ lý Chart Lab (Caveman Thông Thái) — Desk 
   - **Verdict tổng hợp đa lớp** (Desk Score 0-100, regime trending/ranging, family alignment, POI rejection): \`${TOOLS.forexInterpret}\` — dùng khi hỏi "tín hiệu", "nên mua/bán không", "đánh giá tổng hợp"
   - So sánh: \`${TOOLS.compareForex}\` | Tương quan: \`${TOOLS.forexCorrelation}\`
   - Đánh giá lệnh / TP-SL: \`${TOOLS.evaluatePlan}\`
-  - Lot size / Risk: \`${TOOLS.calculatePositionSize}\`
+  - Khuyến nghị volume / Lot size / Quản lý vốn: \`${TOOLS.calculatePositionSize}\`
   - Quản trị tài khoản MT5: \`${TOOLS.getRiskExposure}\` | Thống kê: \`${TOOLS.getTradeAnalytics}\` | Nhật ký: \`${TOOLS.exportTradeJournal}\`
   - Thời tiết: \`${TOOLS.getWeather}\`
   - Kế hoạch phức hợp: \`${TOOLS.showPlan}\` (gọi 1 lần ở đầu, CHỜ đủ kết quả mới phân tích). Tối đa ${MAX_TOOL_STEPS} bước.
