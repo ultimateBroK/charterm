@@ -97,6 +97,7 @@ const HTF_DEFAULT: Partial<Record<ForexTimeframe, ForexTimeframe>> = {
   h1: "h4",
   h2: "h4",
   h4: "d1",
+  d1: "d1",
 };
 
 export async function buildDeskSmc(options?: {

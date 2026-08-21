@@ -57,7 +57,10 @@ export const forexForecastTool = tool({
       z.object({
         kind: z.literal("forex_forecast"),
         data: z.custom<DeskForecastResponse>(),
+        forecastH4: z.custom<DeskForecastResponse>().optional(),
+        forecastH2: z.custom<DeskForecastResponse>().optional(),
         forecastH1: z.custom<DeskForecastResponse>().optional(),
+        forecastM30: z.custom<DeskForecastResponse>().optional(),
         forecastM15: z.custom<DeskForecastResponse>().optional(),
         forecastM5: z.custom<DeskForecastResponse>().optional(),
         modelBrief: z.string(),
@@ -89,9 +92,34 @@ export const forexForecastTool = tool({
     const autoLength = args.autoLength ?? true;
     const fitLength = args.fitLength ?? 100;
     const forecastBars = args.forecastBars ?? 50;
+    const shouldFetchH2 = requestedTf === "h2";
 
     try {
-      const [h1Raw, m15Raw, m5Raw] = await Promise.allSettled([
+      const [h4Raw, h2Raw, h1Raw, m30Raw, m15Raw, m5Raw] = await Promise.allSettled([
+        withTimeout(
+          buildDeskForecast({
+            symbol: resolved,
+            timeframe: "h4",
+            autoLength,
+            fitLength,
+            forecastBars,
+          }),
+          SUB_TOOL_TIMEOUT_MS,
+          "FORECAST_H4",
+        ),
+        shouldFetchH2
+          ? withTimeout(
+              buildDeskForecast({
+                symbol: resolved,
+                timeframe: "h2",
+                autoLength,
+                fitLength,
+                forecastBars,
+              }),
+              SUB_TOOL_TIMEOUT_MS,
+              "FORECAST_H2",
+            )
+          : Promise.resolve(null as any),
         withTimeout(
           buildDeskForecast({
             symbol: resolved,
@@ -102,6 +130,17 @@ export const forexForecastTool = tool({
           }),
           SUB_TOOL_TIMEOUT_MS,
           "FORECAST_H1",
+        ),
+        withTimeout(
+          buildDeskForecast({
+            symbol: resolved,
+            timeframe: "m30",
+            autoLength,
+            fitLength,
+            forecastBars,
+          }),
+          SUB_TOOL_TIMEOUT_MS,
+          "FORECAST_M30",
         ),
         withTimeout(
           buildDeskForecast({
@@ -132,24 +171,42 @@ export const forexForecastTool = tool({
         r: PromiseSettledResult<DeskForecastResponse>,
         tfLabel: string,
       ): DeskForecastResponse | undefined => {
-        if (r.status === "fulfilled") return r.value;
+        if (r.status === "fulfilled") {
+          if (!r.value) return undefined;
+          return r.value;
+        }
         errors.push(`${tfLabel}: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`);
         return undefined;
       };
 
+      const forecastH4 = resolveSettled(h4Raw, "H4");
+      const forecastH2 = shouldFetchH2 ? resolveSettled(h2Raw, "H2") : undefined;
       const forecastH1 = resolveSettled(h1Raw, "H1");
+      const forecastM30 = resolveSettled(m30Raw, "M30");
       const forecastM15 = resolveSettled(m15Raw, "M15");
       const forecastM5 = resolveSettled(m5Raw, "M5");
 
       const primaryData =
-        (requestedTf === "h1" ? forecastH1 : requestedTf === "m5" ? forecastM5 : forecastM5) ??
+        (requestedTf === "h4"
+          ? forecastH4
+          : requestedTf === "h2"
+            ? forecastH2
+            : requestedTf === "h1"
+              ? forecastH1
+              : requestedTf === "m30"
+                ? forecastM30
+                : requestedTf === "m15"
+                  ? forecastM15
+                  : forecastM5) ??
         forecastM15 ??
         forecastH1 ??
+        forecastH4 ??
+        forecastM30 ??
         forecastM5;
 
       if (!primaryData) {
         return {
-          error: errors.join(" · ") || "Forecast execution failed for all timeframes (H1, M15, M5)",
+          error: errors.join(" · ") || "Forecast execution failed for multi-timeframe combo",
         };
       }
 
@@ -181,19 +238,27 @@ export const forexForecastTool = tool({
         return `${tfName}: Dir=${dirStr} | Conf=${confStr} | Acc=${accStr} | R²=${r2Str} (R=${rStr}) | Target=${projStr} | Confluence=${scoreStr}/100 (${biasStr}) | Volatility=${garchRegime} | DXY_Corr=${dxyCorrStr}${mcStr}`;
       };
 
-      const briefH1 = formatTfBrief(forecastH1, "H1");
-      const briefM15 = formatTfBrief(forecastM15, "M15");
-      const briefM5 = formatTfBrief(forecastM5, "M5");
+      const briefH4 = forecastH4 ? formatTfBrief(forecastH4, "H4") : null;
+      const briefH2 = forecastH2 ? formatTfBrief(forecastH2, "H2") : null;
+      const briefH1 = forecastH1 ? formatTfBrief(forecastH1, "H1") : null;
+      const briefM30 = forecastM30 ? formatTfBrief(forecastM30, "M30") : null;
+      const briefM15 = forecastM15 ? formatTfBrief(forecastM15, "M15") : null;
+      const briefM5 = forecastM5 ? formatTfBrief(forecastM5, "M5") : null;
+
+      const activeBriefs = [briefH4, briefH2, briefH1, briefM30, briefM15, briefM5].filter(Boolean);
 
       const modelBrief =
-        `FORECAST COMBO ${primaryData.symbol} Multi-Timeframe (H1 + M15 + M5): ` +
-        `[${briefH1}] || [${briefM15}] || [${briefM5}]. ` +
-        `Sử dụng tổ hợp thông số đa khung này (H1 HTF bias -> M15 MTF trend -> M5 LTF trigger) để đưa ra câu kết luận Quick Verdict dứt khoát và phân tích tổ hợp sóng.`;
+        `FORECAST COMBO ${primaryData.symbol} Multi-Timeframe (H4 + H1 + M30 + M15 + M5): ` +
+        `[${activeBriefs.join("] || [")}]. ` +
+        `Sử dụng tổ hợp thông số đa khung này (H4/H1 HTF bias -> M30/M15 MTF trend -> M5 LTF trigger) để đưa ra câu kết luận Quick Verdict dứt khoát và phân tích tổ hợp sóng.`;
 
       return {
         kind: "forex_forecast" as const,
         data: primaryData,
+        forecastH4,
+        forecastH2,
         forecastH1,
+        forecastM30,
         forecastM15,
         forecastM5,
         modelBrief,

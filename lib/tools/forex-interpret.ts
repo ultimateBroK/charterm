@@ -137,10 +137,10 @@ export const forexInterpretTool = tool({
       });
 
       // MTF layer — same wiring as the desk/forex-smc path.
-      const htf =
-        tf === "m5" || tf === "m15" || tf === "m30"
+      const htf: ForexTimeframe =
+        tf === "m5" || tf === "m15"
           ? "h1"
-          : tf === "h1" || tf === "h2"
+          : tf === "m30" || tf === "h1" || tf === "h2"
             ? "h4"
             : "d1";
       let mtf: DeskSmcResponse["mtf"] | undefined;

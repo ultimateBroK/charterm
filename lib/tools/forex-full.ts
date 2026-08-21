@@ -60,9 +60,11 @@ const InputSchema = z.object({
 function defaultHtf(ltf: z.infer<typeof TimeframeSchema>): z.infer<typeof TimeframeSchema> {
   switch (ltf) {
     case "m5":
+      return "m30";
     case "m15":
-    case "m30":
       return "h1";
+    case "m30":
+      return "h4";
     case "h1":
     case "h2":
       return "h4";
@@ -79,9 +81,9 @@ function defaultHtf(ltf: z.infer<typeof TimeframeSchema>): z.infer<typeof Timefr
  */
 export const forexFullTool = tool({
   description:
-    "Full ICT analysis in ONE call: SMC structure (FVG/OB/BOS/liq/PD + multi-TF) + " +
-    "sessions/killzones/Silver Bullet + economic calendar risk + M5 Classic TA (EMA/RSI/MACD/ADX). " +
-    "When timeframe=m15, automatically includes M5 entry trigger structure + M5 Classic TA for full Top-Down analysis (H1->M15->M5). " +
+    "Full ICT analysis in ONE call: Top-Down Multi-Timeframe SMC structure (H4, H1, M30, M15, M5) + " +
+    "sessions/killzones/Silver Bullet + economic calendar risk + Multi-TF Classic TA (EMA/RSI/MACD/ADX/S&R). " +
+    "Automatically aggregates HTF (H4/H1) macro bias, MTF (M30/M15) POI zones, and LTF (M5) entry triggers for complete Top-Down analysis. " +
     "Prefer this for ICT setup, Silver Bullet, or complete pair analysis. " +
     `Symbols: ${supportedPairsHelp()}. Educational heuristics only.`,
   inputSchema: zodSchema(InputSchema),
@@ -92,8 +94,12 @@ export const forexFullTool = tool({
         symbol: z.string(),
         timeframe: z.string(),
         htfTimeframe: z.string().optional(),
+        smcH4: z.unknown().optional(),
+        taH4: z.unknown().optional(),
         smcH1: z.unknown().optional(),
         taH1: z.unknown().optional(),
+        smcM30: z.unknown().optional(),
+        taM30: z.unknown().optional(),
         smc: z.unknown(),
         taM15: z.unknown().optional(),
         smcM5: z.unknown().optional(),
@@ -111,8 +117,8 @@ export const forexFullTool = tool({
     const ltf = args.timeframe ?? "m15";
     const htf = args.htfTimeframe ?? defaultHtf(ltf);
     const scope = args.calendarScope ?? "today";
-    const shouldFetchMultiTF = ltf === "m15";
-    const shouldFetchM5 = ltf === "m15" && args.includeM5 !== false;
+    const isMultiTF = ltf === "m15" || ltf === "m5" || ltf === "m30" || ltf === "h1";
+    const shouldFetchM5 = args.includeM5 !== false;
     const smcLb =
       args.lookbackDays ??
       (ltf === "m5" ? 3 : ltf === "m15" || ltf === "m30" ? 7 : 14);
@@ -130,8 +136,49 @@ export const forexFullTool = tool({
       return await targetTool.execute(input, execOpts);
     };
 
-    const [smcH1Raw, taH1Raw, smcRaw, taM15Raw, smcM5Raw, taM5Raw, sessionRaw, calRaw] = await Promise.allSettled([
-      shouldFetchMultiTF
+    const [
+      smcH4Raw,
+      taH4Raw,
+      smcH1Raw,
+      taH1Raw,
+      smcM30Raw,
+      taM30Raw,
+      smcRaw,
+      taM15Raw,
+      smcM5Raw,
+      taM5Raw,
+      sessionRaw,
+      calRaw,
+    ] = await Promise.allSettled([
+      isMultiTF
+        ? withTimeout(
+            runSubTool(forexSmcTool, {
+              symbol: args.symbol,
+              timeframe: "h4",
+              lookbackDays: args.fromDate ? undefined : 30,
+              fromDate: args.fromDate,
+              toDate: args.toDate,
+            }),
+            SUB_TOOL_TIMEOUT_MS,
+            "SMC_H4",
+          )
+        : Promise.resolve({ skipped: true }),
+      isMultiTF
+        ? withTimeout(
+            runSubTool(analyzeForexTool, {
+              symbol: args.symbol,
+              timeframe: "h4",
+              intent: "strategy",
+              modules: ["ema", "classic", "pivot_fib", "sr"],
+              lookbackDays: args.fromDate ? undefined : 30,
+              fromDate: args.fromDate,
+              toDate: args.toDate,
+            }),
+            SUB_TOOL_TIMEOUT_MS,
+            "TA_H4",
+          )
+        : Promise.resolve({ skipped: true }),
+      isMultiTF
         ? withTimeout(
             runSubTool(forexSmcTool, {
               symbol: args.symbol,
@@ -144,7 +191,7 @@ export const forexFullTool = tool({
             "SMC_H1",
           )
         : Promise.resolve({ skipped: true }),
-      shouldFetchMultiTF
+      isMultiTF
         ? withTimeout(
             runSubTool(analyzeForexTool, {
               symbol: args.symbol,
@@ -159,6 +206,34 @@ export const forexFullTool = tool({
             "TA_H1",
           )
         : Promise.resolve({ skipped: true }),
+      isMultiTF
+        ? withTimeout(
+            runSubTool(forexSmcTool, {
+              symbol: args.symbol,
+              timeframe: "m30",
+              lookbackDays: args.fromDate ? undefined : 7,
+              fromDate: args.fromDate,
+              toDate: args.toDate,
+            }),
+            SUB_TOOL_TIMEOUT_MS,
+            "SMC_M30",
+          )
+        : Promise.resolve({ skipped: true }),
+      isMultiTF
+        ? withTimeout(
+            runSubTool(analyzeForexTool, {
+              symbol: args.symbol,
+              timeframe: "m30",
+              intent: "strategy",
+              modules: ["ema", "classic", "pivot_fib", "sr"],
+              lookbackDays: args.fromDate ? undefined : 5,
+              fromDate: args.fromDate,
+              toDate: args.toDate,
+            }),
+            SUB_TOOL_TIMEOUT_MS,
+            "TA_M30",
+          )
+        : Promise.resolve({ skipped: true }),
       withTimeout(
         runSubTool(forexSmcTool, {
           symbol: args.symbol,
@@ -171,7 +246,7 @@ export const forexFullTool = tool({
         SUB_TOOL_TIMEOUT_MS,
         "SMC",
       ),
-      shouldFetchMultiTF
+      isMultiTF
         ? withTimeout(
             runSubTool(analyzeForexTool, {
               symbol: args.symbol,
@@ -242,8 +317,12 @@ export const forexFullTool = tool({
     const resolveSettled = (r: PromiseSettledResult<unknown>) =>
       r.status === "fulfilled" ? r.value : { error: `${r.reason}` };
 
+    const smcH4Res = resolveSettled(smcH4Raw);
+    const taH4Res = resolveSettled(taH4Raw);
     const smcH1Res = resolveSettled(smcH1Raw);
     const taH1Res = resolveSettled(taH1Raw);
+    const smcM30Res = resolveSettled(smcM30Raw);
+    const taM30Res = resolveSettled(taM30Raw);
     const smcRes = resolveSettled(smcRaw);
     const taM15Res = resolveSettled(taM15Raw);
     const smcM5Res = resolveSettled(smcM5Raw);
@@ -262,8 +341,12 @@ export const forexFullTool = tool({
       return b ?? `${label}=ok`;
     };
 
+    const smcH4Brief = briefOf(smcH4Res, "SMC_H4");
+    const taH4Brief = briefOf(taH4Res, "TA_H4");
     const smcH1Brief = briefOf(smcH1Res, "SMC_H1");
     const taH1Brief = briefOf(taH1Res, "TA_H1");
+    const smcM30Brief = briefOf(smcM30Res, "SMC_M30");
+    const taM30Brief = briefOf(taM30Res, "TA_M30");
     const smcBrief = briefOf(smcRes, "SMC_M15");
     const taM15Brief = briefOf(taM15Res, "TA_M15");
     const smcM5Brief = briefOf(smcM5Res, "SMC_M5");
@@ -291,10 +374,14 @@ export const forexFullTool = tool({
       : `MARKET_OPEN (${mStatus.dayOfWeekVN})`;
 
     const modelBriefParts = [
-      `FULL ${String(args.symbol).toUpperCase()} H1+M15+M5 (SMC+TA) [${marketTag}]`,
+      `FULL ${String(args.symbol).toUpperCase()} Multi-TF H4+H1+M30+M15+M5 (SMC+TA) [${marketTag}]`,
     ];
+    if (smcH4Brief) modelBriefParts.push(smcH4Brief);
+    if (taH4Brief) modelBriefParts.push(taH4Brief);
     if (smcH1Brief) modelBriefParts.push(smcH1Brief);
     if (taH1Brief) modelBriefParts.push(taH1Brief);
+    if (smcM30Brief) modelBriefParts.push(smcM30Brief);
+    if (taM30Brief) modelBriefParts.push(taM30Brief);
     modelBriefParts.push(smcBrief);
     if (taM15Brief) modelBriefParts.push(taM15Brief);
     if (smcM5Brief) modelBriefParts.push(smcM5Brief);
@@ -314,10 +401,14 @@ export const forexFullTool = tool({
       symbol: String(args.symbol).toUpperCase(),
       timeframe: ltf,
       htfTimeframe: htf === ltf ? undefined : htf,
-      smcH1: shouldFetchMultiTF ? smcH1Res : undefined,
-      taH1: shouldFetchMultiTF ? stripChart(taH1Res) : undefined,
+      smcH4: isMultiTF ? smcH4Res : undefined,
+      taH4: isMultiTF ? stripChart(taH4Res) : undefined,
+      smcH1: isMultiTF ? smcH1Res : undefined,
+      taH1: isMultiTF ? stripChart(taH1Res) : undefined,
+      smcM30: isMultiTF ? smcM30Res : undefined,
+      taM30: isMultiTF ? stripChart(taM30Res) : undefined,
       smc: smcRes,
-      taM15: shouldFetchMultiTF ? stripChart(taM15Res) : undefined,
+      taM15: isMultiTF ? stripChart(taM15Res) : undefined,
       smcM5: shouldFetchM5 ? smcM5Res : undefined,
       taM5: shouldFetchM5 ? stripChart(taM5Res) : undefined,
       session: sessRes,
