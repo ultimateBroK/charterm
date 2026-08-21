@@ -29,6 +29,7 @@ export function loadRuntimeMcpConfig(): Mt5McpConfig {
         mcpEndpoint?: string;
         apiKey?: string;
         mtMarketDataKey?: string;
+        portKeys?: Record<string, string>;
       };
       if (raw.mcpEndpoint) {
         cached = {
@@ -36,6 +37,7 @@ export function loadRuntimeMcpConfig(): Mt5McpConfig {
           apiKey: raw.apiKey || "",
           enabled: true,
           mtMarketDataKey: raw.mtMarketDataKey || undefined,
+          portKeys: raw.portKeys || {},
         };
         console.log(`[MT5 Runtime Config] loaded: ${cached.endpoint}`);
         return cached;

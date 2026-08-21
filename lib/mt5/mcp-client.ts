@@ -12,6 +12,10 @@ export type Mt5McpConfig = {
    *  (https://www.metatrader.com/mcp) — fallback OHLCV source for
    *  Telegram position charts when Gate TradFi lacks the symbol. */
   mtMarketDataKey?: string;
+  /** Optional per-port API keys so auto-detection can authenticate against
+   *  multiple MT5 terminals that each hold a different key. port -> apiKey.
+   *  When absent, the single `apiKey` is tried on every candidate port. */
+  portKeys?: Record<string, string>;
 };
 
 export const DEFAULT_CANDIDATE_PORTS = [22345, 22346, 22347, 22348, 22349, 22350];
