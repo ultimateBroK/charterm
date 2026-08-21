@@ -74,7 +74,10 @@ export function computeMonteCarlo(
   let sumReturns = 0;
 
   for (let i = 1; i < windowCloses.length; i++) {
-    const r = Math.log(windowCloses[i]! / windowCloses[i - 1]!);
+    const r =
+      windowCloses[i]! > 0 && windowCloses[i - 1]! > 0
+        ? Math.log(windowCloses[i]! / windowCloses[i - 1]!)
+        : 0;
     returns[i - 1] = r;
     sumReturns += r;
   }

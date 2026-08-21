@@ -247,8 +247,18 @@ export const forexForecastTool = tool({
 
       const activeBriefs = [briefH4, briefH2, briefH1, briefM30, briefM15, briefM5].filter(Boolean);
 
+      const tfLabels = [
+        forecastH4 ? "H4" : null,
+        forecastH2 ? "H2" : null,
+        forecastH1 ? "H1" : null,
+        forecastM30 ? "M30" : null,
+        forecastM15 ? "M15" : null,
+        forecastM5 ? "M5" : null,
+      ]
+        .filter(Boolean)
+        .join(" + ");
       const modelBrief =
-        `FORECAST COMBO ${primaryData.symbol} Multi-Timeframe (H4 + H1 + M30 + M15 + M5): ` +
+        `FORECAST COMBO ${primaryData.symbol} Multi-Timeframe (${tfLabels}): ` +
         `[${activeBriefs.join("] || [")}]. ` +
         `Sử dụng tổ hợp thông số đa khung này (H4/H1 HTF bias -> M30/M15 MTF trend -> M5 LTF trigger) để đưa ra câu kết luận Quick Verdict dứt khoát và phân tích tổ hợp sóng.`;
 
