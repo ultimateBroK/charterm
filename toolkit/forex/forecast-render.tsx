@@ -326,7 +326,10 @@ export const ForexForecastRender = memo(function ForexForecastRender({
       ? (result as {
           kind?: string;
           data?: DeskForecastResponse;
+          forecastH4?: DeskForecastResponse;
+          forecastH2?: DeskForecastResponse;
           forecastH1?: DeskForecastResponse;
+          forecastM30?: DeskForecastResponse;
           forecastM15?: DeskForecastResponse;
           forecastM5?: DeskForecastResponse;
           errors?: string[];
@@ -341,16 +344,26 @@ export const ForexForecastRender = memo(function ForexForecastRender({
     );
   }
 
-  const hasCombo = !!(r.forecastH1 || r.forecastM15 || r.forecastM5);
+  const hasCombo = !!(
+    r.forecastH4 ||
+    r.forecastH2 ||
+    r.forecastH1 ||
+    r.forecastM30 ||
+    r.forecastM15 ||
+    r.forecastM5
+  );
   const symbol =
     r.data?.symbol ||
+    r.forecastH4?.symbol ||
+    r.forecastH2?.symbol ||
     r.forecastH1?.symbol ||
+    r.forecastM30?.symbol ||
     r.forecastM15?.symbol ||
     r.forecastM5?.symbol ||
     symLabel;
   const comboTitle = isVi
-    ? `Phân tích tổng hợp Dự báo ${symbol} (H1 → M15 → M5)`
-    : `Multi-TF Forecast Analysis ${symbol} (H1 → M15 → M5)`;
+    ? `Phân tích tổng hợp Dự báo ${symbol} (H4 → H1 → M30 → M15 → M5)`
+    : `Multi-TF Forecast Analysis ${symbol} (H4 → H1 → M30 → M15 → M5)`;
 
   if (hasCombo) {
     return (
@@ -361,7 +374,10 @@ export const ForexForecastRender = memo(function ForexForecastRender({
               Partial: {r.errors.join(" · ")}
             </div>
           ) : null}
+          {r.forecastH4 ? <SingleForecastCard payload={r.forecastH4} timeframeLabel="H4" /> : null}
+          {r.forecastH2 ? <SingleForecastCard payload={r.forecastH2} timeframeLabel="H2" /> : null}
           {r.forecastH1 ? <SingleForecastCard payload={r.forecastH1} timeframeLabel="H1" /> : null}
+          {r.forecastM30 ? <SingleForecastCard payload={r.forecastM30} timeframeLabel="M30" /> : null}
           {r.forecastM15 ? <SingleForecastCard payload={r.forecastM15} timeframeLabel="M15" /> : null}
           {r.forecastM5 ? <SingleForecastCard payload={r.forecastM5} timeframeLabel="M5" /> : null}
         </div>

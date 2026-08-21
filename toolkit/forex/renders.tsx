@@ -470,8 +470,12 @@ export const ForexFullRender = memo(function ForexFullRender({
   }
 
   const r = result as {
+    smcH4?: unknown;
+    taH4?: unknown;
     smcH1?: unknown;
     taH1?: unknown;
+    smcM30?: unknown;
+    taM30?: unknown;
     smc?: unknown;
     taM15?: unknown;
     smcM5?: unknown;
@@ -489,6 +493,19 @@ export const ForexFullRender = memo(function ForexFullRender({
             Partial: {r.errors.join(" · ")}
           </div>
         ) : null}
+        {r.smcH4 ? <ForexSmcRender result={r.smcH4} status={{ type: "complete" }} /> : null}
+        {r.taH4 ? (
+          <ForexAnalyzeRender
+            result={r.taH4}
+            status={{ type: "complete" }}
+            args={{
+              symbol: typeof (r.taH4 as { symbol?: unknown })?.symbol === "string"
+                ? (r.taH4 as { symbol: string }).symbol
+                : args?.symbol,
+              timeframe: "h4",
+            }}
+          />
+        ) : null}
         {r.smcH1 ? <ForexSmcRender result={r.smcH1} status={{ type: "complete" }} /> : null}
         {r.taH1 ? (
           <ForexAnalyzeRender
@@ -499,6 +516,19 @@ export const ForexFullRender = memo(function ForexFullRender({
                 ? (r.taH1 as { symbol: string }).symbol
                 : args?.symbol,
               timeframe: "h1",
+            }}
+          />
+        ) : null}
+        {r.smcM30 ? <ForexSmcRender result={r.smcM30} status={{ type: "complete" }} /> : null}
+        {r.taM30 ? (
+          <ForexAnalyzeRender
+            result={r.taM30}
+            status={{ type: "complete" }}
+            args={{
+              symbol: typeof (r.taM30 as { symbol?: unknown })?.symbol === "string"
+                ? (r.taM30 as { symbol: string }).symbol
+                : args?.symbol,
+              timeframe: "m30",
             }}
           />
         ) : null}
