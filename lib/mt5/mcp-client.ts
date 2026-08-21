@@ -35,9 +35,105 @@ type JsonRpcResponse<T = any> = {
   };
 };
 
+// Session cache: endpoint -> sessionId to avoid re-initializing MCP on every poll tick
+const mcpSessionCache = new Map<string, string>();
+
+async function sendMcpToolCalls(
+  cleanEndpoint: string,
+  headers: Record<string, string>,
+  timeoutMs: number
+) {
+  const signal = AbortSignal.timeout(timeoutMs);
+
+  const [accountRes, posRes, historyRes] = await Promise.all([
+    fetch(cleanEndpoint, {
+      method: "POST",
+      headers,
+      signal,
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: { name: "get_trading_account_info", arguments: {} },
+      }),
+    }),
+    fetch(cleanEndpoint, {
+      method: "POST",
+      headers,
+      signal,
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 3,
+        method: "tools/call",
+        params: { name: "get_trading_open_positions", arguments: {} },
+      }),
+    }),
+    fetch(cleanEndpoint, {
+      method: "POST",
+      headers,
+      signal,
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 4,
+        method: "tools/call",
+        params: { name: "get_trading_history_positions", arguments: {} },
+      }),
+    }).catch(() => null),
+  ]);
+
+  return { accountRes, posRes, historyRes };
+}
+
+async function performMcpHandshake(
+  cleanEndpoint: string,
+  headers: Record<string, string>,
+  timeoutMs: number
+): Promise<string | null> {
+  const signal = AbortSignal.timeout(timeoutMs);
+
+  const initRes = await fetch(cleanEndpoint, {
+    method: "POST",
+    headers,
+    signal,
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "chat-lab-mt5", version: "1.0.0" },
+      },
+    }),
+  });
+
+  if (!initRes.ok) {
+    throw new Error(`MT5 MCP server error HTTP ${initRes.status}: ${initRes.statusText}`);
+  }
+
+  const sessionId = initRes.headers.get("Mcp-Session-Id");
+  if (sessionId) {
+    headers["Mcp-Session-Id"] = sessionId;
+    mcpSessionCache.set(cleanEndpoint, sessionId);
+  }
+
+  // Send initialized notification and WAIT for it
+  await fetch(cleanEndpoint, {
+    method: "POST",
+    headers,
+    signal: AbortSignal.timeout(Math.min(timeoutMs, 3000)),
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      method: "notifications/initialized",
+    }),
+  }).catch(() => {});
+
+  return sessionId;
+}
+
 /**
  * Communicates with MetaTrader 5 native internal MCP server via JSON-RPC protocol over HTTP.
- * Executed with parallelized tool calls for minimum latency.
+ * Uses persistent session caching and parallelized tool calls for minimum latency.
  */
 export async function fetchMt5FromMcp(
   endpoint: string,
@@ -54,7 +150,7 @@ export async function fetchMt5FromMcp(
     return { success: false, error: "MT5 MCP endpoint URL missing" };
   }
 
-  const timeoutMs = options?.timeoutMs || 5000;
+  const timeoutMs = options?.timeoutMs || 6000;
   const cleanEndpoint = endpoint.trim();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -65,86 +161,55 @@ export async function fetchMt5FromMcp(
   }
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let accountRes: Response | null = null;
+    let posRes: Response | null = null;
+    let historyRes: Response | null = null;
 
-    // 1. Initialize MCP session
-    const initRes = await fetch(cleanEndpoint, {
-      method: "POST",
-      headers,
-      signal: controller.signal,
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "initialize",
-        params: {
-          protocolVersion: "2025-06-18",
-          capabilities: {},
-          clientInfo: { name: "chat-lab-mt5", version: "1.0.0" },
-        },
-      }),
-    }).finally(() => clearTimeout(timer));
+    const cachedSessionId = mcpSessionCache.get(cleanEndpoint);
+    if (cachedSessionId) {
+      headers["Mcp-Session-Id"] = cachedSessionId;
+      try {
+        const toolResults = await sendMcpToolCalls(cleanEndpoint, headers, timeoutMs);
+        accountRes = toolResults.accountRes;
+        posRes = toolResults.posRes;
+        historyRes = toolResults.historyRes;
 
-    if (!initRes.ok) {
+        // If session expired or was rejected, clear cache and force handshake
+        if (!accountRes.ok || accountRes.status === 400 || accountRes.status === 404) {
+          mcpSessionCache.delete(cleanEndpoint);
+          delete headers["Mcp-Session-Id"];
+          accountRes = null;
+        }
+      } catch (e: any) {
+        // If aborted/network error during cached session, invalidate and will retry via handshake
+        mcpSessionCache.delete(cleanEndpoint);
+        delete headers["Mcp-Session-Id"];
+        accountRes = null;
+      }
+    }
+
+    // Handshake if no valid cached session response
+    if (!accountRes) {
+      await performMcpHandshake(cleanEndpoint, headers, timeoutMs);
+      const toolResults = await sendMcpToolCalls(cleanEndpoint, headers, timeoutMs);
+      accountRes = toolResults.accountRes;
+      posRes = toolResults.posRes;
+      historyRes = toolResults.historyRes;
+    }
+
+    if (!accountRes || !accountRes.ok) {
       return {
         success: false,
-        error: `MT5 MCP server error HTTP ${initRes.status}: ${initRes.statusText}`,
+        error: `MT5 MCP tool call error HTTP ${accountRes?.status || "unknown"}`,
       };
     }
 
-    const sessionId = initRes.headers.get("Mcp-Session-Id");
-    if (sessionId) {
-      headers["Mcp-Session-Id"] = sessionId;
-    }
-
-    // Send initialized notification and WAIT for it — the MT5 MCP server
-    // rejects tools/call with "MCP session is not initialized" if the
-    // notification races ahead of (or after) the first tool call.
-    await fetch(cleanEndpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        method: "notifications/initialized",
-      }),
-    }).catch(() => {});
-
-    // 2. Fetch Account Info, Open Positions, and History concurrently using Promise.all
-    const [accountRes, posRes, historyRes] = await Promise.all([
-      fetch(cleanEndpoint, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 2,
-          method: "tools/call",
-          params: { name: "get_trading_account_info", arguments: {} },
-        }),
-      }),
-      fetch(cleanEndpoint, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 3,
-          method: "tools/call",
-          params: { name: "get_trading_open_positions", arguments: {} },
-        }),
-      }),
-      fetch(cleanEndpoint, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 4,
-          method: "tools/call",
-          params: { name: "get_trading_history_positions", arguments: {} },
-        }),
-      }).catch(() => null),
-    ]);
-
     const accountData: JsonRpcResponse = await accountRes.json();
     if (accountData.error || !accountData.result?.content?.[0]?.text) {
+      // Invalidate cached session if session initialization failed
+      if (accountData.error?.message?.toLowerCase().includes("session")) {
+        mcpSessionCache.delete(cleanEndpoint);
+      }
       return {
         success: false,
         error: accountData.error?.message || "Failed to fetch account info from MT5 MCP",
@@ -179,32 +244,33 @@ export async function fetchMt5FromMcp(
     };
 
     // Parse Open Positions
-    const posData: JsonRpcResponse = await posRes.json();
     let positions: Mt5Position[] = [];
-
-    if (posData.result?.content?.[0]?.text) {
+    if (posRes && posRes.ok) {
       try {
-        const posObj = JSON.parse(posData.result.content[0].text);
-        const rawPositions = posObj.positions || [];
-        positions = rawPositions.map((p: any, idx: number) => {
-          const rawType = String(p.action || p.type || p.order_type || p.position_type || "BUY").toUpperCase();
-          const isBuy = rawType.includes("BUY") || rawType === "0";
-          return {
-            ticket: p.position_id || p.ticket || p.position_ticket || p.id || (idx + 1),
-            symbol: p.symbol || "",
-            type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
-            volume: p.volume || p.open_volume || p.lots || 0,
-            openPrice: p.price_open || p.open_price || 0,
-            currentPrice: p.price_last || p.price_current || p.current_price || 0,
-            sl: p.stop_loss || p.sl || 0,
-            tp: p.take_profit || p.tp || 0,
-            profit: p.profit || 0,
-            swap: p.swap || 0,
-            commission: p.commission || 0,
-            openTime: p.create_time || p.open_time || p.time || new Date().toISOString(),
-            comment: p.comment || "",
-          };
-        });
+        const posData: JsonRpcResponse = await posRes.json();
+        if (posData.result?.content?.[0]?.text) {
+          const posObj = JSON.parse(posData.result.content[0].text);
+          const rawPositions = posObj.positions || [];
+          positions = rawPositions.map((p: any, idx: number) => {
+            const rawType = String(p.action || p.type || p.order_type || p.position_type || "BUY").toUpperCase();
+            const isBuy = rawType.includes("BUY") || rawType === "0";
+            return {
+              ticket: p.position_id || p.ticket || p.position_ticket || p.id || (idx + 1),
+              symbol: p.symbol || "",
+              type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
+              volume: p.volume || p.open_volume || p.lots || 0,
+              openPrice: p.price_open || p.open_price || 0,
+              currentPrice: p.price_last || p.price_current || p.current_price || 0,
+              sl: p.stop_loss || p.sl || 0,
+              tp: p.take_profit || p.tp || 0,
+              profit: p.profit || 0,
+              swap: p.swap || 0,
+              commission: p.commission || 0,
+              openTime: p.create_time || p.open_time || p.time || new Date().toISOString(),
+              comment: p.comment || "",
+            };
+          });
+        }
       } catch (e) {
         console.error("Failed to parse open positions JSON", e);
       }
@@ -223,9 +289,6 @@ export async function fetchMt5FromMcp(
               const rawType = String(h.action || h.type || h.order_type || h.position_type || "BUY").toUpperCase();
               const isBuy = rawType.includes("BUY") || rawType === "0";
               const openTime: string = h.open_time || h.create_time || "";
-              // CRITICAL: close_time must be present and different from open_time.
-              // If close_time is missing/same as open_time, this is a still-open deal
-              // (MT5 "entry IN" deal) — must NOT be treated as a closed trade.
               const rawCloseTime: string = h.close_time || "";
               const isGenuinelyClosed =
                 rawCloseTime.length > 0 && rawCloseTime !== openTime;
@@ -246,14 +309,11 @@ export async function fetchMt5FromMcp(
                 openTime,
                 closeTime: rawCloseTime,
                 comment: h.comment || "",
-                // Internal flag: only records with a real closeTime are eligible to trigger
-                // a "Trade Closed" notification.
                 _genuinelyClosed: isGenuinelyClosed && closePrice > 0,
               };
             })
-            // Filter out non-closed deals immediately at the parse stage
             .filter((h: any) => h._genuinelyClosed)
-            .map(({ _genuinelyClosed, ...rest }: any) => rest); // strip internal flag
+            .map(({ _genuinelyClosed, ...rest }: any) => rest);
         }
       } catch (e) {
         console.error("Failed to parse MT5 history positions JSON", e);
@@ -276,9 +336,10 @@ export async function fetchMt5FromMcp(
       history,
     };
   } catch (err: any) {
+    const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError" || String(err?.message || "").toLowerCase().includes("abort");
     return {
       success: false,
-      error: err?.message || "Failed to communicate with MT5 MCP Server",
+      error: isTimeout ? `MT5 MCP request timed out (${timeoutMs}ms)` : (err?.message || "Failed to communicate with MT5 MCP Server"),
     };
   }
 }

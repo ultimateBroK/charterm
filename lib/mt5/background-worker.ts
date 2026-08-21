@@ -114,13 +114,16 @@ export async function pollMt5Once(
     const now = Date.now();
     const isOffline = !workerState.lastPollOk;
 
-    // If offline or forceDetect or haven't detected in > 10s while offline, run auto-detection
-    if (
+    // Only run expensive auto-port-detection if:
+    // 1) explicitly requested (forceDetect), or
+    // 2) no endpoint detected yet, or
+    // 3) sustained offline failures (>= 3 consecutive failures) and cooldown > 10s
+    const shouldDetect =
       forceDetect ||
-      isOffline ||
       workerState.detectedEndpoints.length === 0 ||
-      (isOffline && now - workerState.lastDetectTimestamp > 10000)
-    ) {
+      (workerState.consecutiveFailures >= 3 && now - workerState.lastDetectTimestamp > 10000);
+
+    if (shouldDetect) {
       workerState.lastDetectTimestamp = now;
       const detection = await detectActiveMt5Mcp(workerState.endpoint, workerState.apiKey);
       workerState.detectedEndpoints = detection.statuses;
@@ -142,9 +145,9 @@ export async function pollMt5Once(
       }
     }
 
-    // Attempt poll on active endpoint with short timeout
+    // Attempt poll on active endpoint with generous timeout (6s)
     const mcpResult = await fetchMt5FromMcp(workerState.endpoint, workerState.apiKey, {
-      timeoutMs: 2500,
+      timeoutMs: 6000,
     });
 
     if (mcpResult.success && mcpResult.account) {
@@ -176,10 +179,12 @@ export async function pollMt5Once(
     }
 
     // Active endpoint call failed or returned error
-    console.error(
-      `[MT5 Worker] poll failed (${workerState.endpoint}):`,
-      mcpResult.error || "unknown error"
-    );
+    if (workerState.consecutiveFailures === 0 || workerState.consecutiveFailures % 10 === 0) {
+      console.error(
+        `[MT5 Worker] poll failed (${workerState.endpoint}):`,
+        mcpResult.error || "unknown error"
+      );
+    }
     workerState.lastPollOk = false;
     workerState.consecutiveFailures++;
 
@@ -188,7 +193,9 @@ export async function pollMt5Once(
       workerState.latestResult.detectedEndpoints = workerState.detectedEndpoints;
     }
   } catch (e) {
-    console.error("[MT5 Background Worker] Polling error:", e);
+    if (workerState.consecutiveFailures === 0 || workerState.consecutiveFailures % 10 === 0) {
+      console.error("[MT5 Background Worker] Polling error:", e);
+    }
     workerState.lastPollOk = false;
     workerState.consecutiveFailures++;
   } finally {

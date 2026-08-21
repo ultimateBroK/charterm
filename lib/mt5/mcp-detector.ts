@@ -46,7 +46,7 @@ export function parsePortFromEndpoint(endpoint: string): number | undefined {
 export async function probeMt5McpEndpoint(
   endpoint: string,
   apiKey = "",
-  timeoutMs = 1200
+  timeoutMs = 2500
 ): Promise<McpEndpointStatus> {
   const port = parsePortFromEndpoint(endpoint);
   const now = new Date().toISOString();
@@ -94,7 +94,7 @@ export async function detectActiveMt5Mcp(
   statuses: McpEndpointStatus[];
 }> {
   const candidateUrls = buildCandidateEndpoints(customEndpoint);
-  const probePromises = candidateUrls.map((url) => probeMt5McpEndpoint(url, apiKey, 1200));
+  const probePromises = candidateUrls.map((url) => probeMt5McpEndpoint(url, apiKey, 2500));
 
   const statuses = await Promise.all(probePromises);
   const activeStatus = statuses.find((s) => s.online) || null;
