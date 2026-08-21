@@ -59,8 +59,12 @@ const AMBER = { light: ["#d97706"], dark: ["#f59e0b"] }; // overview-tab accent
 const PURPLE = { light: ["#9333ea"], dark: ["#a855f7"] }; // integrations accent
 const CYAN = { light: ["#0891b2"], dark: ["#06b6d4"] }; // weekday radar
 
-const SPARK_CONFIG = {
+const SPARK_CONFIG_PROFIT = {
   value: { label: "Net P&L", colors: EMERALD },
+} satisfies ChartConfig;
+
+const SPARK_CONFIG_LOSS = {
+  value: { label: "Net P&L", colors: ROSE },
 } satisfies ChartConfig;
 
 function renderRadarDot(
@@ -939,7 +943,12 @@ export function TradingOverviewCard({
           <div className="relative z-10">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full animate-pulse",
+                    data.netPnL >= 0 ? "bg-emerald-400" : "bg-rose-400"
+                  )}
+                />
                 <span>Net P&L</span>
                 <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity cursor-pointer" />
               </span>
@@ -974,7 +983,7 @@ export function TradingOverviewCard({
           <div className="h-14 mt-3 -mx-5 -mb-5 relative z-10">
             <EvilAreaChart
               data={data.sparklineData}
-              config={SPARK_CONFIG}
+              config={data.netPnL >= 0 ? SPARK_CONFIG_PROFIT : SPARK_CONFIG_LOSS}
               className="h-14 w-full"
             >
               <EvilAreaChart.Area
