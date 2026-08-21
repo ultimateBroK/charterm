@@ -9,6 +9,8 @@ import {
   CheckCircle2Icon,
   XCircleIcon,
   TargetIcon,
+  ClockIcon,
+  ActivityIcon,
 } from "lucide-react";
 import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
 import { Badge } from "@/components/ui/badge";
@@ -681,12 +683,12 @@ export const EvaluatePlanRender = memo(function EvaluatePlanRender({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const isRunning = status?.type === "running" || result == null;
-  const title = isVi ? "Đánh giá Kế hoạch Giao dịch (Plan Evaluator)" : "Trading Plan Viability Evaluator";
+  const title = isVi ? "Đánh giá Kế hoạch Giao dịch (Plan Evaluator)" : "Trading Plan Evaluator";
 
   if (isRunning) {
     return (
       <CollapsibleToolWrapper title={title} badge={isVi ? "Plan Check" : "Plan Check"} status="running">
-        <LoadingRow label={isVi ? "Đang kiểm tra tính khả thi của kế hoạch…" : "Evaluating trading plan parameters…"} />
+        <LoadingRow label={isVi ? "Đang tra cứu dữ liệu nến và đánh giá vị thế…" : "Evaluating trading plan on historical bars…"} />
       </CollapsibleToolWrapper>
     );
   }
@@ -706,75 +708,181 @@ export const EvaluatePlanRender = memo(function EvaluatePlanRender({
 
   const res = result as {
     symbol?: string;
-    isViable?: boolean;
+    timeframe?: string;
+    evaluatedPosition?: {
+      status: "TP_HIT" | "SL_HIT" | "OPEN";
+      hitPrice?: number;
+      hitTime?: string;
+      hitBarIndex?: number;
+      pipsGained?: number;
+      currentPrice: number;
+      highestHigh: number;
+      lowestLow: number;
+      distanceToTpPips?: number;
+      distanceToSlPips?: number;
+      summaryVi: string;
+    } | null;
+    priceAction?: {
+      structureBias: string;
+      structureDescription: string;
+      patterns: Array<{
+        name: string;
+        type: string;
+        strength: string;
+        detail: string;
+      }>;
+      summaryVi: string;
+    } | null;
+    summaryVi?: string;
+    // Fallback support if score is provided
     score?: number;
+    isViable?: boolean;
     evaluation?: {
       trendAlignment?: string;
       riskRewardRatio?: number;
       newsRisk?: string;
-      keyLevels?: string[];
       recommendation?: string;
     };
   };
 
-  const isViable = res.isViable !== false;
-  const score = res.score ?? 0;
-  const ev = res.evaluation;
+  const pos = res.evaluatedPosition;
+  const pa = res.priceAction;
+  const posStatus = pos?.status ?? (res.isViable === false ? "SL_HIT" : "OPEN");
+  const isTpHit = posStatus === "TP_HIT";
+  const isSlHit = posStatus === "SL_HIT";
+  const isOpen = posStatus === "OPEN";
+
+  const pipsGained = pos?.pipsGained;
+  const pipsFormatted = pipsGained != null ? `${pipsGained >= 0 ? "+" : ""}${pipsGained} pips` : null;
 
   return (
     <CollapsibleToolWrapper title={title} badge={isVi ? "Đánh giá Plan" : "Plan Evaluation"} status="complete">
       <div className="space-y-3 p-1">
-        {/* Viability Status Banner */}
+        {/* Main Status Banner */}
         <div
           className={cn(
-            "flex items-center justify-between rounded-xl border p-3.5 shadow-2xs backdrop-blur-md",
-            isViable ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-rose-500/30 bg-rose-500/10 text-rose-300",
+            "flex items-center justify-between rounded-xl border p-3.5 shadow-2xs backdrop-blur-md transition-colors",
+            isTpHit && "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+            isSlHit && "border-rose-500/30 bg-rose-500/10 text-rose-300",
+            isOpen && "border-sky-500/30 bg-sky-500/10 text-sky-300",
           )}
         >
           <div className="flex items-center gap-3">
-            {isViable ? <CheckCircle2Icon className="size-6 text-emerald-400 shrink-0" /> : <XCircleIcon className="size-6 text-rose-400 shrink-0" />}
+            {isTpHit && <CheckCircle2Icon className="size-6 text-emerald-400 shrink-0" />}
+            {isSlHit && <XCircleIcon className="size-6 text-rose-400 shrink-0" />}
+            {isOpen && <ClockIcon className="size-6 text-sky-400 shrink-0" />}
             <div>
               <div className="text-sm font-bold uppercase tracking-wider">
-                {isViable ? "Kế hoạch Khả thi (Viable Plan)" : "Kế hoạch Rủi ro cao (High Risk)"}
+                {isTpHit
+                  ? isVi
+                    ? "Đã Chạm Take Profit (TP Hit)"
+                    : "Take Profit Reached"
+                  : isSlHit
+                  ? isVi
+                    ? "Đã Chạm Stop Loss (SL Hit)"
+                    : "Stop Loss Triggered"
+                  : isVi
+                  ? "Kế Hoạch Đang Chạy (Running)"
+                  : "Position Running"}
               </div>
-              <div className="text-xs opacity-80">{res.symbol?.toUpperCase()} · Điểm đánh giá: {score}/100</div>
+              <div className="text-xs opacity-85 mt-0.5">
+                {res.symbol?.toUpperCase()} {res.timeframe ? `· ${res.timeframe.toUpperCase()}` : ""}{" "}
+                {pos?.currentPrice != null ? `· Giá hiện tại: ${pos.currentPrice}` : ""}
+                {pos?.hitPrice != null ? ` (Chạm tại: ${pos.hitPrice})` : ""}
+              </div>
             </div>
           </div>
-          <Badge variant={isViable ? "success" : "destructive"} className="text-xs font-bold px-2.5 py-1">
-            {score}/100
+          <Badge
+            variant={isTpHit ? "success" : isSlHit ? "destructive" : "default"}
+            className="text-xs font-bold px-2.5 py-1"
+          >
+            {pipsFormatted ?? posStatus}
           </Badge>
         </div>
 
-        {/* Evaluation Metrics Grid */}
-        {ev && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+        {/* Position Metrics Grid */}
+        {pos && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5">
-              <div className="text-[10px] text-muted-foreground font-semibold uppercase">Xu hướng (Trend)</div>
-              <div className="font-bold text-foreground mt-0.5">{ev.trendAlignment || "—"}</div>
+              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Giá Hiện Tại</div>
+              <div className="text-sm font-bold tabular-nums text-foreground mt-0.5">{pos.currentPrice}</div>
             </div>
 
             <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5">
-              <div className="text-[10px] text-muted-foreground font-semibold uppercase">Tỷ lệ Risk:Reward</div>
-              <div className="font-bold text-emerald-400 mt-0.5">
-                {ev.riskRewardRatio != null ? `1:${ev.riskRewardRatio}` : "—"}
+              <div className="text-[10px] text-muted-foreground uppercase font-semibold">PnL Tạm Tính</div>
+              <div
+                className={cn(
+                  "text-sm font-bold tabular-nums mt-0.5",
+                  (pos.pipsGained ?? 0) >= 0 ? "text-emerald-400" : "text-rose-400",
+                )}
+              >
+                {pipsFormatted ?? "—"}
               </div>
             </div>
 
             <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5">
-              <div className="text-[10px] text-muted-foreground font-semibold uppercase">Rủi ro Tin tức</div>
-              <div className="font-bold text-foreground mt-0.5">{ev.newsRisk || "—"}</div>
+              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Cực Trị High / Low</div>
+              <div className="text-xs font-bold tabular-nums text-foreground mt-0.5">
+                <span className="text-emerald-400 font-mono">{pos.highestHigh}</span> /{" "}
+                <span className="text-rose-400 font-mono">{pos.lowestLow}</span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-border/60 bg-muted/30 p-2.5">
+              <div className="text-[10px] text-muted-foreground uppercase font-semibold">Cách TP / SL</div>
+              <div className="text-xs font-medium tabular-nums text-muted-foreground mt-0.5">
+                {pos.distanceToTpPips != null ? `${pos.distanceToTpPips}p to TP` : "—"} /{" "}
+                {pos.distanceToSlPips != null ? `${pos.distanceToSlPips}p to SL` : "—"}
+              </div>
             </div>
           </div>
         )}
 
-        {/* Recommendation */}
-        {ev?.recommendation && (
+        {/* Price Action & Structure */}
+        {pa && (
+          <div className="rounded-lg border border-border/60 bg-card/40 p-3 space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <div className="text-[11px] font-semibold text-muted-foreground uppercase flex items-center gap-1.5">
+                <ActivityIcon className="size-3.5 text-primary" />
+                Cấu trúc Price Action ({res.timeframe?.toUpperCase() ?? "M15"})
+              </div>
+              <Badge variant="outline" className="text-[10px] font-semibold capitalize">
+                {pa.structureBias}
+              </Badge>
+            </div>
+            <div className="text-foreground/90 text-xs leading-relaxed">{pa.structureDescription}</div>
+
+            {pa.patterns && pa.patterns.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {pa.patterns.map((p, idx) => (
+                  <span
+                    key={idx}
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border",
+                      p.type === "bullish" && "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+                      p.type === "bearish" && "border-rose-500/30 bg-rose-500/10 text-rose-300",
+                      p.type === "neutral" && "border-border/60 bg-muted/50 text-muted-foreground",
+                    )}
+                  >
+                    {p.name}
+                    <span className="opacity-70 text-[9px]">({p.strength})</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Summary note / Recommendation */}
+        {(res.summaryVi || pos?.summaryVi) && (
           <div className="rounded-lg border border-border/60 bg-card/60 p-3 text-xs space-y-1">
             <div className="font-bold text-primary flex items-center gap-1.5">
               <TargetIcon className="size-4 shrink-0" />
-              Khuyến nghị thực thi:
+              Tổng kết đánh giá vị thế:
             </div>
-            <div className="text-foreground/90 leading-relaxed">{ev.recommendation}</div>
+            <div className="text-foreground/90 leading-relaxed">
+              {res.summaryVi ?? pos?.summaryVi}
+            </div>
           </div>
         )}
       </div>
