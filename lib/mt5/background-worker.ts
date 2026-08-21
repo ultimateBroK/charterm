@@ -1,7 +1,7 @@
 import { fetchMt5FromMcp, DEFAULT_MT5_MCP_CONFIG } from "./mcp-client";
 import { loadRuntimeMcpConfig } from "./runtime-config";
 import { processMt5WebhookPayload } from "./service";
-import { detectActiveMt5Mcp, type McpEndpointStatus } from "./mcp-detector";
+import { detectActiveMt5Mcp, parsePortFromEndpoint, type McpEndpointStatus } from "./mcp-detector";
 import type { TelegramNotificationConfig, Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "./types";
 
 type WorkerResult = {
@@ -25,6 +25,7 @@ declare global {
     endpoint: string;
     apiKey: string;
     telegramConfigStr: string;
+    portKeys: Record<string, string>;
     detectedEndpoints: McpEndpointStatus[];
     consecutiveFailures: number;
     lastDetectTimestamp: number;
@@ -42,6 +43,7 @@ if (!globalThis.__mt5_background_worker) {
     endpoint: runtimeConfig.endpoint || DEFAULT_MT5_MCP_CONFIG.endpoint,
     apiKey: runtimeConfig.apiKey || DEFAULT_MT5_MCP_CONFIG.apiKey,
     telegramConfigStr: "",
+    portKeys: runtimeConfig.portKeys || {},
     detectedEndpoints: [],
     consecutiveFailures: 0,
     lastDetectTimestamp: 0,
@@ -125,14 +127,18 @@ export async function pollMt5Once(
 
     if (shouldDetect) {
       workerState.lastDetectTimestamp = now;
-      const detection = await detectActiveMt5Mcp(workerState.endpoint, workerState.apiKey);
+      const detection = await detectActiveMt5Mcp(workerState.endpoint, workerState.apiKey, workerState.portKeys);
       workerState.detectedEndpoints = detection.statuses;
 
       if (detection.activeEndpoint) {
         if (workerState.endpoint !== detection.activeEndpoint) {
           console.log(`[MT5 Worker] Auto-detected active endpoint: ${detection.activeEndpoint}`);
         }
+        const activePort = parsePortFromEndpoint(detection.activeEndpoint);
+        const activeKey =
+          (activePort !== undefined && workerState.portKeys[String(activePort)]) || workerState.apiKey;
         workerState.endpoint = detection.activeEndpoint;
+        workerState.apiKey = activeKey;
       } else {
         // ALL candidate endpoints are offline — DO NOT pull. Back off polling.
         workerState.lastPollOk = false;
