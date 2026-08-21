@@ -2,7 +2,8 @@
 #
 # setup-deploy.sh — reproducible deployment script for the chat-test (Chart Lab)
 # forex desk. Run on a fresh machine to deploy the production server + systemd
-# user service + Chrome app launcher + 24/7 MT5/Telegram monitoring.
+# user service + 24/7 MT5/Telegram monitoring. The desktop app entry is installed
+# by the user via the Chrome PWA ("Install Chart Lab" from http://localhost:3000).
 #
 # Usage:
 #   bash scripts/setup-deploy.sh [PROJECT_DIR]     # default: project root
@@ -18,13 +19,11 @@ PROJECT="${1:-$(dirname "$SCRIPT_DIR")}"
 PROJECT="$(cd "$PROJECT" && pwd)"
 HOME_DIR="$HOME"
 BUN="${BUN:-/usr/bin/bun}"
-BROWSER="${CHAT_TEST_BROWSER:-google-chrome-stable}"
 
 echo "==> Project: $PROJECT"
 
 # --- 0. Prerequisites -----------------------------------------------------
 command -v "$BUN" >/dev/null 2>&1 || { echo "ERROR: bun not found (install: https://bun.sh)."; exit 1; }
-command -v "$BROWSER" >/dev/null 2>&1 || { echo "WARN: $BROWSER not found — the launcher will need it; adjust CHAT_TEST_BROWSER."; }
 command -v systemctl >/dev/null 2>&1 || { echo "ERROR: systemd not available (user services required)."; exit 1; }
 command -v curl >/dev/null 2>&1 || { echo "ERROR: curl not found."; exit 1; }
 
@@ -102,64 +101,7 @@ WantedBy=default.target
 EOF
 echo "==> Wrote $SERVICE"
 
-# --- 3. launcher ------------------------------------------------------------
-LAUNCHER_DIR="$HOME_DIR/.local/bin"
-mkdir -p "$LAUNCHER_DIR"
-LAUNCHER="$LAUNCHER_DIR/chat-test"
-cat > "$LAUNCHER" <<EOF
-#!/usr/bin/env bash
-# chat-test — open the Chart Lab forex desk app window (server runs 24/7 via systemd).
-set -u
-URL="\${CHAT_TEST_URL:-http://localhost:3000}"
-BROWSER="\${CHAT_TEST_BROWSER:-$BROWSER}"
-systemctl --user start chat-test.service 2>/dev/null
-echo "[chat-test] waiting for \$URL ..." >&2
-for _ in \$(seq 1 120); do
-  curl -fsS -o /dev/null --max-time 2 "\$URL" 2>/dev/null && break
-  sleep 1
-done
-echo "[chat-test] opening \$URL" >&2
-"\$BROWSER" --app="\$URL" >/dev/null 2>&1 &
-EOF
-chmod +x "$LAUNCHER"
-echo "==> Wrote $LAUNCHER"
-
-# --- 4. desktop shortcut ----------------------------------------------------
-DESKTOP_DIR="$HOME_DIR/.local/share/applications"
-mkdir -p "$DESKTOP_DIR"
-DESKTOP="$DESKTOP_DIR/chat-lab.desktop"
-cat > "$DESKTOP" <<EOF
-[Desktop Entry]
-Type=Application
-Version=1.0
-Name=Chart Lab
-GenericName=Forex Research Desk
-Comment=Chart Lab — personal forex research desk
-Exec=$LAUNCHER
-Icon=$PROJECT/public/android-chrome-192x192.png
-Terminal=false
-Categories=Office;Finance;Network;
-EOF
-echo "==> Wrote $DESKTOP"
-
-# --- 5. KDE autostart -------------------------------------------------------
-AUTOSTART_DIR="$HOME_DIR/.config/autostart"
-mkdir -p "$AUTOSTART_DIR"
-AUTOSTART="$AUTOSTART_DIR/chat-test.desktop"
-cat > "$AUTOSTART" <<EOF
-[Desktop Entry]
-Type=Application
-Version=1.0
-Name=Chart Lab (chat-test)
-Comment=Open the Chart Lab forex desk
-Exec=$LAUNCHER
-Icon=$PROJECT/public/android-chrome-192x192.png
-Terminal=false
-X-GNOME-Autostart-enabled=true
-EOF
-echo "==> Wrote $AUTOSTART"
-
-# --- 6. .data runtime config template ---------------------------------------
+# --- 3. .data runtime config template ---------------------------------------
 DATADIR="$PROJECT/.data"
 mkdir -p "$DATADIR"
 CONFIG="$DATADIR/mt5-server-config.json"
@@ -188,7 +130,7 @@ JSON
   echo "==> Created $CONFIG (TEMPLATE — fill in apiKey/portKeys/telegramConfig!)"
 fi
 
-# --- 7. install deps + production build -------------------------------------
+# --- 4. install deps + production build -------------------------------------
 if [ ! -d "$PROJECT/node_modules" ]; then
   echo "==> Running bun install"
   (cd "$PROJECT" && "$BUN" install)
@@ -196,7 +138,7 @@ fi
 echo "==> Building production (bun run build)"
 (cd "$PROJECT" && "$BUN" run build)
 
-# --- 8. enable + start the service ------------------------------------------
+# --- 5. enable + start the service ------------------------------------------
 echo "==> Enabling + starting chat-test.service"
 systemctl --user daemon-reload
 systemctl --user enable --now chat-test.service
@@ -204,6 +146,6 @@ systemctl --user enable --now chat-test.service
 echo
 echo "==> DONE."
 echo "    Server:  http://localhost:3000  (LAN: http://<this-ip>:3000)"
-echo "    Open app: $LAUNCHER  (or the 'Chart Lab' entry in your app launcher)"
+echo "    Install the app: open http://localhost:3000 in Chrome -> 'Install Chart Lab'"
 echo "    MT5/Telegram config: $CONFIG"
 echo "    View logs:  journalctl --user -u chat-test -f"
