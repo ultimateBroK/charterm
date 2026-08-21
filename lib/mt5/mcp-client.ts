@@ -2,6 +2,7 @@ import type {
   Mt5AccountSummary,
   Mt5Position,
   Mt5HistoryTrade,
+  TelegramNotificationConfig,
 } from "./types";
 
 export type Mt5McpConfig = {
@@ -16,6 +17,9 @@ export type Mt5McpConfig = {
    *  multiple MT5 terminals that each hold a different key. port -> apiKey.
    *  When absent, the single `apiKey` is tried on every candidate port. */
   portKeys?: Record<string, string>;
+  /** Telegram alerting config (botToken/chatId/notify toggles) used by the
+   *  24/7 monitor. Loaded from the same .data file. */
+  telegramConfig?: TelegramNotificationConfig;
 };
 
 export const DEFAULT_CANDIDATE_PORTS = [22345, 22346, 22347, 22348, 22349, 22350];

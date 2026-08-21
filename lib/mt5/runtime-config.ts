@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DEFAULT_MT5_MCP_CONFIG, type Mt5McpConfig } from "./mcp-client";
+import type { TelegramNotificationConfig } from "./types";
 
 const RUNTIME_CONFIG_PATH = path.join(process.cwd(), ".data", "mt5-server-config.json");
 
@@ -30,6 +31,7 @@ export function loadRuntimeMcpConfig(): Mt5McpConfig {
         apiKey?: string;
         mtMarketDataKey?: string;
         portKeys?: Record<string, string>;
+        telegramConfig?: TelegramNotificationConfig;
       };
       if (raw.mcpEndpoint) {
         cached = {
@@ -38,6 +40,7 @@ export function loadRuntimeMcpConfig(): Mt5McpConfig {
           enabled: true,
           mtMarketDataKey: raw.mtMarketDataKey || undefined,
           portKeys: raw.portKeys || {},
+          telegramConfig: raw.telegramConfig,
         };
         console.log(`[MT5 Runtime Config] loaded: ${cached.endpoint}`);
         return cached;
