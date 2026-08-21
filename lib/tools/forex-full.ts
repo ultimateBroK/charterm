@@ -72,6 +72,8 @@ function defaultHtf(ltf: z.infer<typeof TimeframeSchema>): z.infer<typeof Timefr
       return "d1";
     case "d1":
       return "d1";
+    default:
+      return "h4";
   }
 }
 
@@ -117,7 +119,10 @@ export const forexFullTool = tool({
     const ltf = args.timeframe ?? "m15";
     const htf = args.htfTimeframe ?? defaultHtf(ltf);
     const scope = args.calendarScope ?? "today";
-    const isMultiTF = ltf === "m15" || ltf === "m5" || ltf === "m30" || ltf === "h1";
+    // Full top-down for EVERY timeframe (incl. the added H2/H4/D1): always fetch
+    // the HTF (H4/H1) + MTF (M30/M15) layers alongside the LTF analysis, so the
+    // multi-timeframe view is consistent with the expanded timeframe set.
+    const isMultiTF = true;
     const shouldFetchM5 = args.includeM5 !== false;
     const smcLb =
       args.lookbackDays ??
