@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
+    "dev:clean": "rm -rf .next .cache tsconfig.tsbuildinfo && next dev -H 0.0.0.0",
     "dev:host": "next dev -H 0.0.0.0",
+    "clean": "rm -rf .next .cache tsconfig.tsbuildinfo",
+    "clean:cache": "rm -rf .cache/forex",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",

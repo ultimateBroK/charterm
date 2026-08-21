@@ -304,3 +304,32 @@ export function ttlForTimeframe(timeframe: string): number {
   }
 }
 
+/** Purge both memory and disk cache completely */
+export function cacheClearAll(): { memoryCleared: number; diskCleared: number } {
+  const memoryCleared = memory.size;
+  memory.clear();
+
+  let diskCleared = 0;
+  try {
+    const dir = cacheDir();
+    if (existsSync(dir)) {
+      const files = readdirSync(dir);
+      for (const file of files) {
+        if (file.endsWith(".json")) {
+          try {
+            unlinkSync(path.join(dir, file));
+            diskCleared++;
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+
+  return { memoryCleared, diskCleared };
+}
+
+
