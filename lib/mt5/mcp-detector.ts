@@ -41,6 +41,19 @@ export function parsePortFromEndpoint(endpoint: string): number | undefined {
 }
 
 /**
+ * Resolves which API key to use for a candidate endpoint: a port-specific key
+ * (from the multi-port `portKeys` map) wins, otherwise the default apiKey.
+ */
+export function resolveMcpApiKey(
+  endpoint: string,
+  defaultApiKey: string,
+  portKeys: Record<string, string> = {}
+): string {
+  const port = parsePortFromEndpoint(endpoint);
+  return (port !== undefined && portKeys[String(port)]) || defaultApiKey;
+}
+
+/**
  * Probes a single MT5 MCP endpoint with a short timeout to check if it is active.
  */
 export async function probeMt5McpEndpoint(
@@ -87,14 +100,18 @@ export async function probeMt5McpEndpoint(
  */
 export async function detectActiveMt5Mcp(
   customEndpoint?: string,
-  apiKey = ""
+  apiKey = "",
+  portKeys: Record<string, string> = {}
 ): Promise<{
   activeEndpoint: string | null;
   activeStatus: McpEndpointStatus | null;
   statuses: McpEndpointStatus[];
 }> {
   const candidateUrls = buildCandidateEndpoints(customEndpoint);
-  const probePromises = candidateUrls.map((url) => probeMt5McpEndpoint(url, apiKey, 2500));
+  const probePromises = candidateUrls.map((url) => {
+    const key = resolveMcpApiKey(url, apiKey, portKeys);
+    return probeMt5McpEndpoint(url, key, 2500);
+  });
 
   const statuses = await Promise.all(probePromises);
   const activeStatus = statuses.find((s) => s.online) || null;
