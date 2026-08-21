@@ -195,10 +195,10 @@ export function BlogHubPage() {
       {/* Editorial Header Section */}
       <motion.header
         variants={hubItemVariants}
-        className="relative overflow-hidden space-y-3 sm:space-y-4 p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-border/70 dark:border-white/10 bg-card/80 dark:bg-card/60 backdrop-blur-md shadow-sm dark:shadow-xl"
+        className="relative overflow-hidden space-y-3 sm:space-y-4 p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-border/70 dark:border-white/12 bg-card/80 dark:bg-gradient-to-br dark:from-black dark:via-zinc-950/90 dark:to-black backdrop-blur-xl shadow-sm dark:shadow-[0_14px_44px_rgba(0,0,0,0.95)]"
       >
         {/* Top subtle ambient rim */}
-        <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/50 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/70 to-transparent pointer-events-none" />
 
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
           <BookOpenIcon className="size-4 text-primary" />
@@ -266,9 +266,9 @@ export function BlogHubPage() {
         </div>
 
         {/* Carousel Slide Card Container with Liquid Glass */}
-        <div className="liquid-glass relative overflow-hidden rounded-3xl min-h-[360px] sm:min-h-[340px] flex flex-col justify-between">
+        <div className="liquid-glass relative overflow-hidden rounded-3xl min-h-[360px] sm:min-h-[340px] flex flex-col justify-between dark:border-white/12 dark:shadow-[0_18px_50px_rgba(0,0,0,0.98)]">
           {/* Specular Liquid Glass Top Highlight */}
-          <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/30 to-transparent pointer-events-none z-20" />
+          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/40 to-transparent pointer-events-none z-20" />
 
           {/* Animated Slide Content */}
           <AnimatePresence mode="wait" initial={false}>
@@ -290,7 +290,7 @@ export function BlogHubPage() {
                       className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-black/20 lg:to-black/60" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-black/25 lg:to-black" />
 
                   {/* Badge floating on image */}
                   <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
@@ -348,7 +348,7 @@ export function BlogHubPage() {
           </AnimatePresence>
 
           {/* Carousel Progress & Dots Bar */}
-          <div className="px-6 py-3 bg-muted/30 dark:bg-zinc-950/40 border-t border-border/40 dark:border-white/10 flex items-center justify-between gap-4">
+          <div className="px-6 py-3 bg-muted/30 dark:bg-black/80 border-t border-border/40 dark:border-white/10 flex items-center justify-between gap-4">
             {/* Dots navigation */}
             <div className="flex items-center gap-1.5">
               {bannerPosts.map((post, idx) => (
@@ -383,10 +383,10 @@ export function BlogHubPage() {
       {/* ============================================================ */}
       <motion.div
         variants={hubItemVariants}
-        className="liquid-glass rounded-2xl p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sticky top-2 z-20 shadow-md"
+        className="liquid-glass rounded-2xl p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sticky top-2 z-20 shadow-md dark:shadow-[0_12px_36px_rgba(0,0,0,0.95)] dark:border-white/12"
       >
         {/* Specular highlight */}
-        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/25 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/30 to-transparent pointer-events-none" />
 
         {/* Category Horizontal Scroll Pills */}
         <div
@@ -404,7 +404,7 @@ export function BlogHubPage() {
                 className={cn(
                   "flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer shrink-0",
                   active
-                    ? "bg-foreground text-background shadow-xs font-bold scale-[1.02]"
+                    ? "bg-foreground text-background shadow-[0_0_16px_rgba(255,255,255,0.25)] font-bold scale-[1.02]"
                     : "liquid-glass-subtle text-muted-foreground hover:text-foreground hover:bg-muted/80"
                 )}
               >
@@ -423,7 +423,7 @@ export function BlogHubPage() {
             placeholder="Tìm kiếm bài viết..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-full border border-border/80 dark:border-white/15 bg-background/80 dark:bg-zinc-950/70 pl-8.5 pr-8 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/50 transition-colors shadow-2xs"
+            className="w-full rounded-full border border-border/80 dark:border-white/15 bg-background/80 dark:bg-black/90 pl-8.5 pr-8 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/50 dark:focus:border-white/40 transition-colors shadow-2xs"
           />
           {searchQuery && (
             <button
@@ -465,10 +465,10 @@ export function BlogHubPage() {
                 key={post.slug}
                 variants={cardItemVariants}
                 whileHover={{ y: -6, transition: { duration: 0.2 } }}
-                className="liquid-glass group flex flex-col justify-between rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-300 hover:border-border dark:hover:border-white/20"
+                className="liquid-glass group flex flex-col justify-between rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-300 hover:border-border dark:hover:border-white/30 dark:hover:shadow-[0_16px_48px_rgba(0,0,0,0.98),0_0_24px_rgba(255,255,255,0.06)]"
               >
                 {/* Specular Liquid Glass Top Rim Light */}
-                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/25 to-transparent pointer-events-none z-10" />
+                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/35 to-transparent pointer-events-none z-10" />
 
                 <div>
                   {/* Article Thumbnail */}

@@ -229,7 +229,7 @@ export function ArticleSection({
   return (
     <section id={id} className={cn("scroll-mt-24 space-y-6 pt-2", className)}>
       {/* Editorial Chapter Header Box with Precision Running Border Beam */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/80 dark:border-border/50 bg-card/95 dark:bg-gradient-to-br dark:from-card/85 dark:via-card/45 dark:to-background/90 p-5 sm:p-7 shadow-xs dark:shadow-none backdrop-blur-2xl transition-all">
+      <div className="relative overflow-hidden rounded-2xl border border-border/80 dark:border-white/12 bg-card/95 dark:bg-gradient-to-br dark:from-black dark:via-zinc-950/90 dark:to-black p-5 sm:p-7 shadow-xs dark:shadow-[0_12px_40px_rgba(0,0,0,0.95)] backdrop-blur-2xl transition-all">
         {/* Precision Running Border Beam (Traces exact border outline) */}
         <BorderBeam
           duration={6}
@@ -296,13 +296,13 @@ export function ArticleCard({
   variant?: "default" | "blue" | "emerald" | "amber" | "indigo" | "purple" | "red";
 }) {
   const variantStyles = {
-    default: "border-border/80 dark:border-white/10 bg-card/90 dark:bg-zinc-950/70 shadow-2xs",
-    blue: "border-blue-200/90 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-500/[0.08] shadow-[0_0_30px_rgba(59,130,246,0.04)] dark:shadow-[0_0_30px_rgba(59,130,246,0.06)]",
-    emerald: "border-emerald-200/90 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/[0.08] shadow-[0_0_30px_rgba(16,185,129,0.04)] dark:shadow-[0_0_30px_rgba(16,185,129,0.06)]",
-    amber: "border-amber-200/90 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-500/[0.08] shadow-[0_0_30px_rgba(245,158,11,0.04)] dark:shadow-[0_0_30px_rgba(245,158,11,0.06)]",
-    indigo: "border-indigo-200/90 dark:border-indigo-500/30 bg-indigo-50/60 dark:bg-indigo-500/[0.08] shadow-[0_0_30px_rgba(99,102,241,0.04)] dark:shadow-[0_0_30px_rgba(99,102,241,0.06)]",
-    purple: "border-purple-200/90 dark:border-purple-500/30 bg-purple-50/60 dark:bg-purple-500/[0.08] shadow-[0_0_30px_rgba(168,85,247,0.04)] dark:shadow-[0_0_30px_rgba(168,85,247,0.06)]",
-    red: "border-rose-200/90 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-500/[0.08] shadow-[0_0_30px_rgba(239,68,68,0.04)] dark:shadow-[0_0_30px_rgba(239,68,68,0.06)]",
+    default: "border-border/80 dark:border-white/12 dark:bg-black/90 shadow-2xs dark:shadow-[0_10px_36px_rgba(0,0,0,0.9)]",
+    blue: "border-blue-200/90 dark:border-blue-500/35 bg-blue-50/60 dark:bg-gradient-to-br dark:from-black dark:via-blue-950/25 dark:to-black shadow-[0_0_30px_rgba(59,130,246,0.04)] dark:shadow-[0_0_40px_rgba(59,130,246,0.1)]",
+    emerald: "border-emerald-200/90 dark:border-emerald-500/35 bg-emerald-50/60 dark:bg-gradient-to-br dark:from-black dark:via-emerald-950/25 dark:to-black shadow-[0_0_30px_rgba(16,185,129,0.04)] dark:shadow-[0_0_40px_rgba(16,185,129,0.1)]",
+    amber: "border-amber-200/90 dark:border-amber-500/35 bg-amber-50/60 dark:bg-gradient-to-br dark:from-black dark:via-amber-950/25 dark:to-black shadow-[0_0_30px_rgba(245,158,11,0.04)] dark:shadow-[0_0_40px_rgba(245,158,11,0.1)]",
+    indigo: "border-indigo-200/90 dark:border-indigo-500/35 bg-indigo-50/60 dark:bg-gradient-to-br dark:from-black dark:via-indigo-950/25 dark:to-black shadow-[0_0_30px_rgba(99,102,241,0.04)] dark:shadow-[0_0_40px_rgba(99,102,241,0.1)]",
+    purple: "border-purple-200/90 dark:border-purple-500/35 bg-purple-50/60 dark:bg-gradient-to-br dark:from-black dark:via-purple-950/25 dark:to-black shadow-[0_0_30px_rgba(168,85,247,0.04)] dark:shadow-[0_0_40px_rgba(168,85,247,0.1)]",
+    red: "border-rose-200/90 dark:border-rose-500/35 bg-rose-50/60 dark:bg-gradient-to-br dark:from-black dark:via-rose-950/25 dark:to-black shadow-[0_0_30px_rgba(239,68,68,0.04)] dark:shadow-[0_0_40px_rgba(239,68,68,0.1)]",
   };
 
   return (
@@ -314,7 +314,7 @@ export function ArticleCard({
       )}
     >
       {/* Specular Liquid Glass Top Rim Light */}
-      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 dark:via-white/20 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 dark:via-white/25 to-transparent pointer-events-none" />
       {children}
     </div>
   );
@@ -348,12 +348,12 @@ export function ArticleCallout({
   className?: string;
 }) {
   const variants = {
-    info: "border-blue-200/90 bg-blue-50/60 text-foreground dark:border-blue-500/30 dark:bg-blue-500/[0.07]",
-    warning: "border-amber-200/90 bg-amber-50/60 text-foreground dark:border-amber-500/30 dark:bg-amber-500/[0.07]",
-    success: "border-emerald-200/90 bg-emerald-50/60 text-foreground dark:border-emerald-500/30 dark:bg-emerald-500/[0.07]",
-    danger: "border-rose-200/90 bg-rose-50/60 text-foreground dark:border-red-500/30 dark:bg-red-500/[0.07]",
-    purple: "border-purple-200/90 bg-purple-50/60 text-foreground dark:border-indigo-500/30 dark:bg-indigo-500/[0.07]",
-    neutral: "border-border/80 dark:border-white/10 bg-card/90 dark:bg-zinc-950/60 text-foreground",
+    info: "border-blue-200/90 bg-blue-50/60 text-foreground dark:border-blue-500/35 dark:bg-gradient-to-br dark:from-black dark:via-blue-950/20 dark:to-black",
+    warning: "border-amber-200/90 bg-amber-50/60 text-foreground dark:border-amber-500/35 dark:bg-gradient-to-br dark:from-black dark:via-amber-950/20 dark:to-black",
+    success: "border-emerald-200/90 bg-emerald-50/60 text-foreground dark:border-emerald-500/35 dark:bg-gradient-to-br dark:from-black dark:via-emerald-950/20 dark:to-black",
+    danger: "border-rose-200/90 bg-rose-50/60 text-foreground dark:border-red-500/35 dark:bg-gradient-to-br dark:from-black dark:via-rose-950/20 dark:to-black",
+    purple: "border-purple-200/90 bg-purple-50/60 text-foreground dark:border-indigo-500/35 dark:bg-gradient-to-br dark:from-black dark:via-indigo-950/20 dark:to-black",
+    neutral: "border-border/80 dark:border-white/12 dark:bg-black/90 text-foreground",
   };
 
   const titleColors = {
@@ -889,9 +889,9 @@ export function BlogArticleShell({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left Sticky Blog TOC Sidebar (Desktop Only) — lg:col-span-2 */}
             <aside className="hidden lg:block lg:col-span-2 sticky top-4 space-y-2.5 max-w-full">
-              <div className="liquid-glass rounded-2xl p-3.5 space-y-3 relative overflow-hidden">
+              <div className="liquid-glass rounded-2xl p-3.5 space-y-3 relative overflow-hidden dark:border-white/12 dark:shadow-[0_12px_40px_rgba(0,0,0,0.95)]">
                 {/* Specular highlight */}
-                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/20 to-transparent pointer-events-none" />
+                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 dark:via-white/30 to-transparent pointer-events-none" />
                 <div className="flex items-center justify-between border-b border-border/40 dark:border-border/30 pb-2">
                   <span className={cn("text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 font-mono", theme.text)}>
                     <ListFilterIcon className="size-3" /> Mục lục

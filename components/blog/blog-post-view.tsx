@@ -76,7 +76,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border/70 dark:border-white/10 bg-card/90 dark:bg-card/70 backdrop-blur-xl shadow-sm dark:shadow-2xl dark:shadow-black/40 p-5 sm:p-7"
+        className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border/70 dark:border-white/12 bg-card/90 dark:bg-gradient-to-br dark:from-black dark:via-zinc-950/90 dark:to-black backdrop-blur-xl shadow-sm dark:shadow-[0_14px_44px_rgba(0,0,0,0.95)] p-5 sm:p-7"
       >
         {/* Ambient Top Glow Line */}
         <div className={cn("absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent to-transparent pointer-events-none", theme.gradientLine)} />
