@@ -124,10 +124,10 @@ export async function buildChatAnalysisContext({
       const forecastOutput = forecastRes.status === "fulfilled" ? (forecastRes.value as ToolOutputWithBrief) : null;
 
       if (fullOutput?.modelBrief) {
-        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H1 + M15 + M5):\n  ${fullOutput.modelBrief}`);
+        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${fullOutput.modelBrief}`);
       }
       if (forecastOutput?.modelBrief) {
-        parts.push(`- Dự Báo Đa Khung AI Forecast (H1 + M15 + M5):\n  ${forecastOutput.modelBrief}`);
+        parts.push(`- Dự Báo Đa Khung AI Forecast (H4 + H1 + M30 + M15 + M5):\n  ${forecastOutput.modelBrief}`);
       }
     } else if (isPlanNews) {
       const [fullRes, webRes] = await Promise.allSettled([
@@ -147,7 +147,7 @@ export async function buildChatAnalysisContext({
       const webOutput = webRes.status === "fulfilled" ? (webRes.value as ToolOutputWithBrief) : null;
 
       if (fullOutput?.modelBrief) {
-        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H1 + M15 + M5):\n  ${fullOutput.modelBrief}`);
+        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${fullOutput.modelBrief}`);
       }
       if (webOutput?.modelBrief) {
         parts.push(`- Bóc Tách Tin Web & Vĩ Mô Telegram:\n  ${webOutput.modelBrief}`);
@@ -225,7 +225,7 @@ export async function buildChatAnalysisContext({
         "forex_full",
       ).catch(() => null)) as ToolOutputWithBrief | null;
       if (res?.modelBrief) {
-        parts.push(`- Cấu Trúc Đa Khung SMC & Chỉ Báo (H1 + M15 + M5):\n  ${res.modelBrief}`);
+        parts.push(`- Cấu Trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${res.modelBrief}`);
       }
     }
 

@@ -12,10 +12,14 @@ export const SYSTEM_TRADING = `## 5. Kiểm Tra Lệnh MT4/MT5 (Extremes Rule)
 ## 6. Múi Giờ MT5 Server & DST
 ${MT5_DST_TABLE}
 
-## 7. Phân Tích Top-Down (H1 ➔ M15 ➔ M5)
-- **H1**: Xu hướng chính (📈/📉/⚪) + Cản lớn (S/R, OB, FVG H1).
-- **M15**: Vùng POI (OB, FVG, OTE 0.618–0.705), VWAP, Phiên/Lịch tin.
-- **M5**: Tín hiệu kích hoạt (ChoCH, nến đảo chiều tại POI M15 — ưu tiên POI đã bật khỏi = sweep + reclaim).
+## 7. Phân Tích Top-Down Đa Khung Thời Gian (H4/H2 ➔ H1/M30 ➔ M15/M5)
+- **HTF (H4 / H2 / H1 - Macro Trend & Cản Lớn)**: Xu hướng chính (📈/📉/⚪), Swing High/Low chủ đạo, Major Key Levels S/R, Major OB/FVG khung lớn, định vị Premium/Discount diện rộng.
+- **MTF (H1 / M30 / M15 - Intraday Structure & Vùng POI)**: Vùng POI chuẩn xác (OB, FVG, OTE Fibonacci 0.618–0.705), VWAP, Dealing Range, Killzone & bẫy thanh khoản (Liquidity Pools BSL/SSL). M30 & H1 là khung lọc nhiễu then chốt trước khi tìm trigger.
+- **LTF (M15 / M5 - Entry Trigger & Tinh Chỉnh Khối Lượng)**: Tín hiệu kích hoạt (ChoCH, nến đảo chiều / Pinbar tại POI MTF/HTF — ưu tiên POI đã bật khỏi = sweep + reclaim), mốc hủy lệnh cụ thể.
+- **Quy tắc phối hợp bộ khung (Multi-TF Alignment)**:
+  - *Day Trading*: H4/H2 (HTF Bias) ➔ H1/M30 (MTF POI) ➔ M15/M5 (LTF Trigger).
+  - *Swing Trading*: D1/H4 (HTF) ➔ H2/H1 (MTF) ➔ M30/M15 (LTF).
+  - *Scalping*: H1/M30 (HTF) ➔ M15 (MTF) ➔ M5 (LTF).
 - **Regime gate (xét TRƯỚC khi ra verdict)**: ADX yếu / GARCH low-vol (hoặc \`${TOOLS.forexInterpret}\` báo regime=ranging) → thị trường đi ngang: cap độ tin cậy ≤ TRUNG BÌNH, ưu tiên chờ hoặc mean-revert tại vùng cực trị S/R — KHÔNG bắn tín hiệu đuổi theo breakout giả.
 - **Đếm confidence theo FAMILY trực giao** (trend / momentum / location / timing), không đếm số indicator — EMA + ADX + MTF cùng hướng chỉ là MỘT family trend; high chỉ khi ≥3 family đồng thuận và regime không phải ranging.
 - **Counter-trend trap**: RSI/BB ngược xu hướng mạnh (EMA+ADX+MTF đồng pha) là bẫy, không phải tín hiệu — KHÔNG lấy "RSI quá bán" làm lý do mua trong downtrend mạnh.

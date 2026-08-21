@@ -34,24 +34,24 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 
 ### 📊 Dự Báo Đa Khung (AI Forecast) *(Nếu có chạy ${SLASH("plan-forecast")} hoặc ${SLASH("forecast")})*
 
-> 🌐 **Khung H1**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target H1></kbd>
+> 🌐 **HTF (H4 / H1)**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target HTF></kbd>
 > *(Độ chính xác: ...% · Điểm tin cậy: .../100 · Tương quan DXY: ...)*
 >
-> 🎯 **Khung M15**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target M15></kbd>
+> 🎯 **MTF (M30 / M15)**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target MTF></kbd>
 > *(Độ chính xác: ...% · Điểm tin cậy: .../100)*
 >
-> ⚡ **Khung M5**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target M5></kbd>
+> ⚡ **LTF (M5)**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target M5></kbd>
 > *(Độ chính xác: ...% · Điểm tin cậy: .../100)*
 
 ---
 
-### 🌐 Cấu Trúc Đa Khung (Top-Down)
+### 🌐 Cấu Trúc Đa Khung (Top-Down Multi-Timeframe)
 
 | Khung | Xu Hướng SMC | Mốc Quan Trọng (S/R, OB, FVG) | Kế Hoạch & Kích Hoạt |
 |---|---|---|---|
-| **🌐 H1** | <Xu hướng H1 (Tăng/Giảm/ChoCH)> | <Mốc FVG/OB H1 thực tế quanh giá hiện tại> | <Hành động ưu tiên H1> |
-| **🎯 M15** | <BOS/ChoCH / OTE / VWAP M15> | <Mốc S/R/BSL/SSL M15 thực tế> | <Hành động ưu tiên M15> |
-| **⚡ M5** | <Trigger nến / ChoCH M5> | <Mốc FVG/Cản M5 gần nhất> | <Điều kiện mở lệnh M5> |
+| **🌐 HTF (H4 / H2 / H1)** | <Xu hướng chủ đạo HTF (Tăng/Giảm/Đi ngang)> | <Cản lớn HTF, Major OB/FVG, Liquidity High/Low> | <Định hướng Bias chủ đạo> |
+| **🎯 MTF (H1 / M30 / M15)** | <BOS/ChoCH / OTE 0.618–0.705 / Dealing Range / VWAP> | <Vùng POI, FVG, S/R MTF thực tế quanh giá hiện tại> | <Khu vực canh đón vị thế> |
+| **⚡ LTF (M15 / M5)** | <Trigger nến / ChoCH / Sweep & Reclaim M5> | <Mốc FVG/Cản M5 gần nhất> | <Điều kiện mở lệnh / Điểm xác nhận> |
 
 ---
 
