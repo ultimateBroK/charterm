@@ -90,7 +90,7 @@ function pearsonWithIndex(values: number[]): number {
     sxy += i * y;
   }
   const denom = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy));
-  if (denom === 0) return 0;
+  if (!Number.isFinite(denom) || denom === 0) return 0;
   return (n * sxy - sx * sy) / denom;
 }
 

@@ -90,7 +90,7 @@ function pearsonCorrelation(a: number[], b: number[]): number | null {
   }
 
   const denom = Math.sqrt((n * sumA2 - sumA * sumA) * (n * sumB2 - sumB * sumB));
-  if (denom === 0) return 0;
+  if (!Number.isFinite(denom) || denom === 0) return 0;
   return (n * sumAB - sumA * sumB) / denom;
 }
 
