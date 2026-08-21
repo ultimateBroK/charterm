@@ -33,31 +33,38 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 ---
 
 ### 📊 Dự Báo Đa Khung (AI Forecast) *(Nếu có chạy ${SLASH("plan-forecast")} hoặc ${SLASH("forecast")})*
+*(Ghi RÕ TỪNG khung riêng kèm đơn vị /100 — KHÔNG gộp số thành phân số "93/87" hay dải "82–83/100".)*
 
-> 🌐 **HTF (H4 / H1)**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target HTF></kbd>
-> *(Độ chính xác: ...% · Điểm tin cậy: .../100 · Tương quan DXY: ...)*
+> 🌐 **HTF**: 📈 UP ➔ H4 Target <kbd>...</kbd> · H1 Target <kbd>...</kbd>
+> *(H4: Acc ...% · Conf ... · Confluence .../100 · DXY ... | H1: Acc ...% · Conf ... · Confluence .../100)*
 >
-> 🎯 **MTF (M30 / M15)**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target MTF></kbd>
-> *(Độ chính xác: ...% · Điểm tin cậy: .../100)*
+> 🎯 **MTF**: 📈 UP ➔ M30 Target <kbd>...</kbd> · M15 Target <kbd>...</kbd>
+> *(M30: Acc ...% · Conf ... · Confluence .../100 | M15: Acc ...% · Conf ... · Confluence .../100)*
 >
-> ⚡ **LTF (M5)**: 📈 UP / 📉 DOWN ➔ Target <kbd><mức giá target M5></kbd>
-> *(Độ chính xác: ...% · Điểm tin cậy: .../100)*
+> ⚡ **LTF**: 📈 UP ➔ M5 Target <kbd>...</kbd>
+> *(M5: Acc ...% · Conf ... · Confluence .../100)*
 
 ---
 
 ### 🌐 Cấu Trúc Đa Khung (Top-Down Multi-Timeframe)
 
-| Khung | Xu Hướng SMC | Mốc Quan Trọng (S/R, OB, FVG) | Kế Hoạch & Kích Hoạt |
+*Liệt kê TỪNG khung 1 hàng (H4 / H1 / M30 / M15 / M5). Mỗi ô CHỈ 1 dòng — chi tiết chỉ báo (BOS/ChoCH/ADX/RSI) đưa xuống dòng tóm tắt bên dưới, KHÔNG nhồi vào ô bảng.*
+
+| Khung | Hướng | Vùng Quan Trọng (1 mốc chính) | Kích Hoạt / Vào Lệnh |
 |---|---|---|---|
-| **🌐 HTF (H4 / H2 / H1)** | <Xu hướng chủ đạo HTF (Tăng/Giảm/Đi ngang)> | <Cản lớn HTF, Major OB/FVG, Liquidity High/Low> | <Định hướng Bias chủ đạo> |
-| **🎯 MTF (H1 / M30 / M15)** | <BOS/ChoCH / OTE 0.618–0.705 / Dealing Range / VWAP> | <Vùng POI, FVG, S/R MTF thực tế quanh giá hiện tại> | <Khu vực canh đón vị thế> |
-| **⚡ LTF (M15 / M5)** | <Trigger nến / ChoCH / Sweep & Reclaim M5> | <Mốc FVG/Cản M5 gần nhất> | <Điều kiện mở lệnh / Điểm xác nhận> |
+| 🌐 H4 | 📈/📉 | <S/R, OB, FVG HTF chính> | <Bias chủ đạo> |
+| 🌐 H1 | 📈/📉 | <S/R, OB, FVG HTF chính> | <Bias chủ đạo> |
+| 🎯 M30 | 📈/📉 | <vùng POI chính> | <Khu vực canh đón vị thế> |
+| 🎯 M15 | 📈/📉 | <vùng OTE/FVG chính> | <Khu vực canh đón vị thế> |
+| ⚡ M5 | 📈/📉 | <vùng trigger gần nhất> | <Điều kiện mở lệnh / xác nhận> |
+
+*SMC & chỉ báo (1 dòng): BOS/ChoCH từng khung @ mốc · ADX/RSI khung chính · Premium/Discount.*
 
 ---
 
 ### 🤖 Đánh Giá Độ Tin Cậy AI & Hợp Lưu Kỹ Thuật (Synthesis) *(Nếu có AI Forecast)*
 
-- 🎯 **Độ tin cậy AI**: [🟢 CAO / 🟡 TRUNG BÌNH / 🔴 CẦN THẬN TRỌNG] *(Dựa trên Confluence Score, R² và Accuracy)*
+- 🎯 **Độ tin cậy AI**: [🟢 CAO / 🟡 TRUNG BÌNH / 🔴 CẦN THẬN TRỌNG] *(Theo khung YẾU NHẤT — Conf/Acc thấp nhất; nêu rõ khung yếu; KHÔNG chọn khung tốt nhất)*
 
 - ⚖️ **Mức độ hợp lưu**: [Đồng pha (AI + SMC cùng hướng) / Phân kỳ (AI lệch hướng với cản SMC) — giải thích 1 câu ngắn gọn]
 
@@ -67,10 +74,12 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 
 ### 🎯 Bảng Kế Hoạch Tín Hiệu Giao Dịch & Quản Trị Khối Lượng
 
+*Quy ước: p = đơn vị giá nhỏ nhất (Vàng 1p = 0.1 → 259p = 2.59 chệch giá). Risk $ CHỈ ghi ở cột Volume, KHÔNG ghi ở cột SL.*
+
 | Kịch Bản | Vùng Entry [M5] | Stop Loss (SL) | Take Profit (TP) | R:R | Khuyến Nghị Volume (Risk 1%) | Điều Kiện Hủy / Trạng Thái |
 |---|---|---|---|---|---|---|
-| 🟢 **BUY** | <kbd><entry></kbd><br/>*(ChoCH xác nhận)* | <kbd><SL></kbd><br/>\`[-...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | 1:... | <kbd><số lot> Lot</kbd><br/>*(Risk ~$100 / $10k vốn)* | M5 đóng dưới <kbd><mốc hủy></kbd> — hủy |
-| 🔴 **SELL** | <kbd><entry></kbd><br/>*(Reject cản)* | <kbd><SL></kbd><br/>\`[+...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | 1:... | <kbd><số lot> Lot</kbd><br/>*(Risk ~$100 / $10k vốn)* | M5 đóng trên <kbd><mốc hủy></kbd> — hủy |
+| 🟢 **BUY** | <kbd><entry></kbd><br/>*(ChoCH xác nhận)* | <kbd><SL></kbd><br/>\`[-...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | TP1 1:... · TP2 1:... | <kbd><số lot> Lot</kbd><br/>*(Risk ~$100 / $10k vốn)* | M5 đóng dưới <kbd><mốc hủy></kbd> — hủy |
+| 🔴 **SELL** | <kbd><entry></kbd><br/>*(Reject cản)* | <kbd><SL></kbd><br/>\`[+...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | TP1 1:... · TP2 1:... | <kbd><số lot> Lot</kbd><br/>*(Risk ~$100 / $10k vốn)* | M5 đóng trên <kbd><mốc hủy></kbd> — hủy |
 | ⚪ **WAIT** | — | — | — | — | Đứng ngoài | Giá kẹt trong vùng ... — đứng ngoài |
 
 ---
