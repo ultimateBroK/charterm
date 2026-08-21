@@ -478,6 +478,11 @@ function ProviderSection({
                       )}
                     >
                       <span className="flex-1 truncate text-left">{m.name}</span>
+                      {m.vision && (
+                        <span className="inline-flex items-center rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-bold text-indigo-500 dark:text-indigo-400">
+                          Vision 👁️
+                        </span>
+                      )}
                       <span className="text-[10px] text-muted-foreground/60 truncate max-w-[120px]">
                         {m.id}
                       </span>

@@ -19,6 +19,8 @@ export type ModelInfo = {
   reasoning?: boolean;
   /** Whether this model supports tool calling */
   tools?: boolean;
+  /** Whether this model supports image / vision input */
+  vision?: boolean;
 };
 
 export type ProviderDef = {
@@ -53,9 +55,8 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     defaultModel: "deepseek-v4-flash",
     models: [
       { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", reasoning: true, tools: true },
+      { id: "deepseek-v4-flash-vision-exp", name: "DeepSeek V4 Flash Vision (Exp)", reasoning: true, tools: true, vision: true },
       { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", reasoning: true, tools: true },
-      { id: "deepseek-chat", name: "DeepSeek V3 (Chat)", reasoning: false, tools: true },
-      { id: "deepseek-reasoner", name: "DeepSeek R1 (Reasoner)", reasoning: true, tools: true },
     ],
     accent: "#4F46E5",
     supportsReasoning: true,

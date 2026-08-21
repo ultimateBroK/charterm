@@ -1,3 +1,7 @@
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+export const revalidate = 0;
+
 import { frontendTools } from "@assistant-ui/react-ai-sdk";
 import {
   type JSONSchema7,
@@ -261,7 +265,12 @@ export async function POST(req: Request) {
 
 
   // ── MinerU Image Parsing & Message Normalization for DeepSeek / LM Studio / text-only models ──
-  const isTextOnlyProvider = provider === "deepseek" || provider === "lmstudio";
+  const isVisionModel = Boolean(
+    modelId?.toLowerCase().includes("vision") ||
+    modelId?.toLowerCase().includes("vl") ||
+    modelId?.toLowerCase().includes("multimodal"),
+  );
+  const isTextOnlyProvider = !isVisionModel && (provider === "deepseek" || provider === "lmstudio");
 
   // Find the LAST user message index — only this one is the current turn.
   // All earlier messages in history do NOT need re-OCR (the OCR result was never
