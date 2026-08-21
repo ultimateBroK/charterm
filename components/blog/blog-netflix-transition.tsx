@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { NewspaperIcon, SparklesIcon, BookOpenIcon } from "lucide-react";
+import { welcomeSoundEngine } from "@/lib/audio/welcome-sounds";
 
 type BlogNetflixTransitionProps = {
   onComplete?: () => void;
@@ -10,39 +11,34 @@ type BlogNetflixTransitionProps = {
 
 export function BlogNetflixTransition({ onComplete }: BlogNetflixTransitionProps) {
   const [show, setShow] = useState(true);
+  const soundPlayedRef = useRef(false);
 
   useEffect(() => {
-    // Play Web Audio Blog Intro Chime safely on client
-    try {
-      const AudioCtx = globalThis.AudioContext || (window as any).webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(330, ctx.currentTime); // E4
-        osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 1.1); // E5 harmonic
-
-        gain.gain.setValueAtTime(0.001, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.4);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.5);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start();
-        osc.stop(ctx.currentTime + 1.5);
-      }
-    } catch {
-      /* ignore audio error */
+    // Play the distinctive Editorial & Intellectual welcome sound
+    if (!soundPlayedRef.current) {
+      soundPlayedRef.current = true;
+      welcomeSoundEngine.playBlogWelcomeSound();
     }
+
+    // Fallback: If browser autoplay policy suspended the AudioContext, unlock on first gesture
+    const handleFirstGesture = () => {
+      welcomeSoundEngine.playBlogWelcomeSound();
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+    };
+
+    window.addEventListener("pointerdown", handleFirstGesture, { once: true });
+    window.addEventListener("keydown", handleFirstGesture, { once: true });
 
     const timer = setTimeout(() => {
       setShow(false);
     }, 1800);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+    };
   }, []);
 
   return (

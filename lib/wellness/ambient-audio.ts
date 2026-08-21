@@ -158,6 +158,96 @@ class AmbientSoundEngine {
       /* ignore chime errors */
     }
   }
+
+  /**
+   * Cinematic Zen Sanctuary Entrance Sound Effect (Web Audio API Synthesizer)
+   * Synthesizes a majestic 432Hz + 528Hz Solfeggio harmonic chime with deep singing bowl resonance
+   * and gentle spatial shimmer when entering Zen space.
+   */
+  public playZenIntroSound(volume = 0.55) {
+    if (typeof window === "undefined") return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = Math.max(0.1, Math.min(1, volume));
+
+      // Master gain node for the intro effect
+      const introMaster = this.ctx.createGain();
+      introMaster.gain.setValueAtTime(vol, now);
+      introMaster.connect(this.ctx.destination);
+
+      // 1. Deep Tibetan Bowl Sub-bass Swell (108Hz & 216Hz)
+      const subOsc = this.ctx.createOscillator();
+      const subGain = this.ctx.createGain();
+      subOsc.type = "sine";
+      subOsc.frequency.setValueAtTime(108, now);
+      subOsc.frequency.exponentialRampToValueAtTime(216, now + 0.35);
+
+      subGain.gain.setValueAtTime(0.0001, now);
+      subGain.gain.linearRampToValueAtTime(0.4 * vol, now + 0.1);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+
+      subOsc.connect(subGain);
+      subGain.connect(introMaster);
+      subOsc.start(now);
+      subOsc.stop(now + 2.3);
+
+      // 2. Harmonic Solfeggio Chimes (432Hz "Verdi's A" & 528Hz "Miracle/DNA Repair")
+      const harmonics = [
+        { freq: 432, targetFreq: 432, amp: 0.38, decay: 2.6, delay: 0.05 },
+        { freq: 528, targetFreq: 528, amp: 0.32, decay: 2.4, delay: 0.12 },
+        { freq: 864, targetFreq: 864, amp: 0.16, decay: 1.9, delay: 0.22 },
+        { freq: 1056, targetFreq: 1056, amp: 0.1, decay: 1.6, delay: 0.3 },
+        { freq: 1296, targetFreq: 1296, amp: 0.05, decay: 1.3, delay: 0.38 },
+      ];
+
+      harmonics.forEach(({ freq, targetFreq, amp, decay, delay }) => {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const startTime = now + delay;
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq * 0.98, startTime);
+        osc.frequency.exponentialRampToValueAtTime(targetFreq, startTime + 0.08);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(amp * vol, startTime + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + decay);
+
+        osc.connect(gain);
+        gain.connect(introMaster);
+        osc.start(startTime);
+        osc.stop(startTime + decay + 0.1);
+      });
+
+      // 3. Ethereal Shimmer / Crystal Sparkle (Gentle high-frequency aura)
+      const shimmerFilter = this.ctx.createBiquadFilter();
+      shimmerFilter.type = "bandpass";
+      shimmerFilter.frequency.setValueAtTime(2400, now);
+      shimmerFilter.Q.setValueAtTime(3.0, now);
+
+      const shimmerOsc = this.ctx.createOscillator();
+      const shimmerGain = this.ctx.createGain();
+      shimmerOsc.type = "triangle";
+      shimmerOsc.frequency.setValueAtTime(1728, now + 0.18);
+      shimmerOsc.frequency.exponentialRampToValueAtTime(2592, now + 0.6);
+
+      shimmerGain.gain.setValueAtTime(0.0001, now + 0.18);
+      shimmerGain.gain.linearRampToValueAtTime(0.07 * vol, now + 0.3);
+      shimmerGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
+
+      shimmerOsc.connect(shimmerFilter);
+      shimmerFilter.connect(shimmerGain);
+      shimmerGain.connect(introMaster);
+      shimmerOsc.start(now + 0.18);
+      shimmerOsc.stop(now + 1.7);
+    } catch (e) {
+      console.warn("[AmbientSoundEngine] Error playing Zen intro sound:", e);
+    }
+  }
 }
 
 export const ambientAudioEngine = new AmbientSoundEngine();

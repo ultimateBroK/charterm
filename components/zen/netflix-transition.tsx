@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Flower2Icon, SparklesIcon } from "lucide-react";
+import { welcomeSoundEngine } from "@/lib/audio/welcome-sounds";
 
 type NetflixTransitionProps = {
   onComplete?: () => void;
@@ -10,13 +11,34 @@ type NetflixTransitionProps = {
 
 export function NetflixTransition({ onComplete }: NetflixTransitionProps) {
   const [show, setShow] = useState(true);
+  const soundPlayedRef = useRef(false);
 
   useEffect(() => {
+    // Play the cinematic Zen Sanctuary entrance sound immediately
+    if (!soundPlayedRef.current) {
+      soundPlayedRef.current = true;
+      welcomeSoundEngine.playZenWelcomeSound();
+    }
+
+    // Fallback: If browser autoplay policy suspended the AudioContext, unlock and play on first gesture
+    const handleFirstGesture = () => {
+      welcomeSoundEngine.playZenWelcomeSound();
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+    };
+
+    window.addEventListener("pointerdown", handleFirstGesture, { once: true });
+    window.addEventListener("keydown", handleFirstGesture, { once: true });
+
     const timer = setTimeout(() => {
       setShow(false);
     }, 1800);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+    };
   }, []);
 
   return (
