@@ -46,6 +46,10 @@ import { calculatePositionSizeTool } from "@/lib/tools/calculate-position-size";
 import { getRiskExposureTool } from "@/lib/tools/get-risk-exposure";
 import { getTradeAnalyticsTool } from "@/lib/tools/get-trade-analytics";
 import { exportTradeJournalTool } from "@/lib/tools/export-trade-journal";
+import { tradeMemoryTool } from "@/lib/tools/trade-memory";
+import { getSymbolMemoryBrief, detectSymbolFromText } from "@/lib/memory/trade-memory";
+import { getPatternStatsBrief } from "@/lib/memory/pattern-engine";
+import { getAssetProfileBrief } from "@/lib/memory/asset-profiles";
 import { parseImageWithMinerU } from "@/lib/ocr/mineru";
 
 export const maxDuration = 90;
@@ -253,10 +257,18 @@ export async function POST(req: Request) {
     buildChatAnalysisContext({ userText: lastUserText, supportsTools }),
   ]);
 
+  const detectedSym = detectSymbolFromText(lastUserText);
+  const tradeMemoryBrief = detectedSym ? getSymbolMemoryBrief(detectedSym) : null;
+  const patternStatsBrief = detectedSym ? getPatternStatsBrief(detectedSym) : null;
+  const assetProfileBrief = detectedSym ? getAssetProfileBrief(detectedSym) : null;
+
   const dynamicContext = buildDynamicContext(now, {
     priceSnapshot: priceSnapshotText,
     killzonesLine: formatSessionNowLine(buildSessionNow(now)),
     newsLine,
+    tradeMemoryBrief,
+    patternStatsBrief,
+    assetProfileBrief,
     clientSystem: system,
   });
 
@@ -442,6 +454,7 @@ export async function POST(req: Request) {
               [TOOLS.getRiskExposure]: getRiskExposureTool,
               [TOOLS.getTradeAnalytics]: getTradeAnalyticsTool,
               [TOOLS.exportTradeJournal]: exportTradeJournalTool,
+              [TOOLS.tradeMemory]: tradeMemoryTool,
             },
           }
         : {}),

@@ -21,6 +21,7 @@ export const TOOLS = {
   getRiskExposure: "get_risk_exposure",
   getTradeAnalytics: "get_trade_analytics",
   exportTradeJournal: "export_trade_journal",
+  tradeMemory: "trade_memory",
   getWeather: "get_weather",
 } as const;
 

@@ -36,6 +36,12 @@ export type DynamicContextExtras = {
   killzonesLine?: string | null;
   /** Optional high-impact news line (e.g. "⚠️ Tin sắp ra: NFP 19:30 UTC+7") */
   newsLine?: string | null;
+  /** Optional Trade Memory brief (Tầng 1: Ký ức thực chiến & bài học) */
+  tradeMemoryBrief?: string | null;
+  /** Optional Asset Regime Profile brief (Tầng 3: Hồ sơ đặc tính & cạm bẫy cặp tiền) */
+  assetProfileBrief?: string | null;
+  /** Optional Pattern Probability brief (Tầng 2: Thư viện xác suất định lượng) */
+  patternStatsBrief?: string | null;
   /** Client-supplied system string appended at the very end */
   clientSystem?: string | null;
 };
@@ -101,6 +107,9 @@ export function buildDynamicContext(
     extras.killzonesLine,
     extras.newsLine,
     extras.priceSnapshot,
+    extras.tradeMemoryBrief,
+    extras.patternStatsBrief,
+    extras.assetProfileBrief,
     extras.clientSystem ? `\n\n${extras.clientSystem}` : "",
   ]
     .filter((s) => s != null && s.trim().length > 0)
