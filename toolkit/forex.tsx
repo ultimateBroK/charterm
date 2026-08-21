@@ -20,6 +20,7 @@ import {
   ExportTradeJournalRender,
   EvaluatePlanRender,
 } from "./forex/trading-tool-renders";
+import { TradeMemoryRender } from "./forex/memory-render";
 
 export const forexToolkit: Toolkit = {
   [TOOLS.analyzeForex]: {
@@ -91,5 +92,10 @@ export const forexToolkit: Toolkit = {
     type: "backend",
     display: "standalone",
     render: EvaluatePlanRender,
+  },
+  [TOOLS.tradeMemory]: {
+    type: "backend",
+    display: "standalone",
+    render: TradeMemoryRender,
   },
 };

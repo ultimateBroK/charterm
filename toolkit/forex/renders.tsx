@@ -8,6 +8,7 @@ import { SmcPanel } from "@/components/forex/smc-panel";
 import { LinkPreviewList } from "@/components/tool-ui/link-preview/link-preview";
 import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
 import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { ChartFromResult, ErrorCard, LoadingRow } from "./common";
 
 export const ForexAnalyzeRender = memo(function ForexAnalyzeRender({
@@ -437,13 +438,18 @@ export const ForexFullRender = memo(function ForexFullRender({
   status?: { type: string };
   args?: { symbol?: string; timeframe?: string };
 }) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const isRunning = status?.type === "running" || result == null;
-  const title = `Phân tích tổng hợp ICT Full ${args?.symbol?.toUpperCase() ?? ""}`;
+  const [activeTab, setActiveTab] = React.useState<"m15" | "h4" | "h1" | "m30" | "m5" | "session" | "all">("m15");
+  const title = isVi
+    ? `Phân tích tổng hợp ICT Full ${args?.symbol?.toUpperCase() ?? ""}`
+    : `Full ICT Multi-TF Analysis ${args?.symbol?.toUpperCase() ?? ""}`;
 
   if (isRunning) {
     return (
       <CollapsibleToolWrapper title={title} badge="Full ICT" status="running">
-        <LoadingRow label="Đang tổng hợp phân tích ICT Full…" />
+        <LoadingRow label={isVi ? "Đang quét dữ liệu đa khung thời gian & lịch kinh tế…" : "Scanning multi-timeframe SMC & economic calendar…"} />
       </CollapsibleToolWrapper>
     );
   }
@@ -485,6 +491,16 @@ export const ForexFullRender = memo(function ForexFullRender({
     errors?: string[];
   };
 
+  const tabs: Array<{ id: "m15" | "h4" | "h1" | "m30" | "m5" | "session" | "all"; label: string }> = [
+    { id: "m15", label: "M15 (Chính)" },
+    { id: "h4", label: "H4 (HTF)" },
+    { id: "h1", label: "H1 (HTF)" },
+    { id: "m30", label: "M30" },
+    { id: "m5", label: "M5 (LTF)" },
+    { id: "session", label: isVi ? "Phiên & Tin" : "Session & News" },
+    { id: "all", label: isVi ? "Tất cả" : "All" },
+  ];
+
   return (
     <CollapsibleToolWrapper title={title} badge="Full ICT" status="complete">
       <div className="my-1 flex w-full max-w-(--thread-max-width) flex-col gap-2">
@@ -493,73 +509,131 @@ export const ForexFullRender = memo(function ForexFullRender({
             Partial: {r.errors.join(" · ")}
           </div>
         ) : null}
-        {r.smcH4 ? <ForexSmcRender result={r.smcH4} status={{ type: "complete" }} /> : null}
-        {r.taH4 ? (
-          <ForexAnalyzeRender
-            result={r.taH4}
-            status={{ type: "complete" }}
-            args={{
-              symbol: typeof (r.taH4 as { symbol?: unknown })?.symbol === "string"
-                ? (r.taH4 as { symbol: string }).symbol
-                : args?.symbol,
-              timeframe: "h4",
-            }}
-          />
-        ) : null}
-        {r.smcH1 ? <ForexSmcRender result={r.smcH1} status={{ type: "complete" }} /> : null}
-        {r.taH1 ? (
-          <ForexAnalyzeRender
-            result={r.taH1}
-            status={{ type: "complete" }}
-            args={{
-              symbol: typeof (r.taH1 as { symbol?: unknown })?.symbol === "string"
-                ? (r.taH1 as { symbol: string }).symbol
-                : args?.symbol,
-              timeframe: "h1",
-            }}
-          />
-        ) : null}
-        {r.smcM30 ? <ForexSmcRender result={r.smcM30} status={{ type: "complete" }} /> : null}
-        {r.taM30 ? (
-          <ForexAnalyzeRender
-            result={r.taM30}
-            status={{ type: "complete" }}
-            args={{
-              symbol: typeof (r.taM30 as { symbol?: unknown })?.symbol === "string"
-                ? (r.taM30 as { symbol: string }).symbol
-                : args?.symbol,
-              timeframe: "m30",
-            }}
-          />
-        ) : null}
-        <ForexSmcRender result={r.smc} status={{ type: "complete" }} />
-        {r.taM15 ? (
-          <ForexAnalyzeRender
-            result={r.taM15}
-            status={{ type: "complete" }}
-            args={{
-              symbol: typeof (r.taM15 as { symbol?: unknown })?.symbol === "string"
-                ? (r.taM15 as { symbol: string }).symbol
-                : args?.symbol,
-              timeframe: "m15",
-            }}
-          />
-        ) : null}
-        {r.smcM5 ? <ForexSmcRender result={r.smcM5} status={{ type: "complete" }} /> : null}
-        {r.taM5 ? (
-          <ForexAnalyzeRender
-            result={r.taM5}
-            status={{ type: "complete" }}
-            args={{
-              symbol: typeof (r.taM5 as { symbol?: unknown })?.symbol === "string"
-                ? (r.taM5 as { symbol: string }).symbol
-                : args?.symbol,
-              timeframe: "m5",
-            }}
-          />
-        ) : null}
-        <ForexSessionRender result={r.session} status={{ type: "complete" }} />
-        <EconomicCalendarRender result={r.calendar} status={{ type: "complete" }} />
+
+        {/* Timeframe Tabs Selector */}
+        <div className="flex items-center gap-1 overflow-x-auto rounded-xl border border-border/40 bg-muted/40 p-1 select-none">
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition-all",
+                  isActive
+                    ? "bg-card text-foreground font-semibold shadow-2xs border border-border/60"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* H4 Panels */}
+        {(activeTab === "h4" || activeTab === "all") && (
+          <div className="flex flex-col gap-2">
+            {r.smcH4 ? <ForexSmcRender result={r.smcH4} status={{ type: "complete" }} /> : null}
+            {r.taH4 ? (
+              <ForexAnalyzeRender
+                result={r.taH4}
+                status={{ type: "complete" }}
+                args={{
+                  symbol: typeof (r.taH4 as { symbol?: unknown })?.symbol === "string"
+                    ? (r.taH4 as { symbol: string }).symbol
+                    : args?.symbol,
+                  timeframe: "h4",
+                }}
+              />
+            ) : null}
+          </div>
+        )}
+
+        {/* H1 Panels */}
+        {(activeTab === "h1" || activeTab === "all") && (
+          <div className="flex flex-col gap-2">
+            {r.smcH1 ? <ForexSmcRender result={r.smcH1} status={{ type: "complete" }} /> : null}
+            {r.taH1 ? (
+              <ForexAnalyzeRender
+                result={r.taH1}
+                status={{ type: "complete" }}
+                args={{
+                  symbol: typeof (r.taH1 as { symbol?: unknown })?.symbol === "string"
+                    ? (r.taH1 as { symbol: string }).symbol
+                    : args?.symbol,
+                  timeframe: "h1",
+                }}
+              />
+            ) : null}
+          </div>
+        )}
+
+        {/* M30 Panels */}
+        {(activeTab === "m30" || activeTab === "all") && (
+          <div className="flex flex-col gap-2">
+            {r.smcM30 ? <ForexSmcRender result={r.smcM30} status={{ type: "complete" }} /> : null}
+            {r.taM30 ? (
+              <ForexAnalyzeRender
+                result={r.taM30}
+                status={{ type: "complete" }}
+                args={{
+                  symbol: typeof (r.taM30 as { symbol?: unknown })?.symbol === "string"
+                    ? (r.taM30 as { symbol: string }).symbol
+                    : args?.symbol,
+                  timeframe: "m30",
+                }}
+              />
+            ) : null}
+          </div>
+        )}
+
+        {/* M15 Panels */}
+        {(activeTab === "m15" || activeTab === "all") && (
+          <div className="flex flex-col gap-2">
+            <ForexSmcRender result={r.smc} status={{ type: "complete" }} />
+            {r.taM15 ? (
+              <ForexAnalyzeRender
+                result={r.taM15}
+                status={{ type: "complete" }}
+                args={{
+                  symbol: typeof (r.taM15 as { symbol?: unknown })?.symbol === "string"
+                    ? (r.taM15 as { symbol: string }).symbol
+                    : args?.symbol,
+                  timeframe: "m15",
+                }}
+              />
+            ) : null}
+          </div>
+        )}
+
+        {/* M5 Panels */}
+        {(activeTab === "m5" || activeTab === "all") && (
+          <div className="flex flex-col gap-2">
+            {r.smcM5 ? <ForexSmcRender result={r.smcM5} status={{ type: "complete" }} /> : null}
+            {r.taM5 ? (
+              <ForexAnalyzeRender
+                result={r.taM5}
+                status={{ type: "complete" }}
+                args={{
+                  symbol: typeof (r.taM5 as { symbol?: unknown })?.symbol === "string"
+                    ? (r.taM5 as { symbol: string }).symbol
+                    : args?.symbol,
+                  timeframe: "m5",
+                }}
+              />
+            ) : null}
+          </div>
+        )}
+
+        {/* Session & Calendar Panels */}
+        {(activeTab === "session" || activeTab === "all") && (
+          <div className="flex flex-col gap-2">
+            <ForexSessionRender result={r.session} status={{ type: "complete" }} />
+            <EconomicCalendarRender result={r.calendar} status={{ type: "complete" }} />
+          </div>
+        )}
       </div>
     </CollapsibleToolWrapper>
   );
