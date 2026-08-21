@@ -43,7 +43,7 @@ function esc(s: string | number): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
+    .replace(/'/g, "&#39;");
 }
 
 function fmtAxisPnl(val: number): string {
@@ -242,7 +242,8 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   const lastIdx = chartData.length - 1;
 
   const parts: string[] = [];
-  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+  parts.push(`<?xml version="1.0" encoding="UTF-8"?>`);
+  parts.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
   parts.push(`  <defs>`);
   parts.push(`    <linearGradient id="areaGrad" x1="0%" y1="0%" x2="0%" y2="100%">`);
   parts.push(`      <stop offset="0%" stop-color="${themeColor}" stop-opacity="0.32"/>`);

@@ -30,12 +30,32 @@ export async function renderGrowthChartPng(
     language: opts.language || "vi",
   });
 
-  const png = await sharp(Buffer.from(svg, "utf-8"), {
-    density: 288, // 2x density (3200x1800 output)
-  })
-    .resize(GROWTH_CHART_WIDTH * 2, GROWTH_CHART_HEIGHT * 2, { kernel: "lanczos3" })
-    .png({ compressionLevel: 9, adaptiveFiltering: true })
-    .toBuffer();
+  const svgBuffer = Buffer.from(svg.trim(), "utf-8");
 
-  return png;
+  try {
+    const png = await sharp(svgBuffer, {
+      density: 288, // 2x density (3200x1800 output)
+    })
+      .resize(GROWTH_CHART_WIDTH * 2, GROWTH_CHART_HEIGHT * 2, { kernel: "lanczos3" })
+      .png({ compressionLevel: 9, adaptiveFiltering: true })
+      .toBuffer();
+
+    return png;
+  } catch (primaryErr: any) {
+    console.warn(
+      "[GrowthChart] High-density sharp rasterization failed, attempting standard-density fallback:",
+      primaryErr?.message
+    );
+    try {
+      const fallbackPng = await sharp(svgBuffer, { density: 144 })
+        .png({ compressionLevel: 6 })
+        .toBuffer();
+      return fallbackPng;
+    } catch (fallbackErr: any) {
+      console.error("[GrowthChart] Sharp fallback rasterization also failed:", fallbackErr);
+      throw new Error(
+        `Không thể kết xuất ảnh đồ thị tăng trưởng: ${fallbackErr?.message || primaryErr?.message}`
+      );
+    }
+  }
 }

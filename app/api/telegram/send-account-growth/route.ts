@@ -9,12 +9,15 @@ import { getLatestMt5Result, pollMt5Once } from "@/lib/mt5/background-worker";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
 import { renderGrowthChartPng } from "@/lib/telegram/growth-chart-renderer";
 
+import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const config: TelegramNotificationConfig = body.config || body;
     const targetChatIds: string[] | undefined = body.targetChatIds;
     const targetChatId: string | undefined = body.targetChatId;
+    const demo: boolean = body.demo === true;
 
     let chatIds = config ? getTelegramChatIds(config) : [];
     if (Array.isArray(targetChatIds) && targetChatIds.length > 0) {
@@ -36,28 +39,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Fetch MT5 live data from background worker or on-demand poll
-    let workerResult = getLatestMt5Result();
-    if (!workerResult?.account) {
-      workerResult = await pollMt5Once();
-    }
+    let account = undefined;
+    let positions = [];
+    let history = [];
 
-    if (!workerResult?.account) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            config.language === "vi"
-              ? "Không kết nối được với MT5 MCP Terminal (http://127.0.0.1:22345/mcp). Vui lòng đảm bảo ứng dụng MT5 đang mở và MCP Server đang hoạt động."
-              : "Unable to connect to MT5 MCP Terminal. Please verify MT5 terminal & MCP Server are running.",
-        },
-        { status: 503 }
-      );
-    }
+    if (demo) {
+      account = MOCK_DEMO_ACCOUNT;
+      positions = MOCK_DEMO_POSITIONS;
+      history = MOCK_DEMO_HISTORY;
+    } else {
+      // Fetch MT5 live data from background worker or on-demand poll
+      let workerResult = getLatestMt5Result();
+      if (!workerResult?.account) {
+        workerResult = await pollMt5Once();
+      }
 
-    const account = workerResult.account;
-    const positions = workerResult.positions ?? [];
-    const history = workerResult.history ?? [];
+      if (!workerResult?.account) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              config.language === "vi"
+                ? "Không kết nối được với MT5 MCP Terminal (http://127.0.0.1:22345/mcp). Vui lòng đảm bảo ứng dụng MT5 đang mở và MCP Server đang hoạt động."
+                : "Unable to connect to MT5 MCP Terminal. Please verify MT5 terminal & MCP Server are running.",
+          },
+          { status: 503 }
+        );
+      }
+
+      account = workerResult.account;
+      positions = workerResult.positions ?? [];
+      history = workerResult.history ?? [];
+    }
 
     // Calculate detailed trading metrics and equity curve
     const overview = calculateTradingOverview(history, positions, account);
