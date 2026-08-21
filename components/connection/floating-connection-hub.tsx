@@ -265,6 +265,32 @@ export function FloatingConnectionHub() {
     return () => clearInterval(timer);
   }, [isOpen, fetchMt5Status]);
 
+  // Persist the in-app MCP + Telegram config to .data (boot seed) so the 24/7
+  // MT5/Telegram monitor keeps the user's latest settings across server restarts.
+  // Debounced; only writes when the user actually configured something real.
+  useEffect(() => {
+    const hasRealConfig = Boolean(tgConfig.botToken) || Boolean(mcpConfig.apiKey);
+    if (!hasRealConfig) return;
+    const timer = setTimeout(async () => {
+      try {
+        await fetch("/api/mt5/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mcpEndpoint: mcpConfig.endpoint,
+            apiKey: mcpConfig.apiKey,
+            mtMarketDataKey: mcpConfig.mtMarketDataKey,
+            portKeys: mcpConfig.portKeys,
+            telegramConfig: tgConfig,
+          }),
+        });
+      } catch (e) {
+        // non-fatal — localStorage already has the config
+      }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [mcpConfig, tgConfig]);
+
   // Test MT5 MCP Connection
   const handleTestMcp = async () => {
     setIsTestingMcp(true);
