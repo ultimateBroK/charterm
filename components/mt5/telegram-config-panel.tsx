@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
+import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
 import { AVAILABLE_AUTO_SIGNAL_PAIRS } from "@/lib/signals/config";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -102,6 +103,9 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
       }
     } catch (e) {}
   }, [locale]);
+
+  // Persist Telegram config to .data (boot seed) so the 24/7 monitor keeps it across restarts.
+  useSyncMt5ConfigToData(undefined, config);
 
   const updateConfig = (key: keyof TelegramNotificationConfig, value: any) => {
     const updated = { ...config, [key]: value };

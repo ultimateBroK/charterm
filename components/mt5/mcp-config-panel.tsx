@@ -14,6 +14,7 @@ import {
 import { useI18n, fill } from "@/lib/i18n";
 import type { Mt5McpConfig } from "@/lib/mt5/mcp-client";
 import { DEFAULT_MT5_MCP_CONFIG } from "@/lib/mt5/mcp-client";
+import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "chat-lab:mt5-mcp-config";
@@ -45,6 +46,9 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
       }
     } catch (e) {}
   }, []);
+
+  // Persist MCP config to .data (boot seed) so the 24/7 monitor keeps it across restarts.
+  useSyncMt5ConfigToData(config);
 
   const updateConfig = (key: keyof Mt5McpConfig, value: any) => {
     const updated = { ...config, [key]: value };
