@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { describe, it, beforeEach } from "node:test";
+import {
+  getMt5AccountSummary,
+  getMt5Positions,
+  getMt5History,
+  processMt5WebhookPayload,
+  MOCK_DEMO_ACCOUNT,
+} from "./service";
+import type { Mt5WebhookPayload } from "./types";
+
+describe("MT5 Service State & Webhook Processor", () => {
+  beforeEach(() => {
+    // Reset global state for test isolation
+    if (globalThis.__mt5_service_state) {
+      globalThis.__mt5_service_state.currentAccount = null;
+      globalThis.__mt5_service_state.currentPositions = [];
+      globalThis.__mt5_service_state.currentHistory = [];
+      globalThis.__mt5_service_state.hasInitializedSync = false;
+      globalThis.__mt5_service_state.notifiedOpeningTickets.clear();
+      globalThis.__mt5_service_state.notifiedClosedTickets.clear();
+    }
+  });
+
+  it("returns fallback demo account and positions when no live data has synced", () => {
+    const account = getMt5AccountSummary();
+    assert.equal(account.login, MOCK_DEMO_ACCOUNT.login);
+    assert.equal(account.name, MOCK_DEMO_ACCOUNT.name);
+
+    const positions = getMt5Positions();
+    assert.ok(positions.length > 0);
+
+    const history = getMt5History();
+    assert.ok(history.length > 0);
+  });
+
+  it("processes webhook payload and updates live account, positions, and history", async () => {
+    const payload: Mt5WebhookPayload = {
+      account: {
+        login: 12345678,
+        name: "Real Trading Account",
+        server: "MetaQuotes-Demo",
+        currency: "USD",
+        leverage: 100,
+        balance: 10500.0,
+        equity: 10650.0,
+        margin: 200.0,
+        freeMargin: 10450.0,
+        marginLevel: 5325.0,
+        openPositionsCount: 1,
+        floatingProfit: 150.0,
+        isLiveConnected: true,
+      },
+      positions: [
+        {
+          ticket: 99901,
+          symbol: "XAUUSD.x",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 2400.0,
+          currentPrice: 2401.5,
+          sl: 2390.0,
+          tp: 2420.0,
+          profit: 150.0,
+          swap: 0,
+          openTime: new Date().toISOString(),
+        },
+      ],
+      history: [
+        {
+          ticket: 88801,
+          symbol: "EURUSD",
+          type: "BUY",
+          volume: 0.5,
+          openPrice: 1.0800,
+          closePrice: 1.0850,
+          sl: 1.0750,
+          tp: 1.0850,
+          profit: 250.0,
+          swap: -2.0,
+          commission: -5.0,
+          openTime: "2026-08-01T10:00:00Z",
+          closeTime: "2026-08-01T12:00:00Z",
+        },
+      ],
+    };
+
+    const res = await processMt5WebhookPayload(payload, { enabled: false } as any);
+    assert.equal(res.success, true);
+
+    const activeAccount = getMt5AccountSummary();
+    assert.equal(activeAccount.login, 12345678);
+    assert.equal(activeAccount.name, "Real Trading Account");
+    assert.equal(activeAccount.totalRealizedProfit, 243.0); // 250 - 2 - 5
+    assert.equal(activeAccount.initialBalance, 10257.0); // 10500 - 243
+
+    const activePositions = getMt5Positions();
+    assert.equal(activePositions.length, 1);
+    assert.equal(activePositions[0].ticket, 99901);
+
+    const activeHistory = getMt5History();
+    assert.equal(activeHistory.length, 1);
+    assert.equal(activeHistory[0].ticket, 88801);
+  });
+});
