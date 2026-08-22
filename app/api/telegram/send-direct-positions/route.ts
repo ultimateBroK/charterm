@@ -1,52 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getTelegramChatIds,
-  sendTelegramMessageToAll,
-  formatPositionStatusChartMessage,
-} from "@/lib/telegram/bot";
-import { getLatestMt5Result } from "@/lib/mt5/background-worker";
+import { sendTelegramMessageToAll, formatPositionStatusChartMessage } from "@/lib/telegram/bot";
+import { resolveTelegramRouteParams, getLiveWorkerAccountOrPoll } from "@/lib/telegram/route-helpers";
+import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 import { getMt5Positions } from "@/lib/mt5/service";
-import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 
 export async function POST(req: NextRequest) {
+  const auth = verifyLanAccess(req);
+  if (!auth.authorized) {
+    return forbiddenResponse("Thao tác Telegram yêu cầu localhost hoặc LAN PIN.");
+  }
+
   try {
     const body = await req.json();
-    const config: TelegramNotificationConfig = body.config || body;
-    const targetChatIds: string[] | undefined = body.targetChatIds;
-    const targetChatId: string | undefined = body.targetChatId;
+    const { config, chatIds, errorResponse } = resolveTelegramRouteParams(body);
+    if (errorResponse) return errorResponse;
 
-    let chatIds = config ? getTelegramChatIds(config) : [];
-    if (Array.isArray(targetChatIds) && targetChatIds.length > 0) {
-      chatIds = targetChatIds.map((c) => String(c).trim()).filter((c) => c.length > 0);
-    } else if (targetChatId && targetChatId.trim().length > 0 && targetChatId !== "all") {
-      chatIds = [targetChatId.trim()];
+    const { workerResult, errorResponse: workerError } = await getLiveWorkerAccountOrPoll(config);
+    if (workerError || !workerResult?.account) {
+      return workerError || NextResponse.json({ ok: false, error: "MT5 Unavailable" }, { status: 503 });
     }
 
-    if (!config || !config.botToken || chatIds.length === 0) {
-      return NextResponse.json(
-        { success: false, error: "Bot token and Chat ID are required" },
-        { status: 400 }
-      );
-    }
-
-    // Fetch live MT5 data from background worker or service
-    const workerResult = getLatestMt5Result();
-    const positions = workerResult?.positions ?? getMt5Positions();
-
-    // Guard: refuse to send mock/demo data if live worker has not initialized
-    if (!workerResult?.account) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            "No live MT5 data available yet. Please wait for the background worker to poll at least once.",
-        },
-        { status: 503 }
-      );
-    }
+    const positions = workerResult.positions ?? getMt5Positions();
 
     if (!positions || positions.length === 0) {
       return NextResponse.json({
+        ok: true,
         success: true,
         message:
           config.language === "vi"
@@ -58,11 +36,9 @@ export async function POST(req: NextRequest) {
     let successCount = 0;
     const errors: string[] = [];
 
-    // Send position status report message for each open position individually
     for (let i = 0; i < positions.length; i++) {
       const pos = positions[i];
       if (i > 0) {
-        // Enforce rate limiting between position alerts
         await new Promise((r) => setTimeout(r, 1200));
       }
 
@@ -78,12 +54,13 @@ export async function POST(req: NextRequest) {
 
     if (successCount === 0 && errors.length > 0) {
       return NextResponse.json(
-        { success: false, error: errors.join(" | ") },
+        { ok: false, success: false, error: errors.join(" | "), code: "TELEGRAM_SEND_FAILED" },
         { status: 500 }
       );
     }
 
     return NextResponse.json({
+      ok: true,
       success: true,
       message:
         config.language === "vi"
@@ -92,7 +69,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: error?.message || "Internal server error" },
+      { ok: false, success: false, error: error?.message || "Internal server error", code: "INTERNAL_ERROR" },
       { status: 500 }
     );
   }

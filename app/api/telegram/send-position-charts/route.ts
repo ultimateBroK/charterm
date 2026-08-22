@@ -1,52 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTelegramChatIds, sendTelegramPhotoToAll, formatPositionStatusChartMessage } from "@/lib/telegram/bot";
+import { sendTelegramPhotoToAll, formatPositionStatusChartMessage } from "@/lib/telegram/bot";
 import { renderPositionChartPng, buildDemoPosition, fetchChartBars } from "@/lib/telegram/chart-renderer";
-import { getLatestMt5Result, pollMt5Once } from "@/lib/mt5/background-worker";
 import { MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
-import type { TelegramNotificationConfig, Mt5Position } from "@/lib/mt5/types";
+import { resolveTelegramRouteParams, getLiveWorkerAccountOrPoll } from "@/lib/telegram/route-helpers";
+import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
+import type { Mt5Position } from "@/lib/mt5/types";
 
-/**
- * Pushes a position-status chart photo for EVERY open position that has both
- * TP & SL set (black candlestick chart with ENTRY/TP/SL drawn).
- *
- *   - `demo: true`  → uses the mock demo positions (XAUUSD BUY, EURUSD SELL)
- *     so the user can preview the full real-order flow without touching MT5.
- *   - default       → REAL open orders fetched from the local MT5 MCP bridge
- *     (background worker cache or on-demand poll).
- */
 export async function POST(req: NextRequest) {
+  const auth = verifyLanAccess(req);
+  if (!auth.authorized) {
+    return forbiddenResponse("Thao tác Telegram yêu cầu localhost hoặc LAN PIN.");
+  }
+
   try {
     const body = await req.json();
-    const config: TelegramNotificationConfig = body.config || body;
-    const targetChatIds: string[] | undefined = body.targetChatIds;
-    const targetChatId: string | undefined = body.targetChatId;
+    const { config, chatIds, errorResponse } = resolveTelegramRouteParams(body);
+    if (errorResponse) return errorResponse;
+
     const demo: boolean = body.demo === true;
-
-    let chatIds = config ? getTelegramChatIds(config) : [];
-    if (Array.isArray(targetChatIds) && targetChatIds.length > 0) {
-      chatIds = targetChatIds.map((c) => String(c).trim()).filter((c) => c.length > 0);
-    } else if (targetChatId && targetChatId.trim().length > 0 && targetChatId !== "all") {
-      chatIds = [targetChatId.trim()];
-    }
-
-    if (!config || !config.botToken || chatIds.length === 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            config?.language === "vi"
-              ? "Vui lòng nhập Telegram Bot Token và ít nhất 1 Chat ID hợp lệ."
-              : "Bot token and Chat ID are required.",
-        },
-        { status: 400 }
-      );
-    }
-
     let positions: Mt5Position[];
+
     if (demo) {
-      // Re-anchor demo positions to the CURRENT market price (mock open prices
-      // are stale) so the demo chart shows levels sitting in the right place.
       positions = [];
       for (const p of MOCK_DEMO_POSITIONS) {
         const data = await fetchChartBars(p.symbol, undefined);
@@ -77,29 +52,16 @@ export async function POST(req: NextRequest) {
         }
       }
     } else {
-      let workerResult = getLatestMt5Result();
-      // If worker cache isn't available or offline, attempt a live poll on demand
-      if (!workerResult?.account) {
-        workerResult = await pollMt5Once();
-      }
-
-      if (!workerResult?.account) {
-        return NextResponse.json(
-          {
-            success: false,
-            error:
-              config.language === "vi"
-                ? "Không kết nối được với MT5 MCP Terminal (http://127.0.0.1:22345/mcp). Vui lòng đảm bảo ứng dụng MT5 đang mở và MCP Server đang hoạt động."
-                : "Unable to connect to MT5 MCP Terminal (http://127.0.0.1:22345/mcp). Please verify MT5 terminal & MCP Server are running.",
-          },
-          { status: 503 }
-        );
+      const { workerResult, errorResponse: workerError } = await getLiveWorkerAccountOrPoll(config);
+      if (workerError || !workerResult?.account) {
+        return workerError || NextResponse.json({ ok: false, error: "MT5 Unavailable" }, { status: 503 });
       }
       positions = workerResult.positions ?? [];
     }
 
     if (positions.length === 0) {
       return NextResponse.json({
+        ok: true,
         success: true,
         message:
           config.language === "vi"
@@ -128,7 +90,6 @@ export async function POST(req: NextRequest) {
         continue;
       }
       if (i > 0) {
-        // Rate-limit guard between photo sends
         await new Promise((r) => setTimeout(r, 1200));
       }
 
@@ -170,8 +131,10 @@ export async function POST(req: NextRequest) {
     if (sent === 0 && errors.length > 0) {
       return NextResponse.json(
         {
+          ok: false,
           success: false,
           error: errors.join(" | "),
+          code: "TELEGRAM_SEND_FAILED",
         },
         { status: 500 }
       );
@@ -186,6 +149,7 @@ export async function POST(req: NextRequest) {
       : "real positions (MT5 MCP)";
 
     return NextResponse.json({
+      ok: true,
       success: true,
       message:
         config.language === "vi"
@@ -197,7 +161,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: error?.message || "Internal server error" },
+      { ok: false, success: false, error: error?.message || "Internal server error", code: "INTERNAL_ERROR" },
       { status: 500 }
     );
   }

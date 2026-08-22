@@ -4,8 +4,15 @@ import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
 import type { AutoSignalConfig } from "@/lib/signals/config";
 import { DEFAULT_AUTO_SIGNAL_CONFIG } from "@/lib/signals/config";
 import { dispatchSignalForSymbol, scanAndDispatchAutoSignals } from "@/lib/signals/dispatcher";
+import { resolveTelegramRouteParams } from "@/lib/telegram/route-helpers";
+import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 
 export async function POST(req: Request) {
+  const auth = verifyLanAccess(req);
+  if (!auth.authorized) {
+    return forbiddenResponse("Thao tác Telegram yêu cầu localhost hoặc LAN PIN.");
+  }
+
   try {
     const body = await req.json();
     const telegramConfig: TelegramNotificationConfig = {
@@ -45,6 +52,7 @@ export async function POST(req: Request) {
       );
 
       return NextResponse.json({
+        ok: true,
         success: res.dispatched,
         results: [res],
         message: res.dispatched
@@ -62,6 +70,7 @@ export async function POST(req: Request) {
     const dispatchedCount = results.filter((r) => r.dispatched).length;
 
     return NextResponse.json({
+      ok: true,
       success: dispatchedCount > 0,
       results,
       message:
@@ -72,8 +81,10 @@ export async function POST(req: Request) {
   } catch (err: any) {
     return NextResponse.json(
       {
+        ok: false,
         success: false,
         error: err?.message || "Lỗi xử lý API bắn tín hiệu tự động",
+        code: "INTERNAL_ERROR",
       },
       { status: 500 },
     );

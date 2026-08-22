@@ -1,43 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTelegramChatIds, sendTelegramPhotoToAll, formatTradeOpenedMessage } from "@/lib/telegram/bot";
+import { sendTelegramPhotoToAll, formatTradeOpenedMessage } from "@/lib/telegram/bot";
 import { buildDemoPosition, renderPositionChartPng, fetchChartBars } from "@/lib/telegram/chart-renderer";
 import { fetchGateTicker } from "@/lib/forex/gate";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
 import { fetchMtMarketDataQuote } from "@/lib/mt5/market-data";
-import type { TelegramNotificationConfig, Mt5Position } from "@/lib/mt5/types";
+import { resolveTelegramRouteParams } from "@/lib/telegram/route-helpers";
+import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
+import type { Mt5Position } from "@/lib/mt5/types";
 
-/**
- * Demo button — renders ONE position chart image (black theme, ENTRY/TP/SL
- * drawn) using REAL klines from Gate/MetaTrader MCP around a synthetic demo
- * position, and pushes it to Telegram with the standard trade-opened caption.
- * Lets the user judge the image quality without touching their MT5 account.
- */
 export async function POST(req: NextRequest) {
+  const auth = verifyLanAccess(req);
+  if (!auth.authorized) {
+    return forbiddenResponse("Thao tác Telegram yêu cầu localhost hoặc LAN PIN.");
+  }
+
   try {
     const body = await req.json();
-    const config: TelegramNotificationConfig = body.config || body;
-    const targetChatIds: string[] | undefined = body.targetChatIds;
-    const targetChatId: string | undefined = body.targetChatId;
-
-    let chatIds = config ? getTelegramChatIds(config) : [];
-    if (Array.isArray(targetChatIds) && targetChatIds.length > 0) {
-      chatIds = targetChatIds.map((c) => String(c).trim()).filter((c) => c.length > 0);
-    } else if (targetChatId && targetChatId.trim().length > 0 && targetChatId !== "all") {
-      chatIds = [targetChatId.trim()];
-    }
-
-    if (!config || !config.botToken || chatIds.length === 0) {
-      return NextResponse.json(
-        { success: false, error: "Bot token and Chat ID are required" },
-        { status: 400 }
-      );
-    }
+    const { config, chatIds, errorResponse } = resolveTelegramRouteParams(body);
+    if (errorResponse) return errorResponse;
 
     const symbol = String(body.symbol || "XAUUSD").toUpperCase();
     const runtime = loadRuntimeMcpConfig();
     const mtKey = runtime.mtMarketDataKey;
 
-    // Real anchor price: Gate ticker → MetaTrader MCP quote → last kline close.
     let anchorPrice = 0;
     const ticker = await fetchGateTicker(symbol);
     if ("price" in ticker && ticker.price > 0) {
@@ -53,7 +38,7 @@ export async function POST(req: NextRequest) {
     }
     if (anchorPrice <= 0) {
       return NextResponse.json(
-        { success: false, error: `Không lấy được giá cho ${symbol} — không vẽ được chart demo.` },
+        { ok: false, success: false, error: `Không lấy được giá cho ${symbol} — không vẽ được chart demo.`, code: "UPSTREAM_ERROR" },
         { status: 502 }
       );
     }
@@ -77,7 +62,7 @@ export async function POST(req: NextRequest) {
     );
     if (!png) {
       return NextResponse.json(
-        { success: false, error: `Không có dữ liệu nến cho ${symbol}.` },
+        { ok: false, success: false, error: `Không có dữ liệu nến cho ${symbol}.`, code: "UPSTREAM_ERROR" },
         { status: 502 }
       );
     }
@@ -101,13 +86,18 @@ export async function POST(req: NextRequest) {
     const result = await sendTelegramPhotoToAll(config.botToken, chatIds, png, caption);
 
     if (!result.success) {
-      const errMsg = result.errors && result.errors.length > 0
-        ? result.errors.join("; ")
-        : "Failed to send demo chart photo";
-      return NextResponse.json({ success: false, error: errMsg }, { status: 500 });
+      const errMsg =
+        result.errors && result.errors.length > 0
+          ? result.errors.join("; ")
+          : "Failed to send demo chart photo";
+      return NextResponse.json(
+        { ok: false, success: false, error: errMsg, code: "TELEGRAM_SEND_FAILED" },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({
+      ok: true,
       success: true,
       message: `Đã gửi ảnh chart demo ${symbol} (BUY/SELL demo) tới ${chatIds.length} kênh Telegram!`,
       symbol,
@@ -115,7 +105,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: error?.message || "Internal server error" },
+      { ok: false, success: false, error: error?.message || "Internal server error", code: "INTERNAL_ERROR" },
       { status: 500 }
     );
   }
