@@ -36,9 +36,9 @@ export function loadRuntimeMcpConfig(): Mt5McpConfig {
       if (raw.mcpEndpoint) {
         cached = {
           endpoint: raw.mcpEndpoint,
-          apiKey: raw.apiKey || "",
+          apiKey: raw.apiKey || process.env.MT5_MCP_API_KEY || "",
           enabled: true,
-          mtMarketDataKey: raw.mtMarketDataKey || undefined,
+          mtMarketDataKey: raw.mtMarketDataKey || process.env.MT5_MARKET_DATA_KEY || undefined,
           portKeys: raw.portKeys || {},
           telegramConfig: raw.telegramConfig,
         };
@@ -53,4 +53,8 @@ export function loadRuntimeMcpConfig(): Mt5McpConfig {
   cached = DEFAULT_MT5_MCP_CONFIG;
   console.log(`[MT5 Runtime Config] using default: ${cached.endpoint}`);
   return cached;
+}
+
+export function clearRuntimeMcpConfigCache(): void {
+  cached = null;
 }
