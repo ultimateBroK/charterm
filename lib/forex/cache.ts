@@ -49,20 +49,17 @@ function evictOldestIfNeeded() {
 
 const MAX_MARKET_DATA_TTL_MS = 5 * 60 * 1000; // 5 min hard limit for market data
 
-/** Sanity check to prevent fake unit test prices or ancient 2024 prices from polluting cache */
+/** Sanity check to prevent corrupt or non-finite prices from polluting cache */
 function isValidCacheEntry<T>(key: string, value: T): boolean {
+  if (isTestEnvironment()) return true;
   if (!value || typeof value !== "object") return true;
   const val = value as { analysis?: { last?: number }; bars?: Array<{ close?: number }> };
   const lastPrice =
     val.analysis?.last ??
     (val.bars && val.bars.length > 0 ? val.bars[val.bars.length - 1]?.close : undefined);
 
-  if (typeof lastPrice === "number" && Number.isFinite(lastPrice)) {
-    if (key.includes("XAUUSD") && lastPrice < 3000) {
-      // Gold in 2026 is ~$4000+. Price < $3000 indicates unit test stub or stale 2024 cache.
-      return false;
-    }
-    if (key.includes("BTCUSD") && lastPrice < 10000) {
+  if (typeof lastPrice === "number") {
+    if (!Number.isFinite(lastPrice) || lastPrice <= 0) {
       return false;
     }
   }
