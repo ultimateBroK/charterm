@@ -26,7 +26,7 @@
 | **Framework** | Next.js 16 (App Router) + React 19 + TypeScript 5.9 |
 | **Package Manager** | **Bun** (JS/TS) + **Pixi** (Python scripts) |
 | **Chat UI & Gen UI** | `@assistant-ui/react` + `@assistant-ui/react-ai-sdk` + AI SDK **v7** + `@tool-ui/*` |
-| **AI Providers** | Multi-Provider: DeepSeek (`deepseek-v4-flash`), OpenAI (`gpt-4o-mini`), Google Gemini (`gemini-3.6-flash`), Custom Endpoints |
+| **AI Providers** | Multi-Provider: DeepSeek (`deepseek-v4-flash`), LM Studio (Local LLM), OpenAI (`gpt-4o-mini`), Google Gemini (`gemini-3.6-flash`), Custom Endpoints |
 | **Charts & Flows** | Lightweight Charts 5, Recharts 3, `@xyflow/react` 12 (Canvas), Mermaid 11 |
 | **Database** | Drizzle ORM + `node:sqlite` (SQLite persistence) |
 | **Data Feeds** | Gate TradFi / Dukascopy (Forex OHLC), Forex Factory / FXEmpire (Calendar), Open-Meteo |
@@ -45,8 +45,12 @@ bun install
 # 2. Tạo file cấu hình môi trường
 cp .env.example .env.local
 
-# Cấu hình API keys trong .env.local:
+# Cấu hình API keys & bảo mật trong .env.local:
 # DEEPSEEK_API_KEY=sk-...     (chính)
+# LMSTUDIO_BASE_URL=http://127.0.0.1:1234/v1 (chạy local offline)
+# LAN_ACCESS_PIN=...         (bảo vệ truy cập nhạy cảm qua mạng LAN)
+# MT5_MCP_API_KEY=...        (khóa bảo mật MT5 MCP server)
+# MT5_WEBHOOK_SECRET=...     (khóa xác thực webhook từ MT5 EA)
 # OPENAI_API_KEY=sk-...       (tùy chọn / fallback)
 # GEMINI_API_KEY=...         (tùy chọn / fallback)
 # TELEGRAM_BOT_TOKEN=...     (tùy chọn - Telegram alert)
