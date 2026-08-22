@@ -1,31 +1,60 @@
 import { NextRequest, NextResponse } from "next/server";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { z } from "zod";
+import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
+import { validateBody } from "@/lib/api/validate";
+import { clearRuntimeMcpConfigCache } from "@/lib/mt5/runtime-config";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
 
-/**
- * POST /api/mt5/config — persist the in-app MCP + Telegram config into the
- * gitignored runtime config (.data/mt5-server-config.json), which is the boot
- * seed used by instrumentation.ts for the 24/7 MT5/Telegram monitor.
- *
- * The UI (config panel / connection hub) saves to localStorage and ALSO calls
- * this route so the boot seed stays in sync with what the user configures in
- * the UI — so a server restart keeps their latest settings.
- *
- * Body (all optional): { mcpEndpoint, apiKey, mtMarketDataKey, portKeys,
- * leverage, telegramConfig }. Missing fields fall back to the existing file so
- * unrelated fields (e.g. leverage) are preserved.
- */
 const CONFIG_PATH = path.join(process.cwd(), ".data", "mt5-server-config.json");
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
+const Mt5ConfigBodySchema = z.object({
+  mcpEndpoint: z.string().url().optional(),
+  apiKey: z.string().optional(),
+  mtMarketDataKey: z.string().optional(),
+  leverage: z.number().positive().optional(),
+  portKeys: z.record(z.string()).optional(),
+  telegramConfig: z
+    .object({
+      botToken: z.string().optional(),
+      chatId: z.string().optional(),
+      activeChatIds: z.array(z.string()).optional(),
+      language: z.enum(["vi", "en"]).optional(),
+      notifyOnNewTrade: z.boolean().optional(),
+      notifyOnClosedTrade: z.boolean().optional(),
+      notifyOnDrawdown: z.boolean().optional(),
+      autoSignalEnabled: z.boolean().optional(),
+      autoSignalPairs: z.array(z.string()).optional(),
+      autoSignalTimeframe: z.string().optional(),
+      autoSignalMinScore: z.number().optional(),
+      autoSignalSendChart: z.boolean().optional(),
+      autoSignalIntervalMinutes: z.number().optional(),
+    })
+    .optional(),
+});
 
+export async function POST(req: NextRequest) {
+  // Authorization check: only localhost or authorized LAN users can modify configuration
+  const auth = verifyLanAccess(req);
+  if (!auth.authorized) {
+    return forbiddenResponse(
+      "Truy cập bị từ chối: Cần PIN mạng nội bộ (LAN PIN) hoặc truy cập từ localhost để lưu cấu hình MT5."
+    );
+  }
+
+  const validation = await validateBody(req, Mt5ConfigBodySchema);
+  if (!validation.success) {
+    return validation.response;
+  }
+
+  const body = validation.data;
+
+  try {
     let existing: Record<string, unknown> = {};
     if (existsSync(CONFIG_PATH)) {
       existing = JSON.parse(readFileSync(CONFIG_PATH, "utf-8"));
@@ -33,22 +62,27 @@ export async function POST(req: NextRequest) {
 
     const merged = {
       ...existing,
-      mcpEndpoint: body.mcpEndpoint ?? existing.mcpEndpoint,
-      apiKey: body.apiKey ?? existing.apiKey,
-      mtMarketDataKey: body.mtMarketDataKey ?? existing.mtMarketDataKey,
-      leverage: body.leverage ?? existing.leverage,
-      portKeys: body.portKeys ?? existing.portKeys,
-      telegramConfig: (body.telegramConfig as TelegramNotificationConfig) ?? existing.telegramConfig,
+      ...(body.mcpEndpoint !== undefined ? { mcpEndpoint: body.mcpEndpoint } : {}),
+      ...(body.apiKey !== undefined ? { apiKey: body.apiKey } : {}),
+      ...(body.mtMarketDataKey !== undefined ? { mtMarketDataKey: body.mtMarketDataKey } : {}),
+      ...(body.leverage !== undefined ? { leverage: body.leverage } : {}),
+      ...(body.portKeys !== undefined ? { portKeys: body.portKeys } : {}),
+      ...(body.telegramConfig !== undefined
+        ? { telegramConfig: body.telegramConfig as TelegramNotificationConfig }
+        : {}),
     };
 
     const dir = path.dirname(CONFIG_PATH);
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
     writeFileSync(CONFIG_PATH, JSON.stringify(merged, null, 2), "utf-8");
 
+    // Invalidate in-memory cache
+    clearRuntimeMcpConfigCache();
+
     return NextResponse.json({ ok: true, saved: true });
   } catch (error: any) {
     return NextResponse.json(
-      { ok: false, error: error?.message || "Failed to save MT5 config" },
+      { ok: false, error: error?.message || "Failed to save MT5 config", code: "INTERNAL_ERROR" },
       { status: 500 }
     );
   }

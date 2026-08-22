@@ -1,11 +1,29 @@
 import { NextRequest } from "next/server";
-
+import { z } from "zod";
 import { kvGet, kvGetFallback, kvGetMergedThreads, kvRemove, kvSet } from "@/lib/db/sqlite";
+import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
+import { validateBody, validateQuery } from "@/lib/api/validate";
+import { apiError, apiSuccess } from "@/lib/api/response";
 
 export const runtime = "nodejs";
 
+const StorageKeyQuerySchema = z.object({
+  key: z.string().min(1).max(256),
+});
+
+const StoragePutBodySchema = z.object({
+  key: z.string().min(1).max(256),
+  value: z.string(),
+});
+
+function getSanitizedClientId(req: NextRequest): string {
+  const raw = req.headers.get("x-client-id")?.trim() || "default";
+  // Only allow alphanumeric, dash, and underscore
+  return raw.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) || "default";
+}
+
 function getScopedKey(req: NextRequest, key: string): string {
-  const clientId = req.headers.get("x-client-id")?.trim() || "default";
+  const clientId = getSanitizedClientId(req);
   return `${clientId}:${key}`;
 }
 
@@ -16,61 +34,88 @@ function getScopedKey(req: NextRequest, key: string): string {
  * DELETE ?key=
  */
 export async function GET(req: NextRequest) {
-  const key = req.nextUrl.searchParams.get("key");
-  if (!key) {
-    return Response.json({ error: "key required", code: "VALIDATION" }, { status: 400 });
+  const auth = verifyLanAccess(req);
+  if (!auth.authorized) {
+    return forbiddenResponse("Truy cập storage yêu cầu localhost hoặc LAN PIN.");
   }
 
-  const scopedKey = getScopedKey(req, key);
-  let value = kvGet(scopedKey);
+  const validation = validateQuery(req.nextUrl.searchParams, StorageKeyQuerySchema);
+  if (!validation.success) {
+    return validation.response;
+  }
 
-  if (key === "chat-lab:threads") {
-    let parsed: unknown[] = [];
-    try {
-      if (value) parsed = JSON.parse(value);
-    } catch {
-      /* ignore */
-    }
+  try {
+    const { key } = validation.data;
+    const scopedKey = getScopedKey(req, key);
+    let value = kvGet(scopedKey);
 
-    if (!value || (Array.isArray(parsed) && parsed.length === 0)) {
-      const merged = kvGetMergedThreads("chat-lab:threads");
-      if (merged) {
-        value = merged;
-        kvSet(scopedKey, merged);
+    if (key === "chat-lab:threads") {
+      let parsed: unknown[] = [];
+      try {
+        if (value) parsed = JSON.parse(value);
+      } catch {
+        /* ignore */
+      }
+
+      if (!value || (Array.isArray(parsed) && parsed.length === 0)) {
+        const merged = kvGetMergedThreads("chat-lab:threads");
+        if (merged) {
+          value = merged;
+          kvSet(scopedKey, merged);
+        }
+      }
+    } else if (!value) {
+      const fallback = kvGetFallback(key);
+      if (fallback) {
+        value = fallback;
+        kvSet(scopedKey, fallback);
       }
     }
-  } else if (!value) {
-    const fallback = kvGetFallback(key);
-    if (fallback) {
-      value = fallback;
-      kvSet(scopedKey, fallback);
-    }
-  }
 
-  return Response.json({ value });
+    return Response.json({ ok: true, value });
+  } catch (err: any) {
+    return apiError(err?.message || "Storage read failed", "STORAGE_ERROR", 500);
+  }
 }
 
 export async function PUT(req: NextRequest) {
-  let body: { key?: string; value?: string };
+  const auth = verifyLanAccess(req);
+  if (!auth.authorized) {
+    return forbiddenResponse("Truy cập storage yêu cầu localhost hoặc LAN PIN.");
+  }
+
+  const validation = await validateBody(req, StoragePutBodySchema);
+  if (!validation.success) {
+    return validation.response;
+  }
+
   try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "invalid json", code: "VALIDATION" }, { status: 400 });
+    const { key, value } = validation.data;
+    const scopedKey = getScopedKey(req, key);
+    kvSet(scopedKey, value);
+    return apiSuccess({ ok: true });
+  } catch (err: any) {
+    return apiError(err?.message || "Storage write failed", "STORAGE_ERROR", 500);
   }
-  if (!body.key || typeof body.value !== "string") {
-    return Response.json({ error: "key and value required", code: "VALIDATION" }, { status: 400 });
-  }
-  const scopedKey = getScopedKey(req, body.key);
-  kvSet(scopedKey, body.value);
-  return Response.json({ ok: true });
 }
 
 export async function DELETE(req: NextRequest) {
-  const key = req.nextUrl.searchParams.get("key");
-  if (!key) {
-    return Response.json({ error: "key required", code: "VALIDATION" }, { status: 400 });
+  const auth = verifyLanAccess(req);
+  if (!auth.authorized) {
+    return forbiddenResponse("Truy cập storage yêu cầu localhost hoặc LAN PIN.");
   }
-  const scopedKey = getScopedKey(req, key);
-  kvRemove(scopedKey);
-  return Response.json({ ok: true });
+
+  const validation = validateQuery(req.nextUrl.searchParams, StorageKeyQuerySchema);
+  if (!validation.success) {
+    return validation.response;
+  }
+
+  try {
+    const { key } = validation.data;
+    const scopedKey = getScopedKey(req, key);
+    kvRemove(scopedKey);
+    return apiSuccess({ ok: true });
+  } catch (err: any) {
+    return apiError(err?.message || "Storage delete failed", "STORAGE_ERROR", 500);
+  }
 }
