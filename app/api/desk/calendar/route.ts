@@ -1,4 +1,5 @@
 import { buildDeskCalendar, parseCalendarScope } from "@/lib/desk";
+import { apiError } from "@/lib/api/response";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -38,14 +39,13 @@ export async function GET(req: Request) {
     });
     return Response.json(data, {
       headers: {
-        "Cache-Control": "private, max-age=60",
+        "Cache-Control": bypassCache
+          ? "no-store, no-cache, must-revalidate"
+          : "private, max-age=60",
       },
     });
-  } catch (err) {
+  } catch (err: any) {
     const message = err instanceof Error ? err.message : "Calendar failed";
-    return Response.json(
-      { error: message, code: "UPSTREAM" },
-      { status: 502 },
-    );
+    return apiError(message, "UPSTREAM", 502);
   }
 }

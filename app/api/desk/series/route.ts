@@ -1,52 +1,27 @@
-import { buildDeskSeries, parseAnalyzeSymbol, parseTimeframe, getDataSourcePrefs } from "@/lib/desk";
-import { isForexDataSource } from "@/lib/forex/data-source";
-import type { ForexDataSource } from "@/lib/forex/data-source";
+import { buildDeskSeries } from "@/lib/desk";
+import { parseDeskRequestOptions } from "@/lib/desk/route-helpers";
+import { apiError } from "@/lib/api/response";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
   try {
-    const url = new URL(req.url);
-    const symbol = parseAnalyzeSymbol(url.searchParams.get("symbol"));
-    const timeframe = parseTimeframe(
-      url.searchParams.get("timeframe") || url.searchParams.get("tf"),
-    );
-    const lookbackRaw = url.searchParams.get("lookbackDays");
-    const lookbackDays = lookbackRaw ? Number(lookbackRaw) : undefined;
-
-    const bypassCache =
-      url.searchParams.get("bypassCache") === "true" ||
-      req.headers.get("cache-control")?.includes("no-cache") ||
-      false;
-
-    const sourceParam = url.searchParams.get("source");
-    const source: ForexDataSource = isForexDataSource(sourceParam)
-      ? sourceParam!
-      : getDataSourcePrefs().dataSource;
+    const opts = parseDeskRequestOptions(req);
 
     const data = await buildDeskSeries({
-      symbol,
-      timeframe,
-      source,
-      lookbackDays:
-        lookbackDays && Number.isFinite(lookbackDays)
-          ? lookbackDays
-          : undefined,
-      bypassCache,
+      symbol: opts.symbol,
+      timeframe: opts.timeframe,
+      source: opts.source,
+      lookbackDays: opts.lookbackDays,
+      bypassCache: opts.bypassCache,
     });
+
     return Response.json(data, {
-      headers: {
-        "Cache-Control": bypassCache
-          ? "no-store, no-cache, must-revalidate"
-          : "private, max-age=30",
-      },
+      headers: opts.headers,
     });
-  } catch (err) {
+  } catch (err: any) {
     const message = err instanceof Error ? err.message : "Series failed";
-    return Response.json(
-      { error: message, code: "UPSTREAM" },
-      { status: 502 },
-    );
+    return apiError(message, "UPSTREAM", 502);
   }
 }

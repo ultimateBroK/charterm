@@ -3,6 +3,7 @@ import {
   computeMt5Drift,
   loadSignalRecords,
 } from "@/lib/desk/mt5-drift";
+import { apiError } from "@/lib/api/response";
 
 export const dynamic = "force-dynamic";
 
@@ -12,16 +13,20 @@ export const dynamic = "force-dynamic";
  * agreement — the calibration evidence for the simulation layer.
  */
 export async function GET() {
-  const records = loadSignalRecords();
-  const history = getMt5History();
-  const report = computeMt5Drift(records, history);
+  try {
+    const records = loadSignalRecords();
+    const history = getMt5History();
+    const report = computeMt5Drift(records, history);
 
-  return Response.json(
-    {
-      ...report,
-      generatedAt: new Date().toISOString(),
-      note: "Matching is conservative (exactly one trade in the window); history reflects the current MT5 worker state.",
-    },
-    { headers: { "Cache-Control": "no-store" } },
-  );
+    return Response.json(
+      {
+        ...report,
+        generatedAt: new Date().toISOString(),
+        note: "Matching is conservative (exactly one trade in the window); history reflects the current MT5 worker state.",
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (err: any) {
+    return apiError(err?.message || "MT5 drift computation failed", "INTERNAL_ERROR", 500);
+  }
 }
