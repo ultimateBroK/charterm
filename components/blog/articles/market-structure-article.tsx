@@ -55,23 +55,23 @@ import { InteractiveSmcCandlestickChart } from "@/components/blog/diagrams/inter
 /* Table of Contents Sections                                         */
 /* ------------------------------------------------------------------ */
 
-const SECTIONS = [
-  { id: "tong-quan", label: "Tổng quan & Hero", icon: ZapIcon, cat: "Hero" },
-  { id: "mo-dau", label: "Bản chất thị trường & IPDA", icon: CpuIcon, cat: "Intro" },
-  { id: "bieu-do-smc", label: "Biểu đồ nến tương tác", icon: BarChart3Icon, cat: "Chart" },
-  { id: "chuong-1-da-khung", label: "1.1. Cấu trúc Đa khung", icon: GitBranchIcon, cat: "Chương 1" },
-  { id: "chuong-1-bos-choch", label: "1.2. Phân biệt BOS & CHoCH", icon: TrendingUpIcon, cat: "Chương 1" },
-  { id: "chuong-2-thanh-khoan", label: "2.1. Ma trận BSL & SSL", icon: TargetIcon, cat: "Chương 2" },
-  { id: "chuong-2-inducement", label: "2.2. Inducement (Bẫy IDM)", icon: AlertTriangleIcon, cat: "Chương 2" },
-  { id: "chuong-3-order-block", label: "3.1. High Probability OB", icon: ShieldCheckIcon, cat: "Chương 3" },
-  { id: "chuong-3-fvg", label: "3.2. FVG & Cân bằng CE 50%", icon: BoxesIcon, cat: "Chương 3" },
-  { id: "chuong-3-breaker", label: "3.3. Breaker & Mitigation Block", icon: ActivityIcon, cat: "Chương 3" },
-  { id: "chuong-4-ipda-amd", label: "4.1. Chu trình Thao túng AMD", icon: ShieldAlertIcon, cat: "Chương 4" },
-  { id: "chuong-4-sweep-reclaim", label: "4.2. Kịch bản Sweep & Reclaim", icon: CheckCircle2Icon, cat: "Chương 4" },
-  { id: "chuong-5-quy-trinh", label: "5.1. Quy trình 4 Bước Setup", icon: CompassIcon, cat: "Chương 5" },
-  { id: "chuong-5-tac-nghen", label: "5.2. Tắc nghẽn & Killzones", icon: ClockIcon, cat: "Chương 5" },
-  { id: "chuong-5-checklist", label: "5.3. Checklist Kiểm duyệt Lệnh", icon: CheckIcon, cat: "Checklist" },
-] as const;
+const SECTIONS: BlogSectionItem[] = [
+  { id: "tong-quan", label: "Tổng quan & Hero", icon: ZapIcon, cat: "Khởi đầu", badge: "⚡" },
+  { id: "mo-dau", label: "Bản chất thị trường & Thuật toán IPDA", icon: CpuIcon, cat: "Khởi đầu", badge: "Intro" },
+  { id: "bieu-do-smc", label: "Biểu đồ nến tương tác SMC", icon: BarChart3Icon, cat: "Mô phỏng", badge: "Chart" },
+  { id: "chuong-1-da-khung", label: "Cấu trúc Đa khung thời gian (HTF - LTF)", icon: GitBranchIcon, cat: "Chương 1: Cấu trúc Đa khung" },
+  { id: "chuong-1-bos-choch", label: "Phân biệt Break of Structure (BOS) & CHoCH", icon: TrendingUpIcon, cat: "Chương 1: Cấu trúc Đa khung" },
+  { id: "chuong-2-thanh-khoan", label: "Ma trận Thanh khoản BSL & SSL", icon: TargetIcon, cat: "Chương 2: Thanh khoản & Bẫy giá" },
+  { id: "chuong-2-inducement", label: "Inducement (Bẫy IDM) & Thanh khoản Nội bộ", icon: AlertTriangleIcon, cat: "Chương 2: Thanh khoản & Bẫy giá" },
+  { id: "chuong-3-order-block", label: "High Probability Order Block (OB)", icon: ShieldCheckIcon, cat: "Chương 3: Vùng giá POI & Imbalance" },
+  { id: "chuong-3-fvg", label: "Fair Value Gap (FVG) & Cân bằng CE 50%", icon: BoxesIcon, cat: "Chương 3: Vùng giá POI & Imbalance" },
+  { id: "chuong-3-breaker", label: "Breaker Block & Mitigation Block", icon: ActivityIcon, cat: "Chương 3: Vùng giá POI & Imbalance" },
+  { id: "chuong-4-ipda-amd", label: "Chu trình Thao túng Giá AMD", icon: ShieldAlertIcon, cat: "Chương 4: Thuật toán IPDA & AMD" },
+  { id: "chuong-4-sweep-reclaim", label: "Kịch bản Sweep & Reclaim Thanh khoản", icon: CheckCircle2Icon, cat: "Chương 4: Thuật toán IPDA & AMD" },
+  { id: "chuong-5-quy-trinh", label: "Quy trình 4 Bước Setup Lệnh Chuẩn SMC", icon: CompassIcon, cat: "Chương 5: Thực chiến & Kiểm duyệt" },
+  { id: "chuong-5-tac-nghen", label: "Xử lý Vùng Tắc nghẽn & Killzones", icon: ClockIcon, cat: "Chương 5: Thực chiến & Kiểm duyệt" },
+  { id: "chuong-5-checklist", label: "Checklist Kiểm duyệt Lệnh Thực chiến", icon: CheckIcon, cat: "Chương 5: Thực chiến & Kiểm duyệt" },
+];
 
 /* ------------------------------------------------------------------ */
 /* Interactive Checklist Items                                        */
@@ -116,7 +116,7 @@ const SMC_CHECKLIST = [
   },
 ];
 
-import { BlogArticleShell } from "@/components/blog/blog-article-shell";
+import { BlogArticleShell, type BlogSectionItem } from "@/components/blog/blog-article-shell";
 
 export function MarketStructureArticle() {
   // Interactive Component States

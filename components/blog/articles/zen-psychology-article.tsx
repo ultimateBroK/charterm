@@ -48,20 +48,20 @@ import {
 /* Table of Contents Sections                                         */
 /* ------------------------------------------------------------------ */
 
-const SECTIONS = [
-  { id: "tong-quan", label: "Tổng quan & Hero", icon: SparklesIcon, cat: "Hero" },
-  { id: "mo-dau", label: "Đấu trường tâm trí", icon: BrainIcon, cat: "Intro" },
-  { id: "ty-le-80-20", label: "Tỷ lệ vàng 80/20", icon: ScaleIcon, cat: "Mindset" },
-  { id: "bay-fomo", label: "1. Bẫy FOMO (Đu đỉnh)", icon: FlameIcon, cat: "Traps" },
-  { id: "bay-bay-dan", label: "2. Bản năng bầy đàn", icon: RadioIcon, cat: "Traps" },
-  { id: "bay-fud", label: "3. Bẫy FUD (Cắt đáy)", icon: ShieldAlertIcon, cat: "Traps" },
-  { id: "4-nguyen-ly-zen", label: "4 Nguyên lý Zen cốt lõi", icon: CompassIcon, cat: "Core" },
-  { id: "ma-tran-rain", label: "Ma trận R.A.I.N", icon: TargetIcon, cat: "Action" },
-  { id: "quan-tri-rui-ro", label: "Quản trị rủi ro tự động", icon: ShieldCheckIcon, cat: "Risk" },
-  { id: "pre-market-zen", label: "Thiền thở & 3 Lời thệ", icon: WindIcon, cat: "Ritual" },
-  { id: "nhat-ky-chanh-niem", label: "Nhật ký giao dịch Zen", icon: ScrollTextIcon, cat: "Journal" },
-  { id: "loi-ket", label: "Con đường Zen Trader", icon: HeartIcon, cat: "Outro" },
-] as const;
+const SECTIONS: BlogSectionItem[] = [
+  { id: "tong-quan", label: "Tổng quan & Hero", icon: SparklesIcon, cat: "Khởi đầu", badge: "⚡" },
+  { id: "mo-dau", label: "Đấu trường tâm trí", icon: BrainIcon, cat: "Tâm lý học" },
+  { id: "ty-le-80-20", label: "Tỷ lệ vàng 80/20 & Kỷ luật", icon: ScaleIcon, cat: "Tâm lý học" },
+  { id: "bay-fomo", label: "Bẫy FOMO & Hội chứng Đu đỉnh", icon: FlameIcon, cat: "Cạm bẫy tâm lý" },
+  { id: "bay-bay-dan", label: "Bản năng bầy đàn & Áp lực đám đông", icon: RadioIcon, cat: "Cạm bẫy tâm lý" },
+  { id: "bay-fud", label: "Bẫy FUD & Nỗi sợ Cắt đáy", icon: ShieldAlertIcon, cat: "Cạm bẫy tâm lý" },
+  { id: "4-nguyen-ly-zen", label: "4 Nguyên lý Thiền Zen trong Trading", icon: CompassIcon, cat: "Phương pháp Zen" },
+  { id: "ma-tran-rain", label: "Ma trận R.A.I.N Quản trị cảm xúc", icon: TargetIcon, cat: "Phương pháp Zen" },
+  { id: "quan-tri-rui-ro", label: "Quản trị rủi ro tự động & Bảo toàn vốn", icon: ShieldCheckIcon, cat: "Kỷ luật thực chiến" },
+  { id: "pre-market-zen", label: "Nghi thức Thiền thở & 3 Lời thệ", icon: WindIcon, cat: "Kỷ luật thực chiến" },
+  { id: "nhat-ky-chanh-niem", label: "Nhật ký giao dịch Chánh niệm", icon: ScrollTextIcon, cat: "Tổng kết & Nhật ký" },
+  { id: "loi-ket", label: "Con đường trở thành Zen Trader", icon: HeartIcon, cat: "Tổng kết & Nhật ký" },
+];
 
 /* ------------------------------------------------------------------ */
 /* RAIN Matrix Data                                                   */
@@ -230,7 +230,7 @@ const BOX_BREATHING_PHASES = [
   },
 ] as const;
 
-import { BlogArticleShell } from "@/components/blog/blog-article-shell";
+import { BlogArticleShell, type BlogSectionItem } from "@/components/blog/blog-article-shell";
 
 export function ZenPsychologyArticle() {
   const [activeRainTab, setActiveRainTab] = useState(0);

@@ -224,7 +224,9 @@ export function ArticleSection({
   // Smart extract section prefix if in title (e.g. "P1.1: Title", "P2: Title", "1.2: Title", "1. Title")
   const { badge: extractedBadge, cleanTitle: parsedCleanTitle } = cleanSectionTitle(title);
   const displaySectionBadge = sectionBadge || sectionNumber?.badge || extractedBadge;
+  const displayCategoryBadge = badge || sectionNumber?.category;
   const cleanTitle = parsedCleanTitle || title;
+  const isNumericBadge = displaySectionBadge ? /^\d+(?:\.\d+)*$/.test(displaySectionBadge) : false;
 
   return (
     <section id={id} className={cn("scroll-mt-24 space-y-6 pt-2", className)}>
@@ -249,18 +251,18 @@ export function ArticleSection({
                 {displaySectionBadge}
               </span>
             )}
-            {badge && (
+            {displayCategoryBadge && (
               <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-muted-foreground/90 dark:text-muted-foreground/70">
                 {!displaySectionBadge && Icon && <Icon className="size-3.5 shrink-0" />}
                 {displaySectionBadge && <span className="text-border/80">•</span>}
-                <span>{badge}</span>
+                <span>{displayCategoryBadge}</span>
               </span>
             )}
           </div>
 
           {/* Main Chapter Title */}
           <h2 className="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-foreground tracking-tight leading-snug">
-            {displaySectionBadge && (
+            {isNumericBadge && (
               <span className="mr-2 font-mono tabular-nums text-foreground/90">
                 {displaySectionBadge}.
               </span>
@@ -328,7 +330,7 @@ export function ArticleParagraph({
   className?: string;
 }) {
   return (
-    <p className={cn("text-[15px] sm:text-[16.5px] leading-[1.75] sm:leading-[1.8] text-foreground/90 font-normal tracking-[0.005em]", className)}>
+    <p className={cn("text-[16px] sm:text-[17.5px] leading-[1.8] sm:leading-[1.85] text-foreground/90 font-normal tracking-[0.005em]", className)}>
       {children}
     </p>
   );
@@ -368,7 +370,7 @@ export function ArticleCallout({
   return (
     <div
       className={cn(
-        "liquid-glass-subtle rounded-xl sm:rounded-2xl p-4 sm:p-5 space-y-2.5 relative overflow-hidden transition-all duration-300",
+        "liquid-glass-subtle rounded-xl sm:rounded-2xl p-5 sm:p-6 space-y-3 relative overflow-hidden transition-all duration-300",
         variants[variant],
         className
       )}
@@ -376,12 +378,12 @@ export function ArticleCallout({
       {/* Specular Liquid Glass Top Rim Light */}
       <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/30 dark:via-white/20 to-transparent pointer-events-none" />
       {title && (
-        <div className={cn("flex items-center gap-2 text-sm sm:text-[15px] font-bold tracking-tight", titleColors[variant])}>
-          {Icon && <Icon className="size-4 shrink-0" />}
+        <div className={cn("flex items-center gap-2 text-base sm:text-[17px] font-bold tracking-tight", titleColors[variant])}>
+          {Icon && <Icon className="size-4.5 shrink-0" />}
           <span>{title}</span>
         </div>
       )}
-      <div className="text-[14px] sm:text-[15px] leading-relaxed text-foreground/85">{children}</div>
+      <div className="text-[15px] sm:text-[16px] leading-[1.75] text-foreground/90 space-y-2">{children}</div>
     </div>
   );
 }
@@ -807,30 +809,15 @@ export function BlogArticleShell({
 
   // Helper to parse hierarchical badge and title
   const parseSectionInfo = (s: BlogSectionItem) => {
-    if (s.badge) {
-      const { cleanTitle } = cleanSectionTitle(s.label);
-      return {
-        badge: s.badge,
-        title: cleanTitle || s.label,
-        level: s.level ?? (s.badge.includes(".") ? 2 : 1),
-      };
-    }
-
-    const match = s.label.match(/^((?:P?\d+(?:\.\d+)*)|\d+)[:.]?\s*(.*)$/i);
-    if (match) {
-      const rawBadge = match[1];
-      const isSub = rawBadge.includes(".");
-      return {
-        badge: rawBadge,
-        title: match[2] || s.label,
-        level: s.level ?? (isSub ? 2 : 1),
-      };
-    }
+    const { badge: extractedBadge, cleanTitle } = cleanSectionTitle(s.label);
+    const badge = s.badge || extractedBadge;
+    const title = cleanTitle || s.label;
+    const isSub = badge?.includes(".") || false;
 
     return {
-      badge: undefined,
-      title: s.label,
-      level: s.level ?? 1,
+      badge,
+      title,
+      level: s.level ?? (isSub ? 2 : 1),
     };
   };
 

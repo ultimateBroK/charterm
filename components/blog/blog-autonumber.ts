@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useMemo } from "react";
+import React, { createContext, useContext } from "react";
 import type { BlogSectionItem } from "./blog-article-shell";
 
 export type NumberingMode = "flat" | "hierarchical" | "per-category" | "auto";
@@ -11,20 +11,21 @@ export interface SectionNumberInfo {
   fullTitle: string;
   index: number;
   level: number;
+  category?: string;
 }
 
 export type SectionNumberMap = Record<string, SectionNumberInfo>;
 
 /**
  * Cleanly strips existing numerical / hierarchical prefixes like:
- * "1. Title", "P1.1: Title", "2.1. Title", "#1. Title", "1: Title"
+ * "1. Title", "P1.1: Title", "2.1. Title", "#1. Title", "1: Title", "1.1 - Title"
  */
 export function cleanSectionTitle(rawTitle: string): { badge?: string; cleanTitle: string } {
   if (!rawTitle) return { cleanTitle: "" };
 
   const trimmed = rawTitle.trim();
-  // Match patterns like "1. ", "1.1. ", "P1.1: ", "1: ", "1.1 - ", etc.
-  const match = trimmed.match(/^((?:P?\d+(?:\.\d+)*)|\d+)[:.\-]\s*(.*)$/i);
+  // Match patterns like "1. ", "1.1. ", "P1.1: ", "1: ", "1.1 - ", "#1. ", etc.
+  const match = trimmed.match(/^(?:#\s*)?((?:P?\d+(?:\.\d+)*)|\d+)[:.\-]\s*(.*)$/i);
   if (match) {
     return {
       badge: match[1],
@@ -36,13 +37,23 @@ export function cleanSectionTitle(rawTitle: string): { badge?: string; cleanTitl
 }
 
 /**
+ * Helper to extract chapter/part number from category strings like:
+ * "Phần 1: Khởi nguồn", "Chương 2: Thanh khoản", "Part 3: Collapse"
+ */
+function extractChapterNumber(cat?: string): number | null {
+  if (!cat) return null;
+  const match = cat.match(/^(?:Phần|Chương|Part|Chapter)\s*(\d+)/i);
+  return match ? parseInt(match[1], 10) : null;
+}
+
+/**
  * Automatically calculates numbered badges and formatted labels for an array of sections.
- * - Flat mode: 1., 2., 3., 4... (across all sections)
- * - Hierarchical mode: 1.1, 1.2, 2.1, 3.1... (prefixed by category index)
- * - Per-category mode: 1, 2, 3, 4... (restarts at 1 in each category/phần lớn)
- * - Auto mode: Detects if categories exist and restarts at 1 in each category (per-category).
- *              If sub-badges (1.1, 2.1) exist, uses hierarchical mode.
- *              Otherwise falls back to flat mode.
+ * - Flat mode: 1, 2, 3, 4... (across all sections sequentially)
+ * - Hierarchical mode: 1.1, 1.2, 2.1, 3.1... (prefixed by chapter/category index)
+ * - Per-category mode: 1, 2, 3, 4... (restarts at 1 in each category)
+ * - Auto mode:
+ *   - Detects if sections are structured as Parts/Chapters ("Phần X", "Chương X") or explicit sub-badges (1.1, 2.1) exist -> Uses Hierarchical mode.
+ *   - Otherwise (standard single article with tags/thematic categories) -> Uses Flat linear mode (1..N).
  */
 export function generateNumberedSections(
   rawSections: readonly BlogSectionItem[] | BlogSectionItem[],
@@ -55,12 +66,15 @@ export function generateNumberedSections(
     return { sections: [], sectionMap: {} };
   }
 
-  const hasCategories = rawSections.some((s) => Boolean(s.cat));
+  // Detect whether sections belong to a Multi-part / Chapter-based series
   const hasSubBadges = rawSections.some((s) => s.badge?.includes(".") || s.label?.match(/^\d+\.\d+/));
+  const hasChapterCategories = rawSections.some((s) => extractChapterNumber(s.cat) !== null);
+
   const isHierarchical =
-    mode === "hierarchical" || (mode === "auto" && hasCategories && hasSubBadges);
-  const isPerCategory =
-    mode === "per-category" || (mode === "auto" && hasCategories && !hasSubBadges);
+    mode === "hierarchical" ||
+    (mode === "auto" && (hasSubBadges || hasChapterCategories));
+
+  const isPerCategory = mode === "per-category";
 
   const sectionMap: SectionNumberMap = {};
   const categoryCounters: Record<string, number> = {};
@@ -72,15 +86,32 @@ export function generateNumberedSections(
     const { cleanTitle } = cleanSectionTitle(s.label);
     let assignedBadge = s.badge;
 
+    // Check if section is a special non-numbered item (e.g., Slide, Intro)
+    const isSpecialIntro =
+      s.cat &&
+      /^(?:Slidev|Slide|Hero|Intro|Chart|Checklist)$/i.test(s.cat) &&
+      !s.badge?.match(/^\d/);
+
     if (!assignedBadge) {
-      if (isHierarchical && s.cat) {
-        if (s.cat !== lastCat) {
+      if (isSpecialIntro && s.cat) {
+        assignedBadge = s.cat === "Slidev" ? "Slide" : s.cat;
+      } else if (isHierarchical) {
+        const parsedChapter = extractChapterNumber(s.cat);
+        if (parsedChapter !== null) {
+          currentCatIndex = parsedChapter;
+        } else if (s.cat && s.cat !== lastCat && !isSpecialIntro) {
           currentCatIndex++;
-          lastCat = s.cat;
-          categoryCounters[s.cat] = 0;
         }
-        categoryCounters[s.cat]++;
-        assignedBadge = `${currentCatIndex}.${categoryCounters[s.cat]}`;
+
+        if (s.cat) {
+          lastCat = s.cat;
+          categoryCounters[s.cat] = (categoryCounters[s.cat] || 0) + 1;
+          const subIndex = categoryCounters[s.cat];
+          const chapterNum = currentCatIndex > 0 ? currentCatIndex : 1;
+          assignedBadge = `${chapterNum}.${subIndex}`;
+        } else {
+          assignedBadge = `${flatCounter++}`;
+        }
       } else if (isPerCategory && s.cat) {
         if (s.cat !== lastCat) {
           currentCatIndex++;
@@ -90,29 +121,28 @@ export function generateNumberedSections(
         categoryCounters[s.cat]++;
         assignedBadge = `${categoryCounters[s.cat]}`;
       } else {
-        assignedBadge = `${flatCounter}`;
-        flatCounter++;
+        assignedBadge = `${flatCounter++}`;
       }
     } else {
       if (s.cat && s.cat !== lastCat) {
-        currentCatIndex++;
         lastCat = s.cat;
-        categoryCounters[s.cat] = 0;
       }
       if (s.cat) {
         categoryCounters[s.cat] = (categoryCounters[s.cat] || 0) + 1;
       }
     }
 
-    const fullTitle = `${assignedBadge}. ${cleanTitle}`;
+    const isNumericBadge = /^\d+(?:\.\d+)*$/.test(assignedBadge);
+    const fullTitle = isNumericBadge ? `${assignedBadge}. ${cleanTitle}` : cleanTitle;
     const level = s.level ?? (assignedBadge.includes(".") ? 2 : 1);
 
     sectionMap[s.id] = {
       badge: assignedBadge,
       cleanTitle,
       fullTitle,
-      index: isPerCategory && s.cat ? categoryCounters[s.cat] : idx + 1,
+      index: idx + 1,
       level,
+      category: s.cat,
     };
 
     return {

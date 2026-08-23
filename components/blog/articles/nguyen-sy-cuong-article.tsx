@@ -50,6 +50,7 @@ import {
   ArticleParagraph,
   ArticlePillarCard,
   ArticleQuote,
+  type BlogSectionItem,
 } from "../blog-article-shell";
 import { NguyenSyCuongSlidev } from "../nguyen-sy-cuong-slidev";
 
@@ -57,18 +58,18 @@ import { NguyenSyCuongSlidev } from "../nguyen-sy-cuong-slidev";
 /* Table of Contents Sections                                         */
 /* ------------------------------------------------------------------ */
 
-const SECTIONS = [
-  { id: "slide-bao-cao", label: "Slide thuyết trình Slidev (10 Slides)", icon: LayersIcon, cat: "Slidev" },
-  { id: "tong-quan", label: "1. Tổng quan & Bản chất sự kiện", icon: SparklesIcon, cat: "Overview" },
-  { id: "timeline-14-thang", label: "2. Timeline 14 tháng & Bước ngoặt Thời sự 17/8/2026", icon: ClockIcon, cat: "Timeline" },
-  { id: "giai-ma-phap-ly", label: "3. Giải mã pháp lý: Điều 260 vs. Điều 29 Khoản 3 BLHS", icon: GavelIcon, cat: "Legal" },
-  { id: "mang-luoi-quyen-luc", label: "4. Mạng lưới quyền lực & Nghịch lý thể chế", icon: BuildingIcon, cat: "Network" },
-  { id: "cuoc-chien-truyen-thong", label: "5. Cuộc chiến truyền thông & Nhãn dán 'Phản động'", icon: RadioIcon, cat: "Media" },
-  { id: "phan-ung-xa-hoi", label: "6. Phản ứng xã hội, 'Cây Công Lý' & Gen Z", icon: MapPinIcon, cat: "Society" },
-  { id: "tac-dong-chinh-danh", label: "7. Tác động tính chính danh & Sự tồn vong chế độ", icon: ScaleIcon, cat: "Legitimacy" },
-  { id: "so-sanh-quoc-te", label: "8. So sánh quốc tế: Bài học vụ Lý Cương (TQ 2010)", icon: GlobeIcon, cat: "Global" },
-  { id: "du-bao-ket-luan", label: "9. Dự báo kịch bản & Tổng kết nghiên cứu", icon: ShieldCheckIcon, cat: "Summary" },
-] as const;
+const SECTIONS: BlogSectionItem[] = [
+  { id: "slide-bao-cao", label: "Slide thuyết trình Slidev (10 Slides)", icon: LayersIcon, cat: "Slidev", badge: "Slide" },
+  { id: "tong-quan", label: "Tổng quan & Bản chất sự kiện", icon: SparklesIcon, cat: "Tổng quan" },
+  { id: "timeline-14-thang", label: "Timeline 14 tháng & Bước ngoặt Thời sự 17/8/2026", icon: ClockIcon, cat: "Dòng sự kiện" },
+  { id: "giai-ma-phap-ly", label: "Giải mã pháp lý: Điều 260 vs. Điều 29 Khoản 3 BLHS", icon: GavelIcon, cat: "Pháp lý" },
+  { id: "mang-luoi-quyen-luc", label: "Mạng lưới quyền lực & Nghịch lý thể chế", icon: BuildingIcon, cat: "Thể chế" },
+  { id: "cuoc-chien-truyen-thong", label: "Cuộc chiến truyền thông & Nhãn dán 'Phản động'", icon: RadioIcon, cat: "Truyền thông" },
+  { id: "phan-ung-xa-hoi", label: "Phản ứng xã hội, 'Cây Công Lý' & Gen Z", icon: MapPinIcon, cat: "Xã hội" },
+  { id: "tac-dong-chinh-danh", label: "Tác động tính chính danh & Sự tồn vong chế độ", icon: ScaleIcon, cat: "Chính danh" },
+  { id: "so-sanh-quoc-te", label: "So sánh quốc tế: Bài học vụ Lý Cương (TQ 2010)", icon: GlobeIcon, cat: "Quốc tế" },
+  { id: "du-bao-ket-luan", label: "Dự báo kịch bản & Tổng kết nghiên cứu", icon: ShieldCheckIcon, cat: "Dự báo & Kết luận" },
+];
 
 /* ------------------------------------------------------------------ */
 /* Comparison Cases Data                                              */

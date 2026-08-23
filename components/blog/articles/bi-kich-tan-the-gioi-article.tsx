@@ -56,16 +56,16 @@ import { Part4DauMoVenezuela } from "./bi-kich-tan-the-gioi/part-4-dau-mo-venezu
 /* ------------------------------------------------------------------ */
 
 const SECTIONS: BlogSectionItem[] = [
-  { id: "tan-the-gioi-columbus", badge: "1.1", label: "Sai Số Columbus & Cuộc Săn Hương Liệu", icon: CompassIcon, cat: "Phần 1: Tân Thế Giới", level: 2 },
-  { id: "vang-bac-va-no-le", badge: "1.2", label: "Vàng Bạc, Lương Thực & Khế Ước Nô Lệ", icon: CoinsIcon, cat: "Phần 1: Tân Thế Giới", level: 2 },
-  { id: "venezuela-cacao-bolivar", badge: "2.1", label: "Trùm Cacao, Bolívar & Kỷ Nguyên Lãnh Chúa", icon: AnchorIcon, cat: "Phần 2: Venezuela", level: 2 },
-  { id: "troi-day-hoa-ky-monroe", badge: "3.1", label: "Trỗi Dậy Hoa Kỳ & Học Thuyết Monroe", icon: FactoryIcon, cat: "Phần 3: Đế Quốc Hoa Kỳ", level: 2 },
-  { id: "con-khat-dau-mo", badge: "3.2", label: "Cơn Khát Dầu Mỏ — Đèn Chiếu đến Động Cơ", icon: DropletsIcon, cat: "Phần 3: Đế Quốc Hoa Kỳ", level: 2 },
-  { id: "dau-mo-venezuela-asphalt", badge: "4.1", label: "Asphalt Coup & Lời Nguyền Tài Nguyên", icon: FlameIcon, cat: "Phần 4: Dầu Mỏ Venezuela", level: 2 },
-  { id: "hugo-chavez-cach-mang-bolivar", badge: "4.2", label: "Hugo Chávez & Cú Lừa Hiến Pháp", icon: ShieldAlertIcon, cat: "Phần 4: Dầu Mỏ Venezuela", level: 2 },
-  { id: "expropiese-quoc-huu-hoa", badge: "4.3", label: "Cơn Điên 'Expropiese' & Tận Diệt Tư Nhân", icon: AlertTriangleIcon, cat: "Phần 4: Dầu Mỏ Venezuela", level: 2 },
-  { id: "trieu-dai-maduro-sup-do", badge: "4.4", label: "Triều Đại Maduro, Vàng Máu & Cấm Vận", icon: SkullIcon, cat: "Phần 4: Dầu Mỏ Venezuela", level: 2 },
-  { id: "loi-ket-bai-hoc-lich-su", badge: "5.1", label: "Chu Kỳ 500 Năm & Triết Luận Thị Trường", icon: SparklesIcon, cat: "Tổng Kết & Bài Học", level: 2 },
+  { id: "tan-the-gioi-columbus", label: "Sai Số Columbus & Cuộc Săn Hương Liệu", icon: CompassIcon, cat: "Phần 1: Tân Thế Giới" },
+  { id: "vang-bac-va-no-le", label: "Vàng Bạc, Lương Thực & Khế Ước Nô Lệ", icon: CoinsIcon, cat: "Phần 1: Tân Thế Giới" },
+  { id: "venezuela-cacao-bolivar", label: "Trùm Cacao, Bolívar & Kỷ Nguyên Lãnh Chúa", icon: AnchorIcon, cat: "Phần 2: Venezuela" },
+  { id: "troi-day-hoa-ky-monroe", label: "Trỗi Dậy Hoa Kỳ & Học Thuyết Monroe", icon: FactoryIcon, cat: "Phần 3: Đế Quốc Hoa Kỳ" },
+  { id: "con-khat-dau-mo", label: "Cơn Khát Dầu Mỏ — Đèn Chiếu đến Động Cơ", icon: DropletsIcon, cat: "Phần 3: Đế Quốc Hoa Kỳ" },
+  { id: "dau-mo-venezuela-asphalt", label: "Asphalt Coup & Lời Nguyền Tài Nguyên", icon: FlameIcon, cat: "Phần 4: Dầu Mỏ Venezuela" },
+  { id: "hugo-chavez-cach-mang-bolivar", label: "Hugo Chávez & Cú Lừa Hiến Pháp", icon: ShieldAlertIcon, cat: "Phần 4: Dầu Mỏ Venezuela" },
+  { id: "expropiese-quoc-huu-hoa", label: "Cơn Điên 'Expropiese' & Tận Diệt Tư Nhân", icon: AlertTriangleIcon, cat: "Phần 4: Dầu Mỏ Venezuela" },
+  { id: "trieu-dai-maduro-sup-do", label: "Triều Đại Maduro, Vàng Máu & Cấm Vận", icon: SkullIcon, cat: "Phần 4: Dầu Mỏ Venezuela" },
+  { id: "loi-ket-bai-hoc-lich-su", label: "Chu Kỳ 500 Năm & Triết Luận Thị Trường", icon: SparklesIcon, cat: "Phần 5: Tổng Kết & Bài Học" },
 ];
 
 /* ------------------------------------------------------------------ */

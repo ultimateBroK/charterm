@@ -48,6 +48,7 @@ import {
   ArticlePillarCard,
   ArticleQuote,
   ArticleImage,
+  type BlogSectionItem,
 } from "../blog-article-shell";
 import { EvilViolenceCostChart } from "../diagrams/evil-charts/evil-violence-cost-chart";
 import { EvilPersonaRadarChart } from "../diagrams/evil-charts/evil-persona-radar-chart";
@@ -56,7 +57,7 @@ import { EvilPersonaRadarChart } from "../diagrams/evil-charts/evil-persona-rada
 /* Table of Contents Sections                                         */
 /* ------------------------------------------------------------------ */
 
-const SECTIONS = [
+const SECTIONS: BlogSectionItem[] = [
   { id: "ngu-ngon-mo-dau", label: "Ngụ ngôn mở đầu & Bản năng", icon: SparklesIcon, cat: "Ngụ ngôn" },
   { id: "heo-tien-si", label: "Con heo mặc áo Tiến sĩ", icon: BookOpenIcon, cat: "Thẩm quyền" },
   { id: "ho-so-venezuela", label: "Hồ sơ Venezuela & Bẫy học thuật", icon: GlobeIcon, cat: "Case Study" },
@@ -67,7 +68,7 @@ const SECTIONS = [
   { id: "bo-loc-cui-bono", label: "Ma trận 3 câu hỏi Cui Bono?", icon: SearchIcon, cat: "Phương pháp" },
   { id: "hoa-nhap-khong-hoa-tan", label: "Hòa nhập nhưng không hòa tan", icon: ShieldCheckIcon, cat: "Chiến lược" },
   { id: "thuoc-giai-doc-khao-sat", label: "Thuốc giải độc & Khảo sát cộng đồng", icon: RadioIcon, cat: "Tương tác" },
-] as const;
+];
 
 /* ------------------------------------------------------------------ */
 /* Interactive Academic Jargon vs Reality Decoder                     */
