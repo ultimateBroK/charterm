@@ -35,6 +35,7 @@ codedb.snapshot
 .opencode/
 graphify-out/
 /scripts/__pycache__
+.poolside/
 
 # debug
 npm-debug.log*
