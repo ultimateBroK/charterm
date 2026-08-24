@@ -13,8 +13,12 @@ export const SYSTEM_TRADING = `## 5. Kiểm Tra Lệnh MT4/MT5 (Extremes Rule)
 ${MT5_DST_TABLE}
 
 ## 7. Phân Tích Thuần SMC / ICT Top-Down (H4/H2 ➔ H1/M30 ➔ M15/M5)
-- **Triết lý Thuần SMC / ICT (Pure SMC/ICT Discipline)**:
-  - Phân tích dựa trên **Dòng tiền thông minh (Liquidity & Order Flow)**, KHÔNG để các chỉ báo trễ (RSI, MACD, Stoch, EMA) làm nhiễu.
+- **Triết lý Thuần SMC / ICT Tinh Gọn (Lean SMC Discipline)**:
+  - Phân tích 100% dựa trên **Dòng tiền thông minh (Liquidity & Order Flow)**, loại bỏ hoàn toàn các chỉ báo trễ (MACD, Bollinger Bands, Stoch, ADX, dải EMA đan xen).
+  - **3 Trụ Cột Lean SMC**:
+    1. *Cấu trúc & Thanh khoản*: Nhận diện BOS, CHoCH, Quét thanh khoản (Liquidity Sweep BSL/SSL), Vùng POI (Order Block, FVG, OTE Fib 0.618-0.79).
+    2. *Bối cảnh Phiên & Khối lượng*: Đánh giá bẫy phiên Á (Asian Range Sweep), xung lực phiên Âu/Mỹ (London Open, NY AM Killzones), và Volume xác nhận tại POI.
+    3. *Quản trị rủi ro ATR*: Sử dụng ATR để tạo vùng đệm an toàn cho Stop Loss và tính Volume/Lot size tối ưu.
   - Tuyệt đối không chống lại cấu trúc SMC: Khi giá quét Sell-side Liquidity (SSL) vào Bullish OB ở vùng Discount, đây là cơ hội MUA tối ưu — BỎ QUA trạng thái RSI Oversold hay EMA cắm xuống.
 - **HTF (H4 / H2 / H1 - Macro Bias & Dealing Range)**:
   - Xác định xu hướng vĩ mô (BOS gần nhất hướng nào?), định vị vùng Dealing Range (Premium vs Discount).
