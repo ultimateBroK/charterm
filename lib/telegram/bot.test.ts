@@ -10,6 +10,9 @@ import {
   formatMarginCallWarningMessage,
   formatTradeDuration,
   getTelegramChatIds,
+  formatAccountGrowthMessage,
+  formatAccountSnapshotGrowthMessage,
+  formatAccountSnapshotMessage,
 } from "./bot";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
 
@@ -247,5 +250,260 @@ describe("Telegram Bot Formatters", () => {
     };
     const active = getTelegramChatIds(config);
     assert.deepStrictEqual(active, ["-1002473335464"]);
+  });
+
+  it("formats combined account snapshot & growth message with all details", () => {
+    const account = {
+      login: 414233820,
+      name: "Hieu_Nguyen-Phase_1",
+      broker: "Goat Funded Ltd.",
+      server: "GoatFunded-Server2",
+      currency: "USD",
+      balance: 7480.04,
+      equity: 7480.04,
+      margin: 0,
+      freeMargin: 7480.04,
+      marginLevel: 9999.0,
+      floatingProfit: 0.0,
+      leverage: 100,
+      isLive: true,
+      lastUpdated: new Date().toISOString(),
+    };
+
+    const overview = {
+      netPnL: -523.76,
+      netPnLChangePercent: -6.54,
+      winRatePercent: 23.5,
+      winsCount: 4,
+      lossesCount: 13,
+      beCount: 0,
+      profitFactor: 0.35,
+      tradingActivity: { totalTrades: 17 },
+      cumulativePnl: { peak: 21.6, trough: -583.36, current: -523.76, points: [] },
+    } as any;
+
+    const positions = [
+      {
+        ticket: 101,
+        symbol: "XAUUSD.x",
+        type: "BUY" as const,
+        volume: 0.05,
+        openPrice: 2450.5,
+        currentPrice: 2455.0,
+        sl: 2440.0,
+        tp: 2470.0,
+        profit: 22.5,
+        swap: 0,
+        commission: 0,
+        openTime: "2026-08-25 01:00:00",
+      },
+    ];
+
+    const history = [
+      {
+        ticket: 32244440,
+        symbol: "EURUSD.x",
+        type: "SELL" as const,
+        volume: 0.4,
+        openPrice: 1.085,
+        closePrice: 1.08,
+        sl: 1.09,
+        tp: 1.075,
+        profit: 59.6,
+        swap: 0,
+        commission: 0,
+        openTime: "2026-08-24 10:00:00",
+        closeTime: "2026-08-24 12:00:00",
+      },
+    ];
+
+    const msgVi = formatAccountGrowthMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
+      account,
+      overview,
+      positions,
+      history
+    );
+
+    // Verify all key sections exist in the merged message
+    assert.ok(msgVi.includes("BÁO CÁO TOÀN DIỆN &amp; TĂNG TRƯỞNG"));
+    assert.ok(msgVi.includes("414233820"));
+    assert.ok(msgVi.includes("Hieu_Nguyen-Phase_1"));
+    assert.ok(msgVi.includes("Goat Funded Ltd."));
+    assert.ok(msgVi.includes("7480.04"));
+    assert.ok(msgVi.includes("523.76"));
+    assert.ok(msgVi.includes("-6.54%"));
+    assert.ok(msgVi.includes("23.5%"));
+    assert.ok(msgVi.includes("4W/13L/0BE"));
+    assert.ok(msgVi.includes("0.35"));
+    assert.ok(msgVi.includes("21.60"));
+    assert.ok(msgVi.includes("583.36"));
+    assert.ok(msgVi.includes("XAUUSD.x"));
+    assert.ok(msgVi.includes("EURUSD.x"));
+    assert.ok(msgVi.includes("59.60"));
+
+    // Ensure it strictly obeys Telegram photo caption 1024 char limit
+    assert.ok(msgVi.length <= 1024, `Caption length ${msgVi.length} exceeds 1024 characters!`);
+  });
+
+  it("formats combined report with 5 positions and 5 history within 1024 char limit", () => {
+    const account = {
+      login: 414233820,
+      name: "Hieu_Nguyen-Phase_1",
+      broker: "Goat Funded Ltd.",
+      server: "GoatFunded-Server2",
+      currency: "USD",
+      balance: 7480.04,
+      equity: 7480.04,
+      margin: 0,
+      freeMargin: 7480.04,
+      marginLevel: 9999.0,
+      floatingProfit: 0.0,
+      leverage: 100,
+      isLive: true,
+      lastUpdated: new Date().toISOString(),
+    };
+
+    const overview = {
+      netPnL: -523.76,
+      netPnLChangePercent: -6.54,
+      winRatePercent: 23.5,
+      winsCount: 4,
+      lossesCount: 13,
+      beCount: 0,
+      profitFactor: 0.35,
+      tradingActivity: { totalTrades: 17 },
+      cumulativePnl: { peak: 21.6, trough: -583.36, current: -523.76, points: [] },
+    } as any;
+
+    const positions = Array.from({ length: 5 }, (_, i) => ({
+      ticket: 100 + i,
+      symbol: "XAUUSD.x",
+      type: "BUY" as const,
+      volume: 0.05,
+      openPrice: 2450.5 + i,
+      currentPrice: 2455.0,
+      sl: 2440.0,
+      tp: 2470.0,
+      profit: 20 + i,
+      swap: 0,
+      commission: 0,
+      openTime: "2026-08-25 01:00:00",
+    }));
+
+    const history = Array.from({ length: 5 }, (_, i) => ({
+      ticket: 32000000 + i,
+      symbol: "EURUSD.x",
+      type: "SELL" as const,
+      volume: 0.4,
+      openPrice: 1.085,
+      closePrice: 1.08,
+      sl: 1.09,
+      tp: 1.075,
+      profit: 50 + i,
+      swap: 0,
+      commission: 0,
+      openTime: "2026-08-24 10:00:00",
+      closeTime: "2026-08-24 12:00:00",
+    }));
+
+    const msgVi = formatAccountGrowthMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
+      account,
+      overview,
+      positions,
+      history
+    );
+    assert.ok(msgVi.includes("BÁO CÁO TOÀN DIỆN &amp; TĂNG TRƯỞNG"));
+    assert.ok(msgVi.includes("SỐ DƯ &amp; QUYỀN SỞ HỮU"));
+    assert.ok(msgVi.includes("HIỆU SUẤT GIAO DỊCH"));
+    assert.ok(msgVi.length <= 1024, `Caption length ${msgVi.length} exceeds 1024 characters!`);
+
+    const msgEn = formatAccountGrowthMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "en" },
+      account,
+      overview,
+      positions,
+      history
+    );
+    assert.ok(msgEn.includes("ACCOUNT SNAPSHOT &amp; GROWTH REPORT"));
+    assert.ok(msgEn.includes("BALANCE &amp; EQUITY"));
+    assert.ok(msgEn.includes("PERFORMANCE METRICS"));
+    assert.ok(msgEn.length <= 1024, `Caption length ${msgEn.length} exceeds 1024 characters!`);
+  });
+
+  it("formats combined report with 5 recent history trades correctly", () => {
+    const account = {
+      login: 414233820,
+      name: "Hieu_Nguyen-Phase_1",
+      broker: "Goat Funded Ltd.",
+      server: "GoatFunded-Server2",
+      currency: "USD",
+      balance: 7480.04,
+      equity: 7480.04,
+      margin: 0,
+      freeMargin: 7480.04,
+      marginLevel: 9999.0,
+      floatingProfit: 0.0,
+      leverage: 100,
+      isLive: true,
+      lastUpdated: new Date().toISOString(),
+    };
+
+    const overview = {
+      netPnL: -523.76,
+      netPnLChangePercent: -6.54,
+      winRatePercent: 23.5,
+      winsCount: 4,
+      lossesCount: 13,
+      beCount: 0,
+      profitFactor: 0.35,
+      tradingActivity: { totalTrades: 17 },
+      cumulativePnl: { peak: 21.6, trough: -583.36, current: -523.76, points: [] },
+    } as any;
+
+    const history = Array.from({ length: 8 }, (_, i) => ({
+      ticket: 32000000 + i,
+      symbol: i % 2 === 0 ? "EURUSD.x" : "XAUUSD.x",
+      type: (i % 2 === 0 ? "SELL" : "BUY") as "BUY" | "SELL",
+      volume: Number((0.1 * (i + 1)).toFixed(2)),
+      openPrice: 1.085,
+      closePrice: 1.08,
+      sl: 1.09,
+      tp: 1.075,
+      profit: (i % 2 === 0 ? 1 : -1) * (20 + i * 5),
+      swap: 0,
+      commission: 0,
+      openTime: "2026-08-24 10:00:00",
+      closeTime: "2026-08-24 12:00:00",
+    }));
+
+    const msgSnapshot = formatAccountSnapshotMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
+      account,
+      [],
+      history
+    );
+    assert.ok(msgSnapshot.includes("LỊCH SỬ GẦN ĐÂY (5 lệnh)"));
+
+    const msgVi = formatAccountGrowthMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
+      account,
+      overview,
+      [],
+      history
+    );
+    assert.ok(msgVi.includes("LỊCH SỬ GẦN ĐÂY (5 lệnh)"));
+    assert.ok(msgVi.length <= 1024, `Caption length ${msgVi.length} exceeds 1024 characters!`);
+
+    const msgEn = formatAccountGrowthMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "en" },
+      account,
+      overview,
+      [],
+      history
+    );
+    assert.ok(msgEn.includes("RECENT HISTORY (5)"));
+    assert.ok(msgEn.length <= 1024, `Caption length ${msgEn.length} exceeds 1024 characters!`);
   });
 });

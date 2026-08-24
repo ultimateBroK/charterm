@@ -708,20 +708,31 @@ export function formatAccountSnapshotMessage(
   return lines.join("\n");
 }
 
-export function formatAccountGrowthMessage(
+/**
+ * Format combined Account Snapshot & Growth Curve Report message.
+ * Merges full snapshot info, metrics, open positions, recent history, and performance stats into one complete Telegram message.
+ */
+export function formatAccountSnapshotGrowthMessage(
   config: TelegramNotificationConfig,
   account: Mt5AccountSummary,
-  overview: TradingOverviewData
+  overview: TradingOverviewData,
+  positions: Mt5Position[] = [],
+  history: Mt5HistoryTrade[] = []
 ): string {
-  const isVi = config.language === "vi";
-  const now = config.useLocalTimezone
-    ? new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })
-    : new Date().toISOString().replace("T", " ").substring(0, 19) + " UTC";
+  const isVi = (config.language || "vi") === "vi";
+  const now = formatToLocalDateTime(account.lastUpdated, isVi);
+
+  const floatVal = account.floatingProfit ?? 0;
+  const floatSign = floatVal >= 0 ? "+" : "-";
+  const floatEmoji = floatVal >= 0 ? "🟩" : "🟥";
+
+  const marginLvl = account.marginLevel ?? 0;
+  const marginEmoji = marginLvl >= 1000 ? "🟢" : marginLvl >= 500 ? "🟡" : "🔴";
 
   const netPnl = overview.netPnL ?? 0;
-  const netPnlPercent = overview.netPnLChangePercent ?? 0;
   const pnlSign = netPnl >= 0 ? "+" : "-";
   const pnlEmoji = netPnl >= 0 ? "🟩" : "🟥";
+  const netPnlPercent = overview.netPnLChangePercent ?? 0;
 
   const winRate = overview.winRatePercent ?? 0;
   const wins = overview.winsCount ?? 0;
@@ -733,30 +744,200 @@ export function formatAccountGrowthMessage(
   const peakPnl = overview.cumulativePnl?.peak ?? 0;
   const troughPnl = overview.cumulativePnl?.trough ?? 0;
 
-  const lines: string[] = [];
-  lines.push(`<b>📈 ${escapeHtml(isVi ? "BÁO CÁO ĐƯỜNG TĂNG TRƯỞNG TÀI KHOẢN (GROWTH CHART)" : "ACCOUNT EQUITY & GROWTH REPORT")}</b>`);
-  lines.push(`🕒 <i>${escapeHtml(now)}</i>`);
-  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
+  const buildMessage = (maxPositions: number, maxHistory: number): string => {
+    const lines: string[] = [];
+    lines.push(
+      `<b>📈 ${escapeHtml(
+        isVi
+          ? "BÁO CÁO TOÀN DIỆN & TĂNG TRƯỞNG"
+          : "ACCOUNT SNAPSHOT & GROWTH REPORT"
+      )}</b>`
+    );
+    lines.push(
+      `🕒 <i>${escapeHtml(now)}</i> • <code>#${escapeHtml(
+        account.login
+      )}</code>${account.name ? ` (${escapeHtml(account.name)})` : ""}`
+    );
+    lines.push(
+      `🏢 ${escapeHtml(account.broker || "—")} / ${escapeHtml(
+        account.server || "—"
+      )}`
+    );
+    lines.push("");
 
-  lines.push(`🆔 <b>${isVi ? "Tài khoản" : "Account"}:</b> <code>#${escapeHtml(account.login)}</code>${account.name ? ` (${escapeHtml(account.name)})` : ""}`);
-  lines.push(`🏢 <b>Broker / Server:</b> <code>${escapeHtml(account.broker || "—")} / ${escapeHtml(account.server || "—")}</code>`);
-  lines.push("");
+    // === BALANCE & EQUITY ===
+    lines.push(
+      `<b>💰 ${escapeHtml(
+        isVi ? "SỐ DƯ & QUYỀN SỞ HỮU" : "BALANCE & EQUITY"
+      )}</b>`
+    );
+    lines.push(
+      `• <b>Balance:</b> <code>$${escapeHtml(
+        account.balance.toFixed(2)
+      )}</code> | <b>Equity:</b> <code>$${escapeHtml(
+        account.equity.toFixed(2)
+      )}</code>`
+    );
+    lines.push(
+      `• <b>Floating:</b> ${floatEmoji} <b>${floatSign}$${escapeHtml(
+        Math.abs(floatVal).toFixed(2)
+      )}</b> | <b>Free Margin:</b> <code>$${escapeHtml(
+        account.freeMargin.toFixed(2)
+      )}</code>`
+    );
+    lines.push(
+      `• <b>Margin:</b> ${marginEmoji} <b>${escapeHtml(
+        marginLvl.toFixed(1)
+      )}%</b> | <b>Net PnL:</b> ${pnlEmoji} <b>${pnlSign}$${escapeHtml(
+        Math.abs(netPnl).toFixed(2)
+      )} (${netPnlPercent >= 0 ? "+" : ""}${escapeHtml(
+        netPnlPercent.toFixed(2)
+      )}%)</b>`
+    );
+    lines.push("");
 
-  lines.push(`<b>💰 ${escapeHtml(isVi ? "THÔNG SỐ LỢI NHUẬN & QUYỀN SỞ HỮU" : "METRICS & EQUITY")}</b>`);
-  lines.push(`• <b>${isVi ? "Số dư" : "Balance"}:</b> <code>$${escapeHtml(account.balance.toFixed(2))} USD</code>`);
-  lines.push(`• <b>${isVi ? "Tài sản (Equity)" : "Equity"}:</b> <code>$${escapeHtml(account.equity.toFixed(2))} USD</code>`);
-  lines.push(`• <b>${isVi ? "Tổng Lợi Nhuận (Net PnL)" : "Net PnL"}:</b> ${pnlEmoji} <b>${pnlSign}$${escapeHtml(Math.abs(netPnl).toFixed(2))} USD (${netPnlPercent >= 0 ? "+" : ""}${escapeHtml(netPnlPercent.toFixed(2))}%)</b>`);
-  lines.push("");
+    // === PERFORMANCE METRICS ===
+    lines.push(
+      `<b>🎯 ${escapeHtml(
+        isVi ? "HIỆU SUẤT GIAO DỊCH" : "PERFORMANCE METRICS"
+      )}</b>`
+    );
+    lines.push(
+      `• <b>${isVi ? "Tỷ lệ thắng" : "Win Rate"}:</b> 🎯 <b>${escapeHtml(
+        winRate.toFixed(1)
+      )}%</b> (${wins}W/${losses}L/${be}BE) | <b>PF:</b> <b>${escapeHtml(
+        profitFactor.toFixed(2)
+      )}</b>`
+    );
+    lines.push(
+      `• <b>Peak:</b> 🚀 <code>+$${escapeHtml(
+        peakPnl.toFixed(2)
+      )}</code> | <b>Max DD:</b> 📉 <code>$${escapeHtml(
+        troughPnl.toFixed(2)
+      )}</code> | <b>${isVi ? "Tổng" : "Total"}:</b> <code>${totalTrades}</code>`
+    );
 
-  lines.push(`<b>🎯 ${escapeHtml(isVi ? "HIỆU SUẤT GIAO DỊCH" : "PERFORMANCE METRICS")}</b>`);
-  lines.push(`• <b>${isVi ? "Tỷ lệ thắng (Win Rate)" : "Win Rate"}:</b> 🎯 <b>${escapeHtml(winRate.toFixed(1))}%</b> (<code>${wins}W / ${losses}L / ${be}BE</code>)`);
-  lines.push(`• <b>Profit Factor:</b> ⚖️ <b>${escapeHtml(profitFactor.toFixed(2))}</b> | <b>${isVi ? "Tổng lệnh" : "Total Trades"}:</b> <code>${totalTrades}</code>`);
-  lines.push(`• <b>${isVi ? "Lợi nhuận đỉnh (Peak)" : "Peak PnL"}:</b> 🚀 <code>+$${escapeHtml(peakPnl.toFixed(2))} USD</code>`);
-  lines.push(`• <b>${isVi ? "Sụt giảm lớn nhất (Trough)" : "Max Drawdown/Trough"}:</b> 📉 <code>$${escapeHtml(troughPnl.toFixed(2))} USD</code>`);
-  lines.push("");
-  lines.push(`<i>${escapeHtml(isVi ? "Dữ liệu phân tích thực tế từ MT5 MCP Terminal." : "Real-time analytics powered by MT5 MCP Terminal.")}</i>`);
+    // === OPEN POSITIONS ===
+    lines.push("");
+    lines.push(
+      `<b>📂 ${escapeHtml(
+        isVi
+          ? `VỊ THẾ ĐANG MỞ (${positions.length})`
+          : `OPEN POSITIONS (${positions.length})`
+      )}</b>`
+    );
+    if (positions.length === 0) {
+      lines.push(
+        `<i>${escapeHtml(
+          isVi
+            ? "Không có vị thế nào đang mở."
+            : "No open positions currently active."
+        )}</i>`
+      );
+    } else {
+      if (maxPositions === 0) {
+        lines.push(
+          `<i>${escapeHtml(
+            isVi
+              ? `${positions.length} vị thế đang hoạt động.`
+              : `${positions.length} active positions.`
+          )}</i>`
+        );
+      } else {
+        const displayPos = positions.slice(0, maxPositions);
+        displayPos.forEach((p, idx) => {
+          const pEmoji = p.type === "BUY" ? "🟢" : "🔴";
+          const pnlV = p.profit ?? 0;
+          const pSign = pnlV >= 0 ? "+" : "-";
+          const pEmojiPnl = pnlV >= 0 ? "🟩" : "🟥";
+          const pnlStr = `${pSign}$${escapeHtml(Math.abs(pnlV).toFixed(2))}`;
+          const volStr = typeof p.volume === "number" ? Number(p.volume.toFixed(2)) : p.volume;
+          lines.push(
+            `${idx + 1}. ${pEmoji} <b>${escapeHtml(p.symbol)}</b> ${escapeHtml(
+              p.type
+            )} ${escapeHtml(volStr)}L | ${pEmojiPnl} <b>${pnlStr}</b>`
+          );
+        });
+        if (positions.length > maxPositions) {
+          lines.push(
+            `<i>+ ${positions.length - maxPositions} ${
+              isVi ? "vị thế khác..." : "more positions..."
+            }</i>`
+          );
+        }
+      }
+    }
 
-  return lines.join("\n");
+    // === RECENT HISTORY ===
+    const recentHistory = [...history].slice(-maxHistory).reverse();
+    if (recentHistory.length > 0) {
+      lines.push("");
+      lines.push(
+        `<b>📜 ${escapeHtml(
+          isVi
+            ? `LỊCH SỬ GẦN ĐÂY (${recentHistory.length} lệnh)`
+            : `RECENT HISTORY (${recentHistory.length})`
+        )}</b>`
+      );
+      recentHistory.forEach((h, idx) => {
+        const hEmoji = h.type === "BUY" ? "🟢" : "🔴";
+        const netP = (h.profit || 0) + (h.swap || 0) + (h.commission || 0);
+        const hSign = netP >= 0 ? "+" : "-";
+        const hEmojiPnl = netP >= 0 ? "🟩" : "🟥";
+        const pnlStr = `${hSign}$${escapeHtml(Math.abs(netP).toFixed(2))}`;
+        const volStr = typeof h.volume === "number" ? Number(h.volume.toFixed(2)) : h.volume;
+        lines.push(
+          `${idx + 1}. ${hEmoji} <b>${escapeHtml(h.symbol)}</b> ${escapeHtml(
+            h.type
+          )} ${escapeHtml(volStr)}L ➔ ${hEmojiPnl} ${pnlStr}`
+        );
+      });
+    }
+
+    lines.push("");
+    lines.push(
+      `<i>${escapeHtml(
+        isVi
+          ? "Phân tích MT5 MCP."
+          : "Real-time MT5 MCP."
+      )}</i>`
+    );
+
+    return lines.join("\n");
+  };
+
+  // Ensure message fits nicely under Telegram photo caption 1024-character limit
+  let maxP = Math.min(positions.length, 3);
+  let maxH = Math.min(history.length, 5);
+  let msg = buildMessage(maxP, maxH);
+
+  while (msg.length > 1024 && (maxP > 0 || maxH > 1)) {
+    if (maxP >= maxH && maxP > 0) {
+      maxP--;
+    } else if (maxH > 1) {
+      maxH--;
+    }
+    msg = buildMessage(maxP, maxH);
+  }
+
+  if (msg.length > 1024) {
+    msg = buildMessage(1, 1);
+  }
+  if (msg.length > 1024) {
+    msg = buildMessage(0, 0);
+  }
+  return msg;
+}
+
+export function formatAccountGrowthMessage(
+  config: TelegramNotificationConfig,
+  account: Mt5AccountSummary,
+  overview: TradingOverviewData,
+  positions: Mt5Position[] = [],
+  history: Mt5HistoryTrade[] = []
+): string {
+  // Directly delegate to the complete unified snapshot & growth report formatter
+  return formatAccountSnapshotGrowthMessage(config, account, overview, positions, history);
 }
 
 

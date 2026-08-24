@@ -98,10 +98,16 @@ export async function sendTelegramPhoto(
     return { success: false, error: "Bot token or Chat ID missing" };
   }
 
+  // Telegram photo caption maximum limit is 1024 characters
+  let safeCaption = caption;
+  if (safeCaption && safeCaption.length > 1024) {
+    safeCaption = safeCaption.slice(0, 1020) + "...";
+  }
+
   try {
     const bot = new Bot(botToken);
     const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
-      caption,
+      caption: safeCaption,
       parse_mode: "HTML",
     });
     return { success: true, messageId: res.message_id };
@@ -109,11 +115,16 @@ export async function sendTelegramPhoto(
     // Fallback: resend without HTML caption if parsing failed
     try {
       const bot = new Bot(botToken);
-      const plainCaption = caption
-        ? caption.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+      const plainCaption = safeCaption
+        ? safeCaption
+            .replace(/<[^>]*>/g, "")
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"')
         : undefined;
       const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
-        caption: plainCaption,
+        caption: plainCaption ? plainCaption.slice(0, 1024) : undefined,
       });
       return { success: true, messageId: res.message_id };
     } catch (fallbackErr: any) {
