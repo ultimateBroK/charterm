@@ -150,7 +150,7 @@ export function ZenPage() {
         )}
       >
         {/* React Bits WebGL Aurora Background — Confined around the top nav bar with soft gradient mask */}
-        <div className="absolute top-0 left-0 right-0 h-48 sm:h-56 pointer-events-none z-0 overflow-hidden opacity-80 dark:opacity-75 [mask-image:linear-gradient(to_bottom,white_30%,transparent_100%)]">
+        <div className="absolute top-0 left-0 right-0 h-48 sm:h-56 pointer-events-none z-0 overflow-hidden opacity-95 [mask-image:linear-gradient(to_bottom,white_35%,transparent_100%)]">
           <EmeraldAurora
             colorStops={themeStyle.colorStops}
             amplitude={1.0}
@@ -160,7 +160,7 @@ export function ZenPage() {
         </div>
 
         {/* Multi-Screen Adaptive Topbar Header */}
-        <header className="glass-surface border border-border/40 rounded-3xl p-1.5 sm:px-3.5 sm:py-2 flex flex-col md:flex-row items-center justify-between gap-1.5 sm:gap-2 backdrop-blur-2xl shrink-0 shadow-2xs transition-colors duration-300 z-20 overflow-hidden">
+        <header className="glass-surface border border-border/40 dark:border-white/10 rounded-3xl p-1.5 sm:px-3.5 sm:py-2 flex flex-col md:flex-row items-center justify-between gap-1.5 sm:gap-2 backdrop-blur-2xl shrink-0 transition-colors duration-300 z-20">
           
           {/* Row 1: Brand & Right Controls (on Mobile) / Integrated Left (on Desktop) */}
           <div className="flex items-center justify-between w-full md:w-auto gap-2 shrink-0">
