@@ -9,9 +9,10 @@ import { DualClock } from "@/components/desk/dual-clock";
 type ChatSpaceShellProps = {
   children: ReactNode;
   headerTrailing?: ReactNode;
+  headerActions?: ReactNode;
 };
 
-export function ChatSpaceShell({ children, headerTrailing }: ChatSpaceShellProps) {
+export function ChatSpaceShell({ children, headerTrailing, headerActions }: ChatSpaceShellProps) {
   return (
     <div className="relative h-dvh w-full overflow-hidden p-2 sm:p-2.5 gap-2 sm:gap-2.5 flex flex-col bg-background dark:bg-black text-foreground antialiased selection:bg-sky-500/30 font-sans transition-colors duration-300">
       {/* Ambient Background Glow Orbs */}
@@ -48,6 +49,8 @@ export function ChatSpaceShell({ children, headerTrailing }: ChatSpaceShellProps
             <div className="hidden lg:inline-flex items-center rounded-full border border-border/50 bg-card/60 px-3 py-1 shadow-2xs backdrop-blur-md">
               <DualClock variant="topbar" live />
             </div>
+
+            {headerActions}
 
             <ThemeToggle />
           </div>

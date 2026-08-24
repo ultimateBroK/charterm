@@ -293,6 +293,12 @@ export function TradingChart({
     return map;
   }, [candles]);
 
+  // Extra vertical room when oscillator panes are active (stable base height), or fit exactly when fitContainerHeight is true
+  const paneCount = panes.length;
+  const totalHeight = fitContainerHeight ? height : height + paneCount * 96;
+  const totalStretch = 3.2 + panes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
+  const mainPaneHeight = panes.length > 0 ? Math.round((totalHeight * 3.2) / totalStretch) : totalHeight;
+
   const updateMarkerOverlay = useCallback(() => {
     const chart = chartRef.current;
     const series = candleSeriesRef.current;
@@ -321,10 +327,13 @@ export function TradingChart({
       const y = series.priceToCoordinate(price);
       if (y == null) continue;
 
+      const markerY = Math.round(m.position === "aboveBar" ? y - 22 : y + 6);
+      if (markerY < 0 || markerY > mainPaneHeight) continue;
+
       list.push({
         id: `${m.time}-${i}`,
         x: Math.round(x),
-        y: Math.round(m.position === "aboveBar" ? y - 22 : y + 6),
+        y: markerY,
         text: m.text,
         position: m.position === "aboveBar" ? "aboveBar" : "belowBar",
       });
@@ -344,7 +353,7 @@ export function TradingChart({
       }
       return list;
     });
-  }, [markers, candleMap]);
+  }, [markers, candleMap, mainPaneHeight]);
 
   const updateBoxOverlay = useCallback(() => {
     const chart = chartRef.current;
@@ -374,8 +383,15 @@ export function TradingChart({
       const yBottom = series.priceToCoordinate(b.bottom);
       if (yTop == null || yBottom == null) continue;
 
-      const y = Math.min(yTop, yBottom);
-      const h = Math.max(Math.abs(yBottom - yTop), 4);
+      const rawMinY = Math.min(yTop, yBottom);
+      const rawMaxY = Math.max(yTop, yBottom);
+
+      // If the box is outside the main pane visible area, skip
+      if (rawMinY >= mainPaneHeight || rawMaxY <= 0) continue;
+
+      const y = Math.max(0, rawMinY);
+      const clampedBottom = Math.min(mainPaneHeight, rawMaxY);
+      const h = Math.max(clampedBottom - y, 2);
 
       let x: number | null = null;
       if (typeof b.startBarIndex === "number" && b.startBarIndex >= 0) {
@@ -433,11 +449,7 @@ export function TradingChart({
       }
       return list;
     });
-  }, [boxes, candles.length, extraRightBars]);
-
-  // Extra vertical room when oscillator panes are active (stable base height), or fit exactly when fitContainerHeight is true
-  const paneCount = panes.length;
-  const totalHeight = fitContainerHeight ? height : height + paneCount * 96;
+  }, [boxes, candles.length, extraRightBars, mainPaneHeight]);
 
   // Create chart once (recreate only if base height changes — not pane toggles)
   useEffect(() => {
@@ -1050,58 +1062,73 @@ export function TradingChart({
         style={{ height: totalHeight }}
         className="relative w-full overflow-hidden rounded-lg"
       >
-        <svg className="pointer-events-none absolute inset-0 z-10 size-full overflow-hidden">
-          {renderedBoxes.map((b) => (
-            <g key={b.id}>
-              <rect
-                x={b.x}
-                y={b.y}
-                width={b.width}
-                height={b.height}
-                fill={b.color}
-                stroke={b.borderColor || "transparent"}
-                strokeWidth={1}
-                rx={2}
-              />
-              {b.label && b.width > 30 ? (
-                <text
-                  x={Math.max(b.x + 6, 8)}
-                  y={b.y + Math.min(13, Math.max(10, b.height / 2 + 3))}
-                  fill={b.borderColor || "#f59e0b"}
-                  fontSize={9}
-                  fontWeight="bold"
-                  fontFamily="monospace"
-                  pointerEvents="none"
-                  className="select-none opacity-95"
-                >
-                  {b.label}
-                </text>
-              ) : null}
+        {/* Main chart overlays strictly clipped to the main candle pane to prevent bleeding into sub-panes */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden"
+          style={{ height: mainPaneHeight }}
+        >
+          <svg className="pointer-events-none absolute inset-0 size-full overflow-hidden">
+            <defs>
+              <clipPath id="main-candle-pane-clip">
+                <rect x="0" y="0" width="100%" height={mainPaneHeight} />
+              </clipPath>
+            </defs>
+            <g clipPath="url(#main-candle-pane-clip)">
+              {renderedBoxes.map((b) => (
+                <g key={b.id}>
+                  <rect
+                    x={b.x}
+                    y={b.y}
+                    width={b.width}
+                    height={b.height}
+                    fill={b.color}
+                    stroke={b.borderColor || "transparent"}
+                    strokeWidth={1}
+                    rx={2}
+                  />
+                  {b.label && b.width > 30 && b.y + 12 <= mainPaneHeight ? (
+                    <text
+                      x={Math.max(b.x + 6, 8)}
+                      y={b.y + Math.min(13, Math.max(10, b.height / 2 + 3))}
+                      fill={b.borderColor || "#f59e0b"}
+                      fontSize={9}
+                      fontWeight="bold"
+                      fontFamily="monospace"
+                      pointerEvents="none"
+                      className="select-none opacity-95"
+                    >
+                      {b.label}
+                    </text>
+                  ) : null}
+                </g>
+              ))}
             </g>
+          </svg>
+          {renderedMarkers.map((m) => (
+            <div
+              key={m.id}
+              style={{ left: `${m.x}px`, top: `${m.y}px` }}
+              className={cn(
+                "pointer-events-none absolute -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[9px] font-bold tracking-tight shadow-md backdrop-blur-xs transition-transform duration-75 z-20",
+                m.position === "belowBar"
+                  ? "border border-emerald-500/40 bg-emerald-950/90 text-emerald-300 shadow-emerald-950/50"
+                  : "border border-red-500/40 bg-red-950/90 text-red-300 shadow-red-950/50",
+              )}
+            >
+              {m.position === "belowBar" ? "▲ " : "▼ "}
+              {m.text}
+            </div>
           ))}
-        </svg>
-        {renderedMarkers.map((m) => (
-          <div
-            key={m.id}
-            style={{ left: `${m.x}px`, top: `${m.y}px` }}
-            className={cn(
-              "pointer-events-none absolute -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[9px] font-bold tracking-tight shadow-md backdrop-blur-xs transition-transform duration-75 z-20",
-              m.position === "belowBar"
-                ? "border border-emerald-500/40 bg-emerald-950/90 text-emerald-300 shadow-emerald-950/50"
-                : "border border-red-500/40 bg-red-950/90 text-red-300 shadow-red-950/50",
-            )}
-          >
-            {m.position === "belowBar" ? "▲ " : "▼ "}
-            {m.text}
-          </div>
-        ))}
+        </div>
       </div>
 
       {(() => {
         const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));
         const pivotSegs = lines.filter((l) => l.key.startsWith("pp-")).length;
         const bbOn = lines.some((l) => l.key.startsWith("bb-"));
-        const paneLabels = panes.map((p) => p.label ?? p.id.toUpperCase());
+        const paneLabels = Array.from(
+          new Set(panes.map((p) => p.label ?? p.id.toUpperCase())),
+        );
         if (
           legendLines.length === 0 &&
           pivotSegs === 0 &&

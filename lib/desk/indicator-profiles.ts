@@ -1,70 +1,52 @@
 /**
- * Built-in indicator presets for /analyze (localStorage visibility only).
- * Presets: Clean / Trend / SMC / Full (all tools).
+ * Lean SMC Indicator presets for /analyze (localStorage visibility only).
+ * Core Focus: SMC (BOS/CHoCH, FVG, OB, Liquidity, Range) + Context (ATR, S/R, Pivot, Trend EMA).
+ * Removed lagging/cluttered indicators: MACD, Bollinger Bands, ADX, multi-EMA noise.
  */
 
 export type IndicatorKey =
-  | "ema21"
-  | "ema34"
-  | "ema89"
-  | "bb"
-  | "rsi"
-  | "macd"
-  | "adx"
-  | "atr"
-  | "pivot"
-  | "sr"
   | "pa"
   | "fvg"
   | "ob"
   | "liq"
-  | "range";
+  | "range"
+  | "atr"
+  | "sr"
+  | "pivot"
+  | "ema21";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
 export type IndicatorPresetId =
-  | "clean"
-  | "trend"
-  | "wave"
-  | "levels"
   | "smc"
+  | "clean"
+  | "levels"
+  | "trend"
   | "full";
 
 export const INDICATOR_KEYS: IndicatorKey[] = [
-  "ema21",
-  "ema34",
-  "ema89",
-  "bb",
-  "rsi",
-  "macd",
-  "adx",
-  "atr",
-  "pivot",
-  "sr",
   "pa",
   "fvg",
   "ob",
   "liq",
   "range",
+  "atr",
+  "sr",
+  "pivot",
+  "ema21",
 ];
 
-/** SMC Focus: FVG + OB + Liquidity + Dealing Range + Price Action */
+/** Lean SMC Default: Core SMC structure (pure naked chart focus) */
 export const DEFAULT_INDICATORS: IndicatorVisibility = {
-  ema21: false,
-  ema34: false,
-  ema89: false,
-  bb: false,
-  rsi: false,
-  macd: false,
-  adx: false,
-  atr: false,
-  pivot: false,
-  sr: false,
   pa: true,
   fvg: true,
   ob: true,
   liq: true,
   range: true,
+  atr: false,
+  sr: false,
+  pivot: false,
+  ema21: false,
 };
 
 function allOn(): IndicatorVisibility {
@@ -80,43 +62,29 @@ function allOff(): IndicatorVisibility {
 }
 
 export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
-  clean: allOff(),
-  /** Trend: EMA 21 + S/R + Price Action */
-  trend: {
-    ...allOff(),
-    ema21: true,
-    sr: true,
-    pa: true,
-  },
-  /** Profile 1: EMA 34, 89 + MACD */
-  wave: {
-    ...allOff(),
-    ema34: true,
-    ema89: true,
-    macd: true,
-  },
-  /** Profile 2: Levels (Fib Pivot + S/R) + EMA 21 */
-  levels: {
-    ...allOff(),
-    ema21: true,
-    pivot: true,
-    sr: true,
-  },
-  /** SMC: FVG, Order Blocks, Liquidity Pools, Dealing Range */
+  /** Pure Lean SMC: Price Action, FVG, Order Blocks, Liquidity, Dealing Range */
   smc: {
-    ...allOff(),
-    pa: true,
-    fvg: true,
-    ob: true,
-    liq: true,
-    range: true,
+    ...DEFAULT_INDICATORS,
   },
-  /** Everything available: EMA stack, BB, oscillators, levels, SMC */
+  /** Clean: Pure naked candlesticks */
+  clean: allOff(),
+  /** Levels: Core SMC + Key Support/Resistance & Fibonacci Pivots */
+  levels: {
+    ...DEFAULT_INDICATORS,
+    sr: true,
+    pivot: true,
+  },
+  /** Trend: Core SMC + Higher Timeframe Trend EMA */
+  trend: {
+    ...DEFAULT_INDICATORS,
+    ema21: true,
+  },
+  /** Full: All SMC & Context tools active (including ATR sub-pane) */
   full: allOn(),
 };
 
 /** Bump when IndicatorKey set changes so old prefs don't silently drop keys */
-export const IND_PREF_KEY = "desk:analyze:indicators:v10";
+export const IND_PREF_KEY = "desk:analyze:indicators:v12";
 
 export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
   const base = { ...DEFAULT_INDICATORS };
@@ -132,11 +100,10 @@ export function detectPreset(
   value: IndicatorVisibility,
 ): IndicatorPresetId | "custom" {
   for (const id of [
-    "clean",
-    "trend",
-    "wave",
-    "levels",
     "smc",
+    "clean",
+    "levels",
+    "trend",
     "full",
   ] as const) {
     const p = PRESETS[id];

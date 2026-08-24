@@ -483,17 +483,12 @@ export async function dispatchSignalForSymbol(
       htmlMsg += `• <b>${isVi ? "Vùng Cấu Trúc SMC" : "SMC Structure Zone"}:</b> ${smcNote}\n`;
     }
 
-    const emaText = isVi
-      ? (ema.alignment === "bullish_stack" ? "Xếp chồng EMA Tăng" : ema.alignment === "bearish_stack" ? "Xếp chồng EMA Giảm" : "Đan xen")
-      : (ema.alignment === "bullish_stack" ? "Bullish EMA Stack" : ema.alignment === "bearish_stack" ? "Bearish EMA Stack" : "Mixed");
-
-    htmlMsg += `• <b>EMA Stack:</b> ${emaText}\n`;
-    htmlMsg += `• <b>RSI / MACD:</b> RSI=${stTrend.momentum.rsiFast.toFixed(1)} (${stTrend.momentum.rsiSlope}), MACD=${stTrend.momentum.macdCross}\n`;
+    htmlMsg += `• <b>${isVi ? "Biến Động ATR (SL Buffer)" : "ATR Volatility Buffer"}:</b> <code>${fmtP(atrVal)}</code>\n`;
     if (pa && pa.patterns.length > 0) {
       const paText = pa.patterns.map((p) => (isVi ? p.nameVi || p.name : p.name)).join(", ");
       htmlMsg += `• <b>Price Action:</b> ${paText}\n`;
     }
-    htmlMsg += `• <b>${isVi ? "Xu hướng ngắn hạn" : "Short-term Trend"}:</b> ${summaryText}\n\n`;
+    htmlMsg += `• <b>${isVi ? "Cấu trúc & Dòng tiền" : "SMC Order Flow"}:</b> ${summaryText}\n\n`;
 
     htmlMsg += `⚠️ <i>${isVi ? "Tín hiệu phục vụ tham khảo giao dịch. Hãy tuân thủ quản lý vốn 1-2% tài khoản." : "Educational signal only. Maintain 1-2% risk management."}</i>`;
 

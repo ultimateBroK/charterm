@@ -38,7 +38,7 @@ export function formatLivePriceSnapshot(d: LivePriceSnapshotData): string {
     `- Biến độ nến M15 gần nhất: Open=${d.open.toFixed(d.decimals)}, High=${d.high.toFixed(d.decimals)}, Low=${d.low.toFixed(d.decimals)}, Close=${d.lastClose.toFixed(d.decimals)}\n` +
     `- Cực trị trong chuỗi nến gần nhất: High cao nhất=${d.highestHigh.toFixed(d.decimals)}, Low thấp nhất=${d.lowestLow.toFixed(d.decimals)}\n` +
     `- Đánh giá xu hướng ngắn hạn M15: ${d.shortTermVi}\n` +
-    `- Động lượng M15: RSI=${d.rsi.toFixed(1)} (${d.rsiSlope}), MACD=${d.macdCross}, EMA Stack=${d.emaAlignment}\n` +
+    `- Động lượng M15 (Tham chiếu): RSI=${d.rsi.toFixed(1)} (${d.rsiSlope})\n` +
     `- Mô hình & Cấu trúc Price Action: ${d.priceActionVi}\n` +
     `- HƯỚNG DẪN AI: Khi đánh giá kế hoạch giao dịch (Buy/Sell, Entry, TP, SL) cho ${d.symbol}, BẮT BUỘC kết hợp Đánh giá xu hướng ngắn hạn M15 ở trên và so sánh các mốc giá với Giá hiện tại (${d.lastClose.toFixed(d.decimals)}). Nếu giá đã chạy qua vùng Entry hoặc chạm TP/SL trong chuỗi nến gần nhất, phải thông báo rõ kế hoạch đã đóng/qua điểm vào, KHÔNG được tư vấn chờ giá về điểm cũ nếu cấu trúc đã bị phá vỡ.`
   );

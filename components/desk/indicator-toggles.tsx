@@ -29,38 +29,22 @@ const GROUPS: Array<{
   items: Array<{ key: IndicatorKey; label: string; color: string }>;
 }> = [
   {
-    label: "EMA",
-    items: [
-      { key: "ema21", label: "21", color: "#38bdf8" },
-      { key: "ema34", label: "34", color: "#a78bfa" },
-      { key: "ema89", label: "89", color: "#fbbf24" },
-      { key: "bb", label: "BB", color: "#94a3b8" },
-    ],
-  },
-  {
-    label: "Osc",
-    items: [
-      { key: "rsi", label: "RSI", color: "#f472b6" },
-      { key: "macd", label: "MACD", color: "#38bdf8" },
-      { key: "adx", label: "ADX", color: "#fbbf24" },
-      { key: "atr", label: "ATR", color: "#a78bfa" },
-    ],
-  },
-  {
-    label: "Levels",
-    items: [
-      { key: "pivot", label: "Fib", color: "#fb8c00" },
-      { key: "sr", label: "S/R", color: "#34d399" },
-      { key: "pa", label: "Price Action", color: "#38bdf8" },
-    ],
-  },
-  {
     label: "SMC",
     items: [
-      { key: "range", label: "Range", color: "#c4b5fd" },
+      { key: "pa", label: "Price Action", color: "#38bdf8" },
       { key: "fvg", label: "FVG", color: "#818cf8" },
       { key: "ob", label: "OB", color: "#f472b6" },
-      { key: "liq", label: "Liq", color: "#fb7185" },
+      { key: "liq", label: "Liquidity", color: "#fb7185" },
+      { key: "range", label: "Range", color: "#c4b5fd" },
+    ],
+  },
+  {
+    label: "Context",
+    items: [
+      { key: "atr", label: "ATR (SL/Vol)", color: "#a78bfa" },
+      { key: "sr", label: "S/R", color: "#34d399" },
+      { key: "pivot", label: "Fib Pivot", color: "#fb8c00" },
+      { key: "ema21", label: "Trend EMA", color: "#38bdf8" },
     ],
   },
 ];
@@ -97,10 +81,8 @@ export function IndicatorToggles({
   const preset = detectPreset(value);
 
   const groupLabels: Record<string, string | undefined> = {
-    EMA: labels?.ema,
-    Osc: labels?.osc,
-    Levels: labels?.levels,
-    SMC: labels?.smc,
+    SMC: labels?.smc ?? "SMC Core",
+    Context: labels?.levels ?? "Context & Levels",
   };
 
   const toggle = (key: IndicatorKey) => {
@@ -112,11 +94,10 @@ export function IndicatorToggles({
   };
 
   const presets: Array<{ id: IndicatorPresetId; label: string }> = [
+    { id: "smc", label: labels?.smcPreset ?? "SMC (Lean)" },
     { id: "clean", label: labels?.clean ?? "Clean" },
-    { id: "trend", label: labels?.trend ?? "Trend" },
-    { id: "wave", label: labels?.wave ?? "Wave & MACD" },
     { id: "levels", label: labels?.levelsPreset ?? "Levels" },
-    { id: "smc", label: labels?.smcPreset ?? "SMC" },
+    { id: "trend", label: labels?.trend ?? "Trend" },
     { id: "full", label: labels?.full ?? "Full" },
   ];
 
