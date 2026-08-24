@@ -38,8 +38,14 @@ export type SignalDispatchResult = {
   error?: string;
 };
 
-// In-memory cache to prevent duplicate alerts for the exact same symbol & stance within 15 minutes
-const DISPATCH_CACHE = new Map<string, { stance: string; score: number; dispatchedAt: number }>();
+// Global in-memory cache to prevent duplicate alerts for the exact same symbol & stance within 15 minutes (survives HMR reloads)
+declare global {
+  var __signal_dispatch_cache: Map<string, { stance: string; score: number; dispatchedAt: number }> | undefined;
+}
+if (!globalThis.__signal_dispatch_cache) {
+  globalThis.__signal_dispatch_cache = new Map<string, { stance: string; score: number; dispatchedAt: number }>();
+}
+const DISPATCH_CACHE = globalThis.__signal_dispatch_cache;
 const DUP_DISPATCH_TTL_MS = 15 * 60 * 1000;
 
 /** Calendar events for the news blackout check (fetchEconomicCalendar has its

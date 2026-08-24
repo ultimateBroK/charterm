@@ -77,12 +77,21 @@ declare global {
         currentHistory: Mt5HistoryTrade[];
         lastMarginWarningSentTime: number;
         hasInitializedSync: boolean;
+        hasInitializedTelegramSync: boolean;
         ticketMessageIdMap: Map<number, Map<string, number>>; // ticket -> Map<chatId, messageId>
         notifiedOpeningTickets: Set<number>;
         notifiedClosedTickets: Set<number>;
         chartSentTickets: Set<number>; // tickets whose position chart photo was already pushed
       }
     | undefined;
+}
+
+const persistedTicketMap = loadPersistedTicketMessageMap();
+const initialNotifiedTickets = new Set<number>();
+const initialChartSentTickets = new Set<number>();
+for (const ticket of persistedTicketMap.keys()) {
+  initialNotifiedTickets.add(ticket);
+  initialChartSentTickets.add(ticket);
 }
 
 if (!globalThis.__mt5_service_state) {
@@ -92,11 +101,18 @@ if (!globalThis.__mt5_service_state) {
     currentHistory: [],
     lastMarginWarningSentTime: 0,
     hasInitializedSync: false,
-    ticketMessageIdMap: loadPersistedTicketMessageMap(),
-    notifiedOpeningTickets: new Set<number>(),
+    hasInitializedTelegramSync: false,
+    ticketMessageIdMap: persistedTicketMap,
+    notifiedOpeningTickets: initialNotifiedTickets,
     notifiedClosedTickets: new Set<number>(),
-    chartSentTickets: new Set<number>(),
+    chartSentTickets: initialChartSentTickets,
   };
+} else {
+  // If state already exists in globalThis (e.g. after HMR/cache reload), ensure any newly loaded persisted tickets are retained
+  for (const ticket of persistedTicketMap.keys()) {
+    globalThis.__mt5_service_state.notifiedOpeningTickets.add(ticket);
+    globalThis.__mt5_service_state.chartSentTickets.add(ticket);
+  }
 }
 
 // Convenient shorthand alias — always points to the globalThis singleton
@@ -302,9 +318,25 @@ export async function processMt5WebhookPayload(
   let marginCallNotified = false;
 
   const targetChatIds = telegramConfig ? getTelegramChatIds(telegramConfig) : [];
+  const isTelegramActive = Boolean(
+    telegramConfig &&
+    telegramConfig.enabled &&
+    telegramConfig.botToken &&
+    targetChatIds.length > 0
+  );
 
-  if (!telegramConfig || !telegramConfig.enabled || !telegramConfig.botToken || targetChatIds.length === 0) {
+  if (!isTelegramActive) {
     svcState.hasInitializedSync = true;
+    // Seed pre-existing positions and history into notified sets so they are not spammed when Telegram is later activated
+    svcState.currentPositions.forEach((p) => {
+      svcState.notifiedOpeningTickets.add(p.ticket);
+      svcState.chartSentTickets.add(p.ticket);
+    });
+    if (svcState.currentHistory.length > 0) {
+      svcState.currentHistory.forEach((h) => {
+        svcState.notifiedClosedTickets.add(h.ticket);
+      });
+    }
     return {
       success: true,
       openedTradesNotified: 0,
@@ -314,16 +346,22 @@ export async function processMt5WebhookPayload(
     };
   }
 
-  const { botToken } = telegramConfig;
+  const { botToken } = telegramConfig!;
 
-  // If this is the initial server sync, set baseline state without alerting pre-existing positions
-  if (!svcState.hasInitializedSync) {
+  // If this is the initial Telegram sync, set baseline state without alerting pre-existing positions or old history
+  if (!svcState.hasInitializedTelegramSync || !svcState.hasInitializedSync) {
+    svcState.hasInitializedTelegramSync = true;
     svcState.hasInitializedSync = true;
     svcState.currentPositions.forEach((p) => {
-      // Seed pre-existing positions as notified so we don't spam on startup
+      // Seed pre-existing positions as notified so we don't spam on startup or after cache reset
       svcState.notifiedOpeningTickets.add(p.ticket);
       svcState.chartSentTickets.add(p.ticket);
     });
+    if (svcState.currentHistory.length > 0) {
+      svcState.currentHistory.forEach((h) => {
+        svcState.notifiedClosedTickets.add(h.ticket);
+      });
+    }
     return {
       success: true,
       openedTradesNotified: 0,

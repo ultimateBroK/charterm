@@ -17,6 +17,7 @@ describe("MT5 Service State & Webhook Processor", () => {
       globalThis.__mt5_service_state.currentPositions = [];
       globalThis.__mt5_service_state.currentHistory = [];
       globalThis.__mt5_service_state.hasInitializedSync = false;
+      globalThis.__mt5_service_state.hasInitializedTelegramSync = false;
       globalThis.__mt5_service_state.notifiedOpeningTickets.clear();
       globalThis.__mt5_service_state.notifiedClosedTickets.clear();
     }
@@ -101,5 +102,61 @@ describe("MT5 Service State & Webhook Processor", () => {
     const activeHistory = getMt5History();
     assert.equal(activeHistory.length, 1);
     assert.equal(activeHistory[0].ticket, 88801);
+  });
+
+  it("does not send false notifications for pre-existing positions when Telegram is activated after unconfigured sync", async () => {
+    const payload: Mt5WebhookPayload = {
+      account: {
+        login: 12345678,
+        name: "Real Trading Account",
+        server: "MetaQuotes-Demo",
+        currency: "USD",
+        leverage: 100,
+        balance: 10000.0,
+        equity: 10000.0,
+        margin: 0,
+        freeMargin: 10000.0,
+        marginLevel: 0,
+        openPositionsCount: 1,
+        floatingProfit: 50.0,
+        isLiveConnected: true,
+      },
+      positions: [
+        {
+          ticket: 77701,
+          symbol: "XAUUSD.x",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 2400.0,
+          currentPrice: 2405.0,
+          sl: 2390.0,
+          tp: 2420.0,
+          profit: 50.0,
+          swap: 0,
+          openTime: new Date().toISOString(),
+        },
+      ],
+      history: [],
+    };
+
+    // 1. Initial unconfigured sync (server startup without telegramConfig)
+    const res1 = await processMt5WebhookPayload(payload, undefined);
+    assert.equal(res1.openedTradesNotified, 0);
+
+    // 2. Client passes telegramConfig for the first time
+    const fakeTgConfig = {
+      enabled: true,
+      botToken: "mock-token",
+      chatIds: ["-100123456789"],
+      notifyTradeOpening: true,
+      notifyTradeClosing: true,
+    } as any;
+
+    const res2 = await processMt5WebhookPayload(payload, fakeTgConfig);
+    // Pre-existing position 77701 must NOT trigger a push notification!
+    assert.equal(res2.openedTradesNotified, 0);
+
+    // Verify ticket 77701 is marked as notified
+    assert.ok(globalThis.__mt5_service_state?.notifiedOpeningTickets.has(77701));
   });
 });
