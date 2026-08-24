@@ -107,8 +107,8 @@ export function computeSmcTradePlan(
       entryMin = lastPrice - atr * 0.2;
       entryMax = lastPrice;
       slPrice = lastPrice - atr * 0.8;
-      smcNoteVi = "Hỗ trợ nến & Động lượng RSI/EMA ngắn";
-      smcNoteEn = "Candle Support & Short-term RSI/EMA Momentum";
+      smcNoteVi = "Vùng Equilibrium & Cấu trúc nến hỗ trợ SMC";
+      smcNoteEn = "Equilibrium Zone & SMC Support Structure";
     }
 
     const maxAllowedSlDist = atr * 1.0;
@@ -163,8 +163,8 @@ export function computeSmcTradePlan(
       entryMin = lastPrice;
       entryMax = lastPrice + atr * 0.2;
       slPrice = lastPrice + atr * 0.8;
-      smcNoteVi = "Kháng cự nến & Động lượng RSI/EMA ngắn";
-      smcNoteEn = "Candle Resistance & Short-term RSI/EMA Momentum";
+      smcNoteVi = "Vùng Equilibrium & Cấu trúc nến kháng cự SMC";
+      smcNoteEn = "Equilibrium Zone & SMC Resistance Structure";
     }
 
     const maxAllowedSlDist = atr * 1.0;

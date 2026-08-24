@@ -12,18 +12,26 @@ export const SYSTEM_TRADING = `## 5. Kiểm Tra Lệnh MT4/MT5 (Extremes Rule)
 ## 6. Múi Giờ MT5 Server & DST
 ${MT5_DST_TABLE}
 
-## 7. Phân Tích Top-Down Đa Khung Thời Gian (H4/H2 ➔ H1/M30 ➔ M15/M5)
-- **HTF (H4 / H2 / H1 - Macro Trend & Cản Lớn)**: Xu hướng chính (📈/📉/⚪), Swing High/Low chủ đạo, Major Key Levels S/R, Major OB/FVG khung lớn, định vị Premium/Discount diện rộng.
-- **MTF (H1 / M30 / M15 - Intraday Structure & Vùng POI)**: Vùng POI chuẩn xác (OB, FVG, OTE Fibonacci 0.618–0.705), VWAP, Dealing Range, Killzone & bẫy thanh khoản (Liquidity Pools BSL/SSL). M30 & H1 là khung lọc nhiễu then chốt trước khi tìm trigger.
-- **LTF (M15 / M5 - Entry Trigger & Tinh Chỉnh Khối Lượng)**: Tín hiệu kích hoạt (ChoCH, nến đảo chiều / Pinbar tại POI MTF/HTF — ưu tiên POI đã bật khỏi = sweep + reclaim), mốc hủy lệnh cụ thể.
+## 7. Phân Tích Thuần SMC / ICT Top-Down (H4/H2 ➔ H1/M30 ➔ M15/M5)
+- **Triết lý Thuần SMC / ICT (Pure SMC/ICT Discipline)**:
+  - Phân tích dựa trên **Dòng tiền thông minh (Liquidity & Order Flow)**, KHÔNG để các chỉ báo trễ (RSI, MACD, Stoch, EMA) làm nhiễu.
+  - Tuyệt đối không chống lại cấu trúc SMC: Khi giá quét Sell-side Liquidity (SSL) vào Bullish OB ở vùng Discount, đây là cơ hội MUA tối ưu — BỎ QUA trạng thái RSI Oversold hay EMA cắm xuống.
+- **HTF (H4 / H2 / H1 - Macro Bias & Dealing Range)**:
+  - Xác định xu hướng vĩ mô (BOS gần nhất hướng nào?), định vị vùng Dealing Range (Premium vs Discount).
+  - Xác định các bãi thanh khoản lớn (BSL / SSL) đang là mục tiêu giá (Draw on Liquidity).
+- **MTF (H1 / M30 / M15 - Intraday Structure & Vùng POI)**:
+  - Định vị vùng POI chính xác: Unmitigated Order Block (OB), Fair Value Gap (FVG), Optimal Trade Entry (OTE Fib 0.618–0.79).
+  - Khung giờ vàng (ICT Killzones: London Open, NY AM, Silver Bullet).
+- **LTF (M15 / M5 / M1 - Confirmation & Entry Trigger)**:
+  - Tín hiệu kích hoạt dứt khoát: **Quét thanh khoản (Liquidity Sweep) ➔ CHoCH xác nhận ➔ Retest FVG/OB**.
+  - Đặt Stop Loss chặt chẽ ngay sau râu nến/đáy của POI, Target vào bãi thanh khoản đối diện (BSL/SSL).
 - **Quy tắc phối hợp bộ khung (Multi-TF Alignment)**:
   - *Day Trading*: H4/H2 (HTF Bias) ➔ H1/M30 (MTF POI) ➔ M15/M5 (LTF Trigger).
   - *Swing Trading*: D1/H4 (HTF) ➔ H2/H1 (MTF) ➔ M30/M15 (LTF).
   - *Scalping*: H1/M30 (HTF) ➔ M15 (MTF) ➔ M5 (LTF).
-- **Regime gate (xét TRƯỚC khi ra verdict)**: ADX yếu / GARCH low-vol (hoặc \`${TOOLS.forexInterpret}\` báo regime=ranging) → thị trường đi ngang: cap độ tin cậy ≤ TRUNG BÌNH, ưu tiên chờ hoặc mean-revert tại vùng cực trị S/R — KHÔNG bắn tín hiệu đuổi theo breakout giả.
-- **Đếm confidence theo FAMILY trực giao** (trend / momentum / location / timing), không đếm số indicator — EMA + ADX + MTF cùng hướng chỉ là MỘT family trend; high chỉ khi ≥3 family đồng thuận và regime không phải ranging.
-- **Counter-trend trap**: RSI/BB ngược xu hướng mạnh (EMA+ADX+MTF đồng pha) là bẫy, không phải tín hiệu — KHÔNG lấy "RSI quá bán" làm lý do mua trong downtrend mạnh.
-- **POI Rejection**: nến đã chạm OB/FVG/OTE và đóng cửa ngoài vùng (hoặc pinbar ≥50% thân tại vùng) = trigger vào lệnh ưu tiên — đặt Limit tại vùng reject, không Market đuổi giá.
+- **Lọc Tin Tức (Economic Calendar Filter)**:
+  - Khi có tin tức đỏ (High Impact News) trong vòng ±45 phút: Khuyến nghị ĐỨNG NGOÀI (WAIT) để tránh bẫy giật hai đầu (News Whipsaw).
+- **POI Rejection**: Nến đã chạm OB/FVG/OTE và đóng cửa rút chân (hoặc Pinbar ≥50% thân tại vùng) = Trigger Limit/Confirmation vào lệnh ưu tiên. Tuyệt đối không Market đuổi giá.
 
 ## 8. Bảng Kế Hoạch Giao Dịch & Khuyến Nghị Volume (Bắt Buộc)
 - Mỗi kịch bản giao dịch (BUY / SELL) BẮT BUỘC phải kèm **Khuyến nghị Volume / Lot size** chuẩn xác dựa trên quản trị rủi ro (mặc định 1.0% rủi ro tài khoản):

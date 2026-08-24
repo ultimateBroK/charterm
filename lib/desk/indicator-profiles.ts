@@ -48,9 +48,9 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "range",
 ];
 
-/** Trend: EMA 21 + S/R + Price Action patterns */
+/** SMC Focus: FVG + OB + Liquidity + Dealing Range + Price Action */
 export const DEFAULT_INDICATORS: IndicatorVisibility = {
-  ema21: true,
+  ema21: false,
   ema34: false,
   ema89: false,
   bb: false,
@@ -59,12 +59,12 @@ export const DEFAULT_INDICATORS: IndicatorVisibility = {
   adx: false,
   atr: false,
   pivot: false,
-  sr: true,
+  sr: false,
   pa: true,
-  fvg: false,
-  ob: false,
-  liq: false,
-  range: false,
+  fvg: true,
+  ob: true,
+  liq: true,
+  range: true,
 };
 
 function allOn(): IndicatorVisibility {
@@ -102,8 +102,10 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     pivot: true,
     sr: true,
   },
+  /** SMC: FVG, Order Blocks, Liquidity Pools, Dealing Range */
   smc: {
     ...allOff(),
+    pa: true,
     fvg: true,
     ob: true,
     liq: true,
@@ -114,7 +116,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
 };
 
 /** Bump when IndicatorKey set changes so old prefs don't silently drop keys */
-export const IND_PREF_KEY = "desk:analyze:indicators:v9";
+export const IND_PREF_KEY = "desk:analyze:indicators:v10";
 
 export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
   const base = { ...DEFAULT_INDICATORS };
