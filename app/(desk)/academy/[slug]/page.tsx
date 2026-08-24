@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AcademyChapterPage } from "@/components/desk/academy/academy-chapter-page";
+import { AcademySpaceShell } from "@/components/academy/academy-space-shell";
 import { ACADEMY_CHAPTERS, getAdjacentChapters, getChapter } from "@/lib/academy";
 import { ACADEMY_INDICATORS } from "@/lib/academy/indicators";
 
@@ -20,7 +21,7 @@ export async function generateMetadata({
   const chapter = getChapter(slug);
   if (!chapter) return { title: "Học viện | Trader Desk" };
   return {
-    title: `Học viện — ${chapter.title.vi} | Trader Desk`,
+    title: `Academy Space — ${chapter.title.vi} | Trader Desk`,
     description: chapter.tagline.vi || chapter.tagline.en,
   };
 }
@@ -39,11 +40,13 @@ export default async function Page({
     c ? { slug: c.slug, icon: c.icon, title: c.title } : null;
 
   return (
-    <AcademyChapterPage
-      chapter={chapter}
-      indicators={ACADEMY_INDICATORS}
-      prev={adjacent(prev)}
-      next={adjacent(next)}
-    />
+    <AcademySpaceShell>
+      <AcademyChapterPage
+        chapter={chapter}
+        indicators={ACADEMY_INDICATORS}
+        prev={adjacent(prev)}
+        next={adjacent(next)}
+      />
+    </AcademySpaceShell>
   );
 }
