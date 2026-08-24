@@ -218,16 +218,16 @@
   --glow-primary: oklch(0.65 0.14 168 / 0.16);
   --glow-secondary: oklch(0.55 0.08 220 / 0.08);
 
-  --glass-bg: oklch(0 0 0 / 0.85);
-  --glass-bg-elevated: oklch(0.04 0 0 / 0.92);
-  --glass-bg-inset: oklch(0.02 0 0 / 0.80);
-  --glass-bg-nav: oklch(0 0 0 / 0.88);
+  --glass-bg: oklch(0 0 0 / 0.65);
+  --glass-bg-elevated: oklch(0.04 0 0 / 0.85);
+  --glass-bg-inset: oklch(0.02 0 0 / 0.60);
+  --glass-bg-nav: oklch(0 0 0 / 0.65);
   --glass-border: oklch(1 0 0 / 0.10);
   --glass-border-accent: oklch(0.78 0.13 168 / 0.22);
-  --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.20), inset 0 0 24px oklch(1 0 0 / 0.015);
+  --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.15), inset 0 0 24px oklch(1 0 0 / 0.01);
   --glass-blur: 16px;
   --glass-blur-strong: 24px;
-  --glass-shadow: 0 14px 44px -4px rgba(0, 0, 0, 0.95), 0 2px 6px rgba(0, 0, 0, 0.6);
+  --glass-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.2);
   --glass-saturate: 1.6;
   --destructive-foreground: var(--color-red-600);
   --success: var(--color-emerald-500);
