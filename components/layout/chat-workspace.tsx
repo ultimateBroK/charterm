@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
 import { labToolkit } from "@/toolkit";
 
 import { ChatWelcome } from "./chat-welcome";
-import { DashboardShell } from "./dashboard-shell";
+import { ChatSpaceShell } from "@/components/chat/chat-space-shell";
 
 const THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
 
@@ -406,50 +406,9 @@ function ChatInner({
   return (
     <AuiProvider value={aui}>
       <ThreadUrlSync initialThreadId={initialThreadId} />
-      {embedInDesk ? (
-        <>
-          <ChatTopbarPortal>{topbarTrailingContent}</ChatTopbarPortal>
-          {content}
-        </>
-      ) : (
-        <DashboardShell
-          contentMode="chat"
-          settings={settings}
-          onSettingsChange={onSettingsChange}
-          topbarTrailing={
-            <div className="flex items-center gap-1.5 min-w-0">
-              <MobileThreadSheet />
-              <TooltipIconButton
-                variant="ghost"
-                size="icon"
-                onClick={toggleRail}
-                className="hidden size-7 rounded-md md:flex text-muted-foreground hover:text-foreground"
-              >
-                <PanelLeftIcon
-                  className={cn(
-                    "size-3.5 transition-transform duration-300 ease-in-out",
-                    isCollapsed && "rotate-180 text-primary"
-                  )}
-                />
-              </TooltipIconButton>
-              <TooltipIconButton
-                variant="ghost"
-                size="icon"
-                className="hidden size-7 rounded-md md:flex"
-                asChild
-              >
-                <ThreadListNew className="size-7 p-0 justify-center">
-                  <PlusIcon className="size-3.5 shrink-0 text-primary" />
-                  <span className="sr-only">{t.chat.newChat}</span>
-                </ThreadListNew>
-              </TooltipIconButton>
-              <ThreadTitle />
-            </div>
-          }
-        >
-          {content}
-        </DashboardShell>
-      )}
+      <ChatSpaceShell headerTrailing={topbarTrailingContent}>
+        {content}
+      </ChatSpaceShell>
     </AuiProvider>
   );
 }
