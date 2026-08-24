@@ -578,14 +578,10 @@ export function FloatingConnectionHub() {
       endpoint = "/api/telegram/send-positions";
       fallbackSuccess = m.tgPositionsSuccess;
       fallbackFail = m.tgPositionsFail;
-    } else if (mode === "snapshot") {
-      endpoint = "/api/telegram/send-account-snapshot";
-      fallbackSuccess = m.tgSnapshotSuccess;
-      fallbackFail = m.tgSnapshotFail;
-    } else if (mode === "growth") {
+    } else if (mode === "snapshot" || mode === "growth") {
       endpoint = "/api/telegram/send-account-growth";
-      fallbackSuccess = m.tgGrowthSuccess;
-      fallbackFail = m.tgGrowthFail;
+      fallbackSuccess = m.tgSnapshotGrowthSuccess || m.tgGrowthSuccess;
+      fallbackFail = m.tgSnapshotGrowthFail || m.tgGrowthFail;
     }
 
     try {
@@ -1672,49 +1668,38 @@ export function FloatingConnectionHub() {
                   {m.tgManualPushSectionDesc}
                 </p>
 
-                <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="grid grid-cols-3 gap-2 pt-1">
                   <Button
                     type="button"
                     onClick={() => handleRunRealDispatch("real_charts")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold gap-1.5 cursor-pointer shadow-xs min-w-0"
+                    className="h-9.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold gap-1.5 cursor-pointer shadow-xs min-w-0"
                     title={isVi ? "Gửi biểu đồ nến kèm Entry, SL, TP cho toàn bộ lệnh đang mở" : "Send candlestick chart images for all open positions"}
                   >
                     <ImageIcon className="size-3.5 shrink-0" />
-                    <span className="truncate">{isVi ? "Gửi Ảnh Chart Vị Thế" : "Push Real Charts"}</span>
+                    <span className="truncate">{isVi ? "Gửi Ảnh Chart" : "Push Real Charts"}</span>
                   </Button>
 
                   <Button
                     type="button"
                     onClick={() => handleRunRealDispatch("positions")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 dark:text-blue-300 dark:border-blue-500/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    className="h-9.5 px-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 dark:text-blue-300 dark:border-blue-500/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
                     title={isVi ? "Gửi báo cáo tổng hợp danh sách lệnh đang mở" : "Send open positions summary"}
                   >
                     <SendIcon className="size-3.5 shrink-0" />
-                    <span className="truncate">{isVi ? "Báo Cáo Vị Thế Mở" : "Send Open Positions"}</span>
-                  </Button>
-
-                  <Button
-                    type="button"
-                    onClick={() => handleRunRealDispatch("snapshot")}
-                    disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 dark:text-blue-300 dark:border-blue-500/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
-                    title={isVi ? "Gửi báo cáo nhanh tổng quan tài khoản (Balance, Equity, Margin)" : "Send full account snapshot"}
-                  >
-                    <TrendingUpIcon className="size-3.5 shrink-0" />
-                    <span className="truncate">{isVi ? "Báo Cáo Snapshot" : "Send Full Snapshot"}</span>
+                    <span className="truncate">{isVi ? "Báo Cáo Vị Thế" : "Send Positions"}</span>
                   </Button>
 
                   <Button
                     type="button"
                     onClick={() => handleRunRealDispatch("growth")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-300 dark:border-emerald-500/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
-                    title={isVi ? "Gửi biểu đồ đường tăng trưởng tài khoản" : "Send account growth curve chart"}
+                    className="h-9.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 dark:text-emerald-300 dark:border-emerald-500/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    title={isVi ? "Gửi báo cáo toàn diện tài khoản kèm biểu đồ tăng trưởng vốn" : "Send full account snapshot & growth chart"}
                   >
-                    <BarChart3Icon className="size-3.5 shrink-0" />
-                    <span className="truncate">{isVi ? "Đường Tăng Trưởng" : "Growth Curve Chart"}</span>
+                    <TrendingUpIcon className="size-3.5 shrink-0" />
+                    <span className="truncate">{isVi ? "Snapshot & Tăng Trưởng" : "Snapshot & Growth"}</span>
                   </Button>
                 </div>
               </div>

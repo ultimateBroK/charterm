@@ -375,6 +375,8 @@ export type Messages = {
     tgDirectTradeLoading: string;
     tgSnapshotBtn: string;
     tgSnapshotLoading: string;
+    tgSnapshotGrowthBtn: string;
+    tgSnapshotGrowthLoading: string;
     tgTestSuccess: string;
     tgTestFail: string;
     tgPositionsSuccess: string;
@@ -385,6 +387,8 @@ export type Messages = {
     tgSnapshotFail: string;
     tgGrowthSuccess: string;
     tgGrowthFail: string;
+    tgSnapshotGrowthSuccess: string;
+    tgSnapshotGrowthFail: string;
     tgChartSectionTitle: string;
     tgManualPushSectionTitle: string;
     tgManualPushSectionDesc: string;
@@ -1147,6 +1151,8 @@ const en: Messages = {
     tgDirectTradeLoading: "Pushing trades...",
     tgSnapshotBtn: "Send Full Snapshot",
     tgSnapshotLoading: "Sending...",
+    tgSnapshotGrowthBtn: "Snapshot & Growth Chart",
+    tgSnapshotGrowthLoading: "Sending snapshot & chart...",
     tgTestSuccess: "Test message sent successfully to Telegram!",
     tgTestFail: "Failed to send test message. Please check Bot Token & Chat ID.",
     tgPositionsSuccess: "Open positions summary sent to Telegram!",
@@ -1157,6 +1163,8 @@ const en: Messages = {
     tgSnapshotFail: "Failed to send account snapshot.",
     tgGrowthSuccess: "Account growth chart sent to Telegram!",
     tgGrowthFail: "Failed to send account growth chart.",
+    tgSnapshotGrowthSuccess: "Account snapshot & growth report sent to Telegram!",
+    tgSnapshotGrowthFail: "Failed to send account snapshot & growth report.",
     tgChartSectionTitle: "Position Chart Image",
     tgManualPushSectionTitle: "Manual Position Dispatch (MT5 MCP)",
     tgManualPushSectionDesc: "Manually push active MT5 open positions with candlestick chart images to Telegram channels.",
@@ -1925,6 +1933,8 @@ const vi: Messages = {
     tgDirectTradeLoading: "Đang đẩy lệnh...",
     tgSnapshotBtn: "Gửi Báo Cáo Nhanh (Snapshot)",
     tgSnapshotLoading: "Đang gửi...",
+    tgSnapshotGrowthBtn: "Snapshot & Chart Tăng Trưởng",
+    tgSnapshotGrowthLoading: "Đang gửi báo cáo & chart...",
     tgTestSuccess: "Đã gửi tin nhắn thử nghiệm thành công tới Telegram!",
     tgTestFail: "Gửi tin nhắn thất bại. Vui lòng kiểm tra Bot Token & Chat ID.",
     tgPositionsSuccess: "Đã gửi báo cáo vị thế đang mở tới Telegram!",
@@ -1935,6 +1945,8 @@ const vi: Messages = {
     tgSnapshotFail: "Gửi báo cáo nhanh thất bại.",
     tgGrowthSuccess: "Đã gửi biểu đồ đường tăng trưởng tài khoản tới Telegram!",
     tgGrowthFail: "Gửi biểu đồ đường tăng trưởng thất bại.",
+    tgSnapshotGrowthSuccess: "Đã gửi báo cáo toàn diện & biểu đồ tăng trưởng tới Telegram!",
+    tgSnapshotGrowthFail: "Gửi báo cáo toàn diện & biểu đồ tăng trưởng thất bại.",
     tgChartSectionTitle: "Ảnh Chart Vị Thế",
     tgManualPushSectionTitle: "Đẩy Vị Thế Thủ Công (MT5 MCP)",
     tgManualPushSectionDesc: "Chủ động gửi ảnh biểu đồ nến kèm mức ENTRY, TP, SL cho toàn bộ vị thế thực tế đang mở trên MT5 sang Telegram.",
