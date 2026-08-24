@@ -103,6 +103,15 @@
 - [x] Hệ thống thành phần đồ họa trực quan hóa tương tác (Evil Charts, Bubble Evolution, Leverage Timeline, Quote Highlights, Audio Player).
 - [x] Vỏ bọc bài viết thông minh (`BlogArticleShell`): Đọc tiến trình (Reading Progress Bar), Mục lục động (Dynamic TOC), Kế thừa theme Context và tối ưu hóa độ tương phản Light/Dark mode.
 
+### Phase 10 — Modern Quant & Algorithmic Trading Desk Terminal (Hoàn thành)
+- [x] **Zero-Latency Startup**: Loại bỏ 100% hiệu ứng cinematic Netflix (`ChartLabNetflixTransition`, `BlogNetflixTransition`, `NetflixTransition`) và audio synth intro, đưa toàn bộ hệ thống sang cơ chế render tức thì (<50ms).
+- [x] **Institutional Quant Navigation**: Tái cấu trúc thanh điều hướng `AppNav` và từ điển `lib/i18n/messages.ts` thành 4 phân khu nghiệp vụ chuẩn mực:
+  1. **Bàn Giao Dịch & Khớp Lệnh (Execution & Desk)**: Master Terminal (`/`), Watchlist & Market Depth (`/watchlist`), MT5 Broker Gateway (`/mt5`).
+  2. **Phòng Lab Định Lượng & Algo (Quant & Algo Lab)**: Strategy Backtester (`/backtest`), SMC & Multi-TF Lab (`/analyze`), Scenario & Forecast Engine (`/forecast`), Correlation Matrix (`/correlation`), Visual Strategy Flowchart (`/canvas`).
+  3. **Thông Tin Vĩ Mô & Rủi Ro (Intelligence & Risk)**: Sessions & ICT Killzones (`/sessions`), Macro Economic Calendar (`/calendar`).
+  4. **Trợ Lý AI & Tri Thức (AI Copilot & Research)**: Quant AI Assistant (`/chat`), Research Notebook (`/notebook`), Academy (`/academy`), Research Blog (`/blog`), Mindset Room (`/zen`).
+- [x] **High-Density Terminal Styling**: Tối ưu hóa UI/UX với font đơn cách `font-mono` / `tabular-nums`, viền mỏng hairline, và chỉ báo trạng thái realtime theo phong cách Bloomberg Terminal.
+
 ---
 
 ## 3. Kiến trúc Tổng thể Hệ thống
