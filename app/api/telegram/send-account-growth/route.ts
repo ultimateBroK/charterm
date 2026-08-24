@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendTelegramPhotoToAll, formatAccountGrowthMessage } from "@/lib/telegram/bot";
+import { sendTelegramPhotoToAll, formatAccountSnapshotGrowthMessage } from "@/lib/telegram/bot";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
 import { renderGrowthChartPng } from "@/lib/telegram/growth-chart-renderer";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       language: config.language || "vi",
     });
 
-    const caption = formatAccountGrowthMessage(config, account, overview);
+    const caption = formatAccountSnapshotGrowthMessage(config, account, overview, positions, history);
     const result = await sendTelegramPhotoToAll(config.botToken, chatIds, pngBuffer, caption);
 
     if (result.success) {
@@ -53,8 +53,8 @@ export async function POST(req: NextRequest) {
         success: true,
         message:
           config.language === "vi"
-            ? `Đã gửi biểu đồ đường tăng trưởng tài khoản tới ${chatIds.length} kênh Telegram!`
-            : `Account growth chart sent to ${chatIds.length} Telegram channel(s)!`,
+            ? `Đã gửi báo cáo toàn diện & biểu đồ tăng trưởng tới ${chatIds.length} kênh Telegram!`
+            : `Account snapshot & growth report sent to ${chatIds.length} Telegram channel(s)!`,
       });
     }
 

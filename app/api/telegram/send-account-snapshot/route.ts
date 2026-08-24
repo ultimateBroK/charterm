@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendTelegramMessageToAll, formatAccountSnapshotMessage } from "@/lib/telegram/bot";
+import {
+  sendTelegramPhotoToAll,
+  sendTelegramMessageToAll,
+  formatAccountSnapshotGrowthMessage,
+} from "@/lib/telegram/bot";
+import { calculateTradingOverview } from "@/lib/mt5/analytics";
+import { renderGrowthChartPng } from "@/lib/telegram/growth-chart-renderer";
+import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib/mt5/mock-data";
 import { resolveTelegramRouteParams, getLiveWorkerAccountOrPoll } from "@/lib/telegram/route-helpers";
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 
@@ -14,23 +21,50 @@ export async function POST(req: NextRequest) {
     const { config, chatIds, errorResponse } = resolveTelegramRouteParams(body);
     if (errorResponse) return errorResponse;
 
-    const { workerResult, errorResponse: workerError } = await getLiveWorkerAccountOrPoll(config);
-    if (workerError || !workerResult?.account) {
-      return workerError || NextResponse.json({ ok: false, error: "MT5 Unavailable" }, { status: 503 });
+    const demo: boolean = body.demo === true;
+    let account = undefined;
+    let positions = [];
+    let history = [];
+
+    if (demo) {
+      account = MOCK_DEMO_ACCOUNT;
+      positions = MOCK_DEMO_POSITIONS;
+      history = MOCK_DEMO_HISTORY;
+    } else {
+      const { workerResult, errorResponse: workerError } = await getLiveWorkerAccountOrPoll(config);
+      if (workerError || !workerResult?.account) {
+        return workerError || NextResponse.json({ ok: false, error: "MT5 Unavailable" }, { status: 503 });
+      }
+
+      account = workerResult.account;
+      positions = workerResult.positions ?? [];
+      history = workerResult.history ?? [];
     }
 
-    const account = workerResult.account;
-    const positions = workerResult.positions ?? [];
-    const history = workerResult.history ?? [];
+    const overview = calculateTradingOverview(history, positions, account);
+    const caption = formatAccountSnapshotGrowthMessage(config, account, overview, positions, history);
 
-    const msg = formatAccountSnapshotMessage(config, account, positions, history);
-    const result = await sendTelegramMessageToAll(config.botToken, chatIds, msg);
+    let result;
+    try {
+      const pngBuffer = await renderGrowthChartPng({
+        account,
+        overview,
+        language: config.language || "vi",
+      });
+      result = await sendTelegramPhotoToAll(config.botToken, chatIds, pngBuffer, caption);
+    } catch (renderErr) {
+      console.warn("[send-account-snapshot] Chart render fallback to text:", renderErr);
+      result = await sendTelegramMessageToAll(config.botToken, chatIds, caption);
+    }
 
     if (result.success) {
       return NextResponse.json({
         ok: true,
         success: true,
-        message: `Account snapshot sent to ${chatIds.length} channel(s)!`,
+        message:
+          config.language === "vi"
+            ? `Đã gửi báo cáo toàn diện & biểu đồ tăng trưởng tới ${chatIds.length} kênh Telegram!`
+            : `Account snapshot & growth report sent to ${chatIds.length} Telegram channel(s)!`,
       });
     }
 
