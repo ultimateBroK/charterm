@@ -2,18 +2,16 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
-  BookOpenIcon,
+  BotIcon,
   CalendarIcon,
   CandlestickChartIcon,
   ClockIcon,
   FlaskConicalIcon,
   Flower2Icon,
-  GitBranchPlusIcon,
   GitCompareArrowsIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
   ListIcon,
-  MessageSquareIcon,
   NewspaperIcon,
   TrendingUpIcon,
   WalletIcon,
@@ -25,11 +23,11 @@ import type { Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type NavKey = keyof Messages["nav"];
-export type NavSectionKey = "secSpaces" | "secMarket" | "secAnalytics" | "secTrading" | "secWorkspace";
+export type NavSectionKey = "secSpaces" | "secMarket" | "secTrading";
 
 export type NavItem = {
   href: string;
-  key: Exclude<NavKey, "desk" | NavSectionKey>;
+  key: Exclude<NavKey, "desk" | "secAnalytics" | "secWorkspace" | NavSectionKey>;
   icon: LucideIcon;
   section: NavSectionKey;
   match?: "exact" | "prefix";
@@ -38,9 +36,11 @@ export type NavItem = {
 };
 
 export const DESK_NAV: NavItem[] = [
-  // 0. Không gian & Bài viết (Spaces & Blogs) — VỊ TRÍ ĐẦU TIÊN SIDEBAR
+  // 0. Không gian & Tri thức (Dedicated Spaces) — VỊ TRÍ ĐẦU TIÊN
   { href: "/blog", key: "blogSpace", icon: NewspaperIcon, section: "secSpaces" },
   { href: "/zen", key: "zen", icon: Flower2Icon, section: "secSpaces" },
+  { href: "/academy", key: "academy", icon: GraduationCapIcon, section: "secSpaces" },
+  { href: "/chat", key: "chat", icon: BotIcon, section: "secSpaces" },
 
   // 1. Thị trường & Tổng quan (Market Hub)
   { href: "/", key: "overview", icon: LayoutDashboardIcon, section: "secMarket", match: "exact" },
@@ -48,20 +48,12 @@ export const DESK_NAV: NavItem[] = [
   { href: "/sessions", key: "sessions", icon: ClockIcon, section: "secMarket" },
   { href: "/calendar", key: "calendar", icon: CalendarIcon, section: "secMarket" },
 
-  // 2. Phân tích & Dự báo (Analytics & Forecast)
-  { href: "/analyze", key: "analyze", icon: CandlestickChartIcon, section: "secAnalytics" },
-  { href: "/forecast", key: "forecast", icon: TrendingUpIcon, section: "secAnalytics" },
-  { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon, section: "secAnalytics" },
-
-  // 3. Hệ thống Giao dịch (Trading System)
+  // 2. Phân tích & Thực thi (Analytics & Execution)
+  { href: "/analyze", key: "analyze", icon: CandlestickChartIcon, section: "secTrading" },
+  { href: "/forecast", key: "forecast", icon: TrendingUpIcon, section: "secTrading" },
+  { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon, section: "secTrading" },
   { href: "/backtest", key: "backtest", icon: FlaskConicalIcon, section: "secTrading" },
-  { href: "/academy", key: "academy", icon: GraduationCapIcon, section: "secTrading" },
   { href: "/mt5", key: "mt5", icon: WalletIcon, section: "secTrading" },
-
-  // 4. Trợ lý AI & Ghi chép (Workspace & AI)
-  { href: "/chat", key: "chat", icon: MessageSquareIcon, section: "secWorkspace" },
-  { href: "/canvas", key: "canvas", icon: GitBranchPlusIcon, section: "secWorkspace" },
-  { href: "/notebook", key: "notebook", icon: BookOpenIcon, section: "secWorkspace" },
 ];
 
 function isActive(pathname: string, item: NavItem) {
@@ -97,6 +89,8 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
         const isSpaceItem = item.section === "secSpaces";
         const isBlog = item.key === "blogSpace";
         const isZen = item.key === "zen";
+        const isAcademy = item.key === "academy";
+        const isChat = item.key === "chat";
 
         return (
           <div key={item.href} className="flex flex-col">
@@ -148,6 +142,16 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
                     ? "bg-gradient-to-r from-purple-500/25 via-indigo-500/15 to-purple-500/20 text-purple-950 dark:text-purple-100 font-bold border border-purple-500/40 shadow-xs shadow-purple-500/10"
                     : "bg-purple-500/10 hover:bg-purple-500/20 text-purple-900 dark:text-purple-200 border border-purple-500/20 hover:border-purple-500/40 shadow-xs"
                 ),
+                isAcademy && (
+                  active
+                    ? "bg-gradient-to-r from-emerald-500/25 via-teal-500/15 to-emerald-500/20 text-emerald-950 dark:text-emerald-100 font-bold border border-emerald-500/40 shadow-xs shadow-emerald-500/10"
+                    : "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-900 dark:text-emerald-200 border border-emerald-500/20 hover:border-emerald-500/40 shadow-xs"
+                ),
+                isChat && (
+                  active
+                    ? "bg-gradient-to-r from-sky-500/25 via-blue-500/15 to-sky-500/20 text-sky-950 dark:text-sky-100 font-bold border border-sky-500/40 shadow-xs shadow-sky-500/10"
+                    : "bg-sky-500/10 hover:bg-sky-500/20 text-sky-900 dark:text-sky-200 border border-sky-500/20 hover:border-sky-500/40 shadow-xs"
+                ),
                 !isSpaceItem && (
                   active
                     ? "text-primary font-bold shadow-xs"
@@ -166,7 +170,11 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
                       ? "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"
                       : isZen
                         ? "bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]"
-                        : "bg-primary"
+                        : isAcademy
+                          ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]"
+                          : isChat
+                            ? "bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.8)]"
+                            : "bg-primary"
                   )}
                 />
               )}
@@ -175,6 +183,8 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
                   "size-4 shrink-0 relative z-10 transition-transform duration-300 group-hover:scale-110",
                   isBlog && "text-rose-600 dark:text-rose-400",
                   isZen && "text-purple-600 dark:text-purple-400",
+                  isAcademy && "text-emerald-600 dark:text-emerald-400",
+                  isChat && "text-sky-600 dark:text-sky-400",
                   !isSpaceItem && active && "text-primary"
                 )}
               />
@@ -189,6 +199,16 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
                   {isZen && (
                     <span className="ml-auto text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 uppercase tracking-widest relative z-10">
                       ZEN
+                    </span>
+                  )}
+                  {isAcademy && (
+                    <span className="ml-auto text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 uppercase tracking-widest relative z-10">
+                      ACADEMY
+                    </span>
+                  )}
+                  {isChat && (
+                    <span className="ml-auto text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 uppercase tracking-widest relative z-10">
+                      AI CHAT
                     </span>
                   )}
                 </>

@@ -56,7 +56,10 @@ export function DashboardShell({
   const pathname = usePathname() || "/";
   const isZenSpace = pathname.startsWith("/zen");
   const isBlogSpace = pathname.startsWith("/blog");
-  const isStandaloneSpace = isZenSpace || isBlogSpace;
+  const isAcademySpace = pathname.startsWith("/academy");
+  const isChatSpace = pathname.startsWith("/chat");
+  const isStandaloneSpace =
+    isZenSpace || isBlogSpace || isAcademySpace || isChatSpace;
   const { resolvedTheme } = useTheme();
   const { t, locale } = useI18n();
 

@@ -36,9 +36,7 @@ function TradeJournalAutoTracker() {
 export function DeskProviders({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/";
   const isChatRoute = pathname.startsWith("/chat");
-  const isCanvasRoute = pathname.startsWith("/canvas");
-  const isNotebookRoute = pathname.startsWith("/notebook");
-  const fullViewportMode = isChatRoute || isCanvasRoute || isNotebookRoute;
+  const fullViewportMode = isChatRoute;
 
   const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
   const [ready, setReady] = useState(false);
