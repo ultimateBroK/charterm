@@ -10,7 +10,7 @@ import {
   useAuiState,
 } from "@assistant-ui/react";
 import { AssistantChatTransport } from "@assistant-ui/react-ai-sdk";
-import { PanelLeftIcon, PlusIcon } from "lucide-react";
+import { BrainCircuitIcon, PanelLeftIcon, PlusIcon, SparklesIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 
@@ -22,6 +22,7 @@ import {
   ThreadListRoot,
 } from "@/components/assistant-ui/thread-list";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -42,6 +43,7 @@ import { labToolkit } from "@/toolkit";
 
 import { ChatWelcome } from "./chat-welcome";
 import { ChatSpaceShell } from "@/components/chat/chat-space-shell";
+import { SettingsSheet } from "./settings-sheet";
 
 const THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
 
@@ -403,10 +405,52 @@ function ChatInner({
     </>
   );
 
+  const topbarActions = (
+    <div className="flex items-center gap-1.5">
+      {/* Model & Provider Badge Indicator */}
+      <div className="hidden sm:inline-flex items-center gap-1">
+        <Badge
+          variant="outline"
+          className="font-mono text-[10px] glass-chip border-border/40 text-muted-foreground/90 px-2 py-0.5"
+          title={`${settings.provider.toUpperCase()} · ${settings.modelId}`}
+        >
+          <SparklesIcon className="size-2.5 text-amber-400 mr-1 shrink-0" />
+          <span className="font-semibold text-foreground/80 uppercase mr-1">
+            {settings.provider}
+          </span>
+          <span className="opacity-40">/</span>
+          <span className="truncate max-w-[120px] ml-1">
+            {settings.modelId}
+          </span>
+        </Badge>
+        {settings.thinking ? (
+          <Badge
+            variant="outline"
+            className="font-mono text-[9px] glass-chip border-purple-500/30 text-purple-400 px-1.5 py-0.5"
+            title="Thinking / Reasoning mode active"
+          >
+            <BrainCircuitIcon className="size-2.5 mr-0.5 text-purple-400" />
+            Think
+          </Badge>
+        ) : null}
+      </div>
+
+      {/* Full AI Model & Provider Settings Sheet */}
+      <SettingsSheet
+        settings={settings}
+        onChange={onSettingsChange}
+        modelId={settings.modelId}
+      />
+    </div>
+  );
+
   return (
     <AuiProvider value={aui}>
       <ThreadUrlSync initialThreadId={initialThreadId} />
-      <ChatSpaceShell headerTrailing={topbarTrailingContent}>
+      <ChatSpaceShell
+        headerTrailing={topbarTrailingContent}
+        headerActions={topbarActions}
+      >
         {content}
       </ChatSpaceShell>
     </AuiProvider>
