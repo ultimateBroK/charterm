@@ -275,7 +275,7 @@ export function EmeraldAurora({
         aria-hidden
         className={cn(
           "pointer-events-none absolute inset-0",
-          "bg-[radial-gradient(ellipse_80%_55%_at_50%_-10%,_#065f46_0%,_#022c22_35%,_#000_70%)]",
+          "bg-[radial-gradient(ellipse_80%_55%_at_50%_-10%,_#065f46_0%,_#022c22_35%,_transparent_70%)]",
           className,
         )}
       />
@@ -288,7 +288,7 @@ export function EmeraldAurora({
       aria-hidden
       className={cn(
         // React Bits .aurora-container → full bleed
-        "pointer-events-none absolute inset-0 h-full w-full overflow-hidden bg-black",
+        "pointer-events-none absolute inset-0 h-full w-full overflow-hidden",
         className,
       )}
     />
