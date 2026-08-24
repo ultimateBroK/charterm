@@ -116,7 +116,7 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 Hệ thống cung cấp sẵn bộ API webhook và tự động hóa với Telegram:
 - **MT5 Webhook (`/api/mt5/webhook`):** Tiếp nhận dữ liệu vị thế, balance, equity trực tiếp từ MetaTrader 5 EA.
 - **Telegram Dispatch Signal (`/api/telegram/dispatch-signal`):** Gửi tín hiệu phân tích kèm biểu đồ và mốc giá SL/TP lên kênh Telegram.
-- **Telegram Snapshot & Growth (`/api/telegram/send-account-snapshot`, `/send-account-growth`):** Gửi báo cáo định kỳ tăng trưởng tài khoản kèm chart.
+- **Telegram Snapshot & Growth (`/api/telegram/send-account-growth`):** Gửi báo cáo toàn diện tài khoản MT5 (Snapshot) kết hợp ảnh biểu đồ tăng trưởng vốn (Growth Chart) định kỳ.
 
 👉 *Chi tiết xem tại:* [Hướng dẫn MT5 & Telegram](./docs/1-user-guide/mt5-telegram.md).
 

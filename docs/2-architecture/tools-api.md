@@ -112,8 +112,8 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho Desk UI và l
 | `/api/telegram/test` | `GET`/`POST` | — | Kiểm tra kết nối bot Telegram |
 | `/api/telegram/dispatch-signal` | `POST` | `{ symbol, type, entry, sl, tp, riskReward, reasoning }` | Bắn tín hiệu phân tích giao dịch lên Telegram Channel |
 | `/api/telegram/send-positions` | `POST` | — | Gửi danh sách lệnh đang mở về Telegram |
-| `/api/telegram/send-account-snapshot` | `POST` | — | Chụp và gửi snapshot số dư tài khoản về Telegram |
-| `/api/telegram/send-account-growth` | `POST` | — | Gửi báo cáo tăng trưởng tài khoản kèm ảnh biểu đồ |
+| `/api/telegram/send-account-growth` | `POST` | — | Gửi báo cáo toàn diện tài khoản kèm ảnh biểu đồ tăng trưởng vốn (Growth Chart) |
+| `/api/telegram/send-account-snapshot` | `POST` | — | Alias đồng bộ gửi báo cáo toàn diện & biểu đồ tăng trưởng |
 | `/api/telegram/test-chart` | `GET`/`POST` | — | Test chức năng sinh biểu đồ và gửi qua bot |
 
 ---

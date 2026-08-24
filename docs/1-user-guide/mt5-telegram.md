@@ -94,8 +94,8 @@ TELEGRAM_CHAT_ID="-1001234567890"  # ID của group hoặc channel hoặc cá nh
 | `/api/telegram/test` | `GET`/`POST` | Kiểm tra kết nối bot Telegram |
 | `/api/telegram/dispatch-signal` | `POST` | Phát thẻ tín hiệu phân tích giao dịch (kèm mốc Entry, SL, TP, RR) |
 | `/api/telegram/send-positions` | `POST` | Gửi danh sách các lệnh đang mở (Open Positions) |
-| `/api/telegram/send-account-snapshot` | `POST` | Chụp snapshot tổng quan tài khoản gửi về Telegram |
-| `/api/telegram/send-account-growth` | `POST` | Tạo và gửi biểu đồ tăng trưởng vốn (Growth Chart) định kỳ |
+| `/api/telegram/send-account-growth` | `POST` | Gửi báo cáo toàn diện & biểu đồ tăng trưởng vốn (Snapshot & Growth Report kèm PNG Chart) |
+| `/api/telegram/send-account-snapshot` | `POST` | Alias đồng bộ cho báo cáo toàn diện & biểu đồ tăng trưởng |
 | `/api/telegram/test-chart` | `GET`/`POST` | Kiểm tra tính năng tạo ảnh chart và gửi qua Telegram |
 
 ### 3.3 Ví dụ Gửi Tín hiệu Giao dịch (`dispatch-signal`)
