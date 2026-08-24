@@ -30,7 +30,6 @@ import { BreathworkSection } from "@/components/wellness/breathwork-section";
 import { TouchGrassSection } from "@/components/wellness/touch-grass-section";
 import { PostureEyecareSection } from "@/components/wellness/posture-eyecare-section";
 import { InteractiveZenSection } from "@/components/wellness/interactive-zen-section";
-import { NetflixTransition } from "./netflix-transition";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ReturnToChartLabButton } from "@/components/layout/return-to-chart-lab-button";
 import { SpaceBrandBadge } from "@/components/layout/space-brand-badge";
@@ -87,7 +86,6 @@ const AMBIENT_SOUNDS = [
 
 export function ZenPage() {
   const [activeTab, setActiveTab] = useState<string>("breath");
-  const [showNetflixTransition, setShowNetflixTransition] = useState(true);
   const [activeAudioTrack, setActiveAudioTrack] = useState<string | null>(null);
   const [audioVolume, setAudioVolume] = useState(0.4);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -137,18 +135,8 @@ export function ZenPage() {
 
   return (
     <div className="relative h-dvh w-full overflow-hidden p-2 sm:p-2.5 gap-2 sm:gap-2.5 flex flex-col bg-background dark:bg-black text-foreground antialiased selection:bg-emerald-500/30 font-sans transition-colors duration-300">
-      {/* Netflix Cinematic Intro Overlay */}
-      {showNetflixTransition && (
-        <NetflixTransition onComplete={() => setShowNetflixTransition(false)} />
-      )}
-
       {/* Main Sanctuary UI */}
-      <div
-        className={cn(
-          "flex flex-col w-full h-full flex-1 gap-2 sm:gap-2.5 overflow-hidden transition-opacity duration-500",
-          showNetflixTransition ? "opacity-0 pointer-events-none invisible" : "opacity-100 visible"
-        )}
-      >
+      <div className="flex flex-col w-full h-full flex-1 gap-2 sm:gap-2.5 overflow-hidden visible opacity-100">
         {/* React Bits WebGL Aurora Background — Confined around the top nav bar with soft gradient mask */}
         <div className="absolute top-0 left-0 right-0 h-48 sm:h-56 pointer-events-none z-0 overflow-hidden opacity-95 [mask-image:linear-gradient(to_bottom,white_35%,transparent_100%)]">
           <EmeraldAurora

@@ -24,7 +24,6 @@ import { DeskTopbar } from "./desk-topbar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { FloatingConnectionHub } from "@/components/connection/floating-connection-hub";
 import { AnimatedContent } from "@/components/reactbits/animated-content";
-import { ChartLabNetflixTransition } from "./chart-lab-netflix-transition";
 
 const NAV_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
 const SIDEBAR_WIDTH_KEY = "chat-lab:sidebar-width";
@@ -52,7 +51,6 @@ export function DashboardShell({
   settings,
   onSettingsChange,
 }: DashboardShellProps) {
-  // ALL Hooks must be declared unconditionally at top level (Rules of Hooks)
   const pathname = usePathname() || "/";
   const isZenSpace = pathname.startsWith("/zen");
   const isBlogSpace = pathname.startsWith("/blog");
@@ -71,11 +69,6 @@ export function DashboardShell({
   const [isResizing, setIsResizing] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
-  // --- Intro state initialised deterministically to prevent SSR/Client hydration mismatch ---
-  const [showChartLabTransition, setShowChartLabTransition] = useState<boolean>(true);
-  const [contentVisible, setContentVisible] = useState<boolean>(false);
-  // -------------------------------------------------------------------------
-
   useEffect(() => {
     setMounted(true);
     try {
@@ -89,33 +82,9 @@ export function DashboardShell({
           setSidebarWidth(num);
         }
       }
-
-      // Play Netflix intro when entering page (unless disabled by user preference)
-      const disabled = sessionStorage.getItem("chart-lab:disable-intro") === "1";
-      const triggered = sessionStorage.getItem("chart-lab:trigger-intro") === "1";
-
-      if (!disabled && !isStandaloneSpace) {
-        if (triggered) {
-          sessionStorage.removeItem("chart-lab:trigger-intro");
-        }
-        setShowChartLabTransition(true);
-        setContentVisible(false);
-      } else {
-        setShowChartLabTransition(false);
-        setContentVisible(true);
-      }
     } catch {
-      // Storage unavailable — make sure content is visible.
-      setShowChartLabTransition(false);
-      setContentVisible(true);
+      /* ignore */
     }
-
-    const handlePlayIntroEvent = () => {
-      setShowChartLabTransition(true);
-      setContentVisible(false);
-    };
-
-    globalThis.addEventListener("chart-lab:play-netflix-intro", handlePlayIntroEvent);
 
     const timer = setTimeout(() => setEnableTransition(true), 150);
 
@@ -127,23 +96,8 @@ export function DashboardShell({
     return () => {
       clearTimeout(timer);
       mq.removeEventListener("change", onChange);
-      globalThis.removeEventListener("chart-lab:play-netflix-intro", handlePlayIntroEvent);
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- intentionally runs once on mount
-
-  // Watch for pathname/isStandaloneSpace changes (e.g. returning from Zen/Blog space)
-  useEffect(() => {
-    if (!mounted || isStandaloneSpace) return;
-    try {
-      if (sessionStorage.getItem("chart-lab:trigger-intro") === "1") {
-        sessionStorage.removeItem("chart-lab:trigger-intro");
-        setShowChartLabTransition(true);
-        setContentVisible(false);
-      }
-    } catch {
-      /* ignore */
-    }
-  }, [pathname, isStandaloneSpace, mounted]);
+  }, []);
 
   const toggleNav = () => {
     setEnableTransition(true);
@@ -210,33 +164,9 @@ export function DashboardShell({
         "relative flex h-full w-full overflow-hidden p-2 gap-2 dark:bg-black bg-background",
       )}
     >
-      {/* Chart Lab Netflix-style Intro — only on fresh session entry */}
-      {showChartLabTransition && (
-        <ChartLabNetflixTransition
-          onComplete={() => {
-            setShowChartLabTransition(false);
-            setContentVisible(true);
-          }}
-        />
-      )}
-
-      {/*
-       * Content wrapper starts invisible so the page never leaks through
-       * before the intro overlay renders. Once we know whether the intro is
-       * needed (after hydration), we either:
-       *   a) keep it hidden while the overlay plays, then reveal on onComplete
-       *   b) reveal it immediately if no intro is needed
-       * Using visibility (not display:none) preserves layout so there's no
-       * jarring reflow when we switch to visible.
-       */}
       <div
         suppressHydrationWarning
-        className={cn(
-          "relative flex h-full w-full overflow-hidden gap-2",
-          contentVisible
-            ? "visible opacity-100 transition-opacity duration-300"
-            : "invisible opacity-0"
-        )}
+        className="relative flex h-full w-full overflow-hidden gap-2 visible opacity-100"
       >
         {isDark && showAurora ? (
           <EmeraldAurora

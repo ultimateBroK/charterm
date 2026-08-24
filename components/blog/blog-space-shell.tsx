@@ -9,7 +9,6 @@ import { DualClock } from "@/components/desk/dual-clock";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ReturnToChartLabButton } from "@/components/layout/return-to-chart-lab-button";
 import { SpaceBrandBadge } from "@/components/layout/space-brand-badge";
-import { BlogNetflixTransition } from "./blog-netflix-transition";
 import { BlogStatusBar } from "./blog-status-bar";
 import { getBlogTheme } from "./blog-theme-config";
 import { BLOG_POSTS } from "@/lib/blog/posts-data";
@@ -21,7 +20,7 @@ type BlogSpaceShellProps = {
   showIntro?: boolean;
 };
 
-export function BlogSpaceShell({ children, showIntro = true }: BlogSpaceShellProps) {
+export function BlogSpaceShell({ children }: BlogSpaceShellProps) {
   const router = useRouter();
   const pathname = usePathname() || "/blog";
   const isOnPost = pathname !== "/blog" && pathname.startsWith("/blog/");
@@ -30,40 +29,6 @@ export function BlogSpaceShell({ children, showIntro = true }: BlogSpaceShellPro
   const currentTheme = currentPost?.themeColor || "blue";
   const theme = getBlogTheme(currentTheme);
   const [isReturning, setIsReturning] = useState(false);
-
-  // Show Netflix intro only when first entering the blog space from outside, but NEVER when returning from a post
-  const [showNetflixTransition, setShowNetflixTransition] = useState(false);
-
-  useEffect(() => {
-    if (!showIntro) {
-      try {
-        sessionStorage.setItem("blog_intro_seen", "true");
-      } catch {}
-      return;
-    }
-
-    const isPost = pathname !== "/blog" && pathname.startsWith("/blog/");
-    if (isPost) {
-      try {
-        sessionStorage.setItem("blog_intro_seen", "true");
-      } catch {}
-      return;
-    }
-
-    try {
-      if (sessionStorage.getItem("blog_intro_seen") === "true") {
-        return;
-      }
-      sessionStorage.setItem("blog_intro_seen", "true");
-      setShowNetflixTransition(true);
-    } catch {
-      // ignore
-    }
-  }, [showIntro, pathname]);
-
-  const handleTransitionComplete = () => {
-    setShowNetflixTransition(false);
-  };
 
   const mainRef = useRef<HTMLElement>(null);
 
@@ -87,14 +52,8 @@ export function BlogSpaceShell({ children, showIntro = true }: BlogSpaceShellPro
     };
   }, [progress]);
 
-
   return (
     <div className="relative h-dvh w-full overflow-hidden p-2 sm:p-2.5 gap-2 sm:gap-2.5 flex flex-col bg-background dark:bg-black text-foreground antialiased selection:bg-rose-500/30 font-sans transition-colors duration-300">
-      {/* Netflix Cinematic Intro Overlay */}
-      {showNetflixTransition && (
-        <BlogNetflixTransition onComplete={handleTransitionComplete} />
-      )}
-
       {/* Smooth Return to Blog Overlay */}
       <AnimatePresence>
         {isReturning && (
@@ -123,12 +82,7 @@ export function BlogSpaceShell({ children, showIntro = true }: BlogSpaceShellPro
       </AnimatePresence>
 
       {/* Main Blog Space UI Shell */}
-      <div
-        className={cn(
-          "flex flex-col w-full h-full flex-1 gap-2 sm:gap-2.5 overflow-hidden transition-opacity duration-500",
-          showNetflixTransition ? "opacity-0 pointer-events-none invisible" : "opacity-100 visible"
-        )}
-      >
+      <div className="flex flex-col w-full h-full flex-1 gap-2 sm:gap-2.5 overflow-hidden visible opacity-100">
         {/* Ambient Background Glow Orbs */}
         <div className="fixed top-[-10%] left-[-5%] size-[550px] bg-rose-500/10 dark:bg-rose-600/5 rounded-full blur-[140px] pointer-events-none" />
         <div className="fixed bottom-[-10%] right-[-5%] size-[500px] bg-amber-500/10 dark:bg-amber-600/5 rounded-full blur-[140px] pointer-events-none" />
