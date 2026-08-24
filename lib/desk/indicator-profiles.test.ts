@@ -62,9 +62,8 @@ describe("sanitizeVisibility", () => {
     assert.deepEqual(sanitizeVisibility("nope"), DEFAULT_INDICATORS);
   });
   it("overlays only boolean keys onto the defaults", () => {
-    const out = sanitizeVisibility({ ema21: false, rsi: true, junk: 5 });
-    assert.equal(out.ema21, false);
-    assert.equal(out.rsi, true);
+    const out = sanitizeVisibility({ ema21: true, junk: 5 });
+    assert.equal(out.ema21, true);
     // untouched key keeps its default
     assert.equal(out.sr, DEFAULT_INDICATORS.sr);
     assert.ok(!("junk" in out));
@@ -78,7 +77,7 @@ describe("detectPreset", () => {
     assert.equal(detectPreset(PRESETS.smc), "smc");
   });
   it("returns custom for a non-matching visibility", () => {
-    const custom: IndicatorVisibility = { ...PRESETS.clean, rsi: true, macd: true };
+    const custom: IndicatorVisibility = { ...PRESETS.clean, pa: true, ema21: true };
     assert.equal(detectPreset(custom), "custom");
   });
 });
@@ -98,8 +97,8 @@ describe("loadIndicatorPrefs / saveIndicatorPrefs", () => {
   });
 
   it("round-trips a saved visibility", () => {
-    saveIndicatorPrefs(PRESETS.wave);
-    assert.deepEqual(loadIndicatorPrefs(), PRESETS.wave);
+    saveIndicatorPrefs(PRESETS.levels);
+    assert.deepEqual(loadIndicatorPrefs(), PRESETS.levels);
   });
 
   it("returns defaults on corrupted JSON", () => {
