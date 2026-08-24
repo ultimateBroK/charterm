@@ -325,7 +325,7 @@ export async function processMt5WebhookPayload(
     targetChatIds.length > 0
   );
 
-  if (!isTelegramActive) {
+  if (!telegramConfig || !isTelegramActive) {
     svcState.hasInitializedSync = true;
     // Seed pre-existing positions and history into notified sets so they are not spammed when Telegram is later activated
     svcState.currentPositions.forEach((p) => {
@@ -346,7 +346,7 @@ export async function processMt5WebhookPayload(
     };
   }
 
-  const { botToken } = telegramConfig!;
+  const { botToken } = telegramConfig;
 
   // If this is the initial Telegram sync, set baseline state without alerting pre-existing positions or old history
   if (!svcState.hasInitializedTelegramSync || !svcState.hasInitializedSync) {
