@@ -791,7 +791,7 @@ const en: Messages = {
     macro: "Macro & Intelligence",
     portfolio: "Portfolio & Quant",
     knowledge: "Knowledge Hub",
-    workspace: "Research Workspace",
+    workspace: "Workspace",
     blogSpace: "Research Blog",
     blog: "Research Blog",
     overview: "Overview",
