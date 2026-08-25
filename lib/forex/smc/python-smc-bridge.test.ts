@@ -1,0 +1,37 @@
+import { describe, it, expect } from "bun:test";
+import { runPythonSmcScan, runPythonSmcBacktest } from "./python-smc-bridge";
+import type { OhlcBar } from "../analyze";
+
+describe("Python SMC Bridge via Pixi", () => {
+  const sampleBars: OhlcBar[] = Array.from({ length: 60 }, (_, i) => ({
+    time: 1700000000 + i * 900,
+    open: 1.0800 + Math.sin(i / 5) * 0.0030,
+    high: 1.0820 + Math.sin(i / 5) * 0.0030,
+    low: 1.0790 + Math.sin(i / 5) * 0.0030,
+    close: 1.0810 + Math.sin(i / 5) * 0.0030,
+    volume: 150,
+  }));
+
+  it("should successfully run smartmoneyconcepts scanner via Python", async () => {
+    const result = await runPythonSmcScan(sampleBars, 5);
+    expect(result.success).toBe(true);
+    expect(result.totalBars).toBe(60);
+    expect(Array.isArray(result.fvg)).toBe(true);
+    expect(Array.isArray(result.orderBlocks)).toBe(true);
+    expect(Array.isArray(result.bosChoch)).toBe(true);
+    expect(Array.isArray(result.liquidity)).toBe(true);
+  });
+
+  it("should successfully execute quantitative backtest via Python", async () => {
+    const result = await runPythonSmcBacktest(sampleBars, {
+      initialBalance: 10000,
+      riskPercent: 1.0,
+      rrRatio: 2.0,
+      swingLength: 5,
+    });
+    expect(result.success).toBe(true);
+    expect(result.initialBalance).toBe(10000);
+    expect(Array.isArray(result.equityCurve)).toBe(true);
+    expect(result.equityCurve.length).toBeGreaterThan(0);
+  });
+});

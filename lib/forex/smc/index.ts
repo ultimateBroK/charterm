@@ -20,3 +20,10 @@ export {
   type SmcAnalysisExtended,
 } from "./run";
 export { analyzeMtfStructure, type MtfStructureResult, type HtfBias } from "./mtf";
+export {
+  runPythonSmcScan,
+  runPythonSmcBacktest,
+  type PythonSmcScanResult,
+  type PythonSmcBacktestOptions,
+  type PythonSmcBacktestResult,
+} from "./python-smc-bridge";

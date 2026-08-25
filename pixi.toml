@@ -9,6 +9,8 @@ version = "0.1.0"
 fetch-news = "python scripts/fetch_forex_news.py"
 mineru-server = "uvicorn scripts.mineru_server:app --port 8020"
 scrape = "python scripts/scrape_article.py"
+smc-scan = "python scripts/smc_scanner.py"
+smc-backtest = "python scripts/smc_backtester.py"
 
 [dependencies]
 python = ">=3.13,<3.14"
@@ -24,3 +26,6 @@ trafilatura = ">=2.2.0, <3"
 fastembed = ">=0.8.0, <0.9"
 nltk = ">=3.10.1, <4"
 graphifyy = { version = ">=0.8.47, <0.9", extras = ["mcp"] }
+smartmoneyconcepts = ">=0.0.27, <0.0.28"
+pandas = ">=3.0.5, <4"
+numpy = ">=2.4.6, <3"
