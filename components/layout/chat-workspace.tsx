@@ -128,7 +128,7 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
     <aside
       style={{ width: collapsed ? 0 : `${width}px` }}
       className={cn(
-        "glass-surface relative hidden flex-col shadow-xs md:flex overflow-hidden transform-gpu rounded-xl border border-border/20 will-change-[width]",
+        "glass-surface relative hidden flex-col shadow-xs md:flex overflow-hidden transform-gpu rounded-l-xl border-r border-border/30 will-change-[width]",
         isResizing || !enableTransition
           ? "transition-none select-none shadow-md"
           : "transition-[width] duration-200 ease-out",
@@ -340,16 +340,11 @@ function ChatInner({
   });
 
   const content = (
-    <div
-      className={cn(
-        "flex h-full min-h-0 flex-1 w-full overflow-hidden",
-        !isCollapsed ? "gap-2" : "gap-0"
-      )}
-    >
+    <div className="flex h-full min-h-0 flex-1 w-full overflow-hidden">
       <ThreadRail collapsed={isCollapsed} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {q ? (
-          <div className="mb-2 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-2 text-xs text-primary">
+          <div className="m-2 mb-0 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-1.5 text-xs text-primary">
             <span className="font-medium text-primary">{t.chat.fromDesk} · </span>
             <span className="line-clamp-2 text-muted-foreground sm:line-clamp-1">{q}</span>
             <span className="mt-0.5 block text-[10px] text-muted-foreground">
@@ -357,11 +352,7 @@ function ChatInner({
             </span>
           </div>
         ) : null}
-        <div
-          className={cn(
-            "glass-surface border border-border/20 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl"
-          )}
-        >
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent">
           <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden [&_.aui-thread-root]:bg-transparent">
             <Thread components={{ Welcome: ChatWelcome }} />
           </main>

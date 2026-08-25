@@ -32,60 +32,60 @@ export function ChatWelcome() {
 
   return (
     <div className="aui-thread-welcome-root mx-auto flex w-full max-w-(--thread-max-width) flex-col items-center px-3 sm:px-4 text-center">
-      <div className="mb-2 sm:mb-4 flex items-center justify-center">
+      <div className="mb-2 sm:mb-3 flex items-center justify-center">
         <ProductLogo
           iconOnly
-          markClassName="size-10 sm:size-14 drop-shadow-[0_0_24px_rgba(16,185,129,0.35)]"
+          markClassName="size-9 sm:size-11 drop-shadow-[0_0_20px_rgba(16,185,129,0.3)]"
           className="justify-center"
         />
       </div>
-      <h1 className="aui-thread-welcome-message-inner text-lg sm:text-2xl font-semibold tracking-tight">
-        <BlurText text={t.chat.welcome} delay={40} duration={0.35} />
+      <h1 className="aui-thread-welcome-message-inner text-base sm:text-xl font-bold tracking-tight text-foreground">
+        <BlurText text={t.chat.welcome} delay={30} duration={0.3} />
       </h1>
-      <p className="text-muted-foreground mt-1 sm:mt-2 max-w-md text-xs sm:text-sm">
+      <p className="text-muted-foreground/80 mt-1 max-w-sm text-xs leading-relaxed">
         {t.chat.tagline}
       </p>
 
       {/* Click-to-Fill Quick Command Pills */}
-      <div className="mt-3 sm:mt-5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
+      <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
         <button
           type="button"
           onClick={() => handleInsertPrompt("/pn XAUUSD")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:glass-accent-ring inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2.5 sm:px-3 py-1 font-mono font-semibold transition-all cursor-pointer"
+          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
         >
-          <ChartLineIcon className="size-3 sm:size-3.5 text-amber-500" />
-          /pn XAUUSD (360° Plan)
+          <ChartLineIcon className="size-3 text-amber-500" />
+          /pn XAUUSD
         </button>
         <button
           type="button"
           onClick={() => handleInsertPrompt("/plan XAUUSD")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:glass-accent-ring inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2.5 sm:px-3 py-1 font-mono font-semibold transition-all cursor-pointer"
+          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
         >
-          <CoinsIcon className="size-3 sm:size-3.5 text-emerald-500" />
+          <CoinsIcon className="size-3 text-emerald-500" />
           /plan XAUUSD
         </button>
         <button
           type="button"
           onClick={() => handleInsertPrompt("/forecast XAUUSD")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:glass-accent-ring inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2.5 sm:px-3 py-1 font-mono font-semibold transition-all cursor-pointer"
+          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
         >
-          <ChartLineIcon className="size-3 sm:size-3.5 text-purple-500" />
+          <ChartLineIcon className="size-3 text-purple-500" />
           /forecast XAUUSD
         </button>
         <button
           type="button"
           onClick={() => handleInsertPrompt("/news today")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:glass-accent-ring inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2.5 sm:px-3 py-1 font-mono font-semibold transition-all cursor-pointer"
+          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
         >
-          <CloudSunIcon className="size-3 sm:size-3.5 text-blue-500" />
+          <CloudSunIcon className="size-3 text-blue-500" />
           /news today
         </button>
         <button
           type="button"
           onClick={() => handleInsertPrompt("/session")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:glass-accent-ring inline-flex items-center gap-1 sm:gap-1.5 rounded-full px-2.5 sm:px-3 py-1 font-mono font-semibold transition-all cursor-pointer"
+          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
         >
-          <TerminalIcon className="size-3 sm:size-3.5 text-sky-500" />
+          <TerminalIcon className="size-3 text-sky-500" />
           /session
         </button>
       </div>
