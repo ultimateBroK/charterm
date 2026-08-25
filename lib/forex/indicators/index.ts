@@ -71,6 +71,9 @@ export {
   type IndicatorSource,
 } from "./divergence";
 export { computeVwapPack, type VwapPack } from "./vwap";
-
-
-
+export {
+  computeVolumeProfile,
+  type VolumeBin,
+  type VolumeProfileResult,
+  type VolumeProfileOptions,
+} from "./volume-profile";

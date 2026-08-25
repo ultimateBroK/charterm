@@ -91,6 +91,8 @@ export type TradingBox = {
   label?: string;
 };
 
+import { crosshairBus } from "@/lib/terminal/crosshair-bus";
+
 export type TradingChartProps = {
   candles: TradingCandle[];
   lines?: TradingLine[];
@@ -108,6 +110,10 @@ export type TradingChartProps = {
   extraRightBars?: number;
   /** Force total chart height (including sub-panes) to fit within specified height without expanding */
   fitContainerHeight?: boolean;
+  /** Unique pane ID for crosshair sync in multi-pane layouts */
+  paneId?: string;
+  /** Whether to sync crosshair across panes */
+  syncCrosshair?: boolean;
 };
 
 type HoverInfo = {
@@ -249,6 +255,8 @@ export function TradingChart({
   visibleBars = 120,
   extraRightBars = 0,
   fitContainerHeight = false,
+  paneId,
+  syncCrosshair = false,
 }: TradingChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -577,6 +585,14 @@ export function TradingChart({
         c: fmtPrice(raw.close, decimals),
         up: raw.close >= raw.open,
       });
+
+      if (syncCrosshair && paneId && t != null) {
+        crosshairBus.emit({
+          sourcePaneId: paneId,
+          time: t,
+          price: raw.close,
+        });
+      }
     });
 
     chartRef.current = chart;
@@ -600,7 +616,32 @@ export function TradingChart({
     };
     // height base only — pane toggles resize via applyOptions
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [height]);
+  }, [height, paneId, syncCrosshair]);
+
+  // Synchronize crosshair from other chart panes
+  useEffect(() => {
+    if (!syncCrosshair || !paneId || !ready) return;
+    const unsub = crosshairBus.subscribe((evt) => {
+      if (evt.sourcePaneId === paneId) return;
+      if (evt.time != null && candles.length > 0) {
+        // Find closest matching candle within 60s
+        const match = candles.find((c) => Math.abs(c.time - evt.time!) <= 60);
+        if (match) {
+          setHover({
+            time: fmtTime(match.time),
+            o: fmtPrice(match.open, decimals),
+            h: fmtPrice(match.high, decimals),
+            l: fmtPrice(match.low, decimals),
+            c: fmtPrice(match.close, decimals),
+            up: match.close >= match.open,
+          });
+        }
+      } else {
+        setHover(null);
+      }
+    });
+    return unsub;
+  }, [syncCrosshair, paneId, ready, candles, decimals]);
 
   // Event-driven & interaction-bound overlay position sync
   useEffect(() => {
