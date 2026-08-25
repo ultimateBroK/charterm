@@ -118,11 +118,11 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
     <ThreadPrimitive.Root
       className="aui-root aui-thread-root @container flex h-full min-h-0 flex-1 flex-col bg-transparent"
       style={{
-        ["--thread-max-width" as string]: "56rem",
+        ["--thread-max-width" as string]: "52rem",
         ["--composer-bg" as string]:
           "color-mix(in oklab, var(--color-muted) 30%, var(--color-background))",
-        ["--composer-radius" as string]: "1.25rem",
-        ["--composer-padding" as string]: "10px",
+        ["--composer-radius" as string]: "1rem",
+        ["--composer-padding" as string]: "8px",
       }}
     >
       <ThreadPrimitive.Viewport
@@ -130,12 +130,12 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         className={cn(
           // overflow-y-auto (not scroll): no ghost scrollbar when content fits.
           // No turnAnchor="top" — its reserve spacer left empty scroll room after full replies.
-          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-4 pt-4 pb-2",
+          "relative flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth px-3 sm:px-4 pt-3 pb-2",
           isEmpty && "justify-center",
         )}
       >
         <AuiIf condition={isNewChatView}>
-          <div className="my-auto flex w-full flex-col items-center justify-center py-6">
+          <div className="my-auto flex w-full flex-col items-center justify-center py-4">
             <Welcome />
           </div>
         </AuiIf>
@@ -144,7 +144,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         <div
           data-slot="aui_message-group"
           className={cn(
-            "mx-auto flex w-full max-w-(--thread-max-width) flex-col gap-y-6 empty:hidden",
+            "mx-auto flex w-full max-w-(--thread-max-width) flex-col gap-y-4 empty:hidden",
             !isEmpty && "min-h-0 flex-1",
           )}
         >
@@ -156,7 +156,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
 
       <ThreadPrimitive.ViewportFooter
         className={cn(
-          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 sm:gap-1.5 overflow-visible px-2 sm:px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 bg-transparent border-t border-border/10 rounded-b-xl",
+          "aui-thread-viewport-footer relative z-20 mx-auto flex w-full max-w-(--thread-max-width) shrink-0 flex-col gap-1 sm:gap-1.5 overflow-visible px-2 sm:px-3 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-0.5 bg-transparent border-t border-border/10 rounded-b-xl",
           isEmpty && "border-t-0 bg-transparent backdrop-blur-none",
         )}
       >
@@ -256,12 +256,12 @@ const Composer: FC = () => {
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="glass-elevated data-[dragging=true]:border-ring focus-within:border-[color:var(--glass-border-accent)] flex w-full flex-col gap-2 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:glass-accent-ring data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
+          className="glass-elevated data-[dragging=true]:border-ring focus-within:border-primary/50 flex w-full flex-col gap-1.5 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] focus-within:glass-accent-ring data-[dragging=true]:border-dashed border border-border/35 shadow-2xs"
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
             placeholder="Send a message... (gõ / để mở Slash Commands)"
-            className="aui-composer-input caret-primary placeholder:text-muted-foreground/70 max-h-40 min-h-11 w-full resize-none bg-transparent px-3 py-1.5 text-base outline-none leading-relaxed"
+            className="aui-composer-input caret-primary placeholder:text-muted-foreground/60 max-h-36 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-sm outline-none leading-relaxed"
             rows={1}
             autoFocus
             enterKeyHint="send"
@@ -403,7 +403,7 @@ const AssistantMessage: FC = () => {
     >
       <div
         data-slot="aui_assistant-message-content"
-        className="text-foreground px-2 leading-relaxed wrap-break-word"
+        className="text-foreground px-1.5 text-sm leading-relaxed wrap-break-word"
       >
         <MessagePrimitive.GroupedParts
           groupBy={groupPartByType({
@@ -557,7 +557,7 @@ const UserMessage: FC = () => {
       <UserMessageAttachments />
 
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
-        <div className="aui-user-message-content peer bg-muted text-foreground rounded-xl px-4 py-2 wrap-break-word empty:hidden dark:bg-emerald-950/40 dark:ring-1 dark:ring-emerald-500/15">
+        <div className="aui-user-message-content peer bg-muted/60 text-foreground rounded-xl px-3.5 py-2 text-sm leading-relaxed wrap-break-word empty:hidden border border-border/35 shadow-2xs dark:bg-emerald-950/30 dark:border-emerald-500/20 dark:ring-1 dark:ring-emerald-500/10">
           <MessagePrimitive.Parts />
         </div>
         <div className="aui-user-action-bar-wrapper absolute top-1/2 left-0 -translate-x-full -translate-y-1/2 pr-2 peer-empty:hidden">

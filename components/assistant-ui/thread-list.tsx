@@ -37,12 +37,12 @@ export const ThreadList: FC<{ className?: string }> = ({ className }) => {
   const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0);
 
   return (
-    <ThreadListRoot className={cn("relative flex h-full w-full min-w-0 flex-col gap-2.5 p-2", className)}>
+    <ThreadListRoot className={cn("relative flex h-full w-full min-w-0 flex-col gap-2 p-2", className)}>
       <ThreadListNew className="w-full shrink-0" />
       {hasThreads && (
         <ThreadListSearch value={search} onValueChange={setSearch} className="shrink-0" />
       )}
-      <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 pb-8 scrollbar-thin">
+      <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 pb-6 scrollbar-thin">
         <ThreadListItems searchQuery={hasThreads ? search : ""} />
       </div>
     </ThreadListRoot>
@@ -82,7 +82,7 @@ export const ThreadListSearch = forwardRef<
         aria-label={t.chat.searchPlaceholder}
         placeholder={t.chat.searchPlaceholder}
         className={cn(
-          "h-8.5 border-border/30 bg-muted/30 focus-visible:bg-background focus-visible:border-primary/50 text-xs transition-all shadow-2xs rounded-lg ps-8 pe-7 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
+          "h-8 border-border/30 bg-muted/25 focus-visible:bg-background focus-visible:border-primary/50 text-xs transition-all shadow-2xs rounded-lg ps-7.5 pe-6 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
           className,
         )}
         {...props}
@@ -300,7 +300,7 @@ export const ThreadListNew = forwardRef<
         variant="ghost"
         data-slot="aui_thread-list-new"
         className={cn(
-          "group relative flex h-9.5 w-full items-center justify-start gap-2.5 rounded-xl px-3 text-xs font-semibold text-foreground bg-muted/30 hover:bg-muted/50 border border-border/30 hover:border-primary/40 transition-all duration-150 shadow-xs active:scale-[0.99] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+          "group relative flex h-8.5 w-full items-center justify-start gap-2 rounded-lg px-2.5 text-xs font-semibold text-foreground bg-muted/30 hover:bg-muted/50 border border-border/30 hover:border-primary/40 transition-all duration-150 shadow-2xs active:scale-[0.99] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
           className,
         )}
         {...props}
@@ -309,9 +309,9 @@ export const ThreadListNew = forwardRef<
           <>
             <span
               data-slot="aui_thread-list-new-icon"
-              className="flex size-4.5 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-2xs group-hover:scale-105 transition-transform shrink-0"
+              className="flex size-4 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-2xs group-hover:scale-105 transition-transform shrink-0"
             >
-              <PlusIcon className="size-3 stroke-[2.5]" />
+              <PlusIcon className="size-2.5 stroke-[2.5]" />
             </span>
             <span
               data-slot="aui_thread-list-new-label"
@@ -341,7 +341,7 @@ const ThreadListSkeleton: FC = () => {
           role="status"
           aria-label="Loading chats"
           data-slot="aui_thread-list-skeleton-wrapper"
-          className="flex h-9 items-center rounded-lg bg-muted/20 px-2.5 gap-2"
+          className="flex h-8 items-center rounded-lg bg-muted/20 px-2.5 gap-2"
           style={{ opacity: 1 - i * 0.18 }}
         >
           <Skeleton className="size-3.5 rounded-full shrink-0" />
@@ -394,9 +394,9 @@ export const ThreadListItem: FC = () => {
     <ThreadListItemPrimitive.Root
       data-slot="aui_thread-list-item"
       title={rawTitle || t.chat.newChat}
-      className="group relative flex h-9.5 w-full min-w-0 items-center rounded-lg px-2.5 transition-all duration-150 focus-visible:outline-none hover:bg-accent/60 focus-visible:bg-accent/60 data-active:bg-primary/10 data-active:border-primary/20 has-focus-visible:bg-accent/60 has-data-[state=open]:bg-accent/60 select-none cursor-pointer"
+      className="group relative flex h-8.5 w-full min-w-0 items-center rounded-lg px-2 transition-all duration-150 focus-visible:outline-none hover:bg-accent/60 focus-visible:bg-accent/60 data-active:bg-primary/10 data-active:border-primary/20 has-focus-visible:bg-accent/60 has-data-[state=open]:bg-accent/60 select-none cursor-pointer"
     >
-      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 rounded-r-full bg-primary opacity-0 group-data-active:opacity-100 transition-opacity duration-150" />
+      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-3.5 rounded-r-full bg-primary opacity-0 group-data-active:opacity-100 transition-opacity duration-150" />
       
       <ThreadListItemPrimitive.Trigger
         data-slot="aui_thread-list-item-trigger"
