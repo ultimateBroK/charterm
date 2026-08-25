@@ -65,26 +65,19 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 
 ---
 
-## 🧭 Danh mục Desk Routes
+## 🧭 Danh mục 5 Không Gian Cốt Lõi (Hubs)
 
-| Đường dẫn | Tên phân hệ | Mô tả & Chức năng chính |
-|:----------|:------------|:-------------------------|
-| `/` | **Overview** | Hero XAUUSD, Session pulse 24h, Market board, Status rail & Lịch tin vắn |
-| `/watchlist` | **Watchlist** | Bảng tỷ giá đa cặp tiền (H1), tùy chỉnh danh sách & lưu cấu hình SQLite |
-| `/analyze` | **Analyze** | Biểu đồ TradingChart + Presets (Clean / Trend / SMC) + AI Educational Signal Card |
-| `/backtest` | **Backtest** | Kiểm thử chiến lược giao dịch tự động, báo cáo Winrate & Profit Factor |
-| `/correlation` | **Correlation** | Ma trận hệ số tương quan log-return Pearson giữa 2–6 cặp tiền |
-| `/calendar` | **Calendar** | Lịch kinh tế tài chính — Sự kiện thực tế / Dự báo / Kỳ trước & bộ lọc tác động |
-| `/sessions` | **Sessions** | Đồng hồ kép UTC/UTC+7, phiên Forex (UTC), ICT Killzones (NY DST) & Silver Bullet |
-| `/forecast` | **Forecast** | Dự báo xu hướng giá đa khung thời gian & phân tích kịch bản kỹ thuật |
-| `/mt5` | **MT5 Live** | Theo dõi tài khoản MT5, bảng lệnh mở, lịch sử giao dịch và kết nối Webhook |
-| `/academy` | **Academy** | Thư viện khóa học & cẩm nang đào tạo kỹ năng phân tích kỹ thuật / SMC |
-| `/blog` | **Blog** | Chuyên trang bài viết khảo cứu vĩ mô, trực quan hóa biểu đồ Evil Charts, phân tích thể chế & tâm lý |
-| `/zen` | **Zen Garden** | Trạng thái thiền định, âm thanh thư giãn, đồng hồ Pomodoro & bài tập thở |
-| `/mirrors-edge` | **Mirror's Edge** | Giao diện Cyberpunk high-adrenaline aesthetic dashboard độc đáo |
-| `/canvas` | **Canvas** | Sơ đồ tư duy & Canvas nghiên cứu luồng giao dịch dạng node kéo thả |
-| `/notebook` | **Notebook** | Sổ tay ghi chép Markdown & nghiên cứu chiến lược cá nhân |
-| `/chat` | **AI Chat** | Trợ lý phân tích thông minh, hỗ trợ 16 tools chuyên sâu & đọc ảnh MinerU OCR |
+| Đường dẫn | Tên phân hệ (Hub) | Mô tả & Thành phần tích hợp |
+|:----------|:-------------------|:----------------------------|
+| `/` hoặc `/terminal` | **Trading Terminal** | **Bàn Giao Dịch Hợp Nhất:** Biểu đồ TradingChart (Clean/Trend/SMC), Fullscreen, Bảng giá Watchlist, Dự báo Forecast, Phân tích SMC/Levels & AI Signals. *(Gộp: Overview, Watchlist, Analyze, Forecast)* |
+| `/macro` | **Macro & Intelligence** | **Vĩ Mô & Thời Gian:** Đồng hồ phiên UTC/ICT Killzones, Silver Bullet windows, Lịch kinh tế tài chính & Ma trận tương quan Pearson đa cặp tiền. *(Gộp: Sessions, Calendar, Correlation)* |
+| `/portfolio` | **Portfolio & Quant** | **Tài Khoản & Lab Chiến Lược:** Cầu nối MT5 Live (bảng lệnh mở, lịch sử, webhook, Telegram alerts) + Phòng lab kiểm thử chiến lược Backtest định lượng. *(Gộp: MT5 Live, Backtest)* |
+| `/knowledge` | **Knowledge Hub** | **Thư Viện Tri Thức:** Khóa học Trading Academy (8 chương, SMC/ICT) + Báo cáo nghiên cứu khảo cứu Vĩ mô (Blog) & Biểu đồ tương tác Evil Charts. *(Gộp: Academy, Blog)* |
+| `/workspace` | **Research Workspace** | **Không Gian Sáng Tạo:** Sổ tay Markdown Journal cá nhân + Sơ đồ tư duy Canvas dạng node kéo thả. *(Gộp: Notebook, Canvas)* |
+| `/chat` | **AI Copilot Workspace** | Trợ lý phân tích thông minh toàn màn hình, hỗ trợ 16 tools chuyên sâu & đọc ảnh MinerU OCR. |
+| *Global* | **AI Drawer & Zen Popover** | Thanh trượt AI Copilot nổi (Floating Drawer) mở nhanh từ mọi trang + Bộ phát âm thanh thư giãn Zen Soundscape & bài tập thở trên Topbar. |
+
+> ℹ️ *Toàn bộ các URL cũ (`/analyze`, `/watchlist`, `/calendar`, `/sessions`, `/mt5`, `/backtest`, `/academy`, `/blog`, `/notebook`, `/canvas`) vẫn được tự động chuyển hướng và tương thích ngược hoàn toàn.*
 
 ---
 
