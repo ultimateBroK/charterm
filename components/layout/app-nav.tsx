@@ -149,10 +149,6 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
         }
 
         const sectionTitle = isNewSection ? (t.nav[item.section as keyof Messages["nav"]] || item.section) : null;
-        const sectionStyle = SECTION_STYLES[item.section] || {
-          dot: "bg-muted-foreground/60",
-          title: "text-muted-foreground/70",
-        };
 
         return (
           <div key={item.href} className="flex flex-col">
@@ -161,16 +157,14 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
                 {!collapsed ? (
                   <div
                     className={cn(
-                      "px-3 pb-1 text-[10px] font-bold uppercase tracking-wider select-none flex items-center justify-between",
-                      item.section === "secExecution" ? "pt-1.5" : "pt-3.5",
-                      sectionStyle.title
+                      "px-2.5 pb-1 text-[9.5px] font-semibold uppercase tracking-wider select-none flex items-center justify-between text-muted-foreground/60",
+                      item.section === "secExecution" ? "pt-1" : "pt-2.5",
                     )}
                   >
                     <span className="font-mono">{sectionTitle}</span>
-                    <span className={cn("h-1.5 w-1.5 rounded-full animate-pulse", sectionStyle.dot)} />
                   </div>
                 ) : (
-                  <div className="my-1.5 mx-2 h-px bg-border/40" />
+                  <div className="my-1.5 mx-2 h-px bg-border/30" />
                 )}
               </>
             )}
@@ -182,24 +176,24 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
               title={label}
               className={cn(
                 "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition-all duration-150 transform-gpu",
-                "min-h-8.5 touch-manipulation font-medium my-0.5",
+                "min-h-8 touch-manipulation font-medium my-0.5",
                 collapsed && "justify-center px-1.5",
                 active
-                  ? "bg-primary/15 text-primary font-bold shadow-xs border border-primary/30 dark:bg-primary/20 dark:border-primary/40"
-                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground border border-transparent"
+                  ? "bg-primary/10 text-primary font-semibold shadow-2xs border border-primary/25 dark:bg-primary/15 dark:border-primary/30"
+                  : "text-muted-foreground/80 hover:bg-accent/60 hover:text-foreground border border-transparent"
               )}
             >
               {active && (
                 <span
                   className={cn(
-                    "absolute left-0 top-1/2 -translate-y-1/2 h-4 w-1 rounded-r-full bg-primary shadow-[0_0_8px_var(--color-primary,#06b6d4)]"
+                    "absolute left-0 top-1/2 -translate-y-1/2 h-3.5 w-1 rounded-r-full bg-primary"
                   )}
                 />
               )}
               <Icon
                 className={cn(
-                  "size-4 shrink-0 transition-transform duration-200 group-hover:scale-110",
-                  active ? "text-primary" : "text-muted-foreground/80 group-hover:text-foreground"
+                  "size-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
+                  active ? "text-primary" : "text-muted-foreground/70 group-hover:text-foreground"
                 )}
               />
               {!collapsed ? (
@@ -210,8 +204,8 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
                       className={cn(
                         "ml-auto text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border uppercase tracking-wider",
                         item.badge === "LIVE"
-                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 animate-pulse"
-                          : "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30"
+                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25 animate-pulse"
+                          : "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25"
                       )}
                     >
                       {item.badge}

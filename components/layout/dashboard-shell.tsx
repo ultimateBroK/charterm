@@ -23,7 +23,6 @@ import { AppNav } from "./app-nav";
 import { DeskTopbar } from "./desk-topbar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { FloatingConnectionHub } from "@/components/connection/floating-connection-hub";
-import { FloatingChatDrawer } from "@/components/chat/floating-chat-drawer";
 import { AnimatedContent } from "@/components/reactbits/animated-content";
 
 const NAV_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
@@ -252,12 +251,7 @@ export function DashboardShell({
         </div>
 
         <MobileBottomNav />
-        {contentMode === "desk" && (
-          <>
-            <FloatingConnectionHub />
-            <FloatingChatDrawer />
-          </>
-        )}
+        {contentMode === "desk" && <FloatingConnectionHub />}
       </div>
     </div>
   );
