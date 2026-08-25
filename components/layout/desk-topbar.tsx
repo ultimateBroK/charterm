@@ -35,14 +35,59 @@ import { ThemeToggle } from "./theme-toggle";
 const MODEL_ID =
   process.env.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-v4-flash";
 
+import { ZenTopbarPopover } from "@/components/wellness/zen-topbar-popover";
+
 function usePageTitle(pathname: string) {
   const { t } = useI18n();
+  if (
+    pathname === "/" ||
+    pathname.startsWith("/terminal") ||
+    pathname.startsWith("/analyze") ||
+    pathname.startsWith("/watchlist") ||
+    pathname.startsWith("/forecast") ||
+    pathname.startsWith("/overview")
+  ) {
+    return t.nav.terminal;
+  }
+  if (
+    pathname.startsWith("/macro") ||
+    pathname.startsWith("/calendar") ||
+    pathname.startsWith("/sessions") ||
+    pathname.startsWith("/correlation")
+  ) {
+    return t.nav.macro;
+  }
+  if (
+    pathname.startsWith("/portfolio") ||
+    pathname.startsWith("/mt5") ||
+    pathname.startsWith("/backtest")
+  ) {
+    return t.nav.portfolio;
+  }
+  if (
+    pathname.startsWith("/knowledge") ||
+    pathname.startsWith("/academy") ||
+    pathname.startsWith("/blog")
+  ) {
+    return t.nav.knowledge;
+  }
+  if (
+    pathname.startsWith("/workspace") ||
+    pathname.startsWith("/notebook") ||
+    pathname.startsWith("/canvas")
+  ) {
+    return t.nav.workspace;
+  }
+  if (pathname.startsWith("/chat")) {
+    return t.nav.chat;
+  }
+  if (pathname.startsWith("/zen")) {
+    return t.nav.zen;
+  }
   const hit = DESK_NAV.find(
-    (n) =>
-      n.href === pathname ||
-      (n.href !== "/" && pathname.startsWith(n.href)),
+    (n) => n.href === pathname || (n.href !== "/" && pathname.startsWith(n.href)),
   );
-  return hit ? t.nav[hit.key] : t.nav.desk;
+  return hit ? (t.nav[hit.key] || t.nav.desk) : t.nav.desk;
 }
 
 type DeskTopbarProps = {
@@ -174,20 +219,8 @@ export function DeskTopbar({
 
         {/* Action Controls */}
         <div className="flex items-center gap-1">
-          {/* Zen Space Quick Access */}
-          <Link href="/zen" className="relative group shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn(
-                "size-8 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-all",
-                pathname.startsWith("/zen") && "bg-emerald-500/20 text-emerald-500"
-              )}
-              title="Không gian Zen"
-            >
-              <Flower2Icon className="size-4 animate-spin-slow" />
-            </Button>
-          </Link>
+          {/* Zen Soundscape Quick Popover */}
+          <ZenTopbarPopover />
 
           <ThemeToggle />
 

@@ -16,6 +16,11 @@ export type Messages = {
     secAnalytics: string;
     secTrading: string;
     secWorkspace: string;
+    terminal: string;
+    macro: string;
+    portfolio: string;
+    knowledge: string;
+    workspace: string;
     blogSpace: string;
     blog: string;
     overview: string;
@@ -782,6 +787,11 @@ const en: Messages = {
     secAnalytics: "Analytics",
     secTrading: "Analytics & Execution",
     secWorkspace: "Workspace & AI",
+    terminal: "Trading Terminal",
+    macro: "Macro & Intelligence",
+    portfolio: "Portfolio & Quant",
+    knowledge: "Knowledge Hub",
+    workspace: "Research Workspace",
     blogSpace: "Research Blog",
     blog: "Research Blog",
     overview: "Overview",
@@ -1563,6 +1573,11 @@ const vi: Messages = {
     secAnalytics: "Phân tích",
     secTrading: "Phân tích & Thực thi",
     secWorkspace: "AI & Ghi chép",
+    terminal: "Bàn Giao Dịch (Terminal)",
+    macro: "Vĩ Mô & Phiên (Macro)",
+    portfolio: "Tài Khoản & Lab (Portfolio)",
+    knowledge: "Thư Viện Tri Thức",
+    workspace: "Ghi Chép & Canvas",
     blogSpace: "Báo Cáo Nghiên Cứu",
     blog: "Báo Cáo Nghiên Cứu",
     overview: "Tổng Quan Terminal",

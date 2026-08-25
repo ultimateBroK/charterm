@@ -46,31 +46,61 @@ export type NavItem = {
 };
 
 export const DESK_NAV: NavItem[] = [
-  // 1. Bàn Giao Dịch & Khớp Lệnh (Execution & Desk)
-  { href: "/", key: "overview", icon: LayoutDashboardIcon, section: "secExecution", match: "exact" },
-  { href: "/watchlist", key: "watchlist", icon: ListIcon, section: "secExecution" },
-  { href: "/mt5", key: "mt5", icon: WalletIcon, section: "secExecution", badge: "LIVE" },
+  // 1. Bàn Giao Dịch (Execution & Market)
+  { href: "/", key: "terminal", icon: CandlestickChartIcon, section: "secExecution", match: "exact" },
 
-  // 2. Phòng Lab Định Lượng & Thuật Toán (Quant & Algo Lab)
-  { href: "/backtest", key: "backtest", icon: FlaskConicalIcon, section: "secQuant" },
-  { href: "/analyze", key: "analyze", icon: CandlestickChartIcon, section: "secQuant" },
-  { href: "/forecast", key: "forecast", icon: TrendingUpIcon, section: "secQuant" },
-  { href: "/correlation", key: "corr", icon: GitCompareArrowsIcon, section: "secQuant" },
-  { href: "/canvas", key: "canvas", icon: NetworkIcon, section: "secQuant" },
+  // 2. Vĩ Mô & Phiên (Macro & Intelligence)
+  { href: "/macro", key: "macro", icon: ClockIcon, section: "secIntelligence" },
 
-  // 3. Thông Tin Vĩ Mô & Quản Trị Rủi Ro (Intelligence & Risk)
-  { href: "/sessions", key: "sessions", icon: ClockIcon, section: "secIntelligence" },
-  { href: "/calendar", key: "calendar", icon: CalendarIcon, section: "secIntelligence" },
+  // 3. Tài Khoản & Định Lượng (Portfolio & Quant)
+  { href: "/portfolio", key: "portfolio", icon: WalletIcon, section: "secQuant", badge: "LIVE" },
 
-  // 4. Trợ Lý AI & Tri Thức (AI Copilot & Research)
+  // 4. Tri Thức & Sáng Tạo (Knowledge & Workspace)
+  { href: "/knowledge", key: "knowledge", icon: GraduationCapIcon, section: "secAiHub" },
+  { href: "/workspace", key: "workspace", icon: BookOpenIcon, section: "secAiHub" },
   { href: "/chat", key: "chat", icon: BotIcon, section: "secAiHub", badge: "AI" },
-  { href: "/notebook", key: "notebook", icon: BookOpenIcon, section: "secAiHub" },
-  { href: "/academy", key: "academy", icon: GraduationCapIcon, section: "secAiHub" },
-  { href: "/blog", key: "blogSpace", icon: NewspaperIcon, section: "secAiHub" },
-  { href: "/zen", key: "zen", icon: Flower2Icon, section: "secAiHub" },
 ];
 
 function isActive(pathname: string, item: NavItem) {
+  if (item.href === "/" || item.href === "/terminal") {
+    return (
+      pathname === "/" ||
+      pathname.startsWith("/terminal") ||
+      pathname.startsWith("/analyze") ||
+      pathname.startsWith("/watchlist") ||
+      pathname.startsWith("/forecast") ||
+      pathname.startsWith("/overview")
+    );
+  }
+  if (item.href === "/macro") {
+    return (
+      pathname.startsWith("/macro") ||
+      pathname.startsWith("/calendar") ||
+      pathname.startsWith("/sessions") ||
+      pathname.startsWith("/correlation")
+    );
+  }
+  if (item.href === "/portfolio") {
+    return (
+      pathname.startsWith("/portfolio") ||
+      pathname.startsWith("/mt5") ||
+      pathname.startsWith("/backtest")
+    );
+  }
+  if (item.href === "/knowledge") {
+    return (
+      pathname.startsWith("/knowledge") ||
+      pathname.startsWith("/academy") ||
+      pathname.startsWith("/blog")
+    );
+  }
+  if (item.href === "/workspace") {
+    return (
+      pathname.startsWith("/workspace") ||
+      pathname.startsWith("/notebook") ||
+      pathname.startsWith("/canvas")
+    );
+  }
   if (item.match === "exact") return pathname === item.href;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
