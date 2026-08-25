@@ -526,7 +526,22 @@ export function calculateTradingOverview(
       ? activeSessions[activeSessions.length - 1]
       : null;
 
-  const DEFAULT_PAIRS = ["XAUUSD.x", "USDEUR", "EURUSD", "EURGBP", "GBPUSD"];
+  const normalizeSymbol = (s: string) => {
+    return s.replace(/[._]([a-zA-Z0-9]+)$/, "").toUpperCase();
+  };
+
+  const DEFAULT_BASE_PAIRS = [
+    "XAUUSD",
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "AUDUSD",
+    "USDCAD",
+    "USDCHF",
+    "NZDUSD",
+    "EURGBP",
+  ];
+
   const pairAgg = new Map<string, { pnl: number; trades: number }>();
   for (const trade of ordered) {
     const agg = pairAgg.get(trade.symbol) ?? { pnl: 0, trades: 0 };
@@ -542,19 +557,29 @@ export function calculateTradingOverview(
     profitPercent: round2((a.pnl / baseBalance) * 100),
   }));
 
-  const pairDataMap = new Map<string, { label: string; pnl: number; trades: number; profitPercent: number }>();
-  for (const p of actualPairs) {
-    pairDataMap.set(p.label, p);
-  }
-  for (const defSymbol of DEFAULT_PAIRS) {
-    if (pairDataMap.size >= 5) break;
-    if (!pairDataMap.has(defSymbol)) {
-      pairDataMap.set(defSymbol, { label: defSymbol, pnl: 0, trades: 0, profitPercent: 0 });
+  const sortedActualPairs = [...actualPairs].sort(
+    (a, b) => b.trades - a.trades || Math.abs(b.pnl) - Math.abs(a.pnl)
+  );
+
+  const topPairs = sortedActualPairs.slice(0, 5);
+  const usedBaseSymbols = new Set(topPairs.map((p) => normalizeSymbol(p.label)));
+
+  const finalPairsList = [...topPairs];
+  for (const defSymbol of DEFAULT_BASE_PAIRS) {
+    if (finalPairsList.length >= 5) break;
+    const baseDef = normalizeSymbol(defSymbol);
+    if (!usedBaseSymbols.has(baseDef)) {
+      usedBaseSymbols.add(baseDef);
+      finalPairsList.push({
+        label: defSymbol,
+        pnl: 0,
+        trades: 0,
+        profitPercent: 0,
+      });
     }
   }
 
-  const top5Pairs = [...pairDataMap.values()].slice(0, 5);
-  const pairsRadarData = top5Pairs.map((p) => ({
+  const pairsRadarData = finalPairsList.map((p) => ({
     label: p.label,
     value: p.profitPercent,
     profitPercent: p.profitPercent,
@@ -562,16 +587,16 @@ export function calculateTradingOverview(
     trades: p.trades,
   }));
 
-  const sortedPairsByPnl = [...top5Pairs].sort((a, b) => b.pnl - a.pnl);
-  const pairsBestItem = sortedPairsByPnl[0];
+  const activePairs = actualPairs.filter((p) => p.trades > 0).sort((a, b) => b.pnl - a.pnl);
+  const pairsBestItem = activePairs.length > 0 ? activePairs[0] : null;
   const pairsWorstItem =
-    sortedPairsByPnl.length > 1 && sortedPairsByPnl[sortedPairsByPnl.length - 1].pnl < sortedPairsByPnl[0].pnl
-      ? sortedPairsByPnl[sortedPairsByPnl.length - 1]
+    activePairs.length > 1 && activePairs[activePairs.length - 1].pnl < activePairs[0].pnl
+      ? activePairs[activePairs.length - 1]
       : null;
 
-  const leadPair = actualPairs.length > 0 ? [...actualPairs].sort((a, b) => b.trades - a.trades)[0] : null;
-  const leadSymbol = pairsBestItem ? pairsBestItem.label : (leadPair ? leadPair.label : "USDEUR");
-  const leadPercent = totalTrades > 0 && leadPair && leadPair.label === leadSymbol ? round2((leadPair.trades / totalTrades) * 100) : 0;
+  const leadPair = activePairs.length > 0 ? [...activePairs].sort((a, b) => b.trades - a.trades)[0] : null;
+  const leadSymbol = leadPair ? leadPair.label : (pairsBestItem ? pairsBestItem.label : "EURUSD");
+  const leadPercent = totalTrades > 0 && leadPair ? round2((leadPair.trades / totalTrades) * 100) : 0;
 
   const profitableWeekdaysCount = [...weekdayAgg.values()].filter((a) => a.pnl > 0.01).length;
   const londonTrades = sessionAgg.get("london")?.trades ?? 0;
@@ -627,7 +652,7 @@ export function calculateTradingOverview(
   };
 
   const sparklineData = cumulativePoints.map((p, i) => ({
-    date: dayShort(dayBuckets[i]?.ts ?? parseDateMs(p.date)),
+    date: dayShort(closeTime(ordered[i])),
     value: p.cumulativePnl,
   }));
 
@@ -653,8 +678,8 @@ export function calculateTradingOverview(
       period: round2(netPnL),
       peak: round2(peakPnl),
       trough: round2(troughPnl),
-      bestDayDate: cumulativePoints[bestDayIdx]?.date,
-      worstDayDate: cumulativePoints[worstDayIdx]?.date,
+      bestDayDate: dailyPoints[bestDayIdx]?.date,
+      worstDayDate: dailyPoints[worstDayIdx]?.date,
     },
     pnlStats,
     tradingActivity,

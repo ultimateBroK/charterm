@@ -179,6 +179,51 @@ describe("calculateTradingOverview", () => {
     assert.ok(xau);
     assert.equal(xau.value, 0.12);
     assert.equal(data.radars.pairs.best, "XAUUSD.x +0.12%");
+    assert.equal(data.radars.pairs.leadSymbol, "XAUUSD.x");
+    assert.equal(data.radars.pairs.leadPercent, 66.67);
+    assert.equal(data.radars.pairs.subtitle, "XAUUSD.x leads with 66.67%");
+  });
+
+  it("handles broker suffixes (.x) without duplicate base symbols and calculates correct lead pair", () => {
+    // Exact user screenshot scenario:
+    // EURUSD.x: 2 trades, profit +400 (+0.39%)
+    // XAUUSD.x: 16 trades, profit -7468 (-7.29%)
+    const history: Mt5HistoryTrade[] = [
+      trade({ ticket: 1, symbol: "EURUSD.x", profit: 200, closeTime: "2026-08-01T10:00:00.000Z" }),
+      trade({ ticket: 2, symbol: "EURUSD.x", profit: 200, closeTime: "2026-08-01T11:00:00.000Z" }),
+      ...Array.from({ length: 16 }, (_, i) =>
+        trade({
+          ticket: 10 + i,
+          symbol: "XAUUSD.x",
+          profit: -466.75,
+          closeTime: "2026-08-02T10:00:00.000Z",
+        })
+      ),
+    ];
+
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
+
+    // Total 18 trades
+    assert.equal(data.tradingActivity.totalTrades, 18);
+
+    // Lead pair should be XAUUSD.x (16 trades out of 18 = 88.89%)
+    assert.equal(data.radars.pairs.leadSymbol, "XAUUSD.x");
+    assert.equal(data.radars.pairs.leadPercent, 88.89);
+    assert.equal(data.radars.pairs.subtitle, "XAUUSD.x leads with 88.89%");
+
+    // Best pair is EURUSD.x, Worst is XAUUSD.x
+    assert.equal(data.radars.pairs.bestPair, "EURUSD.x");
+    assert.equal(data.radars.pairs.bestTrades, 2);
+    assert.equal(data.radars.pairs.worstPair, "XAUUSD.x");
+    assert.equal(data.radars.pairs.worstTrades, 16);
+
+    // Radar data must contain 5 unique base symbols (no duplicate EURUSD or XAUUSD)
+    const labels = data.radars.pairs.data.map((d) => d.label);
+    assert.equal(labels.length, 5);
+    assert.ok(labels.includes("EURUSD.x"));
+    assert.ok(labels.includes("XAUUSD.x"));
+    assert.ok(!labels.includes("EURUSD")); // Must NOT duplicate EURUSD
+    assert.ok(!labels.includes("XAUUSD")); // Must NOT duplicate XAUUSD
   });
 
   it("correctly converts MT5 server local timestamps and accounts for serverOffsetHours", () => {

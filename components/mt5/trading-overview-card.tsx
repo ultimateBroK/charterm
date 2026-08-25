@@ -85,18 +85,21 @@ function renderRadarDot(
     return <circle cx={cx} cy={cy} r={3} fill={defaultColor} stroke="#000000" strokeWidth={1} />;
   }
 
+  const tradedItems = validItems.filter((d) => (d.trades ?? 0) > 0);
+  const itemsToEvaluate = tradedItems.length > 0 ? tradedItems : validItems;
+
   let shouldHighlight = false;
 
   if (mode === "best") {
-    const maxVal = Math.max(...validItems.map((d) => d.profitPercent ?? 0));
-    shouldHighlight = payload.profitPercent === maxVal;
+    const maxVal = Math.max(...itemsToEvaluate.map((d) => d.profitPercent ?? 0));
+    shouldHighlight = payload.profitPercent === maxVal && (itemsToEvaluate === validItems || (payload.trades ?? 0) > 0);
   } else if (mode === "worst") {
-    const minVal = Math.min(...validItems.map((d) => d.profitPercent ?? 0));
-    shouldHighlight = payload.profitPercent === minVal;
+    const minVal = Math.min(...itemsToEvaluate.map((d) => d.profitPercent ?? 0));
+    shouldHighlight = payload.profitPercent === minVal && (itemsToEvaluate === validItems || (payload.trades ?? 0) > 0);
   } else if (mode === "above_avg") {
-    const total = validItems.reduce((acc, d) => acc + (d.profitPercent ?? 0), 0);
-    const avg = total / validItems.length;
-    shouldHighlight = (payload.profitPercent ?? 0) > avg;
+    const total = itemsToEvaluate.reduce((acc, d) => acc + (d.profitPercent ?? 0), 0);
+    const avg = total / itemsToEvaluate.length;
+    shouldHighlight = (payload.profitPercent ?? 0) > avg && (itemsToEvaluate === validItems || (payload.trades ?? 0) > 0);
   }
 
   if (!shouldHighlight) {
@@ -3311,7 +3314,7 @@ export function TradingOverviewCard({
               </div>
             </div>
             <p className="text-xs font-medium">
-              <span className="font-extrabold text-purple-400">{data.radars.pairs.leadSymbol ?? "USDEUR"}</span>{" "}
+              <span className="font-extrabold text-purple-400">{data.radars.pairs.leadSymbol ?? "EURUSD"}</span>{" "}
               <span className="text-muted-foreground">leads with {data.radars.pairs.leadPercent ?? 0}%</span>
             </p>
 
@@ -3330,9 +3333,7 @@ export function TradingOverviewCard({
                   dataKey="label"
                   tick={({ payload, x, y, textAnchor }: any) => {
                     let text = String(payload?.value || "");
-                    if (text.endsWith(".x") || text.endsWith(".m") || text.endsWith(".c")) {
-                      text = text.slice(0, -2);
-                    }
+                    text = text.replace(/[._]([a-zA-Z0-9]+)$/, "");
                     return (
                       <text
                         x={x}
@@ -3404,7 +3405,7 @@ export function TradingOverviewCard({
                 {data.radars.pairs.worstPair ? (
                   <div className="mt-0.5">
                     <div className="font-extrabold font-mono text-[12px] text-rose-400">
-                      {data.radars.pairs.worstPair} {(data.radars.pairs.worstPercent ?? 0).toFixed(2)}%
+                      {data.radars.pairs.worstPair} {(data.radars.pairs.worstPercent ?? 0) > 0 ? "+" : ""}{(data.radars.pairs.worstPercent ?? 0).toFixed(2)}%
                     </div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">
                       {data.radars.pairs.worstTrades} trades
