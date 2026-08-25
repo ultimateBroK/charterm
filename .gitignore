@@ -36,6 +36,9 @@ codedb.snapshot
 graphify-out/
 /scripts/__pycache__
 .poolside/
+.claude/
+.codegraph/
+.hermes/
 
 # debug
 npm-debug.log*

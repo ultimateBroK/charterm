@@ -2,7 +2,7 @@
  * Position chart renderer — server-only.
  *
  * Data source chain for the candlestick backdrop:
- *   1. Gate TradFi (existing, cached, no auth) — m15, then h1, then m5
+ *   1. Gate TradFi (existing, cached, no auth) — m30, then m15, then h1, then m5
  *   2. Official MetaTrader MarketData MCP (https://www.metatrader.com/mcp,
  *      `mq-…` key from runtime config) — 1h bars, for symbols Gate lacks
  *
@@ -14,6 +14,7 @@ import sharp from "sharp";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { fetchGateKlines } from "@/lib/forex/gate";
 import { resolveForexSymbol } from "@/lib/forex/instruments";
+import type { ForexTimeframe } from "@/lib/forex/series-types";
 import {
   buildPositionChartSvg,
   CHART_WIDTH,
@@ -35,27 +36,29 @@ export type ChartBarSource = {
 const MIN_BARS = 30;
 const MAX_BARS = 110;
 
-// M5 first — the user wants the chart scaled to the 5-minute frame (real
-// price action around the entry), then m15/h1 as fallbacks.
-const GATE_TF_PRIORITY: Array<"m5" | "m15" | "h1"> = ["m5", "m15", "h1"];
+// M30 first — position charts are scaled to the 30-minute timeframe (M30),
+// with m15/h1/m5 as fallbacks.
+const GATE_TF_PRIORITY: ForexTimeframe[] = ["m30", "m15", "h1", "m5"];
 
 // Tiny RAM cache (60s) so several positions on the same symbol share one
 // kline fetch instead of hammering Gate / MetaTrader MCP.
 const barCache = new Map<string, { data: ChartBarSource; ts: number }>();
 const BAR_CACHE_TTL_MS = 60_000;
 
-/** Fetch OHLCV bars for a symbol, trying Gate timeframes then MT MarketData. */
+/** Fetch OHLCV bars for a symbol, trying Gate timeframes (M30 first) then MT MarketData. */
 export async function fetchChartBars(
   symbol: string,
-  mtMarketDataKey?: string
+  mtMarketDataKey?: string,
+  preferredTimeframe?: ForexTimeframe
 ): Promise<ChartBarSource | null> {
-  const cacheKey = `${symbol}:${mtMarketDataKey ? "mt" : "gate"}`;
+  const tfKey = preferredTimeframe ?? "m30";
+  const cacheKey = `${symbol}:${tfKey}:${mtMarketDataKey ? "mt" : "gate"}`;
   const hit = barCache.get(cacheKey);
   if (hit && Date.now() - hit.ts < BAR_CACHE_TTL_MS) {
     return hit.data;
   }
 
-  const fresh = await fetchChartBarsUncached(symbol, mtMarketDataKey);
+  const fresh = await fetchChartBarsUncached(symbol, mtMarketDataKey, preferredTimeframe);
   if (fresh) {
     barCache.set(cacheKey, { data: fresh, ts: Date.now() });
     // keep the cache bounded
@@ -69,12 +72,17 @@ export async function fetchChartBars(
 
 async function fetchChartBarsUncached(
   symbol: string,
-  mtMarketDataKey?: string
+  mtMarketDataKey?: string,
+  preferredTimeframe?: ForexTimeframe
 ): Promise<ChartBarSource | null> {
   // Normalize symbol (e.g. XAUUSD.x → XAUUSD, EURUSD.pro → EURUSD)
   const cleanSymbol = resolveForexSymbol(symbol) || symbol.toUpperCase().split(".")[0] || symbol;
 
-  for (const tf of GATE_TF_PRIORITY) {
+  const priority: ForexTimeframe[] = preferredTimeframe
+    ? [preferredTimeframe, ...GATE_TF_PRIORITY.filter((tf) => tf !== preferredTimeframe)]
+    : GATE_TF_PRIORITY;
+
+  for (const tf of priority) {
     try {
       const bars = await fetchGateKlines(cleanSymbol, tf, 300);
       if (bars.length >= MIN_BARS) {
@@ -113,6 +121,7 @@ export type RenderPositionChartOptions = {
   language?: "vi" | "en";
   mtMarketDataKey?: string;
   sourceNote?: string;
+  timeframe?: ForexTimeframe;
 };
 
 /**
@@ -124,7 +133,7 @@ export async function renderPositionChartPng(
   position: PositionChartLevels,
   opts: RenderPositionChartOptions = {}
 ): Promise<Buffer | null> {
-  const data = await fetchChartBars(symbol, opts.mtMarketDataKey);
+  const data = await fetchChartBars(symbol, opts.mtMarketDataKey, opts.timeframe);
   if (!data) return null;
 
   let pos = { ...position };
@@ -242,5 +251,7 @@ export function buildDemoPosition(
         ? overrides.currentPrice
         : openPrice,
     profit: overrides.profit,
+    openTime: overrides.openTime,
+    isClosed: overrides.isClosed,
   };
 }
