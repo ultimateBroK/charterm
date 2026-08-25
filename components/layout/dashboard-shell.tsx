@@ -27,9 +27,9 @@ import { AnimatedContent } from "@/components/reactbits/animated-content";
 
 const NAV_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
 const SIDEBAR_WIDTH_KEY = "chat-lab:sidebar-width";
-const DEFAULT_SIDEBAR_WIDTH = 224;
-const MIN_SIDEBAR_WIDTH = 180;
-const MAX_SIDEBAR_WIDTH = 360;
+const DEFAULT_SIDEBAR_WIDTH = 196;
+const MIN_SIDEBAR_WIDTH = 160;
+const MAX_SIDEBAR_WIDTH = 320;
 
 /** Opt-in WebGL aurora — default off for calmer, faster desk */
 const AURORA_ENABLED =
@@ -53,11 +53,7 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const pathname = usePathname() || "/";
   const isZenSpace = pathname.startsWith("/zen");
-  const isBlogSpace = pathname.startsWith("/blog");
-  const isAcademySpace = pathname.startsWith("/academy");
-  const isChatSpace = pathname.startsWith("/chat");
-  const isStandaloneSpace =
-    isZenSpace || isBlogSpace || isAcademySpace || isChatSpace;
+  const isStandaloneSpace = isZenSpace;
   const { resolvedTheme } = useTheme();
   const { t, locale } = useI18n();
 
@@ -146,7 +142,7 @@ export function DashboardShell({
     globalThis.addEventListener("mouseup", onMouseUp);
   };
 
-  // Standalone Space bypass (Zen & Blog Spaces get their own dedicated shell)
+  // Standalone Space bypass (Zen Space gets its own dedicated shell)
   if (isStandaloneSpace) {
     return (
       <div className="relative h-full w-full overflow-hidden dark:bg-black bg-background">

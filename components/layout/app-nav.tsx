@@ -55,9 +55,8 @@ export const DESK_NAV: NavItem[] = [
   // 3. Tài Khoản & Định Lượng (Portfolio & Quant)
   { href: "/portfolio", key: "portfolio", icon: WalletIcon, section: "secQuant", badge: "LIVE" },
 
-  // 4. Tri Thức & Sáng Tạo (Knowledge & Workspace)
+  // 4. Tri Thức & AI (Knowledge & AI Copilot)
   { href: "/knowledge", key: "knowledge", icon: GraduationCapIcon, section: "secAiHub" },
-  { href: "/workspace", key: "workspace", icon: BookOpenIcon, section: "secAiHub" },
   { href: "/chat", key: "chat", icon: BotIcon, section: "secAiHub", badge: "AI" },
 ];
 
@@ -94,13 +93,6 @@ function isActive(pathname: string, item: NavItem) {
       pathname.startsWith("/blog")
     );
   }
-  if (item.href === "/workspace") {
-    return (
-      pathname.startsWith("/workspace") ||
-      pathname.startsWith("/notebook") ||
-      pathname.startsWith("/canvas")
-    );
-  }
   if (item.match === "exact") return pathname === item.href;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
@@ -109,25 +101,6 @@ type AppNavProps = {
   collapsed?: boolean;
   onNavigate?: () => void;
   className?: string;
-};
-
-const SECTION_STYLES: Record<string, { dot: string; title: string }> = {
-  secExecution: {
-    dot: "bg-emerald-500 shadow-[0_0_6px_#10b981]",
-    title: "text-emerald-500/90 dark:text-emerald-400/90",
-  },
-  secQuant: {
-    dot: "bg-purple-500 shadow-[0_0_6px_#a855f7]",
-    title: "text-purple-500/90 dark:text-purple-400/90",
-  },
-  secIntelligence: {
-    dot: "bg-amber-500 shadow-[0_0_6px_#f59e0b]",
-    title: "text-amber-500/90 dark:text-amber-400/90",
-  },
-  secAiHub: {
-    dot: "bg-cyan-500 shadow-[0_0_6px_#06b6d4]",
-    title: "text-cyan-500/90 dark:text-cyan-400/90",
-  },
 };
 
 export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
@@ -157,14 +130,14 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
                 {!collapsed ? (
                   <div
                     className={cn(
-                      "px-2.5 pb-1 text-[9.5px] font-semibold uppercase tracking-wider select-none flex items-center justify-between text-muted-foreground/60",
-                      item.section === "secExecution" ? "pt-1" : "pt-2.5",
+                      "px-2 pb-0.5 text-[9px] font-semibold uppercase tracking-wider select-none flex items-center justify-between text-muted-foreground/50",
+                      item.section === "secExecution" ? "pt-0.5" : "pt-2",
                     )}
                   >
                     <span className="font-mono">{sectionTitle}</span>
                   </div>
                 ) : (
-                  <div className="my-1.5 mx-2 h-px bg-border/30" />
+                  <div className="my-1 mx-1.5 h-px bg-border/25" />
                 )}
               </>
             )}
@@ -175,9 +148,9 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
               }}
               title={label}
               className={cn(
-                "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs transition-all duration-150 transform-gpu",
-                "min-h-8 touch-manipulation font-medium my-0.5",
-                collapsed && "justify-center px-1.5",
+                "group relative flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-all duration-150 transform-gpu",
+                "min-h-7.5 touch-manipulation font-medium my-0.5",
+                collapsed && "justify-center px-1 py-1.5",
                 active
                   ? "bg-primary/10 text-primary font-semibold shadow-2xs border border-primary/25 dark:bg-primary/15 dark:border-primary/30"
                   : "text-muted-foreground/80 hover:bg-accent/60 hover:text-foreground border border-transparent"
@@ -186,23 +159,23 @@ export function AppNav({ collapsed, onNavigate, className }: AppNavProps) {
               {active && (
                 <span
                   className={cn(
-                    "absolute left-0 top-1/2 -translate-y-1/2 h-3.5 w-1 rounded-r-full bg-primary"
+                    "absolute left-0 top-1/2 -translate-y-1/2 h-3 w-0.5 rounded-r-full bg-primary"
                   )}
                 />
               )}
               <Icon
                 className={cn(
-                  "size-4 shrink-0 transition-transform duration-150 group-hover:scale-105",
+                  "size-3.5 shrink-0 transition-transform duration-150 group-hover:scale-105",
                   active ? "text-primary" : "text-muted-foreground/70 group-hover:text-foreground"
                 )}
               />
               {!collapsed ? (
                 <>
-                  <span className="truncate font-sans font-medium">{label}</span>
+                  <span className="truncate font-sans font-medium text-[12px]">{label}</span>
                   {item.badge && (
                     <span
                       className={cn(
-                        "ml-auto text-[9px] font-mono font-bold px-1.5 py-0.2 rounded border uppercase tracking-wider",
+                        "ml-auto text-[8.5px] font-mono font-bold px-1 py-0.2 rounded border uppercase tracking-wider",
                         item.badge === "LIVE"
                           ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25 animate-pulse"
                           : "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25"
