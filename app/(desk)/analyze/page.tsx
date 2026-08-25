@@ -1,12 +1,11 @@
 import { Suspense } from "react";
-
-import { AnalyzePage } from "@/components/desk/analyze-page";
+import { UnifiedTerminalPage } from "@/components/terminal/unified-terminal-page";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AnalyzeRoute() {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
-      <AnalyzePage />
+      <UnifiedTerminalPage />
     </Suspense>
   );
 }
