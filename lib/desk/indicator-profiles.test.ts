@@ -62,8 +62,8 @@ describe("sanitizeVisibility", () => {
     assert.deepEqual(sanitizeVisibility("nope"), DEFAULT_INDICATORS);
   });
   it("overlays only boolean keys onto the defaults", () => {
-    const out = sanitizeVisibility({ ema21: true, junk: 5 });
-    assert.equal(out.ema21, true);
+    const out = sanitizeVisibility({ atr: true, junk: 5 });
+    assert.equal(out.atr, true);
     // untouched key keeps its default
     assert.equal(out.sr, DEFAULT_INDICATORS.sr);
     assert.ok(!("junk" in out));
@@ -72,12 +72,13 @@ describe("sanitizeVisibility", () => {
 
 describe("detectPreset", () => {
   it("matches a known preset exactly", () => {
-    assert.equal(detectPreset(PRESETS.trend), "trend");
+    assert.equal(detectPreset(PRESETS.levels), "levels");
     assert.equal(detectPreset(PRESETS.full), "full");
     assert.equal(detectPreset(PRESETS.smc), "smc");
+    assert.equal(detectPreset(PRESETS.clean), "clean");
   });
   it("returns custom for a non-matching visibility", () => {
-    const custom: IndicatorVisibility = { ...PRESETS.clean, pa: true, ema21: true };
+    const custom: IndicatorVisibility = { ...PRESETS.clean, fvg: true, atr: true };
     assert.equal(detectPreset(custom), "custom");
   });
 });

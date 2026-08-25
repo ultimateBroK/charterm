@@ -23,6 +23,11 @@ export type LevelsPanelProps = {
   } | null;
   supports?: number[];
   resistances?: number[];
+  atr?: {
+    value: number | null;
+    pct?: number | null;
+    period?: number;
+  } | null;
   decimals?: number;
   className?: string;
 };
@@ -38,13 +43,39 @@ export function LevelsPanel({
   pivot,
   supports,
   resistances,
+  atr,
   decimals = 5,
   className,
 }: LevelsPanelProps) {
-  if (!pivot && !supports?.length && !resistances?.length) return null;
+  if (!pivot && !supports?.length && !resistances?.length && !atr?.value) return null;
 
   return (
     <div className={cn("w-full space-y-3.5", className)} data-slot="forex-levels">
+      {/* ATR VOLATILITY & SAFE STOP-LOSS BUFFER */}
+      {atr && atr.value != null ? (
+        <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-2">
+          <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+            <span>ATR Volatility ({atr.period ?? 14})</span>
+            <span className="font-mono text-xs font-bold text-primary tabular-nums">
+              {fmt(atr.value, decimals)} {atr.pct != null ? `(${atr.pct}%)` : ""}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            <div className="rounded-lg border border-border/40 bg-background/50 p-2">
+              <span className="text-[10px] text-muted-foreground block">1.0x ATR SL</span>
+              <span className="font-mono font-bold">{fmt(atr.value, decimals)}</span>
+            </div>
+            <div className="rounded-lg border border-border/40 bg-background/50 p-2">
+              <span className="text-[10px] text-muted-foreground block">1.5x ATR SL (Swing)</span>
+              <span className="font-mono font-bold">{fmt(atr.value * 1.5, decimals)}</span>
+            </div>
+            <div className="rounded-lg border border-border/40 bg-background/50 p-2 col-span-2 sm:col-span-1">
+              <span className="text-[10px] text-muted-foreground block">2.0x ATR TP Target</span>
+              <span className="font-mono font-bold text-emerald-400">{fmt(atr.value * 2.0, decimals)}</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {/* PIVOT FIBONACCI GRID */}
       {pivot ? (
         <div className="rounded-xl border border-border/50 bg-muted/20 p-3 space-y-2">

@@ -1,19 +1,18 @@
 /**
  * Lean SMC Indicator presets for /analyze (localStorage visibility only).
- * Core Focus: SMC (BOS/CHoCH, FVG, OB, Liquidity, Range) + Context (ATR, S/R, Pivot, Trend EMA).
- * Removed lagging/cluttered indicators: MACD, Bollinger Bands, ADX, multi-EMA noise.
+ * Core Focus:
+ * 1. SMC (FVG, OB, Liquidity, Range)
+ * 2. Key Levels: ATR (SL/Volatility), Pivot Point (Fibonacci/Standard), Support & Resistance (S/R).
  */
 
 export type IndicatorKey =
-  | "pa"
   | "fvg"
   | "ob"
   | "liq"
   | "range"
   | "atr"
   | "sr"
-  | "pivot"
-  | "ema21";
+  | "pivot";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
@@ -21,11 +20,9 @@ export type IndicatorPresetId =
   | "smc"
   | "clean"
   | "levels"
-  | "trend"
   | "full";
 
 export const INDICATOR_KEYS: IndicatorKey[] = [
-  "pa",
   "fvg",
   "ob",
   "liq",
@@ -33,12 +30,23 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "atr",
   "sr",
   "pivot",
-  "ema21",
 ];
 
-/** Lean SMC Default: Core SMC structure (pure naked chart focus) */
+export const SMC_INDICATOR_KEYS: IndicatorKey[] = [
+  "fvg",
+  "ob",
+  "liq",
+  "range",
+];
+
+export const LEVELS_INDICATOR_KEYS: IndicatorKey[] = [
+  "atr",
+  "sr",
+  "pivot",
+];
+
+/** Lean SMC Default: Core SMC structure */
 export const DEFAULT_INDICATORS: IndicatorVisibility = {
-  pa: true,
   fvg: true,
   ob: true,
   liq: true,
@@ -46,7 +54,6 @@ export const DEFAULT_INDICATORS: IndicatorVisibility = {
   atr: false,
   sr: false,
   pivot: false,
-  ema21: false,
 };
 
 function allOn(): IndicatorVisibility {
@@ -62,7 +69,7 @@ function allOff(): IndicatorVisibility {
 }
 
 export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
-  /** Pure Lean SMC: Price Action, FVG, Order Blocks, Liquidity, Dealing Range */
+  /** Pure Lean SMC: FVG, Order Blocks, Liquidity, Dealing Range */
   smc: {
     ...DEFAULT_INDICATORS,
   },
@@ -74,17 +81,12 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     sr: true,
     pivot: true,
   },
-  /** Trend: Core SMC + Higher Timeframe Trend EMA */
-  trend: {
-    ...DEFAULT_INDICATORS,
-    ema21: true,
-  },
   /** Full: All SMC & Context tools active (including ATR sub-pane) */
   full: allOn(),
 };
 
 /** Bump when IndicatorKey set changes so old prefs don't silently drop keys */
-export const IND_PREF_KEY = "desk:analyze:indicators:v12";
+export const IND_PREF_KEY = "desk:analyze:indicators:v14";
 
 export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
   const base = { ...DEFAULT_INDICATORS };
@@ -103,7 +105,6 @@ export function detectPreset(
     "smc",
     "clean",
     "levels",
-    "trend",
     "full",
   ] as const) {
     const p = PRESETS[id];

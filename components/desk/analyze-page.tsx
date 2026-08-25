@@ -273,14 +273,6 @@ export function AnalyzePage() {
     const lines: TradingLine[] = [];
     const candleData = candles;
 
-    const emaOverlay = series.data?.indicators?.ema?.overlay;
-    if (indicators.ema21 && Array.isArray(emaOverlay)) {
-      const pts = emaOverlay
-        .map((row, i) => ({ time: candleData[i]?.time, value: row.ema21 }))
-        .filter((d): d is { time: number; value: number } => d.time != null && typeof d.value === "number");
-      if (pts.length) lines.push({ key: "ema21", color: "#38bdf8", data: pts, lineWidth: 1.5 });
-    }
-
     const levels: TradingLevel[] = [];
 
     if (indicators.pivot && series.data?.indicators?.pivot) {
@@ -470,108 +462,6 @@ export function AnalyzePage() {
     return { lines, levels, boxes, panes };
   }, [series.data, smc.data, indicators, candles, classicOverlay]);
 
-  // Institutional Price Action markers on candlestick chart (Decisive Reversals at Key Zones only)
-  const paMarkers = useMemo(() => {
-    if (!indicators.pa || !baseCandles.length || baseCandles.length < 10) return [];
-    const markers: TradingMarker[] = [];
-    const levels = chartModel.levels || [];
-
-    const isNearLevel = (price: number) => {
-      if (!levels.length) return false;
-      return levels.some((lvl) => Math.abs(price - lvl.price) / lvl.price <= 0.0035);
-    };
-
-    const LOOKBACK = 6;
-
-    for (let i = LOOKBACK; i < baseCandles.length; i++) {
-      const c = baseCandles[i]!;
-      const prev = baseCandles[i - 1]!;
-      const range = c.high - c.low;
-      if (range <= 0) continue;
-
-      const body = Math.abs(c.close - c.open);
-      const upperShadow = c.high - Math.max(c.open, c.close);
-      const lowerShadow = Math.min(c.open, c.close) - c.low;
-      const isBullish = c.close >= c.open;
-      const lowerPct = lowerShadow / range;
-      const upperPct = upperShadow / range;
-      const bodyPct = body / range;
-
-      let isLocalLow = true;
-      let isLocalHigh = true;
-      for (let k = 1; k <= LOOKBACK; k++) {
-        const past = candles[i - k]!;
-        if (c.low > past.low) isLocalLow = false;
-        if (c.high < past.high) isLocalHigh = false;
-      }
-
-      const isBullishPinbar = lowerPct >= 0.50 && upperPct <= 0.20 && bodyPct <= 0.35;
-      if (isBullishPinbar && (isLocalLow || isNearLevel(c.low))) {
-        markers.push({
-          time: c.time,
-          position: "belowBar",
-          color: "#34d399",
-          shape: "arrowUp",
-          text: "Pinbar",
-        });
-        continue;
-      }
-
-      const isBearishPinbar = upperPct >= 0.50 && lowerPct <= 0.20 && bodyPct <= 0.35;
-      if (isBearishPinbar && (isLocalHigh || isNearLevel(c.high))) {
-        markers.push({
-          time: c.time,
-          position: "aboveBar",
-          color: "#f87171",
-          shape: "arrowDown",
-          text: "Pinbar",
-        });
-        continue;
-      }
-
-      const prevBody = Math.abs(prev.close - prev.open);
-      const prevIsBearish = prev.close < prev.open;
-      const isBullishEngulfing =
-        isBullish &&
-        prevIsBearish &&
-        c.close >= prev.open &&
-        c.open <= prev.close &&
-        body >= prevBody * 1.1;
-
-      if (isBullishEngulfing && (isLocalLow || isNearLevel(c.low))) {
-        markers.push({
-          time: c.time,
-          position: "belowBar",
-          color: "#38bdf8",
-          shape: "arrowUp",
-          text: "Engulfing",
-        });
-        continue;
-      }
-
-      const prevIsBullish = prev.close > prev.open;
-      const isBearishEngulfing =
-        !isBullish &&
-        prevIsBullish &&
-        c.close <= prev.open &&
-        c.open >= prev.close &&
-        body >= prevBody * 1.1;
-
-      if (isBearishEngulfing && (isLocalHigh || isNearLevel(c.high))) {
-        markers.push({
-          time: c.time,
-          position: "aboveBar",
-          color: "#fb7185",
-          shape: "arrowDown",
-          text: "Engulfing",
-        });
-      }
-    }
-    return markers;
-  }, [indicators.pa, baseCandles, candles, chartModel.levels]);
-
-  const combinedMarkers = paMarkers;
-
   const chartBars = series.data?.candle.data.length ?? 0;
   const totalBars = series.data?.snapshot.bars ?? 0;
   const lastUpdated = series.data?.fetchedAt
@@ -659,18 +549,13 @@ export function AnalyzePage() {
                   compact
                   labels={{
                     title: t.analyze.indicators,
-                    ema: "EMA",
-                    osc: t.analyze.indOsc,
-                    levels: t.analyze.indLevels,
-                    smc: "SMC",
-                    clean: t.analyze.presetClean,
-                    trend: t.analyze.presetTrend,
-                    wave: t.analyze.presetWave,
-                    levelsPreset: t.analyze.presetLevels,
-                    presetPa: t.analyze.presetPa,
-                    smcPreset: t.analyze.presetSmc,
-                    full: t.analyze.presetFull,
-                    more: t.analyze.overlays,
+                    levels: isVi ? "Khung Mức & Bối Cảnh" : "Key Levels & Context",
+                    smc: "SMC Core",
+                    clean: isVi ? "Nến Trơn" : "Clean",
+                    levelsPreset: isVi ? "Khung Mức" : "Key Levels",
+                    smcPreset: "SMC",
+                    full: isVi ? "Tất Cả" : "Full",
+                    more: isVi ? "Chỉ Báo (Overlays)" : "Overlays",
                   }}
                   className="max-w-[min(100%,56rem)] justify-end"
                 />
@@ -694,7 +579,6 @@ export function AnalyzePage() {
               lines={chartModel.lines}
               levels={chartModel.levels}
               boxes={chartModel.boxes}
-              markers={combinedMarkers.length > 0 ? combinedMarkers : undefined}
               panes={chartModel.panes}
               height={540}
               decimals={series.data.snapshot.decimals}
@@ -756,18 +640,13 @@ export function AnalyzePage() {
                   compact
                   labels={{
                     title: t.analyze.indicators,
-                    ema: "EMA",
-                    osc: t.analyze.indOsc,
-                    levels: t.analyze.indLevels,
-                    smc: "SMC",
-                    clean: t.analyze.presetClean,
-                    trend: t.analyze.presetTrend,
-                    wave: t.analyze.presetWave,
-                    levelsPreset: t.analyze.presetLevels,
-                    presetPa: t.analyze.presetPa,
-                    smcPreset: t.analyze.presetSmc,
-                    full: t.analyze.presetFull,
-                    more: t.analyze.overlays,
+                    levels: isVi ? "Khung Mức & Bối Cảnh" : "Key Levels & Context",
+                    smc: "SMC Core",
+                    clean: isVi ? "Nến Trơn" : "Clean",
+                    levelsPreset: isVi ? "Khung Mức" : "Key Levels",
+                    smcPreset: "SMC",
+                    full: isVi ? "Tất Cả" : "Full",
+                    more: isVi ? "Chỉ Báo (Overlays)" : "Overlays",
                   }}
                 />
                 <Button
@@ -790,7 +669,6 @@ export function AnalyzePage() {
                 lines={chartModel.lines}
                 levels={chartModel.levels}
                 boxes={chartModel.boxes}
-                markers={combinedMarkers.length > 0 ? combinedMarkers : undefined}
                 panes={chartModel.panes}
                 height={fsHeight}
                 fitContainerHeight={true}

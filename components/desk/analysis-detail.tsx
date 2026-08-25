@@ -65,79 +65,6 @@ function TonePill({
   );
 }
 
-function EmaPanel({
-  indicators,
-  last,
-  decimals,
-}: {
-  indicators: DeskSeriesIndicators;
-  last: number;
-  decimals: number;
-}) {
-  const { t } = useI18n();
-  const { ema } = indicators;
-  const rows = [
-    { k: "EMA 21", v: ema.ema21, above: ema.priceVsEma.above21 },
-    { k: "EMA 34", v: ema.ema34, above: ema.priceVsEma.above34 },
-    { k: "EMA 89", v: ema.ema89, above: ema.priceVsEma.above89 },
-  ];
-
-  const alignTone =
-    ema.alignment === "bullish_stack"
-      ? "bull"
-      : ema.alignment === "bearish_stack"
-        ? "bear"
-        : ema.alignment === "mixed"
-          ? "mix"
-          : "neutral";
-
-  const alignLabel =
-    ema.alignment === "bullish_stack"
-      ? t.analyze.emaBull
-      : ema.alignment === "bearish_stack"
-        ? t.analyze.emaBear
-        : ema.alignment === "mixed"
-          ? t.analyze.emaMixed
-          : t.analyze.emaInsufficient;
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <TonePill label="Stack Alignment" value={alignLabel} tone={alignTone} />
-        <span className="font-mono text-xs font-bold text-foreground">
-          Last: {fmt(last, decimals)}
-        </span>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-3">
-        {rows.map((r) => (
-          <div
-            key={r.k}
-            className="rounded-xl border border-border/50 bg-muted/20 p-2.5 space-y-1"
-          >
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold text-muted-foreground">{r.k}</span>
-              {r.above != null ? (
-                <span
-                  className={cn(
-                    "text-[10px] font-extrabold uppercase px-1.5 py-0.2 rounded",
-                    r.above ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear",
-                  )}
-                >
-                  {r.above ? "Above ↑" : "Below ↓"}
-                </span>
-              ) : null}
-            </div>
-            <div className="font-mono text-sm font-bold text-foreground">
-              {r.v != null ? fmt(r.v, decimals) : "—"}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function MetricRow({
   label,
   value,
@@ -173,209 +100,6 @@ function MetricRow({
   );
 }
 
-function OscillatorsPanel({
-  indicators,
-  decimals,
-}: {
-  indicators: DeskSeriesIndicators;
-  decimals: number;
-}) {
-  const { t } = useI18n();
-  const { classic } = indicators;
-  const { rsi, macd, adx, atr, bollinger } = classic;
-
-  const rsiTone =
-    rsi.zone === "overbought"
-      ? "bear"
-      : rsi.zone === "oversold"
-        ? "bull"
-        : "neutral";
-  const rsiZoneLabel =
-    rsi.zone === "overbought"
-      ? t.analyze.rsiOverbought
-      : rsi.zone === "oversold"
-        ? t.analyze.rsiOversold
-        : rsi.zone === "neutral"
-          ? t.analyze.rsiNeutral
-          : t.analyze.emaInsufficient;
-
-  const macdTone =
-    macd.cross === "bullish"
-      ? "bull"
-      : macd.cross === "bearish"
-        ? "bear"
-        : "neutral";
-  const macdCrossLabel =
-    macd.cross === "bullish"
-      ? t.analyze.macdBullCross
-      : macd.cross === "bearish"
-        ? t.analyze.macdBearCross
-        : macd.cross === "none"
-          ? t.analyze.macdNoCross
-          : t.analyze.emaInsufficient;
-
-  const adxStrengthLabel =
-    adx.strength === "weak"
-      ? t.analyze.adxWeak
-      : adx.strength === "moderate"
-        ? t.analyze.adxModerate
-        : adx.strength === "strong"
-          ? t.analyze.adxStrong
-          : adx.strength === "very_strong"
-            ? t.analyze.adxVeryStrong
-            : t.analyze.emaInsufficient;
-
-  const adxBiasTone =
-    adx.bias === "bullish"
-      ? "bull"
-      : adx.bias === "bearish"
-        ? "bear"
-        : "neutral";
-
-  const adxBiasLabel =
-    adx.bias === "bullish"
-      ? t.analyze.adxBiasBull
-      : adx.bias === "bearish"
-        ? t.analyze.adxBiasBear
-        : adx.bias === "neutral"
-          ? t.analyze.adxBiasNeutral
-          : t.analyze.emaInsufficient;
-
-  const bbPosLabel =
-    bollinger.position === "above_upper"
-      ? t.analyze.bbAbove
-      : bollinger.position === "below_lower"
-        ? t.analyze.bbBelow
-        : bollinger.position === "inside"
-          ? t.analyze.bbInside
-          : t.analyze.emaInsufficient;
-
-  const divItems = classic.divergence?.items ?? [];
-
-  return (
-    <div className="space-y-3">
-      {/* QUICK SUMMARY BADGES */}
-      <div className="flex flex-wrap gap-1.5">
-        <TonePill label="RSI" value={rsiZoneLabel} tone={rsiTone} />
-        <TonePill label="MACD" value={macdCrossLabel} tone={macdTone} />
-        <TonePill
-          label="ADX Trend"
-          value={`${adxStrengthLabel} · ${adxBiasLabel}`}
-          tone={adxBiasTone}
-        />
-        {divItems.length > 0 ? (
-          <TonePill
-            label="Phân kỳ"
-            value={`${divItems.length} tín hiệu`}
-            tone={classic.divergence?.hasBullish ? "bull" : "bear"}
-          />
-        ) : null}
-      </div>
-
-      {/* DIVERGENCE SECTION */}
-      {divItems.length > 0 ? (
-        <div className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-3">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-              <ZapIcon className="h-4 w-4 text-primary" />
-              {t.analyze.divTitle}
-            </span>
-            <span className="font-mono text-[11px] font-semibold text-primary">
-              {classic.divergence?.activeSummary}
-            </span>
-          </div>
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            {divItems.map((item, idx) => {
-              const tone = item.type.startsWith("bullish") ? "bull" : "bear";
-              const typeLabel =
-                item.type === "bullish_regular"
-                  ? t.analyze.divBullishReg
-                  : item.type === "bearish_regular"
-                    ? t.analyze.divBearishReg
-                    : item.type === "bullish_hidden"
-                      ? t.analyze.divBullishHid
-                      : t.analyze.divBearishHid;
-              return (
-                <div
-                  key={idx}
-                  className="rounded-lg border border-border/50 bg-background/60 p-2 text-xs space-y-0.5"
-                >
-                  <div className="flex items-center justify-between font-bold">
-                    <span className="uppercase text-muted-foreground">
-                      {item.indicator === "rsi" ? "RSI" : "MACD Hist"}
-                    </span>
-                    <TonePill value={typeLabel} tone={tone} />
-                  </div>
-                  <p className="text-[11px] text-muted-foreground leading-tight pt-0.5">
-                    {item.description}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between rounded-xl border border-border/40 bg-muted/15 px-3 py-2 text-xs">
-          <span className="flex items-center gap-1.5 font-medium text-foreground/80">
-            <ZapIcon className="h-3.5 w-3.5 text-muted-foreground" />
-            {t.analyze.divTitle}:
-          </span>
-          <span className="font-medium text-muted-foreground text-[11px]">
-            {t.analyze.divNone}
-          </span>
-        </div>
-      )}
-
-      {/* METRICS GRID */}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <MetricRow
-          label={`RSI (${rsi.period ?? 14})`}
-          value={rsi.value != null ? rsi.value.toFixed(1) : "—"}
-          hint={rsiZoneLabel}
-          tone={rsiTone}
-        />
-        <MetricRow
-          label="MACD (Line / Signal)"
-          value={
-            macd.macd != null
-              ? `${fmt(macd.macd, Math.min(decimals + 1, 5))} / ${macd.signal != null ? fmt(macd.signal, Math.min(decimals + 1, 5)) : "—"}`
-              : "—"
-          }
-          hint={`Hist ${macd.histogram != null ? fmt(macd.histogram, Math.min(decimals + 1, 5)) : "—"} · ${macdCrossLabel}`}
-          tone={macdTone}
-        />
-        <MetricRow
-          label="ADX (+DI / −DI)"
-          value={
-            adx.adx != null
-              ? `${adx.adx.toFixed(1)} (${adx.plusDi?.toFixed(1) ?? "—"} / ${adx.minusDi?.toFixed(1) ?? "—"})`
-              : "—"
-          }
-          hint={`${adxStrengthLabel} · ${adxBiasLabel}`}
-          tone={adxBiasTone}
-        />
-        <MetricRow
-          label="ATR Volatility"
-          value={
-            atr.value != null
-              ? `${fmt(atr.value, decimals)}${atr.pct != null ? ` (${atr.pct}%)` : ""}`
-              : "—"
-          }
-          hint={t.analyze.atrHint}
-        />
-        <MetricRow
-          label="Bollinger Bands"
-          value={
-            bollinger.middle != null
-              ? `${fmt(bollinger.lower ?? 0, decimals)} - ${fmt(bollinger.upper ?? 0, decimals)}`
-              : "—"
-          }
-          hint={`%B ${bollinger.percentB ?? "—"} · BW ${bollinger.bandwidth ?? "—"}% · ${bbPosLabel}`}
-        />
-      </div>
-    </div>
-  );
-}
 
 function BiasPanel({ smc }: { smc: DeskSmcResponse }) {
   const { t } = useI18n();
@@ -722,7 +446,7 @@ function Row({ children }: { children: React.ReactNode }) {
   );
 }
 
-type DetailTab = "bias" | "levels" | "ema" | "osc" | "structure";
+type DetailTab = "bias" | "structure" | "levels";
 
 export function AnalysisDetail({
   indicators,
@@ -741,15 +465,14 @@ export function AnalysisDetail({
   changePct?: number;
   trend?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const [tab, setTab] = useState<DetailTab>("bias");
 
   const tabList: Array<{ id: DetailTab; label: string }> = [
-    { id: "bias", label: "Bias & Multi-TF" },
-    { id: "structure", label: "SMC Structure" },
-    { id: "levels", label: t.analyze.tabLevels },
-    { id: "ema", label: t.analyze.tabEma },
-    { id: "osc", label: t.analyze.tabOsc },
+    { id: "bias", label: isVi ? "Định Hướng SMC (Bias)" : "Bias & Multi-TF" },
+    { id: "structure", label: isVi ? "Cấu Trúc SMC (Structure)" : "SMC Structure" },
+    { id: "levels", label: isVi ? "Khung Mức & ATR (Levels)" : "Key Levels & ATR" },
   ];
 
   return (
@@ -817,12 +540,14 @@ export function AnalysisDetail({
 
         {tab === "levels" ? (
           indicators.pivot ||
-          indicators.sr.supports.length ||
-          indicators.sr.resistances.length ? (
+          indicators.sr?.supports?.length ||
+          indicators.sr?.resistances?.length ||
+          indicators.classic?.atr?.value != null ? (
             <LevelsPanel
               pivot={indicators.pivot}
-              supports={indicators.sr.supports}
-              resistances={indicators.sr.resistances}
+              supports={indicators.sr?.supports}
+              resistances={indicators.sr?.resistances}
+              atr={indicators.classic?.atr}
               decimals={decimals}
               className="shadow-none"
             />
@@ -831,14 +556,6 @@ export function AnalysisDetail({
               No technical levels available for this pair.
             </p>
           )
-        ) : null}
-
-        {tab === "ema" ? (
-          <EmaPanel indicators={indicators} last={last} decimals={decimals} />
-        ) : null}
-
-        {tab === "osc" ? (
-          <OscillatorsPanel indicators={indicators} decimals={decimals} />
         ) : null}
       </DeskCard>
     </div>
