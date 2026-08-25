@@ -5,7 +5,6 @@ import { useTheme } from "next-themes";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 
-import { ProductLogo } from "@/components/brand/product-logo";
 import { DeskBackground } from "@/components/effects/desk-background";
 import { useI18n } from "@/lib/i18n";
 import type { LabSettings } from "@/lib/lab-settings";
@@ -19,17 +18,10 @@ const EmeraldAurora = dynamic(
   { ssr: false },
 );
 
-import { AppNav } from "./app-nav";
 import { DeskTopbar } from "./desk-topbar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { FloatingConnectionHub } from "@/components/connection/floating-connection-hub";
 import { AnimatedContent } from "@/components/reactbits/animated-content";
-
-const NAV_COLLAPSED_KEY = "chat-lab:sidebar-collapsed";
-const SIDEBAR_WIDTH_KEY = "chat-lab:sidebar-width";
-const DEFAULT_SIDEBAR_WIDTH = 196;
-const MIN_SIDEBAR_WIDTH = 160;
-const MAX_SIDEBAR_WIDTH = 320;
 
 /** Opt-in WebGL aurora — default off for calmer, faster desk */
 const AURORA_ENABLED =
@@ -58,31 +50,10 @@ export function DashboardShell({
   const { t, locale } = useI18n();
 
   const [mounted, setMounted] = useState(false);
-  const [enableTransition, setEnableTransition] = useState(false);
-
-  const [collapsed, setCollapsed] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
-  const [isResizing, setIsResizing] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    try {
-      if (localStorage.getItem(NAV_COLLAPSED_KEY) === "1") {
-        setCollapsed(true);
-      }
-      const savedWidth = localStorage.getItem(SIDEBAR_WIDTH_KEY);
-      if (savedWidth) {
-        const num = parseInt(savedWidth, 10);
-        if (!isNaN(num) && num >= MIN_SIDEBAR_WIDTH && num <= MAX_SIDEBAR_WIDTH) {
-          setSidebarWidth(num);
-        }
-      }
-    } catch {
-      /* ignore */
-    }
-
-    const timer = setTimeout(() => setEnableTransition(true), 150);
 
     const mq = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
     setReduceMotion(mq.matches);
@@ -90,57 +61,9 @@ export function DashboardShell({
     mq.addEventListener("change", onChange);
 
     return () => {
-      clearTimeout(timer);
       mq.removeEventListener("change", onChange);
     };
   }, []);
-
-  const toggleNav = () => {
-    setEnableTransition(true);
-    setCollapsed((c) => {
-      const next = !c;
-      try {
-        localStorage.setItem(NAV_COLLAPSED_KEY, next ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  };
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (collapsed) return;
-    e.preventDefault();
-    setIsResizing(true);
-    const startX = e.clientX;
-    const startWidth = sidebarWidth;
-
-    const onMouseMove = (moveEvent: MouseEvent) => {
-      const delta = moveEvent.clientX - startX;
-      const nextWidth = Math.min(
-        Math.max(startWidth + delta, MIN_SIDEBAR_WIDTH),
-        MAX_SIDEBAR_WIDTH,
-      );
-      setSidebarWidth(nextWidth);
-    };
-
-    const onMouseUp = () => {
-      setIsResizing(false);
-      globalThis.removeEventListener("mousemove", onMouseMove);
-      globalThis.removeEventListener("mouseup", onMouseUp);
-      setSidebarWidth((latestWidth) => {
-        try {
-          localStorage.setItem(SIDEBAR_WIDTH_KEY, String(latestWidth));
-        } catch {
-          /* ignore */
-        }
-        return latestWidth;
-      });
-    };
-
-    globalThis.addEventListener("mousemove", onMouseMove);
-    globalThis.addEventListener("mouseup", onMouseUp);
-  };
 
   // Standalone Space bypass (Zen Space gets its own dedicated shell)
   if (isStandaloneSpace) {
@@ -157,12 +80,12 @@ export function DashboardShell({
   return (
     <div
       className={cn(
-        "relative flex h-full w-full overflow-hidden p-2 gap-2 dark:bg-black bg-background",
+        "relative flex h-full w-full overflow-hidden p-2 gap-2 dark:bg-black bg-background flex-col",
       )}
     >
       <div
         suppressHydrationWarning
-        className="relative flex h-full w-full overflow-hidden gap-2 visible opacity-100"
+        className="relative flex h-full w-full overflow-hidden gap-2 visible opacity-100 flex-col"
       >
         {isDark && showAurora ? (
           <EmeraldAurora
@@ -176,74 +99,32 @@ export function DashboardShell({
           <DeskBackground variant={contentMode === "chat" ? "chat" : "desk"} />
         )}
 
-        <aside
-          style={collapsed ? undefined : { width: `${sidebarWidth}px` }}
+        {/* Unified Institutional Topbar */}
+        <DeskTopbar
+          settings={settings}
+          onSettingsChange={onSettingsChange}
+          trailing={topbarTrailing}
+        />
+
+        {/* Full-width Workspace Canvas */}
+        <div
           className={cn(
-            "glass-surface relative z-10 hidden h-full shrink-0 flex-col rounded-xl shadow-xs overflow-hidden md:flex",
-            collapsed ? "w-14" : undefined,
-            isResizing || !enableTransition
-              ? "transition-none select-none"
-              : "transition-[width,opacity] duration-200 ease-out",
+            "relative z-10 min-h-0 flex-1 overflow-hidden",
+            contentMode === "desk" && "overflow-y-auto desk-safe-pb",
           )}
         >
-          <div
-            className={cn(
-              "flex h-11 shrink-0 items-center border-b glass-hairline",
-              collapsed ? "justify-center px-2" : "px-4",
-            )}
-          >
-            <ProductLogo
-              iconOnly={collapsed}
-              showName={!collapsed}
-              nameClassName="truncate"
-            />
-          </div>
-          <div className={cn("flex-1 overflow-y-auto p-2", collapsed && "px-1.5")}>
-            <AppNav collapsed={collapsed} />
-          </div>
-          {/* Resizable Drag Handle */}
-          {!collapsed && (
-            <div
-              onMouseDown={handleMouseDown}
-              className="absolute top-0 right-0 h-full w-2 cursor-col-resize hover:bg-primary/40 active:bg-primary z-20 group transition-colors"
-              title={
-                locale === "vi"
-                  ? "Kéo để điều chỉnh kích thước sidebar"
-                  : "Drag to resize sidebar"
-              }
-            >
-              <div className="h-full w-0.5 ml-auto opacity-0 group-hover:opacity-100 group-active:opacity-100 bg-primary/60" />
+          {contentMode === "desk" ? (
+            <div className="mx-auto flex w-full max-w-[2560px] flex-col px-2 py-1.5 sm:px-4 md:px-5 md:pt-2 md:pb-2.5 lg:px-6">
+              <AnimatedContent>{children}</AnimatedContent>
+            </div>
+          ) : (
+            <div className="h-full w-full desk-safe-pb">
+              {/* Stable key: /chat ↔ /chat/[id] URL sync must not remount the chat runtime */}
+              <AnimatedContent transitionKey="chat" className="h-full w-full" distance={6} scale={1} duration={0.16}>
+                {children}
+              </AnimatedContent>
             </div>
           )}
-        </aside>
-
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden gap-2">
-          <DeskTopbar
-            navCollapsed={collapsed}
-            onToggleNav={toggleNav}
-            settings={settings}
-            onSettingsChange={onSettingsChange}
-            trailing={topbarTrailing}
-          />
-          <div
-            className={cn(
-              "min-h-0 flex-1 overflow-hidden",
-              contentMode === "desk" && "overflow-y-auto desk-safe-pb",
-            )}
-          >
-            {contentMode === "desk" ? (
-              <div className="mx-auto flex w-full max-w-[1920px] flex-col px-3 py-2.5 sm:px-5 md:px-6 md:pt-3 md:pb-3 lg:px-8">
-                <AnimatedContent>{children}</AnimatedContent>
-              </div>
-            ) : (
-              <div className="h-full w-full desk-safe-pb">
-                {/* Stable key: /chat ↔ /chat/[id] URL sync must not remount the chat runtime */}
-                <AnimatedContent transitionKey="chat" className="h-full w-full" distance={6} scale={1} duration={0.16}>
-                  {children}
-                </AnimatedContent>
-              </div>
-            )}
-          </div>
         </div>
 
         <MobileBottomNav />
