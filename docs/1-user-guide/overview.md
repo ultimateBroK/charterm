@@ -23,8 +23,6 @@ Tài liệu hướng dẫn thao tác trên toàn bộ hệ thống giao diện *
 | **Blog** | `/blog` & `/blog/[slug]` | Chuyên trang bài viết khảo cứu vĩ mô, cấu trúc thị trường, thể chế & tâm lý; tích hợp mục lục động và biểu đồ Evil Charts tương tác. |
 | **Zen Garden** | `/zen` | Không gian tĩnh tâm hỗ trợ kiểm soát tâm lý giao dịch: đồng hồ Pomodoro tập trung, âm thanh tự nhiên (Soundscape) và bài tập thở 4-7-8. |
 | **Mirror's Edge** | `/mirrors-edge` | Chế độ giao diện đặc biệt mang phong cách Cyberpunk / High-adrenaline aesthetic cho trải nghiệm thị giác mới lạ. |
-| **Canvas** | `/canvas` | Giao diện kéo thả luồng phân tích dạng sơ đồ tư duy / node workflow canvas (@xyflow/react). |
-| **Notebook** | `/notebook` | Sổ tay ghi chú phân tích Markdown & lưu trữ ý tưởng giao dịch cá nhân. |
 | **Chat** | `/chat` & `/chat/[threadId]` | Trợ lý AI hội thoại tiếng Việt (Multi-Provider AI · 16 tools chuyên sâu · MinerU OCR tự động đọc ảnh bảng lệnh MT4/MT5). |
 
 ---
@@ -73,16 +71,9 @@ Biểu đồ tự động vẽ các đoạn Fibonacci Pivot (P màu cam, R1–3 
 
 ---
 
-## 5. Sử dụng Canvas & Research Notebook
+## 5. Chuyên Trang Khảo Cứu & Trực Quan Hóa Bài Viết (`/blog`)
 
-- **Canvas (`/canvas`):** Dùng để thiết kế luồng tư duy phân tích đa bước. Bạn có thể kéo thả các node công cụ (SMC, Session, Indicator, AI Note), kết nối đường liên kết và lưu lại cấu trúc.
-- **Notebook (`/notebook`):** Soạn thảo ghi chú phân tích với trình biên tập Markdown hỗ trợ live preview, bảng biểu và lưu trữ tự động.
-
----
-
-## 6. Chuyên Trang Blog & Trực Quan Hóa Bài Viết (`/blog`)
-
-Chuyên trang **Blog Space** cung cấp trải nghiệm đọc bài nghiên cứu và khảo cứu vĩ mô chuyên sâu:
+Chuyên trang **Khảo Cứu & Blog** cung cấp trải nghiệm đọc bài nghiên cứu và khảo cứu vĩ mô chuyên sâu:
 
 - **Bộ lọc & Tìm kiếm:** Lọc bài viết nhanh theo 4 danh mục chuyên đề (*Xã hội & Tư pháp*, *Triết học & Game*, *Tâm lý Giao dịch*, *Cấu trúc Thị trường*) hoặc tìm kiếm theo từ khóa / tác giả (`Bocchi981`, `VietTalk`...).
 - **Trải nghiệm Đọc Hiện đại (`BlogArticleShell`):**

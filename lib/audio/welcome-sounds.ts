@@ -3,7 +3,7 @@
  *
  * Provides distinct, premium Web Audio API synthesized sonic branding for the 3 core spaces:
  * 1. ChartLab Trading Hub: High-tech Cyberpunk Fintech / Terminal power-on sweep & digital crystal chime
- * 2. Blog Space: Warm editorial acoustic page-turn whisper & golden Celesta/Marimba chord (F#maj9)
+ * 2. Research Blog: Warm editorial acoustic page-turn whisper & golden Celesta/Marimba chord (F#maj9)
  * 3. Zen Sanctuary: Majestic Tibetan singing bowl & 432Hz/528Hz Solfeggio healing resonance
  *
  * 100% Client-side synthesis: 0 network latency, 0 external audio dependencies, zero click/pop transients.
@@ -124,7 +124,7 @@ class WelcomeSoundEngine {
   }
 
   /**
-   * 2. BLOG SPACE (Editorial & Intellectual Acoustic Identity)
+   * 2. RESEARCH BLOG (Editorial & Intellectual Acoustic Identity)
    * A warm, elegant intellectual salon chime:
    * - Soft organic page-turn whisper (parchment noise burst)
    * - Warm Celesta / Acoustic Marimba chord (F#maj9: F#4, A#4, C#5, F5)
@@ -204,7 +204,7 @@ class WelcomeSoundEngine {
         osc.stop(noteStart + decay + 0.05);
       });
     } catch (e) {
-      console.warn("[WelcomeSoundEngine] Blog Space sound synthesis error:", e);
+      console.warn("[WelcomeSoundEngine] Research Blog sound synthesis error:", e);
     }
   }
 

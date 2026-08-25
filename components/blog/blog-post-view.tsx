@@ -63,7 +63,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
         <Link href="/blog">
           <Button variant="default">
             <ArrowLeftIcon className="size-4 mr-2" />
-            Trở về Blog Space
+            Trở về Khảo Cứu & Blog
           </Button>
         </Link>
       </div>

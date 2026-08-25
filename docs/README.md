@@ -19,7 +19,7 @@ Bộ tài liệu được tổ chức theo các nhóm đối tượng và chuyê
 ```
 docs/
 ├── 1-user-guide/              # 👤 Dành cho Người dùng / Trader
-│   ├── overview.md            # Hướng dẫn sử dụng giao diện Research Desk (16+ trang) & Blog Space
+│   ├── overview.md            # Hướng dẫn sử dụng giao diện Research Desk (14+ trang) & Khảo Cứu Blog
 │   ├── mt5-telegram.md        # Hướng dẫn kết nối MT5 Webhook & Cấu hình Telegram Alerts
 │   ├── zen-wellness.md        # Hướng dẫn Zen Garden, Focus Timer & Quản trị cảm xúc
 │   ├── prompts.md             # Thư viện Prompt & Công thức đặt câu hỏi AI
@@ -40,7 +40,7 @@ docs/
 ## 📑 Mục lục Chi tiết
 
 ### 1. Hướng dẫn Người dùng (User Guide)
-- **[HDSD Research Desk & Blog Space](./1-user-guide/overview.md)** — Chi tiết các trang Desk (Overview, Watchlist, Analyze, Backtest, Correlation, Calendar, Sessions, Forecast, MT5, Academy, Blog Space, Zen, Canvas, Notebook), tùy chỉnh Theme, Data Source, Fib Auto Pivots và bộ đọc bài viết trực quan.
+- **[HDSD Research Desk & Khảo Cứu Blog](./1-user-guide/overview.md)** — Chi tiết các trang Desk (Overview, Watchlist, Analyze, Backtest, Correlation, Calendar, Sessions, Forecast, MT5, Academy, Blog, Zen), tùy chỉnh Theme, Data Source, Fib Auto Pivots và bộ đọc bài viết trực quan.
 - **[MT5 Webhook & Telegram Bot](./1-user-guide/mt5-telegram.md)** — Hướng dẫn kết nối Expert Advisor MT5 với hệ thống, kích hoạt live ticks và cấu hình thông báo, bắn tín hiệu qua Telegram.
 - **[Zen Garden & Trading Wellness](./1-user-guide/zen-wellness.md)** — Quản lý tâm lý giao dịch, kích hoạt đồng hồ tập trung Pomodoro, âm thanh thư giãn và các bài tập thở điều hòa nhịp tim.
 - **[Thư viện Prompt & Hướng dẫn hỏi AI](./1-user-guide/prompts.md)** — Công thức câu hỏi 4 mảnh và bộ prompt mẫu copy-paste theo từng tình huống (TA, ICT, Quản trị vốn, Đánh giá kế hoạch, Tin tức, So sánh).

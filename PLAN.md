@@ -174,7 +174,7 @@ pixi run scrape        # Script cào và định dạng bài viết Substack (sc
 
 - [README.md](./README.md) — Hướng dẫn cài đặt & tổng quan stack
 - [docs/README.md](./docs/README.md) — Mục lục tài liệu toàn diện
-- [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) — Hướng dẫn sử dụng Research Desk & Blog Space
+- [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) — Hướng dẫn sử dụng Research Desk & Khảo Cứu Blog
 - [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) — Hướng dẫn MT5 Webhook & Telegram Bot
 - [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) — Hướng dẫn Zen Garden & Tâm lý giao dịch
 - [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) — Thư viện Prompt & Công thức đặt câu hỏi

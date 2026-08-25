@@ -81,7 +81,7 @@ export function BlogArticleFooter({
                 <ArrowLeftIcon className={cn("size-4 animate-pulse", theme.text)} />
               </div>
               <span className="text-xs font-bold text-foreground tracking-wide font-mono">
-                Đang quay về Blog Space...
+                Đang quay về Khảo Cứu & Blog...
               </span>
             </motion.div>
           </motion.div>
@@ -134,7 +134,7 @@ export function BlogArticleFooter({
               )}
             >
               <ArrowLeftIcon className="size-3.5" />
-              <span>Trở về Blog Space</span>
+              <span>Trở về Khảo Cứu & Blog</span>
             </Button>
           </div>
         </div>

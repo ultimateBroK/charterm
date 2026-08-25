@@ -73,11 +73,10 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 | `/macro` | **Macro & Intelligence** | **Vĩ Mô & Thời Gian:** Đồng hồ phiên UTC/ICT Killzones, Silver Bullet windows, Lịch kinh tế tài chính & Ma trận tương quan Pearson đa cặp tiền. *(Gộp: Sessions, Calendar, Correlation)* |
 | `/portfolio` | **Portfolio & Quant** | **Tài Khoản & Lab Chiến Lược:** Cầu nối MT5 Live (bảng lệnh mở, lịch sử, webhook, Telegram alerts) + Phòng lab kiểm thử chiến lược Backtest định lượng. *(Gộp: MT5 Live, Backtest)* |
 | `/knowledge` | **Knowledge Hub** | **Thư Viện Tri Thức:** Khóa học Trading Academy (8 chương, SMC/ICT) + Báo cáo nghiên cứu khảo cứu Vĩ mô (Blog) & Biểu đồ tương tác Evil Charts. *(Gộp: Academy, Blog)* |
-| `/workspace` | **Research Workspace** | **Không Gian Sáng Tạo:** Sổ tay Markdown Journal cá nhân + Sơ đồ tư duy Canvas dạng node kéo thả. *(Gộp: Notebook, Canvas)* |
 | `/chat` | **AI Copilot Workspace** | Trợ lý phân tích thông minh toàn màn hình, hỗ trợ 16 tools chuyên sâu & đọc ảnh MinerU OCR. |
 | *Global* | **AI Drawer & Zen Popover** | Thanh trượt AI Copilot nổi (Floating Drawer) mở nhanh từ mọi trang + Bộ phát âm thanh thư giãn Zen Soundscape & bài tập thở trên Topbar. |
 
-> ℹ️ *Toàn bộ các URL cũ (`/analyze`, `/watchlist`, `/calendar`, `/sessions`, `/mt5`, `/backtest`, `/academy`, `/blog`, `/notebook`, `/canvas`) vẫn được tự động chuyển hướng và tương thích ngược hoàn toàn.*
+> ℹ️ *Toàn bộ các URL cũ (`/analyze`, `/watchlist`, `/calendar`, `/sessions`, `/mt5`, `/backtest`, `/academy`, `/blog`) vẫn được tự động chuyển hướng và tương thích ngược hoàn toàn.*
 
 ---
 
@@ -171,7 +170,7 @@ docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 | Phân loại | Tài liệu | Nội dung tóm tắt |
 |:----------|:---------|:-----------------|
 | **Tổng quan** | [docs/README.md](./docs/README.md) | Sơ đồ và cây thư mục toàn bộ tài liệu |
-| **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết từng trang Desk & Blog Space |
+| **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết từng trang Desk & Khảo Cứu Blog |
 | **Người dùng** | [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) | Cấu hình MT5 Webhook & Telegram Bot Alerts |
 | **Người dùng** | [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) | Hướng dẫn quản trị tâm lý giao dịch & Zen Garden |
 | **Người dùng** | [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) | Công thức đặt câu hỏi & kho prompt mẫu |
