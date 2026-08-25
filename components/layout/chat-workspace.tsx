@@ -42,7 +42,6 @@ import { cn } from "@/lib/utils";
 import { labToolkit } from "@/toolkit";
 
 import { ChatWelcome } from "./chat-welcome";
-import { ChatSpaceShell } from "@/components/chat/chat-space-shell";
 import { SettingsSheet } from "./settings-sheet";
 
 const THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
@@ -396,54 +395,15 @@ function ChatInner({
     </>
   );
 
-  const topbarActions = (
-    <div className="flex items-center gap-1.5">
-      {/* Model & Provider Badge Indicator */}
-      <div className="hidden sm:inline-flex items-center gap-1">
-        <Badge
-          variant="outline"
-          className="font-mono text-[10px] glass-chip border-border/40 text-muted-foreground/90 px-2 py-0.5"
-          title={`${settings.provider.toUpperCase()} · ${settings.modelId}`}
-        >
-          <SparklesIcon className="size-2.5 text-amber-400 mr-1 shrink-0" />
-          <span className="font-semibold text-foreground/80 uppercase mr-1">
-            {settings.provider}
-          </span>
-          <span className="opacity-40">/</span>
-          <span className="truncate max-w-[120px] ml-1">
-            {settings.modelId}
-          </span>
-        </Badge>
-        {settings.thinking ? (
-          <Badge
-            variant="outline"
-            className="font-mono text-[9px] glass-chip border-purple-500/30 text-purple-400 px-1.5 py-0.5"
-            title="Thinking / Reasoning mode active"
-          >
-            <BrainCircuitIcon className="size-2.5 mr-0.5 text-purple-400" />
-            Think
-          </Badge>
-        ) : null}
-      </div>
-
-      {/* Full AI Model & Provider Settings Sheet */}
-      <SettingsSheet
-        settings={settings}
-        onChange={onSettingsChange}
-        modelId={settings.modelId}
-      />
-    </div>
-  );
-
   return (
     <AuiProvider value={aui}>
       <ThreadUrlSync initialThreadId={initialThreadId} />
-      <ChatSpaceShell
-        headerTrailing={topbarTrailingContent}
-        headerActions={topbarActions}
-      >
+      <ChatTopbarPortal>
+        {topbarTrailingContent}
+      </ChatTopbarPortal>
+      <div className="relative h-full w-full overflow-hidden rounded-xl border border-border/30 bg-card/20 shadow-xs flex flex-col">
         {content}
-      </ChatSpaceShell>
+      </div>
     </AuiProvider>
   );
 }
