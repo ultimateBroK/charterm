@@ -1,5 +1,11 @@
-import { SessionsPage } from "@/components/desk/sessions-page";
+import { Suspense } from "react";
+import { MacroIntelligencePage } from "@/components/macro/macro-intelligence-page";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function SessionsRoute() {
-  return <SessionsPage />;
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+      <MacroIntelligencePage />
+    </Suspense>
+  );
 }
