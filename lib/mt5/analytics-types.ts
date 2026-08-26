@@ -18,6 +18,8 @@ export type WeekdayDistribution = {
 
 export type CumulativePnlPoint = {
   date: string;
+  fullDate?: string;
+  ts?: number;
   pnl: number;
   cumulativePnl: number;
   isPeak?: boolean;

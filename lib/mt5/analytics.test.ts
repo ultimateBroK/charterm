@@ -244,4 +244,38 @@ describe("calculateTradingOverview", () => {
     assert.ok(monday);
     assert.equal(monday.wins, 1);
   });
+
+  it("handles 100% win rate (0 losses) without returning 0.00R", () => {
+    const history = [
+      trade({ ticket: 1, profit: 100, closeTime: "2026-08-01T10:00:00.000Z" }),
+      trade({ ticket: 2, profit: 200, closeTime: "2026-08-02T10:00:00.000Z" }),
+    ];
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
+    assert.equal(data.winsCount, 2);
+    assert.equal(data.lossesCount, 0);
+    assert.equal(data.winRatePercent, 100);
+    assert.equal(data.avgRealizedRR, 99);
+  });
+
+  it("handles missing or invalid openTime safely without duration overflow", () => {
+    const history = [
+      trade({ ticket: 1, profit: 100, openTime: undefined, closeTime: "2026-08-01T10:00:00.000Z" }),
+      trade({ ticket: 2, profit: 50, openTime: "", closeTime: "2026-08-01T11:00:00.000Z" }),
+    ];
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT);
+    assert.equal(data.longShortStats.win.avgWinDuration, "—");
+  });
+
+  it("attaches valid fullDate (YYYY-MM-DD) and numeric ts to cumulative points", () => {
+    const history = [
+      trade({ ticket: 1, profit: 100, closeTime: "2026-08-25T14:30:00.000Z" }),
+    ];
+    const data = calculateTradingOverview(history, emptyPositions, ACCOUNT, 3);
+    assert.equal(data.cumulativePnl.points.length, 1);
+    assert.ok(data.cumulativePnl.points[0].fullDate);
+    assert.ok(data.cumulativePnl.points[0].ts);
+    assert.equal(typeof data.cumulativePnl.points[0].ts, "number");
+    assert.equal(data.cumulativePnl.points[0].fullDate, "2026-08-25");
+  });
 });
+

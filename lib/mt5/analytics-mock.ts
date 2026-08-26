@@ -124,7 +124,7 @@ export const DEFAULT_MOCK_OVERVIEW: TradingOverviewData = {
 
   costsAndFees: {
     totalCommissions: -12.8,
-    totalSwap: 0.0,
+    totalSwap: -6.5,
   },
 
   dailyPnl: {

@@ -98,11 +98,23 @@ export function calculateTradingOverview(
     if (isDemoMock) {
       return DEFAULT_MOCK_OVERVIEW;
     }
+    const openPositionsSwap = (positions || []).reduce(
+      (acc, p) => acc + (Number(p.swap) || Number((p as any).storage) || 0),
+      0
+    );
+    const openPositionsCommissions = (positions || []).reduce(
+      (acc, p) => acc + (Number(p.commission) || Number((p as any).fee) || 0),
+      0
+    );
     return {
       ...EMPTY_OVERVIEW,
       tradingActivity: {
         ...EMPTY_OVERVIEW.tradingActivity,
         openTrades: (positions || []).length,
+      },
+      costsAndFees: {
+        totalCommissions: round2(openPositionsCommissions),
+        totalSwap: round2(openPositionsSwap),
       },
     };
   }
@@ -125,9 +137,9 @@ export function calculateTradingOverview(
     const pnl = tradePnl(trade);
     pnlSeq.push(pnl);
     netPnL += pnl;
-    totalCommissions += trade.commission || 0;
-    totalSwap += trade.swap || 0;
-    totalVolume += trade.volume || 0;
+    totalCommissions += Number(trade.commission) || Number((trade as any).fee) || 0;
+    totalSwap += Number(trade.swap) || Number((trade as any).storage) || 0;
+    totalVolume += Number(trade.volume) || 0;
 
     if (pnl > 0.01) {
       winsCount++;
@@ -147,7 +159,7 @@ export function calculateTradingOverview(
   const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 99 : 1.0;
   const avgWin = winsCount > 0 ? grossProfit / winsCount : 0;
   const avgLoss = lossesCount > 0 ? -grossLoss / lossesCount : 0;
-  const avgRealizedRR = Math.abs(avgLoss) > 0 ? avgWin / Math.abs(avgLoss) : 0;
+  const avgRealizedRR = Math.abs(avgLoss) > 0 ? avgWin / Math.abs(avgLoss) : (winsCount > 0 ? 99 : 0);
 
   // ── daily buckets ──
   const byDay = new Map<string, { ts: number; pnl: number }>();
@@ -180,6 +192,8 @@ export function calculateTradingOverview(
 
     return {
       date: dateStr,
+      fullDate: dayKey(ts),
+      ts,
       pnl: round2(pnl),
       cumulativePnl: round2(running),
     };
@@ -280,7 +294,7 @@ export function calculateTradingOverview(
     agg.trades++;
     if (pnl > 0.01) agg.wins++;
   }
-  const baseBalance = account.initialBalance || account.balance || 100000;
+  const baseBalance = Math.abs(account.initialBalance || account.balance || 100000);
   const buildSession = (key: SessionKey): SessionPerformance => {
     const a = sessionAgg.get(key)!;
     const profitPercent = (a.pnl / baseBalance) * 100;
@@ -432,12 +446,18 @@ export function calculateTradingOverview(
   const lossTrades = ordered.filter((t) => tradePnl(t) < -0.01);
   const avgDuration = (arr: Mt5HistoryTrade[]) => {
     if (!arr.length) return "—";
-    const totalMs = arr.reduce((s, t) => {
+    const validTrades = arr.filter((t) => {
       const open = parseDateMs(t.openTime || 0);
       const close = parseDateMs(t.closeTime);
-      return s + (close > open ? close - open : 0);
+      return open > 0 && close > open;
+    });
+    if (!validTrades.length) return "—";
+    const totalMs = validTrades.reduce((s, t) => {
+      const open = parseDateMs(t.openTime || 0);
+      const close = parseDateMs(t.closeTime);
+      return s + (close - open);
     }, 0);
-    return fmtDuration(totalMs / arr.length);
+    return fmtDuration(totalMs / validTrades.length);
   };
   const winPnlSeq = winTrades.map(tradePnl);
   const lossPnlSeq = lossTrades.map((t) => -tradePnl(t));
@@ -592,7 +612,7 @@ export function calculateTradingOverview(
   const pairsWorstItem =
     activePairs.length > 1 && activePairs[activePairs.length - 1].pnl < activePairs[0].pnl
       ? activePairs[activePairs.length - 1]
-      : null;
+      : (activePairs.length === 1 && activePairs[0].pnl < 0 ? activePairs[0] : null);
 
   const leadPair = activePairs.length > 0 ? [...activePairs].sort((a, b) => b.trades - a.trades)[0] : null;
   const leadSymbol = leadPair ? leadPair.label : (pairsBestItem ? pairsBestItem.label : "EURUSD");
@@ -643,7 +663,7 @@ export function calculateTradingOverview(
       bestPair: pairsBestItem ? pairsBestItem.label : undefined,
       bestPercent: pairsBestItem ? pairsBestItem.profitPercent : 0,
       bestTrades: pairsBestItem ? pairsBestItem.trades : 0,
-      worst: pairsWorstItem ? `${pairsWorstItem.label} ${pairsWorstItem.profitPercent}%` : "None",
+      worst: pairsWorstItem ? `${pairsWorstItem.label} ${pairsWorstItem.pnl >= 0 ? "+" : ""}${pairsWorstItem.profitPercent}%` : "None",
       worstPnl: pairsWorstItem ? pairsWorstItem.pnl : undefined,
       worstPair: pairsWorstItem ? pairsWorstItem.label : undefined,
       worstPercent: pairsWorstItem ? pairsWorstItem.profitPercent : 0,
@@ -690,8 +710,20 @@ export function calculateTradingOverview(
       maxLosingDays: dayStreaks.maxLosingDays,
     },
     costsAndFees: {
-      totalCommissions: round2(totalCommissions),
-      totalSwap: round2(totalSwap),
+      totalCommissions: round2(
+        totalCommissions +
+          (positions || []).reduce(
+            (acc, p) => acc + (Number(p.commission) || Number((p as any).fee) || 0),
+            0
+          )
+      ),
+      totalSwap: round2(
+        totalSwap +
+          (positions || []).reduce(
+            (acc, p) => acc + (Number(p.swap) || Number((p as any).storage) || 0),
+            0
+          )
+      ),
     },
     dailyPnl: {
       points: dailyPoints,
