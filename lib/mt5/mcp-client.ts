@@ -258,7 +258,9 @@ export async function fetchMt5FromMcp(
         const posData: JsonRpcResponse = await posRes.json();
         if (posData.result?.content?.[0]?.text) {
           const posObj = JSON.parse(posData.result.content[0].text);
-          const rawPositions = posObj.positions || [];
+          const rawPositions = Array.isArray(posObj)
+            ? posObj
+            : posObj.positions || posObj.open_positions || posObj.trades || [];
           positions = rawPositions.map((p: any, idx: number) => {
             const rawType = String(p.action || p.type || p.order_type || p.position_type || "BUY").toUpperCase();
             const isBuy = rawType.includes("BUY") || rawType === "0";
@@ -266,14 +268,14 @@ export async function fetchMt5FromMcp(
               ticket: p.position_id || p.ticket || p.position_ticket || p.id || (idx + 1),
               symbol: p.symbol || "",
               type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
-              volume: p.volume || p.open_volume || p.lots || 0,
-              openPrice: p.price_open || p.open_price || 0,
-              currentPrice: p.price_last || p.price_current || p.current_price || 0,
-              sl: p.stop_loss || p.sl || 0,
-              tp: p.take_profit || p.tp || 0,
-              profit: p.profit || 0,
-              swap: p.swap || 0,
-              commission: p.commission || 0,
+              volume: parseFloat(String(p.volume || p.open_volume || p.lots || 0)) || 0,
+              openPrice: parseFloat(String(p.price_open || p.open_price || 0)) || 0,
+              currentPrice: parseFloat(String(p.price_last || p.price_current || p.current_price || 0)) || 0,
+              sl: parseFloat(String(p.stop_loss || p.sl || 0)) || 0,
+              tp: parseFloat(String(p.take_profit || p.tp || 0)) || 0,
+              profit: parseFloat(String(p.profit || 0)) || 0,
+              swap: parseFloat(String(p.swap ?? p.storage ?? p.swap_rollover ?? p.swaps ?? p.position_swap ?? 0)) || 0,
+              commission: parseFloat(String(p.commission ?? p.fee ?? p.commissions ?? 0)) || 0,
               openTime: p.create_time || p.open_time || p.time || new Date().toISOString(),
               comment: p.comment || "",
             };
@@ -291,7 +293,9 @@ export async function fetchMt5FromMcp(
         const historyData: JsonRpcResponse = await historyRes.json();
         if (historyData.result?.content?.[0]?.text) {
           const historyObj = JSON.parse(historyData.result.content[0].text);
-          const rawHistory = historyObj.positions || [];
+          const rawHistory = Array.isArray(historyObj)
+            ? historyObj
+            : historyObj.positions || historyObj.deals || historyObj.history || historyObj.trades || historyObj.orders || [];
           history = rawHistory
             .map((h: any, idx: number) => {
               const rawType = String(h.action || h.type || h.order_type || h.position_type || "BUY").toUpperCase();
@@ -299,23 +303,24 @@ export async function fetchMt5FromMcp(
               const openTime: string = h.open_time || h.create_time || "";
               const rawCloseTime: string = h.close_time || "";
               const isGenuinelyClosed =
-                rawCloseTime.length > 0 && rawCloseTime !== openTime;
-              const closePrice: number = h.close_price || 0;
+                (rawCloseTime.length > 0 && rawCloseTime !== openTime) ||
+                (Boolean(h.close_time) && Boolean(h.close_price));
+              const closePrice: number = parseFloat(String(h.close_price || 0)) || 0;
 
               return {
                 ticket: h.position_id || h.ticket || h.position_ticket || h.id || (idx + 1),
                 symbol: h.symbol || "",
                 type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
-                volume: h.close_volume || h.open_volume || h.volume || 0,
-                openPrice: h.open_price || 0,
+                volume: parseFloat(String(h.close_volume || h.open_volume || h.volume || 0)) || 0,
+                openPrice: parseFloat(String(h.open_price || 0)) || 0,
                 closePrice,
-                sl: h.stop_loss || h.sl || 0,
-                tp: h.take_profit || h.tp || 0,
-                profit: h.profit || 0,
-                swap: h.swap || 0,
-                commission: h.commission || 0,
+                sl: parseFloat(String(h.stop_loss || h.sl || 0)) || 0,
+                tp: parseFloat(String(h.take_profit || h.tp || 0)) || 0,
+                profit: parseFloat(String(h.profit || 0)) || 0,
+                swap: parseFloat(String(h.swap ?? h.storage ?? h.swap_rollover ?? h.swaps ?? h.deal_swap ?? 0)) || 0,
+                commission: parseFloat(String(h.commission ?? h.fee ?? h.commissions ?? h.deal_commission ?? 0)) || 0,
                 openTime,
-                closeTime: rawCloseTime,
+                closeTime: rawCloseTime || h.time || "",
                 comment: h.comment || "",
                 _genuinelyClosed: isGenuinelyClosed && closePrice > 0,
               };

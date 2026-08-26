@@ -64,47 +64,60 @@ export function Mt5Dashboard() {
       {/* Account KPI Cards */}
       <AccountSummaryCards account={account} />
 
-      {/* Sub Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/20 pb-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Pro Sub-Navigation Segmented Control */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-1 rounded-xl bg-background/40 border border-border/30 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-1">
           {[
             { id: "overview", label: locale === "vi" ? "Tổng quan" : "Overview", icon: BarChart3Icon },
-            { id: "positions", label: `${m.tabPositions || (locale === "vi" ? "Vị thế mở" : "Positions")} (${positions.length})`, icon: LayersIcon },
-            { id: "history", label: `${locale === "vi" ? "Lịch sử" : "History"} (${history.length})`, icon: HistoryIcon },
-            { id: "integrations", label: m.tabIntegrations || "Telegram & Webhook", icon: CpuIcon },
-            { id: "guide", label: m.tabGuide || (locale === "vi" ? "Hướng dẫn CachyOS" : "Guide"), icon: TerminalIcon },
+            { id: "positions", label: locale === "vi" ? "Vị thế mở" : "Positions", count: positions.length, isLive: positions.length > 0, icon: LayersIcon },
+            { id: "history", label: locale === "vi" ? "Lịch sử" : "History", count: history.length, icon: HistoryIcon },
+            { id: "integrations", label: m.tabIntegrations || "Telegram & Bot", icon: CpuIcon },
+            { id: "guide", label: m.tabGuide || (locale === "vi" ? "Hướng dẫn" : "Guide"), icon: TerminalIcon },
           ].map((tab) => {
             const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
             return (
-              <Button
+              <button
                 key={tab.id}
-                variant={activeTab === tab.id ? "default" : "outline"}
-                size="sm"
                 onClick={() => setActiveTab(tab.id as any)}
                 className={cn(
-                  "h-7 text-xs rounded-lg px-2.5 gap-1.5",
-                  activeTab === tab.id
-                    ? "bg-primary text-primary-foreground font-semibold"
-                    : "glass-chip border-transparent text-muted-foreground",
+                  "flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all cursor-pointer select-none",
+                  isActive
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
                 )}
               >
-                <Icon className="size-3.5" />
+                <Icon className="size-4" />
                 <span>{tab.label}</span>
-              </Button>
+                {tab.count !== undefined && (
+                  <span
+                    className={cn(
+                      "px-2 py-0.5 rounded-full text-[11px] font-mono",
+                      isActive
+                        ? "bg-primary-foreground/20 text-primary-foreground font-bold"
+                        : tab.isLive
+                        ? "bg-emerald-500/20 text-emerald-400 font-bold"
+                        : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
             );
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pr-1">
           <Button
             variant="ghost"
             size="sm"
             onClick={loadMt5Data}
             disabled={loading}
-            className="h-7 text-xs gap-1 text-muted-foreground hover:text-foreground"
+            className="h-8 text-xs sm:text-[13px] px-2.5 gap-1.5 text-muted-foreground hover:text-foreground hover:bg-accent/50 rounded-lg cursor-pointer"
           >
-            <RefreshCwIcon className={cn("size-3", loading && "animate-spin")} />
-            <span>{t.common.refresh}</span>
+            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
+            <span className="hidden sm:inline font-medium">{t.common.refresh}</span>
           </Button>
         </div>
       </div>

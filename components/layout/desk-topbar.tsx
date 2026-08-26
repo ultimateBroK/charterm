@@ -103,20 +103,20 @@ function DeskTopbarInner({
     <TooltipProvider delayDuration={150}>
       <header
         className={cn(
-          "glass-surface flex h-11 shrink-0 items-center justify-between gap-2 rounded-xl px-2 shadow-xs md:px-3 min-w-0 overflow-hidden",
+          "glass-surface flex h-12 shrink-0 items-center justify-between gap-2 rounded-xl px-2.5 shadow-xs md:px-3.5 min-w-0 overflow-hidden",
           "pt-[env(safe-area-inset-top,0px)]",
           className
         )}
       >
-        {/* Left / Middle: Logo, Icon-Only Synchronized Dock & Breadcrumbs */}
-        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+        {/* Left / Middle: Logo, Segmented Dock & Navigation */}
+        <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           {/* Mobile Navigation Drawer Trigger */}
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 rounded-lg shrink-0 md:hidden text-muted-foreground hover:text-foreground transition-colors"
+                className="size-8 rounded-lg shrink-0 md:hidden text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 aria-label={t.common.openMenu}
               >
                 <MenuIcon className="size-4" />
@@ -141,25 +141,28 @@ function DeskTopbarInner({
             <TooltipTrigger asChild>
               <Link
                 href="/"
-                className="shrink-0 flex items-center gap-1.5 transition-transform hover:scale-105 active:scale-95"
+                className="shrink-0 flex items-center gap-2 transition-transform hover:scale-102 active:scale-98 group"
                 title="Chart Lab"
               >
                 <ProductLogo
                   markClassName="size-7"
                   showName={false}
                 />
+                <span className="font-bold text-[13px] tracking-tight text-foreground hidden sm:inline group-hover:text-primary transition-colors">
+                  Chart Lab
+                </span>
               </Link>
             </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={6} className="text-[11px] font-medium py-1 px-2">
-              Chart Lab — Trang Chủ
+            <TooltipContent side="bottom" sideOffset={6} className="text-xs font-medium py-1 px-2">
+              Chart Lab — {isVi ? "Trang Chủ" : "Home"}
             </TooltipContent>
           </Tooltip>
 
           {/* Hairline Divider */}
           <div className="h-4 w-px bg-border/40 shrink-0 hidden md:block" />
 
-          {/* Desktop Synchronized Icon-Only Dock with Glass Hover Dropdowns */}
-          <nav aria-label="Primary Hubs" className="hidden md:flex items-center gap-0.5 shrink-0 select-none">
+          {/* Desktop Segmented Pro Dock with Glass Hover Dropdowns */}
+          <nav aria-label="Primary Hubs" className="hidden md:flex items-center gap-1 shrink-0 select-none bg-background/40 p-0.5 rounded-xl border border-border/30 backdrop-blur-md">
             {DESK_NAV.map((item) => {
               const active = isNavActive(pathname, item);
               const Icon = item.icon;
@@ -175,31 +178,29 @@ function DeskTopbarInner({
                     href={item.href}
                     aria-label={label}
                     className={cn(
-                      "group relative flex size-8 items-center justify-center rounded-lg transition-all shrink-0 cursor-pointer select-none",
+                      "group relative flex items-center gap-1.5 h-8 px-2.5 lg:px-3 rounded-lg transition-all shrink-0 cursor-pointer select-none text-xs lg:text-[13px] font-semibold",
                       "touch-manipulation outline-hidden",
                       active
-                        ? "bg-primary/15 text-primary font-semibold shadow-2xs border border-primary/25 dark:bg-primary/20 dark:border-primary/30"
-                        : "text-muted-foreground/80 hover:text-foreground hover:bg-accent/60 border border-transparent active:scale-95"
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground hover:bg-accent/60 active:scale-98"
                     )}
                   >
                     <Icon
                       className={cn(
                         "size-4 shrink-0 transition-transform group-hover:scale-105",
-                        active ? "text-primary" : "text-muted-foreground/80 group-hover:text-foreground"
+                        active ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
                       )}
                     />
+                    <span className="hidden lg:inline">{label}</span>
                     {item.badge && (
                       <span
                         className={cn(
-                          "absolute -top-0.5 -right-0.5 size-2 rounded-full",
+                          "size-2 rounded-full shrink-0",
                           item.badgeType === "live"
-                            ? "bg-emerald-500 ring-2 ring-background animate-pulse"
-                            : "bg-cyan-500 ring-2 ring-background"
+                            ? "bg-emerald-400 ring-2 ring-emerald-500/30 animate-pulse"
+                            : "bg-cyan-400 ring-2 ring-cyan-500/30"
                         )}
                       />
-                    )}
-                    {active && (
-                      <span className="absolute bottom-0.5 size-1 rounded-full bg-primary" />
                     )}
                   </Link>
                 );
@@ -213,31 +214,29 @@ function DeskTopbarInner({
                       href={item.href}
                       aria-label={label}
                       className={cn(
-                        "group relative flex size-8 items-center justify-center rounded-lg transition-all shrink-0 cursor-pointer select-none",
+                        "group relative flex items-center gap-1.5 h-8 px-2.5 lg:px-3 rounded-lg transition-all shrink-0 cursor-pointer select-none text-xs lg:text-[13px] font-semibold",
                         "touch-manipulation outline-hidden",
                         active
-                          ? "bg-primary/15 text-primary font-semibold shadow-2xs border border-primary/25 dark:bg-primary/20 dark:border-primary/30"
-                          : "text-muted-foreground/80 hover:text-foreground hover:bg-accent/60 border border-transparent active:scale-95"
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground hover:bg-accent/60 active:scale-98"
                       )}
                     >
                       <Icon
                         className={cn(
                           "size-4 shrink-0 transition-transform group-hover:scale-105",
-                          active ? "text-primary" : "text-muted-foreground/80 group-hover:text-foreground"
+                          active ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
                         )}
                       />
+                      <span className="hidden lg:inline">{label}</span>
                       {item.badge && (
                         <span
                           className={cn(
-                            "absolute -top-0.5 -right-0.5 size-2 rounded-full",
+                            "size-2 rounded-full shrink-0",
                             item.badgeType === "live"
-                              ? "bg-emerald-500 ring-2 ring-background animate-pulse"
-                            : "bg-cyan-500 ring-2 ring-background"
+                              ? "bg-emerald-400 ring-2 ring-emerald-500/30 animate-pulse"
+                              : "bg-cyan-400 ring-2 ring-cyan-500/30"
                           )}
                         />
-                      )}
-                      {active && (
-                        <span className="absolute bottom-0.5 size-1 rounded-full bg-primary" />
                       )}
                     </Link>
                   </HoverCardTrigger>
