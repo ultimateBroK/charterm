@@ -151,4 +151,57 @@ describe("orderBlock opposing candle", () => {
     const obs = detectOrderBlocks(bars, swings, { decimals: 2 });
     assert.ok(Array.isArray(obs));
   });
+
+  it("calculates Mean Threshold 50% and identifies Breaker Blocks correctly", () => {
+    const bars: OhlcBar[] = [
+      { timestamp: 1000, open: 100, high: 105, low: 99, close: 104, volume: 100 },
+      { timestamp: 2000, open: 104, high: 110, low: 103, close: 108, volume: 100 }, // Swing high at 110
+      { timestamp: 3000, open: 108, high: 108.5, low: 102, close: 103, volume: 100 }, // Bear candle (Open=108, Close=103 -> MT = 105.5)
+      { timestamp: 4000, open: 103, high: 115, low: 102.5, close: 114, volume: 250 }, // Breakout bar above 110
+      { timestamp: 5000, open: 114, high: 114.5, low: 101, close: 102, volume: 150 }, // Retest closing below MT (102 < 105.5) -> Flipped Breaker!
+    ];
+    const swings = detectSwings(bars, 1);
+    const obs = detectOrderBlocks(bars, swings, { decimals: 2 });
+    assert.ok(obs.length > 0);
+    const ob = obs[0]!;
+    assert.equal(ob.meanThreshold, 105.5);
+    assert.equal(ob.status, "breaker");
+    assert.equal(ob.isBreaker, true);
+  });
 });
+
+describe("Canonical ICT Enhancements", () => {
+  it("verifies BSL above highs and SSL below lows and DOL targeting", () => {
+    const { identifyDrawOnLiquidity, detectLiquidity } = require("./liquidity");
+    const pools = [
+      { side: "buy_side", level: 1.105, swept: false, members: 2, startIndex: 5, endIndex: 10 },
+      { side: "sell_side", level: 1.085, swept: false, members: 2, startIndex: 3, endIndex: 8 },
+    ];
+    const dol = identifyDrawOnLiquidity(1.095, pools, 4);
+    assert.ok(dol.bsl);
+    assert.ok(dol.ssl);
+    assert.equal(dol.bsl?.level, 1.105);
+    assert.equal(dol.ssl?.level, 1.085);
+    assert.ok(dol.bsl?.distancePct! > 0);
+    assert.ok(dol.ssl?.distancePct! > 0);
+  });
+
+  it("calculates Consequent Encroachment (CE) and Inversion FVG", () => {
+    const { detectFvg } = require("./fvg");
+    const bars: OhlcBar[] = [
+      { timestamp: 1000, open: 100, high: 102, low: 99, close: 101, volume: 100 }, // bar 0 (high = 102)
+      { timestamp: 2000, open: 101, high: 110, low: 101, close: 109, volume: 200 }, // bar 1 (impulsive bull)
+      { timestamp: 3000, open: 109, high: 112, low: 106, close: 111, volume: 100 }, // bar 2 (low = 106) -> FVG [102, 106], CE = 104
+      { timestamp: 4000, open: 111, high: 111.5, low: 100, close: 100.5, volume: 150 }, // bar 3 (close 100.5 < bottom 102 -> Inversion FVG)
+    ];
+    const fvgs = detectFvg(bars, { decimals: 2 });
+    assert.ok(fvgs.length > 0);
+    const f = fvgs[0]!;
+    assert.equal(f.bottom, 102);
+    assert.equal(f.top, 106);
+    assert.equal(f.ce, 104);
+    assert.equal(f.mitigated, true);
+    assert.equal(f.inversion, true);
+  });
+});
+

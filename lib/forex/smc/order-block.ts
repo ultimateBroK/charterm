@@ -2,12 +2,11 @@ import type { OhlcBar } from "../analyze";
 import type { OrderBlockZone, SwingPoint } from "./types";
 
 /**
- * Order Blocks + Breaker status.
- * Classic ICT heuristic: last *opposing* candle before impulsive break of a swing.
+ * Order Blocks (OB), Mean Threshold (MT) & Breaker Blocks.
  * - Bullish OB: last bearish candle (close < open) before close breaks above swing high
  * - Bearish OB: last bullish candle (close > open) before close breaks below swing low
- * Fallback: extreme low/high candle in the impulse leg if no opposing body found.
- * Breaker: zone mitigated (price trades through opposite side) but not fully invalidated.
+ * - Mean Threshold (MT): (open + close) / 2 (50% midpoint of the OB candle body)
+ * - Breaker Block: OB whose Mean Threshold was violated by close with displacement, flipping polarity.
  */
 export function detectOrderBlocks(
   bars: OhlcBar[],
@@ -15,7 +14,7 @@ export function detectOrderBlocks(
   options?: { decimals?: number; maxBlocks?: number },
 ): OrderBlockZone[] {
   const decimals = options?.decimals ?? 5;
-  const maxBlocks = options?.maxBlocks ?? 8;
+  const maxBlocks = options?.maxBlocks ?? 10;
   const round = (n: number) => Number(n.toFixed(decimals));
   const blocks: OrderBlockZone[] = [];
 
@@ -31,14 +30,32 @@ export function detectOrderBlocks(
         const ob = bars[obIndex]!;
         const top = ob.high;
         const bottom = ob.low;
-        const status = resolveStatus(bars, obIndex, "bull", top, bottom);
+        const bodyTop = Math.max(ob.open, ob.close);
+        const bodyBottom = Math.min(ob.open, ob.close);
+        const meanThreshold = (ob.open + ob.close) / 2;
+
+        const { status, isBreaker, mitigatedIndex } = resolveObStatus(
+          bars,
+          obIndex,
+          "bull",
+          top,
+          bottom,
+          meanThreshold,
+        );
+
         if (status === "invalidated") break;
+
         blocks.push({
           direction: "bull",
           top: round(top),
           bottom: round(bottom),
+          meanThreshold: round(meanThreshold),
+          bodyTop: round(bodyTop),
+          bodyBottom: round(bodyBottom),
           index: obIndex,
           status,
+          isBreaker,
+          mitigatedIndex,
           strengthPct: volumeStrength(bars, i),
           time: new Date(ob.timestamp).toISOString(),
         });
@@ -47,7 +64,7 @@ export function detectOrderBlocks(
     }
   }
 
-  // Bearish OBs
+  // Bearish OBs: close breaks below swing low
   for (const sl of swingLows) {
     for (let i = sl.index + 1; i < bars.length; i++) {
       if (bars[i]!.close < sl.level) {
@@ -56,14 +73,32 @@ export function detectOrderBlocks(
         const ob = bars[obIndex]!;
         const top = ob.high;
         const bottom = ob.low;
-        const status = resolveStatus(bars, obIndex, "bear", top, bottom);
+        const bodyTop = Math.max(ob.open, ob.close);
+        const bodyBottom = Math.min(ob.open, ob.close);
+        const meanThreshold = (ob.open + ob.close) / 2;
+
+        const { status, isBreaker, mitigatedIndex } = resolveObStatus(
+          bars,
+          obIndex,
+          "bear",
+          top,
+          bottom,
+          meanThreshold,
+        );
+
         if (status === "invalidated") break;
+
         blocks.push({
           direction: "bear",
           top: round(top),
           bottom: round(bottom),
+          meanThreshold: round(meanThreshold),
+          bodyTop: round(bodyTop),
+          bodyBottom: round(bodyBottom),
           index: obIndex,
           status,
+          isBreaker,
+          mitigatedIndex,
           strengthPct: volumeStrength(bars, i),
           time: new Date(ob.timestamp).toISOString(),
         });
@@ -72,11 +107,11 @@ export function detectOrderBlocks(
     }
   }
 
-  // Prefer active/breaker, recent first
+  // Sort: active first, then breakers, then mitigated, recent first
   return blocks
     .sort((a, b) => {
       const rank = (s: OrderBlockZone["status"]) =>
-        s === "active" ? 0 : s === "breaker" ? 1 : 2;
+        s === "active" ? 0 : s === "breaker" ? 1 : s === "mitigated" ? 2 : 3;
       const d = rank(a.status) - rank(b.status);
       if (d !== 0) return d;
       return b.index - a.index;
@@ -87,7 +122,6 @@ export function detectOrderBlocks(
 /**
  * Last opposing candle in (swingIndex, breakIndex).
  * bear = close < open; bull = close > open.
- * Fallback: extreme candle (lowest low for bull OB search of bear candle, etc.).
  */
 function findOpposingCandleIndex(
   bars: OhlcBar[],
@@ -95,7 +129,6 @@ function findOpposingCandleIndex(
   breakIndex: number,
   opposing: "bull" | "bear",
 ): number {
-  // Prefer last opposing body before break
   for (let j = breakIndex - 1; j > swingIndex; j--) {
     const c = bars[j]!;
     const isBear = c.close < c.open;
@@ -104,7 +137,7 @@ function findOpposingCandleIndex(
     if (opposing === "bull" && isBull) return j;
   }
 
-  // Fallback: extreme in leg (classic min/max candle)
+  // Fallback: extreme candle in leg
   if (opposing === "bear") {
     let obIndex = breakIndex - 1;
     let minLow = Infinity;
@@ -128,27 +161,63 @@ function findOpposingCandleIndex(
   return obIndex;
 }
 
-function resolveStatus(
+/**
+ * Resolves OB lifecycle status:
+ * - "active": price hasn't retraced to the OB
+ * - "mitigated": price touched the OB/MT but respected it (closed on valid side)
+ * - "breaker": price closed beyond Mean Threshold (MT) with displacement, converting it into a Breaker Block
+ * - "invalidated": price blew completely through the entire range
+ */
+function resolveObStatus(
   bars: OhlcBar[],
   from: number,
   direction: "bull" | "bear",
   top: number,
   bottom: number,
-): OrderBlockZone["status"] {
-  let mitigated = false;
+  meanThreshold: number,
+): {
+  status: OrderBlockZone["status"];
+  isBreaker: boolean;
+  mitigatedIndex?: number;
+} {
+  let touched = false;
+  let mitigatedIndex: number | undefined;
+
   for (let i = from + 1; i < bars.length; i++) {
     const b = bars[i]!;
     if (direction === "bull") {
-      // mitigated when price trades into zone (touch bottom half / through bottom)
-      if (b.low <= bottom) mitigated = true;
-      // invalidated if close deep below bottom after mitigation
-      if (mitigated && b.close < bottom) return "invalidated";
+      if (b.low <= top) {
+        touched = true;
+        if (mitigatedIndex == null) mitigatedIndex = i;
+      }
+      // Violated if candle body closes below Mean Threshold
+      if (b.close < meanThreshold) {
+        // Closed deep below bottom -> fully invalidated or flipped breaker
+        if (b.close < bottom) {
+          return { status: "breaker", isBreaker: true, mitigatedIndex };
+        }
+        return { status: "breaker", isBreaker: true, mitigatedIndex };
+      }
     } else {
-      if (b.high >= top) mitigated = true;
-      if (mitigated && b.close > top) return "invalidated";
+      if (b.high >= bottom) {
+        touched = true;
+        if (mitigatedIndex == null) mitigatedIndex = i;
+      }
+      // Violated if candle body closes above Mean Threshold
+      if (b.close > meanThreshold) {
+        if (b.close > top) {
+          return { status: "breaker", isBreaker: true, mitigatedIndex };
+        }
+        return { status: "breaker", isBreaker: true, mitigatedIndex };
+      }
     }
   }
-  return mitigated ? "breaker" : "active";
+
+  return {
+    status: touched ? "mitigated" : "active",
+    isBreaker: false,
+    mitigatedIndex,
+  };
 }
 
 function volumeStrength(bars: OhlcBar[], breakIndex: number): number | undefined {
@@ -168,3 +237,4 @@ function volumeStrength(bars: OhlcBar[], breakIndex: number): number | undefined
   const avg = sum / count;
   return Number(((breakVol / avg) * 100).toFixed(1));
 }
+

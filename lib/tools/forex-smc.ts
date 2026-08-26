@@ -14,9 +14,11 @@ import { analysisBarsOf } from "@/lib/forex/series-bars";
 const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
 const StructureSchema = z.object({
-  type: z.enum(["bos", "choch"]),
+  type: z.enum(["bos", "choch", "mss"]),
   direction: z.enum(["bull", "bear"]),
   level: z.number(),
+  displacement: z.boolean().optional(),
+  hasFvg: z.boolean().optional(),
   swingIndex: z.number().optional(),
   brokenIndex: z.number().optional(),
   time: z.string().optional(),
@@ -25,10 +27,13 @@ const StructureSchema = z.object({
 
 const FvgSchema = z.object({
   direction: z.enum(["bull", "bear"]),
+  type: z.enum(["bisi", "sibi"]).optional(),
   top: z.number(),
   bottom: z.number(),
+  ce: z.number().optional(),
   index: z.number(),
   mitigated: z.boolean(),
+  inversion: z.boolean().optional(),
   mitigatedIndex: z.number().optional(),
   time: z.string().optional(),
 });
@@ -37,8 +42,10 @@ const ObSchema = z.object({
   direction: z.enum(["bull", "bear"]),
   top: z.number(),
   bottom: z.number(),
+  meanThreshold: z.number().optional(),
   index: z.number(),
-  status: z.enum(["active", "breaker", "invalidated"]),
+  status: z.enum(["active", "mitigated", "breaker", "invalidated"]),
+  isBreaker: z.boolean().optional(),
   strengthPct: z.number().optional(),
   time: z.string().optional(),
 });
@@ -46,6 +53,7 @@ const ObSchema = z.object({
 const LiqSchema = z.object({
   direction: z.enum(["bull", "bear"]),
   side: z.enum(["buy_side", "sell_side"]),
+  pattern: z.enum(["eqh", "eql", "swing_high", "swing_low"]).optional(),
   level: z.number(),
   startIndex: z.number(),
   endIndex: z.number(),
@@ -53,6 +61,13 @@ const LiqSchema = z.object({
   sweptIndex: z.number().optional(),
   time: z.string().optional(),
   members: z.number(),
+});
+
+const DolSchema = z.object({
+  side: z.enum(["buy_side", "sell_side"]),
+  level: z.number(),
+  description: z.string(),
+  distancePct: z.number().optional(),
 });
 
 const PdSchema = z.object({
@@ -95,8 +110,8 @@ const InputSchema = z.object({
 
 export const forexSmcTool = tool({
   description:
-    "ICT/SMC structure: swings, FVG, BoS/ChoCH, Order/Breaker Blocks, " +
-    "Liquidity pools (equal highs/lows), Premium/Discount + OTE, optional multi-TF bias. " +
+    "ICT/SMC structure: swings, FVG (CE 50%), BoS/CHoCH/MSS, Order/Breaker Blocks (Mean Threshold 50%), " +
+    "Liquidity pools (BSL above highs / SSL below lows), Draw on Liquidity (DOL), Premium/Discount + OTE (0.705 sweet spot). " +
     "Set htfTimeframe for HTF bias + LTF confluence. m5 supported for Silver Bullet work. " +
     `Symbols: ${supportedPairsHelp()}. Educational heuristics only.`,
   inputSchema: zodSchema(InputSchema),
@@ -125,6 +140,12 @@ export const forexSmcTool = tool({
         fvg: z.array(FvgSchema),
         orderBlocks: z.array(ObSchema),
         liquidity: z.array(LiqSchema),
+        drawOnLiquidity: z
+          .object({
+            bsl: DolSchema.optional(),
+            ssl: DolSchema.optional(),
+          })
+          .optional(),
         premiumDiscount: PdSchema.nullable(),
         nearestLevels: z.object({
           support: z.number().optional(),
@@ -240,6 +261,7 @@ export const forexSmcTool = tool({
       fvg: smc.fvg,
       orderBlocks: smc.orderBlocks,
       liquidity: smc.liquidity,
+      drawOnLiquidity: smc.drawOnLiquidity,
       premiumDiscount: smc.premiumDiscount,
       nearestLevels: smc.nearestLevels,
       mtf,

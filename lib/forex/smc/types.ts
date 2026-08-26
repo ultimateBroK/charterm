@@ -6,22 +6,30 @@ export type SwingPoint = {
 };
 
 export type StructureEvent = {
-  type: "bos" | "choch";
+  type: "bos" | "choch" | "mss";
   direction: "bull" | "bear";
   level: number;
   swingIndex: number;
   brokenIndex: number;
+  displacement?: boolean;
+  hasFvg?: boolean;
   time?: string;
   brokenTime?: string;
 };
 
 export type FvgZone = {
   direction: "bull" | "bear";
+  type?: "bisi" | "sibi";
   top: number;
   bottom: number;
+  /** Consequent Encroachment (50% midpoint of FVG) */
+  ce: number;
   index: number;
   mitigated: boolean;
   mitigatedIndex?: number;
+  /** Inversion FVG: price closed through FVG, flipping polarity */
+  inversion?: boolean;
+  inversionIndex?: number;
   time?: string;
 };
 
@@ -29,11 +37,23 @@ export type OrderBlockZone = {
   direction: "bull" | "bear";
   top: number;
   bottom: number;
+  /** Mean Threshold (50% midpoint of the OB body/range) */
+  meanThreshold: number;
+  bodyTop?: number;
+  bodyBottom?: number;
   index: number;
-  status: "active" | "breaker" | "invalidated";
+  status: "active" | "mitigated" | "breaker" | "invalidated";
+  isBreaker?: boolean;
   strengthPct?: number;
   mitigatedIndex?: number;
   time?: string;
+};
+
+export type DrawOnLiquidity = {
+  side: "buy_side" | "sell_side";
+  level: number;
+  description: string;
+  distancePct?: number;
 };
 
 export type SmcAnalysis = {
@@ -42,6 +62,11 @@ export type SmcAnalysis = {
   fvg: FvgZone[];
   orderBlocks: OrderBlockZone[];
   nearestLevels: { support?: number; resistance?: number };
+  drawOnLiquidity?: {
+    bsl?: DrawOnLiquidity;
+    ssl?: DrawOnLiquidity;
+  };
   swingLength: number;
   bars: number;
 };
+

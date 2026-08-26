@@ -1,10 +1,12 @@
 import type { OhlcBar } from "../analyze";
-import type { SwingPoint } from "./types";
+import type { DrawOnLiquidity, SwingPoint } from "./types";
 
 export type LiquidityPool = {
+  /** bull = liquidity defending long / below price (SSL); bear = liquidity defending short / above price (BSL) */
   direction: "bull" | "bear";
-  /** Equal highs = sell-side liquidity above; equal lows = buy-side below */
+  /** BSL (Buy-side liquidity above highs) vs SSL (Sell-side liquidity below lows) */
   side: "buy_side" | "sell_side";
+  pattern?: "eqh" | "eql" | "swing_high" | "swing_low";
   level: number;
   startIndex: number;
   endIndex: number;
@@ -15,8 +17,9 @@ export type LiquidityPool = {
 };
 
 /**
- * Liquidity pools: clustered swing highs/lows within range_percent of total range.
- * Port-inspired by smartmoneyconcepts.liquidity.
+ * Liquidity pools: clustered swing highs (BSL) or swing lows (SSL) within range_percent of total range.
+ * - Swing Highs / Equal Highs (EQH) = Buy-Side Liquidity (BSL) resting above market.
+ * - Swing Lows / Equal Lows (EQL) = Sell-Side Liquidity (SSL) resting below market.
  */
 export function detectLiquidity(
   bars: OhlcBar[],
@@ -29,7 +32,7 @@ export function detectLiquidity(
 ): LiquidityPool[] {
   const rangePercent = options?.rangePercent ?? 0.01;
   const decimals = options?.decimals ?? 5;
-  const maxPools = options?.maxPools ?? 8;
+  const maxPools = options?.maxPools ?? 10;
   const round = (n: number) => Number(n.toFixed(decimals));
 
   if (bars.length < 2 || swings.length < 2) return [];
@@ -63,13 +66,16 @@ export function detectLiquidity(
       const endIndex = Math.max(...group.map((g) => g.index));
       let swept = false;
       let sweptIndex: number | undefined;
+
       for (let k = endIndex + 1; k < bars.length; k++) {
-        if (type === "high" && bars[k]!.high >= avg + pipRange * 0.25) {
+        // Highs (BSL): swept when price trades above the level
+        if (type === "high" && bars[k]!.high >= avg) {
           swept = true;
           sweptIndex = k;
           break;
         }
-        if (type === "low" && bars[k]!.low <= avg - pipRange * 0.25) {
+        // Lows (SSL): swept when price trades below the level
+        if (type === "low" && bars[k]!.low <= avg) {
           swept = true;
           sweptIndex = k;
           break;
@@ -78,7 +84,8 @@ export function detectLiquidity(
 
       pools.push({
         direction: type === "high" ? "bear" : "bull",
-        side: type === "high" ? "sell_side" : "buy_side",
+        side: type === "high" ? "buy_side" : "sell_side",
+        pattern: type === "high" ? "eqh" : "eql",
         level: round(avg),
         startIndex,
         endIndex,
@@ -101,3 +108,49 @@ export function detectLiquidity(
     })
     .slice(0, maxPools);
 }
+
+/**
+ * Identify Draw on Liquidity (DOL):
+ * - Upside target: Nearest unswept BSL (Buy-Side Liquidity) above current price
+ * - Downside target: Nearest unswept SSL (Sell-Side Liquidity) below current price
+ */
+export function identifyDrawOnLiquidity(
+  lastPrice: number,
+  pools: LiquidityPool[],
+  decimals = 5,
+): { bsl?: DrawOnLiquidity; ssl?: DrawOnLiquidity } {
+  if (!(lastPrice > 0)) return {};
+
+  const unswept = pools.filter((p) => !p.swept);
+
+  // BSL: above current price
+  const bslPools = unswept
+    .filter((p) => p.side === "buy_side" && p.level > lastPrice)
+    .sort((a, b) => a.level - b.level); // nearest first
+
+  // SSL: below current price
+  const sslPools = unswept
+    .filter((p) => p.side === "sell_side" && p.level < lastPrice)
+    .sort((a, b) => b.level - a.level); // nearest first
+
+  const bsl = bslPools[0]
+    ? {
+        side: "buy_side" as const,
+        level: bslPools[0].level,
+        description: `BSL (${bslPools[0].pattern?.toUpperCase() ?? "Highs"} ×${bslPools[0].members}) @ ${bslPools[0].level.toFixed(decimals)}`,
+        distancePct: Number((((bslPools[0].level - lastPrice) / lastPrice) * 100).toFixed(3)),
+      }
+    : undefined;
+
+  const ssl = sslPools[0]
+    ? {
+        side: "sell_side" as const,
+        level: sslPools[0].level,
+        description: `SSL (${sslPools[0].pattern?.toUpperCase() ?? "Lows"} ×${sslPools[0].members}) @ ${sslPools[0].level.toFixed(decimals)}`,
+        distancePct: Number((((lastPrice - sslPools[0].level) / lastPrice) * 100).toFixed(3)),
+      }
+    : undefined;
+
+  return { bsl, ssl };
+}
+

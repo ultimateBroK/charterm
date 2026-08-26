@@ -1,7 +1,7 @@
 import type { OhlcBar } from "../analyze";
 import { detectBosChoch } from "./bos-choch";
 import { detectFvg } from "./fvg";
-import { detectLiquidity } from "./liquidity";
+import { detectLiquidity, identifyDrawOnLiquidity } from "./liquidity";
 import { detectOrderBlocks } from "./order-block";
 import {
   computePremiumDiscount,
@@ -9,12 +9,16 @@ import {
 } from "./premium-discount";
 import { detectSwings } from "./swing";
 import type { LiquidityPool } from "./liquidity";
-import type { SmcAnalysis } from "./types";
+import type { DrawOnLiquidity, SmcAnalysis } from "./types";
 
 export type SmcAnalysisExtended = SmcAnalysis & {
   liquidity: LiquidityPool[];
   premiumDiscount: PremiumDiscountResult | null;
   extremes?: { low: number; high: number };
+  drawOnLiquidity?: {
+    bsl?: DrawOnLiquidity;
+    ssl?: DrawOnLiquidity;
+  };
 };
 
 /**
@@ -59,27 +63,55 @@ export function analyzeSmc(
 
   const last = bars.length ? bars[bars.length - 1]!.close : 0;
   const activeObs = orderBlocks.filter((o) => o.status !== "invalidated");
-  const supports = activeObs
-    .filter((o) => o.direction === "bull")
-    .map((o) => o.bottom)
-    .filter((p) => p < last)
-    .sort((a, b) => b - a);
-  const resistances = activeObs
-    .filter((o) => o.direction === "bear")
-    .map((o) => o.top)
-    .filter((p) => p > last)
-    .sort((a, b) => a - b);
 
-  for (const z of fvg.filter((f) => !f.mitigated)) {
-    if (z.direction === "bull" && z.bottom < last) supports.push(z.bottom);
-    if (z.direction === "bear" && z.top > last) resistances.push(z.top);
+  const supports: number[] = [];
+  const resistances: number[] = [];
+
+  // 1. Order Block supports & resistances
+  for (const o of activeObs) {
+    if (o.direction === "bull" && o.bottom < last) {
+      supports.push(o.bottom);
+      supports.push(o.meanThreshold);
+    }
+    if (o.direction === "bear" && o.top > last) {
+      resistances.push(o.top);
+      resistances.push(o.meanThreshold);
+    }
   }
+
+  // 2. FVG supports & resistances (including Inversion FVGs)
+  for (const z of fvg) {
+    if (!z.mitigated) {
+      if (z.direction === "bull" && z.bottom < last) {
+        supports.push(z.bottom);
+        supports.push(z.ce);
+      }
+      if (z.direction === "bear" && z.top > last) {
+        resistances.push(z.top);
+        resistances.push(z.ce);
+      }
+    } else if (z.inversion) {
+      // Inversion FVG flips polarity
+      if (z.direction === "bear" && z.top < last) {
+        supports.push(z.top);
+      }
+      if (z.direction === "bull" && z.bottom > last) {
+        resistances.push(z.bottom);
+      }
+    }
+  }
+
+  // 3. Liquidity pools: BSL (above last) = resistance target; SSL (below last) = support target
   for (const liq of liquidity.filter((l) => !l.swept)) {
-    if (liq.side === "buy_side" && liq.level < last) supports.push(liq.level);
-    if (liq.side === "sell_side" && liq.level > last) resistances.push(liq.level);
+    if (liq.side === "sell_side" && liq.level < last) supports.push(liq.level);
+    if (liq.side === "buy_side" && liq.level > last) resistances.push(liq.level);
   }
+
   supports.sort((a, b) => b - a);
   resistances.sort((a, b) => a - b);
+
+  // 4. Draw on Liquidity (DOL)
+  const drawOnLiquidity = identifyDrawOnLiquidity(last, liquidity, decimals);
 
   return {
     swings: swings.slice(-20),
@@ -90,6 +122,7 @@ export function analyzeSmc(
       support: supports[0],
       resistance: resistances[0],
     },
+    drawOnLiquidity,
     swingLength,
     bars: bars.length,
     liquidity,
@@ -104,31 +137,36 @@ export function smcModelBrief(
   timeframe: string,
   options?: { last?: number },
 ): string {
-  const lastBos = a.structure[0];
+  const lastStruct = a.structure[0];
   const activeFvg = a.fvg.filter((f) => !f.mitigated).slice(0, 3);
   const activeOb = a.orderBlocks
     .filter((o) => o.status === "active" || o.status === "breaker")
     .slice(0, 4);
-  const liq = a.liquidity.filter((l) => !l.swept).slice(0, 3);
+  const unsweptLiq = a.liquidity.filter((l) => !l.swept).slice(0, 4);
   const pd = a.premiumDiscount;
+  const dol = a.drawOnLiquidity;
+
   const parts = [
     `${symbol} ${timeframe.toUpperCase()} SMC`,
     options?.last != null ? `last=${options.last}` : null,
     a.extremes ? `EXTREMES[Low=${a.extremes.low},High=${a.extremes.high}]` : null,
     `swings=${a.swings.length} bars=${a.bars}`,
-    lastBos
-      ? `${lastBos.type.toUpperCase()} ${lastBos.direction} @${lastBos.level}`
+    lastStruct
+      ? `${lastStruct.type.toUpperCase()} ${lastStruct.direction} @${lastStruct.level}${lastStruct.displacement ? " [DISPLACEMENT]" : ""}`
       : "structure=none",
     `FVG_active=${activeFvg.length}`,
     activeFvg
-      .map((f) => `${f.direction}[${f.bottom}-${f.top}]`)
+      .map((f) => `${f.direction}[${f.bottom}-${f.top} CE=${f.ce}]`)
       .join(",") || null,
     `OB=${activeOb.length}`,
     activeOb
-      .map((o) => `${o.direction}/${o.status}[${o.bottom}-${o.top}]`)
+      .map((o) => `${o.direction}/${o.status}[${o.bottom}-${o.top} MT=${o.meanThreshold}]`)
       .join(",") || null,
-    liq.length
-      ? `Liq=${liq.map((l) => `${l.side}@${l.level}`).join(",")}`
+    unsweptLiq.length
+      ? `Liq=${unsweptLiq.map((l) => `${l.side === "buy_side" ? "BSL" : "SSL"}@${l.level}`).join(",")}`
+      : null,
+    dol?.bsl || dol?.ssl
+      ? `DOL=[${dol.bsl ? `BSL:${dol.bsl.level}` : ""}${dol.bsl && dol.ssl ? " | " : ""}${dol.ssl ? `SSL:${dol.ssl.level}` : ""}]`
       : null,
     pd
       ? `PD=${pd.zone} impulse=${pd.impulse} pos=${pd.position} EQ=${pd.equilibrium} H=${pd.dealingRangeHigh} L=${pd.dealingRangeLow} OTE618=${pd.levels.ote618} OTE705=${pd.levels.ote705} OTE79=${pd.levels.ote79}`
@@ -140,3 +178,4 @@ export function smcModelBrief(
   ];
   return parts.filter(Boolean).join(" | ");
 }
+

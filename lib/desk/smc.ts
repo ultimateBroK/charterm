@@ -26,32 +26,44 @@ export type DeskSmcResponse = {
   swingLength: number;
   bars: number;
   structure: Array<{
-    type: "bos" | "choch";
+    type: "bos" | "choch" | "mss";
     direction: "bull" | "bear";
     level: number;
+    displacement?: boolean;
+    hasFvg?: boolean;
   }>;
   fvg: Array<{
     direction: "bull" | "bear";
+    type?: "bisi" | "sibi";
     top: number;
     bottom: number;
+    ce?: number;
     mitigated: boolean;
+    inversion?: boolean;
     index?: number;
   }>;
   orderBlocks: Array<{
     direction: "bull" | "bear";
     top: number;
     bottom: number;
-    status: "active" | "breaker" | "invalidated";
+    meanThreshold?: number;
+    status: "active" | "mitigated" | "breaker" | "invalidated";
+    isBreaker?: boolean;
     index?: number;
   }>;
   liquidity: Array<{
     side: "buy_side" | "sell_side";
+    pattern?: "eqh" | "eql" | "swing_high" | "swing_low";
     level: number;
     swept: boolean;
     members: number;
     startIndex?: number;
     endIndex?: number;
   }>;
+  drawOnLiquidity?: {
+    bsl?: { side: "buy_side"; level: number; description: string; distancePct?: number };
+    ssl?: { side: "sell_side"; level: number; description: string; distancePct?: number };
+  };
   premiumDiscount: {
     zone: "premium" | "discount" | "equilibrium";
     position: number;
@@ -74,12 +86,12 @@ export type DeskSmcResponse = {
     /** Machine brief for tools/AI — do not render raw in desk UI */
     narrative?: string;
     htfLastStructure?: {
-      type: "bos" | "choch";
+      type: "bos" | "choch" | "mss";
       direction: "bull" | "bear";
       level: number;
     };
     ltfLastStructure?: {
-      type: "bos" | "choch";
+      type: "bos" | "choch" | "mss";
       direction: "bull" | "bear";
       level: number;
     };
@@ -216,29 +228,38 @@ export async function buildDeskSmc(options?: {
       type: s.type,
       direction: s.direction,
       level: s.level,
+      displacement: s.displacement,
+      hasFvg: s.hasFvg,
     })),
     fvg: smc.fvg.map((f) => ({
       direction: f.direction,
+      type: f.type,
       top: f.top,
       bottom: f.bottom,
+      ce: f.ce,
       mitigated: f.mitigated,
+      inversion: f.inversion,
       index: f.index,
     })),
     orderBlocks: smc.orderBlocks.map((o) => ({
       direction: o.direction,
       top: o.top,
       bottom: o.bottom,
+      meanThreshold: o.meanThreshold,
       status: o.status,
+      isBreaker: o.isBreaker,
       index: o.index,
     })),
     liquidity: smc.liquidity.map((l) => ({
       side: l.side,
+      pattern: l.pattern,
       level: l.level,
       swept: l.swept,
       members: l.members,
       startIndex: l.startIndex,
       endIndex: l.endIndex,
     })),
+    drawOnLiquidity: smc.drawOnLiquidity,
     premiumDiscount: pd
       ? {
           zone: pd.zone,

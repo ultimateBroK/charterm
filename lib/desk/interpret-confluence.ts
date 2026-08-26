@@ -435,13 +435,15 @@ export function scoreMarketConfluence(input: InterpretInput): {
 
   const lastStruct = smc.structure[0];
   if (lastStruct) {
+    const isMss = lastStruct.type === "mss";
+    const isChoch = lastStruct.type === "choch";
     push({
       id: "Structure",
       side: lastStruct.direction === "bull" ? "bull" : "bear",
-      weight: lastStruct.type === "choch" ? 1.4 : 1.1,
+      weight: isMss ? 1.7 : isChoch ? 1.4 : 1.1,
       detail: isVi
-        ? `Cấu trúc gần nhất ${lastStruct.type.toUpperCase()} ${lastStruct.direction === "bull" ? "Tăng" : "Giảm"} @${fmt(lastStruct.level, decimals)}`
-        : `Last ${lastStruct.type.toUpperCase()} ${lastStruct.direction} @${fmt(lastStruct.level, decimals)}`,
+        ? `Cấu trúc gần nhất ${lastStruct.type.toUpperCase()} ${lastStruct.direction === "bull" ? "Tăng" : "Giảm"} @${fmt(lastStruct.level, decimals)}${lastStruct.displacement ? " [Xung lực mạnh Displacement]" : ""}`
+        : `Last ${lastStruct.type.toUpperCase()} ${lastStruct.direction} @${fmt(lastStruct.level, decimals)}${lastStruct.displacement ? " [Displacement]" : ""}`,
     });
   } else missing.push("Structure");
 
@@ -455,8 +457,8 @@ export function scoreMarketConfluence(input: InterpretInput): {
         side: "bull",
         weight: 0.9,
         detail: isVi
-          ? `${bull} FVG tăng vs ${bear} FVG giảm chưa lấp`
-          : `${bull} bull vs ${bear} bear unfilled FVG`,
+          ? `${bull} FVG tăng vs ${bear} FVG giảm chưa lấp (CE 50%)`
+          : `${bull} bull vs ${bear} bear unfilled FVG (CE 50%)`,
       });
     } else if (bear > bull) {
       push({
@@ -464,8 +466,8 @@ export function scoreMarketConfluence(input: InterpretInput): {
         side: "bear",
         weight: 0.9,
         detail: isVi
-          ? `${bear} FVG giảm vs ${bull} FVG tăng chưa lấp`
-          : `${bear} bear vs ${bull} bull unfilled FVG`,
+          ? `${bear} FVG giảm vs ${bull} FVG tăng chưa lấp (CE 50%)`
+          : `${bear} bear vs ${bull} bull unfilled FVG (CE 50%)`,
       });
     } else {
       push({
@@ -488,14 +490,14 @@ export function scoreMarketConfluence(input: InterpretInput): {
         id: "OB",
         side: "bull",
         weight: 1,
-        detail: isVi ? `${bull} OB tăng hoạt động / ${bear} OB giảm` : `${bull} active bull OB / ${bear} bear`,
+        detail: isVi ? `${bull} OB tăng hoạt động / ${bear} OB giảm (Mean Threshold 50%)` : `${bull} active bull OB / ${bear} bear (Mean Threshold 50%)`,
       });
     } else if (bear > bull) {
       push({
         id: "OB",
         side: "bear",
         weight: 1,
-        detail: isVi ? `${bear} OB giảm hoạt động / ${bull} OB tăng` : `${bear} active bear OB / ${bull} bull`,
+        detail: isVi ? `${bear} OB giảm hoạt động / ${bull} OB tăng (Mean Threshold 50%)` : `${bear} active bear OB / ${bull} bull (Mean Threshold 50%)`,
       });
     } else {
       push({
@@ -510,15 +512,17 @@ export function scoreMarketConfluence(input: InterpretInput): {
   const liq = smc.liquidity.filter((l) => !l.swept);
   if (liq.length) {
     available.push("Liquidity");
-    const bsl = liq.filter((l) => l.side === "buy_side").length;
-    const ssl = liq.filter((l) => l.side === "sell_side").length;
+    const bsl = liq.filter((l) => l.side === "buy_side");
+    const ssl = liq.filter((l) => l.side === "sell_side");
+    const nearestBsl = bsl.find((l) => l.level > last);
+    const nearestSsl = ssl.find((l) => l.level < last);
     push({
       id: "Liquidity",
       side: "neutral",
       weight: 0.5,
       detail: isVi
-        ? `Thanh khoản mở BSL×${bsl} SSL×${ssl} — vùng hút giá`
-        : `Open pools BSL×${bsl} SSL×${ssl} — magnets / stop runs`,
+        ? `Thanh khoản mở BSL (Đỉnh)×${bsl.length}${nearestBsl ? ` [@${fmt(nearestBsl.level, decimals)}]` : ""} | SSL (Đáy)×${ssl.length}${nearestSsl ? ` [@${fmt(nearestSsl.level, decimals)}]` : ""} — mục tiêu hút giá (DOL)`
+        : `Open pools BSL (Highs)×${bsl.length}${nearestBsl ? ` [@${fmt(nearestBsl.level, decimals)}]` : ""} | SSL (Lows)×${ssl.length}${nearestSsl ? ` [@${fmt(nearestSsl.level, decimals)}]` : ""} — draw on liquidity (DOL)`,
     });
   } else missing.push("Liquidity");
 

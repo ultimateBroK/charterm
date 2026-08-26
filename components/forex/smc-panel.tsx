@@ -10,28 +10,39 @@ export type SmcPanelProps = {
   last: number;
   decimals?: number;
   structure?: Array<{
-    type: "bos" | "choch";
+    type: "bos" | "choch" | "mss";
     direction: "bull" | "bear";
     level: number;
+    displacement?: boolean;
   }>;
   fvg?: Array<{
     direction: "bull" | "bear";
+    type?: "bisi" | "sibi";
     top: number;
     bottom: number;
+    ce?: number;
     mitigated: boolean;
+    inversion?: boolean;
   }>;
   orderBlocks?: Array<{
     direction: "bull" | "bear";
     top: number;
     bottom: number;
-    status: "active" | "breaker" | "invalidated";
+    meanThreshold?: number;
+    status: "active" | "mitigated" | "breaker" | "invalidated";
+    isBreaker?: boolean;
   }>;
   liquidity?: Array<{
     side: "buy_side" | "sell_side";
+    pattern?: "eqh" | "eql" | "swing_high" | "swing_low";
     level: number;
     swept: boolean;
     members: number;
   }>;
+  drawOnLiquidity?: {
+    bsl?: { side: "buy_side"; level: number; description: string };
+    ssl?: { side: "sell_side"; level: number; description: string };
+  };
   premiumDiscount?: {
     zone: "premium" | "discount" | "equilibrium";
     position: number;
@@ -292,10 +303,15 @@ export const SmcPanel = memo(function SmcPanel({
             <Section title={t.smc.structure} count={struct.length}>
               {struct.map((s, i) => (
                 <Row key={`st-${i}`}>
-                  <span className="w-10 font-mono text-[11px] uppercase tracking-wide text-violet-600 dark:text-violet-300">
+                  <span className="w-12 font-mono text-[11px] font-semibold uppercase tracking-wide text-violet-600 dark:text-violet-300">
                     {s.type}
                   </span>
                   <DirBadge dir={s.direction} />
+                  {s.displacement ? (
+                    <span className="rounded bg-primary/10 px-1 py-0.2 text-[9px] font-semibold text-primary uppercase">
+                      Disp
+                    </span>
+                  ) : null}
                   <span className="ml-auto font-mono text-[12px] tabular-nums">
                     {fmt(s.level, decimals)}
                   </span>
@@ -306,41 +322,64 @@ export const SmcPanel = memo(function SmcPanel({
 
           {zones.length > 0 ? (
             <Section title={t.smc.fvg} count={zones.length}>
-              {zones.map((z, i) => (
-                <Row key={`fvg-${i}`}>
-                  <DirBadge dir={z.direction} />
-                  <span className="ml-auto font-mono text-[12px] tabular-nums">
-                    {fmt(z.bottom, decimals)} – {fmt(z.top, decimals)}
-                  </span>
-                </Row>
-              ))}
+              {zones.map((z, i) => {
+                const ce = z.ce ?? (z.top + z.bottom) / 2;
+                return (
+                  <Row key={`fvg-${i}`}>
+                    <DirBadge dir={z.direction} />
+                    {z.inversion ? (
+                      <span className="rounded bg-warn/15 px-1 text-[9px] font-medium text-warn uppercase">
+                        IFVG
+                      </span>
+                    ) : null}
+                    <div className="ml-auto flex items-baseline gap-1.5 font-mono text-[12px] tabular-nums">
+                      <span>
+                        {fmt(z.bottom, decimals)} – {fmt(z.top, decimals)}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">
+                        (CE {fmt(ce, decimals)})
+                      </span>
+                    </div>
+                  </Row>
+                );
+              })}
             </Section>
           ) : null}
 
           {obs.length > 0 ? (
             <Section title={t.smc.orderBlock} count={obs.length}>
-              {obs.map((o, i) => (
-                <Row key={`ob-${i}`}>
-                  <DirBadge dir={o.direction} />
-                  <span
-                    className={cn(
-                      "rounded px-1 text-[10px]",
-                      o.status === "breaker"
-                        ? "bg-warn/15 text-warn"
-                        : "bg-muted/80 text-muted-foreground",
-                    )}
-                  >
-                    {o.status === "breaker"
-                      ? t.analyze.obBreaker
-                      : o.status === "active"
-                        ? t.analyze.obActive
-                        : o.status}
-                  </span>
-                  <span className="ml-auto font-mono text-[12px] tabular-nums">
-                    {fmt(o.bottom, decimals)} – {fmt(o.top, decimals)}
-                  </span>
-                </Row>
-              ))}
+              {obs.map((o, i) => {
+                const mt = o.meanThreshold ?? (o.top + o.bottom) / 2;
+                return (
+                  <Row key={`ob-${i}`}>
+                    <DirBadge dir={o.direction} />
+                    <span
+                      className={cn(
+                        "rounded px-1 text-[10px]",
+                        o.status === "breaker"
+                          ? "bg-warn/15 text-warn"
+                          : o.status === "active"
+                            ? "bg-muted/80 text-muted-foreground"
+                            : "bg-muted/50 text-muted-foreground/70",
+                      )}
+                    >
+                      {o.status === "breaker"
+                        ? t.analyze.obBreaker
+                        : o.status === "active"
+                          ? t.analyze.obActive
+                          : o.status}
+                    </span>
+                    <div className="ml-auto flex items-baseline gap-1.5 font-mono text-[12px] tabular-nums">
+                      <span>
+                        {fmt(o.bottom, decimals)} – {fmt(o.top, decimals)}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground">
+                        (MT {fmt(mt, decimals)})
+                      </span>
+                    </div>
+                  </Row>
+                );
+              })}
             </Section>
           ) : null}
 
