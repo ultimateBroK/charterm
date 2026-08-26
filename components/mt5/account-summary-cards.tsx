@@ -19,259 +19,240 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
   const { t } = useI18n();
   const m = t.mt5Monitor;
 
-  const isProfitable = account.floatingProfit >= 0;
-  const pnlPercent =
-    account.balance > 0
-      ? (account.floatingProfit / account.balance) * 100
-      : 0;
+  const floatingProfit = Number(account.floatingProfit) || 0;
+  const balance = Number(account.balance) || 0;
+  const equity = Number(account.equity) || 0;
+  const margin = Number(account.margin) || 0;
+  const freeMargin = Number(account.freeMargin) || 0;
+  const marginLevel = Number(account.marginLevel) || 0;
+
+  const isProfitable = floatingProfit >= 0;
+  const pnlPercent = balance > 0 ? (floatingProfit / balance) * 100 : 0;
 
   const totalRealizedPnl =
     account.totalRealizedProfit ??
-    (account.initialBalance ? account.balance - account.initialBalance : 0);
+    (account.initialBalance ? balance - account.initialBalance : 0);
   const isRealizedProfitable = totalRealizedPnl >= 0;
 
-  // Margin Level Safety Logic
-  const isMarginSafe = account.marginLevel >= 500;
-  const isMarginWarning =
-    account.marginLevel < 500 && account.marginLevel >= 200;
-  const isMarginDanger = account.marginLevel < 200 && account.marginLevel > 0;
+  // Margin Level Safety Logic: When marginLevel is 0 (no open positions / no margin used), it is 100% SAFE
+  const isMarginSafe = marginLevel === 0 || marginLevel >= 500;
+  const isMarginWarning = marginLevel > 0 && marginLevel < 500 && marginLevel >= 200;
+  const isMarginDanger = marginLevel > 0 && marginLevel < 200;
 
   // Free Margin % calculation
   const freeMarginPercent =
-    account.equity > 0
-      ? Math.max(0, Math.min(100, (account.freeMargin / account.equity) * 100))
+    equity > 0
+      ? Math.max(0, Math.min(100, (freeMargin / equity) * 100))
       : 0;
 
   return (
-    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-      {/* 1. Balance & Equity Card */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-500/[0.12] via-purple-500/[0.03] to-transparent p-4 sm:p-5 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent">
-        <div>
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      {/* 1. Balance & Equity Compact Bento */}
+      <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="size-6 rounded-md bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+              <WalletIcon className="size-4" />
+            </div>
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
               {m.balanceEquity}
             </span>
-            <div className="glass-chip rounded-xl p-2.5 text-purple-400">
-              <WalletIcon className="size-5" />
-            </div>
           </div>
-          <div className="mt-2.5 flex items-baseline justify-between">
-            <div>
-              <div className="text-2xl lg:text-3xl font-black font-mono tracking-tight text-foreground tabular-nums">
-                ${account.equity.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-              </div>
-              <div className="mt-1 inline-flex items-center gap-1.5 rounded-lg glass-chip px-2.5 py-0.5 text-[11px] font-bold text-purple-300 border-purple-500/30">
-                <span className="size-1.5 rounded-full bg-purple-400 animate-pulse" />
-                <span>Equity</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-3 flex items-center justify-between text-xs border-t glass-hairline pt-2.5">
-          <span className="text-muted-foreground font-medium">{m.initialBalance}</span>
-          <span className="font-mono font-bold text-foreground">
-            ${account.balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-secondary/60 text-muted-foreground shrink-0">
+            {account.broker || account.server || "MT5"}
           </span>
         </div>
 
-        {/* Ambient Glow */}
-        <div className="absolute -bottom-8 -right-8 size-36 rounded-full bg-purple-500/[0.15] blur-3xl pointer-events-none" />
-      </div>
-
-      {/* 2. Floating P/L Card */}
-      <div
-        className={cn(
-          "glass-surface relative overflow-hidden rounded-2xl p-4 sm:p-5 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent",
-          isProfitable
-            ? "bg-gradient-to-br from-emerald-500/[0.14] via-emerald-500/[0.04] to-transparent"
-            : "bg-gradient-to-br from-rose-500/[0.14] via-rose-500/[0.04] to-transparent",
-        )}
-      >
-        <div>
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              {m.floatingPnl}
-            </span>
-            <div
-              className={cn(
-                "glass-chip rounded-xl p-2.5 border",
-                isProfitable
-                  ? "text-emerald-400 border-emerald-500/30"
-                  : "text-rose-400 border-rose-500/30"
-              )}
-            >
-              <TrendingUpIcon
-                className={cn("size-5", !isProfitable && "rotate-180")}
-              />
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div>
+            <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-foreground tabular-nums">
+              ${equity.toLocaleString("en-US", { minimumFractionDigits: 2 })}
             </div>
           </div>
-          <div className="mt-2.5">
-            <div
-              className={cn(
-                "text-2xl lg:text-3xl font-black font-mono tracking-tight tabular-nums",
-                isProfitable ? "text-emerald-400" : "text-rose-400"
-              )}
-            >
-              {isProfitable ? "+" : ""}
-              ${account.floatingProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </div>
-            <div className="mt-1 flex items-center gap-1.5 text-xs font-medium">
-              <span
-                className={cn(
-                  "rounded-lg border px-2.5 py-0.5 text-[11px] font-bold glass-chip",
-                  isProfitable
-                    ? "text-emerald-400 border-emerald-500/30 bg-emerald-500/10"
-                    : "text-rose-400 border-rose-500/30 bg-rose-500/10"
-                )}
-              >
-                {isProfitable ? "+" : ""}
-                {pnlPercent.toFixed(2)}%
-              </span>
-              <span className="text-muted-foreground text-[11px]">{m.vsBalance}</span>
-            </div>
+          <div className="text-right">
+            <span className="text-xs text-muted-foreground font-mono">
+              Bal: <strong className="text-foreground/90 font-bold">${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong>
+            </span>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-xs border-t glass-hairline pt-2.5">
-          <span className="text-muted-foreground font-medium">{m.realized}</span>
+        <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground font-mono">
+          <span>{account.login ? `#${account.login}` : "MT5 Terminal"}</span>
+          <span>Lev 1:{account.leverage || 100}</span>
+        </div>
+      </div>
+
+      {/* 2. Floating & Realized P/L Compact Bento */}
+      <div
+        className={cn(
+          "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 transition-all duration-200 flex flex-col justify-between group",
+          isProfitable
+            ? "border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.08] to-transparent"
+            : "border-rose-500/30 bg-gradient-to-br from-rose-500/[0.08] to-transparent"
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div
+              className={cn(
+                "size-6 rounded-md flex items-center justify-center shrink-0",
+                isProfitable ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+              )}
+            >
+              <TrendingUpIcon className={cn("size-4", !isProfitable && "rotate-180")} />
+            </div>
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
+              {m.floatingPnl}
+            </span>
+          </div>
           <span
             className={cn(
-              "font-mono font-bold",
+              "text-xs font-mono font-bold px-2 py-0.5 rounded shrink-0",
+              isProfitable ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+            )}
+          >
+            {isProfitable ? "+" : ""}
+            {pnlPercent.toFixed(2)}%
+          </span>
+        </div>
+
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div
+            className={cn(
+              "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
+              isProfitable ? "text-emerald-400" : "text-rose-400"
+            )}
+          >
+            {isProfitable ? "+" : ""}
+            ${floatingProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+          </div>
+        </div>
+
+        <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground">
+          <span>{m.realized}:</span>
+          <span
+            className={cn(
+              "font-mono font-bold text-xs",
               isRealizedProfitable ? "text-emerald-400" : "text-rose-400"
             )}
           >
             {isRealizedProfitable ? "+" : ""}${totalRealizedPnl.toFixed(2)}
           </span>
         </div>
-
-        {/* Ambient Glow */}
-        <div
-          className={cn(
-            "absolute -bottom-8 -right-8 size-36 rounded-full blur-3xl pointer-events-none",
-            isProfitable ? "bg-emerald-500/[0.18]" : "bg-rose-500/[0.18]"
-          )}
-        />
       </div>
 
-      {/* 3. Free Margin Card */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-500/[0.12] via-cyan-500/[0.03] to-transparent p-4 sm:p-5 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent">
-        <div>
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+      {/* 3. Free Margin & Utilization Compact Bento */}
+      <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-cyan-500/40 flex flex-col justify-between group">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="size-6 rounded-md bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+              <ActivityIcon className="size-4" />
+            </div>
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
               {m.freeMargin}
             </span>
-            <div className="glass-chip rounded-xl p-2.5 text-cyan-400">
-              <ActivityIcon className="size-5" />
-            </div>
           </div>
-          <div className="mt-2.5">
-            <div className="text-2xl lg:text-3xl font-black font-mono tracking-tight text-foreground tabular-nums">
-              ${account.freeMargin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </div>
-            <div className="mt-1 inline-flex items-center gap-1.5 rounded-lg glass-chip px-2.5 py-0.5 text-[11px] font-bold text-cyan-300 border-cyan-500/30">
-              <span>{freeMarginPercent.toFixed(1)}% Available</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-3 flex items-center justify-between text-xs border-t glass-hairline pt-2.5">
-          <span className="text-muted-foreground font-medium">{m.usedMargin}</span>
-          <span className="font-mono font-bold text-foreground">
-            ${account.margin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+          <span className="text-xs font-mono font-semibold text-cyan-400 shrink-0">
+            {freeMarginPercent.toFixed(1)}% Avail
           </span>
         </div>
 
-        {/* Ambient Glow */}
-        <div className="absolute -bottom-8 -right-8 size-36 rounded-full bg-cyan-500/[0.15] blur-3xl pointer-events-none" />
-      </div>
-
-      {/* 4. Margin Level Card */}
-      <div
-        className={cn(
-          "glass-surface relative overflow-hidden rounded-2xl p-4 sm:p-5 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent",
-          isMarginSafe && "bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent",
-          isMarginWarning && "bg-gradient-to-br from-amber-500/[0.12] via-amber-500/[0.03] to-transparent",
-          isMarginDanger && "bg-gradient-to-br from-rose-500/[0.12] via-rose-500/[0.03] to-transparent",
-        )}
-      >
-        <div>
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              {m.marginLevel}
-            </span>
-            <div
-              className={cn(
-                "glass-chip rounded-xl p-2.5 border",
-                isMarginSafe && "text-emerald-400 border-emerald-500/30",
-                isMarginWarning && "text-amber-400 border-amber-500/30",
-                isMarginDanger && "text-rose-400 border-rose-500/30"
-              )}
-            >
-              {isMarginSafe ? (
-                <ShieldCheckIcon className="size-5" />
-              ) : (
-                <AlertTriangleIcon className="size-5" />
-              )}
-            </div>
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-foreground tabular-nums">
+            ${freeMargin.toLocaleString("en-US", { minimumFractionDigits: 2 })}
           </div>
-          <div className="mt-2.5">
-            <div
-              className={cn(
-                "text-2xl lg:text-3xl font-black font-mono tracking-tight tabular-nums",
-                isMarginSafe && "text-emerald-400",
-                isMarginWarning && "text-amber-400",
-                isMarginDanger && "text-rose-400"
-              )}
-            >
-              {account.marginLevel > 0
-                ? `${account.marginLevel.toFixed(1)}%`
-                : m.safeMargin}
-            </div>
-            <div className="mt-1 flex items-center gap-1.5 text-xs font-medium">
-              <span
-                className={cn(
-                  "rounded-lg border px-2.5 py-0.5 text-[11px] font-bold glass-chip",
-                  isMarginSafe && "text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
-                  isMarginWarning && "text-amber-400 border-amber-500/30 bg-amber-500/10",
-                  isMarginDanger && "text-rose-400 border-rose-500/30 bg-rose-500/10"
-                )}
-              >
-                {isMarginSafe
-                  ? m.accountStatusSafe || "Healthy (>500%)"
-                  : isMarginWarning
-                  ? m.accountStatusWarning || "Warning (200-500%)"
-                  : m.accountStatusDanger || "Danger (<200%)"}
-              </span>
-            </div>
+          <div className="text-right">
+            <span className="text-xs text-muted-foreground font-mono">
+              Used: <strong className="text-foreground/90 font-bold">${margin.toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong>
+            </span>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-col justify-center gap-1 border-t glass-hairline pt-2.5">
-          <div className="w-full glass-inset rounded-full h-2 p-0.5 overflow-hidden">
+        <div className="mt-2.5 flex flex-col justify-center border-t border-border/25 pt-2">
+          <div className="w-full bg-secondary/50 rounded-full h-1.5 overflow-hidden">
+            <div
+              className="h-full bg-cyan-400 rounded-full transition-all duration-300"
+              style={{ width: `${Math.min(100, Math.max(2, 100 - freeMarginPercent))}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Margin Level & Health Status Compact Bento */}
+      <div
+        className={cn(
+          "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 transition-all duration-200 flex flex-col justify-between group",
+          isMarginSafe && "border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.06] to-transparent",
+          isMarginWarning && "border-amber-500/30 bg-gradient-to-br from-amber-500/[0.06] to-transparent",
+          isMarginDanger && "border-rose-500/30 bg-gradient-to-br from-rose-500/[0.06] to-transparent"
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <div
               className={cn(
-                "h-full transition-all duration-500 rounded-full shadow-xs",
-                isMarginSafe && "bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.6)]",
-                isMarginWarning && "bg-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.6)]",
-                isMarginDanger && "bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.6)]"
+                "size-6 rounded-md flex items-center justify-center shrink-0",
+                isMarginSafe && "bg-emerald-500/15 text-emerald-400",
+                isMarginWarning && "bg-amber-500/15 text-amber-400",
+                isMarginDanger && "bg-rose-500/15 text-rose-400"
+              )}
+            >
+              {isMarginSafe ? (
+                <ShieldCheckIcon className="size-4" />
+              ) : (
+                <AlertTriangleIcon className="size-4" />
+              )}
+            </div>
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
+              {m.marginLevel}
+            </span>
+          </div>
+          <span
+            className={cn(
+              "text-xs font-bold uppercase tracking-tight px-2 py-0.5 rounded shrink-0",
+              isMarginSafe && "bg-emerald-500/15 text-emerald-400",
+              isMarginWarning && "bg-amber-500/15 text-amber-400",
+              isMarginDanger && "bg-rose-500/15 text-rose-400"
+            )}
+          >
+            {isMarginSafe
+              ? "SAFE"
+              : isMarginWarning
+              ? "WARNING"
+              : "DANGER"}
+          </span>
+        </div>
+
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div
+            className={cn(
+              "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
+              isMarginSafe && "text-emerald-400",
+              isMarginWarning && "text-amber-400",
+              isMarginDanger && "text-rose-400"
+            )}
+          >
+            {marginLevel > 0
+              ? `${marginLevel.toFixed(1)}%`
+              : m.safeMargin}
+          </div>
+        </div>
+
+        <div className="mt-2.5 flex flex-col justify-center border-t border-border/25 pt-2">
+          <div className="w-full bg-secondary/50 rounded-full h-1.5 overflow-hidden">
+            <div
+              className={cn(
+                "h-full rounded-full transition-all duration-300",
+                isMarginSafe && "bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.5)]",
+                isMarginWarning && "bg-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.5)]",
+                isMarginDanger && "bg-rose-400 shadow-[0_0_6px_rgba(244,63,94,0.5)]"
               )}
               style={{
-                width: `${Math.min(100, Math.max(5, (account.marginLevel / 1000) * 100))}%`,
+                width: `${marginLevel === 0 ? 100 : Math.min(100, Math.max(5, (marginLevel / 1000) * 100))}%`,
               }}
             />
           </div>
         </div>
-
-        {/* Ambient Glow */}
-        <div
-          className={cn(
-            "absolute -bottom-8 -right-8 size-36 rounded-full blur-3xl pointer-events-none",
-            isMarginSafe && "bg-emerald-500/[0.18]",
-            isMarginWarning && "bg-amber-500/[0.18]",
-            isMarginDanger && "bg-rose-500/[0.18]"
-          )}
-        />
       </div>
     </div>
   );

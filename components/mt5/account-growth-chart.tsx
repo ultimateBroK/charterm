@@ -58,7 +58,15 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
       return timeA - timeB;
     });
 
-    const initialBal = account?.initialBalance || (account ? account.balance - history.reduce((s, h) => s + h.profit + h.swap + h.commission, 0) : 10000);
+    const initialBal =
+      account?.initialBalance ||
+      (account
+        ? account.balance -
+          history.reduce(
+            (s, h) => s + (Number(h.profit) || 0) + (Number(h.swap) || 0) + (Number(h.commission) || 0),
+            0
+          )
+        : 10000);
 
     let runningPnl = 0;
     const points = [
@@ -75,7 +83,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
     ];
 
     sorted.forEach((h, idx) => {
-      const netPnl = h.profit + h.swap + h.commission;
+      const netPnl = (Number(h.profit) || 0) + (Number(h.swap) || 0) + (Number(h.commission) || 0);
       runningPnl += netPnl;
 
       let dateLabel = `Lệnh #${idx + 1}`;
@@ -162,7 +170,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
               </h3>
               <div className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border", isPositive ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-rose-500/10 text-rose-400 border-rose-500/20")}>
                 <span>{isPositive ? "+" : ""}${currentNetPnl.toFixed(2)} USD</span>
-                <span className="font-mono">({isPositive ? "+" : ""}${netPnlPct.toFixed(2)}%)</span>
+                <span className="font-mono">({isPositive ? "+" : ""}{netPnlPct.toFixed(2)}%)</span>
               </div>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
