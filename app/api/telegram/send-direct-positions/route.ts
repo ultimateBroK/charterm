@@ -35,14 +35,22 @@ export async function POST(req: NextRequest) {
 
     let successCount = 0;
     const errors: string[] = [];
+    const account = workerResult.account;
 
     for (let i = 0; i < positions.length; i++) {
       const pos = positions[i];
+      const sameSymbolPositions = positions.filter((p) => p.symbol === pos.symbol);
       if (i > 0) {
         await new Promise((r) => setTimeout(r, 1200));
       }
 
-      const alertMessage = formatPositionStatusChartMessage(config, pos);
+      const alertMessage = formatPositionStatusChartMessage(config, pos, {
+        index: i + 1,
+        total: positions.length,
+        account,
+        symbolPositions: sameSymbolPositions,
+        allPositions: positions,
+      });
       const res = await sendTelegramMessageToAll(config.botToken, chatIds, alertMessage);
 
       if (res.success) {
