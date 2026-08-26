@@ -141,8 +141,20 @@ export async function renderPositionChartPng(
     const bars = data.bars;
     const lastBar = bars[bars.length - 1]!;
 
-    // If openTime is missing (demo mode), anchor entry to ~30 bars ago for logical consistency
-    if (!pos.openTime) {
+    if (pos.positions && pos.positions.length > 0) {
+      pos.positions = pos.positions.map((p, idx) => {
+        if (!p.openTime) {
+          const entryIdx = Math.max(0, bars.length - 30 - idx * 5);
+          const entryBar = bars[entryIdx] || lastBar;
+          return {
+            ...p,
+            openTime: new Date(entryBar.timestamp).toISOString(),
+            currentPrice: p.currentPrice && p.currentPrice > 0 ? p.currentPrice : lastBar.close,
+          };
+        }
+        return p;
+      });
+    } else if (!pos.openTime) {
       const entryIdx = Math.max(0, bars.length - 30);
       const entryBar = bars[entryIdx]!;
       const entryPrice = pos.openPrice && pos.openPrice > 0 ? pos.openPrice : entryBar.close;

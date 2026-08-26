@@ -48,6 +48,8 @@ export type PositionChartLevels = {
   profit?: number;
   openTime?: string;
   isClosed?: boolean;
+  comment?: string;
+  positions?: PositionChartLevels[];
 };
 
 export type PositionChartSvgOptions = {
@@ -203,12 +205,23 @@ export function computeChartRange(
   const barsMin = min;
   const barsMax = max;
 
-  const levels = [
+  const rawLevels: number[] = [
     position.openPrice,
     position.sl,
     position.tp,
-    position.currentPrice,
-  ].filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0);
+    position.currentPrice ?? 0,
+  ];
+
+  if (position.positions && position.positions.length > 0) {
+    for (const p of position.positions) {
+      if (p.openPrice) rawLevels.push(p.openPrice);
+      if (p.sl) rawLevels.push(p.sl);
+      if (p.tp) rawLevels.push(p.tp);
+      if (p.currentPrice) rawLevels.push(p.currentPrice);
+    }
+  }
+
+  const levels = rawLevels.filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0);
 
   for (const v of levels) {
     // If we have bar data, filter out extreme level outliers (e.g. 0.00 or 4 vs 2600 bars)
@@ -251,13 +264,19 @@ export function buildPositionChartSvg(
   } = opts;
 
   const isVi = language === "vi";
-  const isBuy = position.type === "BUY";
+  const subPositions = position.positions && position.positions.length > 0 ? position.positions : [position];
+  const isMulti = subPositions.length > 1;
+
+  const buyCount = subPositions.filter((p) => p.type === "BUY").length;
+  const sellCount = subPositions.filter((p) => p.type === "SELL").length;
+  const isHedge = buyCount > 0 && sellCount > 0;
+  const isBuy = !isHedge && buyCount > 0;
 
   // Layout
   const padL = 160;
-  const padR = 64;
+  const padR = 48;
   // Right-side shift zone: level labels (TP/SL/ENTRY/NOW plates) live here
-  const labelZone = 320;
+  const labelZone = 340;
   const padTop = 148;
   const padBottom = 64;
   const plotX0 = padL;
@@ -271,7 +290,7 @@ export function buildPositionChartSvg(
   const bars = allBars.length > maxBars ? allBars.slice(-maxBars) : allBars;
   const n = bars.length;
   const range = computeChartRange(bars, position);
-  const digits = inferPriceDigits(position.openPrice);
+  const digits = inferPriceDigits(position.openPrice || (bars.length > 0 ? bars[bars.length - 1]!.close : 2));
 
   const xAt = (i: number): number =>
     n <= 1 ? plotX0 + plotW / 2 : plotX0 + (i / (n - 1)) * plotW;
@@ -280,10 +299,6 @@ export function buildPositionChartSvg(
     return plotY1 - t * plotH;
   };
 
-  // Find the candle index where position was opened
-  const entryIndex = findEntryBarIndex(bars, position);
-  const entryX = n > 0 ? xAt(entryIndex) : plotX0;
-
   const parts: string[] = [];
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" viewBox="0 0 ${CHART_WIDTH} ${CHART_HEIGHT}">`
@@ -291,8 +306,8 @@ export function buildPositionChartSvg(
   parts.push(`<rect x="0" y="0" width="${CHART_WIDTH}" height="${CHART_HEIGHT}" fill="${CHART_COLORS.bg}"/>`);
 
   // ── Header (Clean & Uncluttered Layout) ──────────────────────────────────
-  const badgeColor = isBuy ? CHART_COLORS.badgeBuy : CHART_COLORS.badgeSell;
-  const badgeText = isBuy ? "LONG" : "SHORT";
+  const badgeColor = isHedge ? "#eab308" : isBuy ? CHART_COLORS.badgeBuy : CHART_COLORS.badgeSell;
+  const badgeText = isHedge ? "HEDGE" : isBuy ? "LONG" : "SHORT";
   const isClosed =
     position.isClosed === true ||
     (sourceNote && (sourceNote.includes("Closed") || sourceNote.includes("chốt")));
@@ -302,7 +317,7 @@ export function buildPositionChartSvg(
       : "CLOSED POSITION"
     : isVi
     ? "VỊ THẾ MỞ"
-    : "OPEN POSITION";
+    : "OPEN POSITIONS";
   const tf = timeframeLabel ? ` · ${timeframeLabel}` : "";
 
   // Left Title + Badge
@@ -313,21 +328,42 @@ export function buildPositionChartSvg(
   parts.push(`<rect x="${badgeX}" y="32" width="${badgeW}" height="36" rx="8" fill="${badgeColor}"/>`);
   parts.push(`<text x="${(badgeX + badgeW / 2).toFixed(1)}" y="57" text-anchor="middle" font-family="${CHART_FONT}" font-size="20" font-weight="bold" fill="#000000">${esc(badgeText)}</text>`);
 
-  // Left Subheader (Meta & Frame)
+  // Calculate total volume and profit across all sub-positions
+  const totalVolume = subPositions.reduce((acc, p) => acc + (p.volume || 0), 0);
+  const totalProfit = subPositions.reduce((acc, p) => acc + (p.profit || 0), 0);
+
+  // Left Subheader (Meta & Frame) - Clean, non-repetitive
   const metaBits: string[] = [];
-  if (position.volume) metaBits.push(`${esc(position.volume)} LOT`);
-  if (position.ticket) metaBits.push(`#${esc(position.ticket)}`);
+  if (!isMulti && position.volume !== undefined) {
+    metaBits.push(`${esc(position.volume)} LOT`);
+  } else if (totalVolume > 0) {
+    metaBits.push(`${esc(totalVolume.toFixed(2))} LOT`);
+  }
+  if (!isMulti && position.ticket) {
+    metaBits.push(`#${esc(position.ticket)}`);
+  } else if (isMulti) {
+    metaBits.push(`${subPositions.length} ${isVi ? "LỆNH" : "ORDERS"}`);
+  }
   metaBits.push(title + tf);
   parts.push(`<text x="${padL}" y="104" font-family="${CHART_FONT}" font-size="22" fill="${CHART_COLORS.headerMuted}">${metaBits.join("   ·   ")}</text>`);
 
   // Right Header: Entry Price & P/L
-  parts.push(`<text text-anchor="end" x="${plotX1}" y="56" font-family="${CHART_FONT}" font-size="22" fill="${CHART_COLORS.headerMuted}">${isVi ? "GIÁ VÀO LỆNH" : "ENTRY PRICE"}</text>`);
-  parts.push(`<text text-anchor="end" x="${plotX1}" y="96" font-family="${CHART_FONT}" font-size="38" font-weight="bold" fill="${CHART_COLORS.text}">${esc(fmtPrice(position.openPrice, digits))}</text>`);
+  const totalVolForAvg = subPositions.reduce((acc, p) => (p.openPrice > 0 ? acc + (p.volume || 0) : acc), 0);
+  const displayEntryPrice = totalVolForAvg > 0
+    ? subPositions.reduce((acc, p) => (p.openPrice > 0 ? acc + p.openPrice * (p.volume || 0) : acc), 0) / totalVolForAvg
+    : position.openPrice;
 
-  if (Number.isFinite(position.profit) && position.profit !== undefined) {
-    const pnl = position.profit;
-    const pnlColor = pnl >= 0 ? CHART_COLORS.up : CHART_COLORS.down;
-    const pnlText = `${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}`;
+  const entryLabel = isMulti
+    ? (isVi ? "GIÁ VÀO LỆNH TB" : "AVG ENTRY PRICE")
+    : (isVi ? "GIÁ VÀO LỆNH" : "ENTRY PRICE");
+
+  parts.push(`<text text-anchor="end" x="${plotX1}" y="56" font-family="${CHART_FONT}" font-size="22" fill="${CHART_COLORS.headerMuted}">${entryLabel}</text>`);
+  parts.push(`<text text-anchor="end" x="${plotX1}" y="96" font-family="${CHART_FONT}" font-size="38" font-weight="bold" fill="${CHART_COLORS.text}">${esc(fmtPrice(displayEntryPrice, digits))}</text>`);
+
+  const effectivePnl = Number.isFinite(position.profit) && !isMulti ? position.profit : totalProfit;
+  if (effectivePnl !== undefined && Number.isFinite(effectivePnl)) {
+    const pnlColor = effectivePnl >= 0 ? CHART_COLORS.up : CHART_COLORS.down;
+    const pnlText = `${effectivePnl >= 0 ? "+" : ""}${effectivePnl.toFixed(2)}`;
     parts.push(`<text text-anchor="end" x="${plotX1}" y="130" font-family="${CHART_FONT}" font-size="24" font-weight="bold" fill="${pnlColor}">P/L ${esc(pnlText)}</text>`);
   }
 
@@ -364,65 +400,179 @@ export function buildPositionChartSvg(
     parts.push(`<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${bodyTop.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${color}"/>`);
   }
 
-  // ── Entry Candle Marker (Placed below/above the candle) ─────────────────
-  if (n > 0 && position.openPrice > 0 && position.openPrice >= range.min && position.openPrice <= range.max) {
-    const entryBar = bars[entryIndex]!;
-    const entryY = yAt(position.openPrice);
-    const barLowY = yAt(entryBar.low);
-    const barHighY = yAt(entryBar.high);
+  // ── Entry Candle Markers for all sub-positions ───────────────────────────
+  let earliestEntryX = plotX1;
+  if (n > 0) {
+    for (const subPos of subPositions) {
+      if (subPos.openPrice > 0 && subPos.openPrice >= range.min && subPos.openPrice <= range.max) {
+        const subEntryIdx = findEntryBarIndex(bars, subPos);
+        const subEntryX = xAt(subEntryIdx);
+        if (subEntryX < earliestEntryX) earliestEntryX = subEntryX;
+        const entryBar = bars[subEntryIdx]!;
+        const entryY = yAt(subPos.openPrice);
+        const barLowY = yAt(entryBar.low);
+        const barHighY = yAt(entryBar.high);
 
-    // Vertical dashed marker line at entry candle
-    parts.push(`<line x1="${entryX.toFixed(1)}" y1="${plotY0}" x2="${entryX.toFixed(1)}" y2="${plotY1}" stroke="${CHART_COLORS.entry}" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.35"/>`);
+        const subIsBuy = subPos.type === "BUY";
+        // Vertical dashed marker line at entry candle
+        parts.push(`<line x1="${subEntryX.toFixed(1)}" y1="${plotY0}" x2="${subEntryX.toFixed(1)}" y2="${plotY1}" stroke="${CHART_COLORS.entry}" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.35"/>`);
 
-    // Entry point ring & dot on the candle at openPrice
-    parts.push(`<circle cx="${entryX.toFixed(1)}" cy="${entryY.toFixed(1)}" r="7" fill="${CHART_COLORS.entry}" opacity="0.25"/>`);
-    parts.push(`<circle cx="${entryX.toFixed(1)}" cy="${entryY.toFixed(1)}" r="4" fill="${CHART_COLORS.entry}" stroke="#ffffff" stroke-width="1.5"/>`);
+        // Entry point ring & dot on the candle at openPrice
+        parts.push(`<circle cx="${subEntryX.toFixed(1)}" cy="${entryY.toFixed(1)}" r="7" fill="${CHART_COLORS.entry}" opacity="0.25"/>`);
+        parts.push(`<circle cx="${subEntryX.toFixed(1)}" cy="${entryY.toFixed(1)}" r="4" fill="${CHART_COLORS.entry}" stroke="#ffffff" stroke-width="1.5"/>`);
 
-    // Compact arrow marker below candle low (BUY) or above candle high (SELL)
-    const arrowSymbol = isBuy ? "▲" : "▼";
-    const arrowColor = isBuy ? CHART_COLORS.up : CHART_COLORS.down;
-    const arrowY = isBuy
-      ? Math.min(plotY1 - 8, barLowY + 24)
-      : Math.max(plotY0 + 20, barHighY - 10);
+        // Arrow marker below candle low (BUY) or above candle high (SELL)
+        const arrowSymbol = subIsBuy ? "▲" : "▼";
+        const arrowColor = subIsBuy ? CHART_COLORS.up : CHART_COLORS.down;
+        const arrowY = subIsBuy
+          ? Math.min(plotY1 - 8, barLowY + 24)
+          : Math.max(plotY0 + 20, barHighY - 10);
 
-    parts.push(
-      `<text x="${entryX.toFixed(1)}" y="${arrowY.toFixed(1)}" text-anchor="middle" font-family="${CHART_FONT}" font-size="24" font-weight="bold" fill="${arrowColor}">${arrowSymbol}</text>`
-    );
+        parts.push(
+          `<text x="${subEntryX.toFixed(1)}" y="${arrowY.toFixed(1)}" text-anchor="middle" font-family="${CHART_FONT}" font-size="24" font-weight="bold" fill="${arrowColor}">${arrowSymbol}</text>`
+        );
+      }
+    }
   }
+  if (earliestEntryX >= plotX1) earliestEntryX = plotX0;
 
-  // ── Trade level lines (ENTRY / TP / SL / NOW) starting from entry candle ─
-  const levelDefs: Array<{
-    key: "ENTRY" | "TP" | "SL" | "NOW";
-    price: number;
-    color: string;
-    dash?: string;
-  }> = [];
-
-  if (position.openPrice > 0 && position.openPrice >= range.min && position.openPrice <= range.max) {
-    levelDefs.push({ key: "ENTRY", price: position.openPrice, color: CHART_COLORS.entry, dash: "14 10" });
-  }
-  if (position.tp > 0 && position.tp >= range.min && position.tp <= range.max) {
-    levelDefs.push({ key: "TP", price: position.tp, color: CHART_COLORS.tp, dash: "14 10" });
-  }
-  if (position.sl > 0 && position.sl >= range.min && position.sl <= range.max) {
-    levelDefs.push({ key: "SL", price: position.sl, color: CHART_COLORS.sl, dash: "14 10" });
-  }
-  if (
-    Number.isFinite(position.currentPrice) &&
-    position.currentPrice! > 0 &&
-    position.currentPrice! >= range.min &&
-    position.currentPrice! <= range.max
-  ) {
-    const key = isClosed ? "CLOSE" : "NOW";
-    levelDefs.push({ key: key as any, price: position.currentPrice!, color: CHART_COLORS.now });
-  }
-
-  // Anti-overlap logic for labels
-  type FormattedLabel = {
+  // ── Smart Level Clustering & Definition ──────────────────────────────────
+  type LevelDef = {
     key: "ENTRY" | "TP" | "SL" | "NOW" | "CLOSE";
     price: number;
     color: string;
     dash?: string;
+    tag?: string;
+    startX?: number;
+  };
+
+  const levelDefs: LevelDef[] = [];
+  const priceSpan = range.max - range.min;
+  const clusterThreshold = priceSpan * 0.015; // 1.5% of vertical span considered same cluster
+
+  // 1. Entry Levels: If multiple orders and prices are close, show primary AVG ENTRY
+  if (isMulti) {
+    const entryPrices = subPositions.map((p) => p.openPrice).filter((p) => p > 0);
+    const minEntry = Math.min(...entryPrices);
+    const maxEntry = Math.max(...entryPrices);
+
+    if (maxEntry - minEntry <= clusterThreshold || entryPrices.length <= 1) {
+      // Cluster into clean AVG ENTRY
+      levelDefs.push({
+        key: "ENTRY",
+        price: displayEntryPrice,
+        color: CHART_COLORS.entry,
+        dash: "14 10",
+        tag: `AVG (${subPositions.length})`,
+        startX: earliestEntryX,
+      });
+    } else {
+      // Distinct entry prices across DCA grid
+      subPositions.forEach((subPos, idx) => {
+        if (subPos.openPrice > 0 && subPos.openPrice >= range.min && subPos.openPrice <= range.max) {
+          const subEntryIdx = n > 0 ? findEntryBarIndex(bars, subPos) : 0;
+          const subEntryX = n > 0 ? xAt(subEntryIdx) : plotX0;
+          levelDefs.push({
+            key: "ENTRY",
+            price: subPos.openPrice,
+            color: CHART_COLORS.entry,
+            dash: "14 10",
+            tag: subPos.volume ? `${subPos.volume}L` : `#${idx + 1}`,
+            startX: subEntryX,
+          });
+        }
+      });
+    }
+  } else if (position.openPrice > 0 && position.openPrice >= range.min && position.openPrice <= range.max) {
+    const subEntryIdx = n > 0 ? findEntryBarIndex(bars, position) : 0;
+    const subEntryX = n > 0 ? xAt(subEntryIdx) : plotX0;
+    levelDefs.push({
+      key: "ENTRY",
+      price: position.openPrice,
+      color: CHART_COLORS.entry,
+      dash: "14 10",
+      startX: subEntryX,
+    });
+  }
+
+  // 2. TP Levels: Cluster near-identical TPs
+  const tpPositions = subPositions.filter((p) => p.tp > 0 && p.tp >= range.min && p.tp <= range.max);
+  if (tpPositions.length > 0) {
+    const tpClusters: Array<{ price: number; count: number; startX: number }> = [];
+    for (const p of tpPositions) {
+      const pEntryIdx = n > 0 ? findEntryBarIndex(bars, p) : 0;
+      const pEntryX = n > 0 ? xAt(pEntryIdx) : plotX0;
+      const existing = tpClusters.find((c) => Math.abs(c.price - p.tp) <= clusterThreshold);
+      if (existing) {
+        existing.count++;
+        existing.startX = Math.min(existing.startX, pEntryX);
+      } else {
+        tpClusters.push({ price: p.tp, count: 1, startX: pEntryX });
+      }
+    }
+
+    tpClusters.forEach((cl, idx) => {
+      levelDefs.push({
+        key: "TP",
+        price: cl.price,
+        color: CHART_COLORS.tp,
+        dash: "14 10",
+        tag: tpClusters.length > 1 ? `TP${idx + 1}` : undefined,
+        startX: cl.startX,
+      });
+    });
+  }
+
+  // 3. SL Levels: Cluster near-identical SLs
+  const slPositions = subPositions.filter((p) => p.sl > 0 && p.sl >= range.min && p.sl <= range.max);
+  if (slPositions.length > 0) {
+    const slClusters: Array<{ price: number; count: number; startX: number }> = [];
+    for (const p of slPositions) {
+      const pEntryIdx = n > 0 ? findEntryBarIndex(bars, p) : 0;
+      const pEntryX = n > 0 ? xAt(pEntryIdx) : plotX0;
+      const existing = slClusters.find((c) => Math.abs(c.price - p.sl) <= clusterThreshold);
+      if (existing) {
+        existing.count++;
+        existing.startX = Math.min(existing.startX, pEntryX);
+      } else {
+        slClusters.push({ price: p.sl, count: 1, startX: pEntryX });
+      }
+    }
+
+    slClusters.forEach((cl, idx) => {
+      levelDefs.push({
+        key: "SL",
+        price: cl.price,
+        color: CHART_COLORS.sl,
+        dash: "14 10",
+        tag: slClusters.length > 1 ? `SL${idx + 1}` : undefined,
+        startX: cl.startX,
+      });
+    });
+  }
+
+  // 4. Current / Close Price Level
+  const effectiveCurrentPrice =
+    position.currentPrice ??
+    subPositions.find((p) => p.currentPrice && p.currentPrice > 0)?.currentPrice;
+
+  if (
+    effectiveCurrentPrice !== undefined &&
+    effectiveCurrentPrice > 0 &&
+    effectiveCurrentPrice >= range.min &&
+    effectiveCurrentPrice <= range.max
+  ) {
+    const key = isClosed ? "CLOSE" : "NOW";
+    levelDefs.push({
+      key: key as any,
+      price: effectiveCurrentPrice,
+      color: CHART_COLORS.now,
+      startX: earliestEntryX,
+    });
+  }
+
+  // ── Anti-overlap calculations for Label Badges ───────────────────────────
+  type FormattedLabel = LevelDef & {
     labelStr: string;
     labelW: number;
     labelH: number;
@@ -430,22 +580,24 @@ export function buildPositionChartSvg(
     labelY: number;
   };
 
-  const labelH = 34;
-  const minGap = 36;
+  const labelH = 38;
+  const minGap = 42;
   const renderedLabels: FormattedLabel[] = levelDefs.map((lvl) => {
     const rawY = yAt(lvl.price);
-    const labelStr = `${lvl.key} ${fmtPrice(lvl.price, digits)}`;
-    const labelW = labelStr.length * 15 + 24;
+    const tagStr = lvl.tag ? ` ${lvl.tag}` : "";
+    const labelStr = `${lvl.key}${tagStr} ${fmtPrice(lvl.price, digits)}`;
+    const labelW = labelStr.length * 15 + 32;
     return {
       ...lvl,
       labelStr,
       labelW,
       labelH,
       rawY,
-      labelY: Math.max(plotY0 + 2, Math.min(plotY1 - labelH - 2, rawY - labelH / 2)),
+      labelY: Math.max(plotY0 + 4, Math.min(plotY1 - labelH - 4, rawY - labelH / 2)),
     };
   });
 
+  // Sort and apply anti-collision spacing
   renderedLabels.sort((a, b) => a.rawY - b.rawY);
   for (let i = 1; i < renderedLabels.length; i++) {
     if (renderedLabels[i]!.labelY < renderedLabels[i - 1]!.labelY + minGap) {
@@ -453,11 +605,47 @@ export function buildPositionChartSvg(
     }
   }
 
+  // ── PASS 1: Draw all Horizontal Lines & Connectors FIRST ─────────────────
+  // Lines stop right at the badge edge so they NEVER pierce through text
   for (const lvl of renderedLabels) {
     const dashAttr = lvl.dash ? ` stroke-dasharray="${lvl.dash}"` : "";
-    parts.push(`<line x1="${entryX.toFixed(1)}" y1="${lvl.rawY.toFixed(1)}" x2="${plotX1}" y2="${lvl.rawY.toFixed(1)}" stroke="${lvl.color}" stroke-width="3"${dashAttr} opacity="0.95"/>`);
-    parts.push(`<rect x="${plotX1 - lvl.labelW + 8}" y="${lvl.labelY.toFixed(1)}" width="${lvl.labelW}" height="${lvl.labelH}" rx="7" fill="${CHART_COLORS.bg}"/>`);
-    parts.push(`<text x="${plotX1 - 16}" y="${(lvl.labelY + 23).toFixed(1)}" text-anchor="end" font-family="${CHART_FONT}" font-size="22" font-weight="bold" fill="${lvl.color}">${esc(lvl.labelStr)}</text>`);
+    const startLineX = lvl.startX !== undefined ? lvl.startX : earliestEntryX;
+    const badgeLeftX = plotX1 - lvl.labelW;
+
+    // Horizontal level line
+    parts.push(
+      `<line x1="${startLineX.toFixed(1)}" y1="${lvl.rawY.toFixed(1)}" x2="${badgeLeftX.toFixed(1)}" y2="${lvl.rawY.toFixed(1)}" stroke="${lvl.color}" stroke-width="2.5"${dashAttr} opacity="0.9"/>`
+    );
+
+    // If label badge is vertically shifted, draw a subtle angled connector to the badge center
+    const badgeCenterY = lvl.labelY + lvl.labelH / 2;
+    if (Math.abs(lvl.rawY - badgeCenterY) > 3) {
+      parts.push(
+        `<line x1="${badgeLeftX.toFixed(1)}" y1="${lvl.rawY.toFixed(1)}" x2="${(badgeLeftX + 6).toFixed(1)}" y2="${badgeCenterY.toFixed(1)}" stroke="${lvl.color}" stroke-width="1.5" opacity="0.65"/>`
+      );
+    }
+  }
+
+  // ── PASS 2: Draw all Label Badge Plates & Texts ON TOP ───────────────────
+  // Solid dark background pill badges with colored border for maximum readability
+  for (const lvl of renderedLabels) {
+    const badgeX = plotX1 - lvl.labelW;
+    const badgeY = lvl.labelY;
+
+    // Solid badge background with crisp colored border
+    parts.push(
+      `<rect x="${badgeX.toFixed(1)}" y="${badgeY.toFixed(1)}" width="${lvl.labelW.toFixed(1)}" height="${lvl.labelH}" rx="8" fill="#090d16" stroke="${lvl.color}" stroke-width="1.5"/>`
+    );
+
+    // Glowing level key indicator dot inside badge
+    parts.push(
+      `<circle cx="${(badgeX + 16).toFixed(1)}" cy="${(badgeY + lvl.labelH / 2).toFixed(1)}" r="4" fill="${lvl.color}"/>`
+    );
+
+    // Crisp text label
+    parts.push(
+      `<text x="${plotX1 - 16}" y="${(badgeY + 26).toFixed(1)}" text-anchor="end" font-family="${CHART_FONT}" font-size="22" font-weight="bold" fill="${lvl.color}">${esc(lvl.labelStr)}</text>`
+    );
   }
 
   // ── Time axis + footer ───────────────────────────────────────────────────

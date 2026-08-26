@@ -176,7 +176,7 @@ describe("buildPositionChartSvg", () => {
     assert.match(overlapping, /NOW 4404.9/);
 
     // Extract Y positions of label backing rects to verify vertical separation >= 36px
-    const rectYs = [...overlapping.matchAll(/<rect [^>]*y="([\d.]+)" [^>]*height="34"/g)].map((m) =>
+    const rectYs = [...overlapping.matchAll(/<rect [^>]*y="([\d.]+)" [^>]*height="38"/g)].map((m) =>
       parseFloat(m[1]!)
     );
     rectYs.sort((a, b) => a - b);
@@ -184,5 +184,66 @@ describe("buildPositionChartSvg", () => {
       const diff = rectYs[i]! - rectYs[i - 1]!;
       assert.ok(diff >= 35.9, `label vertical gap (${diff}px) must be >= 36px to avoid text overlap`);
     }
+  });
+
+  it("clusters near-identical multi-position levels into clean pill badges without line cut-through", () => {
+    const pos1 = {
+      type: "BUY" as const,
+      openPrice: 1.38716,
+      sl: 1.38616,
+      tp: 1.39116,
+      volume: 0.4,
+      ticket: 33111063,
+      profit: 16.14,
+    };
+    const pos2 = {
+      type: "BUY" as const,
+      openPrice: 1.38717,
+      sl: 1.38617,
+      tp: 1.39117,
+      volume: 0.1,
+      ticket: 33111500,
+      profit: 3.96,
+    };
+
+    const forexBars: OhlcBar[] = Array.from({ length: 40 }, (_, i) => ({
+      timestamp: 1_700_000_000_000 + i * 900_000,
+      open: 1.385 + i * 0.0001,
+      high: 1.3855 + i * 0.0001,
+      low: 1.3845 + i * 0.0001,
+      close: 1.3852 + i * 0.0001,
+    }));
+
+    const svg = buildPositionChartSvg({
+      bars: forexBars,
+      symbol: "USDCAD.x",
+      position: {
+        type: "BUY",
+        openPrice: 1.38716,
+        sl: 1.38616,
+        tp: 1.39116,
+        currentPrice: 1.38791,
+        volume: 0.5,
+        profit: 20.1,
+        positions: [pos1, pos2],
+      },
+      language: "vi",
+      timeframeLabel: "M30",
+    });
+
+    // Clean clustered badges
+    assert.match(svg, /ENTRY AVG \(2\) 1\.38716/);
+    assert.match(svg, /TP 1\.3911[67]/);
+    assert.match(svg, /SL 1\.3861[67]/);
+    assert.match(svg, /NOW 1\.38791/);
+
+    // Clean subheader without repetition
+    assert.ok(svg.includes("0.50 LOT"));
+    assert.ok(svg.includes("2 LỆNH"));
+    assert.ok(svg.includes("VỊ THẾ MỞ"));
+    assert.ok(svg.includes("M30"));
+
+    // Pill badges with dark fill and colored borders
+    assert.match(svg, /fill="#090d16"/);
   });
 });
