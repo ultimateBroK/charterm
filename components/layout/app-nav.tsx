@@ -265,6 +265,34 @@ export const HUB_SECTIONS: HubSection[] = [
       },
     ],
   },
+  {
+    key: "chat",
+    titleKey: "chat",
+    titleVi: "AI Copilot & Trợ Lý",
+    titleEn: "AI Trading Copilot",
+    taglineVi: "Phân tích cấu trúc SMC & giải đáp chiến lược thị trường",
+    taglineEn: "Structural SMC analysis & market strategy assistance",
+    rootHref: "/chat",
+    icon: BotIcon,
+    badge: "AI",
+    badgeType: "ai",
+    matchPrefixes: ["/chat"],
+    subTabs: [
+      {
+        id: "chat",
+        href: "/chat",
+        tabKey: "chat",
+        icon: BotIcon,
+        labelVi: "AI Copilot Workspace",
+        labelEn: "AI Copilot Workspace",
+        descVi: "Hội thoại trực tiếp phân tích lệnh & hỏi đáp thị trường",
+        descEn: "Live conversational AI assistant for trade setups",
+        badge: "AI",
+        badgeType: "ai",
+        matchPaths: ["/chat"],
+      },
+    ],
+  },
 ];
 
 export function isNavActive(pathname: string, item: NavItem) {

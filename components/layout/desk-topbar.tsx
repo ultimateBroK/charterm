@@ -3,9 +3,6 @@
 import { useEffect, useState, useMemo, Suspense } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowUpRightIcon,
-  BotIcon,
-  ChevronDownIcon,
   MenuIcon,
   SparklesIcon,
 } from "lucide-react";
@@ -17,12 +14,10 @@ import { ProductLogo } from "@/components/brand/product-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import {
   Tooltip,
   TooltipContent,
@@ -163,7 +158,7 @@ function DeskTopbarInner({
           {/* Hairline Divider */}
           <div className="h-4 w-px bg-border/40 shrink-0 hidden md:block" />
 
-          {/* Desktop Synchronized Icon-Only Dock with Glass Dropdowns */}
+          {/* Desktop Synchronized Icon-Only Dock with Glass Hover Dropdowns */}
           <nav aria-label="Primary Hubs" className="hidden md:flex items-center gap-0.5 shrink-0 select-none">
             {DESK_NAV.map((item) => {
               const active = isNavActive(pathname, item);
@@ -172,133 +167,96 @@ function DeskTopbarInner({
               const matchingHub = HUB_SECTIONS.find((h) => h.key === item.hubKey);
               const hasSubTabs = matchingHub && matchingHub.subTabs.length > 0;
 
-              // Standalone Direct Link (e.g. Chat AI Copilot)
-              if (!hasSubTabs) {
+              // Fallback if no matching hub found
+              if (!matchingHub || !hasSubTabs) {
                 return (
-                  <Tooltip key={item.href}>
-                    <TooltipTrigger asChild>
-                      <Link
-                        href={item.href}
-                        aria-label={label}
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-label={label}
+                    className={cn(
+                      "group relative flex size-8 items-center justify-center rounded-lg transition-all shrink-0 cursor-pointer select-none",
+                      "touch-manipulation outline-hidden",
+                      active
+                        ? "bg-primary/15 text-primary font-semibold shadow-2xs border border-primary/25 dark:bg-primary/20 dark:border-primary/30"
+                        : "text-muted-foreground/80 hover:text-foreground hover:bg-accent/60 border border-transparent active:scale-95"
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "size-4 shrink-0 transition-transform group-hover:scale-105",
+                        active ? "text-primary" : "text-muted-foreground/80 group-hover:text-foreground"
+                      )}
+                    />
+                    {item.badge && (
+                      <span
                         className={cn(
-                          "group relative flex size-8 items-center justify-center rounded-lg transition-all shrink-0",
-                          "touch-manipulation outline-hidden cursor-pointer",
-                          active
-                            ? "bg-primary/15 text-primary font-semibold shadow-2xs border border-primary/25 dark:bg-primary/20 dark:border-primary/30"
-                            : "text-muted-foreground/80 hover:text-foreground hover:bg-accent/60 border border-transparent active:scale-95"
+                          "absolute -top-0.5 -right-0.5 size-2 rounded-full",
+                          item.badgeType === "live"
+                            ? "bg-emerald-500 ring-2 ring-background animate-pulse"
+                            : "bg-cyan-500 ring-2 ring-background"
                         )}
-                      >
-                        <Icon
-                          className={cn(
-                            "size-4 shrink-0 transition-transform group-hover:scale-105",
-                            active ? "text-primary" : "text-muted-foreground/80 group-hover:text-foreground"
-                          )}
-                        />
-                        {item.badge && (
-                          <span
-                            className={cn(
-                              "absolute -top-0.5 -right-0.5 size-2 rounded-full",
-                              item.badgeType === "live"
-                                ? "bg-emerald-500 ring-2 ring-background animate-pulse"
-                                : "bg-cyan-500 ring-2 ring-background"
-                            )}
-                          />
-                        )}
-                        {active && (
-                          <span className="absolute bottom-0.5 size-1 rounded-full bg-primary" />
-                        )}
-                      </Link>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" sideOffset={6} className="text-[11px] font-medium py-1 px-2">
-                      {label} {item.badge && `(${item.badge})`}
-                    </TooltipContent>
-                  </Tooltip>
+                      />
+                    )}
+                    {active && (
+                      <span className="absolute bottom-0.5 size-1 rounded-full bg-primary" />
+                    )}
+                  </Link>
                 );
               }
 
-              // Hubs with Sub-tabs (Synchronized Glass Dropdown)
+              // Hubs with Sub-tabs (Synchronized Glass Hover Dropdown)
               return (
-                <DropdownMenu key={item.href}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          type="button"
-                          aria-label={label}
+                <HoverCard key={item.href} openDelay={80} closeDelay={180}>
+                  <HoverCardTrigger asChild>
+                    <Link
+                      href={item.href}
+                      aria-label={label}
+                      className={cn(
+                        "group relative flex size-8 items-center justify-center rounded-lg transition-all shrink-0 cursor-pointer select-none",
+                        "touch-manipulation outline-hidden",
+                        active
+                          ? "bg-primary/15 text-primary font-semibold shadow-2xs border border-primary/25 dark:bg-primary/20 dark:border-primary/30"
+                          : "text-muted-foreground/80 hover:text-foreground hover:bg-accent/60 border border-transparent active:scale-95"
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          "size-4 shrink-0 transition-transform group-hover:scale-105",
+                          active ? "text-primary" : "text-muted-foreground/80 group-hover:text-foreground"
+                        )}
+                      />
+                      {item.badge && (
+                        <span
                           className={cn(
-                            "group relative flex size-8 items-center justify-center rounded-lg transition-all shrink-0 cursor-pointer select-none",
-                            "touch-manipulation outline-hidden",
-                            active
-                              ? "bg-primary/15 text-primary font-semibold shadow-2xs border border-primary/25 dark:bg-primary/20 dark:border-primary/30"
-                              : "text-muted-foreground/80 hover:text-foreground hover:bg-accent/60 border border-transparent active:scale-95"
+                            "absolute -top-0.5 -right-0.5 size-2 rounded-full",
+                            item.badgeType === "live"
+                              ? "bg-emerald-500 ring-2 ring-background animate-pulse"
+                            : "bg-cyan-500 ring-2 ring-background"
                           )}
-                        >
-                          <Icon
-                            className={cn(
-                              "size-4 shrink-0 transition-transform group-hover:scale-105",
-                              active ? "text-primary" : "text-muted-foreground/80 group-hover:text-foreground"
-                            )}
-                          />
-                          {item.badge && (
-                            <span
-                              className={cn(
-                                "absolute -top-0.5 -right-0.5 size-2 rounded-full",
-                                item.badgeType === "live"
-                                  ? "bg-emerald-500 ring-2 ring-background animate-pulse"
-                                  : "bg-cyan-500 ring-2 ring-background"
-                              )}
-                            />
-                          )}
-                          {active && (
-                            <span className="absolute bottom-0.5 size-1 rounded-full bg-primary" />
-                          )}
-                        </button>
-                      </DropdownMenuTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" sideOffset={6} className="text-[11px] font-medium py-1 px-2">
-                      {label}
-                    </TooltipContent>
-                  </Tooltip>
+                        />
+                      )}
+                      {active && (
+                        <span className="absolute bottom-0.5 size-1 rounded-full bg-primary" />
+                      )}
+                    </Link>
+                  </HoverCardTrigger>
 
-                  {/* Synchronized Glass Dropdown Frame */}
-                  <DropdownMenuContent
+                  {/* Simplified Clean Glass Dropdown */}
+                  <HoverCardContent
                     align="start"
-                    sideOffset={8}
-                    className="w-80 sm:w-92 rounded-2xl glass-elevated border-border/40 text-foreground p-2 shadow-2xl space-y-1"
+                    sideOffset={6}
+                    className="w-44 sm:w-48 rounded-xl glass-elevated border-border/40 text-foreground p-1 shadow-xl z-50 pointer-events-auto"
                   >
-                    {/* Synchronized Header Card */}
-                    <div className="relative overflow-hidden rounded-xl p-3 glass-chip border-border/30 mb-1">
-                      <div className="flex items-center gap-3">
-                        <div className="size-9 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary shrink-0 shadow-2xs">
-                          <Icon className="size-4.5" />
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold tracking-tight text-foreground">
-                              {isVi ? matchingHub.titleVi : matchingHub.titleEn}
-                            </span>
-                            {item.badge && (
-                              <span
-                                className={cn(
-                                  "text-[8.5px] font-mono font-bold px-1.5 py-0.2 rounded border uppercase tracking-wider",
-                                  item.badgeType === "live"
-                                    ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/30 animate-pulse"
-                                    : "bg-cyan-500/15 text-cyan-500 border-cyan-500/30"
-                                )}
-                              >
-                                {item.badge}
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[10.5px] text-muted-foreground leading-tight mt-0.5 line-clamp-1">
-                            {isVi ? matchingHub.taglineVi : matchingHub.taglineEn}
-                          </span>
-                        </div>
-                      </div>
+                    {/* Clean Minimalist Header Title */}
+                    <div className="px-2.5 py-1.5 border-b border-border/30 mb-0.5 select-none">
+                      <span className="text-[11px] font-semibold text-foreground/80 tracking-tight">
+                        {isVi ? matchingHub.titleVi : matchingHub.titleEn}
+                      </span>
                     </div>
 
-                    {/* Sub-item Cards */}
-                    <DropdownMenuGroup className="flex flex-col gap-0.5">
+                    {/* Sub-tabs List */}
+                    <div className="flex flex-col gap-0.5">
                       {matchingHub.subTabs.map((st) => {
                         const subActive =
                           st.matchPaths.some(
@@ -306,66 +264,39 @@ function DeskTopbarInner({
                           ) || (pathname === "/" && st.id === "analyze");
                         const SubIcon = st.icon;
                         const subLabel = isVi ? st.labelVi : st.labelEn;
-                        const subDesc = isVi ? st.descVi : st.descEn;
 
                         return (
-                          <DropdownMenuItem key={st.id} asChild>
-                            <Link
-                              href={st.href}
-                              className={cn(
-                                "group/item relative flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-xs transition-all cursor-pointer select-none",
-                                subActive
-                                  ? "bg-primary/15 border border-primary/25 text-primary shadow-2xs"
-                                  : "hover:bg-accent/50 text-foreground/90 border border-transparent"
-                              )}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <div
-                                  className={cn(
-                                    "size-7 rounded-md flex items-center justify-center shrink-0 transition-colors border",
-                                    subActive
-                                      ? "bg-primary/20 border-primary/30 text-primary"
-                                      : "bg-muted/40 border-border/30 text-muted-foreground group-hover/item:text-primary group-hover/item:bg-primary/10 group-hover/item:border-primary/20"
-                                  )}
-                                >
-                                  <SubIcon className="size-3.5 shrink-0" />
-                                </div>
-                                <div className="flex flex-col min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className={cn("font-semibold text-[12px] truncate", subActive && "text-primary")}>
-                                      {subLabel}
-                                    </span>
-                                    {st.badge && (
-                                      <span
-                                        className={cn(
-                                          "text-[8px] font-mono font-bold px-1 py-0.2 rounded border uppercase tracking-wider",
-                                          st.badgeType === "live"
-                                            ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/30 animate-pulse"
-                                            : "bg-cyan-500/15 text-cyan-500 border-cyan-500/30"
-                                        )}
-                                      >
-                                        {st.badge}
-                                      </span>
-                                    )}
-                                  </div>
-                                  {subDesc && (
-                                    <span className="text-[10px] text-muted-foreground/80 truncate leading-tight mt-0.5">
-                                      {subDesc}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
+                          <Link
+                            key={st.id}
+                            href={st.href}
+                            className={cn(
+                              "group/item relative flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors cursor-pointer select-none",
+                              subActive
+                                ? "bg-primary/15 text-primary font-medium"
+                                : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
+                            )}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <SubIcon
+                                className={cn(
+                                  "size-3.5 shrink-0 transition-colors",
+                                  subActive
+                                    ? "text-primary"
+                                    : "text-muted-foreground/80 group-hover/item:text-foreground"
+                                )}
+                              />
+                              <span className="truncate text-[12px]">{subLabel}</span>
+                            </div>
 
-                              <div className="shrink-0 text-muted-foreground/30 group-hover/item:text-primary transition-colors pr-0.5">
-                                <ArrowUpRightIcon className="size-3.5 opacity-0 group-hover/item:opacity-100 transition-opacity" />
-                              </div>
-                            </Link>
-                          </DropdownMenuItem>
+                            {subActive && (
+                              <span className="size-1 rounded-full bg-primary shrink-0" />
+                            )}
+                          </Link>
                         );
                       })}
-                    </DropdownMenuGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                    </div>
+                  </HoverCardContent>
+                </HoverCard>
               );
             })}
           </nav>
