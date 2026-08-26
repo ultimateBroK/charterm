@@ -38,8 +38,9 @@ export const FOREX_SESSIONS: SessionWindow[] = [
 ];
 
 /**
- * ICT killzones from AIO Pine (`show_kz` defaults).
+ * ICT killzones from canonical ICT & AIO Pine (`show_kz` defaults).
  * Times are America/New_York local (DST-aware via Intl).
+ * 5 Canonical Killzones: Asia, London Open, NY AM, London Close, NY PM.
  */
 export const ICT_KILLZONES: SessionWindow[] = [
   {
@@ -52,7 +53,7 @@ export const ICT_KILLZONES: SessionWindow[] = [
   },
   {
     id: "london_kz",
-    label: "London",
+    label: "London Open",
     startMin: hm(2),
     endMin: hm(5),
     kind: "killzone",
@@ -63,6 +64,14 @@ export const ICT_KILLZONES: SessionWindow[] = [
     label: "NY AM",
     startMin: hm(8, 30),
     endMin: hm(11),
+    kind: "killzone",
+    tz: "America/New_York",
+  },
+  {
+    id: "london_close",
+    label: "London Close",
+    startMin: hm(10),
+    endMin: hm(12),
     kind: "killzone",
     tz: "America/New_York",
   },
@@ -79,6 +88,52 @@ export const ICT_KILLZONES: SessionWindow[] = [
     label: "NY PM",
     startMin: hm(13, 30),
     endMin: hm(16),
+    kind: "killzone",
+    tz: "America/New_York",
+  },
+];
+
+/**
+ * ICT Precision Macros (sub-windows inside killzones, NY time).
+ */
+export const ICT_MACROS: SessionWindow[] = [
+  {
+    id: "macro_london_early",
+    label: "London Early Macro (00:50-01:10)",
+    startMin: hm(0, 50),
+    endMin: hm(1, 10),
+    kind: "killzone",
+    tz: "America/New_York",
+  },
+  {
+    id: "macro_london_open",
+    label: "London Open Macro (02:50-03:10)",
+    startMin: hm(2, 50),
+    endMin: hm(3, 10),
+    kind: "killzone",
+    tz: "America/New_York",
+  },
+  {
+    id: "macro_ny_pre_open",
+    label: "NY Pre-Open Macro (09:50-10:10)",
+    startMin: hm(9, 50),
+    endMin: hm(10, 10),
+    kind: "killzone",
+    tz: "America/New_York",
+  },
+  {
+    id: "macro_ny_first_pm",
+    label: "NY First PM Macro (13:50-14:10)",
+    startMin: hm(13, 50),
+    endMin: hm(14, 10),
+    kind: "killzone",
+    tz: "America/New_York",
+  },
+  {
+    id: "macro_ny_mid_pm",
+    label: "NY Mid-PM Macro (14:50-15:10)",
+    startMin: hm(14, 50),
+    endMin: hm(15, 10),
     kind: "killzone",
     tz: "America/New_York",
   },
