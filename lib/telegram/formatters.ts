@@ -61,6 +61,19 @@ export function escapeMarkdownV2(text: string | number): string {
 }
 
 /**
+ * Inferred decimal places from price.
+ */
+export function inferPriceDigits(price: number, fallback = 2): number {
+  if (!Number.isFinite(price)) return fallback;
+  const str = String(price);
+  const dot = str.indexOf(".");
+  if (dot === -1) return fallback;
+  const digits = str.length - dot - 1;
+  if (digits <= 0) return fallback;
+  return Math.min(digits, 6);
+}
+
+/**
  * Formats MT5 datetime string (e.g. "2026.08.09 11:25:17" or ISO string) to standardized local time (Asia/Ho_Chi_Minh / UTC+7).
  */
 export function formatToLocalDateTime(timeInput?: string, includeTimezone = true, serverOffsetHours = 3): string {
@@ -247,21 +260,39 @@ export function formatTradeOpenedMessage(
   return lines.join("\n");
 }
 
+export type PositionReportContext = {
+  index?: number;
+  total?: number;
+  account?: Mt5AccountSummary;
+  symbolPositions?: Mt5Position[];
+  allPositions?: Mt5Position[];
+};
+
 /**
  * Format notification for manual position status chart dispatch caption.
+ * Supports multi-position context (order index [1/N], same-symbol summary, and account overview).
  */
 export function formatPositionStatusChartMessage(
   config: TelegramNotificationConfig,
-  position: Mt5Position
+  position: Mt5Position,
+  context?: PositionReportContext
 ): string {
   const isVi = config.language === "vi";
   const isBuy = position.type === "BUY";
   const typeText = isBuy ? "BUY (LONG)" : "SELL (SHORT)";
   const typeCircle = isBuy ? "🟢" : "🔴";
 
-  const headerText = isVi
+  let headerText = isVi
     ? `📊 BÁO CÁO TRẠNG THÁI VỊ THẾ`
     : `📊 POSITION STATUS REPORT`;
+
+  if (context?.index && context?.total && context.total > 1) {
+    headerText += ` [${context.index}/${context.total}]`;
+  } else if (context?.total && context.total > 1) {
+    headerText += isVi
+      ? ` (${context.total} LỆNH MỞ)`
+      : ` (${context.total} OPEN ORDERS)`;
+  }
 
   let lines: string[] = [];
   lines.push(`<b>${escapeHtml(headerText)}</b>`);
@@ -317,7 +348,200 @@ export function formatPositionStatusChartMessage(
       ? formatToLocalDateTime(position.openTime)
       : position.openTime;
   lines.push(`• <b>${isVi ? "Thời gian mở" : "Open Time"}:</b> <i>${escapeHtml(timeFormatted)}</i>`);
+
+  // Same-symbol multi-order summary if 2+ positions on the same symbol exist
+  if (context?.symbolPositions && context.symbolPositions.length > 1) {
+    const symTotalVol = context.symbolPositions.reduce((acc, p) => acc + (p.volume || 0), 0);
+    const symTotalPnl = context.symbolPositions.reduce(
+      (acc, p) => acc + (p.profit || 0) + (p.swap || 0) + (p.commission || 0),
+      0
+    );
+    const symPnlSign = symTotalPnl >= 0 ? "+" : "-";
+    const symPnlEmoji = symTotalPnl >= 0 ? "🟩" : "🟥";
+    lines.push(
+      `• <b>${isVi ? "Tổng vị thế cặp này" : "Same-Symbol Total"}:</b> <code>${context.symbolPositions.length} ${isVi ? "lệnh" : "orders"}</code> (<code>${escapeHtml(symTotalVol.toFixed(2))} Lot</code> | ${symPnlEmoji} <b>${symPnlSign}$${escapeHtml(Math.abs(symTotalPnl).toFixed(2))} USD</b>)`
+    );
+  }
+
+  // Account / Portfolio overview footer when multiple orders exist or account summary is available
+  const totalPositionsCount = context?.allPositions?.length ?? (context?.total && context.total > 1 ? context.total : undefined);
+  const totalFloating =
+    context?.account?.floatingProfit !== undefined
+      ? context.account.floatingProfit
+      : context?.allPositions && context.allPositions.length > 1
+      ? context.allPositions.reduce((acc, p) => acc + (p.profit || 0) + (p.swap || 0) + (p.commission || 0), 0)
+      : undefined;
+
+  if (totalFloating !== undefined || (context?.account && totalPositionsCount && totalPositionsCount > 1)) {
+    lines.push("");
+    lines.push(`<b>💼 ${escapeHtml(isVi ? "TỔNG QUAN TÀI KHOẢN" : "ACCOUNT OVERVIEW")}</b>`);
+    if (totalFloating !== undefined) {
+      const tfSign = totalFloating >= 0 ? "+" : "-";
+      const tfEmoji = totalFloating >= 0 ? "🟩" : "🟥";
+      const cntStr = totalPositionsCount ? ` (<code>${totalPositionsCount} ${isVi ? "lệnh mở" : "open orders"}</code>)` : "";
+      lines.push(
+        `• <b>${isVi ? "Tổng Floating P/L" : "Total Floating P/L"}:</b> ${tfEmoji} <b>${tfSign}$${escapeHtml(Math.abs(totalFloating).toFixed(2))} USD</b>${cntStr}`
+      );
+    }
+    if (context?.account) {
+      lines.push(
+        `• <b>Balance:</b> <code>$${escapeHtml(context.account.balance.toFixed(2))} USD</code> | <b>Equity:</b> <code>$${escapeHtml(context.account.equity.toFixed(2))} USD</code>`
+      );
+    }
+  }
+
   return lines.join("\n");
+}
+
+/**
+ * Format combined position status report for a symbol group (e.g. 2+ orders on USDCAD.x).
+ * Provides clean multi-order breakdown, weighted average entry, total symbol P/L, and account overview.
+ */
+export function formatGroupedPositionStatusChartMessage(
+  config: TelegramNotificationConfig,
+  symbol: string,
+  positions: Mt5Position[],
+  context?: {
+    groupIndex?: number;
+    groupTotal?: number;
+    account?: Mt5AccountSummary;
+    allPositions?: Mt5Position[];
+  }
+): string {
+  const isVi = config.language === "vi";
+  if (!positions || positions.length === 0) {
+    return isVi
+      ? `<b>📊 BÁO CÁO TRẠNG THÁI VỊ THẾ: ${escapeHtml(symbol)}</b>\n<i>Hiện không có lệnh nào đang mở.</i>`
+      : `<b>📊 POSITION STATUS REPORT: ${escapeHtml(symbol)}</b>\n<i>No open positions active.</i>`;
+  }
+
+  if (positions.length === 1) {
+    return formatPositionStatusChartMessage(config, positions[0]!, {
+      index: context?.groupIndex,
+      total: context?.groupTotal,
+      account: context?.account,
+      symbolPositions: positions,
+      allPositions: context?.allPositions,
+    });
+  }
+
+  const totalVolume = positions.reduce((acc, p) => acc + (p.volume || 0), 0);
+  const totalNetPnl = positions.reduce(
+    (acc, p) => acc + (p.profit || 0) + (p.swap || 0) + (p.commission || 0),
+    0
+  );
+  const buyCount = positions.filter((p) => p.type === "BUY").length;
+  const sellCount = positions.filter((p) => p.type === "SELL").length;
+  const directionType =
+    buyCount > 0 && sellCount > 0
+      ? "HEDGE"
+      : buyCount > 0
+      ? "BUY (LONG)"
+      : "SELL (SHORT)";
+  const directionEmoji =
+    buyCount > 0 && sellCount > 0 ? "⚖️" : buyCount > 0 ? "🟢" : "🔴";
+
+  const totalVolForAvg = positions.reduce(
+    (acc, p) => (p.openPrice > 0 ? acc + (p.volume || 0) : acc),
+    0
+  );
+  const weightedEntry =
+    totalVolForAvg > 0
+      ? positions.reduce(
+          (acc, p) => (p.openPrice > 0 ? acc + p.openPrice * (p.volume || 0) : acc),
+          0
+        ) / totalVolForAvg
+      : positions[0]!.openPrice;
+
+  const currentPrice = positions.find((p) => p.currentPrice && p.currentPrice > 0)?.currentPrice;
+  const pnlSign = totalNetPnl >= 0 ? "+" : "-";
+  const pnlEmoji = totalNetPnl >= 0 ? "🟩" : "🟥";
+
+  const idxBadge =
+    context?.groupTotal && context.groupTotal > 1 && context.groupIndex
+      ? ` [${context.groupIndex}/${context.groupTotal}]`
+      : "";
+
+  const headerText = isVi
+    ? `📊 BÁO CÁO VỊ THẾ: ${symbol} (${positions.length} LỆNH)${idxBadge}`
+    : `📊 POSITION STATUS REPORT: ${symbol} (${positions.length} ORDERS)${idxBadge}`;
+
+  let lines: string[] = [];
+  lines.push(`<b>${escapeHtml(headerText)}</b>`);
+  lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
+  lines.push(`• <b>${isVi ? "Cặp tiền" : "Symbol"}:</b> <code>${escapeHtml(symbol)}</code>`);
+  lines.push(
+    `• <b>${isVi ? "Hướng lệnh" : "Direction"}:</b> ${directionEmoji} <b>${escapeHtml(directionType)}</b>`
+  );
+  lines.push(
+    `• <b>${isVi ? "Tổng khối lượng" : "Total Volume"}:</b> <code>${escapeHtml(totalVolume.toFixed(2))} Lot</code> (<code>${positions.length} ${isVi ? "vị thế" : "positions"}</code>)`
+  );
+  lines.push(
+    `• <b>${isVi ? "Giá vào lệnh TB" : "Avg Entry Price"}:</b> <code>${escapeHtml(weightedEntry.toFixed(inferPriceDigits(weightedEntry)))}</code>`
+  );
+  if (currentPrice && currentPrice > 0) {
+    lines.push(`• <b>${isVi ? "Giá hiện tại" : "Current Price"}:</b> <code>${escapeHtml(currentPrice)}</code>`);
+  }
+  lines.push(
+    `• <b>${isVi ? "Tổng P/L cặp này" : "Total Symbol P/L"}:</b> ${pnlEmoji} <b>${pnlSign}$${escapeHtml(Math.abs(totalNetPnl).toFixed(2))} USD</b>`
+  );
+
+  lines.push("");
+  lines.push(
+    `<b>📋 ${escapeHtml(isVi ? `CHI TIẾT CÁC VỊ THẾ (${positions.length})` : `OPEN ORDERS DETAILS (${positions.length})`)}:</b>`
+  );
+
+  const maxDisplay = 6;
+  const displayPositions = positions.slice(0, maxDisplay);
+  displayPositions.forEach((p, idx) => {
+    const pEmoji = p.type === "BUY" ? "🟢" : "🔴";
+    const netP = (p.profit || 0) + (p.swap || 0) + (p.commission || 0);
+    const pSign = netP >= 0 ? "+" : "-";
+    const pPnlEmoji = netP >= 0 ? "🟩" : "🟥";
+    const slText = p.sl > 0 ? escapeHtml(p.sl) : (isVi ? "Chưa đặt" : "None");
+    const tpText = p.tp > 0 ? escapeHtml(p.tp) : (isVi ? "Chưa đặt" : "None");
+
+    lines.push(
+      `${idx + 1}. ${pEmoji} <b>${escapeHtml(p.type)}</b> <code>${escapeHtml(p.volume)}L</code> @ <code>${escapeHtml(p.openPrice)}</code> | SL: <code>${slText}</code> TP: <code>${tpText}</code>`
+    );
+    lines.push(
+      `   └ P/L: ${pPnlEmoji} <b>${pSign}$${escapeHtml(Math.abs(netP).toFixed(2))}</b> (<code>#${escapeHtml(p.ticket)}</code>)`
+    );
+  });
+
+  if (positions.length > maxDisplay) {
+    lines.push(
+      `<i>... ${isVi ? `và ${positions.length - maxDisplay} lệnh khác` : `and ${positions.length - maxDisplay} more orders`}</i>`
+    );
+  }
+
+  // Account overview footer
+  const totalAllPositionsCount = context?.allPositions?.length ?? positions.length;
+  const totalAccountFloating =
+    context?.account?.floatingProfit !== undefined
+      ? context.account.floatingProfit
+      : context?.allPositions
+      ? context.allPositions.reduce((acc, p) => acc + (p.profit || 0) + (p.swap || 0) + (p.commission || 0), 0)
+      : totalNetPnl;
+
+  lines.push("");
+  lines.push(`<b>💼 ${escapeHtml(isVi ? "TỔNG QUAN TÀI KHOẢN" : "ACCOUNT OVERVIEW")}</b>`);
+  const tfSign = totalAccountFloating >= 0 ? "+" : "-";
+  const tfEmoji = totalAccountFloating >= 0 ? "🟩" : "🟥";
+  lines.push(
+    `• <b>${isVi ? "Tổng Floating P/L" : "Total Floating P/L"}:</b> ${tfEmoji} <b>${tfSign}$${escapeHtml(Math.abs(totalAccountFloating).toFixed(2))} USD</b> (<code>${totalAllPositionsCount} ${isVi ? "lệnh" : "orders"}</code>)`
+  );
+  if (context?.account) {
+    lines.push(
+      `• <b>Balance:</b> <code>$${escapeHtml(context.account.balance.toFixed(2))}</code> | <b>Equity:</b> <code>$${escapeHtml(context.account.equity.toFixed(2))}</code>`
+    );
+  }
+
+  let result = lines.join("\n");
+  if (result.length > 1024) {
+    result = result.slice(0, 1020) + "...";
+  }
+  return result;
 }
 
 /**

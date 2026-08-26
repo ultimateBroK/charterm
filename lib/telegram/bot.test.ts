@@ -13,7 +13,10 @@ import {
   formatAccountGrowthMessage,
   formatAccountSnapshotGrowthMessage,
   formatAccountSnapshotMessage,
+  formatPositionStatusChartMessage,
+  formatGroupedPositionStatusChartMessage,
 } from "./bot";
+import { buildPositionChartSvg } from "./chart-image";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
 
 describe("Telegram Bot Formatters", () => {
@@ -505,5 +508,220 @@ describe("Telegram Bot Formatters", () => {
     );
     assert.ok(msgEn.includes("RECENT HISTORY (5)"));
     assert.ok(msgEn.length <= 1024, `Caption length ${msgEn.length} exceeds 1024 characters!`);
+  });
+
+  it("formatPositionStatusChartMessage supports multi-position context [1/N], same-symbol summary, and account summary", () => {
+    const pos1 = {
+      ticket: 33111063,
+      symbol: "USDCAD.x",
+      type: "BUY" as const,
+      volume: 0.4,
+      openPrice: 1.38716,
+      currentPrice: 1.38772,
+      sl: 1.38616,
+      tp: 1.39116,
+      profit: 16.14,
+      swap: 0,
+      commission: 0,
+      openTime: "2026-08-26 23:24:34",
+    };
+
+    const pos2 = {
+      ticket: 33111500,
+      symbol: "USDCAD.x",
+      type: "BUY" as const,
+      volume: 0.1,
+      openPrice: 1.38717,
+      currentPrice: 1.38772,
+      sl: 1.38617,
+      tp: 1.39117,
+      profit: 3.96,
+      swap: 0,
+      commission: 0,
+      openTime: "2026-08-26 23:28:03",
+    };
+
+    const account = {
+      login: 180939,
+      broker: "TestBroker",
+      server: "TestServer",
+      currency: "USD",
+      balance: 50000.0,
+      equity: 50020.1,
+      margin: 150,
+      freeMargin: 49870.1,
+      marginLevel: 33346.7,
+      floatingProfit: 20.1,
+      leverage: 100,
+      isLive: true,
+      lastUpdated: new Date().toISOString(),
+    };
+
+    const msgVi = formatPositionStatusChartMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
+      pos1,
+      {
+        index: 1,
+        total: 2,
+        account,
+        symbolPositions: [pos1, pos2],
+        allPositions: [pos1, pos2],
+      }
+    );
+
+    assert.ok(msgVi.includes("BÁO CÁO TRẠNG THÁI VỊ THẾ [1/2]"));
+    assert.ok(msgVi.includes("USDCAD.x"));
+    assert.ok(msgVi.includes("BUY (LONG)"));
+    assert.ok(msgVi.includes("0.4 Lot"));
+    assert.ok(msgVi.includes("1.38716"));
+    assert.ok(msgVi.includes("16.14 USD"));
+    assert.ok(msgVi.includes("Tổng vị thế cặp này"));
+    assert.ok(msgVi.includes("0.50 Lot"));
+    assert.ok(msgVi.includes("+$20.10 USD"));
+    assert.ok(msgVi.includes("TỔNG QUAN TÀI KHOẢN"));
+    assert.ok(msgVi.includes("50000.00 USD"));
+    assert.ok(msgVi.includes("50020.10 USD"));
+
+    const msgEn = formatPositionStatusChartMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "en" },
+      pos1,
+      {
+        index: 1,
+        total: 2,
+        account,
+        symbolPositions: [pos1, pos2],
+        allPositions: [pos1, pos2],
+      }
+    );
+
+    assert.ok(msgEn.includes("POSITION STATUS REPORT [1/2]"));
+    assert.ok(msgEn.includes("Same-Symbol Total"));
+    assert.ok(msgEn.includes("ACCOUNT OVERVIEW"));
+  });
+
+  it("formatGroupedPositionStatusChartMessage consolidates multiple orders on same symbol with clean breakdown", () => {
+    const pos1 = {
+      ticket: 33111063,
+      symbol: "USDCAD.x",
+      type: "BUY" as const,
+      volume: 0.4,
+      openPrice: 1.38716,
+      currentPrice: 1.38772,
+      sl: 1.38616,
+      tp: 1.39116,
+      profit: 16.14,
+      swap: 0,
+      commission: 0,
+      openTime: "2026-08-26 23:24:34",
+    };
+
+    const pos2 = {
+      ticket: 33111500,
+      symbol: "USDCAD.x",
+      type: "BUY" as const,
+      volume: 0.1,
+      openPrice: 1.38717,
+      currentPrice: 1.38772,
+      sl: 1.38617,
+      tp: 1.39117,
+      profit: 3.96,
+      swap: 0,
+      commission: 0,
+      openTime: "2026-08-26 23:28:03",
+    };
+
+    const account = {
+      login: 180939,
+      broker: "TestBroker",
+      server: "TestServer",
+      currency: "USD",
+      balance: 50000.0,
+      equity: 50020.1,
+      margin: 150,
+      freeMargin: 49870.1,
+      marginLevel: 33346.7,
+      floatingProfit: 20.1,
+      leverage: 100,
+      isLive: true,
+      lastUpdated: new Date().toISOString(),
+    };
+
+    const msg = formatGroupedPositionStatusChartMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
+      "USDCAD.x",
+      [pos1, pos2],
+      {
+        groupIndex: 1,
+        groupTotal: 1,
+        account,
+        allPositions: [pos1, pos2],
+      }
+    );
+
+    assert.ok(msg.includes("BÁO CÁO VỊ THẾ: USDCAD.x (2 LỆNH)"));
+    assert.ok(msg.includes("0.50 Lot"));
+    assert.ok(msg.includes("20.10 USD"));
+    assert.ok(msg.includes("33111063"));
+    assert.ok(msg.includes("33111500"));
+    assert.ok(msg.includes("1.38616"));
+    assert.ok(msg.includes("1.38617"));
+    assert.ok(msg.includes("TỔNG QUAN TÀI KHOẢN"));
+    assert.ok(msg.length <= 1024, `Caption length ${msg.length} exceeds 1024 characters!`);
+  });
+
+  it("buildPositionChartSvg renders multi-position chart correctly without error", () => {
+    const bars = Array.from({ length: 40 }, (_, i) => ({
+      timestamp: Date.UTC(2026, 7, 26, 20, 0, 0) + i * 30 * 60 * 1000,
+      open: 1.385 + i * 0.0001,
+      high: 1.3855 + i * 0.0001,
+      low: 1.3845 + i * 0.0001,
+      close: 1.3852 + i * 0.0001,
+      volume: 100,
+    }));
+
+    const pos1 = {
+      type: "BUY" as const,
+      openPrice: 1.38716,
+      sl: 1.38616,
+      tp: 1.39116,
+      volume: 0.4,
+      ticket: 33111063,
+      profit: 16.14,
+      openTime: new Date(bars[30]!.timestamp).toISOString(),
+    };
+
+    const pos2 = {
+      type: "BUY" as const,
+      openPrice: 1.38717,
+      sl: 1.38617,
+      tp: 1.39117,
+      volume: 0.1,
+      ticket: 33111500,
+      profit: 3.96,
+      openTime: new Date(bars[32]!.timestamp).toISOString(),
+    };
+
+    const svg = buildPositionChartSvg({
+      bars,
+      symbol: "USDCAD.x",
+      position: {
+        type: "BUY",
+        openPrice: 1.38716,
+        sl: 1.38616,
+        tp: 1.39116,
+        currentPrice: 1.38772,
+        volume: 0.5,
+        profit: 20.1,
+        positions: [pos1, pos2],
+      },
+      language: "vi",
+      timeframeLabel: "M30",
+    });
+
+    assert.ok(svg.includes("<svg"));
+    assert.ok(svg.includes("USDCAD.x"));
+    assert.ok(svg.includes("0.50 LOT"));
+    assert.ok(svg.includes("2 LỆNH"));
+    assert.ok(svg.includes("P/L +20.10"));
   });
 });
