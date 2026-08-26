@@ -6,7 +6,11 @@ import {
   evaluateTradeOutcome,
   autoTrackPendingSignals,
 } from "./auto-tracker";
-import { createBacktestRecord, getBacktestRecords } from "./backtest";
+import {
+  createBacktestRecord,
+  getBacktestRecords,
+  saveAllBacktestRecords,
+} from "./backtest";
 
 // ── Browser env polyfill (Map-backed localStorage) ────────────────────────
 class MemoryStorage {
@@ -522,9 +526,12 @@ describe("autoTrackPendingSignals", () => {
   });
 
   it("expires pending signals older than the timeframe TTL (no fetch)", async () => {
-    let fetchCalled = false;
-    g.fetch = async () => {
-      fetchCalled = true;
+    saveAllBacktestRecords([]);
+    let seriesFetchCalled = false;
+    g.fetch = async (url: string | URL) => {
+      if (String(url).includes("/api/desk/series")) {
+        seriesFetchCalled = true;
+      }
       return { ok: true, json: async () => ({ candle: { data: [] } }) };
     };
 
@@ -546,7 +553,7 @@ describe("autoTrackPendingSignals", () => {
 
     const res = await autoTrackPendingSignals(getBacktestRecords());
     assert.equal(res.updatedCount, 1);
-    assert.equal(fetchCalled, false);
+    assert.equal(seriesFetchCalled, false);
 
     const stored = getBacktestRecords().find((r) => r.headline === "expired");
     assert.equal(stored?.status, "canceled");

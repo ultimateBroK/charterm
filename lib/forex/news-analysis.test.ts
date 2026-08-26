@@ -50,7 +50,7 @@ test("buildWebAnalysisModelBrief formats brief string correctly", () => {
   assert.ok(brief.includes("EURUSD Technical Outlook"));
 });
 
-test("fetchWebAnalysis returns valid structure or graceful error", async () => {
+test("fetchWebAnalysis returns valid structure or graceful error", { timeout: 15000 }, async () => {
   const result = await fetchWebAnalysis({
     sources: ["kitco", "economies_gold"],
     symbol: "XAUUSD",

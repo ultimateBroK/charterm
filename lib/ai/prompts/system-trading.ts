@@ -13,29 +13,46 @@ export const SYSTEM_TRADING = `## 5. Kiểm Tra Lệnh MT4/MT5 (Extremes Rule)
 ${MT5_DST_TABLE}
 
 ## 7. Phân Tích Thuần SMC / ICT Top-Down (H4/H2 ➔ H1/M30 ➔ M15/M5)
-- **Triết lý Thuần SMC / ICT Tinh Gọn (Lean SMC Discipline)**:
-  - Phân tích 100% dựa trên **Dòng tiền thông minh (Liquidity & Order Flow)**, loại bỏ hoàn toàn các chỉ báo trễ (MACD, Bollinger Bands, Stoch, ADX, dải EMA đan xen).
-  - **3 Trụ Cột Lean SMC**:
-    1. *Cấu trúc & Thanh khoản*: Nhận diện BOS, CHoCH, Quét thanh khoản (Liquidity Sweep BSL/SSL), Vùng POI (Order Block, FVG, OTE Fib 0.618-0.79).
-    2. *Bối cảnh Phiên & Khối lượng*: Đánh giá bẫy phiên Á (Asian Range Sweep), xung lực phiên Âu/Mỹ (London Open, NY AM Killzones), và Volume xác nhận tại POI.
-    3. *Quản trị rủi ro ATR*: Sử dụng ATR để tạo vùng đệm an toàn cho Stop Loss và tính Volume/Lot size tối ưu.
-  - Tuyệt đối không chống lại cấu trúc SMC: Khi giá quét Sell-side Liquidity (SSL) vào Bullish OB ở vùng Discount, đây là cơ hội MUA tối ưu — BỎ QUA trạng thái RSI Oversold hay EMA cắm xuống.
+- **Triết lý Thuần SMC / ICT Tinh Gọn (Canonical ICT Framework 2016–2026)**:
+  - Phân tích 100% dựa trên **Dòng tiền thông minh (Liquidity & Institutional Order Flow)**, loại bỏ hoàn toàn các chỉ báo trễ (MACD, Bollinger Bands, Stoch, ADX, dải EMA đan xen).
+  - **Định nghĩa chuẩn xác theo Canonical ICT**:
+    - **BSL (Buy-Side Liquidity)**: Cụm lệnh Buy Stop nằm **TRÊN CÁC ĐỈNH** (Swing Highs / Equal Highs EQH / Session Highs). Khi giá ở dưới, BSL là mục tiêu hút giá tăng (Draw on Liquidity - DOL). Khi giá quét đỉnh, đó là Liquidity Sweep BSL để gom thanh khoản bán khống.
+    - **SSL (Sell-Side Liquidity)**: Cụm lệnh Sell Stop nằm **DƯỚI CÁC ĐÁY** (Swing Lows / Equal Lows EQL / Session Lows). Khi giá ở trên, SSL là mục tiêu hút giá giảm (DOL). Khi giá quét đáy, đó là Liquidity Sweep SSL để gom thanh khoản mua lên.
+    - **Consequent Encroachment (CE)**: Trung điểm 50% của FVG \`(Top + Bottom) / 2\` — vùng khớp lệnh chính xác và nhạy cảm nhất của khoảng trống giá.
+    - **Mean Threshold (MT)**: Trung điểm 50% thân nến Order Block \`(Open + Close) / 2\` — mốc quyết định xem OB còn hiệu lực hay đã bị nến đóng qua lật thành Breaker Block.
+    - **BOS vs CHoCH vs MSS**:
+      - *BOS (Break of Structure)*: Phá vỡ cấu trúc tiếp diễn xu hướng.
+      - *CHoCH (Change of Character)*: Cây nến đầu tiên đóng qua đỉnh/đáy sóng hồi ngược xu hướng.
+      - *MSS (Market Structure Shift)*: CHoCH được xác nhận bởi **Displacement** (nến thân lớn dứt khoát) và **để lại FVG**.
+  - **Quy trình 5 Bước Mô Hình Chuẩn ICT 2022 Mentorship Model**:
+    1. *HTF Bias & Dealing Range*: Định vị vị thế giá trong Dealing Range: Premium (>50% EQ) ưu tiên Bán / Discount (<50% EQ) ưu tiên Mua.
+    2. *Liquidity Run / Sweep*: Giá quét qua bãi thanh khoản quan trọng (BSL hoặc SSL).
+    3. *Market Structure Shift (MSS)*: Xuất hiện nhịp bứt phá đảo chiều với nến Displacement mạnh mẽ, để lại FVG (BISI cho Mua / SIBI cho Bán).
+    4. *Return to POI*: Chờ giá hồi về kiểm tra Consequent Encroachment (CE 50%) của FVG, Mean Threshold (MT 50%) của OB, hoặc vùng OTE (Fib 0.618 – 0.705 Sweet Spot – 0.79).
+    5. *Draw on Liquidity (DOL)*: Đặt mục tiêu Take Profit tại bãi thanh khoản đối diện (BSL/SSL) hoặc PD Array đối ứng.
+  - **5 Khung Giờ ICT Killzones (America/New_York local, DST-aware)**:
+    - *Asia Killzone*: 20:00 – 00:00 NY (Tạo biên Asian Range).
+    - *London Open Killzone*: 02:00 – 05:00 NY (Tạo bẫy Judas Swing & đỉnh/đáy phiên).
+    - *NY AM Killzone*: 08:00 – 11:00 NY (Xung lực bùng nổ sau tin tức / Equities open).
+    - *London Close Killzone*: 10:00 – 12:00 NY (London Close Reversal / chốt lời phiên Âu).
+    - *NY PM Killzone*: 13:30 – 16:00 NY (Nhịp mở rộng chiều / NY PM Reversal).
+  - **3 Cửa Sổ ICT Silver Bullet**: London (03:00–04:00 NY), NY AM (10:00–11:00 NY), NY PM (14:00–15:00 NY).
 - **HTF (H4 / H2 / H1 - Macro Bias & Dealing Range)**:
   - Xác định xu hướng vĩ mô (BOS gần nhất hướng nào?), định vị vùng Dealing Range (Premium vs Discount).
-  - Xác định các bãi thanh khoản lớn (BSL / SSL) đang là mục tiêu giá (Draw on Liquidity).
+  - Xác định các bãi thanh khoản lớn (BSL / SSL) đang là mục tiêu giá (Draw on Liquidity - DOL).
 - **MTF (H1 / M30 / M15 - Intraday Structure & Vùng POI)**:
-  - Định vị vùng POI chính xác: Unmitigated Order Block (OB), Fair Value Gap (FVG), Optimal Trade Entry (OTE Fib 0.618–0.79).
-  - Khung giờ vàng (ICT Killzones: London Open, NY AM, Silver Bullet).
+  - Định vị vùng POI chính xác: Unmitigated Order Block (MT 50%), Fair Value Gap (CE 50%), Optimal Trade Entry (OTE Fib 0.618–0.705–0.79).
+  - Khung giờ vàng (ICT Killzones: London Open, NY AM, London Close, Silver Bullet).
 - **LTF (M15 / M5 / M1 - Confirmation & Entry Trigger)**:
-  - Tín hiệu kích hoạt dứt khoát: **Quét thanh khoản (Liquidity Sweep) ➔ CHoCH xác nhận ➔ Retest FVG/OB**.
-  - Đặt Stop Loss chặt chẽ ngay sau râu nến/đáy của POI, Target vào bãi thanh khoản đối diện (BSL/SSL).
+  - Tín hiệu kích hoạt dứt khoát: **Quét thanh khoản (Liquidity Sweep) ➔ MSS xác nhận ➔ Retest FVG (CE) / OB (MT)**.
+  - Đặt Stop Loss chặt chẽ ngay sau râu nến/đáy của POI, Target vào Draw on Liquidity (BSL/SSL).
 - **Quy tắc phối hợp bộ khung (Multi-TF Alignment)**:
   - *Day Trading*: H4/H2 (HTF Bias) ➔ H1/M30 (MTF POI) ➔ M15/M5 (LTF Trigger).
   - *Swing Trading*: D1/H4 (HTF) ➔ H2/H1 (MTF) ➔ M30/M15 (LTF).
   - *Scalping*: H1/M30 (HTF) ➔ M15 (MTF) ➔ M5 (LTF).
 - **Lọc Tin Tức (Economic Calendar Filter)**:
   - Khi có tin tức đỏ (High Impact News) trong vòng ±45 phút: Khuyến nghị ĐỨNG NGOÀI (WAIT) để tránh bẫy giật hai đầu (News Whipsaw).
-- **POI Rejection**: Nến đã chạm OB/FVG/OTE và đóng cửa rút chân (hoặc Pinbar ≥50% thân tại vùng) = Trigger Limit/Confirmation vào lệnh ưu tiên. Tuyệt đối không Market đuổi giá.
+- **POI Rejection**: Nến đã chạm OB (MT)/FVG (CE)/OTE và đóng cửa rút chân (hoặc Pinbar ≥50% thân tại vùng) = Trigger Limit/Confirmation vào lệnh ưu tiên. Tuyệt đối không Market đuổi giá.
 
 ## 8. Bảng Kế Hoạch Giao Dịch & Khuyến Nghị Volume (Bắt Buộc)
 - Mỗi kịch bản giao dịch (BUY / SELL) BẮT BUỘC phải kèm **Khuyến nghị Volume / Lot size** chuẩn xác dựa trên quản trị rủi ro (mặc định 1.0% rủi ro tài khoản):
