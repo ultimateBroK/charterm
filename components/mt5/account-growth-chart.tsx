@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useId } from "react";
 import {
   TrendingUpIcon,
   TrendingDownIcon,
@@ -8,6 +8,7 @@ import {
   Maximize2Icon,
   Minimize2Icon,
 } from "lucide-react";
+import { motion } from "motion/react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -29,11 +30,18 @@ type AccountGrowthChartProps = {
 };
 
 export function AccountGrowthChart({ history, account, className }: AccountGrowthChartProps) {
+  const rawId = useId();
+  const chartId = `growth-chart-${rawId.replace(/:/g, "")}`;
   const { locale } = useI18n();
   const isVi = locale === "vi";
 
   const [mode, setMode] = useState<"pnl" | "equity">("pnl");
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Compute cumulative growth curve from closed trade history
   const chartData = useMemo(() => {
@@ -282,104 +290,127 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
           </div>
           <div className="mt-2 text-lg font-bold font-mono tracking-tight text-amber-400 flex items-baseline justify-between">
             <span>-${maxDrawdown.toFixed(2)}</span>
-            <span className="text-xs font-semibold opacity-90">(-${maxDrawdownPct.toFixed(2)}%)</span>
+            <span className="text-xs font-semibold opacity-90">(-{maxDrawdownPct.toFixed(2)}%)</span>
           </div>
         </div>
       </div>
 
       {/* Recharts Area Container */}
       <div className={cn("w-full transition-all duration-300 pt-2", isExpanded ? "h-80" : "h-56")}>
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
-            <defs>
-              <linearGradient id="growthAreaGreen" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-              </linearGradient>
-              <linearGradient id="growthAreaRed" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
-              </linearGradient>
-            </defs>
+        {isMounted ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              key={`growth-chart-${mode}-${chartData.length > 1 ? "data" : "empty"}`}
+              data={chartData}
+              margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
+            >
+              <defs>
+                <clipPath id={`${chartId}-reveal`} clipPathUnits="objectBoundingBox">
+                  <motion.rect
+                    x="0"
+                    y="0"
+                    height="1"
+                    initial={{ width: 0 }}
+                    animate={{ width: 1 }}
+                    transition={{ duration: 1.0, ease: [0, 0.7, 0.5, 1] }}
+                  />
+                </clipPath>
+                <linearGradient id="growthAreaGreen" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                </linearGradient>
+                <linearGradient id="growthAreaRed" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
+                </linearGradient>
+              </defs>
 
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
 
-            <XAxis
-              dataKey="label"
-              stroke="#6b7280"
-              fontSize={10}
-              tickLine={false}
-              axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
-            />
+              <XAxis
+                dataKey="label"
+                stroke="#6b7280"
+                fontSize={10}
+                tickLine={false}
+                axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
+              />
 
-            <YAxis
-              stroke="#6b7280"
-              fontSize={10}
-              tickLine={false}
-              axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
-              tickFormatter={(val) => `$${val}`}
-            />
+              <YAxis
+                stroke="#6b7280"
+                fontSize={10}
+                tickLine={false}
+                axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
+                tickFormatter={(val) => `$${val}`}
+              />
 
-            <Tooltip
-              content={({ active, payload }) => {
-                if (!active || !payload || !payload.length) return null;
-                const data = payload[0].payload;
-                const ptPct = (data.cumulativePnl / baseBalance) * 100;
-                const tradePct = (data.tradePnl / baseBalance) * 100;
+              <Tooltip
+                isAnimationActive={true}
+                animationDuration={200}
+                animationEasing="ease-out"
+                content={({ active, payload }) => {
+                  if (!active || !payload || !payload.length) return null;
+                  const data = payload[0].payload;
+                  const ptPct = (data.cumulativePnl / baseBalance) * 100;
+                  const tradePct = (data.tradePnl / baseBalance) * 100;
 
-                return (
-                  <div className="rounded-xl border border-border/80 bg-card/95 backdrop-blur-xl p-3 shadow-2xl text-xs space-y-1.5 min-w-[190px]">
-                    <div className="font-bold text-foreground flex items-center justify-between gap-2 border-b border-border/40 pb-1">
-                      <span>{data.label}</span>
-                      {data.ticket ? <span className="text-[10px] text-muted-foreground font-mono">#{data.ticket}</span> : null}
-                    </div>
-                    {data.symbol && (
+                  return (
+                    <div className="rounded-xl border border-border/80 bg-card/95 backdrop-blur-xl p-3 shadow-2xl text-xs space-y-1.5 min-w-[190px]">
+                      <div className="font-bold text-foreground flex items-center justify-between gap-2 border-b border-border/40 pb-1">
+                        <span>{data.label}</span>
+                        {data.ticket ? <span className="text-[10px] text-muted-foreground font-mono">#{data.ticket}</span> : null}
+                      </div>
+                      {data.symbol && (
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="text-muted-foreground">{isVi ? "Cặp / Hướng:" : "Symbol / Type:"}</span>
+                          <span className="font-semibold text-foreground">
+                            {data.symbol} ({data.type})
+                          </span>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-muted-foreground">{isVi ? "Cặp / Hướng:" : "Symbol / Type:"}</span>
-                        <span className="font-semibold text-foreground">
-                          {data.symbol} ({data.type})
+                        <span className="text-muted-foreground">{isVi ? "Lợi nhuận lệnh:" : "Trade PnL:"}</span>
+                        <span className={cn("font-bold font-mono", data.tradePnl >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                          {data.tradePnl >= 0 ? "+" : ""}${data.tradePnl.toFixed(2)} ({data.tradePnl >= 0 ? "+" : ""}{tradePct.toFixed(2)}%)
                         </span>
                       </div>
-                    )}
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="text-muted-foreground">{isVi ? "Lợi nhuận lệnh:" : "Trade PnL:"}</span>
-                      <span className={cn("font-bold font-mono", data.tradePnl >= 0 ? "text-emerald-400" : "text-rose-400")}>
-                        {data.tradePnl >= 0 ? "+" : ""}${data.tradePnl.toFixed(2)} ({data.tradePnl >= 0 ? "+" : ""}{tradePct.toFixed(2)}%)
-                      </span>
+                      <div className="flex items-center justify-between gap-2 text-[11px] pt-1 border-t border-border/30">
+                        <span className="text-muted-foreground">{isVi ? "Tích lũy (Cumulative):" : "Cumulative PnL:"}</span>
+                        <span className={cn("font-bold font-mono", data.cumulativePnl >= 0 ? "text-emerald-400" : "text-rose-400")}>
+                          {data.cumulativePnl >= 0 ? "+" : ""}${data.cumulativePnl.toFixed(2)} ({data.cumulativePnl >= 0 ? "+" : ""}{ptPct.toFixed(2)}%)
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-muted-foreground">{isVi ? "Tài sản (Equity):" : "Equity:"}</span>
+                        <span className="font-bold font-mono text-sky-400">
+                          ${data.equity.toFixed(2)}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-[11px] pt-1 border-t border-border/30">
-                      <span className="text-muted-foreground">{isVi ? "Tích lũy (Cumulative):" : "Cumulative PnL:"}</span>
-                      <span className={cn("font-bold font-mono", data.cumulativePnl >= 0 ? "text-emerald-400" : "text-rose-400")}>
-                        {data.cumulativePnl >= 0 ? "+" : ""}${data.cumulativePnl.toFixed(2)} ({data.cumulativePnl >= 0 ? "+" : ""}{ptPct.toFixed(2)}%)
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="text-muted-foreground">{isVi ? "Tài sản (Equity):" : "Equity:"}</span>
-                      <span className="font-bold font-mono text-sky-400">
-                        ${data.equity.toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                );
-              }}
-            />
+                  );
+                }}
+              />
 
-            {/* Zero Break-even Reference Line */}
-            {mode === "pnl" && (
-              <ReferenceLine y={0} stroke="#4b5563" strokeDasharray="3 3" strokeWidth={1} />
-            )}
+              {/* Zero Break-even Reference Line */}
+              {mode === "pnl" && (
+                <ReferenceLine y={0} stroke="#4b5563" strokeDasharray="3 3" strokeWidth={1} />
+              )}
 
-            <Area
-              type="monotone"
-              dataKey={mode === "pnl" ? "cumulativePnl" : "equity"}
-              stroke={isPositive ? "#10b981" : "#f43f5e"}
-              strokeWidth={2.5}
-              fill={isPositive ? "url(#growthAreaGreen)" : "url(#growthAreaRed)"}
-              isAnimationActive={true}
-              animationDuration={800}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+              <Area
+                type="monotone"
+                dataKey={mode === "pnl" ? "cumulativePnl" : "equity"}
+                stroke={isPositive ? "#10b981" : "#f43f5e"}
+                strokeWidth={2.5}
+                fill={isPositive ? "url(#growthAreaGreen)" : "url(#growthAreaRed)"}
+                isAnimationActive={false}
+                style={{ clipPath: `url(#${chartId}-reveal)` }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="w-full h-full rounded-xl bg-muted/5 animate-pulse flex items-center justify-center text-xs text-muted-foreground/50">
+            ...
+          </div>
+        )}
       </div>
 
       <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-primary/[0.02] blur-3xl pointer-events-none" />

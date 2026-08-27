@@ -187,7 +187,7 @@ export const CandlestickChart = memo(function CandlestickChart({
     <>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-auto w-full text-muted-foreground"
+        className="h-auto w-full text-muted-foreground transition-all duration-300 animate-in fade-in-50 duration-500"
         role="img"
         aria-label={title ?? "Candlestick chart"}
       >

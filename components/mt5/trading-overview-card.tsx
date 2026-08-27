@@ -19,6 +19,7 @@ import {
   Percent,
   PieChart,
 } from "lucide-react";
+import { motion } from "motion/react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -1530,6 +1531,17 @@ export function TradingOverviewCard({
             <Tooltip content={<CustomCumulativeTooltip showStdDev={cumShowStdDevBands} />} />
 
             <defs>
+              <clipPath id="cumEquityWipeClip" clipPathUnits="objectBoundingBox">
+                <motion.rect
+                  x="0"
+                  y="0"
+                  height="1"
+                  initial={{ width: 0 }}
+                  animate={{ width: 1 }}
+                  transition={{ duration: 1.0, ease: [0, 0.7, 0.5, 1] }}
+                />
+              </clipPath>
+
               <linearGradient id="cumSignGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#10b981" />
                 <stop offset={`${zeroOffsetPercent}%`} stopColor="#10b981" />
@@ -1605,8 +1617,6 @@ export function TradingOverviewCard({
                 />
               ))}
 
-
-
             {/* Bollinger Bands */}
             {cumShowBollingerBands && (
               <>
@@ -1618,6 +1628,7 @@ export function TradingOverviewCard({
                   strokeWidth={1.2}
                   dot={false}
                   isAnimationActive={false}
+                  style={{ clipPath: "url(#cumEquityWipeClip)" }}
                 />
                 <Line
                   type="monotone"
@@ -1627,6 +1638,7 @@ export function TradingOverviewCard({
                   strokeWidth={1.2}
                   dot={false}
                   isAnimationActive={false}
+                  style={{ clipPath: "url(#cumEquityWipeClip)" }}
                 />
               </>
             )}
@@ -1638,55 +1650,46 @@ export function TradingOverviewCard({
                   y1={computedCumulativeData.stdDevBands.plus1}
                   y2={computedCumulativeData.stdDevBands.plus2}
                   fill="rgba(168, 85, 247, 0.12)"
-                  stroke="none"
-                />
-                <ReferenceArea
-                  y1={computedCumulativeData.stdDevBands.mean}
-                  y2={computedCumulativeData.stdDevBands.plus1}
-                  fill="rgba(147, 51, 234, 0.07)"
-                  stroke="none"
-                />
-                <ReferenceArea
-                  y1={computedCumulativeData.stdDevBands.minus1}
-                  y2={computedCumulativeData.stdDevBands.mean}
-                  fill="rgba(147, 51, 234, 0.07)"
-                  stroke="none"
+                  strokeOpacity={0}
                 />
                 <ReferenceArea
                   y1={computedCumulativeData.stdDevBands.minus2}
                   y2={computedCumulativeData.stdDevBands.minus1}
                   fill="rgba(168, 85, 247, 0.12)"
-                  stroke="none"
+                  strokeOpacity={0}
                 />
-
                 <ReferenceLine
                   y={computedCumulativeData.stdDevBands.plus2}
-                  stroke="rgba(168, 85, 247, 0.45)"
-                  strokeDasharray="2 2"
+                  stroke="#a855f7"
+                  strokeDasharray="3 3"
+                  strokeWidth={1}
                   label={{ value: "+2σ", position: "right", fill: "#c084fc", fontSize: 9 }}
                 />
                 <ReferenceLine
                   y={computedCumulativeData.stdDevBands.plus1}
-                  stroke="rgba(192, 132, 252, 0.45)"
-                  strokeDasharray="2 2"
+                  stroke="#a855f7"
+                  strokeDasharray="3 3"
+                  strokeWidth={1}
                   label={{ value: "+1σ", position: "right", fill: "#c084fc", fontSize: 9 }}
                 />
                 <ReferenceLine
                   y={computedCumulativeData.stdDevBands.mean}
-                  stroke="rgba(255, 255, 255, 0.35)"
-                  strokeDasharray="2 2"
-                  label={{ value: "x̄", position: "right", fill: "#9ca3af", fontSize: 9 }}
+                  stroke="#a855f7"
+                  strokeWidth={1.2}
+                  label={{ value: "Mean μ", position: "right", fill: "#c084fc", fontSize: 9 }}
                 />
                 <ReferenceLine
                   y={computedCumulativeData.stdDevBands.minus1}
-                  stroke="rgba(192, 132, 252, 0.45)"
-                  strokeDasharray="2 2"
+                  stroke="#a855f7"
+                  strokeDasharray="3 3"
+                  strokeWidth={1}
                   label={{ value: "-1σ", position: "right", fill: "#c084fc", fontSize: 9 }}
                 />
                 <ReferenceLine
                   y={computedCumulativeData.stdDevBands.minus2}
-                  stroke="rgba(168, 85, 247, 0.45)"
-                  strokeDasharray="2 2"
+                  stroke="#a855f7"
+                  strokeDasharray="3 3"
+                  strokeWidth={1}
                   label={{ value: "-2σ", position: "right", fill: "#c084fc", fontSize: 9 }}
                 />
               </>
@@ -1702,6 +1705,7 @@ export function TradingOverviewCard({
                 fill="url(#cumStemFill)"
                 baseValue={0}
                 isAnimationActive={false}
+                style={{ clipPath: "url(#cumEquityWipeClip)" }}
               />
             )}
 
@@ -1715,6 +1719,7 @@ export function TradingOverviewCard({
                 fillOpacity={0.15}
                 strokeWidth={2}
                 isAnimationActive={false}
+                style={{ clipPath: "url(#cumEquityWipeClip)" }}
               />
             )}
 
@@ -1728,6 +1733,7 @@ export function TradingOverviewCard({
                 strokeDasharray="4 4"
                 dot={false}
                 isAnimationActive={false}
+                style={{ clipPath: "url(#cumEquityWipeClip)" }}
               />
             )}
             {cumShowEma10 && (
@@ -1739,6 +1745,7 @@ export function TradingOverviewCard({
                 strokeDasharray="3 3"
                 dot={false}
                 isAnimationActive={false}
+                style={{ clipPath: "url(#cumEquityWipeClip)" }}
               />
             )}
             {cumShowEma20 && (
@@ -1750,6 +1757,7 @@ export function TradingOverviewCard({
                 strokeDasharray="3 3"
                 dot={false}
                 isAnimationActive={false}
+                style={{ clipPath: "url(#cumEquityWipeClip)" }}
               />
             )}
             {cumShowMa30 && (
@@ -1761,6 +1769,7 @@ export function TradingOverviewCard({
                 strokeDasharray="4 4"
                 dot={false}
                 isAnimationActive={false}
+                style={{ clipPath: "url(#cumEquityWipeClip)" }}
               />
             )}
             {cumShowLinearReg && (
@@ -1771,6 +1780,7 @@ export function TradingOverviewCard({
                 strokeWidth={2}
                 dot={false}
                 isAnimationActive={false}
+                style={{ clipPath: "url(#cumEquityWipeClip)" }}
               />
             )}
 
@@ -1990,6 +2000,16 @@ export function TradingOverviewCard({
                 />
 
                 <defs>
+                  <clipPath id="sharpeWipeClip" clipPathUnits="objectBoundingBox">
+                    <motion.rect
+                      x="0"
+                      y="0"
+                      height="1"
+                      initial={{ width: 0 }}
+                      animate={{ width: 1 }}
+                      transition={{ duration: 1.0, ease: [0, 0.7, 0.5, 1] }}
+                    />
+                  </clipPath>
                   <linearGradient id="sharpeLineGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#10b981" />
                     <stop offset="50%" stopColor="#10b981" />
@@ -2005,6 +2025,7 @@ export function TradingOverviewCard({
                   strokeWidth={1.8}
                   dot={false}
                   isAnimationActive={false}
+                  style={{ clipPath: "url(#sharpeWipeClip)" }}
                 />
 
                 {(() => {

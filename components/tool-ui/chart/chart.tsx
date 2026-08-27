@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useCallback, memo } from "react";
+import { useMemo, useCallback, memo, useId } from "react";
+import { motion } from "motion/react";
 import {
   BarChart,
   LineChart,
@@ -49,6 +50,8 @@ export const Chart = memo(function Chart({
   className,
   onDataPointClick,
 }: ChartProps) {
+  const rawId = useId();
+  const clipId = `tool-chart-wipe-${(id || rawId).replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const palette = colors?.length ? colors : DEFAULT_COLORS;
 
   const seriesColors = useMemo(
@@ -127,6 +130,20 @@ export const Chart = memo(function Chart({
       data-tool-ui-id={id}
     >
       <ChartComponent data={data} accessibilityLayer>
+        {type === "line" && (
+          <defs>
+            <clipPath id={clipId} clipPathUnits="objectBoundingBox">
+              <motion.rect
+                x="0"
+                y="0"
+                height="1"
+                initial={{ width: 0 }}
+                animate={{ width: 1 }}
+                transition={{ duration: 1.0, ease: [0, 0.7, 0.5, 1] }}
+              />
+            </clipPath>
+          </defs>
+        )}
         {showGrid && <CartesianGrid vertical={false} />}
         <XAxis
           dataKey={xKey}
@@ -155,6 +172,10 @@ export const Chart = memo(function Chart({
               dataKey={s.key}
               fill={seriesColors[i]}
               radius={4}
+              isAnimationActive={true}
+              animationDuration={800}
+              animationEasing="ease-out"
+              animationBegin={i * 80}
               onClick={(data, index) =>
                 handleDataPointClick(s.key, s.label, data.payload, index)
               }
@@ -170,6 +191,8 @@ export const Chart = memo(function Chart({
               type="monotone"
               stroke={seriesColors[i]}
               strokeWidth={2}
+              isAnimationActive={false}
+              style={{ clipPath: `url(#${clipId})` }}
               dot={sparseDots ? false : { r: 3, cursor: onDataPointClick ? "pointer" : undefined }}
               activeDot={{
                 r: 5,
