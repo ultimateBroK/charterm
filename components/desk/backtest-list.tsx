@@ -212,7 +212,7 @@ export function BacktestListView({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-black/90 px-3.5 text-xs font-medium hover:bg-card/80 transition-all shadow-xs">
+                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-background/60 hover:bg-accent/50 hover:text-primary px-3.5 text-xs font-medium transition-all shadow-xs">
                   {symbolFilter === "ALL" ? t.backtest.filterSymbol : symbolFilter}
                   <ChevronDownIcon className="size-3.5 opacity-60" />
                 </Button>
@@ -235,7 +235,7 @@ export function BacktestListView({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-black/90 px-3.5 text-xs font-medium hover:bg-card/80 transition-all shadow-xs">
+                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-background/60 hover:bg-accent/50 hover:text-primary px-3.5 text-xs font-medium transition-all shadow-xs">
                   {tfFilter === "ALL" ? t.backtest.filterTF : tfFilter.toUpperCase()}
                   <ChevronDownIcon className="size-3.5 opacity-60" />
                 </Button>
@@ -258,7 +258,7 @@ export function BacktestListView({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-black/90 px-3.5 text-xs font-medium hover:bg-card/80 transition-all shadow-xs">
+                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-background/60 hover:bg-accent/50 hover:text-primary px-3.5 text-xs font-medium transition-all shadow-xs">
                   {signalFilter === "ALL" ? t.backtest.filterSignal : signalFilter.toUpperCase()}
                   <ChevronDownIcon className="size-3.5 opacity-60" />
                 </Button>
@@ -279,7 +279,7 @@ export function BacktestListView({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-black/90 px-3.5 text-xs font-medium hover:bg-card/80 transition-all shadow-xs">
+                <Button variant="outline" size="sm" className="h-8.5 gap-1.5 rounded-full border border-border/40 bg-background/60 hover:bg-accent/50 hover:text-primary px-3.5 text-xs font-medium transition-all shadow-xs">
                   {statusFilter === "ALL"
                     ? t.backtest.filterStatus
                     : statusFilter === "pending"

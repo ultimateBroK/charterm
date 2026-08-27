@@ -45,7 +45,7 @@ export function PairPicker({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8.5 gap-1.5 px-3.5 font-mono text-xs font-bold tracking-wider rounded-full border border-border/40 bg-black/90 hover:bg-card/80 hover:text-emerald-400 transition-all shadow-xs"
+                className="h-8.5 gap-1.5 px-3.5 font-mono text-xs font-bold tracking-wider rounded-full border border-border/40 bg-background/60 hover:bg-accent/50 hover:text-primary transition-all shadow-xs"
               >
                 {symbol}
                 <ChevronDownIcon className="size-3.5 opacity-60" />
@@ -74,7 +74,7 @@ export function PairPicker({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8.5 gap-1.5 px-3.5 uppercase font-mono text-xs font-bold tracking-wider rounded-full border border-border/40 bg-black/90 hover:bg-card/80 hover:text-emerald-400 transition-all shadow-xs"
+                className="h-8.5 gap-1.5 px-3.5 uppercase font-mono text-xs font-bold tracking-wider rounded-full border border-border/40 bg-background/60 hover:bg-accent/50 hover:text-primary transition-all shadow-xs"
               >
                 {timeframe}
                 <ChevronDownIcon className="size-3.5 opacity-60" />

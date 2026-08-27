@@ -404,6 +404,14 @@
     box-shadow: var(--glass-highlight), var(--glass-shadow);
     transform: translateZ(0);
   }
+  .glass-dropdown {
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg-elevated);
+    -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    transform: translateZ(0);
+  }
   .glass-nav {
     background: var(--glass-bg-nav);
     -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));

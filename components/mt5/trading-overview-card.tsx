@@ -40,6 +40,7 @@ import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-ch
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import type { Mt5HistoryTrade, Mt5Position, Mt5AccountSummary } from "@/lib/mt5/types";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface TradingOverviewCardProps {
@@ -236,6 +237,8 @@ export function TradingOverviewCard({
   account,
   source,
 }: TradingOverviewCardProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const isMock = source === "demo" || (source !== "mt5-mcp" && account.login === 88492015);
   const data = React.useMemo(
     () => calculateTradingOverview(history, positions, account, 3, isMock),
@@ -1170,15 +1173,17 @@ export function TradingOverviewCard({
           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/25">
             <div className="flex items-center gap-2 min-w-0">
               <span className="size-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-              <span className="text-sm font-bold text-foreground truncate">Phân bổ Giao Dịch Tuần (Weekly Distribution)</span>
+              <span className="text-sm font-bold text-foreground truncate">
+                {isVi ? "Phân Bổ Giao Dịch Tuần" : "Weekly Trade Distribution"}
+              </span>
             </div>
 
             <div className="flex items-center gap-1.5 text-xs font-mono shrink-0">
               <span className="px-2.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
-                {data.winsCount} Thắng
+                {data.winsCount} {isVi ? "Thắng" : "Wins"}
               </span>
               <span className="px-2.5 py-0.5 rounded bg-rose-500/10 text-rose-400 font-bold border border-rose-500/20">
-                {data.lossesCount} Thua
+                {data.lossesCount} {isVi ? "Thua" : "Losses"}
               </span>
             </div>
           </div>
@@ -1266,7 +1271,7 @@ export function TradingOverviewCard({
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/25 font-mono">
-                  <span>{sess.trades} lệnh</span>
+                  <span>{sess.trades} {isVi ? "lệnh" : "trades"}</span>
                   <span className="font-bold text-foreground">{sess.winRate.toFixed(1)}% Win</span>
                 </div>
               </div>
@@ -2928,7 +2933,7 @@ export function TradingOverviewCard({
                       </span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="glass-elevated w-36 border glass-hairline shadow-2xl p-1 rounded-xl">
+                  <DropdownMenuContent align="end" className="w-36">
                     <DropdownMenuItem
                       onClick={() => setWeekdayHighlightMode("none")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
@@ -3129,7 +3134,7 @@ export function TradingOverviewCard({
                       </span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="glass-elevated w-36 border glass-hairline shadow-2xl p-1 rounded-xl">
+                  <DropdownMenuContent align="end" className="w-36">
                     <DropdownMenuItem
                       onClick={() => setSessionHighlightMode("none")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
@@ -3334,7 +3339,7 @@ export function TradingOverviewCard({
                       </span>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="glass-elevated w-36 border glass-hairline shadow-2xl p-1 rounded-xl">
+                  <DropdownMenuContent align="end" className="w-36">
                     <DropdownMenuItem
                       onClick={() => setPairsHighlightMode("none")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
