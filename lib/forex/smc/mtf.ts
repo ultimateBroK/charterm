@@ -9,7 +9,7 @@ export type MtfStructureResult = {
     timeframe: string;
     bias: HtfBias;
     lastStructure?: {
-      type: "bos" | "choch";
+      type: "bos" | "choch" | "mss";
       direction: "bull" | "bear";
       level: number;
     };
@@ -21,7 +21,7 @@ export type MtfStructureResult = {
     timeframe: string;
     bias: HtfBias;
     lastStructure?: {
-      type: "bos" | "choch";
+      type: "bos" | "choch" | "mss";
       direction: "bull" | "bear";
       level: number;
     };

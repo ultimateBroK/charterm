@@ -195,23 +195,46 @@ export function AnalyzePage() {
   useEffect(() => {
     setLiveTick(null);
     let es: EventSource | null = null;
-    try {
-      es = new EventSource(`/api/desk/live-ticks?symbol=${encodeURIComponent(symbol)}`);
-      es.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          if (data && typeof data.price === "number" && Number.isFinite(data.price)) {
-            setLiveTick({ price: data.price, timestamp: data.timestamp });
+    let reconnectTimeout: NodeJS.Timeout | null = null;
+    let isCancelled = false;
+
+    const connectSse = () => {
+      if (isCancelled) return;
+      try {
+        es = new EventSource(`/api/desk/live-ticks?symbol=${encodeURIComponent(symbol)}`);
+        es.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data && typeof data.price === "number" && Number.isFinite(data.price)) {
+              setLiveTick({ price: data.price, timestamp: data.timestamp });
+            }
+          } catch {
+            /* ignore */
           }
-        } catch {
-          /* ignore */
-        }
-      };
-    } catch {
-      /* ignore */
-    }
+        };
+
+        es.onerror = () => {
+          if (es) {
+            es.close();
+            es = null;
+          }
+          if (!isCancelled && !reconnectTimeout) {
+            reconnectTimeout = setTimeout(() => {
+              reconnectTimeout = null;
+              connectSse();
+            }, 5000);
+          }
+        };
+      } catch {
+        /* ignore */
+      }
+    };
+
+    connectSse();
 
     return () => {
+      isCancelled = true;
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
       if (es) es.close();
     };
   }, [symbol]);

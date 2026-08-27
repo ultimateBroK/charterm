@@ -61,8 +61,8 @@ export type DeskSmcResponse = {
     endIndex?: number;
   }>;
   drawOnLiquidity?: {
-    bsl?: { side: "buy_side"; level: number; description: string; distancePct?: number };
-    ssl?: { side: "sell_side"; level: number; description: string; distancePct?: number };
+    bsl?: { side?: "buy_side" | "sell_side"; level: number; description: string; distancePct?: number };
+    ssl?: { side?: "buy_side" | "sell_side"; level: number; description: string; distancePct?: number };
   };
   premiumDiscount: {
     zone: "premium" | "discount" | "equilibrium";

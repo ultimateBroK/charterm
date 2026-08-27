@@ -212,10 +212,11 @@ export async function pollMt5Once(
 }
 
 /**
+/**
  * Schedules the next adaptive background tick based on auto-refresh configuration.
  * - Auto-refresh == 0 (OFF): No background timer. Only polls on manual trigger / AI chat / Webhook.
  * - Active Positions > 0: High-frequency polling (using configured autoRefreshSec, e.g. 0.5s, 1s, 2s) to capture live tick changes.
- * - No Positions (Idle): Relaxed heartbeat (5s or configured autoRefreshSec).
+ * - No Positions (Idle): Smooth interval (3s or configured autoRefreshSec).
  */
 export function scheduleNextAdaptiveTick() {
   if (workerState.intervalId) {
@@ -234,8 +235,8 @@ export function scheduleNextAdaptiveTick() {
 
   const baseMs = Math.max(200, workerState.autoRefreshSec * 1000);
 
-  // Active trades -> exact configured interval (e.g. 500ms, 1s, 2s); Idle -> min 5s or baseMs; Offline -> 10s backoff
-  const nextDelayMs = isOffline ? 10000 : activePositionsCount > 0 ? baseMs : Math.max(baseMs, 5000);
+  // Active trades -> exact configured interval (e.g. 500ms, 1s, 2s); Idle -> min 3s or baseMs; Offline -> 10s backoff
+  const nextDelayMs = isOffline ? 10000 : activePositionsCount > 0 ? baseMs : Math.max(baseMs, 3000);
 
   workerState.intervalId = setTimeout(async () => {
     await pollMt5Once();
@@ -248,23 +249,29 @@ export function scheduleNextAdaptiveTick() {
  * Guarantees exactly ONE thread evaluates MT5 events & Telegram alerts 24/7.
  */
 export function ensureMt5BackgroundWorkerStarted(
-  endpoint = DEFAULT_MT5_MCP_CONFIG.endpoint,
-  apiKey = "",
-  telegramConfigStr = "",
+  endpoint?: string,
+  apiKey?: string,
+  telegramConfigStr?: string,
   autoRefreshSec?: number
 ): Promise<void> {
-  const configChanged =
-    (endpoint && endpoint !== workerState.endpoint) ||
-    (apiKey && apiKey !== workerState.apiKey) ||
-    (telegramConfigStr && telegramConfigStr !== workerState.telegramConfigStr) ||
-    (typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec) && autoRefreshSec !== workerState.autoRefreshSec);
+  const cleanEndpoint = endpoint?.trim();
+  const cleanApiKey = apiKey?.trim();
+  const cleanTelegramConfigStr = telegramConfigStr?.trim();
 
-  if (endpoint) workerState.endpoint = endpoint;
-  if (apiKey) workerState.apiKey = apiKey;
-  if (telegramConfigStr) workerState.telegramConfigStr = telegramConfigStr;
-  if (typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec) && autoRefreshSec !== workerState.autoRefreshSec) {
-    console.log(`[MT5 Worker] Updated autoRefreshSec: ${workerState.autoRefreshSec}s -> ${autoRefreshSec}s`);
-    workerState.autoRefreshSec = autoRefreshSec;
+  // Only consider config changed if non-empty and actually different from active state
+  const endpointChanged = Boolean(cleanEndpoint && cleanEndpoint !== workerState.endpoint);
+  const apiKeyChanged = Boolean(cleanApiKey && cleanApiKey !== workerState.apiKey);
+  const telegramChanged = Boolean(cleanTelegramConfigStr && cleanTelegramConfigStr !== workerState.telegramConfigStr);
+  const refreshChanged = typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec) && autoRefreshSec !== workerState.autoRefreshSec;
+
+  if (cleanEndpoint) workerState.endpoint = cleanEndpoint;
+  if (cleanApiKey) workerState.apiKey = cleanApiKey;
+  if (cleanTelegramConfigStr) workerState.telegramConfigStr = cleanTelegramConfigStr;
+  if (typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec)) {
+    if (autoRefreshSec !== workerState.autoRefreshSec) {
+      console.log(`[MT5 Worker] Updated autoRefreshSec: ${workerState.autoRefreshSec}s -> ${autoRefreshSec}s`);
+      workerState.autoRefreshSec = autoRefreshSec;
+    }
   }
 
   if (!workerState.started) {
@@ -275,10 +282,14 @@ export function ensureMt5BackgroundWorkerStarted(
     });
   }
 
-  if (configChanged) {
+  if (endpointChanged || apiKeyChanged) {
     return pollMt5Once(undefined, undefined, undefined, true).then(() => {
       scheduleNextAdaptiveTick();
     });
+  }
+
+  if (refreshChanged || telegramChanged) {
+    scheduleNextAdaptiveTick();
   }
 
   return Promise.resolve();

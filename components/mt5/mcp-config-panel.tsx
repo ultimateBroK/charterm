@@ -10,6 +10,7 @@ import {
   KeyIcon,
   GlobeIcon,
   ZapIcon,
+  TimerIcon,
 } from "lucide-react";
 import { useI18n, fill } from "@/lib/i18n";
 import type { Mt5McpConfig } from "@/lib/mt5/mcp-client";
@@ -18,6 +19,7 @@ import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "chat-lab:mt5-mcp-config";
+const REFRESH_STORAGE_KEY = "chat-lab:mt5-auto-refresh";
 
 type McpConfigPanelProps = {
   onConnected?: () => void;
@@ -29,6 +31,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
   const m = t.mt5Monitor;
 
   const [config, setConfig] = useState<Mt5McpConfig>(DEFAULT_MT5_MCP_CONFIG);
+  const [autoRefreshSec, setAutoRefreshSec] = useState<number>(1);
   const [testing, setTesting] = useState(false);
   const [status, setStatus] = useState<{
     type: "success" | "error";
@@ -44,8 +47,22 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
       if (saved) {
         setConfig({ ...DEFAULT_MT5_MCP_CONFIG, ...JSON.parse(saved) });
       }
+      const savedRefresh = localStorage.getItem(REFRESH_STORAGE_KEY);
+      if (savedRefresh !== null) {
+        const parsed = parseFloat(savedRefresh);
+        if (!isNaN(parsed) && parsed >= 0) {
+          setAutoRefreshSec(parsed);
+        }
+      }
     } catch (e) {}
   }, []);
+
+  const updateRefreshSec = (sec: number) => {
+    setAutoRefreshSec(sec);
+    try {
+      localStorage.setItem(REFRESH_STORAGE_KEY, String(sec));
+    } catch (e) {}
+  };
 
   // Persist MCP config to .data (boot seed) so the 24/7 monitor keeps it across restarts.
   useSyncMt5ConfigToData(config);
@@ -276,6 +293,36 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
           <p className="text-[10px] text-muted-foreground mt-1">
             {m.mcpApiKeyHint}
           </p>
+        </div>
+      </div>
+
+      {/* Auto-Refresh Rate Selector */}
+      <div className="mt-4 p-3.5 rounded-xl border border-border/50 bg-muted/20">
+        <div className="flex items-center justify-between mb-2">
+          <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+            <TimerIcon className="size-3.5 text-primary" />
+            <span>{m.autoRefresh || (locale === "vi" ? "Tự động làm mới dữ liệu MT5:" : "MT5 Auto-Refresh Interval:")}</span>
+          </label>
+          <span className="font-mono text-purple-600 dark:text-purple-400 font-bold text-xs">
+            {autoRefreshSec === 0 ? (locale === "vi" ? "Tắt (Thủ công)" : "Off (Manual)") : `${autoRefreshSec}s`}
+          </span>
+        </div>
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+          {[0.5, 1, 2, 3, 5, 10, 0].map((sec) => (
+            <button
+              key={sec}
+              type="button"
+              onClick={() => updateRefreshSec(sec)}
+              className={cn(
+                "py-1.5 px-2 rounded-lg text-xs font-mono transition-all cursor-pointer border text-center",
+                autoRefreshSec === sec
+                  ? "bg-purple-600 border-purple-500 text-white font-bold shadow-xs"
+                  : "bg-muted/40 border-border/40 text-muted-foreground hover:text-foreground hover:bg-muted"
+              )}
+            >
+              {sec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${sec}s`}
+            </button>
+          ))}
         </div>
       </div>
 

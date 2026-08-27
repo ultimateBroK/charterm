@@ -11,6 +11,11 @@ import {
   CpuIcon,
   HistoryIcon,
   BarChart3Icon,
+  WifiIcon,
+  WifiOffIcon,
+  TimerIcon,
+  ChevronDownIcon,
+  CheckIcon,
 } from "lucide-react";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
@@ -23,7 +28,19 @@ import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+
+const MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
+const REFRESH_STORAGE_KEY = "chat-lab:mt5-auto-refresh";
+const TG_STORAGE_KEY = "chat-lab:telegram-config";
 
 export function Mt5Dashboard() {
   const { t, locale } = useI18n();
@@ -35,29 +52,118 @@ export function Mt5Dashboard() {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"overview" | "positions" | "history" | "integrations" | "guide">("overview");
   const [source, setSource] = useState<string>("demo");
+  const [autoRefreshSec, setAutoRefreshSec] = useState<number>(1);
+  const [consecutiveErrors, setConsecutiveErrors] = useState<number>(0);
 
-  const loadMt5Data = useCallback(async () => {
-    setLoading(true);
+  // Load saved refresh rate on mount
+  useEffect(() => {
     try {
-      const res = await fetch("/api/mt5/account");
+      const savedRefresh = localStorage.getItem(REFRESH_STORAGE_KEY);
+      if (savedRefresh !== null) {
+        const parsed = parseFloat(savedRefresh);
+        if (!isNaN(parsed) && parsed >= 0) {
+          setAutoRefreshSec(parsed);
+        }
+      }
+    } catch (e) {}
+  }, []);
+
+  const handleUpdateRefreshSec = (sec: number) => {
+    setAutoRefreshSec(sec);
+    try {
+      localStorage.setItem(REFRESH_STORAGE_KEY, String(sec));
+    } catch (e) {}
+    if (sec > 0) {
+      loadMt5Data(true);
+    }
+  };
+
+  const loadMt5Data = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    try {
+      let endpoint = "http://127.0.0.1:22346/mcp";
+      let apiKey = "";
+      try {
+        const savedMcp = localStorage.getItem(MCP_STORAGE_KEY);
+        if (savedMcp) {
+          const parsed = JSON.parse(savedMcp);
+          if (parsed.endpoint) endpoint = parsed.endpoint;
+          if (parsed.apiKey) apiKey = parsed.apiKey;
+        }
+      } catch (e) {}
+
+      let tgStr = "";
+      try {
+        const savedTg = localStorage.getItem(TG_STORAGE_KEY);
+        if (savedTg) tgStr = savedTg;
+      } catch (e) {}
+
+      let currentRefresh = 1;
+      try {
+        const savedRefresh = localStorage.getItem(REFRESH_STORAGE_KEY);
+        if (savedRefresh !== null) {
+          const parsed = parseFloat(savedRefresh);
+          if (!isNaN(parsed)) {
+            currentRefresh = parsed;
+            setAutoRefreshSec(parsed);
+          }
+        }
+      } catch (e) {}
+
+      const url = new URL("/api/mt5/account", window.location.href);
+      url.searchParams.set("mcpEndpoint", endpoint);
+      url.searchParams.set("autoRefreshSec", String(currentRefresh));
+
+      const headers: Record<string, string> = {};
+      if (apiKey) headers["x-mcp-api-key"] = apiKey;
+      if (tgStr) headers["x-telegram-config"] = tgStr;
+
+      const res = await fetch(url.toString(), { headers });
       const data = await res.json();
-      setAccount(data.account || MOCK_DEMO_ACCOUNT);
-      setPositions(data.positions || MOCK_DEMO_POSITIONS);
-      setHistory(data.history || MOCK_DEMO_HISTORY);
-      setSource(data.source || "demo");
+
+      if (data.success && data.account) {
+        setAccount(data.account);
+        setPositions(data.positions || []);
+        setHistory(data.history || []);
+        setSource(data.connected === false ? "disconnected" : (data.source || "cached"));
+        setConsecutiveErrors(0);
+      } else if (data.connected === false) {
+        setConsecutiveErrors((prev) => {
+          const next = prev + 1;
+          if (next >= 2) setSource("disconnected");
+          return next;
+        });
+      }
     } catch {
-      setAccount(MOCK_DEMO_ACCOUNT);
-      setPositions(MOCK_DEMO_POSITIONS);
-      setHistory(MOCK_DEMO_HISTORY);
-      setSource("demo");
+      setConsecutiveErrors((prev) => {
+        const next = prev + 1;
+        if (next >= 2) setSource("disconnected");
+        return next;
+      });
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
+  // Initial load
   useEffect(() => {
-    loadMt5Data();
+    loadMt5Data(false);
   }, [loadMt5Data]);
+
+  // Continuous auto-streaming interval according to user-selected refresh rate
+  useEffect(() => {
+    // If autoRefreshSec is 0 (OFF), don't set an automatic streaming timer
+    if (autoRefreshSec === 0) return;
+
+    const intervalMs = Math.max(500, autoRefreshSec * 1000);
+    const timer = setInterval(() => {
+      loadMt5Data(true);
+    }, intervalMs);
+
+    return () => clearInterval(timer);
+  }, [autoRefreshSec, loadMt5Data]);
+
+  const isLiveConnected = source === "mt5-mcp" || source === "live";
 
   return (
     <div className="space-y-4">
@@ -109,10 +215,69 @@ export function Mt5Dashboard() {
         </div>
 
         <div className="flex items-center gap-2 pr-1">
+          {/* Live Streaming Indicator Pill Badge */}
+          {isLiveConnected ? (
+            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+              <span className="size-2 rounded-full bg-emerald-400 animate-pulse shadow-sm" />
+              <span>LIVE {autoRefreshSec > 0 ? `· ${autoRefreshSec}s` : ""}</span>
+            </div>
+          ) : source === "disconnected" ? (
+            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-rose-500/10 text-rose-400 border border-rose-500/25">
+              <WifiOffIcon className="size-3 text-rose-400" />
+              <span>OFFLINE</span>
+            </div>
+          ) : (
+            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-muted/60 text-muted-foreground border border-border/40">
+              <RadioIcon className="size-3" />
+              <span>DEMO</span>
+            </div>
+          )}
+
+          {/* Refresh Interval Selector Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5 text-xs sm:text-[12px] font-mono gap-1.5 border-border/40 bg-background/60 hover:bg-accent/50 rounded-lg cursor-pointer shadow-2xs"
+                title={locale === "vi" ? "Chọn chu kỳ làm mới dữ liệu MT5" : "Select MT5 data refresh interval"}
+              >
+                <TimerIcon className="size-3.5 text-primary" />
+                <span className="font-semibold">
+                  {autoRefreshSec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${autoRefreshSec}s`}
+                </span>
+                <ChevronDownIcon className="size-3 text-muted-foreground opacity-60" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44 font-mono text-xs">
+              <DropdownMenuLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
+                {m.autoRefresh || (locale === "vi" ? "Tự động làm mới" : "Auto Refresh")}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {[0.5, 1, 2, 3, 5, 10, 0].map((sec) => (
+                <DropdownMenuItem
+                  key={sec}
+                  onClick={() => handleUpdateRefreshSec(sec)}
+                  className={cn(
+                    "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
+                    autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
+                  )}
+                >
+                  <span>
+                    {sec === 0
+                      ? (locale === "vi" ? "Tắt (Thủ công)" : "Off (Manual)")
+                      : `${sec}s (${sec} ${locale === "vi" ? "giây" : "sec"})`}
+                  </span>
+                  {autoRefreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           <Button
             variant="ghost"
             size="sm"
-            onClick={loadMt5Data}
+            onClick={() => loadMt5Data(false)}
             disabled={loading}
             className="h-8 text-xs sm:text-[13px] px-2.5 gap-1.5 text-muted-foreground hover:text-foreground hover:bg-accent/50 rounded-lg cursor-pointer"
           >

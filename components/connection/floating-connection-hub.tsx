@@ -197,6 +197,9 @@ export function FloatingConnectionHub() {
     } catch (e) {}
   };
 
+  // Error debounce counter
+  const [consecutiveErrors, setConsecutiveErrors] = useState(0);
+
   // Fetch Live MT5 Status
   const fetchMt5Status = useCallback(
     async (silent = false) => {
@@ -242,11 +245,20 @@ export function FloatingConnectionHub() {
           setAccount(data.account);
           setPositions(data.positions || []);
           setSource(data.connected === false ? "disconnected" : (data.source || "cached"));
+          setConsecutiveErrors(0);
         } else if (data.connected === false) {
-          setSource("disconnected");
+          setConsecutiveErrors((prev) => {
+            const next = prev + 1;
+            if (next >= 2) setSource("disconnected");
+            return next;
+          });
         }
       } catch (err) {
-        setSource("disconnected");
+        setConsecutiveErrors((prev) => {
+          const next = prev + 1;
+          if (next >= 2) setSource("disconnected");
+          return next;
+        });
       } finally {
         if (!silent) setIsSyncing(false);
       }
@@ -254,17 +266,18 @@ export function FloatingConnectionHub() {
     [mcpConfig.endpoint, mcpConfig.apiKey, autoRefreshSec]
   );
 
-  // Auto-sync when drawer is open
+  // Auto-sync when drawer is open with configured refresh interval
   useEffect(() => {
     fetchMt5Status(true);
     if (!isOpen) return;
 
+    const intervalMs = Math.max(500, autoRefreshSec > 0 ? autoRefreshSec * 1000 : 2500);
     const timer = setInterval(() => {
       fetchMt5Status(true);
-    }, 2500);
+    }, intervalMs);
 
     return () => clearInterval(timer);
-  }, [isOpen, fetchMt5Status]);
+  }, [isOpen, autoRefreshSec, fetchMt5Status]);
 
   // Persist the in-app MCP + Telegram config to .data (boot seed) so the 24/7
   // MT5/Telegram monitor keeps the user's latest settings across server restarts.

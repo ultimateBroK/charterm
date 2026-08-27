@@ -11,7 +11,7 @@ export type ShortTermTrendResult = {
   smc: {
     bias: "bullish" | "bearish" | "neutral";
     lastStructure?: {
-      type: "bos" | "choch";
+      type: "bos" | "choch" | "mss";
       direction: "bull" | "bear";
       level: number;
     };
