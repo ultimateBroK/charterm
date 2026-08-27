@@ -48,7 +48,7 @@ const LOADING_ANIMATION_DURATION = 2000; // in milliseconds
 const STACK_ID = "evil-stacked";
 const BAR_GROW_DURATION = 0.5; // per-bar grow-in length, in seconds
 const BAR_STAGGER = 0.05; // delay between consecutive bars, in seconds
-const REVEAL_EASE: [number, number, number, number] = [0, 0.7, 0.5, 1]; // grow-in easing
+const REVEAL_EASE: [number, number, number, number] = [0, 0.7, 0.5, 1]; // intro easing
 
 type BarVariant = "default" | "hatched" | "duotone" | "duotone-reverse" | "gradient" | "stripped";
 type StackType = "default" | "stacked" | "percent";

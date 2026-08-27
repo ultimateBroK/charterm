@@ -43,6 +43,7 @@ export type ChartConfig = Record<
   {
     label?: React.ReactNode;
     icon?: React.ComponentType;
+    color?: string;
     colors?: AtLeastOneThemeColor;
   }
 >;
@@ -90,7 +91,7 @@ interface ChartContainerProps
 function ChartContainer({
   id,
   config,
-  initialDimension = { width: 320, height: 200 },
+  initialDimension,
   className,
   children,
   footer,
@@ -108,7 +109,7 @@ function ChartContainer({
         data-slot="chart"
         data-chart={chartId}
         className={cn(
-          "min-h-0 w-full flex-1",
+          "min-h-0 w-full flex-1 transition-all duration-300 animate-in fade-in-50 duration-500",
           "[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border relative flex flex-col justify-center text-xs [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
           !footer && "aspect-video",
           className,
@@ -118,6 +119,8 @@ function ChartContainer({
         <ChartStyle id={chartId} config={config} />
         <RechartsPrimitive.ResponsiveContainer
           className="min-h-0 w-full flex-1"
+          minWidth={0}
+          minHeight={0}
           initialDimension={initialDimension}
         >
           {children}
@@ -170,7 +173,7 @@ function distributeColors(colorsArray: string[], maxCount: number): string[] {
 }
 
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
-  const colorConfig = Object.entries(config).filter(([, config]) => config.colors);
+  const colorConfig = Object.entries(config).filter(([, cfg]) => cfg.colors || cfg.color);
 
   if (!colorConfig.length) {
     return null;
@@ -179,7 +182,9 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const generateCssVars = (theme: keyof typeof THEMES) =>
     colorConfig
       .flatMap(([key, itemConfig]) => {
-        const colorsArray = itemConfig.colors?.[theme];
+        const colorsArray =
+          itemConfig.colors?.[theme] ||
+          (itemConfig.color ? [itemConfig.color] : undefined);
         if (!colorsArray || !Array.isArray(colorsArray) || colorsArray.length === 0) {
           return [];
         }

@@ -246,7 +246,10 @@ function Pie({
         startAngle={startAngle}
         endAngle={endAngle}
         strokeWidth={0}
-        isAnimationActive
+        isAnimationActive={true}
+        animationDuration={1200}
+        animationEasing="ease-out"
+        animationBegin={100}
         style={isClickable ? { cursor: "pointer" } : undefined}
         onClick={(_, index) => {
           if (!isClickable) return;

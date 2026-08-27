@@ -229,6 +229,10 @@ function Radar({
         fillOpacity={isFilled ? fillOpacity * opacity.fill : 0}
         dot={dot}
         activeDot={activeDot}
+        isAnimationActive={true}
+        animationDuration={1200}
+        animationEasing="ease-out"
+        animationBegin={100}
         filter={isGlowing ? `url(#${id}-radar-glow-${dataKey})` : undefined}
         className="transition-opacity duration-200"
         style={isClickable ? { cursor: "pointer" } : undefined}
