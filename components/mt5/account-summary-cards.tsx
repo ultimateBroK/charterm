@@ -43,6 +43,8 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
   const freeMarginPercent =
     equity > 0
       ? Math.max(0, Math.min(100, (freeMargin / equity) * 100))
+      : margin === 0
+      ? 100
       : 0;
 
   return (
@@ -171,8 +173,8 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
         <div className="mt-2.5 flex flex-col justify-center border-t border-border/25 pt-2">
           <div className="w-full bg-secondary/50 rounded-full h-1.5 overflow-hidden">
             <div
-              className="h-full bg-cyan-400 rounded-full transition-all duration-300"
-              style={{ width: `${Math.min(100, Math.max(2, 100 - freeMarginPercent))}%` }}
+              className="h-full bg-cyan-400 rounded-full transition-all duration-300 shadow-[0_0_6px_rgba(6,182,212,0.5)]"
+              style={{ width: `${Math.min(100, Math.max(2, freeMarginPercent))}%` }}
             />
           </div>
         </div>
