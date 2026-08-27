@@ -258,8 +258,8 @@ export async function POST(req: NextRequest) {
         ? "vị thế DEMO"
         : "DEMO positions"
       : config.language === "vi"
-      ? "vị thế thật (MT5 MCP)"
-      : "real positions (MT5 MCP)";
+        ? "vị thế thật (MT5 MCP)"
+        : "real positions (MT5 MCP)";
 
     return NextResponse.json({
       ok: true,

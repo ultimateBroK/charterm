@@ -74,6 +74,8 @@ export function IndicatorToggles({
   className?: string;
   compact?: boolean;
 }) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [openMore, setOpenMore] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const preset = detectPreset(value);
@@ -191,15 +193,15 @@ export function IndicatorToggles({
 
       {/* Unified Overlay Popover Panel */}
       {compact && openMore ? (
-        <div className="glass-card absolute top-full right-0 z-50 mt-1.5 flex min-w-[280px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-2xl border border-border/60 bg-popover/95 p-3 text-popover-foreground shadow-2xl backdrop-blur-md animate-in fade-in-50 zoom-in-95 font-sans">
+        <div className="glass-dropdown absolute top-full right-0 z-50 mt-1.5 flex min-w-[280px] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-2xl p-3 text-popover-foreground shadow-2xl animate-in fade-in-50 zoom-in-95 font-sans">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border/40 pb-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
               <LayersIcon className="size-3.5 text-primary" />
-              <span>{labels?.more ?? "Chỉ Báo Biểu Đồ (Overlays)"}</span>
+              <span>{labels?.more ?? (isVi ? "Chỉ Báo Biểu Đồ (Overlays)" : "Chart Overlays")}</span>
             </div>
             <span className="text-[10px] font-mono text-muted-foreground/80">
-              {activeCount}/7 Bật
+              {activeCount}/7 {isVi ? "Bật" : "On"}
             </span>
           </div>
 
@@ -217,7 +219,7 @@ export function IndicatorToggles({
                     onClick={() => setGroupState(group.id, !allGroupOn)}
                     className="text-[9.5px] font-mono text-primary/80 hover:text-primary transition-colors underline"
                   >
-                    {allGroupOn ? "Tắt nhóm" : "Bật nhóm"}
+                    {allGroupOn ? (isVi ? "Tắt nhóm" : "Disable all") : (isVi ? "Bật nhóm" : "Enable all")}
                   </button>
                 </div>
 
@@ -257,14 +259,14 @@ export function IndicatorToggles({
 
           {/* Quick Footer Presets */}
           <div className="flex items-center justify-between pt-1.5 border-t border-border/30 text-[10px] text-muted-foreground font-mono">
-            <span>Trạng thái: <strong className="text-foreground font-semibold uppercase">{preset}</strong></span>
+            <span>{isVi ? "Trạng thái:" : "Status:"} <strong className="text-foreground font-semibold uppercase">{preset}</strong></span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => applyPreset("full")}
                 className="hover:text-primary transition-colors"
               >
-                Bật hết
+                {isVi ? "Bật hết" : "All on"}
               </button>
               <span>·</span>
               <button
@@ -272,7 +274,7 @@ export function IndicatorToggles({
                 onClick={() => applyPreset("clean")}
                 className="hover:text-primary transition-colors"
               >
-                Tắt hết
+                {isVi ? "Tắt hết" : "All off"}
               </button>
             </div>
           </div>

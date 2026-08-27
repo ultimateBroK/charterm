@@ -45,7 +45,7 @@ const SessionKpiTile = memo(function SessionKpiTile({
     if (!session) return null;
     const nowMs = Date.parse(session.nowUtc) || Date.now();
     const isClosed = session.isClosed || isMarketClosed(new Date(nowMs));
-    const closedReason = session.closedReason || marketClosedReason(new Date(nowMs)) || "Weekend Close";
+    const closedReason = marketClosedReason(new Date(nowMs), locale) || (isVi ? "Nghỉ cuối tuần" : "Weekend Close");
 
     if (isClosed) {
       return {
@@ -82,7 +82,7 @@ const SessionKpiTile = memo(function SessionKpiTile({
       activeKz,
       sb,
     };
-  }, [session]);
+  }, [session, locale, isVi]);
 
   return (
     <Link
@@ -115,7 +115,7 @@ const SessionKpiTile = memo(function SessionKpiTile({
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold tracking-tight group-hover:text-primary">
             {sessionInfo?.isClosed
-              ? (isVi ? "Nghỉ cuối tuần (Closed)" : "Weekend Close (Closed)")
+              ? sessionInfo.closedReason
               : sessionInfo?.primary
                 ? sessionInfo.primary.label
                 : t.common.none}

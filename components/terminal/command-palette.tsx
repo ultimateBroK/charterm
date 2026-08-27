@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { FOREX_PAIRS } from "@/lib/forex/instruments";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface CommandItem {
@@ -41,6 +42,8 @@ export function CommandPalette({
   onSelectTimeframe,
   onTriggerAi,
 }: CommandPaletteProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -76,8 +79,8 @@ export function CommandPalette({
     {
       id: "tf-m1",
       category: "timeframe",
-      title: "Khung 1 Phút (/1m)",
-      subtitle: "Scalping siêu ngắn",
+      title: isVi ? "Khung 1 Phút (/1m)" : "1-Minute Timeframe (/1m)",
+      subtitle: isVi ? "Scalping siêu ngắn" : "Ultra-short scalping",
       icon: ClockIcon,
       action: () => {
         onSelectTimeframe?.("m1");
@@ -88,8 +91,8 @@ export function CommandPalette({
     {
       id: "tf-m5",
       category: "timeframe",
-      title: "Khung 5 Phút (/5m)",
-      subtitle: "Khung thực thi chuẩn SMC & Silver Bullet",
+      title: isVi ? "Khung 5 Phút (/5m)" : "5-Minute Timeframe (/5m)",
+      subtitle: isVi ? "Khung thực thi chuẩn SMC & Silver Bullet" : "Execution frame for SMC & Silver Bullet",
       icon: ClockIcon,
       action: () => {
         onSelectTimeframe?.("m5");
@@ -100,8 +103,8 @@ export function CommandPalette({
     {
       id: "tf-m15",
       category: "timeframe",
-      title: "Khung 15 Phút (/15m)",
-      subtitle: "Khung vào lệnh và kiểm tra CHOCH",
+      title: isVi ? "Khung 15 Phút (/15m)" : "15-Minute Timeframe (/15m)",
+      subtitle: isVi ? "Khung vào lệnh và kiểm tra CHOCH" : "Entry & CHOCH confirmation frame",
       icon: ClockIcon,
       action: () => {
         onSelectTimeframe?.("m15");
@@ -112,8 +115,8 @@ export function CommandPalette({
     {
       id: "tf-h1",
       category: "timeframe",
-      title: "Khung 1 Giờ (/1h)",
-      subtitle: "Khung định hướng cấu trúc chính (HTF)",
+      title: isVi ? "Khung 1 Giờ (/1h)" : "1-Hour Timeframe (/1h)",
+      subtitle: isVi ? "Khung định hướng cấu trúc chính (HTF)" : "Main structural trend & HTF context",
       icon: ClockIcon,
       action: () => {
         onSelectTimeframe?.("h1");
@@ -124,8 +127,8 @@ export function CommandPalette({
     {
       id: "tf-h4",
       category: "timeframe",
-      title: "Khung 4 Giờ (/4h)",
-      subtitle: "Cấu trúc Swing & Vùng tranh chấp lớn",
+      title: isVi ? "Khung 4 Giờ (/4h)" : "4-Hour Timeframe (/4h)",
+      subtitle: isVi ? "Cấu trúc Swing & Vùng tranh chấp lớn" : "Swing structure & major liquidity zones",
       icon: ClockIcon,
       action: () => {
         onSelectTimeframe?.("h4");
@@ -136,8 +139,8 @@ export function CommandPalette({
     {
       id: "tf-d1",
       category: "timeframe",
-      title: "Khung Daily (/1d)",
-      subtitle: "Xu hướng ngày và Daily Bias",
+      title: isVi ? "Khung Daily (/1d)" : "Daily Timeframe (/1d)",
+      subtitle: isVi ? "Xu hướng ngày và Daily Bias" : "Daily trend & Daily Bias",
       icon: ClockIcon,
       action: () => {
         onSelectTimeframe?.("d1");
@@ -150,11 +153,11 @@ export function CommandPalette({
     {
       id: "ai-smc",
       category: "tool",
-      title: "AI SMC Analysis",
-      subtitle: "Quét FVG, Order Block, CHOCH và Premium/Discount",
+      title: isVi ? "AI Phân Tích SMC" : "AI SMC Analysis",
+      subtitle: isVi ? "Quét FVG, Order Block, CHOCH và Premium/Discount" : "Scan FVG, Order Block, CHOCH & Premium/Discount",
       icon: SparklesIcon,
       action: () => {
-        onTriggerAi?.("Phân tích cấu trúc SMC toàn diện: FVG, Order Block, CHOCH và vùng thanh khoản.");
+        onTriggerAi?.(isVi ? "Phân tích cấu trúc SMC toàn diện: FVG, Order Block, CHOCH và vùng thanh khoản." : "Comprehensive SMC analysis: FVG, Order Block, CHOCH & Liquidity pools.");
         onClose();
       },
       keywords: ["ai", "smc", "fvg", "ob", "liquidity"],
@@ -162,11 +165,11 @@ export function CommandPalette({
     {
       id: "ai-calendar",
       category: "tool",
-      title: "AI Economic Calendar",
-      subtitle: "Tra cứu sự kiện tin tức tác động cao trong 24h tới",
+      title: isVi ? "AI Lịch Kinh Tế" : "AI Economic Calendar",
+      subtitle: isVi ? "Tra cứu sự kiện tin tức tác động cao trong 24h tới" : "Upcoming high-impact economic news in next 24h",
       icon: CalendarIcon,
       action: () => {
-        onTriggerAi?.("Tổng hợp các sự kiện lịch kinh tế tác động cao (High Impact) sắp diễn ra.");
+        onTriggerAi?.(isVi ? "Tổng hợp các sự kiện lịch kinh tế tác động cao (High Impact) sắp diễn ra." : "Summarize upcoming high-impact economic calendar events.");
         onClose();
       },
       keywords: ["tin", "calendar", "news", "fomc", "cpi", "nfp"],
@@ -174,11 +177,11 @@ export function CommandPalette({
     {
       id: "ai-risk",
       category: "tool",
-      title: "AI Risk & Position Sizer",
-      subtitle: "Tính khối lượng lot theo mức rủi ro % tài khoản",
+      title: isVi ? "AI Quản Trị Rủi Ro & Lot" : "AI Risk & Position Sizer",
+      subtitle: isVi ? "Tính khối lượng lot theo mức rủi ro % tài khoản" : "Calculate position lot size based on % risk",
       icon: ShieldAlertIcon,
       action: () => {
-        onTriggerAi?.("Tính toán khối lượng vào lệnh (lot size) theo mức rủi ro 1% tài khoản.");
+        onTriggerAi?.(isVi ? "Tính toán khối lượng vào lệnh (lot size) theo mức rủi ro 1% tài khoản." : "Calculate recommended lot size based on 1% account risk.");
         onClose();
       },
       keywords: ["risk", "lot", "size", "quan tri von", "sl"],
@@ -243,7 +246,7 @@ export function CommandPalette({
               setSelectedIndex(0);
             }}
             onKeyDown={handleKeyDownList}
-            placeholder="Gõ tìm cặp tiền, khung giờ (/15m), hoặc lệnh AI..."
+            placeholder={isVi ? "Gõ tìm cặp tiền, khung giờ (/15m), hoặc lệnh AI..." : "Type symbol, timeframe (/15m), or AI command..."}
             className="w-full bg-transparent text-sm font-mono placeholder:text-muted-foreground/60 outline-none text-foreground"
           />
           <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-background border border-border text-muted-foreground shrink-0">
@@ -255,7 +258,7 @@ export function CommandPalette({
         <div className="max-h-[360px] overflow-y-auto p-1.5 flex flex-col gap-0.5">
           {filteredCommands.length === 0 ? (
             <div className="py-8 text-center text-xs font-mono text-muted-foreground">
-              Không tìm thấy lệnh hoặc cặp tiền phù hợp.
+              {isVi ? "Không tìm thấy lệnh hoặc cặp tiền phù hợp." : "No matching command or symbol found."}
             </div>
           ) : (
             filteredCommands.map((cmd, idx) => {
@@ -303,9 +306,9 @@ export function CommandPalette({
         {/* Footer Hint */}
         <div className="flex items-center justify-between px-4 py-2 border-t border-border/30 bg-muted/10 text-[10.5px] font-mono text-muted-foreground">
           <div className="flex items-center gap-3">
-            <span>↑↓ di chuyển</span>
-            <span>↵ chọn</span>
-            <span>ESC thoát</span>
+            <span>{isVi ? "↑↓ di chuyển" : "↑↓ navigate"}</span>
+            <span>{isVi ? "↵ chọn" : "↵ select"}</span>
+            <span>{isVi ? "ESC thoát" : "ESC close"}</span>
           </div>
           <span>Chart Lab Terminal v2</span>
         </div>

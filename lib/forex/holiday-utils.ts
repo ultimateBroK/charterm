@@ -48,36 +48,36 @@ const FOREX_HOLIDAYS: ReadonlySet<string> = new Set([
   "2027-12-28", // Boxing Day
 ]);
 
-const HOLIDAY_NAMES: Record<string, string> = {
-  "2026-01-01": "Tết Dương Lịch (New Year's Day)",
-  "2026-01-19": "Martin Luther King Jr. Day",
-  "2026-02-16": "Presidents' Day",
-  "2026-04-03": "Thứ Sáu Tốt Lành (Good Friday)",
-  "2026-05-25": "Memorial Day",
-  "2026-06-19": "Juneteenth",
-  "2026-07-03": "Quốc Khánh Mỹ (Independence Day)",
-  "2026-09-07": "Lễ Lao Động (Labor Day)",
-  "2026-11-26": "Lễ Tạ Ơn (Thanksgiving)",
-  "2026-12-25": "Lễ Giáng Sinh (Christmas Day)",
-  "2026-04-06": "Easter Monday",
-  "2026-05-04": "Early May Bank Holiday",
-  "2026-08-31": "Summer Bank Holiday",
-  "2026-12-28": "Boxing Day",
-  "2027-01-01": "Tết Dương Lịch (New Year's Day)",
-  "2027-01-18": "MLK Day",
-  "2027-02-15": "Presidents' Day",
-  "2027-03-26": "Good Friday",
-  "2027-05-31": "Memorial Day",
-  "2027-06-18": "Juneteenth",
-  "2027-07-05": "Independence Day",
-  "2027-09-06": "Labor Day",
-  "2027-11-25": "Thanksgiving",
-  "2027-12-24": "Christmas",
-  "2027-03-29": "Easter Monday",
-  "2027-05-03": "Early May Bank Holiday",
-  "2027-08-30": "Summer Bank Holiday",
-  "2027-12-27": "Christmas",
-  "2027-12-28": "Boxing Day",
+const HOLIDAY_NAMES: Record<string, { vi: string; en: string }> = {
+  "2026-01-01": { vi: "Tết Dương Lịch", en: "New Year's Day" },
+  "2026-01-19": { vi: "Ngày Martin Luther King Jr.", en: "Martin Luther King Jr. Day" },
+  "2026-02-16": { vi: "Ngày Tổng Thống", en: "Presidents' Day" },
+  "2026-04-03": { vi: "Thứ Sáu Tốt Lành", en: "Good Friday" },
+  "2026-05-25": { vi: "Lễ Tưởng Niệm (Memorial Day)", en: "Memorial Day" },
+  "2026-06-19": { vi: "Ngày Juneteenth", en: "Juneteenth" },
+  "2026-07-03": { vi: "Quốc Khánh Mỹ", en: "Independence Day (observed)" },
+  "2026-09-07": { vi: "Lễ Lao Động", en: "Labor Day" },
+  "2026-11-26": { vi: "Lễ Tạ Ơn", en: "Thanksgiving" },
+  "2026-12-25": { vi: "Lễ Giáng Sinh", en: "Christmas Day" },
+  "2026-04-06": { vi: "Thứ Hai Phục Sinh", en: "Easter Monday" },
+  "2026-05-04": { vi: "Nghỉ Lễ Ngân Hàng Đầu Tháng 5", en: "Early May Bank Holiday" },
+  "2026-08-31": { vi: "Nghỉ Lễ Ngân Hàng Mùa Hè", en: "Summer Bank Holiday" },
+  "2026-12-28": { vi: "Ngày Tặng Quà (Boxing Day)", en: "Boxing Day (observed)" },
+  "2027-01-01": { vi: "Tết Dương Lịch", en: "New Year's Day" },
+  "2027-01-18": { vi: "Ngày MLK", en: "MLK Day" },
+  "2027-02-15": { vi: "Ngày Tổng Thống", en: "Presidents' Day" },
+  "2027-03-26": { vi: "Thứ Sáu Tốt Lành", en: "Good Friday" },
+  "2027-05-31": { vi: "Lễ Tưởng Niệm", en: "Memorial Day" },
+  "2027-06-18": { vi: "Ngày Juneteenth", en: "Juneteenth (observed)" },
+  "2027-07-05": { vi: "Quốc Khánh Mỹ", en: "Independence Day (observed)" },
+  "2027-09-06": { vi: "Lễ Lao Động", en: "Labor Day" },
+  "2027-11-25": { vi: "Lễ Tạ Ơn", en: "Thanksgiving" },
+  "2027-12-24": { vi: "Lễ Giáng Sinh", en: "Christmas (observed)" },
+  "2027-03-29": { vi: "Thứ Hai Phục Sinh", en: "Easter Monday" },
+  "2027-05-03": { vi: "Nghỉ Lễ Ngân Hàng Đầu Tháng 5", en: "Early May Bank Holiday" },
+  "2027-08-30": { vi: "Nghỉ Lễ Ngân Hàng Mùa Hè", en: "Summer Bank Holiday" },
+  "2027-12-27": { vi: "Lễ Giáng Sinh", en: "Christmas (observed)" },
+  "2027-12-28": { vi: "Ngày Tặng Quà", en: "Boxing Day" },
 };
 
 const VIETNAMESE_DAYS = [
@@ -152,7 +152,8 @@ export function marketClosedReason(
   const d = dateKey(date);
   const isEn = locale === "en";
   if (isForexHoliday(date)) {
-    const name = HOLIDAY_NAMES[d] ? ` (${HOLIDAY_NAMES[d]})` : "";
+    const h = HOLIDAY_NAMES[d];
+    const name = h ? ` (${isEn ? h.en : h.vi})` : "";
     return isEn ? `Market Holiday ${d}${name}` : `Nghỉ Lễ ${d}${name}`;
   }
   if (isWeekend(date)) {
@@ -163,10 +164,10 @@ export function marketClosedReason(
     const weekdayStr = nyParts.find((p) => p.type === "weekday")?.value;
     if (isEn) {
       return weekdayStr === "Sun"
-        ? "Sunday — market closed for weekend"
+        ? "Sunday — Market closed for weekend"
         : weekdayStr === "Sat"
-          ? "Saturday — market closed for weekend"
-          : "Friday evening — market closed for weekend";
+          ? "Saturday — Market closed for weekend"
+          : "Friday evening — Market closed for weekend";
     }
     return weekdayStr === "Sun"
       ? "Chủ Nhật — Thị trường đóng cửa nghỉ cuối tuần"
@@ -241,7 +242,8 @@ export function getMarketStatusInfo(now: Date = new Date()): MarketStatusInfo {
 
   const key = dateKey(now);
   const holidayClosed = isForexHoliday(now);
-  const holidayName = HOLIDAY_NAMES[key] || null;
+  const holidayInfo = HOLIDAY_NAMES[key] || null;
+  const holidayName = holidayInfo ? `${holidayInfo.vi} (${holidayInfo.en})` : null;
   const marketClosed = weekendClosed || holidayClosed;
 
   // Friday closing soon check: Friday before 17:00 NY

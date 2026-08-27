@@ -13,6 +13,7 @@ import {
   SILVER_BULLET_WINDOWS,
 } from "@/lib/forex/sessions/silver-bullet";
 import {
+  formatDuration,
   formatRemaining,
   windowRemainingMin,
 } from "@/lib/forex/sessions/window-math";
@@ -114,7 +115,7 @@ export function SessionHero({ className }: { className?: string }) {
                   : "bg-muted text-muted-foreground border-border/40",
             )}
           >
-            {closed ? t.sessions.marketClosed : sessions.length ? `${sessions.length} Open` : t.common.quiet}
+            {closed ? t.sessions.marketClosed : sessions.length ? (isVi ? `${sessions.length} Đang mở` : `${sessions.length} Open`) : t.common.quiet}
           </span>
         </div>
         <div className="mt-2.5 flex items-baseline gap-1.5">
@@ -130,7 +131,7 @@ export function SessionHero({ className }: { className?: string }) {
           {closed
             ? (isVi ? "Mở cửa lại Th2 (04:00 UTC+7)" : "Reopens Mon 04:00 UTC+7")
             : remaining != null
-              ? `${isVi ? "Còn lại" : "Closes in"}: ${formatRemaining(remaining)}`
+              ? (isVi ? `Còn lại: ${formatDuration(remaining)}` : `Closes in: ${formatDuration(remaining)}`)
               : (isVi ? "Khung giờ thị trường lắng đọng" : "Market Quiet Window")}
         </div>
       </div>

@@ -17,7 +17,7 @@ import {
 import type { DeskSnapshotRow, DeskSessionResponse } from "@/lib/desk";
 import { DEFAULT_FOCUS_SYMBOL } from "@/lib/desk/defaults";
 import {
-  formatRemaining,
+  formatDuration,
   windowRemainingMin,
 } from "@/lib/forex/sessions/window-math";
 import { fill, useI18n } from "@/lib/i18n";
@@ -49,7 +49,8 @@ export const OverviewHero = memo(function OverviewHero({
   onSelectSymbol?: (symbol: string) => void;
   className?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const symbol = focus?.symbol ?? DEFAULT_FOCUS_SYMBOL;
   const up = focus ? focus.changePct >= 0 : true;
   const dead = !focus || Boolean(focus.error) || focus.bars === 0;
@@ -174,13 +175,13 @@ export const OverviewHero = memo(function OverviewHero({
               {isClosed ? (
                 <span className="text-amber-500 font-medium">
                   {" "}
-                  · Market Closed (Reopens Mon 04:00 UTC+7)
+                  · {isVi ? "Thị trường đóng cửa (Mở lại Th2 04:00 UTC+7)" : "Market Closed (Reopens Mon 04:00 UTC+7)"}
                 </span>
               ) : primarySession ? (
                 <span className="text-foreground/80">
                   {" "}
                   · {t.overview.sessionLabel} {primarySession.label}
-                  {remMin != null ? ` (${formatRemaining(remMin)})` : ""}
+                  {remMin != null ? ` (${formatDuration(remMin)} ${t.overview.remaining})` : ""}
                 </span>
               ) : null}
             </p>

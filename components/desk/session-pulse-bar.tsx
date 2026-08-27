@@ -218,7 +218,7 @@ export const SessionPulseBar = memo(function SessionPulseBar({
                 <div className="flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-red-500" />
                   <p className="text-[10px] font-semibold tracking-wide text-red-500 uppercase">
-                    MARKET CLOSED
+                    {isVi ? "THỊ TRƯỜNG ĐÓNG CỬA" : "MARKET CLOSED"}
                   </p>
                 </div>
                 <p className="mt-0.5 text-base font-bold tracking-tight text-foreground">

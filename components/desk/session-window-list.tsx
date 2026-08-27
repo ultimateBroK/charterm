@@ -5,6 +5,7 @@ import { memo } from "react";
 import type { SessionWindow } from "@/lib/forex/sessions/definitions";
 import { isInWindow, windowMinuteOfDay } from "@/lib/forex/sessions/definitions";
 import {
+  formatDuration,
   formatRangeDual,
   formatRemaining,
   minToHhMm,
@@ -19,6 +20,7 @@ import {
   isInEtWindow,
   nyMinuteOfDay,
 } from "@/lib/forex/sessions/silver-bullet";
+import { useI18n } from "@/lib/i18n";
 import { LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +45,7 @@ function WindowRow({
   remaining?: number | null;
   accent: "emerald" | "amber" | "violet";
 }) {
+  const { t } = useI18n();
   const bar =
     accent === "emerald"
       ? "bg-primary"
@@ -101,7 +104,7 @@ function WindowRow({
         </div>
         {active && remaining != null ? (
           <span className="shrink-0 text-[10px] font-medium text-muted-foreground">
-            {formatRemaining(remaining)}
+            {formatDuration(remaining)} {t.overview.remaining}
           </span>
         ) : null}
       </div>
