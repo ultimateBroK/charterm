@@ -112,104 +112,132 @@ export async function POST(req: NextRequest) {
     let skipped = 0;
     const errors: string[] = [];
 
-    for (let gIdx = 0; gIdx < symbolGroups.length; gIdx++) {
-      const [symbol, symPositions] = symbolGroups[gIdx]!;
-      const validPositions = symPositions.filter((p) => p.openPrice > 0);
+    // Parallelize chart generation for all symbol groups
+    const renderedGroups = await Promise.all(
+      symbolGroups.map(async ([symbol, symPositions], gIdx) => {
+        const validPositions = symPositions.filter((p) => p.openPrice > 0);
+        if (validPositions.length === 0) {
+          return {
+            symbol,
+            symPositions,
+            validPositions,
+            chartPng: null as Buffer | null,
+            caption: "",
+            error: "Không có vị thế nào có giá mở lệnh hợp lệ — bỏ qua",
+          };
+        }
 
-      if (validPositions.length === 0) {
-        skipped += symPositions.length;
-        errors.push(`${symbol}: Không có vị thế nào có giá mở lệnh hợp lệ — bỏ qua`);
+        try {
+          let chartPng: Buffer | null = null;
+          let caption = "";
+
+          if (validPositions.length === 1) {
+            const pos = validPositions[0]!;
+            chartPng = await renderPositionChartPng(
+              pos.symbol,
+              {
+                type: pos.type,
+                openPrice: pos.openPrice,
+                sl: pos.sl,
+                tp: pos.tp,
+                currentPrice: pos.currentPrice,
+                volume: pos.volume,
+                ticket: pos.ticket,
+                openTime: pos.openTime,
+                profit: pos.profit,
+              },
+              { language, mtMarketDataKey: mtKey }
+            );
+
+            caption = formatPositionStatusChartMessage(config, pos, {
+              index: gIdx + 1,
+              total: symbolGroups.length,
+              account,
+              symbolPositions: symPositions,
+              allPositions: positions,
+            });
+          } else {
+            // Multi-order chart for same symbol
+            const subLevels = validPositions.map((p) => ({
+              type: p.type,
+              openPrice: p.openPrice,
+              sl: p.sl,
+              tp: p.tp,
+              currentPrice: p.currentPrice,
+              volume: p.volume,
+              ticket: p.ticket,
+              openTime: p.openTime,
+              profit: p.profit,
+            }));
+
+            const primary = validPositions[0]!;
+            const totalVol = validPositions.reduce((acc, p) => acc + (p.volume || 0), 0);
+            const totalProf = validPositions.reduce((acc, p) => acc + (p.profit || 0), 0);
+
+            chartPng = await renderPositionChartPng(
+              symbol,
+              {
+                type: primary.type,
+                openPrice: primary.openPrice,
+                sl: primary.sl,
+                tp: primary.tp,
+                currentPrice: primary.currentPrice,
+                volume: totalVol,
+                profit: totalProf,
+                positions: subLevels,
+              },
+              { language, mtMarketDataKey: mtKey }
+            );
+
+            caption = formatGroupedPositionStatusChartMessage(config, symbol, validPositions, {
+              groupIndex: gIdx + 1,
+              groupTotal: symbolGroups.length,
+              account,
+              allPositions: positions,
+            });
+          }
+
+          return {
+            symbol,
+            symPositions,
+            validPositions,
+            chartPng,
+            caption,
+            error: chartPng ? null : "không thể lấy dữ liệu biểu đồ nến",
+          };
+        } catch (e: any) {
+          return {
+            symbol,
+            symPositions,
+            validPositions,
+            chartPng: null as Buffer | null,
+            caption: "",
+            error: e?.message || "render error",
+          };
+        }
+      })
+    );
+
+    // Broadcast rendered charts sequentially with small rate-limit delay
+    for (let i = 0; i < renderedGroups.length; i++) {
+      const item = renderedGroups[i]!;
+      if (!item.chartPng) {
+        skipped += item.symPositions.length;
+        if (item.error) {
+          errors.push(`${item.symbol}: ${item.error}`);
+        }
         continue;
       }
 
-      if (gIdx > 0) {
-        await new Promise((r) => setTimeout(r, 1200));
+      if (i > 0) {
+        await new Promise((r) => setTimeout(r, 600));
       }
 
-      try {
-        let chartPng: Buffer | null = null;
-        let caption = "";
-
-        if (validPositions.length === 1) {
-          const pos = validPositions[0]!;
-          chartPng = await renderPositionChartPng(
-            pos.symbol,
-            {
-              type: pos.type,
-              openPrice: pos.openPrice,
-              sl: pos.sl,
-              tp: pos.tp,
-              currentPrice: pos.currentPrice,
-              volume: pos.volume,
-              ticket: pos.ticket,
-              openTime: pos.openTime,
-              profit: pos.profit,
-            },
-            { language, mtMarketDataKey: mtKey }
-          );
-
-          caption = formatPositionStatusChartMessage(config, pos, {
-            index: gIdx + 1,
-            total: symbolGroups.length,
-            account,
-            symbolPositions: symPositions,
-            allPositions: positions,
-          });
-        } else {
-          // Multi-order chart for same symbol
-          const subLevels = validPositions.map((p) => ({
-            type: p.type,
-            openPrice: p.openPrice,
-            sl: p.sl,
-            tp: p.tp,
-            currentPrice: p.currentPrice,
-            volume: p.volume,
-            ticket: p.ticket,
-            openTime: p.openTime,
-            profit: p.profit,
-          }));
-
-          const primary = validPositions[0]!;
-          const totalVol = validPositions.reduce((acc, p) => acc + (p.volume || 0), 0);
-          const totalProf = validPositions.reduce((acc, p) => acc + (p.profit || 0), 0);
-
-          chartPng = await renderPositionChartPng(
-            symbol,
-            {
-              type: primary.type,
-              openPrice: primary.openPrice,
-              sl: primary.sl,
-              tp: primary.tp,
-              currentPrice: primary.currentPrice,
-              volume: totalVol,
-              profit: totalProf,
-              positions: subLevels,
-            },
-            { language, mtMarketDataKey: mtKey }
-          );
-
-          caption = formatGroupedPositionStatusChartMessage(config, symbol, validPositions, {
-            groupIndex: gIdx + 1,
-            groupTotal: symbolGroups.length,
-            account,
-            allPositions: positions,
-          });
-        }
-
-        if (!chartPng) {
-          skipped += symPositions.length;
-          errors.push(`${symbol}: không thể lấy dữ liệu biểu đồ nến`);
-          continue;
-        }
-
-        const res = await sendTelegramPhotoToAll(config.botToken, chatIds, chartPng, caption);
-        if (res.success) {
-          sent += symPositions.length;
-        } else if (res.errors && res.errors.length > 0) {
-          errors.push(`${symbol}: ${res.errors.join("; ")}`);
-        }
-      } catch (e: any) {
-        errors.push(`${symbol}: ${e?.message || "render error"}`);
+      const res = await sendTelegramPhotoToAll(config.botToken, chatIds, item.chartPng, item.caption);
+      if (res.success) {
+        sent += item.symPositions.length;
+      } else if (res.errors && res.errors.length > 0) {
+        errors.push(`${item.symbol}: ${res.errors.join("; ")}`);
       }
     }
 

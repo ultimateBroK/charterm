@@ -98,25 +98,39 @@ export async function sendTelegramPhoto(
     return { success: false, error: "Bot token or Chat ID missing" };
   }
 
-  // Telegram photo caption maximum limit is 1024 characters
-  let safeCaption = caption;
-  if (safeCaption && safeCaption.length > 1024) {
-    safeCaption = safeCaption.slice(0, 1020) + "...";
+  // Telegram photo caption maximum limit is 1024 characters.
+  // If caption <= 1024: send directly on photo.
+  // If caption > 1024: send photo with title header only, and send full details (up to 4096 chars) as a separate message right below.
+  const isTooLong = Boolean(caption && caption.length > 1024);
+  let photoCaption: string | undefined = caption;
+  if (isTooLong && caption) {
+    const firstLineEnd = caption.indexOf("\n");
+    photoCaption = firstLineEnd > 0 ? caption.slice(0, firstLineEnd) : undefined;
   }
 
   try {
     const bot = new Bot(botToken);
     const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
-      caption: safeCaption,
+      caption: photoCaption,
       parse_mode: "HTML",
     });
+
+    // If separated into photo + text message because length > 1024
+    if (isTooLong && caption) {
+      try {
+        await bot.api.sendMessage(chatId, caption, { parse_mode: "HTML" });
+      } catch (msgErr: any) {
+        console.warn("[Telegram] Followup detailed message send failed:", msgErr?.message);
+      }
+    }
+
     return { success: true, messageId: res.message_id };
   } catch (err: any) {
     // Fallback: resend without HTML caption if parsing failed
     try {
       const bot = new Bot(botToken);
-      const plainCaption = safeCaption
-        ? safeCaption
+      const plainCaption = photoCaption
+        ? photoCaption
             .replace(/<[^>]*>/g, "")
             .replace(/&amp;/g, "&")
             .replace(/&lt;/g, "<")
@@ -126,6 +140,21 @@ export async function sendTelegramPhoto(
       const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
         caption: plainCaption ? plainCaption.slice(0, 1024) : undefined,
       });
+
+      if (isTooLong && caption) {
+        try {
+          const plainText = caption
+            .replace(/<[^>]*>/g, "")
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"');
+          await bot.api.sendMessage(chatId, plainText);
+        } catch {
+          // ignore
+        }
+      }
+
       return { success: true, messageId: res.message_id };
     } catch (fallbackErr: any) {
       return {

@@ -101,7 +101,7 @@ describe("buildPositionChartSvg", () => {
     assert.match(svg, /TP 4430.00/);
     assert.match(svg, /SL 4390.00/);
     assert.match(svg, /stroke="#60a5fa"/); // entry blue
-    assert.match(svg, /stroke="#10b981"/); // TP emerald
+    assert.match(svg, /stroke="#00c896"/); // TP emerald
     assert.match(svg, /stroke="#f43f5e"/); // SL rose
     // dashed level lines
     assert.match(svg, /stroke-dasharray="14 10"/);
@@ -121,7 +121,7 @@ describe("buildPositionChartSvg", () => {
 
   it("shifts candles away from the right-edge label zone (chart shift)", () => {
     const candleRects =
-      svg.match(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" fill="#(?:10b981|f43f5e)"/g) ?? [];
+      svg.match(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" fill="#(?:00c896|10b981|f43f5e)"/g) ?? [];
     assert.ok(candleRects.length > 5, "candle rects found");
     let maxRight = 0;
     for (const r of candleRects) {
@@ -175,18 +175,18 @@ describe("buildPositionChartSvg", () => {
     assert.match(overlapping, /ENTRY 4406.3/);
     assert.match(overlapping, /NOW 4404.9/);
 
-    // Extract Y positions of label backing rects to verify vertical separation >= 36px
-    const rectYs = [...overlapping.matchAll(/<rect [^>]*y="([\d.]+)" [^>]*height="38"/g)].map((m) =>
+    // Extract Y positions of text labels to verify vertical separation >= 28px
+    const textYs = [...overlapping.matchAll(/<text [^>]*y="([\d.]+)" [^>]*font-size="22"/g)].map((m) =>
       parseFloat(m[1]!)
     );
-    rectYs.sort((a, b) => a - b);
-    for (let i = 1; i < rectYs.length; i++) {
-      const diff = rectYs[i]! - rectYs[i - 1]!;
-      assert.ok(diff >= 35.9, `label vertical gap (${diff}px) must be >= 36px to avoid text overlap`);
+    textYs.sort((a, b) => a - b);
+    for (let i = 1; i < textYs.length; i++) {
+      const diff = textYs[i]! - textYs[i - 1]!;
+      assert.ok(diff >= 28, `label vertical gap (${diff}px) must be >= 28px to avoid text overlap`);
     }
   });
 
-  it("clusters near-identical multi-position levels into clean pill badges without line cut-through", () => {
+  it("clusters near-identical multi-position levels into clean labels without line cut-through", () => {
     const pos1 = {
       type: "BUY" as const,
       openPrice: 1.38716,
@@ -231,7 +231,7 @@ describe("buildPositionChartSvg", () => {
       timeframeLabel: "M30",
     });
 
-    // Clean clustered badges
+    // Clean clustered labels
     assert.match(svg, /ENTRY AVG \(2\) 1\.38716/);
     assert.match(svg, /TP 1\.3911[67]/);
     assert.match(svg, /SL 1\.3861[67]/);
@@ -240,10 +240,55 @@ describe("buildPositionChartSvg", () => {
     // Clean subheader without repetition
     assert.ok(svg.includes("0.50 LOT"));
     assert.ok(svg.includes("2 LỆNH"));
-    assert.ok(svg.includes("VỊ THẾ MỞ"));
+    assert.ok(svg.includes("CÁC VỊ THẾ MỞ") || svg.includes("VỊ THẾ MỞ"));
     assert.ok(svg.includes("M30"));
-
-    // Pill badges with dark fill and colored borders
-    assert.match(svg, /fill="#090d16"/);
   });
 });
+
+describe("findEntryBarIndex & parseMt5OpenTimeToUtcMs", () => {
+  const baseTs = 1_700_000_000_000;
+  const barInterval = 30 * 60 * 1000; // 30 minutes
+  const bars: OhlcBar[] = Array.from({ length: 20 }, (_, i) => ({
+    timestamp: baseTs + i * barInterval,
+    open: 1.3850 + i * 0.0005,
+    high: 1.3855 + i * 0.0005,
+    low: 1.3845 + i * 0.0005,
+    close: 1.3852 + i * 0.0005,
+  }));
+
+  it("finds the exact candle interval corresponding to entry openTime", () => {
+    const { findEntryBarIndex } = require("./chart-image");
+    // Trade opened 12 minutes into candle #5 (within [baseTs + 5*30m, baseTs + 6*30m))
+    const tradeTime = new Date(baseTs + 5 * barInterval + 12 * 60 * 1000).toISOString();
+    const idx = findEntryBarIndex(bars, {
+      type: "BUY",
+      openPrice: 1.3875,
+      openTime: tradeTime,
+    });
+    assert.equal(idx, 5, "must precisely select candle #5 without drifting to adjacent candles");
+  });
+
+  it("finds the exact candle when openTime is at the end of candle interval", () => {
+    const { findEntryBarIndex } = require("./chart-image");
+    // Trade opened 29 minutes into candle #8 (almost at next candle boundary)
+    const tradeTime = new Date(baseTs + 8 * barInterval + 29 * 60 * 1000).toISOString();
+    const idx = findEntryBarIndex(bars, {
+      type: "BUY",
+      openPrice: 1.3890,
+      openTime: tradeTime,
+    });
+    assert.equal(idx, 8, "must select candle #8 even if timestamp is close to candle #9 start");
+  });
+
+  it("handles numeric epoch seconds openTime string", () => {
+    const { findEntryBarIndex } = require("./chart-image");
+    const epochSec = Math.floor((baseTs + 3 * barInterval + 5000) / 1000);
+    const idx = findEntryBarIndex(bars, {
+      type: "BUY",
+      openPrice: 1.3865,
+      openTime: String(epochSec),
+    });
+    assert.equal(idx, 3);
+  });
+});
+

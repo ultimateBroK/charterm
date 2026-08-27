@@ -420,7 +420,10 @@ describe("Telegram Bot Formatters", () => {
     assert.ok(msgVi.includes("BÁO CÁO TOÀN DIỆN &amp; TĂNG TRƯỞNG"));
     assert.ok(msgVi.includes("SỐ DƯ &amp; QUYỀN SỞ HỮU"));
     assert.ok(msgVi.includes("HIỆU SUẤT GIAO DỊCH"));
-    assert.ok(msgVi.length <= 1024, `Caption length ${msgVi.length} exceeds 1024 characters!`);
+    assert.ok(msgVi.includes("VỊ THẾ ĐANG MỞ (5)"));
+    assert.ok(msgVi.includes("LỊCH SỬ GẦN ĐÂY (5 lệnh)"));
+    assert.ok(!msgVi.includes("Real-time MT5"));
+    assert.ok(!msgVi.includes("Phân tích MT5"));
 
     const msgEn = formatAccountGrowthMessage(
       { ...DEFAULT_TELEGRAM_CONFIG, language: "en" },
@@ -432,7 +435,9 @@ describe("Telegram Bot Formatters", () => {
     assert.ok(msgEn.includes("ACCOUNT SNAPSHOT &amp; GROWTH REPORT"));
     assert.ok(msgEn.includes("BALANCE &amp; EQUITY"));
     assert.ok(msgEn.includes("PERFORMANCE METRICS"));
-    assert.ok(msgEn.length <= 1024, `Caption length ${msgEn.length} exceeds 1024 characters!`);
+    assert.ok(msgEn.includes("OPEN POSITIONS (5)"));
+    assert.ok(msgEn.includes("RECENT HISTORY (5)"));
+    assert.ok(!msgEn.includes("Real-time MT5"));
   });
 
   it("formats combined report with 5 recent history trades correctly", () => {
@@ -497,7 +502,7 @@ describe("Telegram Bot Formatters", () => {
       history
     );
     assert.ok(msgVi.includes("LỊCH SỬ GẦN ĐÂY (5 lệnh)"));
-    assert.ok(msgVi.length <= 1024, `Caption length ${msgVi.length} exceeds 1024 characters!`);
+    assert.ok(!msgVi.includes("Real-time MT5"));
 
     const msgEn = formatAccountGrowthMessage(
       { ...DEFAULT_TELEGRAM_CONFIG, language: "en" },
@@ -507,7 +512,7 @@ describe("Telegram Bot Formatters", () => {
       history
     );
     assert.ok(msgEn.includes("RECENT HISTORY (5)"));
-    assert.ok(msgEn.length <= 1024, `Caption length ${msgEn.length} exceeds 1024 characters!`);
+    assert.ok(!msgEn.includes("Real-time MT5"));
   });
 
   it("formatPositionStatusChartMessage supports multi-position context [1/N], same-symbol summary, and account summary", () => {
@@ -667,6 +672,63 @@ describe("Telegram Bot Formatters", () => {
     assert.ok(msg.includes("1.38617"));
     assert.ok(msg.includes("TỔNG QUAN TÀI KHOẢN"));
     assert.ok(msg.length <= 1024, `Caption length ${msg.length} exceeds 1024 characters!`);
+  });
+
+  it("formatGroupedPositionStatusChartMessage fits 7+ positions cleanly within 1024 chars without truncation", () => {
+    const sevenPositions: Mt5Position[] = Array.from({ length: 7 }, (_, i) => ({
+      ticket: 282115330 + i,
+      symbol: "USDCAD",
+      type: "BUY",
+      volume: 0.11,
+      openPrice: 1.38845 - i * 0.00005,
+      currentPrice: 1.38823,
+      sl: 1.37845,
+      tp: 1.39845,
+      profit: -1.74 + i * 0.25,
+      swap: 0,
+      commission: 0,
+      openTime: "2026.08.27 08:30:00",
+    }));
+
+    const account: Mt5AccountSummary = {
+      login: 1234567,
+      name: "Demo Account",
+      server: "Exness-MT5Trial",
+      currency: "USD",
+      leverage: 500,
+      balance: 10000.0,
+      equity: 9992.48,
+      margin: 154.0,
+      freeMargin: 9838.48,
+      marginLevel: 6488.62,
+      floatingProfit: -7.52,
+      lastUpdated: new Date().toISOString(),
+    };
+
+    const msg = formatGroupedPositionStatusChartMessage(
+      { ...DEFAULT_TELEGRAM_CONFIG, language: "vi" },
+      "USDCAD",
+      sevenPositions,
+      {
+        groupIndex: 1,
+        groupTotal: 1,
+        account,
+        allPositions: sevenPositions,
+      }
+    );
+
+    assert.ok(msg.includes("BÁO CÁO VỊ THẾ: USDCAD (7 LỆNH)"));
+    assert.ok(msg.includes("0.77 Lot"));
+    assert.ok(msg.includes("7 lệnh"));
+    assert.ok(msg.includes("TỔNG QUAN TÀI KHOẢN"));
+    assert.ok(msg.includes("Balance:"));
+    assert.ok(msg.includes("Equity:"));
+    // Ensure ALL 7 positions are listed in full without omission
+    for (let i = 0; i < 7; i++) {
+      assert.ok(msg.includes(String(282115330 + i)), `Order ticket #${282115330 + i} must be present`);
+    }
+    assert.ok(msg.length <= 1024, `Caption length ${msg.length} exceeds 1024 characters!`);
+    assert.ok(!msg.includes("lệnh khác"), "Must not hide any positions");
   });
 
   it("buildPositionChartSvg renders multi-position chart correctly without error", () => {

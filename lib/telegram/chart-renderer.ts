@@ -40,10 +40,12 @@ const MAX_BARS = 110;
 // with m15/h1/m5 as fallbacks.
 const GATE_TF_PRIORITY: ForexTimeframe[] = ["m30", "m15", "h1", "m5"];
 
-// Tiny RAM cache (60s) so several positions on the same symbol share one
-// kline fetch instead of hammering Gate / MetaTrader MCP.
+// In-memory RAM cache with Stale-While-Revalidate (SWR) for rock-solid stability & instant responses.
 const barCache = new Map<string, { data: ChartBarSource; ts: number }>();
-const BAR_CACHE_TTL_MS = 60_000;
+const inFlightFetches = new Map<string, Promise<ChartBarSource | null>>();
+
+const BAR_CACHE_FRESH_MS = 60_000;   // 1 minute fresh
+const BAR_CACHE_STALE_MS = 300_000;  // 5 minutes max stale fallback
 
 /** Fetch OHLCV bars for a symbol, trying Gate timeframes (M30 first) then MT MarketData. */
 export async function fetchChartBars(
@@ -54,20 +56,61 @@ export async function fetchChartBars(
   const tfKey = preferredTimeframe ?? "m30";
   const cacheKey = `${symbol}:${tfKey}:${mtMarketDataKey ? "mt" : "gate"}`;
   const hit = barCache.get(cacheKey);
-  if (hit && Date.now() - hit.ts < BAR_CACHE_TTL_MS) {
-    return hit.data;
-  }
 
-  const fresh = await fetchChartBarsUncached(symbol, mtMarketDataKey, preferredTimeframe);
-  if (fresh) {
-    barCache.set(cacheKey, { data: fresh, ts: Date.now() });
-    // keep the cache bounded
-    if (barCache.size > 64) {
-      const oldest = barCache.keys().next().value;
-      if (oldest !== undefined) barCache.delete(oldest);
+  const now = Date.now();
+  if (hit) {
+    const age = now - hit.ts;
+    // If completely fresh (< 1 min), return instantly (0ms)
+    if (age < BAR_CACHE_FRESH_MS) {
+      return hit.data;
+    }
+    // If within stale window (1-5 min), return cached data instantly and refresh in background
+    if (age < BAR_CACHE_STALE_MS) {
+      if (!inFlightFetches.has(cacheKey)) {
+        const bgPromise = fetchChartBarsUncached(symbol, mtMarketDataKey, preferredTimeframe)
+          .then((fresh) => {
+            if (fresh) {
+              barCache.set(cacheKey, { data: fresh, ts: Date.now() });
+            }
+            return fresh;
+          })
+          .catch(() => null)
+          .finally(() => {
+            inFlightFetches.delete(cacheKey);
+          });
+        inFlightFetches.set(cacheKey, bgPromise);
+      }
+      return hit.data;
     }
   }
-  return fresh;
+
+  // Deduplicate concurrent in-flight requests for the same symbol
+  const existingFetch = inFlightFetches.get(cacheKey);
+  if (existingFetch) {
+    return existingFetch;
+  }
+
+  const fetchPromise = (async () => {
+    try {
+      const fresh = await fetchChartBarsUncached(symbol, mtMarketDataKey, preferredTimeframe);
+      if (fresh) {
+        barCache.set(cacheKey, { data: fresh, ts: Date.now() });
+        if (barCache.size > 128) {
+          const oldest = barCache.keys().next().value;
+          if (oldest !== undefined) barCache.delete(oldest);
+        }
+      } else if (hit) {
+        // Fallback to older stale data if available rather than failing
+        return hit.data;
+      }
+      return fresh;
+    } finally {
+      inFlightFetches.delete(cacheKey);
+    }
+  })();
+
+  inFlightFetches.set(cacheKey, fetchPromise);
+  return fetchPromise;
 }
 
 async function fetchChartBarsUncached(
@@ -78,19 +121,39 @@ async function fetchChartBarsUncached(
   // Normalize symbol (e.g. XAUUSD.x → XAUUSD, EURUSD.pro → EURUSD)
   const cleanSymbol = resolveForexSymbol(symbol) || symbol.toUpperCase().split(".")[0] || symbol;
 
-  const priority: ForexTimeframe[] = preferredTimeframe
-    ? [preferredTimeframe, ...GATE_TF_PRIORITY.filter((tf) => tf !== preferredTimeframe)]
-    : GATE_TF_PRIORITY;
+  const targetTf: ForexTimeframe = preferredTimeframe || "m30";
 
-  for (const tf of priority) {
-    try {
-      const bars = await fetchGateKlines(cleanSymbol, tf, 300);
-      if (bars.length >= MIN_BARS) {
-        return { bars: bars.slice(-MAX_BARS), timeframe: tf.toUpperCase(), source: "gate" };
-      }
-    } catch {
-      // try next timeframe
+  // Fast-path: Try preferred timeframe first
+  try {
+    const bars = await fetchGateKlines(cleanSymbol, targetTf, 120);
+    if (bars.length >= MIN_BARS) {
+      return { bars: bars.slice(-MAX_BARS), timeframe: targetTf.toUpperCase(), source: "gate" };
     }
+  } catch {
+    // continue to fallbacks
+  }
+
+  // Fallback timeframes in parallel instead of slow sequential loop
+  const fallbackTfs: ForexTimeframe[] = (["m15", "h1", "m5"] as ForexTimeframe[]).filter(
+    (tf) => tf !== targetTf
+  );
+
+  const fallbackResults = await Promise.all(
+    fallbackTfs.map(async (tf) => {
+      try {
+        const bars = await fetchGateKlines(cleanSymbol, tf, 120);
+        if (bars.length >= MIN_BARS) {
+          return { bars: bars.slice(-MAX_BARS), timeframe: tf.toUpperCase(), source: "gate" as const };
+        }
+      } catch {
+        // ignore
+      }
+      return null;
+    })
+  );
+
+  for (const res of fallbackResults) {
+    if (res) return res;
   }
 
   if (mtMarketDataKey) {
@@ -200,12 +263,11 @@ export async function renderPositionChartPng(
     sourceNote,
   });
 
-  // 2x rasterization for a crisp image on Telegram.
+  // High-performance direct rasterization at 144dpi (1600x900) with fast PNG compression
   const png = await sharp(Buffer.from(svg), {
-    density: 288, // 2x of 144dpi → 3200x1800 output
+    density: 144,
   })
-    .resize(CHART_WIDTH * 2, CHART_HEIGHT * 2, { kernel: "lanczos3" })
-    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .png({ compressionLevel: 6, effort: 3 })
     .toBuffer();
 
   return png;

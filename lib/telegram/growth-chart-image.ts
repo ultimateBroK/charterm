@@ -274,7 +274,7 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   parts.push(`  <text x="${(badgeX + badgeW / 2).toFixed(1)}" y="73" text-anchor="middle" font-family="${GROWTH_CHART_FONT}" font-size="18" font-weight="bold" fill="#000000">${esc(badgeText)}</text>`);
 
   // Subheader
-  const subText = `Login #${account.login || "N/A"}   ·   ${account.server || "MT5 Terminal"}   ·   MT5 MCP Real Data`;
+  const subText = `Login #${account.login || "N/A"}   ·   ${account.server || "MT5 Terminal"}`;
   parts.push(`  <text x="80" y="106" font-family="${GROWTH_CHART_FONT}" font-size="18" fill="${GROWTH_CHART_COLORS.headerMuted}">${esc(subText)}</text>`);
 
   // Right Header: Net PnL & %

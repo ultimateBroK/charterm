@@ -141,17 +141,19 @@ export async function fetchGateKlines(
       }
 
       const interval = gateInterval(timeframe);
-      const fetchLimit = Math.min(Math.max(limit, 300), 500);
+      const fetchLimit = Math.min(Math.max(limit, 100), 500);
       const url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&limit=${fetchLimit}`;
 
       let res = await fetch(url, {
         headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(2500),
       }).catch(() => null);
 
       if (!res || !res.ok) {
-        await new Promise((r) => setTimeout(r, 200));
+        await new Promise((r) => setTimeout(r, 100));
         res = await fetch(url, {
           headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(2500),
         }).catch(() => null);
       }
 
@@ -159,9 +161,10 @@ export async function fetchGateKlines(
 
       let json = (await res.json().catch(() => null)) as GateKlineResponse | null;
       if (!json || json.label || !json.data?.list || json.data.list.length === 0) {
-        await new Promise((r) => setTimeout(r, 250));
+        await new Promise((r) => setTimeout(r, 100));
         const retryRes = await fetch(url, {
           headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(2500),
         }).catch(() => null);
         if (retryRes && retryRes.ok) {
           json = (await retryRes.json().catch(() => null)) as GateKlineResponse | null;
