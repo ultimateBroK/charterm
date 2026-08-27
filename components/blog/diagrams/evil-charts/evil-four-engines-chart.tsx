@@ -2,33 +2,22 @@
 
 import React, { useState } from "react";
 import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  Cell,
-} from "recharts";
-import {
   CoinsIcon,
-  FlameIcon,
   BuildingIcon,
   TrendingDownIcon,
-  ShieldAlertIcon,
-  LayersIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface EngineMetric {
+type EngineMetric = {
+  [key: string]: unknown;
   engine: string;
   shortName: string;
   goldenEra: number; // 2015-2019 (Thang 100)
   crisisEra: number; // 2020-2026
   flaw: string;
-}
+};
 
 const ENGINES_DATA: EngineMetric[] = [
   {
@@ -60,6 +49,17 @@ const ENGINES_DATA: EngineMetric[] = [
     flaw: "Đóng băng thanh khoản, trái phiếu rác lãi suất 20-30% (SCB, VTP, Tân Hoàng Minh) đe dọa bank run.",
   },
 ];
+
+const ENGINES_CONFIG = {
+  goldenEra: {
+    label: "Tăng Trưởng Nóng (2015-19)",
+    color: "#10b981",
+  },
+  crisisEra: {
+    label: "Đứt Gãy & Cạn Kiệt (2020-26)",
+    color: "#f43f5e",
+  },
+} satisfies ChartConfig;
 
 const RESTRUCTURE_OBJECTIVES = [
   {
@@ -165,85 +165,53 @@ export function EvilFourEnginesChart() {
           </div>
 
           <div className="h-[280px] w-full pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={ENGINES_DATA} margin={{ top: 15, right: 15, left: -20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#52525b20" />
-                <XAxis
-                  dataKey="shortName"
-                  stroke="#a1a1aa"
-                  fontSize={11}
-                  fontFamily="var(--font-mono)"
-                />
-                <YAxis
-                  stroke="#a1a1aa"
-                  fontSize={10}
-                  fontFamily="var(--font-mono)"
-                  domain={[0, 100]}
-                />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload as EngineMetric;
-                      return (
-                        <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3 text-xs shadow-2xl backdrop-blur-md font-mono max-w-xs">
-                          <div className="font-bold text-foreground border-b border-border/50 pb-1 mb-2">
-                            {data.engine}
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground mb-1">
-                            <span>Giai đoạn đỉnh cao (2015-19):</span>
-                            <span className="font-bold text-emerald-400">{data.goldenEra}/100</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground mb-2">
-                            <span>Giai đoạn khủng hoảng (2020-26):</span>
-                            <span className="font-bold text-rose-400">{data.crisisEra}/100</span>
-                          </div>
-                          <div className="text-[11px] text-muted-foreground italic border-t border-border/40 pt-1">
-                            ⚠️ {data.flaw}
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px", fontFamily: "var(--font-mono)" }} />
-                <Bar
-                  dataKey="goldenEra"
-                  name="Giai đoạn Tăng Trưởng Nóng (2015 - 2019)"
-                  fill="#10b981"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="crisisEra"
-                  name="Giai đoạn Đứt Gãy & Cạn Kiệt (2020 - 2026)"
-                  fill="#f43f5e"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+            <EvilBarChart
+              data={ENGINES_DATA}
+              config={ENGINES_CONFIG}
+              className="h-[280px] w-full"
+            >
+              <EvilBarChart.Grid />
+              <EvilBarChart.XAxis dataKey="shortName" />
+              <EvilBarChart.YAxis domain={[0, 100]} />
+              <EvilBarChart.Legend isClickable />
+              <EvilBarChart.Tooltip />
+              <EvilBarChart.Bar
+                dataKey="goldenEra"
+                variant="gradient"
+                radius={4}
+                isClickable
+              />
+              <EvilBarChart.Bar
+                dataKey="crisisEra"
+                variant="gradient"
+                radius={4}
+                isClickable
+              />
+            </EvilBarChart>
           </div>
         </div>
       ) : (
         /* Restructure Objectives */
         <div className="space-y-3 font-mono text-xs">
-          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-300 leading-relaxed">
-            🛠️ <strong>Đại phẫu trong cơn nguy kịch:</strong> Cỗ máy cũ đang chết dần. Cắt giảm lương vài ngàn công chức chỉ là muối bỏ bể; sáp nhập tỉnh thực chất là nghiệp vụ tài chính cấp vùng để xử lý núi nợ xấu.
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {RESTRUCTURE_OBJECTIVES.map((item, idx) => (
-              <div key={idx} className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-                <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-bold text-sm">
-                  <span className="size-5 rounded-full bg-amber-500/20 flex items-center justify-center text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            {RESTRUCTURE_OBJECTIVES.map((item) => (
+              <div
+                key={item.num}
+                className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="size-6 rounded-lg bg-amber-500/20 text-amber-500 flex items-center justify-center font-bold text-xs mb-2">
                     {item.num}
-                  </span>
-                  <span>{item.title}</span>
+                  </div>
+                  <div className="font-bold text-sm text-foreground mb-1.5">
+                    {item.title}
+                  </div>
+                  <p className="text-muted-foreground text-[11.5px] leading-relaxed mb-3">
+                    {item.action}
+                  </p>
                 </div>
-                <div className="text-foreground text-[11.5px] leading-relaxed font-semibold">
-                  {item.action}
-                </div>
-                <div className="text-muted-foreground text-[11px] pt-1 border-t border-border/40 italic">
-                  👉 {item.essence}
+                <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-900 dark:text-amber-300 text-[11px] leading-relaxed">
+                  💡 <strong>Bản chất:</strong> {item.essence}
                 </div>
               </div>
             ))}
@@ -251,10 +219,10 @@ export function EvilFourEnginesChart() {
         </div>
       )}
 
-      {/* Analytical Footnote */}
-      <div className="mt-4 pt-3 border-t border-border/40 text-[11px] text-muted-foreground flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-mono">
-        <span>Bối cảnh Tài khóa: Nợ xấu BĐS, Trái phiếu doanh nghiệp &amp; Cán cân thanh toán</span>
-        <span className="text-amber-600 dark:text-amber-400 font-bold">Thực chất: Tái Cấu Trúc Nợ Cấp Vùng</span>
+      {/* Footer Info */}
+      <div className="mt-4 pt-3 border-t border-border/40 text-[11px] font-mono text-muted-foreground flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <span>Động cơ BĐS vốn chiếm 70% tài sản thế chấp hệ thống bank đang tê liệt</span>
+        <span className="text-amber-600 dark:text-amber-400 font-bold">Mục tiêu: Đưa FDI &amp; Công nghệ thế chỗ</span>
       </div>
     </div>
   );

@@ -1,23 +1,16 @@
 "use client";
 
 import React from "react";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  CartesianGrid,
-} from "recharts";
-import { ShieldAlertIcon, TrendingUpIcon } from "lucide-react";
+import { ShieldAlertIcon } from "lucide-react";
+import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface DebtTimelinePoint {
+type DebtTimelinePoint = {
+  [key: string]: unknown;
   year: string;
   accumulatedLoss: number; // Tỷ VNĐ
   totalDebt: number;       // Tỷ VNĐ
-}
+};
 
 const DEBT_TIMELINE: DebtTimelinePoint[] = [
   { year: "2021", accumulatedLoss: 32000, totalDebt: 85000 },
@@ -26,6 +19,17 @@ const DEBT_TIMELINE: DebtTimelinePoint[] = [
   { year: "2024", accumulatedLoss: 160000, totalDebt: 213500 },
   { year: "Q1/2025", accumulatedLoss: 190502, totalDebt: 222400 },
 ];
+
+const DEBT_CONFIG = {
+  totalDebt: {
+    label: "Tổng Nợ Vay Vingroup (Tỷ VNĐ)",
+    color: "#f59e0b",
+  },
+  accumulatedLoss: {
+    label: "Lỗ Lũy Kế VinFast (Tỷ VNĐ)",
+    color: "#f43f5e",
+  },
+} satisfies ChartConfig;
 
 export function EvilVinfastDebtTimelineChart() {
   return (
@@ -51,77 +55,29 @@ export function EvilVinfastDebtTimelineChart() {
       </div>
 
       <div className="h-[290px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={DEBT_TIMELINE} margin={{ top: 20, right: 30, left: 10, bottom: 10 }}>
-            <defs>
-              <linearGradient id="lossGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.8} />
-                <stop offset="100%" stopColor="#f43f5e" stopOpacity={0.05} />
-              </linearGradient>
-              <linearGradient id="debtGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.8} />
-                <stop offset="100%" stopColor="#f59e0b" stopOpacity={0.05} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
-            <XAxis
-              dataKey="year"
-              stroke="#71717a"
-              fontSize={11}
-              fontFamily="var(--font-mono)"
-              tickLine={false}
-            />
-            <YAxis
-              stroke="#71717a"
-              fontSize={11}
-              fontFamily="var(--font-mono)"
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(v) => `${(v / 1000).toFixed(0)}k tỷ`}
-            />
-            <Tooltip
-              content={({ active, payload, label }) => {
-                if (active && payload && payload.length) {
-                  return (
-                    <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3 shadow-2xl backdrop-blur-md font-mono text-xs">
-                      <div className="font-bold text-foreground mb-2">Năm {label}</div>
-                      <div className="flex items-center justify-between gap-4 text-amber-400 mb-1">
-                        <span>Tổng Nợ Vay VIC:</span>
-                        <span className="font-bold">{payload[0].value?.toLocaleString()} tỷ VNĐ</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-4 text-rose-400">
-                        <span>Lỗ Lũy Kế VinFast:</span>
-                        <span className="font-bold">{payload[1].value?.toLocaleString()} tỷ VNĐ</span>
-                      </div>
-                    </div>
-                  );
-                }
-                return null;
-              }}
-            />
-            <Legend
-              verticalAlign="top"
-              align="right"
-              wrapperStyle={{ paddingBottom: "10px", fontSize: "11px", fontFamily: "var(--font-mono)" }}
-            />
-            <Area
-              type="monotone"
-              dataKey="totalDebt"
-              name="Tổng Nợ Vay Vingroup"
-              stroke="#f59e0b"
-              strokeWidth={2.5}
-              fill="url(#debtGradient)"
-            />
-            <Area
-              type="monotone"
-              dataKey="accumulatedLoss"
-              name="Lỗ Lũy Kế VinFast"
-              stroke="#f43f5e"
-              strokeWidth={2.5}
-              fill="url(#lossGradient)"
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+        <EvilAreaChart
+          data={DEBT_TIMELINE}
+          config={DEBT_CONFIG}
+          className="h-[290px] w-full"
+        >
+          <EvilAreaChart.Grid />
+          <EvilAreaChart.XAxis dataKey="year" />
+          <EvilAreaChart.YAxis tickFormatter={(v) => `${(Number(v) / 1000).toFixed(0)}k tỷ`} />
+          <EvilAreaChart.Legend isClickable />
+          <EvilAreaChart.Tooltip />
+          <EvilAreaChart.Area
+            dataKey="totalDebt"
+            variant="gradient"
+            strokeVariant="solid"
+            isClickable
+          />
+          <EvilAreaChart.Area
+            dataKey="accumulatedLoss"
+            variant="gradient"
+            strokeVariant="solid"
+            isClickable
+          />
+        </EvilAreaChart>
       </div>
 
       <div className="p-3 rounded-xl bg-zinc-900/60 border border-border/40 text-xs font-mono flex flex-col sm:flex-row justify-between gap-2 mt-3">

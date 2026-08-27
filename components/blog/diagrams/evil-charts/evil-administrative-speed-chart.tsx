@@ -2,35 +2,21 @@
 
 import React, { useState } from "react";
 import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
-} from "recharts";
-import {
   GaugeIcon,
   ZapIcon,
-  ShieldAlertIcon,
   ActivityIcon,
-  LayersIcon,
   FlameIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface SystemMetric {
+type SystemMetric = {
+  [key: string]: unknown;
   attribute: string;
   threeTier: number; // Mô hình 3 Cấp Cũ (TƯ -> Tỉnh -> Huyện -> Xã)
   twoTier: number;   // Mô hình 2 Cấp Mới (TƯ -> Siêu Tỉnh -> Xã)
-}
+};
 
 const SYSTEM_COMPARISON_DATA: SystemMetric[] = [
   { attribute: "Tốc Độ Truyền Lệnh", threeTier: 25, twoTier: 95 },
@@ -39,6 +25,17 @@ const SYSTEM_COMPARISON_DATA: SystemMetric[] = [
   { attribute: "Bộ Đệm Giảm Chấn", threeTier: 85, twoTier: 15 },
   { attribute: "Rủi Ro Sụp Đổ Domino (F1)", threeTier: 20, twoTier: 92 },
 ];
+
+const SPEED_CONFIG = {
+  threeTier: {
+    label: "Mô hình 3 Cấp (Cũ)",
+    color: "#3b82f6",
+  },
+  twoTier: {
+    label: "Mô hình 2 Cấp Siêu Tốc (Mới)",
+    color: "#f43f5e",
+  },
+} satisfies ChartConfig;
 
 export function EvilAdministrativeSpeedChart() {
   const [activeTab, setActiveTab] = useState<"radar" | "feedback">("radar");
@@ -120,100 +117,51 @@ export function EvilAdministrativeSpeedChart() {
           </div>
 
           <div className="h-[310px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={SYSTEM_COMPARISON_DATA} outerRadius="70%">
-                <PolarGrid stroke="#52525b30" />
-                <PolarAngleAxis
-                  dataKey="attribute"
-                  stroke="#a1a1aa"
-                  fontSize={11}
-                  fontFamily="var(--font-mono)"
-                />
-                <PolarRadiusAxis
-                  angle={30}
-                  domain={[0, 100]}
-                  stroke="#71717a"
-                  fontSize={9}
-                  fontFamily="var(--font-mono)"
-                />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      return (
-                        <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3 text-xs shadow-2xl backdrop-blur-md font-mono">
-                          <div className="font-bold text-foreground border-b border-border/50 pb-1 mb-2">
-                            {payload[0]?.payload?.attribute}
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground py-0.5">
-                            <span className="text-blue-400">Mô hình 3 Cấp Cũ:</span>
-                            <span className="font-bold text-foreground">{payload[0]?.payload?.threeTier}/100</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground py-0.5">
-                            <span className="text-amber-400">Mô hình 2 Cấp Mới (F1):</span>
-                            <span className="font-bold text-foreground">{payload[0]?.payload?.twoTier}/100</span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px", fontFamily: "var(--font-mono)" }} />
-                <Radar
-                  name="Mô Hình 3 Cấp Cũ (TƯ -> Tỉnh -> Huyện -> Xã)"
-                  dataKey="threeTier"
-                  stroke="#3b82f6"
-                  fill="#3b82f6"
-                  fillOpacity={0.25}
-                  strokeWidth={1.5}
-                />
-                <Radar
-                  name="Mô Hình 2 Cấp Mới (TƯ -> Siêu Tỉnh -> Xã)"
-                  dataKey="twoTier"
-                  stroke="#f59e0b"
-                  fill="#f59e0b"
-                  fillOpacity={0.35}
-                  strokeWidth={2}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
+            <EvilRadarChart
+              data={SYSTEM_COMPARISON_DATA}
+              config={SPEED_CONFIG}
+              className="h-[310px] w-full"
+            >
+              <EvilRadarChart.PolarGrid />
+              <EvilRadarChart.PolarAngleAxis dataKey="attribute" />
+              <EvilRadarChart.PolarRadiusAxis domain={[0, 100]} />
+              <EvilRadarChart.Legend isClickable />
+              <EvilRadarChart.Tooltip />
+              <EvilRadarChart.Radar
+                dataKey="threeTier"
+                variant="filled"
+                isClickable
+              />
+              <EvilRadarChart.Radar
+                dataKey="twoTier"
+                variant="filled"
+                isClickable
+              />
+            </EvilRadarChart>
           </div>
         </div>
       ) : (
-        /* Feedback Loop Analysis */
+        /* Feedback Loop Deep-dive */
         <div className="space-y-3 font-mono text-xs">
-          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-300 leading-relaxed">
-            ⚡ <strong>Con dao 2 lưỡi của dòng lệnh siêu tốc:</strong> Cấp Huyện vốn là nút thắt cổ chai làm chậm tiến độ nhưng lại là bức tường lửa (firewall) ngăn các xung đột đất đai lan rộng. Xóa Huyện giúp lệnh bắn thẳng nhưng khiến cả hệ thống mất tấm đệm giảm chấn.
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-rose-500" />
-                1. Đỉnh Quá Tải (Đầu Não Tỉnh)
-              </div>
-              <p className="text-muted-foreground text-[11.5px] leading-relaxed">
-                Thay vì quản lý 10-15 huyện, đầu não tỉnh phải xử lý thông tin thô và ra lệnh trực tiếp cho 100-200 xã. Một sai lầm nhỏ từ đỉnh sẽ gây tàn phá trên quy mô liên tỉnh ngay lập tức.
-              </p>
+          <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 space-y-2">
+            <div className="font-bold text-amber-700 dark:text-amber-400 text-sm flex items-center gap-2">
+              <FlameIcon className="size-4" />
+              Nghịch Lý Hệ Thống: Càng Siêu Tốc Càng Dễ Nổ Tung Khi Quá Tải
             </div>
-
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-amber-500" />
-                2. Đáy Ngộp Thở (Cán Bộ Xã)
-              </div>
-              <p className="text-muted-foreground text-[11.5px] leading-relaxed">
-                Cấp xã trở thành bia đỡ đạn trực tiếp hứng chịu mọi áp lực GPMB từ trên dội xuống và mọi bức xúc khiếu kiện của người dân từ dưới dâng lên mà không có đủ nguồn lực tài chính/nhân sự.
-              </p>
-            </div>
+            <p className="text-muted-foreground text-[11.5px] leading-relaxed">
+              Mô hình 3 cấp cũ tuy rườm rà, quan liêu nhưng có <strong>cơ chế tự dập lửa tại chỗ</strong> (Cấp huyện hấp thụ các cuộc khiếu kiện đất đai, đình công).
+            </p>
+            <p className="text-muted-foreground text-[11.5px] leading-relaxed">
+              Khi xóa bỏ cấp huyện, mọi làn sóng bất mãn từ cơ sở (xã) sẽ <strong>phản hồi thẳng lên cấp Tỉnh và Trung ương</strong> mà không hề có bộ giảm chấn. Nếu Trung ương chậm trễ xử lý 1 mắt xích, toàn bộ cỗ máy sẽ đứt gãy tức thì.
+            </p>
           </div>
         </div>
       )}
 
-      {/* Analytical Footnote */}
-      <div className="mt-4 pt-3 border-t border-border/40 text-[11px] text-muted-foreground flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-mono">
-        <span>Cấu trúc Quản trị Công &amp; Lý thuyết Độ giòn Hệ thống (Nassim Taleb)</span>
-        <span className="text-amber-600 dark:text-amber-400 font-bold">Quy luật: Tốc độ cao = Độ giòn lớn</span>
+      {/* Footer Insight */}
+      <div className="mt-4 pt-3 border-t border-border/40 text-[11px] font-mono text-muted-foreground flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <span>Quy luật điều khiển học: Tăng tốc độ đáp ứng luôn đi kèm với việc làm giảm độ ổn định</span>
+        <span className="text-amber-600 dark:text-amber-400 font-bold">Rủi ro: Đứt xích toàn hệ thống</span>
       </div>
     </div>
   );

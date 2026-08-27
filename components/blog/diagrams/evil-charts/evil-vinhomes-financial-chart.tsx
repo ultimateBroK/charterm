@@ -1,56 +1,55 @@
 "use client";
 
 import React from "react";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  CartesianGrid,
-} from "recharts";
-import { TrendingDownIcon, DollarSignIcon } from "lucide-react";
+import { TrendingDownIcon } from "lucide-react";
+import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface FinancialMetric {
+type FinancialMetric = {
+  [key: string]: unknown;
   metric: string;
   q1_2024: number; // Tỷ VNĐ
   q1_2025: number;
   change: string;
-  isNegativeChange: boolean;
-}
+};
 
 const FINANCIAL_DATA: FinancialMetric[] = [
   {
-    metric: "LNST Kỳ Này (421b)",
+    metric: "LNST Kỳ Này",
     q1_2024: 32964,
     q1_2025: 1588,
     change: "-95.2%",
-    isNegativeChange: true,
   },
   {
-    metric: "Doanh Thu Tài Chính",
+    metric: "DT Tài Chính",
     q1_2024: 9704,
     q1_2025: 2373,
     change: "-75.5%",
-    isNegativeChange: true,
   },
   {
-    metric: "Chi Phí Lãi Vay (Tài chính)",
+    metric: "Chi Phí Lãi Vay",
     q1_2024: 1758,
     q1_2025: 3040,
     change: "+72.9%",
-    isNegativeChange: true,
   },
   {
-    metric: "Biên Lợi Nhuận Gộp (%)",
+    metric: "Biên LN Gộp (%)",
     q1_2024: 65,
     q1_2025: 29.7,
     change: "-54.3%",
-    isNegativeChange: true,
   },
 ];
+
+const VINHOMES_CONFIG = {
+  q1_2024: {
+    label: "Quý 1/2024",
+    color: "#3b82f6",
+  },
+  q1_2025: {
+    label: "Quý 1/2025",
+    color: "#f43f5e",
+  },
+} satisfies ChartConfig;
 
 export function EvilVinhomesFinancialChart() {
   return (
@@ -76,62 +75,29 @@ export function EvilVinhomesFinancialChart() {
       </div>
 
       <div className="h-[300px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={FINANCIAL_DATA} margin={{ top: 20, right: 30, left: 10, bottom: 20 }}>
-            <defs>
-              <linearGradient id="bar2024" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="#1d4ed8" stopOpacity={0.6} />
-              </linearGradient>
-              <linearGradient id="bar2025" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="#be123c" stopOpacity={0.6} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
-            <XAxis
-              dataKey="metric"
-              stroke="#71717a"
-              fontSize={11}
-              fontFamily="var(--font-mono)"
-              tickLine={false}
-            />
-            <YAxis
-              stroke="#71717a"
-              fontSize={11}
-              fontFamily="var(--font-mono)"
-              tickLine={false}
-              axisLine={false}
-            />
-            <Tooltip
-              content={({ active, payload, label }) => {
-                if (active && payload && payload.length) {
-                  return (
-                    <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3 shadow-2xl backdrop-blur-md font-mono text-xs">
-                      <div className="font-bold text-foreground mb-2">{label}</div>
-                      <div className="flex items-center justify-between gap-4 text-blue-400">
-                        <span>Q1/2024:</span>
-                        <span className="font-bold">{payload[0].value?.toLocaleString()}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-4 text-rose-400">
-                        <span>Q1/2025:</span>
-                        <span className="font-bold">{payload[1].value?.toLocaleString()}</span>
-                      </div>
-                    </div>
-                  );
-                }
-                return null;
-              }}
-            />
-            <Legend
-              verticalAlign="top"
-              align="right"
-              wrapperStyle={{ paddingBottom: "10px", fontSize: "11px", fontFamily: "var(--font-mono)" }}
-            />
-            <Bar dataKey="q1_2024" name="Quý 1/2024" fill="url(#bar2024)" radius={[6, 6, 0, 0]} />
-            <Bar dataKey="q1_2025" name="Quý 1/2025" fill="url(#bar2025)" radius={[6, 6, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <EvilBarChart
+          data={FINANCIAL_DATA}
+          config={VINHOMES_CONFIG}
+          className="h-[300px] w-full"
+        >
+          <EvilBarChart.Grid />
+          <EvilBarChart.XAxis dataKey="metric" />
+          <EvilBarChart.YAxis />
+          <EvilBarChart.Legend isClickable />
+          <EvilBarChart.Tooltip />
+          <EvilBarChart.Bar
+            dataKey="q1_2024"
+            variant="gradient"
+            radius={6}
+            isClickable
+          />
+          <EvilBarChart.Bar
+            dataKey="q1_2025"
+            variant="gradient"
+            radius={6}
+            isClickable
+          />
+        </EvilBarChart>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-3 border-t border-border/40 font-mono text-xs">

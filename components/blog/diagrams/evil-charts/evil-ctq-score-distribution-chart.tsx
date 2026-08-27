@@ -2,45 +2,50 @@
 
 import React, { useState } from "react";
 import {
-  ResponsiveContainer,
-  ComposedChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  Cell,
-} from "recharts";
-import {
   TrendingUpIcon,
   CalculatorIcon,
-  LayersIcon,
   BookOpenIcon,
   ClockIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EvilComposedChart } from "@/components/evilcharts/charts/recharts-composed-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface ScoreBin {
+type ScoreBin = {
+  [key: string]: unknown;
   bin: string;
   nationalRate: number; // % toàn quốc
   ctqCount: number;     // Số thí sinh CTQ
   ctqRate: number;      // % CTQ
   socialCount: number;  // 148 học sinh khối Xã hội
   socialRate: number;   // % khối Xã hội
-}
+};
 
 const SCORE_DISTRIBUTION_DATA: ScoreBin[] = [
-  { bin: "< 5.0 (Dưới TB)", nationalRate: 21.8, ctqCount: 0, ctqRate: 0, socialCount: 0, socialRate: 0 },
+  { bin: "< 5.0", nationalRate: 21.8, ctqCount: 0, ctqRate: 0, socialCount: 0, socialRate: 0 },
   { bin: "5.0 - 5.75", nationalRate: 28.4, ctqCount: 0, ctqRate: 0, socialCount: 0, socialRate: 0 },
   { bin: "6.0 - 6.75", nationalRate: 25.1, ctqCount: 0, ctqRate: 0, socialCount: 0, socialRate: 0 },
   { bin: "7.0 - 7.75", nationalRate: 15.2, ctqCount: 3, ctqRate: 0.9, socialCount: 3, socialRate: 2.0 },
   { bin: "8.0 - 8.75", nationalRate: 7.6, ctqCount: 26, ctqRate: 7.9, socialCount: 22, socialRate: 14.9 },
   { bin: "9.0 - 9.4", nationalRate: 1.6, ctqCount: 82, ctqRate: 25.0, socialCount: 56, socialRate: 37.8 },
   { bin: "9.6 - 9.8", nationalRate: 0.25, ctqCount: 70, ctqRate: 21.3, socialCount: 41, socialRate: 27.7 },
-  { bin: "10.0 (Tuyệt đối)", nationalRate: 0.05, ctqCount: 147, ctqRate: 44.8, socialCount: 26, socialRate: 17.6 },
+  { bin: "10.0", nationalRate: 0.05, ctqCount: 147, ctqRate: 44.8, socialCount: 26, socialRate: 17.6 },
 ];
+
+const CTQ_CONFIG = {
+  ctqRate: {
+    label: "Tỷ lệ CTQ (%)",
+    color: "#f43f5e",
+  },
+  socialRate: {
+    label: "Khối Xã Hội CTQ (%)",
+    color: "#f59e0b",
+  },
+  nationalRate: {
+    label: "Phổ chuẩn Toàn Quốc (%)",
+    color: "#3b82f6",
+  },
+} satisfies ChartConfig;
 
 export function EvilCtqScoreDistributionChart() {
   const [activeTab, setActiveTab] = useState<"overview" | "social" | "paradox">("overview");
@@ -60,21 +65,21 @@ export function EvilCtqScoreDistributionChart() {
           </div>
           <div>
             <h4 className="text-sm sm:text-base font-bold text-foreground font-mono">
-              Biểu Đồ &quot;Dị Tật Cây Thông Ngược&quot; — Kỳ Thi Tốt Nghiệp 2026
+              Phân Tích Dị Thường Thống Kê Điểm Thi Toán THPT: Chuyên Tuyên Quang (CTQ)
             </h4>
             <p className="text-xs text-muted-foreground">
-              Đối sánh 328 thí sinh Chuyên Tuyên Quang (dải SBD 0801631x – 0801664x) vs Phổ điểm chuẩn Toàn quốc
+              Mô hình xác suất Gauss &amp; Đối soát dữ liệu điểm thi tốt nghiệp môn Toán
             </p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-[11px] font-mono text-rose-600 dark:text-rose-400 font-semibold">
           <span className="size-1.5 rounded-full bg-rose-500" />
-          <span>PHÂN TÍCH DỮ LIỆU • PHỔ ĐIỂM</span>
+          <span>PHÂN TÍCH THỐNG KÊ DỊ THƯỜNG</span>
         </div>
       </div>
 
-      {/* Mode Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 mb-5">
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 mb-4">
         <button
           type="button"
           onClick={() => setActiveTab("overview")}
@@ -85,8 +90,8 @@ export function EvilCtqScoreDistributionChart() {
               : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
           )}
         >
-          <LayersIcon className="size-3.5" />
-          <span>1. Tổng Thể CTQ vs Toàn Quốc (147 Điểm 10)</span>
+          <TrendingUpIcon className="size-3.5" />
+          <span>1. Phổ Điểm Dị Thường Toàn Khối (328 Thí Sinh)</span>
         </button>
 
         <button
@@ -147,74 +152,31 @@ export function EvilCtqScoreDistributionChart() {
 
           {/* Composed Chart */}
           <div className="h-[320px] w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={SCORE_DISTRIBUTION_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 25 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#52525b20" />
-                <XAxis
-                  dataKey="bin"
-                  stroke="#a1a1aa"
-                  fontSize={10}
-                  fontFamily="var(--font-mono)"
-                  interval={0}
-                  angle={-15}
-                  textAnchor="end"
-                />
-                <YAxis
-                  stroke="#a1a1aa"
-                  fontSize={10}
-                  fontFamily="var(--font-mono)"
-                  unit="%"
-                  domain={[0, 50]}
-                />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload as ScoreBin;
-                      return (
-                        <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3 text-xs shadow-2xl backdrop-blur-md font-mono">
-                          <div className="font-bold text-foreground border-b border-border/50 pb-1 mb-2">
-                            Phân Khúc: {label}
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                            <span>Toàn quốc (%):</span>
-                            <span className="font-bold text-blue-400">{data.nationalRate}%</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                            <span>Chuyên Tuyên Quang (%):</span>
-                            <span className="font-bold text-rose-400">{data.ctqRate}% ({data.ctqCount} em)</span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Legend
-                  wrapperStyle={{ fontSize: "11px", paddingTop: "12px", fontFamily: "var(--font-mono)" }}
-                />
-                <Bar
-                  dataKey="ctqRate"
-                  name="Tỷ lệ CTQ (%) — Đột biến vọt đỉnh tại 9.0–10.0"
-                  fill="#f43f5e"
-                  radius={[6, 6, 0, 0]}
-                >
-                  {SCORE_DISTRIBUTION_DATA.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={entry.bin.includes("10.0") ? "#e11d48" : entry.bin.includes("9.") ? "#f43f5e" : "#fb7185"}
-                    />
-                  ))}
-                </Bar>
-                <Line
-                  type="monotone"
-                  dataKey="nationalRate"
-                  name="Phổ chuẩn Toàn Quốc (%) — Hình chuông Gauss"
-                  stroke="#3b82f6"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: "#3b82f6" }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
+            <EvilComposedChart
+              data={SCORE_DISTRIBUTION_DATA}
+              config={CTQ_CONFIG}
+              className="h-[320px] w-full"
+            >
+              <EvilComposedChart.Grid />
+              <EvilComposedChart.XAxis dataKey="bin" />
+              <EvilComposedChart.YAxis domain={[0, 50]} unit="%" />
+              <EvilComposedChart.Legend isClickable />
+              <EvilComposedChart.Tooltip />
+              <EvilComposedChart.Bar
+                dataKey="ctqRate"
+                variant="gradient"
+                radius={6}
+                isClickable
+              />
+              <EvilComposedChart.Line
+                dataKey="nationalRate"
+                strokeVariant="solid"
+                curveType="monotone"
+                isClickable
+              >
+                <EvilComposedChart.Dot variant="colored-border" />
+              </EvilComposedChart.Line>
+            </EvilComposedChart>
           </div>
         </div>
       )}
@@ -226,65 +188,31 @@ export function EvilCtqScoreDistributionChart() {
           </div>
 
           <div className="h-[300px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={SCORE_DISTRIBUTION_DATA} margin={{ top: 10, right: 10, left: -20, bottom: 25 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#52525b20" />
-                <XAxis
-                  dataKey="bin"
-                  stroke="#a1a1aa"
-                  fontSize={10}
-                  fontFamily="var(--font-mono)"
-                  interval={0}
-                  angle={-15}
-                  textAnchor="end"
-                />
-                <YAxis
-                  stroke="#a1a1aa"
-                  fontSize={10}
-                  fontFamily="var(--font-mono)"
-                  unit="%"
-                  domain={[0, 45]}
-                />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload as ScoreBin;
-                      return (
-                        <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3 text-xs shadow-2xl backdrop-blur-md font-mono">
-                          <div className="font-bold text-foreground border-b border-border/50 pb-1 mb-2">
-                            Phân Khúc: {label}
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                            <span>Khối Xã Hội CTQ:</span>
-                            <span className="font-bold text-amber-400">{data.socialRate}% ({data.socialCount} em)</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                            <span>Chuẩn Toàn Quốc:</span>
-                            <span className="font-bold text-blue-400">{data.nationalRate}%</span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "12px", fontFamily: "var(--font-mono)" }} />
-                <Bar
-                  dataKey="socialRate"
-                  name="Khối Xã Hội CTQ (%) — 148 Học sinh Sử/Địa"
-                  fill="#f59e0b"
-                  radius={[6, 6, 0, 0]}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="nationalRate"
-                  name="Chuẩn Toàn Quốc (%)"
-                  stroke="#3b82f6"
-                  strokeWidth={2}
-                  strokeDasharray="4 4"
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
+            <EvilComposedChart
+              data={SCORE_DISTRIBUTION_DATA}
+              config={CTQ_CONFIG}
+              className="h-[300px] w-full"
+            >
+              <EvilComposedChart.Grid />
+              <EvilComposedChart.XAxis dataKey="bin" />
+              <EvilComposedChart.YAxis domain={[0, 45]} unit="%" />
+              <EvilComposedChart.Legend isClickable />
+              <EvilComposedChart.Tooltip />
+              <EvilComposedChart.Bar
+                dataKey="socialRate"
+                variant="gradient"
+                radius={6}
+                isClickable
+              />
+              <EvilComposedChart.Line
+                dataKey="nationalRate"
+                strokeVariant="dashed"
+                curveType="monotone"
+                isClickable
+              >
+                <EvilComposedChart.Dot variant="colored-border" />
+              </EvilComposedChart.Line>
+            </EvilComposedChart>
           </div>
         </div>
       )}

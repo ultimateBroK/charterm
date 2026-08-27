@@ -1,28 +1,19 @@
 "use client";
 
 import React from "react";
-import {
-  ResponsiveContainer,
-  ComposedChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  CartesianGrid,
-  Cell,
-} from "recharts";
-import { BombIcon, AlertTriangleIcon, TrendingUpIcon } from "lucide-react";
+import { BombIcon } from "lucide-react";
+import { EvilComposedChart } from "@/components/evilcharts/charts/recharts-composed-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface DebtMarketComparison {
+type DebtMarketComparison = {
+  [key: string]: unknown;
   period: string;
   category: string;
   subprimeCdo: number;       // Tỷ USD
   cloPrivateCredit: number;  // Tỷ USD
   fedRate: number;           // % Lãi suất Fed
   description: string;
-}
+};
 
 const MARKET_DATA: DebtMarketComparison[] = [
   {
@@ -83,6 +74,21 @@ const MARKET_DATA: DebtMarketComparison[] = [
   },
 ];
 
+const BUBBLE_CONFIG = {
+  subprimeCdo: {
+    label: "CDO Subprime (2008) - Tỷ USD",
+    color: "#f43f5e",
+  },
+  cloPrivateCredit: {
+    label: "CLO / Leveraged Loans (2024) - Tỷ USD",
+    color: "#10b981",
+  },
+  fedRate: {
+    label: "Lãi Suất Fed (%)",
+    color: "#ef4444",
+  },
+} satisfies ChartConfig;
+
 export function EvilWallstreetBubbleEvolutionChart() {
   return (
     <div className="my-6 rounded-2xl border border-emerald-500/30 bg-card/90 p-5 shadow-xl backdrop-blur-md">
@@ -96,7 +102,7 @@ export function EvilWallstreetBubbleEvolutionChart() {
               Quy Mô Nợ Độc Hại: CDO Subprime (2003-2008) vs CLO & Private Credit (2016-2024)
             </h4>
             <p className="text-xs text-muted-foreground">
-              Đơn vị: Tỷ USD (Cột) & Lãi suất Fed % (Đường màu đỏ) — Quả bom nợ CLO ngày nay đã lớn gấp 1.5 lần đỉnh bong bóng 2008
+              Đơn vị: Tỷ USD (Cột) & Lãi suất Fed % (Đường) — Quả bom nợ CLO ngày nay đã lớn gấp 1.5 lần đỉnh bong bóng 2008
             </p>
           </div>
         </div>
@@ -107,86 +113,37 @@ export function EvilWallstreetBubbleEvolutionChart() {
       </div>
 
       <div className="h-[310px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={MARKET_DATA} margin={{ top: 20, right: 20, left: -10, bottom: 10 }}>
-            <defs>
-              <linearGradient id="cdoBarGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="#f43f5e" stopOpacity={0.3} />
-              </linearGradient>
-              <linearGradient id="cloBarGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" stopOpacity={0.9} />
-                <stop offset="100%" stopColor="#10b981" stopOpacity={0.3} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
-            <XAxis
-              dataKey="period"
-              stroke="#71717a"
-              fontSize={11}
-              fontFamily="var(--font-mono)"
-              tickLine={false}
-            />
-            <YAxis
-              yAxisId="left"
-              stroke="#71717a"
-              fontSize={11}
-              fontFamily="var(--font-mono)"
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(v) => `$${v}B`}
-            />
-            <YAxis
-              yAxisId="right"
-              orientation="right"
-              stroke="#ef4444"
-              fontSize={11}
-              fontFamily="var(--font-mono)"
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(v) => `${v}%`}
-              domain={[0, 7]}
-            />
-            <Tooltip
-              content={({ active, payload, label }) => {
-                if (active && payload && payload.length) {
-                  const data = payload[0].payload as DebtMarketComparison;
-                  return (
-                    <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3.5 shadow-2xl backdrop-blur-md font-mono text-xs max-w-xs">
-                      <div className="font-bold text-foreground mb-1 text-sm">Giai đoạn: {label} ({data.category})</div>
-                      <div className="space-y-1 text-muted-foreground border-b border-border/50 pb-2 mb-2">
-                        <div className="flex justify-between text-rose-400">
-                          <span>Nợ Subprime / CDO:</span>
-                          <span className="font-bold">${data.subprimeCdo} Tỷ USD</span>
-                        </div>
-                        <div className="flex justify-between text-emerald-400">
-                          <span>CLO / Nợ Doanh Nghiệp LBO:</span>
-                          <span className="font-bold">${data.cloPrivateCredit} Tỷ USD</span>
-                        </div>
-                        <div className="flex justify-between text-amber-400">
-                          <span>Lãi suất Điều hành Fed:</span>
-                          <span className="font-bold">{data.fedRate}%</span>
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground font-sans leading-relaxed">
-                        {data.description}
-                      </p>
-                    </div>
-                  );
-                }
-                return null;
-              }}
-            />
-            <Legend
-              verticalAlign="top"
-              height={36}
-              formatter={(val) => <span className="text-xs font-mono text-muted-foreground">{val}</span>}
-            />
-            <Bar yAxisId="left" dataKey="subprimeCdo" name="CDO Subprime (2008)" fill="url(#cdoBarGradient)" radius={[4, 4, 0, 0]} />
-            <Bar yAxisId="left" dataKey="cloPrivateCredit" name="CLO / Leveraged Loans (2024)" fill="url(#cloBarGradient)" radius={[4, 4, 0, 0]} />
-            <Line yAxisId="right" type="monotone" dataKey="fedRate" name="Lãi Suất Fed (%)" stroke="#ef4444" strokeWidth={2.5} dot={{ r: 4, fill: "#ef4444" }} />
-          </ComposedChart>
-        </ResponsiveContainer>
+        <EvilComposedChart
+          data={MARKET_DATA}
+          config={BUBBLE_CONFIG}
+          className="h-[310px] w-full"
+        >
+          <EvilComposedChart.Grid />
+          <EvilComposedChart.XAxis dataKey="period" />
+          <EvilComposedChart.YAxis tickFormatter={(v) => `$${v}B`} />
+          <EvilComposedChart.Legend isClickable />
+          <EvilComposedChart.Tooltip />
+          <EvilComposedChart.Bar
+            dataKey="subprimeCdo"
+            variant="gradient"
+            radius={4}
+            isClickable
+          />
+          <EvilComposedChart.Bar
+            dataKey="cloPrivateCredit"
+            variant="gradient"
+            radius={4}
+            isClickable
+          />
+          <EvilComposedChart.Line
+            dataKey="fedRate"
+            strokeVariant="solid"
+            curveType="monotone"
+            isClickable
+          >
+            <EvilComposedChart.Dot variant="colored-border" />
+          </EvilComposedChart.Line>
+        </EvilComposedChart>
       </div>
 
       <div className="mt-3 pt-3 border-t border-border/40 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">

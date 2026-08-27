@@ -1,33 +1,45 @@
 "use client";
 
 import React from "react";
-import {
-  ResponsiveContainer,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
-  Tooltip,
-  Legend,
-} from "recharts";
-import { GlobeIcon, CarIcon } from "lucide-react";
+import { GlobeIcon } from "lucide-react";
+import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface TransitMetric {
+type TransitMetric = {
+  [key: string]: unknown;
   subject: string;
   Hanoi: number;      // Thang điểm 0 - 100
   Beijing: number;
   London: number;
   Paris: number;
-}
+};
 
 const TRANSIT_DATA: TransitMetric[] = [
-  { subject: "Mạng lưới Metro/Đường sắt", Hanoi: 10, Beijing: 98, London: 95, Paris: 92 },
-  { subject: "Độ phủ Xe buýt công cộng", Hanoi: 30, Beijing: 95, London: 90, Paris: 88 },
-  { subject: "Quy hoạch Đô thị TOD", Hanoi: 15, Beijing: 92, London: 88, Paris: 85 },
-  { subject: "Lộ trình chuẩn bị (Thời gian)", Hanoi: 5, Beijing: 85, London: 95, Paris: 90 },
-  { subject: "Khả năng đi lại không xe cá nhân", Hanoi: 12, Beijing: 90, London: 92, Paris: 89 },
+  { subject: "Mạng lưới Metro", Hanoi: 10, Beijing: 98, London: 95, Paris: 92 },
+  { subject: "Độ phủ Xe buýt", Hanoi: 30, Beijing: 95, London: 90, Paris: 88 },
+  { subject: "Quy hoạch TOD", Hanoi: 15, Beijing: 92, London: 88, Paris: 85 },
+  { subject: "Lộ trình chuẩn bị", Hanoi: 5, Beijing: 85, London: 95, Paris: 90 },
+  { subject: "Không xe cá nhân", Hanoi: 12, Beijing: 90, London: 92, Paris: 89 },
 ];
+
+const TRANSIT_CONFIG = {
+  Hanoi: {
+    label: "Hà Nội (Việt Nam)",
+    color: "#f43f5e",
+  },
+  Beijing: {
+    label: "Bắc Kinh (Trung Quốc)",
+    color: "#10b981",
+  },
+  London: {
+    label: "London (Anh)",
+    color: "#3b82f6",
+  },
+  Paris: {
+    label: "Paris (Pháp)",
+    color: "#a855f7",
+  },
+} satisfies ChartConfig;
 
 export function EvilTransitRadarChart() {
   return (
@@ -54,64 +66,42 @@ export function EvilTransitRadarChart() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-8 h-[320px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <RadarChart data={TRANSIT_DATA} outerRadius="75%">
-              <PolarGrid stroke="#27272a" />
-              <PolarAngleAxis
-                dataKey="subject"
-                stroke="#a1a1aa"
-                fontSize={10.5}
-                fontFamily="var(--font-mono)"
-              />
-              <PolarRadiusAxis
-                angle={30}
-                domain={[0, 100]}
-                stroke="#52525b"
-                fontSize={9}
-              />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (active && payload && payload.length) {
-                    return (
-                      <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3 shadow-2xl backdrop-blur-md font-mono text-xs space-y-1">
-                        <div className="font-bold text-foreground mb-1.5">{payload[0].payload.subject}</div>
-                        <div className="text-rose-400 flex justify-between gap-4">
-                          <span>Hà Nội:</span>
-                          <span className="font-bold">{payload[0].payload.Hanoi}/100</span>
-                        </div>
-                        <div className="text-emerald-400 flex justify-between gap-4">
-                          <span>Bắc Kinh:</span>
-                          <span className="font-bold">{payload[0].payload.Beijing}/100</span>
-                        </div>
-                        <div className="text-blue-400 flex justify-between gap-4">
-                          <span>London:</span>
-                          <span className="font-bold">{payload[0].payload.London}/100</span>
-                        </div>
-                        <div className="text-purple-400 flex justify-between gap-4">
-                          <span>Paris:</span>
-                          <span className="font-bold">{payload[0].payload.Paris}/100</span>
-                        </div>
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
-              />
-              <Legend
-                verticalAlign="top"
-                wrapperStyle={{ paddingBottom: "10px", fontSize: "11px", fontFamily: "var(--font-mono)" }}
-              />
-              <Radar name="Hà Nội (Việt Nam)" dataKey="Hanoi" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.4} strokeWidth={2} />
-              <Radar name="Bắc Kinh (Trung Quốc)" dataKey="Beijing" stroke="#10b981" fill="#10b981" fillOpacity={0.15} strokeWidth={1.5} />
-              <Radar name="London (Anh)" dataKey="London" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.15} strokeWidth={1.5} />
-              <Radar name="Paris (Pháp)" dataKey="Paris" stroke="#a855f7" fill="#a855f7" fillOpacity={0.15} strokeWidth={1.5} />
-            </RadarChart>
-          </ResponsiveContainer>
+          <EvilRadarChart
+            data={TRANSIT_DATA}
+            config={TRANSIT_CONFIG}
+            className="h-[320px] w-full"
+          >
+            <EvilRadarChart.PolarGrid />
+            <EvilRadarChart.PolarAngleAxis dataKey="subject" />
+            <EvilRadarChart.PolarRadiusAxis domain={[0, 100]} />
+            <EvilRadarChart.Legend isClickable />
+            <EvilRadarChart.Tooltip />
+            <EvilRadarChart.Radar
+              dataKey="Hanoi"
+              variant="filled"
+              isClickable
+            />
+            <EvilRadarChart.Radar
+              dataKey="Beijing"
+              variant="filled"
+              isClickable
+            />
+            <EvilRadarChart.Radar
+              dataKey="London"
+              variant="filled"
+              isClickable
+            />
+            <EvilRadarChart.Radar
+              dataKey="Paris"
+              variant="filled"
+              isClickable
+            />
+          </EvilRadarChart>
         </div>
 
         <div className="lg:col-span-4 space-y-2.5 font-mono text-xs">
           <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10">
-            <div className="font-bold text-rose-400 mb-1">🔴 Hà Nội: 'Chặt Chân Trước'</div>
+            <div className="font-bold text-rose-400 mb-1">🔴 Hà Nội: &apos;Chặt Chân Trước&apos;</div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               Cấm xe máy đột ngột khi tàu điện mới có 1 tuyến rìa ngoài, xe buýt không phủ được ngõ 36 phố phường, ép người dân vào xe máy điện.
             </p>

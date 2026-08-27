@@ -1,31 +1,47 @@
 "use client";
 
 import React from "react";
-import {
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Tooltip,
-  Legend,
-} from "recharts";
-import { ZapIcon, FlameIcon } from "lucide-react";
+import { FlameIcon } from "lucide-react";
+import { EvilPieChart } from "@/components/evilcharts/charts/recharts-pie-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface EnergyDataPoint {
+type EnergyDataPoint = {
+  [key: string]: unknown;
   name: string;
   value: number; // tỷ kWh
   percentage: number;
-  color: string;
-  fill: string;
-}
+};
 
 const ENERGY_DATA: EnergyDataPoint[] = [
-  { name: "Nhiệt điện Than", value: 40.8, percentage: 56.5, color: "#f59e0b", fill: "url(#coalGradient)" },
-  { name: "Thủy điện", value: 13.8, percentage: 19.1, color: "#3b82f6", fill: "url(#hydroGradient)" },
-  { name: "Năng lượng Tái tạo (Gió + MT)", value: 11.51, percentage: 16.0, color: "#10b981", fill: "url(#renewableGradient)" },
-  { name: "Turbine Khí", value: 4.6, percentage: 6.4, color: "#a855f7", fill: "url(#gasGradient)" },
-  { name: "Điện Nhập khẩu", value: 1.33, percentage: 1.8, color: "#64748b", fill: "url(#importGradient)" },
+  { name: "Nhiệt điện Than", value: 40.8, percentage: 56.5 },
+  { name: "Thủy điện", value: 13.8, percentage: 19.1 },
+  { name: "Năng lượng Tái tạo", value: 11.51, percentage: 16.0 },
+  { name: "Turbine Khí", value: 4.6, percentage: 6.4 },
+  { name: "Điện Nhập khẩu", value: 1.33, percentage: 1.8 },
 ];
+
+const ENERGY_CONFIG = {
+  "Nhiệt điện Than": {
+    label: "Nhiệt điện Than (56.5%)",
+    color: "#f59e0b",
+  },
+  "Thủy điện": {
+    label: "Thủy điện (19.1%)",
+    color: "#3b82f6",
+  },
+  "Năng lượng Tái tạo": {
+    label: "Năng lượng Tái tạo (16.0%)",
+    color: "#10b981",
+  },
+  "Turbine Khí": {
+    label: "Turbine Khí (6.4%)",
+    color: "#a855f7",
+  },
+  "Điện Nhập khẩu": {
+    label: "Điện Nhập khẩu (1.8%)",
+    color: "#64748b",
+  },
+} satisfies ChartConfig;
 
 export function EvilEnergyPieChart() {
   return (
@@ -53,92 +69,52 @@ export function EvilEnergyPieChart() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         {/* Chart */}
         <div className="lg:col-span-7 h-[280px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <defs>
-                <linearGradient id="coalGradient" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.9} />
-                  <stop offset="100%" stopColor="#d97706" stopOpacity={0.7} />
-                </linearGradient>
-                <linearGradient id="hydroGradient" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.9} />
-                  <stop offset="100%" stopColor="#1d4ed8" stopOpacity={0.7} />
-                </linearGradient>
-                <linearGradient id="renewableGradient" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity={0.9} />
-                  <stop offset="100%" stopColor="#047857" stopOpacity={0.7} />
-                </linearGradient>
-                <linearGradient id="gasGradient" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#a855f7" stopOpacity={0.9} />
-                  <stop offset="100%" stopColor="#7e22ce" stopOpacity={0.7} />
-                </linearGradient>
-                <linearGradient id="importGradient" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.9} />
-                  <stop offset="100%" stopColor="#475569" stopOpacity={0.7} />
-                </linearGradient>
-              </defs>
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (active && payload && payload.length) {
-                    const data = payload[0].payload as EnergyDataPoint;
-                    return (
-                      <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3 shadow-2xl backdrop-blur-md">
-                        <div className="text-xs font-bold text-foreground mb-1">{data.name}</div>
-                        <div className="flex items-center gap-2 text-xs font-mono">
-                          <span className="text-muted-foreground">Sản lượng:</span>
-                          <span className="font-bold text-amber-400">{data.value} tỷ kWh</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs font-mono">
-                          <span className="text-muted-foreground">Tỷ trọng:</span>
-                          <span className="font-bold text-emerald-400">{data.percentage}%</span>
-                        </div>
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
-              />
-              <Pie
-                data={ENERGY_DATA}
-                cx="50%"
-                cy="50%"
-                innerRadius={65}
-                outerRadius={105}
-                paddingAngle={4}
-                dataKey="value"
-                stroke="#09090b"
-                strokeWidth={2}
-              >
-                {ENERGY_DATA.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.fill} />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
+          <EvilPieChart
+            data={ENERGY_DATA}
+            config={ENERGY_CONFIG}
+            dataKey="value"
+            nameKey="name"
+            className="h-[280px] w-full"
+          >
+            <EvilPieChart.Tooltip />
+            <EvilPieChart.Legend isClickable />
+            <EvilPieChart.Pie
+              innerRadius={55}
+              outerRadius={95}
+              paddingAngle={3}
+              cornerRadius={5}
+              isClickable
+            />
+          </EvilPieChart>
         </div>
 
-        {/* Breakdown details */}
-        <div className="lg:col-span-5 space-y-2 font-mono text-xs">
-          {ENERGY_DATA.map((item, idx) => (
-            <div
-              key={idx}
-              className="flex items-center justify-between p-2.5 rounded-xl border border-border/40 bg-zinc-900/40 hover:bg-zinc-900/80 transition-colors"
-            >
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="size-3 rounded-md shadow-sm"
-                  style={{ backgroundColor: item.color }}
-                />
-                <span className="text-muted-foreground text-xs">{item.name}</span>
-              </div>
-              <div className="text-right">
-                <span className="font-bold text-foreground">{item.percentage}%</span>
-                <span className="text-[11px] text-muted-foreground ml-1.5">({item.value} tỷ kWh)</span>
-              </div>
+        {/* Strategic Insights */}
+        <div className="lg:col-span-5 space-y-3 font-mono text-xs">
+          <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10">
+            <div className="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5 mb-1">
+              <span>🪨 Điện Than: 56.5% (40.8 tỷ kWh)</span>
             </div>
-          ))}
-          <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 leading-relaxed mt-2">
-            ⚠️ <strong>Kết luận:</strong> Cứ mỗi lần cắm sạc xe điện, 56.5% nguồn điện tiêu thụ trực tiếp đốt than bitum nhập khẩu từ Úc và Indonesia.
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              Trụ cột chịu tải nền của cả nền kinh tế. Phát thải carbon cao nhất nhưng bắt buộc phải duy trì để tránh mất điện miền Bắc.
+            </p>
+          </div>
+
+          <div className="p-3 rounded-xl border border-blue-500/30 bg-blue-500/10">
+            <div className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5 mb-1">
+              <span>💧 Thủy Điện: 19.1% (13.8 tỷ kWh)</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              Phụ thuộc chặt chẽ vào thời tiết và hiện tượng El Nino / La Nina.
+            </p>
+          </div>
+
+          <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
+            <div className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 mb-1">
+              <span>☀️ Gió &amp; Mặt Trời: 16.0% (11.5 tỷ kWh)</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              Tắc nghẽn truyền tải và thiếu hệ thống pin lưu trữ BESS.
+            </p>
           </div>
         </div>
       </div>

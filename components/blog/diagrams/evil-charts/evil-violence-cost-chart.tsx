@@ -2,16 +2,6 @@
 
 import React, { useState } from "react";
 import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-} from "recharts";
-import {
   ScaleIcon,
   FlameIcon,
   ShieldAlertIcon,
@@ -22,8 +12,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface CostStage {
+type CostStage = {
+  [key: string]: unknown;
   stage: string;
   shortLabel: string;
   directViolenceCost: number; // Chi phí bạo lực trực tiếp (súng đạn, lính) %
@@ -31,7 +24,7 @@ interface CostStage {
   selfCensorshipRate: number;  // Tỷ lệ bầy cừu Tự Kiểm Duyệt %
   rebellionRisk: number;       // Rủi ro nổi dậy / phản kháng %
   taxEfficiency: number;       // Hiệu quả vơ vét thuế %
-}
+};
 
 const CONTROL_STAGES_DATA: CostStage[] = [
   {
@@ -63,236 +56,195 @@ const CONTROL_STAGES_DATA: CostStage[] = [
   },
 ];
 
+const VIOLENCE_CONFIG = {
+  directViolenceCost: {
+    label: "Chi Phí Bạo Lực Trực Tiếp (%)",
+    color: "#f43f5e",
+  },
+  selfCensorshipRate: {
+    label: "Mức Độ Tự Kiểm Duyệt Của Cừu (%)",
+    color: "#10b981",
+  },
+  rebellionRisk: {
+    label: "Rủi Ro Bị Bật Lại / Bạo Loạn (%)",
+    color: "#f59e0b",
+  },
+} satisfies ChartConfig;
+
 export function EvilViolenceCostChart() {
   const [activeMode, setActiveMode] = useState<"comparison" | "mechanisms">("comparison");
   const [selectedStage, setSelectedStage] = useState<number>(2); // Default to stage 3
 
   return (
-    <div className="my-6 rounded-2xl border border-emerald-500/30 bg-card/95 p-4 sm:p-6 shadow-xl backdrop-blur-md">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-4 mb-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-500">
-            <ScaleIcon className="size-5" />
+    <div className="my-6 rounded-2xl border border-rose-500/30 bg-card/90 p-5 shadow-xl backdrop-blur-md">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-3 mb-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-8 items-center justify-center rounded-xl bg-rose-500/20 text-rose-400">
+            <ScaleIcon className="size-4" />
           </div>
           <div>
             <h4 className="text-sm sm:text-base font-bold text-foreground font-mono">
-              Mô Hình Toán Kinh Tế: &quot;Tiết Kiệm Chi Phí Bạo Lực&quot; Của Thể Chế
+              Quy Luật Tối Ưu Chi Phí Bạo Lực & Thu Phục Bầy Cừu
             </h4>
             <p className="text-xs text-muted-foreground">
-              Tại sao nhà nước cần lũ Heo Tiến sĩ đọc sách luật như một chiếc &quot;ống giảm thanh&quot; cho khẩu súng
+              Mô hình hóa định lượng từ <i>Trại Súc Vật Kỹ Thuật Số</i> (George Orwell x Foucault)
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 self-start sm:self-auto px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-700 dark:text-emerald-300 font-semibold">
-          <span className="size-1.5 rounded-full bg-emerald-500" />
-          <span>MÔ HÌNH THỂ CHẾ • KINH TẾ CHÍNH TRỊ</span>
+
+        {/* View Toggle */}
+        <div className="flex items-center gap-1 rounded-xl bg-muted/40 p-1 border border-border/40 self-start sm:self-auto">
+          <button
+            onClick={() => setActiveMode("comparison")}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1 text-xs font-mono rounded-lg transition-all",
+              activeMode === "comparison"
+                ? "bg-rose-500/20 text-rose-400 font-bold border border-rose-500/30 shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <FlameIcon className="size-3" />
+            <span>3 Giai Đoạn Đô Hộ</span>
+          </button>
+          <button
+            onClick={() => setActiveMode("mechanisms")}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1 text-xs font-mono rounded-lg transition-all",
+              activeMode === "mechanisms"
+                ? "bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30 shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <LockIcon className="size-3" />
+            <span>Bộ Máy Tẩy Não</span>
+          </button>
         </div>
-      </div>
-
-      {/* Mode Switcher */}
-      <div className="flex gap-2 mb-4">
-        <button
-          type="button"
-          onClick={() => setActiveMode("comparison")}
-          className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-mono transition-all cursor-pointer",
-            activeMode === "comparison"
-              ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
-              : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
-        >
-          <ZapIcon className="size-3.5" />
-          <span>1. Biểu Đồ 3 Giai Đoạn Tiến Hóa Chi Phí</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveMode("mechanisms")}
-          className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-mono transition-all cursor-pointer",
-            activeMode === "mechanisms"
-              ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/20"
-              : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
-        >
-          <LockIcon className="size-3.5" />
-          <span>2. Cơ Chế 3 Phép Thuật Biến Đổi Hành Vi</span>
-        </button>
       </div>
 
       {activeMode === "comparison" ? (
         <div className="space-y-4">
-          {/* Summary KPI Badges */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 space-y-1 text-center">
-              <div className="text-xs text-muted-foreground font-mono">Chi Phí Bạo Lực Trực Tiếp</div>
-              <div className="text-xl font-black text-rose-600 dark:text-rose-400">100% → 12%</div>
-              <div className="text-[10px] text-muted-foreground">Giảm 88% ngân sách súng đạn &amp; lính</div>
-            </div>
-
-            <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 space-y-1 text-center">
-              <div className="text-xs text-muted-foreground font-mono">Bầy Cừu Tự Kiểm Duyệt</div>
-              <div className="text-xl font-black text-emerald-600 dark:text-emerald-400">8% → 94%</div>
-              <div className="text-[10px] text-muted-foreground">Tự giác tuân thủ vì sợ tờ biên lai phạt</div>
-            </div>
-
-            <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 space-y-1 text-center">
-              <div className="text-xs text-muted-foreground font-mono">Rủi Ro Nổi Dậy Lật Đổ</div>
-              <div className="text-xl font-black text-amber-600 dark:text-amber-400">88% → 6%</div>
-              <div className="text-[10px] text-muted-foreground">Triệt tiêu ý chí phản kháng nhờ &quot;Đạo đức&quot;</div>
-            </div>
+          {/* Main Area Chart */}
+          <div className="h-72 w-full">
+            <EvilAreaChart
+              data={CONTROL_STAGES_DATA}
+              config={VIOLENCE_CONFIG}
+              className="h-72 w-full"
+            >
+              <EvilAreaChart.Grid />
+              <EvilAreaChart.XAxis dataKey="shortLabel" />
+              <EvilAreaChart.YAxis unit="%" domain={[0, 100]} />
+              <EvilAreaChart.Legend isClickable />
+              <EvilAreaChart.Tooltip />
+              <EvilAreaChart.Area
+                dataKey="directViolenceCost"
+                variant="gradient"
+                strokeVariant="solid"
+                isClickable
+              />
+              <EvilAreaChart.Area
+                dataKey="selfCensorshipRate"
+                variant="gradient"
+                strokeVariant="solid"
+                isClickable
+              />
+              <EvilAreaChart.Area
+                dataKey="rebellionRisk"
+                variant="gradient"
+                strokeVariant="solid"
+                isClickable
+              />
+            </EvilAreaChart>
           </div>
 
-          {/* Area Chart */}
-          <div className="h-[290px] w-full pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={CONTROL_STAGES_DATA} margin={{ top: 10, right: 15, left: -20, bottom: 5 }}>
-                <defs>
-                  <linearGradient id="violenceGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.05} />
-                  </linearGradient>
-                  <linearGradient id="censorshipGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.05} />
-                  </linearGradient>
-                  <linearGradient id="rebellionGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.05} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#52525b20" />
-                <XAxis
-                  dataKey="shortLabel"
-                  stroke="#a1a1aa"
-                  fontSize={11}
-                  fontFamily="var(--font-mono)"
-                />
-                <YAxis
-                  stroke="#a1a1aa"
-                  fontSize={10}
-                  fontFamily="var(--font-mono)"
-                  unit="%"
-                  domain={[0, 100]}
-                />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload as CostStage;
-                      return (
-                        <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3 text-xs shadow-2xl backdrop-blur-md font-mono">
-                          <div className="font-bold text-foreground border-b border-border/50 pb-1 mb-2">
-                            {data.stage}
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                            <span>Chi phí bạo lực:</span>
-                            <span className="font-bold text-rose-400">{data.directViolenceCost}%</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                            <span>Tự kiểm duyệt:</span>
-                            <span className="font-bold text-emerald-400">{data.selfCensorshipRate}%</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                            <span>Rủi ro nổi dậy:</span>
-                            <span className="font-bold text-amber-400">{data.rebellionRisk}%</span>
-                          </div>
-                          <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                            <span>Hiệu quả vơ vét thuế:</span>
-                            <span className="font-bold text-blue-400">{data.taxEfficiency}%</span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "8px", fontFamily: "var(--font-mono)" }} />
-                <Area
-                  type="monotone"
-                  dataKey="directViolenceCost"
-                  name="Chi Phí Bạo Lực Trực Tiếp (%)"
-                  stroke="#f43f5e"
-                  fill="url(#violenceGrad)"
-                  strokeWidth={2}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="selfCensorshipRate"
-                  name="Mức Độ Tự Kiểm Duyệt Của Cừu (%)"
-                  stroke="#10b981"
-                  fill="url(#censorshipGrad)"
-                  strokeWidth={2}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="rebellionRisk"
-                  name="Rủi Ro Bị Bật Lại / Bạo Loạn (%)"
-                  stroke="#f59e0b"
-                  fill="url(#rebellionGrad)"
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+          {/* Key Metrics / Insights */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
+            <div className="p-3.5 rounded-xl border border-rose-500/20 bg-rose-500/5 space-y-1">
+              <div className="font-bold text-rose-400 flex items-center gap-1.5">
+                <ShieldAlertIcon className="size-3.5" /> GĐ 1: Dùng Bạo Lực
+              </div>
+              <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+                Tốn kém nhất, rủi ro cao nhất. Bầy cừu căm thù, chỉ chực chờ cơ hội lật đổ.
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5 space-y-1">
+              <div className="font-bold text-amber-400 flex items-center gap-1.5">
+                <FileTextIcon className="size-3.5" /> GĐ 2: Dùng Luật Pháp
+              </div>
+              <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+                Hợp thức hóa quyền lực. Thuê Heo tiến sĩ viết luật, chuyển bạo lực thành nghĩa vụ.
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-1">
+              <div className="font-bold text-emerald-400 flex items-center gap-1.5">
+                <CheckCircle2Icon className="size-3.5" /> GĐ 3: Tự Kiểm Duyệt
+              </div>
+              <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+                Hoàn hảo nhất. Cừu tự nguyện ca tụng xiềng xích và tự tố cáo lẫn nhau.
+              </p>
+            </div>
           </div>
         </div>
       ) : (
-        /* Mechanism Transformations */
-        <div className="space-y-3 font-mono text-xs">
-          <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-300 leading-relaxed">
-            📜 <strong>Bản chất của &quot;Ống Giảm Thanh&quot;:</strong> Cuốn sách luật che giấu nòng súng. Khi có sách luật, kẻ cầm súng cảm thấy mình đang thực thi công lý, còn kẻ bị chĩa súng lại cảm thấy mình có tội.
+        /* Detailed Mechanisms Grid */
+        <div className="space-y-4 font-mono text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 border-b border-border/40 pb-3">
+            {CONTROL_STAGES_DATA.map((stg, i) => (
+              <button
+                key={i}
+                onClick={() => setSelectedStage(i)}
+                className={cn(
+                  "p-3 rounded-xl border text-left transition-all",
+                  selectedStage === i
+                    ? "border-rose-500/50 bg-rose-500/10 text-foreground shadow-sm"
+                    : "border-border/40 bg-muted/20 text-muted-foreground hover:bg-muted/40"
+                )}
+              >
+                <div className="font-bold text-xs">{stg.stage}</div>
+                <div className="text-[11px] text-muted-foreground mt-1 flex justify-between">
+                  <span>Tự kiểm duyệt: <strong className="text-emerald-400">{stg.selfCensorshipRate}%</strong></span>
+                  <span>Rủi ro: <strong className="text-rose-400">{stg.rebellionRisk}%</strong></span>
+                </div>
+              </button>
+            ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
             <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="flex items-center gap-2 text-rose-500 font-bold text-sm">
-                <FlameIcon className="size-4" /> 1. Cướp Bóc
+              <div className="font-bold text-sm text-foreground flex items-center gap-1.5">
+                <ZapIcon className="size-4 text-amber-400" />
+                Hiệu Suất Vơ Vét (Tax Efficiency)
               </div>
-              <div className="text-muted-foreground text-[11px]">Bản chất nguyên thủy:</div>
-              <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-foreground font-semibold">
-                Dí súng vào đầu cướp tài sản
+              <div className="text-2xl font-black text-emerald-400">
+                {CONTROL_STAGES_DATA[selectedStage].taxEfficiency}%
               </div>
-              <div className="text-muted-foreground text-[11px] pt-1">Được phẫu thuật qua sách luật:</div>
-              <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold">
-                👉 &quot;Nghĩa vụ Đóng Thuế&quot;
-              </div>
+              <p className="text-muted-foreground text-[11.5px] leading-relaxed">
+                Ở giai đoạn 3, kẻ cai trị không cần đưa lính đến tận cửa để đòi thuế. Bầy cừu tự kê khai, tự tranh đua nộp phạt vì nghĩ rằng đó là &quot;lòng yêu nước&quot;.
+              </p>
             </div>
 
             <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="flex items-center gap-2 text-amber-500 font-bold text-sm">
-                <ShieldAlertIcon className="size-4" /> 2. Bắt Cóc
+              <div className="font-bold text-sm text-foreground flex items-center gap-1.5">
+                <ShieldAlertIcon className="size-4 text-rose-400" />
+                Chi Phí Bạo Lực & Duy Trì Hệ Thống
               </div>
-              <div className="text-muted-foreground text-[11px]">Bản chất nguyên thủy:</div>
-              <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-foreground font-semibold">
-                Nhốt người vào lồng sắt
+              <div className="text-2xl font-black text-rose-400">
+                {CONTROL_STAGES_DATA[selectedStage].directViolenceCost}%
               </div>
-              <div className="text-muted-foreground text-[11px] pt-1">Được phẫu thuật qua sách luật:</div>
-              <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold">
-                👉 &quot;Biện pháp Tạm Giam&quot;
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl border border-border/60 bg-muted/20 space-y-2">
-              <div className="flex items-center gap-2 text-purple-500 font-bold text-sm">
-                <LockIcon className="size-4" /> 3. Giết Người
-              </div>
-              <div className="text-muted-foreground text-[11px]">Bản chất nguyên thủy:</div>
-              <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/30 text-foreground font-semibold">
-                Tước đoạt mạng sống con người
-              </div>
-              <div className="text-muted-foreground text-[11px] pt-1">Được phẫu thuật qua sách luật:</div>
-              <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold">
-                👉 &quot;Thi Hành Án Tử Hình&quot;
-              </div>
+              <p className="text-muted-foreground text-[11.5px] leading-relaxed">
+                Chi phí thực thi giảm từ 100% (giai đoạn cầm roi) xuống chỉ còn 12% (giai đoạn thuật toán và dư luận viên). Lợi nhuận cai trị đạt mức cực đại.
+              </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* Analytical Footnote */}
-      <div className="mt-4 pt-3 border-t border-border/40 text-[11px] text-muted-foreground flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-mono">
-        <span>Lý thuyết Khế ước Xã hội (Social Contract) &amp; Khái niệm Leviathan (Thomas Hobbes)</span>
-        <span className="text-emerald-600 dark:text-emerald-400 font-bold">Tối ưu hóa: Bạo lực hóa thành Giấy tờ</span>
+      {/* Footer Quote */}
+      <div className="mt-4 pt-3 border-t border-border/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
+        <span>&ldquo;Đỉnh cao của sự thống trị là khi nô lệ tin rằng mình đang tự do.&rdquo;</span>
+        <Badge variant="outline" className="border-rose-500/30 text-rose-400 bg-rose-500/5">
+          Quy luật Orwell-Foucault
+        </Badge>
       </div>
     </div>
   );

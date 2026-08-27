@@ -1,29 +1,19 @@
 "use client";
 
 import React from "react";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  CartesianGrid,
-  Cell,
-  ReferenceLine,
-} from "recharts";
-import { SkullIcon, ShieldAlertIcon, TrendingDownIcon } from "lucide-react";
+import { SkullIcon } from "lucide-react";
+import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 
-interface BankLeverageData {
+type BankLeverageData = {
+  [key: string]: unknown;
   name: string;
   shortName: string;
   leverageRatio: number; // e.g. 31 means 31:1
   totalAssets: number;   // Tỷ USD
   equity: number;        // Tỷ USD
   fate: string;
-  color: string;
-}
+};
 
 const LEVERAGE_DATA: BankLeverageData[] = [
   {
@@ -33,7 +23,6 @@ const LEVERAGE_DATA: BankLeverageData[] = [
     totalAssets: 691,
     equity: 22.5,
     fate: "Phá sản (15/09/2008)",
-    color: "#ef4444",
   },
   {
     name: "Bear Stearns",
@@ -42,7 +31,6 @@ const LEVERAGE_DATA: BankLeverageData[] = [
     totalAssets: 395,
     equity: 11.8,
     fate: "Bán khẩn cấp cho JP Morgan ($2/cp)",
-    color: "#f97316",
   },
   {
     name: "Merrill Lynch",
@@ -51,7 +39,6 @@ const LEVERAGE_DATA: BankLeverageData[] = [
     totalAssets: 1020,
     equity: 36.4,
     fate: "Bán mình cho Bank of America",
-    color: "#f59e0b",
   },
   {
     name: "Morgan Stanley",
@@ -60,7 +47,6 @@ const LEVERAGE_DATA: BankLeverageData[] = [
     totalAssets: 1045,
     equity: 31.7,
     fate: "Chuyển đổi thành Bank Holding Co.",
-    color: "#eab308",
   },
   {
     name: "Citigroup",
@@ -69,7 +55,6 @@ const LEVERAGE_DATA: BankLeverageData[] = [
     totalAssets: 2187,
     equity: 68.3,
     fate: "Nhận $45B TARP + Bảo lãnh $300B",
-    color: "#3b82f6",
   },
   {
     name: "Goldman Sachs",
@@ -78,7 +63,6 @@ const LEVERAGE_DATA: BankLeverageData[] = [
     totalAssets: 1120,
     equity: 43.1,
     fate: "Đổi Bank Holding + Nhận $5B Buffett",
-    color: "#10b981",
   },
   {
     name: "Chuẩn Ngân hàng An toàn",
@@ -87,9 +71,15 @@ const LEVERAGE_DATA: BankLeverageData[] = [
     totalAssets: 200,
     equity: 20.0,
     fate: "Mức an toàn theo Basel",
-    color: "#6b7280",
   },
 ];
+
+const LEVERAGE_CONFIG = {
+  leverageRatio: {
+    label: "Đòn bẩy tài chính (x:1)",
+    color: "#f43f5e",
+  },
+} satisfies ChartConfig;
 
 export function EvilWallstreetLeverageChart() {
   return (
@@ -115,71 +105,32 @@ export function EvilWallstreetLeverageChart() {
       </div>
 
       <div className="h-[300px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={LEVERAGE_DATA} margin={{ top: 20, right: 20, left: -10, bottom: 10 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
-            <XAxis
-              dataKey="shortName"
-              stroke="#71717a"
-              fontSize={11}
-              fontFamily="var(--font-mono)"
-              tickLine={false}
-            />
-            <YAxis
-              stroke="#71717a"
-              fontSize={11}
-              fontFamily="var(--font-mono)"
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(v) => `${v}:1`}
-              domain={[0, 40]}
-            />
-            <Tooltip
-              content={({ active, payload }) => {
-                if (active && payload && payload.length) {
-                  const data = payload[0].payload as BankLeverageData;
-                  return (
-                    <div className="rounded-xl border border-border/80 bg-zinc-950/95 p-3.5 shadow-2xl backdrop-blur-md font-mono text-xs max-w-xs">
-                      <div className="font-bold text-foreground mb-1.5 text-sm">{data.name}</div>
-                      <div className="space-y-1 text-muted-foreground border-b border-border/50 pb-2 mb-2">
-                        <div className="flex justify-between">
-                          <span>Đòn bẩy tài chính:</span>
-                          <span className="font-bold text-rose-400">{data.leverageRatio}:1</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Tổng tài sản nợ:</span>
-                          <span className="font-bold text-foreground">${data.totalAssets} Tỷ USD</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Vốn chủ sở hữu:</span>
-                          <span className="font-bold text-emerald-400">${data.equity} Tỷ USD</span>
-                        </div>
-                      </div>
-                      <div className="text-[11px] text-amber-400 font-sans">
-                        <strong>Số phận:</strong> {data.fate}
-                      </div>
-                    </div>
-                  );
-                }
-                return null;
-              }}
-            />
-            <ReferenceLine y={10} stroke="#10b981" strokeDasharray="3 3" label={{ value: "Ngưỡng An Toàn (10:1)", fill: "#10b981", fontSize: 10, position: "top" }} />
-            <ReferenceLine y={30} stroke="#ef4444" strokeDasharray="3 3" label={{ value: "Vùng Tử Địa (30:1)", fill: "#ef4444", fontSize: 10, position: "top" }} />
-            <Bar dataKey="leverageRatio" radius={[6, 6, 0, 0]}>
-              {LEVERAGE_DATA.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} fillOpacity={0.85} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+        <EvilBarChart
+          data={LEVERAGE_DATA}
+          config={LEVERAGE_CONFIG}
+          className="h-[300px] w-full"
+        >
+          <EvilBarChart.Grid />
+          <EvilBarChart.XAxis dataKey="shortName" />
+          <EvilBarChart.YAxis
+            domain={[0, 40]}
+            tickFormatter={(v) => `${v}:1`}
+          />
+          <EvilBarChart.Tooltip />
+          <EvilBarChart.Bar
+            dataKey="leverageRatio"
+            variant="gradient"
+            radius={6}
+            isClickable
+          />
+        </EvilBarChart>
       </div>
 
       <div className="mt-3 pt-3 border-t border-border/40 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono text-muted-foreground">
         <div>• Lehman Brothers: <span className="text-rose-400 font-bold">31:1 ($691B nợ)</span></div>
         <div>• Bear Stearns: <span className="text-amber-400 font-bold">33:1 ($395B nợ)</span></div>
-        <div>• Morgan Stanley: <span className="text-amber-400 font-bold">33:1 ($1.04T nợ)</span></div>
-        <div>• Ngưỡng Basel III: <span className="text-emerald-400 font-bold">3-6% Vốn Cấp 1</span></div>
+        <div>• Merrill Lynch: <span className="text-orange-400 font-bold">28:1 ($1T nợ)</span></div>
+        <div>• Chuẩn An Toàn: <span className="text-emerald-400 font-bold">10:1 (Basel II)</span></div>
       </div>
     </div>
   );
