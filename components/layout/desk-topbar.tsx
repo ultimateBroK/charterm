@@ -177,28 +177,28 @@ function DeskTopbarInner({
                     key={item.href}
                     href={item.href}
                     aria-label={label}
+                    title={label}
                     className={cn(
-                      "group relative flex items-center gap-1.5 h-8 px-2.5 lg:px-3 rounded-lg transition-all shrink-0 cursor-pointer select-none text-xs lg:text-[13px] font-semibold",
+                      "relative flex items-center justify-center size-8 rounded-lg transition-colors shrink-0 cursor-pointer select-none",
                       "touch-manipulation outline-hidden",
                       active
                         ? "bg-primary text-primary-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent/60 active:scale-98"
+                        : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
                     )}
                   >
                     <Icon
                       className={cn(
-                        "size-4 shrink-0 transition-transform group-hover:scale-105",
+                        "size-4 shrink-0",
                         active ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
                       )}
                     />
-                    <span className="hidden lg:inline">{label}</span>
                     {item.badge && (
                       <span
                         className={cn(
-                          "size-2 rounded-full shrink-0",
+                          "absolute top-1 right-1 size-1.5 rounded-full ring-2 ring-background",
                           item.badgeType === "live"
-                            ? "bg-emerald-400 ring-2 ring-emerald-500/30 animate-pulse"
-                            : "bg-cyan-400 ring-2 ring-cyan-500/30"
+                            ? "bg-emerald-400 ring-emerald-500/30 animate-pulse"
+                            : "bg-cyan-400 ring-cyan-500/30"
                         )}
                       />
                     )}
@@ -208,33 +208,33 @@ function DeskTopbarInner({
 
               // Hubs with Sub-tabs (Synchronized Glass Hover Dropdown)
               return (
-                <HoverCard key={item.href} openDelay={80} closeDelay={180}>
+                <HoverCard key={item.href} openDelay={80} closeDelay={150}>
                   <HoverCardTrigger asChild>
                     <Link
                       href={item.href}
                       aria-label={label}
+                      title={label}
                       className={cn(
-                        "group relative flex items-center gap-1.5 h-8 px-2.5 lg:px-3 rounded-lg transition-all shrink-0 cursor-pointer select-none text-xs lg:text-[13px] font-semibold",
+                        "relative flex items-center justify-center size-8 rounded-lg transition-colors shrink-0 cursor-pointer select-none",
                         "touch-manipulation outline-hidden",
                         active
                           ? "bg-primary text-primary-foreground shadow-xs"
-                          : "text-muted-foreground hover:text-foreground hover:bg-accent/60 active:scale-98"
+                          : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
                       )}
                     >
                       <Icon
                         className={cn(
-                          "size-4 shrink-0 transition-transform group-hover:scale-105",
+                          "size-4 shrink-0",
                           active ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
                         )}
                       />
-                      <span className="hidden lg:inline">{label}</span>
                       {item.badge && (
                         <span
                           className={cn(
-                            "size-2 rounded-full shrink-0",
+                            "absolute top-1 right-1 size-1.5 rounded-full ring-2 ring-background",
                             item.badgeType === "live"
-                              ? "bg-emerald-400 ring-2 ring-emerald-500/30 animate-pulse"
-                              : "bg-cyan-400 ring-2 ring-cyan-500/30"
+                              ? "bg-emerald-400 ring-emerald-500/30 animate-pulse"
+                              : "bg-cyan-400 ring-cyan-500/30"
                           )}
                         />
                       )}
