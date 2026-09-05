@@ -1414,7 +1414,7 @@ export function FloatingConnectionHub() {
                 </Button>
 
                 <Link
-                  href="/mt5"
+                  href="/portfolio"
                   onClick={() => setIsOpen(false)}
                   className="glass-chip h-9.5 px-3 rounded-xl text-foreground text-xs font-semibold flex items-center justify-center gap-1 transition-all shadow-2xs hover:glass-accent-ring"
                   title={isVi ? "Mở trang MT5 Monitor đầy đủ" : "Open Full MT5 Monitor"}
@@ -2057,7 +2057,7 @@ export function FloatingConnectionHub() {
           </div>
 
           <Link
-            href="/mt5"
+            href="/portfolio"
             onClick={() => setIsOpen(false)}
             className="text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
           >

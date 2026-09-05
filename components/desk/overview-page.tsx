@@ -76,7 +76,7 @@ export function OverviewPage() {
   }, []);
 
   const loading = wl.loading || sess.loading || cal.loading;
-  const pinHref = `/analyze?symbol=${pinned.symbol}&tf=${pinned.timeframe}`;
+  const pinHref = `/?symbol=${pinned.symbol}&tf=${pinned.timeframe}`;
   const focusChat = `${focusSymbol} h1: overview + levels + session`;
 
   const focus = useMemo(() => {
@@ -187,7 +187,7 @@ export function OverviewPage() {
                 size="sm"
                 className="h-7 text-[11px] text-muted-foreground hover:text-primary"
               >
-                <Link href="/watchlist">{t.common.fullList}</Link>
+                <Link href="/?tab=watchlist">{t.common.fullList}</Link>
               </Button>
             }
             className="xl:col-span-7 xl:min-h-[340px]"

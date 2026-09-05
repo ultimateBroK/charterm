@@ -25,7 +25,7 @@ const TickerItem = memo(function TickerItem({
 
   return (
     <Link
-      href={`/analyze?symbol=${item.symbol}&tf=${item.timeframe}`}
+      href={`/?symbol=${item.symbol}&tf=${item.timeframe}`}
       className={cn(
         "group flex shrink-0 items-center gap-2 rounded-lg px-2 py-0.5 transition-all",
         "hover:bg-accent/60 hover:text-foreground",

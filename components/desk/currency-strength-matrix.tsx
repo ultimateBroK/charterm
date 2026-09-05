@@ -134,7 +134,7 @@ export const CurrencyStrengthMatrix = memo(function CurrencyStrengthMatrix({
           return (
             <Link
               key={item.currency}
-              href={`/analyze?symbol=${item.currency === "USD" ? "EURUSD" : `${item.currency}USD`}&tf=h1`}
+              href={`/?symbol=${item.currency === "USD" ? "EURUSD" : `${item.currency}USD`}&tf=h1`}
               className={cn(
                 "group relative flex flex-col justify-between overflow-hidden rounded-xl border glass-hairline bg-muted/20 p-2.5 transition-all",
                 "hover:glass-accent-ring active:scale-[0.98]",

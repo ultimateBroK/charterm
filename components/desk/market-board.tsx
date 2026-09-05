@@ -42,7 +42,7 @@ const MarketBoardRow = memo(function MarketBoardRow({
   return (
     <li>
       <Link
-        href={`/analyze?symbol=${row.symbol}&tf=${row.timeframe}`}
+        href={`/?symbol=${row.symbol}&tf=${row.timeframe}`}
         className={cn(
           "group flex items-center gap-3 px-2 py-2.5 transition-all touch-manipulation rounded-xl",
           "hover:bg-accent/50",

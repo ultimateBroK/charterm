@@ -407,7 +407,7 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
                   </div>
 
                   <Link
-                    href="/backtest"
+                    href="/portfolio?tab=backtest"
                     className="inline-flex items-center gap-1 text-[10px] font-bold text-primary hover:underline font-sans"
                   >
                     <span>Backtest</span>

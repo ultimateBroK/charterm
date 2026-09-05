@@ -198,7 +198,7 @@ export const SessionPulseBar = memo(function SessionPulseBar({
             {t.overview.sessionsTitle}
           </p>
           <Link
-            href="/sessions"
+            href="/macro"
             className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-primary transition-colors"
           >
             {t.common.details}

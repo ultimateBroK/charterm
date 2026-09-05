@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { AnalyzePage } from "@/components/desk/analyze-page";
 import { ForecastPageComponent } from "@/components/desk/forecast-page";
@@ -10,25 +10,19 @@ import { WatchlistPage } from "@/components/desk/watchlist-page";
 import { CommandPalette } from "./command-palette";
 
 export function UnifiedTerminalPage() {
-  const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
-  const activeTab = useMemo(() => {
+  // Legacy tab aliases (scenarios/market/matrix) kept for old bookmarked ?tab= URLs
+  const activeTab = (() => {
     const tabParam = searchParams ? searchParams.get("tab") : null;
-    if (tabParam === "forecast" || tabParam === "scenarios" || pathname === "/forecast") {
-      return "forecast";
-    }
-    if (tabParam === "overview" || tabParam === "market" || pathname === "/overview") {
-      return "overview";
-    }
-    if (tabParam === "watchlist" || tabParam === "matrix" || pathname === "/watchlist") {
-      return "watchlist";
-    }
+    if (tabParam === "forecast" || tabParam === "scenarios") return "forecast";
+    if (tabParam === "overview" || tabParam === "market") return "overview";
+    if (tabParam === "watchlist" || tabParam === "matrix") return "watchlist";
     return "analyze";
-  }, [pathname, searchParams]);
+  })();
 
   const handleSelectSymbol = (newSymbol: string) => {
     const params = new URLSearchParams(searchParams ? searchParams.toString() : "");

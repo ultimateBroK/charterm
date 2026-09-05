@@ -18,7 +18,7 @@ import {
   WalletIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useI18n, type Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -97,51 +97,51 @@ export const HUB_SECTIONS: HubSection[] = [
     taglineEn: "Smart Money Concepts & Orderflow Execution",
     rootHref: "/",
     icon: CandlestickChartIcon,
-    matchPrefixes: ["/terminal", "/analyze", "/forecast", "/overview", "/watchlist"],
+    matchPrefixes: ["/"],
     subTabs: [
       {
         id: "analyze",
-        href: "/analyze",
+        href: "/",
         tabKey: "analyze",
         icon: CandlestickChartIcon,
         labelVi: "Biểu Đồ & SMC",
         labelEn: "Chart & SMC",
         descVi: "Order Blocks, Fair Value Gap & Vùng thanh khoản",
         descEn: "Order Blocks, FVG & Institutional Liquidity",
-        matchPaths: ["/analyze", "/terminal", "/"],
+        matchPaths: ["/"],
       },
       {
         id: "forecast",
-        href: "/forecast",
+        href: "/?tab=forecast",
         tabKey: "forecast",
         icon: TrendingUpIcon,
         labelVi: "Dự Báo Xu Hướng",
         labelEn: "Trend Forecast",
         descVi: "Mô hình xác suất AI & Điểm xoay Pivot",
         descEn: "AI Probabilistic Model & Key Pivot Points",
-        matchPaths: ["/forecast"],
+        matchPaths: [],
       },
       {
         id: "overview",
-        href: "/overview",
+        href: "/?tab=overview",
         tabKey: "overview",
         icon: ActivityIcon,
         labelVi: "Tổng Quan Thị Trường",
         labelEn: "Market Overview",
         descVi: "Chỉ số tổng hợp & biến động đa tài sản",
         descEn: "Multi-asset volatility & composite indices",
-        matchPaths: ["/overview"],
+        matchPaths: [],
       },
       {
         id: "watchlist",
-        href: "/watchlist",
+        href: "/?tab=watchlist",
         tabKey: "watchlist",
         icon: ListIcon,
         labelVi: "Danh Mục Theo Dõi",
         labelEn: "Watchlist",
         descVi: "Theo dõi giá thời gian thực & cảnh báo",
         descEn: "Real-time pricing, spreads & alerts",
-        matchPaths: ["/watchlist"],
+        matchPaths: [],
       },
     ],
   },
@@ -154,40 +154,40 @@ export const HUB_SECTIONS: HubSection[] = [
     taglineEn: "ICT Killzones & Global Economic News",
     rootHref: "/macro",
     icon: ClockIcon,
-    matchPrefixes: ["/macro", "/sessions", "/calendar", "/correlation"],
+    matchPrefixes: ["/macro"],
     subTabs: [
       {
         id: "sessions",
-        href: "/sessions",
+        href: "/macro",
         tabKey: "sessions",
         icon: ClockIcon,
         labelVi: "Phiên ICT & Killzones",
         labelEn: "ICT Sessions",
         descVi: "London, New York AM/PM & Silver Bullet",
         descEn: "London, NY Killzones & Silver Bullet timing",
-        matchPaths: ["/sessions", "/macro"],
+        matchPaths: ["/macro"],
       },
       {
         id: "calendar",
-        href: "/calendar",
+        href: "/macro?tab=calendar",
         tabKey: "calendar",
         icon: CalendarIcon,
         labelVi: "Lịch Kinh Tế",
         labelEn: "Economic Calendar",
         descVi: "Sự kiện high-impact & tin tức CPI/FOMC/NFP",
         descEn: "High-impact releases, CPI/FOMC/NFP calendar",
-        matchPaths: ["/calendar"],
+        matchPaths: [],
       },
       {
         id: "correlation",
-        href: "/correlation",
+        href: "/macro?tab=correlation",
         tabKey: "correlation",
         icon: GitCompareArrowsIcon,
         labelVi: "Ma Trận Tương Quan",
         labelEn: "Correlation Matrix",
         descVi: "Hệ số tương quan Pearson đa cặp tiền tệ",
         descEn: "Pearson correlation across FX pairs & Metals",
-        matchPaths: ["/correlation"],
+        matchPaths: [],
       },
     ],
   },
@@ -202,11 +202,11 @@ export const HUB_SECTIONS: HubSection[] = [
     icon: WalletIcon,
     badge: "LIVE",
     badgeType: "live",
-    matchPrefixes: ["/portfolio", "/mt5", "/backtest"],
+    matchPrefixes: ["/portfolio"],
     subTabs: [
       {
         id: "mt5",
-        href: "/mt5",
+        href: "/portfolio",
         tabKey: "mt5",
         icon: WalletIcon,
         labelVi: "MT5 Live Terminal",
@@ -215,18 +215,18 @@ export const HUB_SECTIONS: HubSection[] = [
         descEn: "Live MT5 bridge, open orders & live balance",
         badge: "LIVE",
         badgeType: "live",
-        matchPaths: ["/mt5", "/portfolio"],
+        matchPaths: ["/portfolio"],
       },
       {
         id: "backtest",
-        href: "/backtest",
+        href: "/portfolio?tab=backtest",
         tabKey: "backtest",
         icon: FlaskConicalIcon,
         labelVi: "Quant & Backtest",
         labelEn: "Strategy Backtest",
         descVi: "Nhật ký giao dịch & kiểm thử thuật toán",
         descEn: "Trade journal & algorithmic backtester",
-        matchPaths: ["/backtest"],
+        matchPaths: [],
       },
     ],
   },
@@ -243,7 +243,7 @@ export const HUB_SECTIONS: HubSection[] = [
     subTabs: [
       {
         id: "blog",
-        href: "/blog",
+        href: "/knowledge",
         tabKey: "blog",
         icon: NewspaperIcon,
         labelVi: "Khảo Cứu & Triết Lý",
@@ -296,36 +296,10 @@ export const HUB_SECTIONS: HubSection[] = [
 ];
 
 export function isNavActive(pathname: string, item: NavItem) {
-  if (item.href === "/" || item.href === "/terminal") {
-    return (
-      pathname === "/" ||
-      pathname.startsWith("/terminal") ||
-      pathname.startsWith("/analyze") ||
-      pathname.startsWith("/watchlist") ||
-      pathname.startsWith("/forecast") ||
-      pathname.startsWith("/overview")
-    );
-  }
-  if (item.href === "/macro") {
-    return (
-      pathname.startsWith("/macro") ||
-      pathname.startsWith("/calendar") ||
-      pathname.startsWith("/sessions") ||
-      pathname.startsWith("/correlation")
-    );
-  }
-  if (item.href === "/portfolio") {
-    return (
-      pathname.startsWith("/portfolio") ||
-      pathname.startsWith("/mt5") ||
-      pathname.startsWith("/backtest")
-    );
-  }
-  if (item.href === "/knowledge") {
-    return (
-      pathname.startsWith("/knowledge") ||
-      pathname.startsWith("/academy") ||
-      pathname.startsWith("/blog")
+  const hub = HUB_SECTIONS.find((h) => h.key === item.hubKey);
+  if (hub) {
+    return hub.matchPrefixes.some(
+      (p) => pathname === p || pathname.startsWith(`${p}/`)
     );
   }
   if (item.match === "exact") return pathname === item.href;
@@ -333,7 +307,6 @@ export function isNavActive(pathname: string, item: NavItem) {
 }
 
 export function matchCurrentSection(pathname: string): HubSection | null {
-  if (pathname === "/") return HUB_SECTIONS[0];
   return (
     HUB_SECTIONS.find((sec) =>
       sec.matchPrefixes.some(
@@ -380,6 +353,8 @@ type AppNavProps = {
  */
 export function AppNav({ onNavigate, className }: AppNavProps) {
   const pathname = usePathname() || "/";
+  const searchParams = useSearchParams();
+  const searchTab = searchParams ? searchParams.get("tab") : null;
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
 
@@ -452,9 +427,7 @@ export function AppNav({ onNavigate, className }: AppNavProps) {
             {matchingHub && matchingHub.subTabs.length > 0 && (
               <div className="flex flex-col gap-1 pl-3 pr-1 py-1 border-l-2 border-primary/30 ml-3.5 my-0.5">
                 {matchingHub.subTabs.map((st) => {
-                  const subActive =
-                    st.matchPaths.some((p) => p !== "/" && (pathname === p || pathname.startsWith(`${p}/`))) ||
-                    (pathname === "/" && st.id === "analyze");
+                  const subActive = st.id === getActiveSubTabId(pathname, searchTab, matchingHub);
                   const SubIcon = st.icon;
                   const subLabel = isVi ? st.labelVi : st.labelEn;
                   const subDesc = isVi ? st.descVi : st.descEn;

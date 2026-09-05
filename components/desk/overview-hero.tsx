@@ -112,8 +112,8 @@ export const OverviewHero = memo(function OverviewHero({
     return Array.from(new Set(list)).slice(0, 5);
   }, [watchlistItems]);
 
-  const analyzeHref = `/analyze?symbol=${symbol}&tf=${focus?.timeframe ?? "h1"}`;
-  const smcHref = `/analyze?symbol=${symbol}&tf=${focus?.timeframe ?? "h1"}&tab=smc`;
+  const analyzeHref = `/?symbol=${symbol}&tf=${focus?.timeframe ?? "h1"}`;
+  const smcHref = `/?symbol=${symbol}&tf=${focus?.timeframe ?? "h1"}`;
   const chatQ = `${symbol} ${(focus?.timeframe ?? "h1").toUpperCase()}: SMC & session overview`;
 
   return (

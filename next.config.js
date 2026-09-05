@@ -41,6 +41,23 @@ const nextConfig = {
     // Silence multi-lockfile workspace root warning
     root: __dirname,
   },
+  // Legacy URLs redirect to the 4 canonical hub pages (?tab= selects the subtab).
+  // Query strings pass through, e.g. /analyze?symbol=X&tf=h1 → /?symbol=X&tf=h1
+  async redirects() {
+    return [
+      { source: "/terminal", destination: "/", permanent: true },
+      { source: "/analyze", destination: "/", permanent: true },
+      { source: "/forecast", destination: "/?tab=forecast", permanent: true },
+      { source: "/overview", destination: "/?tab=overview", permanent: true },
+      { source: "/watchlist", destination: "/?tab=watchlist", permanent: true },
+      { source: "/sessions", destination: "/macro", permanent: true },
+      { source: "/calendar", destination: "/macro?tab=calendar", permanent: true },
+      { source: "/correlation", destination: "/macro?tab=correlation", permanent: true },
+      { source: "/mt5", destination: "/portfolio", permanent: true },
+      { source: "/backtest", destination: "/portfolio?tab=backtest", permanent: true },
+      { source: "/blog", destination: "/knowledge", permanent: true },
+    ];
+  },
 };
 
 // Note: withAui(nextConfig) was removed — it attached the "use generative" loader

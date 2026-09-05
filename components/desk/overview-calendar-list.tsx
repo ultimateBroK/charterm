@@ -146,7 +146,7 @@ export const OverviewCalendarList = memo(function OverviewCalendarList({
             HIGH
           </button>
           <Link
-            href="/calendar"
+            href="/macro?tab=calendar"
             className="shrink-0 text-[11px] font-semibold text-muted-foreground hover:text-primary transition-colors"
           >
             {t.common.all}

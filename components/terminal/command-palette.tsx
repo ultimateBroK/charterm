@@ -1,16 +1,10 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import {
   SearchIcon,
-  CandlestickChartIcon,
-  SparklesIcon,
   ClockIcon,
-  ShieldAlertIcon,
   ActivityIcon,
-  CalendarIcon,
-  LayersIcon,
 } from "lucide-react";
 
 import { FOREX_PAIRS } from "@/lib/forex/instruments";
@@ -19,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 interface CommandItem {
   id: string;
-  category: "symbol" | "timeframe" | "tool" | "nav";
+  category: "symbol" | "timeframe";
   title: string;
   subtitle?: string;
   icon: React.ElementType;
@@ -32,7 +26,6 @@ export interface CommandPaletteProps {
   onClose: () => void;
   onSelectSymbol?: (symbol: string) => void;
   onSelectTimeframe?: (tf: string) => void;
-  onTriggerAi?: (query: string) => void;
 }
 
 export function CommandPalette({
@@ -40,11 +33,9 @@ export function CommandPalette({
   onClose,
   onSelectSymbol,
   onSelectTimeframe,
-  onTriggerAi,
 }: CommandPaletteProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const router = useRouter();
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -149,44 +140,6 @@ export function CommandPalette({
       keywords: ["d1", "1d", "daily", "ngay"],
     },
 
-    // AI Tools Commands
-    {
-      id: "ai-smc",
-      category: "tool",
-      title: isVi ? "AI Phân Tích SMC" : "AI SMC Analysis",
-      subtitle: isVi ? "Quét FVG, Order Block, CHOCH và Premium/Discount" : "Scan FVG, Order Block, CHOCH & Premium/Discount",
-      icon: SparklesIcon,
-      action: () => {
-        onTriggerAi?.(isVi ? "Phân tích cấu trúc SMC toàn diện: FVG, Order Block, CHOCH và vùng thanh khoản." : "Comprehensive SMC analysis: FVG, Order Block, CHOCH & Liquidity pools.");
-        onClose();
-      },
-      keywords: ["ai", "smc", "fvg", "ob", "liquidity"],
-    },
-    {
-      id: "ai-calendar",
-      category: "tool",
-      title: isVi ? "AI Lịch Kinh Tế" : "AI Economic Calendar",
-      subtitle: isVi ? "Tra cứu sự kiện tin tức tác động cao trong 24h tới" : "Upcoming high-impact economic news in next 24h",
-      icon: CalendarIcon,
-      action: () => {
-        onTriggerAi?.(isVi ? "Tổng hợp các sự kiện lịch kinh tế tác động cao (High Impact) sắp diễn ra." : "Summarize upcoming high-impact economic calendar events.");
-        onClose();
-      },
-      keywords: ["tin", "calendar", "news", "fomc", "cpi", "nfp"],
-    },
-    {
-      id: "ai-risk",
-      category: "tool",
-      title: isVi ? "AI Quản Trị Rủi Ro & Lot" : "AI Risk & Position Sizer",
-      subtitle: isVi ? "Tính khối lượng lot theo mức rủi ro % tài khoản" : "Calculate position lot size based on % risk",
-      icon: ShieldAlertIcon,
-      action: () => {
-        onTriggerAi?.(isVi ? "Tính toán khối lượng vào lệnh (lot size) theo mức rủi ro 1% tài khoản." : "Calculate recommended lot size based on 1% account risk.");
-        onClose();
-      },
-      keywords: ["risk", "lot", "size", "quan tri von", "sl"],
-    },
-
     // Symbol commands
     ...Object.values(FOREX_PAIRS).map((inst) => ({
       id: `sym-${inst.symbol}`,
@@ -246,7 +199,7 @@ export function CommandPalette({
               setSelectedIndex(0);
             }}
             onKeyDown={handleKeyDownList}
-            placeholder={isVi ? "Gõ tìm cặp tiền, khung giờ (/15m), hoặc lệnh AI..." : "Type symbol, timeframe (/15m), or AI command..."}
+            placeholder={isVi ? "Gõ để tìm cặp tiền hoặc khung giờ (/15m)..." : "Type to search symbols or timeframes (/15m)..."}
             className="w-full bg-transparent text-sm font-mono placeholder:text-muted-foreground/60 outline-none text-foreground"
           />
           <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-background border border-border text-muted-foreground shrink-0">

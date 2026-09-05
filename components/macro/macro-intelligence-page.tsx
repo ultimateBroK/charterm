@@ -1,26 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { SessionsPage } from "@/components/desk/sessions-page";
 import { CalendarPage } from "@/components/desk/calendar-page";
 import { CorrelationPage } from "@/components/desk/correlation-page";
 
 export function MacroIntelligencePage() {
-  const pathname = usePathname() || "/macro";
   const searchParams = useSearchParams();
 
-  const activeTab = useMemo(() => {
+  // Legacy tab alias (events) kept for old bookmarked ?tab= URLs
+  const activeTab = (() => {
     const tabParam = searchParams ? searchParams.get("tab") : null;
-    if (tabParam === "calendar" || tabParam === "events" || pathname === "/calendar") {
-      return "calendar";
-    }
-    if (tabParam === "correlation" || tabParam === "matrix" || pathname === "/correlation") {
-      return "correlation";
-    }
+    if (tabParam === "calendar" || tabParam === "events") return "calendar";
+    if (tabParam === "correlation" || tabParam === "matrix") return "correlation";
     return "sessions";
-  }, [pathname, searchParams]);
+  })();
 
   return (
     <div className="flex flex-col space-y-2 pb-4">

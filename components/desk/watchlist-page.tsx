@@ -151,14 +151,14 @@ export function WatchlistPage() {
                 : ""}
               {" · "}
               <Link
-                href="/analyze"
+                href="/"
                 className="text-bull hover:underline"
               >
                 Analyze
               </Link>
               {" · "}
               <Link
-                href="/correlation"
+                href="/macro?tab=correlation"
                 className="text-bull hover:underline"
               >
                 Correlation

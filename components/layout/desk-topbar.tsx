@@ -257,10 +257,7 @@ function DeskTopbarInner({
                     {/* Sub-tabs List */}
                     <div className="flex flex-col gap-0.5">
                       {matchingHub.subTabs.map((st) => {
-                        const subActive =
-                          st.matchPaths.some(
-                            (p) => p !== "/" && (pathname === p || pathname.startsWith(`${p}/`))
-                          ) || (pathname === "/" && st.id === "analyze");
+                        const subActive = st.id === activeSubTabId;
                         const SubIcon = st.icon;
                         const subLabel = isVi ? st.labelVi : st.labelEn;
 

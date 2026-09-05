@@ -59,7 +59,7 @@ export function WatchlistTable({
           const focus = item.symbol === highlightSymbol;
           return (
             <Link
-              href={`/analyze?symbol=${item.symbol}&tf=${item.timeframe}`}
+              href={`/?symbol=${item.symbol}&tf=${item.timeframe}`}
               className="group flex flex-col justify-center py-1 touch-manipulation"
             >
               <span

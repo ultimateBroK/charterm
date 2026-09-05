@@ -31,7 +31,7 @@ const SPACE_CONFIGS: Record<
     iconColor: "text-purple-500 animate-spin-slow",
   },
   blog: {
-    href: "/blog",
+    href: "/knowledge",
     label: "BLOG",
     icon: NewspaperIcon,
     badgeStyle:

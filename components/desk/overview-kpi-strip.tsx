@@ -86,7 +86,7 @@ const SessionKpiTile = memo(function SessionKpiTile({
 
   return (
     <Link
-      href="/sessions"
+      href="/macro"
       className="glass-surface group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:glass-accent-ring"
     >
       <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
@@ -168,7 +168,7 @@ const CalendarKpiTile = memo(function CalendarKpiTile({
 
   return (
     <Link
-      href="/calendar"
+      href="/macro?tab=calendar"
       className="glass-surface group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:glass-accent-ring"
     >
       <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
@@ -237,7 +237,7 @@ const TopMoverKpiTile = memo(function TopMoverKpiTile({
 
   return (
     <Link
-      href={`/analyze?symbol=${topMover.symbol}&tf=${topMover.timeframe}`}
+      href={`/?symbol=${topMover.symbol}&tf=${topMover.timeframe}`}
       className="glass-surface group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:glass-accent-ring"
     >
       <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">

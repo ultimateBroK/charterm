@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { I18nProvider } from "@/lib/i18n";
 import {
@@ -19,9 +19,11 @@ import { DashboardShell } from "./dashboard-shell";
 
 function TradeJournalAutoTracker() {
   const pathname = usePathname() || "/";
-  // Background price series sync for trade journal only runs on backtest / predictions pages
+  const searchParams = useSearchParams();
+  // Background price series sync for trade journal only runs on the backtest page
+  const searchTab = searchParams ? searchParams.get("tab") : null;
   const isBacktestRoute =
-    pathname.startsWith("/backtest") || pathname.startsWith("/predictions");
+    pathname.startsWith("/backtest") || (pathname === "/portfolio" && searchTab === "backtest");
   useTradeJournalAutoSync({ enabled: isBacktestRoute });
   return null;
 }
@@ -65,7 +67,9 @@ export function DeskProviders({ children }: { children: ReactNode }) {
   if (!ready) {
     return (
       <I18nProvider locale={DEFAULT_LAB_SETTINGS.locale}>
-        <TradeJournalAutoTracker />
+        <Suspense fallback={null}>
+          <TradeJournalAutoTracker />
+        </Suspense>
         <DashboardShell
           contentMode={fullViewportMode ? "chat" : "desk"}
           settings={DEFAULT_LAB_SETTINGS}
@@ -84,7 +88,9 @@ export function DeskProviders({ children }: { children: ReactNode }) {
         onSettingsChange({ ...settings, locale })
       }
     >
-      <TradeJournalAutoTracker />
+      <Suspense fallback={null}>
+        <TradeJournalAutoTracker />
+      </Suspense>
       <Mt5AutoConnect />
       <DashboardShell
         contentMode={fullViewportMode ? "chat" : "desk"}
