@@ -1,10 +1,10 @@
 # Hợp đồng Tools & REST APIs
 
-Tài liệu đặc tả chi tiết 16 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống REST Endpoints của Research Desk, MT5 Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
+Tài liệu đặc tả chi tiết 17 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống REST Endpoints của Research Desk, MT5 Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
 
 ---
 
-## 1. Catalog 16 AI Tools (`lib/tools/*.ts`)
+## 1. Catalog 17 AI Tools (`lib/tools/*.ts`)
 
 ### 1.1 `analyze_forex`
 - **Mục đích:** Truy vấn giá OHLC, biểu đồ nến, chỉ số đo lường và các mô hình kỹ thuật cổ điển.
@@ -74,9 +74,13 @@ Tài liệu đặc tả chi tiết 16 công cụ AI Chat (Tools Zod Schema), to�
 - **Mục đích:** Hiển thị luồng xử lý và kế hoạch phân tích trước khi thực hiện các tool phức hợp (đa bước, đa tool).
 - **Input Schema:** `plan` (string — mô tả các bước sẽ thực hiện), `estimatedSteps?` (number).
 
-### 1.16 `get_weather`
-- **Mục đích:** Tra cứu thời tiết hiện tại và dự báo 5 ngày tới cho địa điểm yêu cầu qua Open-Meteo API.
-- **Input Schema:** `location` (string — tên thành phố/địa danh).
+### 1.16 `forex_interpret`
+- **Mục đích:** Diễn giải tín hiệu giao dịch đa lớp từ dữ liệu Desk (series + SMC) thành Educational Signal Card.
+- **Cơ chế:** `generateObject` (DeepSeek) tổng hợp điểm confluence; khi model lỗi, fallback về deterministic scoring. Đầu ra gồm Desk Score 0-100, regime trending/ranging, family alignment, POI rejection.
+
+### 1.17 `trade_memory`
+- **Mục đích:** Ghi/đọc nhật ký giao dịch cho bộ nhớ AI (bảng `trade_memories`): symbol, timeframe, hướng lệnh, Entry/SL/TP, trạng thái, PnL, session, pattern, setup/outcome reason & bài học.
+- **Cơ chế:** Được nhúng vào context của AI qua chat context builder để tham chiếu các lệnh và pattern đã học.
 
 ---
 
@@ -118,20 +122,15 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho Desk UI và l
 
 ---
 
-## 3. Multi-Provider AI & MinerU OCR (`app/api/chat/route.ts`)
+## 3. AI Provider Routing (`app/api/chat/route.ts`)
 
-### 3.1 Multi-Provider Routing
-Route hỗ trợ 4 chế độ provider AI với fallback chain tự động:
+### 3.1 Provider
+Route hỗ trợ 2 provider:
 - **`deepseek` (mặc định):** Model `deepseek-v4-flash` hoặc `deepseek-chat`.
-- **`openai`:** Model `gpt-4o-mini` hoặc `gpt-4o`.
-- **`google`:** Model `gemini-3.6-flash`.
-- **`custom`:** Custom OpenAI-compatible endpoint.
+- **`lmstudio`:** Local LLM qua OpenAI-compatible endpoint (thường không hỗ trợ tool calling — route tự tắt tools).
 
-### 3.2 MinerU OCR (`lib/ocr/mineru.ts`)
-Khi người dùng tải lên hình ảnh:
-1. Phát hiện ảnh trong tin nhắn đính kèm.
-2. Gọi MinerU OCR trích xuất thông số giao dịch (Symbol, Volume, Entry, SL, TP, PnL) thành văn bản Markdown.
-3. Ghép nội dung OCR vào context trước khi gửi đến model.
+### 3.2 Message Sanitizer (`lib/chat/message-sanitizer.ts`)
+Với provider text-only (deepseek/lmstudio) và model không vision, route làm phẳng toàn bộ messages về pure text parts — các part không phải text (ảnh, file, tool payload) bị loại bỏ trước khi gọi upstream API.
 
 ---
 

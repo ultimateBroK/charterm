@@ -1,7 +1,7 @@
 <div align="center">
 
 # 📊 Chart Lab — Research Desk
-### Nền Tảng Nghiên Cứu Forex Chuyên Sâu · Multi-Provider AI (DeepSeek / OpenAI / Gemini)
+### Nền Tảng Nghiên Cứu Forex Chuyên Sâu · AI Copilot (DeepSeek / LM Studio)
 
 <p align="center">
   <a href="./PLAN.md"><b>📋 Kế hoạch Triển khai</b></a> •
@@ -15,7 +15,7 @@
 
 </div>
 
-**Research Desk** chuyên sâu cá nhân: Overview / Watchlist / Analyze / Backtest / Correlation / Calendar / Sessions / Forecast / MT5 / Academy / Blog / Zen / Canvas / Notebook + **AI Chat** (assistant-ui + Generative tool-ui + **Multi-Provider AI** — DeepSeek, OpenAI, Google Gemini, Custom — thinking **ON**, `reasoningEffort: max`).
+**Research Desk** chuyên sâu cá nhân: Overview / Watchlist / Analyze / Backtest / Correlation / Calendar / Sessions / Forecast / MT5 / Academy / Blog / Zen + **AI Chat** (assistant-ui + Generative tool-ui + **DeepSeek / LM Studio** — thinking **ON**, `reasoningEffort: max`).
 
 ---
 
@@ -26,12 +26,11 @@
 | **Framework** | Next.js 16 (App Router) + React 19 + TypeScript 5.9 |
 | **Package Manager** | **Bun** (JS/TS) + **Pixi** (Python scripts) |
 | **Chat UI & Gen UI** | `@assistant-ui/react` + `@assistant-ui/react-ai-sdk` + AI SDK **v7** + `@tool-ui/*` |
-| **AI Providers** | Multi-Provider: DeepSeek (`deepseek-v4-flash`), LM Studio (Local LLM), OpenAI (`gpt-4o-mini`), Google Gemini (`gemini-3.6-flash`), Custom Endpoints |
-| **Charts & Flows** | Lightweight Charts 5, Recharts 3, `@xyflow/react` 12 (Canvas), Mermaid 11 |
+| **AI Providers** | DeepSeek (`deepseek-v4-flash`, mặc định) + LM Studio (Local LLM, OpenAI-compatible) |
+| **Charts & Flows** | Lightweight Charts 5, EvilCharts (Recharts 3), `@xyflow/react` 12 (Mermaid diagram), Mermaid 11 |
 | **Database** | Drizzle ORM + `node:sqlite` (SQLite persistence) |
-| **Data Feeds** | Gate TradFi / Dukascopy (Forex OHLC), Forex Factory / FXEmpire (Calendar), Open-Meteo |
+| **Data Feeds** | Gate TradFi / Dukascopy (Forex OHLC), Forex Factory / FXEmpire (Calendar) |
 | **MT5 & Automation** | MT5 Webhooks, Live Ticks Bridge, Telegram Bot (`grammy`) Notification Suite |
-| **OCR** | MinerU OCR — Tự động phân tích & đọc thông số lệnh từ ảnh đính kèm MT4/MT5 |
 | **Styling & Effects** | Tailwind CSS 4 + Liquid Glass tokens + Framer Motion + OGL WebGL |
 
 ---
@@ -51,8 +50,6 @@ cp .env.example .env.local
 # LAN_ACCESS_PIN=...         (bảo vệ truy cập nhạy cảm qua mạng LAN)
 # MT5_MCP_API_KEY=...        (khóa bảo mật MT5 MCP server)
 # MT5_WEBHOOK_SECRET=...     (khóa xác thực webhook từ MT5 EA)
-# OPENAI_API_KEY=sk-...       (tùy chọn / fallback)
-# GEMINI_API_KEY=...         (tùy chọn / fallback)
 # TELEGRAM_BOT_TOKEN=...     (tùy chọn - Telegram alert)
 # TELEGRAM_CHAT_ID=...       (tùy chọn - Telegram alert)
 
@@ -69,18 +66,18 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 
 | Đường dẫn | Tên phân hệ (Hub) | Mô tả & Thành phần tích hợp |
 |:----------|:-------------------|:----------------------------|
-| `/` hoặc `/terminal` | **Trading Terminal** | **Bàn Giao Dịch Hợp Nhất:** Biểu đồ TradingChart (Clean/Trend/SMC), Fullscreen, Bảng giá Watchlist, Dự báo Forecast, Phân tích SMC/Levels & AI Signals. *(Gộp: Overview, Watchlist, Analyze, Forecast)* |
+| `/` | **Trading Terminal** | **Bàn Giao Dịch Hợp Nhất:** Biểu đồ TradingChart (Clean/Trend/SMC), Fullscreen, Bảng giá Watchlist, Dự báo Forecast, Phân tích SMC/Levels & AI Signals. *(Gộp: Overview, Watchlist, Analyze, Forecast)* |
 | `/macro` | **Macro & Intelligence** | **Vĩ Mô & Thời Gian:** Đồng hồ phiên UTC/ICT Killzones, Silver Bullet windows, Lịch kinh tế tài chính & Ma trận tương quan Pearson đa cặp tiền. *(Gộp: Sessions, Calendar, Correlation)* |
 | `/portfolio` | **Portfolio & Quant** | **Tài Khoản & Lab Chiến Lược:** Cầu nối MT5 Live (bảng lệnh mở, lịch sử, webhook, Telegram alerts) + Phòng lab kiểm thử chiến lược Backtest định lượng. *(Gộp: MT5 Live, Backtest)* |
 | `/knowledge` | **Knowledge Hub** | **Thư Viện Tri Thức:** Khóa học Trading Academy (8 chương, SMC/ICT) + Báo cáo nghiên cứu khảo cứu Vĩ mô (Blog) & Biểu đồ tương tác Evil Charts. *(Gộp: Academy, Blog)* |
-| `/chat` | **AI Copilot Workspace** | Trợ lý phân tích thông minh toàn màn hình, hỗ trợ 16 tools chuyên sâu & đọc ảnh MinerU OCR. |
-| *Global* | **AI Drawer & Zen Popover** | Thanh trượt AI Copilot nổi (Floating Drawer) mở nhanh từ mọi trang + Bộ phát âm thanh thư giãn Zen Soundscape & bài tập thở trên Topbar. |
+| `/chat` | **AI Copilot Workspace** | Trợ lý phân tích thông minh toàn màn hình, hỗ trợ 17 tools chuyên sâu. |
+| *Global* | **Zen Popover** | Bộ phát âm thanh thư giãn Zen Soundscape & bài tập thở trên Topbar. |
 
-> ℹ️ *Toàn bộ các URL cũ (`/analyze`, `/watchlist`, `/calendar`, `/sessions`, `/mt5`, `/backtest`, `/academy`, `/blog`) vẫn được tự động chuyển hướng và tương thích ngược hoàn toàn.*
+> ℹ️ *Các URL cũ (`/analyze`, `/forecast`, `/overview`, `/watchlist`, `/terminal`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/blog`) được redirect 308 vĩnh viễn về 4 hub chuẩn — query string được giữ nguyên (ví dụ `/analyze?symbol=XAUUSD` → `/?symbol=XAUUSD`).*
 
 ---
 
-## 🛠️ Danh mục 16 AI Tools (`lib/tools/`)
+## 🛠️ Danh mục 17 AI Tools (`lib/tools/`)
 
 | # | Tool | UI Component | Chức năng & Nguồn dữ liệu |
 |---|:-----|:-------------|:--------------------------|
@@ -99,7 +96,8 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 | 13 | `get_risk_exposure` | Risk Exposure Card | Đo lường và cảnh báo tổng mức độ rủi ro của toàn bộ vị thế đang mở |
 | 14 | `get_trade_analytics` | Analytics Card | Báo cáo phân tích chuyên sâu hiệu suất giao dịch và hành vi giao dịch |
 | 15 | `show_plan` | Plan Card | Hiển thị luồng thực thi kế hoạch trước khi chạy các tác vụ phức hợp |
-| 16 | `get_weather` | WeatherWidget | Tra cứu thông tin thời tiết địa phương qua Open-Meteo API |
+| 16 | `forex_interpret` | Interpretation Card | Diễn giải tín hiệu AI đa lớp (Desk Score 0-100, confluence, regime) với fallback deterministic |
+| 17 | `trade_memory` | Trade Memory Card | Nhật ký giao dịch cho bộ nhớ AI: pattern, session, kết quả & bài học rút ra |
 
 ---
 
@@ -151,7 +149,6 @@ bun run package:dist   # Build gói phân phối production + metadata
 ### Python Scripts & Pipelines (Pixi Environment)
 ```bash
 pixi run fetch-news    # Chạy script cào tin tức thị trường tự động (scripts/fetch_forex_news.py)
-pixi run mineru-server # Khởi chạy MinerU OCR server cổng 8020
 pixi run scrape        # Chạy script cào & xử lý bài viết Substack (scripts/scrape_article.py)
 # Hoặc truyền URL trực tiếp:
 pixi run python scripts/scrape_article.py https://viettalk.substack.com/p/<slug>
@@ -176,7 +173,7 @@ docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 | **Người dùng** | [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) | Công thức đặt câu hỏi & kho prompt mẫu |
 | **Người dùng** | [docs/1-user-guide/concepts.md](./docs/1-user-guide/concepts.md) | Giải thích các thuật ngữ ICT, Killzone, OTE, Fib |
 | **Kiến trúc** | [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) | Phân tầng kiến trúc, Content Pipeline & Hydration rules |
-| **Kiến trúc** | [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) | Zod Schema 16 AI tools & 20+ REST APIs |
+| **Kiến trúc** | [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) | Zod Schema 17 AI tools & 20+ REST APIs |
 | **Kiến trúc** | [docs/2-architecture/database.md](./docs/2-architecture/database.md) | Chi tiết Drizzle ORM SQLite & Key-Value persistence |
 | **Vận hành** | [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) | Các chuỗi tác vụ A–K & Anti-patterns |
 | **Vận hành** | [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) | 6 Brand presets, Pixi tasks & Packaging |

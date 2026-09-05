@@ -6,13 +6,13 @@ Tài liệu kỹ thuật tổng quan về kiến trúc phần mềm, design syst
 
 ## 1. Tổng quan Kiến trúc Đa Tầng
 
-Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST API trực tiếp không qua LLM), **AI Chat Assistant** (Generative UI + 16 Tools), **MT5 Bridge / Live Ticks** và **Telegram Bot Automation**:
+Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST API trực tiếp không qua LLM), **AI Chat Assistant** (Generative UI + 17 Tools), **MT5 Bridge / Live Ticks** và **Telegram Bot Automation**:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ Browser Client (DashboardShell · DualClock UTC/UTC+7 · Liquid Glass Tokens) │
-│ ├─ Desk Pages: Overview · Watchlist · Analyze · Backtest · Corr · Calendar │
-│ │              Sessions · Forecast · MT5 · Academy · Blog · Zen · Canvas    │
+│ ├─ Desk Pages (4 hub): Terminal(/) · Macro(/macro) · Portfolio(/portfolio) │
+│ │              Knowledge(/knowledge) + Academy · Blog · Zen · Chat(/chat)   │
 │ │   GET /api/desk/*   → lib/desk → lib/forex                                │
 │ │   POST /api/mt5/*   → MT5 Webhook & Account Tracker                       │
 │ │   POST /api/desk/interpret → AI Educational Signal                         │
@@ -21,19 +21,20 @@ Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST AP
                                        │ POST /api/chat
 ┌──────────────────────────────────────▼──────────────────────────────────────┐
 │ Next.js Route Handler (app/api/chat/route.ts)                               │
-│ Multi-Provider Router: DeepSeek | OpenAI | Google Gemini | Custom           │
-│ Auto Fallback Chain + MinerU OCR Image Parsing + MT5 DST Time Offset        │
+│ Provider Router: DeepSeek (mặc định) | LM Studio (local)                    │
+│ Message Sanitizer (text-only) + MT5 DST Time Offset                         │
 │                                                                             │
-│ 16 AI Tools Suite:                                                          │
-│ ├─ Market & TA: analyze_forex, compare_forex, forex_correlation, weather   │
+│ 17 AI Tools Suite:                                                          │
+│ ├─ Market & TA: analyze_forex, compare_forex, forex_correlation            │
 │ ├─ Timing & ICT: forex_session, forex_smc, forex_full, economic_calendar    │
-│ ├─ News & Intelligence: forex_web_analysis, show_plan, forex_forecast       │
+│ ├─ News & Intelligence: forex_web_analysis, show_plan, forex_forecast,      │
+│ │                    forex_interpret                                        │
 │ └─ Risk & Journal: calculate_position_size, evaluate_plan, get_risk_exposure│
-│                    get_trade_analytics, export_trade_journal                │
+│                    get_trade_analytics, export_trade_journal, trade_memory  │
 └──────────────────┬───────────────────────┬───────────────────┬──────────────┘
                    │                       │                   │
             Gate / Dukascopy         Forex Factory       Telegram Bot
-            Live Ticks Engine       Web Portals (OCR)   MT5 EA Webhook
+            Live Ticks Engine       Web Portals         MT5 EA Webhook
 ```
 
 ---
@@ -42,16 +43,15 @@ Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST AP
 
 | Lớp (Layer) | Thư mục / File | Trách nhiệm chính |
 |-------------|----------------|-------------------|
-| **Desk UI** | `app/(desk)/*`, `components/desk/*` | Các trang chức năng: Overview, Watchlist, Analyze, Backtest, Correlation, Calendar, Sessions, Forecast, MT5, Academy, Blog, Zen, Canvas, Notebook |
+| **Desk UI** | `app/(desk)/*`, `components/desk/*` | 4 hub chuẩn (Terminal `/`, Macro `/macro`, Portfolio `/portfolio`, Knowledge `/knowledge`) + Academy, Blog, Zen; URL cũ redirect 308 về hub |
 | **Blog & Visualizers**| `app/(desk)/blog/*`, `components/blog/*`, `lib/blog/*` | Không gian bài viết, mục lục động (TOC), thanh tiến trình đọc, biểu đồ Evil Charts |
 | **Content Pipeline** | `scripts/scrape_article.py`, `data/articles/*` | Tự động cào Substack, tối ưu hóa ảnh PNG transparent & cấu trúc Markdown |
 | **Desk REST APIs** | `app/api/desk/*` | 15+ REST endpoints phục vụ dữ liệu trực tiếp cho Desk (`no-store` cache) |
 | **MT5 APIs** | `app/api/mt5/*` | Nhận webhook từ EA MT5, lưu trữ trạng thái tài khoản & danh sách vị thế |
 | **Telegram Suite** | `app/api/telegram/*`, `lib/telegram/*` | Dispatch tín hiệu, snapshot tài khoản, tạo chart và gửi báo cáo Telegram |
-| **Chat Route** | `app/api/chat/route.ts` | Multi-provider router, System Prompt v2, đăng ký 16 Zod tools và streamText |
-| **Tools Contract**| `lib/tools/*.ts` | Định nghĩa Zod input/output schema và phương thức `execute` (16 tools AI) |
+| **Chat Route** | `app/api/chat/route.ts` | Provider router (DeepSeek/LM Studio), System Prompt v2, đăng ký 17 Zod tools và streamText |
+| **Tools Contract**| `lib/tools/*.ts` | Định nghĩa Zod input/output schema và phương thức `execute` (17 tools AI) |
 | **Forex Domain** | `lib/forex/*` | Tính toán chỉ báo (EMA, Fib, S/R), SMC, Sessions, News, Data feeds |
-| **OCR Service** | `lib/ocr/mineru.ts` | MinerU — trích xuất nội dung ảnh bảng lệnh MT4/MT5 thành text |
 | **Generative UI** | `toolkit/forex.tsx`, `components/tool-ui/*` | Map kết quả tool call thành các React Widgets tương tác trực quan |
 | **Wellness Engine**| `components/wellness/*`, `components/zen/*` | Focus timer (Pomodoro), bộ phát soundscapes và bài tập thở 4-7-8 |
 | **PWA & Offline** | `components/pwa-register.tsx`, `app/offline` | Service Worker đăng ký PWA và hỗ trợ giao diện offline |

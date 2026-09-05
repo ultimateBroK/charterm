@@ -56,8 +56,6 @@ Dự án tuân thủ quy chuẩn quản lý môi trường Python bằng **Pixi*
 - **Python Version:** `>=3.13,<3.14`
 - **Core Dependencies:**
   - `scrapling[all]`: Framework cào dữ liệu web hiện đại.
-  - `fastapi` & `uvicorn`: Web framework phục vụ local API servers.
-  - `mineru[all]`: OCR engine nhận diện thông số lệnh MT4/MT5.
   - `trafilatura` & `googlenewsdecoder`: Trích xuất nội dung bài viết và giải mã link tin tức.
   - `fastembed` & `nltk`: Xử lý ngôn ngữ tự nhiên và vector embedding.
   - `graphifyy[mcp]`: Xây dựng đồ thị tri thức mã nguồn.
@@ -67,10 +65,7 @@ Dự án tuân thủ quy chuẩn quản lý môi trường Python bằng **Pixi*
 # 1. Cào tin tức thị trường tự động
 pixi run fetch-news
 
-# 2. Khởi động MinerU OCR server (cổng 8020)
-pixi run mineru-server
-
-# 3. Chạy script cào và xử lý bài viết Substack
+# 2. Chạy script cào và xử lý bài viết Substack
 pixi run scrape
 ```
 

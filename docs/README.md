@@ -27,7 +27,7 @@ docs/
 │
 ├── 2-architecture/            # 🏗️ Dành cho Developer & Contributor
 │   ├── system-spec.md         # Đặc tả kiến trúc, Layout Shell, Liquid Glass, Blog Shell & Content Pipeline
-│   ├── tools-api.md           # Hợp đồng 16 AI tools, REST Desk APIs, MT5 & Telegram Endpoints
+│   ├── tools-api.md           # Hợp đồng 17 AI tools, REST Desk APIs, MT5 & Telegram Endpoints
 │   └── database.md            # SQLite + Drizzle ORM Schema, Key-Value store & Migration
 │
 └── 3-operations/              # 🚀 Dành cho Vận hành & Đóng gói
@@ -48,8 +48,8 @@ docs/
 
 ### 2. Kiến trúc & Kỹ thuật (Architecture)
 - **[Đặc tả Kiến trúc & Giao diện](./2-architecture/system-spec.md)** — Sơ đồ kiến trúc phân lớp, Dual-Theme palette (`globals.css`), hệ thống hiệu ứng Liquid Glass, Blog Article Shell, Content Pipeline, PWA Offline Service Worker và Quy chuẩn Hydration Safety (`useIsMounted`).
-- **[Hợp đồng Tools & Desk REST APIs](./2-architecture/tools-api.md)** — Zod Schema của 16 AI tools (`analyze_forex`, `forex_smc`, `calculate_position_size`, `evaluate_plan`, `export_trade_journal`, `forex_forecast`...), 20+ REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*` và System Prompt rules.
-- **[Quản lý Database & Drizzle ORM Schema](./2-architecture/database.md)** — Cấu trúc các bảng SQLite Drizzle ORM (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `backtest_runs`, `kv`) và các lệnh seed/clean.
+- **[Hợp đồng Tools & Desk REST APIs](./2-architecture/tools-api.md)** — Zod Schema của 17 AI tools (`analyze_forex`, `forex_smc`, `calculate_position_size`, `evaluate_plan`, `export_trade_journal`, `forex_forecast`...), 20+ REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*` và System Prompt rules.
+- **[Quản lý Database & Drizzle ORM Schema](./2-architecture/database.md)** — Cấu trúc các bảng SQLite Drizzle ORM (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `trade_memories`, `kv`) và các lệnh seed/clean.
 
 ### 3. Vận hành & Đóng gói (Operations)
 - **[Quy trình Phối hợp Tools & Content Ingestion (Workflows)](./3-operations/workflows.md)** — Các chuỗi Pipeline A–K (phân tích Top-down, đánh giá rủi ro, xuất nhật ký, bắn tín hiệu Telegram, cào & xuất bản Substack), mẫu cấu trúc câu trả lời tiêu chuẩn và các Anti-patterns cần tránh.
