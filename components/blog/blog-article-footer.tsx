@@ -46,7 +46,7 @@ export function BlogArticleFooter({
 
     // Smooth return transition before navigating
     setTimeout(() => {
-      router.push("/blog");
+      router.push("/knowledge");
     }, 280);
   };
 
@@ -148,7 +148,7 @@ export function BlogArticleFooter({
                 Gợi ý bài đọc tiếp theo
               </span>
               <Link
-                href="/blog"
+                href="/knowledge"
                 onClick={handleSmoothReturn}
                 className="text-[11px] font-medium text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
               >

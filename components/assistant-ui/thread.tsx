@@ -62,15 +62,12 @@ import {
   useState,
   type ComponentType,
   type FC,
-  type PropsWithChildren,
 } from "react";
-
-export type ThreadGroupPart = MessagePrimitive.GroupedParts.GroupPart;
 
 /**
  * Optional component overrides for the thread. `AssistantMessage` and
- * `Welcome` replace whole sections; the remaining slots override how the
- * assistant message renders tool calls and part groups. Tool UIs registered
+ * `Welcome` replace whole sections; `ToolFallback` overrides how the
+ * assistant message renders unregistered tool calls. Tool UIs registered
  * by name (toolkit `render`, `useAssistantDataUI`) take precedence over
  * `ToolFallback`.
  */
@@ -78,12 +75,6 @@ export type ThreadComponents = {
   AssistantMessage?: ComponentType | undefined;
   Welcome?: ComponentType | undefined;
   ToolFallback?: ToolCallMessagePartComponent | undefined;
-  ToolGroup?:
-    | ComponentType<PropsWithChildren<{ group: ThreadGroupPart }>>
-    | undefined;
-  ReasoningGroup?:
-    | ComponentType<PropsWithChildren<{ group: ThreadGroupPart }>>
-    | undefined;
 };
 
 export type ThreadProps = {
@@ -385,11 +376,8 @@ const AssistantWorkingIndicator: FC = () => {
 };
 
 const AssistantMessage: FC = () => {
-  const {
-    ToolFallback: ToolFallbackComponent = ToolFallback,
-    ToolGroup,
-    ReasoningGroup,
-  } = useContext(ThreadComponentsContext);
+  const { ToolFallback: ToolFallbackComponent = ToolFallback } =
+    useContext(ThreadComponentsContext);
 
   // reserves space for action bar and compensates with `-mb` for consistent msg spacing
   const ACTION_BAR_PT = "pt-1.5";
@@ -416,9 +404,6 @@ const AssistantMessage: FC = () => {
               case "group-chainOfThought":
                 return <div data-slot="aui_chain-of-thought">{children}</div>;
               case "group-tool":
-                if (ToolGroup) {
-                  return <ToolGroup group={part}>{children}</ToolGroup>;
-                }
                 return (
                   <ToolGroupRoot variant="ghost">
                     <ToolGroupTrigger
@@ -429,11 +414,6 @@ const AssistantMessage: FC = () => {
                   </ToolGroupRoot>
                 );
               case "group-reasoning": {
-                if (ReasoningGroup) {
-                  return (
-                    <ReasoningGroup group={part}>{children}</ReasoningGroup>
-                  );
-                }
                 const running = part.status.type === "running";
                 return (
                   <ReasoningRoot streaming={running}>

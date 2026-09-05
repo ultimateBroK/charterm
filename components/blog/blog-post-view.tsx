@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -8,7 +9,6 @@ import {
   ClockIcon,
   Share2Icon,
   CheckIcon,
-  SparklesIcon,
   BookOpenIcon,
   BookmarkIcon,
   ExternalLinkIcon,
@@ -17,25 +17,78 @@ import {
   ImageIcon,
 } from "lucide-react";
 import { motion, AnimatePresence, useScroll, useSpring } from "motion/react";
-import { BLOG_POSTS, type BlogPost } from "@/lib/blog/posts-data";
+import { BLOG_POSTS } from "@/lib/blog/posts-data";
 import { getBlogTheme } from "./blog-theme-config";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { MirrorsEdgePage } from "@/components/desk/mirrors-edge-page";
-import { ZenPsychologyArticle } from "./articles/zen-psychology-article";
-import { MarketStructureArticle } from "./articles/market-structure-article";
-import { NguyenSyCuongArticle } from "./articles/nguyen-sy-cuong-article";
-import { ChuHeoChanCuuArticle } from "./articles/chu-heo-chan-cuu-article";
-import { CtqEducationArticle } from "./articles/ctq-education-article";
-import { ConNguoiKhongThucSuThemKhatArticle } from "./articles/con-nguoi-khong-thuc-su-them-khat-article";
-import { CuocDaiPhauCoMayQuocGiaArticle } from "./articles/cuoc-dai-phau-co-may-quoc-gia-article";
-import { KhiBaoChuaSinhRaTuNenDanChuArticle } from "./articles/khi-bao-chua-sinh-ra-tu-nen-dan-chu-article";
-import { BiKichTanTheGioiArticle } from "./articles/bi-kich-tan-the-gioi-article";
-import { ManKichBatCocThuDoArticle } from "./articles/man-kich-bat-coc-thu-o-e-cuu-mot-article";
-import { WallStreetCoMaySanXuatKhungArticle } from "./articles/wall-street-co-may-san-xuat-khung-article";
-import { TraiSucVatKyThuatSoDigitalArticle } from "./articles/trai-suc-vat-ky-thuat-so-digital-article";
-import { ThamHoaCongLyVuAnNguyenSyArticle } from "./articles/tham-hoa-cong-ly-vu-an-nguyen-sy-article";
+
+// Each bespoke article is its own chunk — a post page only loads its own
+// component instead of bundling every custom article together.
+const ArticleLoading = (
+  <div className="space-y-3 py-10">
+    <div className="h-6 w-2/3 rounded-lg bg-muted/40 animate-pulse" />
+    <div className="h-4 w-full rounded-lg bg-muted/30 animate-pulse" />
+    <div className="h-4 w-5/6 rounded-lg bg-muted/30 animate-pulse" />
+  </div>
+);
+
+const ThamHoaCongLyVuAnNguyenSyArticle = dynamic(
+  () => import("./articles/tham-hoa-cong-ly-vu-an-nguyen-sy-article").then((m) => m.ThamHoaCongLyVuAnNguyenSyArticle),
+  { loading: () => ArticleLoading },
+);
+const TraiSucVatKyThuatSoDigitalArticle = dynamic(
+  () => import("./articles/trai-suc-vat-ky-thuat-so-digital-article").then((m) => m.TraiSucVatKyThuatSoDigitalArticle),
+  { loading: () => ArticleLoading },
+);
+const WallStreetCoMaySanXuatKhungArticle = dynamic(
+  () => import("./articles/wall-street-co-may-san-xuat-khung-article").then((m) => m.WallStreetCoMaySanXuatKhungArticle),
+  { loading: () => ArticleLoading },
+);
+const ManKichBatCocThuDoArticle = dynamic(
+  () => import("./articles/man-kich-bat-coc-thu-o-e-cuu-mot-article").then((m) => m.ManKichBatCocThuDoArticle),
+  { loading: () => ArticleLoading },
+);
+const BiKichTanTheGioiArticle = dynamic(
+  () => import("./articles/bi-kich-tan-the-gioi-article").then((m) => m.BiKichTanTheGioiArticle),
+  { loading: () => ArticleLoading },
+);
+const ConNguoiKhongThucSuThemKhatArticle = dynamic(
+  () => import("./articles/con-nguoi-khong-thuc-su-them-khat-article").then((m) => m.ConNguoiKhongThucSuThemKhatArticle),
+  { loading: () => ArticleLoading },
+);
+const CuocDaiPhauCoMayQuocGiaArticle = dynamic(
+  () => import("./articles/cuoc-dai-phau-co-may-quoc-gia-article").then((m) => m.CuocDaiPhauCoMayQuocGiaArticle),
+  { loading: () => ArticleLoading },
+);
+const KhiBaoChuaSinhRaTuNenDanChuArticle = dynamic(
+  () => import("./articles/khi-bao-chua-sinh-ra-tu-nen-dan-chu-article").then((m) => m.KhiBaoChuaSinhRaTuNenDanChuArticle),
+  { loading: () => ArticleLoading },
+);
+const CtqEducationArticle = dynamic(
+  () => import("./articles/ctq-education-article").then((m) => m.CtqEducationArticle),
+  { loading: () => ArticleLoading },
+);
+const ChuHeoChanCuuArticle = dynamic(
+  () => import("./articles/chu-heo-chan-cuu-article").then((m) => m.ChuHeoChanCuuArticle),
+  { loading: () => ArticleLoading },
+);
+const MirrorsEdgePage = dynamic(
+  () => import("@/components/desk/mirrors-edge-page").then((m) => m.MirrorsEdgePage),
+  { loading: () => ArticleLoading },
+);
+const ZenPsychologyArticle = dynamic(
+  () => import("./articles/zen-psychology-article").then((m) => m.ZenPsychologyArticle),
+  { loading: () => ArticleLoading },
+);
+const MarketStructureArticle = dynamic(
+  () => import("./articles/market-structure-article").then((m) => m.MarketStructureArticle),
+  { loading: () => ArticleLoading },
+);
+const NguyenSyCuongArticle = dynamic(
+  () => import("./articles/nguyen-sy-cuong-article").then((m) => m.NguyenSyCuongArticle),
+  { loading: () => ArticleLoading },
+);
 
 type BlogPostViewProps = {
   slug: string;
@@ -60,7 +113,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
       <div className="flex flex-col items-center justify-center py-20 text-center space-y-4">
         <h2 className="text-xl font-bold text-foreground">Không tìm thấy bài viết</h2>
         <p className="text-sm text-muted-foreground">Bài viết bạn tìm kiếm không tồn tại hoặc đã được di chuyển.</p>
-        <Link href="/blog">
+        <Link href="/knowledge">
           <Button variant="default">
             <ArrowLeftIcon className="size-4 mr-2" />
             Trở về Khảo Cứu & Blog

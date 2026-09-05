@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import {
   SparklesIcon,
   RefreshCwIcon,
@@ -16,9 +17,14 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
-import { KoiPondCanvas, type KoiPondHandle, type PondTheme } from "./koi-pond-canvas";
+import type { KoiPondHandle, PondTheme } from "./koi-pond-canvas";
 import { WoodenFishModal } from "./wooden-fish-modal";
 import { cn } from "@/lib/utils";
+
+// Canvas engine is heavy — load only when the interactive section actually renders
+const KoiPondCanvas = dynamic(
+  () => import("./koi-pond-canvas").then((m) => m.KoiPondCanvas),
+);
 
 export type MokugyoPosition =
   | "center"

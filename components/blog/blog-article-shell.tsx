@@ -57,7 +57,7 @@ export type BlogSectionItem = {
 
 export type BlogArticleShellTheme = "blue" | "emerald" | "amber" | "red" | "indigo" | "purple";
 
-export const THEME_STYLES: Record<
+const THEME_STYLES: Record<
   BlogArticleShellTheme,
   {
     text: string;
@@ -185,11 +185,7 @@ interface BlogArticleShellProps {
   children: React.ReactNode;
 }
 
-export const BlogArticleThemeContext = React.createContext<BlogArticleShellTheme>("blue");
-
-export function useBlogArticleTheme() {
-  return React.useContext(BlogArticleThemeContext);
-}
+const BlogArticleThemeContext = React.createContext<BlogArticleShellTheme>("blue");
 
 /* ============================================================ */
 /* REUSABLE EDITORIAL TYPOGRAPHY & LIQUID GLASS PRIMITIVES       */

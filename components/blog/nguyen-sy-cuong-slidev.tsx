@@ -9,7 +9,7 @@ export type SlideData = SlideItem;
 /* 10 Defined Slides for Nguyen Sy Cuong Case Study                   */
 /* ------------------------------------------------------------------ */
 
-export const SLIDES_DATA: SlideData[] = [
+const SLIDES_DATA: SlideData[] = [
   {
     id: 1,
     badge: "SLIDE 1",

@@ -1,4 +1,4 @@
-import { BLOG_POSTS, type BlogThemeColor } from "@/lib/blog/posts-data";
+import { type BlogThemeColor } from "@/lib/blog/posts-data";
 
 export type BlogArticleTheme = BlogThemeColor;
 
@@ -18,7 +18,7 @@ export interface BlogThemeStyle {
   gradientLine: string;
 }
 
-export const BLOG_THEMES: Record<BlogArticleTheme, BlogThemeStyle> = {
+const BLOG_THEMES: Record<BlogArticleTheme, BlogThemeStyle> = {
   blue: {
     name: "blue",
     text: "text-blue-500 dark:text-blue-400",
@@ -114,10 +114,4 @@ export const BLOG_THEMES: Record<BlogArticleTheme, BlogThemeStyle> = {
 export function getBlogTheme(theme?: string | null): BlogThemeStyle {
   if (!theme) return BLOG_THEMES.blue;
   return BLOG_THEMES[theme as BlogArticleTheme] || BLOG_THEMES.blue;
-}
-
-export function getPostThemeBySlug(slug?: string | null): BlogThemeStyle {
-  if (!slug) return BLOG_THEMES.blue;
-  const post = BLOG_POSTS.find((p) => p.slug === slug);
-  return getBlogTheme(post?.themeColor || "blue");
 }
