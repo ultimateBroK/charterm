@@ -114,15 +114,6 @@ export function alignClosesByTimestamp(
   return { symbols, closes, timestamps };
 }
 
-/** @deprecated Use alignClosesByTimestamp — index align is wrong across gaps */
-export function alignClosesByIndex(
-  seriesList: Array<{ symbol: string; bars: OhlcBar[] }>,
-): { symbols: string[]; closes: number[][] } | null {
-  const aligned = alignClosesByTimestamp(seriesList);
-  if (!aligned) return null;
-  return { symbols: aligned.symbols, closes: aligned.closes };
-}
-
 export function computeCorrelationMatrix(
   seriesList: Array<{ symbol: string; bars: OhlcBar[] }>,
   options?: { toleranceMs?: number },

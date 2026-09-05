@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { OhlcBar } from "../analyze";
-import { detectLiquidity } from "./liquidity";
+import { detectFvg } from "./fvg";
+import { detectLiquidity, identifyDrawOnLiquidity } from "./liquidity";
 import { computePremiumDiscount } from "./premium-discount";
 import { analyzeMtfStructure } from "./mtf";
 import { analyzeSmc, detectOrderBlocks, detectSwings } from "./index";
@@ -172,7 +173,6 @@ describe("orderBlock opposing candle", () => {
 
 describe("Canonical ICT Enhancements", () => {
   it("verifies BSL above highs and SSL below lows and DOL targeting", () => {
-    const { identifyDrawOnLiquidity, detectLiquidity } = require("./liquidity");
     const pools = [
       { side: "buy_side", level: 1.105, swept: false, members: 2, startIndex: 5, endIndex: 10 },
       { side: "sell_side", level: 1.085, swept: false, members: 2, startIndex: 3, endIndex: 8 },
@@ -187,7 +187,6 @@ describe("Canonical ICT Enhancements", () => {
   });
 
   it("calculates Consequent Encroachment (CE) and Inversion FVG", () => {
-    const { detectFvg } = require("./fvg");
     const bars: OhlcBar[] = [
       { timestamp: 1000, open: 100, high: 102, low: 99, close: 101, volume: 100 }, // bar 0 (high = 102)
       { timestamp: 2000, open: 101, high: 110, low: 101, close: 109, volume: 200 }, // bar 1 (impulsive bull)

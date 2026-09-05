@@ -54,13 +54,6 @@ export function tgEmoji(fallback: string, emojiId?: string): string {
 }
 
 /**
- * @deprecated Use escapeHtml instead. Kept for backward-compatibility only.
- */
-export function escapeMarkdownV2(text: string | number): string {
-  return escapeHtml(text);
-}
-
-/**
  * Inferred decimal places from price.
  */
 export function inferPriceDigits(price: number, fallback = 2): number {

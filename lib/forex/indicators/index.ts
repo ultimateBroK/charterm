@@ -9,12 +9,10 @@ export {
   type RsiPack,
 } from "./classic";
 export {
-  computePivotFib,
   computePivotPoints,
   resolvePivotAnchor,
   PIVOT_FIB_COLORS,
   type PivotAnchor,
-  type PivotFibResult,
   type PivotHistorySegment,
   type PivotMethod,
   type PivotPointsResult,

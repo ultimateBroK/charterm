@@ -5,7 +5,6 @@ import type { SessionWindow } from "./definitions";
 import {
   formatDuration,
   formatRangeDual,
-  formatRemaining,
   minToHhMm,
   nyUtcOffsetMin,
   shiftMin,
@@ -117,7 +116,7 @@ describe("windowProgress / windowRemainingMin", () => {
   });
 });
 
-describe("formatDuration / formatRemaining", () => {
+describe("formatDuration", () => {
   it("minutes only under an hour", () => {
     assert.equal(formatDuration(45), "45m");
   });
@@ -126,9 +125,6 @@ describe("formatDuration / formatRemaining", () => {
   });
   it("hours and minutes", () => {
     assert.equal(formatDuration(365), "6h 5m");
-  });
-  it("formatRemaining adds suffix", () => {
-    assert.equal(formatRemaining(90), "1h 30m left");
   });
 });
 

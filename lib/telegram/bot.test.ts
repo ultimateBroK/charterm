@@ -1,7 +1,6 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import {
-  escapeMarkdownV2,
   escapeHtml,
   tgEmoji,
   formatTradeOpenedMessage,
@@ -30,11 +29,6 @@ describe("Telegram Bot Formatters", () => {
     // Regular chars must NOT be escaped
     assert.ok(escaped.includes("XAUUSD"));
     assert.ok(escaped.includes("$15"));
-  });
-
-  it("escapeMarkdownV2 (compat shim) works the same as escapeHtml", () => {
-    const raw = "XAUUSD & <test>";
-    assert.strictEqual(escapeMarkdownV2(raw), escapeHtml(raw));
   });
 
   it("tgEmoji returns fallback-only when no emojiId", () => {

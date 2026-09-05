@@ -5,7 +5,6 @@ import type { OhlcBar } from "../analyze";
 import { computeClassicPack } from "./classic";
 import { computeEmaPack } from "./ema";
 import {
-  computePivotFib,
   computePivotPoints,
   resolvePivotAnchor,
 } from "./pivot-points";
@@ -203,7 +202,7 @@ describe("computePivotPoints fibonacci auto", () => {
   });
 });
 
-describe("computePivotFib", () => {
+describe("computePivotPoints fibonacci (prior_day)", () => {
   it("computes fib levels from multi-day data", () => {
     const bars: OhlcBar[] = [];
     for (let d = 0; d < 2; d++) {
@@ -218,7 +217,11 @@ describe("computePivotFib", () => {
         });
       }
     }
-    const p = computePivotFib(bars, { decimals: 5, period: "prior_day" });
+    const p = computePivotPoints(bars, {
+      decimals: 5,
+      period: "prior_day",
+      method: "fibonacci",
+    });
     assert.ok(p);
     assert.equal(p!.method, "fibonacci");
     assert.ok(p!.r1 > p!.pivot);
@@ -246,7 +249,11 @@ describe("computePivotFib", () => {
         close: 210,
       });
     }
-    const p = computePivotFib(bars, { decimals: 2, period: "prior_day" });
+    const p = computePivotPoints(bars, {
+      decimals: 2,
+      period: "prior_day",
+      method: "fibonacci",
+    });
     assert.ok(p);
     assert.equal(p!.basis.period, "prior_day");
     assert.equal(p!.pivot, 105);

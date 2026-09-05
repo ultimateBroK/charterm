@@ -407,24 +407,6 @@ export function computePivotPoints(
   };
 }
 
-/** @deprecated Use computePivotPoints({ method: "fibonacci" }) */
-export function computePivotFib(
-  bars: OhlcBar[],
-  options?: {
-    period?: "prior_day" | "prior_week";
-    decimals?: number;
-    chartTimeframe?: string;
-    anchor?: PivotAnchor;
-  },
-): PivotPointsResult | null {
-  return computePivotPoints(bars, {
-    ...options,
-    method: "fibonacci",
-  });
-}
-
-export type PivotFibResult = PivotPointsResult;
-
 /** Colors matching AIO Pine / TV sample (P orange, R blue, S red) */
 export const PIVOT_FIB_COLORS = {
   P: "rgba(251, 140, 0, 0.95)",

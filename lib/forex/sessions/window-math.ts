@@ -110,11 +110,6 @@ export function formatDuration(mins: number): string {
   return m ? `${h}h ${m}m` : `${h}h`;
 }
 
-/** @deprecated Prefer formatDuration + UI label; kept for existing call sites */
-export function formatRemaining(mins: number): string {
-  return `${formatDuration(mins)} left`;
-}
-
 /** Dual label for a UTC clock range */
 export function formatRangeDual(
   startMin: number,

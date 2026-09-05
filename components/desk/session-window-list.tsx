@@ -7,7 +7,6 @@ import { isInWindow, windowMinuteOfDay } from "@/lib/forex/sessions/definitions"
 import {
   formatDuration,
   formatRangeDual,
-  formatRemaining,
   minToHhMm,
   nyUtcOffsetMin,
   shiftMin,

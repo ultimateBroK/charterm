@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   buildPositionChartSvg,
   computeChartRange,
+  findEntryBarIndex,
   inferPriceDigits,
   CHART_WIDTH,
   CHART_HEIGHT,
@@ -257,7 +258,6 @@ describe("findEntryBarIndex & parseMt5OpenTimeToUtcMs", () => {
   }));
 
   it("finds the exact candle interval corresponding to entry openTime", () => {
-    const { findEntryBarIndex } = require("./chart-image");
     // Trade opened 12 minutes into candle #5 (within [baseTs + 5*30m, baseTs + 6*30m))
     const tradeTime = new Date(baseTs + 5 * barInterval + 12 * 60 * 1000).toISOString();
     const idx = findEntryBarIndex(bars, {
@@ -269,7 +269,6 @@ describe("findEntryBarIndex & parseMt5OpenTimeToUtcMs", () => {
   });
 
   it("finds the exact candle when openTime is at the end of candle interval", () => {
-    const { findEntryBarIndex } = require("./chart-image");
     // Trade opened 29 minutes into candle #8 (almost at next candle boundary)
     const tradeTime = new Date(baseTs + 8 * barInterval + 29 * 60 * 1000).toISOString();
     const idx = findEntryBarIndex(bars, {
@@ -281,7 +280,6 @@ describe("findEntryBarIndex & parseMt5OpenTimeToUtcMs", () => {
   });
 
   it("handles numeric epoch seconds openTime string", () => {
-    const { findEntryBarIndex } = require("./chart-image");
     const epochSec = Math.floor((baseTs + 3 * barInterval + 5000) / 1000);
     const idx = findEntryBarIndex(bars, {
       type: "BUY",

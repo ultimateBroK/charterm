@@ -14,7 +14,6 @@ import {
 } from "@/lib/forex/sessions/silver-bullet";
 import {
   formatDuration,
-  formatRemaining,
   windowRemainingMin,
 } from "@/lib/forex/sessions/window-math";
 import { marketClosedReason } from "@/lib/forex/holiday-utils";
