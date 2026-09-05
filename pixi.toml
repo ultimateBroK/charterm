@@ -7,7 +7,6 @@ version = "0.1.0"
 
 [tasks]
 fetch-news = "python scripts/fetch_forex_news.py"
-mineru-server = "uvicorn scripts.mineru_server:app --port 8020"
 scrape = "python scripts/scrape_article.py"
 smc-scan = "python scripts/smc_scanner.py"
 smc-backtest = "python scripts/smc_backtester.py"
@@ -17,10 +16,6 @@ python = ">=3.13,<3.14"
 
 [pypi-dependencies]
 scrapling = { version = ">=0.4.11, <0.5", extras = ["all"] }
-fastapi = ">=0.140.7, <0.141"
-uvicorn = ">=0.51.0, <0.52"
-python-multipart = ">=0.0.32, <0.0.33"
-mineru = { version = ">=3.4.4, <4", extras = ["all"] }
 googlenewsdecoder = ">=0.1.7, <0.2"
 trafilatura = ">=2.2.0, <3"
 fastembed = ">=0.8.0, <0.9"
