@@ -39,7 +39,8 @@ graphify-out/
 .claude/
 .codegraph/
 .hermes/
-
+.zcode/
+PROMPT-REBUILD-BACKEND.md
 # debug
 npm-debug.log*
 yarn-debug.log*
