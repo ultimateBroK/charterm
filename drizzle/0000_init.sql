@@ -1,14 +1,3 @@
-CREATE TABLE `backtest_runs` (
-	`id` text PRIMARY KEY NOT NULL,
-	`name` text NOT NULL,
-	`symbol` text NOT NULL,
-	`timeframe` text NOT NULL,
-	`win_rate` integer,
-	`profit_factor` text,
-	`total_trades` integer,
-	`created_at` text NOT NULL
-);
---> statement-breakpoint
 CREATE TABLE `chat_messages` (
 	`id` text PRIMARY KEY NOT NULL,
 	`session_id` text NOT NULL,

@@ -34,17 +34,6 @@ export const chatMessages = sqliteTable("chat_messages", {
   createdAt: text("created_at").notNull(),
 });
 
-export const backtestRuns = sqliteTable("backtest_runs", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  symbol: text("symbol").notNull(),
-  timeframe: text("timeframe").notNull(),
-  winRate: integer("win_rate"),
-  profitFactor: text("profit_factor"),
-  totalTrades: integer("total_trades"),
-  createdAt: text("created_at").notNull(),
-});
-
 export const kv = sqliteTable("kv", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
