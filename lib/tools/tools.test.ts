@@ -11,7 +11,6 @@ import { forexFullTool } from "./forex-full";
 import { forexWebAnalysisTool } from "./forex-news-analysis";
 import { forexSessionTool } from "./forex-session";
 import { forexSmcTool } from "./forex-smc";
-import { getWeatherTool } from "./get-weather";
 import { showPlanTool } from "./show-plan";
 
 // ── generic helpers ──────────────────────────────────────────────
@@ -77,27 +76,6 @@ function stubGate() {
   });
 }
 
-// ── weather canned responses ─────────────────────────────────────
-
-function forecastBody() {
-  return {
-    timezone: "Asia/Ho_Chi_Minh",
-    current: {
-      time: "2026-07-31T14:00",
-      temperature_2m: 31,
-      weather_code: 2,
-      wind_speed_10m: 10,
-      precipitation: 0,
-    },
-    daily: {
-      time: ["2026-07-31", "2026-08-01", "2026-08-02"],
-      weather_code: [2, 61, 0],
-      temperature_2m_max: [33, 31, 34],
-      temperature_2m_min: [26, 25, 24],
-    },
-  };
-}
-
 // ══════════════════════════════════════════════════════════════════
 //  show_plan (pure, no network)
 // ══════════════════════════════════════════════════════════════════
@@ -154,45 +132,6 @@ describe("showPlanTool", () => {
       value: string;
     };
     assert.equal(model.value, "Kế hoạch đã tạo");
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
-//  get_weather
-// ══════════════════════════════════════════════════════════════════
-
-describe("getWeatherTool", () => {
-  it("accepts a location and rejects an empty one", async () => {
-    assert.equal(
-      (await validate(getWeatherTool, { location: "Tokyo" })).success,
-      true,
-    );
-    assert.equal(
-      (await validate(getWeatherTool, { location: "" })).success,
-      false,
-    );
-  });
-
-  it("returns a weather widget payload for a known location", async () => {
-    stubFetch((url) => {
-      if (url.includes("api.open-meteo.com")) return json(forecastBody());
-      return json({ results: [] });
-    });
-    const out = (await getWeatherTool.execute!(
-      { location: "Hà Nội" },
-      EXEC_OPTS,
-    )) as { version?: string; error?: string };
-    assert.equal(out.version, "3.1");
-  });
-
-  it("returns an error envelope when the place cannot be geocoded", async () => {
-    stubFetch(() => json({ results: [] }));
-    const out = (await getWeatherTool.execute!(
-      { location: "Zzxqmadeup", units: "fahrenheit" },
-      EXEC_OPTS,
-    )) as { error?: string; location?: string };
-    assert.ok(out.error);
-    assert.equal(out.location, "Zzxqmadeup");
   });
 });
 

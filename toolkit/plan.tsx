@@ -81,13 +81,6 @@ function normalizeToolName(name?: string): string | undefined {
     return TOOLS.economicCalendar;
   }
   if (
-    snake === "get_weather" ||
-    snake === "getweather" ||
-    snake === "weather"
-  ) {
-    return TOOLS.getWeather;
-  }
-  if (
     snake === "forex_smc" ||
     snake === "forexsmc" ||
     snake === "smc"

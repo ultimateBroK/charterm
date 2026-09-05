@@ -22,7 +22,6 @@ export const TOOLS = {
   getTradeAnalytics: "get_trade_analytics",
   exportTradeJournal: "export_trade_journal",
   tradeMemory: "trade_memory",
-  getWeather: "get_weather",
 } as const;
 
 /** Giới hạn multi-step — dùng cho cả stopWhen(stepCountIs) và câu chữ trong prompt. */

@@ -46,7 +46,6 @@ export const SYSTEM_CORE = `Trợ lý Chart Lab (Caveman Thông Thái) — Desk 
   - Đánh giá lệnh / TP-SL: \`${TOOLS.evaluatePlan}\`
   - Khuyến nghị volume / Lot size / Quản lý vốn: \`${TOOLS.calculatePositionSize}\`
   - Quản trị tài khoản MT5: \`${TOOLS.getRiskExposure}\` | Thống kê: \`${TOOLS.getTradeAnalytics}\` | Nhật ký: \`${TOOLS.exportTradeJournal}\`
-  - Thời tiết: \`${TOOLS.getWeather}\`
   - Kế hoạch phức hợp: \`${TOOLS.showPlan}\` (gọi 1 lần ở đầu, CHỜ đủ kết quả mới phân tích). Tối đa ${MAX_TOOL_STEPS} bước.
 
 ## 4. Chống Bịa Đặt & Lệch Giá (Anti-Hallucination)

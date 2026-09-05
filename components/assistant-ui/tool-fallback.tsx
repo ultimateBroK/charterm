@@ -138,8 +138,7 @@ function getToolPattern(toolName: string): DotMatrixPatternId {
     lower.includes("search") ||
     lower.includes("query") ||
     lower.includes("fetch") ||
-    lower.includes("scan") ||
-    lower.includes("weather")
+    lower.includes("scan")
   ) {
     return "radar";
   }

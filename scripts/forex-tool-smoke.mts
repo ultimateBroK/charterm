@@ -9,7 +9,6 @@ import { forexSmcTool } from "../lib/tools/forex-smc.ts";
 import { forexCorrelationTool } from "../lib/tools/forex-correlation.ts";
 import { forexForecastTool } from "../lib/tools/forex-forecast.ts";
 import { forexFullTool } from "../lib/tools/forex-full.ts";
-import { getWeatherTool } from "../lib/tools/get-weather.ts";
 
 type Row = { tool: string; ok: boolean; ms: number; summary: string; error?: string };
 
@@ -134,13 +133,6 @@ results.push(
   ),
 );
 
-results.push(
-  await run("get_weather", () =>
-    exec(getWeatherTool as any, { location: "Hanoi", units: "celsius" }),
-  ),
-);
-
-console.log(JSON.stringify({ ts: new Date().toISOString(), results }, null, 2));
-const failed = results.filter((r) => !r.ok);
+console.log(JSON.stringify({ ts: new Date().toISOString(), results }, null, 2));const failed = results.filter((r) => !r.ok);
 console.error(`\nPASS ${results.length - failed.length}/${results.length}`);
 process.exit(failed.length ? 1 : 0);

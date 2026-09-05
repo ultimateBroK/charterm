@@ -300,7 +300,6 @@ describe("api key storage helpers", () => {
 describe("prompt constants", () => {
   it("exposes the tool id registry and step limit", () => {
     assert.equal(TOOLS.analyzeForex, "analyze_forex");
-    assert.equal(TOOLS.getWeather, "get_weather");
     assert.equal(TOOLS.showPlan, "show_plan");
     assert.equal(MAX_TOOL_STEPS, 10);
   });

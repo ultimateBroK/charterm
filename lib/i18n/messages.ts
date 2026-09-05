@@ -92,7 +92,6 @@ export type Messages = {
     dataSourceSaved: string;
     dataSourceError: string;
     phaseNote: string;
-    weatherNote: string;
     lightMode: string;
     darkMode: string;
   };
@@ -866,8 +865,6 @@ const en: Messages = {
     dataSourceError: "Could not save data source",
     phaseNote:
       "Forex Phase F: liquidity, premium/discount, multi-TF, Silver Bullet, correlation. Chat uses SQLite.",
-    weatherNote:
-      "Weather: Open-Meteo (no API key). Analysis is educational only.",
     lightMode: "Light",
     darkMode: "Dark",
   },
@@ -1653,8 +1650,6 @@ const vi: Messages = {
     dataSourceError: "Không lưu được nguồn dữ liệu",
     phaseNote:
       "Forex Phase F: thanh khoản, premium/discount, đa khung, Silver Bullet, tương quan. Chat dùng SQLite.",
-    weatherNote:
-      "Thời tiết: Open-Meteo (không cần API key). Phân tích mang tính giáo dục.",
     lightMode: "Sáng",
     darkMode: "Tối",
   },

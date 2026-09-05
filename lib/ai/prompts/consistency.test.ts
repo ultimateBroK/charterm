@@ -76,7 +76,6 @@ describe("client toolkit render keys", () => {
     "toolkit/plan.tsx",
     "toolkit/stats.tsx",
     "toolkit/terminal.tsx",
-    "toolkit/weather.tsx",
   ];
 
   it("every string-literal key is a registered tool id (or an allowlisted demo tool)", () => {
@@ -106,10 +105,9 @@ describe("client toolkit render keys", () => {
     }
   });
 
-  it("all 9 forex renders + show_plan + get_weather use computed TOOLS keys", () => {
+  it("all 9 forex renders + show_plan use computed TOOLS keys", () => {
     const forex = readRepo("toolkit/forex.tsx");
     const plan = readRepo("toolkit/plan.tsx");
-    const weather = readRepo("toolkit/weather.tsx");
     for (const key of [
       "analyzeForex",
       "compareForex",
@@ -127,7 +125,6 @@ describe("client toolkit render keys", () => {
       );
     }
     assert.ok(plan.includes("[TOOLS.showPlan]:"));
-    assert.ok(weather.includes("[TOOLS.getWeather]:"));
   });
 });
 
