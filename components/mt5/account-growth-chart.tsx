@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useId } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   TrendingUpIcon,
   TrendingDownIcon,
@@ -8,17 +8,8 @@ import {
   Maximize2Icon,
   Minimize2Icon,
 } from "lucide-react";
-import { motion } from "motion/react";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ReferenceLine,
-  CartesianGrid,
-} from "recharts";
+import { Tooltip, ReferenceLine } from "recharts";
+import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "@/lib/mt5/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -30,8 +21,6 @@ type AccountGrowthChartProps = {
 };
 
 export function AccountGrowthChart({ history, account, className }: AccountGrowthChartProps) {
-  const rawId = useId();
-  const chartId = `growth-chart-${rawId.replace(/:/g, "")}`;
   const { locale } = useI18n();
   const isVi = locale === "vi";
 
@@ -126,6 +115,18 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
   // Key metrics calculation
   const currentNetPnl = chartData[chartData.length - 1]?.cumulativePnl ?? 0;
   const isPositive = currentNetPnl >= 0;
+
+  // Series color follows the account's net direction — green when in profit, red in drawdown
+  const GROWTH_CONFIG = {
+    cumulativePnl: {
+      label: isVi ? "Lợi nhuận tích lũy" : "Cumulative PnL",
+      color: isPositive ? "#10b981" : "#f43f5e",
+    },
+    equity: {
+      label: isVi ? "Tài sản" : "Equity",
+      color: isPositive ? "#10b981" : "#f43f5e",
+    },
+  };
 
   // Base starting balance for percentage calculation
   const baseBalance = useMemo(() => {
@@ -295,59 +296,35 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
         </div>
       </div>
 
-      {/* Recharts Area Container */}
+      {/* EvilCharts Area Container */}
       <div className={cn("w-full transition-all duration-300 pt-2", isExpanded ? "h-80" : "h-56")}>
         {isMounted ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              key={`growth-chart-${mode}-${chartData.length > 1 ? "data" : "empty"}`}
-              data={chartData}
-              margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
-            >
-              <defs>
-                <clipPath id={`${chartId}-reveal`} clipPathUnits="objectBoundingBox">
-                  <motion.rect
-                    x="0"
-                    y="0"
-                    height="1"
-                    initial={{ width: 0 }}
-                    animate={{ width: 1 }}
-                    transition={{ duration: 1.0, ease: [0, 0.7, 0.5, 1] }}
-                  />
-                </clipPath>
-                <linearGradient id="growthAreaGreen" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                </linearGradient>
-                <linearGradient id="growthAreaRed" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
-
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-
-              <XAxis
-                dataKey="label"
-                stroke="#6b7280"
-                fontSize={10}
-                tickLine={false}
-                axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
-              />
-
-              <YAxis
-                stroke="#6b7280"
-                fontSize={10}
-                tickLine={false}
-                axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
-                tickFormatter={(val) => `$${val}`}
-              />
-
-              <Tooltip
-                isAnimationActive={true}
-                animationDuration={200}
-                animationEasing="ease-out"
-                content={({ active, payload }) => {
+          <EvilAreaChart
+            key={`growth-chart-${mode}-${chartData.length > 1 ? "data" : "empty"}`}
+            data={chartData}
+            config={GROWTH_CONFIG}
+            className="h-full w-full [&>div]:h-full"
+            curveType="monotone"
+            chartProps={{ margin: { top: 10, right: 10, left: -15, bottom: 0 } }}
+          >
+            <EvilAreaChart.Grid stroke="rgba(255,255,255,0.05)" />
+            <EvilAreaChart.XAxis
+              dataKey="label"
+              stroke="#6b7280"
+              fontSize={10}
+              axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
+            />
+            <EvilAreaChart.YAxis
+              stroke="#6b7280"
+              fontSize={10}
+              axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
+              tickFormatter={(val) => `$${val}`}
+            />
+            <Tooltip
+              isAnimationActive={true}
+              animationDuration={200}
+              animationEasing="ease-out"
+              content={({ active, payload }) => {
                   if (!active || !payload || !payload.length) return null;
                   const data = payload[0].payload;
                   const ptPct = (data.cumulativePnl / baseBalance) * 100;
@@ -395,17 +372,13 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
                 <ReferenceLine y={0} stroke="#4b5563" strokeDasharray="3 3" strokeWidth={1} />
               )}
 
-              <Area
-                type="monotone"
+              <EvilAreaChart.Area
                 dataKey={mode === "pnl" ? "cumulativePnl" : "equity"}
-                stroke={isPositive ? "#10b981" : "#f43f5e"}
+                variant="gradient"
+                strokeVariant="solid"
                 strokeWidth={2.5}
-                fill={isPositive ? "url(#growthAreaGreen)" : "url(#growthAreaRed)"}
-                isAnimationActive={false}
-                style={{ clipPath: `url(#${chartId}-reveal)` }}
               />
-            </AreaChart>
-          </ResponsiveContainer>
+            </EvilAreaChart>
         ) : (
           <div className="w-full h-full rounded-xl bg-muted/5 animate-pulse flex items-center justify-center text-xs text-muted-foreground/50">
             ...

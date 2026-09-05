@@ -1,12 +1,16 @@
 export { cn } from "@/lib/utils";
 export {
   ChartContainer,
+  type ChartConfig,
+} from "@/components/evilcharts/ui/recharts-chart";
+export {
   ChartTooltip,
   ChartTooltipContent,
+} from "@/components/evilcharts/ui/recharts-tooltip";
+export {
   ChartLegend,
   ChartLegendContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+} from "@/components/evilcharts/ui/recharts-legend";
 export {
   Card,
   CardHeader,
