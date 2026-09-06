@@ -101,8 +101,8 @@ export function AnalyzeHero({
             className={cn(
               "inline-flex items-center text-xs font-bold font-mono px-1.5 py-0.5 rounded-md border",
               up
-                ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20"
-                : "text-rose-500 bg-rose-500/10 border-rose-500/20",
+                ? "text-bull bg-bull/10 border-bull/20"
+                : "text-bear bg-bear/10 border-bear/20",
             )}
           >
             {up ? <ArrowUpIcon className="size-3 mr-0.5" /> : <ArrowDownIcon className="size-3 mr-0.5" />}
@@ -112,7 +112,6 @@ export function AnalyzeHero({
         <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {bars ?? 0} {t.snapshot.bars} {cached ? `· ${t.snapshot.cache}` : ""}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-primary/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 2: Market Trend & Bias */}
@@ -120,23 +119,23 @@ export function AnalyzeHero({
         className={cn(
           "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
           trend === "up"
-            ? "bg-gradient-to-br from-emerald-500/[0.14] via-emerald-500/[0.04] to-transparent"
+            ? "bg-gradient-to-br from-bull/[0.14] via-bull/[0.04] to-transparent"
             : trend === "down"
-              ? "bg-gradient-to-br from-rose-500/[0.14] via-rose-500/[0.04] to-transparent"
-              : "bg-gradient-to-br from-amber-500/[0.06] via-background/40 to-transparent",
+              ? "bg-gradient-to-br from-bear/[0.14] via-bear/[0.04] to-transparent"
+              : "bg-gradient-to-br from-warn/[0.06] via-background/40 to-transparent",
         )}
       >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <ZapIcon className="size-3 text-emerald-500" /> Market Trend
+            <ZapIcon className="size-3 text-bull" /> Market Trend
           </span>
           <span
             className={cn(
               "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase border",
               trend === "up"
-                ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                ? "bg-bull/10 text-bull border-bull/20"
                 : trend === "down"
-                  ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
+                  ? "bg-bear/10 text-bear border-bear/20"
                   : "bg-muted text-muted-foreground border-border/40",
             )}
           >
@@ -152,10 +151,6 @@ export function AnalyzeHero({
         <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {mtf ? `HTF Bias: ${mtf.htfTimeframe.toUpperCase()}` : "Intraday Structure"}
         </div>
-        <div className={cn(
-          "absolute -bottom-6 -right-6 size-24 rounded-full blur-3xl pointer-events-none",
-          trend === "up" ? "bg-emerald-500/[0.08]" : trend === "down" ? "bg-rose-500/[0.08]" : "bg-amber-500/[0.04]",
-        )} />
       </div>
 
       {/* Card 3: SMC Dealing Range Zone */}
@@ -163,23 +158,23 @@ export function AnalyzeHero({
         className={cn(
           "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
           zoneTone === "bull"
-            ? "bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent"
+            ? "bg-gradient-to-br from-bull/[0.12] via-bull/[0.03] to-transparent"
             : zoneTone === "bear"
-              ? "bg-gradient-to-br from-amber-500/[0.12] via-amber-500/[0.03] to-transparent"
-              : "bg-gradient-to-br from-indigo-500/[0.06] via-background/40 to-transparent",
+              ? "bg-gradient-to-br from-warn/[0.12] via-warn/[0.03] to-transparent"
+              : "bg-gradient-to-br from-info/[0.06] via-background/40 to-transparent",
         )}
       >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <LayersIcon className="size-3 text-indigo-400" /> Dealing Range
+            <LayersIcon className="size-3 text-info" /> Dealing Range
           </span>
           <span
             className={cn(
               "inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase",
               zoneTone === "bull"
-                ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                ? "bg-bull/10 text-bull border-bull/20"
                 : zoneTone === "bear"
-                  ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                  ? "bg-warn/10 text-warn border-warn/20"
                   : "bg-muted text-muted-foreground border-border/40",
             )}
           >
@@ -195,28 +190,26 @@ export function AnalyzeHero({
         <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {pd ? `DR: ${fmt(pd.dealingRangeLow, decimals)} – ${fmt(pd.dealingRangeHigh, decimals)}` : "No SMC range"}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-indigo-500/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 4: SMC Order Flow Targets */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500/[0.14] via-amber-500/[0.04] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
+      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-warn/[0.14] via-warn/[0.04] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-warn flex items-center gap-1">
             <TargetIcon className="size-3" /> SMC Order Flow
           </span>
-          <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20 font-mono px-2 py-0.5 rounded-md">
+          <span className="text-[10px] font-bold text-warn bg-warn/10 border border-warn/20 font-mono px-2 py-0.5 rounded-md">
             {totalSmcTargets} Active
           </span>
         </div>
         <div className="mt-2.5 flex items-baseline gap-1.5">
-          <span className="text-2xl font-black font-mono text-amber-500 dark:text-amber-400 tabular-nums">
+          <span className="text-2xl font-black font-mono text-warn dark:text-warn tabular-nums">
             {activeFvgs.length} FVG / {activeObs.length} OB
           </span>
         </div>
         <div className="text-[11px] font-mono text-muted-foreground/80 mt-1.5">
           {isVi ? "Vùng giá mở sẵn sàng hút thanh khoản" : "Active liquidity magnet targets"}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-amber-500/[0.08] blur-3xl pointer-events-none" />
       </div>
     </div>
   );

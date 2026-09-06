@@ -513,7 +513,7 @@ export function BacktestDetailDialog({
                     "flex flex-col justify-between rounded-xl p-3 border glass-inset transition-all",
                     evaluatedOutcome.status === "win" && "bg-bull/10 border-bull/30 text-bull",
                     evaluatedOutcome.status === "loss" && "bg-bear/10 border-bear/30 text-bear",
-                    evaluatedOutcome.status === "filled" && "bg-sky-500/10 border-sky-500/30 text-sky-400",
+                    evaluatedOutcome.status === "filled" && "bg-info/10 border-info/30 text-info",
                     evaluatedOutcome.status === "pending" && "bg-warn/10 border-warn/30 text-warn",
                   )}
                 >
@@ -521,15 +521,15 @@ export function BacktestDetailDialog({
                     <span>Position Status</span>
                     {evaluatedOutcome.status === "filled" && (
                       <span className="relative flex size-2">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></span>
-                        <span className="relative inline-flex size-2 rounded-full bg-sky-500"></span>
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-info opacity-75"></span>
+                        <span className="relative inline-flex size-2 rounded-full bg-info"></span>
                       </span>
                     )}
                   </div>
                   <div className="mt-1 flex items-center gap-1.5 text-xs font-black">
                     {evaluatedOutcome.status === "win" && <CheckCircle2Icon className="size-4 shrink-0 text-bull" />}
                     {evaluatedOutcome.status === "loss" && <AlertTriangleIcon className="size-4 shrink-0 text-bear" />}
-                    {evaluatedOutcome.status === "filled" && <ZapIcon className="size-4 shrink-0 text-sky-400" />}
+                    {evaluatedOutcome.status === "filled" && <ZapIcon className="size-4 shrink-0 text-info" />}
                     {evaluatedOutcome.status === "pending" && <ClockIcon className="size-4 shrink-0 text-warn" />}
                     <span className="uppercase">
                       {evaluatedOutcome.status === "win" &&
@@ -608,7 +608,7 @@ export function BacktestDetailDialog({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
               <div className="rounded-lg border border-border/40 bg-background/80 p-2 text-center">
                 <div className="text-[9px] uppercase font-bold text-muted-foreground flex items-center justify-center gap-1">
-                  <span className="size-1.5 rounded-full bg-yellow-500"></span> Entry
+                  <span className="size-1.5 rounded-full bg-warn"></span> Entry
                 </div>
                 <div className="font-bold text-foreground mt-0.5">
                   {entryPrice || record.entryPrice || record.priceAtSignal}
@@ -635,9 +635,9 @@ export function BacktestDetailDialog({
 
               <div className="rounded-lg border border-border/40 bg-background/80 p-2 text-center">
                 <div className="text-[9px] uppercase font-bold text-muted-foreground flex items-center justify-center gap-1">
-                  <span className="size-1.5 rounded-full bg-cyan-500"></span> Current / Exit
+                  <span className="size-1.5 rounded-full bg-info"></span> Current / Exit
                 </div>
-                <div className="font-bold text-cyan-400 mt-0.5">
+                <div className="font-bold text-info mt-0.5">
                   {exitPrice || record.exitPrice || evaluatedOutcome?.exitPrice || evaluatedOutcome?.currentPrice || "N/A"}
                 </div>
               </div>

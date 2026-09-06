@@ -50,13 +50,13 @@ function WindowRow({
       ? "bg-primary"
       : accent === "amber"
         ? "bg-warn"
-        : "bg-violet-400";
+        : "bg-info";
   const ring = active
     ? accent === "emerald"
       ? "border-primary/35 bg-primary/10"
       : accent === "amber"
         ? "border-warn/30 bg-warn/5"
-        : "border-violet-500/35 bg-violet-500/[0.1]"
+        : "border-info/35 bg-info/[0.1]"
     : "border glass-hairline bg-muted/20";
 
   return (
@@ -83,7 +83,7 @@ function WindowRow({
                   "rounded px-1.5 py-px text-[9px] font-semibold tracking-wide uppercase",
                   accent === "emerald" && "bg-primary-soft text-primary",
                   accent === "amber" && "bg-warn/15 text-warn",
-                  accent === "violet" && "bg-violet-500/20 text-violet-600 dark:text-violet-200",
+                  accent === "violet" && "bg-info/20 text-info dark:text-info",
                 )}
               >
                 live

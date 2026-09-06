@@ -94,23 +94,23 @@ export function SessionHero({ className }: { className?: string }) {
         className={cn(
           "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
           closed
-            ? "bg-gradient-to-br from-amber-500/[0.08] via-background/40 to-transparent"
+            ? "bg-gradient-to-br from-warn/[0.08] via-background/40 to-transparent"
             : sessions.length
-              ? "bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent"
+              ? "bg-gradient-to-br from-bull/[0.12] via-bull/[0.03] to-transparent"
               : "bg-muted/10",
         )}
       >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <GlobeIcon className="size-3 text-emerald-500" /> {t.sessions.sessionLabel}
+            <GlobeIcon className="size-3 text-bull" /> {t.sessions.sessionLabel}
           </span>
           <span
             className={cn(
               "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase border",
               closed
-                ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                ? "bg-warn/10 text-warn border-warn/20"
                 : sessions.length
-                  ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                  ? "bg-bull/10 text-bull border-bull/20"
                   : "bg-muted text-muted-foreground border-border/40",
             )}
           >
@@ -140,20 +140,20 @@ export function SessionHero({ className }: { className?: string }) {
         className={cn(
           "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
           killzones.length > 0
-            ? "bg-gradient-to-br from-amber-500/[0.14] via-amber-500/[0.04] to-transparent"
-            : "bg-gradient-to-br from-amber-500/[0.04] via-background/40 to-transparent",
+            ? "bg-gradient-to-br from-warn/[0.14] via-warn/[0.04] to-transparent"
+            : "bg-gradient-to-br from-warn/[0.04] via-background/40 to-transparent",
         )}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 flex items-center gap-1">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-warn flex items-center gap-1">
             <ZapIcon className="size-3" /> {t.sessions.killzoneLabel}
           </span>
-          <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20 font-mono uppercase px-2 py-0.5 rounded-md">
+          <span className="text-[10px] font-bold text-warn bg-warn/10 border border-warn/20 font-mono uppercase px-2 py-0.5 rounded-md">
             {killzones.length ? "Active KZ" : "No KZ"}
           </span>
         </div>
         <div className="mt-2.5 flex items-baseline gap-1.5">
-          <span className="text-xl font-black text-amber-500 dark:text-amber-400 truncate max-w-[200px]">
+          <span className="text-xl font-black text-warn dark:text-warn truncate max-w-[200px]">
             {killzones.length
               ? killzones.map((k) => k.label.replace(" Killzone", "")).join(" · ")
               : t.common.none}
@@ -169,20 +169,20 @@ export function SessionHero({ className }: { className?: string }) {
         className={cn(
           "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
           sbActive.length > 0
-            ? "bg-gradient-to-br from-violet-500/[0.16] via-violet-500/[0.05] to-transparent"
-            : "bg-gradient-to-br from-violet-500/[0.05] via-background/40 to-transparent",
+            ? "bg-gradient-to-br from-info/[0.16] via-info/[0.05] to-transparent"
+            : "bg-gradient-to-br from-info/[0.05] via-background/40 to-transparent",
         )}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-violet-400 flex items-center gap-1">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-info flex items-center gap-1">
             <TargetIcon className="size-3" /> Silver Bullet
           </span>
-          <span className="text-[10px] font-bold text-violet-400 bg-violet-500/10 border border-violet-500/20 font-mono uppercase px-2 py-0.5 rounded-md">
+          <span className="text-[10px] font-bold text-info bg-info/10 border border-info/20 font-mono uppercase px-2 py-0.5 rounded-md">
             {sbActive.length ? "Active 60m" : "Idle"}
           </span>
         </div>
         <div className="mt-2.5 flex items-baseline gap-1.5">
-          <span className="text-xl font-black text-violet-400 dark:text-violet-300 truncate max-w-[200px]">
+          <span className="text-xl font-black text-info dark:text-info truncate max-w-[200px]">
             {sbActive.length
               ? sbActive.map((w) => w.label.replace(" Silver Bullet", "")).join(" · ")
               : sbIdle[0]?.label.replace(" Silver Bullet", "") ?? "—"}

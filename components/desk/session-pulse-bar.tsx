@@ -31,27 +31,27 @@ const SESSION_META: Record<
 > = {
   sydney: {
     short: "Syd",
-    bar: "bg-sky-500/70",
-    text: "text-sky-400 dark:text-sky-300",
-    dot: "bg-sky-400",
+    bar: "bg-info/70",
+    text: "text-info dark:text-info",
+    dot: "bg-info",
   },
   tokyo: {
     short: "Tky",
-    bar: "bg-violet-500/70",
-    text: "text-violet-400 dark:text-violet-300",
-    dot: "bg-violet-400",
+    bar: "bg-info/70",
+    text: "text-info dark:text-info",
+    dot: "bg-info",
   },
   london: {
     short: "Lon",
-    bar: "bg-amber-500/75",
-    text: "text-amber-500 dark:text-amber-400",
-    dot: "bg-amber-400",
+    bar: "bg-warn/75",
+    text: "text-warn dark:text-warn",
+    dot: "bg-warn",
   },
   new_york: {
     short: "NY",
-    bar: "bg-emerald-500/75",
-    text: "text-emerald-500 dark:text-emerald-400",
-    dot: "bg-emerald-400",
+    bar: "bg-bull/75",
+    text: "text-bull dark:text-bull",
+    dot: "bg-bull",
   },
 };
 
@@ -216,8 +216,8 @@ export const SessionPulseBar = memo(function SessionPulseBar({
             <div className="flex items-baseline justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-red-500" />
-                  <p className="text-[10px] font-semibold tracking-wide text-red-500 uppercase">
+                  <span className="size-2 rounded-full bg-bear" />
+                  <p className="text-[10px] font-semibold tracking-wide text-bear uppercase">
                     {isVi ? "THỊ TRƯỜNG ĐÓNG CỬA" : "MARKET CLOSED"}
                   </p>
                 </div>
@@ -229,7 +229,7 @@ export const SessionPulseBar = memo(function SessionPulseBar({
                 </p>
               </div>
               <div className="text-right">
-                <span className="inline-block rounded-md bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-500 font-mono">
+                <span className="inline-block rounded-md bg-warn/15 px-2 py-1 text-[10px] font-bold text-warn font-mono">
                   {isVi ? "Mở cửa Th2 (04:00)" : "Reopens Mon (04:00)"}
                 </span>
               </div>
@@ -239,7 +239,7 @@ export const SessionPulseBar = memo(function SessionPulseBar({
               <div className="flex items-baseline justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="size-2 rounded-full bg-bull animate-pulse" />
                     <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                       {t.overview.sessionActive}
                     </p>
@@ -283,18 +283,18 @@ export const SessionPulseBar = memo(function SessionPulseBar({
               {activeKz.map((k) => (
                 <span
                   key={k.id}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500 dark:text-amber-400 shadow-2xs animate-in fade-in-0 zoom-in-95 duration-200"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-warn/40 bg-warn/15 px-2 py-0.5 text-[10px] font-bold text-warn dark:text-warn shadow-2xs animate-in fade-in-0 zoom-in-95 duration-200"
                 >
                   <span className="relative flex size-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
-                    <span className="relative inline-flex size-1.5 rounded-full bg-amber-500" />
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-warn opacity-75" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-warn" />
                   </span>
                   KZ · {k.label.replace(" Killzone", "")}
                 </span>
               ))}
               {sb ? (
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-bold text-violet-400 dark:text-violet-200 shadow-2xs animate-in fade-in-0 zoom-in-95 duration-200">
-                  <ZapIcon className="size-3 text-amber-400 animate-pulse" aria-hidden />
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-info/40 bg-info/15 px-2 py-0.5 text-[10px] font-bold text-info dark:text-info shadow-2xs animate-in fade-in-0 zoom-in-95 duration-200">
+                  <ZapIcon className="size-3 text-warn animate-pulse" aria-hidden />
                   SB · {sb.label.replace(" Silver Bullet", "")}
                 </span>
               ) : null}

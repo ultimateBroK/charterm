@@ -14,9 +14,9 @@ import { LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
 const SESSION_COLORS: Record<string, string> = {
-  sydney: "bg-sky-500/55",
-  tokyo: "bg-violet-500/50",
-  london: "bg-amber-500/50",
+  sydney: "bg-info/55",
+  tokyo: "bg-info/50",
+  london: "bg-warn/50",
   new_york: "bg-primary/55",
 };
 

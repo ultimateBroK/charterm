@@ -95,8 +95,8 @@ const SessionKpiTile = memo(function SessionKpiTile({
           {t.overview.sessionsTitle}
         </span>
         {sessionInfo?.isClosed ? (
-          <span className="inline-flex items-center gap-1 text-red-500 font-mono text-[10px]">
-            <span className="size-1.5 rounded-full bg-red-500" />
+          <span className="inline-flex items-center gap-1 text-bear font-mono text-[10px]">
+            <span className="size-1.5 rounded-full bg-bear" />
             CLOSED
           </span>
         ) : sessionInfo?.primary ? (
@@ -140,7 +140,7 @@ const SessionKpiTile = memo(function SessionKpiTile({
               </span>
             ))}
             {sessionInfo.sb && (
-              <span className="inline-flex items-center gap-0.5 rounded bg-violet-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-violet-400">
+              <span className="inline-flex items-center gap-0.5 rounded bg-info/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-info">
                 <ZapIcon className="size-2.5" />
                 SB
               </span>

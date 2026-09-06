@@ -652,7 +652,7 @@ export function AnalyzePage() {
                 <span className="text-foreground">{series.data.symbol}</span>
                 <span className="text-muted-foreground">·</span>
                 <span className="text-primary">{series.data.timeframe.toUpperCase()}</span>
-                <span className="text-xs font-semibold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-semibold text-bull bg-bull/10 border border-bull/20 px-2 py-0.5 rounded-md">
                   {liveTick?.price ?? series.data.snapshot.last}
                 </span>
               </div>

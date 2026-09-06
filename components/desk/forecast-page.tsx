@@ -100,13 +100,13 @@ export function ForecastPageComponent() {
     const d = data.result.direction;
     if (d === "up")
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+        <span className="inline-flex items-center gap-1 rounded-full bg-bull/15 px-2.5 py-0.5 text-xs font-bold text-bull dark:text-bull">
           <ArrowUpIcon className="size-3.5" /> {t.forecast.up.toUpperCase()} (BULLISH)
         </span>
       );
     if (d === "down")
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-0.5 text-xs font-bold text-red-500">
+        <span className="inline-flex items-center gap-1 rounded-full bg-bear/15 px-2.5 py-0.5 text-xs font-bold text-bear">
           <ArrowDownIcon className="size-3.5" /> {t.forecast.down.toUpperCase()} (BEARISH)
         </span>
       );
@@ -121,9 +121,9 @@ export function ForecastPageComponent() {
     if (!data) return null;
     const c = data.result.confidence;
     const map = {
-      high: { text: `${t.forecast.high} (High)`, cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" },
-      medium: { text: `${t.forecast.medium}`, cls: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30" },
-      low: { text: `${t.forecast.low} (Low)`, cls: "bg-red-500/15 text-red-500 border-red-500/30" },
+      high: { text: `${t.forecast.high} (High)`, cls: "bg-bull/15 text-bull dark:text-bull border-bull/30" },
+      medium: { text: `${t.forecast.medium}`, cls: "bg-warn/15 text-warn dark:text-warn border-warn/30" },
+      low: { text: `${t.forecast.low} (Low)`, cls: "bg-bear/15 text-bear border-bear/30" },
     } as const;
     const m = map[c];
     return (
@@ -325,10 +325,10 @@ export function ForecastPageComponent() {
             className={cn(
               "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
               data.result.direction === "up"
-                ? "bg-gradient-to-br from-emerald-500/[0.14] via-emerald-500/[0.04] to-transparent"
+                ? "bg-gradient-to-br from-bull/[0.14] via-bull/[0.04] to-transparent"
                 : data.result.direction === "down"
-                  ? "bg-gradient-to-br from-rose-500/[0.14] via-rose-500/[0.04] to-transparent"
-                  : "bg-gradient-to-br from-amber-500/[0.06] via-background/40 to-transparent",
+                  ? "bg-gradient-to-br from-bear/[0.14] via-bear/[0.04] to-transparent"
+                  : "bg-gradient-to-br from-warn/[0.06] via-background/40 to-transparent",
             )}
           >
             <div className="flex items-center justify-between">
@@ -352,21 +352,21 @@ export function ForecastPageComponent() {
             ) : null}
             <div className={cn(
               "absolute -bottom-6 -right-6 size-24 rounded-full blur-3xl pointer-events-none",
-              data.result.direction === "up" ? "bg-emerald-500/[0.08]" : data.result.direction === "down" ? "bg-rose-500/[0.08]" : "bg-amber-500/[0.04]",
+              data.result.direction === "up" ? "bg-bull/[0.08]" : data.result.direction === "down" ? "bg-bear/[0.08]" : "bg-warn/[0.04]",
             )} />
           </div>
 
           {/* Confluence Rating */}
-          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
+          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-bull/[0.12] via-bull/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                <ZapIcon className="size-3 text-emerald-500" /> {data.hybrid?.convergenceStatus?.isTripleConvergence ? "✨ Triple Convergence" : "Hybrid Confluence"}
+                <ZapIcon className="size-3 text-bull" /> {data.hybrid?.convergenceStatus?.isTripleConvergence ? "✨ Triple Convergence" : "Hybrid Confluence"}
               </span>
               <span className={cn(
                 "text-xs font-bold px-2 py-0.5 rounded-md uppercase border",
                 data.hybrid?.convergenceStatus?.isTripleConvergence
-                  ? "text-amber-500 bg-amber-500/10 border-amber-500/30 animate-pulse"
-                  : "text-emerald-500 bg-emerald-500/10 border-emerald-500/20"
+                  ? "text-warn bg-warn/10 border-warn/30 animate-pulse"
+                  : "text-bull bg-bull/10 border-bull/20"
               )}>
                 {data.hybrid?.confluenceBias.toUpperCase() ?? "N/A"}
               </span>
@@ -383,12 +383,12 @@ export function ForecastPageComponent() {
               <div
                 className={cn(
                   "h-full rounded-full transition-all",
-                  data.hybrid?.convergenceStatus?.isTripleConvergence ? "bg-amber-500" : "bg-emerald-500"
+                  data.hybrid?.convergenceStatus?.isTripleConvergence ? "bg-warn" : "bg-bull"
                 )}
                 style={{ width: `${data.hybrid?.convergenceStatus?.uciScore ?? data.hybrid?.confluenceScore ?? 0}%` }}
               />
             </div>
-            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.08] blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-bull/[0.08] blur-3xl pointer-events-none" />
           </div>
 
           {/* Monte Carlo Top Hit Probability */}
@@ -422,10 +422,10 @@ export function ForecastPageComponent() {
           </div>
 
           {/* Model Accuracy & Confidence */}
-          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-500/[0.12] via-blue-500/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
+          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-info/[0.12] via-info/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                <ActivityIcon className="size-3 text-blue-500" /> {t.forecast.confidence} & R²
+                <ActivityIcon className="size-3 text-info" /> {t.forecast.confidence} & R²
               </span>
               {confidenceBadge}
             </div>
@@ -443,7 +443,7 @@ export function ForecastPageComponent() {
                 {data.result.accuracy !== null ? `${(data.result.accuracy * 100).toFixed(0)}%` : "N/A"}
               </span>
             </div>
-            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-blue-500/[0.08] blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-info/[0.08] blur-3xl pointer-events-none" />
           </div>
         </div>
       ) : null}
@@ -518,10 +518,10 @@ export function ForecastPageComponent() {
                             className={cn(
                               "h-full rounded-full transition-all",
                               pct >= 70
-                                ? "bg-emerald-500"
+                                ? "bg-bull"
                                 : pct >= 40
-                                  ? "bg-amber-500"
-                                  : "bg-red-500",
+                                  ? "bg-warn"
+                                  : "bg-bear",
                             )}
                             style={{ width: `${pct}%` }}
                           />
@@ -548,7 +548,7 @@ export function ForecastPageComponent() {
           {/* Card 2: SMC / ICT Order Flow & Targets */}
           <div className="glass-surface relative overflow-hidden flex flex-col rounded-2xl p-4 space-y-3 shadow-2xs">
             <div className="flex items-center gap-2 border-b glass-hairline pb-2.5 shrink-0">
-              <TargetIcon className="size-4 text-amber-500" />
+              <TargetIcon className="size-4 text-warn" />
               <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
                 {isVi ? "Cấu trúc Thị trường SMC & Magnet Targets" : "SMC Market Structure & Magnet Targets"}
               </h4>
@@ -557,7 +557,7 @@ export function ForecastPageComponent() {
             <div className="flex flex-col flex-1 min-h-0 space-y-2 text-xs">
               <div className="flex justify-between items-center text-[11px] shrink-0">
                 <span className="text-muted-foreground">{isVi ? "Số vùng Nam hút giá (FVG / Liquidity):" : "Price Magnets (FVG / Liquidity):"}</span>
-                <span className="font-mono font-bold text-amber-500">
+                <span className="font-mono font-bold text-warn">
                   {data.hybrid.smcTargets.length} Targets
                 </span>
               </div>
@@ -570,7 +570,7 @@ export function ForecastPageComponent() {
                       className="glass-inset flex items-center justify-between rounded-lg p-2 text-[11px] font-mono hover:bg-muted/60 transition-colors"
                     >
                       <span className="font-medium text-foreground">{t.label}</span>
-                      <span className="font-bold text-amber-500">{formatPrice(t.price)}</span>
+                      <span className="font-bold text-warn">{formatPrice(t.price)}</span>
                     </div>
                   ))}
                 </div>
@@ -583,7 +583,7 @@ export function ForecastPageComponent() {
           {/* Card 3: Inter-market Correlation & Regression Stats */}
           <div className="glass-surface relative overflow-hidden rounded-2xl p-4 space-y-3 shadow-2xs">
             <div className="flex items-center gap-2 border-b glass-hairline pb-2.5">
-              <GlobeIcon className="size-4 text-blue-500" />
+              <GlobeIcon className="size-4 text-info" />
               <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
                 {isVi ? "Liên thị trường & Thống kê Hồi quy" : "Inter-market & Regression Stats"}
               </h4>
@@ -615,7 +615,7 @@ export function ForecastPageComponent() {
 
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Walk-Forward Accuracy:</span>
-                <span className="font-mono font-bold text-emerald-500">
+                <span className="font-mono font-bold text-bull">
                   {data.result.accuracy !== null
                     ? `${(data.result.accuracy * 100).toFixed(0)}% (${data.result.accuracySamples} ${isVi ? "mẫu" : "windows"})`
                     : "N/A"}

@@ -173,7 +173,7 @@ export const OverviewHero = memo(function OverviewHero({
             </h2>
             <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
               {isClosed ? (
-                <span className="text-amber-500 font-medium">
+                <span className="text-warn font-medium">
                   {" "}
                   · {isVi ? "Thị trường đóng cửa (Mở lại Th2 04:00 UTC+7)" : "Market Closed (Reopens Mon 04:00 UTC+7)"}
                 </span>

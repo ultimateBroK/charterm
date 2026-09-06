@@ -57,8 +57,8 @@ export function BacktestStatsView({ stats }: Props) {
                 className={cn(
                   "font-mono font-bold flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border",
                   isProfit
-                    ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20"
-                    : "text-rose-500 bg-rose-500/10 border-rose-500/20",
+                    ? "text-bull bg-bull/10 border-bull/20"
+                    : "text-bear bg-bear/10 border-bear/20",
                 )}
               >
                 {isProfit ? (
@@ -78,20 +78,20 @@ export function BacktestStatsView({ stats }: Props) {
           </div>
 
           {/* CARD 2: PROFIT FACTOR & NET PIPS */}
-          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
+          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-bull/[0.12] via-bull/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 {t.backtest.profitFactor} & Pips
               </span>
-              <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/20">
+              <div className="flex size-8 items-center justify-center rounded-xl bg-bull/15 text-bull border border-bull/20">
                 <ScaleIcon className="size-4" />
               </div>
             </div>
             <div className="mt-2.5 flex items-baseline justify-between font-mono">
-              <span className={cn("text-2xl sm:text-3xl font-black tracking-tight tabular-nums", pf >= 1.5 ? "text-emerald-500" : pf >= 1 ? "text-foreground" : "text-rose-500")}>
+              <span className={cn("text-2xl sm:text-3xl font-black tracking-tight tabular-nums", pf >= 1.5 ? "text-bull" : pf >= 1 ? "text-foreground" : "text-bear")}>
                 {pf} PF
               </span>
-              <span className={cn("text-sm font-bold px-1.5 py-0.5 rounded-md border", stats.totalPips >= 0 ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/20" : "text-rose-500 bg-rose-500/10 border-rose-500/20")}>
+              <span className={cn("text-sm font-bold px-1.5 py-0.5 rounded-md border", stats.totalPips >= 0 ? "text-bull bg-bull/10 border-bull/20" : "text-bear bg-bear/10 border-bear/20")}>
                 {stats.totalPips >= 0 ? `+${stats.totalPips}` : stats.totalPips} pips
               </span>
             </div>
@@ -99,7 +99,7 @@ export function BacktestStatsView({ stats }: Props) {
               <span>Avg R:R 1:{stats.avgRR}</span>
               <span className="font-semibold text-foreground">Net: ${stats.portfolio.totalPnlUsd}</span>
             </div>
-            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.08] blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-bull/[0.08] blur-3xl pointer-events-none" />
           </div>
 
           {/* CARD 3: TOTAL WIN $ VS TOTAL LOSS $ */}
@@ -113,16 +113,16 @@ export function BacktestStatsView({ stats }: Props) {
               </div>
             </div>
             <div className="mt-2.5 flex items-baseline justify-between font-mono">
-              <span className="text-lg font-bold text-emerald-500">
+              <span className="text-lg font-bold text-bull">
                 +${stats.profitTracking.totalWinUsd}
               </span>
-              <span className="text-lg font-bold text-rose-500">
+              <span className="text-lg font-bold text-bear">
                 -${stats.profitTracking.totalLossUsd}
               </span>
             </div>
             <div className="mt-2.5 flex items-center justify-between text-[11px]">
-              <span className="text-emerald-500 font-medium">Largest: +${stats.profitTracking.largestWinUsd}</span>
-              <span className="text-rose-500 font-medium">Largest: -${stats.profitTracking.largestLossUsd}</span>
+              <span className="text-bull font-medium">Largest: +${stats.profitTracking.largestWinUsd}</span>
+              <span className="text-bear font-medium">Largest: -${stats.profitTracking.largestLossUsd}</span>
             </div>
           </div>
 
@@ -137,10 +137,10 @@ export function BacktestStatsView({ stats }: Props) {
               </div>
             </div>
             <div className="mt-2.5 flex items-baseline justify-between font-mono">
-              <span className="text-lg font-bold text-emerald-500">
+              <span className="text-lg font-bold text-bull">
                 +${stats.profitTracking.avgWinUsd}
               </span>
-              <span className="text-lg font-bold text-rose-500">
+              <span className="text-lg font-bold text-bear">
                 -${stats.profitTracking.avgLossUsd}
               </span>
             </div>
@@ -163,12 +163,12 @@ export function BacktestStatsView({ stats }: Props) {
 
         <div className="grid gap-3.5 sm:grid-cols-3">
           {/* CARD 1: WIN RATE % */}
-          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.12] via-emerald-500/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
+          <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-bull/[0.12] via-bull/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 {t.backtest.winRate}
               </span>
-              <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/20">
+              <div className="flex size-8 items-center justify-center rounded-xl bg-bull/15 text-bull border border-bull/20">
                 <TrophyIcon className="size-4" />
               </div>
             </div>
@@ -181,14 +181,14 @@ export function BacktestStatsView({ stats }: Props) {
               </span>
             </div>
             <div className="mt-2.5 flex items-center justify-between text-[11px]">
-              <span className="text-emerald-500 font-semibold flex items-center gap-1">
+              <span className="text-bull font-semibold flex items-center gap-1">
                 <TrendingUpIcon className="size-3" /> BUY {stats.buyWinRate}%
               </span>
-              <span className="text-rose-500 font-semibold flex items-center gap-1">
+              <span className="text-bear font-semibold flex items-center gap-1">
                 <TrendingDownIcon className="size-3" /> SELL {stats.sellWinRate}%
               </span>
             </div>
-            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.08] blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-bull/[0.08] blur-3xl pointer-events-none" />
           </div>
 
           {/* CARD 2: TOTAL TRADES & STATUS BREAKDOWN */}
@@ -206,16 +206,16 @@ export function BacktestStatsView({ stats }: Props) {
                 {stats.totalTrades}
               </span>
               {stats.pending > 0 ? (
-                <span className="rounded-md bg-amber-500/15 border border-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-500">
+                <span className="rounded-md bg-warn/15 border border-warn/20 px-2 py-0.5 text-xs font-semibold text-warn">
                   {stats.pending} {t.backtest.statusPending}
                 </span>
               ) : null}
             </div>
             <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center text-[11px]">
-              <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 py-1 font-semibold text-emerald-500">
+              <div className="rounded-lg bg-bull/10 border border-bull/20 py-1 font-semibold text-bull">
                 {stats.wins} Win
               </div>
-              <div className="rounded-lg bg-rose-500/10 border border-rose-500/20 py-1 font-semibold text-rose-500">
+              <div className="rounded-lg bg-bear/10 border border-bear/20 py-1 font-semibold text-bear">
                 {stats.losses} Loss
               </div>
               <div className="rounded-lg bg-muted border border-border/40 py-1 font-semibold text-muted-foreground">
@@ -238,9 +238,9 @@ export function BacktestStatsView({ stats }: Props) {
             <div className="mt-2.5 space-y-1.5 text-[11px]">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1 font-medium text-foreground">
-                  <span className="size-2 rounded-full bg-emerald-500" /> High Conf
+                  <span className="size-2 rounded-full bg-bull" /> High Conf
                 </span>
-                <span className="font-mono font-bold text-emerald-500">
+                <span className="font-mono font-bold text-bull">
                   {stats.confidenceAccuracy.high.winRate}%{" "}
                   <span className="font-normal text-muted-foreground">
                     ({stats.confidenceAccuracy.high.wins}/{stats.confidenceAccuracy.high.total})
@@ -250,9 +250,9 @@ export function BacktestStatsView({ stats }: Props) {
 
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1 font-medium text-foreground">
-                  <span className="size-2 rounded-full bg-amber-500" /> Med Conf
+                  <span className="size-2 rounded-full bg-warn" /> Med Conf
                 </span>
-                <span className="font-mono font-bold text-amber-500">
+                <span className="font-mono font-bold text-warn">
                   {stats.confidenceAccuracy.medium.winRate}%{" "}
                   <span className="font-normal text-muted-foreground">
                     ({stats.confidenceAccuracy.medium.wins}/{stats.confidenceAccuracy.medium.total})

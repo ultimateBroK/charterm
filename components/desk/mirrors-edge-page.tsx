@@ -675,10 +675,10 @@ function SectionHeader({
   return (
     <div id={id} className="scroll-mt-24 pt-3 pb-1">
       <div className="flex items-center gap-2">
-        <span className="flex size-7 items-center justify-center rounded-xl bg-red-500/15 text-red-500 ring-1 ring-red-500/30">
+        <span className="flex size-7 items-center justify-center rounded-xl bg-bear/15 text-bear ring-1 ring-bear/30">
           <Icon className="size-4" />
         </span>
-        <span className="text-[11px] font-black uppercase tracking-[0.2em] text-red-600 dark:text-red-400">
+        <span className="text-[11px] font-black uppercase tracking-[0.2em] text-bear dark:text-bear">
           {kicker}
         </span>
       </div>
@@ -701,10 +701,10 @@ function TimelineVisualizer() {
   const Icon = activeItem.icon;
 
   return (
-    <div className="rounded-2xl border border-red-500/20 bg-card/60 p-4 sm:p-6 backdrop-blur-md space-y-6 shadow-sm">
+    <div className="rounded-2xl border border-bear/20 bg-card/60 p-4 sm:p-6 backdrop-blur-md space-y-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/40 pb-4">
         <div>
-          <span className="text-xs font-bold text-red-500 uppercase tracking-wider flex items-center gap-1.5">
+          <span className="text-xs font-bold text-bear uppercase tracking-wider flex items-center gap-1.5">
             <SparklesIcon className="size-3.5" /> Interactive Timeline
           </span>
           <h3 className="text-base font-bold text-foreground mt-0.5">Dòng phát triển của Mirror's Edge</h3>
@@ -717,7 +717,7 @@ function TimelineVisualizer() {
               className={cn(
                 "px-2.5 py-1 rounded-xl text-xs font-bold transition-all",
                 selectedIdx === idx
-                  ? "bg-red-500 text-white shadow-md shadow-red-500/20"
+                  ? "bg-bear text-white shadow-md shadow-bear/20"
                   : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
@@ -731,7 +731,7 @@ function TimelineVisualizer() {
       <div className="relative pt-2 pb-4">
         <div className="absolute top-1/2 left-0 right-0 h-1 -translate-y-1/2 bg-muted/60 rounded-full" />
         <div
-          className="absolute top-1/2 left-0 h-1 -translate-y-1/2 bg-red-500 rounded-full transition-all duration-500"
+          className="absolute top-1/2 left-0 h-1 -translate-y-1/2 bg-bear rounded-full transition-all duration-500"
           style={{ width: `${(selectedIdx / (TIMELINE.length - 1)) * 100}%` }}
         />
         <div className="relative flex justify-between items-center">
@@ -748,9 +748,9 @@ function TimelineVisualizer() {
                   className={cn(
                     "size-8 rounded-full flex items-center justify-center text-xs font-black transition-all duration-300 ring-4 ring-background",
                     isCurrent
-                      ? "bg-red-500 text-white scale-125 shadow-lg shadow-red-500/30"
+                      ? "bg-bear text-white scale-125 shadow-lg shadow-bear/30"
                       : isDone
-                      ? "bg-red-500/20 text-red-500 border border-red-500/40"
+                      ? "bg-bear/20 text-bear border border-bear/40"
                       : "bg-muted text-muted-foreground"
                   )}
                 >
@@ -759,7 +759,7 @@ function TimelineVisualizer() {
                 <span
                   className={cn(
                     "text-[11px] font-semibold hidden sm:inline-block transition-colors",
-                    isCurrent ? "text-red-500 font-bold" : "text-muted-foreground"
+                    isCurrent ? "text-bear font-bold" : "text-muted-foreground"
                   )}
                 >
                   {t.tag}
@@ -782,17 +782,17 @@ function TimelineVisualizer() {
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-red-500/10 text-red-500 ring-1 ring-red-500/25">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-bear/10 text-bear ring-1 ring-bear/25">
                 <Icon className="size-4" />
               </span>
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-red-500">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-bear">
                   Cột mốc {activeItem.year} · {activeItem.tag}
                 </span>
                 <h4 className="text-base font-bold text-foreground">{activeItem.title}</h4>
               </div>
             </div>
-            <Badge variant="outline" className="border-red-500/30 bg-red-500/5 text-red-500 text-[11px] font-mono">
+            <Badge variant="outline" className="border-bear/30 bg-bear/5 text-bear text-[11px] font-mono">
               {selectedIdx + 1} / {TIMELINE.length}
             </Badge>
           </div>
@@ -802,7 +802,7 @@ function TimelineVisualizer() {
           </p>
 
           <div className="flex items-center gap-2 pt-2 border-t border-border/30 text-xs font-semibold text-foreground/90">
-            <span className="size-2 rounded-full bg-red-500 animate-pulse" />
+            <span className="size-2 rounded-full bg-bear animate-pulse" />
             <span>Điểm nhấn: {activeItem.highlight}</span>
           </div>
         </motion.div>
@@ -830,7 +830,7 @@ function StoryFlowchart({
     <div className="glass-surface rounded-2xl p-4 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b glass-hairline pb-3">
         <div>
-          <Badge variant="secondary" className="bg-red-500/10 text-red-500 border-red-500/20 font-bold text-[10px]">
+          <Badge variant="secondary" className="bg-bear/10 text-bear border-bear/20 font-bold text-[10px]">
             {badgeText}
           </Badge>
           <h3 className="text-lg font-extrabold text-foreground mt-1">{title}</h3>
@@ -856,7 +856,7 @@ function StoryFlowchart({
             size="sm"
             disabled={activeStep === steps.length - 1}
             onClick={() => setActiveStep((prev) => Math.min(steps.length - 1, prev + 1))}
-            className="h-8 text-xs rounded-xl bg-red-500/10 text-red-500 border-red-500/30 hover:bg-red-500/20"
+            className="h-8 text-xs rounded-xl bg-bear/10 text-bear border-bear/30 hover:bg-bear/20"
           >
             Tiếp
           </Button>
@@ -874,7 +874,7 @@ function StoryFlowchart({
               className={cn(
                 "flex flex-col items-center p-2.5 rounded-xl border transition-all text-left group",
                 isActive
-                  ? "border-red-500 bg-red-500/10 shadow-sm"
+                  ? "border-bear bg-bear/10 shadow-sm"
                   : "border-border/40 bg-background/30 hover:border-border hover:bg-background/60"
               )}
             >
@@ -882,17 +882,17 @@ function StoryFlowchart({
                 <span
                   className={cn(
                     "size-5 rounded-full flex items-center justify-center text-[10px] font-bold",
-                    isActive ? "bg-red-500 text-white" : "bg-muted text-muted-foreground"
+                    isActive ? "bg-bear text-white" : "bg-muted text-muted-foreground"
                   )}
                 >
                   {s.step}
                 </span>
-                {isActive && <span className="size-1.5 rounded-full bg-red-500 animate-ping" />}
+                {isActive && <span className="size-1.5 rounded-full bg-bear animate-ping" />}
               </div>
               <span
                 className={cn(
                   "mt-2 text-[11px] font-bold line-clamp-1 w-full text-left",
-                  isActive ? "text-red-500" : "text-foreground/80 group-hover:text-foreground"
+                  isActive ? "text-bear" : "text-foreground/80 group-hover:text-foreground"
                 )}
               >
                 {s.title}
@@ -910,17 +910,17 @@ function StoryFlowchart({
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -10 }}
           transition={{ duration: 0.25 }}
-          className="rounded-xl border border-red-500/20 bg-background/70 p-4 sm:p-5 space-y-3 relative overflow-hidden"
+          className="rounded-xl border border-bear/20 bg-background/70 p-4 sm:p-5 space-y-3 relative overflow-hidden"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/30 pb-2.5">
             <div className="flex items-center gap-2">
-              <span className="size-6 rounded-full bg-red-500 text-white flex items-center justify-center text-xs font-bold">
+              <span className="size-6 rounded-full bg-bear text-white flex items-center justify-center text-xs font-bold">
                 {stepData.step}
               </span>
               <h4 className="text-sm sm:text-base font-extrabold text-foreground">{stepData.title}</h4>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5">
+              <Badge variant="outline" className="text-[10px] border-bull/30 text-bull dark:text-bull bg-bull/5">
                 <UsersIcon className="size-3 mr-1" />
                 {stepData.character}
               </Badge>
@@ -931,7 +931,7 @@ function StoryFlowchart({
             {stepData.body}
           </p>
 
-          <div className="flex items-center gap-2 text-xs font-semibold text-red-500 bg-red-500/5 px-3 py-1.5 rounded-lg border border-red-500/15">
+          <div className="flex items-center gap-2 text-xs font-semibold text-bear bg-bear/5 px-3 py-1.5 rounded-lg border border-bear/15">
             <SparklesIcon className="size-3.5 shrink-0" />
             <span>Trọng tâm cốt truyện: {stepData.focus}</span>
           </div>
@@ -947,7 +947,7 @@ function CityHierarchyDiagram() {
     <div className="glass-surface rounded-2xl p-4 sm:p-6 space-y-4">
       <div className="flex items-center justify-between border-b glass-hairline pb-3">
         <div>
-          <span className="text-xs font-bold text-red-500 uppercase tracking-wider flex items-center gap-1.5">
+          <span className="text-xs font-bold text-bear uppercase tracking-wider flex items-center gap-1.5">
             <LayersIcon className="size-3.5" /> Social Hierarchy
           </span>
           <h3 className="text-base font-bold text-foreground">Sơ đồ tầng lớp quyền lực Glass</h3>
@@ -959,8 +959,8 @@ function CityHierarchyDiagram() {
 
       <div className="space-y-2 max-w-2xl mx-auto pt-2">
         {/* Tier 1 */}
-        <div className="rounded-xl border border-red-500/40 bg-gradient-to-r from-red-500/20 via-red-500/10 to-red-500/5 p-4 text-center shadow-sm">
-          <div className="flex items-center justify-center gap-2 font-extrabold text-sm sm:text-base text-red-500">
+        <div className="rounded-xl border border-bear/40 bg-gradient-to-r from-bear/20 via-bear/10 to-bear/5 p-4 text-center shadow-sm">
+          <div className="flex items-center justify-center gap-2 font-extrabold text-sm sm:text-base text-bear">
             <LandmarkIcon className="size-4.5" />
             <span>Tầng 1: Hội đồng Conglomerate (13 Tập đoàn)</span>
           </div>
@@ -970,8 +970,8 @@ function CityHierarchyDiagram() {
         </div>
 
         {/* Tier 2 */}
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-center">
-          <div className="flex items-center justify-center gap-2 font-bold text-sm sm:text-base text-emerald-600 dark:text-emerald-400">
+        <div className="rounded-xl border border-bull/30 bg-bull/5 p-4 text-center">
+          <div className="flex items-center justify-center gap-2 font-bold text-sm sm:text-base text-bull dark:text-bull">
             <ShieldIcon className="size-4.5" />
             <span>Tầng 2: Lực lượng KrugerSec & Giám sát GridLink</span>
           </div>
@@ -992,8 +992,8 @@ function CityHierarchyDiagram() {
         </div>
 
         {/* Tier 4 */}
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-center ring-1 ring-amber-500/20">
-          <div className="flex items-center justify-center gap-2 font-extrabold text-sm sm:text-base text-amber-500">
+        <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-center ring-1 ring-warn/20">
+          <div className="flex items-center justify-center gap-2 font-extrabold text-sm sm:text-base text-warn">
             <FootprintsIcon className="size-4.5" />
             <span>Tầng 4 (Ngoài hệ thống): Runners & Greylands Outcasts</span>
           </div>
@@ -1012,49 +1012,49 @@ function RegimeMetaphorVisualizer() {
     <div className="space-y-4">
       {/* OmniStat vs Conglomerate */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-red-500/30 bg-red-500/5 p-5 sm:p-6 space-y-3.5 shadow-2xs">
+        <div className="rounded-2xl border border-bear/30 bg-bear/5 p-5 sm:p-6 space-y-3.5 shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-red-500/20 text-red-500 font-bold text-sm">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-bear/20 text-bear font-bold text-sm">
               <ShieldIcon className="size-4.5" />
             </span>
             <div>
               <h4 className="text-base font-bold text-foreground">1. OmniStat Regime</h4>
-              <span className="text-xs font-bold text-red-500 uppercase tracking-widest">
+              <span className="text-xs font-bold text-bear uppercase tracking-widest">
                 Toàn trị nhân danh bình đẳng
               </span>
             </div>
           </div>
           <ul className="space-y-2 text-sm text-muted-foreground leading-relaxed">
             <li className="flex gap-2">
-              <span className="size-1.5 rounded-full bg-red-500 mt-2 shrink-0" />
+              <span className="size-1.5 rounded-full bg-bear mt-2 shrink-0" />
               <span>Nhà nước toàn trị cổ điển: xóa bỏ tư hữu, tập trung quyền lực tuyệt đối.</span>
             </li>
             <li className="flex gap-2">
-              <span className="size-1.5 rounded-full bg-red-500 mt-2 shrink-0" />
+              <span className="size-1.5 rounded-full bg-bear mt-2 shrink-0" />
               <span>Kiểm soát bằng hệ tư tưởng & khẩu hiệu tuyên truyền bình đẳng xã hội.</span>
             </li>
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 sm:p-6 space-y-3.5 shadow-2xs">
+        <div className="rounded-2xl border border-bull/30 bg-bull/5 p-5 sm:p-6 space-y-3.5 shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-bull/20 text-bull dark:text-bull font-bold text-sm">
               <Building2Icon className="size-4.5" />
             </span>
             <div>
               <h4 className="text-base font-bold text-foreground">2. Conglomerate Regime</h4>
-              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
+              <span className="text-xs font-bold text-bull dark:text-bull uppercase tracking-widest">
                 Tư bản độc tài (Corporate Authoritarianism)
               </span>
             </div>
           </div>
           <ul className="space-y-2 text-sm text-muted-foreground leading-relaxed">
             <li className="flex gap-2">
-              <span className="size-1.5 rounded-full bg-emerald-500 mt-2 shrink-0" />
+              <span className="size-1.5 rounded-full bg-bull mt-2 shrink-0" />
               <span>Tập đoàn thay thế nhà nước: kiểm soát qua nợ nần, tiêu dùng & tiện nghi.</span>
             </li>
             <li className="flex gap-2">
-              <span className="size-1.5 rounded-full bg-emerald-500 mt-2 shrink-0" />
+              <span className="size-1.5 rounded-full bg-bull mt-2 shrink-0" />
               <span>Người dân biến thành "employs" (nhân sự), tự do bị thương mại hóa.</span>
             </li>
           </ul>
@@ -1077,16 +1077,16 @@ function SplitCard({
   realityLabel?: string;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card/60 transition-all duration-300 hover:border-red-500/30 shadow-2xs">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card/60 transition-all duration-300 hover:border-bear/30 shadow-2xs">
       <div className="grid sm:grid-cols-2">
-        <div className="border-b border-border/40 p-4 sm:p-5 sm:border-b-0 sm:border-r bg-red-500/[0.02]">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-red-500">
+        <div className="border-b border-border/40 p-4 sm:p-5 sm:border-b-0 sm:border-r bg-bear/[0.02]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-bear/25 bg-bear/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-bear">
             <Gamepad2Icon className="size-3.5" /> {gameLabel}
           </span>
           <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">{game}</p>
         </div>
-        <div className="p-4 sm:p-5 bg-emerald-500/[0.02]">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+        <div className="p-4 sm:p-5 bg-bull/[0.02]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-bull/25 bg-bull/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-bull dark:text-bull">
             <LandmarkIcon className="size-3.5" /> {realityLabel}
           </span>
           <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-600 dark:text-slate-300">{reality}</p>
@@ -1149,14 +1149,14 @@ function CharacterVisualGrid() {
 
             <div className="grid grid-cols-3 gap-2">
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block">
+                <span className="text-[10px] font-bold text-bull dark:text-bull uppercase tracking-wider block">
                   Đồng minh
                 </span>
                 {group.allies.map((c) => (
                   <div
                     key={c.name}
                     onClick={() => setActiveCharName(c.name)}
-                    className="p-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 hover:bg-emerald-500/15 cursor-pointer transition-colors"
+                    className="p-2 rounded-xl border border-bull/25 bg-bull/5 hover:bg-bull/15 cursor-pointer transition-colors"
                   >
                     <div className="text-xs font-bold text-foreground leading-tight">{c.name}</div>
                     <div className="text-[10px] text-muted-foreground">{c.role}</div>
@@ -1165,14 +1165,14 @@ function CharacterVisualGrid() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold text-red-500 uppercase tracking-wider block">
+                <span className="text-[10px] font-bold text-bear uppercase tracking-wider block">
                   Phản bội / Đối lập
                 </span>
                 {group.betrayers.map((c) => (
                   <div
                     key={c.name}
                     onClick={() => setActiveCharName(c.name)}
-                    className="p-2 rounded-xl border border-red-500/25 bg-red-500/5 hover:bg-red-500/15 cursor-pointer transition-colors"
+                    className="p-2 rounded-xl border border-bear/25 bg-bear/5 hover:bg-bear/15 cursor-pointer transition-colors"
                   >
                     <div className="text-xs font-bold text-foreground leading-tight">{c.name}</div>
                     <div className="text-[10px] text-muted-foreground">{c.role}</div>
@@ -1202,19 +1202,19 @@ function CharacterVisualGrid() {
       {/* Deep Dives Section */}
       <div className="mt-4 space-y-3">
         <h4 className="text-sm font-extrabold text-foreground flex items-center gap-1.5">
-          <BookOpenIcon className="size-4 text-red-500" />
+          <BookOpenIcon className="size-4 text-bear" />
           Hồ sơ chi tiết các nhân vật chính
         </h4>
         <div className="grid gap-3 lg:grid-cols-2">
           {DEEP_DIVES.map((group) => (
             <div key={group.game} className="rounded-xl border border-border/40 bg-background/50 p-3.5 space-y-2">
-              <span className="text-xs font-bold text-red-500 block">{group.game}</span>
+              <span className="text-xs font-bold text-bear block">{group.game}</span>
               <div className="space-y-2">
                 {group.characters.map((c) => (
                   <details
                     key={c.name}
                     open={activeCharName === c.name}
-                    className="group rounded-xl border border-border/40 bg-background/70 p-2.5 transition-all open:border-red-500/30"
+                    className="group rounded-xl border border-border/40 bg-background/70 p-2.5 transition-all open:border-bear/30"
                   >
                     <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-bold text-foreground">
                       <span>
@@ -1266,7 +1266,7 @@ function InteractiveGlossary() {
             placeholder="Tìm kiếm thuật ngữ (Runner, Glass, GridLink...)..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-border/50 bg-background/80 focus:outline-none focus:border-red-500 transition-colors"
+            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-border/50 bg-background/80 focus:outline-none focus:border-bear transition-colors"
           />
         </div>
 
@@ -1278,7 +1278,7 @@ function InteractiveGlossary() {
               className={cn(
                 "px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all",
                 category === cat
-                  ? "bg-red-500 text-white shadow-sm"
+                  ? "bg-bear text-white shadow-sm"
                   : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
@@ -1298,10 +1298,10 @@ function InteractiveGlossary() {
           filtered.map((g) => (
             <div
               key={g.term}
-              className="p-3 rounded-xl border border-border/40 bg-background/50 hover:border-red-500/30 transition-all space-y-1.5"
+              className="p-3 rounded-xl border border-border/40 bg-background/50 hover:border-bear/30 transition-all space-y-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-red-500">
+                <span className="text-xs font-black uppercase tracking-wider text-bear">
                   {g.term}
                 </span>
                 <Badge variant="outline" className="text-[9px] px-1.5 py-0 font-mono">
@@ -1331,9 +1331,9 @@ export function MirrorsEdgePage() {
     >
       {/* Section 1: Hero Banner & Intro Stats */}
       <section id="tong-quan" className="scroll-mt-24 space-y-4">
-            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-red-500/25 bg-card/70 p-4 sm:p-6 backdrop-blur-xl shadow-sm space-y-3.5">
+            <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-bear/25 bg-card/70 p-4 sm:p-6 backdrop-blur-xl shadow-sm space-y-3.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary" className="bg-red-500/10 text-red-500 border-red-500/20 font-bold">
+                <Badge variant="secondary" className="bg-bear/10 text-bear border-bear/20 font-bold">
                   ⚠️ Spoiler Full Story
                 </Badge>
                 {["2008–2016", "2 Tựa Game", "1 Thành Phố Glass", "0 Khẩu Súng"].map((t) => (
@@ -1357,7 +1357,7 @@ export function MirrorsEdgePage() {
                 </p>
               </div>
 
-              <blockquote className="border-l-4 border-red-500 pl-4 py-1 italic text-sm text-foreground/90 bg-red-500/5 rounded-r-xl">
+              <blockquote className="border-l-4 border-bear pl-4 py-1 italic text-sm text-foreground/90 bg-bear/5 rounded-r-xl">
                 &ldquo;You live in a beautiful world. Not because you have to — but because you choose to.&rdquo;
                 <footer className="mt-1 text-xs not-italic text-muted-foreground font-mono">
                   — Faith Connors (Trailer 2007)
@@ -1373,10 +1373,10 @@ export function MirrorsEdgePage() {
                     strokeWidth="2"
                     strokeDasharray="5 4"
                     strokeLinecap="round"
-                    className="text-red-500"
+                    className="text-bear"
                   />
                 </svg>
-                <span className="text-xs font-bold text-red-500 uppercase tracking-wider">
+                <span className="text-xs font-bold text-bear uppercase tracking-wider">
                   Runner vision — Con đường đỏ luôn ở đó
                 </span>
               </div>
@@ -1387,9 +1387,9 @@ export function MirrorsEdgePage() {
               {INTRO_STATS.map((s) => (
                 <div
                   key={s.label}
-                  className="rounded-2xl border border-border/40 bg-card/40 p-3 text-center space-y-1 hover:border-red-500/30 transition-colors"
+                  className="rounded-2xl border border-border/40 bg-card/40 p-3 text-center space-y-1 hover:border-bear/30 transition-colors"
                 >
-                  <div className="text-lg font-black text-red-500 tracking-tight">{s.value}</div>
+                  <div className="text-lg font-black text-bear tracking-tight">{s.value}</div>
                   <div className="text-xs font-bold text-foreground leading-tight">{s.label}</div>
                   <div className="text-[10px] text-muted-foreground">{s.sub}</div>
                 </div>
@@ -1458,16 +1458,16 @@ export function MirrorsEdgePage() {
                 return (
                   <div
                     key={p.title}
-                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 hover:border-red-500/40 hover:shadow-md transition-all space-y-3 shadow-2xs"
+                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 hover:border-bear/40 hover:shadow-md transition-all space-y-3 shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-8 items-center justify-center rounded-xl bg-red-500/15 text-red-500 ring-1 ring-red-500/30">
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-bear/15 text-bear ring-1 ring-bear/30">
                         <Icon className="size-4.5" />
                       </span>
                       <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">{p.title}</h4>
                     </div>
                     <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">{p.body}</p>
-                    <Badge variant="outline" className="text-xs font-mono border-red-500/30 text-red-600 dark:text-red-400 bg-red-500/5 px-2.5 py-0.5">
+                    <Badge variant="outline" className="text-xs font-mono border-bear/30 text-bear dark:text-bear bg-bear/5 px-2.5 py-0.5">
                       {p.badge}
                     </Badge>
                   </div>
@@ -1489,9 +1489,9 @@ export function MirrorsEdgePage() {
             <div className="rounded-2xl border border-border/60 bg-card/70 p-5 sm:p-6 space-y-3.5 shadow-2xs">
               <div className="flex justify-between text-xs sm:text-sm font-extrabold uppercase tracking-wider">
                 <span className="text-slate-600 dark:text-slate-400">Trắng — Trật tự, Giám sát, Vô cảm</span>
-                <span className="text-red-600 dark:text-red-400">Đỏ — Con đường, Tự do, Phản kháng</span>
+                <span className="text-bear dark:text-bear">Đỏ — Con đường, Tự do, Phản kháng</span>
               </div>
-              <div className="h-4 rounded-full bg-gradient-to-r from-slate-100 via-slate-300 to-red-500 shadow-inner" />
+              <div className="h-4 rounded-full bg-gradient-to-r from-slate-100 via-slate-300 to-bear shadow-inner" />
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
                 Runner Vision tô đỏ những vật thể có thể tương tác (ống dẫn, mái nhà, gờ tường). Ẩn dụ trung tâm:{" "}
                 <span className="font-extrabold text-slate-900 dark:text-slate-100">
@@ -1506,10 +1506,10 @@ export function MirrorsEdgePage() {
                 return (
                   <div
                     key={m.title}
-                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-3 hover:border-red-500/40 hover:shadow-md transition-all shadow-2xs"
+                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-3 hover:border-bear/40 hover:shadow-md transition-all shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-8 items-center justify-center rounded-xl bg-red-500/15 text-red-500">
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-bear/15 text-bear">
                         <Icon className="size-4.5" />
                       </span>
                       <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">{m.title}</h4>
@@ -1536,10 +1536,10 @@ export function MirrorsEdgePage() {
                 return (
                   <div
                     key={t.title}
-                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-3 hover:border-red-500/40 hover:shadow-md transition-all shadow-2xs"
+                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-3 hover:border-bear/40 hover:shadow-md transition-all shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-8 items-center justify-center rounded-xl bg-red-500/15 text-red-500">
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-bear/15 text-bear">
                         <Icon className="size-4.5" />
                       </span>
                       <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">{t.title}</h4>
@@ -1570,7 +1570,7 @@ export function MirrorsEdgePage() {
             {/* Real World Comparisons */}
             <div className="space-y-4">
               <h3 className="text-lg font-extrabold text-foreground flex items-center gap-2">
-                <LandmarkIcon className="size-5 text-red-500" />
+                <LandmarkIcon className="size-5 text-bear" />
                 Đối chiếu 4 điểm tương đồng thực tế
               </h3>
 
@@ -1621,17 +1621,17 @@ export function MirrorsEdgePage() {
                 return (
                   <div
                     key={l.title}
-                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-2.5 hover:border-red-500/30 transition-all shadow-2xs"
+                    className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-2.5 hover:border-bear/30 transition-all shadow-2xs"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="size-7 rounded-full bg-red-500 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                      <span className="size-7 rounded-full bg-bear text-white flex items-center justify-center text-xs font-bold shrink-0">
                         {i + 1}
                       </span>
                       <h4 className="text-base sm:text-lg font-bold text-foreground">{l.title}</h4>
                     </div>
                     <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">{l.body}</p>
                     {l.quote && (
-                      <blockquote className="border-l-2 border-red-500/50 pl-3 text-xs sm:text-sm italic text-foreground/80 pt-1">
+                      <blockquote className="border-l-2 border-bear/50 pl-3 text-xs sm:text-sm italic text-foreground/80 pt-1">
                         "{l.quote}"
                       </blockquote>
                     )}
@@ -1667,8 +1667,8 @@ export function MirrorsEdgePage() {
                 <thead>
                   <tr className="border-b border-border/40 bg-muted/40 text-xs sm:text-sm">
                     <th className="p-3.5 font-bold text-foreground">Khía cạnh</th>
-                    <th className="p-3.5 font-bold text-red-500">Mirror's Edge (2008)</th>
-                    <th className="p-3.5 font-bold text-emerald-600 dark:text-emerald-400">Catalyst (2016)</th>
+                    <th className="p-3.5 font-bold text-bear">Mirror's Edge (2008)</th>
+                    <th className="p-3.5 font-bold text-bull dark:text-bull">Catalyst (2016)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/30 text-sm">
@@ -1699,7 +1699,7 @@ export function MirrorsEdgePage() {
                 return (
                   <div key={l.title} className="rounded-2xl border border-border/60 bg-card/60 p-5 sm:p-6 space-y-2.5 shadow-2xs">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-8 items-center justify-center rounded-xl bg-red-500/10 text-red-500">
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-bear/10 text-bear">
                         <Icon className="size-4.5" />
                       </span>
                       <h4 className="text-base sm:text-lg font-bold text-foreground">{l.title}</h4>
@@ -1743,7 +1743,7 @@ export function MirrorsEdgePage() {
                   </p>
                   <div className="flex items-center justify-between pt-2.5 border-t border-border/30 text-xs sm:text-sm text-muted-foreground">
                     <span>{q.source}</span>
-                    <Badge variant="outline" className="text-xs font-mono border-red-500/30 text-red-500 px-2 py-0.5">
+                    <Badge variant="outline" className="text-xs font-mono border-bear/30 text-bear px-2 py-0.5">
                       {q.game}
                     </Badge>
                   </div>
@@ -1753,11 +1753,11 @@ export function MirrorsEdgePage() {
           </section>
 
           {/* Footer CTA */}
-          <div className="rounded-3xl border border-red-500/30 bg-card/70 p-6 sm:p-8 text-center space-y-4 shadow-md">
+          <div className="rounded-3xl border border-bear/30 bg-card/70 p-6 sm:p-8 text-center space-y-4 shadow-md">
             <motion.div
               animate={{ scale: [1, 1.08, 1] }}
               transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
-              className="size-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto ring-1 ring-red-500/30"
+              className="size-12 rounded-full bg-bear/10 text-bear flex items-center justify-center mx-auto ring-1 ring-bear/30"
             >
               <FootprintsIcon className="size-6" />
             </motion.div>

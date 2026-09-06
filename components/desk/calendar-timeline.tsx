@@ -320,17 +320,17 @@ export function CalendarHero({
         className={cn(
           "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
           focus
-            ? "bg-gradient-to-br from-rose-500/[0.14] via-rose-500/[0.04] to-transparent"
-            : "bg-gradient-to-br from-rose-500/[0.03] via-background/40 to-transparent",
+            ? "bg-gradient-to-br from-bear/[0.14] via-bear/[0.04] to-transparent"
+            : "bg-gradient-to-br from-bear/[0.03] via-background/40 to-transparent",
         )}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500 flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-rose-500 animate-ping" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-bear flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-bear animate-ping" />
             {nextHigh ? t.calendar.nextHigh : t.calendar.nextUp}
           </span>
           {focus ? (
-            <span className="font-mono text-[10px] uppercase font-bold text-rose-500 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-md">
+            <span className="font-mono text-[10px] uppercase font-bold text-bear bg-bear/10 border border-bear/20 px-2 py-0.5 rounded-md">
               {focus.currency}
             </span>
           ) : null}
@@ -341,14 +341,14 @@ export function CalendarHero({
           </span>
           {focus && focusTimePair ? (
             <div className="text-[11px] font-mono text-muted-foreground">
-              {focusTimePair.utc7} ({LABEL_UTC7}) · <span className="text-rose-400 font-semibold">{formatRelativeMs(focus.ts - nowMs, t.calendar)}</span>
+              {focusTimePair.utc7} ({LABEL_UTC7}) · <span className="text-bear font-semibold">{formatRelativeMs(focus.ts - nowMs, t.calendar)}</span>
             </div>
           ) : null}
         </div>
         <div className="text-[10px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {focus ? `Prior: ${focus.previous ?? "—"} | Fcast: ${focus.forecast ?? "—"}` : "No high impact event"}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-rose-500/[0.08] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-bear/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 2: High Impact News Count */}
@@ -356,20 +356,20 @@ export function CalendarHero({
         className={cn(
           "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
           totalHigh > 0
-            ? "bg-gradient-to-br from-amber-500/[0.14] via-amber-500/[0.04] to-transparent"
-            : "bg-gradient-to-br from-amber-500/[0.04] via-background/40 to-transparent",
+            ? "bg-gradient-to-br from-warn/[0.14] via-warn/[0.04] to-transparent"
+            : "bg-gradient-to-br from-warn/[0.04] via-background/40 to-transparent",
         )}
       >
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             {t.calendar.highImpact}
           </span>
-          <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
+          <span className="text-[10px] font-bold text-warn bg-warn/10 border border-warn/20 px-2 py-0.5 rounded-md">
             Tier-1 Alert
           </span>
         </div>
         <div className="mt-2.5 flex items-baseline gap-2">
-          <span className="text-3xl font-extrabold font-mono tracking-tight text-amber-500 tabular-nums">
+          <span className="text-3xl font-extrabold font-mono tracking-tight text-warn tabular-nums">
             {totalHigh}
           </span>
           <span className="text-xs text-muted-foreground font-medium">Events</span>
@@ -377,16 +377,16 @@ export function CalendarHero({
         <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {nextHigh ? `Next in: ${formatRelativeMs(nextHigh.ts - nowMs, t.calendar)}` : "No upcoming red news"}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-amber-500/[0.08] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-warn/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 3: In Scope Events */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.08] via-emerald-500/[0.02] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
+      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-bull/[0.08] via-bull/[0.02] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             {t.calendar.inScope}
           </span>
-          <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+          <span className="text-[10px] font-bold text-bull bg-bull/10 border border-bull/20 px-2 py-0.5 rounded-md">
             Filtered
           </span>
         </div>
@@ -399,16 +399,16 @@ export function CalendarHero({
         <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {fill(t.calendar.highCount, { n: totalHigh })}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.08] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-bull/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* Card 4: Range & Data Source */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-500/[0.08] via-cyan-500/[0.02] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
+      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-info/[0.08] via-info/[0.02] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-500">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-info">
             {t.calendar.window}
           </span>
-          <span className="text-[10px] font-bold text-cyan-500 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md">
+          <span className="text-[10px] font-bold text-info bg-info/10 border border-info/20 px-2 py-0.5 rounded-md">
             {source === "forexfactory" ? "Forex Factory" : source === "fxempire" ? "FXEmpire" : "FF Weekly"}
           </span>
         </div>
@@ -420,7 +420,7 @@ export function CalendarHero({
         <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
           {cached ? t.snapshot.cache : "Live Scrapling Data"}
         </div>
-        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-cyan-500/[0.08] blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-info/[0.08] blur-3xl pointer-events-none" />
       </div>
     </div>
   );
