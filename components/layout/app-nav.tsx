@@ -368,26 +368,26 @@ export function AppNav({ onNavigate, className }: AppNavProps) {
         const matchingHub = HUB_SECTIONS.find((h) => h.key === item.hubKey);
 
         return (
-          <div
-            key={item.href}
-            className={cn(
-              "flex flex-col gap-1.5 rounded-2xl p-2 transition-all duration-200",
-              active
-                ? "bg-primary/10 border border-primary/30 shadow-[0_0_20px_rgba(16,185,129,0.1)]"
-                : "bg-card/40 border border-border/30"
-            )}
-          >
-            <Link
-              href={item.href}
-              onClick={() => onNavigate?.()}
+            <div
+              key={item.href}
               className={cn(
-                "group relative flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-all duration-150",
-                "min-h-10 touch-manipulation font-semibold",
+                "flex flex-col gap-1.5 rounded-2xl p-2 transition-all duration-200",
                 active
-                  ? "bg-primary/20 text-primary border border-primary/40 shadow-2xs"
-                  : "text-foreground hover:bg-accent/60"
+                  ? "bg-primary/8 border border-primary/25"
+                  : "bg-card/40 border border-border/30"
               )}
             >
+              <Link
+                href={item.href}
+                onClick={() => onNavigate?.()}
+                className={cn(
+                  "group relative flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-all duration-150",
+                  "min-h-10 touch-manipulation font-semibold",
+                  active
+                    ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/30"
+                    : "text-foreground hover:bg-accent/60"
+                )}
+              >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
                   className={cn(
@@ -414,8 +414,8 @@ export function AppNav({ onNavigate, className }: AppNavProps) {
                   className={cn(
                     "text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border uppercase tracking-wider",
                     item.badgeType === "live"
-                      ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40 animate-pulse"
-                      : "bg-cyan-500/20 text-cyan-400 border-cyan-500/40"
+                      ? "bg-bull/10 text-bull border-bull/30 animate-pulse"
+                      : "bg-primary/10 text-primary border-primary/30"
                   )}
                 >
                   {item.badge}
@@ -425,7 +425,7 @@ export function AppNav({ onNavigate, className }: AppNavProps) {
 
             {/* Sub-tabs list under this Hub */}
             {matchingHub && matchingHub.subTabs.length > 0 && (
-              <div className="flex flex-col gap-1 pl-3 pr-1 py-1 border-l-2 border-primary/30 ml-3.5 my-0.5">
+              <div className="flex flex-col gap-1 pl-3 pr-1 py-1 border-l-2 border-border/60 ml-3.5 my-0.5">
                 {matchingHub.subTabs.map((st) => {
                   const subActive = st.id === getActiveSubTabId(pathname, searchTab, matchingHub);
                   const SubIcon = st.icon;
@@ -457,7 +457,7 @@ export function AppNav({ onNavigate, className }: AppNavProps) {
                         </div>
                       </div>
                       {st.badge && (
-                        <span className="text-[8px] font-mono font-bold px-1 py-0.2 rounded border bg-emerald-500/15 text-emerald-400 border-emerald-500/30">
+                        <span className="text-[8px] font-mono font-bold px-1 py-0.2 rounded border bg-bull/10 text-bull border-bull/25">
                           {st.badge}
                         </span>
                       )}

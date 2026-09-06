@@ -102,13 +102,13 @@ export function ZenTopbarPopover() {
           className={cn(
             "size-8 rounded-lg transition-all",
             isPlaying
-              ? "text-emerald-400 bg-emerald-500/20 shadow-xs shadow-emerald-500/20"
-              : "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10",
+              ? "text-bull bg-bull/20 shadow-xs shadow-bull/20"
+              : "text-bull dark:text-bull hover:bg-bull/10",
           )}
           title={isVi ? "Zen Soundscape & Tâm Lý" : "Zen Soundscape & Focus"}
         >
           <Flower2Icon
-            className={cn("size-4", isPlaying ? "animate-spin-slow text-emerald-400" : "")}
+            className={cn("size-4", isPlaying ? "animate-spin-slow text-bull" : "")}
           />
         </Button>
       </PopoverTrigger>
@@ -121,7 +121,7 @@ export function ZenTopbarPopover() {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border/20 pb-2">
           <div className="flex items-center gap-2">
-            <div className="flex size-6 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
+            <div className="flex size-6 items-center justify-center rounded-lg bg-bull/15 text-bull">
               <Flower2Icon className="size-3.5" />
             </div>
             <div>
@@ -135,7 +135,7 @@ export function ZenTopbarPopover() {
           <Link
             href="/zen"
             onClick={() => setIsOpen(false)}
-            className="text-[10px] text-emerald-400 hover:underline flex items-center gap-1 font-mono"
+            className="text-[10px] text-bull hover:underline flex items-center gap-1 font-mono"
           >
             <span>{isVi ? "Mở Zen Space" : "Full Space"}</span>
             <ExternalLinkIcon className="size-2.5" />
@@ -157,7 +157,7 @@ export function ZenTopbarPopover() {
                   className={cn(
                     "flex items-center gap-2 p-2 rounded-xl text-left text-xs transition-all border",
                     active
-                      ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300 font-bold shadow-xs"
+                      ? "bg-bull/20 border-bull/40 text-bull font-bold shadow-xs"
                       : "bg-muted/30 hover:bg-muted/60 text-muted-foreground border-transparent hover:text-foreground",
                   )}
                 >
@@ -180,7 +180,7 @@ export function ZenTopbarPopover() {
               step="0.05"
               value={volume}
               onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-              className="w-full accent-emerald-500 h-1.5 bg-muted rounded-lg cursor-pointer"
+              className="w-full accent-bull h-1.5 bg-muted rounded-lg cursor-pointer"
             />
             <span className="text-[10px] font-mono text-muted-foreground w-7 text-right">
               {Math.round(volume * 100)}%
@@ -191,7 +191,7 @@ export function ZenTopbarPopover() {
         {/* 4-7-8 Mini Breathing Box */}
         <div className="p-2.5 glass-inset rounded-xl border border-border/20 space-y-2">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-400">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-bear">
               <HeartPulseIcon className="size-3.5" />
               <span>{isVi ? "Bài tập thở 4-7-8" : "4-7-8 Breathing"}</span>
             </div>
@@ -203,7 +203,7 @@ export function ZenTopbarPopover() {
                 setBreathPhase("inhale");
                 setBreathCount(4);
               }}
-              className="h-6 text-[10px] px-2 rounded-md bg-rose-500/15 text-rose-300 hover:bg-rose-500/25"
+              className="h-6 text-[10px] px-2 rounded-md bg-bear/15 text-bear hover:bg-bear/25"
             >
               {isBreathing ? (isVi ? "Dừng" : "Stop") : (isVi ? "Bắt đầu" : "Start")}
             </Button>
@@ -218,7 +218,7 @@ export function ZenTopbarPopover() {
                     ? (isVi ? "Giữ hơi thở" : "Hold")
                     : (isVi ? "Thở ra từ từ" : "Exhale")}
               </div>
-              <div className="text-2xl font-mono font-black text-rose-400 mt-0.5">
+              <div className="text-2xl font-mono font-black text-bear mt-0.5">
                 {breathCount}s
               </div>
             </div>

@@ -6,12 +6,21 @@ import {
   CloudSunIcon,
   CoinsIcon,
   TerminalIcon,
+  TrendingUpIcon,
 } from "lucide-react";
 
 import { ProductLogo } from "@/components/brand/product-logo";
 import { BlurText } from "@/components/reactbits/blur-text";
 import { getBrand } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
+
+const QUICK_COMMANDS = [
+  { prompt: "/pn XAUUSD", icon: ChartLineIcon },
+  { prompt: "/plan XAUUSD", icon: CoinsIcon },
+  { prompt: "/forecast XAUUSD", icon: TrendingUpIcon },
+  { prompt: "/news today", icon: CloudSunIcon },
+  { prompt: "/session", icon: TerminalIcon },
+] as const;
 
 export function ChatWelcome() {
   const brand = getBrand();
@@ -35,7 +44,7 @@ export function ChatWelcome() {
       <div className="mb-2 sm:mb-3 flex items-center justify-center">
         <ProductLogo
           iconOnly
-          markClassName="size-9 sm:size-11 drop-shadow-[0_0_20px_rgba(16,185,129,0.3)]"
+          markClassName="size-9 sm:size-11 drop-shadow-[0_0_24px_var(--glow-primary)]"
           className="justify-center"
         />
       </div>
@@ -46,48 +55,20 @@ export function ChatWelcome() {
         {t.chat.tagline}
       </p>
 
-      {/* Click-to-Fill Quick Command Pills */}
+      {/* Click-to-Fill quick commands — single accent, terminal register */}
       <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
-        <button
-          type="button"
-          onClick={() => handleInsertPrompt("/pn XAUUSD")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
-        >
-          <ChartLineIcon className="size-3 text-amber-500" />
-          /pn XAUUSD
-        </button>
-        <button
-          type="button"
-          onClick={() => handleInsertPrompt("/plan XAUUSD")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
-        >
-          <CoinsIcon className="size-3 text-emerald-500" />
-          /plan XAUUSD
-        </button>
-        <button
-          type="button"
-          onClick={() => handleInsertPrompt("/forecast XAUUSD")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
-        >
-          <ChartLineIcon className="size-3 text-purple-500" />
-          /forecast XAUUSD
-        </button>
-        <button
-          type="button"
-          onClick={() => handleInsertPrompt("/news today")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
-        >
-          <CloudSunIcon className="size-3 text-blue-500" />
-          /news today
-        </button>
-        <button
-          type="button"
-          onClick={() => handleInsertPrompt("/session")}
-          className="glass-chip text-muted-foreground hover:text-foreground hover:border-primary/40 border border-border/30 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-2xs"
-        >
-          <TerminalIcon className="size-3 text-sky-500" />
-          /session
-        </button>
+        {QUICK_COMMANDS.map(({ prompt, icon: Icon }) => (
+          <button
+            key={prompt}
+            type="button"
+            onClick={() => handleInsertPrompt(prompt)}
+            className="glass-chip text-muted-foreground hover:text-primary hover:border-primary/35 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer"
+          >
+            <span className="text-primary/60 select-none">&gt;</span>
+            {prompt}
+            <Icon className="size-3 text-primary/70" aria-hidden />
+          </button>
+        ))}
       </div>
     </div>
   );

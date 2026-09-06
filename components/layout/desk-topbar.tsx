@@ -161,8 +161,8 @@ function DeskTopbarInner({
           {/* Hairline Divider */}
           <div className="h-4 w-px bg-border/40 shrink-0 hidden md:block" />
 
-          {/* Desktop Segmented Pro Dock with Glass Hover Dropdowns */}
-          <nav aria-label="Primary Hubs" className="hidden md:flex items-center gap-1 shrink-0 select-none bg-background/40 p-0.5 rounded-xl border border-border/30 backdrop-blur-md">
+          {/* Desktop Segmented Precision Dock with Hover Dropdowns */}
+          <nav aria-label="Primary Hubs" className="hidden md:flex items-center gap-1 shrink-0 select-none bg-background/50 border border-border/40 p-0.5 rounded-lg">
             {DESK_NAV.map((item) => {
               const active = isNavActive(pathname, item);
               const Icon = item.icon;
@@ -182,14 +182,14 @@ function DeskTopbarInner({
                       "relative flex items-center justify-center size-8 rounded-lg transition-colors shrink-0 cursor-pointer select-none",
                       "touch-manipulation outline-hidden",
                       active
-                        ? "bg-primary text-primary-foreground shadow-xs"
+                        ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35"
                         : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
                     )}
                   >
                     <Icon
                       className={cn(
                         "size-4 shrink-0",
-                        active ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
+                        active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
                       )}
                     />
                     {item.badge && (
@@ -197,8 +197,8 @@ function DeskTopbarInner({
                         className={cn(
                           "absolute top-1 right-1 size-1.5 rounded-full ring-2 ring-background",
                           item.badgeType === "live"
-                            ? "bg-emerald-400 ring-emerald-500/30 animate-pulse"
-                            : "bg-cyan-400 ring-cyan-500/30"
+                            ? "bg-bull ring-bull/30 animate-pulse"
+                            : "bg-primary ring-primary/30"
                         )}
                       />
                     )}
@@ -218,14 +218,14 @@ function DeskTopbarInner({
                         "relative flex items-center justify-center size-8 rounded-lg transition-colors shrink-0 cursor-pointer select-none",
                         "touch-manipulation outline-hidden",
                         active
-                          ? "bg-primary text-primary-foreground shadow-xs"
+                          ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35"
                           : "text-muted-foreground hover:text-foreground hover:bg-accent/60"
                       )}
                     >
                       <Icon
                         className={cn(
                           "size-4 shrink-0",
-                          active ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"
+                          active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
                         )}
                       />
                       {item.badge && (
@@ -233,8 +233,8 @@ function DeskTopbarInner({
                           className={cn(
                             "absolute top-1 right-1 size-1.5 rounded-full ring-2 ring-background",
                             item.badgeType === "live"
-                              ? "bg-emerald-400 ring-emerald-500/30 animate-pulse"
-                              : "bg-cyan-400 ring-cyan-500/30"
+                              ? "bg-bull ring-bull/30 animate-pulse"
+                              : "bg-primary ring-primary/30"
                           )}
                         />
                       )}
@@ -325,7 +325,7 @@ function DeskTopbarInner({
               variant="outline"
               className="font-mono text-[9.5px] glass-chip border-transparent text-muted-foreground/80 px-1.5 py-0.5"
             >
-              <SparklesIcon className="size-2.5 text-amber-400 mr-0.5" />
+              <SparklesIcon className="size-2.5 text-primary mr-0.5" />
               {settings.modelId || MODEL_ID}
             </Badge>
           </div>

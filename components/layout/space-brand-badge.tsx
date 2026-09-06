@@ -27,32 +27,32 @@ const SPACE_CONFIGS: Record<
     label: "ZEN",
     icon: Flower2Icon,
     badgeStyle:
-      "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/25 hover:bg-purple-500/20",
-    iconColor: "text-purple-500 animate-spin-slow",
+      "bg-info/10 text-info dark:text-info border-info/25 hover:bg-info/20",
+    iconColor: "text-info animate-spin-slow",
   },
   blog: {
     href: "/knowledge",
     label: "BLOG",
     icon: NewspaperIcon,
     badgeStyle:
-      "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25 hover:bg-rose-500/20",
-    iconColor: "text-rose-500 animate-pulse",
+      "bg-bear/10 text-bear dark:text-bear border-bear/25 hover:bg-bear/20",
+    iconColor: "text-bear animate-pulse",
   },
   academy: {
     href: "/academy",
     label: "ACADEMY",
     icon: GraduationCapIcon,
     badgeStyle:
-      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25 hover:bg-emerald-500/20",
-    iconColor: "text-emerald-500",
+      "bg-bull/10 text-bull dark:text-bull border-bull/25 hover:bg-bull/20",
+    iconColor: "text-bull",
   },
   chat: {
     href: "/chat",
     label: "AI CHAT",
     icon: BotIcon,
     badgeStyle:
-      "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25 hover:bg-sky-500/20",
-    iconColor: "text-sky-500",
+      "bg-info/10 text-info dark:text-info border-info/25 hover:bg-info/20",
+    iconColor: "text-info",
   },
 };
 

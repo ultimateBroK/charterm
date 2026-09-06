@@ -93,8 +93,8 @@ export function SettingsSheet({
             <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
               {locale === "vi" ? "Đồng hồ thị trường (UTC / UTC+7)" : "Live Market Clock (UTC / UTC+7)"}
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] text-emerald-500 font-medium font-mono">
-              <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" />
+            <span className="inline-flex items-center gap-1 text-[10px] text-bull font-medium font-mono">
+              <span className="size-1.5 rounded-full bg-bull animate-ping" />
               LIVE
             </span>
           </div>
@@ -479,7 +479,7 @@ function ProviderSection({
                     >
                       <span className="flex-1 truncate text-left">{m.name}</span>
                       {m.vision && (
-                        <span className="inline-flex items-center rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-bold text-indigo-500 dark:text-indigo-400">
+                        <span className="inline-flex items-center rounded-md bg-info/15 px-1.5 py-0.5 text-[9px] font-bold text-info dark:text-info">
                           Vision 👁️
                         </span>
                       )}
@@ -611,7 +611,7 @@ function ApiKeySection({
           API Key
         </p>
         {storedKey && (
-          <Badge variant="outline" className="text-[10px] font-mono text-emerald-500 border-emerald-500/30 bg-emerald-500/10">
+          <Badge variant="outline" className="text-[10px] font-mono text-bull border-bull/30 bg-bull/10">
             {showKey ? storedKey.slice(0, 10) + "..." : "✓ Key Configured"}
           </Badge>
         )}
@@ -687,7 +687,7 @@ function ApiKeySection({
           className={cn(
             "h-8 rounded-xl px-3.5 text-xs font-semibold transition-all flex items-center gap-1.5",
             savedSuccess
-              ? "bg-emerald-600 hover:bg-emerald-600 text-white"
+              ? "bg-bull hover:bg-bull text-white"
               : isDirty
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "bg-secondary text-secondary-foreground hover:bg-secondary/80",

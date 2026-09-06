@@ -68,7 +68,7 @@ export function DashboardShell({
   // Standalone Space bypass (Zen Space gets its own dedicated shell)
   if (isStandaloneSpace) {
     return (
-      <div className="relative h-full w-full overflow-hidden dark:bg-black bg-background">
+      <div className="relative h-full w-full overflow-hidden bg-background">
         {children}
       </div>
     );
@@ -80,7 +80,7 @@ export function DashboardShell({
   return (
     <div
       className={cn(
-        "relative flex h-full w-full overflow-hidden p-2 gap-2 dark:bg-black bg-background flex-col",
+        "relative flex h-full w-full overflow-hidden p-2 gap-2 bg-background flex-col",
       )}
     >
       <div

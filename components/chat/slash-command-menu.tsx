@@ -19,26 +19,26 @@ import { cn } from "@/lib/utils";
 function getCategoryIcon(cmd: DeskSlashCommand) {
   switch (cmd.id) {
     case "plan-news":
-      return <SparklesIcon className="size-4 text-amber-500 animate-pulse" />;
+      return <SparklesIcon className="size-4 text-warn" />;
     case "plan-forecast":
-      return <TrendingUpIcon className="size-4 text-purple-500 animate-pulse" />;
+      return <TrendingUpIcon className="size-4 text-primary" />;
     case "plan":
-      return <BookOpenIcon className="size-4 text-emerald-500" />;
+      return <BookOpenIcon className="size-4 text-bull" />;
     case "forecast":
-      return <TrendingUpIcon className="size-4 text-purple-400" />;
+      return <TrendingUpIcon className="size-4 text-primary" />;
     case "smc":
-      return <LayersIcon className="size-4 text-indigo-500" />;
+      return <LayersIcon className="size-4 text-info" />;
     case "news":
-      return <CalendarIcon className="size-4 text-blue-500" />;
+      return <CalendarIcon className="size-4 text-info" />;
     case "session":
-      return <ClockIcon className="size-4 text-sky-500" />;
+      return <ClockIcon className="size-4 text-warn" />;
     case "web":
-      return <GlobeIcon className="size-4 text-teal-500" />;
+      return <GlobeIcon className="size-4 text-info" />;
     case "corr":
     case "compare":
-      return <LineChartIcon className="size-4 text-cyan-500" />;
+      return <LineChartIcon className="size-4 text-info" />;
     case "price":
-      return <DollarSignIcon className="size-4 text-emerald-400" />;
+      return <DollarSignIcon className="size-4 text-bull" />;
     default:
       return <HelpCircleIcon className="size-4 text-muted-foreground" />;
   }

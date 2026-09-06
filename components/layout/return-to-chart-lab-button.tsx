@@ -35,7 +35,7 @@ export function ReturnToChartLabButton({ className, variant = "outline", compact
           )}
         >
           <ArrowLeftIcon className="size-3 text-muted-foreground" />
-          <CandlestickChartIcon className="size-3 text-emerald-500" />
+          <CandlestickChartIcon className="size-3 text-bull" />
         </Button>
       </Link>
     );
@@ -52,7 +52,7 @@ export function ReturnToChartLabButton({ className, variant = "outline", compact
         )}
       >
         <ArrowLeftIcon className="size-3.5 text-muted-foreground" />
-        <CandlestickChartIcon className="size-3.5 text-emerald-500" />
+        <CandlestickChartIcon className="size-3.5 text-bull" />
         <span className="hidden sm:inline">Chart Lab</span>
       </Button>
     </Link>

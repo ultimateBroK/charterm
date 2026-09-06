@@ -43,7 +43,7 @@ export function ThemeToggle() {
     >
       <SunIcon
         className={cn(
-          "size-4 text-amber-400 transition-all duration-500 ease-out transform-gpu",
+          "size-4 text-muted-foreground transition-all duration-500 ease-out transform-gpu",
           isDark
             ? "rotate-0 scale-100 opacity-100"
             : "-rotate-90 scale-0 opacity-0 absolute",
@@ -51,7 +51,7 @@ export function ThemeToggle() {
       />
       <MoonIcon
         className={cn(
-          "size-4 text-emerald-400 transition-all duration-500 ease-out transform-gpu",
+          "size-4 text-muted-foreground transition-all duration-500 ease-out transform-gpu",
           !isDark
             ? "rotate-0 scale-100 opacity-100"
             : "rotate-90 scale-0 opacity-0 absolute",
