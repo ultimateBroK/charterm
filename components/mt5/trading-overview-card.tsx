@@ -171,60 +171,64 @@ function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
         : `$${v.toFixed(2)}`
       : "$0.00";
 
+  const isPos = (point.cumulativePnl ?? 0) >= 0;
+
   return (
-    <div className="bg-[#0e0f12]/95 border border-border/80 rounded-xl p-3 shadow-2xl backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
+    <div className="bg-popover/95 border border-border/80 rounded-xl p-3 shadow-2xl backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
       <div className="font-bold text-foreground pb-1 border-b border-border/40 text-xs">
         {label || point.date}
       </div>
 
       <div className="flex items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-xs bg-emerald-400 shrink-0" />
+          <span className={cn("size-2.5 rounded-xs shrink-0", isPos ? "bg-bull" : "bg-bear")} />
           <span className="text-muted-foreground font-medium">Cumulative P&L:</span>
         </div>
-        <span className="font-mono font-bold text-foreground">{fmt(point.cumulativePnl)}</span>
+        <span className={cn("font-mono font-bold", isPos ? "text-bull" : "text-bear")}>
+          {fmt(point.cumulativePnl)}
+        </span>
       </div>
 
       {showStdDev && point.stdDevPlus2 !== undefined && (
         <div className="pt-1.5 border-t border-border/30 space-y-1 text-[11px]">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-purple-400 shrink-0" />
+              <span className="size-2.5 rounded-xs bg-primary shrink-0" />
               <span className="text-muted-foreground">+2σ:</span>
             </div>
-            <span className="font-mono font-bold text-purple-300">{fmt(point.stdDevPlus2)}</span>
+            <span className="font-mono font-bold text-primary">{fmt(point.stdDevPlus2)}</span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-purple-500/80 shrink-0" />
+              <span className="size-2.5 rounded-xs bg-primary/80 shrink-0" />
               <span className="text-muted-foreground">-2σ:</span>
             </div>
-            <span className="font-mono font-bold text-purple-300">{fmt(point.stdDevMinus2)}</span>
+            <span className="font-mono font-bold text-primary">{fmt(point.stdDevMinus2)}</span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-indigo-400 shrink-0" />
+              <span className="size-2.5 rounded-xs bg-primary shrink-0" />
               <span className="text-muted-foreground">+1σ:</span>
             </div>
-            <span className="font-mono font-bold text-indigo-300">{fmt(point.stdDevPlus1)}</span>
+            <span className="font-mono font-bold text-primary">{fmt(point.stdDevPlus1)}</span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-indigo-500/80 shrink-0" />
+              <span className="size-2.5 rounded-xs bg-primary/80 shrink-0" />
               <span className="text-muted-foreground">-1σ:</span>
             </div>
-            <span className="font-mono font-bold text-indigo-300">{fmt(point.stdDevMinus1)}</span>
+            <span className="font-mono font-bold text-primary">{fmt(point.stdDevMinus1)}</span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-slate-300 shrink-0" />
+              <span className="size-2.5 rounded-xs bg-muted-foreground/60 shrink-0" />
               <span className="text-muted-foreground">Mean:</span>
             </div>
-            <span className="font-mono font-bold text-slate-200">{fmt(point.stdDevMean)}</span>
+            <span className="font-mono font-bold text-foreground">{fmt(point.stdDevMean)}</span>
           </div>
         </div>
       )}
@@ -969,7 +973,7 @@ export function TradingOverviewCard({
   }, [tradesTab, data.recentTrades, displayOpenTrades]);
 
   return (
-    <div className="space-y-4 text-foreground font-sans selection:bg-emerald-500/20">
+    <div className="space-y-4 text-foreground font-sans selection:bg-bull/20">
       {/* ───────────────────────────────────────────────────────────────────────────
           SECTION 1: TOP 4 COMPACT KPI BENTO TILES
          ─────────────────────────────────────────────────────────────────────────── */}
@@ -981,7 +985,7 @@ export function TradingOverviewCard({
               <div
                 className={cn(
                   "size-6 rounded-md flex items-center justify-center shrink-0",
-                  data.netPnL >= 0 ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+                  data.netPnL >= 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
                 )}
               >
                 <DollarSign className="size-4" />
@@ -993,7 +997,7 @@ export function TradingOverviewCard({
             <span
               className={cn(
                 "text-xs font-mono font-bold px-2 py-0.5 rounded shrink-0",
-                data.netPnLChangePercent >= 0 ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+                data.netPnLChangePercent >= 0 ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
               )}
             >
               {data.netPnLChangePercent >= 0 ? "+" : ""}{data.netPnLChangePercent.toFixed(2)}% ROI
@@ -1004,7 +1008,7 @@ export function TradingOverviewCard({
             <div
               className={cn(
                 "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
-                data.netPnL >= 0 ? "text-emerald-400" : "text-rose-400"
+                data.netPnL >= 0 ? "text-bull" : "text-bear"
               )}
             >
               {data.netPnL >= 0 ? "$" : "-$"}
@@ -1029,23 +1033,23 @@ export function TradingOverviewCard({
           </div>
 
           <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground font-mono">
-            <span>Peak: <strong className="text-emerald-400 font-bold">{data.cumulativePnl?.peak < 0 ? `-$${Math.abs(data.cumulativePnl.peak).toFixed(2)}` : `$${(data.cumulativePnl?.peak ?? 0).toFixed(2)}`}</strong></span>
-            <span>Trough: <strong className="text-rose-400 font-bold">{data.cumulativePnl?.trough < 0 ? `-$${Math.abs(data.cumulativePnl.trough).toFixed(2)}` : `$${(data.cumulativePnl?.trough ?? 0).toFixed(2)}`}</strong></span>
+            <span>Peak: <strong className="text-bull font-bold">{data.cumulativePnl?.peak < 0 ? `-$${Math.abs(data.cumulativePnl.peak).toFixed(2)}` : `$${(data.cumulativePnl?.peak ?? 0).toFixed(2)}`}</strong></span>
+            <span>Trough: <strong className="text-bear font-bold">{data.cumulativePnl?.trough < 0 ? `-$${Math.abs(data.cumulativePnl.trough).toFixed(2)}` : `$${(data.cumulativePnl?.trough ?? 0).toFixed(2)}`}</strong></span>
           </div>
         </div>
 
         {/* Card 2: Average Realized R:R */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-cyan-500/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-info/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+              <div className="size-6 rounded-md bg-info/15 text-info flex items-center justify-center shrink-0">
                 <Target className="size-4" />
               </div>
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
                 Avg Realized R:R
               </span>
             </div>
-            <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0">
+            <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-info/10 text-info border border-info/20 shrink-0">
               Target {data.targetRR || 2}:1
             </span>
           </div>
@@ -1056,7 +1060,7 @@ export function TradingOverviewCard({
             </div>
             <div className="text-right">
               <span className="text-xs text-muted-foreground font-mono">
-                Ratio: <strong className="text-cyan-400 font-bold">{data.lossesCount === 0 && data.winsCount > 0 ? "100%" : `${(((data.avgRealizedRR || 0) / (data.targetRR || 2)) * 100).toFixed(0)}%`}</strong>
+                Ratio: <strong className="text-info font-bold">{data.lossesCount === 0 && data.winsCount > 0 ? "100%" : `${(((data.avgRealizedRR || 0) / (data.targetRR || 2)) * 100).toFixed(0)}%`}</strong>
               </span>
             </div>
           </div>
@@ -1064,7 +1068,7 @@ export function TradingOverviewCard({
           <div className="mt-2.5 flex flex-col justify-center border-t border-border/25 pt-2">
             <div className="w-full bg-secondary/50 rounded-full h-1.5 overflow-hidden">
               <div
-                className="h-full bg-cyan-400 rounded-full transition-all duration-300 shadow-[0_0_6px_rgba(6,182,212,0.5)]"
+                className="h-full bg-info rounded-full transition-all duration-300 shadow-[0_0_6px_rgba(6,182,212,0.5)]"
                 style={{ width: `${Math.min(((data.avgRealizedRR || 0) / 5) * 100, 100)}%` }}
               />
             </div>
@@ -1072,10 +1076,10 @@ export function TradingOverviewCard({
         </div>
 
         {/* Card 3: Win Rate */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-purple-500/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+              <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
                 <Percent className="size-4" />
               </div>
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
@@ -1085,7 +1089,7 @@ export function TradingOverviewCard({
             <span
               className={cn(
                 "text-xs font-mono font-bold px-2 py-0.5 rounded shrink-0",
-                (data.winRateChangePercent ?? 0) >= 0 ? "bg-purple-500/15 text-purple-300" : "bg-muted text-muted-foreground"
+                (data.winRateChangePercent ?? 0) >= 0 ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
               )}
             >
               {(data.winRateChangePercent ?? 0) >= 0 ? "+" : ""}{(data.winRateChangePercent ?? 0).toFixed(1)}% vs wk
@@ -1097,16 +1101,16 @@ export function TradingOverviewCard({
               {(data.winRatePercent ?? 0).toFixed(1)}%
             </div>
             <div className="flex items-center gap-1 font-mono text-xs">
-              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-bold">{data.winsCount ?? 0}W</span>
-              <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 font-bold">{data.lossesCount ?? 0}L</span>
-              {(data.beCount ?? 0) > 0 && <span className="px-2 py-0.5 rounded bg-slate-500/15 text-slate-300 font-bold">{data.beCount}BE</span>}
+              <span className="px-2 py-0.5 rounded bg-bull/15 text-bull font-bold">{data.winsCount ?? 0}W</span>
+              <span className="px-2 py-0.5 rounded bg-bear/15 text-bear font-bold">{data.lossesCount ?? 0}L</span>
+              {(data.beCount ?? 0) > 0 && <span className="px-2 py-0.5 rounded bg-muted text-muted-foreground font-bold">{data.beCount}BE</span>}
             </div>
           </div>
 
           <div className="mt-2.5 flex flex-col justify-center border-t border-border/25 pt-2">
             <div className="w-full bg-secondary/50 rounded-full h-1.5 overflow-hidden flex">
               <div
-                className="h-full bg-emerald-400 transition-all duration-300"
+                className="h-full bg-bull transition-all duration-300"
                 style={{ width: `${(data.tradingActivity?.totalTrades ?? 0) > 0 ? ((data.winsCount ?? 0) / data.tradingActivity.totalTrades) * 100 : 0}%` }}
               />
               {(data.beCount ?? 0) > 0 && (
@@ -1116,7 +1120,7 @@ export function TradingOverviewCard({
                 />
               )}
               <div
-                className="h-full bg-rose-400 transition-all duration-300"
+                className="h-full bg-bear transition-all duration-300"
                 style={{ width: `${(data.tradingActivity?.totalTrades ?? 0) > 0 ? ((data.lossesCount ?? 0) / data.tradingActivity.totalTrades) * 100 : 0}%` }}
               />
             </div>
@@ -1124,10 +1128,10 @@ export function TradingOverviewCard({
         </div>
 
         {/* Card 4: Profit Factor */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-amber-500/40 flex flex-col justify-between group">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-warn/40 flex flex-col justify-between group">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-md bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0">
+              <div className="size-6 rounded-md bg-warn/15 text-warn flex items-center justify-center shrink-0">
                 <PieChart className="size-4" />
               </div>
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
@@ -1137,7 +1141,7 @@ export function TradingOverviewCard({
             <span
               className={cn(
                 "text-xs font-bold uppercase tracking-tight px-2 py-0.5 rounded shrink-0",
-                (data.profitFactor ?? 0) >= 1.5 ? "bg-emerald-500/15 text-emerald-400" : (data.profitFactor ?? 0) >= 1.0 ? "bg-amber-500/15 text-amber-400" : "bg-rose-500/15 text-rose-400"
+                (data.profitFactor ?? 0) >= 1.5 ? "bg-bull/15 text-bull" : (data.profitFactor ?? 0) >= 1.0 ? "bg-warn/15 text-warn" : "bg-bear/15 text-bear"
               )}
             >
               {(data.profitFactor ?? 0) >= 1.5 ? "EXCELLENT" : (data.profitFactor ?? 0) >= 1.0 ? "PROFITABLE" : "REDUCE RISK"}
@@ -1148,7 +1152,7 @@ export function TradingOverviewCard({
             <div
               className={cn(
                 "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
-                (data.profitFactor ?? 0) >= 1.0 ? "text-emerald-400" : "text-rose-400"
+                (data.profitFactor ?? 0) >= 1.0 ? "text-bull" : "text-bear"
               )}
             >
               {(data.profitFactor ?? 0).toFixed(2)}
@@ -1159,8 +1163,8 @@ export function TradingOverviewCard({
           </div>
 
           <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground font-mono">
-            <span>Avg Win: <strong className="text-emerald-400 font-bold">${(data.pnlStats?.avgWinningTrade ?? 0).toFixed(1)}</strong></span>
-            <span>Avg Loss: <strong className="text-rose-400 font-bold">${(data.pnlStats?.avgLosingTrade ?? 0).toFixed(1)}</strong></span>
+            <span>Avg Win: <strong className="text-bull font-bold">${(data.pnlStats?.avgWinningTrade ?? 0).toFixed(1)}</strong></span>
+            <span>Avg Loss: <strong className="text-bear font-bold">${(data.pnlStats?.avgLosingTrade ?? 0).toFixed(1)}</strong></span>
           </div>
         </div>
       </div>
@@ -1173,17 +1177,17 @@ export function TradingOverviewCard({
         <div className="xl:col-span-7 glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-border/25">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="size-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="size-2 rounded-full bg-bull animate-pulse shrink-0" />
               <span className="text-sm font-bold text-foreground truncate">
                 {isVi ? "Phân Bổ Giao Dịch Tuần" : "Weekly Trade Distribution"}
               </span>
             </div>
 
             <div className="flex items-center gap-1.5 text-xs font-mono shrink-0">
-              <span className="px-2.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
+              <span className="px-2.5 py-0.5 rounded bg-bull/10 text-bull font-bold border border-bull/20">
                 {data.winsCount} {isVi ? "Thắng" : "Wins"}
               </span>
-              <span className="px-2.5 py-0.5 rounded bg-rose-500/10 text-rose-400 font-bold border border-rose-500/20">
+              <span className="px-2.5 py-0.5 rounded bg-bear/10 text-bear font-bold border border-bear/20">
                 {data.lossesCount} {isVi ? "Thua" : "Losses"}
               </span>
             </div>
@@ -1237,7 +1241,7 @@ export function TradingOverviewCard({
                     <span className="truncate">{sess.name}</span>
                   </div>
                   {sess.timeRangeUtc7 && (
-                    <span className="text-[11px] text-emerald-400 font-mono font-bold shrink-0">
+                    <span className="text-[11px] text-bull font-mono font-bold shrink-0">
                       {sess.timeRangeUtc7}
                     </span>
                   )}
@@ -1247,8 +1251,8 @@ export function TradingOverviewCard({
                   <div
                     className={cn(
                       "text-lg sm:text-xl font-black font-mono tracking-tight flex items-center gap-0.5",
-                      isProfit && "text-emerald-400",
-                      isLoss && "text-rose-400",
+                      isProfit && "text-bull",
+                      isLoss && "text-bear",
                       !isProfit && !isLoss && "text-foreground"
                     )}
                   >
@@ -1262,8 +1266,8 @@ export function TradingOverviewCard({
                   <span
                     className={cn(
                       "text-[10px] font-bold uppercase px-2 py-0.5 rounded shrink-0",
-                      isProfit && "text-emerald-400 bg-emerald-500/10 border border-emerald-500/20",
-                      isLoss && "text-rose-400 bg-rose-500/10 border border-rose-500/20",
+                      isProfit && "text-bull bg-bull/10 border border-bull/20",
+                      isLoss && "text-bear bg-bear/10 border border-bear/20",
                       !isProfit && !isLoss && "text-muted-foreground bg-secondary/50"
                     )}
                   >
@@ -1287,7 +1291,7 @@ export function TradingOverviewCard({
       <div className={cn(CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 relative z-10">
           <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-emerald-400 animate-pulse shadow-xs" />
+            <span className="size-2 rounded-full bg-bull animate-pulse shadow-xs" />
             <h3 className="text-base font-bold text-foreground">Daily Net Cumulative P&L</h3>
           </div>
 
@@ -1300,7 +1304,7 @@ export function TradingOverviewCard({
                   className={cn(
                     "px-2.5 py-1 rounded-lg text-xs font-semibold transition-all border cursor-pointer",
                     timeframe === tf
-                      ? "glass-chip text-amber-300 border-amber-500/40 bg-amber-500/15 shadow-xs"
+                      ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs"
                       : "border-transparent text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -1315,7 +1319,7 @@ export function TradingOverviewCard({
                 <button
                   className={cn(
                     "h-8 px-3 rounded-xl border border-border/50 bg-card/60 text-xs font-semibold flex items-center gap-1.5 hover:bg-muted/40 transition-all select-none cursor-pointer",
-                    cumInsightsOpen && "border-amber-500/50 bg-amber-500/10 text-amber-400"
+                    cumInsightsOpen && "border-warn/50 bg-warn/10 text-warn"
                   )}
                 >
                   <span>Insights</span>
@@ -1328,7 +1332,7 @@ export function TradingOverviewCard({
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="w-72 bg-[#121316]/95 border-border/60 backdrop-blur-xl p-4 rounded-2xl shadow-2xl space-y-4 text-xs select-none"
+                className="w-72 bg-popover/95 border-border/60 backdrop-blur-xl p-4 rounded-2xl shadow-2xl space-y-4 text-xs select-none"
               >
                 {/* TREND LINES */}
                 <div>
@@ -1366,7 +1370,7 @@ export function TradingOverviewCard({
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-indigo-400" />
+                        <span className="size-2 rounded-full bg-primary" />
                         <span className="font-medium text-foreground">Bollinger Bands</span>
                       </div>
                       <Switch
@@ -1377,7 +1381,7 @@ export function TradingOverviewCard({
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-teal-400" />
+                        <span className="size-2 rounded-full bg-primary" />
                         <span className="font-medium text-foreground">Linear Regression</span>
                       </div>
                       <Switch
@@ -1397,7 +1401,7 @@ export function TradingOverviewCard({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-blue-400" />
+                        <span className="size-2 rounded-full bg-info" />
                         <span className="font-medium text-foreground">Std-Dev Bands</span>
                       </div>
                       <Switch
@@ -1408,7 +1412,7 @@ export function TradingOverviewCard({
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-emerald-400" />
+                        <span className="size-2 rounded-full bg-bull" />
                         <span className="font-medium text-foreground">Market Regime</span>
                       </div>
                       <Switch
@@ -1419,7 +1423,7 @@ export function TradingOverviewCard({
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-amber-400" />
+                        <span className="size-2 rounded-full bg-warn" />
                         <span className="font-medium text-foreground">Rolling Sharpe</span>
                       </div>
                       <Switch
@@ -1439,7 +1443,7 @@ export function TradingOverviewCard({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-emerald-500/80" />
+                        <span className="size-2 rounded-full bg-bull/80" />
                         <span className="font-medium text-foreground">Daily P&L Bars</span>
                       </div>
                       <Switch
@@ -1475,7 +1479,7 @@ export function TradingOverviewCard({
                         className={cn(
                           "py-1 rounded-lg text-xs capitalize transition-all font-semibold cursor-pointer",
                           cumViewMode === mode
-                            ? "bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-xs"
+                            ? "bg-warn/20 text-warn border border-warn/30 shadow-xs"
                             : "text-muted-foreground hover:text-foreground border border-transparent"
                         )}
                       >
@@ -1498,7 +1502,7 @@ export function TradingOverviewCard({
                         className={cn(
                           "py-1 rounded-lg text-xs capitalize transition-all font-semibold cursor-pointer",
                           cumXAxisDays === days
-                            ? "bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-xs"
+                            ? "bg-warn/20 text-warn border border-warn/30 shadow-xs"
                             : "text-muted-foreground hover:text-foreground border border-transparent"
                         )}
                       >
@@ -1891,7 +1895,7 @@ export function TradingOverviewCard({
             <span
               className={cn(
                 "font-extrabold font-mono",
-                filteredCumulative.current >= 0 ? "text-emerald-400" : "text-rose-400"
+                filteredCumulative.current >= 0 ? "text-bull" : "text-bear"
               )}
             >
               {filteredCumulative.current < 0
@@ -1905,7 +1909,7 @@ export function TradingOverviewCard({
             <span
               className={cn(
                 "font-extrabold font-mono",
-                filteredCumulative.period >= 0 ? "text-emerald-400" : "text-rose-400"
+                filteredCumulative.period >= 0 ? "text-bull" : "text-bear"
               )}
             >
               {filteredCumulative.period < 0
@@ -1915,7 +1919,7 @@ export function TradingOverviewCard({
           </div>
 
           <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
-            <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.8)]" />
+            <span className="size-2 rounded-full bg-bull shadow-[0_0_6px_rgba(16,185,129,0.8)]" />
             <span className="text-muted-foreground">Peak:</span>
             <span className="font-extrabold font-mono text-foreground">
               {filteredCumulative.peak < 0
@@ -1925,7 +1929,7 @@ export function TradingOverviewCard({
           </div>
 
           <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
-            <span className="size-2 rounded-full bg-rose-400 shadow-[0_0_6px_rgba(244,63,94,0.8)]" />
+            <span className="size-2 rounded-full bg-bear shadow-[0_0_6px_rgba(244,63,94,0.8)]" />
             <span className="text-muted-foreground">Trough:</span>
             <span className="font-extrabold font-mono text-foreground">
               {filteredCumulative.trough < 0
@@ -1941,8 +1945,8 @@ export function TradingOverviewCard({
                 className={cn(
                   "font-extrabold px-1.5 py-0.5 rounded text-[10px]",
                   computedCumulativeData.regime === "Bullish"
-                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                    : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                    ? "bg-bull/10 text-bull border border-bull/20"
+                    : "bg-bear/10 text-bear border border-bear/20"
                 )}
               >
                 {computedCumulativeData.regime}
@@ -1953,7 +1957,7 @@ export function TradingOverviewCard({
           {cumShowRollingSharpe && (
             <div className="flex items-center gap-1.5 glass-chip px-3 py-1.5 rounded-xl">
               <span className="text-muted-foreground">Rolling Sharpe:</span>
-              <span className="font-extrabold font-mono text-amber-400">
+              <span className="font-extrabold font-mono text-warn">
                 {computedCumulativeData.avgSharpe.toFixed(2)}
               </span>
             </div>
@@ -1961,7 +1965,7 @@ export function TradingOverviewCard({
         </div>
 
         {/* Ambient Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-48 bg-emerald-500/[0.08] rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-48 bg-bull/[0.08] rounded-full blur-3xl pointer-events-none" />
 
         {/* Sub-chart Panel: Rolling Sharpe (30d, annualized) matching Image 1 */}
         {cumShowRollingSharpe && (
@@ -1970,7 +1974,7 @@ export function TradingOverviewCard({
               <span className="text-[11px] font-medium text-muted-foreground">
                 Rolling Sharpe (30d, annualized)
               </span>
-              <span className="text-[10px] font-bold text-rose-500/80">Bad</span>
+              <span className="text-[10px] font-bold text-bear/80">Bad</span>
             </div>
 
             <div className="h-24 w-full relative">
@@ -2065,7 +2069,7 @@ export function TradingOverviewCard({
         <div className={cn(CARD, "relative overflow-hidden group hover:glass-accent-ring transition-all p-3.5 sm:p-4 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent")}>
           <div className="relative z-10">
             <h4 className="text-sm font-bold text-foreground mb-3.5 flex items-center gap-2">
-              <span className="size-2 rounded-full bg-emerald-400 shadow-xs" />
+              <span className="size-2 rounded-full bg-bull shadow-xs" />
               <span className="tracking-tight">P&L Statistics</span>
             </h4>
             <div className="space-y-1.5">
@@ -2075,9 +2079,9 @@ export function TradingOverviewCard({
                   className={cn(
                     "font-bold font-mono text-[13px] sm:text-sm tabular-nums",
                     data.pnlStats.avgDailyPnL < 0
-                      ? "text-rose-400"
+                      ? "text-bear"
                       : data.pnlStats.avgDailyPnL > 0
-                      ? "text-emerald-400"
+                      ? "text-bull"
                       : "text-muted-foreground"
                   )}
                 >
@@ -2094,9 +2098,9 @@ export function TradingOverviewCard({
                   className={cn(
                     "font-bold font-mono text-[13px] sm:text-sm tabular-nums",
                     data.pnlStats.avgTradePnL < 0
-                      ? "text-rose-400"
+                      ? "text-bear"
                       : data.pnlStats.avgTradePnL > 0
-                      ? "text-emerald-400"
+                      ? "text-bull"
                       : "text-muted-foreground"
                   )}
                 >
@@ -2109,38 +2113,38 @@ export function TradingOverviewCard({
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Avg Winning Trade</span>
-                <span className="font-bold font-mono text-emerald-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bull text-[13px] sm:text-sm tabular-nums">
                   +${data.pnlStats.avgWinningTrade.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Avg Losing Trade</span>
-                <span className="font-bold font-mono text-rose-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bear text-[13px] sm:text-sm tabular-nums">
                   -${Math.abs(data.pnlStats.avgLosingTrade).toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Avg Winning Day</span>
-                <span className="font-bold font-mono text-emerald-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bull text-[13px] sm:text-sm tabular-nums">
                   +${data.pnlStats.avgWinningDay.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Avg Losing Day</span>
-                <span className="font-bold font-mono text-rose-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bear text-[13px] sm:text-sm tabular-nums">
                   -${Math.abs(data.pnlStats.avgLosingDay).toFixed(2)}
                 </span>
               </div>
             </div>
           </div>
-          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-emerald-500/[0.08] blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-bull/[0.08] blur-2xl pointer-events-none" />
         </div>
 
         {/* Box 2: Trading Activity */}
         <div className={cn(CARD, "relative overflow-hidden group hover:glass-accent-ring transition-all p-3.5 sm:p-4 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent")}>
           <div className="relative z-10">
             <h4 className="text-sm font-bold text-foreground mb-3.5 flex items-center gap-2">
-              <span className="size-2 rounded-full bg-cyan-400 shadow-xs" />
+              <span className="size-2 rounded-full bg-info shadow-xs" />
               <span className="tracking-tight">Trading Activity</span>
             </h4>
             <div className="space-y-1.5">
@@ -2152,13 +2156,13 @@ export function TradingOverviewCard({
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Winning Trades</span>
-                <span className="font-bold font-mono text-emerald-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bull text-[13px] sm:text-sm tabular-nums">
                   {data.tradingActivity.winningTrades}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Losing Trades</span>
-                <span className="font-bold font-mono text-rose-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bear text-[13px] sm:text-sm tabular-nums">
                   {data.tradingActivity.losingTrades}
                 </span>
               </div>
@@ -2182,57 +2186,57 @@ export function TradingOverviewCard({
               </div>
             </div>
           </div>
-          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-cyan-500/[0.08] blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-info/[0.08] blur-2xl pointer-events-none" />
         </div>
 
         {/* Box 3: Streaks & Patterns */}
         <div className={cn(CARD, "relative overflow-hidden group hover:glass-accent-ring transition-all p-3.5 sm:p-4 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent")}>
           <div className="relative z-10">
             <h4 className="text-sm font-bold text-foreground mb-3.5 flex items-center gap-2">
-              <span className="size-2 rounded-full bg-purple-400 shadow-xs" />
+              <span className="size-2 rounded-full bg-primary shadow-xs" />
               <span className="tracking-tight">Streaks & Patterns</span>
             </h4>
             <div className="space-y-1.5">
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Max Win Streak</span>
-                <span className="font-bold font-mono text-emerald-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bull text-[13px] sm:text-sm tabular-nums">
                   {data.streaksAndPatterns.maxWinStreak}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Max Loss Streak</span>
-                <span className="font-bold font-mono text-rose-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bear text-[13px] sm:text-sm tabular-nums">
                   {data.streaksAndPatterns.maxLossStreak}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Max Winning Days</span>
-                <span className="font-bold font-mono text-emerald-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bull text-[13px] sm:text-sm tabular-nums">
                   {data.streaksAndPatterns.maxWinningDays}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Max Losing Days</span>
-                <span className="font-bold font-mono text-rose-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bear text-[13px] sm:text-sm tabular-nums">
                   {data.streaksAndPatterns.maxLosingDays}
                 </span>
               </div>
             </div>
           </div>
-          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-purple-500/[0.08] blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-primary/[0.08] blur-2xl pointer-events-none" />
         </div>
 
         {/* Box 4: Costs & Fees */}
         <div className={cn(CARD, "relative overflow-hidden group hover:glass-accent-ring transition-all p-3.5 sm:p-4 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent")}>
           <div className="relative z-10">
             <h4 className="text-sm font-bold text-foreground mb-3.5 flex items-center gap-2">
-              <span className="size-2 rounded-full bg-amber-400 shadow-xs" />
+              <span className="size-2 rounded-full bg-warn shadow-xs" />
               <span className="tracking-tight">Costs & Fees</span>
             </h4>
             <div className="space-y-1.5">
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
                 <span className="text-muted-foreground font-medium">Total Commissions</span>
-                <span className="font-bold font-mono text-rose-400 text-[13px] sm:text-sm tabular-nums">
+                <span className="font-bold font-mono text-bear text-[13px] sm:text-sm tabular-nums">
                   -${Math.abs(data.costsAndFees.totalCommissions).toFixed(2)}
                 </span>
               </div>
@@ -2242,9 +2246,9 @@ export function TradingOverviewCard({
                   className={cn(
                     "font-bold font-mono text-[13px] sm:text-sm tabular-nums",
                     (data.costsAndFees?.totalSwap ?? 0) < 0
-                      ? "text-rose-400"
+                      ? "text-bear"
                       : (data.costsAndFees?.totalSwap ?? 0) > 0
-                      ? "text-emerald-400"
+                      ? "text-bull"
                       : "text-foreground"
                   )}
                 >
@@ -2257,7 +2261,7 @@ export function TradingOverviewCard({
               </div>
             </div>
           </div>
-          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-amber-500/[0.08] blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-warn/[0.08] blur-2xl pointer-events-none" />
         </div>
       </div>
 
@@ -2267,7 +2271,7 @@ export function TradingOverviewCard({
       <div className={cn(CARD, "relative overflow-hidden z-30 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
         <div className="flex items-center justify-between mb-6 relative z-10">
           <div className="flex items-center gap-2 text-base font-bold text-foreground">
-            <span className="size-2 rounded-full bg-emerald-400 animate-pulse shadow-xs" />
+            <span className="size-2 rounded-full bg-bull animate-pulse shadow-xs" />
             <span>Net Daily P&L</span>
             <InfoIcon className="size-4 opacity-50 hover:opacity-100 transition-opacity" />
           </div>
@@ -2278,14 +2282,14 @@ export function TradingOverviewCard({
               className={cn(
                 "h-8 px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] relative select-none glass-chip cursor-pointer",
                 isOverlayOpen
-                  ? "border-amber-500/50 bg-amber-500/15 text-amber-300 shadow-sm"
+                  ? "border-warn/50 bg-warn/15 text-warn shadow-sm"
                   : "hover:bg-muted/40 text-foreground"
               )}
             >
               <span>Overlay</span>
               <ChevronDownIcon className={cn("size-3.5 transition-transform duration-200 ease-out", isOverlayOpen && "rotate-180")} />
               {(showMa7 || showMa30 || showLinearReg || showMonthlyDividers) && (
-                <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.8)]" />
+                <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-warn shadow-[0_0_6px_rgba(245,158,11,0.8)]" />
               )}
             </button>
 
@@ -2300,40 +2304,40 @@ export function TradingOverviewCard({
                   <div className="space-y-2">
                     <label className="flex items-center justify-between cursor-pointer">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-purple-500" />
+                        <span className="size-2 rounded-full bg-primary" />
                         <span className="font-semibold text-foreground">7-Day MA</span>
                       </div>
                       <input
                         type="checkbox"
                         checked={showMa7}
                         onChange={(e) => setShowMa7(e.target.checked)}
-                        className="size-4 accent-amber-500 rounded cursor-pointer"
+                        className="size-4 accent-warn rounded cursor-pointer"
                       />
                     </label>
 
                     <label className="flex items-center justify-between cursor-pointer">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-amber-500" />
+                        <span className="size-2 rounded-full bg-warn" />
                         <span className="font-semibold text-foreground">30-Day MA</span>
                       </div>
                       <input
                         type="checkbox"
                         checked={showMa30}
                         onChange={(e) => setShowMa30(e.target.checked)}
-                        className="size-4 accent-amber-500 rounded cursor-pointer"
+                        className="size-4 accent-warn rounded cursor-pointer"
                       />
                     </label>
 
                     <label className="flex items-center justify-between cursor-pointer">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-cyan-500" />
+                        <span className="size-2 rounded-full bg-info" />
                         <span className="font-semibold text-foreground">Linear Regression</span>
                       </div>
                       <input
                         type="checkbox"
                         checked={showLinearReg}
                         onChange={(e) => setShowLinearReg(e.target.checked)}
-                        className="size-4 accent-amber-500 rounded cursor-pointer"
+                        className="size-4 accent-warn rounded cursor-pointer"
                       />
                     </label>
                   </div>
@@ -2347,27 +2351,27 @@ export function TradingOverviewCard({
                   <div className="space-y-2">
                     <label className="flex items-center justify-between cursor-pointer">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-blue-500" />
+                        <span className="size-2 rounded-full bg-info" />
                         <span className="font-semibold text-foreground">Expected Range Band</span>
                       </div>
                       <input
                         type="checkbox"
                         checked={showExpectedRange}
                         onChange={(e) => setShowExpectedRange(e.target.checked)}
-                        className="size-4 accent-amber-500 rounded cursor-pointer"
+                        className="size-4 accent-warn rounded cursor-pointer"
                       />
                     </label>
 
                     <label className="flex items-center justify-between cursor-pointer">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-yellow-400" />
+                        <span className="size-2 rounded-full bg-warn" />
                         <span className="font-semibold text-foreground">Outlier Highlighting</span>
                       </div>
                       <input
                         type="checkbox"
                         checked={showOutliers}
                         onChange={(e) => setShowOutliers(e.target.checked)}
-                        className="size-4 accent-amber-500 rounded cursor-pointer"
+                        className="size-4 accent-warn rounded cursor-pointer"
                       />
                     </label>
                   </div>
@@ -2384,7 +2388,7 @@ export function TradingOverviewCard({
                       type="checkbox"
                       checked={showMonthlyDividers}
                       onChange={(e) => setShowMonthlyDividers(e.target.checked)}
-                      className="size-4 accent-amber-500 rounded cursor-pointer"
+                      className="size-4 accent-warn rounded cursor-pointer"
                     />
                   </label>
                 </div>
@@ -2408,7 +2412,7 @@ export function TradingOverviewCard({
                         className={cn(
                           "flex items-start gap-2.5 p-2 rounded-xl cursor-pointer transition-all border select-none",
                           xAxisMode === mode.id
-                            ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
+                            ? "bg-warn/15 border-warn/40 text-warn"
                             : "border-transparent hover:bg-muted/50 text-foreground"
                         )}
                       >
@@ -2417,7 +2421,7 @@ export function TradingOverviewCard({
                           name="xAxisMode"
                           checked={xAxisMode === mode.id}
                           onChange={() => setXAxisMode(mode.id)}
-                          className="mt-0.5 accent-amber-500 cursor-pointer pointer-events-none"
+                          className="mt-0.5 accent-warn cursor-pointer pointer-events-none"
                         />
                         <div>
                           <div className="font-semibold text-xs text-foreground">
@@ -2515,9 +2519,9 @@ export function TradingOverviewCard({
           </EvilComposedChart>
         </div>
 
-        <div className="mt-4 p-3 rounded-xl glass-inset border-amber-500/30 bg-amber-500/10 text-xs text-amber-300 font-medium flex items-center justify-between relative z-10">
+        <div className="mt-4 p-3 rounded-xl glass-inset border-warn/30 bg-warn/10 text-xs text-warn font-medium flex items-center justify-between relative z-10">
           <div className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-amber-400 animate-ping" />
+            <span className="size-1.5 rounded-full bg-warn animate-ping" />
             <span>
               Need 20+ days for: <span className="font-bold">• 30-Day MA</span> (Have {data.dailyPnl.daysCount} days)
             </span>
@@ -2525,7 +2529,7 @@ export function TradingOverviewCard({
         </div>
 
         {/* Ambient Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-emerald-500/[0.08] blur-3xl pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-bull/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* ───────────────────────────────────────────────────────────────────────────
@@ -2533,7 +2537,7 @@ export function TradingOverviewCard({
          ─────────────────────────────────────────────────────────────────────────── */}
       <div className={cn(CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
         <div className="flex items-center gap-2 mb-6 relative z-10">
-          <span className="size-2 rounded-full bg-purple-400 animate-pulse shadow-xs" />
+          <span className="size-2 rounded-full bg-primary animate-pulse shadow-xs" />
           <h3 className="text-base font-bold text-foreground">Performance Overview</h3>
         </div>
 
@@ -2543,10 +2547,10 @@ export function TradingOverviewCard({
             <div>
               <span className="text-xs text-muted-foreground font-medium">Average Trade</span>
               <div className="flex justify-between items-baseline mt-1">
-                <span className="text-xl font-extrabold font-mono text-emerald-400">
+                <span className="text-xl font-extrabold font-mono text-bull">
                   +${(data.performanceOverview.avgTradeWin ?? 0).toFixed(2)}
                 </span>
-                <span className="text-xl font-extrabold font-mono text-rose-400">
+                <span className="text-xl font-extrabold font-mono text-bear">
                   {data.performanceOverview.avgTradeLoss < 0
                     ? `-$${Math.abs(data.performanceOverview.avgTradeLoss).toFixed(2)}`
                     : `$0.00`}
@@ -2561,12 +2565,12 @@ export function TradingOverviewCard({
             <div className="pt-3 border-t glass-hairline">
               <span className="text-xs text-muted-foreground font-medium">Best/Worst Trade</span>
               <div className="flex justify-between items-baseline mt-1">
-                <span className="text-xl font-extrabold font-mono text-emerald-400">
+                <span className="text-xl font-extrabold font-mono text-bull">
                   {data.performanceOverview.bestTrade >= 0
                     ? `+$${data.performanceOverview.bestTrade.toFixed(2)}`
                     : `-$${Math.abs(data.performanceOverview.bestTrade).toFixed(2)}`}
                 </span>
-                <span className="text-xl font-extrabold font-mono text-rose-400">
+                <span className="text-xl font-extrabold font-mono text-bear">
                   {data.performanceOverview.worstTrade < 0
                     ? `-$${Math.abs(data.performanceOverview.worstTrade).toFixed(2)}`
                     : `$${data.performanceOverview.worstTrade.toFixed(2)}`}
@@ -2587,7 +2591,7 @@ export function TradingOverviewCard({
                 <span
                   className={cn(
                     "text-xl font-extrabold font-mono",
-                    data.performanceOverview.weeklyBest >= 0 ? "text-emerald-400" : "text-rose-400"
+                    data.performanceOverview.weeklyBest >= 0 ? "text-bull" : "text-bear"
                   )}
                 >
                   {data.performanceOverview.weeklyBest >= 0
@@ -2597,7 +2601,7 @@ export function TradingOverviewCard({
                 <span
                   className={cn(
                     "text-xl font-extrabold font-mono",
-                    data.performanceOverview.weeklyWorst >= 0 ? "text-emerald-400" : "text-rose-400"
+                    data.performanceOverview.weeklyWorst >= 0 ? "text-bull" : "text-bear"
                   )}
                 >
                   {data.performanceOverview.weeklyWorst >= 0
@@ -2617,7 +2621,7 @@ export function TradingOverviewCard({
                 <span
                   className={cn(
                     "text-xl font-extrabold font-mono",
-                    data.performanceOverview.monthlyBest >= 0 ? "text-emerald-400" : "text-rose-400"
+                    data.performanceOverview.monthlyBest >= 0 ? "text-bull" : "text-bear"
                   )}
                 >
                   {data.performanceOverview.monthlyBest >= 0
@@ -2627,7 +2631,7 @@ export function TradingOverviewCard({
                 <span
                   className={cn(
                     "text-xl font-extrabold font-mono",
-                    data.performanceOverview.monthlyWorst >= 0 ? "text-emerald-400" : "text-rose-400"
+                    data.performanceOverview.monthlyWorst >= 0 ? "text-bull" : "text-bear"
                   )}
                 >
                   {data.performanceOverview.monthlyWorst >= 0
@@ -2647,10 +2651,10 @@ export function TradingOverviewCard({
             <div>
               <span className="text-xs text-muted-foreground font-medium">Average Streak</span>
               <div className="flex justify-between items-baseline mt-1">
-                <span className="text-xl font-extrabold font-mono text-emerald-400">
+                <span className="text-xl font-extrabold font-mono text-bull">
                   {data.performanceOverview.avgStreakWin}
                 </span>
-                <span className="text-xl font-extrabold font-mono text-rose-400">
+                <span className="text-xl font-extrabold font-mono text-bear">
                   {data.performanceOverview.avgStreakLoss}
                 </span>
               </div>
@@ -2663,10 +2667,10 @@ export function TradingOverviewCard({
             <div className="pt-3 border-t glass-hairline">
               <span className="text-xs text-muted-foreground font-medium">Max Streak</span>
               <div className="flex justify-between items-baseline mt-1">
-                <span className="text-xl font-extrabold font-mono text-emerald-400">
+                <span className="text-xl font-extrabold font-mono text-bull">
                   {data.performanceOverview.maxStreakWin}
                 </span>
-                <span className="text-xl font-extrabold font-mono text-rose-400">
+                <span className="text-xl font-extrabold font-mono text-bear">
                   {data.performanceOverview.maxStreakLoss}
                 </span>
               </div>
@@ -2679,7 +2683,7 @@ export function TradingOverviewCard({
         </div>
 
         {/* Ambient Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-purple-500/[0.08] blur-3xl pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-primary/[0.08] blur-3xl pointer-events-none" />
       </div>
 
       {/* ───────────────────────────────────────────────────────────────────────────
@@ -2690,7 +2694,7 @@ export function TradingOverviewCard({
         <div className={cn("lg:col-span-8", CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
           <div className="flex items-center justify-between mb-6 relative z-10">
             <div className="flex items-center gap-2 text-base font-bold text-foreground">
-              <span className="size-2 rounded-full bg-cyan-400 animate-pulse shadow-xs" />
+              <span className="size-2 rounded-full bg-info animate-pulse shadow-xs" />
               <span>Long/Short Trades</span>
               <InfoIcon className="size-4 opacity-50 hover:opacity-100 transition-opacity" />
             </div>
@@ -2703,7 +2707,7 @@ export function TradingOverviewCard({
                   className={cn(
                     "px-3 py-1 rounded-lg text-xs font-semibold transition-all border cursor-pointer",
                     directionFilter === dir
-                      ? "glass-chip text-amber-300 border-amber-500/40 bg-amber-500/15 shadow-xs"
+                      ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs"
                       : "border-transparent text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -2749,7 +2753,7 @@ export function TradingOverviewCard({
             <div className="md:col-span-8 grid grid-cols-2 gap-4 text-xs">
               {/* Win Stats */}
               <div className="space-y-3 glass-inset p-3.5 rounded-2xl">
-                <div className="flex items-center gap-2 font-bold text-emerald-400 border-l-2 border-emerald-400 pl-2">
+                <div className="flex items-center gap-2 font-bold text-bull border-l-2 border-bull pl-2">
                   <span>Win Statistics</span>
                 </div>
                 <div className="space-y-2 text-[11px]">
@@ -2759,13 +2763,13 @@ export function TradingOverviewCard({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Best Win</span>
-                    <span className="font-bold font-mono text-emerald-400">
+                    <span className="font-bold font-mono text-bull">
                       {computedLongShortStats.win.bestWin > 0 ? `$${computedLongShortStats.win.bestWin}` : "-"}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Average Win</span>
-                    <span className="font-bold font-mono text-emerald-400">
+                    <span className="font-bold font-mono text-bull">
                       {computedLongShortStats.win.avgWin > 0 ? `$${computedLongShortStats.win.avgWin}` : "-"}
                     </span>
                   </div>
@@ -2786,7 +2790,7 @@ export function TradingOverviewCard({
 
               {/* Loss Stats */}
               <div className="space-y-3 glass-inset p-3.5 rounded-2xl">
-                <div className="flex items-center gap-2 font-bold text-rose-400 border-l-2 border-rose-400 pl-2">
+                <div className="flex items-center gap-2 font-bold text-bear border-l-2 border-bear pl-2">
                   <span>Loss Statistics</span>
                 </div>
                 <div className="space-y-2 text-[11px]">
@@ -2796,13 +2800,13 @@ export function TradingOverviewCard({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Worst Loss</span>
-                    <span className="font-bold font-mono text-rose-400">
+                    <span className="font-bold font-mono text-bear">
                       {computedLongShortStats.loss.worstLoss < 0 ? `-$${Math.abs(computedLongShortStats.loss.worstLoss)}` : "-"}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Average Loss</span>
-                    <span className="font-bold font-mono text-rose-400">
+                    <span className="font-bold font-mono text-bear">
                       {computedLongShortStats.loss.avgLoss < 0 ? `-$${Math.abs(computedLongShortStats.loss.avgLoss)}` : "-"}
                     </span>
                   </div>
@@ -2824,7 +2828,7 @@ export function TradingOverviewCard({
           </div>
 
           {/* Ambient Glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-cyan-500/[0.08] blur-3xl pointer-events-none" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-info/[0.08] blur-3xl pointer-events-none" />
         </div>
 
         {/* Recent Trades / Open Trades Card */}
@@ -2836,7 +2840,7 @@ export function TradingOverviewCard({
                 className={cn(
                   "px-3 py-1 rounded-lg text-xs font-semibold transition-all border cursor-pointer",
                   tradesTab === "recent"
-                    ? "glass-chip text-amber-300 border-amber-500/40 bg-amber-500/15 shadow-xs"
+                    ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -2847,7 +2851,7 @@ export function TradingOverviewCard({
                 className={cn(
                   "px-3 py-1 rounded-lg text-xs font-semibold transition-all border cursor-pointer",
                   tradesTab === "open"
-                    ? "glass-chip text-amber-300 border-amber-500/40 bg-amber-500/15 shadow-xs"
+                    ? "glass-chip text-warn border-warn/40 bg-warn/15 shadow-xs"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -2879,7 +2883,7 @@ export function TradingOverviewCard({
                         <td
                           className={cn(
                             "py-2.5 text-right font-mono font-bold",
-                            t.pnl > 0 ? "text-emerald-400" : t.pnl < 0 ? "text-rose-400" : "text-muted-foreground"
+                            t.pnl > 0 ? "text-bull" : t.pnl < 0 ? "text-bear" : "text-muted-foreground"
                           )}
                         >
                           {t.pnl > 0 ? "+" : ""}${t.pnl.toFixed(2)}
@@ -2893,7 +2897,7 @@ export function TradingOverviewCard({
           </div>
 
           {/* Ambient Glow */}
-          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-amber-500/[0.08] blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-warn/[0.08] blur-2xl pointer-events-none" />
         </div>
       </div>
 
@@ -2904,12 +2908,12 @@ export function TradingOverviewCard({
         {/* Radar 1: WEEKDAY */}
         <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
           {/* Ambient Theme Radial Glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-info/10 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
-                <span className="size-2 rounded-full bg-cyan-400 animate-pulse shadow-xs" />
+                <span className="size-2 rounded-full bg-info animate-pulse shadow-xs" />
                 <span>WEEKDAY</span>
                 <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity" />
               </div>
@@ -2920,7 +2924,7 @@ export function TradingOverviewCard({
                   className={cn(
                     "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
                     showWeekdayStats
-                      ? "bg-amber-500/15 border-amber-500/30 text-amber-400 shadow-xs"
+                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -2935,14 +2939,14 @@ export function TradingOverviewCard({
                       className={cn(
                         "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
                         weekdayHighlightMode !== "none"
-                          ? "bg-amber-500/15 border-amber-500/30 text-amber-400 shadow-xs"
+                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
                           : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {weekdayHighlightMode === "none" && <Ban className="size-3.5" />}
-                      {weekdayHighlightMode === "best" && <Star className="size-3.5 text-amber-400" />}
-                      {weekdayHighlightMode === "worst" && <ArrowDown className="size-3.5 text-rose-400" />}
-                      {weekdayHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-emerald-400" />}
+                      {weekdayHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
+                      {weekdayHighlightMode === "worst" && <ArrowDown className="size-3.5 text-bear" />}
+                      {weekdayHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-bull" />}
                       <span>
                         {weekdayHighlightMode === "none"
                           ? "None"
@@ -2960,46 +2964,46 @@ export function TradingOverviewCard({
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <Ban className={cn("size-3.5 transition-colors", weekdayHighlightMode === "none" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", weekdayHighlightMode === "none" ? "text-amber-400 font-semibold" : "text-foreground")}>None</span>
+                        <Ban className={cn("size-3.5 transition-colors", weekdayHighlightMode === "none" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", weekdayHighlightMode === "none" ? "text-warn font-semibold" : "text-foreground")}>None</span>
                       </div>
-                      {weekdayHighlightMode === "none" && <Check className="size-3.5 text-amber-400" />}
+                      {weekdayHighlightMode === "none" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setWeekdayHighlightMode("best")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <Star className={cn("size-3.5 transition-colors", weekdayHighlightMode === "best" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", weekdayHighlightMode === "best" ? "text-amber-400 font-semibold" : "text-foreground")}>Best</span>
+                        <Star className={cn("size-3.5 transition-colors", weekdayHighlightMode === "best" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", weekdayHighlightMode === "best" ? "text-warn font-semibold" : "text-foreground")}>Best</span>
                       </div>
-                      {weekdayHighlightMode === "best" && <Check className="size-3.5 text-amber-400" />}
+                      {weekdayHighlightMode === "best" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setWeekdayHighlightMode("worst")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <ArrowDown className={cn("size-3.5 transition-colors", weekdayHighlightMode === "worst" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", weekdayHighlightMode === "worst" ? "text-amber-400 font-semibold" : "text-foreground")}>Worst</span>
+                        <ArrowDown className={cn("size-3.5 transition-colors", weekdayHighlightMode === "worst" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", weekdayHighlightMode === "worst" ? "text-warn font-semibold" : "text-foreground")}>Worst</span>
                       </div>
-                      {weekdayHighlightMode === "worst" && <Check className="size-3.5 text-amber-400" />}
+                      {weekdayHighlightMode === "worst" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setWeekdayHighlightMode("above_avg")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <BarChart2 className={cn("size-3.5 transition-colors", weekdayHighlightMode === "above_avg" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", weekdayHighlightMode === "above_avg" ? "text-amber-400 font-semibold" : "text-foreground")}>Above avg</span>
+                        <BarChart2 className={cn("size-3.5 transition-colors", weekdayHighlightMode === "above_avg" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", weekdayHighlightMode === "above_avg" ? "text-warn font-semibold" : "text-foreground")}>Above avg</span>
                       </div>
-                      {weekdayHighlightMode === "above_avg" && <Check className="size-3.5 text-amber-400" />}
+                      {weekdayHighlightMode === "above_avg" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
             </div>
-            <p className="text-xs font-semibold text-emerald-400">{data.radars.weekday.subtitle}</p>
+            <p className="text-xs font-semibold text-bull">{data.radars.weekday.subtitle}</p>
 
             <div className="h-64 sm:h-72 my-2 flex items-center justify-center">
               <EvilRadarChart
@@ -3040,7 +3044,7 @@ export function TradingOverviewCard({
                     const isPos = pct >= 0;
                     return (
                       <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
-                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-emerald-400" : "text-rose-400")}>
+                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-bull" : "text-bear")}>
                           {isPos ? "+" : ""}{pct.toFixed(2)}%
                         </div>
                         <div className="text-xs text-muted-foreground">{trades} trades</div>
@@ -3072,7 +3076,7 @@ export function TradingOverviewCard({
                 <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
                 {data.radars.weekday.bestDay ? (
                   <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-emerald-400">
+                    <div className="font-extrabold font-mono text-[12px] text-bull">
                       {data.radars.weekday.bestDay} {(data.radars.weekday.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.weekday.bestPercent ?? 0).toFixed(2)}%
                     </div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">
@@ -3080,14 +3084,14 @@ export function TradingOverviewCard({
                     </div>
                   </div>
                 ) : (
-                  <div className="font-bold text-[11px] text-emerald-400 mt-0.5">{data.radars.weekday.best}</div>
+                  <div className="font-bold text-[11px] text-bull mt-0.5">{data.radars.weekday.best}</div>
                 )}
               </div>
               <div className="glass-inset p-2 rounded-xl text-center">
                 <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
                 {data.radars.weekday.worstDay ? (
                   <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-rose-400">
+                    <div className="font-extrabold font-mono text-[12px] text-bear">
                       {data.radars.weekday.worstDay} {(data.radars.weekday.worstPercent ?? 0).toFixed(2)}%
                     </div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">
@@ -3095,7 +3099,7 @@ export function TradingOverviewCard({
                     </div>
                   </div>
                 ) : (
-                  <div className="font-bold text-[11px] text-rose-400 mt-0.5">{data.radars.weekday.worst}</div>
+                  <div className="font-bold text-[11px] text-bear mt-0.5">{data.radars.weekday.worst}</div>
                 )}
               </div>
             </div>
@@ -3105,12 +3109,12 @@ export function TradingOverviewCard({
         {/* Radar 2: SESSION PROFIT */}
         <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
           {/* Ambient Theme Radial Glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-warn/10 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
-                <span className="size-2 rounded-full bg-amber-400 animate-pulse shadow-xs" />
+                <span className="size-2 rounded-full bg-warn animate-pulse shadow-xs" />
                 <span>SESSION PROFIT</span>
                 <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity" />
               </div>
@@ -3121,7 +3125,7 @@ export function TradingOverviewCard({
                   className={cn(
                     "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
                     showSessionStats
-                      ? "bg-amber-500/15 border-amber-500/30 text-amber-400 shadow-xs"
+                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -3136,14 +3140,14 @@ export function TradingOverviewCard({
                       className={cn(
                         "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
                         sessionHighlightMode !== "none"
-                          ? "bg-amber-500/15 border-amber-500/30 text-amber-400 shadow-xs"
+                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
                           : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {sessionHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
-                      {sessionHighlightMode === "best" && <Star className="size-3.5 text-amber-400" />}
-                      {sessionHighlightMode === "worst" && <ArrowDown className="size-3.5 text-amber-400" />}
-                      {sessionHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-amber-400" />}
+                      {sessionHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
+                      {sessionHighlightMode === "worst" && <ArrowDown className="size-3.5 text-warn" />}
+                      {sessionHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-warn" />}
                       <span>
                         {sessionHighlightMode === "none"
                           ? "None"
@@ -3161,47 +3165,47 @@ export function TradingOverviewCard({
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <Ban className={cn("size-3.5 transition-colors", sessionHighlightMode === "none" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", sessionHighlightMode === "none" ? "text-amber-400 font-semibold" : "text-foreground")}>None</span>
+                        <Ban className={cn("size-3.5 transition-colors", sessionHighlightMode === "none" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", sessionHighlightMode === "none" ? "text-warn font-semibold" : "text-foreground")}>None</span>
                       </div>
-                      {sessionHighlightMode === "none" && <Check className="size-3.5 text-amber-400" />}
+                      {sessionHighlightMode === "none" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setSessionHighlightMode("best")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <Star className={cn("size-3.5 transition-colors", sessionHighlightMode === "best" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", sessionHighlightMode === "best" ? "text-amber-400 font-semibold" : "text-foreground")}>Best</span>
+                        <Star className={cn("size-3.5 transition-colors", sessionHighlightMode === "best" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", sessionHighlightMode === "best" ? "text-warn font-semibold" : "text-foreground")}>Best</span>
                       </div>
-                      {sessionHighlightMode === "best" && <Check className="size-3.5 text-amber-400" />}
+                      {sessionHighlightMode === "best" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setSessionHighlightMode("worst")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <ArrowDown className={cn("size-3.5 transition-colors", sessionHighlightMode === "worst" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", sessionHighlightMode === "worst" ? "text-amber-400 font-semibold" : "text-foreground")}>Worst</span>
+                        <ArrowDown className={cn("size-3.5 transition-colors", sessionHighlightMode === "worst" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", sessionHighlightMode === "worst" ? "text-warn font-semibold" : "text-foreground")}>Worst</span>
                       </div>
-                      {sessionHighlightMode === "worst" && <Check className="size-3.5 text-amber-400" />}
+                      {sessionHighlightMode === "worst" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setSessionHighlightMode("above_avg")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <BarChart2 className={cn("size-3.5 transition-colors", sessionHighlightMode === "above_avg" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", sessionHighlightMode === "above_avg" ? "text-amber-400 font-semibold" : "text-foreground")}>Above avg</span>
+                        <BarChart2 className={cn("size-3.5 transition-colors", sessionHighlightMode === "above_avg" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", sessionHighlightMode === "above_avg" ? "text-warn font-semibold" : "text-foreground")}>Above avg</span>
                       </div>
-                      {sessionHighlightMode === "above_avg" && <Check className="size-3.5 text-amber-400" />}
+                      {sessionHighlightMode === "above_avg" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
             </div>
             <p className="text-xs font-medium">
-              <span className="font-extrabold text-amber-400">{data.radars.session.overlapPercent ?? 30}%</span>{" "}
+              <span className="font-extrabold text-warn">{data.radars.session.overlapPercent ?? 30}%</span>{" "}
               <span className="text-muted-foreground">London/NY overlap</span>
             </p>
 
@@ -3245,7 +3249,7 @@ export function TradingOverviewCard({
                     const isPos = pct >= 0;
                     return (
                       <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
-                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-emerald-400" : "text-rose-400")}>
+                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-bull" : "text-bear")}>
                           {isPos ? "+" : ""}{pct.toFixed(2)}%
                         </div>
                         <div className="text-xs text-muted-foreground">{trades} trades</div>
@@ -3277,7 +3281,7 @@ export function TradingOverviewCard({
                 <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
                 {data.radars.session.bestSession ? (
                   <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-emerald-400">
+                    <div className="font-extrabold font-mono text-[12px] text-bull">
                       {data.radars.session.bestSession} {(data.radars.session.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.session.bestPercent ?? 0).toFixed(2)}%
                     </div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">
@@ -3285,14 +3289,14 @@ export function TradingOverviewCard({
                     </div>
                   </div>
                 ) : (
-                  <div className="font-bold text-[11px] text-emerald-400 mt-0.5">{data.radars.session.best}</div>
+                  <div className="font-bold text-[11px] text-bull mt-0.5">{data.radars.session.best}</div>
                 )}
               </div>
               <div className="glass-inset p-2 rounded-xl text-center">
                 <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
                 {data.radars.session.worstSession ? (
                   <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-rose-400">
+                    <div className="font-extrabold font-mono text-[12px] text-bear">
                       {data.radars.session.worstSession} {(data.radars.session.worstPercent ?? 0).toFixed(2)}%
                     </div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">
@@ -3300,7 +3304,7 @@ export function TradingOverviewCard({
                     </div>
                   </div>
                 ) : (
-                  <div className="font-bold text-[11px] text-rose-400 mt-0.5">{data.radars.session.worst}</div>
+                  <div className="font-bold text-[11px] text-bear mt-0.5">{data.radars.session.worst}</div>
                 )}
               </div>
             </div>
@@ -3310,12 +3314,12 @@ export function TradingOverviewCard({
         {/* Radar 3: PAIRS */}
         <div className={cn(CARD, "flex flex-col justify-between relative overflow-hidden group before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
           {/* Ambient Theme Radial Glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground uppercase tracking-wider">
-                <span className="size-2 rounded-full bg-purple-400 animate-pulse shadow-xs" />
+                <span className="size-2 rounded-full bg-primary animate-pulse shadow-xs" />
                 <span>PAIRS</span>
                 <InfoIcon className="size-3.5 opacity-50 hover:opacity-100 transition-opacity" />
               </div>
@@ -3326,7 +3330,7 @@ export function TradingOverviewCard({
                   className={cn(
                     "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
                     showPairsStats
-                      ? "bg-amber-500/15 border-amber-500/30 text-amber-400 shadow-xs"
+                      ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -3341,14 +3345,14 @@ export function TradingOverviewCard({
                       className={cn(
                         "glass-chip px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 transition-all duration-200 ease-out active:scale-95 hover:scale-[1.02] select-none cursor-pointer",
                         pairsHighlightMode !== "none"
-                          ? "bg-amber-500/15 border-amber-500/30 text-amber-400 shadow-xs"
+                          ? "bg-warn/15 border-warn/30 text-warn shadow-xs"
                           : "text-muted-foreground hover:text-foreground"
                       )}
                     >
                       {pairsHighlightMode === "none" && <Ban className="size-3.5 text-muted-foreground" />}
-                      {pairsHighlightMode === "best" && <Star className="size-3.5 text-amber-400" />}
-                      {pairsHighlightMode === "worst" && <ArrowDown className="size-3.5 text-amber-400" />}
-                      {pairsHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-amber-400" />}
+                      {pairsHighlightMode === "best" && <Star className="size-3.5 text-warn" />}
+                      {pairsHighlightMode === "worst" && <ArrowDown className="size-3.5 text-warn" />}
+                      {pairsHighlightMode === "above_avg" && <BarChart2 className="size-3.5 text-warn" />}
                       <span>
                         {pairsHighlightMode === "none"
                           ? "None"
@@ -3366,47 +3370,47 @@ export function TradingOverviewCard({
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <Ban className={cn("size-3.5 transition-colors", pairsHighlightMode === "none" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", pairsHighlightMode === "none" ? "text-amber-400 font-semibold" : "text-foreground")}>None</span>
+                        <Ban className={cn("size-3.5 transition-colors", pairsHighlightMode === "none" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", pairsHighlightMode === "none" ? "text-warn font-semibold" : "text-foreground")}>None</span>
                       </div>
-                      {pairsHighlightMode === "none" && <Check className="size-3.5 text-amber-400" />}
+                      {pairsHighlightMode === "none" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setPairsHighlightMode("best")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <Star className={cn("size-3.5 transition-colors", pairsHighlightMode === "best" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", pairsHighlightMode === "best" ? "text-amber-400 font-semibold" : "text-foreground")}>Best</span>
+                        <Star className={cn("size-3.5 transition-colors", pairsHighlightMode === "best" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", pairsHighlightMode === "best" ? "text-warn font-semibold" : "text-foreground")}>Best</span>
                       </div>
-                      {pairsHighlightMode === "best" && <Check className="size-3.5 text-amber-400" />}
+                      {pairsHighlightMode === "best" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setPairsHighlightMode("worst")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <ArrowDown className={cn("size-3.5 transition-colors", pairsHighlightMode === "worst" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", pairsHighlightMode === "worst" ? "text-amber-400 font-semibold" : "text-foreground")}>Worst</span>
+                        <ArrowDown className={cn("size-3.5 transition-colors", pairsHighlightMode === "worst" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", pairsHighlightMode === "worst" ? "text-warn font-semibold" : "text-foreground")}>Worst</span>
                       </div>
-                      {pairsHighlightMode === "worst" && <Check className="size-3.5 text-amber-400" />}
+                      {pairsHighlightMode === "worst" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setPairsHighlightMode("above_avg")}
                       className="flex items-center justify-between py-1.5 px-2 text-xs rounded-lg cursor-pointer hover:bg-muted/30"
                     >
                       <div className="flex items-center gap-2">
-                        <BarChart2 className={cn("size-3.5 transition-colors", pairsHighlightMode === "above_avg" ? "text-amber-400" : "text-muted-foreground")} />
-                        <span className={cn("transition-colors", pairsHighlightMode === "above_avg" ? "text-amber-400 font-semibold" : "text-foreground")}>Above avg</span>
+                        <BarChart2 className={cn("size-3.5 transition-colors", pairsHighlightMode === "above_avg" ? "text-warn" : "text-muted-foreground")} />
+                        <span className={cn("transition-colors", pairsHighlightMode === "above_avg" ? "text-warn font-semibold" : "text-foreground")}>Above avg</span>
                       </div>
-                      {pairsHighlightMode === "above_avg" && <Check className="size-3.5 text-amber-400" />}
+                      {pairsHighlightMode === "above_avg" && <Check className="size-3.5 text-warn" />}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
             </div>
             <p className="text-xs font-medium">
-              <span className="font-extrabold text-purple-400">{data.radars.pairs.leadSymbol ?? "EURUSD"}</span>{" "}
+              <span className="font-extrabold text-primary">{data.radars.pairs.leadSymbol ?? "EURUSD"}</span>{" "}
               <span className="text-muted-foreground">leads with {data.radars.pairs.leadPercent ?? 0}%</span>
             </p>
 
@@ -3449,7 +3453,7 @@ export function TradingOverviewCard({
                     const isPos = pct >= 0;
                     return (
                       <div className="flex flex-col items-center justify-center p-1 text-center select-none min-w-24">
-                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-emerald-400" : "text-rose-400")}>
+                        <div className={cn("text-base font-extrabold my-0.5", isPos ? "text-bull" : "text-bear")}>
                           {isPos ? "+" : ""}{pct.toFixed(2)}%
                         </div>
                         <div className="text-xs text-muted-foreground">{trades} trades</div>
@@ -3481,7 +3485,7 @@ export function TradingOverviewCard({
                 <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">BEST</span>
                 {data.radars.pairs.bestPair ? (
                   <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-emerald-400">
+                    <div className="font-extrabold font-mono text-[12px] text-bull">
                       {data.radars.pairs.bestPair} {(data.radars.pairs.bestPercent ?? 0) >= 0 ? "+" : ""}{(data.radars.pairs.bestPercent ?? 0).toFixed(2)}%
                     </div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">
@@ -3489,14 +3493,14 @@ export function TradingOverviewCard({
                     </div>
                   </div>
                 ) : (
-                  <div className="font-bold text-[11px] text-emerald-400 mt-0.5">{data.radars.pairs.best}</div>
+                  <div className="font-bold text-[11px] text-bull mt-0.5">{data.radars.pairs.best}</div>
                 )}
               </div>
               <div className="glass-inset p-2 rounded-xl text-center">
                 <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider block">WORST</span>
                 {data.radars.pairs.worstPair ? (
                   <div className="mt-0.5">
-                    <div className="font-extrabold font-mono text-[12px] text-rose-400">
+                    <div className="font-extrabold font-mono text-[12px] text-bear">
                       {data.radars.pairs.worstPair} {(data.radars.pairs.worstPercent ?? 0) > 0 ? "+" : ""}{(data.radars.pairs.worstPercent ?? 0).toFixed(2)}%
                     </div>
                     <div className="text-[10px] text-muted-foreground mt-0.5">
@@ -3504,7 +3508,7 @@ export function TradingOverviewCard({
                     </div>
                   </div>
                 ) : (
-                  <div className="font-bold text-[11px] text-rose-400 mt-0.5">{data.radars.pairs.worst}</div>
+                  <div className="font-bold text-[11px] text-bear mt-0.5">{data.radars.pairs.worst}</div>
                 )}
               </div>
             </div>

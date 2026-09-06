@@ -53,7 +53,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
       <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="size-6 rounded-md bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0">
+            <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
               <WalletIcon className="size-4" />
             </div>
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
@@ -89,8 +89,8 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
         className={cn(
           "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 transition-all duration-200 flex flex-col justify-between group",
           isProfitable
-            ? "border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.08] to-transparent"
-            : "border-rose-500/30 bg-gradient-to-br from-rose-500/[0.08] to-transparent"
+            ? "border-bull/30 bg-gradient-to-br from-bull/[0.08] to-transparent"
+            : "border-bear/30 bg-gradient-to-br from-bear/[0.08] to-transparent"
         )}
       >
         <div className="flex items-center justify-between gap-2">
@@ -98,7 +98,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             <div
               className={cn(
                 "size-6 rounded-md flex items-center justify-center shrink-0",
-                isProfitable ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+                isProfitable ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
               )}
             >
               <TrendingUpIcon className={cn("size-4", !isProfitable && "rotate-180")} />
@@ -110,7 +110,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           <span
             className={cn(
               "text-xs font-mono font-bold px-2 py-0.5 rounded shrink-0",
-              isProfitable ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"
+              isProfitable ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
             )}
           >
             {isProfitable ? "+" : ""}
@@ -122,7 +122,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           <div
             className={cn(
               "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
-              isProfitable ? "text-emerald-400" : "text-rose-400"
+              isProfitable ? "text-bull" : "text-bear"
             )}
           >
             {isProfitable ? "+" : ""}
@@ -135,7 +135,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           <span
             className={cn(
               "font-mono font-bold text-xs",
-              isRealizedProfitable ? "text-emerald-400" : "text-rose-400"
+              isRealizedProfitable ? "text-bull" : "text-bear"
             )}
           >
             {isRealizedProfitable ? "+" : ""}${totalRealizedPnl.toFixed(2)}
@@ -144,17 +144,17 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
       </div>
 
       {/* 3. Free Margin & Utilization Compact Bento */}
-      <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-cyan-500/40 flex flex-col justify-between group">
+      <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-info/40 flex flex-col justify-between group">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="size-6 rounded-md bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
+            <div className="size-6 rounded-md bg-info/15 text-info flex items-center justify-center shrink-0">
               <ActivityIcon className="size-4" />
             </div>
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
               {m.freeMargin}
             </span>
           </div>
-          <span className="text-xs font-mono font-semibold text-cyan-400 shrink-0">
+          <span className="text-xs font-mono font-semibold text-info shrink-0">
             {freeMarginPercent.toFixed(1)}% Avail
           </span>
         </div>
@@ -173,7 +173,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
         <div className="mt-2.5 flex flex-col justify-center border-t border-border/25 pt-2">
           <div className="w-full bg-secondary/50 rounded-full h-1.5 overflow-hidden">
             <div
-              className="h-full bg-cyan-400 rounded-full transition-all duration-300 shadow-[0_0_6px_rgba(6,182,212,0.5)]"
+              className="h-full bg-info rounded-full transition-all duration-300 shadow-[0_0_6px_rgba(6,182,212,0.5)]"
               style={{ width: `${Math.min(100, Math.max(2, freeMarginPercent))}%` }}
             />
           </div>
@@ -184,9 +184,9 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
       <div
         className={cn(
           "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 transition-all duration-200 flex flex-col justify-between group",
-          isMarginSafe && "border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.06] to-transparent",
-          isMarginWarning && "border-amber-500/30 bg-gradient-to-br from-amber-500/[0.06] to-transparent",
-          isMarginDanger && "border-rose-500/30 bg-gradient-to-br from-rose-500/[0.06] to-transparent"
+          isMarginSafe && "border-bull/30 bg-gradient-to-br from-bull/[0.06] to-transparent",
+          isMarginWarning && "border-warn/30 bg-gradient-to-br from-warn/[0.06] to-transparent",
+          isMarginDanger && "border-bear/30 bg-gradient-to-br from-bear/[0.06] to-transparent"
         )}
       >
         <div className="flex items-center justify-between gap-2">
@@ -194,9 +194,9 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             <div
               className={cn(
                 "size-6 rounded-md flex items-center justify-center shrink-0",
-                isMarginSafe && "bg-emerald-500/15 text-emerald-400",
-                isMarginWarning && "bg-amber-500/15 text-amber-400",
-                isMarginDanger && "bg-rose-500/15 text-rose-400"
+                isMarginSafe && "bg-bull/15 text-bull",
+                isMarginWarning && "bg-warn/15 text-warn",
+                isMarginDanger && "bg-bear/15 text-bear"
               )}
             >
               {isMarginSafe ? (
@@ -212,9 +212,9 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           <span
             className={cn(
               "text-xs font-bold uppercase tracking-tight px-2 py-0.5 rounded shrink-0",
-              isMarginSafe && "bg-emerald-500/15 text-emerald-400",
-              isMarginWarning && "bg-amber-500/15 text-amber-400",
-              isMarginDanger && "bg-rose-500/15 text-rose-400"
+              isMarginSafe && "bg-bull/15 text-bull",
+              isMarginWarning && "bg-warn/15 text-warn",
+              isMarginDanger && "bg-bear/15 text-bear"
             )}
           >
             {isMarginSafe
@@ -229,9 +229,9 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           <div
             className={cn(
               "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
-              isMarginSafe && "text-emerald-400",
-              isMarginWarning && "text-amber-400",
-              isMarginDanger && "text-rose-400"
+              isMarginSafe && "text-bull",
+              isMarginWarning && "text-warn",
+              isMarginDanger && "text-bear"
             )}
           >
             {marginLevel > 0
@@ -245,9 +245,9 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             <div
               className={cn(
                 "h-full rounded-full transition-all duration-300",
-                isMarginSafe && "bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.5)]",
-                isMarginWarning && "bg-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.5)]",
-                isMarginDanger && "bg-rose-400 shadow-[0_0_6px_rgba(244,63,94,0.5)]"
+                isMarginSafe && "bg-bull shadow-[0_0_6px_rgba(16,185,129,0.5)]",
+                isMarginWarning && "bg-warn shadow-[0_0_6px_rgba(245,158,11,0.5)]",
+                isMarginDanger && "bg-bear shadow-[0_0_6px_rgba(244,63,94,0.5)]"
               )}
               style={{
                 width: `${marginLevel === 0 ? 100 : Math.min(100, Math.max(5, (marginLevel / 1000) * 100))}%`,

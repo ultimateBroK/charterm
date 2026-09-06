@@ -202,7 +202,7 @@ export function Mt5Dashboard() {
                       isActive
                         ? "bg-primary-foreground/20 text-primary-foreground font-bold"
                         : tab.isLive
-                        ? "bg-emerald-500/20 text-emerald-400 font-bold"
+                        ? "bg-bull/20 text-bull font-bold"
                         : "bg-muted text-muted-foreground"
                     )}
                   >
@@ -217,13 +217,13 @@ export function Mt5Dashboard() {
         <div className="flex items-center gap-2 pr-1">
           {/* Live Streaming Indicator Pill Badge */}
           {isLiveConnected ? (
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
-              <span className="size-2 rounded-full bg-emerald-400 animate-pulse shadow-sm" />
+            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-bull/10 text-bull border border-bull/25">
+              <span className="size-2 rounded-full bg-bull animate-pulse shadow-sm" />
               <span>LIVE {autoRefreshSec > 0 ? `· ${autoRefreshSec}s` : ""}</span>
             </div>
           ) : source === "disconnected" ? (
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-rose-500/10 text-rose-400 border border-rose-500/25">
-              <WifiOffIcon className="size-3 text-rose-400" />
+            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono bg-bear/10 text-bear border border-bear/25">
+              <WifiOffIcon className="size-3 text-bear" />
               <span>OFFLINE</span>
             </div>
           ) : (

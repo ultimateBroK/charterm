@@ -25,7 +25,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
   const isVi = locale === "vi";
 
   const [mode, setMode] = useState<"pnl" | "equity">("pnl");
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -159,6 +159,74 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
   }, [chartData]);
   const maxDrawdownPct = (maxDrawdown / baseBalance) * 100;
 
+  // Dynamic Y-Axis Domain & Ticks calculation based on active mode
+  const { yDomain, yTicks } = useMemo(() => {
+    if (!chartData || chartData.length === 0) {
+      return { yDomain: undefined, yTicks: undefined };
+    }
+
+    const dataKey = mode === "pnl" ? "cumulativePnl" : "equity";
+    const vals = chartData.map((d) => (d[dataKey] as number) ?? 0);
+    let minVal = Math.min(...vals);
+    let maxVal = Math.max(...vals);
+
+    if (mode === "pnl") {
+      // Ensure zero is included in PnL mode so the break-even baseline is properly centered/anchored
+      minVal = Math.min(minVal, 0);
+      maxVal = Math.max(maxVal, 0);
+    }
+
+    if (minVal === maxVal) {
+      minVal -= 50;
+      maxVal += 50;
+    }
+
+    const diff = maxVal - minVal;
+    let step: number;
+    if (diff > 1000) step = 200;
+    else if (diff > 350) step = 100;
+    else if (diff > 150) step = 50;
+    else if (diff > 60) step = 25;
+    else if (diff > 20) step = 10;
+    else step = 5;
+
+    let floorMin = Math.floor(minVal / step) * step;
+    let ceilMax = Math.ceil(maxVal / step) * step;
+
+    if (minVal - floorMin < step * 0.15 && (mode !== "pnl" || minVal !== 0)) {
+      floorMin -= step;
+    }
+    if (ceilMax - maxVal < step * 0.15 && (mode !== "pnl" || maxVal !== 0)) {
+      ceilMax += step;
+    }
+
+    const ticks: number[] = [];
+    for (let v = floorMin; v <= ceilMax + step * 0.001; v += step) {
+      ticks.push(Math.round(v * 100) / 100);
+    }
+
+    return {
+      yDomain: [floorMin, ceilMax] as [number, number],
+      yTicks: ticks,
+    };
+  }, [chartData, mode]);
+
+  const tickFormatter = (val: number) => {
+    if (mode === "pnl") {
+      if (val === 0) return "$0";
+      const isNegative = val < 0;
+      const absVal = Math.abs(val);
+      const formattedNum = absVal % 1 !== 0 ? absVal.toFixed(2) : absVal.toFixed(0);
+      return isNegative ? `-$${formattedNum}` : `$${formattedNum}`;
+    }
+    // Equity mode
+    if (val >= 10000) {
+      const kVal = val / 1000;
+      return `$${kVal % 1 === 0 ? kVal.toFixed(0) : kVal.toFixed(1)}k`;
+    }
+    return `$${val}`;
+  };
+
   return (
     <div
       className={cn(
@@ -169,7 +237,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-border/40">
         <div className="flex items-center gap-3">
-          <div className={cn("rounded-xl p-2.5 border transition-colors", isPositive ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border-rose-500/20")}>
+          <div className={cn("rounded-xl p-2.5 border transition-colors", isPositive ? "bg-bull/10 text-bull border-bull/20" : "bg-bear/10 text-bear border-bear/20")}>
             <ActivityIcon className="size-5" />
           </div>
           <div>
@@ -177,7 +245,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
               <h3 className="text-base font-bold text-foreground">
                 {isVi ? "Đường Tăng Trưởng Tài Khoản" : "Account Growth Curve"}
               </h3>
-              <div className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border", isPositive ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" : "bg-rose-500/10 text-rose-400 border-rose-500/20")}>
+              <div className={cn("inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border", isPositive ? "bg-bull/10 text-bull border-bull/20" : "bg-bear/10 text-bear border-bear/20")}>
                 <span>{isPositive ? "+" : ""}${currentNetPnl.toFixed(2)} USD</span>
                 <span className="font-mono">({isPositive ? "+" : ""}{netPnlPct.toFixed(2)}%)</span>
               </div>
@@ -233,7 +301,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {isVi ? "LỢI NHUẬN RÒNG" : "NET PNL"}
             </span>
-            <div className={cn("rounded-lg p-1.5 border", isPositive ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border-rose-500/20")}>
+            <div className={cn("rounded-lg p-1.5 border", isPositive ? "bg-bull/10 text-bull border-bull/20" : "bg-bear/10 text-bear border-bear/20")}>
               {isPositive ? (
                 <TrendingUpIcon className="size-3.5" />
               ) : (
@@ -241,7 +309,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
               )}
             </div>
           </div>
-          <div className={cn("mt-2 text-lg font-bold font-mono tracking-tight flex items-baseline justify-between", isPositive ? "text-emerald-500" : "text-rose-500")}>
+          <div className={cn("mt-2 text-lg font-bold font-mono tracking-tight flex items-baseline justify-between", isPositive ? "text-bull" : "text-bear")}>
             <span>{isPositive ? "+" : ""}${currentNetPnl.toFixed(2)}</span>
             <span className="text-xs font-semibold opacity-90">({isPositive ? "+" : ""}{netPnlPct.toFixed(2)}%)</span>
           </div>
@@ -253,11 +321,11 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {isVi ? "ĐỈNH LỢI NHUẬN" : "PEAK PROFIT"}
             </span>
-            <div className="rounded-lg p-1.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
+            <div className="rounded-lg p-1.5 bg-bull/10 border border-bull/20 text-bull">
               <TrendingUpIcon className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 text-lg font-bold font-mono tracking-tight text-emerald-400 flex items-baseline justify-between">
+          <div className="mt-2 text-lg font-bold font-mono tracking-tight text-bull flex items-baseline justify-between">
             <span>+${peakPnl.toFixed(2)}</span>
             <span className="text-xs font-semibold opacity-90">(+${peakPnlPct.toFixed(2)}%)</span>
           </div>
@@ -269,12 +337,12 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {isVi ? "ĐÁY THẤP NHẤT" : "LOWEST POINT"}
             </span>
-            <div className="rounded-lg p-1.5 bg-rose-500/10 border border-rose-500/20 text-rose-500">
+            <div className="rounded-lg p-1.5 bg-bear/10 border border-bear/20 text-bear">
               <TrendingDownIcon className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 text-lg font-bold font-mono tracking-tight text-rose-400 flex items-baseline justify-between">
-            <span>{troughPnl >= 0 ? "+" : ""}${troughPnl.toFixed(2)}</span>
+          <div className="mt-2 text-lg font-bold font-mono tracking-tight text-bear flex items-baseline justify-between">
+            <span>{troughPnl < 0 ? `-$${Math.abs(troughPnl).toFixed(2)}` : (troughPnl > 0 ? `+$${troughPnl.toFixed(2)}` : "$0.00")}</span>
             <span className="text-xs font-semibold opacity-90">({troughPnl >= 0 ? "+" : ""}{troughPnlPct.toFixed(2)}%)</span>
           </div>
         </div>
@@ -285,11 +353,11 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               {isVi ? "SỤT GIẢM TỐI ĐA" : "MAX DRAWDOWN"}
             </span>
-            <div className="rounded-lg p-1.5 bg-amber-500/10 border border-amber-500/20 text-amber-500">
+            <div className="rounded-lg p-1.5 bg-warn/10 border border-warn/20 text-warn">
               <TrendingDownIcon className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 text-lg font-bold font-mono tracking-tight text-amber-400 flex items-baseline justify-between">
+          <div className="mt-2 text-lg font-bold font-mono tracking-tight text-warn flex items-baseline justify-between">
             <span>-${maxDrawdown.toFixed(2)}</span>
             <span className="text-xs font-semibold opacity-90">(-{maxDrawdownPct.toFixed(2)}%)</span>
           </div>
@@ -305,7 +373,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
             config={GROWTH_CONFIG}
             className="h-full w-full [&>div]:h-full"
             curveType="monotone"
-            chartProps={{ margin: { top: 10, right: 10, left: -15, bottom: 0 } }}
+            chartProps={{ margin: { top: 10, right: 15, left: 0, bottom: 0 } }}
           >
             <EvilAreaChart.Grid stroke="rgba(255,255,255,0.05)" />
             <EvilAreaChart.XAxis
@@ -315,10 +383,13 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
               axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
             />
             <EvilAreaChart.YAxis
+              domain={yDomain}
+              ticks={yTicks}
+              width={52}
               stroke="#6b7280"
               fontSize={10}
               axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
-              tickFormatter={(val) => `$${val}`}
+              tickFormatter={tickFormatter}
             />
             <Tooltip
               isAnimationActive={true}
@@ -346,19 +417,19 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
                       )}
                       <div className="flex items-center justify-between gap-2 text-[11px]">
                         <span className="text-muted-foreground">{isVi ? "Lợi nhuận lệnh:" : "Trade PnL:"}</span>
-                        <span className={cn("font-bold font-mono", data.tradePnl >= 0 ? "text-emerald-400" : "text-rose-400")}>
-                          {data.tradePnl >= 0 ? "+" : ""}${data.tradePnl.toFixed(2)} ({data.tradePnl >= 0 ? "+" : ""}{tradePct.toFixed(2)}%)
+                        <span className={cn("font-bold font-mono", data.tradePnl >= 0 ? "text-bull" : "text-bear")}>
+                          {data.tradePnl < 0 ? `-$${Math.abs(data.tradePnl).toFixed(2)}` : `+$${data.tradePnl.toFixed(2)}`} ({data.tradePnl >= 0 ? "+" : ""}{tradePct.toFixed(2)}%)
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2 text-[11px] pt-1 border-t border-border/30">
                         <span className="text-muted-foreground">{isVi ? "Tích lũy (Cumulative):" : "Cumulative PnL:"}</span>
-                        <span className={cn("font-bold font-mono", data.cumulativePnl >= 0 ? "text-emerald-400" : "text-rose-400")}>
-                          {data.cumulativePnl >= 0 ? "+" : ""}${data.cumulativePnl.toFixed(2)} ({data.cumulativePnl >= 0 ? "+" : ""}{ptPct.toFixed(2)}%)
+                        <span className={cn("font-bold font-mono", data.cumulativePnl >= 0 ? "text-bull" : "text-bear")}>
+                          {data.cumulativePnl < 0 ? `-$${Math.abs(data.cumulativePnl).toFixed(2)}` : `+$${data.cumulativePnl.toFixed(2)}`} ({data.cumulativePnl >= 0 ? "+" : ""}{ptPct.toFixed(2)}%)
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2 text-[11px]">
                         <span className="text-muted-foreground">{isVi ? "Tài sản (Equity):" : "Equity:"}</span>
-                        <span className="font-bold font-mono text-sky-400">
+                        <span className="font-bold font-mono text-info">
                           ${data.equity.toFixed(2)}
                         </span>
                       </div>

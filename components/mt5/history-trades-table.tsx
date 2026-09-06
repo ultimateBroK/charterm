@@ -105,14 +105,14 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
 
           {/* Card 2: Win Rate */}
           <div className="glass-inset p-3.5 rounded-xl flex items-center gap-3">
-            <div className="glass-chip rounded-xl p-2.5 text-emerald-400">
+            <div className="glass-chip rounded-xl p-2.5 text-bull">
               <AwardIcon className="size-5" />
             </div>
             <div>
               <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 {m.winRate}
               </div>
-              <div className="text-lg font-bold text-emerald-400">{winRate.toFixed(1)}%</div>
+              <div className="text-lg font-bold text-bull">{winRate.toFixed(1)}%</div>
             </div>
           </div>
 
@@ -122,8 +122,8 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
               className={cn(
                 "glass-chip rounded-xl p-2.5 border",
                 totalProfit >= 0
-                  ? "text-emerald-400 border-emerald-500/30"
-                  : "text-rose-400 border-rose-500/30"
+                  ? "text-bull border-bull/30"
+                  : "text-bear border-bear/30"
               )}
             >
               {totalProfit >= 0 ? (
@@ -136,7 +136,7 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
               <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 {m.totalRealizedPnl}
               </div>
-              <div className={cn("text-lg font-bold font-mono flex items-baseline gap-1.5", totalProfit >= 0 ? "text-emerald-400" : "text-rose-400")}>
+              <div className={cn("text-lg font-bold font-mono flex items-baseline gap-1.5", totalProfit >= 0 ? "text-bull" : "text-bear")}>
                 <span>{totalProfit >= 0 ? "+" : ""}${totalProfit.toFixed(2)}</span>
                 <span className="text-xs font-semibold opacity-90">
                   ({totalProfit >= 0 ? "+" : ""}{totalProfitPct.toFixed(2)}%)
@@ -161,7 +161,7 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer",
                   viewMode === "cards"
-                    ? "bg-purple-600 text-white font-bold shadow-xs glass-accent-ring"
+                    ? "bg-primary text-white font-bold shadow-xs glass-accent-ring"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -174,7 +174,7 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
                 className={cn(
                   "flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all cursor-pointer",
                   viewMode === "table"
-                    ? "bg-purple-600 text-white font-bold shadow-xs glass-accent-ring"
+                    ? "bg-primary text-white font-bold shadow-xs glass-accent-ring"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -228,8 +228,8 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
                           className={cn(
                             "px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border shadow-2xs",
                             h.type === "BUY"
-                              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                              : "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                              ? "bg-bull/15 text-bull border-bull/30"
+                              : "bg-bear/15 text-bear border-bear/30"
                           )}
                         >
                           {h.type}
@@ -255,8 +255,8 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
                           className={cn(
                             "inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border font-mono font-bold text-sm sm:text-base shadow-2xs",
                             isWin
-                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
-                              : "bg-rose-500/10 text-rose-400 border-rose-500/25"
+                              ? "bg-bull/10 text-bull border-bull/25"
+                              : "bg-bear/10 text-bear border-bear/25"
                           )}
                         >
                           {isWin ? (
@@ -289,7 +289,7 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
                       {/* Metric 2: Trade Duration */}
                       <div className="rounded-lg border border-border/30 bg-muted/20 p-2.5 flex flex-col justify-between">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                          <ClockIcon className="size-3 text-sky-400" />
+                          <ClockIcon className="size-3 text-info" />
                           {isVi ? "Thời Gian Giữ Lệnh" : "Holding Duration"}
                         </span>
                         <div className="mt-1 font-mono text-xs font-bold text-foreground">
@@ -416,8 +416,8 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
                             className={cn(
                               "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase inline-block",
                               h.type === "BUY"
-                                ? "bg-emerald-500/15 text-emerald-400"
-                                : "bg-rose-500/15 text-rose-400"
+                                ? "bg-bull/15 text-bull"
+                                : "bg-bear/15 text-bear"
                             )}
                           >
                             {h.type}
@@ -452,7 +452,7 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
                           <span
                             className={cn(
                               "inline-flex items-center justify-end gap-1 font-mono text-xs",
-                              isWin ? "text-emerald-400" : "text-rose-400"
+                              isWin ? "text-bull" : "text-bear"
                             )}
                           >
                             {isWin ? (

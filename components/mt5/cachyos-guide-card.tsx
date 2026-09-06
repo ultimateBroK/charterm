@@ -18,13 +18,13 @@ export function CachyOSGuideCard() {
   return (
     <div className="glass-surface rounded-2xl p-5 shadow-xs transition-all duration-300">
       <div className="flex items-center gap-2.5 pb-3 border-b glass-hairline">
-        <div className="glass-chip rounded-xl p-2.5 text-purple-400">
+        <div className="glass-chip rounded-xl p-2.5 text-primary">
           <TerminalIcon className="size-5" />
         </div>
         <div>
           <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
             {m.guideTitle}
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400 font-bold uppercase border border-purple-500/20 glass-chip">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold uppercase border border-primary/20 glass-chip">
               CachyOS / Arch Linux
             </span>
           </h3>
@@ -54,7 +54,7 @@ export function CachyOSGuideCard() {
           <a
             href="/downloads/MT5_Prop_Monitor_ReadOnly.mq5"
             download
-            className="h-8 px-3.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer"
+            className="h-8 px-3.5 rounded-xl bg-primary hover:bg-primary text-white font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer"
           >
             <DownloadIcon className="size-3.5" />
             <span>{m.guideStep1Btn}</span>
@@ -77,7 +77,7 @@ export function CachyOSGuideCard() {
               {m.guideStep2Desc2}
             </p>
             <div className="mt-1.5 flex items-center gap-2">
-              <code className="glass-chip px-2.5 py-1 rounded-lg font-mono text-purple-400 text-[11px]">
+              <code className="glass-chip px-2.5 py-1 rounded-lg font-mono text-primary text-[11px]">
                 http://localhost:3000/api/mt5/webhook
               </code>
             </div>

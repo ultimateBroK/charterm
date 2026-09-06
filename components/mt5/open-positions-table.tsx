@@ -89,8 +89,8 @@ export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
             className={cn(
               "px-3 py-1.5 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip",
               isTotalProfitable
-                ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
-                : "bg-rose-500/10 border-rose-500/25 text-rose-400"
+                ? "bg-bull/10 border-bull/25 text-bull"
+                : "bg-bear/10 border-bear/25 text-bear"
             )}
           >
             <span className="font-sans font-medium text-muted-foreground">{m.totalPnl}:</span>
@@ -169,8 +169,8 @@ export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
                         className={cn(
                           "px-2 py-0.5 rounded-md font-bold text-[10px] uppercase tracking-wider",
                           isBuy
-                            ? "bg-emerald-500/15 text-emerald-500 border border-emerald-500/20"
-                            : "bg-rose-500/15 text-rose-500 border border-rose-500/20"
+                            ? "bg-bull/15 text-bull border border-bull/20"
+                            : "bg-bear/15 text-bear border border-bear/20"
                         )}
                       >
                         {pos.type}
@@ -185,16 +185,16 @@ export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
                     <td className="py-3 px-3 font-mono font-semibold text-foreground">
                       {pos.currentPrice}
                     </td>
-                    <td className="py-3 px-3 font-mono text-rose-500/80">
+                    <td className="py-3 px-3 font-mono text-bear/80">
                       {pos.sl > 0 ? pos.sl : "—"}
                     </td>
-                    <td className="py-3 px-3 font-mono text-emerald-500/80">
+                    <td className="py-3 px-3 font-mono text-bull/80">
                       {pos.tp > 0 ? pos.tp : "—"}
                     </td>
                     <td className="py-3 px-3 text-right font-mono font-bold">
                       <span
                         className={cn(
-                          isProfitablePos ? "text-emerald-500" : "text-rose-500"
+                          isProfitablePos ? "text-bull" : "text-bear"
                         )}
                       >
                         {isProfitablePos ? "+" : ""}${pos.profit.toFixed(2)}
