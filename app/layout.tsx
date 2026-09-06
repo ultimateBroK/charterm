@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 
@@ -8,16 +8,15 @@ import { getBrand } from "@/lib/brand";
 
 import "./globals.css";
 
-const sansFont = Inter({
+const sansFont = Geist({
   subsets: ["latin", "vietnamese"],
   variable: "--font-sans",
   display: "swap",
   fallback: ["system-ui", "-apple-system", "sans-serif"],
 });
 
-const monoFont = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const monoFont = Geist_Mono({
+  subsets: ["latin", "vietnamese"],
   variable: "--font-mono",
   display: "swap",
   fallback: ["ui-monospace", "monospace"],
@@ -32,8 +31,8 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#05100D" },
-    { media: "(prefers-color-scheme: light)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: dark)", color: "#080d0c" },
+    { media: "(prefers-color-scheme: light)", color: "#f9f8f6" },
   ],
 };
 

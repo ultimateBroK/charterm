@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
  * border-(--frame-panel-border-color). This means:
  *
  *   - variant="inverse" overrides those vars on Frame → all panels pick it up
- *   - <FramePanel className="bg-blue-50"> adds a direct utility on the element
+ *   - <FramePanel className="bg-info"> adds a direct utility on the element
  *     which wins over bg-(--frame-panel-bg) by Tailwind source order — no
  *     :not() or !important needed
  */
