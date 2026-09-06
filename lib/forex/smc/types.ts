@@ -31,6 +31,9 @@ export type FvgZone = {
   inversion?: boolean;
   inversionIndex?: number;
   time?: string;
+  timestamp?: number;
+  mitigatedTime?: string;
+  mitigatedTimestamp?: number;
 };
 
 export type OrderBlockZone = {
@@ -47,6 +50,9 @@ export type OrderBlockZone = {
   strengthPct?: number;
   mitigatedIndex?: number;
   time?: string;
+  timestamp?: number;
+  mitigatedTime?: string;
+  mitigatedTimestamp?: number;
 };
 
 export type DrawOnLiquidity = {

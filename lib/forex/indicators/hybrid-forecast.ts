@@ -31,6 +31,8 @@ export type SmcBox = {
   bottom: number;
   startBarIndex: number;
   endBarIndex?: number;
+  startTime?: number;
+  endTime?: number;
   type: "fvg" | "liquidity";
   label: string;
   color: string;
@@ -142,11 +144,13 @@ export function computeHybridForecast(
         type: "fvg",
         label: `FVG (${fvg.direction.toUpperCase()})`,
       });
+      const fvgSec = fvg.time ? Math.floor(new Date(fvg.time).getTime() / 1000) : undefined;
       smcBoxes.push({
         id: `fvg-${i}`,
         top: fvg.top,
         bottom: fvg.bottom,
         startBarIndex: fvg.index,
+        startTime: fvgSec,
         type: "fvg",
         label: `FVG (${fvg.direction.toUpperCase()})`,
         color: isBull ? "rgba(245, 158, 11, 0.16)" : "rgba(244, 63, 94, 0.16)",
@@ -166,6 +170,8 @@ export function computeHybridForecast(
     activeLiq.forEach((liq, i) => {
       const isBuy = liq.side === "buy_side";
       const margin = liq.level * 0.0008;
+      const liqSec = liq.time ? Math.floor(new Date(liq.time).getTime() / 1000) : undefined;
+      const endSec = liq.endTime ? Math.floor(new Date(liq.endTime).getTime() / 1000) : undefined;
       smcTargets.push({
         price: liq.level,
         type: "liquidity",
@@ -177,6 +183,8 @@ export function computeHybridForecast(
         bottom: liq.level - margin,
         startBarIndex: liq.startIndex,
         endBarIndex: liq.endIndex,
+        startTime: liqSec,
+        endTime: endSec,
         type: "liquidity",
         label: `Liquidity (${liq.side.replace("_", " ").toUpperCase()})`,
         color: isBuy ? "rgba(59, 130, 246, 0.18)" : "rgba(168, 85, 247, 0.18)",

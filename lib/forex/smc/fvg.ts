@@ -68,6 +68,15 @@ export function detectFvg(
         inversion,
         inversionIndex,
         time: new Date(cur.timestamp).toISOString(),
+        timestamp: cur.timestamp,
+        mitigatedTime:
+          mitigatedIndex != null && bars[mitigatedIndex]
+            ? new Date(bars[mitigatedIndex]!.timestamp).toISOString()
+            : undefined,
+        mitigatedTimestamp:
+          mitigatedIndex != null && bars[mitigatedIndex]
+            ? bars[mitigatedIndex]!.timestamp
+            : undefined,
       });
     } else if (bearish && prev.low > next.high) {
       const top = prev.low;
@@ -107,6 +116,15 @@ export function detectFvg(
         inversion,
         inversionIndex,
         time: new Date(cur.timestamp).toISOString(),
+        timestamp: cur.timestamp,
+        mitigatedTime:
+          mitigatedIndex != null && bars[mitigatedIndex]
+            ? new Date(bars[mitigatedIndex]!.timestamp).toISOString()
+            : undefined,
+        mitigatedTimestamp:
+          mitigatedIndex != null && bars[mitigatedIndex]
+            ? bars[mitigatedIndex]!.timestamp
+            : undefined,
       });
     }
   }

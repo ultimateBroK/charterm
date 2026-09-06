@@ -13,6 +13,11 @@ export type LiquidityPool = {
   swept: boolean;
   sweptIndex?: number;
   time?: string;
+  timestamp?: number;
+  endTime?: string;
+  endTimestamp?: number;
+  sweptTime?: string;
+  sweptTimestamp?: number;
   members: number;
 };
 
@@ -92,6 +97,17 @@ export function detectLiquidity(
         swept,
         sweptIndex,
         time: new Date(bars[startIndex]!.timestamp).toISOString(),
+        timestamp: bars[startIndex]!.timestamp,
+        endTime: bars[endIndex] ? new Date(bars[endIndex]!.timestamp).toISOString() : undefined,
+        endTimestamp: bars[endIndex] ? bars[endIndex]!.timestamp : undefined,
+        sweptTime:
+          sweptIndex != null && bars[sweptIndex]
+            ? new Date(bars[sweptIndex]!.timestamp).toISOString()
+            : undefined,
+        sweptTimestamp:
+          sweptIndex != null && bars[sweptIndex]
+            ? bars[sweptIndex]!.timestamp
+            : undefined,
         members: group.length,
       });
     }

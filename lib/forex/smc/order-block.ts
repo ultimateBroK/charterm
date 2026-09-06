@@ -20,6 +20,14 @@ export function detectOrderBlocks(
 
   const swingHighs = swings.filter((s) => s.type === "high");
   const swingLows = swings.filter((s) => s.type === "low");
+  // One candle can be the origin block for several swings — keep a single zone
+  const seenObIndex = new Set<number>();
+
+  const pushBlock = (block: OrderBlockZone) => {
+    if (seenObIndex.has(block.index)) return;
+    seenObIndex.add(block.index);
+    blocks.push(block);
+  };
 
   // Bullish OBs: close breaks above swing high
   for (const sh of swingHighs) {
@@ -45,7 +53,7 @@ export function detectOrderBlocks(
 
         if (status === "invalidated") break;
 
-        blocks.push({
+        pushBlock({
           direction: "bull",
           top: round(top),
           bottom: round(bottom),
@@ -58,6 +66,15 @@ export function detectOrderBlocks(
           mitigatedIndex,
           strengthPct: volumeStrength(bars, i),
           time: new Date(ob.timestamp).toISOString(),
+          timestamp: ob.timestamp,
+          mitigatedTime:
+            mitigatedIndex != null && bars[mitigatedIndex]
+              ? new Date(bars[mitigatedIndex]!.timestamp).toISOString()
+              : undefined,
+          mitigatedTimestamp:
+            mitigatedIndex != null && bars[mitigatedIndex]
+              ? bars[mitigatedIndex]!.timestamp
+              : undefined,
         });
         break; // one OB per swing high
       }
@@ -88,7 +105,7 @@ export function detectOrderBlocks(
 
         if (status === "invalidated") break;
 
-        blocks.push({
+        pushBlock({
           direction: "bear",
           top: round(top),
           bottom: round(bottom),
@@ -101,6 +118,15 @@ export function detectOrderBlocks(
           mitigatedIndex,
           strengthPct: volumeStrength(bars, i),
           time: new Date(ob.timestamp).toISOString(),
+          timestamp: ob.timestamp,
+          mitigatedTime:
+            mitigatedIndex != null && bars[mitigatedIndex]
+              ? new Date(bars[mitigatedIndex]!.timestamp).toISOString()
+              : undefined,
+          mitigatedTimestamp:
+            mitigatedIndex != null && bars[mitigatedIndex]
+              ? bars[mitigatedIndex]!.timestamp
+              : undefined,
         });
         break;
       }
@@ -190,13 +216,10 @@ function resolveObStatus(
         touched = true;
         if (mitigatedIndex == null) mitigatedIndex = i;
       }
-      // Violated if candle body closes below Mean Threshold
+      // Violated if candle body closes below Mean Threshold -> flips to Breaker;
+      // the block's validity ends at this violating candle
       if (b.close < meanThreshold) {
-        // Closed deep below bottom -> fully invalidated or flipped breaker
-        if (b.close < bottom) {
-          return { status: "breaker", isBreaker: true, mitigatedIndex };
-        }
-        return { status: "breaker", isBreaker: true, mitigatedIndex };
+        return { status: "breaker", isBreaker: true, mitigatedIndex: i };
       }
     } else {
       if (b.high >= bottom) {
@@ -205,10 +228,7 @@ function resolveObStatus(
       }
       // Violated if candle body closes above Mean Threshold
       if (b.close > meanThreshold) {
-        if (b.close > top) {
-          return { status: "breaker", isBreaker: true, mitigatedIndex };
-        }
-        return { status: "breaker", isBreaker: true, mitigatedIndex };
+        return { status: "breaker", isBreaker: true, mitigatedIndex: i };
       }
     }
   }

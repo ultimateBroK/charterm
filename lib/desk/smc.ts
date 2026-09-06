@@ -41,6 +41,10 @@ export type DeskSmcResponse = {
     mitigated: boolean;
     inversion?: boolean;
     index?: number;
+    time?: string;
+    timestamp?: number;
+    mitigatedTime?: string;
+    mitigatedTimestamp?: number;
   }>;
   orderBlocks: Array<{
     direction: "bull" | "bear";
@@ -50,6 +54,10 @@ export type DeskSmcResponse = {
     status: "active" | "mitigated" | "breaker" | "invalidated";
     isBreaker?: boolean;
     index?: number;
+    time?: string;
+    timestamp?: number;
+    mitigatedTime?: string;
+    mitigatedTimestamp?: number;
   }>;
   liquidity: Array<{
     side: "buy_side" | "sell_side";
@@ -59,6 +67,12 @@ export type DeskSmcResponse = {
     members: number;
     startIndex?: number;
     endIndex?: number;
+    time?: string;
+    timestamp?: number;
+    endTime?: string;
+    endTimestamp?: number;
+    sweptTime?: string;
+    sweptTimestamp?: number;
   }>;
   drawOnLiquidity?: {
     bsl?: { side?: "buy_side" | "sell_side"; level: number; description: string; distancePct?: number };
@@ -240,6 +254,10 @@ export async function buildDeskSmc(options?: {
       mitigated: f.mitigated,
       inversion: f.inversion,
       index: f.index,
+      time: f.time,
+      timestamp: f.timestamp,
+      mitigatedTime: f.mitigatedTime,
+      mitigatedTimestamp: f.mitigatedTimestamp,
     })),
     orderBlocks: smc.orderBlocks.map((o) => ({
       direction: o.direction,
@@ -249,6 +267,10 @@ export async function buildDeskSmc(options?: {
       status: o.status,
       isBreaker: o.isBreaker,
       index: o.index,
+      time: o.time,
+      timestamp: o.timestamp,
+      mitigatedTime: o.mitigatedTime,
+      mitigatedTimestamp: o.mitigatedTimestamp,
     })),
     liquidity: smc.liquidity.map((l) => ({
       side: l.side,
@@ -258,6 +280,12 @@ export async function buildDeskSmc(options?: {
       members: l.members,
       startIndex: l.startIndex,
       endIndex: l.endIndex,
+      time: l.time,
+      timestamp: l.timestamp,
+      endTime: l.endTime,
+      endTimestamp: l.endTimestamp,
+      sweptTime: l.sweptTime,
+      sweptTimestamp: l.sweptTimestamp,
     })),
     drawOnLiquidity: smc.drawOnLiquidity,
     premiumDiscount: pd
