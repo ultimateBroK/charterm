@@ -2,7 +2,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Static dual-theme backdrop — no WebGL, no continuous animation.
- * Dark: true black + soft mint glows. Light: cool paper wash.
+ * Precision Terminal look: whisper-quiet blueprint grid on the graphite/bone
+ * canvas plus a restrained accent wash. Chat variant adds a side secondary.
  */
 export function DeskBackground({
   className,
@@ -22,19 +23,17 @@ export function DeskBackground({
         className,
       )}
     >
-      {/* Base — pure black in dark; inherits light canvas from parent otherwise */}
-      <div className="absolute inset-0 bg-background dark:bg-black" />
-      {/* Top brand wash — only rendered for chat variant if enabled */}
-      {strong && (
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 90% 55% at 50% -10%, var(--glow-primary), transparent 55%)",
-          }}
-        />
-      )}
-      {/* Side accent */}
+      {/* Blueprint grid — chart-paper heritage, 3% hairline */}
+      <div className="grid-blueprint absolute inset-0" />
+      {/* Top accent wash */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 90% 55% at 50% -12%, var(--glow-primary), transparent 55%)",
+        }}
+      />
+      {/* Side secondary wash — chat variant only */}
       {strong && (
         <div
           className="absolute inset-0"
@@ -44,14 +43,6 @@ export function DeskBackground({
           }}
         />
       )}
-      {/* Soft vignette (dark only) */}
-      <div
-        className="absolute inset-0 hidden dark:block"
-        style={{
-          background:
-            "radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, rgba(0,0,0,0.55) 100%)",
-        }}
-      />
     </div>
   );
 }

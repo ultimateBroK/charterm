@@ -611,7 +611,7 @@ export const ForecastChart = memo(function ForecastChart({
 
               <DropdownMenuSeparator />
 
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-pink-500 font-semibold">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-primary font-semibold">
                 {isVi ? "Mô phỏng Xác suất" : "Probability Simulation"}
               </div>
               <DropdownMenuCheckboxItem
@@ -623,7 +623,7 @@ export const ForecastChart = memo(function ForecastChart({
 
               <DropdownMenuSeparator />
 
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-500 font-semibold">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-warn font-semibold">
                 {isVi ? "Cấu trúc Thị trường SMC" : "SMC Market Structure"}
               </div>
               <DropdownMenuCheckboxItem
@@ -678,7 +678,7 @@ export const ForecastChart = memo(function ForecastChart({
       {/* Legend & Summary Readout */}
       <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 text-[11px] text-muted-foreground/80">
         {hybrid ? (
-          <span className="inline-flex items-center gap-1 font-semibold text-emerald-500 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1 font-semibold text-bull dark:text-bull">
             Confluence {hybrid.confluenceScore}% ({hybrid.confluenceBias.toUpperCase()})
           </span>
         ) : null}
@@ -704,7 +704,7 @@ export const ForecastChart = memo(function ForecastChart({
         ) : null}
 
         {layers.forecast ? (
-          <span className="inline-flex items-center gap-1.5 font-semibold text-purple-400">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
             <span
               className="inline-block h-1 w-3 rounded-full"
               style={{ background: FORECAST_COLOR }}
@@ -733,7 +733,7 @@ export const ForecastChart = memo(function ForecastChart({
         ) : null}
 
         {layers.monteCarlo && hybrid?.monteCarlo ? (
-          <span className="inline-flex items-center gap-1.5 font-medium text-pink-400">
+          <span className="inline-flex items-center gap-1.5 font-medium text-primary">
             <span
               className="inline-block h-1.5 w-3 rounded-full"
               style={{ background: MC_MEDIAN_COLOR }}
@@ -748,10 +748,10 @@ export const ForecastChart = memo(function ForecastChart({
             {activeMcHits.map((h, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1 rounded bg-pink-500/10 px-1.5 py-0.2 text-[10px] font-mono text-foreground border border-pink-500/20"
+                className="inline-flex items-center gap-1 rounded bg-primary/10 px-1.5 py-0.2 text-[10px] font-mono text-foreground border border-primary/20"
               >
                 <span>{h.label}:</span>
-                <strong className="text-pink-400 font-bold">
+                <strong className="text-primary font-bold">
                   {Math.round(h.hitProbability * 100)}%
                 </strong>
               </span>

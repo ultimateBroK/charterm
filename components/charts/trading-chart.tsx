@@ -1077,7 +1077,7 @@ export function TradingChart({
           <span className="text-muted-foreground">{show.time}</span>
           <span>
             <span className="text-muted-foreground">O</span>{" "}
-            <span className={show.up ? "text-emerald-400" : "text-red-400"}>
+            <span className={show.up ? "text-bull" : "text-bear"}>
               {show.o}
             </span>
           </span>
@@ -1091,7 +1091,7 @@ export function TradingChart({
           </span>
           <span>
             <span className="text-muted-foreground">C</span>{" "}
-            <span className={show.up ? "text-emerald-400" : "text-red-400"}>
+            <span className={show.up ? "text-bull" : "text-bear"}>
               {show.c}
             </span>
           </span>
@@ -1152,8 +1152,8 @@ export function TradingChart({
               className={cn(
                 "pointer-events-none absolute -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[9px] font-bold tracking-tight shadow-md backdrop-blur-xs transition-transform duration-75 z-20",
                 m.position === "belowBar"
-                  ? "border border-emerald-500/40 bg-emerald-950/90 text-emerald-300 shadow-emerald-950/50"
-                  : "border border-red-500/40 bg-red-950/90 text-red-300 shadow-red-950/50",
+                  ? "border border-bull/40 bg-card/95 text-bull"
+                  : "border border-bear/40 bg-card/95 text-bear",
               )}
             >
               {m.position === "belowBar" ? "▲ " : "▼ "}
