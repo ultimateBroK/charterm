@@ -119,15 +119,15 @@ function DeltaValue({ diff }: DeltaValueProps) {
   const isBad = upIsPositive ? isNegative : isPositive;
 
   const colorClass = isGood
-    ? "text-green-600 dark:text-green-400"
+    ? "text-bull dark:text-bull"
     : isBad
-      ? "text-red-600 dark:text-primary-foreground0"
+      ? "text-bear dark:text-primary-foreground0"
       : "text-muted-foreground";
 
   const bgClass = isGood
-    ? "bg-green-500/10 dark:bg-green-600/15"
+    ? "bg-bull/10 dark:bg-bull/15"
     : isBad
-      ? "bg-red-500/10 dark:bg-red-500/15"
+      ? "bg-bear/10 dark:bg-bear/15"
       : "bg-muted";
 
   const formatted = Math.abs(value).toFixed(decimals);

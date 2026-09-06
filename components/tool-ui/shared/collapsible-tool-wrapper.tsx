@@ -52,7 +52,7 @@ export const CollapsibleToolWrapper = memo(function CollapsibleToolWrapper({
           ) : status === "error" ? (
             <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
           ) : (
-            icon ?? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+            icon ?? <CheckCircle2 className="h-4 w-4 shrink-0 text-bull" />
           )}
           <span className="truncate text-xs font-semibold text-foreground sm:text-sm">
             {title}

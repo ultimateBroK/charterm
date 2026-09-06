@@ -140,7 +140,7 @@ function CollapsiblePlanStepItem({
   const renderStatusIcon = () => {
     switch (step.status) {
       case "completed":
-        return <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />;
+        return <CheckCircle2 className="size-4 shrink-0 text-bull" />;
       case "in_progress":
         return <Loader2 className="size-4 shrink-0 animate-spin text-primary" />;
       case "failed":
@@ -154,7 +154,7 @@ function CollapsiblePlanStepItem({
     switch (step.status) {
       case "completed":
         return (
-          <span className="shrink-0 whitespace-nowrap rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-500 border border-emerald-500/20">
+          <span className="shrink-0 whitespace-nowrap rounded bg-bull/10 px-2 py-0.5 text-[10px] font-medium text-bull border border-bull/20">
             {locale === "vi" ? "Hoàn thành" : "Completed"}
           </span>
         );

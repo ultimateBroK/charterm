@@ -95,8 +95,8 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
                 className={cn(
                   "rounded px-1.5 py-0.5 text-[10px] font-medium",
                   isTechnical
-                    ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                    : "bg-blue-500/10 text-blue-500 border border-blue-500/20",
+                    ? "bg-warn/10 text-warn border border-warn/20"
+                    : "bg-info/10 text-info border border-info/20",
                 )}
               >
                 {isTechnical
@@ -147,8 +147,8 @@ export function LinkPreviewCard({ article, className }: LinkPreviewCardProps) {
         >
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-emerald-500" />
-              <span className="text-emerald-500">
+              <Check className="h-3 w-3 text-bull" />
+              <span className="text-bull">
                 {locale === "vi" ? "Đã chép" : "Copied"}
               </span>
             </>
