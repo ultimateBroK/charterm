@@ -127,14 +127,14 @@ const CustomMermaidNode: FC<NodeProps<MermaidFlowNode>> = memo(
           style={{ width: nodeWidth ?? 160, height: nodeHeight ?? 90 }}
         >
           <svg
-            className="text-amber-500/10 fill-amber-500/10 stroke-amber-500/80 dark:stroke-amber-400/80 absolute inset-0 h-full w-full stroke-[1.75] drop-shadow-sm overflow-visible"
+            className="text-warn/10 fill-warn/10 stroke-warn/80 dark:stroke-warn/80 absolute inset-0 h-full w-full stroke-[1.75] drop-shadow-sm overflow-visible"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
           >
             <polygon points="50,0 100,50 50,100 0,50" />
           </svg>
           <div className="relative z-10 flex flex-col items-center justify-center px-4 py-2 text-center">
-            <HelpCircle className="text-amber-500 mb-1 size-3.5 opacity-80" />
+            <HelpCircle className="text-warn mb-1 size-3.5 opacity-80" />
             <div className="text-card-foreground font-sans text-xs font-semibold whitespace-pre-wrap">
               {label}
             </div>
@@ -160,31 +160,31 @@ const CustomMermaidNode: FC<NodeProps<MermaidFlowNode>> = memo(
 
     if (isBullish) {
       shapeClasses =
-        "rounded-xl border border-emerald-500/40 bg-emerald-500/10 dark:bg-emerald-950/20 text-emerald-950 dark:text-emerald-200 p-3.5 shadow-sm transition-all";
+        "rounded-xl border border-bull/40 bg-bull/10 dark:bg-bull/20 text-bull dark:text-bull p-3.5 shadow-sm transition-all";
       IconComponent = TrendingUp;
-      iconClass = "text-emerald-500 mb-1 size-3.5";
+      iconClass = "text-bull mb-1 size-3.5";
     } else if (isBearish) {
       shapeClasses =
-        "rounded-xl border border-rose-500/40 bg-rose-500/10 dark:bg-rose-950/20 text-rose-950 dark:text-rose-200 p-3.5 shadow-sm transition-all";
+        "rounded-xl border border-bear/40 bg-bear/10 dark:bg-bear/20 text-bear dark:text-bear p-3.5 shadow-sm transition-all";
       IconComponent = TrendingDown;
-      iconClass = "text-rose-500 mb-1 size-3.5";
+      iconClass = "text-bear mb-1 size-3.5";
     } else if (isRisk) {
       shapeClasses =
-        "rounded-xl border border-amber-500/40 bg-amber-500/10 dark:bg-amber-950/20 text-amber-950 dark:text-amber-200 p-3.5 shadow-sm transition-all";
+        "rounded-xl border border-warn/40 bg-warn/10 dark:bg-warn/20 text-warn dark:text-warn p-3.5 shadow-sm transition-all";
       IconComponent = ShieldAlert;
-      iconClass = "text-amber-500 mb-1 size-3.5";
+      iconClass = "text-warn mb-1 size-3.5";
     } else if (shape === "circle") {
       shapeClasses =
         "rounded-full border border-primary/40 bg-card text-card-foreground p-4 shadow-sm text-center flex flex-col items-center justify-center";
       IconComponent = Sparkles;
     } else if (shape === "database") {
       shapeClasses =
-        "rounded-b-lg rounded-t-sm border-2 border-t-4 border-blue-500/50 bg-card text-card-foreground p-3.5 shadow-sm";
+        "rounded-b-lg rounded-t-sm border-2 border-t-4 border-info/50 bg-card text-card-foreground p-3.5 shadow-sm";
       IconComponent = Database;
-      iconClass = "text-blue-500 mb-1 size-3.5";
+      iconClass = "text-info mb-1 size-3.5";
     } else if (shape === "stadium") {
       shapeClasses =
-        "rounded-full border border-emerald-500/40 bg-emerald-500/5 text-card-foreground px-5 py-2.5 shadow-sm";
+        "rounded-full border border-bull/40 bg-bull/5 text-card-foreground px-5 py-2.5 shadow-sm";
       IconComponent = GitFork;
     } else if (shape === "rounded") {
       shapeClasses =

@@ -63,7 +63,7 @@ export function MessageTiming() {
           {firstTokenTime !== undefined && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1">
-                <Zap className="size-3 text-amber-500/80" />
+                <Zap className="size-3 text-warn/80" />
                 <span>TTFT (First Token):</span>
               </span>
               <span className="font-mono font-semibold text-foreground">
@@ -75,7 +75,7 @@ export function MessageTiming() {
           {totalStreamTime !== undefined && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1">
-                <Clock className="size-3 text-emerald-500/80" />
+                <Clock className="size-3 text-bull/80" />
                 <span>{locale === "vi" ? "Tổng thời gian:" : "Total Time:"}</span>
               </span>
               <span className="font-mono font-semibold text-foreground">
@@ -87,7 +87,7 @@ export function MessageTiming() {
           {tokensPerSecond !== undefined && tokensPerSecond > 0 && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1">
-                <Gauge className="size-3 text-blue-500/80" />
+                <Gauge className="size-3 text-info/80" />
                 <span>{locale === "vi" ? "Tốc độ:" : "Speed:"}</span>
               </span>
               <span className="font-mono font-semibold text-foreground">
@@ -99,7 +99,7 @@ export function MessageTiming() {
           {toolCallCount !== undefined && toolCallCount > 0 && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1">
-                <Wrench className="size-3 text-purple-500/80" />
+                <Wrench className="size-3 text-primary/80" />
                 <span>{locale === "vi" ? "Công cụ gọi:" : "Tool Calls:"}</span>
               </span>
               <span className="font-mono font-semibold text-foreground">
