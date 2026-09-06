@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CandlestickSeries,
   ColorType,
@@ -8,16 +8,24 @@ import {
   HistogramSeries,
   LineSeries,
   LineStyle,
+  PriceScaleMode,
   createChart,
+  createSeriesMarkers,
   type IChartApi,
   type IPriceLine,
   type ISeriesApi,
+  type ISeriesMarkersPluginApi,
   type Logical,
   type LogicalRange,
+  type SeriesMarker,
+  type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { RotateCcwIcon } from "lucide-react";
 
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { BoxPrimitive } from "./box-primitive";
 
 export type TradingCandle = {
   time: number;
@@ -42,6 +50,7 @@ export type TradingLine = {
   lineStyle?: number;
   priceLineVisible?: boolean;
   lastValueVisible?: boolean;
+  autoscale?: boolean;
 };
 
 /** Oscillator / sub-pane series (RSI, MACD, ADX, ATR…) */
@@ -89,6 +98,43 @@ export type TradingBox = {
   color: string;
   borderColor?: string;
   label?: string;
+  extendRight?: boolean;
+  /** Dashed border (breaker / swept states) */
+  dashed?: boolean;
+  /** Dashed midline across the box, e.g. FVG Consequent Encroachment (50%) */
+  midline?: boolean;
+};
+
+export type TradingPriceScaleMode = "normal" | "logarithmic" | "percentage" | "indexedTo100";
+
+export type TradingPriceScaleConfig = {
+  /** Autoscaling automatically adjusts price scale to fit visible data. Default: true */
+  autoScale?: boolean;
+  /** Price scale mode: 'normal' (linear), 'logarithmic', 'percentage', 'indexedTo100'. Default: 'normal' */
+  mode?: TradingPriceScaleMode;
+  /** Invert price scale so upwards is downwards. Default: false */
+  invertScale?: boolean;
+  /** Align price scale labels to prevent overlapping. Default: true */
+  alignLabels?: boolean;
+  /** Price scale top and bottom margins (0 to 1). Default: { top: 0.1, bottom: 0.1 } */
+  scaleMargins?: { top: number; bottom: number };
+  /** Draw border between price scale and chart area. Default: true */
+  borderVisible?: boolean;
+  /** Border color. Default: 'rgba(148, 163, 184, 0.12)' */
+  borderColor?: string;
+  /** Show top and bottom corner labels only if entire text is visible. Default: false */
+  entireTextOnly?: boolean;
+};
+
+export const DEFAULT_PRICE_SCALE_CONFIG: Required<TradingPriceScaleConfig> = {
+  autoScale: true,
+  mode: "normal",
+  invertScale: false,
+  alignLabels: true,
+  scaleMargins: { top: 0.1, bottom: 0.1 },
+  borderVisible: true,
+  borderColor: "rgba(148, 163, 184, 0.12)",
+  entireTextOnly: false,
 };
 
 import { crosshairBus } from "@/lib/terminal/crosshair-bus";
@@ -114,6 +160,10 @@ export type TradingChartProps = {
   paneId?: string;
   /** Whether to sync crosshair across panes */
   syncCrosshair?: boolean;
+  /** Custom or default price scale configuration */
+  priceScale?: TradingPriceScaleConfig;
+  /** Whether to show on-chart reset/default scale button. Default: true */
+  showScaleReset?: boolean;
 };
 
 type HoverInfo = {
@@ -257,7 +307,28 @@ export function TradingChart({
   fitContainerHeight = false,
   paneId,
   syncCrosshair = false,
+  priceScale,
+  showScaleReset = true,
 }: TradingChartProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+
+  const [scaleMode, setScaleMode] = useState<TradingPriceScaleMode>(
+    priceScale?.mode ?? DEFAULT_PRICE_SCALE_CONFIG.mode,
+  );
+
+  useEffect(() => {
+    if (priceScale?.mode) {
+      setScaleMode(priceScale.mode);
+    }
+  }, [priceScale?.mode]);
+
+  // Extra vertical room when oscillator panes are active (stable base height), or fit exactly when fitContainerHeight is true
+  const paneCount = panes.length;
+  const totalHeight = fitContainerHeight ? height : height + paneCount * 96;
+  const totalStretch = 3.2 + panes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
+  const mainPaneHeight = panes.length > 0 ? Math.round((totalHeight * 3.2) / totalStretch) : totalHeight;
+
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -269,203 +340,119 @@ export function TradingChart({
   const priceLinesRef = useRef<IPriceLine[]>([]);
   const visibleRangeRef = useRef<LogicalRange | null>(null);
   const candlesFingerprintRef = useRef<string>("");
+  const totalHeightRef = useRef<number>(totalHeight);
+  totalHeightRef.current = totalHeight;
+
+  const syncCrosshairRef = useRef(syncCrosshair);
+  syncCrosshairRef.current = syncCrosshair;
+  const paneIdRef = useRef(paneId);
+  paneIdRef.current = paneId;
+
+  const lastSeriesKeyRef = useRef<string>("");
+  const dedupedCandlesRef = useRef<TradingCandle[]>([]);
+  const visibleBarsRef = useRef(visibleBars);
+  visibleBarsRef.current = visibleBars;
+  const extraRightBarsRef = useRef(extraRightBars);
+  extraRightBarsRef.current = extraRightBars;
+
+  const resetToDefaultScale = useCallback(() => {
+    const c = chartRef.current;
+    if (!c) return;
+    const n = dedupedCandlesRef.current.length;
+    if (n > 0) {
+      const from = Math.max(0, n - visibleBarsRef.current);
+      try {
+        c.timeScale().setVisibleLogicalRange({
+          from: from - 0.5,
+          to: n + (extraRightBarsRef.current || 0) + 0.5,
+        });
+      } catch {
+        /* ignore */
+      }
+    }
+    try {
+      c.priceScale("right").applyOptions({
+        autoScale: true,
+        scaleMargins: priceScale?.scaleMargins ?? DEFAULT_PRICE_SCALE_CONFIG.scaleMargins,
+        mode:
+          scaleMode === "logarithmic"
+            ? PriceScaleMode.Logarithmic
+            : scaleMode === "percentage"
+              ? PriceScaleMode.Percentage
+              : scaleMode === "indexedTo100"
+                ? PriceScaleMode.IndexedTo100
+                : PriceScaleMode.Normal,
+      });
+    } catch {
+      /* ignore */
+    }
+    scheduleUpdateOverlaysRef.current();
+  }, [priceScale?.scaleMargins, scaleMode]);
+
+  const resetToDefaultScaleRef = useRef(resetToDefaultScale);
+  resetToDefaultScaleRef.current = resetToDefaultScale;
+
+  const toggleScaleMode = useCallback(() => {
+    const nextMode: TradingPriceScaleMode = scaleMode === "logarithmic" ? "normal" : "logarithmic";
+    setScaleMode(nextMode);
+    const c = chartRef.current;
+    if (!c) return;
+    try {
+      c.priceScale("right").applyOptions({
+        mode: nextMode === "logarithmic" ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
+        autoScale: true,
+      });
+    } catch {
+      /* ignore */
+    }
+    scheduleUpdateOverlaysRef.current();
+  }, [scaleMode]);
+
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [ready, setReady] = useState(false);
 
-  const [renderedMarkers, setRenderedMarkers] = useState<
-    Array<{
-      id: string;
-      x: number;
-      y: number;
-      text: string;
-      position: "aboveBar" | "belowBar";
-    }>
-  >([]);
+  const boxPrimitiveRef = useRef<BoxPrimitive | null>(null);
+  const markersPluginRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
 
-  const [renderedBoxes, setRenderedBoxes] = useState<
-    Array<{
-      id: string;
-      x: number;
-      y: number;
-      width: number;
-      height: number;
-      color: string;
-      borderColor?: string;
-      label?: string;
-    }>
-  >([]);
+  const candlesRef = useRef(candles);
+  candlesRef.current = candles;
 
-  const candleMap = useMemo(() => {
-    const map = new Map<number, TradingCandle>();
-    for (const c of candles) map.set(c.time, c);
-    return map;
-  }, [candles]);
-
-  // Extra vertical room when oscillator panes are active (stable base height), or fit exactly when fitContainerHeight is true
-  const paneCount = panes.length;
-  const totalHeight = fitContainerHeight ? height : height + paneCount * 96;
-  const totalStretch = 3.2 + panes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
-  const mainPaneHeight = panes.length > 0 ? Math.round((totalHeight * 3.2) / totalStretch) : totalHeight;
-
-  const updateMarkerOverlay = useCallback(() => {
-    const chart = chartRef.current;
-    const series = candleSeriesRef.current;
-    if (!chart || !series || !markers.length) {
-      setRenderedMarkers((prev) => (prev.length === 0 ? prev : []));
-      return;
+  const scheduleUpdateOverlays = useCallback(() => {
+    if (boxPrimitiveRef.current) {
+      boxPrimitiveRef.current.updateData(boxes, candles, mainPaneHeight, extraRightBars);
     }
-    const timeScale = chart.timeScale();
-    const list: Array<{
-      id: string;
-      x: number;
-      y: number;
-      text: string;
-      position: "aboveBar" | "belowBar";
-    }> = [];
+  }, [boxes, candles, mainPaneHeight, extraRightBars]);
 
-    for (let i = 0; i < markers.length; i++) {
-      const m = markers[i]!;
-      const candle = candleMap.get(m.time);
-      if (!candle) continue;
+  const scheduleUpdateOverlaysRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    scheduleUpdateOverlaysRef.current = scheduleUpdateOverlays;
+  }, [scheduleUpdateOverlays]);
 
-      const x = timeScale.timeToCoordinate(m.time as UTCTimestamp);
-      if (x == null || x < 0) continue;
+  // Update box primitive data whenever boxes, candles, height, or extra bars change
+  useEffect(() => {
+    if (!boxPrimitiveRef.current) return;
+    boxPrimitiveRef.current.updateData(boxes, candles, mainPaneHeight, extraRightBars);
+  }, [boxes, candles, mainPaneHeight, extraRightBars]);
 
-      const price = m.position === "aboveBar" ? candle.high : candle.low;
-      const y = series.priceToCoordinate(price);
-      if (y == null) continue;
+  // Update series markers plugin data whenever markers change
+  useEffect(() => {
+    if (!markersPluginRef.current) return;
+    const mapped: SeriesMarker<Time>[] = markers.map((m) => ({
+      time: m.time as UTCTimestamp,
+      position: m.position,
+      color: m.color,
+      shape: m.shape,
+      text: m.text,
+    }));
+    markersPluginRef.current.setMarkers(mapped);
+  }, [markers]);
 
-      const markerY = Math.round(m.position === "aboveBar" ? y - 22 : y + 6);
-      if (markerY < 0 || markerY > mainPaneHeight) continue;
-
-      list.push({
-        id: `${m.time}-${i}`,
-        x: Math.round(x),
-        y: markerY,
-        text: m.text,
-        position: m.position === "aboveBar" ? "aboveBar" : "belowBar",
-      });
-    }
-
-    setRenderedMarkers((prev) => {
-      if (
-        prev.length === list.length &&
-        prev.every(
-          (p, idx) =>
-            p.id === list[idx]?.id &&
-            p.x === list[idx]!.x &&
-            p.y === list[idx]!.y,
-        )
-      ) {
-        return prev;
-      }
-      return list;
-    });
-  }, [markers, candleMap, mainPaneHeight]);
-
-  const updateBoxOverlay = useCallback(() => {
-    const chart = chartRef.current;
-    const series = candleSeriesRef.current;
-    if (!chart || !series || !boxes.length) {
-      setRenderedBoxes((prev) => (prev.length === 0 ? prev : []));
-      return;
-    }
-    const timeScale = chart.timeScale();
-    const containerW = containerRef.current?.clientWidth ?? 800;
-    const n = candles.length;
-
-    const list: Array<{
-      id: string;
-      x: number;
-      y: number;
-      width: number;
-      height: number;
-      color: string;
-      borderColor?: string;
-      label?: string;
-    }> = [];
-
-    for (let i = 0; i < boxes.length; i++) {
-      const b = boxes[i]!;
-      const yTop = series.priceToCoordinate(b.top);
-      const yBottom = series.priceToCoordinate(b.bottom);
-      if (yTop == null || yBottom == null) continue;
-
-      const rawMinY = Math.min(yTop, yBottom);
-      const rawMaxY = Math.max(yTop, yBottom);
-
-      // If the box is outside the main pane visible area, skip
-      if (rawMinY >= mainPaneHeight || rawMaxY <= 0) continue;
-
-      const y = Math.max(0, rawMinY);
-      const clampedBottom = Math.min(mainPaneHeight, rawMaxY);
-      const h = Math.max(clampedBottom - y, 2);
-
-      let x: number | null = null;
-      if (typeof b.startBarIndex === "number" && b.startBarIndex >= 0) {
-        const coord = timeScale.logicalToCoordinate(b.startBarIndex as Logical);
-        if (coord != null) x = coord;
-      }
-      if (x == null && b.startTime) {
-        const coord = timeScale.timeToCoordinate(b.startTime as UTCTimestamp);
-        if (coord != null) x = coord;
-      }
-      if (x == null) x = 0;
-
-      let xEnd: number | null = null;
-      if (typeof b.endBarIndex === "number" && b.endBarIndex >= 0) {
-        const coord = timeScale.logicalToCoordinate(b.endBarIndex as Logical);
-        if (coord != null) xEnd = coord;
-      }
-      if (xEnd == null && b.endTime) {
-        const coord = timeScale.timeToCoordinate(b.endTime as UTCTimestamp);
-        if (coord != null) xEnd = coord;
-      }
-      if (xEnd == null) {
-        const endLogical = n - 1 + (extraRightBars || 0);
-        const coord = timeScale.logicalToCoordinate(endLogical as Logical);
-        xEnd = coord != null ? coord : containerW;
-      }
-
-      const w = Math.max(xEnd - x, 12);
-
-      list.push({
-        id: b.id || `box-${i}`,
-        x: Math.round(x),
-        y: Math.round(y),
-        width: Math.round(w),
-        height: Math.round(h),
-        color: b.color,
-        borderColor: b.borderColor,
-        label: b.label,
-      });
-    }
-
-    setRenderedBoxes((prev) => {
-      if (
-        prev.length === list.length &&
-        prev.every(
-          (p, idx) =>
-            p.id === list[idx]?.id &&
-            p.x === list[idx]!.x &&
-            p.y === list[idx]!.y &&
-            p.width === list[idx]!.width &&
-            p.height === list[idx]!.height,
-        )
-      ) {
-        return prev;
-      }
-      return list;
-    });
-  }, [boxes, candles.length, extraRightBars, mainPaneHeight]);
-
-  // Create chart once (recreate only if base height changes — not pane toggles)
+  // Create chart once on mount
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const chart = createChart(el, {
-      height: totalHeight,
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
@@ -498,9 +485,21 @@ export function TradingChart({
         },
       },
       rightPriceScale: {
-        borderColor: "rgba(148, 163, 184, 0.12)",
-        scaleMargins: { top: 0.08, bottom: 0.08 },
-        autoScale: true,
+        borderColor: priceScale?.borderColor ?? DEFAULT_PRICE_SCALE_CONFIG.borderColor,
+        borderVisible: priceScale?.borderVisible ?? DEFAULT_PRICE_SCALE_CONFIG.borderVisible,
+        alignLabels: priceScale?.alignLabels ?? DEFAULT_PRICE_SCALE_CONFIG.alignLabels,
+        scaleMargins: priceScale?.scaleMargins ?? DEFAULT_PRICE_SCALE_CONFIG.scaleMargins,
+        autoScale: priceScale?.autoScale ?? DEFAULT_PRICE_SCALE_CONFIG.autoScale,
+        mode:
+          scaleMode === "logarithmic"
+            ? PriceScaleMode.Logarithmic
+            : scaleMode === "percentage"
+              ? PriceScaleMode.Percentage
+              : scaleMode === "indexedTo100"
+                ? PriceScaleMode.IndexedTo100
+                : PriceScaleMode.Normal,
+        invertScale: priceScale?.invertScale ?? DEFAULT_PRICE_SCALE_CONFIG.invertScale,
+        entireTextOnly: priceScale?.entireTextOnly ?? DEFAULT_PRICE_SCALE_CONFIG.entireTextOnly,
       },
       timeScale: {
         borderColor: "rgba(148, 163, 184, 0.12)",
@@ -537,26 +536,28 @@ export function TradingChart({
         precision: decimals,
         minMove: Math.pow(10, -decimals),
       },
-      autoscaleInfoProvider: (
-        original: () => {
-          priceRange: { minValue: number; maxValue: number } | null;
-        } | null,
-      ) => {
-        const base = original();
-        if (!base?.priceRange) return base;
-        return {
-          priceRange: {
-            minValue: base.priceRange.minValue,
-            maxValue: base.priceRange.maxValue,
-          },
-        };
-      },
     });
+
+    const boxPrimitive = new BoxPrimitive();
+    boxPrimitive.updateData(boxes, candles, mainPaneHeight, extraRightBars);
+    candleSeries.attachPrimitive(boxPrimitive);
+    boxPrimitiveRef.current = boxPrimitive;
+
+    const mappedMarkers: SeriesMarker<Time>[] = (markers || [])
+      .slice()
+      .sort((a, b) => a.time - b.time)
+      .map((m) => ({
+        time: m.time as UTCTimestamp,
+        position: m.position,
+        color: m.color,
+        shape: m.shape,
+        text: m.text,
+      }));
+    const markersPlugin = createSeriesMarkers(candleSeries, mappedMarkers);
+    markersPluginRef.current = markersPlugin;
 
     chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
       if (range) visibleRangeRef.current = range;
-      updateMarkerOverlay();
-      updateBoxOverlay();
     });
 
     chart.subscribeCrosshairMove((param) => {
@@ -586,21 +587,51 @@ export function TradingChart({
         up: raw.close >= raw.open,
       });
 
-      if (syncCrosshair && paneId && t != null) {
+      if (syncCrosshairRef.current && paneIdRef.current && t != null) {
         crosshairBus.emit({
-          sourcePaneId: paneId,
+          sourcePaneId: paneIdRef.current,
           time: t,
           price: raw.close,
         });
       }
     });
 
+    const ro = new ResizeObserver(() => {
+      scheduleUpdateOverlaysRef.current();
+    });
+    ro.observe(el);
+
+    const onDoubleClick = () => {
+      resetToDefaultScaleRef.current();
+    };
+
+    el.addEventListener("dblclick", onDoubleClick);
+
     chartRef.current = chart;
     candleSeriesRef.current = candleSeries;
     candlesFingerprintRef.current = "";
+    lastSeriesKeyRef.current = "";
     setReady(true);
 
     return () => {
+      ro.disconnect();
+      el.removeEventListener("dblclick", onDoubleClick);
+      if (boxPrimitiveRef.current && candleSeriesRef.current) {
+        try {
+          candleSeriesRef.current.detachPrimitive(boxPrimitiveRef.current);
+        } catch {
+          /* already disposed */
+        }
+        boxPrimitiveRef.current = null;
+      }
+      if (markersPluginRef.current) {
+        try {
+          markersPluginRef.current.detach();
+        } catch {
+          /* already disposed */
+        }
+        markersPluginRef.current = null;
+      }
       try {
         chart.remove();
       } catch {
@@ -612,11 +643,12 @@ export function TradingChart({
       paneSeriesRef.current.clear();
       paneRefLinesRef.current.clear();
       priceLinesRef.current = [];
+      candlesFingerprintRef.current = "";
+      lastSeriesKeyRef.current = "";
       setReady(false);
     };
-    // height base only — pane toggles resize via applyOptions
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [height, paneId, syncCrosshair]);
+  }, []);
 
   // Synchronize crosshair from other chart panes
   useEffect(() => {
@@ -643,58 +675,19 @@ export function TradingChart({
     return unsub;
   }, [syncCrosshair, paneId, ready, candles, decimals]);
 
-  // Event-driven & interaction-bound overlay position sync
+
+  // Dynamically resize chart height without recreation when panes or height prop change
   useEffect(() => {
-    if (!ready) return;
-
-    updateMarkerOverlay();
-    updateBoxOverlay();
-
-    const chart = chartRef.current;
-    if (chart) {
-      chart.timeScale().subscribeVisibleLogicalRangeChange(updateBoxOverlay);
-      chart.timeScale().subscribeVisibleLogicalRangeChange(updateMarkerOverlay);
-    }
-
-    const container = containerRef.current;
-    if (!container) return;
-
-    let rAfId: number | null = null;
-    const handlePointerMove = (e: PointerEvent) => {
-      if (e.buttons > 0) {
-        if (rAfId !== null) cancelAnimationFrame(rAfId);
-        rAfId = requestAnimationFrame(() => {
-          updateMarkerOverlay();
-          updateBoxOverlay();
-        });
-      }
-    };
-
-    container.addEventListener("pointermove", handlePointerMove);
-
-    return () => {
-      if (rAfId !== null) cancelAnimationFrame(rAfId);
-      container.removeEventListener("pointermove", handlePointerMove);
-      if (chart) {
-        try {
-          chart.timeScale().unsubscribeVisibleLogicalRangeChange(updateBoxOverlay);
-          chart.timeScale().unsubscribeVisibleLogicalRangeChange(updateMarkerOverlay);
-        } catch {
-          /* ignore */
-        }
-      }
-    };
-  }, [ready, updateMarkerOverlay, updateBoxOverlay]);
-
-  // Resize chart when oscillator panes open/close without full remount
-  useEffect(() => {
+    totalHeightRef.current = totalHeight;
     const chart = chartRef.current;
     if (!chart || !ready) return;
+
     try {
-      chart.applyOptions({ autoSize: false, height: totalHeight });
+      chart.applyOptions({ height: totalHeight });
     } catch {
       /* ignore */
     }
+    scheduleUpdateOverlaysRef.current();
   }, [totalHeight, ready]);
 
   // Apply candle data (only when OHLC actually changes — not on overlay toggles)
@@ -705,6 +698,7 @@ export function TradingChart({
 
     const deduped = normalizeCandles(candles);
     if (deduped.length === 0) return;
+    dedupedCandlesRef.current = deduped;
 
     const fingerprint = `${deduped.length}:${deduped[0]!.time}:${deduped[deduped.length - 1]!.time}:${deduped[deduped.length - 1]!.close}`;
     const isSameSeries = fingerprint === candlesFingerprintRef.current;
@@ -716,29 +710,59 @@ export function TradingChart({
       return;
     }
 
-    if (!isSameSeries) {
-      const saved = visibleRangeRef.current;
-      if (
-        saved &&
-        Number.isFinite(saved.from) &&
-        Number.isFinite(saved.to) &&
-        saved.to - saved.from > 2
-      ) {
-        try {
-          chart.timeScale().setVisibleLogicalRange(saved);
-          return;
-        } catch {
-          /* fall through */
-        }
-      }
+    const seriesKey = `${deduped.length}:${deduped[0]!.time}`;
+    const isNewSeries = seriesKey !== lastSeriesKeyRef.current;
+    lastSeriesKeyRef.current = seriesKey;
+
+    if (isNewSeries) {
       const n = deduped.length;
       const from = Math.max(0, n - visibleBars);
-      chart.timeScale().setVisibleLogicalRange({
-        from: from - 0.5,
-        to: n + (extraRightBars || 0) + 0.5,
-      });
+      try {
+        chart.timeScale().setVisibleLogicalRange({
+          from: from - 0.5,
+          to: n + (extraRightBars || 0) + 0.5,
+        });
+        chart.priceScale("right").applyOptions({
+          autoScale: priceScale?.autoScale ?? DEFAULT_PRICE_SCALE_CONFIG.autoScale,
+          scaleMargins: priceScale?.scaleMargins ?? DEFAULT_PRICE_SCALE_CONFIG.scaleMargins,
+        });
+      } catch {
+        /* ignore */
+      }
     }
-  }, [candles, ready, visibleBars, extraRightBars]);
+    scheduleUpdateOverlaysRef.current();
+  }, [candles, ready, visibleBars, extraRightBars, priceScale?.autoScale, priceScale?.scaleMargins]);
+
+  // Dynamically apply price scale options (mode, margins, autoScale)
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !ready) return;
+
+    const mode =
+      scaleMode === "logarithmic"
+        ? PriceScaleMode.Logarithmic
+        : scaleMode === "percentage"
+          ? PriceScaleMode.Percentage
+          : scaleMode === "indexedTo100"
+            ? PriceScaleMode.IndexedTo100
+            : PriceScaleMode.Normal;
+
+    try {
+      chart.priceScale("right").applyOptions({
+        autoScale: priceScale?.autoScale ?? DEFAULT_PRICE_SCALE_CONFIG.autoScale,
+        mode,
+        invertScale: priceScale?.invertScale ?? DEFAULT_PRICE_SCALE_CONFIG.invertScale,
+        alignLabels: priceScale?.alignLabels ?? DEFAULT_PRICE_SCALE_CONFIG.alignLabels,
+        scaleMargins: priceScale?.scaleMargins ?? DEFAULT_PRICE_SCALE_CONFIG.scaleMargins,
+        borderVisible: priceScale?.borderVisible ?? DEFAULT_PRICE_SCALE_CONFIG.borderVisible,
+        borderColor: priceScale?.borderColor ?? DEFAULT_PRICE_SCALE_CONFIG.borderColor,
+        entireTextOnly: priceScale?.entireTextOnly ?? DEFAULT_PRICE_SCALE_CONFIG.entireTextOnly,
+      });
+      scheduleUpdateOverlaysRef.current();
+    } catch {
+      /* ignore */
+    }
+  }, [priceScale, scaleMode, ready]);
 
   // EMA / overlay lines on main pane — add/remove without remounting
   useEffect(() => {
@@ -775,7 +799,7 @@ export function TradingChart({
             priceLineVisible: line.priceLineVisible ?? false,
             lastValueVisible: line.lastValueVisible ?? false,
             crosshairMarkerVisible: false,
-            autoscaleInfoProvider: () => null,
+            ...(line.autoscale ? {} : { autoscaleInfoProvider: () => null }),
           });
           map.set(line.key, s);
         } else {
@@ -790,6 +814,7 @@ export function TradingChart({
               precision: decimals,
               minMove: Math.pow(10, -decimals),
             },
+            ...(line.autoscale ? {} : { autoscaleInfoProvider: () => null }),
           });
         }
         const pts = normalizeLinePoints(line.data);
@@ -834,26 +859,6 @@ export function TradingChart({
     }
   }, [decimals, ready]);
 
-  // Dynamically update Price Action overlay markers (Pinbar, Engulfing, Rejection)
-  useEffect(() => {
-    const chart = chartRef.current;
-    if (!chart || !ready) return;
-
-    updateMarkerOverlay();
-    const timeScale = chart.timeScale();
-    try {
-      timeScale.subscribeVisibleLogicalRangeChange(updateMarkerOverlay);
-    } catch {
-      /* ignore */
-    }
-    return () => {
-      try {
-        timeScale.unsubscribeVisibleLogicalRangeChange(updateMarkerOverlay);
-      } catch {
-        /* ignore */
-      }
-    };
-  }, [ready, updateMarkerOverlay]);
 
   // Horizontal price levels (pivot / S/R / SMC) — recreate lines only
   useEffect(() => {
@@ -986,6 +991,14 @@ export function TradingChart({
               paneIndex,
             );
           }
+          try {
+            s.priceScale().applyOptions({
+              autoScale: true,
+              scaleMargins: { top: 0.1, bottom: 0.1 },
+            });
+          } catch {
+            /* ignore */
+          }
           entry = { series: s, paneIndex, kind };
           map.set(key, entry);
         } else if (kind === "histogram") {
@@ -1098,70 +1111,55 @@ export function TradingChart({
         </div>
       ) : null}
 
+      {showScaleReset !== false ? (
+        <div className="absolute top-1 right-1 z-20 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleScaleMode}
+            className={cn(
+              "glass-chip flex items-center justify-center rounded px-1.5 py-0.5 text-[9px] font-mono font-semibold transition-all active:scale-95 shadow-xs cursor-pointer select-none",
+              scaleMode === "logarithmic"
+                ? "bg-primary/20 text-primary border border-primary/40"
+                : "text-muted-foreground/80 hover:bg-muted/70 hover:text-foreground",
+            )}
+            title={
+              isVi
+                ? scaleMode === "logarithmic"
+                  ? "Chuyển sang tỷ lệ Tuyến tính (Linear Scale)"
+                  : "Chuyển sang tỷ lệ Logarit (Logarithmic Scale)"
+                : scaleMode === "logarithmic"
+                  ? "Switch to Linear Scale"
+                  : "Switch to Logarithmic Scale"
+            }
+          >
+            {scaleMode === "logarithmic" ? "LOG" : "LIN"}
+          </button>
+          <button
+            type="button"
+            onClick={resetToDefaultScale}
+            className="glass-chip flex items-center gap-1 rounded px-2 py-0.5 text-[9px] sm:text-[10px] font-medium text-muted-foreground/80 transition-all hover:bg-muted/70 hover:text-foreground active:scale-95 shadow-xs cursor-pointer select-none"
+            title={
+              isVi
+                ? "Đặt lại scale giá và thời gian mặc định (hoặc nhấp đúp vào biểu đồ)"
+                : "Reset price and time scale to default (or double click chart)"
+            }
+          >
+            <RotateCcwIcon className="size-2.5 opacity-70" />
+            <span className="hidden sm:inline">
+              {isVi ? "Mặc định scale" : "Reset Scale"}
+            </span>
+            <span className="sm:hidden">
+              {isVi ? "Mặc định" : "Auto"}
+            </span>
+          </button>
+        </div>
+      ) : null}
+
       <div
         ref={containerRef}
         style={{ height: totalHeight }}
         className="relative w-full overflow-hidden rounded-lg"
-      >
-        {/* Main chart overlays strictly clipped to the main candle pane to prevent bleeding into sub-panes */}
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden"
-          style={{ height: mainPaneHeight }}
-        >
-          <svg className="pointer-events-none absolute inset-0 size-full overflow-hidden">
-            <defs>
-              <clipPath id="main-candle-pane-clip">
-                <rect x="0" y="0" width="100%" height={mainPaneHeight} />
-              </clipPath>
-            </defs>
-            <g clipPath="url(#main-candle-pane-clip)">
-              {renderedBoxes.map((b) => (
-                <g key={b.id}>
-                  <rect
-                    x={b.x}
-                    y={b.y}
-                    width={b.width}
-                    height={b.height}
-                    fill={b.color}
-                    stroke={b.borderColor || "transparent"}
-                    strokeWidth={1}
-                    rx={2}
-                  />
-                  {b.label && b.width > 30 && b.y + 12 <= mainPaneHeight ? (
-                    <text
-                      x={Math.max(b.x + 6, 8)}
-                      y={b.y + Math.min(13, Math.max(10, b.height / 2 + 3))}
-                      fill={b.borderColor || "#f59e0b"}
-                      fontSize={9}
-                      fontWeight="bold"
-                      fontFamily="monospace"
-                      pointerEvents="none"
-                      className="select-none opacity-95"
-                    >
-                      {b.label}
-                    </text>
-                  ) : null}
-                </g>
-              ))}
-            </g>
-          </svg>
-          {renderedMarkers.map((m) => (
-            <div
-              key={m.id}
-              style={{ left: `${m.x}px`, top: `${m.y}px` }}
-              className={cn(
-                "pointer-events-none absolute -translate-x-1/2 rounded-md px-1.5 py-0.5 text-[9px] font-bold tracking-tight shadow-md backdrop-blur-xs transition-transform duration-75 z-20",
-                m.position === "belowBar"
-                  ? "border border-bull/40 bg-card/95 text-bull"
-                  : "border border-bear/40 bg-card/95 text-bear",
-              )}
-            >
-              {m.position === "belowBar" ? "▲ " : "▼ "}
-              {m.text}
-            </div>
-          ))}
-        </div>
-      </div>
+      />
 
       {(() => {
         const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));

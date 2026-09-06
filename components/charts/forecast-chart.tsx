@@ -294,6 +294,7 @@ export const ForecastChart = memo(function ForecastChart({
         data: fitData,
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
+        autoscale: true,
       });
     }
 
@@ -314,6 +315,7 @@ export const ForecastChart = memo(function ForecastChart({
         lineWidth: 3,
         lineStyle: LineStyle.Solid,
         lastValueVisible: true,
+        autoscale: true,
       });
     }
 
@@ -344,6 +346,7 @@ export const ForecastChart = memo(function ForecastChart({
         data: uclData,
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
+        autoscale: true,
       });
       linesList.push({
         key: "lcl",
@@ -351,6 +354,7 @@ export const ForecastChart = memo(function ForecastChart({
         data: lclData,
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
+        autoscale: true,
       });
     }
 
@@ -379,6 +383,7 @@ export const ForecastChart = memo(function ForecastChart({
           data: kalmanData,
           lineWidth: 1.5,
           lineStyle: LineStyle.Solid,
+          autoscale: true,
         });
       }
     }
@@ -412,6 +417,7 @@ export const ForecastChart = memo(function ForecastChart({
         data: mcQ90Data,
         lineWidth: 1,
         lineStyle: LineStyle.Dotted,
+        autoscale: true,
       });
       linesList.push({
         key: "mcQ50",
@@ -420,6 +426,7 @@ export const ForecastChart = memo(function ForecastChart({
         lineWidth: 2,
         lineStyle: LineStyle.Dashed,
         lastValueVisible: true,
+        autoscale: true,
       });
       linesList.push({
         key: "mcQ10",
@@ -427,6 +434,7 @@ export const ForecastChart = memo(function ForecastChart({
         data: mcQ10Data,
         lineWidth: 1,
         lineStyle: LineStyle.Dotted,
+        autoscale: true,
       });
     }
 
@@ -455,6 +463,8 @@ export const ForecastChart = memo(function ForecastChart({
           bottom: b.bottom,
           startBarIndex: b.startBarIndex,
           endBarIndex: b.endBarIndex,
+          startTime: b.startTime,
+          endTime: b.endTime,
           color: b.color,
           borderColor: b.borderColor,
           label: b.label,
