@@ -42,7 +42,7 @@ if (!globalThis.__mt5_background_worker) {
     lastPollOk: false,
     endpoint: runtimeConfig.endpoint || DEFAULT_MT5_MCP_CONFIG.endpoint,
     apiKey: runtimeConfig.apiKey || DEFAULT_MT5_MCP_CONFIG.apiKey,
-    telegramConfigStr: "",
+    telegramConfigStr: runtimeConfig.telegramConfig ? JSON.stringify(runtimeConfig.telegramConfig) : "",
     portKeys: runtimeConfig.portKeys || {},
     detectedEndpoints: [],
     consecutiveFailures: 0,

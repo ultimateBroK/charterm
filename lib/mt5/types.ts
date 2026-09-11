@@ -103,7 +103,7 @@ export const DEFAULT_TELEGRAM_CONFIG: TelegramNotificationConfig = {
   notifyTradeClosing: true,
   notifyTpModifications: true,
   notifySlModifications: true,
-  replyToThread: false,
+  replyToThread: true,
   showTakeProfit: true,
   showStopLoss: true,
   showVolume: true,

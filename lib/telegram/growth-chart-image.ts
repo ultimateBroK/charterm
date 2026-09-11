@@ -221,14 +221,51 @@ export function buildGrowthChartSvg(opts: GrowthChartOptions): string {
   // Area path fills down to cBottom safely (no self-intersection or out-of-bounds bleed)
   const areaPath = `M ${polyPoints[0]} L ${polyPoints.join(" L ")} L ${getX(chartData.length - 1).toFixed(1)},${cBottom.toFixed(1)} L ${getX(0).toFixed(1)},${cBottom.toFixed(1)} Z`;
 
-  // Grid X ticks (max 6-8 evenly spaced ticks)
+  // Grid X ticks (evenly spaced across chart points, preventing label collision)
   const xTickIndices: number[] = [];
-  const xStep = Math.max(1, Math.floor((chartData.length - 1) / 5));
-  for (let i = 0; i < chartData.length; i += xStep) {
-    xTickIndices.push(i);
-  }
-  if (xTickIndices[xTickIndices.length - 1] !== chartData.length - 1) {
-    xTickIndices.push(chartData.length - 1);
+  if (chartData.length <= 1) {
+    xTickIndices.push(0);
+  } else {
+    const targetTicks = Math.min(6, chartData.length);
+    const maxIdx = chartData.length - 1;
+    const rawIndices: number[] = [];
+    for (let k = 0; k < targetTicks; k++) {
+      const idx = Math.round((k / (targetTicks - 1)) * maxIdx);
+      if (!rawIndices.includes(idx)) {
+        rawIndices.push(idx);
+      }
+    }
+
+    if (rawIndices[rawIndices.length - 1] !== maxIdx) {
+      rawIndices.push(maxIdx);
+    }
+
+    // Filter out any ticks that are too close in pixel space (min 140px gap)
+    // Always prioritize keeping index 0 (Start) and maxIdx (Latest trade)
+    const minPixelGap = 140;
+    const filtered: number[] = [];
+    for (let i = 0; i < rawIndices.length; i++) {
+      const idx = rawIndices[i];
+      if (i === 0) {
+        filtered.push(idx);
+        continue;
+      }
+      if (idx === maxIdx) {
+        while (
+          filtered.length > 1 &&
+          getX(maxIdx) - getX(filtered[filtered.length - 1]) < minPixelGap
+        ) {
+          filtered.pop();
+        }
+        filtered.push(maxIdx);
+        continue;
+      }
+      const prevIdx = filtered[filtered.length - 1];
+      if (getX(idx) - getX(prevIdx) >= minPixelGap) {
+        filtered.push(idx);
+      }
+    }
+    xTickIndices.push(...filtered);
   }
 
   // Find Peak and Trough points

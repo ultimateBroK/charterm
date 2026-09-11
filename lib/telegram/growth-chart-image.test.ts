@@ -233,4 +233,41 @@ describe("buildGrowthChartSvg", () => {
     });
     assert.ok(png2 && png2.length > 1000, "PNG buffer for zero account should be valid");
   });
+
+  it("ensures X-axis ticks are evenly spaced and never collide on multi-trade datasets (e.g. 41 trades)", () => {
+    const multiTradeOverview = makeMockOverview();
+    const points = [];
+    for (let i = 1; i <= 41; i++) {
+      points.push({
+        date: i === 40 ? "09/09 09:17" : i === 41 ? "09/09 13:24" : `0${Math.min(9, Math.ceil(i / 5))}/09 ${String(10 + (i % 12)).padStart(2, "0")}:00`,
+        cumulativePnl: 100 + i * 3,
+        pnl: 3,
+      });
+    }
+    multiTradeOverview.cumulativePnl.points = points;
+
+    const svg = buildGrowthChartSvg({
+      account: makeMockAccount(),
+      overview: multiTradeOverview,
+      language: "en",
+    });
+
+    // Extract all x positions for x-axis ticks
+    // Line elements for x-axis grid have x1="...", y1="275", x2="...", y2="780"
+    const gridLineMatches = [...svg.matchAll(/<line x1="([\d.]+)" y1="275" x2="([\d.]+)" y2="780"/g)];
+    assert.ok(gridLineMatches.length >= 2, "Must have at least 2 ticks");
+    assert.ok(gridLineMatches.length <= 7, "Must have at most 7 ticks");
+
+    const xPositions = gridLineMatches.map((m) => parseFloat(m[1]));
+    for (let i = 1; i < xPositions.length; i++) {
+      const gap = xPositions[i] - xPositions[i - 1];
+      assert.ok(
+        gap >= 140,
+        `Gap between tick ${i - 1} (${xPositions[i - 1]}) and tick ${i} (${xPositions[i]}) must be >= 140px, was ${gap}`
+      );
+    }
+
+    // Ensure the latest trade timestamp is rendered as the final tick
+    assert.match(svg, />09\/09 13:24</);
+  });
 });

@@ -780,4 +780,8 @@ describe("Telegram Bot Formatters", () => {
     assert.ok(svg.includes("2 LỆNH"));
     assert.ok(svg.includes("P/L +20.10"));
   });
+
+  it("DEFAULT_TELEGRAM_CONFIG enables replyToThread by default", () => {
+    assert.strictEqual(DEFAULT_TELEGRAM_CONFIG.replyToThread, true);
+  });
 });

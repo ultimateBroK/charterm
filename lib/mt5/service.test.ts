@@ -159,4 +159,78 @@ describe("MT5 Service State & Webhook Processor", () => {
     // Verify ticket 77701 is marked as notified
     assert.ok(globalThis.__mt5_service_state?.notifiedOpeningTickets.has(77701));
   });
+
+  it("does not suppress tickets in ticketMessageIdMap on initial sync", async () => {
+    // Simulate a tracked ticket whose open notification was sent in a previous session
+    if (globalThis.__mt5_service_state) {
+      globalThis.__mt5_service_state.ticketMessageIdMap.set(
+        55501,
+        new Map([["-100123456789", 42]])
+      );
+    }
+
+    const payload: Mt5WebhookPayload = {
+      account: {
+        login: 12345678,
+        name: "Test Account",
+        server: "Demo",
+        currency: "USD",
+        leverage: 100,
+        balance: 10000.0,
+        equity: 10000.0,
+        margin: 0,
+        freeMargin: 10000.0,
+        marginLevel: 0,
+        openPositionsCount: 0,
+        floatingProfit: 0,
+        isLiveConnected: true,
+      },
+      positions: [],
+      history: [
+        {
+          ticket: 55501,
+          symbol: "XAUUSD.x",
+          type: "SELL",
+          volume: 0.1,
+          openPrice: 2400.0,
+          closePrice: 2390.0,
+          sl: 2410.0,
+          tp: 2390.0,
+          profit: 100.0,
+          swap: 0,
+          commission: 0,
+          openTime: "2026-08-01T10:00:00Z",
+          closeTime: "2026-08-01T11:00:00Z",
+        },
+        {
+          ticket: 44401,
+          symbol: "EURUSD",
+          type: "BUY",
+          volume: 0.1,
+          openPrice: 1.08,
+          closePrice: 1.085,
+          profit: 50.0,
+          openTime: "2026-07-01T10:00:00Z",
+          closeTime: "2026-07-01T11:00:00Z",
+        },
+      ],
+    };
+
+    // Initial sync with Telegram config
+    const fakeTgConfig = {
+      enabled: true,
+      botToken: "mock-token",
+      chatIds: ["-100123456789"],
+      notifyTradeOpening: true,
+      notifyTradeClosing: true,
+    } as any;
+
+    await processMt5WebhookPayload(payload, fakeTgConfig);
+
+    // Untracked old history ticket 44401 must be suppressed in notifiedClosedTickets
+    assert.ok(globalThis.__mt5_service_state?.notifiedClosedTickets.has(44401));
+
+    // Tracked ticket 55501 must NOT have been marked as closed on initial sync, preserving it for proper close alerting
+    assert.ok(!globalThis.__mt5_service_state?.notifiedClosedTickets.has(55501));
+  });
 });

@@ -7,27 +7,60 @@ export * from "./formatters";
  * Sends a raw message to Telegram using grammY Bot SDK.
  * Uses HTML parse_mode to support animated <tg-emoji> tags.
  */
+export type SendTelegramOptions = {
+  replyToMessageId?: number;
+  messageThreadId?: number;
+};
+
+export type SendTelegramAllOptions = {
+  replyToMessageMap?: Map<string, number> | Record<string, number>;
+};
+
+/**
+ * Sends a raw message to Telegram using grammY Bot SDK.
+ * Uses HTML parse_mode to support animated <tg-emoji> tags.
+ * Supports replying to a previous message via options.replyToMessageId.
+ */
 export async function sendTelegramMessage(
   botToken: string,
   chatId: string,
-  text: string
+  text: string,
+  options?: SendTelegramOptions
 ): Promise<{ success: boolean; messageId?: number; error?: string }> {
   if (!botToken || !chatId) {
     return { success: false, error: "Bot token or Chat ID missing" };
   }
 
+  const replyParams = options?.replyToMessageId
+    ? { message_id: options.replyToMessageId, allow_sending_without_reply: true }
+    : undefined;
+
   try {
     const bot = new Bot(botToken);
-    const res = await bot.api.sendMessage(chatId, text, { parse_mode: "HTML" });
+    const res = await bot.api.sendMessage(chatId, text, {
+      parse_mode: "HTML",
+      reply_parameters: replyParams,
+      message_thread_id: options?.messageThreadId,
+    });
     return { success: true, messageId: res.message_id };
   } catch (err: any) {
     // Fallback attempt: strip HTML tags and retry as plain text
     try {
       const bot = new Bot(botToken);
       const plainText = text.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
-      const res = await bot.api.sendMessage(chatId, plainText);
+      const res = await bot.api.sendMessage(chatId, plainText, {
+        reply_parameters: replyParams,
+        message_thread_id: options?.messageThreadId,
+      });
       return { success: true, messageId: res.message_id };
     } catch (fallbackErr: any) {
+      if (replyParams) {
+        try {
+          const bot = new Bot(botToken);
+          const res = await bot.api.sendMessage(chatId, text, { parse_mode: "HTML" });
+          return { success: true, messageId: res.message_id };
+        } catch {}
+      }
       return {
         success: false,
         error: err?.message || fallbackErr?.message || "Telegram API call failed",
@@ -39,11 +72,13 @@ export async function sendTelegramMessage(
 /**
  * Broadcasts a message to multiple Telegram chat IDs / channel IDs.
  * Enforces rate limiting between chat ID sends to prevent Telegram HTTP 429.
+ * Optionally threads/replies to specific previous messages via options.replyToMessageMap.
  */
 export async function sendTelegramMessageToAll(
   botToken: string,
   chatIds: string[],
-  text: string
+  text: string,
+  options?: SendTelegramAllOptions
 ): Promise<{
   success: boolean;
   messageIdMap: Map<string, number>;
@@ -66,7 +101,13 @@ export async function sendTelegramMessageToAll(
     if (i > 0) {
       await new Promise((r) => setTimeout(r, 1100));
     }
-    const res = await sendTelegramMessage(botToken, chatId, text);
+    const replyMsgId = options?.replyToMessageMap instanceof Map
+      ? options.replyToMessageMap.get(chatId)
+      : options?.replyToMessageMap?.[chatId];
+
+    const res = await sendTelegramMessage(botToken, chatId, text, {
+      replyToMessageId: replyMsgId,
+    });
     if (res.success) {
       atLeastOneSuccess = true;
       if (res.messageId) {
@@ -87,12 +128,14 @@ export async function sendTelegramMessageToAll(
 /**
  * Sends a photo (PNG buffer) with an HTML caption to a Telegram chat.
  * Used for position charts showing ENTRY / TP / SL levels.
+ * Supports replying to a previous message via options.replyToMessageId.
  */
 export async function sendTelegramPhoto(
   botToken: string,
   chatId: string,
   photo: Buffer | Uint8Array,
-  caption?: string
+  caption?: string,
+  options?: SendTelegramOptions
 ): Promise<{ success: boolean; messageId?: number; error?: string }> {
   if (!botToken || !chatId) {
     return { success: false, error: "Bot token or Chat ID missing" };
@@ -108,17 +151,26 @@ export async function sendTelegramPhoto(
     photoCaption = firstLineEnd > 0 ? caption.slice(0, firstLineEnd) : undefined;
   }
 
+  const replyParams = options?.replyToMessageId
+    ? { message_id: options.replyToMessageId, allow_sending_without_reply: true }
+    : undefined;
+
   try {
     const bot = new Bot(botToken);
     const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
       caption: photoCaption,
       parse_mode: "HTML",
+      reply_parameters: replyParams,
+      message_thread_id: options?.messageThreadId,
     });
 
     // If separated into photo + text message because length > 1024
     if (isTooLong && caption) {
       try {
-        await bot.api.sendMessage(chatId, caption, { parse_mode: "HTML" });
+        await bot.api.sendMessage(chatId, caption, {
+          parse_mode: "HTML",
+          reply_parameters: { message_id: res.message_id, allow_sending_without_reply: true },
+        });
       } catch (msgErr: any) {
         console.warn("[Telegram] Followup detailed message send failed:", msgErr?.message);
       }
@@ -139,6 +191,8 @@ export async function sendTelegramPhoto(
         : undefined;
       const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
         caption: plainCaption ? plainCaption.slice(0, 1024) : undefined,
+        reply_parameters: replyParams,
+        message_thread_id: options?.messageThreadId,
       });
 
       if (isTooLong && caption) {
@@ -149,7 +203,9 @@ export async function sendTelegramPhoto(
             .replace(/&lt;/g, "<")
             .replace(/&gt;/g, ">")
             .replace(/&quot;/g, '"');
-          await bot.api.sendMessage(chatId, plainText);
+          await bot.api.sendMessage(chatId, plainText, {
+            reply_parameters: { message_id: res.message_id, allow_sending_without_reply: true },
+          });
         } catch {
           // ignore
         }
@@ -157,6 +213,16 @@ export async function sendTelegramPhoto(
 
       return { success: true, messageId: res.message_id };
     } catch (fallbackErr: any) {
+      if (replyParams) {
+        try {
+          const bot = new Bot(botToken);
+          const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
+            caption: photoCaption,
+            parse_mode: "HTML",
+          });
+          return { success: true, messageId: res.message_id };
+        } catch {}
+      }
       return {
         success: false,
         error: err?.message || fallbackErr?.message || "Telegram sendPhoto failed",
@@ -168,12 +234,14 @@ export async function sendTelegramPhoto(
 /**
  * Broadcasts a photo to multiple Telegram chat IDs with rate limiting
  * (1100ms between channels, matching sendTelegramMessageToAll).
+ * Optionally threads/replies to specific previous messages via options.replyToMessageMap.
  */
 export async function sendTelegramPhotoToAll(
   botToken: string,
   chatIds: string[],
   photo: Buffer | Uint8Array,
-  caption?: string
+  caption?: string,
+  options?: SendTelegramAllOptions
 ): Promise<{
   success: boolean;
   messageIdMap: Map<string, number>;
@@ -196,7 +264,13 @@ export async function sendTelegramPhotoToAll(
     if (i > 0) {
       await new Promise((r) => setTimeout(r, 1100));
     }
-    const res = await sendTelegramPhoto(botToken, chatId, photo, caption);
+    const replyMsgId = options?.replyToMessageMap instanceof Map
+      ? options.replyToMessageMap.get(chatId)
+      : options?.replyToMessageMap?.[chatId];
+
+    const res = await sendTelegramPhoto(botToken, chatId, photo, caption, {
+      replyToMessageId: replyMsgId,
+    });
     if (res.success) {
       atLeastOneSuccess = true;
       if (res.messageId) {

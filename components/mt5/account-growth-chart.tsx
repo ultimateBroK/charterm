@@ -380,6 +380,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
               dataKey="label"
               stroke="#6b7280"
               fontSize={10}
+              minTickGap={24}
               axisLine={{ stroke: "rgba(255,255,255,0.1)" }}
             />
             <EvilAreaChart.YAxis

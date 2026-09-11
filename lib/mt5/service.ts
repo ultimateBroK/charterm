@@ -320,7 +320,7 @@ export async function processMt5WebhookPayload(
   const targetChatIds = telegramConfig ? getTelegramChatIds(telegramConfig) : [];
   const isTelegramActive = Boolean(
     telegramConfig &&
-    telegramConfig.enabled &&
+    (telegramConfig.enabled ?? true) &&
     telegramConfig.botToken &&
     targetChatIds.length > 0
   );
@@ -334,7 +334,9 @@ export async function processMt5WebhookPayload(
     });
     if (svcState.currentHistory.length > 0) {
       svcState.currentHistory.forEach((h) => {
-        svcState.notifiedClosedTickets.add(h.ticket);
+        if (!svcState.ticketMessageIdMap.has(h.ticket)) {
+          svcState.notifiedClosedTickets.add(h.ticket);
+        }
       });
     }
     return {
@@ -348,7 +350,7 @@ export async function processMt5WebhookPayload(
 
   const { botToken } = telegramConfig;
 
-  // If this is the initial Telegram sync, set baseline state without alerting pre-existing positions or old history
+  // If this is the initial Telegram sync, set baseline state without alerting pre-existing positions or old untracked history
   if (!svcState.hasInitializedTelegramSync || !svcState.hasInitializedSync) {
     svcState.hasInitializedTelegramSync = true;
     svcState.hasInitializedSync = true;
@@ -359,7 +361,10 @@ export async function processMt5WebhookPayload(
     });
     if (svcState.currentHistory.length > 0) {
       svcState.currentHistory.forEach((h) => {
-        svcState.notifiedClosedTickets.add(h.ticket);
+        // Do not suppress tickets that our bot announced when opened and is awaiting close alert
+        if (!svcState.ticketMessageIdMap.has(h.ticket)) {
+          svcState.notifiedClosedTickets.add(h.ticket);
+        }
       });
     }
     return {
@@ -378,9 +383,9 @@ export async function processMt5WebhookPayload(
         const hasBothTpSl = pos.sl > 0 && pos.tp > 0;
         const requireBoth = telegramConfig.requireBothTpSlToNotify !== false;
 
-        // If user configured to require BOTH TP & SL set, wait until EA populates both sl > 0 and tp > 0
+        // Skip opening alert if TP and SL are both missing when requireBothTpSlToNotify is enabled
         if (requireBoth && !hasBothTpSl) {
-          continue; // Skip for now, will notify on subsequent poll when EA sets TP & SL
+          continue;
         }
 
         if (openedNotified > 0) await sleep(1100); // Rate-limit guard
@@ -397,7 +402,7 @@ export async function processMt5WebhookPayload(
               svcState.ticketMessageIdMap.set(pos.ticket, new Map());
             }
             const ticketMap = svcState.ticketMessageIdMap.get(pos.ticket)!;
-            chartRes.messageIdMap?.forEach((msgId, cId) => {
+            chartRes.messageIdMap?.forEach((msgId: number, cId: string) => {
               ticketMap.set(cId, msgId);
             });
             savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
@@ -428,18 +433,30 @@ export async function processMt5WebhookPayload(
   }
 
   // 2. Check Closed Trades (Only notify if position is confirmed in history and not already notified)
-  if (telegramConfig.notifyTradeClosing && previousPositions.length > 0) {
+  if (telegramConfig.notifyTradeClosing !== false) {
     const currTickets = new Set(svcState.currentPositions.map((p) => p.ticket));
-    const candidateClosed = previousPositions.filter(
-      (p) => !currTickets.has(p.ticket) && !svcState.notifiedClosedTickets.has(p.ticket)
-    );
+    const candidateTickets = new Set<number>();
 
-    for (const pos of candidateClosed) {
+    if (previousPositions.length > 0) {
+      for (const p of previousPositions) {
+        if (!currTickets.has(p.ticket) && !svcState.notifiedClosedTickets.has(p.ticket)) {
+          candidateTickets.add(p.ticket);
+        }
+      }
+    }
+    // Also include any active tracked tickets from previous session that closed
+    for (const ticket of svcState.ticketMessageIdMap.keys()) {
+      if (!currTickets.has(ticket) && !svcState.notifiedClosedTickets.has(ticket)) {
+        candidateTickets.add(ticket);
+      }
+    }
+
+    for (const ticket of candidateTickets) {
       // CRITICAL: ALWAYS require a confirmed history record before sending close notification.
       // This is the only authoritative proof that MT5 actually closed the trade.
       // If no historyMatch exists → the position disappeared due to a transient API glitch
       // (positions=[]) → we must NEVER send a false "Trade Closed" notification.
-      const historyMatch = svcState.currentHistory.find((h) => h.ticket === pos.ticket);
+      const historyMatch = svcState.currentHistory.find((h) => h.ticket === ticket);
       if (!historyMatch) {
         // No confirmed close in MT5 history — skip entirely, do NOT alert
         continue;
@@ -457,14 +474,15 @@ export async function processMt5WebhookPayload(
       if (!isGenuineClose) {
         // History record looks like an "entry IN" deal, not a close — skip
         console.warn(
-          `[MT5 Service] Skipping false close for ticket #${pos.ticket}: closeTime="${historyMatch.closeTime}" openTime="${historyMatch.openTime}" closePrice=${historyMatch.closePrice}`
+          `[MT5 Service] Skipping false close for ticket #${ticket}: closeTime="${historyMatch.closeTime}" openTime="${historyMatch.openTime}" closePrice=${historyMatch.closePrice}`
         );
         continue;
       }
 
+      const prevPos = previousPositions.find((p) => p.ticket === ticket);
       // Enrich history trade with TP/SL from open position if history deal lacks them (MT5 history deals often have sl=0, tp=0)
-      const slVal = (historyMatch.sl && historyMatch.sl > 0) ? historyMatch.sl : (pos.sl || 0);
-      const tpVal = (historyMatch.tp && historyMatch.tp > 0) ? historyMatch.tp : (pos.tp || 0);
+      const slVal = (historyMatch.sl && historyMatch.sl > 0) ? historyMatch.sl : (prevPos?.sl || 0);
+      const tpVal = (historyMatch.tp && historyMatch.tp > 0) ? historyMatch.tp : (prevPos?.tp || 0);
 
       const enrichedHistoryMatch: Mt5HistoryTrade = {
         ...historyMatch,
@@ -474,6 +492,13 @@ export async function processMt5WebhookPayload(
 
       if (closedNotified > 0 || openedNotified > 0) await sleep(1100); // Rate-limit guard
       const msg = formatTradeClosedMessage(telegramConfig, enrichedHistoryMatch, svcState.currentAccount || undefined);
+
+      // Support replying to opening trade message if recorded in ticketMessageIdMap
+      const ticketMap = svcState.ticketMessageIdMap.get(ticket);
+      const sendOpts =
+        telegramConfig.replyToThread !== false && ticketMap && ticketMap.size > 0
+          ? { replyToMessageMap: ticketMap }
+          : undefined;
 
       let sentPhoto = false;
       if (telegramConfig.showPositionChart !== false) {
@@ -504,12 +529,12 @@ export async function processMt5WebhookPayload(
           );
 
           if (png) {
-            const photoRes = await sendTelegramPhotoToAll(botToken, targetChatIds, png, msg);
+            const photoRes = await sendTelegramPhotoToAll(botToken, targetChatIds, png, msg, sendOpts);
             if (photoRes.success) {
               sentPhoto = true;
-              svcState.notifiedClosedTickets.add(pos.ticket);
+              svcState.notifiedClosedTickets.add(ticket);
               closedNotified++;
-              svcState.ticketMessageIdMap.delete(pos.ticket);
+              svcState.ticketMessageIdMap.delete(ticket);
               savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
             }
           }
@@ -520,11 +545,11 @@ export async function processMt5WebhookPayload(
 
       // Fallback: send text notification if photo was not sent
       if (!sentPhoto) {
-        const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg);
+        const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg, sendOpts);
         if (res.success) {
-          svcState.notifiedClosedTickets.add(pos.ticket);
+          svcState.notifiedClosedTickets.add(ticket);
           closedNotified++;
-          svcState.ticketMessageIdMap.delete(pos.ticket);
+          svcState.ticketMessageIdMap.delete(ticket);
           savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
         }
       }
