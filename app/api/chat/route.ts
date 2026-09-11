@@ -167,13 +167,13 @@ export async function POST(req: Request) {
             `[chat] Model "${modelId}" does not belong to provider "${provider}". Re-routing to provider default: "${providerDef.defaultModel}".`,
           );
         }
-        modelId = providerDef.defaultModel || providerDef.models[0]?.id || "deepseek-v4-flash";
+        modelId = providerDef.defaultModel || providerDef.models[0]?.id || "deepseek-flash";
       }
     } else if (!modelId) {
       modelId = providerDef.defaultModel || "local-model";
     }
   } else {
-    modelId = modelId || "deepseek-v4-flash";
+    modelId = modelId || "deepseek-flash";
   }
 
   // Default: thinking ON. Client can pass thinking:false.

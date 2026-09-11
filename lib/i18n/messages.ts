@@ -847,7 +847,7 @@ const en: Messages = {
     model: "Model",
     thinking: "Thinking mode",
     thinkingHint:
-      "On by default. DeepSeek V4 chain-of-thought with max effort (slower, deeper).",
+      "On by default. DeepSeek Flash chain-of-thought with max effort (slower, deeper).",
     thinkingBadge: "thinking · max",
     appearance: "Appearance",
     appearanceHint: "Light or dark theme",
@@ -1632,7 +1632,7 @@ const vi: Messages = {
     model: "Model",
     thinking: "Chế độ suy luận",
     thinkingHint:
-      "Bật mặc định. Chain-of-thought DeepSeek V4 với effort max (chậm hơn, kỹ hơn).",
+      "Bật mặc định. Chain-of-thought DeepSeek Flash với effort max (chậm hơn, kỹ hơn).",
     thinkingBadge: "suy luận · max",
     appearance: "Giao diện",
     appearanceHint: "Sáng hoặc tối",

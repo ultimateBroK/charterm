@@ -50,7 +50,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { ZenTopbarPopover } from "@/components/wellness/zen-topbar-popover";
 
 const MODEL_ID =
-  process.env.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-v4-flash";
+  process.env.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-flash";
 
 function usePageTitle(pathname: string) {
   const { t } = useI18n();

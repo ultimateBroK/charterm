@@ -38,7 +38,7 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = {
   locale: DEFAULT_LOCALE,
   dataSource: DEFAULT_FOREX_DATA_SOURCE,
   provider: "deepseek",
-  modelId: "deepseek-v4-flash",
+  modelId: "deepseek-flash",
   apiKeys: {},
 };
 
@@ -72,7 +72,7 @@ export function loadLabSettings(): LabSettings {
     if (providerDef.models.length > 0) {
       const isValidForProvider = providerDef.models.some((m: { id: string }) => m.id === modelId);
       if (!isValidForProvider) {
-        modelId = providerDef.defaultModel || providerDef.models[0]?.id || "deepseek-v4-flash";
+        modelId = providerDef.defaultModel || providerDef.models[0]?.id || "deepseek-flash";
       }
     } else if (!modelId) {
       modelId = providerDef.defaultModel || "local-model";

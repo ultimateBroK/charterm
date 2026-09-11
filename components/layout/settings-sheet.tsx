@@ -317,7 +317,7 @@ function ProviderSection({
                   if (p.models.length > 0) {
                     const isValidInTarget = p.models.some((m) => m.id === settings.modelId);
                     if (!isValidInTarget) {
-                      nextModelId = p.defaultModel || p.models[0]?.id || "deepseek-v4-flash";
+                      nextModelId = p.defaultModel || p.models[0]?.id || "deepseek-flash";
                     }
                   } else if (pid === "lmstudio") {
                     nextModelId = settings.provider === "lmstudio" ? settings.modelId : (p.defaultModel || "");

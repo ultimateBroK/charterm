@@ -22,7 +22,7 @@ export function getModel(
   const targetModelId =
     modelId?.trim() ||
     provider?.defaultModel ||
-    (providerId === "deepseek" ? DEEPSEEK_MODEL : "deepseek-v4-flash");
+    (providerId === "deepseek" ? DEEPSEEK_MODEL : "deepseek-flash");
 
   switch (providerId) {
     case "deepseek": {
@@ -52,7 +52,7 @@ export const deepSeek = createDeepSeek({
 });
 
 export const DEEPSEEK_MODEL =
-  process.env.DEEPSEEK_MODEL ?? "deepseek-v4-flash";
+  process.env.DEEPSEEK_MODEL ?? "deepseek-flash";
 
 export function getChatModel() {
   return deepSeek(DEEPSEEK_MODEL);

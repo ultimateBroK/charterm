@@ -58,7 +58,7 @@ export const BRAND_PRESETS: Record<BrandId, BrandPreset> = {
   "chat-lab": {
     id: "chat-lab",
     name: "Chart Lab",
-    tagline: "Forex ICT/SMC · calendar · sessions · DeepSeek V4 Flash",
+    tagline: "Forex ICT/SMC · calendar · sessions · DeepSeek Flash",
     title: "Chart Lab · Research Desk",
     description:
       "Chart Lab: Research Desk + assistant-ui & Gate TradFi",
@@ -106,7 +106,7 @@ export const BRAND_PRESETS: Record<BrandId, BrandPreset> = {
     tagline: "Live sessions · killzones · silver bullet",
     title: "Pulse Room · session lab",
     description:
-      "Session & killzone lab with DeepSeek V4 Flash reasoning",
+      "Session & killzone lab with DeepSeek Flash reasoning",
     mark: "pulse-ring",
     monogram: "PR",
     markFrom: "from-violet-400",

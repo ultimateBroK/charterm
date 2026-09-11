@@ -42,7 +42,7 @@ import {
 
 describe("getModel", () => {
   const cases: Array<[ProviderId, string]> = [
-    ["deepseek", "deepseek-v4-flash"],
+    ["deepseek", "deepseek-flash"],
     ["lmstudio", "local-model"],
   ];
 

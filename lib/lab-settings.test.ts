@@ -108,7 +108,7 @@ test("loadLabSettings resets modelId if it does not belong to selected preset pr
   );
   const s = loadLabSettings();
   assert.equal(s.provider, "deepseek");
-  assert.equal(s.modelId, "deepseek-v4-flash");
+  assert.equal(s.modelId, "deepseek-flash");
 });
 
 test("saveLabSettings persists settings and separates api keys", () => {
@@ -117,7 +117,7 @@ test("saveLabSettings persists settings and separates api keys", () => {
     locale: "en",
     dataSource: "gate",
     provider: "deepseek",
-    modelId: "deepseek-v4-pro",
+    modelId: "deepseek-flash",
     apiKeys: { deepseek: "sk-ds" },
   };
   saveLabSettings(settings);

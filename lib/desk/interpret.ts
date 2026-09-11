@@ -122,7 +122,7 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
       last: input.last,
       locale,
       fetchedAt: new Date().toISOString(),
-      model: process.env.DEEPSEEK_MODEL ?? "deepseek-v4-flash",
+      model: process.env.DEEPSEEK_MODEL ?? "deepseek-flash",
       tierInfo: finalTierInfo,
       preScore: {
         score: pre.score,

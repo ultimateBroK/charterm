@@ -52,11 +52,9 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     baseURL: "https://api.deepseek.com",
     envKey: "DEEPSEEK_API_KEY",
     // Source: https://api-docs.deepseek.com/quick_start/pricing
-    defaultModel: "deepseek-v4-flash",
+    defaultModel: "deepseek-flash",
     models: [
-      { id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", reasoning: true, tools: true },
-      { id: "deepseek-v4-flash-vision-exp", name: "DeepSeek V4 Flash Vision (Exp)", reasoning: true, tools: true, vision: true },
-      { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", reasoning: true, tools: true },
+      { id: "deepseek-flash", name: "DeepSeek Flash", reasoning: true, tools: true },
     ],
     accent: "#4F46E5",
     supportsReasoning: true,
