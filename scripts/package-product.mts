@@ -60,15 +60,15 @@ function runCheck() {
   ok(`accent: ${brand.accent}`);
 
   section("Model defaults (product)");
-  const model = process.env.DEEPSEEK_MODEL ?? "deepseek-v4-flash";
+  const model = process.env.DEEPSEEK_MODEL ?? "deepseek-flash";
   const effort = process.env.DEEPSEEK_REASONING_EFFORT ?? "max";
   const thinking = process.env.DEEPSEEK_THINKING ?? "(client default: on)";
   ok(`model: ${model}`);
   ok(`reasoningEffort: ${effort}`);
   ok(`thinking env: ${thinking}`);
 
-  if (model !== "deepseek-v4-flash") {
-    warn(`expected deepseek-v4-flash for product default (got ${model})`);
+  if (model !== "deepseek-flash") {
+    warn(`expected deepseek-flash for product default (got ${model})`);
   }
   if (effort !== "max") {
     warn(`product default reasoningEffort is max (got ${effort})`);
@@ -150,7 +150,7 @@ function runDist() {
       mark: brand.mark,
     },
     model: {
-      id: process.env.DEEPSEEK_MODEL ?? "deepseek-v4-flash",
+      id: process.env.DEEPSEEK_MODEL ?? "deepseek-flash",
       reasoningEffort: process.env.DEEPSEEK_REASONING_EFFORT ?? "max",
       thinkingDefault: "enabled",
     },

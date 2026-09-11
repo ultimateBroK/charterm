@@ -26,7 +26,7 @@
 | **Framework** | Next.js 16 (App Router) + React 19 + TypeScript 5.9 |
 | **Package Manager** | **Bun** (JS/TS) + **Pixi** (Python scripts) |
 | **Chat UI & Gen UI** | `@assistant-ui/react` + `@assistant-ui/react-ai-sdk` + AI SDK **v7** + `@tool-ui/*` |
-| **AI Providers** | DeepSeek (`deepseek-v4-flash`, mặc định) + LM Studio (Local LLM, OpenAI-compatible) |
+| **AI Providers** | DeepSeek (`deepseek-flash`, mặc định) + LM Studio (Local LLM, OpenAI-compatible) |
 | **Charts & Flows** | Lightweight Charts 5, EvilCharts (Recharts 3), `@xyflow/react` 12 (Mermaid diagram), Mermaid 11 |
 | **Database** | Drizzle ORM + `node:sqlite` (SQLite persistence) |
 | **Data Feeds** | Gate TradFi / Dukascopy (Forex OHLC), Forex Factory / FXEmpire (Calendar) |

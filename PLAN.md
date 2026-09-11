@@ -28,7 +28,7 @@
 
 1. **Desk lean & Direct APIs** — Xem biểu đồ nến TradingView, snapshot tỷ giá, lịch kinh tế, phiên Forex (UTC), ICT Killzones (New York), Silver Bullet, cấu trúc SMC, dự báo xu hướng trực tiếp từ API (`GET /api/desk/*`) với hiệu năng cao, không bắt buộc qua LLM.
 2. **Chat UI & Gen UI** — Trợ lý AI hội thoại tiếng Việt thông minh với `@assistant-ui/react`, `@assistant-ui/react-ai-sdk` và Generative UI components (`@tool-ui/*`), trang bị 17 công cụ phân tích & quản trị rủi ro chuyên sâu.
-3. **AI Provider** — DeepSeek (`deepseek-v4-flash`, mặc định) và LM Studio (local, OpenAI-compatible).
+3. **AI Provider** — DeepSeek (`deepseek-flash`, mặc định) và LM Studio (local, OpenAI-compatible).
 4. **MT5 Bridge & Telegram Automation** — Tích hợp hai chiều với MetaTrader 5 qua Webhooks và hệ thống bot Telegram thông minh (bắn tín hiệu, gửi chart, theo dõi tăng trưởng tài khoản).
 5. **Trading Psychology & Wellness** — Tích hợp Zen Garden với đồng hồ Pomodoro, bài tập hít thở 4-7-8 và âm thanh thiên nhiên giúp trader ổn định tâm lý và giữ kỷ luật.
 6. **Môi trường chuẩn hóa** — Sử dụng **Bun** cho TypeScript/JavaScript và **Pixi** cho các tác vụ Python (`pixi.toml`).

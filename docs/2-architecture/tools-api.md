@@ -126,7 +126,7 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho Desk UI và l
 
 ### 3.1 Provider
 Route hỗ trợ 2 provider:
-- **`deepseek` (mặc định):** Model `deepseek-v4-flash` hoặc `deepseek-chat`.
+- **`deepseek` (mặc định):** Model `deepseek-flash`.
 - **`lmstudio`:** Local LLM qua OpenAI-compatible endpoint (thường không hỗ trợ tool calling — route tự tắt tools).
 
 ### 3.2 Message Sanitizer (`lib/chat/message-sanitizer.ts`)

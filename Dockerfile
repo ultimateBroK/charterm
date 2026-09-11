@@ -15,7 +15,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Brand + model are public build-time knobs (no secrets)
 ARG NEXT_PUBLIC_BRAND_ID=chat-lab
-ARG NEXT_PUBLIC_DEEPSEEK_MODEL=deepseek-v4-flash
+ARG NEXT_PUBLIC_DEEPSEEK_MODEL=deepseek-flash
 ENV NEXT_PUBLIC_BRAND_ID=$NEXT_PUBLIC_BRAND_ID
 ENV NEXT_PUBLIC_DEEPSEEK_MODEL=$NEXT_PUBLIC_DEEPSEEK_MODEL
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -29,7 +29,7 @@ ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
 # Product defaults — override with -e at runtime
-ENV DEEPSEEK_MODEL=deepseek-v4-flash
+ENV DEEPSEEK_MODEL=deepseek-flash
 ENV DEEPSEEK_REASONING_EFFORT=max
 # Thinking default is ON in app code unless DEEPSEEK_THINKING=disabled
 
@@ -53,7 +53,7 @@ USER nextjs
 EXPOSE 3000
 
 LABEL org.opencontainers.image.title="Chat Lab" \
-      org.opencontainers.image.description="Personal forex chat lab — DeepSeek V4 Flash reasoning max" \
+      org.opencontainers.image.description="Personal forex chat lab — DeepSeek Flash reasoning max" \
       org.opencontainers.image.licenses="UNLICENSED-PERSONAL"
 
 CMD ["node_modules/.bin/next", "start"]
