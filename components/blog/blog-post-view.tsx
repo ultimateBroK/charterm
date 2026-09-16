@@ -33,6 +33,10 @@ const ArticleLoading = (
   </div>
 );
 
+const VietNamTrungQuocMiniKiemDuyetArticle = dynamic(
+  () => import("./articles/viet-nam-trung-quoc-mini-kiem-duyet-article").then((m) => m.VietNamTrungQuocMiniKiemDuyetArticle),
+  { loading: () => ArticleLoading },
+);
 const ThamHoaCongLyVuAnNguyenSyArticle = dynamic(
   () => import("./articles/tham-hoa-cong-ly-vu-an-nguyen-sy-article").then((m) => m.ThamHoaCongLyVuAnNguyenSyArticle),
   { loading: () => ArticleLoading },
@@ -73,10 +77,7 @@ const ChuHeoChanCuuArticle = dynamic(
   () => import("./articles/chu-heo-chan-cuu-article").then((m) => m.ChuHeoChanCuuArticle),
   { loading: () => ArticleLoading },
 );
-const MirrorsEdgePage = dynamic(
-  () => import("@/components/desk/mirrors-edge-page").then((m) => m.MirrorsEdgePage),
-  { loading: () => ArticleLoading },
-);
+
 const ZenPsychologyArticle = dynamic(
   () => import("./articles/zen-psychology-article").then((m) => m.ZenPsychologyArticle),
   { loading: () => ArticleLoading },
@@ -329,6 +330,7 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
 
       {/* Render Article Content dynamically based on slug */}
       <div>
+        {slug === "viet-nam-trung-quoc-mini-kiem-duyet" && <VietNamTrungQuocMiniKiemDuyetArticle />}
         {slug === "tham-hoa-cong-ly-vu-an-nguyen-sy" && <ThamHoaCongLyVuAnNguyenSyArticle />}
         {slug === "trai-suc-vat-ky-thuat-so-digital" && <TraiSucVatKyThuatSoDigitalArticle />}
         {slug === "wall-street-co-may-san-xuat-khung" && <WallStreetCoMaySanXuatKhungArticle />}
@@ -339,7 +341,6 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
         {slug === "khi-bao-chua-sinh-ra-tu-nen-dan-chu" && <KhiBaoChuaSinhRaTuNenDanChuArticle />}
         {slug === "nen-giao-duc-chuyen-tuyen-quang-ctq" && <CtqEducationArticle />}
         {slug === "chu-heo-chan-cuu" && <ChuHeoChanCuuArticle />}
-        {slug === "mirrors-edge" && <MirrorsEdgePage />}
         {slug === "zen-psychology" && <ZenPsychologyArticle />}
         {slug === "market-structure" && <MarketStructureArticle />}
         {slug === "nguyen-sy-cuong-case-study" && <NguyenSyCuongArticle />}
