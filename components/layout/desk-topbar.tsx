@@ -48,6 +48,7 @@ import {
 import { SettingsSheet } from "./settings-sheet";
 import { ThemeToggle } from "./theme-toggle";
 import { ZenTopbarPopover } from "@/components/wellness/zen-topbar-popover";
+import { ChatDrawer } from "./chat-drawer";
 
 const MODEL_ID =
   process.env.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-flash";
@@ -332,6 +333,9 @@ function DeskTopbarInner({
 
           {/* Action Controls */}
           <div className="flex items-center gap-0.5 sm:gap-1">
+            {/* AI Copilot Quick Drawer */}
+            <ChatDrawer />
+
             {/* Zen Soundscape Quick Popover */}
             <ZenTopbarPopover />
 
