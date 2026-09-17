@@ -157,26 +157,15 @@ export const HUB_SECTIONS: HubSection[] = [
     matchPrefixes: ["/macro"],
     subTabs: [
       {
-        id: "all",
-        href: "/macro",
-        tabKey: "all",
-        icon: ClockIcon,
-        labelVi: "Tổng Quan 2 Cột",
-        labelEn: "Dual Overview",
-        descVi: "Phiên ICT & Lịch kinh tế hợp nhất song song",
-        descEn: "Unified ICT sessions & economic calendar side-by-side",
-        matchPaths: ["/macro"],
-      },
-      {
         id: "sessions",
-        href: "/macro?tab=sessions",
+        href: "/macro",
         tabKey: "sessions",
         icon: ClockIcon,
         labelVi: "Phiên ICT",
         labelEn: "ICT Sessions",
         descVi: "London, New York AM/PM & Silver Bullet",
         descEn: "London, NY Killzones & Silver Bullet timing",
-        matchPaths: [],
+        matchPaths: ["/macro"],
       },
       {
         id: "calendar",
