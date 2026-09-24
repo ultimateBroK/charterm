@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -33,6 +34,30 @@ const ArticleLoading = (
   </div>
 );
 
+const CodingAgentsSilentFailuresArticle = dynamic(
+  () => import("./articles/coding-agents-silent-failures-article").then((m) => m.CodingAgentsSilentFailuresArticle),
+  { loading: () => ArticleLoading },
+);
+const TheBigConOfAgenticAiArticle = dynamic(
+  () => import("./articles/the-big-con-of-agentic-ai-article").then((m) => m.TheBigConOfAgenticAiArticle),
+  { loading: () => ArticleLoading },
+);
+const UnderstandingAntiAiPublicOpinionArticle = dynamic(
+  () => import("./articles/understanding-anti-ai-public-opinion-article").then((m) => m.UnderstandingAntiAiPublicOpinionArticle),
+  { loading: () => ArticleLoading },
+);
+const BeginnersGuideToWorldModelsArticle = dynamic(
+  () => import("./articles/a-beginners-guide-to-world-models-article").then((m) => m.BeginnersGuideToWorldModelsArticle),
+  { loading: () => ArticleLoading },
+);
+const NewKindOfModelArticle = dynamic(
+  () => import("./articles/a-new-kind-of-model-for-ai-decision-making-article").then((m) => m.NewKindOfModelArticle),
+  { loading: () => ArticleLoading },
+);
+const AiMadeMe5xFasterArticle = dynamic(
+  () => import("./articles/ai-made-me-5x-faster-article").then((m) => m.AiMadeMe5xFasterArticle),
+  { loading: () => ArticleLoading },
+);
 const VietNamTrungQuocMiniKiemDuyetArticle = dynamic(
   () => import("./articles/viet-nam-trung-quoc-mini-kiem-duyet-article").then((m) => m.VietNamTrungQuocMiniKiemDuyetArticle),
   { loading: () => ArticleLoading },
@@ -100,8 +125,30 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
   const theme = getBlogTheme(post?.themeColor || "blue");
   const [copied, setCopied] = useState(false);
   const [isImageOpen, setIsImageOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Lock scroll and handle ESC key when cover image modal is open
+  useEffect(() => {
+    if (!isImageOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsImageOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isImageOpen]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(globalThis.location.href);
@@ -272,64 +319,73 @@ export function BlogPostView({ slug }: BlogPostViewProps) {
         </div>
       </motion.div>
 
-      {/* Fullscreen Lightbox Modal for Cover Image */}
-      <AnimatePresence>
-        {isImageOpen && post.coverImage && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsImageOpen(false)}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md cursor-zoom-out"
-          >
+      {/* Fullscreen Lightbox Modal for Cover Image (Portaled to document.body to prevent containing block traps) */}
+      {mounted && typeof document !== "undefined" && createPortal(
+        <AnimatePresence>
+          {isImageOpen && post.coverImage && (
             <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative max-w-4xl w-full max-h-[85vh] overflow-hidden rounded-2xl border border-white/20 bg-card shadow-2xl"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsImageOpen(false)}
+              className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md cursor-zoom-out"
             >
-              <button
-                type="button"
-                onClick={() => setIsImageOpen(false)}
-                className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/70 hover:bg-black text-white backdrop-blur-md border border-white/20 transition-colors cursor-pointer"
-                aria-label="Đóng ảnh"
+              <motion.div
+                initial={{ scale: 0.92, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.92, opacity: 0 }}
+                transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                onClick={(e) => e.stopPropagation()}
+                className="relative max-w-4xl w-full max-h-[85vh] overflow-hidden rounded-2xl border border-white/20 bg-card shadow-2xl"
               >
-                <XIcon className="size-4" />
-              </button>
-
-              <div className="relative w-full aspect-[16/10] sm:aspect-[16/9]">
-                <Image
-                  src={post.coverImage}
-                  alt={post.title}
-                  fill
-                  sizes="100vw"
-                  className="object-contain bg-black/90"
-                />
-              </div>
-
-              <div className="p-4 bg-card/95 border-t border-border flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-foreground truncate">{post.title}</div>
-                  <div className="text-[11px] text-muted-foreground truncate">{post.author.name} • {post.date}</div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
+                <button
+                  type="button"
                   onClick={() => setIsImageOpen(false)}
-                  className="shrink-0 text-xs"
+                  className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/70 hover:bg-black text-white backdrop-blur-md border border-white/20 transition-colors cursor-pointer"
+                  aria-label="Đóng ảnh"
                 >
-                  Đóng
-                </Button>
-              </div>
+                  <XIcon className="size-4" />
+                </button>
+
+                <div className="relative w-full aspect-[16/10] sm:aspect-[16/9]">
+                  <Image
+                    src={post.coverImage}
+                    alt={post.title}
+                    fill
+                    sizes="100vw"
+                    className="object-contain bg-black/90"
+                  />
+                </div>
+
+                <div className="p-4 bg-card/95 border-t border-border flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-foreground truncate">{post.title}</div>
+                    <div className="text-[11px] text-muted-foreground truncate">{post.author.name} • {post.date}</div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsImageOpen(false)}
+                    className="shrink-0 text-xs"
+                  >
+                    Đóng
+                  </Button>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
       {/* Render Article Content dynamically based on slug */}
       <div>
+        {slug === "a-beginners-guide-to-world-models" && <BeginnersGuideToWorldModelsArticle />}
+        {slug === "understanding-anti-ai-public-opinion" && <UnderstandingAntiAiPublicOpinionArticle />}
+        {slug === "the-big-con-of-agentic-ai" && <TheBigConOfAgenticAiArticle />}
+        {slug === "coding-agents-keep-shipping-silent-failures-here-is-how-to-catch-them" && <CodingAgentsSilentFailuresArticle />}
+        {slug === "a-new-kind-of-model-for-ai-decision-making" && <NewKindOfModelArticle />}
+        {slug === "ai-made-me-5x-faster-it-also-made-me-5x-worse-at-my-job" && <AiMadeMe5xFasterArticle />}
         {slug === "viet-nam-trung-quoc-mini-kiem-duyet" && <VietNamTrungQuocMiniKiemDuyetArticle />}
         {slug === "tham-hoa-cong-ly-vu-an-nguyen-sy" && <ThamHoaCongLyVuAnNguyenSyArticle />}
         {slug === "trai-suc-vat-ky-thuat-so-digital" && <TraiSucVatKyThuatSoDigitalArticle />}

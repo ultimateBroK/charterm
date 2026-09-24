@@ -16,6 +16,7 @@ import {
   BrainIcon,
   LayersIcon,
   ScaleIcon,
+  CpuIcon,
   XIcon,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -26,6 +27,7 @@ import { cn } from "@/lib/utils";
 
 const CATEGORIES: { id: BlogPostCategory | "all"; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "all", label: "Tất cả", icon: SparklesIcon },
+  { id: "tech-ai-philosophy", label: "Công nghệ & AI", icon: CpuIcon },
   { id: "social-political-analysis", label: "Xã hội & Tư pháp", icon: ScaleIcon },
   { id: "game-philosophy", label: "Triết học & Game", icon: Gamepad2Icon },
   { id: "trading-psychology", label: "Tâm lý Giao dịch", icon: BrainIcon },
@@ -33,6 +35,11 @@ const CATEGORIES: { id: BlogPostCategory | "all"; label: string; icon: React.Com
 ];
 
 const CATEGORY_COLORS: Record<BlogPostCategory, { badge: string; text: string; gradient: string }> = {
+  "tech-ai-philosophy": {
+    badge: "bg-indigo-100/90 text-indigo-950 border-indigo-300 dark:bg-indigo-500/20 dark:text-indigo-200 dark:border-indigo-500/40",
+    text: "text-indigo-600 dark:text-indigo-400",
+    gradient: "from-indigo-600/20 via-indigo-500/5 to-transparent",
+  },
   "social-political-analysis": {
     badge: "bg-blue-100/90 text-blue-900 border-blue-300 dark:bg-blue-500/20 dark:text-blue-200 dark:border-blue-500/40",
     text: "text-blue-600 dark:text-blue-400",
