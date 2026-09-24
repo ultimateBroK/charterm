@@ -19,7 +19,7 @@ import {
   formatSlTpModifiedMessage,
   formatMarginCallWarningMessage,
 } from "@/lib/telegram/bot";
-import { renderPositionChartPng } from "@/lib/telegram/chart-renderer";
+import { renderPositionChartPng, clearChartRendererCache } from "@/lib/telegram/chart-renderer";
 import { loadRuntimeMcpConfig } from "./runtime-config";
 
 // ---------------------------------------------------------------------------
@@ -287,6 +287,7 @@ export async function processMt5WebhookPayload(
         {
           language: config.language === "vi" ? "vi" : "en",
           mtMarketDataKey: runtime.mtMarketDataKey,
+          bypassCache: true,
         }
       );
       if (!png) {
@@ -525,6 +526,7 @@ export async function processMt5WebhookPayload(
                 telegramConfig.language === "vi"
                   ? "Ảnh chốt lệnh · Nguồn Gate / MT5 MCP"
                   : "Closed Trade Chart · Source Gate / MT5 MCP",
+              bypassCache: true,
             }
           );
 
@@ -533,9 +535,11 @@ export async function processMt5WebhookPayload(
             if (photoRes.success) {
               sentPhoto = true;
               svcState.notifiedClosedTickets.add(ticket);
+              svcState.chartSentTickets.delete(ticket);
               closedNotified++;
               svcState.ticketMessageIdMap.delete(ticket);
               savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
+              clearChartRendererCache();
             }
           }
         } catch (err) {
@@ -548,9 +552,11 @@ export async function processMt5WebhookPayload(
         const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg, sendOpts);
         if (res.success) {
           svcState.notifiedClosedTickets.add(ticket);
+          svcState.chartSentTickets.delete(ticket);
           closedNotified++;
           svcState.ticketMessageIdMap.delete(ticket);
           savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
+          clearChartRendererCache();
         }
       }
     }
@@ -597,6 +603,7 @@ export async function processMt5WebhookPayload(
                 {
                   language: telegramConfig.language === "vi" ? "vi" : "en",
                   mtMarketDataKey: runtime.mtMarketDataKey,
+                  bypassCache: true,
                 }
               );
             } catch (err) {

@@ -27,6 +27,9 @@ import {
   type MtMarketDataTimeframe,
 } from "@/lib/mt5/market-data";
 
+// Disable Sharp libvips memory/file cache so SVG rasters never get stale in RAM
+sharp.cache(false);
+
 export type ChartBarSource = {
   bars: OhlcBar[];
   timeframe: string;
@@ -47,17 +50,34 @@ const inFlightFetches = new Map<string, Promise<ChartBarSource | null>>();
 const BAR_CACHE_FRESH_MS = 60_000;   // 1 minute fresh
 const BAR_CACHE_STALE_MS = 300_000;  // 5 minutes max stale fallback
 
+/** Completely clear in-memory chart bars and pending fetch requests */
+export function clearChartRendererCache(): void {
+  barCache.clear();
+  inFlightFetches.clear();
+}
+
+/** Auto-prune expired entries from barCache */
+function pruneExpiredBarCache(now: number): void {
+  for (const [key, entry] of barCache.entries()) {
+    if (now - entry.ts > BAR_CACHE_STALE_MS) {
+      barCache.delete(key);
+    }
+  }
+}
+
 /** Fetch OHLCV bars for a symbol, trying Gate timeframes (M30 first) then MT MarketData. */
 export async function fetchChartBars(
   symbol: string,
   mtMarketDataKey?: string,
-  preferredTimeframe?: ForexTimeframe
+  preferredTimeframe?: ForexTimeframe,
+  bypassCache = false
 ): Promise<ChartBarSource | null> {
+  const now = Date.now();
+  pruneExpiredBarCache(now);
+
   const tfKey = preferredTimeframe ?? "m30";
   const cacheKey = `${symbol}:${tfKey}:${mtMarketDataKey ? "mt" : "gate"}`;
-  const hit = barCache.get(cacheKey);
-
-  const now = Date.now();
+  const hit = bypassCache ? null : barCache.get(cacheKey);
   if (hit) {
     const age = now - hit.ts;
     // If completely fresh (< 1 min), return instantly (0ms)
@@ -185,6 +205,7 @@ export type RenderPositionChartOptions = {
   mtMarketDataKey?: string;
   sourceNote?: string;
   timeframe?: ForexTimeframe;
+  bypassCache?: boolean;
 };
 
 /**
@@ -196,7 +217,7 @@ export async function renderPositionChartPng(
   position: PositionChartLevels,
   opts: RenderPositionChartOptions = {}
 ): Promise<Buffer | null> {
-  const data = await fetchChartBars(symbol, opts.mtMarketDataKey, opts.timeframe);
+  const data = await fetchChartBars(symbol, opts.mtMarketDataKey, opts.timeframe, opts.bypassCache);
   if (!data) return null;
 
   let pos = { ...position };
