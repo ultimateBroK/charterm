@@ -480,15 +480,27 @@ export function ArticleImage({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [mounted, setMounted] = useState(false);
 
-  // Handle ESC key to close modal
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Handle ESC key and body scroll lock when modal is open
   useEffect(() => {
     if (!isOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setIsOpen(false);
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isOpen]);
 
   return (
@@ -533,8 +545,8 @@ export function ArticleImage({
         </figcaption>
       )}
 
-      {/* Lightbox Modal with AnimatePresence */}
-      {typeof document !== "undefined" && createPortal(
+      {/* Lightbox Modal with AnimatePresence (Portaled to document.body) */}
+      {mounted && typeof document !== "undefined" && createPortal(
         <AnimatePresence>
           {isOpen && (
             <motion.div
@@ -543,7 +555,7 @@ export function ArticleImage({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-black/95 backdrop-blur-2xl p-3 sm:p-6 select-none"
+              className="fixed inset-0 z-[9999] flex flex-col items-center justify-between bg-black/95 backdrop-blur-2xl p-3 sm:p-6 select-none"
               onClick={() => setIsOpen(false)}
             >
               {/* Top Toolbar */}
