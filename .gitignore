@@ -55,4 +55,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .dirac-cache
+/models
 
