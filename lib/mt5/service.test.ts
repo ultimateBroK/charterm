@@ -233,4 +233,63 @@ describe("MT5 Service State & Webhook Processor", () => {
     // Tracked ticket 55501 must NOT have been marked as closed on initial sync, preserving it for proper close alerting
     assert.ok(!globalThis.__mt5_service_state?.notifiedClosedTickets.has(55501));
   });
+
+  it("handles string ticket IDs in history and matches number keys in ticketMessageIdMap", async () => {
+    if (globalThis.__mt5_service_state) {
+      globalThis.__mt5_service_state.ticketMessageIdMap.set(
+        130389992,
+        new Map([["-100123456789", 1393]])
+      );
+    }
+
+    const payload: Mt5WebhookPayload = {
+      account: {
+        login: 12345678,
+        name: "Test Account",
+        server: "Demo",
+        currency: "USD",
+        leverage: 100,
+        balance: 10000.0,
+        equity: 10000.0,
+        margin: 0,
+        freeMargin: 10000.0,
+        marginLevel: 0,
+        openPositionsCount: 0,
+        floatingProfit: 0,
+        isLiveConnected: true,
+      },
+      positions: [],
+      history: [
+        {
+          ticket: "130389992" as any,
+          symbol: "XAUUSD.x",
+          type: "SELL",
+          volume: 0.05,
+          openPrice: 4153.54,
+          closePrice: 4113.57,
+          sl: 4153.44,
+          tp: 4113.54,
+          profit: 199.85,
+          swap: 0,
+          commission: -0.25,
+          openTime: "2026-09-28T17:02:35",
+          closeTime: "2026-09-28T17:57:19",
+        },
+      ],
+    };
+
+    const fakeTgConfig = {
+      enabled: true,
+      botToken: "mock-token",
+      chatIds: ["-100123456789"],
+      notifyTradeOpening: true,
+      notifyTradeClosing: true,
+    } as any;
+
+    await processMt5WebhookPayload(payload, fakeTgConfig);
+
+    // Tracked ticket 130389992 must NOT have been suppressed on initial sync
+    assert.ok(!globalThis.__mt5_service_state?.notifiedClosedTickets.has(130389992));
+    assert.ok(!globalThis.__mt5_service_state?.notifiedClosedTickets.has("130389992" as any));
+  });
 });

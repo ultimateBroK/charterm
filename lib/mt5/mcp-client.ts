@@ -265,7 +265,7 @@ export async function fetchMt5FromMcp(
             const rawType = String(p.action || p.type || p.order_type || p.position_type || "BUY").toUpperCase();
             const isBuy = rawType.includes("BUY") || rawType === "0";
             return {
-              ticket: p.position_id || p.ticket || p.position_ticket || p.id || (idx + 1),
+              ticket: parseInt(String(p.position_id ?? p.ticket ?? p.position_ticket ?? p.id ?? (idx + 1)), 10) || (idx + 1),
               symbol: p.symbol || "",
               type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
               volume: parseFloat(String(p.volume || p.open_volume || p.lots || 0)) || 0,
@@ -308,7 +308,7 @@ export async function fetchMt5FromMcp(
               const closePrice: number = parseFloat(String(h.close_price || 0)) || 0;
 
               return {
-                ticket: h.position_id || h.ticket || h.position_ticket || h.id || (idx + 1),
+                ticket: parseInt(String(h.position_id ?? h.ticket ?? h.position_ticket ?? h.id ?? (idx + 1)), 10) || (idx + 1),
                 symbol: h.symbol || "",
                 type: (isBuy ? "BUY" : "SELL") as "BUY" | "SELL",
                 volume: parseFloat(String(h.close_volume || h.open_volume || h.volume || 0)) || 0,
