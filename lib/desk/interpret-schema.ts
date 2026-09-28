@@ -138,6 +138,16 @@ export type InterpretSignalResult = z.infer<typeof InterpretSignalSchema> & {
     available: string[];
     missing: string[];
   };
+  jev?: {
+    available: boolean;
+    decision: boolean | null;
+    winProbability: number | null;
+    regime: string | null;
+    regimeConfidence: number | null;
+    qualityScore: number | null;
+    model?: string;
+    reason?: string;
+  };
 };
 
 export type InterpretInput = {

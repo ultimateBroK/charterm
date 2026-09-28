@@ -25,6 +25,7 @@ import type { AutoSignalConfig } from "@/lib/signals/config";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { sendTelegramMessage, sendTelegramPhoto } from "@/lib/telegram/bot";
 import { renderPositionChartPng } from "@/lib/telegram/chart-renderer";
+import { evaluateJevSignal, type JevDecisionResult } from "@/lib/signals/jev-bridge";
 
 export type SignalDispatchResult = {
   symbol: string;
@@ -36,6 +37,7 @@ export type SignalDispatchResult = {
   reason?: string;
   messageIdMap?: Record<string, number>;
   error?: string;
+  jev?: JevDecisionResult;
 };
 
 // Global in-memory cache to prevent duplicate alerts for the exact same symbol & stance within 15 minutes (survives HMR reloads)
@@ -449,6 +451,60 @@ export async function dispatchSignalForSymbol(
       };
     }
 
+    // Jev AI (TypeSafe AI) Calibrated Meta-Filter Layer
+    let jevResult: JevDecisionResult = {
+      available: false,
+      decision: null,
+      winProbability: null,
+      regime: null,
+      regimeConfidence: null,
+      qualityScore: null,
+    };
+
+    try {
+      jevResult = await evaluateJevSignal({
+        symbol: cleanSym,
+        timeframe: tf,
+        stance: tierInfo.signal,
+        lastPrice,
+        confluenceScore: score,
+        tier: tierInfo.tier,
+        indicators: {
+          rsi: classic.rsi.value ?? null,
+          emaTrend: ema.alignment ?? null,
+          macdHist: classic.macd.histogram ?? null,
+        },
+        smc: {
+          bias: stTrend.smc.bias ?? mtf?.ltfBias ?? null,
+          zone: smcRaw.premiumDiscount?.zone ?? null,
+          lastStructure: smcRaw.structure?.[smcRaw.structure.length - 1]?.type ?? null,
+        },
+        sessions: {
+          killzones: sessions?.activeKillzones,
+          silverBullet: sessions?.silverBulletActive,
+        },
+      });
+    } catch {
+      /* Fallback gracefully to classic confluence */
+    }
+
+    // Gatekeeper: If Jev evaluated and rejected the setup (e.g. low probability or pure chop):
+    if (jevResult.available && jevResult.decision === false) {
+      const probPct = Math.round((jevResult.winProbability ?? 0) * 100);
+      return {
+        symbol: cleanSym,
+        timeframe: tf,
+        score,
+        stance: tierInfo.signal,
+        tierLabel: isVi ? tierInfo.labelVi : tierInfo.labelEn,
+        dispatched: false,
+        reason: isVi
+          ? `Jev AI Meta-Filter từ chối: Xác suất win ${probPct}% (<65%) hoặc Regime ${jevResult.regime}.`
+          : `Jev AI Meta-Filter rejected: Win prob ${probPct}% (<65%) or Regime ${jevResult.regime}.`,
+        jev: jevResult,
+      };
+    }
+
     // Formulate SMC Anchored Entry, TP, SL levels with high Risk:Reward Ratio
     const isBuy = tierInfo.signal === "buy";
     const atrVal = classic.atr.value || (lastPrice * 0.005);
@@ -478,6 +534,13 @@ export async function dispatchSignalForSymbol(
     htmlMsg += `----------------------------------------\n`;
     htmlMsg += `<b>${stanceLabel}: ${isBuy ? "🟢" : "🔴"} ${stanceTitle}</b>\n`;
     htmlMsg += `<b>${confluenceLabel}: ${score} / 100</b> (${isVi ? "Độ tin cậy" : "Confidence"}: <b>${tierInfo.confidence.toUpperCase()}</b>)\n\n`;
+
+    if (jevResult.available && jevResult.winProbability !== null) {
+      const probPct = Math.round((jevResult.winProbability ?? 0.5) * 100);
+      const reg = jevResult.regime ?? "N/A";
+      const qScore = jevResult.qualityScore ?? "N/A";
+      htmlMsg += `🤖 <b>[Jev Calibrated]:</b> ${isVi ? "Xác suất win" : "Win Prob"}: <b>${probPct}%</b> | Regime: <b>${reg}</b> | ${isVi ? "Chất lượng" : "Quality"}: <b>${qScore}/100</b>\n\n`;
+    }
 
     htmlMsg += `📍 <b>${isVi ? "Vùng Vào Lệnh (Entry Zone)" : "Entry Zone"}:</b> <code>${fmtP(entryMin)} - ${fmtP(entryMax)}</code>\n`;
     htmlMsg += `🎯 <b>${isVi ? "Chốt Lời (TP1)" : "Take Profit 1"}:</b> <code>${fmtP(tp1Price)}</code> | <b>(TP2):</b> <code>${fmtP(tp2Price)}</code>\n`;
@@ -554,9 +617,10 @@ export async function dispatchSignalForSymbol(
       timeframe: tf,
       score,
       stance: tierInfo.signal,
-      tierLabel: tierInfo.labelVi,
+      tierLabel: isVi ? tierInfo.labelVi : tierInfo.labelEn,
       dispatched: atLeastOneSent,
       messageIdMap: dispatchedMessageIds,
+      jev: jevResult.available ? jevResult : undefined,
     };
   } catch (err: any) {
     return {

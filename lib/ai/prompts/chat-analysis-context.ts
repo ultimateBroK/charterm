@@ -18,6 +18,7 @@ import { economicCalendarTool } from "@/lib/tools/economic-calendar";
 import { forexSessionTool } from "@/lib/tools/forex-session";
 import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
 import { calculatePositionSizeTool } from "@/lib/tools/calculate-position-size";
+import { evaluateJuliaSignal } from "@/lib/signals/jev-bridge";
 
 const PREFETCH_TIMEOUT_MS = 20_000;
 
@@ -33,6 +34,69 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
       setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms),
     ),
   ]);
+}
+
+async function queryJuliaDecisionBrief(
+  symbol: string,
+  modelBrief: string,
+  userText: string,
+): Promise<string> {
+  try {
+    const isBullish = /BULLISH|TĂNG/i.test(modelBrief);
+    const stance = isBullish ? "buy" : "sell";
+    const priceMatch =
+      modelBrief.match(/(?:Close|Giá|Last|Price)[^\d]*(\d+\.?\d*)/i) ||
+      userText.match(/(\d{2,6}(?:\.\d+)?)/);
+    const lastPrice = priceMatch ? Number(priceMatch[1]) : 0;
+    const rsiMatch = modelBrief.match(/RSI[^\d]*(\d+\.?\d*)/i);
+    const rsi = rsiMatch ? Number(rsiMatch[1]) : null;
+
+    const juliaRes = await withTimeout(
+      evaluateJuliaSignal({
+        symbol,
+        timeframe: "h1",
+        stance,
+        lastPrice,
+        indicators: {
+          rsi,
+          emaTrend: isBullish ? "bullish" : "bearish",
+        },
+        smc: {
+          bias: isBullish ? "bullish" : "bearish",
+        },
+      }),
+      8000,
+      "julia_decision",
+    );
+
+    if (juliaRes && juliaRes.available) {
+      const decisionTag = juliaRes.decision
+        ? "✅ APPROVED (Đạt điều kiện vào lệnh)"
+        : "❌ REJECTED (Chưa đủ điều kiện vào lệnh)";
+      const winProbPct =
+        juliaRes.winProbability !== null
+          ? `${(juliaRes.winProbability * 100).toFixed(1)}%`
+          : "N/A";
+      const quality =
+        juliaRes.qualityScore !== null ? `${juliaRes.qualityScore}/100` : "N/A";
+      const regimeConf =
+        juliaRes.regimeConfidence !== null
+          ? ` (Độ tin cậy: ${(juliaRes.regimeConfidence * 100).toFixed(0)}%)`
+          : "";
+
+      return (
+        `- Thẩm Định Quyết Định Julia 1 (Local Decision Model - 144.3M - Supersonic Labs):\n` +
+        `  * Trạng thái thẩm định: ${decisionTag}\n` +
+        `  * Xác suất thắng (Win Probability): ${winProbPct}\n` +
+        `  * Trạng thái thị trường (Regime): ${juliaRes.regime ?? "N/A"}${regimeConf}\n` +
+        `  * Điểm chất lượng Setup: ${quality}\n` +
+        `  * Engine: ${juliaRes.model ?? "Julia-1-144M-Local"} (Chạy trực tiếp trên máy)`
+      );
+    }
+  } catch (err) {
+    console.warn("[chat-context] Julia evaluation skipped:", err);
+  }
+  return "";
 }
 
 /** Extract symbol from user message text (supports Unicode / Vietnamese keywords) */
@@ -106,7 +170,7 @@ export async function buildChatAnalysisContext({
     const parts: string[] = [];
     const symbol = detectedSymbol;
 
-    if (isPlanForecast || (!supportsTools && (isPlan || /kế hoạch|dự báo|forecast|plan/i.test(trimmed)))) {
+    if (isPlanForecast || isPlan || (!supportsTools && /kế hoạch|dự báo|forecast|plan/i.test(trimmed))) {
       const [fullRes, forecastRes] = await Promise.allSettled([
         withTimeout(
           (forexFullTool.execute as any)({ symbol }),
@@ -125,6 +189,10 @@ export async function buildChatAnalysisContext({
 
       if (fullOutput?.modelBrief) {
         parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${fullOutput.modelBrief}`);
+        const juliaBrief = await queryJuliaDecisionBrief(symbol, fullOutput.modelBrief, trimmed);
+        if (juliaBrief) {
+          parts.push(juliaBrief);
+        }
       }
       if (forecastOutput?.modelBrief) {
         parts.push(`- Dự Báo Đa Khung AI Forecast (H4 + H1 + M30 + M15 + M5):\n  ${forecastOutput.modelBrief}`);
@@ -148,6 +216,10 @@ export async function buildChatAnalysisContext({
 
       if (fullOutput?.modelBrief) {
         parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${fullOutput.modelBrief}`);
+        const juliaBrief = await queryJuliaDecisionBrief(symbol, fullOutput.modelBrief, trimmed);
+        if (juliaBrief) {
+          parts.push(juliaBrief);
+        }
       }
       if (webOutput?.modelBrief) {
         parts.push(`- Bóc Tách Tin Web & Vĩ Mô Telegram:\n  ${webOutput.modelBrief}`);
@@ -239,7 +311,10 @@ export async function buildChatAnalysisContext({
       `1. Sử dụng CHÍNH XÁC các mốc giá, FVG, Order Block, Direction từ dữ liệu thực tế ở trên để phân tích và điền vào các bảng.\n` +
       `2. TUYỆT ĐỐI KHÔNG để lại các từ giữ chỗ (placeholder) như: "mốc", "[Ưu tiên hành động H1]", "[Điều kiện mở lệnh M5]", "[mốc entry]". Tất cả các ô phải có số liệu và nhận định cụ thể.\n` +
       `3. MỌI mốc giá (Entry/SL/TP/OB/FVG) BẮT BUỘC phải nằm quanh vùng Giá hiện tại trong dữ liệu thực tế. TUYỆT ĐỐI KHÔNG bịa đặt các mốc giá cũ cách xa giá hiện tại (như giá cũ 23xx từ năm 2024 khi giá hiện tại là 44xx).\n` +
-      `4. TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`markdown ... \`\`\`. Xuất trực tiếp văn bản Markdown.`
+      `4. TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`markdown ... \`\`\`. Xuất trực tiếp văn bản Markdown.\n` +
+      `5. NẾU CÓ dữ liệu Thẩm Định Quyết Định Julia 1 ở trên: BẮT BUỘC hiển thị rõ ràng khối Callout/Blockquote [Julia 1 Decision (Local Model)] ngay sau phần Tóm tắt Kế hoạch Tổng quan để người dùng nhận biết rõ ràng:\n` +
+      `   > 🤖 **Julia 1 Meta-Decision (Local 144M)**: \`[APPROVED / REJECTED]\` | **Win Probability**: XX% | **Regime**: \`[TRENDING / RANGING_CHOP / LIQUIDITY_HUNT]\` | **Setup Quality**: XX/100\n` +
+      `   Kèm 1-2 câu nhận định về mức độ đồng thuận giữa kịch bản của bạn và kết quả đánh giá của mô hình Julia 1.`
     );
   } catch (err) {
     console.warn("[chat] buildChatAnalysisContext error:", err);

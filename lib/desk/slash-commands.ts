@@ -35,8 +35,8 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     id: "plan-forecast",
     command: "/plan-forecast",
     aliases: ["/pf", "/pfcast", "/plan-fc"],
-    label: "Kế hoạch Kỹ thuật + Dự báo Hướng (SMC + Forecast Engine)",
-    description: "Kết hợp Phân tích Cấu trúc Kỹ thuật ICT/SMC VÀ Mô hình Dự báo sóng Auto-Regression + GenUI Chart.",
+    label: "Kế hoạch Kỹ thuật + Dự báo + Julia 1",
+    description: "Kết hợp Phân tích Cấu trúc ICT/SMC, Mô hình Dự báo sóng Auto-Regression VÀ Thẩm định quyết định Julia 1 Local.",
     example: "/plan-forecast XAUUSD",
     defaultSymbol: "XAUUSD",
     defaultTimeframe: "h1",
@@ -44,7 +44,7 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     guidanceText: `🔮 **Cú Pháp Kế Hoạch + Dự Báo Hướng (/plan-forecast)**:
 - **Cú pháp**: \`/plan-forecast <symbol> [timeframe]\` (hoặc \`/pf <symbol>\`, \`/pfcast <symbol>\`)
 - **Ví dụ**: \`/plan-forecast XAUUSD\`, \`/pf EURUSD H1\`
-- **Tính năng**: Kích hoạt song song Kế hoạch ICT SMC Kỹ thuật VÀ Mô hình Dự báo Sóng Auto-Regression + dải tin cậy UCL/LCL + GenUI Forecast Chart.
+- **Tính năng**: Kích hoạt song song Kế hoạch ICT SMC Kỹ thuật, Dự báo Sóng Auto-Regression + GenUI Chart VÀ Thẩm định quyết định từ Julia 1 (Local 144M).
 
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
   },
@@ -53,7 +53,7 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     command: "/plan",
     aliases: ["/p"],
     label: "Kế hoạch Kỹ thuật 1-Shot",
-    description: "Phân tích SMC H1+M15, Sessions, Killzones, Lịch tin và M5 entry trigger.",
+    description: "Phân tích SMC H1+M15, Sessions, Killzones, Lịch tin, M5 trigger và Thẩm định quyết định Julia 1.",
     example: "/plan XAUUSD h1",
     defaultSymbol: "XAUUSD",
     defaultTimeframe: "h1",
@@ -61,7 +61,7 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     guidanceText: `🎯 **Cú Pháp Kế Hoạch Giao Dịch Kỹ Thuật (/plan)**:
 - **Cú pháp**: \`/plan <symbol> [timeframe]\` (hoặc \`/p <symbol> [tf]\`)
 - **Ví dụ**: \`/plan XAUUSD h1\`, \`/p EURUSD m15\`
-- **Tính năng**: 1-shot full ICT setup bao gồm SMC H1+M15, Đèn phiên Killzone, Lịch tin và Trigger M5.
+- **Tính năng**: 1-shot full ICT setup bao gồm SMC H1+M15, Đèn phiên Killzone, Lịch tin, Trigger M5 và Thẩm định quyết định Julia 1 Local.
 
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
   },

@@ -21,6 +21,7 @@ import {
   ensureThreeTargets,
   buildFallbackSignal,
 } from "./interpret-fallback";
+import { evaluateJevSignal } from "@/lib/signals/jev-bridge";
 
 // Re-export all types and helper functions for backward compatibility
 export * from "./interpret-schema";
@@ -51,14 +52,47 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
 
   try {
     const model = getChatModel();
-    const { object } = await generateObject({
-      model,
-      schema: zodSchema(InterpretSignalSchema),
-      system,
-      prompt: `Build a trader-style signal from this desk snapshot. Link layers; respect dataInventory.missing; use preScore as scaffold then apply playbook overrides.\n\n${JSON.stringify(ctx, null, 2)}`,
-      providerOptions: getDeepSeekProviderOptions(false),
-      temperature: 0,
-    });
+    const [genResult, jevResult] = await Promise.all([
+      generateObject({
+        model,
+        schema: zodSchema(InterpretSignalSchema),
+        system,
+        prompt: `Build a trader-style signal from this desk snapshot. Link layers; respect dataInventory.missing; use preScore as scaffold then apply playbook overrides.\n\n${JSON.stringify(ctx, null, 2)}`,
+        providerOptions: getDeepSeekProviderOptions(false),
+        temperature: 0,
+      }),
+      evaluateJevSignal({
+        symbol: input.symbol,
+        timeframe: input.timeframe,
+        stance: tierInfo.signal,
+        lastPrice: input.last,
+        confluenceScore: pre.score,
+        tier: tierInfo.tier,
+        indicators: {
+          rsi: input.indicators.classic?.rsi?.value ?? null,
+          emaTrend: input.indicators.ema?.alignment ?? null,
+          macdHist: input.indicators.classic?.macd?.histogram ?? null,
+        },
+        smc: {
+          bias: input.smc?.mtf?.ltfBias ?? input.smc?.mtf?.htfBias ?? null,
+          zone: input.smc?.premiumDiscount?.zone ?? null,
+          lastStructure: input.smc?.structure?.[input.smc.structure.length - 1]?.type ?? null,
+        },
+        sessions: {
+          killzones: input.sessions?.activeKillzones,
+          silverBullet: input.sessions?.silverBulletActive,
+        },
+      }).catch((err) => ({
+        available: false,
+        decision: null,
+        winProbability: null,
+        regime: null,
+        regimeConfidence: null,
+        qualityScore: null,
+        reason: String(err),
+      })),
+    ]);
+    const { object } = genResult;
 
     const alignedSignal: "buy" | "sell" | "wait" = tierInfo.signal;
 
@@ -137,6 +171,7 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
         available: pre.available,
         missing: pre.missing,
       },
+      jev: jevResult.available ? jevResult : undefined,
     };
   } catch (err) {
     console.warn("[interpretDeskAnalysis] Upstream model failed, using deterministic fallback:", err);

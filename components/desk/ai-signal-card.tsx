@@ -19,10 +19,8 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  type InterpretSignalResult,
-  resolveSignalTier,
-} from "@/lib/desk/interpret";
+import type { InterpretSignalResult } from "@/lib/desk/interpret-schema";
+import { resolveSignalTier } from "@/lib/desk/interpret-tiers";
 import type { DeskSeriesIndicators } from "@/lib/desk/types";
 import type { DeskSmcResponse } from "@/lib/desk/smc";
 import {
@@ -732,6 +730,14 @@ export function AiSignalCard({
                       <ConfidencePips level={result.confidence} />
                       {confLabel}
                     </span>
+                    {result.jev?.available && result.jev.winProbability !== null ? (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-400">
+                        <SparklesIcon className="size-3" />
+                        {result.jev.model?.includes("Julia") ? "Julia 1" : "Jev"} Calibrated: {(result.jev.winProbability * 100).toFixed(0)}%
+                        {result.jev.regime ? ` · ${result.jev.regime}` : ""}
+                        {result.jev.qualityScore !== null ? ` (${result.jev.qualityScore}/100)` : ""}
+                      </span>
+                    ) : null}
                   </div>
                   <h4 className="mt-1 text-[16px] font-bold tracking-tight text-foreground sm:text-[17px]">
                     {result.headline}
