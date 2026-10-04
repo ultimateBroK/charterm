@@ -64,7 +64,7 @@ const EFFORT_VALUES = new Set<ReasoningEffort>([
   "low", "medium", "high", "xhigh", "max",
 ]);
 
-export const DEFAULT_REASONING_EFFORT: ReasoningEffort = "max";
+export const DEFAULT_REASONING_EFFORT: ReasoningEffort = "medium";
 
 export function getReasoningEffort(
   override?: string | null,
