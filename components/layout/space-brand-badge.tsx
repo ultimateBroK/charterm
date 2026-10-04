@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { BotIcon, Flower2Icon, GraduationCapIcon, NewspaperIcon } from "lucide-react";
+import { BotIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type SpaceKey = "zen" | "blog" | "academy" | "chat";
+export type SpaceKey = "chat";
 
 type SpaceBrandBadgeProps = {
   space: SpaceKey;
@@ -22,30 +22,6 @@ const SPACE_CONFIGS: Record<
     iconColor: string;
   }
 > = {
-  zen: {
-    href: "/zen",
-    label: "ZEN",
-    icon: Flower2Icon,
-    badgeStyle:
-      "bg-info/10 text-info dark:text-info border-info/25 hover:bg-info/20",
-    iconColor: "text-info animate-spin-slow",
-  },
-  blog: {
-    href: "/knowledge",
-    label: "BLOG",
-    icon: NewspaperIcon,
-    badgeStyle:
-      "bg-bear/10 text-bear dark:text-bear border-bear/25 hover:bg-bear/20",
-    iconColor: "text-bear animate-pulse",
-  },
-  academy: {
-    href: "/academy",
-    label: "ACADEMY",
-    icon: GraduationCapIcon,
-    badgeStyle:
-      "bg-bull/10 text-bull dark:text-bull border-bull/25 hover:bg-bull/20",
-    iconColor: "text-bull",
-  },
   chat: {
     href: "/chat",
     label: "AI CHAT",

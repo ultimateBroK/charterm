@@ -47,7 +47,6 @@ import {
 } from "./app-nav";
 import { SettingsSheet } from "./settings-sheet";
 import { ThemeToggle } from "./theme-toggle";
-import { ZenTopbarPopover } from "@/components/wellness/zen-topbar-popover";
 import { ChatDrawer } from "./chat-drawer";
 
 const MODEL_ID =
@@ -60,7 +59,6 @@ function usePageTitle(pathname: string) {
     return t.nav[section.titleKey as keyof typeof t.nav] || section.titleVi;
   }
   if (pathname.startsWith("/chat")) return t.nav.chat;
-  if (pathname.startsWith("/zen")) return t.nav.zen;
   const hit = DESK_NAV.find(
     (n) => n.href === pathname || (n.href !== "/" && pathname.startsWith(n.href))
   );
@@ -335,9 +333,6 @@ function DeskTopbarInner({
           <div className="flex items-center gap-0.5 sm:gap-1">
             {/* AI Copilot Quick Drawer */}
             <ChatDrawer />
-
-            {/* Zen Soundscape Quick Popover */}
-            <ZenTopbarPopover />
 
             <ThemeToggle />
 

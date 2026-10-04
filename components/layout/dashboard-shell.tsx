@@ -44,8 +44,7 @@ export function DashboardShell({
   onSettingsChange,
 }: DashboardShellProps) {
   const pathname = usePathname() || "/";
-  const isZenSpace = pathname.startsWith("/zen");
-  const isStandaloneSpace = isZenSpace;
+  const isStandaloneSpace = false;
   const { resolvedTheme } = useTheme();
   const { t, locale } = useI18n();
 

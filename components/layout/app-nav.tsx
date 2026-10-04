@@ -11,9 +11,7 @@ import {
   ClockIcon,
   FlaskConicalIcon,
   GitCompareArrowsIcon,
-  GraduationCapIcon,
   ListIcon,
-  NewspaperIcon,
   TrendingUpIcon,
   WalletIcon,
 } from "lucide-react";
@@ -82,8 +80,7 @@ export const DESK_NAV: NavItem[] = [
   // 3. Tài Khoản & Định Lượng (Portfolio & Quant)
   { href: "/portfolio", key: "portfolio", icon: WalletIcon, section: "secQuant", badge: "LIVE", badgeType: "live", hubKey: "portfolio" },
 
-  // 4. Tri Thức & AI (Knowledge & AI Copilot)
-  { href: "/knowledge", key: "knowledge", icon: GraduationCapIcon, section: "secAiHub", hubKey: "knowledge" },
+  // 4. AI Copilot
   { href: "/chat", key: "chat", icon: BotIcon, section: "secAiHub", badge: "AI", badgeType: "ai", hubKey: "chat" },
 ];
 
@@ -227,41 +224,6 @@ export const HUB_SECTIONS: HubSection[] = [
         descVi: "Nhật ký giao dịch & theo dõi hiệu suất tín hiệu",
         descEn: "Trade journal & AI signal performance tracker",
         matchPaths: [],
-      },
-    ],
-  },
-  {
-    key: "knowledge",
-    titleKey: "knowledge",
-    titleVi: "Thư Viện Tri Thức",
-    titleEn: "Knowledge & Academy",
-    taglineVi: "Khảo cứu học thuật & Giáo trình thực chiến",
-    taglineEn: "Academic Research & SMC Trading Curriculum",
-    rootHref: "/knowledge",
-    icon: GraduationCapIcon,
-    matchPrefixes: ["/knowledge", "/blog", "/academy"],
-    subTabs: [
-      {
-        id: "blog",
-        href: "/knowledge",
-        tabKey: "blog",
-        icon: NewspaperIcon,
-        labelVi: "Khảo Cứu & Triết Lý",
-        labelEn: "Research & Essays",
-        descVi: "Khảo cứu tâm lý, triết lý & chiến lược",
-        descEn: "Market psychology, essays & deep dives",
-        matchPaths: ["/blog", "/knowledge"],
-      },
-      {
-        id: "academy",
-        href: "/knowledge?tab=academy",
-        tabKey: "academy",
-        icon: GraduationCapIcon,
-        labelVi: "Trading Academy",
-        labelEn: "Trading Academy",
-        descVi: "Giáo trình bài bản từ nền tảng đến chuyên sâu",
-        descEn: "Structured SMC/ICT curriculum & playbooks",
-        matchPaths: ["/academy"],
       },
     ],
   },

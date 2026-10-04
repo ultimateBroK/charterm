@@ -55,8 +55,10 @@ const nextConfig = {
       { source: "/correlation", destination: "/macro?tab=correlation", permanent: true },
       { source: "/mt5", destination: "/portfolio", permanent: true },
       { source: "/backtest", destination: "/portfolio?tab=backtest", permanent: true },
-      { source: "/blog", destination: "/knowledge", permanent: true },
-      { source: "/academy", destination: "/knowledge?tab=academy", permanent: true },
+      { source: "/knowledge", destination: "/", permanent: true },
+      { source: "/blog", destination: "/", permanent: true },
+      { source: "/academy", destination: "/", permanent: true },
+      { source: "/zen", destination: "/", permanent: true },
     ];
   },
 };
