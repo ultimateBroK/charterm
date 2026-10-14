@@ -1,0 +1,93 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { toNextRequest } from "@/src/compat/next-server";
+
+const routeModules: Record<string, () => Promise<any>> = {
+  "/api/chat": () => import("@/app/api/chat/route"),
+  "/api/models": () => import("@/app/api/models/route"),
+  "/api/storage": () => import("@/app/api/storage/route"),
+  "/api/desk/calendar": () => import("@/app/api/desk/calendar/route"),
+  "/api/desk/session": () => import("@/app/api/desk/session/route"),
+  "/api/desk/watchlist": () => import("@/app/api/desk/watchlist/route"),
+  "/api/desk/series": () => import("@/app/api/desk/series/route"),
+  "/api/desk/smc": () => import("@/app/api/desk/smc/route"),
+  "/api/desk/correlation": () => import("@/app/api/desk/correlation/route"),
+  "/api/desk/prefs": () => import("@/app/api/desk/prefs/route"),
+  "/api/desk/interpret": () => import("@/app/api/desk/interpret/route"),
+  "/api/desk/live-ticks": () => import("@/app/api/desk/live-ticks/route"),
+  "/api/desk/forecast": () => import("@/app/api/desk/forecast/route"),
+  "/api/desk/mt5-drift": () => import("@/app/api/desk/mt5-drift/route"),
+  "/api/desk/cache": () => import("@/app/api/desk/cache/route"),
+  "/api/desk/watchdog": () => import("@/app/api/desk/watchdog/route"),
+  "/api/desk/smc-quant": () => import("@/app/api/desk/smc-quant/route"),
+  "/api/mt5/account": () => import("@/app/api/mt5/account/route"),
+  "/api/mt5/webhook": () => import("@/app/api/mt5/webhook/route"),
+  "/api/mt5/config": () => import("@/app/api/mt5/config/route"),
+  "/api/telegram/test": () => import("@/app/api/telegram/test/route"),
+  "/api/telegram/send-positions": () =>
+    import("@/app/api/telegram/send-positions/route"),
+  "/api/telegram/send-account-snapshot": () =>
+    import("@/app/api/telegram/send-account-snapshot/route"),
+  "/api/telegram/send-direct-positions": () =>
+    import("@/app/api/telegram/send-direct-positions/route"),
+  "/api/telegram/test-chart": () =>
+    import("@/app/api/telegram/test-chart/route"),
+  "/api/telegram/send-position-charts": () =>
+    import("@/app/api/telegram/send-position-charts/route"),
+  "/api/telegram/dispatch-signal": () =>
+    import("@/app/api/telegram/dispatch-signal/route"),
+  "/api/telegram/send-account-growth": () =>
+    import("@/app/api/telegram/send-account-growth/route"),
+};
+
+async function handleApiRequest(request: Request, method: string) {
+  const url = new URL(request.url);
+  const pathname = url.pathname.replace(/\/$/, "");
+  const loader = routeModules[pathname];
+
+  if (!loader) {
+    return new Response(JSON.stringify({ error: `Not found: ${pathname}` }), {
+      status: 404,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  try {
+    const mod = await loader();
+    const handler = mod[method];
+    if (!handler) {
+      return new Response(
+        JSON.stringify({
+          error: `Method ${method} not allowed on ${pathname}`,
+        }),
+        {
+          status: 405,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const nextReq = toNextRequest(request);
+    return await handler(nextReq);
+  } catch (err: any) {
+    console.error(`[API Router Error] ${method} ${pathname}:`, err);
+    return new Response(
+      JSON.stringify({ error: err?.message || "Internal Server Error" }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      }
+    );
+  }
+}
+
+export const Route = createFileRoute("/api/$")({
+  server: {
+    handlers: {
+      GET: ({ request }) => handleApiRequest(request, "GET"),
+      POST: ({ request }) => handleApiRequest(request, "POST"),
+      PUT: ({ request }) => handleApiRequest(request, "PUT"),
+      DELETE: ({ request }) => handleApiRequest(request, "DELETE"),
+      PATCH: ({ request }) => handleApiRequest(request, "PATCH"),
+    },
+  },
+});

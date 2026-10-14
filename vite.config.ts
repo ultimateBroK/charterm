@@ -14,6 +14,7 @@ export default defineConfig({
       "next/link": path.resolve(__dirname, "./src/compat/next-link.tsx"),
       "next/navigation": path.resolve(__dirname, "./src/compat/next-navigation.tsx"),
       "next/dynamic": path.resolve(__dirname, "./src/compat/next-dynamic.tsx"),
+      "next/server": path.resolve(__dirname, "./src/compat/next-server.ts"),
     },
   },
   plugins: [
