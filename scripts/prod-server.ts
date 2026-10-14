@@ -1,0 +1,42 @@
+import entry from "../dist/server/server.js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDir = path.resolve(__dirname, "../dist/client");
+const publicDir = path.resolve(__dirname, "../public");
+const port = Number(process.env.PORT) || 3000;
+
+console.log(
+  `🚀 TanStack Start production server running at http://0.0.0.0:${port}`
+);
+
+Bun.serve({
+  port,
+  hostname: "0.0.0.0",
+  async fetch(req: Request) {
+    const url = new URL(req.url);
+    const pathname = url.pathname;
+
+    // 1. Try static assets in dist/client
+    if (pathname.startsWith("/assets/")) {
+      const filePath = path.join(clientDir, pathname);
+      const file = Bun.file(filePath);
+      if (await file.exists()) {
+        return new Response(file, {
+          headers: { "Cache-Control": "public, max-age=31536000, immutable" },
+        });
+      }
+    }
+
+    // 2. Try static public files (manifest.json, favicon, etc.)
+    const publicPath = path.join(publicDir, pathname);
+    const pubFile = Bun.file(publicPath);
+    if (pathname !== "/" && (await pubFile.exists())) {
+      return new Response(pubFile);
+    }
+
+    // 3. Fallback to SSR / API handler
+    return (entry as any).fetch(req);
+  },
+});

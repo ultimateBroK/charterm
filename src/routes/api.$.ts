@@ -83,11 +83,13 @@ async function handleApiRequest(request: Request, method: string) {
 export const Route = createFileRoute("/api/$")({
   server: {
     handlers: {
-      GET: ({ request }) => handleApiRequest(request, "GET"),
-      POST: ({ request }) => handleApiRequest(request, "POST"),
-      PUT: ({ request }) => handleApiRequest(request, "PUT"),
-      DELETE: ({ request }) => handleApiRequest(request, "DELETE"),
-      PATCH: ({ request }) => handleApiRequest(request, "PATCH"),
+      GET: ({ request }: { request: Request }) => handleApiRequest(request, "GET"),
+      POST: ({ request }: { request: Request }) => handleApiRequest(request, "POST"),
+      PUT: ({ request }: { request: Request }) => handleApiRequest(request, "PUT"),
+      DELETE: ({ request }: { request: Request }) =>
+        handleApiRequest(request, "DELETE"),
+      PATCH: ({ request }: { request: Request }) =>
+        handleApiRequest(request, "PATCH"),
     },
   },
-});
+} as any);
