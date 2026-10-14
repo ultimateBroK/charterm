@@ -1,0 +1,94 @@
+import {
+  Outlet,
+  ScrollRestoration,
+  createRootRoute,
+  HeadContent,
+  Scripts,
+} from "@tanstack/react-router";
+import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { PwaRegister } from "@/components/pwa-register";
+import { getBrand } from "@/lib/brand";
+import "@/app/globals.css";
+
+const brand = getBrand();
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      {
+        name: "viewport",
+        content:
+          "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
+      },
+      { title: brand.title },
+      {
+        name: "description",
+        content:
+          brand.description ||
+          "Research desk: overview, watchlist, analyze, calendar, sessions + AI chat",
+      },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      {
+        name: "apple-mobile-web-app-status-bar-style",
+        content: "black-translucent",
+      },
+      { name: "apple-mobile-web-app-title", content: brand.name },
+    ],
+    links: [
+      { rel: "manifest", href: "/manifest.json" },
+      {
+        rel: "icon",
+        href: "/favicon-32x32.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
+      {
+        rel: "icon",
+        href: "/favicon-96x96.png",
+        sizes: "96x96",
+        type: "image/png",
+      },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      {
+        rel: "apple-touch-icon",
+        href: "/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  }),
+  component: RootComponent,
+});
+
+function RootComponent() {
+  return (
+    <html lang="vi" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body
+        className="h-dvh bg-background text-foreground antialiased"
+        suppressHydrationWarning
+      >
+        <PwaRegister />
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem
+          storageKey="chat-lab-theme"
+        >
+          <TooltipProvider delayDuration={200}>
+            <Outlet />
+            <Toaster richColors position="top-center" />
+          </TooltipProvider>
+        </ThemeProvider>
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}

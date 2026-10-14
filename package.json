@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
+    "dev:start": "vite dev",
     "dev:clean": "rm -rf .next .cache tsconfig.tsbuildinfo && next dev -H 0.0.0.0",
     "dev:host": "next dev -H 0.0.0.0",
-    "clean": "rm -rf .next .cache tsconfig.tsbuildinfo",
+    "clean": "rm -rf .next .cache tsconfig.tsbuildinfo dist",
     "clean:cache": "rm -rf .cache/forex",
     "build": "next build",
+    "build:start": "vite build",
     "start": "next start",
+    "start:start": "node dist/server/server.js",
     "typecheck": "tsc --noEmit",
     "package:check": "bun run scripts/package-product.mts check",
     "package:brand": "bun run scripts/package-product.mts brand",
@@ -39,6 +42,8 @@
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@tanstack/react-router": "^1.170.44",
+    "@tanstack/react-start": "^1.169.1",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.14.9",
     "@types/dagre": "^0.7.54",
@@ -50,6 +55,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
+    "geist": "^1.7.2",
     "grammy": "^1.45.1",
     "katex": "^0.18.4",
     "lightweight-charts": "^5.2.0",
@@ -81,14 +87,18 @@
   "devDependencies": {
     "@assistant-ui/next": "^0.0.15",
     "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.1.2",
     "drizzle-kit": "^0.31.10",
     "postcss": "^8.5.26",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.11",
     "tw-animate-css": "^1.4.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^8.3.4",
+    "vite-tsconfig-paths": "^6.1.1"
   }
 }
