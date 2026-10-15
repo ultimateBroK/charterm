@@ -39,7 +39,17 @@ const routeModules: Record<string, () => Promise<any>> = {
     import("@/app/api/telegram/send-account-growth/route"),
 };
 
+let workerBooted = false;
+function ensureServerWorker() {
+  if (workerBooted || typeof window !== "undefined") return;
+  workerBooted = true;
+  import("@/instrumentation")
+    .then(({ register }) => register?.())
+    .catch((err) => console.error("[API Router] MT5 worker boot error:", err));
+}
+
 async function handleApiRequest(request: Request, method: string) {
+  ensureServerWorker();
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/\/$/, "");
   const loader = routeModules[pathname];

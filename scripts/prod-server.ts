@@ -2,6 +2,10 @@
 import entry from "../dist/server/server.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { register } from "../instrumentation.js";
+
+// Boot 24/7 MT5 worker
+register().catch((err) => console.error("[prod-server] MT5 worker start error:", err));
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDir = path.resolve(__dirname, "../dist/client");

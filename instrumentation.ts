@@ -8,7 +8,7 @@
  * file stays clean for the Edge Runtime bundle (it only ever executes in Node).
  */
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  if (typeof window !== "undefined") return;
   try {
     const [{ loadRuntimeMcpConfig }, { ensureMt5BackgroundWorkerStarted }] =
       await Promise.all([
