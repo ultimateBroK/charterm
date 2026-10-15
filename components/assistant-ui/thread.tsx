@@ -239,7 +239,12 @@ const Composer: FC = () => {
   };
 
   return (
-    <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col">
+    <ComposerPrimitive.Root
+      className="aui-composer-root relative flex w-full flex-col"
+      onSubmit={(e) => {
+        e.preventDefault();
+      }}
+    >
       <SlashCommandMenu
         input={currentInput}
         onSelect={handleSelectSlashCommand}

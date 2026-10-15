@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as DeskRouteImport } from './routes/_desk'
 import { Route as DeskIndexRouteImport } from './routes/_desk.index'
+import { Route as DeskChatRouteImport } from './routes/_desk.chat'
 import { Route as DeskMacroRouteImport } from './routes/_desk.macro'
 import { Route as DeskPortfolioRouteImport } from './routes/_desk.portfolio'
 import { Route as ApiSplatRouteImport } from './routes/api.$'
@@ -32,6 +33,11 @@ const DeskIndexRoute = DeskIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DeskRoute,
 } as any)
+const DeskChatRoute = DeskChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => DeskRoute,
+} as any)
 const DeskMacroRoute = DeskMacroRouteImport.update({
   id: '/macro',
   path: '/macro',
@@ -48,19 +54,20 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeskChatIndexRoute = DeskChatIndexRouteImport.update({
-  id: '/chat/',
-  path: '/chat/',
-  getParentRoute: () => DeskRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => DeskChatRoute,
 } as any)
 const DeskChatThreadIdRoute = DeskChatThreadIdRouteImport.update({
-  id: '/chat/$threadId',
-  path: '/chat/$threadId',
-  getParentRoute: () => DeskRoute,
+  id: '/$threadId',
+  path: '/$threadId',
+  getParentRoute: () => DeskChatRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/': typeof DeskIndexRoute
+  '/chat': typeof DeskChatRouteWithChildren
   '/macro': typeof DeskMacroRoute
   '/portfolio': typeof DeskPortfolioRoute
   '/api/$': typeof ApiSplatRoute
@@ -80,6 +87,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/$': typeof SplatRoute
   '/_desk': typeof DeskRouteWithChildren
+  '/_desk/chat': typeof DeskChatRouteWithChildren
   '/_desk/macro': typeof DeskMacroRoute
   '/_desk/portfolio': typeof DeskPortfolioRoute
   '/api/$': typeof ApiSplatRoute
@@ -92,6 +100,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/$'
     | '/'
+    | '/chat'
     | '/macro'
     | '/portfolio'
     | '/api/$'
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/$'
     | '/_desk'
+    | '/_desk/chat'
     | '/_desk/macro'
     | '/_desk/portfolio'
     | '/api/$'
@@ -147,6 +157,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskIndexRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/_desk/chat': {
+      id: '/_desk/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof DeskChatRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/_desk/macro': {
       id: '/_desk/macro'
       path: '/macro'
@@ -170,35 +187,47 @@ declare module '@tanstack/react-router' {
     }
     '/_desk/chat/': {
       id: '/_desk/chat/'
-      path: '/chat'
+      path: '/'
       fullPath: '/chat/'
       preLoaderRoute: typeof DeskChatIndexRouteImport
-      parentRoute: typeof DeskRoute
+      parentRoute: typeof DeskChatRoute
     }
     '/_desk/chat/$threadId': {
       id: '/_desk/chat/$threadId'
-      path: '/chat/$threadId'
+      path: '/$threadId'
       fullPath: '/chat/$threadId'
       preLoaderRoute: typeof DeskChatThreadIdRouteImport
-      parentRoute: typeof DeskRoute
+      parentRoute: typeof DeskChatRoute
     }
   }
 }
 
-interface DeskRouteChildren {
-  DeskMacroRoute: typeof DeskMacroRoute
-  DeskPortfolioRoute: typeof DeskPortfolioRoute
-  DeskIndexRoute: typeof DeskIndexRoute
+interface DeskChatRouteChildren {
   DeskChatThreadIdRoute: typeof DeskChatThreadIdRoute
   DeskChatIndexRoute: typeof DeskChatIndexRoute
 }
 
+const DeskChatRouteChildren: DeskChatRouteChildren = {
+  DeskChatThreadIdRoute: DeskChatThreadIdRoute,
+  DeskChatIndexRoute: DeskChatIndexRoute,
+}
+
+const DeskChatRouteWithChildren = DeskChatRoute._addFileChildren(
+  DeskChatRouteChildren,
+)
+
+interface DeskRouteChildren {
+  DeskChatRoute: typeof DeskChatRouteWithChildren
+  DeskMacroRoute: typeof DeskMacroRoute
+  DeskPortfolioRoute: typeof DeskPortfolioRoute
+  DeskIndexRoute: typeof DeskIndexRoute
+}
+
 const DeskRouteChildren: DeskRouteChildren = {
+  DeskChatRoute: DeskChatRouteWithChildren,
   DeskMacroRoute: DeskMacroRoute,
   DeskPortfolioRoute: DeskPortfolioRoute,
   DeskIndexRoute: DeskIndexRoute,
-  DeskChatThreadIdRoute: DeskChatThreadIdRoute,
-  DeskChatIndexRoute: DeskChatIndexRoute,
 }
 
 const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)

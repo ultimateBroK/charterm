@@ -215,7 +215,6 @@ function cleanThreadId(id: string | null | undefined): string {
 }
 
 function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
-  const pathname = usePathname() || "/chat";
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
   const messagesCount = useAuiState((s) => s.thread.messages.length);
   const isLoading = useAuiState((s) => s.threads.isLoading);
@@ -235,17 +234,36 @@ function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
   // 2. Continuous sync: update URL to /chat/[threadId] ONLY when conversation has messages
   useEffect(() => {
     if (isLoading) return;
+    const currentPath =
+      typeof window !== "undefined" ? window.location.pathname : "/chat";
+
     if (normalizedMainId && (messagesCount > 0 || normalizedInitialId === normalizedMainId)) {
       const targetPath = `/chat/${normalizedMainId}`;
-      if (pathname !== targetPath) {
-        globalThis.history.replaceState(null, "", targetPath);
+      if (currentPath !== targetPath) {
+        try {
+          if (typeof window !== "undefined" && window.history && History.prototype.replaceState) {
+            History.prototype.replaceState.call(window.history, window.history.state, "", targetPath);
+          } else {
+            globalThis.history.replaceState(null, "", targetPath);
+          }
+        } catch {
+          globalThis.history.replaceState(null, "", targetPath);
+        }
       }
     } else {
-      if (pathname !== "/chat" && pathname.startsWith("/chat/")) {
-        globalThis.history.replaceState(null, "", "/chat");
+      if (currentPath !== "/chat" && currentPath.startsWith("/chat/")) {
+        try {
+          if (typeof window !== "undefined" && window.history && History.prototype.replaceState) {
+            History.prototype.replaceState.call(window.history, window.history.state, "", "/chat");
+          } else {
+            globalThis.history.replaceState(null, "", "/chat");
+          }
+        } catch {
+          globalThis.history.replaceState(null, "", "/chat");
+        }
       }
     }
-  }, [normalizedMainId, messagesCount, pathname, isLoading, normalizedInitialId]);
+  }, [normalizedMainId, messagesCount, isLoading, normalizedInitialId]);
 
   return null;
 }
