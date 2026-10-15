@@ -44,7 +44,6 @@ export function useRouter() {
             to: (rawPath || location?.pathname || "/") as any,
             search: search as any,
             hash,
-            viewTransition: true,
           });
         },
         replace: (url: string) => {
@@ -58,7 +57,6 @@ export function useRouter() {
             search: search as any,
             hash,
             replace: true,
-            viewTransition: true,
           });
         },
         back: () => {

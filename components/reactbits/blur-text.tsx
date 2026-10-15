@@ -38,10 +38,10 @@ export function BlurText({
   const elements = animateBy === "words" ? text.split(" ") : text.split("");
 
   return (
-    <span className={`inline-flex flex-wrap gap-x-[0.25em] ${className}`}>
+    <span key={text} className={`inline-flex flex-wrap gap-x-[0.25em] ${className}`}>
       {elements.map((word, i) => (
         <motion.span
-          key={i}
+          key={`${text}-${i}`}
           initial={{
             filter: "blur(10px)",
             opacity: 0,

@@ -5,7 +5,11 @@
 @import "tw-shimmer";
 @import "katex/dist/katex.min.css";
 
-/* Tailwind v4 không quét node_modules; cần @source để sinh class cho caret/controls của Streamdown */
+/* Tailwind v4 source scan paths for components, app, and node_modules */
+@source "../components/**/*.{ts,tsx}";
+@source "../src/**/*.{ts,tsx}";
+@source "../app/**/*.{ts,tsx}";
+@source "../lib/**/*.{ts,tsx}";
 @source "../node_modules/streamdown/dist/*.js";
 
 @custom-variant dark (&:is(.dark *));
@@ -859,19 +863,35 @@
   }
 }
 
-/* Smooth View Transitions for TanStack Router navigation */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.18s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+/* ── Star Border keyframes for star-border primitive ── */
+@keyframes star-movement-bottom {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-100%, 0%);
+    opacity: 0;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+@keyframes star-movement-top {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
   }
+  100% {
+    transform: translate(100%, 0%);
+    opacity: 0;
+  }
+}
+
+@utility animate-star-movement-bottom {
+  animation: star-movement-bottom linear infinite;
+}
+
+@utility animate-star-movement-top {
+  animation: star-movement-top linear infinite;
 }
 
 

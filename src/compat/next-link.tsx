@@ -16,7 +16,7 @@ export default function Link({
   to,
   children,
   replace,
-  viewTransition = true,
+  viewTransition,
   ...props
 }: LinkProps) {
   const destination = to || href || "/";
