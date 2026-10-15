@@ -13,6 +13,7 @@ type WorkerResult = {
   account: Mt5AccountSummary | null;
   positions: Mt5Position[];
   history: Mt5HistoryTrade[];
+  error?: string;
 };
 
 declare global {
@@ -145,6 +146,8 @@ export async function pollMt5Once(
         workerState.consecutiveFailures++;
         if (workerState.latestResult) {
           workerState.latestResult.connected = false;
+          const firstErr = workerState.detectedEndpoints.find((e) => e.error)?.error;
+          workerState.latestResult.error = firstErr || "Không tìm thấy MT5 MCP server đang chạy trên các port 22345-22350";
           workerState.latestResult.detectedEndpoints = workerState.detectedEndpoints;
         }
         return workerState.latestResult;
@@ -196,14 +199,19 @@ export async function pollMt5Once(
 
     if (workerState.latestResult) {
       workerState.latestResult.connected = false;
+      workerState.latestResult.error = mcpResult.error || "Polling failed";
       workerState.latestResult.detectedEndpoints = workerState.detectedEndpoints;
     }
-  } catch (e) {
+  } catch (e: any) {
     if (workerState.consecutiveFailures === 0 || workerState.consecutiveFailures % 10 === 0) {
       console.error("[MT5 Background Worker] Polling error:", e);
     }
     workerState.lastPollOk = false;
     workerState.consecutiveFailures++;
+    if (workerState.latestResult) {
+      workerState.latestResult.connected = false;
+      workerState.latestResult.error = e?.message || "Polling error";
+    }
   } finally {
     workerState.isProcessing = false;
   }
@@ -258,14 +266,30 @@ export function ensureMt5BackgroundWorkerStarted(
   const cleanApiKey = apiKey?.trim();
   const cleanTelegramConfigStr = telegramConfigStr?.trim();
 
+  // If cleanEndpoint is the default candidate port (22345) and the worker is ALREADY connected
+  // to a detected active endpoint (e.g. 22346), ignore the default fallback so we don't flap.
+  const isDefaultCandidate = cleanEndpoint === DEFAULT_MT5_MCP_CONFIG.endpoint;
+  const isCurrentlyConnected = workerState.lastPollOk && Boolean(workerState.endpoint);
+  const shouldSkipDefaultEndpointOverride =
+    isDefaultCandidate && isCurrentlyConnected && cleanEndpoint !== workerState.endpoint;
+
+  const isTgKey = Boolean(cleanApiKey && /^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(cleanApiKey));
+  const safeCleanApiKey = isTgKey ? undefined : cleanApiKey;
+
   // Only consider config changed if non-empty and actually different from active state
-  const endpointChanged = Boolean(cleanEndpoint && cleanEndpoint !== workerState.endpoint);
-  const apiKeyChanged = Boolean(cleanApiKey && cleanApiKey !== workerState.apiKey);
+  const endpointChanged = Boolean(
+    cleanEndpoint &&
+    cleanEndpoint !== workerState.endpoint &&
+    !shouldSkipDefaultEndpointOverride
+  );
+  const apiKeyChanged = Boolean(
+    safeCleanApiKey !== undefined && safeCleanApiKey !== workerState.apiKey
+  );
   const telegramChanged = Boolean(cleanTelegramConfigStr && cleanTelegramConfigStr !== workerState.telegramConfigStr);
   const refreshChanged = typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec) && autoRefreshSec !== workerState.autoRefreshSec;
 
-  if (cleanEndpoint) workerState.endpoint = cleanEndpoint;
-  if (cleanApiKey) workerState.apiKey = cleanApiKey;
+  if (cleanEndpoint && !shouldSkipDefaultEndpointOverride) workerState.endpoint = cleanEndpoint;
+  if (safeCleanApiKey !== undefined) workerState.apiKey = safeCleanApiKey;
   if (cleanTelegramConfigStr) workerState.telegramConfigStr = cleanTelegramConfigStr;
   if (typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec)) {
     if (autoRefreshSec !== workerState.autoRefreshSec) {

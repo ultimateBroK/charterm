@@ -24,8 +24,14 @@ export async function GET(req: NextRequest) {
       searchParams.get("mcpEndpoint") || runtimeConfig.endpoint || DEFAULT_MT5_MCP_CONFIG.endpoint;
     // API key arrives via header (never in the URL/logs); falls back to runtime
     // config file, then the hardcoded default.
+    const rawApiKey = req.headers.get("x-mcp-api-key")?.trim();
+    const isTelegramToken =
+      Boolean(rawApiKey && /^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(rawApiKey));
     const apiKey =
-      req.headers.get("x-mcp-api-key") || runtimeConfig.apiKey || DEFAULT_MT5_MCP_CONFIG.apiKey;
+      (rawApiKey && !isTelegramToken ? rawApiKey : undefined) ||
+      runtimeConfig.apiKey ||
+      DEFAULT_MT5_MCP_CONFIG.apiKey;
+
     const telegramConfigHeader = req.headers.get("x-telegram-config") || "";
     const autoRefreshParam = searchParams.get("autoRefreshSec");
     const autoRefreshSec = autoRefreshParam !== null ? parseFloat(autoRefreshParam) : undefined;
@@ -56,6 +62,7 @@ export async function GET(req: NextRequest) {
       success: true,
       source: "cached",
       connected,
+      error: workerResult?.error,
       activeEndpoint,
       detectedEndpoints,
       account: summary,

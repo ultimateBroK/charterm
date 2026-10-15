@@ -4,7 +4,7 @@ import path from "node:path";
 import { z } from "zod";
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 import { validateBody } from "@/lib/api/validate";
-import { clearRuntimeMcpConfigCache } from "@/lib/mt5/runtime-config";
+import { loadRuntimeMcpConfig, clearRuntimeMcpConfigCache } from "@/lib/mt5/runtime-config";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +64,26 @@ const Mt5ConfigBodySchema = z.object({
     .optional(),
 });
 
+export async function GET(_req: NextRequest) {
+  try {
+    const config = loadRuntimeMcpConfig();
+    return NextResponse.json({
+      ok: true,
+      mcpEndpoint: config.endpoint,
+      hasApiKey: Boolean(config.apiKey),
+      leverage: (config as any).leverage || 400,
+      mtMarketDataKey: config.mtMarketDataKey,
+      portKeys: config.portKeys,
+      telegramConfig: config.telegramConfig,
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { ok: false, error: error?.message || "Failed to load MT5 config" },
+      { status: 500 }
+    );
+  }
+}
+
 export async function POST(req: NextRequest) {
   // Authorization check: only localhost or authorized LAN users can modify configuration
   const auth = verifyLanAccess(req);
@@ -86,10 +106,15 @@ export async function POST(req: NextRequest) {
       existing = JSON.parse(readFileSync(CONFIG_PATH, "utf-8"));
     }
 
+    // Guard against Telegram bot token or empty string being mistakenly saved as MT5 MCP apiKey
+    const rawKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+    const isTelegramToken = /^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(rawKey);
+    const safeApiKey = rawKey.length > 0 && !isTelegramToken ? rawKey : undefined;
+
     const merged = {
       ...existing,
       ...(body.mcpEndpoint !== undefined ? { mcpEndpoint: body.mcpEndpoint } : {}),
-      ...(body.apiKey !== undefined ? { apiKey: body.apiKey } : {}),
+      ...(safeApiKey !== undefined ? { apiKey: safeApiKey } : {}),
       ...(body.mtMarketDataKey !== undefined ? { mtMarketDataKey: body.mtMarketDataKey } : {}),
       ...(body.leverage !== undefined ? { leverage: body.leverage } : {}),
       ...(body.portKeys !== undefined ? { portKeys: body.portKeys } : {}),
