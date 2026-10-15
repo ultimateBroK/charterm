@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -7,23 +7,28 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig({
-  resolve: {
-    tsconfigPaths: true,
-    alias: {
-      "next/link": path.resolve(__dirname, "./src/compat/next-link.tsx"),
-      "next/navigation": path.resolve(__dirname, "./src/compat/next-navigation.tsx"),
-      "next/dynamic": path.resolve(__dirname, "./src/compat/next-dynamic.tsx"),
-      "next/server": path.resolve(__dirname, "./src/compat/next-server.ts"),
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  Object.assign(process.env, env);
+
+  return {
+    resolve: {
+      tsconfigPaths: true,
+      alias: {
+        "next/link": path.resolve(__dirname, "./src/compat/next-link.tsx"),
+        "next/navigation": path.resolve(__dirname, "./src/compat/next-navigation.tsx"),
+        "next/dynamic": path.resolve(__dirname, "./src/compat/next-dynamic.tsx"),
+        "next/server": path.resolve(__dirname, "./src/compat/next-server.ts"),
+      },
     },
-  },
-  plugins: [
-    tailwindcss(),
-    tanstackStart(),
-    viteReact(),
-  ],
-  server: {
-    host: "0.0.0.0",
-    port: 3000,
-  },
+    plugins: [
+      tailwindcss(),
+      tanstackStart(),
+      viteReact(),
+    ],
+    server: {
+      host: "0.0.0.0",
+      port: 3000,
+    },
+  };
 });
