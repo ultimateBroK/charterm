@@ -34,6 +34,12 @@ export function useSyncMt5ConfigToData(
       Boolean(mcpConfig?.endpoint && mcpConfig.endpoint !== DEFAULT_MT5_MCP_CONFIG.endpoint);
     if (!hasRealConfig) return;
 
+    const hasValidKey =
+      typeof mcpConfig?.apiKey === "string" &&
+      mcpConfig.apiKey.trim().length > 0 &&
+      !/^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(mcpConfig.apiKey.trim());
+    const safeApiKey = hasValidKey ? mcpConfig.apiKey.trim() : undefined;
+
     const timer = setTimeout(async () => {
       try {
         await fetch("/api/mt5/config", {
@@ -41,7 +47,7 @@ export function useSyncMt5ConfigToData(
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             mcpEndpoint: mcpConfig?.endpoint,
-            apiKey: mcpConfig?.apiKey,
+            apiKey: safeApiKey,
             mtMarketDataKey: mcpConfig?.mtMarketDataKey,
             portKeys: mcpConfig?.portKeys,
             telegramConfig: tgConfig,

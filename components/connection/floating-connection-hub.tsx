@@ -123,9 +123,36 @@ export function FloatingConnectionHub() {
   useEffect(() => {
     try {
       const savedMcp = localStorage.getItem(MCP_STORAGE_KEY);
+      let initialMcp = DEFAULT_MT5_MCP_CONFIG;
       if (savedMcp) {
-        setMcpConfig({ ...DEFAULT_MT5_MCP_CONFIG, ...JSON.parse(savedMcp) });
+        const parsed = JSON.parse(savedMcp);
+        // Scrub Telegram bot token if mistakenly stored as MT5 MCP apiKey
+        if (
+          typeof parsed.apiKey === "string" &&
+          /^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(parsed.apiKey.trim())
+        ) {
+          parsed.apiKey = "";
+          try {
+            localStorage.setItem(MCP_STORAGE_KEY, JSON.stringify(parsed));
+          } catch (e) {}
+        }
+        initialMcp = { ...DEFAULT_MT5_MCP_CONFIG, ...parsed };
+        setMcpConfig(initialMcp);
       }
+
+      // Sync active endpoint and settings from server config
+      fetch("/api/mt5/config")
+        .then((res) => res.json())
+        .then((serverCfg) => {
+          if (!serverCfg || !serverCfg.ok) return;
+          if (
+            serverCfg.mcpEndpoint &&
+            (!savedMcp || initialMcp.endpoint === DEFAULT_MT5_MCP_CONFIG.endpoint)
+          ) {
+            updateMcpConfig("endpoint", serverCfg.mcpEndpoint);
+          }
+        })
+        .catch(() => {});
 
       const savedRefresh = localStorage.getItem(REFRESH_STORAGE_KEY);
       if (savedRefresh !== null) {
@@ -239,6 +266,9 @@ export function FloatingConnectionHub() {
         }
         if (data.activeEndpoint) {
           setActiveEndpoint(data.activeEndpoint);
+          if (data.activeEndpoint !== mcpConfig.endpoint) {
+            updateMcpConfig("endpoint", data.activeEndpoint);
+          }
         }
 
         if (data.success && data.account) {
@@ -1361,12 +1391,24 @@ export function FloatingConnectionHub() {
                 <div className="glass-inset rounded-xl flex items-center px-3 py-1 focus-within:glass-accent-ring transition-all shadow-2xs">
                   <input
                     type={showMcpKey ? "text" : "password"}
+                    name="mt5_mcp_api_key_field"
+                    id="mt5_mcp_api_key_field"
+                    autoComplete="new-password"
+                    data-1p-ignore="true"
+                    data-lpignore="true"
                     value={mcpConfig.apiKey || ""}
                     onChange={(e) => updateMcpConfig("apiKey", e.target.value)}
                     placeholder={m.mcpApiKeyPlaceholder}
                     className="w-full bg-transparent font-mono text-xs text-foreground focus:outline-none h-7"
                   />
                 </div>
+                {typeof mcpConfig.apiKey === "string" && /^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(mcpConfig.apiKey.trim()) && (
+                  <p className="text-[10px] text-destructive font-medium bg-destructive/10 p-1.5 rounded-lg border border-destructive/20">
+                    {isVi
+                      ? "⚠️ Đây là Telegram Bot Token, không phải MT5 API Key! Hãy lấy API Key từ MT5: Tools > Options > MCP."
+                      : "⚠️ This is a Telegram Bot Token, not MT5 API Key! Copy it from MT5: Tools > Options > MCP."}
+                  </p>
+                )}
                 <p className="text-[10px] text-muted-foreground">
                   {m.mcpApiKeyHint}
                 </p>

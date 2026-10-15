@@ -23,7 +23,13 @@ export function Mt5AutoConnect() {
       if (savedMcp) {
         const parsed = JSON.parse(savedMcp);
         if (parsed.endpoint) mcpEndpoint = parsed.endpoint;
-        if (parsed.apiKey) apiKey = parsed.apiKey;
+        if (
+          parsed.apiKey &&
+          typeof parsed.apiKey === "string" &&
+          !/^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(parsed.apiKey.trim())
+        ) {
+          apiKey = parsed.apiKey;
+        }
       }
 
       const savedRefresh = localStorage.getItem("chat-lab:mt5-auto-refresh");
