@@ -7,6 +7,7 @@ export interface LinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement>
   replace?: boolean;
   scroll?: boolean;
   prefetch?: boolean;
+  viewTransition?: boolean;
   children?: React.ReactNode;
 }
 
@@ -15,11 +16,18 @@ export default function Link({
   to,
   children,
   replace,
+  viewTransition = true,
   ...props
 }: LinkProps) {
   const destination = to || href || "/";
-  // External or hash links
-  if (destination.startsWith("http") || destination.startsWith("mailto:") || destination.startsWith("tel:")) {
+  // External or purely hash/protocol links
+  if (
+    destination.startsWith("http:") ||
+    destination.startsWith("https:") ||
+    destination.startsWith("mailto:") ||
+    destination.startsWith("tel:") ||
+    destination.startsWith("#")
+  ) {
     return (
       <a href={destination} {...props}>
         {children}
@@ -27,10 +35,21 @@ export default function Link({
     );
   }
 
+  // Parse path, query, and hash from string destination for TanStack Router
+  const [baseWithoutHash, hash] = destination.split("#");
+  const [pathname, searchStr] = baseWithoutHash.split("?");
+
+  const search = searchStr
+    ? Object.fromEntries(new URLSearchParams(searchStr).entries())
+    : undefined;
+
   return (
     <TanStackLink
-      to={destination}
+      to={(pathname || "/") as any}
+      search={search as any}
+      hash={hash}
       replace={replace}
+      viewTransition={viewTransition}
       {...(props as any)}
     >
       {children}

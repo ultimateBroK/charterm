@@ -30,11 +30,37 @@ export function useSearchParams(): URLSearchParams {
 export function useRouter() {
   try {
     const router = useTanStackRouter();
+    const location = useLocation();
 
     return useMemo(
       () => ({
-        push: (url: string) => router.navigate({ to: url as any }),
-        replace: (url: string) => router.navigate({ to: url as any, replace: true }),
+        push: (url: string) => {
+          const [baseWithoutHash, hash] = url.split("#");
+          const [rawPath, searchStr] = baseWithoutHash.split("?");
+          const search = searchStr
+            ? Object.fromEntries(new URLSearchParams(searchStr).entries())
+            : undefined;
+          return router.navigate({
+            to: (rawPath || location?.pathname || "/") as any,
+            search: search as any,
+            hash,
+            viewTransition: true,
+          });
+        },
+        replace: (url: string) => {
+          const [baseWithoutHash, hash] = url.split("#");
+          const [rawPath, searchStr] = baseWithoutHash.split("?");
+          const search = searchStr
+            ? Object.fromEntries(new URLSearchParams(searchStr).entries())
+            : undefined;
+          return router.navigate({
+            to: (rawPath || location?.pathname || "/") as any,
+            search: search as any,
+            hash,
+            replace: true,
+            viewTransition: true,
+          });
+        },
         back: () => {
           if (typeof window !== "undefined") window.history.back();
         },
@@ -42,9 +68,19 @@ export function useRouter() {
           if (typeof window !== "undefined") window.history.forward();
         },
         refresh: () => router.invalidate(),
-        prefetch: (url: string) => router.preloadRoute({ to: url as any }),
+        prefetch: (url: string) => {
+          const [baseWithoutHash] = url.split("#");
+          const [rawPath, searchStr] = baseWithoutHash.split("?");
+          const search = searchStr
+            ? Object.fromEntries(new URLSearchParams(searchStr).entries())
+            : undefined;
+          return router.preloadRoute({
+            to: (rawPath || location?.pathname || "/") as any,
+            search: search as any,
+          });
+        },
       }),
-      [router]
+      [router, location?.pathname]
     );
   } catch {
     return useMemo(
