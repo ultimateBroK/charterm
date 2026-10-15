@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getTelegramChatIds } from "./bot";
 import { getLatestMt5Result, pollMt5Once } from "@/lib/mt5/background-worker";
+import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 
 export type ResolvedTelegramRouteParams = {
@@ -12,7 +13,14 @@ export type ResolvedTelegramRouteParams = {
 export function resolveTelegramRouteParams(
   body: any
 ): ResolvedTelegramRouteParams {
-  const config: TelegramNotificationConfig = body.config || body;
+  const runtimeConfig = loadRuntimeMcpConfig();
+  const serverTg = runtimeConfig.telegramConfig || ({} as Partial<TelegramNotificationConfig>);
+
+  const rawConfig = body.config || body;
+  const config: TelegramNotificationConfig = {
+    ...serverTg,
+    ...rawConfig,
+  };
   const targetChatIds: string[] | undefined = body.targetChatIds;
   const targetChatId: string | undefined = body.targetChatId;
 
