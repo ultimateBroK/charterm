@@ -23,6 +23,7 @@ import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
 import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
 import { TradingCalendarCard } from "@/components/mt5/trading-calendar-card";
+import { RiskGuardCard } from "@/components/mt5/risk-guard-card";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { CachyOSGuideCard } from "@/components/mt5/cachyos-guide-card";
@@ -54,8 +55,9 @@ export function Mt5Dashboard() {
   const [positions, setPositions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
   const [history, setHistory] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"overview" | "positions" | "history" | "calendar" | "integrations" | "guide">(() => {
+  const [activeTab, setActiveTab] = useState<"overview" | "rules" | "positions" | "history" | "calendar" | "integrations" | "guide">(() => {
     const sub = searchParams?.get("subtab") || searchParams?.get("tab");
+    if (sub === "rules") return "rules";
     if (sub === "calendar") return "calendar";
     if (sub === "positions") return "positions";
     if (sub === "history") return "history";
@@ -187,6 +189,7 @@ export function Mt5Dashboard() {
         <div className="flex flex-wrap items-center gap-1">
           {[
             { id: "overview", label: locale === "vi" ? "Tổng quan" : "Overview", icon: BarChart3Icon },
+            { id: "rules", label: locale === "vi" ? "Luật quỹ" : "Rules", icon: ShieldCheckIcon },
             { id: "positions", label: locale === "vi" ? "Vị thế mở" : "Positions", count: positions.length, isLive: positions.length > 0, icon: LayersIcon },
             { id: "history", label: locale === "vi" ? "Lịch sử" : "History", count: history.length, icon: HistoryIcon },
             { id: "calendar", label: m.tabCalendar || (locale === "vi" ? "Calendar" : "Calendar"), icon: CalendarIcon },
@@ -301,7 +304,16 @@ export function Mt5Dashboard() {
       </div>
 
       {activeTab === "overview" && (
-        <TradingOverviewCard account={account} positions={positions} history={history} />
+        <div className="space-y-4">
+          <RiskGuardCard account={account} history={history} positions={positions} />
+          <TradingOverviewCard account={account} positions={positions} history={history} />
+        </div>
+      )}
+
+      {activeTab === "rules" && (
+        <div className="space-y-4">
+          <RiskGuardCard account={account} history={history} positions={positions} isFullView={true} />
+        </div>
       )}
 
       {activeTab === "positions" && (
