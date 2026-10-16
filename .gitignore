@@ -42,6 +42,10 @@ graphify-out/
 .codegraph/
 .hermes/
 .zcode/
+.crush/
+.impeccable/
+.tanstack/
+.codedbignore
 PROMPT-REBUILD-BACKEND.md
 # debug
 npm-debug.log*
