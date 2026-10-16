@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
 import dynamic from "next/dynamic";
-import ChatLoading from "@/app/(desk)/chat/loading";
+import ChatLoading from "@/components/chat/chat-loading";
 
 const ChatWorkspaceDynamic = dynamic(
   () => import("@/components/layout/chat-workspace").then((m) => m.ChatWorkspace),

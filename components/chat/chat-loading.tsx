@@ -1,4 +1,4 @@
-export default function ChatLoading() {
+export function ChatLoading() {
   return (
     <div className="flex h-full w-full animate-pulse gap-2">
       {/* Thread rail skeleton */}
@@ -10,3 +10,5 @@ export default function ChatLoading() {
     </div>
   );
 }
+
+export default ChatLoading;
