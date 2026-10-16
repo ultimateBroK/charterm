@@ -73,14 +73,14 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           </div>
           <div className="text-right">
             <span className="text-xs text-muted-foreground font-mono">
-              Bal: <strong className="text-foreground/90 font-bold">${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong>
+              Bal: <strong className="text-foreground font-bold">${balance.toLocaleString("en-US", { minimumFractionDigits: 2 })}</strong>
             </span>
           </div>
         </div>
 
-        <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground font-mono">
-          <span>{account.login ? `#${account.login}` : "MT5 Terminal"}</span>
-          <span>Lev 1:{account.leverage || 100}</span>
+        <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground font-mono font-medium">
+          <span className="text-foreground/80">{account.login ? `#${account.login}` : "MT5 Terminal"}</span>
+          <span className="text-foreground/80">Lev 1:{account.leverage || 100}</span>
         </div>
       </div>
 
@@ -89,8 +89,8 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
         className={cn(
           "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 transition-all duration-200 flex flex-col justify-between group",
           isProfitable
-            ? "border-bull/30 bg-gradient-to-br from-bull/[0.08] to-transparent"
-            : "border-bear/30 bg-gradient-to-br from-bear/[0.08] to-transparent"
+            ? "border-bull/40 bg-gradient-to-br from-bull/[0.1] to-transparent"
+            : "border-bear/40 bg-gradient-to-br from-bear/[0.1] to-transparent"
         )}
       >
         <div className="flex items-center justify-between gap-2">
@@ -98,7 +98,7 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             <div
               className={cn(
                 "size-6 rounded-md flex items-center justify-center shrink-0",
-                isProfitable ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
+                isProfitable ? "bg-bull/20 text-bull" : "bg-bear/20 text-bear"
               )}
             >
               <TrendingUpIcon className={cn("size-4", !isProfitable && "rotate-180")} />
@@ -109,8 +109,8 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
           </div>
           <span
             className={cn(
-              "text-xs font-mono font-bold px-2 py-0.5 rounded shrink-0",
-              isProfitable ? "bg-bull/15 text-bull" : "bg-bear/15 text-bear"
+              "text-xs font-mono font-bold px-2 py-0.5 rounded border shrink-0",
+              isProfitable ? "bg-bull/15 text-bull border-bull/30" : "bg-bear/15 text-bear border-bear/30"
             )}
           >
             {isProfitable ? "+" : ""}
@@ -125,20 +125,27 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
               isProfitable ? "text-bull" : "text-bear"
             )}
           >
-            {isProfitable ? "+" : ""}
-            ${floatingProfit.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+            {floatingProfit < 0
+              ? `-$${Math.abs(floatingProfit).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              : floatingProfit > 0
+              ? `+$${floatingProfit.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              : "$0.00"}
           </div>
         </div>
 
-        <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/25 pt-2 text-muted-foreground">
-          <span>{m.realized}:</span>
+        <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground">
+          <span className="font-medium text-foreground/70">{m.realized}:</span>
           <span
             className={cn(
               "font-mono font-bold text-xs",
               isRealizedProfitable ? "text-bull" : "text-bear"
             )}
           >
-            {isRealizedProfitable ? "+" : ""}${totalRealizedPnl.toFixed(2)}
+            {totalRealizedPnl < 0
+              ? `-$${Math.abs(totalRealizedPnl).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              : totalRealizedPnl > 0
+              ? `+$${totalRealizedPnl.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              : "$0.00"}
           </span>
         </div>
       </div>
