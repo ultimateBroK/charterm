@@ -183,63 +183,71 @@
 }
 
 .dark {
-  --background: oklch(0.152 0.009 180);
-  --foreground: oklch(0.955 0.005 175);
-  --card: oklch(0.185 0.01 180);
-  --card-foreground: oklch(0.955 0.005 175);
-  --popover: oklch(0.205 0.012 180);
-  --popover-foreground: oklch(0.955 0.005 175);
+  /* AMOLED Pure Black Base (#000000) - 100% true black for OLED pixel shutoff */
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.96 0.01 85);
+  --card: oklch(0 0 0 / 0.82);
+  --card-foreground: oklch(0.96 0.01 85);
+  --popover: oklch(0 0 0 / 0.95);
+  --popover-foreground: oklch(0.96 0.01 85);
 
-  --primary: oklch(0.83 0.155 170);
-  --primary-foreground: oklch(0.16 0.045 170);
-  --secondary: oklch(0.22 0.012 180);
-  --secondary-foreground: oklch(0.9 0.01 180);
-  --muted: oklch(0.22 0.012 180);
-  --muted-foreground: oklch(0.67 0.015 180);
-  --accent: oklch(0.24 0.03 172);
-  --accent-foreground: oklch(0.93 0.03 172);
+  /* Cyber Gold & Amber Accent (#f59e0b / #fbbf24) */
+  --primary: oklch(0.82 0.165 85);
+  --primary-foreground: oklch(0.12 0.04 85);
+  --secondary: oklch(0.14 0.01 85 / 0.85);
+  --secondary-foreground: oklch(0.92 0.02 85);
+  --muted: oklch(0.12 0.008 85 / 0.8);
+  --muted-foreground: oklch(0.68 0.02 85);
+  --accent: oklch(0.18 0.035 85 / 0.8);
+  --accent-foreground: oklch(0.94 0.04 85);
   --destructive: oklch(0.66 0.19 25);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 11%);
-  --ring: oklch(0.8 0.13 172);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.82 0.165 85);
 
-  --bull: oklch(0.76 0.15 152);
-  --bear: oklch(0.72 0.16 25);
-  --warn: oklch(0.82 0.13 85);
-  --info: oklch(0.78 0.11 235);
+  /* Semantic Trading Market Indicators */
+  --bull: oklch(0.76 0.16 155);
+  --bear: oklch(0.72 0.18 25);
+  --warn: oklch(0.84 0.15 85);
+  --info: oklch(0.78 0.12 235);
 
-  --chart-1: oklch(0.83 0.155 170);
-  --chart-2: oklch(0.76 0.11 235);
-  --chart-3: oklch(0.78 0.13 145);
-  --chart-4: oklch(0.84 0.13 90);
-  --chart-5: oklch(0.76 0.11 300);
+  /* High-Contrast AMOLED Charts */
+  --chart-1: oklch(0.82 0.165 85);
+  --chart-2: oklch(0.76 0.16 155);
+  --chart-3: oklch(0.78 0.12 235);
+  --chart-4: oklch(0.72 0.18 25);
+  --chart-5: oklch(0.8 0.12 300);
 
-  --sidebar: oklch(0.17 0.01 180);
-  --sidebar-foreground: oklch(0.955 0.005 175);
-  --sidebar-primary: oklch(0.83 0.155 170);
-  --sidebar-primary-foreground: oklch(0.16 0.045 170);
-  --sidebar-accent: oklch(0.24 0.03 172);
-  --sidebar-accent-foreground: oklch(0.93 0.03 172);
-  --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.8 0.13 172);
+  /* AMOLED Sidebar System */
+  --sidebar: oklch(0 0 0 / 0.92);
+  --sidebar-foreground: oklch(0.96 0.01 85);
+  --sidebar-primary: oklch(0.82 0.165 85);
+  --sidebar-primary-foreground: oklch(0.12 0.04 85);
+  --sidebar-accent: oklch(0.18 0.035 85 / 0.8);
+  --sidebar-accent-foreground: oklch(0.94 0.04 85);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.82 0.165 85);
 
-  --glow-primary: oklch(0.72 0.13 172 / 0.09);
-  --glow-secondary: oklch(0.55 0.09 230 / 0.06);
-  --grid-line: oklch(1 0 0 / 0.032);
+  /* Ambient Cyber Gold Glow */
+  --glow-primary: oklch(0.82 0.165 85 / 0.12);
+  --glow-secondary: oklch(0.76 0.16 155 / 0.08);
+  --grid-line: oklch(1 0 0 / 0.028);
 
-  --glass-bg: oklch(0.185 0.01 180 / 0.94);
-  --glass-bg-elevated: oklch(0.215 0.012 180 / 0.97);
-  --glass-bg-inset: oklch(0.115 0.01 180 / 0.62);
-  --glass-bg-nav: oklch(0.152 0.009 180 / 0.78);
-  --glass-border: oklch(1 0 0 / 0.09);
-  --glass-border-accent: oklch(0.83 0.155 170 / 0.3);
-  --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.06);
-  --glass-blur: 14px;
-  --glass-blur-strong: 22px;
+  /* Full Liquid Glass Surface System on True AMOLED */
+  --glass-bg: oklch(0 0 0 / 0.94);
+  --glass-bg-elevated: oklch(0 0 0 / 0.98);
+  --glass-bg-inset: oklch(1 0 0 / 0.025);
+  --glass-bg-nav: oklch(0 0 0 / 0.94);
+  --glass-border: oklch(1 0 0 / 0.12);
+  --glass-border-accent: oklch(0.82 0.165 85 / 0.35);
+  --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.14), inset 0 0 0 1px oklch(1 0 0 / 0.05);
+  --glass-blur: 20px;
+  --glass-blur-strong: 28px;
   --glass-shadow:
-    0 1px 2px oklch(0 0 0 / 0.4),
-    0 12px 32px oklch(0 0 0 / 0.3);
-  --glass-saturate: 1.4;
+    0 4px 24px -1px oklch(0 0 0 / 0.8),
+    0 2px 8px -1px oklch(0 0 0 / 0.6),
+    inset 0 1px 0 oklch(1 0 0 / 0.12);
+  --glass-saturate: 1.6;
   --destructive-foreground: var(--color-red-600);
   --success: var(--color-emerald-500);
   --success-foreground: var(--color-emerald-600);
@@ -405,10 +413,12 @@
    * Precision surface system — machined hairline panels.
    * backdrop-filter is reserved for true overlays (dropdowns, sheets, nav)
    * so scrolling content never pays continuous GPU repaint cost.
-   */
+  /* Full Liquid Glass surface system — specular reflections + deep blur */
   .glass-surface {
     border: 1px solid var(--glass-border);
     background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     box-shadow: var(--glass-highlight), var(--glass-shadow);
     transform: translateZ(0);
   }
@@ -432,22 +442,28 @@
     background: var(--glass-bg-nav);
     -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
     backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: 0 4px 24px oklch(0 0 0 / 0.6);
     transform: translateZ(0);
   }
   .glass-inset {
     border: 1px solid color-mix(in oklab, var(--glass-border) 75%, transparent);
     background: var(--glass-bg-inset);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
   .glass-chip {
     border: 1px solid var(--glass-border);
     background: var(--glass-bg-inset);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
   .glass-solid {
     border: 1px solid var(--glass-border);
     background: color-mix(in oklab, var(--background) 92%, var(--card));
   }
   .dark .glass-solid {
-    background: color-mix(in oklab, var(--background) 70%, oklch(0.14 0.02 175));
+    background: color-mix(in oklab, var(--background) 80%, oklch(0.1 0.01 85));
   }
   .glass-hairline {
     border-color: var(--glass-border);
@@ -457,6 +473,36 @@
       var(--glass-highlight),
       var(--glass-shadow),
       0 0 0 1px var(--glass-border-accent);
+  }
+
+  /* Liquid Glass Signature Utilities */
+  .liquid-glass {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+  }
+  .liquid-glass-elevated {
+    background: var(--glass-bg-elevated);
+    -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-highlight), 0 16px 40px -8px oklch(0 0 0 / 0.85);
+  }
+  .liquid-glass-gold {
+    background: radial-gradient(ellipse at 50% -20%, oklch(0.82 0.165 85 / 0.16), transparent 70%), var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border-accent);
+    box-shadow: inset 0 1px 0 oklch(0.82 0.165 85 / 0.35), 0 8px 32px oklch(0 0 0 / 0.7);
+  }
+  .liquid-glass-nav {
+    background: var(--glass-bg-nav);
+    -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: 0 4px 20px oklch(0 0 0 / 0.6);
   }
   /* Mobile floating panel optimization */
   .glass-mobile-borderless {
@@ -482,28 +528,6 @@
     background-size: 48px 48px;
   }
 
-  /* ── Editorial surfaces for Blog Articles (precision, hairline-first) ── */
-  .liquid-glass {
-    position: relative;
-    background-color: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(226, 232, 240, 0.7);
-    box-shadow:
-      0 1px 2px 0 rgba(0, 0, 0, 0.02),
-      0 8px 32px 0 rgba(0, 0, 0, 0.03),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.6);
-  }
-
-  .dark .liquid-glass {
-    background: var(--glass-bg-elevated);
-    backdrop-filter: blur(var(--glass-blur-strong)) saturate(1.4);
-    -webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(1.4);
-    border: 1px solid var(--glass-border);
-    box-shadow:
-      0 12px 32px oklch(0 0 0 / 0.3),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
-  }
 
   .liquid-glass-subtle {
     position: relative;
