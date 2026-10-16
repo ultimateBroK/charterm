@@ -1,0 +1,1025 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+
+//@version=6
+indicator('MAs + AR Forecast + SR + ICT Killzone + Pivot Points', 'AIO', overlay = true, max_lines_count = 500, max_labels_count = 500, max_boxes_count = 500, max_bars_back = 1000)
+import Steversteves/SPTS_StatsPakLib/1 as spts
+
+// Feature Toggles
+show_ma = input.bool(false, 'Show Moving Averages', group = 'Feature Toggles')
+show_sr = input.bool(true, 'Show Support/Resistance', group = 'Feature Toggles')
+show_ar = input.bool(false, 'Show AR Forecast', group = 'Feature Toggles')
+show_kz = input.bool(true, 'Show ICT Killzone', group = 'Feature Toggles')
+show_pp = input.bool(true, 'Show Pivot Points', group = 'Feature Toggles')
+
+////////////////////////////////////////////////////////////////////////////////
+//                          MA Helper Functions                               //
+////////////////////////////////////////////////////////////////////////////////
+ma_f_res(res) =>
+    res == 'Open' ? open : res == 'High' ? high : res == 'Low' ? low : res == 'Close' ? close : res == 'hl2' ? hl2 : res == 'hlc3' ? hlc3 : res == 'ohlc4' ? ohlc4 : res == 'hlcc4' ? hlcc4 : close
+
+ma_f_tf(res) =>
+    res == '1 Minute' ? '1' : res == '3 Minutes' ? '3' : res == '5 Minutes' ? '5' : res == '15 Minutes' ? '15' : res == '30 Minutes' ? '30' : res == '45 Minutes' ? '45' : res == '1 Hour' ? '60' : res == '2 Hours' ? '120' : res == '3 Hours' ? '180' : res == '4 Hours' ? '240' : res == 'Day' ? 'D' : res == 'Week' ? 'W' : res == 'Month' ? 'M' : timeframe.period
+
+ma_f_ma(src, len, type) =>
+    type == 'RMA' ? ta.rma(src, len) : type == 'SMA' ? ta.sma(src, len) : type == 'EMA' ? ta.ema(src, len) : type == 'WMA' ? ta.wma(src, len) : type == 'HMA' ? ta.hma(src, math.max(len, 2)) : ta.vwma(src, len)
+
+ma_f_get_ma(plotFlag, resStr, len, maType) =>
+    is_src = resStr == 'Open' or resStr == 'High' or resStr == 'Low' or resStr == 'Close' or resStr == 'Normal MA' or resStr == 'hl2' or resStr == 'hlc3' or resStr == 'ohlc4' or resStr == 'hlcc4'
+    ma_src = ma_f_ma(ma_f_res(resStr), len, maType)
+    ma_sec = request.security(syminfo.tickerid, ma_f_tf(resStr), ma_f_ma(close, len, maType))
+    plotFlag ? (is_src ? ma_src : ma_sec) : na
+
+ma_f_get_sm(plotSmFlag, baseMa, len, maType) =>
+    sm = ma_f_ma(baseMa, len, maType)
+    plotSmFlag and not na(baseMa) ? sm : na
+
+////////////////////////////////////////////////////////////////////////////////
+//                       Support/Resistance Helper Functions                  //
+////////////////////////////////////////////////////////////////////////////////
+sr_f_no_recent(cond, bars) => math.sum(cond ? 1 : 0, bars) == 0
+
+sr_f_first_cross(cross, reset) =>
+    bs_cross = ta.barssince(cross[1])
+    bs_reset = ta.barssince(reset)
+    cross and bs_cross >= bs_reset
+
+////////////////////////////////////////////////////////////////////////////////
+//                          KZ Helper Functions                               //
+////////////////////////////////////////////////////////////////////////////////
+kz_get_line_type(string _style) =>
+    switch _style
+        'Solid' => line.style_solid
+        'Dotted' => line.style_dotted
+        'Dashed' => line.style_dashed
+
+kz_get_size(string x) =>
+    switch x
+        'Auto' => size.auto
+        'Tiny' => size.tiny
+        'Small' => size.small
+        'Normal' => size.normal
+        'Large' => size.large
+        'Huge' => size.huge
+
+kz_get_table_pos(string pos) =>
+    switch pos
+        'Bottom Center' => position.bottom_center
+        'Bottom Left' => position.bottom_left
+        'Bottom Right' => position.bottom_right
+        'Middle Center' => position.middle_center
+        'Middle Left' => position.middle_left
+        'Middle Right' => position.middle_right
+        'Top Center' => position.top_center
+        'Top Left' => position.top_left
+        'Top Right' => position.top_right
+
+////////////////////////////////////////////////////////////////////////////////
+//                                 Inputs                                     //
+////////////////////////////////////////////////////////////////////////////////
+
+// 1) Moving Averages
+ma_g_ma = ' Moving Averages'
+
+p1 = input.bool(false, 'MA 1', inline = '1', group = ma_g_ma), t1 = input.string('EMA', '', inline = '1', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_ma), v1 = input.int(34, '', minval = 1, inline = '1', group = ma_g_ma), r1 = input.string('Normal MA', '', inline = '1', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_ma), c1 = input.color(#05b889, '', inline = '1', group = ma_g_ma)
+p2 = input.bool(true, 'MA 2', inline = '2', group = ma_g_ma), t2 = input.string('EMA', '', inline = '2', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_ma), v2 = input.int(21, '', minval = 1, inline = '2', group = ma_g_ma), r2 = input.string('Normal MA', '', inline = '2', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_ma), c2 = input.color(#009966, '', inline = '2', group = ma_g_ma)
+p3 = input.bool(false, 'MA 3', inline = '3', group = ma_g_ma), t3 = input.string('EMA', '', inline = '3', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_ma), v3 = input.int(89, '', minval = 1, inline = '3', group = ma_g_ma), r3 = input.string('Normal MA', '', inline = '3', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_ma), c3 = input.color(#ff1100, '', inline = '3', group = ma_g_ma)
+p4 = input.bool(false, 'MA 4', inline = '4', group = ma_g_ma), t4 = input.string('EMA', '', inline = '4', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_ma), v4 = input.int(200, '', minval = 1, inline = '4', group = ma_g_ma), r4 = input.string('Normal MA', '', inline = '4', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_ma), c4 = input.color(#ff1100, '', inline = '4', group = ma_g_ma)
+p5 = input.bool(false, 'MA 5', inline = '5', group = ma_g_ma), t5 = input.string('SMA', '', inline = '5', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_ma), v5 = input.int(1, '', minval = 1, inline = '5', group = ma_g_ma), r5 = input.string('Normal MA', '', inline = '5', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_ma), c5 = input.color(color.black, '', inline = '5', group = ma_g_ma)
+
+ma_g_sm = ' Moving Averages with Smoothing'
+p6 = input.bool(false, 'MA 6', inline = '6', group = ma_g_sm), t6 = input.string('SMA', '', inline = '6', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_sm), v6 = input.int(1, '', minval = 1, inline = '6', group = ma_g_sm), r6 = input.string('Normal MA', '', inline = '6', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_sm), c6 = input.color(color.black, '', inline = '6', group = ma_g_sm)
+p7 = input.bool(false, 'MA 7', inline = '7', group = ma_g_sm), t7 = input.string('SMA', '', inline = '7', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_sm), v7 = input.int(1, '', minval = 1, inline = '7', group = ma_g_sm), r7 = input.string('Normal MA', '', inline = '7', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_sm), c7 = input.color(color.black, '', inline = '7', group = ma_g_sm)
+p8 = input.bool(false, 'MA 8', inline = '8', group = ma_g_sm), t8 = input.string('SMA', '', inline = '8', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_sm), v8 = input.int(1, '', minval = 1, inline = '8', group = ma_g_sm), r8 = input.string('Normal MA', '', inline = '8', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_sm), c8 = input.color(color.black, '', inline = '8', group = ma_g_sm)
+p9 = input.bool(false, 'MA 9', inline = '9', group = ma_g_sm), t9 = input.string('SMA', '', inline = '9', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_sm), v9 = input.int(1, '', minval = 1, inline = '9', group = ma_g_sm), r9 = input.string('Normal MA', '', inline = '9', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_sm), c9 = input.color(color.black, '', inline = '9', group = ma_g_sm)
+p10 = input.bool(false, 'MA 10', inline = '10', group = ma_g_sm), t10 = input.string('SMA', '', inline = '10', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_sm), v10 = input.int(1, '', minval = 1, inline = '10', group = ma_g_sm), r10 = input.string('Normal MA', '', inline = '10', options = ['Normal MA', 'Open', 'High', 'Low', 'Close', 'hl2', 'hlc3', 'ohlc4', 'hlcc4', 'Multitimeframe MA', 'Chart', '1 Minute', '3 Minutes', '5 Minutes', '15 Minutes', '30 Minutes', '45 Minutes', '1 Hour', '2 Hours', '3 Hours', '4 Hours', 'Day', 'Week', 'Month'], group = ma_g_sm), c10 = input.color(color.black, '', inline = '10', group = ma_g_sm)
+
+ma_g_usm = ' Use Smoothed Moving Averages'
+p6s = input.bool(false, 'MA 6', inline = 's6', group = ma_g_usm), v6s = input.int(1, '', minval = 1, inline = 's6', group = ma_g_usm), t6s = input.string('SMA', '', inline = 's6', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_usm), sh6 = input.string('Show Both MAs', '', inline = 's6', options = ['Only Show Smoothed MA ', 'Show Both MAs'], group = ma_g_usm), c6s = input.color(color.black, '', inline = 's6', group = ma_g_usm, tooltip = 'Activate this if you want a smoother version of MA 6 . To use this you have to activate MA 6 first.')
+p7s = input.bool(false, 'MA 7 ', inline = 's7', group = ma_g_usm), v7s = input.int(1, '', minval = 1, inline = 's7', group = ma_g_usm), t7s = input.string('SMA', '', inline = 's7', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_usm), sh7 = input.string('Show Both MAs', '', inline = 's7', options = ['Only Show Smoothed MA ', 'Show Both MAs'], group = ma_g_usm), c7s = input.color(color.black, '', inline = 's7', group = ma_g_usm, tooltip = 'Activate this if you want a smoother version of MA 7 . To use this you have to activate MA 7 first.')
+p8s = input.bool(false, 'MA 8', inline = 's8', group = ma_g_usm, tooltip = 'Activate this if you want a smoother version of MA 8 . To use this you have to activate MA 8 first.'), v8s = input.int(1, '', minval = 1, inline = 's8', group = ma_g_usm), t8s = input.string('SMA', '', inline = 's8', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_usm), sh8 = input.string('Show Both MAs', '', inline = 's8', options = ['Only Show Smoothed MA ', 'Show Both MAs'], group = ma_g_usm), c8s = input.color(color.black, '', inline = 's8', group = ma_g_usm)
+p9s = input.bool(false, 'MA 9', inline = 's9', group = ma_g_usm), v9s = input.int(1, '', minval = 1, inline = 's9', group = ma_g_usm), t9s = input.string('SMA', '', inline = 's9', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_usm), sh9 = input.string('Show Both MAs', '', inline = 's9', options = ['Only Show Smoothed MA ', 'Show Both MAs'], group = ma_g_usm), c9s = input.color(color.black, '', inline = 's9', group = ma_g_usm, tooltip = 'Activate this if you want a smoother version of MA 9 . To use this you have to activate MA 9 first.')
+p10s = input.bool(false, 'MA 10', inline = 's10', group = ma_g_usm), v10s = input.int(1, '', minval = 1, inline = 's10', group = ma_g_usm), t10s = input.string('SMA', '', inline = 's10', options = ['RMA', 'SMA', 'EMA', 'WMA', 'HMA', 'VWMA'], group = ma_g_usm), sh10 = input.string('Show Both MAs', '', inline = 's10', options = ['Only Show Smoothed MA ', 'Show Both MAs'], group = ma_g_usm), c10s = input.color(color.black, '', inline = 's10', group = ma_g_usm, tooltip = 'Activate this if you want a smoother version of MA 10 . To use this you have to activate MA 10 first.')
+
+// 2) Support/Resistance
+sr_group = 'Supports and Resistances'
+trn = 50
+o = input.int(0, 'previous supports and resistances', minval = 0, group = sr_group)
+len = input.int(20, 'previous supports and resistances length', minval = 1, group = sr_group)
+cs = input.color(color.new(#00bb8f, trn), 'Support Color', group = sr_group)
+cr = input.color(color.new(#ff1100, trn), 'Resistance Color', group = sr_group)
+
+sr_f_draw_box(base_cond, top_val, bot_val, offset, cross_val, is_r, box_bg1, box_bg2) =>
+    top = ta.valuewhen(base_cond, top_val, o), bot = ta.valuewhen(base_cond, bot_val, o)
+    left = ta.valuewhen(base_cond, bar_index, o) - offset
+
+    cross1 = is_r ? ta.crossover(close, cross_val) : ta.crossunder(close, cross_val)
+    cross1 := sr_f_first_cross(cross1, base_cond)
+    bs_cross1 = ta.barssince(cross1)
+    bs_base = ta.barssince(base_cond)
+    k1 = bs_cross1 < bs_base ? bs_cross1 : -2
+    bx1 = box.new(left, top, o == 0 ? last_bar_index - k1 : left + len, bot, bgcolor = box_bg1, border_color = color.rgb(71, 89, 139, 100), force_overlay = true)
+    box.delete(bx1[1])
+
+    cross2 = is_r ? ta.crossunder(close, cross_val) : ta.crossover(close, cross_val)
+    cross2 := sr_f_first_cross(cross2, base_cond)
+    bs_cross2 = ta.barssince(cross2)
+    k2 = bs_cross2 < bs_base ? bs_cross2 : -2
+    bx2 = box.new(last_bar_index - k1, top, last_bar_index - k2, bot, bgcolor = box_bg2, border_color = color.rgb(71, 89, 139, 100), force_overlay = true)
+    box.delete(bx2[o == 0 ? 1 : 0])
+
+// 3) AR Forecast
+ar_tt1 = 'This will plot a line from the first Result to the last Result for the forecast length'
+ar_tt2 = 'Showing results and variances will plot both the results (blue) and the standard errors based on the variance in the dataset. Only plotting reuslts will only plot the most likely outcome without the variance.'
+ar_tt3 = 'This will omit the need for you to identify the lookback length yourself and will autofind the best lookback period'
+
+ar_PosTable = input.string(defval = 'Top Right', title = 'Position', options = ['Top Right', 'Middle Right', 'Bottom Right', 'Top Center', 'Middle Center', 'Bottom Center', 'Top Left', 'Middle Left', 'Bottom Left'], group = 'AR Forecast Table', inline = '1')
+ar_SizTable = input.string(defval = 'Auto', title = 'Size', options = ['Auto', 'Huge', 'Large', 'Normal', 'Small', 'Tiny'], group = 'AR Forecast Table', inline = '1')
+ar_Pos1Table = ar_PosTable == 'Top Right' ? position.top_right : ar_PosTable == 'Middle Right' ? position.middle_right : ar_PosTable == 'Bottom Right' ? position.bottom_right : ar_PosTable == 'Top Center' ? position.top_center : ar_PosTable == 'Middle Center' ? position.middle_center : ar_PosTable == 'Bottom Center' ? position.bottom_center : ar_PosTable == 'Top Left' ? position.top_left : ar_PosTable == 'Middle Left' ? position.middle_left : position.bottom_left
+ar_Siz1Table = ar_SizTable == 'Auto' ? size.auto : ar_SizTable == 'Huge' ? size.huge : ar_SizTable == 'Large' ? size.large : ar_SizTable == 'Normal' ? size.normal : ar_SizTable == 'Small' ? size.small : size.tiny
+
+ar_src = input.source(close, 'Forecast Source', group = 'AR Forecast')
+ar_train1 = input.int(150, 'Train Time', group = 'AR Forecast')
+ar_len1 = input.int(14, 'Forecast Length', group = 'AR Forecast')
+ar_typ = input.string('Scatter Plot', 'Scatter Plot Type', ['Line Plot', 'Scatter Plot'], group = 'AR Forecast')
+ar_show_stats = input.bool(true, 'Show Model Statistics', group = 'AR Forecast')
+ar_line_bf = input.bool(true, 'Show Trendline', tooltip = ar_tt1, group = 'AR Forecast')
+ar_show_others = input.string('Show Results and Variances', 'Show Results/Variance', ['Show Results and Variances', 'Show Results Only'], tooltip = ar_tt2, group = 'AR Forecast')
+ar_autolen = input.bool(true, 'Use Auto lookback based on strongest trend', tooltip = ar_tt3, group = 'AR Forecast')
+ar_onlytrend = input.bool(false, 'Only Show Trendline', group = 'AR Forecast')
+
+// 4) ICT Killzone
+var g_SETTINGS = 'Settings'
+max_days = input.int(3, 'Session Drawing Limit', 1, tooltip = 'Only this many drawings will be kept on the chart', group = g_SETTINGS)
+tf_limit = input.timeframe('30', 'Timeframe Limit', tooltip = 'Drawings will not appear on timeframes greater than or equal to this', group = g_SETTINGS)
+gmt_tz = input.string('America/New_York', 'Timezone', options = ['America/New_York', 'GMT-12', 'GMT-11', 'GMT-10', 'GMT-9', 'GMT-8', 'GMT-7', 'GMT-6', 'GMT-5', 'GMT-4', 'GMT-3', 'GMT-2', 'GMT-1', 'GMT+0', 'GMT+1', 'GMT+2', 'GMT+3', 'GMT+4', 'GMT+5', 'GMT+6', 'GMT+7', 'GMT+8', 'GMT+9', 'GMT+10', 'GMT+11', 'GMT+12', 'GMT+13', 'GMT+14'], group = g_SETTINGS)
+lbl_size = kz_get_size(input.string('Normal', 'Label Size', options = ['Auto', 'Tiny', 'Small', 'Normal', 'Large', 'Huge'], group = g_SETTINGS))
+txt_color = input.color(color.black, 'Text Color', group = g_SETTINGS)
+use_cutoff = input.bool(false, 'Drawing Cutoff Time', inline = 'CO', group = g_SETTINGS)
+cutoff = input.session('1800-1801', '', inline = 'CO', group = g_SETTINGS)
+
+var g_KZ = 'Killzones'
+kz_show_kz = input.bool(true, 'Show Killzone Boxes', inline = 'KZ', group = g_KZ)
+show_kz_text = input.bool(true, 'Display Text', inline = 'KZ', group = g_KZ)
+
+use_asia = input.bool(true, '', inline = 'ASIA', group = g_KZ)
+as_txt = input.string('Asia', '', inline = 'ASIA', group = g_KZ)
+asia = input.session('2000-0000', '', inline = 'ASIA', group = g_KZ)
+as_color = input.color(color.blue, '', inline = 'ASIA', group = g_KZ)
+
+use_london = input.bool(true, '', inline = 'LONDON', group = g_KZ)
+lo_txt = input.string('London', '', inline = 'LONDON', group = g_KZ)
+london = input.session('0200-0500', '', inline = 'LONDON', group = g_KZ)
+lo_color = input.color(color.red, '', inline = 'LONDON', group = g_KZ)
+
+use_nyam = input.bool(true, '', inline = 'NYAM', group = g_KZ)
+na_txt = input.string('NY AM', '', inline = 'NYAM', group = g_KZ)
+nyam = input.session('0830-1100', '', inline = 'NYAM', group = g_KZ)
+na_color = input.color(#089981, '', inline = 'NYAM', group = g_KZ)
+
+use_nylu = input.bool(true, '', inline = 'NYLU', group = g_KZ)
+nl_txt = input.string('NY Lunch', '', inline = 'NYLU', group = g_KZ)
+nylu = input.session('1200-1300', '', inline = 'NYLU', group = g_KZ)
+nl_color = input.color(color.yellow, '', inline = 'NYLU', group = g_KZ)
+
+use_nypm = input.bool(true, '', inline = 'NYPM', group = g_KZ)
+np_txt = input.string('NY PM', '', inline = 'NYPM', group = g_KZ)
+nypm = input.session('1330-1600', '', inline = 'NYPM', group = g_KZ)
+np_color = input.color(color.purple, '', inline = 'NYPM', group = g_KZ)
+
+box_transparency = input.int(70, 'Box Transparency', 0, 100, group = g_KZ)
+text_transparency = input.int(85, 'Text Transparency', 0, 100, group = g_KZ)
+
+var g_LABELS = 'Killzone Pivots'
+show_pivots = input.bool(false, 'Show Pivots', inline = 'PV', group = g_LABELS)
+use_alerts = input.bool(true, 'Alert Broken Pivots', inline = 'PV', group = g_LABELS)
+show_midpoints = input.bool(true, 'Show Pivot Midpoints', inline = 'mp', group = g_LABELS)
+stop_midpoints = input.bool(true, 'Stop Once Mitigated', inline = 'mp', group = g_LABELS)
+show_labels = input.bool(false, 'Show Pivot Labels', inline = 'LB', group = g_LABELS)
+label_price = input.bool(false, 'Display Price', inline = 'LB', group = g_LABELS)
+label_right = input.bool(false, 'Right Side', inline = 'LB', group = g_LABELS)
+ext_pivots = input.string('Until Mitigated', 'Extend Pivots...', options = ['Until Mitigated', 'Past Mitigation'], group = g_LABELS)
+ext_which = input.string('Most Recent', '...From Which Sessions', options = ['Most Recent', 'All'], group = g_LABELS)
+
+ash_str = input.string('AS.H', 'Killzone 1 Labels', inline = 'L_AS', group = g_LABELS)
+asl_str = input.string('AS.L', '', inline = 'L_AS', group = g_LABELS)
+loh_str = input.string('LO.H', 'Killzone 2 Labels', inline = 'L_LO', group = g_LABELS)
+lol_str = input.string('LO.L', '', inline = 'L_LO', group = g_LABELS)
+nah_str = input.string('NYAM.H', 'Killzone 3 Labels', inline = 'L_NA', group = g_LABELS)
+nal_str = input.string('NYAM.L', '', inline = 'L_NA', group = g_LABELS)
+nlh_str = input.string('NYL.H', 'Killzone 4 Labels', inline = 'L_NL', group = g_LABELS)
+nll_str = input.string('NYL.L', '', inline = 'L_NL', group = g_LABELS)
+nph_str = input.string('NYPM.H', 'Killzone 5 Labels', inline = 'L_NP', group = g_LABELS)
+npl_str = input.string('NYPM.L', '', inline = 'L_NP', group = g_LABELS)
+
+kzp_style = kz_get_line_type(input.string('Solid', 'Pivot Style', options = ['Solid', 'Dotted', 'Dashed'], inline = 'KZP', group = g_LABELS))
+kzp_width = input.int(1, '', inline = 'KZP', group = g_LABELS)
+kzm_style = kz_get_line_type(input.string('Dotted', 'Midpoint Style', options = ['Solid', 'Dotted', 'Dashed'], inline = 'KZM', group = g_LABELS))
+kzm_width = input.int(1, '', inline = 'KZM', group = g_LABELS)
+
+var g_RNG = 'Killzone Range'
+show_range = input.bool(true, 'Show Killzone Range', group = g_RNG)
+show_range_avg = input.bool(true, 'Show Average', group = g_RNG)
+range_avg = input.int(10, 'Average Length', 0, group = g_RNG)
+range_pos = kz_get_table_pos(input.string('Middle Right', 'Table Position', options = ['Bottom Center', 'Bottom Left', 'Bottom Right', 'Middle Center', 'Middle Left', 'Middle Right', 'Top Center', 'Top Left', 'Top Right'], group = g_RNG))
+range_size = kz_get_size(input.string('Normal', 'Table Size', options = ['Auto', 'Tiny', 'Small', 'Normal', 'Large', 'Huge'], group = g_RNG))
+
+var g_DWM = 'Day - Week - Month'
+sep_unlimited = input.bool(false, 'Unlimited', group = g_DWM)
+alert_HL = input.bool(false, 'Alert High/Low Break', group = g_DWM)
+
+show_d_open = input.bool(false, 'D Open', inline = 'DO', group = g_DWM)
+dhl = input.bool(false, 'High/Low', inline = 'DO', group = g_DWM)
+ds = input.bool(false, 'Separators', inline = 'DO', group = g_DWM)
+d_color = input.color(color.blue, '', inline = 'DO', group = g_DWM)
+
+show_w_open = input.bool(false, 'W Open', inline = 'WO', group = g_DWM)
+whl = input.bool(false, 'High/Low', inline = 'WO', group = g_DWM)
+ws = input.bool(false, 'Separators', inline = 'WO', group = g_DWM)
+w_color = input.color(#089981, '', inline = 'WO', group = g_DWM)
+
+show_m_open = input.bool(false, 'M Open', inline = 'MO', group = g_DWM)
+mhl = input.bool(false, 'High/Low', inline = 'MO', group = g_DWM)
+ms = input.bool(false, 'Separators', inline = 'MO', group = g_DWM)
+m_color = input.color(color.red, '', inline = 'MO', group = g_DWM)
+
+htf_style = kz_get_line_type(input.string('Solid', 'Style', options = ['Solid', 'Dotted', 'Dashed'], inline = 'D0', group = g_DWM))
+htf_width = input.int(1, '', inline = 'D0', group = g_DWM)
+
+dow_labels = input.bool(true, 'Day of Week Labels', inline = 'DOW', group = g_DWM)
+dow_yloc = input.string('Bottom', '', options = ['Top', 'Bottom'], inline = 'DOW', group = g_DWM)
+dow_xloc = input.string('Midnight', '', options = ['Midnight', 'Midday'], inline = 'DOW', group = g_DWM)
+dow_hide_wknd = input.bool(true, 'Hide Weekend Labels', group = g_DWM)
+
+var g_OPEN = 'Opening Prices'
+open_unlimited = input.bool(false, 'Unlimited', group = g_OPEN)
+use_h1 = input.bool(false, '', inline = 'H1', group = g_OPEN)
+h1_text = input.string('True Day Open', '', inline = 'H1', group = g_OPEN)
+h1 = input.session('0000-0001', '', inline = 'H1', group = g_OPEN)
+h1_color = input.color(color.black, '', inline = 'H1', group = g_OPEN)
+
+use_h2 = input.bool(false, '', inline = 'H2', group = g_OPEN)
+h2_text = input.string('06:00', '', inline = 'H2', group = g_OPEN)
+h2 = input.session('0600-0601', '', inline = 'H2', group = g_OPEN)
+h2_color = input.color(color.black, '', inline = 'H2', group = g_OPEN)
+
+use_h3 = input.bool(false, '', inline = 'H3', group = g_OPEN)
+h3_text = input.string('10:00', '', inline = 'H3', group = g_OPEN)
+h3 = input.session('1000-1001', '', inline = 'H3', group = g_OPEN)
+h3_color = input.color(color.black, '', inline = 'H3', group = g_OPEN)
+
+use_h4 = input.bool(false, '', inline = 'H4', group = g_OPEN)
+h4_text = input.string('14:00', '', inline = 'H4', group = g_OPEN)
+h4 = input.session('1400-1401', '', inline = 'H4', group = g_OPEN)
+h4_color = input.color(color.black, '', inline = 'H4', group = g_OPEN)
+
+use_h5 = input.bool(false, '', inline = 'H5', group = g_OPEN)
+h5_text = input.string('00:00', '', inline = 'H5', group = g_OPEN)
+h5 = input.session('0000-0001', '', inline = 'H5', group = g_OPEN)
+h5_color = input.color(color.black, '', inline = 'H5', group = g_OPEN)
+
+use_h6 = input.bool(false, '', inline = 'H6', group = g_OPEN)
+h6_text = input.string('00:00', '', inline = 'H6', group = g_OPEN)
+h6 = input.session('0000-0001', '', inline = 'H6', group = g_OPEN)
+h6_color = input.color(color.black, '', inline = 'H6', group = g_OPEN)
+
+use_h7 = input.bool(false, '', inline = 'H7', group = g_OPEN)
+h7_text = input.string('00:00', '', inline = 'H7', group = g_OPEN)
+h7 = input.session('0000-0001', '', inline = 'H7', group = g_OPEN)
+h7_color = input.color(color.black, '', inline = 'H7', group = g_OPEN)
+
+use_h8 = input.bool(false, '', inline = 'H8', group = g_OPEN)
+h8_text = input.string('00:00', '', inline = 'H8', group = g_OPEN)
+h8 = input.session('0000-0001', '', inline = 'H8', group = g_OPEN)
+h8_color = input.color(color.black, '', inline = 'H8', group = g_OPEN)
+hz_style = kz_get_line_type(input.string('Dotted', 'Style', options = ['Solid', 'Dotted', 'Dashed'], inline = 'H0', group = g_OPEN))
+hz_width = input.int(1, '', inline = 'H0', group = g_OPEN)
+
+var g_VERTICAL = 'Timestamps'
+v_unlimited = input.bool(false, 'Unlimited', group = g_VERTICAL)
+
+use_v1 = input.bool(false, '', inline = 'V1', group = g_VERTICAL)
+vt1 = input.session('0000-0001', '', inline = 'V1', group = g_VERTICAL)
+v1_color = input.color(color.black, '', inline = 'V1', group = g_VERTICAL)
+
+use_v2 = input.bool(false, '', inline = 'V2', group = g_VERTICAL)
+vt2 = input.session('0800-0801', '', inline = 'V2', group = g_VERTICAL)
+v2_color = input.color(color.black, '', inline = 'V2', group = g_VERTICAL)
+
+use_v3 = input.bool(false, '', inline = 'V3', group = g_VERTICAL)
+vt3 = input.session('1000-1001', '', inline = 'V3', group = g_VERTICAL)
+v3_color = input.color(color.black, '', inline = 'V3', group = g_VERTICAL)
+
+use_v4 = input.bool(false, '', inline = 'V4', group = g_VERTICAL)
+vt4 = input.session('1200-1201', '', inline = 'V4', group = g_VERTICAL)
+v4_color = input.color(color.black, '', inline = 'V4', group = g_VERTICAL)
+vl_style = kz_get_line_type(input.string('Dotted', 'Style', options = ['Solid', 'Dotted', 'Dashed'], inline = 'V0', group = g_VERTICAL))
+vl_width = input.int(1, '', inline = 'V0', group = g_VERTICAL)
+
+// 5) Pivot Points
+pivotTypeInput = input.string(title = 'Type', defval = 'Traditional', options = ['Traditional', 'Fibonacci', 'Woodie', 'Classic', 'DM', 'Camarilla'], group = 'Pivot Points')
+pivotAnchorInput = input.string(title = 'Pivots Timeframe', defval = 'Auto', options = ['Auto', 'Daily', 'Weekly', 'Monthly', 'Quarterly', 'Yearly', 'Biyearly', 'Triyearly', 'Quinquennially', 'Decennially'], group = 'Pivot Points')
+maxHistoricalPivotsInput = input.int(title = 'Number of Pivots Back', defval = 15, minval = 1, maxval = 200, display = display.data_window, group = 'Pivot Points')
+isDailyBasedInput = input.bool(title = 'Use Daily-based Values', defval = true, display = display.data_window, tooltip = 'When this option is unchecked, Pivot Points will use intraday data while calculating on intraday charts. If Extended Hours are displayed on the chart, they will be taken into account during the pivot level calculation. If intraday OHLC values are different from daily-based values (normal for stocks), the pivot levels will also differ.', group = 'Pivot Points')
+showLabelsInput = input.bool(title = 'Show Labels', defval = true, group = 'Pivot Points Labels', display = display.data_window)
+showPricesInput = input.bool(title = 'Show Prices', defval = true, group = 'Pivot Points Labels', display = display.data_window)
+positionLabelsInput = input.string('Left', 'Labels Position', options = ['Left', 'Right'], group = 'Pivot Points Labels', display = display.data_window)
+linewidthInput = input.int(title = 'Line Width', defval = 3, minval = 1, maxval = 100, group = 'Pivot Points Levels', display = display.data_window)
+
+p_col = input.color(#FB8C00, 'P', inline = 'P', group = 'Pivot Points Levels', display = display.data_window), p_sh = input.bool(true, '', inline = 'P', group = 'Pivot Points Levels', display = display.data_window)
+s1_col = input.color(#FF1100, 'S1', inline = 'S1/R1', group = 'Pivot Points Levels', display = display.data_window), s1_sh = input.bool(true, '', inline = 'S1/R1', group = 'Pivot Points Levels', display = display.data_window)
+r1_col = input.color(#0077ff, 'R1', inline = 'S1/R1', group = 'Pivot Points Levels', display = display.data_window), r1_sh = input.bool(true, '', inline = 'S1/R1', group = 'Pivot Points Levels', display = display.data_window)
+s2_col = input.color(#FF1100, 'S2', inline = 'S2/R2', group = 'Pivot Points Levels', display = display.data_window), s2_sh = input.bool(true, '', inline = 'S2/R2', group = 'Pivot Points Levels', display = display.data_window)
+r2_col = input.color(#0077ff, 'R2', inline = 'S2/R2', group = 'Pivot Points Levels', display = display.data_window), r2_sh = input.bool(true, '', inline = 'S2/R2', group = 'Pivot Points Levels', display = display.data_window)
+s3_col = input.color(#FF1100, 'S3', inline = 'S3/R3', group = 'Pivot Points Levels', display = display.data_window), s3_sh = input.bool(true, '', inline = 'S3/R3', group = 'Pivot Points Levels', display = display.data_window)
+r3_col = input.color(#0077ff, 'R3', inline = 'S3/R3', group = 'Pivot Points Levels', display = display.data_window), r3_sh = input.bool(true, '', inline = 'S3/R3', group = 'Pivot Points Levels', display = display.data_window)
+s4_col = input.color(#FF1100, 'S4', inline = 'S4/R4', group = 'Pivot Points Levels', display = display.data_window), s4_sh = input.bool(true, '', inline = 'S4/R4', group = 'Pivot Points Levels', display = display.data_window)
+r4_col = input.color(#0077ff, 'R4', inline = 'S4/R4', group = 'Pivot Points Levels', display = display.data_window), r4_sh = input.bool(true, '', inline = 'S4/R4', group = 'Pivot Points Levels', display = display.data_window)
+s5_col = input.color(#FF1100, 'S5', inline = 'S5/R5', group = 'Pivot Points Levels', display = display.data_window), s5_sh = input.bool(true, '', inline = 'S5/R5', group = 'Pivot Points Levels', display = display.data_window)
+r5_col = input.color(#0077ff, 'R5', inline = 'S5/R5', group = 'Pivot Points Levels', display = display.data_window), r5_sh = input.bool(true, '', inline = 'S5/R5', group = 'Pivot Points Levels', display = display.data_window)
+
+////////////////////////////////////////////////////////////////////////////////
+//                        MA Calculations and Plots                           //
+////////////////////////////////////////////////////////////////////////////////
+m1 = ma_f_get_ma(p1, r1, v1, t1)
+m2 = ma_f_get_ma(p2, r2, v2, t2)
+m3 = ma_f_get_ma(p3, r3, v3, t3)
+m4 = ma_f_get_ma(p4, r4, v4, t4)
+m5 = ma_f_get_ma(p5, r5, v5, t5)
+m6 = ma_f_get_ma(p6, r6, v6, t6)
+m7 = ma_f_get_ma(p7, r7, v7, t7)
+m8 = ma_f_get_ma(p8, r8, v8, t8)
+m9 = ma_f_get_ma(p9, r9, v9, t9)
+m10 = ma_f_get_ma(p10, r10, v10, t10)
+
+sm6 = ma_f_get_sm(p6s, m6, v6s, t6s)
+sm7 = ma_f_get_sm(p7s, m7, v7s, t7s)
+sm8 = ma_f_get_sm(p8s, m8, v8s, t8s)
+sm9 = ma_f_get_sm(p9s, m9, v9s, t9s)
+sm10 = ma_f_get_sm(p10s, m10, v10s, t10s)
+
+plot(show_ma and p1 ? m1 : na, 'MA 1', c1, 1, force_overlay = true)
+plot(show_ma and p2 ? m2 : na, 'MA 2', c2, 1, force_overlay = true)
+plot(show_ma and p3 ? m3 : na, 'MA 3', c3, 1, force_overlay = true)
+plot(show_ma and p4 ? m4 : na, 'MA 4', c4, 1, force_overlay = true)
+plot(show_ma and p5 ? m5 : na, 'MA 5', c5, 1, force_overlay = true)
+plot(show_ma and p6 and sh6 == 'Show Both MAs' ? m6 : na, 'MA 6', c6, 1, force_overlay = true)
+plot(show_ma and p6s ? sm6 : na, 'MA 6 Smoothed', c6s, 1, force_overlay = true)
+plot(show_ma and p7 and sh7 == 'Show Both MAs' ? m7 : na, 'MA 7', c7, 1, force_overlay = true)
+plot(show_ma and p7s ? sm7 : na, 'MA 7 Smoothed', c7s, 1, force_overlay = true)
+plot(show_ma and p8 and sh8 == 'Show Both MAs' ? m8 : na, 'MA 8', c8, 1, force_overlay = true)
+plot(show_ma and p8s ? sm8 : na, 'MA 8 Smoothed', c8s, 1, force_overlay = true)
+plot(show_ma and p9 and sh9 == 'Show Both MAs' ? m9 : na, 'MA 9', c9, 1, force_overlay = true)
+plot(show_ma and p9s ? sm9 : na, 'MA 9 Smoothed', c9s, 1, force_overlay = true)
+plot(show_ma and p10 and sh10 == 'Show Both MAs' ? m10 : na, 'MA 10', c10, 1, force_overlay = true)
+plot(show_ma and p10s ? sm10 : na, 'MA 10 Smoothed', c10s, 1, force_overlay = true)
+
+////////////////////////////////////////////////////////////////////////////////
+//                        S/R Detection and Drawing                           //
+////////////////////////////////////////////////////////////////////////////////
+bool r = false
+bool res_r2 = false
+bool s = false
+bool res_s2 = false
+
+if show_sr
+    r := high < low[2] - (high[2] - low[2]) and math.abs(close[1] - open[1]) > (high[2] - low[2]) * 2
+    res_r2 := high < math.min(low[3], low[4]) - (math.max(high[3], high[4]) - math.min(low[3], low[4])) and math.abs(close[1] - open[2]) > (math.max(high[3], high[4]) - math.min(low[3], low[4])) * 2
+    no_rec_r2_1 = sr_f_no_recent(res_r2[1], 4)
+    res_r2 := res_r2 and no_rec_r2_1
+    no_rec_res_r2 = sr_f_no_recent(res_r2, 4)
+    r := r and no_rec_res_r2
+
+    s := low > high[2] - (high[2] - low[2]) and math.abs(close[1] - open[1]) > (high[2] - low[2]) * 2
+    res_s2 := low > math.max(high[3], high[4]) + math.max(high[3], high[4]) - math.min(low[3], low[4]) and math.abs(close[1] - open[2]) > (math.max(high[3], high[4]) - math.min(low[3], low[4])) * 2
+    no_rec_s2_1 = sr_f_no_recent(res_s2[1], 4)
+    res_s2 := res_s2 and no_rec_s2_1
+    no_rec_res_s2 = sr_f_no_recent(res_s2, 4)
+    s := s and no_rec_res_s2
+
+if show_sr
+    sr_f_draw_box(r, high[2], low[2], 2, ta.valuewhen(r, high[2], o), true, cr, cs)
+    sr_f_draw_box(res_r2, math.max(high[3], high[4]), math.min(low[3], low[4]), 4, math.max(ta.valuewhen(res_r2, high[3], o), ta.valuewhen(res_r2, high[4], o)), true, cr, cs)
+    sr_f_draw_box(s, high[2], low[2], 2, ta.valuewhen(s, low[2], o), false, cs, cr)
+    sr_f_draw_box(res_s2, math.max(high[3], high[4]), math.min(low[3], low[4]), 4, math.min(ta.valuewhen(res_s2, low[3], o), ta.valuewhen(res_s2, low[4], o)), false, cs, cr)
+
+////////////////////////////////////////////////////////////////////////////////
+//                             AR Forecast Logic                              //
+////////////////////////////////////////////////////////////////////////////////
+results = array.new_float()
+ucl = array.new_float()
+lcl = array.new_float()
+var forecast_result = array.new_float()
+
+trend_finder(len_) =>
+    ta.correlation(close, time, len_)
+
+var trend_lengths = array.from(50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700)
+curTrends = show_ar and ar_autolen ? array.from(trend_finder(50), trend_finder(100), trend_finder(150), trend_finder(200), trend_finder(250), trend_finder(300), trend_finder(350), trend_finder(400), trend_finder(450), trend_finder(500), trend_finder(550), trend_finder(600), trend_finder(650), trend_finder(700)) : array.new_float(0)
+
+float strongest_trend = na
+int find_trend = 100
+
+f_lbl(id, arr, col) => label.new(bar_index + id, array.get(arr, id), text = '', color = col, style = label.style_circle, size = size.tiny, force_overlay = true)
+f_lin(id, arr, col) => line.new(bar_index + id, array.get(arr, id), bar_index + 1 + id, array.get(arr, id), color = col, width = 3, force_overlay = true)
+
+var label1_ar = array.new<label>(), var label2_ar = array.new<label>(), var label3_ar = array.new<label>()
+var line1_ar = array.new<line>(), var line2_ar = array.new<line>(), var line3_ar = array.new<line>(), var forecast_line = array.new<line>()
+
+flush_obj(arr) =>
+    while arr.size() > 0
+        arr.pop().delete()
+
+locNsze(x) => str.replace_all(str.lower(x), ' ', '_')
+
+var table data = table.new(locNsze(ar_PosTable), 3, 3, frame_width = 2, frame_color = #00FFAA, border_width = 2, border_color = #00FFBB)
+f_dc(int c, int r, string txt, string align, color tc, color bg) => table.cell(data, c, r, text = txt, bgcolor = bg, text_halign = align, text_size = ar_Siz1Table, text_color = tc, text_font_family = font.family_default)
+
+if show_ar
+    if ar_autolen
+        strongest_trend := na
+        find_trend := 100
+        for [i, curTrend] in curTrends
+            if na(strongest_trend) or curTrend > strongest_trend
+                strongest_trend := curTrend
+                find_trend := trend_lengths.get(i)
+    else
+        find_trend := ar_train1
+
+    // Keep the forecast calculation outside the last-bar draw block because the
+    // library uses historical series access internally and needs to execute on
+    // every bar to populate the forecast arrays correctly.
+    [forecast_result, b, c] = spts.f_forecast(ar_src, ar_src[1], find_trend, ar_len1, results, ucl, lcl)
+
+    cor = ta.correlation(ar_src, ar_src[ar_len1], find_trend)
+    r2_2 = math.pow(cor, 2)
+
+    if barstate.islast
+        max_val = array.max(ucl)
+        min_val = array.min(lcl)
+
+        flush_obj(label1_ar), flush_obj(label2_ar), flush_obj(label3_ar)
+        flush_obj(line1_ar), flush_obj(line2_ar), flush_obj(line3_ar), flush_obj(forecast_line)
+
+        if ar_line_bf
+            if forecast_result.size() > 0
+                for i = 1 to forecast_result.size() - 1 by 1
+                    forecast_line.push(line.new(bar_index + i - 1, forecast_result.get(i - 1), bar_index + i, forecast_result.get(i), color = color.purple, width = 3, force_overlay = true))
+
+        r_val = math.round(cor, 2)
+        r2_val = math.round(r2_2, 3)
+        color_bg = #000000
+
+        if ar_show_stats
+            table.clear(data, 0, 0, 2, 2)
+            f_dc(0, 0, 'Info', text.align_left, color.white, color_bg), f_dc(1, 0, 'Result', text.align_left, color.white, color_bg), f_dc(2, 0, 'Final', text.align_left, color.white, color_bg)
+            f_dc(0, 1, 'R', text.align_left, color.white, color_bg), f_dc(1, 1, str.tostring(r_val), text.align_center, color.white, color_bg)
+            f_dc(0, 2, 'R^2', text.align_left, color.white, color_bg), f_dc(1, 2, str.tostring(r2_val), text.align_center, color.white, color_bg)
+
+            sig1 = r_val >= 0.95, sig2 = r_val >= 0.9 and r_val < 0.95
+            sig3 = r2_val >= 0.9, sig4 = r2_val >= 0.85 and r2_val < 0.9
+
+            f_dc(2, 1, sig1 ? '🤑' : sig2 ? '😃' : '😐', text.align_center, sig1 ? #00FF00 : sig2 ? #FFFF00 : #FF4500, sig1 ? #194616 : sig2 ? #0a0a0abf : #5D1616)
+            f_dc(2, 2, sig3 ? '🤑' : sig4 ? '😃' : '😐', text.align_center, sig3 ? #00FF00 : sig4 ? #FFFF00 : #FF4500, sig3 ? #194616 : sig4 ? #0a0a0abf : #5D1616)
+
+        if not ar_onlytrend
+            if ar_typ == 'Scatter Plot'
+                for idx = 0 to ar_len1
+                    label1_ar.push(f_lbl(idx, results, color.blue))
+                    if ar_show_others == 'Show Results and Variances'
+                        label2_ar.push(f_lbl(idx, ucl, color.lime)), label3_ar.push(f_lbl(idx, lcl, color.red))
+            else if ar_typ == 'Line Plot'
+                for idx = 0 to ar_len1
+                    line1_ar.push(f_lin(idx, results, color.blue))
+                    if ar_show_others == 'Show Results and Variances'
+                        line2_ar.push(f_lin(idx, ucl, color.lime)), line3_ar.push(f_lin(idx, lcl, color.red))
+
+////////////////////////////////////////////////////////////////////////////////
+//                       ICT Killzone Types/Logic                             //
+////////////////////////////////////////////////////////////////////////////////
+type kz
+    string _title
+    box[] _box
+    line[] _hi_line
+    line[] _md_line
+    line[] _lo_line
+    label[] _hi_label
+    label[] _lo_label
+    bool[] _hi_valid
+    bool[] _md_valid
+    bool[] _lo_valid
+    float[] _range_store
+    float _range_current
+
+type hz
+    line[] LN
+    label[] LB
+    bool[] CO
+
+type dwm_hl
+    line[] hi_line
+    line[] lo_line
+    label[] hi_label
+    label[] lo_label
+    bool hit_high = false
+    bool hit_low = false
+
+type dwm_info
+    string tf
+    float dwm_o = na
+    float h = na
+    float l = na
+    float ph = na
+    float pl = na
+
+init_kz(t) => kz.new(t, array.new_box(), array.new_line(), array.new_line(), array.new_line(), array.new_label(), array.new_label(), array.new_bool(), array.new_bool(), array.new_bool(), array.new_float())
+init_hz() => hz.new(array.new_line(), array.new_label(), array.new_bool())
+init_dwm_hl() => dwm_hl.new(array.new_line(), array.new_line(), array.new_label(), array.new_label())
+
+var as_kz = init_kz(as_txt)
+var lo_kz = init_kz(lo_txt)
+var na_kz = init_kz(na_txt)
+var nl_kz = init_kz(nl_txt)
+var np_kz = init_kz(np_txt)
+var hz_1 = init_hz()
+var hz_2 = init_hz()
+var hz_3 = init_hz()
+var hz_4 = init_hz()
+var hz_5 = init_hz()
+var hz_6 = init_hz()
+var hz_7 = init_hz()
+var hz_8 = init_hz()
+var d_hl = init_dwm_hl()
+var w_hl = init_dwm_hl()
+var m_hl = init_dwm_hl()
+var d_info = dwm_info.new('D')
+var w_info = dwm_info.new('W')
+var m_info = dwm_info.new('M')
+
+t_as = show_kz ? not na(time('', asia, gmt_tz)) : false
+t_lo = show_kz ? not na(time('', london, gmt_tz)) : false
+t_na = show_kz ? not na(time('', nyam, gmt_tz)) : false
+t_nl = show_kz ? not na(time('', nylu, gmt_tz)) : false
+t_np = show_kz ? not na(time('', nypm, gmt_tz)) : false
+t_co = show_kz ? not na(time('', cutoff, gmt_tz)) : false
+t_h1 = show_kz ? not na(time('', h1, gmt_tz)) : false
+t_h2 = show_kz ? not na(time('', h2, gmt_tz)) : false
+t_h3 = show_kz ? not na(time('', h3, gmt_tz)) : false
+t_h4 = show_kz ? not na(time('', h4, gmt_tz)) : false
+t_h5 = show_kz ? not na(time('', h5, gmt_tz)) : false
+t_h6 = show_kz ? not na(time('', h6, gmt_tz)) : false
+t_h7 = show_kz ? not na(time('', h7, gmt_tz)) : false
+t_h8 = show_kz ? not na(time('', h8, gmt_tz)) : false
+t_v1 = show_kz ? not na(time('', vt1, gmt_tz)) : false
+t_v2 = show_kz ? not na(time('', vt2, gmt_tz)) : false
+t_v3 = show_kz ? not na(time('', vt3, gmt_tz)) : false
+t_v4 = show_kz ? not na(time('', vt4, gmt_tz)) : false
+
+chg_d = timeframe.change('D')
+chg_w = timeframe.change('W')
+chg_m = timeframe.change('M')
+
+var d_sep_line = array.new_line()
+var w_sep_line = array.new_line()
+var m_sep_line = array.new_line()
+var d_line = array.new_line()
+var w_line = array.new_line()
+var m_line = array.new_line()
+var d_label = array.new_label()
+var w_label = array.new_label()
+var m_label = array.new_label()
+var v1_line = array.new_line()
+var v2_line = array.new_line()
+var v3_line = array.new_line()
+var v4_line = array.new_line()
+
+transparent = #ffffff00
+ext_current = ext_which == 'Most Recent'
+ext_past = ext_pivots == 'Past Mitigation'
+
+method update_dwm_info(dwm_info n, bool tf_changed) =>
+    if tf_changed
+        n.ph := n.h
+        n.pl := n.l
+        n.dwm_o := open
+        n.h := high
+        n.l := low
+    else
+        n.h := math.max(high, n.h)
+        n.l := math.min(low, n.l)
+
+if show_kz
+    if dhl or show_d_open
+        d_info.update_dwm_info(chg_d)
+    if whl or show_w_open
+        w_info.update_dwm_info(chg_w)
+    if mhl or show_m_open
+        m_info.update_dwm_info(chg_m)
+
+get_box_color(color c) => color.new(c, box_transparency)
+get_text_color(color c) => color.new(c, text_transparency)
+
+dwm_sep(string tf, bool use, bool tf_changed, line[] arr, color col) =>
+    if use and tf_changed
+        arr.unshift(line.new(bar_index, high * 1.0001, bar_index, low, style = htf_style, width = htf_width, extend = extend.both, color = col))
+        if not sep_unlimited and arr.size() > max_days
+            arr.pop().delete()
+
+dwm_open(string tf, bool use, bool tf_changed, line[] lns, label[] lbls, dwm_info n, color col) =>
+    if use
+        if lns.size() > 0
+            lns.get(0).set_x2(time)
+            lbls.get(0).set_x(time)
+        if tf_changed
+            lns.unshift(line.new(time, n.dwm_o, time, n.dwm_o, xloc = xloc.bar_time, style = htf_style, width = htf_width, color = col))
+            lbls.unshift(label.new(time, n.dwm_o, tf + ' OPEN', xloc = xloc.bar_time, style = label.style_label_left, color = transparent, textcolor = txt_color, size = lbl_size))
+            if not sep_unlimited and lns.size() > max_days
+                lns.pop().delete()
+                lbls.pop().delete()
+
+dwm_hl(string tf, bool use, bool tf_changed, dwm_hl hl, dwm_info n, color col) =>
+    if use
+        if hl.hi_line.size() > 0
+            hl.hi_line.get(0).set_x2(time)
+            hl.lo_line.get(0).set_x2(time)
+            hl.hi_label.get(0).set_x(time)
+            hl.lo_label.get(0).set_x(time)
+        if tf_changed
+            hl.hi_line.unshift(line.new(time, n.ph, time, n.ph, xloc = xloc.bar_time, style = htf_style, width = htf_width, color = col))
+            hl.lo_line.unshift(line.new(time, n.pl, time, n.pl, xloc = xloc.bar_time, style = htf_style, width = htf_width, color = col))
+            hl.hi_label.unshift(label.new(time, n.ph, 'P' + tf + 'H', xloc = xloc.bar_time, style = label.style_label_left, color = transparent, textcolor = txt_color, size = lbl_size))
+            hl.lo_label.unshift(label.new(time, n.pl, 'P' + tf + 'L', xloc = xloc.bar_time, style = label.style_label_left, color = transparent, textcolor = txt_color, size = lbl_size))
+            hl.hit_high := false
+            hl.hit_low := false
+            if not sep_unlimited and hl.hi_line.size() > max_days
+                hl.hi_line.pop().delete()
+                hl.lo_line.pop().delete()
+                hl.hi_label.pop().delete()
+                hl.lo_label.pop().delete()
+        if hl.hi_line.size() > 0 and alert_HL
+            if not hl.hit_high and high > hl.hi_line.get(0).get_y1()
+                hl.hit_high := true
+                alert(str.format('Hit P{0}H', tf))
+            if not hl.hit_low and low < hl.lo_line.get(0).get_y1()
+                hl.hit_low := true
+                alert(str.format('Hit P{0}L', tf))
+
+vline(bool use, bool t, bool t_prev, line[] arr, color col) =>
+    if use
+        if t and not t_prev
+            arr.unshift(line.new(bar_index, high * 1.0001, bar_index, low, style = vl_style, width = vl_width, extend = extend.both, color = col))
+        if not v_unlimited and arr.size() > max_days
+            arr.pop().delete()
+
+hz_line(bool use, bool t, bool t_prev, hz h_z, string txt, color col) =>
+    if use
+        if t and not t_prev
+            h_z.LN.unshift(line.new(bar_index, open, bar_index, open, style = hz_style, width = hz_width, color = col))
+            h_z.LB.unshift(label.new(bar_index, open, txt, style = label.style_label_left, color = transparent, textcolor = txt_color, size = lbl_size))
+            h_z.CO.unshift(false)
+            if not open_unlimited and h_z.LN.size() > max_days
+                h_z.LN.pop().delete()
+                h_z.LB.pop().delete()
+                h_z.CO.pop()
+        if not t and h_z.CO.size() > 0
+            if not h_z.CO.get(0)
+                h_z.LN.get(0).set_x2(bar_index)
+                h_z.LB.get(0).set_x(bar_index)
+                if use_cutoff ? t_co : false
+                    h_z.CO.set(0, true)
+
+method del_kz(kz k) =>
+    if k._box.size() > max_days
+        k._box.pop().delete()
+    if k._hi_line.size() > max_days
+        k._hi_line.pop().delete()
+        k._lo_line.pop().delete()
+        k._hi_valid.pop()
+        k._lo_valid.pop()
+        if show_midpoints
+            k._md_line.pop().delete()
+            k._md_valid.pop()
+    if k._hi_label.size() > max_days
+        k._hi_label.pop().delete()
+        k._lo_label.pop().delete()
+
+method update_price_string(label L, float P) =>
+    S = L.get_text()
+    pre = str.substring(S, 0, str.pos(S, ' '))
+    L.set_text(str.format('{0} ({1})', str.trim(pre), P))
+
+method adjust_in_kz(kz kz, bool t) =>
+    if t
+        bx = kz._box.get(0)
+        bx.set_right(time)
+        bx.set_top(math.max(bx.get_top(), high))
+        bx.set_bottom(math.min(bx.get_bottom(), low))
+        kz._range_current := bx.get_top() - bx.get_bottom()
+
+        if show_pivots and kz._hi_line.size() > 0
+            kz._hi_line.get(0).set_x2(time)
+            if high > kz._hi_line.get(0).get_y1()
+                kz._hi_line.get(0).set_xy1(time, high)
+                kz._hi_line.get(0).set_xy2(time, high)
+
+            kz._lo_line.get(0).set_x2(time)
+            if low < kz._lo_line.get(0).get_y1()
+                kz._lo_line.get(0).set_xy1(time, low)
+                kz._lo_line.get(0).set_xy2(time, low)
+
+            if show_midpoints
+                kz._md_line.get(0).set_x2(time)
+                md = math.avg(kz._hi_line.get(0).get_y2(), kz._lo_line.get(0).get_y2())
+                kz._md_line.get(0).set_xy1(time, md)
+                kz._md_line.get(0).set_xy2(time, md)
+
+        if show_labels and kz._hi_label.size() > 0
+            if label_right
+                kz._hi_label.get(0).set_x(time)
+                kz._lo_label.get(0).set_x(time)
+            if high > kz._hi_label.get(0).get_y()
+                kz._hi_label.get(0).set_xy(time, high)
+                if label_price
+                    kz._hi_label.get(0).update_price_string(high)
+            if low < kz._lo_label.get(0).get_y()
+                kz._lo_label.get(0).set_xy(time, low)
+                if label_price
+                    kz._lo_label.get(0).update_price_string(low)
+
+method adjust_out_kz(kz kz, bool t, bool t_prev) =>
+    if not t and kz._box.size() > 0
+        if t_prev
+            kz._range_store.unshift(kz._range_current)
+            if kz._range_store.size() > range_avg
+                kz._range_store.pop()
+
+    if kz._box.size() > 0 and show_pivots
+        for i = 0 to kz._box.size() - 1
+            if not ext_current or (ext_current and i == 0)
+                if ext_past ? true : kz._hi_valid.get(i) == true
+                    kz._hi_line.get(i).set_x2(time)
+                    if show_labels and label_right
+                        kz._hi_label.get(i).set_x(time)
+                if high > kz._hi_line.get(i).get_y1() and kz._hi_valid.get(i) == true
+                    if use_alerts and i == 0
+                        alert('Broke ' + kz._title + ' High', alert.freq_once_per_bar)
+                    kz._hi_valid.set(i, false)
+                    if show_labels and label_right
+                        kz._hi_label.get(0).set_style(label.style_label_down)
+                else if use_cutoff ? t_co : false
+                    kz._hi_valid.set(i, false)
+
+                if ext_past ? true : kz._lo_valid.get(i) == true
+                    kz._lo_line.get(i).set_x2(time)
+                    if show_labels and label_right
+                        kz._lo_label.get(i).set_x(time)
+                if low < kz._lo_line.get(i).get_y1() and kz._lo_valid.get(i) == true
+                    if use_alerts and i == 0
+                        alert('Broke ' + kz._title + ' Low', alert.freq_once_per_bar)
+                    kz._lo_valid.set(i, false)
+                    if show_labels and label_right
+                        kz._lo_label.get(0).set_style(label.style_label_up)
+                else if use_cutoff ? t_co : false
+                    kz._lo_valid.set(i, false)
+
+                if show_midpoints and not t
+                    if stop_midpoints ? kz._md_valid.get(i) == true : true
+                        kz._md_line.get(i).set_x2(time)
+                        if kz._md_valid.get(i) == true and low <= kz._md_line.get(i).get_y1() and high >= kz._md_line.get(i).get_y1()
+                            kz._md_valid.set(i, false)
+            else
+                break
+
+manage_kz(kz kz, bool use, bool t, bool t_prev, color c, string box_txt, string hi_txt, string lo_txt) =>
+    if timeframe.in_seconds('') <= timeframe.in_seconds(tf_limit) and use
+        // Handle sessions already active when script state is (re)initialized.
+        // This is common for Asia (crosses midnight), and prevents missing one
+        // session when draw limit is small (e.g., 3).
+        session_started = t and (not t_prev or kz._box.size() == 0)
+        if session_started
+            _c = get_box_color(c)
+            _t = get_text_color(c)
+            kz._box.unshift(box.new(time, high, time, low, xloc = xloc.bar_time, border_color = kz_show_kz ? _c : na, bgcolor = kz_show_kz ? _c : na, text = (kz_show_kz and show_kz_text) ? box_txt : na, text_color = _t))
+
+            if show_pivots
+                kz._hi_line.unshift(line.new(time, high, time, high, xloc = xloc.bar_time, style = kzp_style, color = c, width = kzp_width))
+                kz._lo_line.unshift(line.new(time, low, time, low, xloc = xloc.bar_time, style = kzp_style, color = c, width = kzp_width))
+                if show_midpoints
+                    kz._md_line.unshift(line.new(time, math.avg(high, low), time, math.avg(high, low), xloc = xloc.bar_time, style = kzm_style, color = c, width = kzm_width))
+                    kz._md_valid.unshift(true)
+                kz._hi_valid.unshift(true)
+                kz._lo_valid.unshift(true)
+
+                if show_labels
+                    _hi_txt = label_price ? str.format('{0} ({1})', hi_txt, high) : hi_txt
+                    _lo_txt = label_price ? str.format('{0} ({1})', lo_txt, low) : lo_txt
+                    if label_right
+                        kz._hi_label.unshift(label.new(time, high, _hi_txt, xloc = xloc.bar_time, color = transparent, textcolor = txt_color, style = label.style_label_left, size = lbl_size))
+                        kz._lo_label.unshift(label.new(time, low, _lo_txt, xloc = xloc.bar_time, color = transparent, textcolor = txt_color, style = label.style_label_left, size = lbl_size))
+                    else
+                        kz._hi_label.unshift(label.new(time, high, _hi_txt, xloc = xloc.bar_time, color = transparent, textcolor = txt_color, style = label.style_label_down, size = lbl_size))
+                        kz._lo_label.unshift(label.new(time, low, _lo_txt, xloc = xloc.bar_time, color = transparent, textcolor = txt_color, style = label.style_label_up, size = lbl_size))
+
+            kz.del_kz()
+        kz.adjust_in_kz(t)
+        kz.adjust_out_kz(t, t_prev)
+
+get_min_days_stored() =>
+    math.min(
+      math.min(math.min(as_kz._range_store.size() > 0 ? as_kz._range_store.size() : 999, lo_kz._range_store.size() > 0 ? lo_kz._range_store.size() : 999),
+               math.min(na_kz._range_store.size() > 0 ? na_kz._range_store.size() : 999, nl_kz._range_store.size() > 0 ? nl_kz._range_store.size() : 999)),
+      np_kz._range_store.size() > 0 ? np_kz._range_store.size() : 999) == 999 ? na : math.min(
+      math.min(math.min(as_kz._range_store.size() > 0 ? as_kz._range_store.size() : 999, lo_kz._range_store.size() > 0 ? lo_kz._range_store.size() : 999),
+               math.min(na_kz._range_store.size() > 0 ? na_kz._range_store.size() : 999, nl_kz._range_store.size() > 0 ? nl_kz._range_store.size() : 999)),
+      np_kz._range_store.size() > 0 ? np_kz._range_store.size() : 999)
+
+set_table(table tbl, kz kz, int row, string txt, bool use, bool t, color col) =>
+    if use
+        table.cell(tbl, 0, row, txt, text_size = range_size, bgcolor = get_box_color(col), text_color = txt_color)
+        table.cell(tbl, 1, row, str.tostring(kz._range_current), text_size = range_size, bgcolor = t ? get_box_color(col) : na, text_color = txt_color)
+        if show_range_avg
+            table.cell(tbl, 2, row, str.tostring(kz._range_store.avg()), text_size = range_size, text_color = txt_color)
+
+if show_kz
+    if timeframe.in_seconds('') <= timeframe.in_seconds(tf_limit)
+        dwm_sep('D', ds, chg_d, d_sep_line, d_color)
+        dwm_sep('W', ws, chg_w, w_sep_line, w_color)
+        dwm_sep('M', ms, chg_m, m_sep_line, m_color)
+        dwm_open('D', show_d_open, chg_d, d_line, d_label, d_info, d_color)
+        dwm_open('W', show_w_open, chg_w, w_line, w_label, w_info, w_color)
+        dwm_open('M', show_m_open, chg_m, m_line, m_label, m_info, m_color)
+        dwm_hl('D', dhl, chg_d, d_hl, d_info, d_color)
+        dwm_hl('W', whl, chg_w, w_hl, w_info, w_color)
+        dwm_hl('M', mhl, chg_m, m_hl, m_info, m_color)
+
+        vline(use_v1, t_v1, t_v1[1], v1_line, v1_color)
+        vline(use_v2, t_v2, t_v2[1], v2_line, v2_color)
+        vline(use_v3, t_v3, t_v3[1], v3_line, v3_color)
+        vline(use_v4, t_v4, t_v4[1], v4_line, v4_color)
+
+        hz_line(use_h1, t_h1, t_h1[1], hz_1, h1_text, h1_color)
+        hz_line(use_h2, t_h2, t_h2[1], hz_2, h2_text, h2_color)
+        hz_line(use_h3, t_h3, t_h3[1], hz_3, h3_text, h3_color)
+        hz_line(use_h4, t_h4, t_h4[1], hz_4, h4_text, h4_color)
+        hz_line(use_h5, t_h5, t_h5[1], hz_5, h5_text, h5_color)
+        hz_line(use_h6, t_h6, t_h6[1], hz_6, h6_text, h6_color)
+        hz_line(use_h7, t_h7, t_h7[1], hz_7, h7_text, h7_color)
+        hz_line(use_h8, t_h8, t_h8[1], hz_8, h8_text, h8_color)
+
+    manage_kz(as_kz, use_asia, t_as, t_as[1], as_color, as_txt, ash_str, asl_str)
+    manage_kz(lo_kz, use_london, t_lo, t_lo[1], lo_color, lo_txt, loh_str, lol_str)
+    manage_kz(na_kz, use_nyam, t_na, t_na[1], na_color, na_txt, nah_str, nal_str)
+    manage_kz(nl_kz, use_nylu, t_nl, t_nl[1], nl_color, nl_txt, nlh_str, nll_str)
+    manage_kz(np_kz, use_nypm, t_np, t_np[1], np_color, np_txt, nph_str, npl_str)
+
+new_dow_time = dow_xloc == 'Midday' ? time - timeframe.in_seconds('D') / 2 * 1000 : time
+new_day = dayofweek(new_dow_time, gmt_tz) != dayofweek(new_dow_time, gmt_tz)[1]
+dow_top = dow_yloc == 'Top'
+
+plotchar(show_kz and dow_labels and timeframe.isintraday and dayofweek(new_dow_time, gmt_tz) == 1 and new_day and not dow_hide_wknd, location = dow_top ? location.top : location.bottom, char = '', textcolor = txt_color, text = 'SUNDAY')
+plotchar(show_kz and dow_labels and timeframe.isintraday and dayofweek(new_dow_time, gmt_tz) == 2 and new_day, location = dow_top ? location.top : location.bottom, char = '', textcolor = txt_color, text = 'MONDAY')
+plotchar(show_kz and dow_labels and timeframe.isintraday and dayofweek(new_dow_time, gmt_tz) == 3 and new_day, location = dow_top ? location.top : location.bottom, char = '', textcolor = txt_color, text = 'TUESDAY')
+plotchar(show_kz and dow_labels and timeframe.isintraday and dayofweek(new_dow_time, gmt_tz) == 4 and new_day, location = dow_top ? location.top : location.bottom, char = '', textcolor = txt_color, text = 'WEDNESDAY')
+plotchar(show_kz and dow_labels and timeframe.isintraday and dayofweek(new_dow_time, gmt_tz) == 5 and new_day, location = dow_top ? location.top : location.bottom, char = '', textcolor = txt_color, text = 'THURSDAY')
+plotchar(show_kz and dow_labels and timeframe.isintraday and dayofweek(new_dow_time, gmt_tz) == 6 and new_day, location = dow_top ? location.top : location.bottom, char = '', textcolor = txt_color, text = 'FRIDAY')
+plotchar(show_kz and dow_labels and timeframe.isintraday and dayofweek(new_dow_time, gmt_tz) == 7 and new_day and not dow_hide_wknd, location = dow_top ? location.top : location.bottom, char = '', textcolor = txt_color, text = 'SATURDAY')
+
+if show_kz and show_range and barstate.islast
+    var tbl = table.new(range_pos, 10, 10, chart.bg_color, chart.fg_color, 2, chart.fg_color, 1)
+    table.cell(tbl, 0, 0, 'Killzone', text_size = range_size, text_color = txt_color)
+    table.cell(tbl, 1, 0, 'Range', text_size = range_size, text_color = txt_color)
+    if show_range_avg
+        table.cell(tbl, 2, 0, 'Avg (' + str.tostring(get_min_days_stored()) + ')', text_size = range_size, text_color = txt_color)
+
+    set_table(tbl, as_kz, 1, as_txt, use_asia, t_as, as_color)
+    set_table(tbl, lo_kz, 2, lo_txt, use_london, t_lo, lo_color)
+    set_table(tbl, na_kz, 3, na_txt, use_nyam, t_na, na_color)
+    set_table(tbl, nl_kz, 4, nl_txt, use_nylu, t_nl, nl_color)
+    set_table(tbl, np_kz, 5, np_txt, use_nypm, t_np, np_color)
+
+////////////////////////////////////////////////////////////////////////////////
+//                              Pivot Points                                  //
+////////////////////////////////////////////////////////////////////////////////
+type graphicSettings
+    string levelName
+    color levelColor
+    bool showLevel
+
+type pivotGraphic
+    line pivotLine
+    label pivotLabel
+
+method delete(pivotGraphic graphic) =>
+    graphic.pivotLine.delete()
+    graphic.pivotLabel.delete()
+
+var graphicSettingsArray = array.from(graphicSettings.new(' P', p_col, p_sh), graphicSettings.new('R1', r1_col, r1_sh), graphicSettings.new('S1', s1_col, s1_sh), graphicSettings.new('R2', r2_col, r2_sh), graphicSettings.new('S2', s2_col, s2_sh), graphicSettings.new('R3', r3_col, r3_sh), graphicSettings.new('S3', s3_col, s3_sh), graphicSettings.new('R4', r4_col, r4_sh), graphicSettings.new('S4', s4_col, s4_sh), graphicSettings.new('R5', r5_col, r5_sh), graphicSettings.new('S5', s5_col, s5_sh))
+
+autoAnchor = switch
+    timeframe.isintraday => timeframe.multiplier <= 15 ? '1D' : '1W'
+    timeframe.isdaily => '1M'
+    => '12M'
+
+pivotTimeframe = switch pivotAnchorInput
+    'Auto' => autoAnchor
+    'Daily' => '1D'
+    'Weekly' => '1W'
+    'Monthly' => '1M'
+    'Quarterly' => '3M'
+    => '12M'
+
+pivotYearMultiplier = switch pivotAnchorInput
+    'Biyearly' => 2
+    'Triyearly' => 3
+    'Quinquennially' => 5
+    'Decennially' => 10
+    => 1
+
+numOfPivotLevels = switch pivotTypeInput
+    'Traditional' => 11
+    'Camarilla' => 11
+    'Woodie' => 9
+    'Classic' => 9
+    'Fibonacci' => 7
+    'DM' => 3
+
+var drawnGraphics = matrix.new<pivotGraphic>()
+
+localPivotTimeframeChange = timeframe.change(pivotTimeframe) and year % pivotYearMultiplier == 0
+securityPivotTimeframeChange = timeframe.change(timeframe.period) and year % pivotYearMultiplier == 0
+
+pivotTimeframeChangeCounter(condition) =>
+    var count = 0
+    if condition and bar_index > 0
+        count += 1
+    count
+
+localPivots = show_pp ? ta.pivot_point_levels(pivotTypeInput, localPivotTimeframeChange) : array.new_float(0)
+securityPivotPointsArray = show_pp ? ta.pivot_point_levels(pivotTypeInput, securityPivotTimeframeChange) : array.new_float(0)
+securityTimeframe = timeframe.isintraday ? '1D' : timeframe.period
+
+[securityPivots, securityPivotCounter] = request.security(syminfo.tickerid, pivotTimeframe, [securityPivotPointsArray, pivotTimeframeChangeCounter(securityPivotTimeframeChange)], lookahead = barmerge.lookahead_on)
+
+pivotPointsArray = isDailyBasedInput ? securityPivots : localPivots
+
+affixOldPivots(endTime) =>
+    if drawnGraphics.rows() > 0
+        lastGraphics = drawnGraphics.row(drawnGraphics.rows() - 1)
+        for graphic in lastGraphics
+            graphic.pivotLine.set_x2(endTime)
+            if positionLabelsInput == 'Right'
+                graphic.pivotLabel.set_x(endTime)
+
+drawNewPivots(startTime) =>
+    newGraphics = array.new<pivotGraphic>()
+    for [index, coord] in pivotPointsArray
+        levelSettings = graphicSettingsArray.get(index)
+        if not na(coord) and levelSettings.showLevel
+            lineEndTime = startTime + timeframe.in_seconds(pivotTimeframe) * 1000 * pivotYearMultiplier
+
+            pivotLine = line.new(startTime, coord, lineEndTime, coord,
+                                 xloc = xloc.bar_time,
+                                 color = levelSettings.levelColor,
+                                 width = linewidthInput, force_overlay = true)
+
+            xPos = positionLabelsInput == 'Left' ? startTime : lineEndTime
+            lblText = (showLabelsInput ? levelSettings.levelName + ' ' : '') + (showPricesInput ? '(' + str.tostring(coord, format.mintick) + ')' : '')
+            lblStyle = positionLabelsInput == 'Left' ? label.style_label_right : label.style_label_left
+
+            pivotLabel = label.new(x = xPos,
+                                   y = coord,
+                                   text = lblText,
+                                   style = lblStyle,
+                                   textcolor = levelSettings.levelColor,
+                                   color = #00000000,
+                                   xloc = xloc.bar_time, force_overlay = true)
+
+            newGraphics.push(pivotGraphic.new(pivotLine, pivotLabel))
+
+    drawnGraphics.add_row(array_id = newGraphics)
+    if drawnGraphics.rows() > maxHistoricalPivotsInput
+        oldGraphics = drawnGraphics.remove_row(0)
+        for graphic in oldGraphics
+            graphic.delete()
+
+localPivotDrawConditionStatic = not isDailyBasedInput and localPivotTimeframeChange
+securityPivotDrawConditionStatic = isDailyBasedInput and securityPivotCounter != securityPivotCounter[1]
+
+var isMultiYearly = array.from('Biyearly', 'Triyearly', 'Quinquennially', 'Decennially').includes(pivotAnchorInput)
+
+localPivotDrawConditionDeveloping = not isDailyBasedInput and time_close == time_close(pivotTimeframe) and not isMultiYearly
+securityPivotDrawConditionDeveloping = false
+
+if show_pp and (securityPivotDrawConditionStatic or localPivotDrawConditionStatic)
+    affixOldPivots(time)
+    drawNewPivots(time)
+
+var FIRST_BAR_TIME = time
+
+if show_pp and barstate.islastconfirmedhistory and drawnGraphics.columns() == 0
+    if not na(securityPivots) and securityPivotCounter > 0
+        if isDailyBasedInput
+            drawNewPivots(FIRST_BAR_TIME)
+        else
+            runtime.error("Not enough intraday data to calculate Pivot Points. Lower the Pivots Timeframe or turn on the 'Use Daily-based Values' option in the indicator settings.")
+    else
+        runtime.error("Not enough data to calculate Pivot Points. Lower the Pivots Timeframe in the indicator settings.")
