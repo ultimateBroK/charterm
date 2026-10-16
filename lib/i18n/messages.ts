@@ -280,6 +280,7 @@ export type Messages = {
     refreshNow: string;
     off: string;
     tabPositions: string;
+    tabCalendar: string;
     tabIntegrations: string;
     tabMcp: string;
     tabTelegram: string;
@@ -1059,6 +1060,7 @@ const en: Messages = {
     refreshNow: "Refresh",
     off: "Off",
     tabPositions: "Open Positions",
+    tabCalendar: "Calendar",
     tabIntegrations: "MCP & Telegram Alerts",
     tabMcp: "MT5 Native MCP Server",
     tabTelegram: "Telegram Bot Alerts",
@@ -1844,6 +1846,7 @@ const vi: Messages = {
     refreshNow: "Làm mới",
     off: "Tắt",
     tabPositions: "Vị Thế Đang Mở",
+    tabCalendar: "Calendar",
     tabIntegrations: "Cấu Hình MCP & Telegram",
     tabMcp: "Kết Nối MT5 Native MCP Server",
     tabTelegram: "Cấu Hình Telegram Alerts",

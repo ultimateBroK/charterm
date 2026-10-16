@@ -16,10 +16,13 @@ import {
   TimerIcon,
   ChevronDownIcon,
   CheckIcon,
+  CalendarIcon,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
 import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
+import { TradingCalendarCard } from "@/components/mt5/trading-calendar-card";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
 import { CachyOSGuideCard } from "@/components/mt5/cachyos-guide-card";
@@ -45,12 +48,21 @@ const TG_STORAGE_KEY = "chat-lab:telegram-config";
 export function Mt5Dashboard() {
   const { t, locale } = useI18n();
   const m = t.mt5Monitor;
+  const searchParams = useSearchParams();
 
   const [account, setAccount] = useState<Mt5AccountSummary>(MOCK_DEMO_ACCOUNT);
   const [positions, setPositions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
   const [history, setHistory] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"overview" | "positions" | "history" | "integrations" | "guide">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "positions" | "history" | "calendar" | "integrations" | "guide">(() => {
+    const sub = searchParams?.get("subtab") || searchParams?.get("tab");
+    if (sub === "calendar") return "calendar";
+    if (sub === "positions") return "positions";
+    if (sub === "history") return "history";
+    if (sub === "integrations") return "integrations";
+    if (sub === "guide") return "guide";
+    return "overview";
+  });
   const [source, setSource] = useState<string>("demo");
   const [autoRefreshSec, setAutoRefreshSec] = useState<number>(1);
   const [consecutiveErrors, setConsecutiveErrors] = useState<number>(0);
@@ -171,12 +183,13 @@ export function Mt5Dashboard() {
       <AccountSummaryCards account={account} />
 
       {/* Pro Sub-Navigation Segmented Control */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-1 rounded-xl bg-background/40 border border-border/30 backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded-xl liquid-glass">
         <div className="flex flex-wrap items-center gap-1">
           {[
             { id: "overview", label: locale === "vi" ? "Tổng quan" : "Overview", icon: BarChart3Icon },
             { id: "positions", label: locale === "vi" ? "Vị thế mở" : "Positions", count: positions.length, isLive: positions.length > 0, icon: LayersIcon },
             { id: "history", label: locale === "vi" ? "Lịch sử" : "History", count: history.length, icon: HistoryIcon },
+            { id: "calendar", label: m.tabCalendar || (locale === "vi" ? "Calendar" : "Calendar"), icon: CalendarIcon },
             { id: "integrations", label: m.tabIntegrations || "Telegram & Bot", icon: CpuIcon },
             { id: "guide", label: m.tabGuide || (locale === "vi" ? "Hướng dẫn" : "Guide"), icon: TerminalIcon },
           ].map((tab) => {
@@ -297,6 +310,10 @@ export function Mt5Dashboard() {
 
       {activeTab === "history" && (
         <HistoryTradesTable history={history} />
+      )}
+
+      {activeTab === "calendar" && (
+        <TradingCalendarCard account={account} history={history} />
       )}
 
       {activeTab === "integrations" && (
