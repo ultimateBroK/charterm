@@ -752,31 +752,55 @@ export function AiSignalCard({
                 </div>
               </div>
 
-              {result.preScore ? (
-                <div className="glass-inset shrink-0 rounded-lg px-3 py-2 text-center sm:min-w-[7.5rem]">
-                  <div className="text-[9.5px] font-bold tracking-wide text-muted-foreground uppercase">
-                    {t.analyze.deskScore}
+              <div className="flex items-center gap-2">
+                {result.priceActionScorecard ? (
+                  <div className="glass-inset shrink-0 rounded-lg px-2.5 py-2 text-center sm:min-w-[5.5rem]">
+                    <div className="text-[9px] font-bold tracking-wide text-muted-foreground uppercase">
+                      Scorecard
+                    </div>
+                    <div
+                      className={cn(
+                        "font-mono text-[18px] font-black tabular-nums my-0.5 leading-none",
+                        result.priceActionScorecard.grade === "A" && "text-bull",
+                        result.priceActionScorecard.grade === "B" && "text-warn",
+                        result.priceActionScorecard.grade === "C" && "text-bear",
+                      )}
+                    >
+                      Grade {result.priceActionScorecard.grade}
+                      <span className="text-[11px] font-bold opacity-70"> ({result.priceActionScorecard.totalScore}/9)</span>
+                    </div>
+                    <div className="text-[8.5px] font-bold uppercase tracking-tight text-muted-foreground">
+                      {result.priceActionScorecard.executable ? (locale === "vi" ? "Đạt chuẩn" : "Qualified") : (locale === "vi" ? "Bỏ qua" : "Skip")}
+                    </div>
                   </div>
-                  <div
-                    className={cn(
-                      "font-mono text-[20px] font-black tabular-nums my-0.5 leading-none",
-                      (result.preScore.score ?? 50) >= 55
-                        ? "text-bull"
-                        : (result.preScore.score ?? 50) <= 44
-                          ? "text-bear"
-                          : "text-warn",
-                    )}
-                  >
-                    {result.preScore.score ?? 50}
-                    <span className="text-[12px] font-bold opacity-60">/100</span>
+                ) : null}
+
+                {result.preScore ? (
+                  <div className="glass-inset shrink-0 rounded-lg px-3 py-2 text-center sm:min-w-[7.5rem]">
+                    <div className="text-[9.5px] font-bold tracking-wide text-muted-foreground uppercase">
+                      {t.analyze.deskScore}
+                    </div>
+                    <div
+                      className={cn(
+                        "font-mono text-[20px] font-black tabular-nums my-0.5 leading-none",
+                        (result.preScore.score ?? 50) >= 55
+                          ? "text-bull"
+                          : (result.preScore.score ?? 50) <= 44
+                            ? "text-bear"
+                            : "text-warn",
+                      )}
+                    >
+                      {result.preScore.score ?? 50}
+                      <span className="text-[12px] font-bold opacity-60">/100</span>
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[9px] tabular-nums text-muted-foreground font-medium">
+                      <span className="text-bull font-bold">↑{result.preScore.bull}</span>
+                      <span className="opacity-40">•</span>
+                      <span className="text-bear font-bold">↓{result.preScore.bear}</span>
+                    </div>
                   </div>
-                  <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[9px] tabular-nums text-muted-foreground font-medium">
-                    <span className="text-bull font-bold">↑{result.preScore.bull}</span>
-                    <span className="opacity-40">•</span>
-                    <span className="text-bear font-bold">↓{result.preScore.bear}</span>
-                  </div>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </div>
 
             {/* CHIA Ý TÓM TẮT (SUMMARY BREAKDOWN) */}
@@ -1072,6 +1096,71 @@ export function AiSignalCard({
                     {result.tradePlan.management}
                   </div>
                 ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {/* PURE PRICE ACTION 9-POINT SCORECARD (Section 9.2) */}
+          {result.priceActionScorecard ? (
+            <div className="rounded-xl border border-border/50 bg-background/60 p-3.5 shadow-2xs space-y-2.5">
+              <div className="flex items-center justify-between border-b border-border/30 pb-2">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "rounded-md px-2 py-0.5 text-[11px] font-black uppercase tracking-wider",
+                      result.priceActionScorecard.grade === "A" && "bg-bull/15 text-bull border border-bull/30",
+                      result.priceActionScorecard.grade === "B" && "bg-warn/15 text-warn border border-warn/30",
+                      result.priceActionScorecard.grade === "C" && "bg-bear/15 text-bear border border-bear/30",
+                    )}
+                  >
+                    Grade {result.priceActionScorecard.grade} · {result.priceActionScorecard.totalScore}/9 ĐIỂM
+                  </span>
+                  <span className="text-[11.5px] font-bold text-foreground">
+                    {locale === "vi" ? "Bộ Tiêu Chí Vào Lệnh A+ (Mục 9.2)" : "9-Point A+ Playbook Checklist"}
+                  </span>
+                </div>
+                <span className="text-[10px] font-mono font-semibold text-muted-foreground">
+                  {result.priceActionScorecard.executable
+                    ? (locale === "vi" ? `RỦI RO: ${result.priceActionScorecard.suggestedRiskPct}%` : `RISK: ${result.priceActionScorecard.suggestedRiskPct}%`)
+                    : (locale === "vi" ? "BỎ LỆNH / ĐÓNG CHART" : "STAND ASIDE")}
+                </span>
+              </div>
+
+              <p className="text-[11.5px] font-medium text-foreground/90 leading-snug">
+                {locale === "vi" ? result.priceActionScorecard.actionVi : result.priceActionScorecard.actionEn}
+              </p>
+
+              <div className="grid gap-1.5 sm:grid-cols-2 pt-1">
+                {result.priceActionScorecard.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-start justify-between gap-2 rounded-lg bg-muted/20 border border-border/30 px-2.5 py-1.5 text-[10.5px]"
+                  >
+                    <div className="flex items-start gap-1.5 min-w-0">
+                      <span
+                        className={cn(
+                          "mt-0.5 shrink-0 size-3 rounded-full flex items-center justify-center text-[8px] font-bold",
+                          item.score > 0
+                            ? "bg-bull/20 text-bull"
+                            : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {item.score > 0 ? "✓" : "×"}
+                      </span>
+                      <div className="min-w-0">
+                        <span className="font-semibold text-foreground/90 truncate block">
+                          {locale === "vi" ? item.nameVi : item.name}
+                        </span>
+                        <span className="text-muted-foreground text-[9.5px] truncate block">
+                          {locale === "vi" ? item.reasonVi : item.reason}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono font-bold text-foreground">
+                      {item.score}/{item.maxScore}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           ) : null}
