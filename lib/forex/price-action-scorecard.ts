@@ -248,23 +248,28 @@ export function derivePriceActionScorecard(
         isDisplacement?: boolean;
         isCompression?: boolean;
       };
-    };
+    } | null;
     smc?: {
-      mtf?: { htfBias?: "bullish" | "bearish" | "neutral" };
+      mtf?: { htfBias?: string | null };
       orderBlocks?: Array<{ status: string }>;
       fvg?: Array<{ mitigated: boolean }>;
       drawOnLiquidity?: { bsl?: unknown; ssl?: unknown };
-    };
+    } | null;
     sessions?: {
       activeKillzones?: string[];
       silverBulletActive?: boolean;
-    };
+    } | null;
   },
   signal: "buy" | "sell" | "wait",
   riskRewardRatio?: number,
 ): PriceActionScorecardResult {
-  const htfBias =
+  const rawHtf =
     input.smc?.mtf?.htfBias ?? input.priceAction?.structure?.bias ?? "neutral";
+  const htfBias: "bullish" | "bearish" | "neutral" = rawHtf.includes("bull")
+    ? "bullish"
+    : rawHtf.includes("bear")
+      ? "bearish"
+      : "neutral";
 
   let zoneFreshness: ZoneFreshness = "tested_once";
   const activeObs = input.smc?.orderBlocks?.filter((o) => o.status === "active") ?? [];

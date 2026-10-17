@@ -84,7 +84,7 @@ const OutputSchema = z.union([
  */
 export const forexInterpretTool = tool({
   description:
-    "Deterministic multi-layer confluence verdict: 0-100 Desk Score, signal (buy/sell/wait), regime (trending/ranging via ADX+GARCH), orthogonal family alignment (trend/momentum/location/timing), factor list and POI rejection triggers (price JUST rejected at OB/FVG/OTE). " +
+    "Deterministic Pure Price Action confluence verdict: 0-100 Desk Score, signal (buy/sell/wait), 9-point A+ Scorecard (Grade A/B/C), market structure regime (trending/ranging via HTF/swings), Price Action family alignment (structure, location, poi_liquidity, candlestick, timing), factor list and POI rejection triggers (OB/FVG/Sweep). " +
     "Use for 'tín hiệu', 'nên mua/bán không', 'đánh giá tổng hợp', or when the user wants the confluence verdict without manually combining indicators. " +
     `Symbols: ${supportedPairsHelp()}. Educational heuristics only.`,
   inputSchema: zodSchema(InputSchema),
