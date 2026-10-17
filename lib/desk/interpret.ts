@@ -22,12 +22,14 @@ import {
   buildFallbackSignal,
 } from "./interpret-fallback";
 import { evaluateJevSignal } from "@/lib/signals/jev-bridge";
+import { derivePriceActionScorecard } from "@/lib/forex/price-action-scorecard";
 
 // Re-export all types and helper functions for backward compatibility
 export * from "./interpret-schema";
 export * from "./interpret-tiers";
 export * from "./interpret-confluence";
 export * from "./interpret-fallback";
+export * from "@/lib/forex/price-action-scorecard";
 
 export async function interpretDeskAnalysis(
   input: InterpretInput,
@@ -158,6 +160,7 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
       fetchedAt: new Date().toISOString(),
       model: process.env.DEEPSEEK_MODEL ?? "deepseek-flash",
       tierInfo: finalTierInfo,
+      priceActionScorecard: derivePriceActionScorecard(input, finalSignal),
       preScore: {
         score: pre.score,
         bull: pre.bull,

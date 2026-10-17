@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PriceActionAnalysis } from "@/lib/forex/price-action";
+import type { PriceActionScorecardResult } from "@/lib/forex/price-action-scorecard";
 import type { Locale } from "@/lib/i18n/locale";
 import type { DeskSeriesIndicators } from "./types";
 import type { DeskSmcResponse } from "./smc";
@@ -148,6 +149,7 @@ export type InterpretSignalResult = z.infer<typeof InterpretSignalSchema> & {
     model?: string;
     reason?: string;
   };
+  priceActionScorecard?: PriceActionScorecardResult;
 };
 
 export type InterpretInput = {

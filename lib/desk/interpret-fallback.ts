@@ -6,6 +6,7 @@ import {
   fmt,
 } from "./interpret-confluence";
 import { resolveSignalTier } from "./interpret-tiers";
+import { derivePriceActionScorecard } from "@/lib/forex/price-action-scorecard";
 
 /**
  * Build the final target list from CONTEXT ONLY — never synthesize prices.
@@ -285,6 +286,7 @@ export function buildFallbackSignal(
     fetchedAt: new Date().toISOString(),
     model: "heuristic-fallback",
     tierInfo: signal === "wait" ? resolveSignalTier(50) : resolveSignalTier(pre.score),
+    priceActionScorecard: derivePriceActionScorecard(input, signal),
     preScore: {
       score: pre.score,
       bull: pre.bull,
