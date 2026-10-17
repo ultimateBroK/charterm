@@ -187,38 +187,45 @@ export type InterpretInput = {
   correlations?: Array<{ pair: string; correlation: number }> | null;
 };
 
-export type FactorFamily =
-  | "trend"
-  | "momentum"
-  | "location"
-  | "timing"
-  | "volatility";
+export const FACTOR_FAMILIES = [
+  "structure",
+  "location",
+  "poi_liquidity",
+  "candlestick",
+  "timing",
+] as const;
+
+export type FactorFamily = (typeof FACTOR_FAMILIES)[number];
 
 export const FAMILY_BY_ID: Record<string, FactorFamily> = {
-  Trend: "trend",
-  EMA: "trend",
-  ADX: "trend",
-  Structure: "trend",
-  "Price Action Structure": "trend",
-  MTF: "trend",
-  Kalman: "trend",
-  RSI: "momentum",
-  MACD: "momentum",
-  Divergence: "momentum",
-  VWAP: "momentum",
-  BB: "momentum",
-  Pivot: "location",
-  "S/R": "location",
+  // Structure (HTF & LTF Swings, BOS, CHoCH, MSS)
+  Structure: "structure",
+  "Price Action Structure": "structure",
+  MTF: "structure",
+  Trend: "structure",
+
+  // Location (Dealing Range, Equilibrium, Premium/Discount, OTE)
   "Premium/Discount": "location",
-  FVG: "location",
-  OB: "location",
-  Liquidity: "location",
-  "Price Action": "timing",
+  "Dealing Range": "location",
+  OTE: "location",
+
+  // POI & Liquidity (Order Blocks, FVGs, Key S/R, Sweeps)
+  OB: "poi_liquidity",
+  FVG: "poi_liquidity",
+  Liquidity: "poi_liquidity",
+  "S/R": "poi_liquidity",
+  Pivot: "poi_liquidity",
+  "POI Rejection": "poi_liquidity",
+
+  // Candlestick (Pin bar, Engulfing, Marubozu, Rejection wicks, Close in 1/3)
+  "Price Action": "candlestick",
+  Candlestick: "candlestick",
+
+  // Timing (Killzones, Silver Bullet, News stand-down)
   Sessions: "timing",
-  "POI Rejection": "timing",
-  ATR: "volatility",
-  Regime: "volatility",
-  GARCH: "volatility",
+  Killzone: "timing",
+  "Silver Bullet": "timing",
+  News: "timing",
 };
 
 export type Factor = {

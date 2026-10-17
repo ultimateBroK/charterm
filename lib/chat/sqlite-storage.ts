@@ -7,7 +7,26 @@ import { getClientId } from "@/lib/chat/client-id";
  * - Client-side fallback / cache: localStorage + in-memory Map.
  * - Scoped per device via X-Client-ID header.
  */
+const MAX_MEMORY_CACHE_ITEMS = 15;
 const memoryCache = new Map<string, string | null>();
+
+function setMemoryCache(key: string, value: string | null) {
+  if (memoryCache.has(key)) {
+    memoryCache.delete(key);
+  } else if (memoryCache.size >= MAX_MEMORY_CACHE_ITEMS) {
+    const oldestKey = memoryCache.keys().next().value;
+    if (oldestKey !== undefined) memoryCache.delete(oldestKey);
+  }
+  memoryCache.set(key, value);
+}
+
+function getMemoryCache(key: string): string | null | undefined {
+  if (!memoryCache.has(key)) return undefined;
+  const val = memoryCache.get(key) ?? null;
+  memoryCache.delete(key);
+  memoryCache.set(key, val);
+  return val;
+}
 
 export function createSqliteApiStorage(
   fallbackPrefix = "chat-lab-fallback:",
@@ -27,7 +46,7 @@ export function createSqliteApiStorage(
         if (res.ok) {
           const data = (await res.json()) as { value: string | null };
           if (data.value != null) {
-            memoryCache.set(key, data.value);
+            setMemoryCache(key, data.value);
             try {
               localStorage.setItem(fullKey, data.value);
             } catch {
@@ -50,15 +69,16 @@ export function createSqliteApiStorage(
       }
 
       // 2. Fallback to memory cache
-      if (memoryCache.has(key)) {
-        return memoryCache.get(key) ?? null;
+      const memVal = getMemoryCache(key);
+      if (memVal !== undefined) {
+        return memVal;
       }
 
       // 3. Fallback to localStorage
       try {
         const localValue = localStorage.getItem(fullKey);
         if (localValue != null) {
-          memoryCache.set(key, localValue);
+          setMemoryCache(key, localValue);
           return localValue;
         }
       } catch {
@@ -70,7 +90,7 @@ export function createSqliteApiStorage(
 
     async setItem(key, value) {
       const fullKey = fallbackPrefix + key;
-      memoryCache.set(key, value);
+      setMemoryCache(key, value);
 
       try {
         localStorage.setItem(fullKey, value);

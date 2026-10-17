@@ -3,10 +3,6 @@ import {
   type PriceActionAnalysis,
 } from "@/lib/forex/price-action";
 import {
-  computeGarchVolatility,
-  computeKalmanFilter,
-} from "@/lib/forex/indicators";
-import {
   detectPoiRejections,
   type PoiRejection,
   type PoiZone,
@@ -143,260 +139,8 @@ export function scoreMarketConfluence(input: InterpretInput): {
     }
   } else missing.push("Trend");
 
-  // --- EMA stack ---
-  if (ind.ema.alignment && ind.ema.alignment !== "insufficient") {
-    if (ind.ema.alignment === "bullish_stack") {
-      push({
-        id: "EMA",
-        side: "bull",
-        weight: 1.5,
-        detail: isVi
-          ? `Xếp chồng EMA tăng · trên EMA21=${ind.ema.priceVsEma.above21} EMA89=${ind.ema.priceVsEma.above89}`
-          : `Stack bullish · price above21=${ind.ema.priceVsEma.above21} above89=${ind.ema.priceVsEma.above89}`,
-      });
-    } else if (ind.ema.alignment === "bearish_stack") {
-      push({
-        id: "EMA",
-        side: "bear",
-        weight: 1.5,
-        detail: isVi
-          ? `Xếp chồng EMA giảm · trên EMA21=${ind.ema.priceVsEma.above21} EMA89=${ind.ema.priceVsEma.above89}`
-          : `Stack bearish · price above21=${ind.ema.priceVsEma.above21} above89=${ind.ema.priceVsEma.above89}`,
-      });
-    } else {
-      push({
-        id: "EMA",
-        side: "neutral",
-        weight: 0.8,
-        detail: isVi ? "Xếp chồng EMA đan xen — xu hướng chưa sạch" : "EMA stack mixed — trend not clean",
-      });
-    }
-  } else missing.push("EMA");
-
-  // --- Classic oscillators ---
-  const c = ind.classic;
-  if (c?.rsi.value != null) {
-    if (c.rsi.zone === "oversold") {
-      push({
-        id: "RSI",
-        side: "bull",
-        weight: 1,
-        detail: isVi
-          ? `RSI ${c.rsi.value} quá bán — ưu tiên hồi Long khi có vị trí`
-          : `RSI ${c.rsi.value} oversold — mean-revert long bias only with location`,
-      });
-    } else if (c.rsi.zone === "overbought") {
-      push({
-        id: "RSI",
-        side: "bear",
-        weight: 1,
-        detail: isVi
-          ? `RSI ${c.rsi.value} quá mua — cẩn trọng khi Mua đuổi`
-          : `RSI ${c.rsi.value} overbought — caution on late longs`,
-      });
-    } else {
-      push({
-        id: "RSI",
-        side: "neutral",
-        weight: 0.4,
-        detail: isVi ? `RSI ${c.rsi.value} trung tính` : `RSI ${c.rsi.value} mid-range`,
-      });
-    }
-  } else missing.push("RSI");
-
-  if (c?.macd.macd != null) {
-    if (c.macd.cross === "bullish" || (c.macd.histogram != null && c.macd.histogram > 0 && c.macd.cross !== "bearish")) {
-      push({
-        id: "MACD",
-        side: "bull",
-        weight: c.macd.cross === "bullish" ? 1.2 : 0.8,
-        detail: isVi
-          ? `MACD hist=${c.macd.histogram} cắt=${c.macd.cross}`
-          : `MACD hist=${c.macd.histogram} cross=${c.macd.cross}`,
-      });
-    } else if (c.macd.cross === "bearish" || (c.macd.histogram != null && c.macd.histogram < 0)) {
-      push({
-        id: "MACD",
-        side: "bear",
-        weight: c.macd.cross === "bearish" ? 1.2 : 0.8,
-        detail: isVi
-          ? `MACD hist=${c.macd.histogram} cắt=${c.macd.cross}`
-          : `MACD hist=${c.macd.histogram} cross=${c.macd.cross}`,
-      });
-    } else {
-      push({
-        id: "MACD",
-        side: "neutral",
-        weight: 0.4,
-        detail: isVi
-          ? `MACD đi ngang cắt=${c.macd.cross}`
-          : `MACD flat cross=${c.macd.cross}`,
-      });
-    }
-  } else missing.push("MACD");
-
-  if (c?.adx.adx != null) {
-    const strong =
-      c.adx.strength === "strong" || c.adx.strength === "very_strong";
-    if (c.adx.strength === "weak") {
-      push({
-        id: "ADX",
-        side: "neutral",
-        weight: 1.2,
-        detail: isVi
-          ? `ADX ${c.adx.adx} yếu — thị trường sideway / ưu tiên chờ`
-          : `ADX ${c.adx.adx} weak — fade breakouts / prefer mean-revert or wait`,
-      });
-    } else if (c.adx.bias === "bullish") {
-      push({
-        id: "ADX",
-        side: "bull",
-        weight: strong ? 1.5 : 1,
-        detail: isVi
-          ? `ADX ${c.adx.adx} ${c.adx.strength === "strong" ? "mạnh" : c.adx.strength === "very_strong" ? "rất mạnh" : "vừa"} · +DI>${c.adx.plusDi} −DI=${c.adx.minusDi}`
-          : `ADX ${c.adx.adx} ${c.adx.strength} · +DI>${c.adx.plusDi} −DI=${c.adx.minusDi}`,
-      });
-    } else if (c.adx.bias === "bearish") {
-      push({
-        id: "ADX",
-        side: "bear",
-        weight: strong ? 1.5 : 1,
-        detail: isVi
-          ? `ADX ${c.adx.adx} ${c.adx.strength === "strong" ? "mạnh" : c.adx.strength === "very_strong" ? "rất mạnh" : "vừa"} · +DI=${c.adx.plusDi} −DI=${c.adx.minusDi}`
-          : `ADX ${c.adx.adx} ${c.adx.strength} · +DI=${c.adx.plusDi} −DI=${c.adx.minusDi}`,
-      });
-    } else {
-      push({
-        id: "ADX",
-        side: "neutral",
-        weight: 0.6,
-        detail: isVi
-          ? `ADX ${c.adx.adx} chưa rõ vị thế DI`
-          : `ADX ${c.adx.adx} no clear DI bias`,
-      });
-    }
-  } else missing.push("ADX");
-
-  if (c?.atr.value != null) {
-    available.push("ATR");
-    push({
-      id: "ATR",
-      side: "neutral",
-      weight: 0.2,
-      detail: isVi
-        ? `ATR ${fmt(c.atr.value, decimals)}${c.atr.pct != null ? ` (${c.atr.pct}%)` : ""} — dùng tính khoảng cắt lỗ / biến động`
-        : `ATR ${fmt(c.atr.value, decimals)}${c.atr.pct != null ? ` (${c.atr.pct}%)` : ""} — use for stop distance / volatility regime`,
-    });
-  } else missing.push("ATR");
-
-  if (c?.bollinger.position && c.bollinger.position !== "insufficient") {
-    if (c.bollinger.position === "below_lower") {
-      push({
-        id: "BB",
-        side: "bull",
-        weight: 0.7,
-        detail: isVi
-          ? `Giá dưới BB dưới · %B=${c.bollinger.percentB}`
-          : `Price below lower BB · %B=${c.bollinger.percentB}`,
-      });
-    } else if (c.bollinger.position === "above_upper") {
-      push({
-        id: "BB",
-        side: "bear",
-        weight: 0.7,
-        detail: isVi
-          ? `Giá trên BB trên · %B=${c.bollinger.percentB}`
-          : `Price above upper BB · %B=${c.bollinger.percentB}`,
-      });
-    } else {
-      push({
-        id: "BB",
-        side: "neutral",
-        weight: 0.3,
-        detail: isVi
-          ? `Trong dải BB · %B=${c.bollinger.percentB}`
-          : `Inside BB · %B=${c.bollinger.percentB}`,
-      });
-    }
-  } else missing.push("BB");
-
-  // --- Divergence (RSI/MACD) ---
-  const div = c?.divergence;
-  if (div && div.items.length > 0) {
-    const bullItems = div.items.filter((i) =>
-      i.type.startsWith("bullish"),
-    );
-    const bearItems = div.items.filter((i) =>
-      i.type.startsWith("bearish"),
-    );
-    const regBull = bullItems.some((i) => i.type === "bullish_regular");
-    const regBear = bearItems.some((i) => i.type === "bearish_regular");
-    const hasStrong = (list: typeof div.items) =>
-      list.some((i) => i.strength === "strong");
-    const summary = div.activeSummary.slice(0, 90);
-    if (bullItems.length > bearItems.length) {
-      push({
-        id: "Divergence",
-        side: "bull",
-        weight: regBull ? (hasStrong(bullItems) ? 1.2 : 0.9) : 0.6,
-        detail: isVi
-          ? `${bullItems.length} phân kỳ tăng (${summary}) — xác nhận đảo chiều/tiếp diễn`
-          : `${bullItems.length} bullish divergences (${summary}) — reversal/continuation confirmation`,
-      });
-    } else if (bearItems.length > bullItems.length) {
-      push({
-        id: "Divergence",
-        side: "bear",
-        weight: regBear ? (hasStrong(bearItems) ? 1.2 : 0.9) : 0.6,
-        detail: isVi
-          ? `${bearItems.length} phân kỳ giảm (${summary}) — xác nhận đảo chiều/tiếp diễn`
-          : `${bearItems.length} bearish divergences (${summary}) — reversal/continuation confirmation`,
-      });
-    } else {
-      push({
-        id: "Divergence",
-        side: "neutral",
-        weight: 0.4,
-        detail: isVi
-          ? `Phân kỳ hai chiều đan xen (${summary})`
-          : `Mixed-direction divergences (${summary})`,
-      });
-    }
-  }
-
-  // --- VWAP ---
-  const vw = c?.vwap;
-  if (vw && vw.bias !== "insufficient") {
-    if (vw.bias === "bullish") {
-      push({
-        id: "VWAP",
-        side: "bull",
-        weight: 0.7,
-        detail: isVi
-          ? `Giá trên VWAP — momentum nghiêng mua`
-          : `Price above VWAP — bullish momentum`,
-      });
-    } else if (vw.bias === "bearish") {
-      push({
-        id: "VWAP",
-        side: "bear",
-        weight: 0.7,
-        detail: isVi
-          ? `Giá dưới VWAP — momentum nghiêng bán`
-          : `Price below VWAP — bearish momentum`,
-      });
-    } else {
-      push({
-        id: "VWAP",
-        side: "neutral",
-        weight: 0.3,
-        detail: isVi ? "Giá quanh VWAP" : "Price at VWAP",
-      });
-    }
-  }
-
-  // --- Pivot / S/R location ---
-  if (ind.pivot) {
+  // --- Key S/R & Pivot Location ---
+  if (ind?.pivot) {
     const p = ind.pivot.pivot;
     if (last > p) {
       push({
@@ -415,12 +159,12 @@ export function scoreMarketConfluence(input: InterpretInput): {
     } else {
       push({ id: "Pivot", side: "neutral", weight: 0.3, detail: isVi ? "Tại vị trí Pivot" : "At pivot" });
     }
-  } else missing.push("Pivot");
+  }
 
-  if (ind.sr.supports.length || ind.sr.resistances.length) {
+  if (ind?.sr && (ind.sr.supports?.length || ind.sr.resistances?.length)) {
     available.push("S/R");
-    const nearS = ind.sr.supports[0];
-    const nearR = ind.sr.resistances[0];
+    const nearS = ind.sr.supports?.[0];
+    const nearR = ind.sr.resistances?.[0];
     const dS = nearS != null ? distPct(last, nearS) : null;
     const dR = nearR != null ? distPct(last, nearR) : null;
     push({
@@ -431,7 +175,7 @@ export function scoreMarketConfluence(input: InterpretInput): {
         ? `Hỗ trợ gần S=${nearS != null ? fmt(nearS, decimals) : "—"} (${dS ?? "—"}%) R=${nearR != null ? fmt(nearR, decimals) : "—"} (${dR ?? "—"}%)`
         : `Nearest S=${nearS != null ? fmt(nearS, decimals) : "—"} (${dS ?? "—"}%) R=${nearR != null ? fmt(nearR, decimals) : "—"} (${dR ?? "—"}%)`,
     });
-  } else missing.push("S/R");
+  }
 
   const lastStruct = smc.structure[0];
   if (lastStruct) {
@@ -649,7 +393,7 @@ export function scoreMarketConfluence(input: InterpretInput): {
 
   // --- POI rejection trigger ---
   let poiRejections: PoiRejection[] = [];
-  const atrVal = c?.atr?.value;
+  const atrVal = ind.classic?.atr?.value;
   if (input.bars && atrVal != null && atrVal > 0) {
     const zones: PoiZone[] = [
       ...smc.orderBlocks
@@ -697,74 +441,25 @@ export function scoreMarketConfluence(input: InterpretInput): {
     }
   }
 
-  // --- Kalman filtered trend ---
-  if (input.bars && input.bars.length >= 20) {
-    const kal = computeKalmanFilter(input.bars.map((b) => b.close));
-    const slope = kal.currentSlope.toExponential(1);
-    if (kal.direction === "up") {
-      push({
-        id: "Kalman",
-        side: "bull",
-        weight: 0.7,
-        detail: isVi
-          ? `Kalman lọc xu hướng TĂNG (slope ${slope})`
-          : `Kalman trend UP (slope ${slope})`,
-      });
-    } else if (kal.direction === "down") {
-      push({
-        id: "Kalman",
-        side: "bear",
-        weight: 0.7,
-        detail: isVi
-          ? `Kalman lọc xu hướng GIẢM (slope ${slope})`
-          : `Kalman trend DOWN (slope ${slope})`,
-      });
-    } else {
-      push({
-        id: "Kalman",
-        side: "neutral",
-        weight: 0.4,
-        detail: isVi
-          ? "Kalman phẳng — chưa có đà rõ"
-          : "Kalman flat — no clear momentum",
-      });
-    }
-  }
-
-  // --- Volatility regime (GARCH(1,1)) ---
-  const garch =
-    input.bars && input.bars.length >= 30
-      ? computeGarchVolatility(input.bars.map((b) => b.close))
-      : null;
-  if (garch) {
-    if (garch.regime === "low") {
-      push({
-        id: "GARCH",
-        side: "neutral",
-        weight: 1,
-        detail: isVi
-          ? `GARCH vol thấp (ratio ${garch.volatilityRatio.toFixed(2)}) — nén biên độ, chờ breakout`
-          : `GARCH low vol (ratio ${garch.volatilityRatio.toFixed(2)}) — squeeze, wait for breakout`,
-      });
-    } else if (garch.regime === "high") {
-      push({
-        id: "GARCH",
-        side: "neutral",
-        weight: 0.6,
-        detail: isVi
-          ? `GARCH vol cao (ratio ${garch.volatilityRatio.toFixed(2)}) — SL rộng hơn / chờ pullback`
-          : `GARCH high vol (ratio ${garch.volatilityRatio.toFixed(2)}) — wider stops / wait for pullback`,
-      });
-    }
-  }
-
-  // --- Regime gate (ADX + GARCH) & orthogonal family nets ---
-  const adxStrength = c?.adx?.strength;
-  const adxVal = c?.adx?.adx;
+  // --- Structure-based market regime (Playbook Section 3.2) ---
   let regime: "trending" | "ranging" | "mixed" = "mixed";
-  if (adxStrength === "weak" || garch?.regime === "low") regime = "ranging";
-  else if (adxStrength === "strong" || adxStrength === "very_strong") {
+  const htf = smc.mtf?.htfBias?.toLowerCase() ?? "";
+  const ltf = smc.mtf?.ltfBias?.toLowerCase() ?? "";
+  const paBias = pa?.structure?.bias;
+
+  if (
+    (htf.includes("bull") && ltf.includes("bull")) ||
+    (htf.includes("bear") && ltf.includes("bear")) ||
+    (paBias === "bullish" && (htf.includes("bull") || !htf)) ||
+    (paBias === "bearish" && (htf.includes("bear") || !htf))
+  ) {
     regime = "trending";
+  } else if (
+    paBias === "neutral" ||
+    smc.premiumDiscount?.zone === "equilibrium" ||
+    (htf.includes("neutral") && ltf.includes("neutral"))
+  ) {
+    regime = "ranging";
   }
 
   const familyNet = (): Map<FactorFamily, number> => {
@@ -777,17 +472,18 @@ export function scoreMarketConfluence(input: InterpretInput): {
     return m;
   };
 
-  const trendNet = familyNet().get("trend") ?? 0;
-  if (Math.abs(trendNet) >= 2.5) {
+  const structNet = familyNet().get("structure") ?? 0;
+  // If market has clear structure, downgrade counter-structure candlesticks lacking POI rejection
+  if (Math.abs(structNet) >= 2.0) {
     for (const f of factors) {
-      if ((f.id === "RSI" || f.id === "BB") && f.side !== "neutral") {
-        const opposing = trendNet > 0 ? f.side === "bear" : f.side === "bull";
-        if (opposing) {
+      if (f.family === "candlestick" && f.side !== "neutral") {
+        const opposing = structNet > 0 ? f.side === "bear" : f.side === "bull";
+        if (opposing && poiRejections.length === 0) {
           f.side = "neutral";
           f.weight = Math.min(f.weight, 0.4);
           f.detail += isVi
-            ? " — ngược xu hướng mạnh, hạ cấp"
-            : " — against strong trend, downgraded";
+            ? " — nến ngược cấu trúc chính khi chưa có MSS/POI, hạ cấp"
+            : " — counter-trend candle without POI confirmation, downgraded";
         }
       }
     }
@@ -796,17 +492,9 @@ export function scoreMarketConfluence(input: InterpretInput): {
   if (regime === "ranging") {
     for (const f of factors) {
       if (f.side !== "neutral") {
-        f.weight = Number((f.weight * 0.5).toFixed(2));
+        f.weight = Number((f.weight * 0.7).toFixed(2));
       }
     }
-    push({
-      id: "Regime",
-      side: "neutral",
-      weight: 1.2,
-      detail: isVi
-        ? `Thị trường sideway (ADX ${adxVal ?? "—"} yếu${garch?.regime === "low" ? " / GARCH nén biên độ" : ""}) — ưu tiên chờ breakout hoặc mean-revert tại vùng cực trị`
-        : `Ranging regime (ADX ${adxVal ?? "—"} weak${garch?.regime === "low" ? " / GARCH squeeze" : ""}) — prefer waiting or mean-revert at extremes`,
-    });
   }
 
   const famNets = familyNet();
@@ -948,58 +636,8 @@ export function compactContext(
       })),
     },
     layers: {
-      ema: {
-        ema21: ind.ema.ema21 != null ? f(ind.ema.ema21) : null,
-        ema34: ind.ema.ema34 != null ? f(ind.ema.ema34) : null,
-        ema89: ind.ema.ema89 != null ? f(ind.ema.ema89) : null,
-        alignment: ind.ema.alignment,
-        priceAbove21: ind.ema.priceVsEma.above21,
-        priceAbove34: ind.ema.priceVsEma.above34,
-        priceAbove89: ind.ema.priceVsEma.above89,
-      },
-      classic: c
-        ? {
-            rsi: { value: c.rsi.value, zone: c.rsi.zone },
-            macd: {
-              macd: c.macd.macd,
-              signal: c.macd.signal,
-              histogram: c.macd.histogram,
-              cross: c.macd.cross,
-            },
-            adx: {
-              adx: c.adx.adx,
-              plusDi: c.adx.plusDi,
-              minusDi: c.adx.minusDi,
-              strength: c.adx.strength,
-              bias: c.adx.bias,
-            },
-            atr: { value: c.atr.value, pct: c.atr.pct },
-            bollinger: {
-              upper: c.bollinger.upper != null ? f(c.bollinger.upper) : null,
-              middle: c.bollinger.middle != null ? f(c.bollinger.middle) : null,
-              lower: c.bollinger.lower != null ? f(c.bollinger.lower) : null,
-              percentB: c.bollinger.percentB,
-              bandwidth: c.bollinger.bandwidth,
-              position: c.bollinger.position,
-            },
-            vwap: c.vwap
-              ? {
-                  vwap: c.vwap.vwap != null ? f(c.vwap.vwap) : null,
-                  bias: c.vwap.bias,
-                  position: c.vwap.position,
-                }
-              : null,
-            divergence: c.divergence
-              ? {
-                  activeSummary: c.divergence.activeSummary,
-                  items: c.divergence.items
-                    .slice(0, 4)
-                    .map((d) => `${d.indicator} ${d.type}(${d.strength})`),
-                }
-              : null,
-          }
-        : null,
-      pivot: ind.pivot
+      volatilityAtr: atr != null ? { atr: f(atr), stopBufferRef: f(atr * 1.2) } : null,
+      pivot: ind?.pivot
         ? {
             method: ind.pivot.method,
             anchor: ind.pivot.anchor,
@@ -1016,8 +654,8 @@ export function compactContext(
           }
         : null,
       swingSR: {
-        supports: ind.sr.supports.slice(0, 3).map((x) => levelDist(x)),
-        resistances: ind.sr.resistances.slice(0, 3).map((x) => levelDist(x)),
+        supports: ind?.sr?.supports ? ind.sr.supports.slice(0, 3).map((x) => levelDist(x)) : [],
+        resistances: ind?.sr?.resistances ? ind.sr.resistances.slice(0, 3).map((x) => levelDist(x)) : [],
       },
       mtf: smc.mtf
         ? {
@@ -1092,60 +730,36 @@ export function compactContext(
 }
 
 export const TRADER_PLAYBOOK = `
-You think like a discretionary institutional multi-timeframe trader desk — not a checklist robot.
+You think like a senior Pure Price Action desk trader following "Price Action Playbook 2026" — NO lagging indicators (no RSI, MACD, EMA crosses, Bollinger).
 
-TOP-DOWN MULTI-TIMEFRAME ANALYSIS FLOW (H1 ➔ M15 ➔ M5):
-1) High Timeframe H1 [H1]: Establish primary trend/bias, H1 EMA alignment, major H1 S/R, HTF FVG/OB [H1], and HTF liquidity pools (BSL/SSL [H1]).
-2) Medium Timeframe M15 [M15]: Identify structural POI [M15], internal BOS/ChoCH [M15], session Killzone / Silver Bullet context, and M15 FVG/OB.
-3) Lower Timeframe M5 [M5]: Look for entry triggers (M5 CHOCH/MSS, M5 FVG), precise limit entry zone [M5], structural SL [M5], multi-target TP [M15/H1], and R:R ratio (≥1:2).
+CORE PRICE ACTION PRINCIPLE:
+"Pattern không sinh lời, vị trí mới sinh lời. Nghĩa của nến đến từ vị trí tương tác với vùng giá."
+Ask 3 questions before every idea: (1) Thị trường đang đi hướng nào? (2) Vùng giá nào quan trọng? (3) Ngay tại vùng đó giá đang làm gì?
 
-CRITICAL RULE FOR TIMEFRAME TAGGING:
-- Explicitly tag every level, zone, and trend statement with its timeframe (e.g., "[H1] Trend", "[M15] POI Zone", "[M5] Entry").
+TOP-DOWN MULTI-TIMEFRAME ANALYSIS (Playbook Section 3.4):
+1) HTF (D1 / H4): Bias định hướng, dealing range, vùng thanh khoản lớn BSL/SSL. Không vào lệnh tại đây.
+2) Intermediate (H4 / H1): 3–7 vùng giá trọng yếu (Key S/R, Order Block, FVG, Số tròn, PDH/PDL).
+3) LTF Trigger (M15 / M5): Điểm vào lệnh có xác nhận nến (Pin bar, Engulfing), MSS có xung lực (displacement), quản lý lệnh.
 
-HOW TO LINK LAYERS (mandatory reasoning style):
-1) Price Action & Structure first: Candlestick patterns (Pinbar rejection, Engulfing) + Market Structure (HH/HL vs LH/LL).
-2) Regime second: ADX + GARCH (see preScore.regime) + MTF + EMA stack → is this trend or range?
-   - ADX weak / GARCH low-vol (regime=ranging) → prefer wait or mean-revert ONLY at clear S/R or discount/premium extremes. Cap confidence at medium.
-   - ADX strong + MTF aligned (regime=trending) → trade WITH the bias; pullbacks > breakouts into thin air. Mean-revert RSI/BB against this trend is a TRAP — the deterministic score already downgrades it.
-3) Location third: Premium/Discount + Pivot + S/R + nearest levels + liquidity magnets.
-   - Long ideas need discount / support / bullish OB or FVG confluence — not "RSI oversold" alone mid-premium.
-   - Short ideas need premium / resistance / bearish structure — not "RSI overbought" alone in strong trend.
-4) Timing fourth: Structure (BOS/CHOCH), MACD cross/hist, RSI zone, BB stretch, Kalman slope, POI Rejection (price JUST rejected at OB/FVG/OTE — the entry trigger).
-   - CHOCH against HTF = warning / wait, not automatic reverse.
-   - Fresh MACD bull cross in discount + HTF bull = stronger than MACD alone.
-   - A POI Rejection factor means price already swept the zone and reclaimed — prefer limit entries at the rejected zone, not market chases.
-5) Risk last: ATR distance to invalidation; open BSL/SSL as stop-run targets or traps.
-6) Conflicts → wait: HTF vs LTF fight, strong ADX vs mean-revert RSI, price extended above upper BB into premium with no liquidity above → wait or scale confidence down.
+5 PURE PRICE ACTION PILLARS:
+1) Cấu trúc (Structure): Higher Highs/Lows vs Lower Highs/Lows. BOS (tiếp diễn), CHoCH (cảnh báo đổi chiều), MSS (đổi cấu trúc mạnh kèm displacement để lại FVG).
+2) Vị trí (Location): Dealing range & Premium/Discount. Ưu tiên MUA ở Discount (<50% EQ, OTE 0.618–0.79). Ưu tiên BÁN ở Premium (>50% EQ). Tuyệt đối không mua đuổi ở Premium.
+3) Vùng POI & Thanh khoản (POI & Liquidity):
+   - Order Block (OB): nến ngược chiều trước nhịp đẩy; vô hiệu khi nến đóng xuyên >50% thân (Mean Threshold).
+   - Fair Value Gap (FVG): khoảng trống 3 nến; Consequent Encroachment (CE) 50% là vùng limit đẹp nhất.
+   - BSL/SSL Liquidity Sweeps: Quét đỉnh/đáy rồi đóng nến rút râu trở lại. Cần MSS xác nhận trước khi vào lệnh.
+4) Giải phẫu nến (Candlestick Anatomy):
+   - Pin bar / Rejection: râu nến ≥ 2/3 range cắm vào vùng POI.
+   - Engulfing: thân bao trọn nến trước tại vùng POI.
+   - Displacement: nến thân lớn > 1.2x ATR. Compression: nến nhỏ < 0.5x ATR.
+   - Vị trí đóng cửa: trong 1/3 biên độ (top 1/3 = phe mua kiểm soát, bottom 1/3 = phe bán kiểm soát).
+5) Thời điểm & Phiên (Timing & Killzones):
+   - Cửa sổ ưu tiên: London Open (13h–16h VN), NY AM (19h–22h VN), Silver Bullet (14h–15h, 21h–22h VN).
+   - Đứng ngoài 15–30 phút trước/sau tin lớn (CPI, NFP, FOMC).
 
-SIGNAL RULES:
-- buy only if location + direction layers mostly agree for long (use preScore as scaffold, not gospel).
-- sell only if location + direction agree for short.
-- wait when edge is thin, data sparse (many missing layers), or layers fight.
-- Count CONFIDENCE by ORTHOGONAL FAMILIES (trend / momentum / location / timing / volatility), not by indicator count — EMA + ADX + MTF aligned is ONE trend family, not three.
-- confidence high: ≥3 independent families align AND no major conflict AND regime is not ranging.
-- confidence medium: 2 families align, or mild conflict managed by clear invalidation, or ranging regime.
-- confidence low: sparse data, weak ADX chop, or single-family story.
-
-TARGET & ENTRY VALIDITY RULES (CRITICAL):
-- Current market price is \`last\`. Signals must be FUTURE-LOOKING for the current timeframe, NOT already triggered or passed.
-- ENTRY ZONE:
-  * Do NOT lazily use spot price \`last\` as the entry boundary. Calculate a precise Limit Entry Zone based on high-confluence SMC & Price Action structures (e.g., Bullish/Bearish Order Block range [bottom – top], Fair Value Gap FVG [bottom – top], OTE Fib 0.618–0.705 zone, or Key S/R pullback).
-- STOP LOSS / INVALIDATION:
-  * MUST specify an explicit Stop Loss price level strictly placed beyond the entry structure (e.g. below Order Block low / FVG low / Support for BUY, or above Order Block high / FVG high / Resistance for SELL), plus brief structural reasoning.
-- TARGETS:
-  * Output 2–3 logical targets (T1 conservative target, T2 main swing target, T3 extension/liquidity magnet).
-  * For BUY signals: \`targets\` MUST be strictly GREATER than \`last\` and \`entryZone\`.
-  * For SELL signals: \`targets\` MUST be strictly LESS than \`last\` and \`entryZone\`.
-- AI ENTRY EXECUTION EVALUATION:
-  * Evaluate \`last\` vs your planned Limit Entry Zone, Stop Loss, and Targets.
-  * Provide \`entryStatus\` ("in_zone" | "pending" | "extended" | "invalidated") and \`executionAdvice\`.
-  * \`executionAdvice\`: Provide 1 clear, actionable sentence combining real-time price action & AI judgment (e.g. whether price is in sweet zone to enter now, pending pullback to set Limit order, extended so trader should avoid FOMO, or invalidated).
-- Do not use old historical levels that price has already passed as active targets or entry.
-
-OUTPUT RULES:
-- Use ONLY numbers/levels present in the JSON. Never invent prices.
-- reasons must CONNECT layers ("Bullish Pinbar + HTF bull [H1] + discount [M15] + bull OB [M15]") not dump jargon.
-- tradePlan must be educational: zone entry [M5], invalidation level [M5], 1–3 targets [M15/H1] from context.
-- dataUsed = subset of dataInventory.available you actually relied on.
-- confluence[] only for layers that exist; stance must match the facts.
+QUY TẮC RỦI RO & QUẢN TRỊ LỆNH (Mục 8 & 9):
+- Invalidation trước, Stop Loss sau, Sizing cuối cùng: Đặt SL ngoài cấu trúc/vùng POI + đệm spread.
+- R:R tối thiểu ≥ 2.0R tới vùng thanh khoản đối ứng. Dưới 2R thì BỎ LỆNH.
+- Cấm nhồi lệnh DCA khi giá đi ngược.
+- Thang điểm 9 tiêu chí A+: Chỉ vào lệnh khi đạt ≥ 7/9 điểm. 5–6 điểm = B trade (bỏ qua/chờ). < 5 điểm = Không giao dịch.
 `.trim();

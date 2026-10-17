@@ -35,6 +35,16 @@ docs/
     └── branding-packaging.md  # Brand presets, CLI scripts (Bun), Pixi environment & Docker
 ```
 
+### Chuyên đề Giao dịch (tài liệu đọc, đặt ở gốc `docs/`)
+
+```
+docs/
+├── prop-firm-playbook-2026.md       # 📕 Bản đồ 4 quỹ prop firm: sản phẩm, luật, drawdown, sizing
+├── prop-firm-playbook-2026.html     #   bản đọc một-file (font nhúng, mở offline)
+├── price-action-playbook-2026.md    # 📗 Cẩm nang Price Action: nến, cấu trúc, vùng giá, chờ lệnh
+└── price-action-playbook-2026.html  #   bản đọc một-file, sinh từ file .md cùng tên
+```
+
 ---
 
 ## 📑 Mục lục Chi tiết
@@ -55,7 +65,14 @@ docs/
 - **[Quy trình Phối hợp Tools & Content Ingestion (Workflows)](./3-operations/workflows.md)** — Các chuỗi Pipeline A–K (phân tích Top-down, đánh giá rủi ro, xuất nhật ký, bắn tín hiệu Telegram, cào & xuất bản Substack), mẫu cấu trúc câu trả lời tiêu chuẩn và các Anti-patterns cần tránh.
 - **[Brand, Packaging & Môi trường](./3-operations/branding-packaging.md)** — 6 Brand presets (`chat-lab`, `fx-desk`...), các lệnh CLI `package-product.mts`, quản lý môi trường Python Pixi (`pixi.toml`) và Docker containerization.
 
+### 4. Chuyên đề & Playbook Giao dịch
+- **[Cẩm nang Price Action 2026](./price-action-playbook-2026.md)** — 14 chương: giải phẫu cây nến, cấu trúc thị trường (BOS/CHoCH/MSS), vùng giá & thanh khoản (FVG/OB/BSL/SSL), killzone theo giờ Việt Nam, bộ 6 setup cốt lõi, ba cách vào lệnh, stop & sizing XAUUSD theo bảng số, chương kiên nhẫn canh lệnh (checklist A+ 9 điểm, luật nhịp giao dịch, chỉ số đo sự kiên nhẫn), SOP trước–trong–sau phiên, ví dụ XAUUSD có số cụ thể, nhật ký & kiểm chứng. Bản đọc trực quan (animation, sơ đồ nến, thanh thời gian killzone): **[price-action-playbook-2026.html](./price-action-playbook-2026.html)** — sinh tự động từ file `.md` bằng `scripts/build_price_action_page.py`.
+- **[Bản đồ 4 Quỹ Prop Firm 2026](./prop-firm-playbook-2026.md)** — So sánh sản phẩm, luật drawdown, consistency rule và giá của 4 quỹ, kèm công thức sizing và bản đọc HTML.
+
+
+
 ---
+
 
 ## 🛠️ Lệnh Cài đặt & Chạy Nhanh
 
