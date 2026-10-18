@@ -15,8 +15,8 @@ export const CalculatePositionSizeInputSchema = z.object({
   riskPercent: z
     .number()
     .optional()
-    .default(1.0)
-    .describe("Phần trăm rủi ro tài khoản mong muốn (mặc định 1.0 = 1%)"),
+    .default(0.5)
+    .describe("Phần trăm rủi ro tài khoản mong muốn (mặc định 0.5 = 0.5%)"),
   riskAmountUsd: z
     .number()
     .optional()
@@ -86,7 +86,7 @@ export const calculatePositionSizeTool = tool({
     symbol: rawSymbol,
     entryPrice,
     slPrice,
-    riskPercent = 1.0,
+    riskPercent = 0.5,
     riskAmountUsd,
     accountBalance: customBalance,
   }: CalculatePositionSizeInput) => {

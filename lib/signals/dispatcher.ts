@@ -556,7 +556,7 @@ export async function dispatchSignalForSymbol(
     }
     htmlMsg += `• <b>${isVi ? "Cấu trúc & Dòng tiền" : "SMC Order Flow"}:</b> ${summaryText}\n\n`;
 
-    htmlMsg += `⚠️ <i>${isVi ? "Tín hiệu phục vụ tham khảo giao dịch. Hãy tuân thủ quản lý vốn 1-2% tài khoản." : "Educational signal only. Maintain 1-2% risk management."}</i>`;
+    htmlMsg += `⚠️ <i>${isVi ? "Tín hiệu phục vụ tham khảo giao dịch. Hãy tuân thủ quản lý vốn 0.25% - 0.5% tài khoản (tối đa 1%)." : "Educational signal only. Maintain 0.25% - 0.5% risk management (max 1%)."}</i>`;
 
     const dispatchedMessageIds: Record<string, number> = {};
     let atLeastOneSent = false;

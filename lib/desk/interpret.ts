@@ -112,8 +112,8 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
         ? resolveSignalTier(50)
         : tierInfo;
 
-    const rawSupp = input.indicators.sr.supports.find((s) => s < input.last);
-    const rawRes = input.indicators.sr.resistances.find((r) => r > input.last);
+    const rawSupp = input.indicators?.sr?.supports?.find((s) => s < input.last);
+    const rawRes = input.indicators?.sr?.resistances?.find((r) => r > input.last);
 
     const targets = ensureThreeTargets(
       object.tradePlan?.targets,

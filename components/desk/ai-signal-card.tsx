@@ -81,7 +81,7 @@ function StanceDot({
   );
 }
 
-const CACHE_KEY = "desk:ai_signal_cache_v3";
+const CACHE_KEY = "desk:ai_signal_cache_v4";
 const MAX_CACHE_AGE_MS = 5 * 60 * 1000; // 5 minutes TTL
 const MAX_PRICE_DRIFT = 0.0015; // 0.15% price drift max
 
@@ -404,7 +404,7 @@ export function AiSignalCard({
             invalidation: match.invalidationText || (match.stopLoss ? String(match.stopLoss) : undefined),
             targets: match.targets,
           },
-          dataUsed: ["SMC", "Multi-Timeframe", "Indicator Confluence"],
+          dataUsed: ["Pure Price Action", "Candle Anatomy", "Swings & Key Levels"],
           fetchedAt: match.createdAt,
           last: match.priceAtSignal,
         };
@@ -633,15 +633,22 @@ export function AiSignalCard({
       }
     >
       {!result && !loading && !error ? (
-        <div className="glass-inset rounded-xl border-dashed px-3 py-5 text-center">
-          <div className="mx-auto mb-2 flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <div className="glass-inset rounded-xl border-dashed px-3 py-5 text-center space-y-2">
+          <div className="mx-auto flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
             <CrosshairIcon className="size-5" />
           </div>
-          <p className="text-[13px] font-medium text-foreground/90">
-            {t.analyze.aiIdleHint}
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/25 px-2.5 py-0.5 text-[10.5px] font-bold text-primary">
+            <span>⚡ Pure Price Action Engine 2026</span>
+          </div>
+          <p className="text-[13px] font-semibold text-foreground/90">
+            {locale === "vi"
+              ? "Bấm nút \"Phân tích tín hiệu AI\" để quét nến, cấu trúc và chấm điểm 9 tiêu chí A+ (Mục 9.2)"
+              : t.analyze.aiIdleHint}
           </p>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-            {t.analyze.aiDisclaimer}
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            {locale === "vi"
+              ? "Hệ thống đã loại bỏ hoàn toàn các chỉ báo trễ (RSI, MACD, EMA ribbons). Chỉ dùng thuần nến, vùng giá, thanh khoản và cửa sổ Killzone."
+              : t.analyze.aiDisclaimer}
           </p>
         </div>
       ) : null}
@@ -1448,8 +1455,8 @@ export function AiSignalCard({
                               score: "80 → 100",
                               nameVi: "🔥 MUA MẠNH",
                               nameEn: "🔥 STRONG BUY",
-                              descVi: "Đồng thuận tăng rất mạnh (Trend + SMC + PA)",
-                              descEn: "Very strong bull alignment (Trend + SMC + PA)",
+                              descVi: "Đồng thuận tăng rất mạnh (Trend + Swings + Candle Anatomy)",
+                              descEn: "Very strong bull alignment (Trend + Swings + Candle Anatomy)",
                               active: (result.preScore.score ?? 50) >= 80,
                               color:
                                 "border-bull/40 bg-bull/15 text-bull",
@@ -1519,8 +1526,8 @@ export function AiSignalCard({
                               score: "0 → 20",
                               nameVi: "💥 BÁN MẠNH",
                               nameEn: "💥 STRONG SELL",
-                              descVi: "Đồng thuận giảm rất mạnh (Trend + SMC + PA)",
-                              descEn: "Very strong bear alignment (Trend + SMC + PA)",
+                              descVi: "Đồng thuận giảm rất mạnh (Trend + Swings + Candle Anatomy)",
+                              descEn: "Very strong bear alignment (Trend + Swings + Candle Anatomy)",
                               active: (result.preScore.score ?? 50) <= 20,
                               color:
                                 "border-bear/40 bg-bear/15 text-bear",

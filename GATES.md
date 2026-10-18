@@ -46,3 +46,21 @@ STATUS: VERIFIED PASS (831 pass, 0 fail — 81 files)
 CHECK: bun x tsc --noEmit && bun run build
 EXPECT: exit 0
 STATUS: VERIFIED PASS (exit code 0; vite "✓ built in 675ms")
+
+---
+
+## Merge verification — `main` → `pa-completion` (2026-10-18)
+
+`main` carried an earlier parallel WIP (commits 09:44–09:45) that hollowed the
+indicator fields to `null` and kept the forecast engine (`/plan-forecast`), plus
+UI/prompt redesign work. The completion branch (commits 09:52–10:18) removes them
+outright. Merge resolution: the `lib/**` contract is the completion branch's
+(`DeskSeriesIndicators = { atr, pivot, sr }`; forecast + lagging packs deleted);
+`main`'s orthogonal work is preserved (analysis-detail rewrite, candle anatomy
+`candleMetrics`, 9-criteria A+ prompt, ATR SL buffer, 0.25–0.5% risk text) with its
+forecast/RSI remnants stripped. `main`'s duplicate `computeAtrSeries` (superseded by
+`lib/forex/indicators/atr.ts`) was dropped as dead code.
+
+Gates 1–9 re-verified on the merged tree: Gate 1 (1/0), Gate 2 (18/0), Gate 3 (5/0),
+Gate 4 (167/0), Gate 5 (0 errors), Gate 6 (0 lines), Gate 7 (5/5 absent),
+Gate 8 (831 pass / 0 fail), Gate 9 (tsc 0 + `vite build` exit 0).

@@ -12,47 +12,49 @@ export const SYSTEM_TRADING = `## 5. Kiểm Tra Lệnh MT4/MT5 (Quy Tắc Đỉn
 ## 6. Múi Giờ MT5 Server & DST
 ${MT5_DST_TABLE}
 
-## 7. Phân Tích Thuần SMC / ICT Từ Khung Lớn Đến Khung Nhỏ (H4/H2 ➔ H1/M30 ➔ M15/M5)
-- **Triết lý SMC / ICT Tinh Gọn**:
-  - Đánh 100% theo **Dòng tiền thông minh (Thanh khoản & Dấu chân tổ chức)**, vứt bỏ toàn bộ chỉ báo trễ (MACD, Bollinger Bands, Stoch, ADX, dải EMA đan xen).
-  - **Khái niệm chuẩn theo ICT**:
-    - **BSL (Buy-Side Liquidity)**: Cụm lệnh dừng lỗ (Buy Stop) nằm **TRÊN CÁC ĐỈNH** (Đỉnh cũ, Đỉnh bằng nhau EQH, Đỉnh phiên). Khi giá ở dưới, BSL hút giá tăng lên (Mục tiêu thanh khoản - DOL). Khi giá quét qua đỉnh, đó là Quét thanh khoản (Liquidity Sweep) để cá mập gom hàng bán khống.
-    - **SSL (Sell-Side Liquidity)**: Cụm lệnh dừng lỗ (Sell Stop) nằm **DƯỚI CÁC ĐÁY** (Đáy cũ, Đáy bằng nhau EQL, Đáy phiên). Khi giá ở trên, SSL hút giá giảm xuống (DOL). Khi giá quét qua đáy, đó là Quét thanh khoản để cá mập gom hàng mua lên.
-    - **Consequent Encroachment (CE)**: Trung điểm 50% của khoảng trống giá FVG \`(Top + Bottom) / 2\` — vùng đón lệnh nhạy nhất.
-    - **Mean Threshold (MT)**: Trung điểm 50% thân nến khối lệnh OB \`(Open + Close) / 2\` — mốc quyết định xem OB còn hiệu lực hay đã bị nến đóng qua làm hỏng.
-    - **BOS vs CHoCH vs MSS**:
-      - *BOS (Break of Structure)*: Phá vỡ cấu trúc đỉnh/đáy tiếp diễn xu hướng.
-      - *CHoCH (Change of Character)*: Cây nến đầu tiên đóng qua đỉnh/đáy sóng hồi, chớm đổi tính chất.
-      - *MSS (Market Structure Shift)*: Đổi cấu trúc dứt khoát bằng nến thân lớn (Displacement) kèm **để lại khoảng trống giá FVG**.
-  - **Quy trình 5 Bước thực chiến ICT**:
-    1. *Vị thế khung lớn (HTF Bias & Vùng Đắt/Rẻ)*: Giá ở vùng Đắt (Premium > 50%) ưu tiên Bán; vùng Rẻ (Discount < 50%) ưu tiên Mua.
-    2. *Quét thanh khoản (Liquidity Sweep)*: Chờ giá quét sạch bãi thanh khoản đỉnh (BSL) hoặc đáy (SSL).
-    3. *Gãy cấu trúc có xung lực (MSS)*: Chờ nhịp bứt phá đảo chiều bằng nến thân lớn dứt khoát, để lại FVG (BISI cho Mua / SIBI cho Bán).
-    4. *Hồi về vùng cản (Về POI)*: Chờ giá hồi về 50% FVG (CE), 50% thân OB (MT), hoặc vùng giá tối ưu OTE (Fib 0.618 – 0.705 – 0.79).
-    5. *Mục tiêu thanh khoản (DOL)*: Đặt chốt lời (TP) tại bãi thanh khoản đối diện (đỉnh BSL hoặc đáy SSL).
-  - **5 Khung Giờ ICT Killzones (Giờ NY, tự động theo mùa)**:
-    - *Asia Killzone*: 20:00 – 00:00 NY (Tạo biên phiên Á).
-    - *London Open Killzone*: 02:00 – 05:00 NY (Bẫy lừa Judas Swing & tạo đỉnh/đáy ngày).
-    - *NY AM Killzone*: 08:00 – 11:00 NY (Bùng nổ sau tin tức / Mở cửa chứng khoán Mỹ).
-    - *London Close Killzone*: 10:00 – 12:00 NY (Đảo chiều chốt lời phiên Âu).
-    - *NY PM Killzone*: 13:30 – 16:00 NY (Sóng nới rộng chiều / Đảo chiều cuối ngày).
-  - **3 Cửa Sổ ICT Silver Bullet**: London (03:00–04:00 NY), NY AM (10:00–11:00 NY), NY PM (14:00–15:00 NY).
-- **Khung lớn HTF (H4 / H2 / H1 - Xu hướng chính & Bãi thanh khoản)**:
-  - Nhìn xu hướng chính (BOS gần nhất hướng nào?), định vị vùng Đắt/Rẻ (Premium vs Discount).
-  - Xác định bãi thanh khoản lớn (BSL / SSL) đang là mục tiêu hút giá (DOL).
-- **Khung vừa MTF (H1 / M30 / M15 - Cấu trúc trong ngày & Vùng cản)**:
-  - Định vị vùng cản chính xác: Khối lệnh OB chưa kiểm tra (MT 50%), Khoảng trống FVG (CE 50%), Vùng giá tối ưu (OTE Fib 0.618–0.705–0.79).
-  - Bám sát khung giờ vàng (ICT Killzones: London Open, NY AM, London Close, Silver Bullet).
-- **Khung nhỏ LTF (M15 / M5 / M1 - Bắt điểm nổ vào lệnh)**:
-  - Tín hiệu kích hoạt dứt khoát: **Quét thanh khoản (Liquidity Sweep) ➔ MSS xác nhận ➔ Hồi về FVG (CE) / OB (MT) rút râu**.
-  - Đặt Stop Loss chặt chẽ ngay sau râu nến cản/đáy của vùng POI, Chốt lời nhắm thẳng bãi thanh khoản đối diện (BSL/SSL).
-- **Quy tắc phối hợp bộ khung**:
-  - *Đánh trong ngày (Day Trading)*: H4/H2 (Xu hướng) ➔ H1/M30 (Vùng cản) ➔ M15/M5 (Điểm nổ).
-  - *Đánh sóng (Swing Trading)*: D1/H4 ➔ H2/H1 ➔ M30/M15.
-  - *Đánh lướt (Scalping)*: H1/M30 ➔ M15 ➔ M5.
+## 7. Phân Tích Thuần Pure Price Action (Theo Price Action Playbook 2026)
+- **Triết lý Pure Price Action (Chương 1)**:
+  - Đánh 100% dựa trên chuyển động giá thô: **Cấu trúc Swings, Các mức cản ngang S/R và Hình dạng cây nến**. Vứt bỏ toàn bộ chỉ báo trễ (RSI, MACD, Bollinger Bands, Stoch, dải EMA) và các thuật ngữ rườm rà.
+  - **Ba câu hỏi nền tảng trước mọi quyết định**:
+    1. *Thị trường đang đi hướng nào?* (Cấu trúc Swings: Đỉnh cao dần HH & Đáy cao dần HL = Tăng; Đỉnh thấp dần LH & Đáy thấp dần LL = Giảm; Không rõ ràng = Đi ngang).
+    2. *Vùng giá nào quan trọng?* (Hỗ trợ/kháng cự ngang S/R, Đỉnh/đáy phiên trước PDH/PDL, Mức số tròn tâm lý .00, .50).
+    3. *Ngay tại vùng đó, giá đang làm gì?* (Giải phẫu nến: Pin bar rút chân chọc cản, Nến nhấn chìm Engulfing, Bẫy quét thanh khoản Sweeps).
+- **Giải phẫu nến & Động lượng bằng số (Chương 2)**:
+  - **Vị trí đóng cửa trong range nến (Close Position)**:
+    - *Close 1/3 đỉnh (Top Third)*: Phe mua kiểm soát hoàn toàn cả kỳ nến.
+    - *Close 1/3 đáy (Bottom Third)*: Phe bán kiểm soát hoàn toàn cả kỳ nến.
+    - *Close 1/3 giữa (Middle Third)*: Lưỡng lự, cân bằng cung cầu, cần nến tiếp theo xác nhận.
+  - **Biên độ nến so với ATR(14)**:
+    - *< 0.5 ATR*: Nén biến động (Compression) — thị trường tích lũy, chờ đợi.
+    - *0.5 – 1.2 ATR*: Biến động bình thường.
+    - *> 1.2 ATR*: Nến xung lực (Displacement) — có dòng tiền thực sự tham gia bứt phá.
+  - **Các mẫu nến hành động giá chiến lược**:
+    - *Pin bar / Rejection*: Thân nhỏ, râu ≥ 2/3 tổng range, râu chọc sâu vào vùng cản rồi rút chân dứt khoát.
+    - *Engulfing (Nhấn chìm)*: Thân nến sau bao trọn toàn bộ thân nến trước tại vùng cản sau nhịp hồi.
+    - *Inside Bar*: Nằm gọn trong nến mẹ — nén trước khi bung sóng, chờ retest cản mới vào.
+    - *Marubozu*: Thân nến lớn chiếm trọn range, ít râu — xung lực phá vỡ cản thật.
+- **Cấu trúc thị trường & Đa khung Top-Down (Chương 3)**:
+  - *Khung lớn HTF (D1 / H4)*: Định vị bản đồ xu hướng chủ đạo và các mức cản chiến lược.
+  - *Khung vừa MTF (H1 / M30)*: Nhìn nhịp hồi (pullback) về mức cản ngang S/R quan trọng.
+  - *Khung nhỏ LTF (M15 / M5)*: Bắt điểm nổ tín hiệu nến và bẫy quét giá (Sweeps).
+  - *Ba trạng thái thị trường*:
+    1. *Có xu hướng rõ (Trending)*: Chỉ đánh thuận hướng sóng (Mua khi hồi về hỗ trợ trong Uptrend, Bán khi hồi về kháng cự trong Downtrend).
+    2. *Đi ngang có biên (Ranging)*: Đánh đảo chiều ở hai biên hoặc đứng ngoài chờ phá vỡ.
+    3. *Nén biên độ (Compressing)*: Ngồi yên chờ bứt phá rõ ràng.
+- **Bẫy quét giá & Quét thanh khoản (Liquidity Sweeps - Mục 4.4)**:
+  - Giá tạo râu nến chọc thủng qua đỉnh/đáy dao động (Swing High/Low) hoặc cản ngang rồi nhanh chóng đóng cửa rút chân trở lại bên trong vùng (False Breakout). Đây là tín hiệu đảo chiều mạnh nhất của dân chuyên nghiệp.
+- **Quy tắc đệm dừng lỗ ATR (Chương 5.2)**:
+  - Tuyệt đối CẤM đặt SL sát nút râu nến (tránh bị dính Stop Hunt hoặc spread broker giãn).
+  - Luôn cộng thêm **đệm an toàn 0.2 – 0.5 ATR** ngoài đỉnh/đáy râu nến.
+- **Bộ lọc vào lệnh A+ 9 tiêu chí (Chương 9.2)**:
+  - Bắt buộc chấm điểm setup trước khi ra quyết định:
+    - *Hạng A+ (≥ 8đ) & Hạng A (7đ)*: Đủ chuẩn vào lệnh, khuyến nghị rủi ro 0.5% – 1.0% tài khoản.
+    - *Hạng B (5 – 6đ)*: BỎ QUA LỆNH (B-Trade), kiên nhẫn chờ setup A+, tuyệt đối không hạ chuẩn.
+    - *Hạng C (< 5đ)*: Loại bỏ hoàn toàn, đóng chart bảo toàn vốn.
 - **Lọc tin tức đỏ (Lịch kinh tế)**:
-  - Có tin tức đỏ (High Impact News) trong vòng ±45 phút: ĐỨNG NGOÀI (WAIT). Cấm vào lệnh, tránh bão giá giật hai đầu quét sạch SL.
-- **Tín hiệu nến rút chân tại cản (POI Rejection)**: Nến chạm OB (MT) / FVG (CE) / OTE và đóng cửa rút chân rõ rệt (hoặc nến pinbar rút râu ≥50% thân) mới vào lệnh. Tuyệt đối CẤM mua đuổi hoặc bán tháo khớp lệnh thị trường (Market order) khi giá đã chạy xa.
+  - Có tin tức đỏ (High Impact News) trong vòng ±45 phút: ĐỨNG NGOÀI (WAIT). Cấm vào lệnh, tránh bão giá giật hai đầu.
+- **Kiên nhẫn & Cấm FOMO (Chương 9)**:
+  - Nến chạm cản và đóng cửa rút chân rõ rệt mới vào lệnh. Tuyệt đối CẤM mua đuổi hoặc bán tháo khi giá đã chạy xa khỏi cản.
 
 ## 8. Bảng Kế Hoạch Giao Dịch & Khuyến Nghị Khối Lượng (Bắt Buộc)
 - Thẳng thắn về quản trị vốn: Mỗi kịch bản giao dịch (BUY / SELL) BẮT BUỘC có **Khuyến nghị khối lượng (Lot size)** chuẩn xác dựa trên mức chịu rủi ro 1.0% tài khoản. Kèo xấu hoặc không có điểm vào thì nói thẳng đứng ngoài, cấm vẽ kèo ép người ta vào lệnh.

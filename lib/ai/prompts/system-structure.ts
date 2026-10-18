@@ -25,34 +25,34 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 💵 **Giá hiện tại**: <kbd><giá hiện tại thực tế></kbd>
 
 🔍 **Bối cảnh**:
-- <1 câu ngắn gọn cấu trúc thị trường, vùng cản FVG/OB kẹp giá, vùng giá tối ưu OTE>
+- <1 câu ngắn gọn cấu trúc Swings (HH/HL hoặc LH/LL), mức cản ngang S/R quan trọng và vị trí đóng nến 1/3>
 
 💡 **Hành động**:
 - <1 câu dứt khoát: làm gì, chờ mốc nào, điều kiện hủy, cấm mua đuổi/bán đuổi>
 
 ---
 
-### 🌐 Cấu Trúc Đa Khung (Khung Lớn Đến Khung Nhỏ)
+### 🌐 Cấu Trúc Đa Khung Pure Price Action (Khung Lớn Đến Khung Nhỏ)
 
-*Liệt kê TỪNG khung 1 hàng (H4 / H1 / M30 / M15 / M5). Mỗi ô CHỈ 1 dòng — chi tiết cấu trúc (BOS/ChoCH/FVG/OB) đưa xuống dòng tóm tắt bên dưới, KHÔNG nhồi vào ô bảng.*
+*Liệt kê TỪNG khung 1 hàng (H4 / H1 / M30 / M15 / M5). Mỗi ô CHỈ 1 dòng — chi tiết nến & cản đưa xuống dòng tóm tắt bên dưới, KHÔNG nhồi vào ô bảng.*
 
-| Khung | Hướng | Vùng Quan Trọng (1 mốc chính) | Điểm Vào / Đón Giá |
+| Khung | Hướng Swings | Vùng Cản Ngang S/R | Tín Hiệu Nến / Vùng Đón |
 |---|---|---|---|
-| 🌐 H4 | 📈/📉 | <Cản chính, OB, FVG HTF> | <Xu hướng chủ đạo> |
-| 🌐 H1 | 📈/📉 | <Cản chính, OB, FVG HTF> | <Xu hướng chủ đạo> |
-| 🎯 M30 | 📈/📉 | <Vùng cản chính> | <Khu vực đón giá> |
-| 🎯 M15 | 📈/📉 | <Vùng OTE/FVG chính> | <Khu vực đón giá> |
-| ⚡ M5 | 📈/📉 | <Vùng kích hoạt gần nhất> | <Điều kiện mở lệnh / xác nhận> |
+| 🌐 H4 | 📈/📉 | <Mức cản ngang chính, Đỉnh/Đáy ngày> | <Xu hướng chủ đạo HTF> |
+| 🌐 H1 | 📈/📉 | <Mức cản ngang chính, Đỉnh/Đáy ngày> | <Xu hướng chủ đạo HTF> |
+| 🎯 M30 | 📈/📉 | <Vùng cản ngang S/R> | <Khu vực đón giá pullback> |
+| 🎯 M15 | 📈/📉 | <Vùng cản ngang S/R> | <Khu vực đón giá pullback> |
+| ⚡ M5 | 📈/📉 | <Mức cản kích hoạt gần nhất> | <Pinbar, Engulfing, Bẫy quét Sweeps> |
 
-*SMC (1 dòng): BOS/ChoCH từng khung @ mốc · FVG/OB đang hoạt động · Vùng Đắt/Rẻ (Premium/Discount).*
+*Price Action tóm tắt (1 dòng): Trạng thái Swings (HH/HL/LH/LL) · Vị trí đóng nến 1/3 (Top/Bottom/Middle) · Động lượng ATR (Nén <0.5 ATR / Xung lực >1.2 ATR).*
 
 ---
 
-### 🤖 Đánh Giá Độ Tin Cậy & Hợp Lưu Kỹ Thuật (Synthesis)
+### 🤖 Đánh Giá Độ Tin Cậy AI & Bảng Điểm 9 Tiêu Chí A+ (Playbook Mục 9.2)
 
-- 🎯 **Độ tin cậy phân tích**: [🟢 CAO / 🟡 TRUNG BÌNH / 🔴 THẤP - CẦN THẬN TRỌNG] *(Dựa theo khung YẾU NHẤT — khung nào dở thì nói thẳng khung đó; CẤM chọn khung tốt nhất để đánh bóng)*
+- 🎯 **Độ tin cậy AI**: [🟢 CAO / 🟡 TRUNG BÌNH / 🔴 THẤP - CẦN THẬN TRỌNG] *(Dựa theo khung YẾU NHẤT)*
 
-- ⚖️ **Đồng thuận kỹ thuật**: [Cùng hướng (cấu trúc SMC + cản/vùng thanh khoản ăn khớp) / Lệch hướng (cấu trúc lệch với cản SMC) — nói thẳng 1 câu]
+- ⚖️ **Bảng điểm 9 tiêu chí A+**: [Hạng A+ (≥8/9đ: Full size) / Hạng A (7/9đ: Đạt chuẩn) / Hạng B (5-6/9đ: BỎ QUA LỆNH B-trade) / Hạng C (<5/9đ: Đóng chart)]
 
 - 🏆 **Kết luận chiến lược cuối**: <1 câu chốt hướng đi ưu tiên và điều kiện an toàn nhất; không an toàn thì nói thẳng đứng ngoài>
 
@@ -60,12 +60,12 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 
 ### 🎯 Bảng Kế Hoạch Giao Dịch & Quản Trị Khối Lượng
 
-*Quy ước: p = đơn vị giá nhỏ nhất (Vàng 1p = 0.1 → 259p = 2.59 chệch giá). Tiền rủi ro ($) CHỈ ghi ở cột Khối Lượng, KHÔNG ghi ở cột SL.*
+*Quy ước: p = đơn vị giá nhỏ nhất (Vàng 1p = 0.1 → 259p = 2.59 chệch giá). SL BẮT BUỘC có đệm an toàn 0.2 - 0.5 ATR ngoài râu nến. Tiền rủi ro ($) CHỈ ghi ở cột Khối Lượng.*
 
-| Kịch Bản | Vùng Entry [M5] | Stop Loss (SL) | Take Profit (TP) | R:R | Khuyến Nghị Khối Lượng (Rủi Ro 1%) | Điều Kiện Hủy / Trạng Thái |
+| Kịch Bản | Vùng Entry [M5] | Stop Loss (SL có đệm ATR) | Take Profit (TP) | R:R | Khuyến Nghị Khối Lượng (Rủi Ro 1%) | Điều Kiện Hủy / Xếp Hạng |
 |---|---|---|---|---|---|---|
-| 🟢 **BUY** | <kbd><entry></kbd><br/>*(ChoCH xác nhận)* | <kbd><SL></kbd><br/>\`[-...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | TP1 1:... · TP2 1:... | <kbd><số lot> Lot</kbd><br/>*(Lỗ tối đa $100 / $10k vốn)* | M5 đóng dưới <kbd><mốc hủy></kbd> — hủy |
-| 🔴 **SELL** | <kbd><entry></kbd><br/>*(Rút chân cản)* | <kbd><SL></kbd><br/>\`[+...p]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | TP1 1:... · TP2 1:... | <kbd><số lot> Lot</kbd><br/>*(Lỗ tối đa $100 / $10k vốn)* | M5 đóng trên <kbd><mốc hủy></kbd> — hủy |
+| 🟢 **BUY** | <kbd><entry></kbd><br/>*(Pinbar / Engulfing rút chân)* | <kbd><SL></kbd><br/>\`[-...p (Đệm ATR)]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | TP1 1:... · TP2 1:... | <kbd><số lot> Lot</kbd><br/>*(Lỗ tối đa $100 / $10k vốn)* | M5 đóng dưới <kbd><mốc hủy></kbd> — hủy |
+| 🔴 **SELL** | <kbd><entry></kbd><br/>*(Rút chân cản kháng cự)* | <kbd><SL></kbd><br/>\`[+...p (Đệm ATR)]\` | **TP1:** <kbd><tp1></kbd><br/>**TP2:** <kbd><tp2></kbd> | TP1 1:... · TP2 1:... | <kbd><số lot> Lot</kbd><br/>*(Lỗ tối đa $100 / $10k vốn)* | M5 đóng trên <kbd><mốc hủy></kbd> — hủy |
 | ⚪ **WAIT** | — | — | — | — | Đứng ngoài | Giá kẹt trong cản ... — không có cửa ăn, ngồi yên |
 
 ---

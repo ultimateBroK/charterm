@@ -23,17 +23,28 @@ export type LivePriceSnapshotData = {
   lowestLow: number;
   decimals: number;
   shortTermVi: string;
+  candleMetrics?: {
+    closeThird: string;
+    isDisplacement: boolean;
+    isCompression: boolean;
+    relativeAtr: number;
+  };
   priceActionVi: string;
 };
 
 /** Pure formatting — testable without network. */
 export function formatLivePriceSnapshot(d: LivePriceSnapshotData): string {
+  const candlePart = d.candleMetrics
+    ? `- Giải phẫu nến M15: Đóng cửa ${d.candleMetrics.closeThird === "top_third" ? "1/3 đỉnh (Phe Mua)" : d.candleMetrics.closeThird === "bottom_third" ? "1/3 đáy (Phe Bán)" : "1/3 giữa (Lưỡng lự)"}, Xung lực=${d.candleMetrics.isDisplacement ? "Displacement (>1.2 ATR)" : d.candleMetrics.isCompression ? "Nén (<0.5 ATR)" : `Bình thường (${d.candleMetrics.relativeAtr}x ATR)`}\n`
+    : "";
+
   return (
     `\n\n[REAL-TIME PRICE ACTION & SHORT-TERM TREND SNAPSHOT - ${d.symbol}]\n` +
     `- Giá hiện tại (Close M15 mới nhất): ${d.lastClose.toFixed(d.decimals)}\n` +
     `- Biến độ nến M15 gần nhất: Open=${d.open.toFixed(d.decimals)}, High=${d.high.toFixed(d.decimals)}, Low=${d.low.toFixed(d.decimals)}, Close=${d.lastClose.toFixed(d.decimals)}\n` +
     `- Cực trị trong chuỗi nến gần nhất: High cao nhất=${d.highestHigh.toFixed(d.decimals)}, Low thấp nhất=${d.lowestLow.toFixed(d.decimals)}\n` +
     `- Đánh giá xu hướng ngắn hạn M15: ${d.shortTermVi}\n` +
+    candlePart +
     `- Mô hình & Cấu trúc Price Action: ${d.priceActionVi}\n` +
     `- HƯỚNG DẪN AI: Khi đánh giá kế hoạch giao dịch (Buy/Sell, Entry, TP, SL) cho ${d.symbol}, BẮT BUỘC kết hợp Đánh giá xu hướng ngắn hạn M15 ở trên và so sánh các mốc giá với Giá hiện tại (${d.lastClose.toFixed(d.decimals)}). Nếu giá đã chạy qua vùng Entry hoặc chạm TP/SL trong chuỗi nến gần nhất, phải thông báo rõ kế hoạch đã đóng/qua điểm vào, KHÔNG được tư vấn chờ giá về điểm cũ nếu cấu trúc đã bị phá vỡ.`
   );
@@ -91,6 +102,14 @@ export async function buildLivePriceSnapshot(
       lowestLow,
       decimals,
       shortTermVi: stTrend.summaryVi,
+      candleMetrics: pa
+        ? {
+            closeThird: pa.lastCandle.closeThird,
+            isDisplacement: pa.lastCandle.isDisplacement,
+            isCompression: pa.lastCandle.isCompression,
+            relativeAtr: pa.lastCandle.relativeAtr,
+          }
+        : undefined,
       priceActionVi: pa ? pa.summaryVi : "Chưa rõ",
     });
   } catch (err) {

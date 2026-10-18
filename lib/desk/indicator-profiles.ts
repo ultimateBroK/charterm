@@ -1,59 +1,59 @@
 /**
- * Lean SMC Indicator presets for /analyze (localStorage visibility only).
- * Core Focus:
- * 1. SMC (FVG, OB, Liquidity, Range)
- * 2. Key Levels: ATR (SL/Volatility), Pivot Point (Fibonacci/Standard), Support & Resistance (S/R).
+ * Pure Price Action presets for /analyze (localStorage visibility only).
+ * Core Focus according to price-action-playbook-2026:
+ * 1. Price Action Core: Support/Resistance (S/R), Swings (Range/High/Low), Liquidity Sweeps (Rejections)
+ * 2. Levels & Risk: Pivot & Round Numbers, ATR Volatility & SL Buffer
  */
 
 export type IndicatorKey =
-  | "fvg"
-  | "ob"
-  | "liq"
-  | "range"
-  | "atr"
   | "sr"
-  | "pivot";
+  | "range"
+  | "liq"
+  | "pivot"
+  | "atr"
+  | "fvg"
+  | "ob";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
 export type IndicatorPresetId =
-  | "smc"
+  | "pa"
   | "clean"
   | "levels"
   | "full";
 
 export const INDICATOR_KEYS: IndicatorKey[] = [
+  "sr",
+  "range",
+  "liq",
+  "pivot",
+  "atr",
   "fvg",
   "ob",
-  "liq",
-  "range",
-  "atr",
-  "sr",
-  "pivot",
 ];
 
-export const SMC_INDICATOR_KEYS: IndicatorKey[] = [
-  "fvg",
-  "ob",
-  "liq",
+export const PA_INDICATOR_KEYS: IndicatorKey[] = [
+  "sr",
   "range",
+  "liq",
 ];
 
 export const LEVELS_INDICATOR_KEYS: IndicatorKey[] = [
-  "atr",
-  "sr",
   "pivot",
+  "atr",
+  "fvg",
+  "ob",
 ];
 
-/** Lean SMC Default: Core SMC structure */
+/** Pure Price Action Default: Horizontal S/R + Swings Range + Liquidity Sweeps */
 export const DEFAULT_INDICATORS: IndicatorVisibility = {
-  fvg: true,
-  ob: true,
-  liq: true,
+  sr: true,
   range: true,
-  atr: false,
-  sr: false,
+  liq: true,
   pivot: false,
+  atr: false,
+  fvg: false,
+  ob: false,
 };
 
 function allOn(): IndicatorVisibility {
@@ -69,24 +69,23 @@ function allOff(): IndicatorVisibility {
 }
 
 export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
-  /** Pure Lean SMC: FVG, Order Blocks, Liquidity, Dealing Range */
-  smc: {
+  /** Pure Price Action: S/R, Swings, Liquidity Sweeps */
+  pa: {
     ...DEFAULT_INDICATORS,
   },
   /** Clean: Pure naked candlesticks */
   clean: allOff(),
-  /** Levels: Core SMC + Key Support/Resistance & Fibonacci Pivots */
+  /** Levels: Core PA + Key Pivot & Round Numbers */
   levels: {
     ...DEFAULT_INDICATORS,
-    sr: true,
     pivot: true,
   },
-  /** Full: All SMC & Context tools active (including ATR sub-pane) */
+  /** Full: All indicators & overlays active (including ATR sub-pane) */
   full: allOn(),
 };
 
-/** Bump when IndicatorKey set changes so old prefs don't silently drop keys */
-export const IND_PREF_KEY = "desk:analyze:indicators:v14";
+/** Bump to v15 to migrate all browsers to Pure Price Action default preset */
+export const IND_PREF_KEY = "desk:analyze:indicators:v15";
 
 export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
   const base = { ...DEFAULT_INDICATORS };
@@ -102,7 +101,7 @@ export function detectPreset(
   value: IndicatorVisibility,
 ): IndicatorPresetId | "custom" {
   for (const id of [
-    "smc",
+    "pa",
     "clean",
     "levels",
     "full",
