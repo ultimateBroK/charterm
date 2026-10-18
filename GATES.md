@@ -40,12 +40,22 @@ STATUS: VERIFIED PASS (5/5 "No such file or directory")
 ## Gate 8: Full Suite Integrity
 CHECK: bun test
 EXPECT: 0 fail
-STATUS: VERIFIED PASS (831 pass, 0 fail — 81 files)
+STATUS: VERIFIED PASS (860 pass, 0 fail — 83 files)
 
 ## Gate 9: TypeScript + Build Zero Error
 CHECK: bun x tsc --noEmit && bun run build
 EXPECT: exit 0
-STATUS: VERIFIED PASS (exit code 0; vite "✓ built in 675ms")
+STATUS: VERIFIED PASS (exit code 0; "✓ built in 588ms")
+
+## Gate 10: Chat Composer Contract
+CHECK: bun test lib/chat/
+EXPECT: 0 fail
+STATUS: VERIFIED PASS (39 pass, 0 fail — 3 files)
+NOTE: pure logic for the composer only — slash-menu visibility and the queued-message
+state (`lib/chat/slash-menu-state.ts`, `lib/chat/message-queue-state.ts`). The React
+wiring in `components/assistant-ui/thread.tsx` and `hooks/use-composer-message-queue.ts`
+is not covered here: the repo has no DOM/jsdom test environment, so those paths need a
+manual check in the browser.
 
 ---
 

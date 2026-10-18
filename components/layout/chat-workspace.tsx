@@ -158,7 +158,7 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
   );
 };
 
-const MobileThreadSheet: FC = () => {
+const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
@@ -187,7 +187,10 @@ const MobileThreadSheet: FC = () => {
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 gap-1.5 px-2 text-xs md:hidden"
+          className={cn(
+            "h-8 gap-1.5 px-2 text-xs",
+            !forceVisible && "md:hidden",
+          )}
         >
           {t.chat.threads}
         </Button>
@@ -214,7 +217,14 @@ function cleanThreadId(id: string | null | undefined): string {
   return id.replace(/^__LOCALID_/, "");
 }
 
-function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
+function ThreadUrlSync({
+  initialThreadId,
+  enabled = true,
+}: {
+  initialThreadId?: string;
+  /** The drawer overlays the app, so it must not rewrite the app's URL. */
+  enabled?: boolean;
+}) {
   const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
   const messagesCount = useAuiState((s) => s.thread.messages.length);
   const isLoading = useAuiState((s) => s.threads.isLoading);
@@ -225,14 +235,16 @@ function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
 
   // 1. Initial sync from URL route param to assistant-ui state
   useEffect(() => {
+    if (!enabled) return;
     if (isLoading || !normalizedInitialId) return;
     if (normalizedMainId !== normalizedInitialId) {
       aui.threads.switchToThread(normalizedInitialId);
     }
-  }, [isLoading, normalizedInitialId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [enabled, isLoading, normalizedInitialId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 2. Continuous sync: update URL to /chat/[threadId] ONLY when conversation has messages
   useEffect(() => {
+    if (!enabled) return;
     if (isLoading) return;
     const currentPath =
       typeof window !== "undefined" ? window.location.pathname : "/chat";
@@ -263,7 +275,7 @@ function ThreadUrlSync({ initialThreadId }: { initialThreadId?: string }) {
         }
       }
     }
-  }, [normalizedMainId, messagesCount, isLoading, normalizedInitialId]);
+  }, [enabled, normalizedMainId, messagesCount, isLoading, normalizedInitialId]);
 
   return null;
 }
@@ -356,10 +368,32 @@ function ChatInner({
     ]),
   });
 
+  // The drawer has no desk topbar to portal into, so it carries its own header.
+  const embeddedHeader = embedInDesk ? (
+    <div className="flex shrink-0 items-center gap-1.5 border-b border-border/30 px-2 py-1.5">
+      <MobileThreadSheet forceVisible />
+      <div className="ml-auto flex min-w-0 items-center gap-1.5">
+        <TooltipIconButton
+          variant="ghost"
+          size="icon"
+          className="size-7 rounded-md"
+          asChild
+        >
+          <ThreadListNew className="size-7 p-0 justify-center">
+            <PlusIcon className="size-3.5 shrink-0 text-primary" />
+            <span className="sr-only">{t.chat.newChat}</span>
+          </ThreadListNew>
+        </TooltipIconButton>
+        <ThreadTitle />
+      </div>
+    </div>
+  ) : null;
+
   const content = (
     <div className="flex h-full min-h-0 flex-1 w-full overflow-hidden">
-      <ThreadRail collapsed={isCollapsed} />
+      {embedInDesk ? null : <ThreadRail collapsed={isCollapsed} />}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {embeddedHeader}
         {q ? (
           <div className="m-2 mb-0 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-1.5 text-xs text-primary">
             <span className="font-medium text-primary">{t.chat.fromDesk} · </span>
@@ -415,10 +449,12 @@ function ChatInner({
 
   return (
     <AuiProvider value={aui}>
-      <ThreadUrlSync initialThreadId={initialThreadId} />
-      <ChatTopbarPortal>
-        {topbarTrailingContent}
-      </ChatTopbarPortal>
+      <ThreadUrlSync initialThreadId={initialThreadId} enabled={!embedInDesk} />
+      {embedInDesk ? null : (
+        <ChatTopbarPortal>
+          {topbarTrailingContent}
+        </ChatTopbarPortal>
+      )}
       <div className="relative h-full w-full overflow-hidden rounded-xl border border-border/30 bg-card/20 shadow-xs flex flex-col">
         {content}
       </div>
