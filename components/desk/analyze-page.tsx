@@ -186,8 +186,8 @@ export function AnalyzePage() {
   const loading = series.loading || smc.loading;
   const chatQ =
     locale === "vi"
-      ? `${symbol} ${timeframe}: phân tích ICT/SMC full — levels, liquidity, premium/discount, multi-TF.`
-      : `${symbol} ${timeframe}: full ICT/SMC analysis — levels, liquidity, premium/discount, multi-TF.`;
+      ? `${symbol} ${timeframe}: phân tích Pure Price Action full — cấu trúc nến, swings đỉnh đáy, cản ngang S/R, bẫy giá sweeps, đệm ATR.`
+      : `${symbol} ${timeframe}: full Pure Price Action analysis — candle anatomy, swings, S/R levels, liquidity sweeps, ATR buffer.`;
 
   const [liveTick, setLiveTick] = useState<{ price: number; timestamp: number } | null>(null);
 
@@ -716,6 +716,7 @@ export function AnalyzePage() {
             bars={series.data.snapshot.bars}
             cached={series.data.snapshot.cached}
             smc={smc.data}
+            candleData={candles}
           />
 
           <DeskCard
@@ -731,13 +732,13 @@ export function AnalyzePage() {
                   compact
                   labels={{
                     title: t.analyze.indicators,
-                    levels: isVi ? "Khung Mức & Bối Cảnh" : "Key Levels & Context",
-                    smc: "SMC Core",
+                    levels: isVi ? "Mức Cản & Đệm Rủi Ro" : "Levels & Risk Buffer",
+                    smc: isVi ? "Price Action Core" : "Price Action Core",
                     clean: isVi ? "Nến Trơn" : "Clean",
-                    levelsPreset: isVi ? "Khung Mức" : "Key Levels",
-                    smcPreset: "SMC",
+                    levelsPreset: isVi ? "Mức Cản" : "Key Levels",
+                    smcPreset: isVi ? "Price Action" : "Price Action",
                     full: isVi ? "Tất Cả" : "Full",
-                    more: isVi ? "Chỉ Báo (Overlays)" : "Overlays",
+                    more: isVi ? "Bộ Lọc Hiển Thị" : "Overlays",
                   }}
                   className="max-w-[min(100%,56rem)] justify-end"
                 />
@@ -822,13 +823,13 @@ export function AnalyzePage() {
                   compact
                   labels={{
                     title: t.analyze.indicators,
-                    levels: isVi ? "Khung Mức & Bối Cảnh" : "Key Levels & Context",
-                    smc: "SMC Core",
+                    levels: isVi ? "Mức Cản & Đệm Rủi Ro" : "Levels & Risk Buffer",
+                    smc: isVi ? "Price Action Core" : "Price Action Core",
                     clean: isVi ? "Nến Trơn" : "Clean",
-                    levelsPreset: isVi ? "Khung Mức" : "Key Levels",
-                    smcPreset: "SMC",
+                    levelsPreset: isVi ? "Mức Cản" : "Key Levels",
+                    smcPreset: isVi ? "Price Action" : "Price Action",
                     full: isVi ? "Tất Cả" : "Full",
-                    more: isVi ? "Chỉ Báo (Overlays)" : "Overlays",
+                    more: isVi ? "Bộ Lọc Hiển Thị" : "Overlays",
                   }}
                 />
                 <Button

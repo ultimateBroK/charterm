@@ -136,7 +136,7 @@ export function UnifiedTerminalPage() {
             </span>
           </div>
 
-          {/* Unified Workstation: Watchlist Sidebar + Main Chart & SMC */}
+          {/* Unified Workstation: Watchlist Sidebar + Main Chart & Pure Price Action */}
           <div className="flex flex-col lg:flex-row gap-3 items-start">
             {showWatchlist && (
               <aside className="w-full lg:w-72 shrink-0">

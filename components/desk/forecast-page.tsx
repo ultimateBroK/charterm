@@ -531,7 +531,7 @@ export function ForecastPageComponent() {
                   })}
                 </div>
               ) : (
-                <div className="text-xs text-muted-foreground">{isVi ? "Chưa có mục tiêu SMC" : "No SMC targets"}</div>
+                <div className="text-xs text-muted-foreground">{isVi ? "Chưa có mục tiêu giá" : "No price targets"}</div>
               )}
 
               {data.hybrid.garch ? (
@@ -545,12 +545,12 @@ export function ForecastPageComponent() {
             </div>
           </div>
 
-          {/* Card 2: SMC / ICT Order Flow & Targets */}
+          {/* Card 2: Price Action Order Flow & Targets */}
           <div className="glass-surface relative overflow-hidden flex flex-col rounded-2xl p-4 space-y-3 shadow-2xs">
             <div className="flex items-center gap-2 border-b glass-hairline pb-2.5 shrink-0">
               <TargetIcon className="size-4 text-warn" />
               <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
-                {isVi ? "Cấu trúc Thị trường SMC & Magnet Targets" : "SMC Market Structure & Magnet Targets"}
+                {isVi ? "Cấu Trúc Thị Trường & Mục Tiêu Giá" : "Market Structure & Price Targets"}
               </h4>
             </div>
 

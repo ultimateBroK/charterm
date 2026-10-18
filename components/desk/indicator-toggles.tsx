@@ -5,7 +5,7 @@ import { ChevronDownIcon, LayersIcon, CheckIcon } from "lucide-react";
 
 import {
   PRESETS,
-  SMC_INDICATOR_KEYS,
+  PA_INDICATOR_KEYS,
   LEVELS_INDICATOR_KEYS,
   type IndicatorKey,
   type IndicatorPresetId,
@@ -27,28 +27,36 @@ export {
 
 export type IndicatorPreset = IndicatorPresetId | "custom";
 
+const ADVANCED_INDICATOR_KEYS: IndicatorKey[] = ["fvg", "ob"];
+
 const GROUPS: Array<{
-  id: "smc" | "levels";
+  id: "pa" | "levels" | "advanced";
   label: string;
   items: Array<{ key: IndicatorKey; label: string; desc?: string; color: string }>;
 }> = [
   {
-    id: "smc",
-    label: "SMC Core",
+    id: "pa",
+    label: "Price Action Core",
     items: [
-      { key: "fvg", label: "FVG", desc: "Fair Value Gaps (Bull/Bear)", color: "#f59e0b" },
-      { key: "ob", label: "OB", desc: "Order Blocks & Breakers", color: "#10b981" },
-      { key: "liq", label: "Liquidity", desc: "BSL / SSL Pools", color: "#a855f7" },
-      { key: "range", label: "Range", desc: "Premium, Discount & EQ", color: "#ec4899" },
+      { key: "sr", label: "Mức Cản S/R", desc: "Hỗ trợ & Kháng cự ngang quan trọng", color: "#34d399" },
+      { key: "range", label: "Khung Swings", desc: "Đỉnh/Đáy dao động & Vùng cân bằng", color: "#ec4899" },
+      { key: "liq", label: "Bẫy Giá (Sweeps)", desc: "Quét thanh khoản & Nến rút chân", color: "#a855f7" },
     ],
   },
   {
     id: "levels",
-    label: "Key Levels & Context",
+    label: "Mức Cản & Đệm Rủi Ro",
     items: [
-      { key: "atr", label: "ATR (SL/Vol)", desc: "Volatility & SL Pane", color: "#a78bfa" },
-      { key: "sr", label: "S/R", desc: "Support & Resistance Levels", color: "#34d399" },
-      { key: "pivot", label: "Pivot Point", desc: "Fibonacci & Pivot Grid", color: "#fb8c00" },
+      { key: "pivot", label: "Mức Số Tròn & Pivot", desc: "Số tròn tâm lý (.00, .50) & Pivot Grid", color: "#fb8c00" },
+      { key: "atr", label: "Đệm Dừng Lỗ ATR", desc: "Đệm rủi ro SL theo ATR (0.2-0.5 ATR)", color: "#a78bfa" },
+    ],
+  },
+  {
+    id: "advanced",
+    label: "Nến Xung Lực Bổ Trợ",
+    items: [
+      { key: "fvg", label: "Imbalance", desc: "Khoảng trống giá nến xung lực", color: "#f59e0b" },
+      { key: "ob", label: "Nến Gốc (OB)", desc: "Cây nến cơ sở trước sóng đẩy", color: "#10b981" },
     ],
   },
 ];
@@ -86,8 +94,9 @@ export function IndicatorToggles({
   }, [value]);
 
   const groupLabels: Record<string, string | undefined> = {
-    smc: labels?.smc ?? "SMC Core",
-    levels: labels?.levels ?? "Key Levels & Context",
+    pa: labels?.smc ?? "Price Action Core",
+    levels: labels?.levels ?? (isVi ? "Mức Cản & Đệm Rủi Ro" : "Key Levels & Risk Buffer"),
+    advanced: isVi ? "Nến Xung Lực Bổ Trợ" : "Displacement & Overlays",
   };
 
   const toggle = (key: IndicatorKey) => {
@@ -98,8 +107,13 @@ export function IndicatorToggles({
     onChange({ ...PRESETS[id] });
   };
 
-  const setGroupState = (groupId: "smc" | "levels", on: boolean) => {
-    const keys = groupId === "smc" ? SMC_INDICATOR_KEYS : LEVELS_INDICATOR_KEYS;
+  const setGroupState = (groupId: "pa" | "levels" | "advanced", on: boolean) => {
+    const keys =
+      groupId === "pa"
+        ? PA_INDICATOR_KEYS
+        : groupId === "levels"
+          ? ["pivot", "atr"] as IndicatorKey[]
+          : ADVANCED_INDICATOR_KEYS;
     const next = { ...value };
     for (const k of keys) {
       next[k] = on;
@@ -108,10 +122,10 @@ export function IndicatorToggles({
   };
 
   const presets: Array<{ id: IndicatorPresetId; label: string }> = [
-    { id: "smc", label: labels?.smcPreset ?? "SMC" },
-    { id: "clean", label: labels?.clean ?? "Clean" },
-    { id: "levels", label: labels?.levelsPreset ?? "Key Levels" },
-    { id: "full", label: labels?.full ?? "Full" },
+    { id: "pa", label: labels?.smcPreset ?? (isVi ? "Price Action" : "Price Action") },
+    { id: "clean", label: labels?.clean ?? (isVi ? "Nến Trơn" : "Clean") },
+    { id: "levels", label: labels?.levelsPreset ?? (isVi ? "Mức Cản" : "Key Levels") },
+    { id: "full", label: labels?.full ?? (isVi ? "Tất Cả" : "Full") },
   ];
 
   // Close dropdown on outside click
