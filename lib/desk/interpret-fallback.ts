@@ -134,10 +134,10 @@ export function buildFallbackSignal(
   }
 
   const rawSupp =
-    input.indicators.sr.supports.find((s) => s < last) ??
+    input.indicators?.sr?.supports?.find((s) => s < last) ??
     input.smc.nearestLevels.support;
   const rawRes =
-    input.indicators.sr.resistances.find((r) => r > last) ??
+    input.indicators?.sr?.resistances?.find((r) => r > last) ??
     input.smc.nearestLevels.resistance;
 
   const supp = rawSupp && rawSupp < last ? rawSupp : last * 0.996;

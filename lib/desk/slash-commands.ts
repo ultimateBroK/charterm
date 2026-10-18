@@ -18,8 +18,8 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     id: "plan-news",
     command: "/plan-news",
     aliases: ["/pn", "/macro"],
-    label: "Kế hoạch 360° (Kỹ thuật + Web + Telegram Vĩ mô)",
-    description: "Tự động chạy SMC H1+M15, Lịch tin tức VÀ bóc tách bài báo Web & Telegram Realtime.",
+    label: "Kế hoạch Price Action 360° (Kỹ thuật + Web + Telegram Vĩ mô)",
+    description: "Tự động phân tích Pure Price Action H1+M15, Lịch tin tức VÀ bóc tách bài báo Web & Telegram Realtime.",
     example: "/plan-news XAUUSD",
     defaultSymbol: "XAUUSD",
     defaultTimeframe: "h1",
@@ -27,7 +27,7 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     guidanceText: `📰 **Cú Pháp Kế Hoạch 360° (/plan-news)**:
 - **Cú pháp**: \`/plan-news <symbol> [timeframe]\` (hoặc \`/pn <symbol>\`, \`/macro <symbol>\`)
 - **Ví dụ**: \`/plan-news XAUUSD\`, \`/pn EURUSD H1\`
-- **Tính năng**: Tổng hợp Kỹ thuật SMC H1/M15, Đèn phiên, Lịch tin tức VÀ Bài báo phân tích Web + Tin vĩ mô Telegram trong 1 câu trả lời master.
+- **Tính năng**: Tổng hợp Kỹ thuật Price Action H1/M15 (Swings, nến, cản ngang), Đèn phiên, Lịch tin tức VÀ Bài báo phân tích Web + Tin vĩ mô Telegram trong 1 câu trả lời master.
 
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
   },
@@ -35,8 +35,8 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     id: "plan-forecast",
     command: "/plan-forecast",
     aliases: ["/pf", "/pfcast", "/plan-fc"],
-    label: "Kế hoạch Kỹ thuật + Dự báo + Julia 1",
-    description: "Kết hợp Phân tích Cấu trúc ICT/SMC, Mô hình Dự báo sóng Auto-Regression VÀ Thẩm định quyết định Julia 1 Local.",
+    label: "Kế hoạch Price Action + Dự báo + Julia 1",
+    description: "Kết hợp Phân tích Pure Price Action, Mô hình Dự báo sóng Auto-Regression VÀ Thẩm định quyết định Julia 1 Local.",
     example: "/plan-forecast XAUUSD",
     defaultSymbol: "XAUUSD",
     defaultTimeframe: "h1",
@@ -44,7 +44,7 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     guidanceText: `🔮 **Cú Pháp Kế Hoạch + Dự Báo Hướng (/plan-forecast)**:
 - **Cú pháp**: \`/plan-forecast <symbol> [timeframe]\` (hoặc \`/pf <symbol>\`, \`/pfcast <symbol>\`)
 - **Ví dụ**: \`/plan-forecast XAUUSD\`, \`/pf EURUSD H1\`
-- **Tính năng**: Kích hoạt song song Kế hoạch ICT SMC Kỹ thuật, Dự báo Sóng Auto-Regression + GenUI Chart VÀ Thẩm định quyết định từ Julia 1 (Local 144M).
+- **Tính năng**: Kích hoạt song song Kế hoạch Pure Price Action (Swings, nến, cản), Dự báo Sóng Auto-Regression + GenUI Chart VÀ Thẩm định quyết định từ Julia 1 (Local 144M).
 
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
   },
@@ -52,16 +52,16 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     id: "plan",
     command: "/plan",
     aliases: ["/p"],
-    label: "Kế hoạch Kỹ thuật 1-Shot",
-    description: "Phân tích SMC H1+M15, Sessions, Killzones, Lịch tin, M5 trigger và Thẩm định quyết định Julia 1.",
+    label: "Kế hoạch Pure Price Action 1-Shot",
+    description: "Phân tích Pure Price Action H1+M15, Swings đỉnh đáy, Giải phẫu nến, Mức cản ngang, Sessions, Lịch tin, M5 trigger và Thẩm định quyết định Julia 1.",
     example: "/plan XAUUSD h1",
     defaultSymbol: "XAUUSD",
     defaultTimeframe: "h1",
     category: "plan",
-    guidanceText: `🎯 **Cú Pháp Kế Hoạch Giao Dịch Kỹ Thuật (/plan)**:
+    guidanceText: `🎯 **Cú Pháp Kế Hoạch Giao Dịch Pure Price Action (/plan)**:
 - **Cú pháp**: \`/plan <symbol> [timeframe]\` (hoặc \`/p <symbol> [tf]\`)
 - **Ví dụ**: \`/plan XAUUSD h1\`, \`/p EURUSD m15\`
-- **Tính năng**: 1-shot full ICT setup bao gồm SMC H1+M15, Đèn phiên Killzone, Lịch tin, Trigger M5 và Thẩm định quyết định Julia 1 Local.
+- **Tính năng**: 1-shot full Pure Price Action setup bao gồm Swings H1+M15, Giải phẫu nến & Động lượng, Mức cản ngang S/R, Đèn phiên Killzone, Lịch tin, Trigger M5 và Thẩm định quyết định Julia 1 Local.
 
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
   },
@@ -70,7 +70,7 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     command: "/forecast",
     aliases: ["/fc", "🔮"],
     label: "Dự báo hướng giá & sóng hồi quy",
-    description: "Mô hình Auto-regression, Kalman filter, SMC targets và ma trận tương quan DXY.",
+    description: "Mô hình Auto-regression, Kalman filter, mục tiêu giá và ma trận tương quan DXY.",
     example: "/forecast XAUUSD h1",
     defaultSymbol: "XAUUSD",
     defaultTimeframe: "h1",
@@ -85,17 +85,17 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
   {
     id: "smc",
     command: "/smc",
-    aliases: ["/ict"],
-    label: "Phân tích Cấu trúc SMC/ICT",
-    description: "Xác định FVG, Order Block, BOS/ChoCH, Liquidity Sweeps và Khung P/D OTE.",
+    aliases: ["/ict", "/pa"],
+    label: "Phân tích Cấu trúc & Vùng Giá Price Action",
+    description: "Xác định Swings Đỉnh/Đáy, Bẫy quét giá (Sweeps), Mức cản ngang S/R và Khung dao động giá.",
     example: "/smc XAUUSD m15",
     defaultSymbol: "XAUUSD",
     defaultTimeframe: "m15",
     category: "analysis",
-    guidanceText: `📐 **Cú Pháp Phân Tích Cấu Trúc SMC/ICT (/smc)**:
-- **Cú pháp**: \`/smc <symbol> [timeframe]\` (hoặc \`/ict <symbol> [tf]\`)
-- **Ví dụ**: \`/smc XAUUSD m15\`, \`/ict GBPUSD h1\`
-- **Tính năng**: Bóc tách FVG/Gap, Order Block/Breaker, BOS/ChoCH, BSL/SSL và vùng Premium/Discount.
+    guidanceText: `📐 **Cú Pháp Phân Tích Cấu Trúc Price Action (/smc hoặc /pa)**:
+- **Cú pháp**: \`/smc <symbol> [timeframe]\` (hoặc \`/pa <symbol> [tf]\`)
+- **Ví dụ**: \`/smc XAUUSD m15\`, \`/pa GBPUSD h1\`
+- **Tính năng**: Bóc tách cấu trúc Swings (HH/HL/LH/LL), Bẫy quét thanh khoản Sweeps, Mức cản ngang S/R và Khung dao động giá.
 
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
   },

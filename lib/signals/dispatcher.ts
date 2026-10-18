@@ -1,8 +1,6 @@
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 import {
-  computeClassicPack,
-  computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
   defaultSwingLength,
@@ -311,8 +309,6 @@ export async function dispatchSignalForSymbol(
     const lastPrice = lastBar.close;
 
     // Compute technical packs
-    const ema = computeEmaPack(bars, { decimals });
-    const classic = computeClassicPack(bars, { decimals });
     const pivot = computePivotPoints(bars, { method: "fibonacci", anchor: "auto", chartTimeframe: tf, decimals });
     const sr = computeSupportResistance(bars, { decimals });
     const pa = analyzePriceAction(bars, decimals);
@@ -399,8 +395,6 @@ export async function dispatchSignalForSymbol(
       bars,
       priceAction: pa,
       indicators: {
-        ema: { ...ema, overlay: [] },
-        classic: { ...classic, overlay: [] },
         pivot,
         sr,
       },
@@ -469,11 +463,6 @@ export async function dispatchSignalForSymbol(
         lastPrice,
         confluenceScore: score,
         tier: tierInfo.tier,
-        indicators: {
-          rsi: classic.rsi.value ?? null,
-          emaTrend: ema.alignment ?? null,
-          macdHist: classic.macd.histogram ?? null,
-        },
         smc: {
           bias: stTrend.smc.bias ?? mtf?.ltfBias ?? null,
           zone: smcRaw.premiumDiscount?.zone ?? null,
@@ -507,7 +496,7 @@ export async function dispatchSignalForSymbol(
 
     // Formulate SMC Anchored Entry, TP, SL levels with high Risk:Reward Ratio
     const isBuy = tierInfo.signal === "buy";
-    const atrVal = classic.atr.value || (lastPrice * 0.005);
+    const atrVal = pa?.lastCandle.atr || (lastPrice * 0.005);
     const plan = computeSmcTradePlan(isBuy, lastPrice, atrVal, smcRaw, sr, decimals);
 
     const entryMin = plan.entryMin;
@@ -559,7 +548,7 @@ export async function dispatchSignalForSymbol(
     }
     htmlMsg += `• <b>${isVi ? "Cấu trúc & Dòng tiền" : "SMC Order Flow"}:</b> ${summaryText}\n\n`;
 
-    htmlMsg += `⚠️ <i>${isVi ? "Tín hiệu phục vụ tham khảo giao dịch. Hãy tuân thủ quản lý vốn 1-2% tài khoản." : "Educational signal only. Maintain 1-2% risk management."}</i>`;
+    htmlMsg += `⚠️ <i>${isVi ? "Tín hiệu phục vụ tham khảo giao dịch. Hãy tuân thủ quản lý vốn 0.25% - 0.5% tài khoản (tối đa 1%)." : "Educational signal only. Maintain 0.25% - 0.5% risk management (max 1%)."}</i>`;
 
     const dispatchedMessageIds: Record<string, number> = {};
     let atLeastOneSent = false;

@@ -1,4 +1,3 @@
-import { computeClassicPack, computeEmaPack } from "@/lib/forex/indicators";
 import { analyzePriceAction, type PriceActionAnalysis } from "@/lib/forex/price-action";
 import { analyzeSmc, type SmcAnalysisExtended } from "@/lib/forex/smc";
 import type { OhlcBar } from "@/lib/forex/analyze";
@@ -21,15 +20,21 @@ export type ShortTermTrendResult = {
     activeFvgCount: number;
     recentSweep: "ssl" | "bsl" | "none";
   };
-  momentum: {
+  candleAnatomy?: {
+    closeThird: "top_third" | "bottom_third" | "middle_third";
+    isDisplacement: boolean;
+    isCompression: boolean;
+    relativeAtr: number;
+  };
+  momentum?: {
     rsiFast: number;
     rsiZone: "overbought" | "oversold" | "neutral";
     rsiSlope: "up" | "down" | "flat";
     macdHist: number;
     macdCross: "bullish" | "bearish" | "neutral";
   };
-  emaAlignment: "bullish_stack" | "bearish_stack" | "mixed";
-  vwapBias: "bullish" | "bearish" | "neutral" | "insufficient";
+  emaAlignment?: "bullish_stack" | "bearish_stack" | "mixed";
+  vwapBias?: "bullish" | "bearish" | "neutral" | "insufficient";
   microPriceAction: PriceActionAnalysis | null;
   summaryVi: string;
   summaryEn: string;
@@ -80,8 +85,6 @@ export function evaluateShortTermTrend(
   const lastBar = ohlcBars[ohlcBars.length - 1]!;
   const pa = analyzePriceAction(ohlcBars, decimals);
   const smc = analyzeSmc(ohlcBars, { swingLength: 5, decimals });
-  const classic = computeClassicPack(ohlcBars, { decimals });
-  const ema = computeEmaPack(ohlcBars, { decimals });
 
   let bullPoints = 0;
   let bearPoints = 0;
@@ -186,18 +189,6 @@ export function evaluateShortTermTrend(
         ? `SMC ${tfUpper} structure favours BEARISH (${strength}, score ${shortTermScore}/100) — ${zone.toUpperCase()} zone (${(pos * 100).toFixed(0)}%), ${structStr}.`
         : `SMC ${tfUpper} structure is NEUTRAL / RANGE (score ${shortTermScore}/100) in ${zone.toUpperCase()} zone. Waiting for confirmation.`;
 
-  const rsiVal = classic.rsi.value ?? 50;
-  let rsiSlope: "up" | "down" | "flat" = "flat";
-  if (ohlcBars.length >= 5) {
-    const prevClassic = computeClassicPack(ohlcBars.slice(0, ohlcBars.length - 1), { decimals });
-    const prevRsi = prevClassic.rsi.value ?? rsiVal;
-    if (rsiVal - prevRsi > 1.5) rsiSlope = "up";
-    else if (prevRsi - rsiVal > 1.5) rsiSlope = "down";
-  }
-
-  const rsiZone = classic.rsi.zone === "overbought" ? "overbought" : classic.rsi.zone === "oversold" ? "oversold" : "neutral";
-  const macdCross = classic.macd.cross === "bullish" ? "bullish" : classic.macd.cross === "bearish" ? "bearish" : "neutral";
-
   return {
     timeframe,
     bias,
@@ -216,15 +207,12 @@ export function evaluateShortTermTrend(
       activeFvgCount: activeBullFvgs.length + activeBearFvgs.length,
       recentSweep,
     },
-    momentum: {
-      rsiFast: rsiVal,
-      rsiZone,
-      rsiSlope,
-      macdHist: classic.macd.histogram ?? 0,
-      macdCross,
-    },
-    emaAlignment: ema.alignment === "bullish_stack" ? "bullish_stack" : ema.alignment === "bearish_stack" ? "bearish_stack" : "mixed",
-    vwapBias: classic.vwap.bias,
+    candleAnatomy: pa ? {
+      closeThird: pa.lastCandle.closeThird,
+      isDisplacement: pa.lastCandle.isDisplacement,
+      isCompression: pa.lastCandle.isCompression,
+      relativeAtr: pa.lastCandle.relativeAtr,
+    } : undefined,
     microPriceAction: pa,
     summaryVi,
     summaryEn,

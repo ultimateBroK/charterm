@@ -5,12 +5,11 @@ import {
   type ForexSymbol,
 } from "@/lib/forex/instruments";
 import {
-  computeClassicPack,
-  computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
   defaultSwingLength,
 } from "@/lib/forex/indicators";
+import { computeAtrSeries } from "@/lib/forex/price-action";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 import { seriesToCandleChart } from "@/lib/forex/to-chart";
 import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
@@ -41,57 +40,28 @@ function buildIndicators(
   htfBars?: ReturnType<typeof analysisBarsOf>,
 ): DeskSeriesIndicators {
   const full = analysisBarsOf(series);
-  const emaPack = computeEmaPack(full, { decimals, seriesStep: 1 });
-  const classic = computeClassicPack(full, { decimals, seriesStep: 1 });
-  const byIndex = new Map(emaPack.series.map((row) => [row.index, row]));
-  const rsiBy = new Map(classic.rsi.series.map((r) => [r.index, r]));
-  const macdBy = new Map(classic.macd.series.map((r) => [r.index, r]));
-  const adxBy = new Map(classic.adx.series.map((r) => [r.index, r]));
-  const atrBy = new Map(classic.atr.series.map((r) => [r.index, r]));
-  const bbBy = new Map(classic.bollinger.series.map((r) => [r.index, r]));
   const tsToFull = new Map(full.map((b, i) => [b.timestamp, i]));
 
+  // Pure Price Action: Fast ATR calculation (Wilder 14) for chart volatility pane
+  const atrSeries = computeAtrSeries(full, 14, decimals);
+  const atrBy = new Map(atrSeries.map((r) => [r.index, r.value]));
+
   // Align overlays to chart bars (may be sampled)
-  const overlay = series.bars.map((b) => {
-    const fi = tsToFull.get(b.timestamp);
-    if (fi == null) return {};
-    const row = byIndex.get(fi);
-    if (!row) return {};
-    return {
-      ema21: row.ema21,
-      ema34: row.ema34,
-      ema89: row.ema89,
-    };
-  });
+  const overlay = series.bars.map(() => ({}));
 
   const classicOverlay: DeskClassicOverlayPoint[] = series.bars.map((b) => {
     const fi = tsToFull.get(b.timestamp);
     if (fi == null) return {};
-    const rsi = rsiBy.get(fi);
-    const macd = macdBy.get(fi);
-    const adx = adxBy.get(fi);
     const atr = atrBy.get(fi);
-    const bb = bbBy.get(fi);
-    const point: DeskClassicOverlayPoint = {};
-    if (rsi) point.rsi = rsi.value;
-    if (macd) {
-      if (macd.macd != null) point.macd = macd.macd;
-      if (macd.signal != null) point.macdSignal = macd.signal;
-      if (macd.histogram != null) point.macdHist = macd.histogram;
-    }
-    if (adx) {
-      if (adx.adx != null) point.adx = adx.adx;
-      if (adx.plusDi != null) point.plusDi = adx.plusDi;
-      if (adx.minusDi != null) point.minusDi = adx.minusDi;
-    }
-    if (atr) point.atr = atr.value;
-    if (bb) {
-      if (bb.upper != null) point.bbUpper = bb.upper;
-      if (bb.middle != null) point.bbMiddle = bb.middle;
-      if (bb.lower != null) point.bbLower = bb.lower;
-    }
-    return point;
+    return atr != null ? { atr } : {};
   });
+
+  const lastAtr = atrSeries.length ? atrSeries[atrSeries.length - 1]!.value : null;
+  const lastClose = full.length ? full[full.length - 1]!.close : 0;
+  const atrPct =
+    lastAtr != null && lastClose > 0
+      ? Number(((lastAtr / lastClose) * 100).toFixed(2))
+      : null;
 
   // Fibonacci + Auto pivot TF (Pine: ≤15m→D, other intraday→W, D→M)
   const pivot = computePivotPoints(full, {
@@ -113,45 +83,48 @@ function buildIndicators(
 
   return {
     ema: {
-      ema21: emaPack.ema21,
-      ema34: emaPack.ema34,
-      ema89: emaPack.ema89,
-      alignment: emaPack.alignment,
-      priceVsEma: emaPack.priceVsEma,
+      ema21: null,
+      ema34: null,
+      ema89: null,
+      alignment: "insufficient",
+      priceVsEma: {
+        above21: null,
+        above34: null,
+        above89: null,
+      },
       overlay,
     },
     classic: {
       rsi: {
-        period: classic.rsi.period,
-        value: classic.rsi.value,
-        zone: classic.rsi.zone,
+        period: 14,
+        value: null,
+        zone: "insufficient",
       },
       macd: {
-        macd: classic.macd.macd,
-        signal: classic.macd.signal,
-        histogram: classic.macd.histogram,
-        cross: classic.macd.cross,
+        macd: null,
+        signal: null,
+        histogram: null,
+        cross: "insufficient",
       },
       adx: {
-        adx: classic.adx.adx,
-        plusDi: classic.adx.plusDi,
-        minusDi: classic.adx.minusDi,
-        strength: classic.adx.strength,
-        bias: classic.adx.bias,
+        adx: null,
+        plusDi: null,
+        minusDi: null,
+        strength: "insufficient",
+        bias: "insufficient",
       },
       atr: {
-        value: classic.atr.value,
-        pct: classic.atr.pct,
+        value: lastAtr,
+        pct: atrPct,
       },
       bollinger: {
-        upper: classic.bollinger.upper,
-        middle: classic.bollinger.middle,
-        lower: classic.bollinger.lower,
-        percentB: classic.bollinger.percentB,
-        bandwidth: classic.bollinger.bandwidth,
-        position: classic.bollinger.position,
+        upper: null,
+        middle: null,
+        lower: null,
+        percentB: null,
+        bandwidth: null,
+        position: "insufficient",
       },
-      divergence: classic.divergence,
       overlay: classicOverlay,
     },
     pivot: pivot

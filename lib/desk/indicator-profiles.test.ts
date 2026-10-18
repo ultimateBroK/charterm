@@ -74,11 +74,11 @@ describe("detectPreset", () => {
   it("matches a known preset exactly", () => {
     assert.equal(detectPreset(PRESETS.levels), "levels");
     assert.equal(detectPreset(PRESETS.full), "full");
-    assert.equal(detectPreset(PRESETS.smc), "smc");
+    assert.equal(detectPreset(PRESETS.pa), "pa");
     assert.equal(detectPreset(PRESETS.clean), "clean");
   });
   it("returns custom for a non-matching visibility", () => {
-    const custom: IndicatorVisibility = { ...PRESETS.clean, fvg: true, atr: true };
+    const custom: IndicatorVisibility = { ...PRESETS.clean, sr: true, atr: true };
     assert.equal(detectPreset(custom), "custom");
   });
 });

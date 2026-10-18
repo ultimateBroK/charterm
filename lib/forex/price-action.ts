@@ -91,6 +91,38 @@ function computeAtr14(bars: Array<{ high: number; low: number; close: number }>)
   return slice.length > 0 ? slice.reduce((a, b) => a + b, 0) / slice.length : 0;
 }
 
+export function computeAtrSeries(
+  bars: Array<{ high: number; low: number; close: number }>,
+  period = 14,
+  decimals = 5,
+): Array<{ index: number; value: number }> {
+  if (!bars || bars.length === 0) return [];
+  const result: Array<{ index: number; value: number }> = [];
+  let atr = 0;
+  for (let i = 0; i < bars.length; i++) {
+    const curr = bars[i]!;
+    const tr =
+      i === 0
+        ? curr.high - curr.low
+        : Math.max(
+            curr.high - curr.low,
+            Math.abs(curr.high - bars[i - 1]!.close),
+            Math.abs(curr.low - bars[i - 1]!.close),
+          );
+    if (i < period) {
+      atr += tr;
+      if (i === period - 1) {
+        atr /= period;
+        result.push({ index: i, value: Number(atr.toFixed(decimals)) });
+      }
+    } else {
+      atr = (atr * (period - 1) + tr) / period;
+      result.push({ index: i, value: Number(atr.toFixed(decimals)) });
+    }
+  }
+  return result;
+}
+
 export function analyzePriceAction(
   bars: Array<{
     open: number;

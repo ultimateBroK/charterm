@@ -162,7 +162,10 @@ export type InterpretInput = {
   locale?: Locale;
   bars?: Array<{ open: number; high: number; low: number; close: number }>;
   priceAction?: PriceActionAnalysis | null;
-  indicators: Pick<DeskSeriesIndicators, "ema" | "pivot" | "sr"> & {
+  indicators?: {
+    ema?: DeskSeriesIndicators["ema"];
+    pivot?: DeskSeriesIndicators["pivot"];
+    sr?: DeskSeriesIndicators["sr"];
     classic?: DeskSeriesIndicators["classic"];
   };
   smc: Pick<
