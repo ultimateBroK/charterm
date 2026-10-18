@@ -32,6 +32,11 @@ Bun.serve({
           headers: { "Cache-Control": "public, max-age=31536000, immutable" },
         });
       }
+      // A miss means the running bundle and dist/client disagree (e.g. a build
+      // rewrote dist under a live server). Falling through to SSR would answer
+      // this .js request with HTML, which the browser reports as "Failed to
+      // fetch dynamically imported module" — 404 says what actually happened.
+      return new Response("Not Found", { status: 404 });
     }
 
     // 2. Try static public files (manifest.json, favicon, etc.)
