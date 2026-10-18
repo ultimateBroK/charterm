@@ -13,7 +13,12 @@ import {
   DollarSignIcon,
   SparklesIcon,
 } from "lucide-react";
-import { DESK_SLASH_COMMANDS, type DeskSlashCommand } from "@/lib/desk/slash-commands";
+import {
+  filterSlashCommands,
+  shouldShowSlashMenu,
+  slashMenuQuery,
+} from "@/lib/chat/slash-menu-state";
+import type { DeskSlashCommand } from "@/lib/desk/slash-commands";
 import { cn } from "@/lib/utils";
 
 function getCategoryIcon(cmd: DeskSlashCommand) {
@@ -50,35 +55,19 @@ export function SlashCommandMenu({
   onClose?: () => void;
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [dismissed, setDismissed] = useState(false);
+  // Raw input the user dismissed with Escape; typing a different token reopens the menu.
+  const [dismissedQuery, setDismissedQuery] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const trimmed = input.trim();
-  // Menu only shows when input starts with '/' AND has NO spaces (user is typing command name)
-  const isSlash = trimmed.startsWith("/") && !trimmed.includes(" ") && !dismissed;
-
-  const query = isSlash ? trimmed.slice(1).toLowerCase() : "";
-  const filtered = isSlash
-    ? DESK_SLASH_COMMANDS.filter((cmd) => {
-        if (!query) return true;
-        const nameMatch = cmd.command.slice(1).toLowerCase().includes(query);
-        const aliasMatch = cmd.aliases.some((a) => a.replace("/", "").toLowerCase().includes(query));
-        const labelMatch = cmd.label.toLowerCase().includes(query);
-        return nameMatch || aliasMatch || labelMatch;
-      })
-    : [];
+  const query = slashMenuQuery(input) ?? "";
+  const isSlash = shouldShowSlashMenu(input, dismissedQuery);
+  const filtered = filterSlashCommands(input);
 
   useEffect(() => {
     setSelectedIndex(0);
   }, [query]);
-
-  // Reset dismissed state when user clears or types a new single slash
-  useEffect(() => {
-    if (!trimmed.startsWith("/") || trimmed === "/" || trimmed.includes(" ")) {
-      setDismissed(false);
-    }
-  }, [trimmed]);
 
   useEffect(() => {
     if (!isSlash || filtered.length === 0) return;
@@ -98,14 +87,13 @@ export function SlashCommandMenu({
         e.stopImmediatePropagation();
         const selected = filtered[selectedIndex];
         if (selected) {
-          setDismissed(true);
           onSelect(selected);
           onClose?.();
         }
       } else if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        setDismissed(true);
+        setDismissedQuery(trimmed);
         onClose?.();
       }
     };
@@ -113,7 +101,7 @@ export function SlashCommandMenu({
     // Use capture phase so we intercept Enter/Tab before textarea form submission
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [isSlash, filtered, selectedIndex, onSelect, onClose]);
+  }, [isSlash, filtered, selectedIndex, onSelect, onClose, trimmed]);
 
   useEffect(() => {
     const el = itemRefs.current[selectedIndex];
@@ -127,7 +115,6 @@ export function SlashCommandMenu({
   const handleItemClick = (e: React.MouseEvent, cmd: DeskSlashCommand) => {
     e.preventDefault();
     e.stopPropagation();
-    setDismissed(true);
     onSelect(cmd);
     onClose?.();
   };

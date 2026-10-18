@@ -587,6 +587,10 @@ export type Messages = {
     archive: string;
     delete: string;
     created: string;
+    queueTitle: string;
+    queueSend: string;
+    queueResume: string;
+    queueRemove: string;
   };
   trend: {
     up: string;
@@ -1311,6 +1315,10 @@ const en: Messages = {
     archive: "Archive",
     delete: "Delete",
     created: "Created",
+    queueTitle: "Waiting to send",
+    queueSend: "Add to queue",
+    queueResume: "Resume sending",
+    queueRemove: "Remove from queue",
   },
   trend: {
     up: "up",
@@ -2036,6 +2044,10 @@ const vi: Messages = {
     archive: "Lưu trữ",
     delete: "Xóa",
     created: "Đã tạo",
+    queueTitle: "Đang chờ gửi",
+    queueSend: "Xếp vào hàng đợi",
+    queueResume: "Tiếp tục gửi",
+    queueRemove: "Xóa khỏi hàng đợi",
   },
   trend: {
     up: "tăng",

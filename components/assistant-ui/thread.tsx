@@ -41,7 +41,10 @@ import {
   useAui,
 } from "@assistant-ui/react";
 import { SlashCommandMenu } from "@/components/chat/slash-command-menu";
+import { ComposerQueue } from "@/components/assistant-ui/composer-queue";
+import { useComposerMessageQueue } from "@/hooks/use-composer-message-queue";
 import type { DeskSlashCommand } from "@/lib/desk/slash-commands";
+import { useI18n } from "@/lib/i18n";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -50,6 +53,7 @@ import {
   ChevronRightIcon,
   CopyIcon,
   DownloadIcon,
+  ListPlusIcon,
   MicIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -58,8 +62,8 @@ import {
 } from "lucide-react";
 import {
   createContext,
+  useCallback,
   useContext,
-  useState,
   type ComponentType,
   type FC,
 } from "react";
@@ -198,56 +202,60 @@ const ThreadWelcome: FC = () => {
 };
 
 const Composer: FC = () => {
-  const [localInput, setLocalInput] = useState("");
-  const auiStateValue = useAuiState((s) => (s as any).composer?.value ?? "");
   const aui = useAui();
+  const input = useAuiState((s) => s.composer.text);
+  const isRunning = useAuiState((s) => s.thread.isRunning);
+  const canParkMessage = useAuiState((s) => s.composer.attachments.length === 0);
 
-  const currentInput = localInput || auiStateValue;
+  const dispatchQueued = useCallback(
+    (text: string) => {
+      aui.composer.setText(text);
+      aui.composer.send();
+    },
+    [aui],
+  );
+
+  const { queue, paused, enqueue, remove, resume, pause } =
+    useComposerMessageQueue({ isRunning, dispatch: dispatchQueued });
+
+  /** Park the composer content instead of losing Enter while a run is in flight. */
+  const parkInput = useCallback(() => {
+    const text = input.trim();
+    if (!text) return;
+    enqueue(text);
+    aui.composer.setText("");
+  }, [aui, enqueue, input]);
 
   const handleSelectSlashCommand = (cmd: DeskSlashCommand) => {
     const textToInsert = cmd.example ? `${cmd.example} ` : `${cmd.command} `;
-    setLocalInput(textToInsert);
-    try {
-      if (typeof (aui as any).composer?.setText === "function") {
-        (aui as any).composer.setText(textToInsert);
-      }
-      if (typeof (aui as any).thread?.composer === "function") {
-        try {
-          (aui as any).thread.composer().setText(textToInsert);
-        } catch { /* ignore */ }
-      }
-      const textarea = document.querySelector(".aui-composer-input") as HTMLTextAreaElement | null;
-      if (textarea) {
-        const nativeSetter = Object.getOwnPropertyDescriptor(
-          window.HTMLTextAreaElement.prototype,
-          "value",
-        )?.set;
-        if (nativeSetter) {
-          nativeSetter.call(textarea, textToInsert);
-        } else {
-          textarea.value = textToInsert;
-        }
-        textarea.dispatchEvent(new Event("input", { bubbles: true }));
-        textarea.dispatchEvent(new Event("change", { bubbles: true }));
-        textarea.focus();
-        const len = textToInsert.length;
-        textarea.setSelectionRange(len, len);
-      }
-    } catch {
-      /* ignore */
+    aui.composer.setText(textToInsert);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Escape" && isRunning) {
+      // Let the runtime cancel, but stop the queue from firing right after.
+      pause();
+      return;
     }
+    if (e.key !== "Enter" || e.shiftKey) return;
+    // The runtime rejects sends without a queue capability; park it instead.
+    if (!isRunning || !canParkMessage) return;
+    if (!input.trim()) return;
+    e.preventDefault();
+    parkInput();
   };
 
   return (
-    <ComposerPrimitive.Root
-      className="aui-composer-root relative flex w-full flex-col"
-      onSubmit={(e) => {
-        e.preventDefault();
-      }}
-    >
+    <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col">
       <SlashCommandMenu
-        input={currentInput}
+        input={input}
         onSelect={handleSelectSlashCommand}
+      />
+      <ComposerQueue
+        queue={queue}
+        paused={paused}
+        onRemove={remove}
+        onResume={resume}
       />
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
@@ -262,16 +270,24 @@ const Composer: FC = () => {
             autoFocus
             enterKeyHint="send"
             aria-label="Message input"
-            onChange={(e) => setLocalInput(e.target.value)}
+            onKeyDown={handleKeyDown}
           />
-          <ComposerAction />
+          <ComposerAction
+            onPark={canParkMessage ? parkInput : undefined}
+            onCancel={pause}
+          />
         </div>
       </ComposerPrimitive.AttachmentDropzone>
     </ComposerPrimitive.Root>
   );
 };
 
-const ComposerAction: FC = () => {
+const ComposerAction: FC<{ onPark?: () => void; onCancel?: () => void }> = ({
+  onPark,
+  onCancel,
+}) => {
+  const { t } = useI18n();
+
   return (
     <div className="aui-composer-action-wrapper relative flex items-center justify-between px-1 pb-0.5">
       <ComposerAddAttachment />
@@ -324,11 +340,26 @@ const ComposerAction: FC = () => {
           </ComposerPrimitive.Send>
         </AuiIf>
         <AuiIf condition={(s) => s.thread.isRunning}>
+          {onPark && (
+            <TooltipIconButton
+              tooltip={t.chat.queueSend}
+              side="bottom"
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={onPark}
+              className="aui-composer-park size-8.5 rounded-full shadow-sm"
+              aria-label={t.chat.queueSend}
+            >
+              <ListPlusIcon className="size-4.5" />
+            </TooltipIconButton>
+          )}
           <ComposerPrimitive.Cancel asChild>
             <Button
               type="button"
               variant="default"
               size="icon"
+              onClick={() => onCancel?.()}
               className="aui-composer-cancel size-8.5 rounded-full shadow-sm"
               aria-label="Stop generating"
             >
