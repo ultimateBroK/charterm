@@ -413,7 +413,7 @@ export const analyzeForexTool = tool({
     const o = output as { modelBrief?: string; intent?: string };
     const guide =
       o.intent === "strategy" || o.intent === "levels"
-        ? " Trả lời dựa CHỈ vào modelBrief: trend, EMA stack, RSI/MACD/ADX/ATR/BB, Fib pivot, S/R pattern; risk rõ. Không bịa levels."
+        ? " Trả lời dựa CHỈ vào modelBrief: trend (BOS/ChoCH), ATR volatility, Fib pivot, S/R pattern, FVG/OB/liquidity; risk rõ. Không bịa levels."
         : " Tóm tắt bám timeframe + range trong modelBrief. Chỉ dùng số liệu tool.";
     const brief = o.modelBrief ?? JSON.stringify(output);
     return {

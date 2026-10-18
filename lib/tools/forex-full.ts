@@ -84,7 +84,7 @@ function defaultHtf(ltf: z.infer<typeof TimeframeSchema>): z.infer<typeof Timefr
 export const forexFullTool = tool({
   description:
     "Full ICT analysis in ONE call: Top-Down Multi-Timeframe SMC structure (H4, H1, M30, M15, M5) + " +
-    "sessions/killzones/Silver Bullet + economic calendar risk + Multi-TF Classic TA (EMA/RSI/MACD/ADX/S&R). " +
+    "sessions/killzones/Silver Bullet + economic calendar risk + Multi-TF price structure (ATR volatility, Fib pivot, S&R). " +
     "Automatically aggregates HTF (H4/H1) macro bias, MTF (M30/M15) POI zones, and LTF (M5) entry triggers for complete Top-Down analysis. " +
     "Prefer this for ICT setup, Silver Bullet, or complete pair analysis. " +
     `Symbols: ${supportedPairsHelp()}. Educational heuristics only.`,
@@ -174,7 +174,7 @@ export const forexFullTool = tool({
               symbol: args.symbol,
               timeframe: "h4",
               intent: "strategy",
-              modules: ["ema", "classic", "pivot_fib", "sr"],
+              modules: ["atr", "pivot_fib", "sr"],
               lookbackDays: args.fromDate ? undefined : 30,
               fromDate: args.fromDate,
               toDate: args.toDate,
@@ -202,7 +202,7 @@ export const forexFullTool = tool({
               symbol: args.symbol,
               timeframe: "h1",
               intent: "strategy",
-              modules: ["ema", "classic", "pivot_fib", "sr"],
+              modules: ["atr", "pivot_fib", "sr"],
               lookbackDays: args.fromDate ? undefined : 7,
               fromDate: args.fromDate,
               toDate: args.toDate,
@@ -230,7 +230,7 @@ export const forexFullTool = tool({
               symbol: args.symbol,
               timeframe: "m30",
               intent: "strategy",
-              modules: ["ema", "classic", "pivot_fib", "sr"],
+              modules: ["atr", "pivot_fib", "sr"],
               lookbackDays: args.fromDate ? undefined : 5,
               fromDate: args.fromDate,
               toDate: args.toDate,
@@ -257,7 +257,7 @@ export const forexFullTool = tool({
               symbol: args.symbol,
               timeframe: "m15",
               intent: "strategy",
-              modules: ["ema", "classic", "pivot_fib", "sr"],
+              modules: ["atr", "pivot_fib", "sr"],
               lookbackDays: args.fromDate ? undefined : 4,
               fromDate: args.fromDate,
               toDate: args.toDate,
@@ -285,7 +285,7 @@ export const forexFullTool = tool({
               symbol: args.symbol,
               timeframe: "m5",
               intent: "strategy",
-              modules: ["ema", "classic", "pivot_fib", "sr"],
+              modules: ["atr", "pivot_fib", "sr"],
               position: args.position,
               lookbackDays: args.fromDate ? undefined : 2,
               fromDate: args.fromDate,

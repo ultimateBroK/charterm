@@ -53,7 +53,7 @@ export type TradingLine = {
   autoscale?: boolean;
 };
 
-/** Oscillator / sub-pane series (RSI, MACD, ADX, ATR…) */
+/** Sub-pane series (volatility, e.g. ATR) */
 export type TradingPaneSeries = {
   key: string;
   color: string;
@@ -1017,7 +1017,7 @@ export function TradingChart({
         const pts = normalizePanePoints(spec.data);
         entry.series.setData(pts);
 
-        // Reference lines (30/70 RSI, ADX 25…) — attach to first series of each pane
+        // Reference lines — attach to the first series of each pane
         const pane = panes.find((p) => p.id === paneId);
         const isFirst =
           pane?.series[0]?.key === key && (pane.refs?.length ?? 0) > 0;

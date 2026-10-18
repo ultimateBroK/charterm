@@ -108,37 +108,7 @@ export type Messages = {
     smcTitle: string;
     indicators: string;
     indLevels: string;
-    indOsc: string;
-    emaTitle: string;
-    emaBull: string;
-    emaBear: string;
-    emaMixed: string;
-    emaInsufficient: string;
-    priceAbove: string;
-    priceBelow: string;
-    rsiOverbought: string;
-    rsiOversold: string;
-    rsiNeutral: string;
-    macdBullCross: string;
-    macdBearCross: string;
-    macdNoCross: string;
-    adxWeak: string;
-    adxModerate: string;
-    adxStrong: string;
-    adxVeryStrong: string;
-    adxBiasBull: string;
-    adxBiasBear: string;
-    adxBiasNeutral: string;
     atrHint: string;
-    bbAbove: string;
-    bbBelow: string;
-    bbInside: string;
-    divTitle: string;
-    divNone: string;
-    divBullishReg: string;
-    divBearishReg: string;
-    divBullishHid: string;
-    divBearishHid: string;
     biasTitle: string;
     levelsTitle: string;
     structureTitle: string;
@@ -209,8 +179,6 @@ export type Messages = {
     detailsDescription: string;
     tabBias: string;
     tabLevels: string;
-    tabEma: string;
-    tabOsc: string;
     tabStructure: string;
   };
   snapshot: {
@@ -855,37 +823,7 @@ const en: Messages = {
     smcTitle: "SMC / ICT",
     indicators: "Indicators",
     indLevels: "Levels",
-    indOsc: "Osc",
-    emaTitle: "EMA stack",
-    emaBull: "Bullish stack",
-    emaBear: "Bearish stack",
-    emaMixed: "Mixed stack",
-    emaInsufficient: "Insufficient data",
-    priceAbove: "above",
-    priceBelow: "below",
-    rsiOverbought: "Overbought",
-    rsiOversold: "Oversold",
-    rsiNeutral: "Neutral",
-    macdBullCross: "Bull cross",
-    macdBearCross: "Bear cross",
-    macdNoCross: "No cross",
-    adxWeak: "Weak trend",
-    adxModerate: "Emerging",
-    adxStrong: "Strong trend",
-    adxVeryStrong: "Very strong",
-    adxBiasBull: "Bullish DI",
-    adxBiasBear: "Bearish DI",
-    adxBiasNeutral: "No DI bias",
     atrHint: "Volatility · true range",
-    bbAbove: "Above upper",
-    bbBelow: "Below lower",
-    bbInside: "Inside bands",
-    divTitle: "Divergence",
-    divNone: "No divergence detected",
-    divBullishReg: "Bullish Regular",
-    divBearishReg: "Bearish Regular",
-    divBullishHid: "Bullish Hidden",
-    divBearishHid: "Bearish Hidden",
     biasTitle: "Bias & range",
     levelsTitle: "Pivot & S/R",
     structureTitle: "Structure map",
@@ -896,7 +834,7 @@ const en: Messages = {
     aiRun: "Generate signal",
     aiRerun: "Refresh signal",
     aiLoading: "Cross-checking layers…",
-    aiLoadingHint: "Linking MTF · EMA · oscillators · SMC structure",
+    aiLoadingHint: "Linking MTF structure · liquidity · timing",
     aiIdleHint:
       "Run the desk: AI links trend, location, and timing layers into one educational buy / sell / wait call.",
     aiFailed: "AI interpretation failed",
@@ -959,8 +897,6 @@ const en: Messages = {
     detailsDescription: "Open one section at a time — bias first.",
     tabBias: "Bias",
     tabLevels: "Levels",
-    tabEma: "EMA",
-    tabOsc: "Osc",
     tabStructure: "Structure",
   },
   snapshot: {
@@ -1612,37 +1548,7 @@ const vi: Messages = {
     smcTitle: "SMC / ICT",
     indicators: "Chỉ báo",
     indLevels: "Mức",
-    indOsc: "Dao động",
-    emaTitle: "Stack EMA",
-    emaBull: "Stack tăng",
-    emaBear: "Stack giảm",
-    emaMixed: "Stack lẫn",
-    emaInsufficient: "Thiếu dữ liệu",
-    priceAbove: "trên",
-    priceBelow: "dưới",
-    rsiOverbought: "Quá mua",
-    rsiOversold: "Quá bán",
-    rsiNeutral: "Trung tính",
-    macdBullCross: "Cắt tăng",
-    macdBearCross: "Cắt giảm",
-    macdNoCross: "Chưa cắt",
-    adxWeak: "Xu hướng yếu",
-    adxModerate: "Đang hình thành",
-    adxStrong: "Xu hướng mạnh",
-    adxVeryStrong: "Rất mạnh",
-    adxBiasBull: "DI tăng",
-    adxBiasBear: "DI giảm",
-    adxBiasNeutral: "DI trung tính",
     atrHint: "Biến động · true range",
-    bbAbove: "Trên band trên",
-    bbBelow: "Dưới band dưới",
-    bbInside: "Trong dải BB",
-    divTitle: "Phân kỳ",
-    divNone: "Không phát hiện phân kỳ",
-    divBullishReg: "Phân kỳ Tăng Thường",
-    divBearishReg: "Phân kỳ Giảm Thường",
-    divBullishHid: "Phân kỳ Tăng Ẩn",
-    divBearishHid: "Phân kỳ Giảm Ẩn",
     biasTitle: "Bias & range",
     levelsTitle: "Pivot & S/R",
     structureTitle: "Bản đồ cấu trúc",
@@ -1653,7 +1559,7 @@ const vi: Messages = {
     aiRun: "Tạo tín hiệu",
     aiRerun: "Làm mới tín hiệu",
     aiLoading: "Đang đối chiếu các lớp…",
-    aiLoadingHint: "Liên hệ MTF · EMA · dao động · cấu trúc SMC",
+    aiLoadingHint: "Liên hệ cấu trúc MTF · thanh khoản · timing",
     aiIdleHint:
       "Chạy desk: AI liên kết xu hướng, vị thế giá và timing thành một lệnh mua / bán / chờ mang tính giáo dục.",
     aiFailed: "Không tạo được phân tích AI",
@@ -1716,8 +1622,6 @@ const vi: Messages = {
     detailsDescription: "Mở từng mục — ưu tiên bias trước.",
     tabBias: "Bias",
     tabLevels: "Mức",
-    tabEma: "EMA",
-    tabOsc: "Osc",
     tabStructure: "Cấu trúc",
   },
   snapshot: {
