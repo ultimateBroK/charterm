@@ -145,14 +145,14 @@ export type TradingChartProps = {
   levels?: TradingLevel[];
   markers?: TradingMarker[];
   boxes?: TradingBox[];
-  /** Sub-panes under the main price chart (RSI / MACD / ADX / ATR) */
+  /** Sub-panes under the main price chart (volatility, e.g. ATR) */
   panes?: TradingPane[];
   height?: number;
   decimals?: number;
   className?: string;
   /** Initial visible bars from the right (rest via scroll/zoom) */
   visibleBars?: number;
-  /** Additional margin bars to extend on the right (e.g. for future forecasts) */
+  /** Additional margin bars to extend on the right (right-edge padding) */
   extraRightBars?: number;
   /** Force total chart height (including sub-panes) to fit within specified height without expanding */
   fitContainerHeight?: boolean;
@@ -289,7 +289,7 @@ function normalizePanePoints(data: TradingPaneSeries["data"]) {
  * Interactive TradingView lightweight-charts candlestick:
  * scroll / pinch-zoom / crosshair — suitable for 1k+ bars.
  *
- * Overlay updates (EMA lines / price levels / oscillator panes) must NOT
+ * Overlay updates (price lines / levels / sub-panes) must NOT
  * remount the chart or reset the visible range.
  */
 export function TradingChart({
@@ -764,7 +764,7 @@ export function TradingChart({
     }
   }, [priceScale, scaleMode, ready]);
 
-  // EMA / overlay lines on main pane — add/remove without remounting
+  // Price overlay lines on main pane — add/remove without remounting
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !ready) return;
@@ -892,7 +892,7 @@ export function TradingChart({
     }
   }, [levels, ready]);
 
-  // Oscillator panes (RSI / MACD / ADX / ATR)
+  // Volatility sub-panes (e.g. ATR)
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !ready) return;

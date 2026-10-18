@@ -36,15 +36,6 @@ export type ChartBand = {
   label?: string;
 };
 
-export type ChartOverlaySeries = {
-  key: string;
-  label?: string;
-  color: string;
-  /** Parallel to candle data; null/undefined skips the point */
-  values: Array<number | null | undefined>;
-  strokeWidth?: number;
-};
-
 export type CandlestickChartProps = {
   id: string;
   title?: string;
@@ -63,9 +54,7 @@ export type CandlestickChartProps = {
   levels?: ChartLevel[];
   /** Filled price zones (FVG, order blocks, dealing range) */
   bands?: ChartBand[];
-  /** Line overlays aligned to candle index (EMA…) */
-  overlays?: ChartOverlaySeries[];
-  /** Expand Y domain to include overlay/level extremes */
+  /** Expand Y domain to include level/band extremes */
   fitOverlays?: boolean;
   /** Show last OHLC read-out under chart */
   showLegend?: boolean;
@@ -83,7 +72,6 @@ function domainWithExtras(
   data: CandleDatum[],
   levels: ChartLevel[] | undefined,
   bands: ChartBand[] | undefined,
-  overlays: ChartOverlaySeries[] | undefined,
   fit = true,
 ): [number, number] {
   let [min, max] = candleYDomain(data);
@@ -101,14 +89,6 @@ function domainWithExtras(
       max = Math.max(max, b.top, b.bottom);
     }
   }
-  for (const o of overlays ?? []) {
-    for (const v of o.values) {
-      if (typeof v === "number" && !Number.isNaN(v)) {
-        min = Math.min(min, v);
-        max = Math.max(max, v);
-      }
-    }
-  }
   
   if (min === max) return [min - 1, max + 1];
   const pad = (max - min) * 0.06;
@@ -116,8 +96,8 @@ function domainWithExtras(
 }
 
 /**
- * Pure SVG candlestick chart with auto Y-domain, optional EMA overlays,
- * horizontal levels, and zone bands.
+ * Pure SVG candlestick chart with auto Y-domain, horizontal levels,
+ * and zone bands.
  */
 export const CandlestickChart = memo(function CandlestickChart({
   id,
@@ -131,7 +111,6 @@ export const CandlestickChart = memo(function CandlestickChart({
   variant = "card",
   levels,
   bands,
-  overlays,
   fitOverlays = true,
   showLegend = true,
   maxDisplayBars = 90,
@@ -145,19 +124,9 @@ export const CandlestickChart = memo(function CandlestickChart({
     return data.slice(data.length - maxDisplayBars);
   }, [data, maxDisplayBars]);
 
-  const slicedOverlays = useMemo(() => {
-    if (!overlays) return undefined;
-    const offset = data.length - displayData.length;
-    if (offset <= 0) return overlays;
-    return overlays.map((o) => ({
-      ...o,
-      values: o.values.slice(offset),
-    }));
-  }, [overlays, data.length, displayData.length]);
-
   const [yMin, yMax] = useMemo(
-    () => domainWithExtras(displayData, levels, bands, slicedOverlays, fitOverlays),
-    [displayData, levels, bands, slicedOverlays, fitOverlays],
+    () => domainWithExtras(displayData, levels, bands, fitOverlays),
+    [displayData, levels, bands, fitOverlays],
   );
 
   const pad = { top: 12, right: levels?.some((l) => l.showLabel !== false) ? 56 : 12, bottom: 28, left: 52 };
@@ -352,43 +321,6 @@ export const CandlestickChart = memo(function CandlestickChart({
           })}
         </g>
 
-        {/* Overlay lines (EMA) */}
-        <g clipPath={`url(#${gid}-clip)`} fill="none">
-          {(slicedOverlays ?? []).map((series) => {
-            const parts: string[] = [];
-            let started = false;
-            for (let i = 0; i < displayData.length; i++) {
-              const v = series.values[i];
-              if (typeof v !== "number" || !Number.isFinite(v)) {
-                started = false;
-                continue;
-              }
-              const x = pad.left + slot * i + slot / 2;
-              const y = yScale(v);
-              if (!started) {
-                parts.push(`M ${x} ${y}`);
-                started = true;
-              } else {
-                parts.push(`L ${x} ${y}`);
-              }
-            }
-            if (parts.length === 0) return null;
-            return (
-              <path
-                key={series.key}
-                d={parts.join(" ")}
-                stroke={series.color}
-                strokeWidth={series.strokeWidth ?? 1.35}
-                strokeOpacity={0.92}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              >
-                <title>{series.label ?? series.key}</title>
-              </path>
-            );
-          })}
-        </g>
-
         {/* X labels */}
         {displayData.map((d, i) => {
           if (i % xLabelEvery !== 0 && i !== displayData.length - 1) return null;
@@ -425,15 +357,6 @@ export const CandlestickChart = memo(function CandlestickChart({
             />
             {t.chart.down}
           </span>
-          {(overlays ?? []).map((o) => (
-            <span key={o.key} className="inline-flex items-center gap-1.5">
-              <span
-                className="inline-block h-0.5 w-3 rounded-full"
-                style={{ background: o.color }}
-              />
-              {o.label ?? o.key}
-            </span>
-          ))}
           {last ? (
             <span className="tabular-nums opacity-60">
               O {formatTick(last.open)} · H {formatTick(last.high)} · L{" "}
