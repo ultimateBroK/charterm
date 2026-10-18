@@ -4,12 +4,11 @@ import { z } from "zod";
 import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import {
-  computeClassicPack,
-  computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
   defaultSwingLength,
 } from "@/lib/forex/indicators";
+import { analyzePriceAction } from "@/lib/forex/price-action";
 import {
   FOREX_PAIRS,
   listForexSymbols,
@@ -208,7 +207,7 @@ function resolveModules(
 ): AnalyzeModule[] {
   if (modules && modules.length > 0) return [...new Set(modules)];
   if (intent === "strategy" || intent === "levels") {
-    return ["ema", "pivot_fib", "sr", "classic"];
+    return ["sr", "session", "pivot_fib"];
   }
   return [];
 }
@@ -258,6 +257,7 @@ export type AnalyzeToolResult = {
   levels?: unknown;
   ema?: unknown;
   classic?: unknown;
+  priceAction?: unknown;
   sessionSummary?: unknown;
   intent?: string;
   modules?: string[];
@@ -324,20 +324,16 @@ export const analyzeForexTool = tool({
     const decimals = resolved ? FOREX_PAIRS[resolved].decimals : 5;
     const full = analysisBarsOf(result);
 
-    let emaPack: ReturnType<typeof computeEmaPack> | undefined;
-    let classicPack: ReturnType<typeof computeClassicPack> | undefined;
     let pivot: ReturnType<typeof computePivotPoints> | undefined;
     let sr: ReturnType<typeof computeSupportResistance> | undefined;
     let sessionSummary:
       | { activeSessions: string[]; activeKillzones: string[]; dayKey: string }
       | undefined;
 
-    if (mods.includes("ema")) {
-      emaPack = computeEmaPack(full, { decimals });
-    }
-    if (mods.includes("classic")) {
-      classicPack = computeClassicPack(full, { decimals });
-    }
+    const pa = analyzePriceAction(full, decimals);
+    const hasEma = mods.includes("ema");
+    const hasClassic = mods.includes("classic");
+
     if (mods.includes("pivot_fib")) {
       // Fibonacci + Auto TF (Pine AIO)
       let htfBars: typeof full | undefined;
@@ -392,10 +388,6 @@ export const analyzeForexTool = tool({
       trend: a.trend,
       decimals,
       cached: result.cached ?? false,
-      ema21: emaPack?.ema21 ?? undefined,
-      ema34: emaPack?.ema34 ?? undefined,
-      ema89: emaPack?.ema89 ?? undefined,
-      emaAlignment: emaPack?.alignment,
     };
 
     const levels =
@@ -428,14 +420,8 @@ export const analyzeForexTool = tool({
       `trend=${a.trend}`,
       intent ? `intent=${intent}` : null,
       mods.length ? `modules=${mods.join("+")}` : null,
-      emaPack
-        ? `EMA21=${emaPack.ema21} EMA34=${emaPack.ema34} EMA89=${emaPack.ema89} stack=${emaPack.alignment} priceVs={21:${emaPack.priceVsEma.above21} 34:${emaPack.priceVsEma.above34} 89:${emaPack.priceVsEma.above89}}`
-        : null,
-      emaPack?.warnings?.length
-        ? `emaWarnings=${emaPack.warnings.join(";")}`
-        : null,
-      classicPack
-        ? `RSI=${classicPack.rsi.value}(${classicPack.rsi.zone}) MACD=${classicPack.macd.macd}/sig=${classicPack.macd.signal}/hist=${classicPack.macd.histogram} cross=${classicPack.macd.cross} ADX=${classicPack.adx.adx}(+DI=${classicPack.adx.plusDi}/-DI=${classicPack.adx.minusDi}) strength=${classicPack.adx.strength} bias=${classicPack.adx.bias} ATR=${classicPack.atr.value}(${classicPack.atr.pct}%) BB=[${classicPack.bollinger.lower},${classicPack.bollinger.middle},${classicPack.bollinger.upper}] %B=${classicPack.bollinger.percentB} pos=${classicPack.bollinger.position} VWAP=${classicPack.vwap.vwap ?? "—"} bias=${classicPack.vwap.bias} pos=${classicPack.vwap.position} DIV=[${classicPack.divergence.activeSummary}]`
+      pa
+        ? `PA[bias=${pa.structure.bias} candle=${pa.lastCandle.closeThird} disp=${pa.lastCandle.isDisplacement} atr=${pa.lastCandle.atr} pat=${pa.patterns.map((p) => p.id).join(",") || "none"} sweep=${pa.sweeps.map((s) => s.type).join(",") || "none"}]`
         : null,
       pivot
         ? `Pivot(${pivot.method})=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
@@ -460,61 +446,20 @@ export const analyzeForexTool = tool({
       chart,
       snapshot,
       levels,
-      ema: emaPack
+      ema: hasEma
         ? {
-            ema21: emaPack.ema21,
-            ema34: emaPack.ema34,
-            ema89: emaPack.ema89,
-            alignment: emaPack.alignment,
-            priceVsEma: emaPack.priceVsEma,
-            warnings: emaPack.warnings,
+            deprecated: true,
+            note: "Legacy EMA indicators are deprecated. Pure Price Action is active.",
           }
         : undefined,
-      classic: classicPack
+      classic: hasClassic
         ? {
-            rsi: {
-              value: classicPack.rsi.value,
-              zone: classicPack.rsi.zone,
-            },
-            macd: {
-              macd: classicPack.macd.macd,
-              signal: classicPack.macd.signal,
-              histogram: classicPack.macd.histogram,
-              cross: classicPack.macd.cross,
-            },
-            adx: {
-              adx: classicPack.adx.adx,
-              plusDi: classicPack.adx.plusDi,
-              minusDi: classicPack.adx.minusDi,
-              strength: classicPack.adx.strength,
-              bias: classicPack.adx.bias,
-            },
-            atr: {
-              value: classicPack.atr.value,
-              pct: classicPack.atr.pct,
-            },
-            bollinger: {
-              upper: classicPack.bollinger.upper,
-              middle: classicPack.bollinger.middle,
-              lower: classicPack.bollinger.lower,
-              percentB: classicPack.bollinger.percentB,
-              position: classicPack.bollinger.position,
-            },
-            divergence: {
-              items: classicPack.divergence.items,
-              hasBullish: classicPack.divergence.hasBullish,
-              hasBearish: classicPack.divergence.hasBearish,
-              activeSummary: classicPack.divergence.activeSummary,
-            },
-            warnings: [
-              ...classicPack.rsi.warnings,
-              ...classicPack.macd.warnings,
-              ...classicPack.adx.warnings,
-              ...classicPack.atr.warnings,
-              ...classicPack.bollinger.warnings,
-            ],
+            deprecated: true,
+            note: "Legacy classic indicators are deprecated. Pure Price Action is active.",
+            atr: pa ? { value: pa.lastCandle.atr, relativeAtr: pa.lastCandle.relativeAtr } : undefined,
           }
         : undefined,
+      priceAction: pa ?? undefined,
       sessionSummary,
       intent: intent ?? "overview",
       modules: mods,
@@ -536,7 +481,7 @@ export const analyzeForexTool = tool({
     const o = output as { modelBrief?: string; intent?: string };
     const guide =
       o.intent === "strategy" || o.intent === "levels"
-        ? " Trả lời dựa CHỈ vào modelBrief: trend, EMA stack, RSI/MACD/ADX/ATR/BB, Fib pivot, S/R pattern; risk rõ. Không bịa levels."
+        ? " Trả lời dựa CHỈ vào modelBrief: cấu trúc Market Structure, giải phẫu nến & xung lực ATR, Fib pivot, S/R pattern; quản trị rủi ro 0.25%-0.5%. Không bịa levels."
         : " Tóm tắt bám timeframe + range trong modelBrief. Chỉ dùng số liệu tool.";
     const brief = o.modelBrief ?? JSON.stringify(output);
     return {

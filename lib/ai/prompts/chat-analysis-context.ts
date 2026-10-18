@@ -188,7 +188,7 @@ export async function buildChatAnalysisContext({
       const forecastOutput = forecastRes.status === "fulfilled" ? (forecastRes.value as ToolOutputWithBrief) : null;
 
       if (fullOutput?.modelBrief) {
-        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${fullOutput.modelBrief}`);
+        parts.push(`- Cấu Trúc Đa Khung Pure Price Action & Swings (H4 + H1 + M30 + M15 + M5):\n  ${fullOutput.modelBrief}`);
         const juliaBrief = await queryJuliaDecisionBrief(symbol, fullOutput.modelBrief, trimmed);
         if (juliaBrief) {
           parts.push(juliaBrief);
@@ -215,7 +215,7 @@ export async function buildChatAnalysisContext({
       const webOutput = webRes.status === "fulfilled" ? (webRes.value as ToolOutputWithBrief) : null;
 
       if (fullOutput?.modelBrief) {
-        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${fullOutput.modelBrief}`);
+        parts.push(`- Cấu Trúc Đa Khung Pure Price Action & Swings (H4 + H1 + M30 + M15 + M5):\n  ${fullOutput.modelBrief}`);
         const juliaBrief = await queryJuliaDecisionBrief(symbol, fullOutput.modelBrief, trimmed);
         if (juliaBrief) {
           parts.push(juliaBrief);
@@ -240,7 +240,7 @@ export async function buildChatAnalysisContext({
         "forex_smc",
       ).catch(() => null)) as ToolOutputWithBrief | null;
       if (res?.modelBrief) {
-        parts.push(`- Cấu Trúc SMC/ICT:\n  ${res.modelBrief}`);
+        parts.push(`- Cấu Trúc & Vùng Cản Price Action:\n  ${res.modelBrief}`);
       }
     } else if (isLot) {
       const numbers = trimmed.match(/\b\d+(?:\.\d+)?\b/g)?.map(Number) ?? [];
