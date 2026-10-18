@@ -16,7 +16,6 @@ export type ForexAnalysis = {
   changePct: number;
   range: number;
   rangePct: number;
-  sma: number;
   volatilityPct: number;
   trend: "up" | "down" | "sideways";
   bars: number;
@@ -50,8 +49,6 @@ export function analyzeBars(bars: OhlcBar[]): ForexAnalysis | null {
   const changePct = open !== 0 ? (change / open) * 100 : 0;
   const range = high - low;
   const rangePct = low !== 0 ? (range / low) * 100 : 0;
-  const smaWindow = Math.min(20, closes.length);
-  const sma = mean(closes.slice(-smaWindow));
   const returns: number[] = [];
   for (let i = 1; i < closes.length; i++) {
     const prev = closes[i - 1]!;
@@ -71,7 +68,6 @@ export function analyzeBars(bars: OhlcBar[]): ForexAnalysis | null {
     changePct,
     range,
     rangePct,
-    sma,
     volatilityPct,
     trend,
     bars: bars.length,

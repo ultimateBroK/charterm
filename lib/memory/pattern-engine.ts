@@ -70,7 +70,7 @@ export const CORE_PATTERNS: PatternDefinition[] = [
     confirmationCriteria: [
       "Sóng đẩy phiên London đã đi đủ 1.5 - 2 lần ATR ngày",
       "Chạm vùng cản cứng Daily / H4 Order Block đối diện",
-      "Phân kỳ RSI M15 hoặc M30 tại vùng quá mua/quá bán",
+      "Nến từ chối (rejection wick) tại OB/FVG khung M15 hoặc M30 đối diện",
     ],
     riskRules: "Đánh nhịp hồi ngắn về OTE 0.5 - 0.618 của sóng ngày, không giữ lệnh qua đêm nếu không có đệm lãi an toàn.",
   },

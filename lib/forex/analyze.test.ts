@@ -94,12 +94,6 @@ describe("analyzeBars", () => {
     assert.equal(a.bars, 1);
   });
 
-  it("caps SMA window at 20 bars", () => {
-    const closes = Array.from({ length: 30 }, (_, i) => 100 + i);
-    const a = analyzeBars(mkBars(closes))!;
-    // sma over last 20 closes (110..129) → 119.5
-    assert.equal(a.sma, 119.5);
-  });
 });
 
 describe("formatPrice", () => {

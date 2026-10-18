@@ -2,7 +2,7 @@ import type { Locale } from "./locale";
 
 /**
  * UI chrome dictionary only.
- * Keep market jargon (FVG, OTE, BOS, SMA, UTC…) as universal abbreviations.
+ * Keep market jargon (FVG, OTE, BOS, UTC…) as universal abbreviations.
  * All navigation, actions, status, and section titles must be fully localized.
  */
 export type Messages = {
@@ -194,7 +194,6 @@ export type Messages = {
     heroZone: string;
     presetClean: string;
     presetTrend: string;
-    presetWave: string;
     presetLevels: string;
     presetPa: string;
     presetSmc: string;
@@ -220,7 +219,6 @@ export type Messages = {
     chg: string;
     range: string;
     vol: string;
-    sma: string;
     trend: string;
     bars: string;
     cache: string;
@@ -464,7 +462,6 @@ export type Messages = {
     biasBearish: string;
     biasConsolidating: string;
     livePrice: string;
-    smaIndicator: string;
     low: string;
     high: string;
     rangePosition: string;
@@ -971,7 +968,6 @@ const en: Messages = {
     heroZone: "Zone",
     presetClean: "Clean",
     presetTrend: "Trend",
-    presetWave: "Wave & MACD",
     presetLevels: "Key Levels",
     presetPa: "Price Action",
     presetSmc: "SMC",
@@ -997,7 +993,6 @@ const en: Messages = {
     chg: "Change",
     range: "Range",
     vol: "Vol σ",
-    sma: "SMA",
     trend: "Trend",
     bars: "bars",
     cache: "cached",
@@ -1245,7 +1240,6 @@ const en: Messages = {
     biasBearish: "Bearish Bias",
     biasConsolidating: "Consolidating",
     livePrice: "Live Price",
-    smaIndicator: "SMA20 Indicator",
     low: "Low",
     high: "High",
     rangePosition: "{n}% Range Pos",
@@ -1757,7 +1751,6 @@ const vi: Messages = {
     heroZone: "Vùng",
     presetClean: "Sạch",
     presetTrend: "Xu hướng",
-    presetWave: "Sóng & MACD",
     presetLevels: "Mốc giá",
     presetPa: "Price Action",
     presetSmc: "SMC",
@@ -1783,7 +1776,6 @@ const vi: Messages = {
     chg: "Biến động",
     range: "Biên độ",
     vol: "Vol σ",
-    sma: "SMA",
     trend: "Xu hướng",
     bars: "nến",
     cache: "bộ nhớ đệm",
@@ -2030,7 +2022,6 @@ const vi: Messages = {
     biasBearish: "Áp Lực Giảm",
     biasConsolidating: "Đi Ngang",
     livePrice: "Giá Hiện Tại",
-    smaIndicator: "Chỉ Báo SMA20",
     low: "Thấp nhất",
     high: "Cao nhất",
     rangePosition: "Vị Trí {n}% Trong Khung",

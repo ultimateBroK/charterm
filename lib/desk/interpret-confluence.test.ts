@@ -10,16 +10,15 @@ describe("scoreMarketConfluence - Pure Price Action", () => {
       last: 4160.0,
       decimals: 2,
       indicators: {
-        classic: {
-          rsi: { period: 14, value: 25, zone: "oversold", series: [], warnings: [] },
-          macd: { fast: 12, slow: 26, signalPeriod: 9, macd: 1, signal: 0.5, histogram: 0.5, cross: "bullish", series: [], warnings: [] },
-          adx: { period: 14, adx: 30, plusDi: 25, minusDi: 15, strength: "strong", bias: "bullish", series: [], warnings: [] },
-          atr: { period: 14, value: 5.0, pct: 0.12, series: [], warnings: [] },
-          bollinger: { period: 20, mult: 2, upper: 4180, middle: 4160, lower: 4140, percentB: 0.5, bandwidth: 0.01, position: "inside", series: [], warnings: [] },
-          divergence: { count: 0, items: [], warnings: [] },
-          vwap: { vwap: null, upperBand: null, lowerBand: null, stdDev: null, bands: [], status: "insufficient" },
+        atr: { value: 5.0, pct: 0.12, overlay: [] },
+        pivot: null,
+        sr: {
+          supports: [4150],
+          resistances: [4180],
+          method: "aio_pattern",
+          swingLength: 5,
+          levels: [],
         },
-        ema: { alignment: "bullish_stack", priceVsEma: { above21: true, above89: true, above200: true }, series: [] },
       },
       smc: {
         structure: [{ type: "bos", direction: "bull", level: 4150, time: "2026-10-17T10:00:00Z" }],

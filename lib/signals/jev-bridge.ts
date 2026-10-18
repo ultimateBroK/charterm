@@ -19,12 +19,6 @@ export type JevMarketStateInput = {
   lastPrice: number;
   confluenceScore?: number;
   tier?: string;
-  indicators?: {
-    rsi?: number | null;
-    emaTrend?: string | null;
-    macdHist?: number | null;
-    vwapBias?: string | null;
-  };
   smc?: {
     bias?: string | null;
     zone?: string | null;

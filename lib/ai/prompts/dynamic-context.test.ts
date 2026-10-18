@@ -104,15 +104,10 @@ describe("formatLivePriceSnapshot", () => {
       lowestLow: 4085,
       decimals: 2,
       shortTermVi: "Xu hướng ngắn hạn M15 nghiêng về TĂNG",
-      rsi: 58.4,
-      rsiSlope: "up",
-      macdCross: "bullish",
-      emaAlignment: "bullish_stack",
       priceActionVi: "Pinbar tăng gần đây",
     });
     assert.match(out, /XAUUSD/);
     assert.match(out, /4100\.50/);
-    assert.match(out, /RSI=58\.4 \(up\)/);
     assert.match(out, /HƯỚNG DẪN AI/);
     assert.match(out, /KHÔNG được tư vấn chờ giá về điểm cũ/);
   });

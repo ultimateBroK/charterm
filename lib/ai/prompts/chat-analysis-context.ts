@@ -48,8 +48,6 @@ async function queryJuliaDecisionBrief(
       modelBrief.match(/(?:Close|Giá|Last|Price)[^\d]*(\d+\.?\d*)/i) ||
       userText.match(/(\d{2,6}(?:\.\d+)?)/);
     const lastPrice = priceMatch ? Number(priceMatch[1]) : 0;
-    const rsiMatch = modelBrief.match(/RSI[^\d]*(\d+\.?\d*)/i);
-    const rsi = rsiMatch ? Number(rsiMatch[1]) : null;
 
     const juliaRes = await withTimeout(
       evaluateJuliaSignal({
@@ -57,10 +55,6 @@ async function queryJuliaDecisionBrief(
         timeframe: "h1",
         stance,
         lastPrice,
-        indicators: {
-          rsi,
-          emaTrend: isBullish ? "bullish" : "bearish",
-        },
         smc: {
           bias: isBullish ? "bullish" : "bearish",
         },

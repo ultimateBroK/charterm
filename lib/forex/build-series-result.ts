@@ -71,7 +71,6 @@ export function buildSeriesResultFromBars(options: {
       open: formatPrice(analysisFull.open, decimals),
       high: formatPrice(analysisFull.high, decimals),
       low: formatPrice(analysisFull.low, decimals),
-      sma: formatPrice(analysisFull.sma, decimals),
       change: formatPrice(analysisFull.change, decimals),
       changePct: formatPrice(analysisFull.changePct, 3),
       range: formatPrice(analysisFull.range, decimals),

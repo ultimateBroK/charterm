@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
 import { cacheSet } from "@/lib/forex/cache";
-import { analyzeForexTool, minLookbackDaysForEma } from "./analyze-forex";
+import { analyzeForexTool } from "./analyze-forex";
 import { compareForexTool } from "./compare-forex";
 import { economicCalendarTool } from "./economic-calendar";
 import { forexCorrelationTool } from "./forex-correlation";
@@ -156,12 +156,6 @@ describe("analyzeForexTool", () => {
     );
   });
 
-  it("minLookbackDaysForEma grows with the timeframe", () => {
-    assert.equal(minLookbackDaysForEma("m5"), 2);
-    assert.equal(minLookbackDaysForEma("h1"), 14);
-    assert.equal(minLookbackDaysForEma("d1"), 90);
-  });
-
   it("produces a full analysis with every module + position eval", async () => {
     stubGate();
     const out = (await analyzeForexTool.execute!(
@@ -169,7 +163,7 @@ describe("analyzeForexTool", () => {
         symbol: "XAUUSD",
         timeframe: "h1",
         lookbackDays: 20,
-        modules: ["ema", "pivot_fib", "sr", "classic", "session"],
+        modules: ["atr", "pivot_fib", "sr", "session"],
         intent: "strategy",
         position: { type: "buy", entryPrice: 2000, tp: 2100, sl: 1950 },
       },
@@ -177,8 +171,7 @@ describe("analyzeForexTool", () => {
     )) as Record<string, unknown>;
     assert.equal(out.symbol, "XAUUSD");
     assert.ok(out.snapshot);
-    assert.ok(out.ema);
-    assert.ok(out.classic);
+    assert.ok(out.atr);
     assert.ok(out.levels);
     assert.ok(out.sessionSummary);
     assert.ok(String(out.modelBrief).includes("POS_EVAL"));

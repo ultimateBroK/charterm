@@ -48,7 +48,7 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 
 ### 🌐 Cấu Trúc Đa Khung (Khung Lớn Đến Khung Nhỏ)
 
-*Liệt kê TỪNG khung 1 hàng (H4 / H1 / M30 / M15 / M5). Mỗi ô CHỈ 1 dòng — chi tiết chỉ báo (BOS/ChoCH/ADX/RSI) đưa xuống dòng tóm tắt bên dưới, KHÔNG nhồi vào ô bảng.*
+*Liệt kê TỪNG khung 1 hàng (H4 / H1 / M30 / M15 / M5). Mỗi ô CHỈ 1 dòng — chi tiết cấu trúc (BOS/ChoCH/FVG/OB) đưa xuống dòng tóm tắt bên dưới, KHÔNG nhồi vào ô bảng.*
 
 | Khung | Hướng | Vùng Quan Trọng (1 mốc chính) | Điểm Vào / Đón Giá |
 |---|---|---|---|
@@ -58,7 +58,7 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 | 🎯 M15 | 📈/📉 | <Vùng OTE/FVG chính> | <Khu vực đón giá> |
 | ⚡ M5 | 📈/📉 | <Vùng kích hoạt gần nhất> | <Điều kiện mở lệnh / xác nhận> |
 
-*SMC & chỉ báo (1 dòng): BOS/ChoCH từng khung @ mốc · ADX/RSI khung chính · Vùng Đắt/Rẻ (Premium/Discount).*
+*SMC (1 dòng): BOS/ChoCH từng khung @ mốc · FVG/OB đang hoạt động · Vùng Đắt/Rẻ (Premium/Discount).*
 
 ---
 

@@ -4,12 +4,11 @@ import { z } from "zod";
 import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import {
-  computeClassicPack,
-  computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
   defaultSwingLength,
 } from "@/lib/forex/indicators";
+import { computeAtrPack } from "@/lib/forex/indicators/atr";
 import {
   FOREX_PAIRS,
   listForexSymbols,
@@ -27,13 +26,7 @@ import {
 } from "@/lib/forex/to-chart";
 
 const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
-const ModuleSchema = z.enum([
-  "ema",
-  "pivot_fib",
-  "sr",
-  "session",
-  "classic",
-]);
+const ModuleSchema = z.enum(["atr", "pivot_fib", "sr", "session"]);
 const CandleChartSchema = z.object({
   kind: z.literal("candle"),
   id: z.string(),
@@ -64,14 +57,9 @@ const SnapshotSchema = z.object({
   changePct: z.number(),
   rangePct: z.number(),
   volatilityPct: z.number(),
-  sma: z.number(),
   trend: z.enum(["up", "down", "sideways"]),
   decimals: z.number(),
   cached: z.boolean().optional(),
-  ema21: z.number().nullable().optional(),
-  ema34: z.number().nullable().optional(),
-  ema89: z.number().nullable().optional(),
-  emaAlignment: z.string().optional(),
 });
 
 const LevelsSchema = z.object({
@@ -128,7 +116,7 @@ const AnalyzeInputSchema = z.object({
     .max(90)
     .optional()
     .describe(
-      "Days back from now if fromDate is not set. Default 7; use ≥14 when modules include ema (EMA89).",
+      "Days back from now if fromDate is not set. Default 7.",
     ),
   chartStyle: z
     .enum(["candle", "close", "range"])
@@ -144,9 +132,9 @@ const AnalyzeInputSchema = z.object({
     .array(ModuleSchema)
     .optional()
     .describe(
-      "Optional analysis packs: ema (21/34/89), pivot_fib, sr (support/resistance), " +
-        "classic (RSI/MACD/ADX/ATR/Bollinger), session. " +
-        "For strategy/levels default to ema+pivot_fib+sr+classic if omitted.",
+      "Optional analysis packs: atr (ATR14 volatility), pivot_fib, sr (support/resistance), " +
+        "session. " +
+        "For strategy/levels default to atr+pivot_fib+sr if omitted.",
     ),
   position: z
     .object({
@@ -176,7 +164,6 @@ const AnalyzeOutputSchema = z.object({
     changePct: z.number(),
     range: z.number(),
     rangePct: z.number(),
-    sma: z.number(),
     volatilityPct: z.number(),
     trend: z.enum(["up", "down", "sideways"]),
     bars: z.number(),
@@ -184,8 +171,7 @@ const AnalyzeOutputSchema = z.object({
   chart: z.unknown(),
   snapshot: z.unknown(),
   levels: z.unknown().optional(),
-  ema: z.unknown().optional(),
-  classic: z.unknown().optional(),
+  atr: z.unknown().optional(),
   sessionSummary: z.unknown().optional(),
   intent: z.string().optional(),
   modules: z.array(z.string()).optional(),
@@ -195,12 +181,7 @@ const AnalyzeOutputSchema = z.object({
   modelBrief: z.string(),
 });
 
-type AnalyzeModule =
-  | "ema"
-  | "pivot_fib"
-  | "sr"
-  | "session"
-  | "classic";
+type AnalyzeModule = "atr" | "pivot_fib" | "sr" | "session";
 
 function resolveModules(
   modules: AnalyzeModule[] | undefined,
@@ -208,41 +189,12 @@ function resolveModules(
 ): AnalyzeModule[] {
   if (modules && modules.length > 0) return [...new Set(modules)];
   if (intent === "strategy" || intent === "levels") {
-    return ["ema", "pivot_fib", "sr", "classic"];
+    return ["atr", "pivot_fib", "sr"];
   }
   return [];
 }
 
-/**
- * Minimum lookback days so EMA89 has enough bars (≈89 periods).
- * Server still caps m5 ≤7d, m15/m30 ≤30d, else ≤90d.
- */
-export function minLookbackDaysForEma(tf: ForexTimeframe): number {
-  switch (tf) {
-    case "m5":
-      return 2; // 89×5m ≈ 7.4h; 2d plenty within cap
-    case "m15":
-      return 3;
-    case "m30":
-      return 5;
-    case "h1":
-      return 14;
-    case "h2":
-      return 21;
-    case "h4":
-      return 30; // 89×4h ≈ 15 trading days
-    case "d1":
-      return 90;
-    default:
-      return 14;
-  }
-}
-
-function defaultLookbackForAnalyze(
-  tf: ForexTimeframe,
-  needEma: boolean,
-): number {
-  if (needEma) return minLookbackDaysForEma(tf);
+function defaultLookbackForAnalyze(tf: ForexTimeframe): number {
   return tf === "m5" ? 3 : 7;
 }
 
@@ -256,8 +208,7 @@ export type AnalyzeToolResult = {
   chart?: unknown;
   snapshot?: unknown;
   levels?: unknown;
-  ema?: unknown;
-  classic?: unknown;
+  atr?: unknown;
   sessionSummary?: unknown;
   intent?: string;
   modules?: string[];
@@ -270,11 +221,11 @@ export type AnalyzeToolResult = {
 export const analyzeForexTool = tool({
   description:
     "Fetch Gate TradFi OHLC + candlestick chart + metrics. " +
-    "Optional modules: ema (21/34/89), pivot_fib, sr, classic (RSI/MACD/ADX/ATR/BB), session. " +
+    "Optional modules: atr (ATR14 volatility), pivot_fib, sr, session. " +
     `Symbols: ${supportedPairsHelp()}. ` +
     "ALWAYS set timeframe exactly as user asked (m15 for M15, h1 for H1). " +
     "If user gives a start date (e.g. from 13/7), set fromDate=YYYY-MM-DD for CURRENT year. " +
-    "Do not invent prices. For EMA/S/R/pivot/RSI/MACD/ADX set modules or intent=strategy|levels. " +
+    "Do not invent prices. For S/R/pivot/ATR set modules or intent=strategy|levels. " +
     "For ICT FVG/OB/BOS use forex_smc; for killzones detail use forex_session; for news use economic_calendar.",
   inputSchema: zodSchema(AnalyzeInputSchema),
   execute: async ({
@@ -290,14 +241,7 @@ export const analyzeForexTool = tool({
   }): Promise<AnalyzeToolResult> => {
     const tf = (timeframe ?? "h1") as ForexTimeframe;
     const mods = resolveModules(modulesIn, intent);
-    const needEma = mods.includes("ema");
-    const defaultLookback = defaultLookbackForAnalyze(tf, needEma);
-    // If user passed short lookback with ema, bump to min for EMA89
-    let effectiveLookback = lookbackDays ?? defaultLookback;
-    if (needEma && !fromDate) {
-      const minEma = minLookbackDaysForEma(tf);
-      if (effectiveLookback < minEma) effectiveLookback = minEma;
-    }
+    const effectiveLookback = lookbackDays ?? defaultLookbackForAnalyze(tf);
 
     const result = await fetchForexSeries({
       symbol,
@@ -324,19 +268,15 @@ export const analyzeForexTool = tool({
     const decimals = resolved ? FOREX_PAIRS[resolved].decimals : 5;
     const full = analysisBarsOf(result);
 
-    let emaPack: ReturnType<typeof computeEmaPack> | undefined;
-    let classicPack: ReturnType<typeof computeClassicPack> | undefined;
+    let atrPack: ReturnType<typeof computeAtrPack> | undefined;
     let pivot: ReturnType<typeof computePivotPoints> | undefined;
     let sr: ReturnType<typeof computeSupportResistance> | undefined;
     let sessionSummary:
       | { activeSessions: string[]; activeKillzones: string[]; dayKey: string }
       | undefined;
 
-    if (mods.includes("ema")) {
-      emaPack = computeEmaPack(full, { decimals });
-    }
-    if (mods.includes("classic")) {
-      classicPack = computeClassicPack(full, { decimals });
+    if (mods.includes("atr")) {
+      atrPack = computeAtrPack(full, { decimals });
     }
     if (mods.includes("pivot_fib")) {
       // Fibonacci + Auto TF (Pine AIO)
@@ -388,14 +328,9 @@ export const analyzeForexTool = tool({
       changePct: a.changePct,
       rangePct: a.rangePct,
       volatilityPct: a.volatilityPct,
-      sma: a.sma,
       trend: a.trend,
       decimals,
       cached: result.cached ?? false,
-      ema21: emaPack?.ema21 ?? undefined,
-      ema34: emaPack?.ema34 ?? undefined,
-      ema89: emaPack?.ema89 ?? undefined,
-      emaAlignment: emaPack?.alignment,
     };
 
     const levels =
@@ -424,19 +359,10 @@ export const analyzeForexTool = tool({
       `change=${a.changePct}%`,
       `range%=${a.rangePct}`,
       `volσ=${a.volatilityPct}%`,
-      `sma=${a.sma}`,
       `trend=${a.trend}`,
       intent ? `intent=${intent}` : null,
       mods.length ? `modules=${mods.join("+")}` : null,
-      emaPack
-        ? `EMA21=${emaPack.ema21} EMA34=${emaPack.ema34} EMA89=${emaPack.ema89} stack=${emaPack.alignment} priceVs={21:${emaPack.priceVsEma.above21} 34:${emaPack.priceVsEma.above34} 89:${emaPack.priceVsEma.above89}}`
-        : null,
-      emaPack?.warnings?.length
-        ? `emaWarnings=${emaPack.warnings.join(";")}`
-        : null,
-      classicPack
-        ? `RSI=${classicPack.rsi.value}(${classicPack.rsi.zone}) MACD=${classicPack.macd.macd}/sig=${classicPack.macd.signal}/hist=${classicPack.macd.histogram} cross=${classicPack.macd.cross} ADX=${classicPack.adx.adx}(+DI=${classicPack.adx.plusDi}/-DI=${classicPack.adx.minusDi}) strength=${classicPack.adx.strength} bias=${classicPack.adx.bias} ATR=${classicPack.atr.value}(${classicPack.atr.pct}%) BB=[${classicPack.bollinger.lower},${classicPack.bollinger.middle},${classicPack.bollinger.upper}] %B=${classicPack.bollinger.percentB} pos=${classicPack.bollinger.position} VWAP=${classicPack.vwap.vwap ?? "—"} bias=${classicPack.vwap.bias} pos=${classicPack.vwap.position} DIV=[${classicPack.divergence.activeSummary}]`
-        : null,
+      atrPack ? `ATR14=${atrPack.value}(${atrPack.pct}% of price)` : null,
       pivot
         ? `Pivot(${pivot.method})=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
         : null,
@@ -460,59 +386,10 @@ export const analyzeForexTool = tool({
       chart,
       snapshot,
       levels,
-      ema: emaPack
+      atr: atrPack
         ? {
-            ema21: emaPack.ema21,
-            ema34: emaPack.ema34,
-            ema89: emaPack.ema89,
-            alignment: emaPack.alignment,
-            priceVsEma: emaPack.priceVsEma,
-            warnings: emaPack.warnings,
-          }
-        : undefined,
-      classic: classicPack
-        ? {
-            rsi: {
-              value: classicPack.rsi.value,
-              zone: classicPack.rsi.zone,
-            },
-            macd: {
-              macd: classicPack.macd.macd,
-              signal: classicPack.macd.signal,
-              histogram: classicPack.macd.histogram,
-              cross: classicPack.macd.cross,
-            },
-            adx: {
-              adx: classicPack.adx.adx,
-              plusDi: classicPack.adx.plusDi,
-              minusDi: classicPack.adx.minusDi,
-              strength: classicPack.adx.strength,
-              bias: classicPack.adx.bias,
-            },
-            atr: {
-              value: classicPack.atr.value,
-              pct: classicPack.atr.pct,
-            },
-            bollinger: {
-              upper: classicPack.bollinger.upper,
-              middle: classicPack.bollinger.middle,
-              lower: classicPack.bollinger.lower,
-              percentB: classicPack.bollinger.percentB,
-              position: classicPack.bollinger.position,
-            },
-            divergence: {
-              items: classicPack.divergence.items,
-              hasBullish: classicPack.divergence.hasBullish,
-              hasBearish: classicPack.divergence.hasBearish,
-              activeSummary: classicPack.divergence.activeSummary,
-            },
-            warnings: [
-              ...classicPack.rsi.warnings,
-              ...classicPack.macd.warnings,
-              ...classicPack.adx.warnings,
-              ...classicPack.atr.warnings,
-              ...classicPack.bollinger.warnings,
-            ],
+            value: atrPack.value,
+            pct: atrPack.pct,
           }
         : undefined,
       sessionSummary,
