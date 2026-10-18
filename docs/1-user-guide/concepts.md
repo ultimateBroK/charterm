@@ -4,11 +4,10 @@ Tài liệu giải thích ngắn gọn các khái niệm kỹ thuật được s
 
 ---
 
-## 1. Khái niệm Kỹ thuật Cổ điển (Classic TA)
+## 1. Khái niệm Vùng giá & Pivot
 
 | Khái niệm | Ẩn dụ | Giải thích trong Research Desk |
 |-----------|-------|--------------------------------|
-| **EMA (Exponential Moving Average)** | Làn đường trung bình của dòng xe | Đường trung bình động lũy thừa (EMA 21, 34, 89). Mô hình Trend mặc định sử dụng **EMA 21**. |
 | **Fibonacci Pivot (Auto TF)** | Cột mốc km thay đổi theo quy mô camera | Mức cản/hỗ trợ Fibonacci tính theo khung thời gian tự động: ≤15m ➔ Daily, Intraday ➔ Weekly, D1 ➔ Monthly. |
 | **AIO Pattern S/R** | Vùng phanh / tăng tốc | Các vùng hỗ trợ & kháng cự được phát hiện theo mẫu hình nến AIO Pine Script (`indi-pine/1.pine`). |
 

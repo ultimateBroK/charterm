@@ -6,7 +6,6 @@ import { analyzeForexTool } from "./analyze-forex";
 import { compareForexTool } from "./compare-forex";
 import { economicCalendarTool } from "./economic-calendar";
 import { forexCorrelationTool } from "./forex-correlation";
-import { forexForecastTool } from "./forex-forecast";
 import { forexFullTool } from "./forex-full";
 import { forexWebAnalysisTool } from "./forex-news-analysis";
 import { forexSessionTool } from "./forex-session";
@@ -534,55 +533,5 @@ describe("forexFullTool", () => {
       undefined as never,
     )) as { kind?: string };
     assert.equal(out.kind, "forex_full");
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════
-//  forex_forecast
-// ══════════════════════════════════════════════════════════════════
-
-describe("forexForecastTool", () => {
-  it("returns instant help guidance for empty or help input without calling API", async () => {
-    const outHelp = (await forexForecastTool.execute!(
-      { symbol: "" },
-      EXEC_OPTS,
-    )) as { isHelp?: boolean; helpMessage?: string };
-    assert.equal(outHelp.isHelp, true);
-    assert.ok(outHelp.helpMessage?.includes("Hướng Dẫn Sử Dụng Forecast"));
-
-    const outHelpParam = (await forexForecastTool.execute!(
-      { symbol: "help" },
-      EXEC_OPTS,
-    )) as { isHelp?: boolean; helpMessage?: string };
-    assert.equal(outHelpParam.isHelp, true);
-  });
-
-  it("returns error for invalid symbol", async () => {
-    const outErr = (await forexForecastTool.execute!(
-      { symbol: "INVALID_PAIR_XYZ" },
-      EXEC_OPTS,
-    )) as { error?: string };
-    assert.ok(outErr.error?.includes("không hợp lệ"));
-  });
-
-  it("executes forecast and returns DeskForecastResponse envelope on valid symbol with multi-TF combo", async () => {
-    stubGate();
-    const out = (await forexForecastTool.execute!(
-      { symbol: "XAUUSD", timeframe: "h1" },
-      EXEC_OPTS,
-    )) as {
-      kind?: string;
-      data?: { symbol: string };
-      forecastH1?: { timeframe: string };
-      forecastM15?: { timeframe: string };
-      forecastM5?: { timeframe: string };
-      modelBrief?: string;
-    };
-    assert.equal(out.kind, "forex_forecast");
-    assert.equal(out.data?.symbol, "XAUUSD");
-    assert.equal(out.forecastH1?.timeframe, "h1");
-    assert.equal(out.forecastM15?.timeframe, "m15");
-    assert.equal(out.forecastM5?.timeframe, "m5");
-    assert.ok(out.modelBrief?.includes("FORECAST COMBO XAUUSD"));
   });
 });

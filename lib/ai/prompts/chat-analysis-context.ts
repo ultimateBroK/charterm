@@ -1,6 +1,6 @@
 /**
- * Auto-prefetches real-time multi-timeframe SMC, AI forecast, session, and
- * economic calendar data for slash commands and local / text-only models.
+ * Auto-prefetches real-time multi-timeframe SMC, session, and economic
+ * calendar data for slash commands and local / text-only models.
  *
  * When a model (e.g. LM Studio) does not have tool-calling enabled, this module
  * ensures it receives 100% accurate, live calculated market data around the
@@ -12,7 +12,6 @@ import {
 } from "@/lib/desk/slash-commands";
 import { resolveForexSymbol, type ForexSymbol } from "@/lib/forex/instruments";
 import { forexFullTool } from "@/lib/tools/forex-full";
-import { forexForecastTool } from "@/lib/tools/forex-forecast";
 import { forexSmcTool } from "@/lib/tools/forex-smc";
 import { economicCalendarTool } from "@/lib/tools/economic-calendar";
 import { forexSessionTool } from "@/lib/tools/forex-session";
@@ -129,17 +128,15 @@ export async function buildChatAnalysisContext({
 
   const trimmed = userText.trim();
   if (isStandaloneSlashCommand(trimmed)) {
-    // Standalone commands (e.g. /plan-forecast without symbol) request usage help
+    // Standalone commands (e.g. /plan without symbol) request usage help
     return "";
   }
 
   const slash = matchSlashCommand(trimmed);
   const detectedSymbol = extractSymbolFromText(trimmed) ?? "XAUUSD";
 
-  const isPlanForecast = slash?.id === "plan-forecast";
   const isPlanNews = slash?.id === "plan-news";
   const isPlan = slash?.id === "plan";
-  const isForecast = slash?.id === "forecast";
   const isSmc = slash?.id === "smc";
   const isLot = slash?.id === "lot";
   const isNews = slash?.id === "news";
@@ -148,10 +145,8 @@ export async function buildChatAnalysisContext({
 
   const shouldPrefetch =
     !supportsTools ||
-    isPlanForecast ||
     isPlanNews ||
     isPlan ||
-    isForecast ||
     isSmc ||
     isLot ||
     isNews ||
@@ -164,32 +159,19 @@ export async function buildChatAnalysisContext({
     const parts: string[] = [];
     const symbol = detectedSymbol;
 
-    if (isPlanForecast || isPlan || (!supportsTools && /kế hoạch|dự báo|forecast|plan/i.test(trimmed))) {
-      const [fullRes, forecastRes] = await Promise.allSettled([
-        withTimeout(
-          (forexFullTool.execute as any)({ symbol }),
-          PREFETCH_TIMEOUT_MS,
-          "forex_full",
-        ),
-        withTimeout(
-          (forexForecastTool.execute as any)({ symbol }),
-          PREFETCH_TIMEOUT_MS,
-          "forex_forecast",
-        ),
-      ]);
+    if (isPlan || (!supportsTools && /kế hoạch|plan/i.test(trimmed))) {
+      const fullRes = (await withTimeout(
+        (forexFullTool.execute as any)({ symbol }),
+        PREFETCH_TIMEOUT_MS,
+        "forex_full",
+      ).catch(() => null)) as ToolOutputWithBrief | null;
 
-      const fullOutput = fullRes.status === "fulfilled" ? (fullRes.value as ToolOutputWithBrief) : null;
-      const forecastOutput = forecastRes.status === "fulfilled" ? (forecastRes.value as ToolOutputWithBrief) : null;
-
-      if (fullOutput?.modelBrief) {
-        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${fullOutput.modelBrief}`);
-        const juliaBrief = await queryJuliaDecisionBrief(symbol, fullOutput.modelBrief, trimmed);
+      if (fullRes?.modelBrief) {
+        parts.push(`- Cấu trúc Đa Khung SMC & Chỉ Báo (H4 + H1 + M30 + M15 + M5):\n  ${fullRes.modelBrief}`);
+        const juliaBrief = await queryJuliaDecisionBrief(symbol, fullRes.modelBrief, trimmed);
         if (juliaBrief) {
           parts.push(juliaBrief);
         }
-      }
-      if (forecastOutput?.modelBrief) {
-        parts.push(`- Dự Báo Đa Khung AI Forecast (H4 + H1 + M30 + M15 + M5):\n  ${forecastOutput.modelBrief}`);
       }
     } else if (isPlanNews) {
       const [fullRes, webRes] = await Promise.allSettled([
@@ -217,15 +199,6 @@ export async function buildChatAnalysisContext({
       }
       if (webOutput?.modelBrief) {
         parts.push(`- Bóc Tách Tin Web & Vĩ Mô Telegram:\n  ${webOutput.modelBrief}`);
-      }
-    } else if (isForecast) {
-      const res = (await withTimeout(
-        (forexForecastTool.execute as any)({ symbol }),
-        PREFETCH_TIMEOUT_MS,
-        "forex_forecast",
-      ).catch(() => null)) as ToolOutputWithBrief | null;
-      if (res?.modelBrief) {
-        parts.push(`- Dự Báo Đa Khung AI Forecast:\n  ${res.modelBrief}`);
       }
     } else if (isSmc) {
       const res = (await withTimeout(
@@ -298,7 +271,7 @@ export async function buildChatAnalysisContext({
     if (parts.length === 0) return "";
 
     return (
-      `\n\n[DỮ LIỆU ĐA KHUNG SMC, DỰ BÁO AI & THỊ TRƯỜNG THỰC TẾ (HỆ THỐNG ĐÃ TRÍCH XUẤT)]\n` +
+      `\n\n[DỮ LIỆU ĐA KHUNG SMC & THỊ TRƯỜNG THỰC TẾ (HỆ THỐNG ĐÃ TRÍCH XUẤT)]\n` +
       `Cặp giao dịch: ${symbol}\n` +
       parts.join("\n\n") +
       `\n\n🚨 QUY TẮC PHÂN TÍCH BẮT BUỘC:\n` +

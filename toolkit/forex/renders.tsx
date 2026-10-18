@@ -722,5 +722,3 @@ export const ForexWebAnalysisRender = memo(function ForexWebAnalysisRender({
     </CollapsibleToolWrapper>
   );
 });
-
-export { ForexForecastRender } from "./forecast-render";

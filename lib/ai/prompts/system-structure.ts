@@ -32,20 +32,6 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 
 ---
 
-### 📊 Dự Báo Đa Khung (AI Forecast) *(Nếu có chạy ${SLASH("plan-forecast")} hoặc ${SLASH("forecast")})*
-*(Ghi RÕ TỪNG khung riêng kèm đơn vị /100 — KHÔNG gộp số thành phân số "93/87" hay dải "82–83/100".)*
-
-> 🌐 **HTF**: 📈 UP ➔ H4 Target <kbd>...</kbd> · H1 Target <kbd>...</kbd>
-> *(H4: Acc ...% · Conf ... · Confluence .../100 · DXY ... | H1: Acc ...% · Conf ... · Confluence .../100)*
->
-> 🎯 **MTF**: 📈 UP ➔ M30 Target <kbd>...</kbd> · M15 Target <kbd>...</kbd>
-> *(M30: Acc ...% · Conf ... · Confluence .../100 | M15: Acc ...% · Conf ... · Confluence .../100)*
->
-> ⚡ **LTF**: 📈 UP ➔ M5 Target <kbd>...</kbd>
-> *(M5: Acc ...% · Conf ... · Confluence .../100)*
-
----
-
 ### 🌐 Cấu Trúc Đa Khung (Khung Lớn Đến Khung Nhỏ)
 
 *Liệt kê TỪNG khung 1 hàng (H4 / H1 / M30 / M15 / M5). Mỗi ô CHỈ 1 dòng — chi tiết cấu trúc (BOS/ChoCH/FVG/OB) đưa xuống dòng tóm tắt bên dưới, KHÔNG nhồi vào ô bảng.*
@@ -62,11 +48,11 @@ TUYỆT ĐỐI KHÔNG bọc toàn bộ câu trả lời trong block code \`\`\`m
 
 ---
 
-### 🤖 Đánh Giá Độ Tin Cậy AI & Hợp Lưu Kỹ Thuật (Synthesis) *(Nếu có AI Forecast)*
+### 🤖 Đánh Giá Độ Tin Cậy & Hợp Lưu Kỹ Thuật (Synthesis)
 
-- 🎯 **Độ tin cậy AI**: [🟢 CAO / 🟡 TRUNG BÌNH / 🔴 THẤP - CẦN THẬN TRỌNG] *(Dựa theo khung YẾU NHẤT — khung nào dở thì nói thẳng khung đó; CẤM chọn khung tốt nhất để đánh bóng)*
+- 🎯 **Độ tin cậy phân tích**: [🟢 CAO / 🟡 TRUNG BÌNH / 🔴 THẤP - CẦN THẬN TRỌNG] *(Dựa theo khung YẾU NHẤT — khung nào dở thì nói thẳng khung đó; CẤM chọn khung tốt nhất để đánh bóng)*
 
-- ⚖️ **Đồng thuận kỹ thuật**: [Cùng hướng (AI + phân tích kỹ thuật ăn khớp) / Lệch hướng (AI lệch hướng với cản SMC) — nói thẳng 1 câu]
+- ⚖️ **Đồng thuận kỹ thuật**: [Cùng hướng (cấu trúc SMC + cản/vùng thanh khoản ăn khớp) / Lệch hướng (cấu trúc lệch với cản SMC) — nói thẳng 1 câu]
 
 - 🏆 **Kết luận chiến lược cuối**: <1 câu chốt hướng đi ưu tiên và điều kiện an toàn nhất; không an toàn thì nói thẳng đứng ngoài>
 

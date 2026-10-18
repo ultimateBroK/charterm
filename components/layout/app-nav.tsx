@@ -108,17 +108,6 @@ export const HUB_SECTIONS: HubSection[] = [
         matchPaths: ["/"],
       },
       {
-        id: "forecast",
-        href: "/?tab=forecast",
-        tabKey: "forecast",
-        icon: TrendingUpIcon,
-        labelVi: "Dự Báo Xu Hướng",
-        labelEn: "Trend Forecast",
-        descVi: "Mô hình xác suất AI & Điểm xoay Pivot",
-        descEn: "AI Probabilistic Model & Key Pivot Points",
-        matchPaths: [],
-      },
-      {
         id: "overview",
         href: "/?tab=overview",
         tabKey: "overview",

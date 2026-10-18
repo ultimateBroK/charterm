@@ -1,15 +1,15 @@
 # Hợp đồng Tools & REST APIs
 
-Tài liệu đặc tả chi tiết 17 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống REST Endpoints của Research Desk, MT5 Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
+Tài liệu đặc tả chi tiết 16 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống REST Endpoints của Research Desk, MT5 Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
 
 ---
 
-## 1. Catalog 17 AI Tools (`lib/tools/*.ts`)
+## 1. Catalog 16 AI Tools (`lib/tools/*.ts`)
 
 ### 1.1 `analyze_forex`
 - **Mục đích:** Truy vấn giá OHLC, biểu đồ nến, chỉ số đo lường và các mô hình kỹ thuật cổ điển.
-- **Input Schema:** `symbol`, `timeframe?` (m5…d1), `fromDate?`, `toDate?`, `lookbackDays?`, `chartStyle?`, `intent?`, `modules?` (`ema`, `pivot_fib`, `sr`, `session`).
-- **Ràng buộc:** Tự động điều chỉnh lookback tối thiểu theo Timeframe để EMA89 có đủ số nến khởi tạo; m5 tối đa ~7 ngày.
+- **Input Schema:** `symbol`, `timeframe?` (m5…d1), `fromDate?`, `toDate?`, `lookbackDays?`, `chartStyle?`, `intent?`, `modules?` (`atr`, `pivot_fib`, `sr`, `session`).
+- **Ràng buộc:** m5 tối đa ~7 ngày; ATR14 cần tối thiểu ~15 nến.
 
 ### 1.2 `compare_forex`
 - **Mục đích:** So sánh sức mạnh tương đối giữa 2–4 cặp tiền (chuẩn hóa giá về base 100).
@@ -56,29 +56,24 @@ Tài liệu đặc tả chi tiết 17 công cụ AI Chat (Tools Zod Schema), to�
 - **Mục đích:** Xuất nhật ký giao dịch và lịch sử lệnh ra định dạng Markdown bảng tổng hợp hoặc file dữ liệu.
 - **Input Schema:** `period?` (`today` | `week` | `month` | `all`), `format?` (`markdown` | `json`), `includeMetrics?`.
 
-### 1.12 `forex_forecast`
-- **Mục đích:** Dự báo xu hướng giá và các kịch bản phân kỳ đa khung thời gian.
-- **Input Schema:** `symbol`, `timeframe?`, `forecastHorizon?` (`intraday` | `swing` | `weekly`).
-- **Output:** `primaryScenario`, `alternativeScenario`, `keyLevels`, `confidenceScore`.
-
-### 1.13 `get_risk_exposure`
+### 1.12 `get_risk_exposure`
 - **Mục đích:** Đo lường và cảnh báo mức độ rủi ro tổng hợp của toàn bộ các lệnh đang mở (Open Positions).
 - **Input Schema:** `includeDrawdown?`, `groupCorrelation?`.
 - **Output:** `totalRiskPercentage`, `maxDrawdownRisk`, `correlatedExposureWarnings`.
 
-### 1.14 `get_trade_analytics`
+### 1.13 `get_trade_analytics`
 - **Mục đích:** Thống kê và phân tích chuyên sâu hiệu suất giao dịch cá nhân (Win rate, Profit factor, Sharpe ratio, Avg Win/Loss).
 - **Input Schema:** `timeRange?`, `symbol?`.
 
-### 1.15 `show_plan`
+### 1.14 `show_plan`
 - **Mục đích:** Hiển thị luồng xử lý và kế hoạch phân tích trước khi thực hiện các tool phức hợp (đa bước, đa tool).
 - **Input Schema:** `plan` (string — mô tả các bước sẽ thực hiện), `estimatedSteps?` (number).
 
-### 1.16 `forex_interpret`
+### 1.15 `forex_interpret`
 - **Mục đích:** Diễn giải tín hiệu giao dịch đa lớp từ dữ liệu Desk (series + SMC) thành Educational Signal Card.
 - **Cơ chế:** `generateObject` (DeepSeek) tổng hợp điểm confluence; khi model lỗi, fallback về deterministic scoring. Đầu ra gồm Desk Score 0-100, regime trending/ranging, family alignment, POI rejection.
 
-### 1.17 `trade_memory`
+### 1.16 `trade_memory`
 - **Mục đích:** Ghi/đọc nhật ký giao dịch cho bộ nhớ AI (bảng `trade_memories`): symbol, timeframe, hướng lệnh, Entry/SL/TP, trạng thái, PnL, session, pattern, setup/outcome reason & bài học.
 - **Cơ chế:** Được nhúng vào context của AI qua chat context builder để tham chiếu các lệnh và pattern đã học.
 
@@ -94,10 +89,9 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho Desk UI và l
 | `/api/desk/watchlist` | `GET` | `symbols?`, `timeframe?` | Danh sách nến H1 & thay đổi giá của các cặp trong watchlist |
 | `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?` | Lịch kinh tế tổng hợp |
 | `/api/desk/session` | `GET` | — | Snapshot trạng thái phiên FX hiện tại, Killzone & Silver Bullet |
-| `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | Chuỗi nến OHLC + EMA + Fib Auto + Pattern S/R |
+| `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | Chuỗi nến OHLC + ATR + Fib Auto + Pattern S/R |
 | `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Dữ liệu SMC chi tiết (FVG, OB, Swing, PD, OTE) |
 | `/api/desk/correlation` | `GET` | `symbols` (comma-separated) | Ma trận tương quan log-return |
-| `/api/desk/forecast` | `GET` | `symbol`, `timeframe?` | Dữ liệu kịch bản dự báo xu hướng |
 | `/api/desk/live-ticks` | `GET` | `symbol` | Tỷ giá live tick thời gian thực |
 | `/api/desk/prefs` | `GET`/`PUT` | `{ symbols?, dataSource?, theme? }` | Lấy/Cập nhật tùy chọn người dùng & nguồn dữ liệu |
 | `/api/desk/interpret` | `POST` | `{ series, smc }` | Phân tích AI sinh ra Educational Signal Card trên trang Analyze |

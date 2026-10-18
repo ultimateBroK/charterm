@@ -26,7 +26,6 @@ export type Messages = {
     overview: string;
     watchlist: string;
     analyze: string;
-    forecast: string;
     backtest: string;
     corr: string;
     calendar: string;
@@ -244,29 +243,6 @@ export type Messages = {
   chart: {
     up: string;
     down: string;
-  };
-  forecast: {
-    title: string;
-    description: string;
-    direction: string;
-    accuracy: string;
-    accuracySamples: string;
-    r: string;
-    r2: string;
-    projectedPrice: string;
-    confidence: string;
-    fitLength: string;
-    autoLength: string;
-    forecastBars: string;
-    forecastZone: string;
-    up: string;
-    down: string;
-    flat: string;
-    high: string;
-    medium: string;
-    low: string;
-    failed: string;
-    disclaimer: string;
   };
   mt5Monitor: {
     title: string;
@@ -794,7 +770,6 @@ const en: Messages = {
     overview: "Overview",
     watchlist: "Watchlist",
     analyze: "SMC & Chart Lab",
-    forecast: "Forecast",
     backtest: "Strategy Backtester",
     corr: "Correlation Matrix",
     calendar: "Macro Calendar",
@@ -1019,31 +994,6 @@ const en: Messages = {
   chart: {
     up: "Up",
     down: "Down",
-  },
-  forecast: {
-    title: "Price Forecast",
-    description:
-      "Price trend projection based on regression models and historical accuracy.",
-    direction: "Direction",
-    accuracy: "Historical accuracy",
-    accuracySamples: "windows",
-    r: "R (correlation)",
-    r2: "R² (fit)",
-    projectedPrice: "Projected price",
-    confidence: "Confidence",
-    fitLength: "Fit length",
-    autoLength: "Auto trend",
-    forecastBars: "Forecast bars",
-    forecastZone: "Forecast",
-    up: "Up",
-    down: "Down",
-    flat: "Flat",
-    high: "High",
-    medium: "Medium",
-    low: "Low",
-    failed: "Forecast failed",
-    disclaimer:
-      "Statistical projection based on linear regression. Not financial advice.",
   },
   mt5Monitor: {
     title: "MT5 Account",
@@ -1576,7 +1526,6 @@ const vi: Messages = {
     overview: "Tổng Quan Terminal",
     watchlist: "Bảng Giá & Danh Mục",
     analyze: "Phân Tích SMC & Chart",
-    forecast: "Dự Báo Kịch Bản",
     backtest: "Kiểm Thử Chiến Lược",
     corr: "Ma Trận Tương Quan",
     calendar: "Lịch Kinh Tế Vĩ Mô",
@@ -1802,31 +1751,6 @@ const vi: Messages = {
   chart: {
     up: "Tăng",
     down: "Giảm",
-  },
-  forecast: {
-    title: "Dự phóng xu hướng",
-    description:
-      "Dự phóng xu hướng giá theo mô hình hồi quy và độ chuẩn xác lịch sử.",
-    direction: "Hướng dự báo",
-    accuracy: "Độ chính xác lịch sử",
-    accuracySamples: "cửa sổ",
-    r: "R (tương quan)",
-    r2: "R² (độ khớp)",
-    projectedPrice: "Giá dự báo",
-    confidence: "Mức tin cậy",
-    fitLength: "Độ dài hồi quy",
-    autoLength: "Tự tìm trend",
-    forecastBars: "Số nến dự báo",
-    forecastZone: "Dự báo",
-    up: "Tăng",
-    down: "Giảm",
-    flat: "Đi ngang",
-    high: "Cao",
-    medium: "Trung bình",
-    low: "Thấp",
-    failed: "Dự phóng thất bại",
-    disclaimer:
-      "Dự báo thống kê theo mô hình hồi quy. Không phải tư vấn tài chính.",
   },
   mt5Monitor: {
     title: "Tài khoản MT5",
@@ -2418,8 +2342,8 @@ export function localizeError(
     lower.includes("not enough data")
   ) {
     return locale === "vi"
-      ? "Không đủ dữ liệu nến để phân tích hoặc dự báo trên khung thời gian đã chọn."
-      : "Insufficient candlestick data for analysis or forecasting on the selected timeframe.";
+      ? "Không đủ dữ liệu nến để phân tích trên khung thời gian đã chọn."
+      : "Insufficient candlestick data for analysis on the selected timeframe.";
   }
 
   if (

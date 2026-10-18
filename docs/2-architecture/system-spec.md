@@ -24,11 +24,10 @@ Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST AP
 │ Provider Router: DeepSeek (mặc định) | LM Studio (local)                    │
 │ Message Sanitizer (text-only) + MT5 DST Time Offset                         │
 │                                                                             │
-│ 17 AI Tools Suite:                                                          │
+│ 16 AI Tools Suite:                                                          │
 │ ├─ Market & TA: analyze_forex, compare_forex, forex_correlation            │
 │ ├─ Timing & ICT: forex_session, forex_smc, forex_full, economic_calendar    │
-│ ├─ News & Intelligence: forex_web_analysis, show_plan, forex_forecast,      │
-│ │                    forex_interpret                                        │
+│ ├─ News & Intelligence: forex_web_analysis, show_plan, forex_interpret      │
 │ └─ Risk & Journal: calculate_position_size, evaluate_plan, get_risk_exposure│
 │                    get_trade_analytics, export_trade_journal, trade_memory  │
 └──────────────────┬───────────────────────┬───────────────────┬──────────────┘
@@ -50,8 +49,8 @@ Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST AP
 | **MT5 APIs** | `app/api/mt5/*` | Nhận webhook từ EA MT5, lưu trữ trạng thái tài khoản & danh sách vị thế |
 | **Telegram Suite** | `app/api/telegram/*`, `lib/telegram/*` | Dispatch tín hiệu, snapshot tài khoản, tạo chart và gửi báo cáo Telegram |
 | **Chat Route** | `app/api/chat/route.ts` | Provider router (DeepSeek/LM Studio), System Prompt v2, đăng ký 17 Zod tools và streamText |
-| **Tools Contract**| `lib/tools/*.ts` | Định nghĩa Zod input/output schema và phương thức `execute` (17 tools AI) |
-| **Forex Domain** | `lib/forex/*` | Tính toán chỉ báo (EMA, Fib, S/R), SMC, Sessions, News, Data feeds |
+| **Tools Contract**| `lib/tools/*.ts` | Định nghĩa Zod input/output schema và phương thức `execute` (16 tools AI) |
+| **Forex Domain** | `lib/forex/*` | Tính toán chỉ báo (ATR, Fib, S/R), SMC, Sessions, News, Data feeds |
 | **Generative UI** | `toolkit/forex.tsx`, `components/tool-ui/*` | Map kết quả tool call thành các React Widgets tương tác trực quan |
 | **Wellness Engine**| `components/wellness/*`, `components/zen/*` | Focus timer (Pomodoro), bộ phát soundscapes và bài tập thở 4-7-8 |
 | **PWA & Offline** | `components/pwa-register.tsx`, `app/offline` | Service Worker đăng ký PWA và hỗ trợ giao diện offline |

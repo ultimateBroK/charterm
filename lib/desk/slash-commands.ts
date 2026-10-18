@@ -32,23 +32,6 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
   },
   {
-    id: "plan-forecast",
-    command: "/plan-forecast",
-    aliases: ["/pf", "/pfcast", "/plan-fc"],
-    label: "Kế hoạch Kỹ thuật + Dự báo + Julia 1",
-    description: "Kết hợp Phân tích Cấu trúc ICT/SMC, Mô hình Dự báo sóng Auto-Regression VÀ Thẩm định quyết định Julia 1 Local.",
-    example: "/plan-forecast XAUUSD",
-    defaultSymbol: "XAUUSD",
-    defaultTimeframe: "h1",
-    category: "plan",
-    guidanceText: `🔮 **Cú Pháp Kế Hoạch + Dự Báo Hướng (/plan-forecast)**:
-- **Cú pháp**: \`/plan-forecast <symbol> [timeframe]\` (hoặc \`/pf <symbol>\`, \`/pfcast <symbol>\`)
-- **Ví dụ**: \`/plan-forecast XAUUSD\`, \`/pf EURUSD H1\`
-- **Tính năng**: Kích hoạt song song Kế hoạch ICT SMC Kỹ thuật, Dự báo Sóng Auto-Regression + GenUI Chart VÀ Thẩm định quyết định từ Julia 1 (Local 144M).
-
-*Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
-  },
-  {
     id: "plan",
     command: "/plan",
     aliases: ["/p"],
@@ -62,23 +45,6 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
 - **Cú pháp**: \`/plan <symbol> [timeframe]\` (hoặc \`/p <symbol> [tf]\`)
 - **Ví dụ**: \`/plan XAUUSD h1\`, \`/p EURUSD m15\`
 - **Tính năng**: 1-shot full ICT setup bao gồm SMC H1+M15, Đèn phiên Killzone, Lịch tin, Trigger M5 và Thẩm định quyết định Julia 1 Local.
-
-*Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
-  },
-  {
-    id: "forecast",
-    command: "/forecast",
-    aliases: ["/fc", "🔮"],
-    label: "Dự báo hướng giá & sóng hồi quy",
-    description: "Mô hình Auto-regression, Kalman filter, SMC targets và ma trận tương quan DXY.",
-    example: "/forecast XAUUSD h1",
-    defaultSymbol: "XAUUSD",
-    defaultTimeframe: "h1",
-    category: "analysis",
-    guidanceText: `🔮 **Cú Pháp Dự Báo Hướng Giá (/forecast)**:
-- **Cú pháp**: \`/forecast <symbol> [timeframe] [forecastBars]\` (hoặc \`/fc <symbol> [tf]\`)
-- **Ví dụ**: \`/forecast XAUUSD h1 50\`, \`/fc EURUSD m15\`
-- **Tính năng**: Dự báo xu hướng tuyến tính Auto-regression, R², walk-forward accuracy và dải tin cậy UCL/LCL.
 
 *Cặp giao dịch hỗ trợ*: ${supportedPairsHelp()}`,
   },
@@ -207,7 +173,6 @@ export const DESK_SLASH_COMMANDS: DeskSlashCommand[] = [
     guidanceText: `❓ **Tất Cả Slash Commands Khả Dụng**:
 - \`/plan-news <symbol>\` (\`/pn\`) — Kế hoạch 360° (Kỹ thuật + Web + Telegram News)
 - \`/plan <symbol> [tf]\` (\`/p\`) — Kế hoạch Kỹ thuật 1-Shot
-- \`/forecast <symbol> [tf]\` (\`/fc\`) — Dự báo xu hướng & sóng hồi quy
 - \`/smc <symbol> [tf]\` (\`/ict\`) — Phân tích cấu trúc SMC/ICT
 - \`/lot <symbol> <entry> <sl>\` (\`/risk\`, \`/volume\`) — Tính khối lượng vào lệnh chuẩn
 - \`/news [scope] [impact]\` (\`/cal\`) — Lịch kinh tế & tin tức

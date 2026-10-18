@@ -20,12 +20,8 @@ function getCategoryIcon(cmd: DeskSlashCommand) {
   switch (cmd.id) {
     case "plan-news":
       return <SparklesIcon className="size-4 text-warn" />;
-    case "plan-forecast":
-      return <TrendingUpIcon className="size-4 text-primary" />;
     case "plan":
       return <BookOpenIcon className="size-4 text-bull" />;
-    case "forecast":
-      return <TrendingUpIcon className="size-4 text-primary" />;
     case "smc":
       return <LayersIcon className="size-4 text-info" />;
     case "news":

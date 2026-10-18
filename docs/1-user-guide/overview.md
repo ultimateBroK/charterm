@@ -12,19 +12,18 @@ Tài liệu hướng dẫn thao tác trên toàn bộ hệ thống giao diện *
 |-------|-----------|-------------------------|
 | **Overview** | `/` | Command desk tổng quan — Focus hero (**XAUUSD**), session pulse 24h, market board, calendar strip, status rail. |
 | **Watchlist** | `/?tab=watchlist` | Quản lý danh sách các cặp tiền theo dõi (bảng H1), chỉnh sửa thứ tự và lưu vào SQLite preferences. Tap vào cặp tiền để chuyển sang Analyze. |
-| **Analyze** | `/?symbol=&tf=` | Biểu đồ TradingView tương tác (`TradingChart`), tùy chỉnh presets **Clean / Trend / SMC**, bật/tắt overlays, đọc AI Educational Signal card và các tab deep-dive (Bias, Levels, EMA, Structure). |
+| **Analyze** | `/?symbol=&tf=` | Biểu đồ TradingView tương tác (`TradingChart`), tùy chỉnh presets **Clean / Trend / SMC**, bật/tắt overlays, đọc AI Educational Signal card và các tab deep-dive (Bias, Levels, Structure). |
 | **Backtest** | `/portfolio?tab=backtest` | Giao diện kiểm thử chiến lược giao dịch (Backtesting execution engine & chỉ số Winrate, Profit Factor). |
 | **Correlation** | `/macro?tab=correlation` | Ma trận tương quan log-return Pearson giữa 2–6 cặp tiền với cơ chế giao thoa timestamp. |
 | **Calendar** | `/macro?tab=calendar` | Lịch kinh tế tổng hợp — thông số Actual / Forecast / Previous & timeline các sự kiện trong ngày/tuần. |
 | **Sessions** | `/macro` | Đồng hồ kép **UTC + UTC+7**, sơ đồ 24h, phiên giao dịch FX (UTC), ICT Killzones (**America/New_York**), Silver Bullet windows. |
-| **Forecast** | `/?tab=forecast` | Dự báo xu hướng giá và các kịch bản phân kỳ đa khung thời gian. |
 | **MT5 Live** | `/portfolio` | Theo dõi trực tiếp tài khoản MetaTrader 5, bảng lệnh đang mở (Open Positions), lịch sử giao dịch và trạng thái kết nối Webhook. |
 | **Academy** | `/academy` | Thư viện đào tạo & bài học tương tác về phân tích kỹ thuật, phương pháp SMC, quản trị vốn và tâm lý trading. |
 | **Blog** | `/knowledge` & `/blog/[slug]` | Chuyên trang bài viết khảo cứu vĩ mô, cấu trúc thị trường, thể chế & tâm lý; tích hợp mục lục động và biểu đồ Evil Charts tương tác. |
 | **Zen Garden** | `/zen` | Không gian tĩnh tâm hỗ trợ kiểm soát tâm lý giao dịch: đồng hồ Pomodoro tập trung, âm thanh tự nhiên (Soundscape) và bài tập thở 4-7-8. |
 | **Chat** | `/chat` & `/chat/[threadId]` | Trợ lý AI hội thoại tiếng Việt (DeepSeek / LM Studio · 17 tools chuyên sâu). |
 
-> ℹ️ *URL cũ (`/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/blog`, `/terminal`) tự động redirect 308 về hub chuẩn.*
+> ℹ️ *URL cũ (`/analyze`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/blog`, `/terminal`) tự động redirect 308 về hub chuẩn.*
 
 ---
 
@@ -47,7 +46,7 @@ Mặc định mở cặp **XAUUSD · m15**.
 
 ### Các Presets Chỉ báo (`Indicator Presets`)
 - **Clean:** Chỉ hiển thị biểu đồ nến.
-- **Trend:** Bật sẵn **EMA 21** và **Pattern S/R**.
+- **Trend:** Bật sẵn **Pattern S/R** và các swing structure gần nhất.
 - **SMC:** Bật sẵn Range (PD), FVG, Order Block, Liquidity.
 
 ### Fib Pivots (Fibonacci Auto Timeframe)

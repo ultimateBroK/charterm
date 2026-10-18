@@ -4,12 +4,11 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { AnalyzePage } from "@/components/desk/analyze-page";
-import { ForecastPageComponent } from "@/components/desk/forecast-page";
 import { OverviewPage } from "@/components/desk/overview-page";
 import { WatchlistPage } from "@/components/desk/watchlist-page";
 import { CommandPalette } from "./command-palette";
 
-import { ListIcon, TrendingUpIcon, PanelLeftIcon, RefreshCwIcon, CandlestickChartIcon } from "lucide-react";
+import { ListIcon, PanelLeftIcon, RefreshCwIcon, CandlestickChartIcon } from "lucide-react";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { WatchlistResponse } from "@/lib/desk";
 import { WatchlistTable } from "@/components/desk/watchlist-table";
@@ -57,14 +56,12 @@ export function UnifiedTerminalPage() {
 
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [showWatchlist, setShowWatchlist] = useState(true);
-  const [showForecast, setShowForecast] = useState(false);
 
   const currentSymbol = searchParams?.get("symbol")?.toUpperCase() || "XAUUSD";
 
-  // Legacy tab aliases (scenarios/market/matrix) kept for old bookmarked ?tab= URLs
+  // Legacy tab aliases (market/matrix) kept for old bookmarked ?tab= URLs
   const activeTab = (() => {
     const tabParam = searchParams ? searchParams.get("tab") : null;
-    if (tabParam === "forecast" || tabParam === "scenarios") return "forecast";
     if (tabParam === "overview" || tabParam === "market") return "overview";
     if (tabParam === "watchlist" || tabParam === "matrix") return "watchlist";
     return "analyze";
@@ -121,15 +118,6 @@ export function UnifiedTerminalPage() {
                   {showWatchlist ? "Ẩn Bảng Giá" : "Hiện Bảng Giá"}
                 </span>
               </Button>
-              <Button
-                variant={showForecast ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowForecast((prev) => !prev)}
-                className="h-7 text-xs gap-1.5 px-2.5"
-              >
-                <TrendingUpIcon className="size-3.5" />
-                <span>{showForecast ? "Đóng Dự Báo AI" : "Mở Dự Báo AI"}</span>
-              </Button>
             </div>
             <span className="text-[11px] text-muted-foreground hidden md:inline">
               Nhấn <kbd className="px-1.5 py-0.5 rounded bg-muted font-mono text-[10px]">Ctrl+K</kbd> để đổi cặp tiền & khung giờ
@@ -147,21 +135,9 @@ export function UnifiedTerminalPage() {
               <AnalyzePage />
             </main>
           </div>
-
-          {/* Inline AI Trend Forecast if toggled */}
-          {showForecast && (
-            <div className="pt-3 border-t border-border/40">
-              <div className="mb-2 flex items-center gap-2">
-                <TrendingUpIcon className="size-4 text-primary" />
-                <h3 className="text-sm font-bold tracking-tight">Dự Báo Xu Hướng Xác Suất AI</h3>
-              </div>
-              <ForecastPageComponent />
-            </div>
-          )}
         </div>
       )}
 
-      {activeTab === "forecast" && <ForecastPageComponent />}
       {activeTab === "overview" && <OverviewPage />}
       {activeTab === "watchlist" && <WatchlistPage />}
     </div>

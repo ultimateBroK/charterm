@@ -17,7 +17,6 @@ import { useI18n } from "@/lib/i18n";
 const QUICK_COMMANDS = [
   { prompt: "/pn XAUUSD", icon: ChartLineIcon },
   { prompt: "/plan XAUUSD", icon: CoinsIcon },
-  { prompt: "/forecast XAUUSD", icon: TrendingUpIcon },
   { prompt: "/news today", icon: CloudSunIcon },
   { prompt: "/session", icon: TerminalIcon },
 ] as const;

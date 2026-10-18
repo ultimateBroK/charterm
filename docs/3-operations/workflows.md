@@ -12,13 +12,13 @@ analyze_forex(intent=overview, chartStyle=candle)
 ∥ economic_calendar(scope=next_24h)   # tùy chọn
 ```
 
-### Pipeline B — Chiến lược TA Cổ điển (Classic TA Strategy)
+### Pipeline B — Vùng cản & Pivot (S/R + Fib)
 ```
-analyze_forex(intent=strategy, modules=[ema, pivot_fib, sr], chartStyle=candle)
+analyze_forex(intent=strategy, modules=[atr, pivot_fib, sr], chartStyle=candle)
 ```
 - `pivot_fib` = Fibonacci Auto TF (≤15m Daily, intraday Weekly, D1 Monthly).
 - `sr` = Pattern hỗ trợ/kháng cự AIO.
-- Tự động tăng lookback nến cho EMA89 theo Timeframe (H1 ≥ 14 ngày, H4 ≥ 30 ngày, D1 ≥ 90 ngày).
+- `atr` = ATR14 đo nén (<0.5 ATR) / displacement (>1.2 ATR) và đệm stop loss theo biến động.
 
 ### Pipeline C — Phân tích ICT / Silver Bullet (Ưu tiên cho SMC)
 ```

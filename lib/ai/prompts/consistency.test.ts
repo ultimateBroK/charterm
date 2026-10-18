@@ -116,7 +116,6 @@ describe("client toolkit render keys", () => {
       "forexSmc",
       "forexFull",
       "forexCorrelation",
-      "forexForecast",
       "forexWebAnalysis",
     ]) {
       assert.ok(

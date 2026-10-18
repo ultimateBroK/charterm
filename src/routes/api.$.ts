@@ -14,7 +14,6 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/desk/prefs": () => import("@/app/api/desk/prefs/route"),
   "/api/desk/interpret": () => import("@/app/api/desk/interpret/route"),
   "/api/desk/live-ticks": () => import("@/app/api/desk/live-ticks/route"),
-  "/api/desk/forecast": () => import("@/app/api/desk/forecast/route"),
   "/api/desk/mt5-drift": () => import("@/app/api/desk/mt5-drift/route"),
   "/api/desk/cache": () => import("@/app/api/desk/cache/route"),
   "/api/desk/watchdog": () => import("@/app/api/desk/watchdog/route"),

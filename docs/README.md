@@ -50,15 +50,15 @@ docs/
 ## 📑 Mục lục Chi tiết
 
 ### 1. Hướng dẫn Người dùng (User Guide)
-- **[HDSD Research Desk & Khảo Cứu Blog](./1-user-guide/overview.md)** — Chi tiết các trang Desk (Overview, Watchlist, Analyze, Backtest, Correlation, Calendar, Sessions, Forecast, MT5, Academy, Blog, Zen), tùy chỉnh Theme, Data Source, Fib Auto Pivots và bộ đọc bài viết trực quan.
+- **[HDSD Research Desk & Khảo Cứu Blog](./1-user-guide/overview.md)** — Chi tiết các trang Desk (Overview, Watchlist, Analyze, Backtest, Correlation, Calendar, Sessions, MT5, Academy, Blog, Zen), tùy chỉnh Theme, Data Source, Fib Auto Pivots và bộ đọc bài viết trực quan.
 - **[MT5 Webhook & Telegram Bot](./1-user-guide/mt5-telegram.md)** — Hướng dẫn kết nối Expert Advisor MT5 với hệ thống, kích hoạt live ticks và cấu hình thông báo, bắn tín hiệu qua Telegram.
 - **[Zen Garden & Trading Wellness](./1-user-guide/zen-wellness.md)** — Quản lý tâm lý giao dịch, kích hoạt đồng hồ tập trung Pomodoro, âm thanh thư giãn và các bài tập thở điều hòa nhịp tim.
 - **[Thư viện Prompt & Hướng dẫn hỏi AI](./1-user-guide/prompts.md)** — Công thức câu hỏi 4 mảnh và bộ prompt mẫu copy-paste theo từng tình huống (TA, ICT, Quản trị vốn, Đánh giá kế hoạch, Tin tức, So sánh).
-- **[Thuật ngữ & Khái niệm Forex/ICT](./1-user-guide/concepts.md)** — Giải thích các khái niệm SMC (PD, FVG, OB, Liquidity), Timing (Killzones NY, Silver Bullet) và chỉ báo cổ điển (EMA, Pattern S/R).
+- **[Thuật ngữ & Khái niệm Forex/ICT](./1-user-guide/concepts.md)** — Giải thích các khái niệm SMC (PD, FVG, OB, Liquidity), Timing (Killzones NY, Silver Bullet) và nguyên lý vùng giá (Pattern S/R, Fib Pivot).
 
 ### 2. Kiến trúc & Kỹ thuật (Architecture)
 - **[Đặc tả Kiến trúc & Giao diện](./2-architecture/system-spec.md)** — Sơ đồ kiến trúc phân lớp, Dual-Theme palette (`globals.css`), hệ thống hiệu ứng Liquid Glass, Blog Article Shell, Content Pipeline, PWA Offline Service Worker và Quy chuẩn Hydration Safety (`useIsMounted`).
-- **[Hợp đồng Tools & Desk REST APIs](./2-architecture/tools-api.md)** — Zod Schema của 17 AI tools (`analyze_forex`, `forex_smc`, `calculate_position_size`, `evaluate_plan`, `export_trade_journal`, `forex_forecast`...), 20+ REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*` và System Prompt rules.
+- **[Hợp đồng Tools & Desk REST APIs](./2-architecture/tools-api.md)** — Zod Schema của 16 AI tools (`analyze_forex`, `forex_smc`, `calculate_position_size`, `evaluate_plan`, `export_trade_journal`...), 20+ REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*` và System Prompt rules.
 - **[Quản lý Database & Drizzle ORM Schema](./2-architecture/database.md)** — Cấu trúc các bảng SQLite Drizzle ORM (`user_preferences`, `watchlist_items`, `chat_sessions`, `chat_messages`, `trade_memories`, `kv`) và các lệnh seed/clean.
 
 ### 3. Vận hành & Đóng gói (Operations)
