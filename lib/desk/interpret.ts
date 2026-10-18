@@ -70,11 +70,6 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
         lastPrice: input.last,
         confluenceScore: pre.score,
         tier: tierInfo.tier,
-        indicators: {
-          rsi: input.indicators.classic?.rsi?.value ?? null,
-          emaTrend: input.indicators.ema?.alignment ?? null,
-          macdHist: input.indicators.classic?.macd?.histogram ?? null,
-        },
         smc: {
           bias: input.smc?.mtf?.ltfBias ?? input.smc?.mtf?.htfBias ?? null,
           zone: input.smc?.premiumDiscount?.zone ?? null,

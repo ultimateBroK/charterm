@@ -13,12 +13,6 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
-    if (!body.indicators?.ema) {
-      return Response.json(
-        { error: "Missing indicators.ema", code: "VALIDATION" },
-        { status: 400 },
-      );
-    }
 
     const data = await interpretDeskAnalysis({
       symbol: String(body.symbol),

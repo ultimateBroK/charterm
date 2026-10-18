@@ -18,40 +18,7 @@ function baseInput(over: Partial<InterpretInput> = {}): InterpretInput {
     changePct: 0.12,
     trend: "up",
     indicators: {
-      ema: {
-        ema21: 1.084,
-        ema34: 1.083,
-        ema89: 1.08,
-        alignment: "bullish_stack",
-        priceVsEma: { above21: true, above34: true, above89: true },
-        overlay: [],
-      },
-      classic: {
-        rsi: { period: 14, value: 58, zone: "neutral" },
-        macd: {
-          macd: 0.0002,
-          signal: 0.0001,
-          histogram: 0.0001,
-          cross: "bullish",
-        },
-        adx: {
-          adx: 28,
-          plusDi: 24,
-          minusDi: 16,
-          strength: "strong",
-          bias: "bullish",
-        },
-        atr: { value: 0.0012, pct: 0.11 },
-        bollinger: {
-          upper: 1.09,
-          middle: 1.085,
-          lower: 1.08,
-          percentB: 0.5,
-          bandwidth: 0.9,
-          position: "inside",
-        },
-        overlay: [],
-      },
+      atr: { value: 0.0012, pct: 0.11, overlay: [] },
       pivot: {
         method: "fibonacci",
         pivot: 1.082,

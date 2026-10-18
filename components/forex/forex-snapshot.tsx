@@ -15,14 +15,9 @@ export type ForexSnapshotProps = {
   changePct: number;
   rangePct: number;
   volatilityPct: number;
-  sma: number;
   trend: "up" | "down" | "sideways";
   decimals?: number;
   cached?: boolean;
-  ema21?: number | null;
-  ema34?: number | null;
-  ema89?: number | null;
-  emaAlignment?: string;
   className?: string;
   /**
    * `compact` — chat tools (follows --thread-max-width).
@@ -56,14 +51,9 @@ export const ForexSnapshot = memo(function ForexSnapshot({
   changePct,
   rangePct,
   volatilityPct,
-  sma,
   trend,
   decimals = 2,
   cached,
-  ema21,
-  ema34,
-  ema89,
-  emaAlignment,
   className,
   variant = "compact",
 }: ForexSnapshotProps) {
@@ -74,7 +64,6 @@ export const ForexSnapshot = memo(function ForexSnapshot({
       ? `${shortDate(from)} → ${shortDate(to)}`
       : `${timeframe.toUpperCase()} · ${bars} ${t.snapshot.bars}`;
 
-  const hasEma = ema21 != null || ema34 != null || ema89 != null;
   const isDesk = variant === "desk";
 
   const items: Array<{ k: string; v: React.ReactNode; accent?: boolean }> = [
@@ -91,7 +80,6 @@ export const ForexSnapshot = memo(function ForexSnapshot({
     },
     { k: t.snapshot.range, v: `${rangePct.toFixed(2)}%` },
     { k: t.snapshot.vol, v: volatilityPct.toFixed(2) },
-    { k: t.snapshot.sma, v: fmt(sma, decimals) },
     {
       k: t.snapshot.trend,
       accent: true,
@@ -114,12 +102,6 @@ export const ForexSnapshot = memo(function ForexSnapshot({
       ),
     },
   ];
-
-  if (hasEma) {
-    if (ema21 != null) items.push({ k: "EMA21", v: fmt(ema21, decimals) });
-    if (ema34 != null) items.push({ k: "EMA34", v: fmt(ema34, decimals) });
-    if (ema89 != null) items.push({ k: "EMA89", v: fmt(ema89, decimals) });
-  }
 
   return (
     <div
@@ -146,12 +128,6 @@ export const ForexSnapshot = memo(function ForexSnapshot({
         <span className="tabular-nums">
           {bars} {t.snapshot.bars}
         </span>
-        {emaAlignment ? (
-          <>
-            <span className="opacity-30">·</span>
-            <span className="text-primary">{emaAlignment}</span>
-          </>
-        ) : null}
         {cached ? (
           <>
             <span className="opacity-30">·</span>
@@ -168,15 +144,11 @@ export const ForexSnapshot = memo(function ForexSnapshot({
           isDesk
             ? cn(
                 "gap-x-0 divide-x divide-border/30 dark:divide-white/[0.05]",
-                hasEma
-                  ? "grid-cols-3 sm:grid-cols-5 lg:grid-cols-9"
-                  : "grid-cols-3 sm:grid-cols-6",
+                "grid-cols-3 sm:grid-cols-6",
               )
             : cn(
                 "gap-x-3",
-                hasEma
-                  ? "grid-cols-3 sm:grid-cols-4 lg:grid-cols-9"
-                  : "grid-cols-3 sm:grid-cols-6",
+                "grid-cols-3 sm:grid-cols-6",
               ),
         )}
       >

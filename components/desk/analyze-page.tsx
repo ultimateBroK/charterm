@@ -286,10 +286,9 @@ export function AnalyzePage() {
   }, [baseCandles, liveTick]);
 
   // Derived indicators & overlays on closed candles
-  const classicOverlay = useMemo(() => {
-    if (!series.data?.indicators?.classic?.overlay) return [];
-    return series.data.indicators.classic.overlay;
-  }, [series.data?.indicators?.classic?.overlay]);
+  const atrOverlay = useMemo(() => {
+    return series.data?.indicators?.atr?.overlay ?? [];
+  }, [series.data?.indicators?.atr?.overlay]);
 
   // Transform raw indicator data into lightweight-charts options
   const chartModel = useMemo(() => {
@@ -616,7 +615,7 @@ export function AnalyzePage() {
     if (indicators.atr) {
       const data: Array<{ time: number; value: number }> = [];
       for (let i = 0; i < candleData.length; i++) {
-        const v = classicOverlay[i]?.atr;
+        const v = atrOverlay[i]?.atr;
         const t = candleData[i]?.time;
         if (typeof v === "number" && typeof t === "number") {
           data.push({ time: t, value: v });
@@ -642,7 +641,7 @@ export function AnalyzePage() {
 
     // Worked (ended) zones paint first so active zones stay on top
     return { lines, levels, boxes: [...endedBoxes, ...boxes], panes };
-  }, [series.data, smc.data, indicators, candles, classicOverlay]);
+  }, [series.data, smc.data, indicators, candles, atrOverlay]);
 
   const chartBars = series.data?.candle.data.length ?? 0;
   const totalBars = series.data?.snapshot.bars ?? 0;

@@ -16,7 +16,6 @@ export type DeskSnapshotRow = {
   changePct: number;
   rangePct: number;
   volatilityPct: number;
-  sma: number;
   trend: "up" | "down" | "sideways";
   decimals: number;
   bars: number;
@@ -80,108 +79,21 @@ export type DeskSessionResponse = {
   fetchedAt: string;
 };
 
-export type DeskEmaOverlayPoint = {
-  ema21?: number;
-  ema34?: number;
-  ema89?: number;
-};
-
-/** Parallel to candle.data — classic indicator values for chart panes/overlays */
-export type DeskClassicOverlayPoint = {
-  rsi?: number;
-  macd?: number;
-  macdSignal?: number;
-  macdHist?: number;
-  adx?: number;
-  plusDi?: number;
-  minusDi?: number;
+/** Parallel to candle.data — ATR values for the SL-buffer / displacement overlay */
+export type AtrOverlayPoint = {
   atr?: number;
-  bbUpper?: number;
-  bbMiddle?: number;
-  bbLower?: number;
 };
 
 export type DeskSeriesIndicators = {
-  ema: {
-    ema21: number | null;
-    ema34: number | null;
-    ema89: number | null;
-    alignment: "bullish_stack" | "bearish_stack" | "mixed" | "insufficient";
-    priceVsEma: {
-      above21: boolean | null;
-      above34: boolean | null;
-      above89: boolean | null;
-    };
-    /** Parallel to candle.data — values for chart overlays */
-    overlay: DeskEmaOverlayPoint[];
-  };
-  /** RSI / MACD / ADX / ATR / Bollinger */
-  classic: {
-    rsi: {
-      period: number;
-      value: number | null;
-      zone: "overbought" | "oversold" | "neutral" | "insufficient";
-    };
-    macd: {
-      macd: number | null;
-      signal: number | null;
-      histogram: number | null;
-      cross: "bullish" | "bearish" | "none" | "insufficient";
-    };
-    adx: {
-      adx: number | null;
-      plusDi: number | null;
-      minusDi: number | null;
-      strength: "weak" | "moderate" | "strong" | "very_strong" | "insufficient";
-      bias: "bullish" | "bearish" | "neutral" | "insufficient";
-    };
-    atr: {
-      value: number | null;
-      pct: number | null;
-    };
-    bollinger: {
-      upper: number | null;
-      middle: number | null;
-      lower: number | null;
-      percentB: number | null;
-      bandwidth: number | null;
-      position: "above_upper" | "below_lower" | "inside" | "insufficient";
-    };
-    divergence?: {
-      items: Array<{
-        type: "bullish_regular" | "bearish_regular" | "bullish_hidden" | "bearish_hidden";
-        indicator: "rsi" | "macd_hist" | "macd_line";
-        barIndex1: number;
-        barIndex2: number;
-        price1: number;
-        price2: number;
-        indicator1: number;
-        indicator2: number;
-        strength: "strong" | "moderate";
-        description: string;
-      }>;
-      hasBullish: boolean;
-      hasBearish: boolean;
-      activeSummary: string;
-    };
-    vwap?: {
-      anchorType: "session" | "daily" | "full";
-      vwap: number | null;
-      upper1: number | null;
-      lower1: number | null;
-      upper2: number | null;
-      lower2: number | null;
-      bias: "bullish" | "bearish" | "neutral" | "insufficient";
-      position:
-        | "above_upper2"
-        | "above_upper1"
-        | "inside_bands"
-        | "below_lower1"
-        | "below_lower2"
-        | "insufficient";
-    };
+  /**
+   * ATR(14) — measure of compression (<0.5) and displacement (>1.2) and the
+   * stop-loss buffer. Never a direction signal.
+   */
+  atr: {
+    value: number | null;
+    pct: number | null;
     /** Parallel to candle.data */
-    overlay: DeskClassicOverlayPoint[];
+    overlay: AtrOverlayPoint[];
   };
   pivot: {
     method: string;
@@ -264,14 +176,9 @@ export type DeskSeriesResponse = {
     changePct: number;
     rangePct: number;
     volatilityPct: number;
-    sma: number;
     trend: "up" | "down" | "sideways";
     decimals: number;
     cached?: boolean;
-    ema21?: number | null;
-    ema34?: number | null;
-    ema89?: number | null;
-    emaAlignment?: string;
   };
   candle: CandleChartPayload;
   indicators: DeskSeriesIndicators;

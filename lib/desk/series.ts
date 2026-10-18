@@ -5,12 +5,11 @@ import {
   type ForexSymbol,
 } from "@/lib/forex/instruments";
 import {
-  computeClassicPack,
-  computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
   defaultSwingLength,
 } from "@/lib/forex/indicators";
+import { computeAtrPack } from "@/lib/forex/indicators/atr";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 import { seriesToCandleChart } from "@/lib/forex/to-chart";
 import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
@@ -23,7 +22,7 @@ import {
   DESK_ANALYZE_MAX_BARS,
 } from "./defaults";
 import type {
-  DeskClassicOverlayPoint,
+  AtrOverlayPoint,
   DeskSeriesIndicators,
   DeskSeriesResponse,
 } from "./types";
@@ -41,56 +40,16 @@ function buildIndicators(
   htfBars?: ReturnType<typeof analysisBarsOf>,
 ): DeskSeriesIndicators {
   const full = analysisBarsOf(series);
-  const emaPack = computeEmaPack(full, { decimals, seriesStep: 1 });
-  const classic = computeClassicPack(full, { decimals, seriesStep: 1 });
-  const byIndex = new Map(emaPack.series.map((row) => [row.index, row]));
-  const rsiBy = new Map(classic.rsi.series.map((r) => [r.index, r]));
-  const macdBy = new Map(classic.macd.series.map((r) => [r.index, r]));
-  const adxBy = new Map(classic.adx.series.map((r) => [r.index, r]));
-  const atrBy = new Map(classic.atr.series.map((r) => [r.index, r]));
-  const bbBy = new Map(classic.bollinger.series.map((r) => [r.index, r]));
+  const atrPack = computeAtrPack(full, { decimals, seriesStep: 1 });
+  const atrBy = new Map(atrPack.series.map((r) => [r.index, r]));
   const tsToFull = new Map(full.map((b, i) => [b.timestamp, i]));
 
-  // Align overlays to chart bars (may be sampled)
-  const overlay = series.bars.map((b) => {
+  // Align the ATR overlay to chart bars (may be sampled)
+  const atrOverlay: AtrOverlayPoint[] = series.bars.map((b) => {
     const fi = tsToFull.get(b.timestamp);
     if (fi == null) return {};
-    const row = byIndex.get(fi);
-    if (!row) return {};
-    return {
-      ema21: row.ema21,
-      ema34: row.ema34,
-      ema89: row.ema89,
-    };
-  });
-
-  const classicOverlay: DeskClassicOverlayPoint[] = series.bars.map((b) => {
-    const fi = tsToFull.get(b.timestamp);
-    if (fi == null) return {};
-    const rsi = rsiBy.get(fi);
-    const macd = macdBy.get(fi);
-    const adx = adxBy.get(fi);
     const atr = atrBy.get(fi);
-    const bb = bbBy.get(fi);
-    const point: DeskClassicOverlayPoint = {};
-    if (rsi) point.rsi = rsi.value;
-    if (macd) {
-      if (macd.macd != null) point.macd = macd.macd;
-      if (macd.signal != null) point.macdSignal = macd.signal;
-      if (macd.histogram != null) point.macdHist = macd.histogram;
-    }
-    if (adx) {
-      if (adx.adx != null) point.adx = adx.adx;
-      if (adx.plusDi != null) point.plusDi = adx.plusDi;
-      if (adx.minusDi != null) point.minusDi = adx.minusDi;
-    }
-    if (atr) point.atr = atr.value;
-    if (bb) {
-      if (bb.upper != null) point.bbUpper = bb.upper;
-      if (bb.middle != null) point.bbMiddle = bb.middle;
-      if (bb.lower != null) point.bbLower = bb.lower;
-    }
-    return point;
+    return atr ? { atr: atr.value } : {};
   });
 
   // Fibonacci + Auto pivot TF (Pine: ≤15m→D, other intraday→W, D→M)
@@ -112,47 +71,10 @@ function buildIndicators(
   });
 
   return {
-    ema: {
-      ema21: emaPack.ema21,
-      ema34: emaPack.ema34,
-      ema89: emaPack.ema89,
-      alignment: emaPack.alignment,
-      priceVsEma: emaPack.priceVsEma,
-      overlay,
-    },
-    classic: {
-      rsi: {
-        period: classic.rsi.period,
-        value: classic.rsi.value,
-        zone: classic.rsi.zone,
-      },
-      macd: {
-        macd: classic.macd.macd,
-        signal: classic.macd.signal,
-        histogram: classic.macd.histogram,
-        cross: classic.macd.cross,
-      },
-      adx: {
-        adx: classic.adx.adx,
-        plusDi: classic.adx.plusDi,
-        minusDi: classic.adx.minusDi,
-        strength: classic.adx.strength,
-        bias: classic.adx.bias,
-      },
-      atr: {
-        value: classic.atr.value,
-        pct: classic.atr.pct,
-      },
-      bollinger: {
-        upper: classic.bollinger.upper,
-        middle: classic.bollinger.middle,
-        lower: classic.bollinger.lower,
-        percentB: classic.bollinger.percentB,
-        bandwidth: classic.bollinger.bandwidth,
-        position: classic.bollinger.position,
-      },
-      divergence: classic.divergence,
-      overlay: classicOverlay,
+    atr: {
+      value: atrPack.value,
+      pct: atrPack.pct,
+      overlay: atrOverlay,
     },
     pivot: pivot
       ? {
@@ -193,21 +115,6 @@ function buildIndicators(
       levels: sr.levels,
     },
   };
-}
-
-function emaAlignmentLabel(
-  alignment: DeskSeriesIndicators["ema"]["alignment"],
-): string | undefined {
-  switch (alignment) {
-    case "bullish_stack":
-      return "EMA stack bullish";
-    case "bearish_stack":
-      return "EMA stack bearish";
-    case "mixed":
-      return "EMA mixed";
-    default:
-      return undefined;
-  }
 }
 
 export async function buildDeskSeries(options?: {
@@ -292,14 +199,9 @@ export async function buildDeskSeries(options?: {
       changePct: a.changePct,
       rangePct: a.rangePct,
       volatilityPct: a.volatilityPct,
-      sma: a.sma,
       trend: a.trend,
       decimals: meta.decimals,
       cached: series.cached,
-      ema21: indicators.ema.ema21,
-      ema34: indicators.ema.ema34,
-      ema89: indicators.ema.ema89,
-      emaAlignment: emaAlignmentLabel(indicators.ema.alignment),
     },
     candle,
     indicators,

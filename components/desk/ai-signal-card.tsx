@@ -323,18 +323,7 @@ export function AiSignalCard({
           trend,
           locale,
           indicators: {
-            ema: {
-              ema21: indicators.ema.ema21,
-              ema34: indicators.ema.ema34,
-              ema89: indicators.ema.ema89,
-              alignment: indicators.ema.alignment,
-              priceVsEma: indicators.ema.priceVsEma,
-              overlay: [],
-            },
-            classic: {
-              ...indicators.classic,
-              overlay: [],
-            },
+            atr: { ...indicators.atr, overlay: [] },
             pivot: indicators.pivot,
             sr: indicators.sr,
           },

@@ -75,30 +75,17 @@ export const OverviewHero = memo(function OverviewHero({
     return { min, max, posPct: Math.max(0, Math.min(100, posPct)) };
   }, [focus]);
 
-  // Market Bias Logic based on changePct & SMA relation
+  // Market Bias Logic based on changePct
   const marketBias = useMemo(() => {
     if (!focus || dead) return { label: "N/A", tone: "neutral" as const };
-    const aboveSma = focus.last >= focus.sma;
-    if (focus.changePct > 0.1 && aboveSma) {
+    if (focus.changePct > 0.1) {
       return { label: t.overview.biasBullish, tone: "bull" as const };
-    } else if (focus.changePct < -0.1 && !aboveSma) {
+    } else if (focus.changePct < -0.1) {
       return { label: t.overview.biasBearish, tone: "bear" as const };
     } else {
       return { label: t.overview.biasConsolidating, tone: "neutral" as const };
     }
   }, [focus, dead, t]);
-
-  // SMA distance calculation
-  const smaDiff = useMemo(() => {
-    if (!focus || dead || !focus.sma) return null;
-    const diff = focus.last - focus.sma;
-    const diffPct = (diff / focus.sma) * 100;
-    return {
-      diff,
-      diffPct,
-      above: diff >= 0,
-    };
-  }, [focus, dead]);
 
   // Top symbol quick options
   const topSymbols = useMemo(() => {
@@ -229,7 +216,7 @@ export const OverviewHero = memo(function OverviewHero({
         </div>
       </div>
 
-      {/* Main Price Display & SMA Metrics */}
+      {/* Main Price Display */}
       <div className="relative z-10 mt-3.5 rounded-xl border glass-hairline bg-muted/20 p-3">
         <div className="flex items-baseline justify-between">
           <div>
@@ -245,27 +232,6 @@ export const OverviewHero = memo(function OverviewHero({
               {dead || !focus ? "—" : fmt(focus.last, focus.decimals)}
             </p>
           </div>
-
-          {!dead && focus && smaDiff && (
-            <div className="text-right font-mono text-[11px]">
-              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                {t.overview.smaIndicator}
-              </span>
-              <span className="font-bold text-foreground">
-                {fmt(focus.sma, focus.decimals)}
-              </span>
-              <span
-                className={cn(
-                  "block text-[10px] font-bold tabular-nums",
-                  smaDiff.above ? "text-bull" : "text-bear",
-                )}
-              >
-                {smaDiff.above ? "+" : ""}
-                {smaDiff.diff.toFixed(2)} ({smaDiff.above ? "+" : ""}
-                {smaDiff.diffPct.toFixed(2)}%)
-              </span>
-            </div>
-          )}
         </div>
 
         {/* Intraday Range / Min-Max Gauge */}

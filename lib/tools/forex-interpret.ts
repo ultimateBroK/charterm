@@ -4,8 +4,6 @@ import { z } from "zod";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 import {
-  computeClassicPack,
-  computeEmaPack,
   computePivotPoints,
   computeSupportResistance,
   defaultSwingLength,
@@ -118,8 +116,6 @@ export const forexInterpretTool = tool({
         };
       }
 
-      const ema = computeEmaPack(bars, { decimals });
-      const classic = computeClassicPack(bars, { decimals });
       const pivot = computePivotPoints(bars, {
         method: "fibonacci",
         anchor: "auto",
@@ -210,8 +206,14 @@ export const forexInterpretTool = tool({
         bars,
         priceAction: pa,
         indicators: {
-          ema: { ...ema, overlay: [] },
-          classic: { ...classic, overlay: [] },
+          atr: {
+            value: pa?.lastCandle?.atr ?? null,
+            pct:
+              pa?.lastCandle?.atr != null && lastPrice !== 0
+                ? Number(((pa.lastCandle.atr / lastPrice) * 100).toFixed(3))
+                : null,
+            overlay: [],
+          },
           pivot,
           sr,
         },

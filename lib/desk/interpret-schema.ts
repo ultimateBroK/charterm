@@ -16,7 +16,7 @@ export const InterpretSignalSchema = z.object({
   confidence: z
     .enum(["low", "medium", "high"])
     .describe(
-      "high only when ≥3 independent FAMILIES align (trend/momentum/location/timing — not 3 trend indicators) and ADX/MTF not fighting; medium if 2 families align; low if thin or mixed",
+      "high only when ≥3 independent FAMILIES align (structure/location/POI-liquidity/candlestick/timing — not 3 trend indicators) and MTF not fighting; medium if 2 families align; low if thin or mixed",
     ),
   headline: z
     .string()
@@ -33,7 +33,7 @@ export const InterpretSignalSchema = z.object({
         layer: z
           .string()
           .describe(
-            "Short layer id, e.g. MTF, EMA, RSI, MACD, ADX, ATR, BB, Pivot, S/R, Structure, FVG, OB, Liquidity, Premium/Discount, Regime, Kalman, VWAP, Divergence, Sessions, POI Rejection",
+            "Short layer id, e.g. MTF, ATR, Pivot, S/R, Structure, FVG, OB, Liquidity, Premium/Discount, OTE, Session, POI Rejection",
           ),
         stance: z.enum(["bullish", "bearish", "neutral", "mixed"]),
         note: z
@@ -49,7 +49,7 @@ export const InterpretSignalSchema = z.object({
     .min(2)
     .max(5)
     .describe(
-      "Why the signal — each bullet should CONNECT at least 2 ideas (e.g. HTF bias + discount + RSI), not name a single indicator alone",
+      "Why the signal — each bullet should CONNECT at least 2 ideas (e.g. HTF bias + discount + POI rejection), not name a single indicator alone",
     ),
   risks: z
     .array(z.string())
@@ -162,9 +162,7 @@ export type InterpretInput = {
   locale?: Locale;
   bars?: Array<{ open: number; high: number; low: number; close: number }>;
   priceAction?: PriceActionAnalysis | null;
-  indicators: Pick<DeskSeriesIndicators, "ema" | "pivot" | "sr"> & {
-    classic?: DeskSeriesIndicators["classic"];
-  };
+  indicators: Pick<DeskSeriesIndicators, "atr" | "pivot" | "sr">;
   smc: Pick<
     DeskSmcResponse,
     | "structure"

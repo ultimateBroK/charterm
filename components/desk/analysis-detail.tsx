@@ -542,12 +542,12 @@ export function AnalysisDetail({
           indicators.pivot ||
           indicators.sr?.supports?.length ||
           indicators.sr?.resistances?.length ||
-          indicators.classic?.atr?.value != null ? (
+          indicators.atr?.value != null ? (
             <LevelsPanel
               pivot={indicators.pivot}
               supports={indicators.sr?.supports}
               resistances={indicators.sr?.resistances}
-              atr={indicators.classic?.atr}
+              atr={indicators.atr}
               decimals={decimals}
               className="shadow-none"
             />

@@ -393,7 +393,7 @@ export function scoreMarketConfluence(input: InterpretInput): {
 
   // --- POI rejection trigger ---
   let poiRejections: PoiRejection[] = [];
-  const atrVal = ind.classic?.atr?.value;
+  const atrVal = ind.atr?.value ?? null;
   if (input.bars && atrVal != null && atrVal > 0) {
     const zones: PoiZone[] = [
       ...smc.orderBlocks
@@ -580,9 +580,7 @@ export function compactContext(
   const liq = smc.liquidity.filter((l) => !l.swept).slice(0, 5);
   const struct = smc.structure.slice(0, 6);
   const pd = smc.premiumDiscount;
-  const c = ind.classic;
-
-  const atr = c?.atr.value ?? null;
+  const atr = ind.atr?.value ?? null;
   const levelDist = (price: number | null | undefined) => {
     if (price == null) return null;
     const pct = distPct(last, price);

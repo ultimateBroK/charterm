@@ -67,14 +67,9 @@ export function isSnapshot(
   changePct: number;
   rangePct: number;
   volatilityPct: number;
-  sma: number;
   trend: "up" | "down" | "sideways";
   decimals: number;
   cached?: boolean;
-  ema21?: number | null;
-  ema34?: number | null;
-  ema89?: number | null;
-  emaAlignment?: string;
 } {
   return (
     typeof value === "object" &&
