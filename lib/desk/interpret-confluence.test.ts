@@ -1,4 +1,4 @@
-import { describe, it, expect } from "bun:test";
+import { describe, it, expect } from "../test-compat";
 import { scoreMarketConfluence } from "./interpret-confluence";
 import type { InterpretInput } from "./interpret-schema";
 

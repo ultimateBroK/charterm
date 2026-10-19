@@ -1,4 +1,4 @@
-import { describe, it, expect } from "bun:test";
+import { describe, it, expect } from "../../test-compat";
 import { runPythonSmcScan, runPythonSmcBacktest } from "./python-smc-bridge";
 import type { OhlcBar } from "../analyze";
 
