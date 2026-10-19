@@ -3,6 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 const REDIRECTS: Record<string, string> = {
   "/terminal": "/",
   "/analyze": "/",
+  "/forecast": "/",
   "/overview": "/?tab=overview",
   "/watchlist": "/?tab=watchlist",
   "/sessions": "/macro",

@@ -47,7 +47,7 @@ const nextConfig = {
     return [
       { source: "/terminal", destination: "/", permanent: true },
       { source: "/analyze", destination: "/", permanent: true },
-      { source: "/forecast", destination: "/?tab=forecast", permanent: true },
+      { source: "/forecast", destination: "/", permanent: true },
       { source: "/overview", destination: "/?tab=overview", permanent: true },
       { source: "/watchlist", destination: "/?tab=watchlist", permanent: true },
       { source: "/sessions", destination: "/macro", permanent: true },
