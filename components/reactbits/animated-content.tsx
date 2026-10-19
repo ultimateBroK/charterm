@@ -2,7 +2,7 @@
 
 import { type ReactNode } from "react";
 import { motion } from "motion/react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useLocation } from "@tanstack/react-router";
 
 interface AnimatedContentProps {
   children: ReactNode;
@@ -38,9 +38,10 @@ export function AnimatedContent({
   className = "",
   transitionKey,
 }: AnimatedContentProps) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const tab = searchParams?.get("tab") || "";
+  const location = useLocation();
+  const pathname = location.pathname;
+  const searchParams = new URLSearchParams(location.searchStr);
+  const tab = searchParams.get("tab") || "";
 
   // Combine pathname and active sub-tab so switching tabs inside Desk also triggers entrance animation
   const activeKey = transitionKey ?? (tab ? `${pathname}?tab=${tab}` : pathname);

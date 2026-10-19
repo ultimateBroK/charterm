@@ -43,12 +43,10 @@ export function BlurText({
         <motion.span
           key={`${text}-${i}`}
           initial={{
-            filter: "blur(10px)",
             opacity: 0,
-            y: direction === "top" ? -10 : 10,
+            y: direction === "top" ? -4 : 4,
           }}
           animate={{
-            filter: "blur(0px)",
             opacity: 1,
             y: 0,
           }}

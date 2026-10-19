@@ -6,13 +6,12 @@ import { formatBarLabel } from "./series-fetcher";
 import { FOREX_PAIRS } from "./instruments";
 
 const EMERALD_PALETTE = [
-  "#34d399",
-  "#6ee7b7",
-  "#10b981",
-  "#a7f3d0",
-  "#059669",
-  "#2dd4bf",
-  "#5eead4",
+  "#00df81",
+  "#2cc295",
+  "#2fa98c",
+  "#17876d",
+  "#aacbc4",
+  "#03624c",
 ];
 
 /** Auto Y domain for line charts — avoid flattening around 0 */

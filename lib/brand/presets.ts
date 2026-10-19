@@ -66,9 +66,9 @@ export const BRAND_PRESETS: Record<BrandId, BrandPreset> = {
     monogram: "CL",
     markFrom: "from-emerald-400",
     markTo: "to-emerald-700",
-    glow: "rgba(16,185,129,0.7)",
-    accent: "#10b981",
-    vibe: "Lab chat hiện tại — emerald AMOLED, quen thuộc, ít rủi ro đổi UI.",
+    glow: "rgba(0, 223, 129, 0.65)",
+    accent: "#00df81",
+    vibe: "Lab terminal — Caribbean Green & Dark Pine palette từ Pinterest.",
   },
   "fx-desk": {
     id: "fx-desk",

@@ -115,9 +115,8 @@ void main() {
 }
 `;
 
-/** Emerald AMOLED stops (deep forest → neon emerald → mint) */
-const DEFAULT_STOPS = ["#022c22", "#10b981", "#6ee7b7"] as const;
-
+/** Pinterest Dark palette stops (Dark Green #032221 → Bangladesh Green #03624C → Caribbean Green #00DF81) */
+const DEFAULT_STOPS = ["#032221", "#03624c", "#00df81"] as const;
 export type EmeraldAuroraProps = {
   className?: string;
   colorStops?: string[];
@@ -275,7 +274,7 @@ export function EmeraldAurora({
         aria-hidden
         className={cn(
           "pointer-events-none absolute inset-0",
-          "bg-[radial-gradient(ellipse_80%_55%_at_50%_-10%,_#065f46_0%,_#022c22_35%,_transparent_70%)]",
+          "bg-[radial-gradient(ellipse_80%_55%_at_50%_-10%,_#03624c_0%,_#032221_35%,_transparent_70%)]",
           className,
         )}
       />

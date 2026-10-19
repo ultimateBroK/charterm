@@ -43,17 +43,16 @@ function LogoIcon({ className }: { className?: string }) {
       {/* Background gradient */}
       <defs>
         <linearGradient id={cGradient} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#00f7be" />
-          <stop offset="100%" stopColor="#008b6e" />
+          <stop offset="0%" stopColor="#00df81" />
+          <stop offset="100%" stopColor="#03624c" />
         </linearGradient>
         <linearGradient id={bgGradient} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#10201C" stopOpacity="1" />
-          <stop offset="100%" stopColor="#05100D" stopOpacity="1" />
+          <stop offset="0%" stopColor="#032221" stopOpacity="1" />
+          <stop offset="100%" stopColor="#021b1a" stopOpacity="1" />
         </linearGradient>
         <linearGradient id={chartGradient} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#00c59c" />
-          <stop offset="50%" stopColor="#00e0af" />
-          <stop offset="100%" stopColor="#00ffcc" />
+          <stop offset="0%" stopColor="#2cc295" />
+          <stop offset="100%" stopColor="#00df81" />
         </linearGradient>
         <filter id={glow} x="-10%" y="-10%" width="120%" height="120%">
           <feGaussianBlur stdDeviation="0.5" result="blur" />
@@ -85,15 +84,14 @@ function LogoIcon({ className }: { className?: string }) {
         filter={`url(#${glow})`}
       />
 
-      {/* Animated arrow */}
+      {/* Static crisp chart arrow */}
       <polyline
         points="27,7 25,7 27,7 27,9"
         fill="none"
-        stroke="#00ffcc"
+        stroke="#00df81"
         strokeWidth="1.12"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="animate-logo-arrow"
       />
     </svg>
   );
