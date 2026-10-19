@@ -30,7 +30,7 @@ export function distPct(from: number, to: number): number | null {
  * Deterministic multi-layer score — same inputs a discretionary trader
  * would cross-check. Weights are educational heuristics, not a black-box.
  */
-export function scoreMarketConfluence(input: InterpretInput): {
+export type ConfluenceScore = {
   score: number;
   bull: number;
   bear: number;
@@ -49,7 +49,9 @@ export function scoreMarketConfluence(input: InterpretInput): {
     nets: Record<string, number>;
   };
   poiRejections: PoiRejection[];
-} {
+};
+
+export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
   const isVi = input.locale !== "en";
   const { indicators: ind, smc, last, decimals } = input;
   const factors: Factor[] = [];

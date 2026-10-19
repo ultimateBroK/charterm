@@ -56,11 +56,14 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
             <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
               <WalletIcon className="size-4" />
             </div>
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground truncate">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
               {m.balanceEquity}
             </span>
           </div>
-          <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-secondary/60 text-muted-foreground shrink-0">
+          <span
+            className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-secondary/60 text-muted-foreground truncate max-w-[130px] shrink-0"
+            title={account.broker || account.server || "MT5"}
+          >
             {account.broker || account.server || "MT5"}
           </span>
         </div>

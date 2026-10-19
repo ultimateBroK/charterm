@@ -19,3 +19,5 @@ export {
   type DeskDataSourcePrefs,
   type DeskPrefs,
 } from "./prefs";
+export type { ConfluenceScore } from "./interpret-confluence";
+export type { SignalTierInfo } from "./interpret-tiers";
