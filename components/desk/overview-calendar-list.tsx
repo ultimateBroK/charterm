@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState, useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { BellIcon, CalendarIcon, FilterIcon } from "lucide-react";
 
 import type { DeskCalendarEvent, DeskCalendarResponse } from "@/lib/desk";
@@ -146,7 +146,8 @@ export const OverviewCalendarList = memo(function OverviewCalendarList({
             HIGH
           </button>
           <Link
-            href="/macro?tab=calendar"
+            to="/macro"
+            search={{ tab: "calendar" }}
             className="shrink-0 text-[11px] font-semibold text-muted-foreground hover:text-primary transition-colors"
           >
             {t.common.all}

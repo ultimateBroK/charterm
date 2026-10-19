@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
 import { CorrelationPanel } from "@/components/forex/correlation-panel";
@@ -98,7 +98,7 @@ export function CorrelationPage() {
               variant="secondary"
               className="h-8 bg-primary-soft text-primary hover:bg-primary/25"
             >
-              <Link href={`/chat?q=${encodeURIComponent(chatQ)}`}>
+              <Link to="/chat" search={{ q: chatQ }}>
                 <MessageSquareIcon className="size-3.5" aria-hidden />
                 <span className="hidden sm:inline">{t.common.chat}</span>
               </Link>

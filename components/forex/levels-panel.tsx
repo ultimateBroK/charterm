@@ -71,7 +71,7 @@ export function LevelsPanel({
             </div>
             <div className="rounded-lg border border-border/40 bg-background/50 p-2 col-span-2 sm:col-span-1">
               <span className="text-[10px] text-muted-foreground block">2.0x ATR TP Target</span>
-              <span className="font-mono font-bold text-emerald-400">{fmt(atr.value * 2.0, decimals)}</span>
+              <span className="font-mono font-bold text-bull">{fmt(atr.value * 2.0, decimals)}</span>
             </div>
           </div>
         </div>

@@ -170,9 +170,18 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
       // Culling: off-screen horizontally
       if (xEnd < 0 || x > maxPlotX) continue;
 
-      // Draw box fill
-      ctx.fillStyle = b.color;
-      ctx.fillRect(x, rawMinY, boxW, boxH);
+      // Draw box fill with subtle vertical glass gradient
+      if (b.glassStyle !== false && boxH > 4) {
+        const grad = ctx.createLinearGradient(0, rawMinY, 0, rawMaxY);
+        grad.addColorStop(0, b.color);
+        grad.addColorStop(0.5, b.color);
+        grad.addColorStop(1, b.color);
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, rawMinY, boxW, boxH);
+      } else {
+        ctx.fillStyle = b.color;
+        ctx.fillRect(x, rawMinY, boxW, boxH);
+      }
 
       // Draw box border — snapped to half-pixels for crisp 1px lines
       if (b.borderColor) {
@@ -195,21 +204,48 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
           ctx.strokeRect(bx, by, bxEnd - bx, byEnd - by);
         }
         ctx.setLineDash([]);
+
+        // Specular highlight on top edge (Optical Glass Micro-Bevel)
+        if (b.glassStyle !== false && boxW > 8) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bxEnd, by);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
-      // Dashed midline — FVG Consequent Encroachment (50% of the gap)
-      if (b.midline && b.borderColor && boxH >= 8) {
+      // Dashed midline — FVG Consequent Encroachment (50% CE) or Order Block Mean Threshold (50% MT)
+      if (b.midline && boxH >= 8) {
         const midY = Math.round((rawMinY + rawMaxY) / 2) + 0.5;
+        const mColor = b.midlineColor || b.borderColor || "rgba(255, 255, 255, 0.65)";
         ctx.save();
-        ctx.strokeStyle = b.borderColor;
-        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = mColor;
+        ctx.globalAlpha = 0.75;
         ctx.lineWidth = 1;
-        ctx.setLineDash([3, 4]);
+        ctx.setLineDash([4, 3]);
         ctx.beginPath();
         ctx.moveTo(x + 1, midY);
         ctx.lineTo(isOpenEnded ? xEnd : xEnd - 1, midY);
         ctx.stroke();
         ctx.restore();
+
+        // Midline label (e.g. "CE 50%", "50% MT", "50% EQ")
+        if (b.midlineLabel) {
+          const visibleLeft = Math.max(0, x);
+          const visibleRight = Math.min(maxPlotX, xEnd);
+          if (visibleRight - visibleLeft > 36 && midY >= 14 && midY <= mainPaneHeight - 6) {
+            ctx.save();
+            ctx.font = "bold 8.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+            ctx.fillStyle = mColor;
+            ctx.globalAlpha = 0.85;
+            ctx.fillText(b.midlineLabel, visibleLeft + 6, midY - 2.5);
+            ctx.restore();
+          }
+        }
       }
 
       // Draw box label - dynamically sticky to visible viewport

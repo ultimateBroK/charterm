@@ -117,6 +117,7 @@ export type DeskSmcResponse = {
 };
 
 const HTF_DEFAULT: Partial<Record<ForexTimeframe, ForexTimeframe>> = {
+  m1: "m15",
   m5: "h1",
   m15: "h1",
   m30: "h4",

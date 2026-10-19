@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 
 import { ProductLogo } from "@/components/brand/product-logo";
-import { BlurText } from "@/components/reactbits/blur-text";
 import { getBrand } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
 
@@ -48,7 +47,7 @@ export function ChatWelcome() {
         />
       </div>
       <h1 className="aui-thread-welcome-message-inner text-base sm:text-xl font-bold tracking-tight text-foreground">
-        <BlurText text={t.chat.welcome} delay={30} duration={0.3} />
+        {t.chat.welcome}
       </h1>
       <p className="text-muted-foreground/80 mt-1 max-w-sm text-xs leading-relaxed">
         {t.chat.tagline}

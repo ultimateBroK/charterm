@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import {
   RefreshCwIcon,
   BotIcon,
@@ -18,7 +18,7 @@ import {
   CheckIcon,
   CalendarIcon,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useLocation } from "@tanstack/react-router";
 import { AccountSummaryCards } from "@/components/mt5/account-summary-cards";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
 import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
@@ -49,7 +49,8 @@ const TG_STORAGE_KEY = "chat-lab:telegram-config";
 export function Mt5Dashboard() {
   const { t, locale } = useI18n();
   const m = t.mt5Monitor;
-  const searchParams = useSearchParams();
+  const location = useLocation();
+  const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
 
   const [account, setAccount] = useState<Mt5AccountSummary>(MOCK_DEMO_ACCOUNT);
   const [positions, setPositions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
@@ -185,7 +186,7 @@ export function Mt5Dashboard() {
       <AccountSummaryCards account={account} />
 
       {/* Pro Sub-Navigation Segmented Control */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded-xl liquid-glass">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded-xl surface-card">
         <div className="flex flex-wrap items-center gap-1">
           {[
             { id: "overview", label: locale === "vi" ? "Tổng quan" : "Overview", icon: BarChart3Icon },

@@ -68,6 +68,8 @@ const GATE_PAIRS = new Set([
 
 function gateTtl(tf: ForexTimeframe): number {
   switch (tf) {
+    case "m1":
+      return 15_000;
     case "m5":
       return 30_000;
     case "m15":
@@ -123,6 +125,7 @@ export async function fetchForexSeries(
 
   const tf = opts.timeframe ?? "h1";
   const barsPerDay: Record<ForexTimeframe, number> = {
+    m1: 1440,
     m5: 288,
     m15: 96,
     m30: 48,

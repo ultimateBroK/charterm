@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { ActivityIcon, FlameIcon, LayersIcon } from "lucide-react";
 
 import type { DeskSnapshotRow } from "@/lib/desk";
@@ -134,7 +134,8 @@ export const CurrencyStrengthMatrix = memo(function CurrencyStrengthMatrix({
           return (
             <Link
               key={item.currency}
-              href={`/?symbol=${item.currency === "USD" ? "EURUSD" : `${item.currency}USD`}&tf=h1`}
+              to="/"
+              search={{ symbol: item.currency === "USD" ? "EURUSD" : `${item.currency}USD`, tf: "h1" }}
               className={cn(
                 "group relative flex flex-col justify-between overflow-hidden rounded-xl border glass-hairline bg-muted/20 p-2.5 transition-all",
                 "hover:glass-accent-ring active:scale-[0.98]",

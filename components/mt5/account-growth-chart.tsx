@@ -120,11 +120,11 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
   const GROWTH_CONFIG = {
     cumulativePnl: {
       label: isVi ? "Lợi nhuận tích lũy" : "Cumulative PnL",
-      color: isPositive ? "#10b981" : "#f43f5e",
+      color: isPositive ? "#00df81" : "#f43f5e",
     },
     equity: {
       label: isVi ? "Tài sản" : "Equity",
-      color: isPositive ? "#10b981" : "#f43f5e",
+      color: isPositive ? "#00df81" : "#f43f5e",
     },
   };
 

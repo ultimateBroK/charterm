@@ -25,6 +25,8 @@ const GATE_BASE = "https://api.gateio.ws/api/v4";
 /** Map our timeframe to Gate kline_type */
 function gateInterval(tf: ForexTimeframe): string {
   switch (tf) {
+    case "m1":
+      return "1m";
     case "m5":
       return "5m";
     case "m15":

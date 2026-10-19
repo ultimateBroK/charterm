@@ -22,7 +22,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { RotateCcwIcon } from "lucide-react";
-
+import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BoxPrimitive } from "./box-primitive";
@@ -103,6 +103,14 @@ export type TradingBox = {
   dashed?: boolean;
   /** Dashed midline across the box, e.g. FVG Consequent Encroachment (50%) */
   midline?: boolean;
+  /** Label for the midline (e.g. "CE 50%", "50% MT", "50% EQ") */
+  midlineLabel?: string;
+  /** Custom midline color override */
+  midlineColor?: string;
+  /** Optical glass rendering with top specular highlight and gradient */
+  glassStyle?: boolean;
+  /** Semantic kind for price action */
+  kind?: "fvg" | "ob" | "breaker" | "dealing_range";
 };
 
 export type TradingPriceScaleMode = "normal" | "logarithmic" | "percentage" | "indexedTo100";
@@ -328,6 +336,8 @@ export function TradingChart({
   const totalHeight = fitContainerHeight ? height : height + paneCount * 96;
   const totalStretch = 3.2 + panes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
   const mainPaneHeight = panes.length > 0 ? Math.round((totalHeight * 3.2) / totalStretch) : totalHeight;
+  const fitContainerHeightRef = useRef(fitContainerHeight);
+  fitContainerHeightRef.current = fitContainerHeight;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -408,9 +418,13 @@ export function TradingChart({
     scheduleUpdateOverlaysRef.current();
   }, [scaleMode]);
 
+  const { resolvedTheme } = useTheme();
+  const isDarkTheme = resolvedTheme !== "light";
+  const isDarkRef = useRef(isDarkTheme);
+  isDarkRef.current = isDarkTheme;
+
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [ready, setReady] = useState(false);
-
   const boxPrimitiveRef = useRef<BoxPrimitive | null>(null);
   const markersPluginRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
 
@@ -456,32 +470,32 @@ export function TradingChart({
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "rgba(148, 163, 184, 0.85)",
+        textColor: isDarkRef.current ? "rgba(148, 163, 184, 0.85)" : "rgba(51, 65, 85, 0.9)",
         fontSize: 11,
         fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
         panes: {
-          separatorColor: "rgba(148, 163, 184, 0.18)",
-          separatorHoverColor: "rgba(52, 211, 153, 0.45)",
+          separatorColor: isDarkRef.current ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)",
+          separatorHoverColor: "rgba(16, 185, 129, 0.6)",
           enableResize: true,
         },
       },
       grid: {
-        vertLines: { color: "rgba(148, 163, 184, 0.06)" },
-        horzLines: { color: "rgba(148, 163, 184, 0.08)" },
+        vertLines: { color: isDarkRef.current ? "rgba(255, 255, 255, 0.035)" : "rgba(0, 0, 0, 0.05)" },
+        horzLines: { color: isDarkRef.current ? "rgba(255, 255, 255, 0.045)" : "rgba(0, 0, 0, 0.06)" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: {
-          color: "rgba(52, 211, 153, 0.35)",
+          color: isDarkRef.current ? "rgba(52, 211, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "rgba(16, 185, 129, 0.85)",
+          labelBackgroundColor: isDarkRef.current ? "rgba(16, 185, 129, 0.9)" : "rgba(5, 150, 105, 0.95)",
         },
         horzLine: {
-          color: "rgba(52, 211, 153, 0.35)",
+          color: isDarkRef.current ? "rgba(52, 211, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "rgba(16, 185, 129, 0.85)",
+          labelBackgroundColor: isDarkRef.current ? "rgba(16, 185, 129, 0.9)" : "rgba(5, 150, 105, 0.95)",
         },
       },
       rightPriceScale: {
@@ -502,7 +516,7 @@ export function TradingChart({
         entireTextOnly: priceScale?.entireTextOnly ?? DEFAULT_PRICE_SCALE_CONFIG.entireTextOnly,
       },
       timeScale: {
-        borderColor: "rgba(148, 163, 184, 0.12)",
+        borderColor: isDarkRef.current ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)",
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 4,
@@ -523,11 +537,11 @@ export function TradingChart({
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "#34d399",
+      upColor: "#2cc295",
       downColor: "#f87171",
-      borderUpColor: "#34d399",
+      borderUpColor: "#2cc295",
       borderDownColor: "#f87171",
-      wickUpColor: "#34d399",
+      wickUpColor: "#2cc295",
       wickDownColor: "#f87171",
       priceLineVisible: true,
       lastValueVisible: true,
@@ -596,7 +610,21 @@ export function TradingChart({
       }
     });
 
-    const ro = new ResizeObserver(() => {
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry && chartRef.current && fitContainerHeightRef.current) {
+        const { width, height: observedHeight } = entry.contentRect;
+        if (width > 0 && observedHeight > 0) {
+          try {
+            chartRef.current.applyOptions({
+              width: Math.round(width),
+              height: Math.round(observedHeight),
+            });
+          } catch {
+            /* ignore */
+          }
+        }
+      }
       scheduleUpdateOverlaysRef.current();
     });
     ro.observe(el);
@@ -678,6 +706,7 @@ export function TradingChart({
 
   // Dynamically resize chart height without recreation when panes or height prop change
   useEffect(() => {
+    if (fitContainerHeight) return;
     totalHeightRef.current = totalHeight;
     const chart = chartRef.current;
     if (!chart || !ready) return;
@@ -688,7 +717,7 @@ export function TradingChart({
       /* ignore */
     }
     scheduleUpdateOverlaysRef.current();
-  }, [totalHeight, ready]);
+  }, [totalHeight, ready, fitContainerHeight]);
 
   // Apply candle data (only when OHLC actually changes — not on overlay toggles)
   useEffect(() => {
@@ -763,6 +792,47 @@ export function TradingChart({
       /* ignore */
     }
   }, [priceScale, scaleMode, ready]);
+
+  // Theme-Aware Chart Styling: Update colors dynamically when light/dark theme switches
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !ready) return;
+
+    const isDark = resolvedTheme !== "light";
+    try {
+      chart.applyOptions({
+        layout: {
+          textColor: isDark ? "rgba(148, 163, 184, 0.85)" : "rgba(51, 65, 85, 0.9)",
+          panes: {
+            separatorColor: isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)",
+            separatorHoverColor: "rgba(16, 185, 129, 0.6)",
+          },
+        },
+        grid: {
+          vertLines: { color: isDark ? "rgba(255, 255, 255, 0.035)" : "rgba(0, 0, 0, 0.05)" },
+          horzLines: { color: isDark ? "rgba(255, 255, 255, 0.045)" : "rgba(0, 0, 0, 0.06)" },
+        },
+        crosshair: {
+          vertLine: {
+            color: isDark ? "rgba(52, 211, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
+            labelBackgroundColor: isDark ? "rgba(16, 185, 129, 0.9)" : "rgba(5, 150, 105, 0.95)",
+          },
+          horzLine: {
+            color: isDark ? "rgba(52, 211, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
+            labelBackgroundColor: isDark ? "rgba(16, 185, 129, 0.9)" : "rgba(5, 150, 105, 0.95)",
+          },
+        },
+        timeScale: {
+          borderColor: isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)",
+        },
+        rightPriceScale: {
+          borderColor: priceScale?.borderColor ?? (isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)"),
+        },
+      });
+    } catch {
+      /* ignore */
+    }
+  }, [resolvedTheme, ready, priceScale?.borderColor]);
 
   // Price overlay lines on main pane — add/remove without remounting
   useEffect(() => {
@@ -1084,7 +1154,7 @@ export function TradingChart({
     : null);
 
   return (
-    <div className={cn("relative w-full", className)} data-slot="trading-chart">
+    <div className={cn("relative w-full", fitContainerHeight && "h-full flex flex-col min-h-0", className)} data-slot="trading-chart">
       {show ? (
         <div className="glass-chip pointer-events-none absolute top-1 left-1 z-10 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-md px-2 py-1 font-mono text-[10px] sm:text-[11px]">
           <span className="text-muted-foreground">{show.time}</span>
@@ -1112,7 +1182,7 @@ export function TradingChart({
       ) : null}
 
       {showScaleReset !== false ? (
-        <div className="absolute top-1 right-1 z-20 flex items-center gap-1">
+        <div className="absolute top-1 right-[72px] z-20 flex items-center gap-1">
           <button
             type="button"
             onClick={toggleScaleMode}
@@ -1157,8 +1227,11 @@ export function TradingChart({
 
       <div
         ref={containerRef}
-        style={{ height: totalHeight }}
-        className="relative w-full overflow-hidden rounded-lg"
+        style={fitContainerHeight ? undefined : { height: totalHeight }}
+        className={cn(
+          "relative w-full overflow-hidden rounded-lg",
+          fitContainerHeight ? "flex-1 min-h-0 h-full" : undefined,
+        )}
       />
 
       {(() => {

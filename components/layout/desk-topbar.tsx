@@ -6,8 +6,7 @@ import {
   MenuIcon,
   SparklesIcon,
 } from "lucide-react";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { Link, useLocation } from "@tanstack/react-router";
 
 import { DualClock } from "@/components/desk/dual-clock";
 import { ProductLogo } from "@/components/brand/product-logo";
@@ -79,9 +78,10 @@ function DeskTopbarInner({
   trailing,
   className,
 }: DeskTopbarProps) {
-  const pathname = usePathname() || "/";
-  const searchParams = useSearchParams();
-  const searchTab = searchParams ? searchParams.get("tab") : null;
+  const location = useLocation();
+  const pathname = location.pathname || "/";
+  const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
+  const searchTab = searchParams.get("tab");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { t, locale } = useI18n();
@@ -139,7 +139,7 @@ function DeskTopbarInner({
           <Tooltip>
             <TooltipTrigger asChild>
               <Link
-                href="/"
+                to="/"
                 className="shrink-0 flex items-center gap-2 transition-transform hover:scale-102 active:scale-98 group"
                 title="Chart Lab"
               >
@@ -174,7 +174,7 @@ function DeskTopbarInner({
                 return (
                   <Link
                     key={item.href}
-                    href={item.href}
+                    to={item.href as any}
                     aria-label={label}
                     title={label}
                     className={cn(
@@ -210,7 +210,7 @@ function DeskTopbarInner({
                 <HoverCard key={item.href} openDelay={80} closeDelay={150}>
                   <HoverCardTrigger asChild>
                     <Link
-                      href={item.href}
+                      to={item.href as any}
                       aria-label={label}
                       title={label}
                       className={cn(
@@ -263,7 +263,7 @@ function DeskTopbarInner({
                         return (
                           <Link
                             key={st.id}
-                            href={st.href}
+                            to={st.href as any}
                             className={cn(
                               "group/item relative flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors cursor-pointer select-none",
                               subActive

@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { InboxIcon, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
@@ -11,37 +12,40 @@ export function EmptyState({
   title,
   description,
   chatQuery,
+  icon: Icon = InboxIcon,
   action,
   className,
 }: {
   title: string;
   description?: string;
   chatQuery?: string;
+  icon?: LucideIcon;
   action?: ReactNode;
   className?: string;
 }) {
   const { t } = useI18n();
-  const href = chatQuery
-    ? `/chat?q=${encodeURIComponent(chatQuery)}`
-    : "/chat";
+  const search = chatQuery ? { q: chatQuery } : undefined;
 
   return (
     <div
       className={cn(
-        "glass-surface flex flex-col items-center justify-center rounded-xl border-dashed px-6 py-12 text-center",
+        "surface-card flex flex-col items-center justify-center rounded-2xl border border-border/70 bg-card/60 px-6 py-10 text-center shadow-xs",
         className,
       )}
     >
-      <p className="text-sm font-medium">{title}</p>
+      <div className="size-10 rounded-xl bg-muted/60 border border-border/60 flex items-center justify-center text-muted-foreground mb-3 shadow-xs">
+        <Icon className="size-5" />
+      </div>
+      <p className="text-sm font-semibold tracking-tight text-foreground">{title}</p>
       {description ? (
-        <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+        <p className="mt-1 max-w-sm text-xs text-muted-foreground leading-relaxed">
           {description}
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         {action}
-        <Button asChild variant="outline" size="sm">
-          <Link href={href}>{t.empty.askInChat}</Link>
+        <Button asChild variant="outline" size="sm" className="h-8 text-xs font-medium">
+          <Link to="/chat" search={search}>{t.empty.askInChat}</Link>
         </Button>
       </div>
     </div>

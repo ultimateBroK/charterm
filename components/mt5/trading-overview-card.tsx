@@ -56,7 +56,7 @@ interface TradingOverviewCardProps {
 // Theme-aware chart palettes (light / dark) — synced with the desk design tokens
 // ─────────────────────────────────────────────────────────────────────────────
 
-const EMERALD = { light: ["#059669"], dark: ["#10b981"] }; // primary / profit
+const EMERALD = { light: ["#03624c"], dark: ["#00df81"] }; // primary / profit (Pinterest Bangladesh Green / Caribbean Green)
 const ROSE = { light: ["#e11d48"], dark: ["#f43f5e"] }; // loss
 const AMBER = { light: ["#d97706"], dark: ["#f59e0b"] }; // overview-tab accent
 const PURPLE = { light: ["#9333ea"], dark: ["#a855f7"] }; // integrations accent
@@ -1548,8 +1548,8 @@ export function TradingOverviewCard({
               </clipPath>
 
               <linearGradient id="cumSignGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" />
-                <stop offset={`${zeroOffsetPercent}%`} stopColor="#10b981" />
+                <stop offset="0%" stopColor="#00df81" />
+                <stop offset={`${zeroOffsetPercent}%`} stopColor="#00df81" />
                 <stop offset={`${zeroOffsetPercent + 0.1}%`} stopColor="#f43f5e" />
                 <stop offset="100%" stopColor="#f43f5e" />
               </linearGradient>
@@ -1611,7 +1611,7 @@ export function TradingOverviewCard({
                     position: "top",
                     fill:
                       seg.regime === "Uptrend"
-                        ? "#10b981"
+                        ? "#00df81"
                         : seg.regime === "Downtrend"
                         ? "#f43f5e"
                         : "#eab308",
@@ -1824,13 +1824,13 @@ export function TradingOverviewCard({
                   x={filteredCumulative.bestDayDate}
                   y={bestDotPoint ? bestDotPoint.cumulativePnl : filteredCumulative.peak}
                   r={5}
-                  fill="#10b981"
-                  stroke="#047857"
+                  fill="#00df81"
+                  stroke="#03624c"
                   strokeWidth={2}
                   label={{
                     value: "Best Day",
                     position: "top",
-                    fill: "#10b981",
+                    fill: "#00df81",
                     fontSize: 10,
                     fontWeight: "bold",
                   }}
@@ -1984,7 +1984,7 @@ export function TradingOverviewCard({
                 config={{
                   rollingSharpe: {
                     label: "Rolling Sharpe",
-                    colors: { light: ["#10b981"], dark: ["#10b981"] },
+                    colors: { light: ["#03624c"], dark: ["#00df81"] },
                   },
                 }}
                 className="h-24 w-full"
@@ -2016,8 +2016,8 @@ export function TradingOverviewCard({
                     />
                   </clipPath>
                   <linearGradient id="sharpeLineGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" />
-                    <stop offset="50%" stopColor="#10b981" />
+                    <stop offset="0%" stopColor="#00df81" />
+                    <stop offset="50%" stopColor="#00df81" />
                     <stop offset="50.1%" stopColor="#f43f5e" />
                     <stop offset="100%" stopColor="#f43f5e" />
                   </linearGradient>
@@ -2043,13 +2043,13 @@ export function TradingOverviewCard({
                       x={lastP.date}
                       y={val}
                       r={4}
-                      fill={isNeg ? "#f43f5e" : "#10b981"}
+                      fill={isNeg ? "#f43f5e" : "#00df81"}
                       stroke="#ffffff"
                       strokeWidth={1.5}
                       label={{
                         value: val < 0 ? val.toFixed(2) : `+${val.toFixed(2)}`,
                         position: "right",
-                        fill: isNeg ? "#f43f5e" : "#10b981",
+                        fill: isNeg ? "#f43f5e" : "#00df81",
                         fontSize: 9,
                         fontWeight: "bold",
                       }}
@@ -2500,10 +2500,10 @@ export function TradingOverviewCard({
                 x={computedDailyPnlData.bestDayDate}
                 y={computedDailyPnlData.bestDayVal}
                 r={5}
-                fill="#10b981"
-                stroke="#047857"
+                fill="#00df81"
+                stroke="#03624c"
                 strokeWidth={2}
-                label={{ value: "Best Day", position: "top", fill: "#10b981", fontSize: 10, fontWeight: "bold" }}
+                label={{ value: "Best Day", position: "top", fill: "#00df81", fontSize: 10, fontWeight: "bold" }}
               />
             )}
             {computedDailyPnlData.worstDayDate && (

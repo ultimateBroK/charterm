@@ -92,6 +92,7 @@ export function parseTimeframe(
 ): ForexTimeframe {
   const v = (raw ?? "").toLowerCase().trim();
   if (
+    v === "m1" ||
     v === "m5" ||
     v === "m15" ||
     v === "m30" ||
@@ -102,6 +103,7 @@ export function parseTimeframe(
   ) {
     return v;
   }
+  if (v === "1m") return "m1";
   if (v === "5m" || v === "5") return "m5";
   if (v === "15m" || v === "15") return "m15";
   if (v === "30m" || v === "30") return "m30";

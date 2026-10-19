@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
@@ -86,7 +86,7 @@ const SessionKpiTile = memo(function SessionKpiTile({
 
   return (
     <Link
-      href="/macro"
+      to="/macro"
       className="glass-surface group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:glass-accent-ring"
     >
       <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
@@ -168,7 +168,8 @@ const CalendarKpiTile = memo(function CalendarKpiTile({
 
   return (
     <Link
-      href="/macro?tab=calendar"
+      to="/macro"
+      search={{ tab: "calendar" }}
       className="glass-surface group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:glass-accent-ring"
     >
       <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
@@ -237,7 +238,8 @@ const TopMoverKpiTile = memo(function TopMoverKpiTile({
 
   return (
     <Link
-      href={`/?symbol=${topMover.symbol}&tf=${topMover.timeframe}`}
+      to="/"
+      search={{ symbol: topMover.symbol, tf: topMover.timeframe }}
       className="glass-surface group flex flex-col justify-between rounded-2xl p-3.5 transition-all hover:glass-accent-ring"
     >
       <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">

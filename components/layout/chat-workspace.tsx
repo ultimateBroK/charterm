@@ -11,7 +11,7 @@ import {
 } from "@assistant-ui/react";
 import { AssistantChatTransport } from "@assistant-ui/react-ai-sdk";
 import { BrainCircuitIcon, PanelLeftIcon, PlusIcon, SparklesIcon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 
 import { Thread } from "@/components/assistant-ui/thread";
@@ -210,7 +210,6 @@ const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => 
   );
 };
 
-import { useRouter, usePathname } from "next/navigation";
 
 function cleanThreadId(id: string | null | undefined): string {
   if (!id) return "";
@@ -303,7 +302,11 @@ function ChatInner({
       /* ignore */
     }
   }, []);
-  const searchParams = useSearchParams();
+  const location = useLocation();
+  const searchParams = useMemo(
+    () => new URLSearchParams(location.searchStr),
+    [location.searchStr],
+  );
   const q = searchParams.get("q");
 
   const isCollapsed = railCollapsed;

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { ClockIcon, ExternalLinkIcon, ZapIcon } from "lucide-react";
 
 import type { DeskSessionResponse } from "@/lib/desk";
@@ -198,7 +198,7 @@ export const SessionPulseBar = memo(function SessionPulseBar({
             {t.overview.sessionsTitle}
           </p>
           <Link
-            href="/macro"
+            to="/macro"
             className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-primary transition-colors"
           >
             {t.common.details}

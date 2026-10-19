@@ -46,11 +46,12 @@ describe("parseWatchlistSymbols", () => {
 
 describe("parseTimeframe", () => {
   it("passes through canonical timeframes", () => {
-    for (const tf of ["m5", "m15", "m30", "h1", "h2", "h4", "d1"]) {
+    for (const tf of ["m1", "m5", "m15", "m30", "h1", "h2", "h4", "d1"]) {
       assert.equal(parseTimeframe(tf), tf);
     }
   });
   it("normalizes human aliases", () => {
+    assert.equal(parseTimeframe("1m"), "m1");
     assert.equal(parseTimeframe("5m"), "m5");
     assert.equal(parseTimeframe("15"), "m15");
     assert.equal(parseTimeframe("30m"), "m30");

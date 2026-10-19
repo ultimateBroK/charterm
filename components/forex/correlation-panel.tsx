@@ -34,7 +34,7 @@ function cellStyle(r: number | null, diagonal: boolean): string {
     return "bg-muted/30 text-muted-foreground/60";
   }
   if (r >= 0.7)
-    return "bg-bull/45 text-primary-foreground shadow-[inset_0_0_0_1px_rgba(16,185,129,0.25)]";
+    return "bg-bull/45 text-primary-foreground shadow-[inset_0_0_0_1px_rgba(0,223,129,0.25)]";
   if (r >= 0.4) return "bg-bull/30 text-primary";
   if (r >= 0.15) return "bg-bull/15 text-primary/90";
   if (r > -0.15) return "bg-white/[0.03] text-muted-foreground";
@@ -101,17 +101,17 @@ export function CorrelationPanel({
       {/* Executive Summary Cards Banner */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {/* Card 1: Top Positive Correlation */}
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 shadow-2xs flex flex-col justify-between">
+        <div className="rounded-xl border border-primary/30 bg-primary-soft p-3 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
               {isVi ? "Tương quan thuận mạnh nhất" : "Strongest Positive (+r)"}
             </span>
-            <span className="font-mono text-[10px] font-bold text-emerald-500 bg-emerald-500/15 px-1.5 py-0.5 rounded">
+            <span className="font-mono text-[10px] font-bold text-primary bg-primary/15 px-1.5 py-0.5 rounded">
               +r
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-xl font-black font-mono text-emerald-500 dark:text-emerald-400 tabular-nums">
+            <span className="text-xl font-black font-mono text-primary tabular-nums">
               {topPos?.pearson != null ? `+${topPos.pearson.toFixed(2)}` : "—"}
             </span>
             <span className="text-[11px] font-bold text-foreground truncate">

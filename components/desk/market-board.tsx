@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState, useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
@@ -42,7 +42,8 @@ const MarketBoardRow = memo(function MarketBoardRow({
   return (
     <li>
       <Link
-        href={`/?symbol=${row.symbol}&tf=${row.timeframe}`}
+        to="/"
+        search={{ symbol: row.symbol, tf: row.timeframe }}
         className={cn(
           "group flex items-center gap-3 px-2 py-2.5 transition-all touch-manipulation rounded-xl",
           "hover:bg-accent/50",

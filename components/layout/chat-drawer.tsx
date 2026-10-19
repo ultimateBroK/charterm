@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { BotIcon } from "lucide-react";
 import {
   Sheet,
@@ -18,17 +17,25 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-const ChatWorkspaceDynamic = dynamic(
-  () => import("@/components/layout/chat-workspace").then((m) => m.ChatWorkspace),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-        Đang nạp AI Copilot...
-      </div>
-    ),
-  },
+const LazyChatWorkspace = lazy(() =>
+  import("@/components/layout/chat-workspace").then((m) => ({
+    default: m.ChatWorkspace,
+  })),
 );
+
+function ChatWorkspaceDynamic(props: React.ComponentProps<typeof LazyChatWorkspace>) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+          Đang nạp AI Copilot...
+        </div>
+      }
+    >
+      <LazyChatWorkspace {...props} />
+    </Suspense>
+  );
+}
 
 export function ChatDrawer() {
   const [open, setOpen] = useState(false);

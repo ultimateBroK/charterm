@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { ArrowDownRightIcon, ArrowUpRightIcon, SparklesIcon } from "lucide-react";
 
 import type { DeskSnapshotRow } from "@/lib/desk";
@@ -25,7 +25,8 @@ const TickerItem = memo(function TickerItem({
 
   return (
     <Link
-      href={`/?symbol=${item.symbol}&tf=${item.timeframe}`}
+      to="/"
+      search={{ symbol: item.symbol, tf: item.timeframe }}
       className={cn(
         "group flex shrink-0 items-center gap-2 rounded-lg px-2 py-0.5 transition-all",
         "hover:bg-accent/60 hover:text-foreground",

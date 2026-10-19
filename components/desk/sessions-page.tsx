@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { AlertTriangleIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
@@ -79,9 +79,10 @@ export function SessionsPage() {
             </Button>
             <Button asChild size="sm" variant="secondary" className="h-8">
               <Link
-                href={`/chat?q=${encodeURIComponent(
-                  `${DEFAULT_FOCUS_SYMBOL} m15: forex_session includeSilverBullet`,
-                )}`}
+                to="/chat"
+                search={{
+                  q: `${DEFAULT_FOCUS_SYMBOL} m15: forex_session includeSilverBullet`,
+                }}
               >
                 <MessageSquareIcon className="size-3.5" />
                 <span className="hidden sm:inline">{t.common.chat} OHLC</span>

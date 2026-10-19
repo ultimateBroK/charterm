@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { useTheme } from "next-themes";
-import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
+import { useEffect, useState, lazy, Suspense, type ReactNode } from "react";
+import { useLocation } from "@tanstack/react-router";
+import { useTheme } from "@/components/theme-provider";
 
 import { DeskBackground } from "@/components/effects/desk-background";
 import { useI18n } from "@/lib/i18n";
@@ -12,11 +11,19 @@ import { cn } from "@/lib/utils";
 
 // WebGL aurora pulls in the heavy `ogl` package. It is opt-in (default off) and
 // dark-mode only, so lazy-load it to keep `ogl` out of the shared shell bundle.
-const EmeraldAurora = dynamic(
-  () =>
-    import("@/components/effects/emerald-aurora").then((m) => m.EmeraldAurora),
-  { ssr: false },
+const LazyEmeraldAurora = lazy(() =>
+  import("@/components/effects/emerald-aurora").then((m) => ({
+    default: m.EmeraldAurora,
+  })),
 );
+
+function EmeraldAurora(props: React.ComponentProps<typeof LazyEmeraldAurora>) {
+  return (
+    <Suspense fallback={null}>
+      <LazyEmeraldAurora {...props} />
+    </Suspense>
+  );
+}
 
 import { DeskTopbar } from "./desk-topbar";
 import { FloatingConnectionHub } from "@/components/connection/floating-connection-hub";
@@ -42,7 +49,8 @@ export function DashboardShell({
   settings,
   onSettingsChange,
 }: DashboardShellProps) {
-  const pathname = usePathname() || "/";
+  const location = useLocation();
+  const pathname = location.pathname || "/";
   const isStandaloneSpace = false;
   const { resolvedTheme } = useTheme();
   const { t, locale } = useI18n();
@@ -88,7 +96,7 @@ export function DashboardShell({
         {isDark && showAurora ? (
           <EmeraldAurora
             className="z-0"
-            colorStops={["#022c22", "#10b981", "#5eead4"]}
+            colorStops={["#032221", "#03624c", "#00df81"]}
             amplitude={contentMode === "chat" ? 1.05 : 0.55}
             blend={contentMode === "chat" ? 0.55 : 0.35}
             speed={0.55}

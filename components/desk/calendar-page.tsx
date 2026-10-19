@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
@@ -170,7 +170,8 @@ export function CalendarPage() {
               className="h-8 bg-primary-soft text-primary hover:bg-primary/25"
             >
               <Link
-                href={`/chat?q=${encodeURIComponent(`economic_calendar scope=${scope}`)}`}
+                to="/chat"
+                search={{ q: `economic_calendar scope=${scope}` }}
               >
                 <MessageSquareIcon className="size-3.5" />
                 <span className="hidden sm:inline">{t.common.chat}</span>

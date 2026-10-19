@@ -37,7 +37,7 @@ import {
   Settings2Icon,
   BarChart3Icon,
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useI18n, fill } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -1456,7 +1456,7 @@ export function FloatingConnectionHub() {
                 </Button>
 
                 <Link
-                  href="/portfolio"
+                  to="/portfolio"
                   onClick={() => setIsOpen(false)}
                   className="glass-chip h-9.5 px-3 rounded-xl text-foreground text-xs font-semibold flex items-center justify-center gap-1 transition-all shadow-2xs hover:glass-accent-ring"
                   title={isVi ? "Mở trang MT5 Monitor đầy đủ" : "Open Full MT5 Monitor"}
@@ -2099,7 +2099,7 @@ export function FloatingConnectionHub() {
           </div>
 
           <Link
-            href="/portfolio"
+            to="/portfolio"
             onClick={() => setIsOpen(false)}
             className="text-info dark:text-info hover:text-info dark:hover:text-info font-semibold hover:underline flex items-center gap-1 cursor-pointer"
           >

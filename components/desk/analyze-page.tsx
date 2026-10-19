@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   Maximize2Icon,
   Minimize2Icon,
@@ -11,7 +10,6 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 
-import dynamic from "next/dynamic";
 
 import type {
   TradingBox,
@@ -23,13 +21,19 @@ import type {
 } from "@/components/charts/trading-chart";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 
-const TradingChart = dynamic(
-  () => import("@/components/charts/trading-chart").then((m) => m.TradingChart),
-  {
-    ssr: false,
-    loading: () => <DeskLoadingState className="h-[460px]" />,
-  },
+const LazyTradingChart = lazy(() =>
+  import("@/components/charts/trading-chart").then((m) => ({
+    default: m.TradingChart,
+  })),
 );
+
+function TradingChart(props: React.ComponentProps<typeof LazyTradingChart>) {
+  return (
+    <Suspense fallback={<DeskLoadingState className="h-[460px]" />}>
+      <LazyTradingChart {...props} />
+    </Suspense>
+  );
+}
 import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSeriesResponse } from "@/lib/desk";
@@ -78,8 +82,12 @@ function readDataSource(): string {
 export function AnalyzePage() {
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
-  const searchParams = useSearchParams();
-  const router = useRouter();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const searchParams = useMemo(
+    () => new URLSearchParams(location.searchStr),
+    [location.searchStr],
+  );
 
   const [symbol, setSymbol] = useState(
     searchParams.get("symbol")?.toUpperCase() || DEFAULT_ANALYZE_SYMBOL,
@@ -157,12 +165,13 @@ export function AnalyzePage() {
 
   const syncUrl = useCallback(
     (s: string, tf: string) => {
-      const params = new URLSearchParams();
-      params.set("symbol", s);
-      params.set("tf", tf);
-      router.replace(`/analyze?${params.toString()}`, { scroll: false });
+      navigate({
+        to: ".",
+        search: (prev: any) => ({ ...prev, symbol: s, tf }),
+        replace: true,
+      });
     },
-    [router],
+    [navigate],
   );
 
   const seriesUrl = `/api/desk/series?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`;
@@ -682,7 +691,7 @@ export function AnalyzePage() {
               <span className="hidden sm:inline">{t.common.refresh}</span>
             </Button>
             <Button asChild size="sm" variant="secondary" className="h-8">
-              <Link href={`/chat?q=${encodeURIComponent(chatQ)}`}>
+              <Link to="/chat" search={{ q: chatQ }}>
                 <MessageSquareIcon className="size-3.5" />
                 <span className="hidden sm:inline">{t.common.askChat}</span>
               </Link>

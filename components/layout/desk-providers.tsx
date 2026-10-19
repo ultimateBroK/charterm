@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useLocation } from "@tanstack/react-router";
 
 import { I18nProvider } from "@/lib/i18n";
 import {
@@ -23,10 +23,10 @@ const DESK_V2_ENABLED =
   process.env.NEXT_PUBLIC_DESK_V2 === "true";
 
 function TradeJournalAutoTracker() {
-  const pathname = usePathname() || "/";
-  const searchParams = useSearchParams();
-  // Background price series sync for trade journal only runs on the backtest page
-  const searchTab = searchParams ? searchParams.get("tab") : null;
+  const location = useLocation();
+  const pathname = location.pathname || "/";
+  const searchParams = new URLSearchParams(location.searchStr);
+  const searchTab = searchParams.get("tab");
   const isBacktestRoute =
     pathname.startsWith("/backtest") || (pathname === "/portfolio" && searchTab === "backtest");
   useTradeJournalAutoSync({ enabled: isBacktestRoute });
@@ -41,7 +41,8 @@ function TradeJournalAutoTracker() {
  * still stays mounted across navigations — that's the key perf win.
  */
 export function DeskProviders({ children }: { children: ReactNode }) {
-  const pathname = usePathname() || "/";
+  const location = useLocation();
+  const pathname = location.pathname || "/";
   const isChatRoute = pathname.startsWith("/chat");
   const fullViewportMode = isChatRoute;
 

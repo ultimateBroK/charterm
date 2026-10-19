@@ -38,7 +38,7 @@ const GROUPS: Array<{
     id: "pa",
     label: "Price Action Core",
     items: [
-      { key: "sr", label: "Mức Cản S/R", desc: "Hỗ trợ & Kháng cự ngang quan trọng", color: "#34d399" },
+      { key: "sr", label: "Mức Cản S/R", desc: "Hỗ trợ & Kháng cự ngang quan trọng", color: "#2cc295" },
       { key: "range", label: "Khung Swings", desc: "Đỉnh/Đáy dao động & Vùng cân bằng", color: "#ec4899" },
       { key: "liq", label: "Bẫy Giá (Sweeps)", desc: "Quét thanh khoản & Nến rút chân", color: "#a855f7" },
     ],
@@ -56,7 +56,7 @@ const GROUPS: Array<{
     label: "Nến Xung Lực Bổ Trợ",
     items: [
       { key: "fvg", label: "Imbalance", desc: "Khoảng trống giá nến xung lực", color: "#f59e0b" },
-      { key: "ob", label: "Nến Gốc (OB)", desc: "Cây nến cơ sở trước sóng đẩy", color: "#10b981" },
+      { key: "ob", label: "Nến Gốc (OB)", desc: "Cây nến cơ sở trước sóng đẩy", color: "#00df81" },
     ],
   },
 ];

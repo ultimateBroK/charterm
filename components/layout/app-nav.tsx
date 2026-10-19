@@ -15,8 +15,7 @@ import {
   TrendingUpIcon,
   WalletIcon,
 } from "lucide-react";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useI18n, type Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -303,9 +302,10 @@ type AppNavProps = {
  * Glamorous Mobile navigation content displayed inside the Sheet drawer.
  */
 export function AppNav({ onNavigate, className }: AppNavProps) {
-  const pathname = usePathname() || "/";
-  const searchParams = useSearchParams();
-  const searchTab = searchParams ? searchParams.get("tab") : null;
+  const location = useLocation();
+  const pathname = location.pathname || "/";
+  const searchParams = new URLSearchParams(location.searchStr);
+  const searchTab = searchParams.get("tab");
   const { t, locale } = useI18n();
   const isVi = locale === "vi";
 
@@ -329,7 +329,7 @@ export function AppNav({ onNavigate, className }: AppNavProps) {
               )}
             >
               <Link
-                href={item.href}
+                to={item.href as any}
                 onClick={() => onNavigate?.()}
                 className={cn(
                   "group relative flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-all duration-150",
@@ -386,7 +386,7 @@ export function AppNav({ onNavigate, className }: AppNavProps) {
                   return (
                     <Link
                       key={st.id}
-                      href={st.href}
+                      to={st.href as any}
                       onClick={() => onNavigate?.()}
                       className={cn(
                         "flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition-colors",

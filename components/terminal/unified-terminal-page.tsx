@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 
 import { AnalyzePage } from "@/components/desk/analyze-page";
 import { OverviewPage } from "@/components/desk/overview-page";
@@ -51,8 +51,9 @@ function WatchlistSidebar({ currentSymbol }: { currentSymbol?: string }) {
 }
 
 export function UnifiedTerminalPage() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
 
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [showWatchlist, setShowWatchlist] = useState(true);
@@ -68,15 +69,19 @@ export function UnifiedTerminalPage() {
   })();
 
   const handleSelectSymbol = (newSymbol: string) => {
-    const params = new URLSearchParams(searchParams ? searchParams.toString() : "");
-    params.set("symbol", newSymbol.toUpperCase());
-    router.replace(`?${params.toString()}`);
+    navigate({
+      to: ".",
+      search: (prev: any) => ({ ...prev, symbol: newSymbol.toUpperCase() }),
+      replace: true,
+    });
   };
 
   const handleSelectTimeframe = (newTf: string) => {
-    const params = new URLSearchParams(searchParams ? searchParams.toString() : "");
-    params.set("tf", newTf.toLowerCase());
-    router.replace(`?${params.toString()}`);
+    navigate({
+      to: ".",
+      search: (prev: any) => ({ ...prev, tf: newTf.toLowerCase() }),
+      replace: true,
+    });
   };
 
   // Listen for Ctrl+K globally

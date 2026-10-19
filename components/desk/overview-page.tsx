@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import {
   CandlestickChartIcon,
   MessageSquareIcon,
@@ -117,7 +117,7 @@ export function OverviewPage() {
               variant="secondary"
               className="h-8 bg-primary-soft text-primary hover:bg-primary/25"
             >
-              <Link href={pinHref}>
+              <Link to="/" search={{ symbol: pinned.symbol, tf: pinned.timeframe }}>
                 <CandlestickChartIcon className="size-3.5" />
                 <span className="font-mono text-[12px] font-semibold">
                   {pinned.symbol} {pinned.timeframe.toUpperCase()}
@@ -125,7 +125,7 @@ export function OverviewPage() {
               </Link>
             </Button>
             <Button asChild size="sm" className="h-8">
-              <Link href={`/chat?q=${encodeURIComponent(focusChat)}`}>
+              <Link to="/chat" search={{ q: focusChat }}>
                 <MessageSquareIcon className="size-3.5" />
                 {t.common.chat}
               </Link>
@@ -187,7 +187,7 @@ export function OverviewPage() {
                 size="sm"
                 className="h-7 text-[11px] text-muted-foreground hover:text-primary"
               >
-                <Link href="/?tab=watchlist">{t.common.fullList}</Link>
+                <Link to="/" search={{ tab: "watchlist" }}>{t.common.fullList}</Link>
               </Button>
             }
             className="xl:col-span-7 xl:min-h-[340px]"

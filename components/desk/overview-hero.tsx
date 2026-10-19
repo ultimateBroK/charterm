@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
@@ -291,7 +291,8 @@ export const OverviewHero = memo(function OverviewHero({
       {/* Structured Action Buttons */}
       <div className="relative z-10 mt-3.5 flex flex-wrap gap-2">
         <Link
-          href={analyzeHref}
+          to="/"
+          search={{ symbol, tf: focus?.timeframe ?? "h1" }}
           className={cn(
             "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold shadow-sm transition-all",
             "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.98]",
@@ -301,7 +302,8 @@ export const OverviewHero = memo(function OverviewHero({
           {t.overview.heroAnalyze}
         </Link>
         <Link
-          href={smcHref}
+          to="/"
+          search={{ symbol, tf: focus?.timeframe ?? "h1" }}
           className={cn(
             "glass-chip inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-all",
             "hover:border-primary/50 hover:text-primary active:scale-[0.98]",
@@ -311,7 +313,8 @@ export const OverviewHero = memo(function OverviewHero({
           {t.overview.smcStructure}
         </Link>
         <Link
-          href={`/chat?q=${encodeURIComponent(chatQ)}`}
+          to="/chat"
+          search={{ q: chatQ }}
           className={cn(
             "glass-chip inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition-all",
             "hover:border-primary/50 hover:text-primary active:scale-[0.98]",

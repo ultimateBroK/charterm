@@ -18,7 +18,7 @@ import {
   ArrowRightIcon,
   BookmarkCheckIcon,
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -407,7 +407,8 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
                   </div>
 
                   <Link
-                    href="/portfolio?tab=backtest"
+                    to="/portfolio"
+                    search={{ tab: "backtest" }}
                     className="inline-flex items-center gap-1 text-[10px] font-bold text-primary hover:underline font-sans"
                   >
                     <span>Backtest</span>

@@ -1,8 +1,5 @@
 import type { ReactNode } from "react";
-
 import { cn } from "@/lib/utils";
-import { BlurText } from "@/components/reactbits/blur-text";
-
 export function PageHeader({
   title,
   description,
@@ -37,7 +34,7 @@ export function PageHeader({
                 compact ? "text-sm sm:text-base" : "text-base sm:text-lg"
               )}
             >
-              <BlurText text={title} delay={20} duration={0.2} />
+              {title}
             </h2>
           )}
           {description ? (

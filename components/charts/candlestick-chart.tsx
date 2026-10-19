@@ -105,7 +105,7 @@ export const CandlestickChart = memo(function CandlestickChart({
   description,
   data,
   className,
-  upColor = "#34d399",
+  upColor = "#2cc295",
   downColor = "#f87171",
   height = 280,
   variant = "card",
