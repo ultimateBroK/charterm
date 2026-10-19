@@ -84,6 +84,43 @@ Scope: `components/panels/terminal-canvas.tsx` (flag `NEXT_PUBLIC_DESK_V2=1`).
 
 Removed: `lib/shell/panels.ts` (dead-code scaffold, 0 import).
 Types: `ConfluenceScore`/`SignalTierInfo` được export tên từ `lib/desk` thay vì `ReturnType<...>`.
+
+---
+
+## Desk V2 — P3: Gamified Progression Engine (2026-10-19)
+
+Scope: `lib/progression/` (ranks, xp, streaks, quests, derive) — pure TS, TDD.
+
+|Check|EXPECT|STATUS|
+|---|---|---|
+|`bun test lib/progression/`|pass 100%|VERIFIED PASS (16/0)|
+|Fixture vàng 10 ngày|1 187 XP chính xác, L3 Kỷ Luật, streak 10|VERIFIED — weak×2, traded_journal, no_trade, full×2, traded_journal, no_trade×3; multiplier 1.00→1.18 theo streak|
+|XP không đọc P&L|grep `dayPnl/winCount/lossCount/profit` trong logic|VERIFIED — chỉ trong type input + comment, 0 dòng code đọc (test "XP math never touches")|
+|Cap 150/ngày + multiplier ×1.5|test xpForDay|VERIFIED — full day 155→150; streak 25/60 → 1.5|
+|Demo paused|source !== "live" → 0 XP|VERIFIED (test "demo days")|
+|Rank không tụt|floor band 0/300/900/2000/3600/6000/9600/15000|VERIFIED (test ranks)|
+|`bun run test`|0 fail|VERIFIED (872/0)|
+
+## Desk V2 — P4: Gamified Widgets trên Terminal Chrome (2026-10-19)
+
+Scope: `components/shell/progression/` (rank-chip, quest-list, streak-strip, challenge-meters) + `hooks/use-progression.ts`; gắn vào CommandBar / ContextRail / StatusBar qua `DeskShell` (một điểm derive duy nhất).
+
+|Check|EXPECT|STATUS|
+|---|---|---|
+|`bun run typecheck`|0 errors|VERIFIED PASS|
+|`bun run build`|exit 0|VERIFIED ("✓ built in 605ms")|
+|`bun run test`|0 fail|VERIFIED (872/0)|
+|RankChip (CommandBar)|emblem + bậc + XP; popover bậc kế tiếp|VERIFIED — "L1 · Tập Sự, 175 XP, Tới L2 · Giữ Nhịp: 125 XP" (browser)|
+|ChallengeMeters (ContextRail)|khiên/target thật từ `calculateRiskGuard`|VERIFIED — "THÁCH THỨC QUỸ · AN TOÀN, Mục tiêu $800, Khiên ngày $0/$399, Khiên tổng $1,000"|
+|QuestList + StreakStrip (ContextRail)|3 quest tất định + chuỗi 14 ô|VERIFIED — "NHIỆM VỤ HÔM NAY 45 XP" + "CHUỖI KỶ LUẬT 🔥 1 NGÀY"|
+|StatusBar tóm tắt|"L1 Tập Sự · 175 XP · 🔥1"|VERIFIED (browser)|
+|Không toast theo P&L|0 toast/status element khi load|VERIFIED (0 elements)|
+|JS errors runtime|0 (abort-on-unmount là hành vi chuẩn useDeskFetch)|VERIFIED (0 JS errors)|
+|progression chỉ derive 1 chỗ|`useProgression` gọi duy nhất trong DeskShell, widget nhận props|VERIFIED (grep)|
+
+NOTE: XP/streak hiện derive từ MT5 history + risk guard client-side (hàm thuần, luôn
+tái tính được, không ledger localStorage). Journal/A+ flags sẽ nối vào trade journal
+ở P5 khi gắn auto-tracker data.
 ---
 
 ## Merge verification — `main` → `pa-completion` (2026-10-18)

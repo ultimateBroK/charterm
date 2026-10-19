@@ -6,14 +6,21 @@ import { ClockIcon, CalendarIcon, ExternalLinkIcon, WalletIcon } from "lucide-re
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
+import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
+import type { Progression } from "@/lib/progression/derive";
+import { ChallengeMeters } from "./progression/challenge-meters";
+import { QuestList } from "./progression/quest-list";
+import { StreakStrip } from "./progression/streak-strip";
 import { formatEventTimeShortPair } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
-
 type ContextRailProps = {
   className?: string;
+  /** P4: Hành trình — derive ở DeskShell, rail chỉ render. */
+  progression?: Progression | null;
+  risk?: RiskGuardCalculation | null;
 };
 
-export function ContextRail({ className }: ContextRailProps) {
+export function ContextRail({ className, progression, risk }: ContextRailProps) {
   // Fetch next upcoming high-impact economic events
   const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
     "/api/desk/calendar?scope=next_24h&limit=4"
@@ -116,36 +123,12 @@ export function ContextRail({ className }: ContextRailProps) {
         </div>
       </div>
 
-      {/* 2. Risk Limits (Clean financial numbers) */}
-      <div className="flex flex-col gap-2 p-2.5 rounded-lg border border-border/50 bg-muted/20">
-        <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold">
-          <span>Giới Hạn Rủi Ro (Risk Limits)</span>
-          <span className="font-mono text-bull text-[10px]">Chuẩn 0,5%</span>
-        </div>
+      {/* 2. P4: Challenge Meters — khiên/target thật từ calculateRiskGuard */}
+      <ChallengeMeters risk={risk ?? null} />
 
-        <div className="flex flex-col gap-1.5 text-[11px]">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Sụt giảm ngày (Daily DD):</span>
-            <span className="font-mono tabular-nums text-foreground font-semibold">
-              -$425.00 <span className="text-muted-foreground text-[10px]">/ -$5,000</span>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Sụt giảm tối đa (Max DD):</span>
-            <span className="font-mono tabular-nums text-foreground font-semibold">
-              -$800.00 <span className="text-muted-foreground text-[10px]">/ -$10,000</span>
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Rủi ro tối đa mỗi lệnh:</span>
-            <span className="font-mono tabular-nums text-bull font-semibold">
-              0.5% vốn <span className="text-muted-foreground text-[10px]">($500)</span>
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* 2b. P4: QuestList + StreakStrip — Hành trình ở chrome */}
+      <QuestList progression={progression ?? null} />
+      <StreakStrip progression={progression ?? null} />
 
       {/* 3. Session & Killzone Status */}
       <div className="flex flex-col gap-2 p-2.5 rounded-lg border border-border/50 bg-muted/20">

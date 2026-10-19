@@ -7,6 +7,8 @@ import { ChevronDownIcon, PanelRightIcon, SearchIcon } from "lucide-react";
 import { SHELL_HUBS } from "@/lib/shell/nav";
 import { ProductLogo } from "@/components/brand/product-logo";
 import { ChatDrawer } from "@/components/layout/chat-drawer";
+import { RankChip } from "./progression/rank-chip";
+import type { Progression } from "@/lib/progression/derive";
 import {
   Popover,
   PopoverContent,
@@ -64,6 +66,8 @@ type CommandBarProps = {
   onOpenCommandPalette?: () => void;
   onSelectSymbol?: (symbol: string) => void;
   onSelectTimeframe?: (tf: string) => void;
+  /** P4: progression derived ở DeskShell — widget chỉ render. */
+  progression?: Progression | null;
   className?: string;
 };
 
@@ -79,6 +83,7 @@ export function CommandBar({
   onOpenCommandPalette,
   onSelectSymbol,
   onSelectTimeframe,
+  progression,
   className,
 }: CommandBarProps) {
   const pathname = usePathname() || "/";
@@ -297,6 +302,9 @@ export function CommandBar({
             </span>
           </div>
         )}
+
+        {/* P4: RankChip — Hành trình ở chrome, không đụng chart */}
+        <RankChip progression={progression ?? null} />
 
         {/* AI Copilot Drawer */}
         <ChatDrawer />

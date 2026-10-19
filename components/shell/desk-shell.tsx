@@ -8,6 +8,7 @@ import { ContextRail } from "./context-rail";
 import { StatusBar } from "./status-bar";
 import { CommandPalette } from "@/components/terminal/command-palette";
 import { SettingsSheet } from "@/components/layout/settings-sheet";
+import { useProgression } from "@/hooks/use-progression";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +34,9 @@ export function DeskShell({
   const pathname = usePathname() || "/";
   const searchParams = useSearchParams();
   const router = useRouter();
+
+  // P4: progression derive một lần ở shell, các widget chỉ nhận props.
+  const { progression, risk } = useProgression();
 
   const isTerminal = pathname === "/";
   const currentSymbol = (searchParams?.get("symbol") || "XAUUSD").toUpperCase();
@@ -68,6 +72,7 @@ export function DeskShell({
       <CommandBar
         symbol={currentSymbol}
         timeframe={currentTimeframe.toUpperCase()}
+        progression={progression}
         showContextRail={shouldShowContextRail}
         onToggleContextRail={() => setRailVisible((prev) => !prev)}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
@@ -90,16 +95,16 @@ export function DeskShell({
           {children}
         </main>
 
-        {/* Right Context Rail (310px) */}
+        {/* Right Context Rail (310px) — P4: thêm khối Hành trình */}
         {shouldShowContextRail && (
           <div className="hidden xl:flex h-full shrink-0">
-            <ContextRail />
+            <ContextRail progression={progression} risk={risk} />
           </div>
         )}
       </div>
 
       {/* 3. Status Bar (28px) */}
-      <StatusBar />
+      <StatusBar progression={progression} />
 
       {/* 4. Mobile Bottom Navigation (< md) */}
       <MobileBottomNav onOpenSettings={() => setSettingsOpen(true)} />

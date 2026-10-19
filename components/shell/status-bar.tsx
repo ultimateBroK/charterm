@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
+import type { Progression } from "@/lib/progression/derive";
 import { cn } from "@/lib/utils";
 
 type StatusBarProps = {
@@ -9,6 +10,8 @@ type StatusBarProps = {
   maxDailyRisk?: string;
   spreadPip?: number | string;
   sessionName?: string;
+  /** P4: tóm tắt XP/streak từ DeskShell. */
+  progression?: Progression | null;
   className?: string;
 };
 
@@ -17,6 +20,7 @@ export function StatusBar({
   maxDailyRisk = "Max 2,0R",
   spreadPip,
   sessionName = "London",
+  progression,
   className,
 }: StatusBarProps) {
   const { isConnected, pingMs } = useMt5Connection();
@@ -80,6 +84,21 @@ export function StatusBar({
         <span>Phiên:</span>
         <span className="text-foreground font-medium">{sessionName}</span>
       </div>
+
+      {/* P4: tóm tắt Hành trình — XP + streak từ progression engine */}
+      {progression && (
+        <div className="hidden md:flex items-center gap-1.5 shrink-0">
+          <span className="text-primary font-semibold">
+            {progression.rank.id} {progression.rank.nameVi}
+          </span>
+          <span className="font-mono tabular-nums text-foreground/80">
+            {Math.round(progression.totalXp)} XP
+          </span>
+          <span className="font-mono tabular-nums text-primary">
+            🔥 {progression.currentStreak}
+          </span>
+        </div>
+      )}
 
       {/* Right side stats: Server clock & Version */}
       <div className="ml-auto flex items-center gap-3">
