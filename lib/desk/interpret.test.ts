@@ -3,11 +3,13 @@ import { describe, it } from "node:test";
 
 import {
   scoreMarketConfluence,
+  confluenceConfidence,
+} from "./interpret-confluence";
+import {
   buildFallbackSignal,
   ensureThreeTargets,
-  confluenceConfidence,
-  type InterpretInput,
-} from "./interpret";
+} from "./interpret-fallback";
+import type { InterpretInput } from "./interpret-schema";
 
 function baseInput(over: Partial<InterpretInput> = {}): InterpretInput {
   const base: InterpretInput = {

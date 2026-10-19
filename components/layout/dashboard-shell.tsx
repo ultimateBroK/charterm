@@ -19,7 +19,6 @@ const EmeraldAurora = dynamic(
 );
 
 import { DeskTopbar } from "./desk-topbar";
-import { MobileBottomNav } from "./mobile-bottom-nav";
 import { FloatingConnectionHub } from "@/components/connection/floating-connection-hub";
 import { AnimatedContent } from "@/components/reactbits/animated-content";
 
@@ -126,7 +125,6 @@ export function DashboardShell({
           )}
         </div>
 
-        <MobileBottomNav />
         {contentMode === "desk" && <FloatingConnectionHub />}
       </div>
     </div>
