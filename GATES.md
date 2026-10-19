@@ -118,10 +118,30 @@ Scope: `components/shell/progression/` (rank-chip, quest-list, streak-strip, cha
 |JS errors runtime|0 (abort-on-unmount là hành vi chuẩn useDeskFetch)|VERIFIED (0 JS errors)|
 |progression chỉ derive 1 chỗ|`useProgression` gọi duy nhất trong DeskShell, widget nhận props|VERIFIED (grep)|
 
-NOTE: XP/streak hiện derive từ MT5 history + risk guard client-side (hàm thuần, luôn
-tái tính được, không ledger localStorage). Journal/A+ flags sẽ nối vào trade journal
-ở P5 khi gắn auto-tracker data.
----
+NOTE: XP/streak derive từ MT5 history + risk guard + journal (backtest records)
+client-side — hàm thuần, luôn tái tính được, không ledger localStorage.
+
+## Desk V2 — P5: 4 Hub Liên Kết + Journal Wiring + SSR Fix (2026-10-19)
+
+Scope: `hooks/use-progression.ts` (journal wiring), SSR-safe layout storage
+trong `components/panels/terminal-canvas.tsx`.
+
+|Check|EXPECT|STATUS|
+|---|---|---|
+|`bun run typecheck`|0 errors|VERIFIED PASS|
+|`bun run build`|exit 0|VERIFIED ("✓ built in 683ms")|
+|`bun run test`|0 fail|VERIFIED (872/0)|
+|4 hub truy cập|`/`, `/macro`, `/portfolio`, `/chat` 200|VERIFIED (curl 200×4)|
+|Route legacy redirect|`/terminal` `/analyze` `/sessions` `/mt5` → 308|VERIFIED (curl 308×4; REDIRECTS map trùng `next.config.js`)|
+|SSR không crash|server render root OK|VERIFIED — phát hiện + sửa `useDefaultLayout` đọc `localStorage` trên server (TanStack Start SSR): thêm `layoutStorage` shim no-op SSR; trước fix SSR log `Cannot read properties of undefined (reading 'getItem')`|
+|Layout persistence sau shim|drag → lưu → reload giữ nguyên|VERIFIED — 74.61/25.39 lưu, reload render 74.65/25.35|
+|Widgets sau SSR fix|Rank/Challenge/Quests/Streak/StatusBar render, 0 JS error|VERIFIED (browser)|
+|Journal wiring|`buildDays` đọc backtest records: journalBeforeEntry (record ≤ openTime+15'), aGradeTrades (score ≥ 70), journalNotes (notes non-empty)|DONE — hydration-safe qua useEffect|
+|Floating panel nổi|Shell V2 không render FloatingConnectionHub (chỉ V1 DashboardShell)|VERIFIED — connection status đã là dot trong StatusBar + RailNav|
+
+NOTE P5: 2 bảng redirect (`src/routes/$.tsx` + `next.config.js`) vẫn song song —
+cả hai giữ cho Vite (client nav) và Next (API host) stack; sẽ gộp ở phân khu D
+khi xoá V1 shell.
 
 ## Merge verification — `main` → `pa-completion` (2026-10-18)
 

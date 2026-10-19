@@ -60,6 +60,19 @@ type Mt5AccountResponse = {
 
 const PANEL_IDS = ["chart", "bottom"];
 
+// SSR-safe storage: server không có localStorage (TanStack Start SSR),
+// useDefaultLayout đọc ngay trong render → shim no-op trên server.
+const layoutStorage = {
+  getItem(key: string): string | null {
+    if (typeof window === "undefined") return null;
+    return window.localStorage.getItem(key);
+  },
+  setItem(key: string, value: string): void {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(key, value);
+  },
+};
+
 export function TerminalCanvas({
   symbol: propSymbol,
   timeframe: propTimeframe,
@@ -86,6 +99,7 @@ export function TerminalCanvas({
   const { defaultLayout, onLayoutChanged } = useDefaultLayout({
     id: "desk-terminal-layout",
     panelIds: PANEL_IDS,
+    storage: layoutStorage,
     onlySaveAfterUserInteractions: true,
   });
 
