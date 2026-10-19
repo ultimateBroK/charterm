@@ -2,8 +2,11 @@
 "use no memo"
 
 import { ReactElement } from "react"
-import { getColumnHeaderLabel } from "@/components/reui/data-grid/data-grid"
-import { Table } from "@tanstack/react-table"
+import {
+  getColumnHeaderLabel,
+  type StockFeatures,
+} from "@/components/reui/data-grid/data-grid"
+import { type Table, type RowData } from "@tanstack/react-table"
 
 import {
   DropdownMenu,
@@ -14,11 +17,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-function DataGridColumnVisibility<TData>({
+function DataGridColumnVisibility<TData extends RowData = RowData>({
   table,
   trigger,
 }: {
-  table: Table<TData>
+  table: Table<StockFeatures, TData>
   trigger: ReactElement<Record<string, unknown>>
 }) {
   return (

@@ -51,13 +51,21 @@ import {
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import {
-  Cell,
+  type Cell as TCell,
   flexRender,
-  Header,
-  HeaderGroup,
-  Row,
-  Table,
+  type Header as THeader,
+  type HeaderGroup as THeaderGroup,
+  type Row as TRow,
+  type Table as TTable,
+  type RowData,
 } from "@tanstack/react-table"
+import type { StockFeatures } from "@/components/reui/data-grid/data-grid"
+
+type Table<TData = any> = TTable<StockFeatures, any> & { getState?: () => any }
+type Header<TData = any, TValue = any> = THeader<StockFeatures, any, TValue>
+type HeaderGroup<TData = any> = THeaderGroup<StockFeatures, any>
+type Row<TData = any> = TRow<StockFeatures, any>
+type Cell<TData = any, TValue = any> = TCell<StockFeatures, any, TValue>
 
 import { Button } from "@/components/ui/button"
 import { GripVerticalIcon } from "lucide-react"
@@ -158,8 +166,8 @@ function DataGridTableDndCell<TData>({ cell }: { cell: Cell<TData, unknown> }) {
 
 function DataGridTableDndBodyRows<TData>({ table }: { table: Table<TData> }) {
   const { isLoading, props } = useDataGrid()
-  const pagination = table.getState().pagination
-
+  const tableState = (table as any).state ?? (table as any).getState?.() ?? {}
+  const pagination = tableState.pagination
   if (props.loadingMode === "skeleton" && isLoading && pagination?.pageSize) {
     return (
       <>
@@ -191,7 +199,7 @@ function DataGridTableDndBodyRows<TData>({ table }: { table: Table<TData> }) {
           <Fragment key={row.id}>
             <DataGridTableBodyRow row={row}>
               <SortableContext
-                items={table.getState().columnOrder}
+                items={((table as any).state?.columnOrder ?? (table as any).getState?.()?.columnOrder) || []}
                 strategy={horizontalListSortingStrategy}
               >
                 {row.getVisibleCells().map((cell: Cell<TData, unknown>) => (
@@ -215,7 +223,9 @@ function DataGridTableDndBodyRows<TData>({ table }: { table: Table<TData> }) {
  */
 const MemoizedDataGridTableDndBodyRows = memo(
   DataGridTableDndBodyRows,
-  (_prev, next) => !!next.table.getState().columnSizingInfo.isResizingColumn
+  (_prev, next) =>
+    !((next.table as any).state?.columnSizingInfo?.isResizingColumn ??
+      (next.table as any).getState?.()?.columnSizingInfo?.isResizingColumn)
 ) as typeof DataGridTableDndBodyRows
 
 function DataGridTableDnd<TData>({
@@ -314,7 +324,7 @@ function DataGridTableDnd<TData>({
                 return (
                   <DataGridTableHeadRow key={index} rowId={headerGroup.id}>
                     <SortableContext
-                      items={table.getState().columnOrder}
+                      items={((table as any).state?.columnOrder ?? (table as any).getState?.()?.columnOrder) || []}
                       strategy={horizontalListSortingStrategy}
                     >
                       {headerGroup.headers.map((header) => (

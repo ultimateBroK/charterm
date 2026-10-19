@@ -31,7 +31,22 @@ import {
   getPinningStyles,
   hasDataGridTableRightPinnedColumns,
 } from "@/components/reui/data-grid/data-grid-table"
-import { Column, flexRender, Row, Table } from "@tanstack/react-table"
+import {
+  type Column as TColumn,
+  flexRender,
+  type Row as TRow,
+  type Table as TTable,
+  type RowData,
+} from "@tanstack/react-table"
+import type { StockFeatures } from "@/components/reui/data-grid/data-grid"
+
+type Table<TData = any> = TTable<StockFeatures, any> & {
+  getState?: () => any;
+  getLeftVisibleLeafColumns?: () => any[];
+  getRightVisibleLeafColumns?: () => any[];
+}
+type Column<TData = any, TValue = any> = TColumn<StockFeatures, any, TValue>
+type Row<TData = any> = TRow<StockFeatures, any>
 import {
   useVirtualizer,
   VirtualItem,
@@ -99,10 +114,9 @@ function DataGridTableVirtualPinnedPlaceholderCell<TData>({
 }) {
   const { props } = useDataGrid()
   const isPinned = column.getIsPinned()
-  const isLastLeftPinned = isPinned === "left" && column.getIsLastColumn("left")
+  const isLastLeftPinned = isPinned === "start" && column.getIsLastColumn("start")
   const isFirstRightPinned =
-    isPinned === "right" && column.getIsFirstColumn("right")
-
+    isPinned === "end" && column.getIsFirstColumn("end")
   return (
     <td
       aria-hidden="true"
@@ -145,9 +159,9 @@ function DataGridTableVirtualUtilityRow<TData>({
   ariaHidden?: boolean
 }) {
   const { props } = useDataGrid()
-  const leftVisibleColumns = table.getLeftVisibleLeafColumns()
+  const leftVisibleColumns = table.getStartVisibleLeafColumns()
   const centerVisibleColumns = table.getCenterVisibleLeafColumns()
-  const rightVisibleColumns = table.getRightVisibleLeafColumns()
+  const rightVisibleColumns = table.getEndVisibleLeafColumns()
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
 
   return (
@@ -377,7 +391,9 @@ function DataGridTableVirtualBody<TData>({
  */
 const MemoizedVirtualBody = memo(
   DataGridTableVirtualBody,
-  (_prev, next) => !!next.table.getState().columnSizingInfo.isResizingColumn
+  (_prev, next) =>
+    !((next.table as any).state?.columnSizingInfo?.isResizingColumn ??
+      (next.table as any).getState?.()?.columnSizingInfo?.isResizingColumn)
 ) as typeof DataGridTableVirtualBody
 
 function DataGridTableVirtual<TData>({
@@ -543,7 +559,7 @@ function DataGridTableVirtual<TData>({
             {mergedHeaderGroups.map((headerGroup) => (
               <DataGridTableHeadRow key={headerGroup.id} rowId={headerGroup.id}>
                 {headerGroup.headers
-                  .filter((header) => header.column.getIsPinned() !== "right")
+                  .filter((header) => header.column.getIsPinned() !== "end")
                   .map((header) => {
                     const { column } = header
 
@@ -567,7 +583,7 @@ function DataGridTableVirtual<TData>({
                   <DataGridTableFillHeadCell />
                 ) : null}
                 {headerGroup.headers
-                  .filter((header) => header.column.getIsPinned() === "right")
+                  .filter((header) => header.column.getIsPinned() === "end")
                   .map((header) => {
                     const { column } = header
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RefreshCwIcon, Settings2Icon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -24,10 +25,10 @@ import { WatchlistTable } from "./watchlist-table";
 
 export function WatchlistPage() {
   const { t, locale } = useI18n();
+  const queryClient = useQueryClient();
   const [edit, setEdit] = useState(false);
   const [prefs, setPrefs] = useState<DeskWatchlistPrefs | null>(null);
   const [prefsError, setPrefsError] = useState<string | null>(null);
-
   const loadPrefs = useCallback(async () => {
     try {
       const res = await fetch("/api/desk/prefs", { cache: "no-store" });
@@ -51,6 +52,39 @@ export function WatchlistPage() {
   const { data, error, loading, refetch } = useDeskFetch<WatchlistResponse>(
     "/api/desk/watchlist?timeframe=h1",
   );
+  const savePrefsMutation = useMutation({
+    mutationFn: async (next: string[]) => {
+      const res = await fetch("/api/desk/prefs", {
+        method: "PUT",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symbols: next }),
+      });
+      const json = await res.json().catch(() => ({}));
+      const errMessage =
+        json && typeof json === "object" && "error" in json && typeof json.error === "string"
+          ? json.error
+          : undefined;
+      if (!res.ok) {
+        throw new Error(
+          errMessage || `${t.watchlist.saveFailed} (HTTP ${res.status})`,
+        );
+      }
+      return json as DeskWatchlistPrefs;
+    },
+    onSuccess: (saved) => {
+      setPrefs(saved);
+      setEdit(false);
+      queryClient.invalidateQueries({
+        queryKey: ["/api/desk/watchlist?timeframe=h1"],
+      });
+      refetch();
+      toast.success(
+        `${t.common.save}: ${saved.symbols.length} — ${saved.symbols.join(", ")}`,
+      );
+    },
+  });
+
 
   const editorSymbols =
     prefs?.symbols ??
@@ -101,26 +135,7 @@ export function WatchlistPage() {
             key={editorSymbols.join("|")}
             symbols={editorSymbols}
             onSave={async (next) => {
-              const res = await fetch("/api/desk/prefs", {
-                method: "PUT",
-                cache: "no-store",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ symbols: next }),
-              });
-              const json = await res.json().catch(() => ({}));
-              if (!res.ok) {
-                throw new Error(
-                  (json as { error?: string })?.error ||
-                    `${t.watchlist.saveFailed} (HTTP ${res.status})`,
-                );
-              }
-              const saved = json as DeskWatchlistPrefs;
-              setPrefs(saved);
-              setEdit(false);
-              refetch();
-              toast.success(
-                `${t.common.save}: ${saved.symbols.length} — ${saved.symbols.join(", ")}`,
-              );
+              await savePrefsMutation.mutateAsync(next);
             }}
           />
         </DeskCard>
@@ -151,14 +166,15 @@ export function WatchlistPage() {
                 : ""}
               {" · "}
               <Link
-                href="/"
+                to="/"
                 className="text-bull hover:underline"
               >
                 Analyze
               </Link>
               {" · "}
               <Link
-                href="/macro?tab=correlation"
+                to="/macro"
+                search={{ tab: "correlation" }}
                 className="text-bull hover:underline"
               >
                 Correlation

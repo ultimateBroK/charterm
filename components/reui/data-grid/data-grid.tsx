@@ -3,18 +3,26 @@
 
 import { createContext, ReactNode, useContext, useMemo, useRef } from "react"
 import {
-  Column,
-  ColumnFiltersState,
-  RowData,
-  SortingState,
-  Table,
+  stockFeatures,
+  type CellData,
+  type Column,
+  type ColumnFiltersState,
+  type RowData,
+  type SortingState,
+  type Table,
+  type TableFeatures,
 } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
 
+export type StockFeatures = typeof stockFeatures
+
 declare module "@tanstack/react-table" {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  interface ColumnMeta<TData extends RowData, TValue> {
+  interface ColumnMeta<
+    TFeatures extends TableFeatures,
+    TData extends RowData,
+    TValue extends CellData = CellData,
+  > {
     headerTitle?: string
     headerClassName?: string
     cellClassName?: string
@@ -25,8 +33,8 @@ declare module "@tanstack/react-table" {
 }
 
 /** Label for headers / column visibility: `meta.headerTitle`, string `columnDef.header`, or `column.id`. */
-export function getColumnHeaderLabel<TData, TValue>(
-  column: Column<TData, TValue>
+export function getColumnHeaderLabel<TData extends RowData, TValue = unknown>(
+  column: Column<StockFeatures, TData, TValue>
 ): string {
   const meta = column.columnDef.meta as { headerTitle?: string } | undefined
   if (typeof meta?.headerTitle === "string") return meta.headerTitle
@@ -52,9 +60,9 @@ export type DataGridApiResponse<T> = {
   }
 }
 
-export interface DataGridContextProps<TData extends object> {
+export interface DataGridContextProps<TData extends RowData = RowData> {
   props: DataGridProps<TData>
-  table: Table<TData>
+  table: Table<StockFeatures, TData>
   recordCount: number
   isLoading: boolean
   /**
@@ -73,15 +81,14 @@ export type DataGridAutoSizeController = {
   apply: (fillWidth: number) => boolean
 }
 
-function createDataGridAutoSizeController<TData extends object>(
-  table: Table<TData>
+function createDataGridAutoSizeController<TData extends RowData>(
+  table: Table<StockFeatures, TData>
 ): DataGridAutoSizeController {
   let applied: { columnId: string; base: number; grown: number } | null = null
 
   return {
     apply(fillWidth: number) {
-      const columnSizing = table.getState().columnSizing
-
+      const columnSizing = (table as any).state?.columnSizing ?? (table as any).getState?.()?.columnSizing ?? {}
       // Re-arm after reset flows (double-click resetSize, resetColumnSizing,
       // controlled state replacement) so the column re-fills instead of
       // leaving a dead blank strip.
@@ -133,9 +140,9 @@ export type DataGridRequestParams = {
   columnFilters?: ColumnFiltersState
 }
 
-export interface DataGridProps<TData extends object> {
+export interface DataGridProps<TData extends RowData = RowData> {
   className?: string
-  table?: Table<TData>
+  table?: Table<StockFeatures, TData>
   recordCount: number
   children?: ReactNode
   onRowClick?: (row: TData) => void
@@ -190,12 +197,12 @@ function useDataGrid() {
   return context
 }
 
-function DataGridProvider<TData extends object>({
+function DataGridProvider<TData extends RowData>({
   children,
   table,
   ...props
-}: DataGridProps<TData> & { table: Table<TData> }) {
-  const tableState = table.getState()
+}: DataGridProps<TData> & { table: Table<StockFeatures, TData> }) {
+  const tableState = (table as any).state ?? (table as any).getState?.() ?? {}
 
   // Latest-props ref: context reads always resolve fresh props through the
   // getter below without the memoized context value depending on unstable
@@ -229,7 +236,7 @@ function DataGridProvider<TData extends object>({
   // ReactNode/function props (messages, onRowClick) are also excluded: they
   // are served fresh through the props getter, so unstable inline identities
   // cannot invalidate the context value.
-  const value = useMemo(
+  const value = useMemo<DataGridContextProps<TData>>(
     () => ({
       get props() {
         return propsRef.current
@@ -271,7 +278,7 @@ function DataGridProvider<TData extends object>({
   )
 }
 
-function DataGrid<TData extends object>({
+function DataGrid<TData extends RowData>({
   children,
   table,
   ...props

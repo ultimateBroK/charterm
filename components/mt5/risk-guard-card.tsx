@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ShieldCheckIcon,
   ShieldAlertIcon,
@@ -51,7 +52,7 @@ import {
   type DrawdownType,
 } from "@/lib/mt5/risk-calc";
 import { useI18n } from "@/lib/i18n";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -217,15 +218,10 @@ export function RiskGuardCard({
   }, [isTargetPopoverOpen, config, account.initialBalance, account.balance]);
 
   // Persist config to localStorage AND SQLite Database
-  const handleSaveConfig = async (newConfig: RiskGuardConfig) => {
-    setConfig(newConfig);
-    setIsManualOverride(true);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
-    } catch (e) {}
+  const queryClient = useQueryClient();
 
-    setDbStatus("saving");
-    try {
+  const saveConfigMutation = useMutation({
+    mutationFn: async (newConfig: RiskGuardConfig) => {
       const res = await fetch("/api/mt5/risk-guard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -234,17 +230,37 @@ export function RiskGuardCard({
           ...newConfig,
         }),
       });
-      if (res.ok) {
-        setDbStatus("saved");
-        setTimeout(() => setDbStatus("idle"), 3000);
-      } else {
-        setDbStatus("error");
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
-    } catch (e) {
+      return res.json();
+    },
+    onMutate: () => {
+      setDbStatus("saving");
+    },
+    onSuccess: () => {
+      setDbStatus("saved");
+      setTimeout(() => setDbStatus("idle"), 3000);
+      if (account?.login) {
+        queryClient.invalidateQueries({
+          queryKey: [`/api/mt5/risk-guard?login=${encodeURIComponent(account.login)}`],
+        });
+      }
+    },
+    onError: (e) => {
       console.error("Failed to save risk guard config to DB:", e);
       setDbStatus("error");
-    }
+    },
+  });
 
+  const handleSaveConfig = async (newConfig: RiskGuardConfig) => {
+    setConfig(newConfig);
+    setIsManualOverride(true);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
+    } catch (e) {}
+
+    await saveConfigMutation.mutateAsync(newConfig).catch(() => {});
     setIsConfigOpen(false);
   };
 

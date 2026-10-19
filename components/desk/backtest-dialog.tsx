@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { createPortal } from "react-dom";
 import { format } from "date-fns";
 import {
@@ -75,14 +76,44 @@ export function BacktestDetailDialog({
 }: EditDialogProps) {
   const { t, locale } = useI18n();
 
-  const [status, setStatus] = useState<BacktestStatus>("pending");
-  const [entryPrice, setEntryPrice] = useState<string>("");
-  const [exitPrice, setExitPrice] = useState<string>("");
-  const [stopLoss, setStopLoss] = useState<string>("");
-  const [takeProfit, setTakeProfit] = useState<string>("");
-  const [lotSize, setLotSize] = useState<string>("0.1");
-  const [entryMode, setEntryMode] = useState<EntryExecutionMode>("touch");
-  const [notes, setNotes] = useState<string>("");
+  const form = useForm({
+    defaultValues: {
+      status: record?.status || "pending",
+      entryPrice: record?.entryPrice ? String(record.entryPrice) : "",
+      exitPrice: record?.exitPrice ? String(record.exitPrice) : "",
+      stopLoss: record?.stopLoss ? String(record.stopLoss) : "",
+      takeProfit: record?.takeProfit ? String(record.takeProfit) : "",
+      lotSize: record?.lotSize ? String(record.lotSize) : "0.1",
+      entryMode: (record?.entryMode || "touch") as EntryExecutionMode,
+      notes: record?.notes || "",
+    },
+    onSubmit: async ({ value }) => {
+      if (!record) return;
+      onSave(record.id, {
+        status: value.status,
+        entryPrice: value.entryPrice ? parseFloat(value.entryPrice) : undefined,
+        exitPrice: value.exitPrice ? parseFloat(value.exitPrice) : undefined,
+        stopLoss: value.stopLoss ? parseFloat(value.stopLoss) : undefined,
+        takeProfit: value.takeProfit ? parseFloat(value.takeProfit) : undefined,
+        lotSize: value.lotSize ? parseFloat(value.lotSize) : 0.1,
+        entryMode: value.entryMode,
+        notes: value.notes.trim(),
+      });
+      onClose();
+    },
+  });
+
+  const formValues = useStore(form.store, (s) => s.values);
+  const {
+    status,
+    entryPrice,
+    exitPrice,
+    stopLoss,
+    takeProfit,
+    lotSize,
+    entryMode,
+    notes,
+  } = formValues;
 
   const [realCandles, setRealCandles] = useState<CandleDatum[]>([]);
   const [isLoadingSeries, setIsLoadingSeries] = useState<boolean>(true);
@@ -91,16 +122,18 @@ export function BacktestDetailDialog({
 
   useEffect(() => {
     if (record) {
-      setStatus(record.status || "pending");
-      setEntryPrice(record.entryPrice ? String(record.entryPrice) : "");
-      setExitPrice(record.exitPrice ? String(record.exitPrice) : "");
-      setStopLoss(record.stopLoss ? String(record.stopLoss) : "");
-      setTakeProfit(record.takeProfit ? String(record.takeProfit) : "");
-      setLotSize(record.lotSize ? String(record.lotSize) : "0.1");
-      setEntryMode(record.entryMode || "touch");
-      setNotes(record.notes || "");
+      form.reset({
+        status: record.status || "pending",
+        entryPrice: record.entryPrice ? String(record.entryPrice) : "",
+        exitPrice: record.exitPrice ? String(record.exitPrice) : "",
+        stopLoss: record.stopLoss ? String(record.stopLoss) : "",
+        takeProfit: record.takeProfit ? String(record.takeProfit) : "",
+        lotSize: record.lotSize ? String(record.lotSize) : "0.1",
+        entryMode: (record.entryMode || "touch") as EntryExecutionMode,
+        notes: record.notes || "",
+      });
     }
-  }, [record]);
+  }, [record, form]);
 
   // Fetch real market candles for record's symbol & timeframe
   const fetchSeriesCandles = useCallback(
@@ -336,12 +369,12 @@ export function BacktestDetailDialog({
 
   const handleApplyOutcome = () => {
     if (!evaluatedOutcome) return;
-    setStatus(evaluatedOutcome.status);
-    setEntryPrice(String(evaluatedOutcome.entryPrice));
-    setStopLoss(String(evaluatedOutcome.stopLoss));
-    setTakeProfit(String(evaluatedOutcome.takeProfit));
+    form.setFieldValue("status", evaluatedOutcome.status);
+    form.setFieldValue("entryPrice", String(evaluatedOutcome.entryPrice));
+    form.setFieldValue("stopLoss", String(evaluatedOutcome.stopLoss));
+    form.setFieldValue("takeProfit", String(evaluatedOutcome.takeProfit));
     if (evaluatedOutcome.exitPrice) {
-      setExitPrice(String(evaluatedOutcome.exitPrice));
+      form.setFieldValue("exitPrice", String(evaluatedOutcome.exitPrice));
     }
   };
 
@@ -349,17 +382,8 @@ export function BacktestDetailDialog({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(record.id, {
-      status,
-      entryPrice: entryPrice ? parseFloat(entryPrice) : undefined,
-      exitPrice: exitPrice ? parseFloat(exitPrice) : undefined,
-      stopLoss: stopLoss ? parseFloat(stopLoss) : undefined,
-      takeProfit: takeProfit ? parseFloat(takeProfit) : undefined,
-      lotSize: lotSize ? parseFloat(lotSize) : 0.1,
-      entryMode,
-      notes: notes.trim(),
-    });
-    onClose();
+    e.stopPropagation();
+    void form.handleSubmit();
   };
 
   return createPortal(
@@ -696,141 +720,173 @@ export function BacktestDetailDialog({
 
             <div className="grid gap-3 sm:grid-cols-3">
               {/* ENTRY EXECUTION MODE */}
-              <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                  {t.backtest.entryMode}
-                </label>
-                <Select
-                  value={entryMode}
-                  onValueChange={(v) => setEntryMode(v as EntryExecutionMode)}
-                >
-                  <SelectTrigger className="h-9 w-full rounded-xl border border-border/50 bg-black/90 px-3 font-mono text-xs font-bold tracking-wider hover:bg-card/80 transition-all">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    <SelectItem value="touch" className="text-xs">{t.backtest.touchEntry}</SelectItem>
-                    <SelectItem value="midpoint" className="text-xs">{t.backtest.midpointEntry}</SelectItem>
-                    <SelectItem value="market" className="text-xs">{t.backtest.marketEntry}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <form.Field name="entryMode">
+                {(field) => (
+                  <div>
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                      {t.backtest.entryMode}
+                    </label>
+                    <Select
+                      value={field.state.value}
+                      onValueChange={(v) => field.handleChange(v as EntryExecutionMode)}
+                    >
+                      <SelectTrigger className="h-9 w-full rounded-xl border border-border/50 bg-black/90 px-3 font-mono text-xs font-bold tracking-wider hover:bg-card/80 transition-all">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent position="popper">
+                        <SelectItem value="touch" className="text-xs">{t.backtest.touchEntry}</SelectItem>
+                        <SelectItem value="midpoint" className="text-xs">{t.backtest.midpointEntry}</SelectItem>
+                        <SelectItem value="market" className="text-xs">{t.backtest.marketEntry}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </form.Field>
 
               {/* LOT SIZE */}
-              <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                  {t.backtest.lotSize}
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={lotSize}
-                  onChange={(e) => setLotSize(e.target.value)}
-                  placeholder="0.1"
-                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
-                />
-              </div>
+              <form.Field name="lotSize">
+                {(field) => (
+                  <div>
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                      {t.backtest.lotSize}
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="0.1"
+                      className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
+                    />
+                  </div>
+                )}
+              </form.Field>
 
               {/* STATUS SELECT */}
-              <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                  Outcome Status
-                </label>
-                <Select
-                  value={status}
-                  onValueChange={(v) => setStatus(v as BacktestStatus)}
-                >
-                  <SelectTrigger className="h-9 w-full rounded-xl border border-border/50 bg-black/90 px-3 font-mono text-xs font-bold tracking-wider hover:bg-card/80 transition-all">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    <SelectItem value="pending" className="text-xs">Pending</SelectItem>
-                    <SelectItem value="win" className="text-xs">Win</SelectItem>
-                    <SelectItem value="loss" className="text-xs">Loss</SelectItem>
-                    <SelectItem value="breakeven" className="text-xs">Breakeven</SelectItem>
-                    <SelectItem value="canceled" className="text-xs">Canceled</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <form.Field name="status">
+                {(field) => (
+                  <div>
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                      Outcome Status
+                    </label>
+                    <Select
+                      value={field.state.value}
+                      onValueChange={(v) => field.handleChange(v as BacktestStatus)}
+                    >
+                      <SelectTrigger className="h-9 w-full rounded-xl border border-border/50 bg-black/90 px-3 font-mono text-xs font-bold tracking-wider hover:bg-card/80 transition-all">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent position="popper">
+                        <SelectItem value="pending" className="text-xs">Pending</SelectItem>
+                        <SelectItem value="win" className="text-xs">Win</SelectItem>
+                        <SelectItem value="loss" className="text-xs">Loss</SelectItem>
+                        <SelectItem value="breakeven" className="text-xs">Breakeven</SelectItem>
+                        <SelectItem value="canceled" className="text-xs">Canceled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </form.Field>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               {/* ACTUAL ENTRY */}
-              <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                  Actual Entry Price
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  value={entryPrice}
-                  onChange={(e) => setEntryPrice(e.target.value)}
-                  placeholder="e.g. 1.08550"
-                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
-                />
-              </div>
+              <form.Field name="entryPrice">
+                {(field) => (
+                  <div>
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                      Actual Entry Price
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="e.g. 1.08550"
+                      className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
+                    />
+                  </div>
+                )}
+              </form.Field>
 
               {/* EXIT PRICE */}
-              <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                  Exit Price
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  value={exitPrice}
-                  onChange={(e) => setExitPrice(e.target.value)}
-                  placeholder="e.g. 1.08900"
-                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
-                />
-              </div>
+              <form.Field name="exitPrice">
+                {(field) => (
+                  <div>
+                    <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                      Exit Price
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="e.g. 1.08900"
+                      className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
+                    />
+                  </div>
+                )}
+              </form.Field>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               {/* STOP LOSS */}
-              <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                  Stop Loss Price
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  value={stopLoss}
-                  onChange={(e) => setStopLoss(e.target.value)}
-                  placeholder="e.g. 1.08300"
-                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
-                />
-              </div>
+              <form.Field name="stopLoss">
+                {(field) => (
+                  <div>
+                    <label className="block text-[11px] font-medium text-warn mb-1">
+                      Stop Loss Price
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="e.g. 1.08300"
+                      className="h-9 w-full rounded-xl border border-warn/40 bg-background px-3 font-mono text-xs text-warn outline-none focus:border-warn"
+                    />
+                  </div>
+                )}
+              </form.Field>
 
               {/* TAKE PROFIT */}
-              <div>
-                <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                  Take Profit Price
-                </label>
-                <input
-                  type="number"
-                  step="any"
-                  value={takeProfit}
-                  onChange={(e) => setTakeProfit(e.target.value)}
-                  placeholder="e.g. 1.09200"
-                  className="h-9 w-full rounded-xl border border-border/60 bg-background px-3 font-mono text-xs outline-none focus:border-primary"
-                />
-              </div>
+              <form.Field name="takeProfit">
+                {(field) => (
+                  <div>
+                    <label className="block text-[11px] font-medium text-bull mb-1">
+                      Take Profit Price
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="e.g. 1.09200"
+                      className="h-9 w-full rounded-xl border border-bull/40 bg-background px-3 font-mono text-xs text-bull outline-none focus:border-bull"
+                    />
+                  </div>
+                )}
+              </form.Field>
             </div>
 
             {/* NOTES */}
-            <div>
-              <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                Trade Journal / Notes
-              </label>
-              <textarea
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Key lessons, price action notes..."
-                className="w-full rounded-xl border border-border/60 bg-background p-2.5 text-xs outline-none focus:border-primary"
-              />
-            </div>
+            <form.Field name="notes">
+              {(field) => (
+                <div>
+                  <label className="block text-[11px] font-medium text-muted-foreground mb-1">
+                    Trade Journal / Notes
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    placeholder="Key lessons, price action notes..."
+                    className="w-full rounded-xl border border-border/60 bg-background p-2.5 text-xs outline-none focus:border-primary"
+                  />
+                </div>
+              )}
+            </form.Field>
           </form>
         </div>
 

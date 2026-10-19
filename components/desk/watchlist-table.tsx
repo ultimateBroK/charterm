@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import {
-  getCoreRowModel,
-  getSortedRowModel,
-  useReactTable,
+  useTable,
+  tableFeatures,
+  stockFeatures,
+  createCoreRowModel,
+  createSortedRowModel,
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
@@ -47,7 +49,7 @@ export function WatchlistTable({
   const { t } = useI18n();
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const columns = useMemo<ColumnDef<DeskSnapshotRow>[]>(() => {
+  const columns = useMemo<ColumnDef<typeof stockFeatures, DeskSnapshotRow, any>[]>(() => {
     return [
       {
         accessorKey: "symbol",
@@ -59,7 +61,8 @@ export function WatchlistTable({
           const focus = item.symbol === highlightSymbol;
           return (
             <Link
-              href={`/?symbol=${item.symbol}&tf=${item.timeframe}`}
+              to="/"
+              search={{ symbol: item.symbol, tf: item.timeframe }}
               className="group flex flex-col justify-center py-1 touch-manipulation"
             >
               <span
@@ -141,7 +144,7 @@ export function WatchlistTable({
                   </span>
                 );
               },
-            } as ColumnDef<DeskSnapshotRow>,
+            } as ColumnDef<typeof stockFeatures, DeskSnapshotRow, any>,
           ]
         : []),
       {
@@ -166,15 +169,24 @@ export function WatchlistTable({
     ];
   }, [compact, highlightSymbol, t]);
 
-  const table = useReactTable({
+  const features = useMemo(
+    () =>
+      tableFeatures({
+        ...stockFeatures,
+        sortedRowModel: createSortedRowModel(),
+        coreRowModel: createCoreRowModel(),
+      }),
+    [],
+  );
+
+  const table = useTable({
+    features,
     data: items,
     columns,
     state: {
       sorting,
     },
     onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
   });
 
   return (

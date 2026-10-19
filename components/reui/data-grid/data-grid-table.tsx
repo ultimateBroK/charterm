@@ -16,16 +16,29 @@ import {
   useMemo,
   useRef,
 } from "react"
-import { useDataGrid } from "@/components/reui/data-grid/data-grid"
 import {
-  Cell,
-  Column,
+  useDataGrid,
+  type StockFeatures,
+} from "@/components/reui/data-grid/data-grid"
+import {
+  type Cell as TCell,
+  type Column as TColumn,
   flexRender,
-  Header,
-  Row,
-  Table,
+  type Header as THeader,
+  type Row as TRow,
+  type Table as TTable,
+  type RowData,
 } from "@tanstack/react-table"
 
+type Table<TData = any> = TTable<StockFeatures, any> & {
+  getState?: () => any;
+  getLeftVisibleLeafColumns?: () => any[];
+  getRightVisibleLeafColumns?: () => any[];
+}
+type Column<TData = any, TValue = any> = TColumn<StockFeatures, any, TValue>
+type Row<TData = any> = TRow<StockFeatures, any>
+type Cell<TData = any, TValue = any> = TCell<StockFeatures, any, TValue>
+type Header<TData = any, TValue = any> = THeader<StockFeatures, any, TValue>
 import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Spinner } from "@/components/ui/spinner"
@@ -45,13 +58,12 @@ function getPinningStyles<TData>(column: Column<TData>): CSSProperties {
   const isPinned = column.getIsPinned()
 
   return {
-    // Logical offsets: TanStack's "left"/"right" buckets are start/end
-    // semantics, so pinned columns stick to the correct edge in RTL too
-    // (identical to left/right in LTR).
+    // Logical offsets: TanStack's start/end semantics stick to the correct
+    // edge in RTL too (identical to left/right in LTR).
     insetInlineStart:
-      isPinned === "left" ? `${column.getStart("left")}px` : undefined,
+      isPinned === "start" ? `${column.getStart("start")}px` : undefined,
     insetInlineEnd:
-      isPinned === "right" ? `${column.getAfter("right")}px` : undefined,
+      isPinned === "end" ? `${column.getAfter("end")}px` : undefined,
     position: isPinned ? "sticky" : undefined,
     transform: isPinned ? "translateZ(0)" : undefined,
     contain: isPinned ? "paint" : undefined,
@@ -240,7 +252,7 @@ function startDataGridColumnResizeOnEnd<TData>(
         ) / 100
     })
 
-    table.setColumnSizingInfo((old) => ({
+    ;(table as any).setColumnSizingInfo?.((old: any) => ({
       ...old,
       startOffset,
       startSize,
@@ -267,7 +279,7 @@ function startDataGridColumnResizeOnEnd<TData>(
 
     stopListeners.forEach((stop) => stop())
     updateOffset(clientXPos, true)
-    table.setColumnSizingInfo((old) => ({
+    ;(table as any).setColumnSizingInfo?.((old: any) => ({
       ...old,
       isResizingColumn: false,
       startOffset: null,
@@ -362,7 +374,7 @@ function startDataGridColumnResizeOnEnd<TData>(
     )
   }
 
-  table.setColumnSizingInfo((old) => ({
+  ;(table as any).setColumnSizingInfo?.((old: any) => ({
     ...old,
     startOffset,
     startSize,
@@ -439,24 +451,24 @@ function getDataGridTableResolvedRows<TData>(
 
 function getDataGridTableOrderedVisibleColumns<TData>(table: Table<TData>) {
   return [
-    ...table.getLeftVisibleLeafColumns(),
+    ...table.getStartVisibleLeafColumns(),
     ...table.getCenterVisibleLeafColumns(),
-    ...table.getRightVisibleLeafColumns(),
+    ...table.getEndVisibleLeafColumns(),
   ] as Column<TData>[]
 }
 
 function getDataGridTableOrderedVisibleCells<TData>(row: Row<TData>) {
   return [
-    ...row.getLeftVisibleCells(),
+    ...row.getStartVisibleCells(),
     ...row.getCenterVisibleCells(),
-    ...row.getRightVisibleCells(),
+    ...row.getEndVisibleCells(),
   ] as Cell<TData, unknown>[]
 }
 
 function getDataGridTableMergedHeaderGroups<TData>(table: Table<TData>) {
-  const leftHeaderGroups = table.getLeftHeaderGroups()
+  const leftHeaderGroups = table.getStartHeaderGroups()
   const centerHeaderGroups = table.getCenterHeaderGroups()
-  const rightHeaderGroups = table.getRightHeaderGroups()
+  const rightHeaderGroups = table.getEndHeaderGroups()
   const headerGroupCount = Math.max(
     leftHeaderGroups.length,
     centerHeaderGroups.length,
@@ -483,7 +495,8 @@ function getDataGridTableMergedHeaderGroups<TData>(table: Table<TData>) {
 }
 
 function hasDataGridTableRightPinnedColumns<TData>(table: Table<TData>) {
-  return (table.getState().columnPinning.right?.length ?? 0) > 0
+  const pinning = (table as any).state?.columnPinning ?? (table as any).getState?.()?.columnPinning
+  return (pinning?.end?.length ?? pinning?.right?.length ?? 0) > 0
 }
 
 function DataGridTableFillCol() {
@@ -546,9 +559,9 @@ function DataGridTableFillFootCell() {
 
 function DataGridTableBase({ children }: { children: ReactNode }) {
   const { props, table } = useDataGrid()
-  const leftVisibleColumns = table.getLeftVisibleLeafColumns()
+  const leftVisibleColumns = table.getStartVisibleLeafColumns()
   const centerVisibleColumns = table.getCenterVisibleLeafColumns()
-  const rightVisibleColumns = table.getRightVisibleLeafColumns()
+  const rightVisibleColumns = table.getEndVisibleLeafColumns()
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
 
   /**
@@ -573,13 +586,13 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
     // Visibility/order/pinning change the flat header set, so a column shown
     // after mount must get its size variable even though sizing is untouched.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    table.getState().columnSizing,
+    (table as any).state?.columnSizing ?? (table as any).getState?.()?.columnSizing,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    table.getState().columnVisibility,
+    (table as any).state?.columnVisibility ?? (table as any).getState?.()?.columnVisibility,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    table.getState().columnOrder,
+    (table as any).state?.columnOrder ?? (table as any).getState?.()?.columnOrder,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    table.getState().columnPinning,
+    (table as any).state?.columnPinning ?? (table as any).getState?.()?.columnPinning,
   ])
 
   return (
@@ -617,7 +630,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
           />
         ))}
         {hasRightPinnedColumns ? <DataGridTableFillCol /> : null}
-        {rightVisibleColumns.map((column) => (
+        {rightVisibleColumns.map((column: any) => (
           <col
             key={column.id}
             style={
@@ -793,12 +806,12 @@ function DataGridTableHeadRowCell<TData>({
   const { column } = header
   const isPinned = column.getIsPinned()
   const isFirstLeftPinned =
-    isPinned === "left" && column.getIsFirstColumn("left")
-  const isLastLeftPinned = isPinned === "left" && column.getIsLastColumn("left")
+    isPinned === "start" && column.getIsFirstColumn("start")
+  const isLastLeftPinned = isPinned === "start" && column.getIsLastColumn("start")
   const isFirstRightPinned =
-    isPinned === "right" && column.getIsFirstColumn("right")
+    isPinned === "end" && column.getIsFirstColumn("end")
   const isLastRightPinned =
-    isPinned === "right" && column.getIsLastColumn("right")
+    isPinned === "end" && column.getIsLastColumn("end")
   const isLastVisibleColumn =
     column.getIndex() ===
     header.getContext().table.getVisibleLeafColumns().length - 1
@@ -975,7 +988,7 @@ function DataGridTableResizeIndicator({
     key: string | false
     value: number
   }>({ key: false, value: 0 })
-  const columnSizingInfo = table.getState().columnSizingInfo
+  const columnSizingInfo = (table as any).state?.columnSizingInfo ?? (table as any).getState?.()?.columnSizingInfo ?? {}
   const resizingColumnId = columnSizingInfo.isResizingColumn
   const resizeMode =
     props.tableLayout?.columnsResizeMode ?? table.options.columnResizeMode
@@ -1318,9 +1331,9 @@ function DataGridTableBodyRowCell<TData>({
 
   const { column, row } = cell
   const isPinned = column.getIsPinned()
-  const isLastLeftPinned = isPinned === "left" && column.getIsLastColumn("left")
+  const isLastLeftPinned = isPinned === "start" && column.getIsLastColumn("start")
   const isFirstRightPinned =
-    isPinned === "right" && column.getIsFirstColumn("right")
+    isPinned === "end" && column.getIsFirstColumn("end")
   const bodyCellSpacing = bodyCellSpacingVariants({
     size: props.tableLayout?.dense ? "dense" : "default",
   })
@@ -1380,9 +1393,9 @@ function DataGridTableRenderedRow<TData>({
   rowIndex?: number
 }) {
   const { props, table } = useDataGrid()
-  const leftVisibleCells = row.getLeftVisibleCells()
+  const leftVisibleCells = row.getStartVisibleCells()
   const centerVisibleCells = row.getCenterVisibleCells()
-  const rightVisibleCells = row.getRightVisibleCells()
+  const rightVisibleCells = row.getEndVisibleCells()
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
 
   return (
@@ -1543,12 +1556,12 @@ function DataGridTableRowSelectAll() {
 
 function DataGridTableBodyRows<TData>({ table }: { table: Table<TData> }) {
   const { isLoading, props } = useDataGrid()
-  const pagination = table.getState().pagination
+  const pagination = (table as any).state?.pagination ?? (table as any).getState?.()?.pagination
 
   if (isLoading && props.loadingMode === "skeleton" && pagination?.pageSize) {
-    const leftVisibleColumns = table.getLeftVisibleLeafColumns()
+    const leftVisibleColumns = table.getStartVisibleLeafColumns()
     const centerVisibleColumns = table.getCenterVisibleLeafColumns()
-    const rightVisibleColumns = table.getRightVisibleLeafColumns()
+    const rightVisibleColumns = table.getEndVisibleLeafColumns()
     const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
 
     return (
@@ -1642,7 +1655,9 @@ function DataGridTableBodyRows<TData>({ table }: { table: Table<TData> }) {
  */
 const MemoizedDataGridTableBodyRows = memo(
   DataGridTableBodyRows,
-  (_prev, next) => !!next.table.getState().columnSizingInfo.isResizingColumn
+  (_prev, next) =>
+    !((next.table as any).state?.columnSizingInfo?.isResizingColumn ??
+      (next.table as any).getState?.()?.columnSizingInfo?.isResizingColumn)
 ) as typeof DataGridTableBodyRows
 
 function DataGridTableHeader<TData>() {
@@ -1658,7 +1673,7 @@ function DataGridTableHeader<TData>() {
             return (
               <DataGridTableHeadRow key={headerGroup.id} rowId={headerGroup.id}>
                 {headerGroup.headers
-                  .filter((header) => header.column.getIsPinned() !== "right")
+                  .filter((header) => header.column.getIsPinned() !== "end")
                   .map((header) => {
                     const { column } = header
 
@@ -1682,7 +1697,7 @@ function DataGridTableHeader<TData>() {
                   <DataGridTableFillHeadCell />
                 ) : null}
                 {headerGroup.headers
-                  .filter((header) => header.column.getIsPinned() === "right")
+                  .filter((header) => header.column.getIsPinned() === "end")
                   .map((header) => {
                     const { column } = header
 
@@ -1737,7 +1752,7 @@ function DataGridTable<TData>({
                   rowId={headerGroup.id}
                 >
                   {headerGroup.headers
-                    .filter((header) => header.column.getIsPinned() !== "right")
+                    .filter((header) => header.column.getIsPinned() !== "end")
                     .map((header) => {
                       const { column } = header
 
@@ -1764,7 +1779,7 @@ function DataGridTable<TData>({
                     <DataGridTableFillHeadCell />
                   ) : null}
                   {headerGroup.headers
-                    .filter((header) => header.column.getIsPinned() === "right")
+                    .filter((header) => header.column.getIsPinned() === "end")
                     .map((header) => {
                       const { column } = header
 

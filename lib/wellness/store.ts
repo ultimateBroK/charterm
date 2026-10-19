@@ -1,5 +1,5 @@
-import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { Store } from "@tanstack/store";
+import { useStore } from "@tanstack/react-store";
 import type { BreathPattern, WalkLog, PostureStretchItem, ZenTheme } from "./types";
 
 export const BREATH_PATTERNS: BreathPattern[] = [
@@ -56,7 +56,7 @@ export const POSTURE_STRETCHES: PostureStretchItem[] = [
   { id: "p4", title: "Xoay nhẹ cổ tay & Ngón tay", description: "Đan các ngón tay và xoay tròn hai cổ tay mềm mại.", durationSec: 20, completed: false },
 ];
 
-interface WellnessStore {
+export interface WellnessState {
   walkLogs: WalkLog[];
   completedStretches: string[];
   eyeCareTimerEnabled: boolean;
@@ -72,43 +72,107 @@ interface WellnessStore {
   setZenTheme: (theme: ZenTheme) => void;
 }
 
-export const useWellnessStore = create<WellnessStore>()(
-  persist(
-    (set) => ({
-      walkLogs: [],
-      completedStretches: [],
-      eyeCareTimerEnabled: true,
-      eyeCareIntervalMins: 20,
-      zenTheme: "sage",
+const STORAGE_KEY = "trader-wellness-store";
 
-      addWalkLog: (log) =>
-        set((state) => ({
-          walkLogs: [log, ...state.walkLogs],
-        })),
-
-      deleteWalkLog: (id) =>
-        set((state) => ({
-          walkLogs: state.walkLogs.filter((w) => w.id !== id),
-        })),
-
-      toggleStretch: (id) =>
-        set((state) => {
-          const exists = state.completedStretches.includes(id);
-          return {
-            completedStretches: exists
-              ? state.completedStretches.filter((s) => s !== id)
-              : [...state.completedStretches, id],
-          };
-        }),
-
-      resetStretches: () => set({ completedStretches: [] }),
-
-      setEyeCareTimerEnabled: (enabled) => set({ eyeCareTimerEnabled: enabled }),
-
-      setZenTheme: (theme) => set({ zenTheme: theme }),
-    }),
-    {
-      name: "trader-wellness-store",
+function loadPersistedState(): Partial<WellnessState> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "state" in parsed &&
+      parsed.state &&
+      typeof parsed.state === "object"
+    ) {
+      return parsed.state as Partial<WellnessState>;
     }
-  )
-);
+    return parsed as Partial<WellnessState>;
+  } catch {
+    return {};
+  }
+}
+
+const persisted = loadPersistedState();
+
+export const wellnessStore = new Store<WellnessState>({
+  walkLogs: persisted.walkLogs ?? [],
+  completedStretches: persisted.completedStretches ?? [],
+  eyeCareTimerEnabled: persisted.eyeCareTimerEnabled ?? true,
+  eyeCareIntervalMins: persisted.eyeCareIntervalMins ?? 20,
+  zenTheme: persisted.zenTheme ?? "sage",
+
+  addWalkLog: (log) =>
+    wellnessStore.setState((state) => ({
+      ...state,
+      walkLogs: [log, ...state.walkLogs],
+    })),
+
+  deleteWalkLog: (id) =>
+    wellnessStore.setState((state) => ({
+      ...state,
+      walkLogs: state.walkLogs.filter((w) => w.id !== id),
+    })),
+
+  toggleStretch: (id) =>
+    wellnessStore.setState((state) => ({
+      ...state,
+      completedStretches: state.completedStretches.includes(id)
+        ? state.completedStretches.filter((s) => s !== id)
+        : [...state.completedStretches, id],
+    })),
+
+  resetStretches: () =>
+    wellnessStore.setState((state) => ({
+      ...state,
+      completedStretches: [],
+    })),
+
+  setEyeCareTimerEnabled: (enabled) =>
+    wellnessStore.setState((state) => ({
+      ...state,
+      eyeCareTimerEnabled: enabled,
+    })),
+
+  setZenTheme: (theme) =>
+    wellnessStore.setState((state) => ({
+      ...state,
+      zenTheme: theme,
+    })),
+});
+
+if (typeof window !== "undefined") {
+  wellnessStore.subscribe((state) => {
+    try {
+      const payload = {
+        state: {
+          walkLogs: state.walkLogs,
+          completedStretches: state.completedStretches,
+          eyeCareTimerEnabled: state.eyeCareTimerEnabled,
+          eyeCareIntervalMins: state.eyeCareIntervalMins,
+          zenTheme: state.zenTheme,
+        },
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {}
+  });
+}
+
+export function useWellnessStore<T = WellnessState>(
+  selector: (state: WellnessState) => T = (s) => s as unknown as T,
+): T {
+  return useStore(wellnessStore, selector);
+}
+
+useWellnessStore.getState = () => wellnessStore.state;
+useWellnessStore.setState = (
+  updater: Partial<WellnessState> | ((prev: WellnessState) => Partial<WellnessState>),
+) => {
+  wellnessStore.setState((prev) => {
+    const next = typeof updater === "function" ? updater(prev) : updater;
+    return { ...prev, ...next };
+  });
+};
+useWellnessStore.subscribe = wellnessStore.subscribe.bind(wellnessStore);

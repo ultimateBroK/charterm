@@ -3,8 +3,8 @@
 
 import { useMemo, useState } from "react"
 import { Badge } from "@/components/reui/badge"
-import { Column } from "@tanstack/react-table"
-
+import { type Column, type RowData } from "@tanstack/react-table"
+import { type StockFeatures } from "@/components/reui/data-grid/data-grid"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,8 +16,8 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { CirclePlusIcon, CheckIcon } from "lucide-react"
 
-interface DataGridColumnFilterProps<TData, TValue> {
-  column?: Column<TData, TValue>
+interface DataGridColumnFilterProps<TData extends RowData = RowData, TValue = unknown> {
+  column?: Column<StockFeatures, TData, TValue>
   title?: string
   options: {
     label: string
@@ -26,7 +26,7 @@ interface DataGridColumnFilterProps<TData, TValue> {
   }[]
 }
 
-function DataGridColumnFilter<TData, TValue>({
+function DataGridColumnFilter<TData extends RowData = RowData, TValue = unknown>({
   column,
   title,
   options,
