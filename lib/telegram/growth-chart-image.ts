@@ -21,7 +21,7 @@ export const GROWTH_CHART_COLORS = {
   axisLabel: "#6b7280",
   headerMuted: "#9ca3af",
   text: "#f3f4f6",
-  up: "#10b981",
+  up: "#00df81",
   down: "#f43f5e",
   sky: "#38bdf8",
   amber: "#fbbf24",

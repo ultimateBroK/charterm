@@ -1,4 +1,3 @@
-import { NextRequest } from "next/server";
 import { z } from "zod";
 import { kvGet, kvGetFallback, kvGetMergedThreads, kvRemove, kvSet } from "@/lib/db/sqlite";
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
@@ -16,13 +15,13 @@ const StoragePutBodySchema = z.object({
   value: z.string(),
 });
 
-function getSanitizedClientId(req: NextRequest): string {
+function getSanitizedClientId(req: Request): string {
   const raw = req.headers.get("x-client-id")?.trim() || "default";
   // Only allow alphanumeric, dash, and underscore
   return raw.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) || "default";
 }
 
-function getScopedKey(req: NextRequest, key: string): string {
+function getScopedKey(req: Request, key: string): string {
   const clientId = getSanitizedClientId(req);
   return `${clientId}:${key}`;
 }
@@ -33,13 +32,14 @@ function getScopedKey(req: NextRequest, key: string): string {
  * PUT body { key, value }
  * DELETE ?key=
  */
-export async function GET(req: NextRequest) {
+export async function GET(req: Request) {
   const auth = verifyLanAccess(req);
   if (!auth.authorized) {
     return forbiddenResponse("Truy cập storage yêu cầu localhost hoặc LAN PIN.");
   }
 
-  const validation = validateQuery(req.nextUrl.searchParams, StorageKeyQuerySchema);
+  const { searchParams } = new URL(req.url);
+  const validation = validateQuery(searchParams, StorageKeyQuerySchema);
   if (!validation.success) {
     return validation.response;
   }
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function PUT(req: NextRequest) {
+export async function PUT(req: Request) {
   const auth = verifyLanAccess(req);
   if (!auth.authorized) {
     return forbiddenResponse("Truy cập storage yêu cầu localhost hoặc LAN PIN.");
@@ -99,13 +99,14 @@ export async function PUT(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export async function DELETE(req: Request) {
   const auth = verifyLanAccess(req);
   if (!auth.authorized) {
     return forbiddenResponse("Truy cập storage yêu cầu localhost hoặc LAN PIN.");
   }
 
-  const validation = validateQuery(req.nextUrl.searchParams, StorageKeyQuerySchema);
+  const { searchParams } = new URL(req.url);
+  const validation = validateQuery(searchParams, StorageKeyQuerySchema);
   if (!validation.success) {
     return validation.response;
   }

@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { runMarketWatchdogScan, WATCHDOG_UNIVERSE } from "@/lib/forex/watchdog/market-watchdog";
 
 export const dynamic = "force-dynamic";
@@ -11,12 +10,12 @@ export async function GET(request: Request) {
 
   try {
     const result = await runMarketWatchdogScan(symbols);
-    return NextResponse.json({
+    return Response.json({
       success: true,
       data: result,
     });
   } catch (err: any) {
-    return NextResponse.json(
+    return Response.json(
       {
         success: false,
         error: err.message || "Failed to execute watchdog scan",

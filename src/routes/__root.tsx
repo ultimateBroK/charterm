@@ -1,7 +1,7 @@
+import type { QueryClient } from "@tanstack/react-query";
 import {
   Outlet,
-  ScrollRestoration,
-  createRootRoute,
+  createRootRouteWithContext,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -14,7 +14,9 @@ import "@/app/globals.css";
 
 const brand = getBrand();
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{
+  queryClient: QueryClient;
+}>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -96,7 +98,6 @@ function RootComponent() {
             <Toaster richColors position="top-center" />
           </TooltipProvider>
         </ThemeProvider>
-        <ScrollRestoration />
         <Scripts />
       </body>
     </html>

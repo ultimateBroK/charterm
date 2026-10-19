@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import { kvGet, kvSet } from "@/lib/db/sqlite";
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 
@@ -11,9 +10,10 @@ function getDbKey(login?: string | number | null): string {
   return "mt5:risk-guard-config:default";
 }
 
-export async function GET(req: NextRequest) {
+export async function GET(req: Request) {
   try {
-    const login = req.nextUrl.searchParams.get("login");
+    const { searchParams } = new URL(req.url);
+    const login = searchParams.get("login");
     const key = getDbKey(login);
     let raw = kvGet(key);
 
@@ -23,20 +23,20 @@ export async function GET(req: NextRequest) {
     }
 
     if (!raw) {
-      return NextResponse.json({ ok: true, config: null });
+      return Response.json({ ok: true, config: null });
     }
 
     const config = JSON.parse(raw);
-    return NextResponse.json({ ok: true, config });
+    return Response.json({ ok: true, config });
   } catch (e: any) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: e?.message || "Failed to load risk guard config from DB" },
       { status: 500 }
     );
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const auth = verifyLanAccess(req);
   if (!auth.authorized) {
     return forbiddenResponse("Truy cập bị từ chối: Cần localhost hoặc LAN PIN để lưu cấu hình vào database.");
@@ -45,11 +45,12 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     if (!body || typeof body !== "object") {
-      return NextResponse.json({ ok: false, error: "Invalid payload" }, { status: 400 });
+      return Response.json({ ok: false, error: "Invalid payload" }, { status: 400 });
     }
 
     const configPayload = body.config && typeof body.config === "object" ? body.config : body;
-    const login = body.login || configPayload.login || req.nextUrl.searchParams.get("login");
+    const { searchParams } = new URL(req.url);
+    const login = body.login || configPayload.login || searchParams.get("login");
     const key = getDbKey(login);
 
     const cleanPayload = { ...configPayload };
@@ -80,9 +81,9 @@ export async function POST(req: NextRequest) {
       kvSet("mt5:risk-guard-config:default", JSON.stringify(merged));
     }
 
-    return NextResponse.json({ ok: true, config: merged });
+    return Response.json({ ok: true, config: merged });
   } catch (e: any) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: e?.message || "Failed to save risk guard config to DB" },
       { status: 500 }
     );

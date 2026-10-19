@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { DEFAULT_FOREX_DATA_SOURCE } from "@/lib/forex/data-source";
 import { runPythonSmcScan, runPythonSmcBacktest } from "@/lib/forex/smc";
@@ -20,7 +19,7 @@ export async function GET(request: Request) {
     });
 
     if ("error" in seriesRes || !seriesRes.bars || seriesRes.bars.length === 0) {
-      return NextResponse.json(
+      return Response.json(
         { success: false, error: "error" in seriesRes ? seriesRes.error : "No candle data found" },
         { status: 400 }
       );
@@ -33,14 +32,14 @@ export async function GET(request: Request) {
         rrRatio: rr,
         riskPercent: risk,
       });
-      return NextResponse.json({ success: true, data: result });
+      return Response.json({ success: true, data: result });
     }
 
     const scanResult = await runPythonSmcScan(seriesRes.bars);
-    return NextResponse.json({ success: true, data: scanResult });
+    return Response.json({ success: true, data: scanResult });
   } catch (err: any) {
     console.error("[API:smc-quant] Error:", err);
-    return NextResponse.json(
+    return Response.json(
       { success: false, error: err.message || "Failed to execute Python SMC Quant Engine" },
       { status: 500 }
     );
@@ -62,7 +61,7 @@ export async function POST(request: Request) {
         source: DEFAULT_FOREX_DATA_SOURCE,
       });
       if ("error" in seriesRes || !seriesRes.bars) {
-        return NextResponse.json(
+        return Response.json(
           { success: false, error: "error" in seriesRes ? seriesRes.error : "No candle data found" },
           { status: 400 }
         );
@@ -72,14 +71,14 @@ export async function POST(request: Request) {
 
     if (action === "backtest") {
       const result = await runPythonSmcBacktest(bars, body.options || {});
-      return NextResponse.json({ success: true, data: result });
+      return Response.json({ success: true, data: result });
     }
 
     const result = await runPythonSmcScan(bars, body.swingLength || 5);
-    return NextResponse.json({ success: true, data: result });
+    return Response.json({ success: true, data: result });
   } catch (err: any) {
     console.error("[API:smc-quant] POST Error:", err);
-    return NextResponse.json(
+    return Response.json(
       { success: false, error: err.message || "Failed to execute Python SMC Quant Engine" },
       { status: 500 }
     );

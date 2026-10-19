@@ -1,13 +1,11 @@
+import { lazy, Suspense } from "react";
 import { createFileRoute, Outlet, useLocation } from "@tanstack/react-router";
-import dynamic from "next/dynamic";
 import ChatLoading from "@/components/chat/chat-loading";
 
-const ChatWorkspaceDynamic = dynamic(
-  () => import("@/components/layout/chat-workspace").then((m) => m.ChatWorkspace),
-  {
-    loading: () => <ChatLoading />,
-    ssr: false,
-  }
+const LazyChatWorkspace = lazy(() =>
+  import("@/components/layout/chat-workspace").then((m) => ({
+    default: m.ChatWorkspace,
+  })),
 );
 
 export const Route = createFileRoute("/_desk/chat")({
@@ -21,7 +19,9 @@ function DeskChatLayout() {
 
   return (
     <>
-      <ChatWorkspaceDynamic initialThreadId={initialThreadId} />
+      <Suspense fallback={<ChatLoading />}>
+        <LazyChatWorkspace initialThreadId={initialThreadId} />
+      </Suspense>
       <Outlet />
     </>
   );

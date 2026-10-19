@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import {
   getMt5AccountSummary,
   getMt5Positions,
@@ -14,9 +13,9 @@ import {
   getActiveMt5Endpoint,
 } from "@/lib/mt5/background-worker";
 
-export async function GET(req: NextRequest) {
+export async function GET(req: Request) {
   try {
-    const searchParams = req.nextUrl.searchParams;
+    const { searchParams } = new URL(req.url);
     // Priority: client query param (UI/localStorage) → runtime config file
     // (.data/mt5-server-config.json) → hardcoded default.
     const runtimeConfig = loadRuntimeMcpConfig();
@@ -45,7 +44,7 @@ export async function GET(req: NextRequest) {
     const activeEndpoint = getActiveMt5Endpoint();
 
     if (workerResult && workerResult.success && workerResult.account) {
-      return NextResponse.json({
+      return Response.json({
         ...workerResult,
         connected,
         activeEndpoint: workerResult.activeEndpoint || activeEndpoint,
@@ -58,7 +57,7 @@ export async function GET(req: NextRequest) {
     const positions = getMt5Positions();
     const history = getMt5History();
 
-    return NextResponse.json({
+    return Response.json({
       success: true,
       source: "cached",
       connected,
@@ -70,7 +69,7 @@ export async function GET(req: NextRequest) {
       history,
     });
   } catch (error: any) {
-    return NextResponse.json(
+    return Response.json(
       { success: false, error: error?.message || "Failed to fetch MT5 status" },
       { status: 500 }
     );

@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
 import type { AutoSignalConfig } from "@/lib/signals/config";
@@ -51,7 +50,7 @@ export async function POST(req: Request) {
         targetChatIds,
       );
 
-      return NextResponse.json({
+      return Response.json({
         ok: true,
         success: res.dispatched,
         results: [res],
@@ -69,7 +68,7 @@ export async function POST(req: Request) {
 
     const dispatchedCount = results.filter((r) => r.dispatched).length;
 
-    return NextResponse.json({
+    return Response.json({
       ok: true,
       success: dispatchedCount > 0,
       results,
@@ -79,7 +78,7 @@ export async function POST(req: Request) {
           : `Quét ${results.length} cặp thành công. Không có tín hiệu nào vượt ngưỡng điểm đồng thuận (${autoConfig.minConfluenceScore}%).`,
     });
   } catch (err: any) {
-    return NextResponse.json(
+    return Response.json(
       {
         ok: false,
         success: false,

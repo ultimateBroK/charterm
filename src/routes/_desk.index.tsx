@@ -1,6 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
 import { UnifiedTerminalPage } from "@/components/terminal/unified-terminal-page";
 import { TerminalCanvas } from "@/components/panels/terminal-canvas";
 import { OverviewPage } from "@/components/desk/overview-page";
@@ -16,8 +15,9 @@ export const Route = createFileRoute("/_desk/")({
 });
 
 function IndexPage() {
-  const searchParams = useSearchParams();
-  const tab = searchParams?.get("tab");
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.searchStr);
+  const tab = searchParams.get("tab");
 
   if (DESK_V2_ENABLED) {
     if (tab === "overview") {

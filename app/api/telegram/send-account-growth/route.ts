@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import { sendTelegramPhotoToAll, formatAccountSnapshotGrowthMessage } from "@/lib/telegram/bot";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
 import { renderGrowthChartPng } from "@/lib/telegram/growth-chart-renderer";
@@ -6,7 +5,7 @@ import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_HISTORY, MOCK_DEMO_POSITIONS } from "@/lib
 import { resolveTelegramRouteParams, getLiveWorkerAccountOrPoll } from "@/lib/telegram/route-helpers";
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const auth = verifyLanAccess(req);
   if (!auth.authorized) {
     return forbiddenResponse("Thao tác Telegram yêu cầu localhost hoặc LAN PIN.");
@@ -29,7 +28,7 @@ export async function POST(req: NextRequest) {
     } else {
       const { workerResult, errorResponse: workerError } = await getLiveWorkerAccountOrPoll(config);
       if (workerError || !workerResult?.account) {
-        return workerError || NextResponse.json({ ok: false, error: "MT5 Unavailable" }, { status: 503 });
+        return workerError || Response.json({ ok: false, error: "MT5 Unavailable" }, { status: 503 });
       }
 
       account = workerResult.account;
@@ -48,7 +47,7 @@ export async function POST(req: NextRequest) {
     const result = await sendTelegramPhotoToAll(config.botToken, chatIds, pngBuffer, caption);
 
     if (result.success) {
-      return NextResponse.json({
+      return Response.json({
         ok: true,
         success: true,
         message:
@@ -63,12 +62,12 @@ export async function POST(req: NextRequest) {
         ? result.errors.join("; ")
         : "Failed to send account growth chart photo";
 
-    return NextResponse.json(
+    return Response.json(
       { ok: false, success: false, error: errMsg, code: "TELEGRAM_SEND_FAILED" },
       { status: 500 }
     );
   } catch (error: any) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, success: false, error: error?.message || "Internal server error", code: "INTERNAL_ERROR" },
       { status: 500 }
     );

@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { processMt5WebhookPayload } from "@/lib/mt5/service";
 import { verifyWebhookSecret, unauthorizedResponse } from "@/lib/auth/api-guard";
@@ -25,7 +24,7 @@ const Mt5WebhookPayloadSchema = z.object({
   serverOffsetHours: z.number().optional(),
 });
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   // Webhook secret / authentication check
   if (!verifyWebhookSecret(req)) {
     return unauthorizedResponse("Invalid webhook secret or unauthorized request.");
@@ -52,14 +51,14 @@ export async function POST(req: NextRequest) {
 
     const result = await processMt5WebhookPayload(payload, telegramConfig);
 
-    return NextResponse.json({
+    return Response.json({
       ok: true,
       success: true,
       message: "MT5 Account sync successfully",
       stats: result,
     });
   } catch (error: any) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, success: false, error: error?.message || "Webhook processing failed", code: "WEBHOOK_FAILED" },
       { status: 500 }
     );

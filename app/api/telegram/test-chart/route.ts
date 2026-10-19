@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import { sendTelegramPhotoToAll, formatTradeOpenedMessage } from "@/lib/telegram/bot";
 import { buildDemoPosition, renderPositionChartPng, fetchChartBars } from "@/lib/telegram/chart-renderer";
 import { fetchGateTicker } from "@/lib/forex/gate";
@@ -8,7 +7,7 @@ import { resolveTelegramRouteParams } from "@/lib/telegram/route-helpers";
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 import type { Mt5Position } from "@/lib/mt5/types";
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const auth = verifyLanAccess(req);
   if (!auth.authorized) {
     return forbiddenResponse("Thao tác Telegram yêu cầu localhost hoặc LAN PIN.");
@@ -37,7 +36,7 @@ export async function POST(req: NextRequest) {
       if (last && last > 0) anchorPrice = last;
     }
     if (anchorPrice <= 0) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, success: false, error: `Không lấy được giá cho ${symbol} — không vẽ được chart demo.`, code: "UPSTREAM_ERROR" },
         { status: 502 }
       );
@@ -61,7 +60,7 @@ export async function POST(req: NextRequest) {
       }
     );
     if (!png) {
-      return NextResponse.json(
+      return Response.json(
         { ok: false, success: false, error: `Không có dữ liệu nến cho ${symbol}.`, code: "UPSTREAM_ERROR" },
         { status: 502 }
       );
@@ -90,13 +89,13 @@ export async function POST(req: NextRequest) {
         result.errors && result.errors.length > 0
           ? result.errors.join("; ")
           : "Failed to send demo chart photo";
-      return NextResponse.json(
+      return Response.json(
         { ok: false, success: false, error: errMsg, code: "TELEGRAM_SEND_FAILED" },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({
+    return Response.json({
       ok: true,
       success: true,
       message: `Đã gửi ảnh chart demo ${symbol} (BUY/SELL demo) tới ${chatIds.length} kênh Telegram!`,
@@ -104,7 +103,7 @@ export async function POST(req: NextRequest) {
       messageIdMap: Array.from(result.messageIdMap.entries()),
     });
   } catch (error: any) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, success: false, error: error?.message || "Internal server error", code: "INTERNAL_ERROR" },
       { status: 500 }
     );

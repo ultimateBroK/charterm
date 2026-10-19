@@ -1,10 +1,10 @@
-import { NextRequest } from "next/server";
 import { PROVIDERS, type ModelInfo, type ProviderId } from "@/lib/ai/providers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
-  const providerParam = req.nextUrl.searchParams.get("provider") as ProviderId | null;
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const providerParam = searchParams.get("provider") as ProviderId | null;
   if (!providerParam || !PROVIDERS[providerParam]) {
     return Response.json({ error: "Invalid provider" }, { status: 400 });
   }

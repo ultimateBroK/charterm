@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import {
   sendTelegramPhotoToAll,
   formatPositionStatusChartMessage,
@@ -11,7 +10,7 @@ import { resolveTelegramRouteParams, getLiveWorkerAccountOrPoll } from "@/lib/te
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 import type { Mt5Position, Mt5AccountSummary } from "@/lib/mt5/types";
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const auth = verifyLanAccess(req);
   if (!auth.authorized) {
     return forbiddenResponse("Thao tác Telegram yêu cầu localhost hoặc LAN PIN.");
@@ -74,14 +73,14 @@ export async function POST(req: NextRequest) {
     } else {
       const { workerResult, errorResponse: workerError } = await getLiveWorkerAccountOrPoll(config);
       if (workerError || !workerResult?.account) {
-        return workerError || NextResponse.json({ ok: false, error: "MT5 Unavailable" }, { status: 503 });
+        return workerError || Response.json({ ok: false, error: "MT5 Unavailable" }, { status: 503 });
       }
       positions = workerResult.positions ?? [];
       account = workerResult.account;
     }
 
     if (positions.length === 0) {
-      return NextResponse.json({
+      return Response.json({
         ok: true,
         success: true,
         message:
@@ -242,7 +241,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (sent === 0 && errors.length > 0) {
-      return NextResponse.json(
+      return Response.json(
         {
           ok: false,
           success: false,
@@ -261,7 +260,7 @@ export async function POST(req: NextRequest) {
         ? "vị thế thật (MT5 MCP)"
         : "real positions (MT5 MCP)";
 
-    return NextResponse.json({
+    return Response.json({
       ok: true,
       success: true,
       message:
@@ -273,7 +272,7 @@ export async function POST(req: NextRequest) {
       errors: errors.length > 0 ? errors : undefined,
     });
   } catch (error: any) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, success: false, error: error?.message || "Internal server error", code: "INTERNAL_ERROR" },
       { status: 500 }
     );

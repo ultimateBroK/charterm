@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 
 export type ApiResponseEnvelope<T = unknown> = {
   ok: boolean;
@@ -11,9 +10,9 @@ export type ApiResponseEnvelope<T = unknown> = {
 export function apiSuccess<T>(data: T, init?: ResponseInit): Response {
   // If data is already an object, merge with ok: true
   if (data && typeof data === "object" && !Array.isArray(data)) {
-    return NextResponse.json({ ok: true, ...data }, init);
+    return Response.json({ ok: true, ...data }, init);
   }
-  return NextResponse.json({ ok: true, data }, init);
+  return Response.json({ ok: true, data }, init);
 }
 
 export function apiError(
@@ -23,7 +22,7 @@ export function apiError(
   details?: unknown,
   init?: ResponseInit
 ): Response {
-  return NextResponse.json(
+  return Response.json(
     {
       ok: false,
       success: false,
@@ -36,7 +35,7 @@ export function apiError(
 }
 
 export function methodNotAllowed(allowed = ["POST"]): Response {
-  return NextResponse.json(
+  return Response.json(
     {
       ok: false,
       error: `Method Not Allowed. Supported: ${allowed.join(", ")}`,

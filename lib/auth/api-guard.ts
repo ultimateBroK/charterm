@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 
 /**
  * Checks if an incoming HTTP request originated from localhost (loopback interface).
@@ -120,7 +119,7 @@ export function unauthorizedResponse(
   message = "Authentication required.",
   code = "UNAUTHORIZED"
 ): Response {
-  return NextResponse.json(
+  return Response.json(
     { ok: false, success: false, error: message, code },
     { status: 401 }
   );
@@ -130,7 +129,7 @@ export function forbiddenResponse(
   message = "Access forbidden. LAN PIN or localhost access required.",
   code = "FORBIDDEN"
 ): Response {
-  return NextResponse.json(
+  return Response.json(
     { ok: false, success: false, error: message, code },
     { status: 403 }
   );

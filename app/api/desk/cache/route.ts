@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { cacheClearAll } from "@/lib/forex/cache";
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 import { methodNotAllowed } from "@/lib/api/response";
@@ -15,14 +14,14 @@ export async function POST(req: Request) {
     }
 
     const result = cacheClearAll();
-    return NextResponse.json({
+    return Response.json({
       ok: true,
       message: "Cache cleared successfully",
       ...result,
       clearedAt: new Date().toISOString(),
     });
   } catch (err: any) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: err?.message || "Failed to clear cache", code: "INTERNAL_ERROR" },
       { status: 500 }
     );

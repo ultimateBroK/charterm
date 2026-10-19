@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { getTelegramChatIds } from "./bot";
 import { getLatestMt5Result, pollMt5Once } from "@/lib/mt5/background-worker";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
@@ -42,7 +41,7 @@ export function resolveTelegramRouteParams(
     return {
       config,
       chatIds: [],
-      errorResponse: NextResponse.json(
+      errorResponse: Response.json(
         {
           ok: false,
           success: false,
@@ -73,7 +72,7 @@ export async function getLiveWorkerAccountOrPoll(
   if (!workerResult?.account) {
     const isVi = config?.language === "vi";
     return {
-      errorResponse: NextResponse.json(
+      errorResponse: Response.json(
         {
           ok: false,
           success: false,

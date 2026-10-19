@@ -1,27 +1,122 @@
 "use client";
 
 import * as React from "react";
-import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { Store } from "@tanstack/store";
+import { useStore } from "@tanstack/react-store";
 
-// next-themes renders an inline <script> to prevent theme flicker (FOUC).
-// React 19 / Next.js 16+ warns about inline <script> tags inside components.
-// The warning is a false positive in next-themes because the script executes during SSR.
-if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
-  const originalConsoleError = console.error;
-  console.error = (...args: unknown[]) => {
-    if (
-      typeof args[0] === "string" &&
-      args[0].includes("Encountered a script tag")
-    ) {
-      return;
-    }
-    originalConsoleError.apply(console, args);
-  };
+export type Theme = "light" | "dark" | "system";
+
+export interface ThemeStoreState {
+  theme: Theme;
+  resolvedTheme: "light" | "dark";
+}
+
+export interface ThemeProviderProps {
+  children?: React.ReactNode;
+  defaultTheme?: Theme;
+  storageKey?: string;
+  attribute?: string;
+  enableSystem?: boolean;
+}
+
+export interface UseThemeReturn {
+  theme: Theme;
+  resolvedTheme: "light" | "dark";
+  setTheme: (theme: Theme) => void;
+  themes: Theme[];
+}
+
+const themeStore = new Store<ThemeStoreState>({
+  theme: "dark",
+  resolvedTheme: "dark",
+});
+
+let currentStorageKey = "chat-lab-theme";
+let currentAttribute = "class";
+
+function getSystemTheme(): "light" | "dark" {
+  if (typeof window === "undefined") return "dark";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function resolveTheme(theme: Theme): "light" | "dark" {
+  if (theme === "system") {
+    return getSystemTheme();
+  }
+  return theme;
+}
+
+function applyTheme(resolved: "light" | "dark", attribute = currentAttribute) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  if (attribute === "class") {
+    root.classList.remove("light", "dark");
+    root.classList.add(resolved);
+  } else {
+    root.setAttribute(attribute, resolved);
+  }
 }
 
 export function ThemeProvider({
   children,
-  ...props
-}: React.ComponentProps<typeof NextThemesProvider>) {
-  return <NextThemesProvider {...props}>{children}</NextThemesProvider>;
+  defaultTheme = "dark",
+  storageKey = "chat-lab-theme",
+  attribute = "class",
+}: ThemeProviderProps) {
+  currentStorageKey = storageKey;
+  currentAttribute = attribute;
+
+  React.useEffect(() => {
+    let initialTheme: Theme = defaultTheme;
+    try {
+      const stored = localStorage.getItem(storageKey);
+      if (stored === "light" || stored === "dark" || stored === "system") {
+        initialTheme = stored;
+      }
+    } catch {}
+
+    const resolved = resolveTheme(initialTheme);
+    themeStore.setState(() => ({
+      theme: initialTheme,
+      resolvedTheme: resolved,
+    }));
+    applyTheme(resolved, attribute);
+
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleMediaChange = () => {
+      if (themeStore.state.theme === "system") {
+        const nextResolved = getSystemTheme();
+        themeStore.setState((s) => ({ ...s, resolvedTheme: nextResolved }));
+        applyTheme(nextResolved, attribute);
+      }
+    };
+    mediaQuery.addEventListener("change", handleMediaChange);
+
+    return () => mediaQuery.removeEventListener("change", handleMediaChange);
+  }, [defaultTheme, storageKey, attribute]);
+
+  return <>{children}</>;
+}
+
+export function useTheme(): UseThemeReturn {
+  const state = useStore(themeStore);
+
+  const setTheme = React.useCallback((nextTheme: Theme) => {
+    const nextResolved = resolveTheme(nextTheme);
+    themeStore.setState(() => ({
+      theme: nextTheme,
+      resolvedTheme: nextResolved,
+    }));
+    try {
+      localStorage.setItem(currentStorageKey, nextTheme);
+    } catch {}
+    applyTheme(nextResolved, currentAttribute);
+  }, []);
+
+  return {
+    theme: state.theme,
+    resolvedTheme: state.resolvedTheme,
+    setTheme,
+    themes: ["light", "dark", "system"],
+  };
 }

@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { toNextRequest } from "@/src/compat/next-server";
 
 const routeModules: Record<string, () => Promise<any>> = {
   "/api/chat": () => import("@/app/api/chat/route"),
@@ -76,8 +75,7 @@ async function handleApiRequest(request: Request, method: string) {
       );
     }
 
-    const nextReq = toNextRequest(request);
-    return await handler(nextReq);
+    return await handler(request);
   } catch (err: any) {
     console.error(`[API Router Error] ${method} ${pathname}:`, err);
     return new Response(

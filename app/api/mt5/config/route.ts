@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
@@ -64,10 +63,10 @@ const Mt5ConfigBodySchema = z.object({
     .optional(),
 });
 
-export async function GET(_req: NextRequest) {
+export async function GET(_req: Request) {
   try {
     const config = loadRuntimeMcpConfig();
-    return NextResponse.json({
+    return Response.json({
       ok: true,
       mcpEndpoint: config.endpoint,
       hasApiKey: Boolean(config.apiKey),
@@ -77,14 +76,14 @@ export async function GET(_req: NextRequest) {
       telegramConfig: config.telegramConfig,
     });
   } catch (error: any) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: error?.message || "Failed to load MT5 config" },
       { status: 500 }
     );
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   // Authorization check: only localhost or authorized LAN users can modify configuration
   const auth = verifyLanAccess(req);
   if (!auth.authorized) {
@@ -130,9 +129,9 @@ export async function POST(req: NextRequest) {
     // Invalidate in-memory cache
     clearRuntimeMcpConfigCache();
 
-    return NextResponse.json({ ok: true, saved: true });
+    return Response.json({ ok: true, saved: true });
   } catch (error: any) {
-    return NextResponse.json(
+    return Response.json(
       { ok: false, error: error?.message || "Failed to save MT5 config", code: "INTERNAL_ERROR" },
       { status: 500 }
     );
