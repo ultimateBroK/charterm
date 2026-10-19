@@ -1,4 +1,4 @@
-import type { SerializableChart } from "@/components/tool-ui/chart/schema";
+import type { SerializableChart } from "@/lib/tool-ui/chart/schema";
 
 import { barsToCandleData, type CandleDatum } from "./candle";
 import type { ForexSeriesResult } from "./series-fetcher";

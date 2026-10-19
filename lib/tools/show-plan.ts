@@ -1,6 +1,6 @@
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
-import { SerializablePlanSchema } from "@/components/tool-ui/plan/schema";
+import { SerializablePlanSchema } from "@/lib/tool-ui/plan/schema";
 
 const InputSchema = z.object({
   id: z.string().optional().describe("Unique plan ID e.g. plan-xauusd-analysis"),

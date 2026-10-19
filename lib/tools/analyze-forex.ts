@@ -1,7 +1,7 @@
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
 
-import { SerializableChartSchema } from "@/components/tool-ui/chart/schema";
+import { SerializableChartSchema } from "@/lib/tool-ui/chart/schema";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import {
   computePivotPoints,
