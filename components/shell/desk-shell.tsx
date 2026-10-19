@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { CommandBar } from "./command-bar";
 import { RailNav, MobileBottomNav } from "./rail-nav";
 import { ContextRail } from "./context-rail";
 import { StatusBar } from "./status-bar";
 import { CommandPalette } from "@/components/terminal/command-palette";
-import { SettingsSheet } from "@/components/layout/settings-sheet";
-import { useProgression } from "@/hooks/use-progression";
+import { useDeskRisk } from "@/hooks/use-desk-risk";
+import { useDeskFetch } from "@/hooks/use-desk-fetch";
+import type { DeskSessionResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
 import { cn } from "@/lib/utils";
 
@@ -31,12 +32,24 @@ export function DeskShell({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [railVisible, setRailVisible] = useState(true);
 
-  const pathname = usePathname() || "/";
-  const searchParams = useSearchParams();
-  const router = useRouter();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const pathname = location.pathname || "/";
+  const searchParams = new URLSearchParams(location.searchStr);
 
-  // P4: progression derive một lần ở shell, các widget chỉ nhận props.
-  const { progression, risk } = useProgression();
+  // Risk Guard calculation — quản trị rủi ro quỹ (không gamification).
+  const { risk } = useDeskRisk();
+  // Real-time Forex market session & killzones
+  const { data: sessionData } = useDeskFetch<DeskSessionResponse>(
+    "/api/desk/session",
+    { refreshIntervalMs: 30_000 }
+  );
+
+  const isClosed = sessionData?.isClosed ?? false;
+  const activeSessionName = isClosed
+    ? "Đã Đóng Cửa"
+    : (sessionData?.sessions?.[0]?.label ?? "London");
+
 
   const isTerminal = pathname === "/";
   const currentSymbol = (searchParams?.get("symbol") || "XAUUSD").toUpperCase();
@@ -53,26 +66,26 @@ export function DeskShell({
       const idx = Number(e.key) - 1;
       if (idx >= 0 && idx < HUBS_BY_INDEX.length) {
         e.preventDefault();
-        router.push(HUBS_BY_INDEX[idx]);
+        navigate({ to: HUBS_BY_INDEX[idx] as any });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [navigate]);
   const handleSelectSymbol = (sym: string) => {
     const nextSym = sym.toUpperCase();
-    const query = new URLSearchParams(searchParams ? searchParams.toString() : "");
-    query.set("symbol", nextSym);
-    if (!query.has("tf")) query.set("tf", currentTimeframe);
-    router.push(`${pathname}?${query.toString()}`);
+    navigate({
+      to: pathname as any,
+      search: ((prev: any) => ({ ...prev, symbol: nextSym, tf: currentTimeframe })) as any,
+    });
   };
 
   const handleSelectTimeframe = (tf: string) => {
     const nextTf = tf.toLowerCase();
-    const query = new URLSearchParams(searchParams ? searchParams.toString() : "");
-    query.set("tf", nextTf);
-    if (!query.has("symbol")) query.set("symbol", currentSymbol);
-    router.push(`${pathname}?${query.toString()}`);
+    navigate({
+      to: pathname as any,
+      search: ((prev: any) => ({ ...prev, symbol: currentSymbol, tf: nextTf })) as any,
+    });
   };
 
   return (
@@ -84,20 +97,19 @@ export function DeskShell({
     >
       {/* 1. Command Bar (44px) */}
       <CommandBar
-        symbol={currentSymbol}
-        timeframe={currentTimeframe.toUpperCase()}
-        progression={progression}
         showContextRail={shouldShowContextRail}
         onToggleContextRail={() => setRailVisible((prev) => !prev)}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-        onSelectSymbol={handleSelectSymbol}
-        onSelectTimeframe={handleSelectTimeframe}
+        settings={settings}
+        onSettingsChange={onSettingsChange}
+        settingsOpen={settingsOpen}
+        onSettingsOpenChange={setSettingsOpen}
       />
 
       {/* 2. Middle Row: Rail Nav + Canvas Viewport + Context Rail */}
       <div className="flex flex-1 min-h-0 w-full gap-2 overflow-hidden">
         {/* Left Rail (56px) - Desktop only */}
-        <RailNav className="hidden md:flex" onOpenSettings={() => setSettingsOpen(true)} />
+        <RailNav className="hidden md:flex" />
 
         {/* Center Canvas Viewport */}
         <main
@@ -112,13 +124,13 @@ export function DeskShell({
         {/* Right Context Rail (310px) — P4: thêm khối Hành trình */}
         {shouldShowContextRail && (
           <div className="hidden xl:flex h-full shrink-0">
-            <ContextRail progression={progression} risk={risk} />
+            <ContextRail risk={risk} />
           </div>
         )}
       </div>
 
       {/* 3. Status Bar (28px) */}
-      <StatusBar progression={progression} />
+      <StatusBar sessionName={activeSessionName} />
 
       {/* 4. Mobile Bottom Navigation (< md) */}
       <MobileBottomNav onOpenSettings={() => setSettingsOpen(true)} />
@@ -132,15 +144,6 @@ export function DeskShell({
         onSelectTimeframe={handleSelectTimeframe}
       />
 
-      {/* Settings Sheet */}
-      <SettingsSheet
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        settings={settings}
-        onChange={onSettingsChange}
-        modelId={process.env.NEXT_PUBLIC_DEEPSEEK_MODEL || "deepseek-flash"}
-        trigger={null}
-      />
     </div>
   );
 }

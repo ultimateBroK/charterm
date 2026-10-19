@@ -1,32 +1,36 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import { ClockIcon, CalendarIcon, ExternalLinkIcon, WalletIcon } from "lucide-react";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
-import type { DeskCalendarResponse } from "@/lib/desk";
+import type { DeskCalendarResponse, DeskSessionResponse } from "@/lib/desk";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
-import type { Progression } from "@/lib/progression/derive";
-import { ChallengeMeters } from "./progression/challenge-meters";
-import { QuestList } from "./progression/quest-list";
-import { StreakStrip } from "./progression/streak-strip";
+import { ChallengeMeters } from "./challenge-meters";
 import { formatEventTimeShortPair } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 type ContextRailProps = {
   className?: string;
-  /** P4: Hành trình — derive ở DeskShell, rail chỉ render. */
-  progression?: Progression | null;
   risk?: RiskGuardCalculation | null;
 };
 
-export function ContextRail({ className, progression, risk }: ContextRailProps) {
+export function ContextRail({ className, risk }: ContextRailProps) {
   // Fetch next upcoming high-impact economic events
   const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
     "/api/desk/calendar?scope=next_24h&limit=4"
   );
   const events = calendarData?.events?.slice(0, 4) ?? [];
 
+  // Fetch real-time Forex market session & killzones
+  const { data: sessionData } = useDeskFetch<DeskSessionResponse>(
+    "/api/desk/session",
+    { refreshIntervalMs: 30_000 }
+  );
+  const isClosed = sessionData?.isClosed ?? false;
+  const closedReason = sessionData?.closedReason;
+  const activeSessions = sessionData?.sessions ?? [];
+  const activeKillzones = sessionData?.killzones ?? [];
   // Fetch MT5 live account stats
   const [account, setAccount] = useState<Mt5AccountSummary | null>(null);
 
@@ -62,12 +66,12 @@ export function ContextRail({ className, progression, risk }: ContextRailProps) 
   return (
     <aside
       className={cn(
-        "flex flex-col gap-2.5 w-[310px] p-3 rounded-xl border border-border/80 bg-card/95 shrink-0 overflow-y-auto overflow-x-hidden select-none z-20",
+        "liquid-glass-panel flex flex-col gap-2.5 w-[310px] p-3 rounded-xl shrink-0 overflow-y-auto overflow-x-hidden select-none z-20",
         className
       )}
     >
-      {/* 1. Account & Margin Overview */}
-      <div className="flex flex-col gap-2 p-2.5 rounded-lg border border-border/50 bg-muted/20">
+      {/* 1. Account & Margin Overview — Crystalline Glass Card */}
+      <div className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-card/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold">
           <div className="flex items-center gap-1.5">
             <WalletIcon className="w-3.5 h-3.5 text-primary" />
@@ -126,45 +130,63 @@ export function ContextRail({ className, progression, risk }: ContextRailProps) 
       {/* 2. P4: Challenge Meters — khiên/target thật từ calculateRiskGuard */}
       <ChallengeMeters risk={risk ?? null} />
 
-      {/* 2b. P4: QuestList + StreakStrip — Hành trình ở chrome */}
-      <QuestList progression={progression ?? null} />
-      <StreakStrip progression={progression ?? null} />
 
-      {/* 3. Session & Killzone Status */}
-      <div className="flex flex-col gap-2 p-2.5 rounded-lg border border-border/50 bg-muted/20">
+      {/* 3. Session & Killzone Status — Refractive Glass Card */}
+      <div className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-card/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold">
           <div className="flex items-center gap-1">
             <ClockIcon className="w-3 h-3 text-primary" />
             <span>Phiên Giao Dịch & Khung Giờ</span>
           </div>
-          <span className="font-mono text-bull">London Đang Mở</span>
+          {isClosed ? (
+            <span className="font-mono text-warn font-semibold">ĐÃ ĐÓNG CỬA</span>
+          ) : (
+            <span className="font-mono text-bull font-semibold">
+              {activeSessions[0]?.label ? `${activeSessions[0].label} Đang Mở` : "Thị trường Mở"}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-col gap-1 text-[11px]">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">London Killzone:</span>
-            <span className="font-mono tabular-nums text-foreground font-semibold">14:00 - 17:00 UTC+7</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">New York Mở:</span>
-            <span className="font-mono tabular-nums text-foreground/80">19:00 UTC+7</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Trùng phiên (Overlap):</span>
-            <span className="font-mono tabular-nums text-primary font-medium">19:00 - 22:00</span>
-          </div>
+          {isClosed ? (
+            <div className="text-[11px] text-muted-foreground/90 leading-snug py-0.5">
+              <span>{closedReason || "Thị trường Forex tạm đóng cửa vào cuối tuần."}</span>
+              <div className="mt-1 text-[10px] font-mono text-primary/90">
+                Mở lại: 05:00 sáng Thứ Hai (UTC+7)
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Killzone hiện tại:</span>
+                <span className="font-mono tabular-nums text-foreground font-semibold">
+                  {activeKillzones[0]?.label || "Chờ phiên tiếp theo"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Phiên đang chạy:</span>
+                <span className="font-mono tabular-nums text-foreground/90">
+                  {activeSessions.map((s) => s.label).join(", ") || "Chờ phiên mới"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Trùng phiên (Overlap):</span>
+                <span className="font-mono tabular-nums text-primary font-medium">19:00 - 22:00</span>
+              </div>
+            </>
+          )}
         </div>
       </div>
-
-      {/* 4. Upcoming Economic News */}
-      <div className="flex flex-col gap-2 p-2.5 rounded-lg border border-border/50 bg-muted/20">
+      {/* 4. Upcoming Economic News — Liquid Glass Hazard Shield */}
+      <div className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-card/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold">
           <div className="flex items-center gap-1">
             <CalendarIcon className="w-3 h-3 text-warn" />
             <span>Lịch Tin Tức Trọng Yếu</span>
           </div>
           <Link
-            href="/macro?tab=calendar"
+            to="/macro"
+            search={{ tab: "calendar" }}
             className="flex items-center gap-0.5 text-primary hover:underline lowercase font-normal"
           >
             <span>xem tất cả</span>
