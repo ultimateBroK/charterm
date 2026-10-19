@@ -25,6 +25,7 @@ export default defineConfig(({ mode }) => {
       "process.env.NEXT_PUBLIC_DESK_AURORA": JSON.stringify(env.NEXT_PUBLIC_DESK_AURORA || ""),
       "process.env.NEXT_PUBLIC_DEEPSEEK_MODEL": JSON.stringify(env.NEXT_PUBLIC_DEEPSEEK_MODEL || "deepseek-flash"),
       "process.env.NEXT_PUBLIC_BRAND_ID": JSON.stringify(env.NEXT_PUBLIC_BRAND_ID || "chat-lab"),
+      "process.env.NEXT_PUBLIC_DESK_V2": JSON.stringify(env.NEXT_PUBLIC_DESK_V2 || "1"),
     },
     plugins: [
       tailwindcss(),

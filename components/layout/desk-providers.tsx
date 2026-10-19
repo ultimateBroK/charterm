@@ -16,6 +16,11 @@ import { useTradeJournalAutoSync } from "@/lib/desk/auto-sync-service";
 import { Mt5AutoConnect } from "@/components/mt5/mt5-auto-connect";
 
 import { DashboardShell } from "./dashboard-shell";
+import { DeskShell } from "@/components/shell/desk-shell";
+
+const DESK_V2_ENABLED =
+  process.env.NEXT_PUBLIC_DESK_V2 === "1" ||
+  process.env.NEXT_PUBLIC_DESK_V2 === "true";
 
 function TradeJournalAutoTracker() {
   const pathname = usePathname() || "/";
@@ -70,13 +75,19 @@ export function DeskProviders({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <TradeJournalAutoTracker />
         </Suspense>
-        <DashboardShell
-          contentMode={fullViewportMode ? "chat" : "desk"}
-          settings={DEFAULT_LAB_SETTINGS}
-          onSettingsChange={onSettingsChange}
-        >
-          {children}
-        </DashboardShell>
+        {DESK_V2_ENABLED ? (
+          <DeskShell settings={DEFAULT_LAB_SETTINGS} onSettingsChange={onSettingsChange}>
+            {children}
+          </DeskShell>
+        ) : (
+          <DashboardShell
+            contentMode={fullViewportMode ? "chat" : "desk"}
+            settings={DEFAULT_LAB_SETTINGS}
+            onSettingsChange={onSettingsChange}
+          >
+            {children}
+          </DashboardShell>
+        )}
       </I18nProvider>
     );
   }
@@ -92,13 +103,19 @@ export function DeskProviders({ children }: { children: ReactNode }) {
         <TradeJournalAutoTracker />
       </Suspense>
       <Mt5AutoConnect />
-      <DashboardShell
-        contentMode={fullViewportMode ? "chat" : "desk"}
-        settings={settings}
-        onSettingsChange={onSettingsChange}
-      >
-        {children}
-      </DashboardShell>
+      {DESK_V2_ENABLED ? (
+        <DeskShell settings={settings} onSettingsChange={onSettingsChange}>
+          {children}
+        </DeskShell>
+      ) : (
+        <DashboardShell
+          contentMode={fullViewportMode ? "chat" : "desk"}
+          settings={settings}
+          onSettingsChange={onSettingsChange}
+        >
+          {children}
+        </DashboardShell>
+      )}
     </I18nProvider>
   );
 }

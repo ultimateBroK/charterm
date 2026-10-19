@@ -64,6 +64,26 @@ wiring in `components/assistant-ui/thread.tsx` and `hooks/use-composer-message-q
 is not covered here: the repo has no DOM/jsdom test environment, so those paths need a
 manual check in the browser.
 
+
+---
+
+## Desk V2 — P2: Terminal Canvas & Layout Persistence (2026-10-19)
+
+Scope: `components/panels/terminal-canvas.tsx` (flag `NEXT_PUBLIC_DESK_V2=1`).
+
+|Check|EXPECT|STATUS|
+|---|---|---|
+|`bun test lib/desk/`|0 fail|VERIFIED PASS (167/0)|
+|`bun run typecheck`|0 errors|VERIFIED PASS|
+|`bun run build`|exit 0|VERIFIED PASS ("✓ built in 632ms")|
+|`bun run test`|0 fail|VERIFIED PASS (856/0 — 202 suites)|
+|Insight tab wired real data|"SMC Quick Score" hiển thị điểm `scoreMarketConfluence` thật (không còn mock "Grade A 8/9")|VERIFIED — XAUUSD H1: "Bán Mạnh (Đồng Thuận Cao) · 15/100, Bull 7% · Bear 93% · Net −6.9, Vùng Premium, BOS BEAR" (browser 2026-10-19)|
+|Layout persistence|localStorage `react-resizable-panels:desk-terminal-layout:chart:bottom`, chỉ lưu sau drag người dùng|VERIFIED — drag chart→77.1/22.9, reload giữ nguyên 77.2/22.8, reset về 62/38 sau khi clear key|
+|Zero-scroll viewport|`scrollHeight ≤ innerHeight`|VERIFIED (900/900)|
+|MT5 fetch qua `useDeskFetch`|bỏ setInterval tay + mock fallback trong canvas|DONE — vị thế 0/0 hiển thị đúng từ `/api/mt5/account` (GOAT FUNDED LTD.)|
+
+Removed: `lib/shell/panels.ts` (dead-code scaffold, 0 import).
+Types: `ConfluenceScore`/`SignalTierInfo` được export tên từ `lib/desk` thay vì `ReturnType<...>`.
 ---
 
 ## Merge verification — `main` → `pa-completion` (2026-10-18)
