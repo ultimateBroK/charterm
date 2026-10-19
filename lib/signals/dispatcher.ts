@@ -16,7 +16,9 @@ import {
   isNewsSuppressed,
   type NewsEventLite,
 } from "@/lib/signals/news-window";
-import { scoreMarketConfluence, resolveSignalTier, type InterpretInput } from "@/lib/desk/interpret";
+import { scoreMarketConfluence } from "@/lib/desk/interpret-confluence";
+import { resolveSignalTier } from "@/lib/desk/interpret-tiers";
+import type { InterpretInput } from "@/lib/desk/interpret-schema";
 import type { DeskSmcResponse } from "@/lib/desk/smc";
 import { evaluateShortTermTrend } from "@/lib/signals/short-term";
 import type { AutoSignalConfig } from "@/lib/signals/config";

@@ -23,13 +23,7 @@ import {
 } from "./interpret-fallback";
 import { evaluateJevSignal } from "@/lib/signals/jev-bridge";
 import { derivePriceActionScorecard } from "@/lib/forex/price-action-scorecard";
-
-// Re-export all types and helper functions for backward compatibility
-export * from "./interpret-schema";
-export * from "./interpret-tiers";
-export * from "./interpret-confluence";
-export * from "./interpret-fallback";
-export * from "@/lib/forex/price-action-scorecard";
+export type { InterpretInput, InterpretSignalResult } from "./interpret-schema";
 
 export async function interpretDeskAnalysis(
   input: InterpretInput,

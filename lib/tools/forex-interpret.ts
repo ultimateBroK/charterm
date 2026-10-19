@@ -19,10 +19,10 @@ import { analyzeSessions } from "@/lib/forex/sessions";
 import { activeSilverBullets } from "@/lib/forex/sessions/silver-bullet";
 import {
   confluenceConfidence,
-  resolveSignalTier,
   scoreMarketConfluence,
-  type InterpretInput,
-} from "@/lib/desk/interpret";
+} from "@/lib/desk/interpret-confluence";
+import { resolveSignalTier } from "@/lib/desk/interpret-tiers";
+import type { InterpretInput } from "@/lib/desk/interpret-schema";
 import type { DeskSmcResponse } from "@/lib/desk/smc";
 
 const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
