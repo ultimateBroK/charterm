@@ -24,6 +24,7 @@ interface CommandItem {
 export interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
+  onOpen?: () => void;
   onSelectSymbol?: (symbol: string) => void;
   onSelectTimeframe?: (tf: string) => void;
 }
@@ -31,6 +32,7 @@ export interface CommandPaletteProps {
 export function CommandPalette({
   isOpen,
   onClose,
+  onOpen,
   onSelectSymbol,
   onSelectTimeframe,
 }: CommandPaletteProps) {
@@ -55,6 +57,7 @@ export function CommandPalette({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (isOpen) onClose();
+        else onOpen?.();
       } else if (e.key === "Escape" && isOpen) {
         e.preventDefault();
         onClose();
@@ -62,7 +65,7 @@ export function CommandPalette({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, onOpen]);
 
   // Build command catalogue
   const allCommands: CommandItem[] = [

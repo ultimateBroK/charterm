@@ -143,6 +143,25 @@ NOTE P5: 2 bảng redirect (`src/routes/$.tsx` + `next.config.js`) vẫn song so
 cả hai giữ cho Vite (client nav) và Next (API host) stack; sẽ gộp ở phân khu D
 khi xoá V1 shell.
 
+## Desk V2 — P6: A11y & Hiệu Năng (2026-10-19)
+
+Scope: phím tắt hub trong `components/shell/desk-shell.tsx`, ⌘K toggle trong
+`components/terminal/command-palette.tsx`, `aria-live="off"` đồng hồ StatusBar.
+
+|Check|EXPECT|STATUS|
+|---|---|---|
+|`bun run typecheck`|0 errors|VERIFIED PASS|
+|`bun run build`|exit 0|VERIFIED ("✓ built in 653ms")|
+|`bun run test`|0 fail|VERIFIED (872/0)|
+|Ctrl+1..4 chuyển hub|Ctrl+2→`/macro`, Ctrl+3→`/portfolio`, Ctrl+4→`/chat`, Ctrl+1→`/`|VERIFIED (browser keyboard)|
+|⌘K/Ctrl+K mở palette|input search hiện, ESC đóng|VERIFIED — palette mở bằng phím (trước đây chỉ đóng được), Escape đóng OK|
+|Đồng hồ StatusBar không đọc bởi screen reader|`aria-live="off"`|VERIFIED|
+|CLS|< 0.05|VERIFIED — 0.02 (browser vitals)|
+
+**Desk V2 (P0–P6) hoàn thành.** Phân khu A đóng; tiếp theo theo bản đồ: E (kiểm kê
+dữ liệu vật lý) → B (tách file khổng lồ) → C (lib nứt lớp) → D (xoá trùng lặp V1/V2).
+
+---
 ## Merge verification — `main` → `pa-completion` (2026-10-18)
 
 `main` carried an earlier parallel WIP (commits 09:44–09:45) that hollowed the

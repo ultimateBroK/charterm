@@ -103,7 +103,10 @@ export function StatusBar({
       {/* Right side stats: Server clock & Version */}
       <div className="ml-auto flex items-center gap-3">
         {timeStr && (
-          <span className="font-mono tabular-nums text-foreground/80 hidden sm:inline">
+          <span
+            className="font-mono tabular-nums text-foreground/80 hidden sm:inline"
+            aria-live="off"
+          >
             {timeStr}
           </span>
         )}

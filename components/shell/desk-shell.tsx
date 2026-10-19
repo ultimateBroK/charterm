@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CommandBar } from "./command-bar";
 import { RailNav, MobileBottomNav } from "./rail-nav";
@@ -45,6 +45,20 @@ export function DeskShell({
   // Context Rail is visible on Terminal by default on desktop screens, or if toggled
   const shouldShowContextRail = showContextRail !== undefined ? showContextRail : (isTerminal && railVisible);
 
+  // P6: phím tắt chuyển hub Ctrl/Cmd+1..4 (Terminal · Macro · Portfolio · AI).
+  useEffect(() => {
+    const HUBS_BY_INDEX = ["/", "/macro", "/portfolio", "/chat"];
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < HUBS_BY_INDEX.length) {
+        e.preventDefault();
+        router.push(HUBS_BY_INDEX[idx]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
   const handleSelectSymbol = (sym: string) => {
     const nextSym = sym.toUpperCase();
     const query = new URLSearchParams(searchParams ? searchParams.toString() : "");
@@ -113,6 +127,7 @@ export function DeskShell({
       <CommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
+        onOpen={() => setCommandPaletteOpen(true)}
         onSelectSymbol={handleSelectSymbol}
         onSelectTimeframe={handleSelectTimeframe}
       />
