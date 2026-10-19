@@ -4,7 +4,7 @@ import type { Toolkit } from "@assistant-ui/react";
 
 import { StatsDisplay } from "@/components/tool-ui/stats-display";
 import { safeParseSerializableStatsDisplay } from "@/components/tool-ui/stats-display/schema";
-import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
+import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
 
 function StatsToolRender({
   result,

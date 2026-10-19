@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangleIcon, MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
-import { DeskLoadingState } from "@/components/loaders/dot-matrix";
+import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";

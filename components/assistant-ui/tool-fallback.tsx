@@ -129,7 +129,7 @@ function ToolFallbackDuration({
   );
 }
 
-import { DotMatrixLoader, type DotMatrixPatternId } from "@/components/loaders/dot-matrix";
+import { DotMatrixLoader, type DotMatrixPatternId } from "@/components/ui/dot-matrix-loader";
 import { Badge } from "@/components/ui/badge";
 
 function getToolPattern(toolName: string): DotMatrixPatternId {

@@ -8,7 +8,7 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 
-import { DeskLoadingState } from "@/components/loaders/dot-matrix";
+import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";

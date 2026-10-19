@@ -4,7 +4,7 @@ import type { Toolkit } from "@assistant-ui/react";
 
 import { Terminal } from "@/components/tool-ui/terminal";
 import { safeParseSerializableTerminal } from "@/components/tool-ui/terminal/schema";
-import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
+import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
 
 function TerminalToolRender({
   result,

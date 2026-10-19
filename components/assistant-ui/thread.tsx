@@ -22,7 +22,7 @@ import {
   ToolGroupTrigger,
 } from "@/components/assistant-ui/tool-group";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
-import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
+import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {

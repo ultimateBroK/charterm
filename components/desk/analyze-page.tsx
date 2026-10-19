@@ -21,7 +21,7 @@ import type {
   TradingMarker,
   TradingPane,
 } from "@/components/charts/trading-chart";
-import { DeskLoadingState } from "@/components/loaders/dot-matrix";
+import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 
 const TradingChart = dynamic(
   () => import("@/components/charts/trading-chart").then((m) => m.TradingChart),

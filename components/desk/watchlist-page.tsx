@@ -5,7 +5,7 @@ import Link from "next/link";
 import { RefreshCwIcon, Settings2Icon } from "lucide-react";
 import { toast } from "sonner";
 
-import { DeskLoadingState } from "@/components/loaders/dot-matrix";
+import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { WatchlistResponse } from "@/lib/desk";

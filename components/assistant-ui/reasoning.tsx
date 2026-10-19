@@ -162,7 +162,7 @@ function ReasoningFade({
   );
 }
 
-import { DotMatrixLoader } from "@/components/loaders/dot-matrix";
+import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";
 import { Badge } from "@/components/ui/badge";
 
 function ReasoningTrigger({
