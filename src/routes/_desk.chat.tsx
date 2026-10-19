@@ -21,7 +21,7 @@ function DeskChatLayout() {
 
   return (
     <>
-      <ChatWorkspaceDynamic embedInDesk initialThreadId={initialThreadId} />
+      <ChatWorkspaceDynamic initialThreadId={initialThreadId} />
       <Outlet />
     </>
   );

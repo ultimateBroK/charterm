@@ -60,27 +60,37 @@ type SettingsSheetProps = {
   settings: LabSettings;
   onChange: (next: LabSettings) => void;
   modelId: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: React.ReactNode;
 };
 
 export function SettingsSheet({
   settings,
   onChange,
   modelId,
+  open,
+  onOpenChange,
+  trigger,
 }: SettingsSheetProps) {
   const { t, locale } = useI18n();
 
   return (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8"
-          aria-label={t.settings.ariaLabel}
-        >
-          <Settings2Icon className="size-4" />
-        </Button>
-      </SheetTrigger>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {trigger !== null && (
+        <SheetTrigger asChild>
+          {trigger || (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              aria-label={t.settings.ariaLabel}
+            >
+              <Settings2Icon className="size-4" />
+            </Button>
+          )}
+        </SheetTrigger>
+      )}
       <SheetContent className="glass-elevated overflow-y-auto p-3.5 sm:p-4 rounded-2xl w-full sm:max-w-[340px]">
         <SheetHeader className="px-1 pt-1">
           <SheetTitle className="text-base">{t.settings.title}</SheetTitle>

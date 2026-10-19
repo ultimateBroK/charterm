@@ -466,8 +466,19 @@ function ChatTopbarPortal({ children }: { children: React.ReactNode }) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    const el = document.getElementById("chat-topbar-target");
-    if (el) setTarget(el);
+    const checkTarget = () => {
+      const el = document.getElementById("chat-topbar-target");
+      if (el) {
+        setTarget(el);
+        return true;
+      }
+      return false;
+    };
+    if (checkTarget()) return;
+    const interval = setInterval(() => {
+      if (checkTarget()) clearInterval(interval);
+    }, 100);
+    return () => clearInterval(interval);
   }, []);
 
   if (!target) return null;
