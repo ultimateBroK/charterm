@@ -44,6 +44,9 @@ afterEach(() => {
 
 describe("presets & constants", () => {
   it("PRESETS cover every indicator key", () => {
+    assert.ok(INDICATOR_KEYS.includes("structure"));
+    assert.equal(DEFAULT_INDICATORS.structure, true);
+    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v16");
     for (const id of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
       for (const k of INDICATOR_KEYS) {
         assert.equal(typeof PRESETS[id][k], "boolean");
@@ -53,6 +56,16 @@ describe("presets & constants", () => {
   it("clean = all off, full = all on", () => {
     assert.ok(INDICATOR_KEYS.every((k) => PRESETS.clean[k] === false));
     assert.ok(INDICATOR_KEYS.every((k) => PRESETS.full[k] === true));
+  });
+  it("smc preset enables core PA plus fvg and ob", () => {
+    assert.equal(PRESETS.smc.structure, true);
+    assert.equal(PRESETS.smc.sr, true);
+    assert.equal(PRESETS.smc.range, true);
+    assert.equal(PRESETS.smc.liq, true);
+    assert.equal(PRESETS.smc.fvg, true);
+    assert.equal(PRESETS.smc.ob, true);
+    assert.equal(PRESETS.smc.pivot, false);
+    assert.equal(PRESETS.smc.atr, false);
   });
 });
 
@@ -76,6 +89,7 @@ describe("detectPreset", () => {
     assert.equal(detectPreset(PRESETS.full), "full");
     assert.equal(detectPreset(PRESETS.pa), "pa");
     assert.equal(detectPreset(PRESETS.clean), "clean");
+    assert.equal(detectPreset(PRESETS.smc), "smc");
   });
   it("returns custom for a non-matching visibility", () => {
     const custom: IndicatorVisibility = { ...PRESETS.clean, sr: true, atr: true };

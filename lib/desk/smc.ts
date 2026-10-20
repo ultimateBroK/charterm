@@ -31,6 +31,10 @@ export type DeskSmcResponse = {
     level: number;
     displacement?: boolean;
     hasFvg?: boolean;
+    time?: string;
+    brokenTime?: string;
+    brokenIndex?: number;
+    swingIndex?: number;
   }>;
   fvg: Array<{
     direction: "bull" | "bear";
@@ -245,6 +249,10 @@ export async function buildDeskSmc(options?: {
       level: s.level,
       displacement: s.displacement,
       hasFvg: s.hasFvg,
+      time: s.time,
+      brokenTime: s.brokenTime,
+      brokenIndex: s.brokenIndex,
+      swingIndex: s.swingIndex,
     })),
     fvg: smc.fvg.map((f) => ({
       direction: f.direction,

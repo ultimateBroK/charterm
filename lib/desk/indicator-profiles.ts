@@ -6,6 +6,7 @@
  */
 
 export type IndicatorKey =
+  | "structure"
   | "sr"
   | "range"
   | "liq"
@@ -19,10 +20,12 @@ export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 export type IndicatorPresetId =
   | "pa"
   | "clean"
+  | "smc"
   | "levels"
   | "full";
 
 export const INDICATOR_KEYS: IndicatorKey[] = [
+  "structure",
   "sr",
   "range",
   "liq",
@@ -33,6 +36,7 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
 ];
 
 export const PA_INDICATOR_KEYS: IndicatorKey[] = [
+  "structure",
   "sr",
   "range",
   "liq",
@@ -45,8 +49,9 @@ export const LEVELS_INDICATOR_KEYS: IndicatorKey[] = [
   "ob",
 ];
 
-/** Pure Price Action Default: Horizontal S/R + Swings Range + Liquidity Sweeps */
+/** Pure Price Action Default: Market Structure (BOS/MSS) + Horizontal S/R + Swings Range + Liquidity Sweeps */
 export const DEFAULT_INDICATORS: IndicatorVisibility = {
+  structure: true,
   sr: true,
   range: true,
   liq: true,
@@ -69,12 +74,18 @@ function allOff(): IndicatorVisibility {
 }
 
 export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
-  /** Pure Price Action: S/R, Swings, Liquidity Sweeps */
+  /** Pure Price Action: Structure, S/R, Swings, Liquidity Sweeps */
   pa: {
     ...DEFAULT_INDICATORS,
   },
   /** Clean: Pure naked candlesticks */
   clean: allOff(),
+  /** SMC Setup: Pure PA core + max 2 active FVG and 2 active OB */
+  smc: {
+    ...DEFAULT_INDICATORS,
+    fvg: true,
+    ob: true,
+  },
   /** Levels: Core PA + Key Pivot & Round Numbers */
   levels: {
     ...DEFAULT_INDICATORS,
@@ -84,8 +95,8 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
   full: allOn(),
 };
 
-/** Bump to v15 to migrate all browsers to Pure Price Action default preset */
-export const IND_PREF_KEY = "desk:analyze:indicators:v15";
+/** Bump to v16 to migrate all browsers to Pure Price Action default preset */
+export const IND_PREF_KEY = "desk:analyze:indicators:v16";
 
 export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
   const base = { ...DEFAULT_INDICATORS };
@@ -103,6 +114,7 @@ export function detectPreset(
   for (const id of [
     "pa",
     "clean",
+    "smc",
     "levels",
     "full",
   ] as const) {
