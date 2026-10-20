@@ -18,7 +18,17 @@ import type {
   DeskSessionResponse,
 } from "@/lib/desk";
 import type { Mt5Position, Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
-import type { TradingBox, TradingCandle, TradingLevel } from "@/components/charts/trading-chart";
+import type {
+  TradingBox,
+  TradingCandle,
+  TradingLevel,
+  TradingMarker,
+} from "@/components/charts/trading-chart";
+import {
+  buildCleanBoxes,
+  buildCleanLevels,
+  buildCleanMarkers,
+} from "@/lib/desk/chart-cleaner";
 import { LiquidScorecardHud } from "@/components/desk/liquid-scorecard-hud";
 import {
   derivePriceActionScorecard,
@@ -381,220 +391,48 @@ export function TerminalCanvas({
     return { text: "Giữa phiên ICT", active: false, isSb: false };
   }, [sessionData]);
 
-  // 5. SMC Boxes (FVG & Order Block Optics) for TradingChart
+  // 5. SMC Boxes (Clean Active FVG & OB) for TradingChart
   const chartBoxes: TradingBox[] = useMemo(() => {
-    if (!smcData) return [];
-    const boxes: TradingBox[] = [];
-
-    const toSec = (ts?: number) => {
-      if (!ts) return undefined;
-      return ts > 1e11 ? Math.floor(ts / 1000) : ts;
-    };
-
     const currentPrice =
       smcData?.last ??
       seriesData?.snapshot?.last ??
       (candles.length > 0 ? candles[candles.length - 1]?.close : 0) ??
       0;
 
-    const byPriceProximity = <T extends { top: number; bottom: number }>(a: T, b: T) => {
-      if (!currentPrice) return 0;
-      return (
-        Math.abs((a.top + a.bottom) / 2 - currentPrice) -
-        Math.abs((b.top + b.bottom) / 2 - currentPrice)
-      );
-    };
+    return buildCleanBoxes({
+      smcData,
+      indicators,
+      currentPrice,
+    });
+  }, [smcData, indicators, seriesData?.snapshot?.last, candles]);
 
-    // FVG Zones (BISI / SIBI) with Consequent Encroachment (50% CE)
-    if (indicators.fvg && smcData.fvg) {
-      const activeFvgs = smcData.fvg
-        .filter((f) => !f.mitigated)
-        .sort(byPriceProximity)
-        .slice(0, 3);
-      const mitigatedFvgs = smcData.fvg
-        .filter((f) => f.mitigated)
-        .sort((a, b) => (b.mitigatedTimestamp ?? b.timestamp ?? 0) - (a.mitigatedTimestamp ?? a.timestamp ?? 0))
-        .slice(0, 1);
-
-      for (let i = 0; i < activeFvgs.length; i++) {
-        const f = activeFvgs[i];
-        const isBull = f.direction === "bull";
-        boxes.push({
-          id: `fvg-act-${i}-${f.top}-${f.bottom}`,
-          top: f.top,
-          bottom: f.bottom,
-          startTime: toSec(f.timestamp),
-          endTime: toSec(f.mitigatedTimestamp),
-          startBarIndex: f.index,
-          extendRight: true,
-          color: isBull ? "rgba(0, 223, 129, 0.12)" : "rgba(244, 63, 94, 0.12)",
-          borderColor: isBull ? "rgba(0, 223, 129, 0.55)" : "rgba(244, 63, 94, 0.55)",
-          label: isBull ? "+FVG (BISI)" : "-FVG (SIBI)",
-          midline: true,
-          midlineColor: isBull ? "rgba(0, 223, 129, 0.85)" : "rgba(244, 63, 94, 0.85)",
-          midlineLabel: "CE 50%",
-          dashed: false,
-          glassStyle: true,
-          kind: "fvg",
-        });
-      }
-
-      for (let i = 0; i < mitigatedFvgs.length; i++) {
-        const f = mitigatedFvgs[i];
-        const isBull = f.direction === "bull";
-        boxes.push({
-          id: `fvg-mit-${i}-${f.top}-${f.bottom}`,
-          top: f.top,
-          bottom: f.bottom,
-          startTime: toSec(f.timestamp),
-          endTime: toSec(f.mitigatedTimestamp),
-          startBarIndex: f.index,
-          extendRight: false,
-          color: isBull ? "rgba(0, 223, 129, 0.05)" : "rgba(244, 63, 94, 0.05)",
-          borderColor: isBull ? "rgba(0, 223, 129, 0.25)" : "rgba(244, 63, 94, 0.25)",
-          label: isBull ? "+FVG (Mitigated)" : "-FVG (Mitigated)",
-          midline: true,
-          midlineColor: isBull ? "rgba(0, 223, 129, 0.4)" : "rgba(244, 63, 94, 0.4)",
-          midlineLabel: "CE 50%",
-          dashed: true,
-          glassStyle: true,
-          kind: "fvg",
-        });
-      }
-    }
-
-    // Order Blocks & Breakers with Mean Threshold (50% MT)
-    if (indicators.ob && smcData.orderBlocks) {
-      const activeObs = smcData.orderBlocks
-        .filter((ob) => ob.status === "active" && !ob.isBreaker)
-        .sort(byPriceProximity)
-        .slice(0, 2);
-      const breakerObs = smcData.orderBlocks
-        .filter((ob) => ob.isBreaker || ob.status === "breaker")
-        .sort(byPriceProximity)
-        .slice(0, 1);
-      const mitigatedObs = smcData.orderBlocks
-        .filter((ob) => (ob.status === "mitigated" || ob.status === "invalidated") && !ob.isBreaker)
-        .sort((a, b) => (b.mitigatedTimestamp ?? b.timestamp ?? 0) - (a.mitigatedTimestamp ?? a.timestamp ?? 0))
-        .slice(0, 1);
-
-      for (let i = 0; i < activeObs.length; i++) {
-        const ob = activeObs[i];
-        const isBull = ob.direction === "bull";
-        boxes.push({
-          id: `ob-act-${i}-${ob.top}-${ob.bottom}`,
-          top: ob.top,
-          bottom: ob.bottom,
-          startTime: toSec(ob.timestamp),
-          endTime: toSec(ob.mitigatedTimestamp),
-          startBarIndex: ob.index,
-          extendRight: true,
-          color: isBull ? "rgba(16, 185, 129, 0.14)" : "rgba(239, 68, 68, 0.14)",
-          borderColor: isBull ? "rgba(16, 185, 129, 0.6)" : "rgba(239, 68, 68, 0.6)",
-          label: isBull ? "+OB" : "-OB",
-          midline: true,
-          midlineColor: isBull ? "rgba(16, 185, 129, 0.85)" : "rgba(239, 68, 68, 0.85)",
-          midlineLabel: "MT 50%",
-          dashed: false,
-          glassStyle: true,
-          kind: "ob",
-        });
-      }
-
-      for (let i = 0; i < breakerObs.length; i++) {
-        const ob = breakerObs[i];
-        boxes.push({
-          id: `ob-brk-${i}-${ob.top}-${ob.bottom}`,
-          top: ob.top,
-          bottom: ob.bottom,
-          startTime: toSec(ob.timestamp),
-          endTime: toSec(ob.mitigatedTimestamp),
-          startBarIndex: ob.index,
-          extendRight: true,
-          color: "rgba(168, 85, 247, 0.12)",
-          borderColor: "rgba(168, 85, 247, 0.6)",
-          label: "Breaker Block",
-          midline: true,
-          midlineColor: "rgba(168, 85, 247, 0.85)",
-          midlineLabel: "MT 50%",
-          dashed: true,
-          glassStyle: true,
-          kind: "breaker",
-        });
-      }
-
-      for (let i = 0; i < mitigatedObs.length; i++) {
-        const ob = mitigatedObs[i];
-        const isBull = ob.direction === "bull";
-        boxes.push({
-          id: `ob-mit-${i}-${ob.top}-${ob.bottom}`,
-          top: ob.top,
-          bottom: ob.bottom,
-          startTime: toSec(ob.timestamp),
-          endTime: toSec(ob.mitigatedTimestamp),
-          startBarIndex: ob.index,
-          extendRight: false,
-          color: isBull ? "rgba(16, 185, 129, 0.05)" : "rgba(239, 68, 68, 0.05)",
-          borderColor: isBull ? "rgba(16, 185, 129, 0.25)" : "rgba(239, 68, 68, 0.25)",
-          label: isBull ? "+OB (Mitigated)" : "-OB (Mitigated)",
-          midline: true,
-          midlineColor: isBull ? "rgba(16, 185, 129, 0.4)" : "rgba(239, 68, 68, 0.4)",
-          midlineLabel: "MT 50%",
-          dashed: true,
-          glassStyle: true,
-          kind: "ob",
-        });
-      }
-    }
-
-    return boxes;
-  }, [smcData, indicators.fvg, indicators.ob, seriesData?.snapshot?.last, candles]);
-
-  // 6. SMC Levels: Dealing Range Equilibrium (50% EQ) and Liquidity Targets
+  // 6. Clean Levels: Dealing Range Equilibrium (50% EQ), S/R, Liquidity (BSL/SSL), Pivot P
   const chartLevels: TradingLevel[] = useMemo(() => {
-    const levels: TradingLevel[] = [];
-    if (indicators.range && smcData?.premiumDiscount) {
-      levels.push({
-        price: smcData.premiumDiscount.equilibrium,
-        title: "50% EQ (Cân Bằng)",
-        color: "rgba(255, 255, 255, 0.45)",
-        dashed: true,
-      });
-      if (smcData.premiumDiscount.levels) {
-        levels.push({
-          price: smcData.premiumDiscount.levels.ote618,
-          title: "OTE 0.618",
-          color: "rgba(245, 158, 11, 0.6)",
-          dashed: true,
-        });
-        levels.push({
-          price: smcData.premiumDiscount.levels.ote705,
-          title: "OTE 0.705",
-          color: "rgba(245, 158, 11, 0.85)",
-          dashed: true,
-        });
-      }
-    }
+    const currentPrice =
+      smcData?.last ??
+      seriesData?.snapshot?.last ??
+      (candles.length > 0 ? candles[candles.length - 1]?.close : 0) ??
+      0;
 
-    if (indicators.liq && smcData?.drawOnLiquidity?.bsl) {
-      levels.push({
-        price: smcData.drawOnLiquidity.bsl.level,
-        title: `BSL ${smcData.drawOnLiquidity.bsl.description || ""}`,
-        color: "rgba(244, 63, 94, 0.75)",
-        dashed: true,
-      });
-    }
-    if (indicators.liq && smcData?.drawOnLiquidity?.ssl) {
-      levels.push({
-        price: smcData.drawOnLiquidity.ssl.level,
-        title: `SSL ${smcData.drawOnLiquidity.ssl.description || ""}`,
-        color: "rgba(16, 185, 129, 0.75)",
-        dashed: true,
-      });
-    }
+    return buildCleanLevels({
+      srLevels: seriesData?.indicators?.sr?.levels,
+      premiumDiscount: smcData?.premiumDiscount,
+      drawOnLiquidity: smcData?.drawOnLiquidity,
+      liquidity: smcData?.liquidity,
+      pivot: seriesData?.indicators?.pivot,
+      currentPrice,
+      indicators,
+    });
+  }, [smcData, seriesData, indicators, candles]);
 
-    return levels;
-  }, [smcData, indicators.range, indicators.liq]);
+  // 7. Clean Structure Event Markers (MSS / BOS / CHoCH)
+  const chartMarkers: TradingMarker[] = useMemo(() => {
+    return buildCleanMarkers({
+      structureEvents: smcData?.structure,
+      indicators,
+      candleData: candles,
+    });
+  }, [smcData?.structure, indicators, candles]);
 
   // Gộp các mức SMC/Pivot cùng các đường vị thế thực tế
   const combinedLevels = useMemo(() => {
@@ -1008,6 +846,7 @@ export function TerminalCanvas({
                 candles={candles}
                 boxes={chartBoxes}
                 levels={combinedLevels}
+                markers={chartMarkers}
                 height={400}
                 fitContainerHeight={true}
                 decimals={decimals}

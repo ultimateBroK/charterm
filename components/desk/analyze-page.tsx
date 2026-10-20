@@ -56,8 +56,11 @@ import {
   saveIndicatorPrefs,
   type IndicatorVisibility,
 } from "@/lib/desk/indicator-profiles";
-import { PIVOT_FIB_COLORS } from "@/lib/forex/indicators";
-
+import {
+  buildCleanBoxes,
+  buildCleanLevels,
+  buildCleanMarkers,
+} from "@/lib/desk/chart-cleaner";
 import { IndicatorToggles } from "./indicator-toggles";
 import { PageHeader } from "./page-header";
 import { PairPicker } from "./pair-picker";
@@ -309,341 +312,57 @@ export function AnalyzePage() {
     const lines: TradingLine[] = [];
     const candleData = candles;
     const currentPrice = candleData.length > 0 ? candleData[candleData.length - 1]!.close : undefined;
-
-    const levels: TradingLevel[] = [];
-
-    if (indicators.pivot && series.data?.indicators?.pivot) {
-      const p = series.data.indicators.pivot;
-
-      if (p.history && p.history.length > 0) {
-        // Chỉ vẽ cho phân đoạn hiện tại/mới nhất để tránh tạo lưới dày đặc che khuất nến
-        const segIdx = p.history.length - 1;
-        const seg = p.history[segIdx]!;
-        const keys: Array<keyof typeof seg.levels> = ["r3", "r2", "r1", "pivot", "s1", "s2", "s3"];
-        const t0 = Math.floor(seg.startTs / 1000);
-        const t1 = Math.max(t0 + 1, Math.floor(seg.endTs / 1000));
-
-        for (const key of keys) {
-          const val = seg.levels[key];
-          if (typeof val !== "number" || !Number.isFinite(val)) continue;
-
-          const color =
-            (key === "pivot"
-              ? PIVOT_FIB_COLORS.P
-              : PIVOT_FIB_COLORS[key.toUpperCase() as keyof typeof PIVOT_FIB_COLORS]) ||
-            "rgba(148,163,184,0.6)";
-
-          lines.push({
-            key: `pp-${segIdx}-${key}`,
-            color,
-            data: [
-              { time: t0, value: val },
-              { time: t1, value: val },
-            ],
-            lineWidth: key === "pivot" ? 2 : 1,
-            lineStyle: key === "pivot" ? 0 : 2,
-          });
-        }
-      }
-    }
-
-    if (indicators.sr && series.data?.indicators?.sr?.levels) {
-      const allSr = series.data.indicators.sr.levels;
-      if (currentPrice != null) {
-        const resistances = allSr
-          .filter((lvl) => lvl.kind === "resistance" || lvl.price >= currentPrice)
-          .sort((a, b) => Math.abs(a.price - currentPrice) - Math.abs(b.price - currentPrice))
-          .slice(0, 3);
-        const supports = allSr
-          .filter((lvl) => lvl.kind === "support" || lvl.price < currentPrice)
-          .sort((a, b) => Math.abs(a.price - currentPrice) - Math.abs(b.price - currentPrice))
-          .slice(0, 3);
-
-        for (const lvl of [...resistances, ...supports]) {
-          levels.push({
-            price: lvl.price,
-            title: lvl.kind.toUpperCase(),
-            color: lvl.kind === "resistance" ? "rgba(248,113,113,0.75)" : "rgba(52,211,153,0.75)",
-            dashed: true,
-          });
-        }
+    // Helper to align server timestamps to client chart candles
+    const findCandleIndex = (
+      timestampOrIso?: number | string,
+    ): { index?: number; sec?: number } => {
+      if (!timestampOrIso || !candleData.length) return {};
+      let sec: number;
+      if (typeof timestampOrIso === "number") {
+        sec = timestampOrIso > 1e11 ? Math.floor(timestampOrIso / 1000) : timestampOrIso;
       } else {
-        for (const lvl of allSr.slice(0, 6)) {
-          levels.push({
-            price: lvl.price,
-            title: lvl.kind.toUpperCase(),
-            color: lvl.kind === "resistance" ? "rgba(248,113,113,0.75)" : "rgba(52,211,153,0.75)",
-            dashed: true,
-          });
-        }
-      }
-    }
-
-    // SMC zone boxes — TradingView/LuxAlgo-style lifecycle:
-    // active zones anchor at their origin candle and extend right until worked;
-    // worked zones (filled FVG / mitigated OB / swept liquidity) terminate at the
-    // candle that worked them, drawn dimmed underneath the active ones.
-    const boxes: TradingBox[] = [];
-    const endedBoxes: TradingBox[] = [];
-
-    if (smc.data) {
-      const pd = smc.data.premiumDiscount;
-      if (indicators.range && pd) {
-        levels.push(
-          {
-            price: pd.dealingRangeHigh,
-            title: "DR-H",
-            color: "rgba(167,139,250,0.55)",
-            dashed: true,
-          },
-          {
-            price: pd.equilibrium,
-            title: "EQ",
-            color: "rgba(196,181,253,0.8)",
-            dashed: false,
-          },
-          {
-            price: pd.dealingRangeLow,
-            title: "DR-L",
-            color: "rgba(167,139,250,0.55)",
-            dashed: true,
-          },
-        );
+        const parsed = Date.parse(timestampOrIso);
+        if (isNaN(parsed)) return {};
+        sec = Math.floor(parsed / 1000);
       }
 
-      // currentPrice already initialized above
+      let low = 0;
+      let high = candleData.length - 1;
+      if (sec <= candleData[0]!.time) return { index: 0, sec };
+      if (sec >= candleData[high]!.time) return { index: high, sec };
 
-      // Helper to align server timestamps to client chart candles
-      const findCandleIndex = (
-        timestampOrIso?: number | string,
-      ): { index?: number; sec?: number } => {
-        if (!timestampOrIso || !candleData.length) return {};
-        let sec: number;
-        if (typeof timestampOrIso === "number") {
-          sec = timestampOrIso > 1e11 ? Math.floor(timestampOrIso / 1000) : timestampOrIso;
-        } else {
-          const parsed = Date.parse(timestampOrIso);
-          if (isNaN(parsed)) return {};
-          sec = Math.floor(parsed / 1000);
-        }
-
-        let low = 0;
-        let high = candleData.length - 1;
-        if (sec <= candleData[0]!.time) return { index: 0, sec };
-        if (sec >= candleData[high]!.time) return { index: high, sec };
-
-        while (low <= high) {
-          const mid = (low + high) >> 1;
-          const t = candleData[mid]!.time;
-          if (t === sec) return { index: mid, sec };
-          if (t < sec) low = mid + 1;
-          else high = mid - 1;
-        }
-        return { index: Math.max(0, high), sec };
-      };
-
-      const byPriceProximity = <T extends { top: number; bottom: number }>(a: T, b: T) => {
-        if (!currentPrice) return 0;
-        return (
-          Math.abs((a.top + a.bottom) / 2 - currentPrice) -
-          Math.abs((b.top + b.bottom) / 2 - currentPrice)
-        );
-      };
-
-      const palettes = {
-        fvg: {
-          bull: { fill: "rgba(245, 158, 11, 0.14)", border: "rgba(245, 158, 11, 0.7)" },
-          bear: { fill: "rgba(244, 63, 94, 0.14)", border: "rgba(244, 63, 94, 0.7)" },
-        },
-        ob: {
-          bull: { fill: "rgba(16, 185, 129, 0.14)", border: "rgba(16, 185, 129, 0.7)" },
-          bear: { fill: "rgba(239, 68, 68, 0.14)", border: "rgba(239, 68, 68, 0.7)" },
-        },
-        liq: {
-          buy: { fill: "rgba(59, 130, 246, 0.16)", border: "rgba(59, 130, 246, 0.75)" },
-          sell: { fill: "rgba(168, 85, 247, 0.16)", border: "rgba(168, 85, 247, 0.75)" },
-        },
-      };
-      const withAlpha = (p: { fill: string; border: string }, alpha: string) => ({
-        fill: p.fill.replace(/, [0.\d]+\)$/, `, ${alpha})`),
-        border: p.border.replace(/, [0.\d]+\)$/, `, ${alpha})`),
-      });
-      const dimmed = (p: { fill: string; border: string }) => withAlpha(p, "0.06");
-      const dimmedBorder = (p: { fill: string; border: string }) => withAlpha(p, "0.28");
-      const breaker = (p: { fill: string; border: string }) => withAlpha(p, "0.5");
-
-      // 1. FVG Rectangular Boxes — active gaps extend right with a CE (50%) midline;
-      //    filled gaps terminate at the mitigation candle
-      if (indicators.fvg && smc.data.fvg) {
-        const activeFvgs = smc.data.fvg
-          .filter((x) => !x.mitigated)
-          .sort(byPriceProximity)
-          .slice(0, 4);
-        const filledFvgs = smc.data.fvg
-          .filter((x) => x.mitigated && (x.mitigatedTimestamp || x.mitigatedTime))
-          .sort((a, b) => (b.mitigatedTimestamp ?? 0) - (a.mitigatedTimestamp ?? 0))
-          .slice(0, 2);
-
-        activeFvgs.forEach((f, i) => {
-          const isBull = f.direction === "bull";
-          const pal = isBull ? palettes.fvg.bull : palettes.fvg.bear;
-          const start = findCandleIndex(f.timestamp ?? f.time);
-          boxes.push({
-            id: `fvg-${i}`,
-            top: f.top,
-            bottom: f.bottom,
-            startBarIndex: start.index,
-            startTime: start.sec,
-            color: pal.fill,
-            borderColor: pal.border,
-            label: `FVG (${isBull ? "BULL" : "BEAR"})`,
-            midline: true,
-          });
-        });
-
-        filledFvgs.forEach((f, i) => {
-          const isBull = f.direction === "bull";
-          const pal = isBull ? palettes.fvg.bull : palettes.fvg.bear;
-          const start = findCandleIndex(f.timestamp ?? f.time);
-          const end = findCandleIndex(f.mitigatedTimestamp ?? f.mitigatedTime);
-          endedBoxes.push({
-            id: `fvg-filled-${i}`,
-            top: f.top,
-            bottom: f.bottom,
-            startBarIndex: start.index,
-            endBarIndex: end.index,
-            startTime: start.sec,
-            endTime: end.sec,
-            color: dimmed(pal).fill,
-            borderColor: dimmedBorder(pal).border,
-            label: `FVG (${isBull ? "BULL" : "BEAR"}) · FILL`,
-          });
-        });
+      while (low <= high) {
+        const mid = (low + high) >> 1;
+        const t = candleData[mid]!.time;
+        if (t === sec) return { index: mid, sec };
+        if (t < sec) low = mid + 1;
+        else high = mid - 1;
       }
+      return { index: Math.max(0, high), sec };
+    };
 
-      // 2. Order Block Rectangular Boxes — active blocks extend right;
-      //    breakers stay open-ended with a dashed border (flipped polarity level);
-      //    mitigated blocks terminate at the first touch candle
-      if (indicators.ob && smc.data.orderBlocks) {
-        const activeObs = smc.data.orderBlocks
-          .filter((x) => x.status === "active")
-          .sort(byPriceProximity)
-          .slice(0, 4);
-        const breakerObs = smc.data.orderBlocks
-          .filter((x) => x.status === "breaker")
-          .sort(byPriceProximity)
-          .slice(0, 2);
-        const mitigatedObs = smc.data.orderBlocks
-          .filter((x) => x.status === "mitigated" && (x.mitigatedTimestamp || x.mitigatedTime))
-          .sort((a, b) => (b.mitigatedTimestamp ?? 0) - (a.mitigatedTimestamp ?? 0))
-          .slice(0, 2);
+    const levels = buildCleanLevels({
+      srLevels: series.data?.indicators?.sr?.levels,
+      premiumDiscount: smc.data?.premiumDiscount,
+      drawOnLiquidity: smc.data?.drawOnLiquidity,
+      liquidity: smc.data?.liquidity,
+      pivot: series.data?.indicators?.pivot,
+      currentPrice,
+      indicators,
+    });
 
-        activeObs.forEach((o, i) => {
-          const isBull = o.direction === "bull";
-          const pal = isBull ? palettes.ob.bull : palettes.ob.bear;
-          const start = findCandleIndex(o.timestamp ?? o.time);
-          boxes.push({
-            id: `ob-${i}`,
-            top: o.top,
-            bottom: o.bottom,
-            startBarIndex: start.index,
-            startTime: start.sec,
-            color: pal.fill,
-            borderColor: pal.border,
-            label: `OB (${isBull ? "BULL" : "BEAR"})`,
-          });
-        });
+    const boxes = buildCleanBoxes({
+      smcData: smc.data,
+      indicators,
+      currentPrice,
+      findCandleIndex,
+    });
 
-        breakerObs.forEach((o, i) => {
-          const isBull = o.direction === "bull";
-          const pal = breaker(isBull ? palettes.ob.bull : palettes.ob.bear);
-          const start = findCandleIndex(o.timestamp ?? o.time);
-          boxes.push({
-            id: `ob-breaker-${i}`,
-            top: o.top,
-            bottom: o.bottom,
-            startBarIndex: start.index,
-            startTime: start.sec,
-            color: pal.fill,
-            borderColor: pal.border,
-            label: `BREAKER (${isBull ? "BULL" : "BEAR"})`,
-            dashed: true,
-          });
-        });
-
-        mitigatedObs.forEach((o, i) => {
-          const isBull = o.direction === "bull";
-          const pal = isBull ? palettes.ob.bull : palettes.ob.bear;
-          const start = findCandleIndex(o.timestamp ?? o.time);
-          const end = findCandleIndex(o.mitigatedTimestamp ?? o.mitigatedTime);
-          endedBoxes.push({
-            id: `ob-mit-${i}`,
-            top: o.top,
-            bottom: o.bottom,
-            startBarIndex: start.index,
-            endBarIndex: end.index,
-            startTime: start.sec,
-            endTime: end.sec,
-            color: dimmed(pal).fill,
-            borderColor: dimmedBorder(pal).border,
-            label: `OB (${isBull ? "BULL" : "BEAR"}) · MIT`,
-          });
-        });
-      }
-
-      // 3. Liquidity Pool Rectangular Boxes — resting pools extend right until taken;
-      //    swept pools terminate at the sweep candle
-      if (indicators.liq && smc.data.liquidity) {
-        const restingLiq = smc.data.liquidity
-          .filter((x) => !x.swept)
-          .sort((a, b) => {
-            if (!currentPrice) return 0;
-            return Math.abs(a.level - currentPrice) - Math.abs(b.level - currentPrice);
-          })
-          .slice(0, 4);
-        const sweptPools = smc.data.liquidity
-          .filter((x) => x.swept && (x.sweptTimestamp || x.sweptTime))
-          .sort((a, b) => (b.sweptTimestamp ?? 0) - (a.sweptTimestamp ?? 0))
-          .slice(0, 2);
-
-        restingLiq.forEach((l, i) => {
-          const isBuy = l.side === "buy_side";
-          const pal = isBuy ? palettes.liq.buy : palettes.liq.sell;
-          const margin = l.level * 0.0008;
-          const start = findCandleIndex(l.timestamp ?? l.time);
-          boxes.push({
-            id: `liq-${i}`,
-            top: l.level + margin,
-            bottom: l.level - margin,
-            startBarIndex: start.index,
-            startTime: start.sec,
-            color: pal.fill,
-            borderColor: pal.border,
-            label: isBuy ? "BSL (LIQUIDITY)" : "SSL (LIQUIDITY)",
-          });
-        });
-
-        sweptPools.forEach((l, i) => {
-          const isBuy = l.side === "buy_side";
-          const pal = isBuy ? palettes.liq.buy : palettes.liq.sell;
-          const margin = l.level * 0.0008;
-          const start = findCandleIndex(l.timestamp ?? l.time);
-          const end = findCandleIndex(l.sweptTimestamp ?? l.sweptTime);
-          endedBoxes.push({
-            id: `liq-swept-${i}`,
-            top: l.level + margin,
-            bottom: l.level - margin,
-            startBarIndex: start.index,
-            endBarIndex: end.index,
-            startTime: start.sec,
-            endTime: end.sec,
-            color: dimmed(pal).fill,
-            borderColor: dimmedBorder(pal).border,
-            label: `${isBuy ? "BSL" : "SSL"} · SWEPT`,
-          });
-        });
-      }
-    }
+    const markers = buildCleanMarkers({
+      structureEvents: smc.data?.structure,
+      indicators,
+      candleData,
+    });
 
     // Context & Volatility panes under price
     const panes: TradingPane[] = [];
@@ -675,8 +394,7 @@ export function AnalyzePage() {
       }
     }
 
-    // Worked (ended) zones paint first so active zones stay on top
-    return { lines, levels, boxes: [...endedBoxes, ...boxes], panes };
+    return { lines, levels, boxes, markers, panes };
   }, [series.data, smc.data, indicators, candles, atrOverlay]);
 
   const chartBars = series.data?.candle.data.length ?? 0;
@@ -769,13 +487,13 @@ export function AnalyzePage() {
                     title: t.analyze.indicators,
                     levels: isVi ? "Mức Cản & Đệm Rủi Ro" : "Levels & Risk Buffer",
                     smc: isVi ? "Price Action Core" : "Price Action Core",
-                    clean: isVi ? "Nến Trơn" : "Clean",
+                    paPreset: isVi ? "PA" : "PA",
+                    smcPreset: isVi ? "SMC" : "SMC",
                     levelsPreset: isVi ? "Mức Cản" : "Key Levels",
-                    smcPreset: isVi ? "Price Action" : "Price Action",
+                    clean: isVi ? "Nến Trơn" : "Clean",
                     full: isVi ? "Tất Cả" : "Full",
                     more: isVi ? "Bộ Lọc Hiển Thị" : "Overlays",
                   }}
-                  className="max-w-[min(100%,56rem)] justify-end"
                 />
                 <Button
                   variant="outline"
@@ -797,6 +515,7 @@ export function AnalyzePage() {
               lines={chartModel.lines}
               levels={chartModel.levels}
               boxes={chartModel.boxes}
+              markers={chartModel.markers}
               panes={chartModel.panes}
               height={540}
               decimals={series.data.snapshot.decimals}
@@ -860,9 +579,10 @@ export function AnalyzePage() {
                     title: t.analyze.indicators,
                     levels: isVi ? "Mức Cản & Đệm Rủi Ro" : "Levels & Risk Buffer",
                     smc: isVi ? "Price Action Core" : "Price Action Core",
-                    clean: isVi ? "Nến Trơn" : "Clean",
+                    paPreset: isVi ? "PA" : "PA",
+                    smcPreset: isVi ? "SMC" : "SMC",
                     levelsPreset: isVi ? "Mức Cản" : "Key Levels",
-                    smcPreset: isVi ? "Price Action" : "Price Action",
+                    clean: isVi ? "Nến Trơn" : "Clean",
                     full: isVi ? "Tất Cả" : "Full",
                     more: isVi ? "Bộ Lọc Hiển Thị" : "Overlays",
                   }}
@@ -887,6 +607,7 @@ export function AnalyzePage() {
                 lines={chartModel.lines}
                 levels={chartModel.levels}
                 boxes={chartModel.boxes}
+                markers={chartModel.markers}
                 panes={chartModel.panes}
                 height={fsHeight}
                 fitContainerHeight={true}

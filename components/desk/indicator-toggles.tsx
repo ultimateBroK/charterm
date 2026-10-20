@@ -38,6 +38,7 @@ const GROUPS: Array<{
     id: "pa",
     label: "Price Action Core",
     items: [
+      { key: "structure", label: "Cấu Trúc (BOS/MSS)", desc: "Đổi cấu trúc MSS, phá vỡ BOS & CHoCH", color: "#38bdf8" },
       { key: "sr", label: "Mức Cản S/R", desc: "Hỗ trợ & Kháng cự ngang quan trọng", color: "#2cc295" },
       { key: "range", label: "Khung Swings", desc: "Đỉnh/Đáy dao động & Vùng cân bằng", color: "#ec4899" },
       { key: "liq", label: "Bẫy Giá (Sweeps)", desc: "Quét thanh khoản & Nến rút chân", color: "#a855f7" },
@@ -55,8 +56,8 @@ const GROUPS: Array<{
     id: "advanced",
     label: "Nến Xung Lực Bổ Trợ",
     items: [
-      { key: "fvg", label: "Imbalance", desc: "Khoảng trống giá nến xung lực", color: "#f59e0b" },
-      { key: "ob", label: "Nến Gốc (OB)", desc: "Cây nến cơ sở trước sóng đẩy", color: "#00df81" },
+      { key: "fvg", label: "Imbalance (FVG)", desc: "Khoảng trống giá nến xung lực (tối đa 2 vùng)", color: "#f59e0b" },
+      { key: "ob", label: "Nến Gốc (OB)", desc: "Khối lệnh Order Block & Breaker (tối đa 2 vùng)", color: "#00df81" },
     ],
   },
 ];
@@ -77,6 +78,7 @@ export function IndicatorToggles({
     clean?: string;
     levelsPreset?: string;
     smcPreset?: string;
+    paPreset?: string;
     full?: string;
     more?: string;
   };
@@ -122,9 +124,10 @@ export function IndicatorToggles({
   };
 
   const presets: Array<{ id: IndicatorPresetId; label: string }> = [
-    { id: "pa", label: labels?.smcPreset ?? (isVi ? "Price Action" : "Price Action") },
-    { id: "clean", label: labels?.clean ?? (isVi ? "Nến Trơn" : "Clean") },
+    { id: "pa", label: labels?.paPreset ?? (isVi ? "PA" : "PA") },
+    { id: "smc", label: labels?.smcPreset ?? (isVi ? "SMC" : "SMC") },
     { id: "levels", label: labels?.levelsPreset ?? (isVi ? "Mức Cản" : "Key Levels") },
+    { id: "clean", label: labels?.clean ?? (isVi ? "Nến Trơn" : "Clean") },
     { id: "full", label: labels?.full ?? (isVi ? "Tất Cả" : "Full") },
   ];
 
@@ -216,7 +219,7 @@ export function IndicatorToggles({
               <span>{labels?.more ?? (isVi ? "Chỉ Báo Biểu Đồ (Overlays)" : "Chart Overlays")}</span>
             </div>
             <span className="text-[10px] font-mono text-muted-foreground/80">
-              {activeCount}/7 {isVi ? "Bật" : "On"}
+              {activeCount}/8 {isVi ? "Bật" : "On"}
             </span>
           </div>
 

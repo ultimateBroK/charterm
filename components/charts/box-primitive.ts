@@ -250,10 +250,10 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
           const visibleRight = Math.min(maxPlotX, xEnd);
           if (visibleRight - visibleLeft > 36 && midY >= 14 && midY <= mainPaneHeight - 6) {
             ctx.save();
-            ctx.font = "bold 8.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+            ctx.font = "500 8.5px ui-monospace, SFMono-Regular, Menlo, monospace";
             ctx.fillStyle = mColor;
             ctx.globalAlpha = 0.85;
-            ctx.fillText(b.midlineLabel, visibleLeft + 6, midY - 2.5);
+            ctx.fillText(b.midlineLabel, visibleLeft + 4, midY - 2.5);
             ctx.restore();
           }
         }
@@ -267,9 +267,9 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
 
         if (visibleWidth > 35 && rawMinY + 12 <= mainPaneHeight && rawMaxY >= 10) {
           ctx.save();
-          ctx.font = "bold 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.font = "500 8.5px ui-monospace, SFMono-Regular, Menlo, monospace";
           ctx.fillStyle = b.borderColor || "#f59e0b";
-          const labelX = visibleLeft + 6;
+          const labelX = visibleLeft + 4;
           const labelY = Math.min(
             mainPaneHeight - 4,
             Math.max(13, rawMinY + Math.min(13, Math.max(10, boxH / 2 + 3))),
