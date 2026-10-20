@@ -5,8 +5,6 @@ import {
 import { parseDeskRequestOptions } from "@/lib/desk/route-helpers";
 import { apiError } from "@/lib/api/response";
 
-export const dynamic = "force-dynamic";
-export const maxDuration = 90;
 
 export async function GET(req: Request) {
   try {

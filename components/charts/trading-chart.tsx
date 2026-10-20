@@ -26,6 +26,9 @@ import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BoxPrimitive } from "./box-primitive";
+import { AuroraChart } from "./aurora-chart";
+
+export { AuroraChart };
 
 export type TradingCandle = {
   time: number;
@@ -172,6 +175,8 @@ export type TradingChartProps = {
   priceScale?: TradingPriceScaleConfig;
   /** Whether to show on-chart reset/default scale button. Default: true */
   showScaleReset?: boolean;
+  /** Charting engine: 'aurora' (institutional WebGL2 + Kinematics) or 'lightweight' (Canvas 2D) */
+  engine?: "aurora" | "lightweight";
 };
 
 type HoverInfo = {
@@ -300,7 +305,7 @@ function normalizePanePoints(data: TradingPaneSeries["data"]) {
  * Overlay updates (price lines / levels / sub-panes) must NOT
  * remount the chart or reset the visible range.
  */
-export function TradingChart({
+function LightweightTradingChart({
   candles,
   lines = [],
   levels = [],
@@ -537,12 +542,12 @@ export function TradingChart({
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "#2cc295",
-      downColor: "#f87171",
-      borderUpColor: "#2cc295",
-      borderDownColor: "#f87171",
-      wickUpColor: "#2cc295",
-      wickDownColor: "#f87171",
+      upColor: "#32bb84",
+      downColor: "#f5485d",
+      borderUpColor: "#32bb84",
+      borderDownColor: "#f5485d",
+      wickUpColor: "#32bb84",
+      wickDownColor: "#f5485d",
       priceLineVisible: true,
       lastValueVisible: true,
       priceFormat: {
@@ -734,29 +739,37 @@ export function TradingChart({
     candlesFingerprintRef.current = fingerprint;
 
     try {
-      series.setData(deduped);
+      if (isSameSeries) {
+        // Only last bar changed (live tick) — update without resetting viewport
+        const lastBar = deduped[deduped.length - 1];
+        if (lastBar) series.update(lastBar);
+      } else {
+        series.setData(deduped);
+      }
     } catch {
       return;
     }
 
-    const seriesKey = `${deduped.length}:${deduped[0]!.time}`;
-    const isNewSeries = seriesKey !== lastSeriesKeyRef.current;
-    lastSeriesKeyRef.current = seriesKey;
+    if (!isSameSeries) {
+      const seriesKey = `${deduped.length}:${deduped[0]!.time}`;
+      const isNewSeries = seriesKey !== lastSeriesKeyRef.current;
+      lastSeriesKeyRef.current = seriesKey;
 
-    if (isNewSeries) {
-      const n = deduped.length;
-      const from = Math.max(0, n - visibleBars);
-      try {
-        chart.timeScale().setVisibleLogicalRange({
-          from: from - 0.5,
-          to: n + (extraRightBars || 0) + 0.5,
-        });
-        chart.priceScale("right").applyOptions({
-          autoScale: priceScale?.autoScale ?? DEFAULT_PRICE_SCALE_CONFIG.autoScale,
-          scaleMargins: priceScale?.scaleMargins ?? DEFAULT_PRICE_SCALE_CONFIG.scaleMargins,
-        });
-      } catch {
-        /* ignore */
+      if (isNewSeries) {
+        const n = deduped.length;
+        const from = Math.max(0, n - visibleBars);
+        try {
+          chart.timeScale().setVisibleLogicalRange({
+            from: from - 0.5,
+            to: n + (extraRightBars || 0) + 0.5,
+          });
+          chart.priceScale("right").applyOptions({
+            autoScale: priceScale?.autoScale ?? DEFAULT_PRICE_SCALE_CONFIG.autoScale,
+            scaleMargins: priceScale?.scaleMargins ?? DEFAULT_PRICE_SCALE_CONFIG.scaleMargins,
+          });
+        } catch {
+          /* ignore */
+        }
       }
     }
     scheduleUpdateOverlaysRef.current();
@@ -1294,4 +1307,15 @@ export function TradingChart({
       })()}
     </div>
   );
+}
+
+export function TradingChart(props: TradingChartProps) {
+  // Defaults to institutional Aurora Engine (WebGL2 + Kinematics) unless explicitly opted out with engine="lightweight"
+  const useAurora = props.engine !== "lightweight";
+
+  if (useAurora) {
+    return <AuroraChart {...props} />;
+  }
+
+  return <LightweightTradingChart {...props} />;
 }

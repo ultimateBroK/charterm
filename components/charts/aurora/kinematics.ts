@@ -1,0 +1,457 @@
+import { calculateVisiblePriceRange } from "./spatial-math";
+import type {
+  KinematicsConfig,
+  LogicalRange,
+  PriceRange,
+  ViewportState,
+} from "./types";
+import { DEFAULT_KINEMATICS } from "./types";
+
+export interface KinematicsCallbacks {
+  onViewportChange: (viewport: ViewportState, effectiveDpr: number) => void;
+  onCrosshairMove?: (screenX: number | null, screenY: number | null) => void;
+  onPrefetchNeeded?: (projectedLogicalIndex: number) => void;
+}
+
+export class GestureKinematicsController {
+  private element: HTMLElement | null = null;
+  private config: KinematicsConfig;
+  private callbacks: KinematicsCallbacks;
+
+  // Viewport state
+  private logicalRange: LogicalRange = { from: 0, to: 100 };
+  private targetLogicalRange: LogicalRange = { from: 0, to: 100 };
+  private priceRange: PriceRange = { min: 0, max: 100 };
+  private targetPriceRange: PriceRange = { min: 0, max: 100 };
+
+  // Candle data reference for auto-scaling
+  private candleData: Float32Array = new Float32Array(0);
+  private candleCount: number = 0;
+  private candleStride: number = 8;
+
+  // Kinematic state
+  private isDragging: boolean = false;
+  private lastPointerX: number = 0;
+  private lastPointerY: number = 0;
+  private lastPointerTime: number = 0;
+  private velocityX: number = 0; // px/s
+  private rafId: number | null = null;
+  private lastRafTime: number = 0;
+
+  // Multi-touch tracking for pinch-to-zoom
+  private activePointers = new Map<number, { x: number; y: number }>();
+  private initialPinchDistance: number = 0;
+  private initialPinchSpan: number = 0;
+
+  // Dimensions
+  private width: number = 800;
+  private height: number = 500;
+  private priceScaleWidth: number = 65;
+  private timeScaleHeight: number = 26;
+  private dpr: number = 1;
+  private isFlinging: boolean = false;
+  private dragDeltaBars: number = 0;
+  private needsRender: boolean = true;
+
+  constructor(callbacks: KinematicsCallbacks, config: Partial<KinematicsConfig> = {}) {
+    this.callbacks = callbacks;
+    this.config = { ...DEFAULT_KINEMATICS, ...config };
+  }
+
+  public attach(element: HTMLElement): void {
+    this.element = element;
+
+    // Passive false to allow preventDefault on wheel/touch
+    element.addEventListener("pointerdown", this.onPointerDown);
+    window.addEventListener("pointermove", this.onPointerMove);
+    window.addEventListener("pointerup", this.onPointerUp);
+    window.addEventListener("pointercancel", this.onPointerUp);
+    element.addEventListener("wheel", this.onWheel, { passive: false });
+
+    this.startLoop();
+    this.step(performance.now());
+  }
+
+  public detach(): void {
+    if (this.element) {
+      this.element.removeEventListener("pointerdown", this.onPointerDown);
+      this.element.removeEventListener("wheel", this.onWheel);
+      this.element = null;
+    }
+    window.removeEventListener("pointermove", this.onPointerMove);
+    window.removeEventListener("pointerup", this.onPointerUp);
+    window.removeEventListener("pointercancel", this.onPointerUp);
+
+    this.stopLoop();
+  }
+
+  public setCandleData(data: Float32Array, count: number, stride: number = 8): void {
+    this.candleData = data;
+    this.candleCount = count;
+    this.candleStride = stride;
+    this.updateTargetPriceRange();
+    this.needsRender = true;
+  }
+
+  public setDimensions(
+    width: number,
+    height: number,
+    dpr: number,
+    priceScaleWidth = 65,
+    timeScaleHeight = 26,
+  ): void {
+    this.width = width;
+    this.height = height;
+    this.dpr = dpr;
+    this.priceScaleWidth = priceScaleWidth;
+    this.timeScaleHeight = timeScaleHeight;
+    this.needsRender = true;
+  }
+
+  public setRange(range: LogicalRange, immediate = false): void {
+    this.targetLogicalRange = { ...range };
+    if (immediate) {
+      this.logicalRange = { ...range };
+    }
+    this.updateTargetPriceRange();
+    this.needsRender = true;
+  }
+
+  public getPlotWidth(): number {
+    return Math.max(10, this.width - this.priceScaleWidth);
+  }
+
+  public getPlotHeight(): number {
+    return Math.max(10, this.height - this.timeScaleHeight);
+  }
+
+  public getLogicalRange(): LogicalRange {
+    return { ...this.logicalRange };
+  }
+
+  public getPriceRange(): PriceRange {
+    return { ...this.priceRange };
+  }
+
+  private onPointerDown = (e: PointerEvent): void => {
+    if (e.button !== 0) return; // Left mouse button only
+
+    this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (this.activePointers.size === 1) {
+      this.isDragging = true;
+      this.isFlinging = false;
+      this.lastPointerX = e.clientX;
+      this.lastPointerY = e.clientY;
+      this.lastPointerTime = performance.now();
+      this.velocityX = 0;
+    } else if (this.activePointers.size === 2) {
+      // Begin pinch
+      const pts = Array.from(this.activePointers.values());
+      const p1 = pts[0]!;
+      const p2 = pts[1]!;
+      this.initialPinchDistance = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      this.initialPinchSpan = this.targetLogicalRange.to - this.targetLogicalRange.from;
+    }
+  };
+
+  private onPointerMove = (e: PointerEvent): void => {
+    // Notify HUD crosshair if over element
+    if (this.element && this.callbacks.onCrosshairMove) {
+      const rect = this.element.getBoundingClientRect();
+      const relX = e.clientX - rect.left;
+      const relY = e.clientY - rect.top;
+      if (relX >= 0 && relX <= this.width && relY >= 0 && relY <= this.height) {
+        this.callbacks.onCrosshairMove(relX, relY);
+      } else {
+        this.callbacks.onCrosshairMove(null, null);
+      }
+    }
+
+    if (!this.isDragging) return;
+
+    if (this.activePointers.size === 2) {
+      // Multi-touch pinch zoom
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const pts = Array.from(this.activePointers.values());
+      const p1 = pts[0]!;
+      const p2 = pts[1]!;
+      const currentDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      if (this.initialPinchDistance > 10 && currentDist > 10) {
+        const factor = this.initialPinchDistance / currentDist;
+        const newSpan = Math.max(5, Math.min(2000, this.initialPinchSpan * factor));
+        const center = (this.logicalRange.from + this.logicalRange.to) / 2;
+        this.targetLogicalRange.from = center - newSpan / 2;
+        this.targetLogicalRange.to = center + newSpan / 2;
+      }
+      return;
+    }
+
+    const now = performance.now();
+    const dt = Math.max(1, now - this.lastPointerTime) / 1000;
+    const dx = e.clientX - this.lastPointerX;
+
+    const plotWidth = this.getPlotWidth();
+    const span = this.logicalRange.to - this.logicalRange.from;
+    const barsPerPx = span / plotWidth;
+
+    // Accumulate drag delta for RAF step
+    const deltaBars = -dx * barsPerPx;
+    this.dragDeltaBars += deltaBars;
+    this.needsRender = true;
+    // EMA Velocity calculation: v = 0.55 * v_old + 0.45 * v_instant (px/s)
+    const instantVelocity = dx / dt;
+    this.velocityX = 0.55 * this.velocityX + 0.45 * instantVelocity;
+
+    this.lastPointerX = e.clientX;
+    this.lastPointerY = e.clientY;
+    this.lastPointerTime = now;
+
+    this.updateTargetPriceRange();
+  };
+
+  private onPointerUp = (e: PointerEvent): void => {
+    this.activePointers.delete(e.pointerId);
+
+    if (this.activePointers.size === 0 && this.isDragging) {
+      this.isDragging = false;
+
+      const now = performance.now();
+      // Nếu con trỏ đứng yên quá 60ms trước khi nhả chuột, xóa vận tốc (đây là dừng chủ động, không phải fling)
+      if (now - this.lastPointerTime > 60) {
+        this.velocityX = 0;
+      }
+
+      // Check for fling release
+      const absV = Math.abs(this.velocityX);
+      if (this.config.panMomentum && absV >= this.config.panMinFlingVelocity) {
+        // Clamp to max fling velocity
+        const sign = Math.sign(this.velocityX);
+        this.velocityX = sign * Math.min(absV, this.config.panMaxFlingVelocity);
+        this.isFlinging = true;
+
+        // Predictive prefetch calculation: deltaTs = (v / friction) * (bars / px)
+        if (this.callbacks.onPrefetchNeeded) {
+          const plotWidth = this.getPlotWidth();
+          const span = this.logicalRange.to - this.logicalRange.from;
+          const barsPerPx = span / plotWidth;
+          const projectedPx = this.velocityX / this.config.panFriction;
+          const projectedDeltaBars = -projectedPx * barsPerPx;
+          this.callbacks.onPrefetchNeeded(this.logicalRange.to + projectedDeltaBars);
+        }
+      } else {
+        this.velocityX = 0;
+        this.isFlinging = false;
+      }
+    }
+  };
+
+  private onWheel = (e: WheelEvent): void => {
+    e.preventDefault();
+
+    if (!this.element) return;
+    const rect = this.element.getBoundingClientRect();
+    const mouseX = Math.max(0, Math.min(this.getPlotWidth(), e.clientX - rect.left));
+
+    // Support trackpad two-finger horizontal panning
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) {
+      const plotWidth = this.getPlotWidth();
+      const span = this.logicalRange.to - this.logicalRange.from;
+      const barsPerPx = span / plotWidth;
+      const deltaBars = e.deltaX * barsPerPx;
+
+      this.logicalRange.from += deltaBars;
+      this.logicalRange.to += deltaBars;
+      this.targetLogicalRange.from = this.logicalRange.from;
+      this.targetLogicalRange.to = this.logicalRange.to;
+      this.updateTargetPriceRange();
+      return;
+    }
+
+    // Determine zoom factor
+    const zoomIntensity = e.ctrlKey ? 0.03 : 0.0015; // Trackpad pinch or mouse wheel
+    const delta = e.deltaY;
+    const factor = Math.exp(delta * zoomIntensity);
+    const currentSpan = this.targetLogicalRange.to - this.targetLogicalRange.from;
+    const newSpan = Math.max(6, Math.min(3000, currentSpan * factor));
+
+    // Preserve anchor mouse position
+    const plotWidth = this.getPlotWidth();
+    const anchorRatio = mouseX / plotWidth;
+    const anchorLogical = this.targetLogicalRange.from + anchorRatio * currentSpan;
+
+    this.targetLogicalRange.from = anchorLogical - anchorRatio * newSpan;
+    this.targetLogicalRange.to = this.targetLogicalRange.from + newSpan;
+
+    if (!this.config.zoomEasing) {
+      this.logicalRange.from = this.targetLogicalRange.from;
+      this.logicalRange.to = this.targetLogicalRange.to;
+    }
+
+    this.updateTargetPriceRange();
+  };
+
+  private updateTargetPriceRange(): void {
+    if (!this.config.autoScaleEasing) {
+      this.priceRange = calculateVisiblePriceRange(
+        this.candleData,
+        this.candleCount,
+        this.candleStride,
+        this.logicalRange,
+      );
+      this.targetPriceRange = { ...this.priceRange };
+      return;
+    }
+
+    this.targetPriceRange = calculateVisiblePriceRange(
+      this.candleData,
+      this.candleCount,
+      this.candleStride,
+      this.targetLogicalRange,
+    );
+
+    // Initial snap if priceRange is uninitialized
+    if (this.priceRange.min === 0 && this.priceRange.max === 100) {
+      this.priceRange = { ...this.targetPriceRange };
+    }
+  }
+
+  private startLoop(): void {
+    this.lastRafTime = performance.now();
+    const loop = (now: number) => {
+      this.step(now);
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  }
+
+  private stopLoop(): void {
+    if (this.rafId != null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
+  public step(now: number): void {
+    const rawDt = (now - this.lastRafTime) / 1000;
+    this.lastRafTime = now;
+    const dt = Math.max(0.001, Math.min(0.05, rawDt)); // Clamp dt 1ms - 50ms
+    let needsRender = this.needsRender;
+    this.needsRender = false;
+
+    // 0. Apply accumulated drag delta from pointer events
+    if (this.dragDeltaBars !== 0) {
+      this.logicalRange.from += this.dragDeltaBars;
+      this.logicalRange.to += this.dragDeltaBars;
+      this.targetLogicalRange.from = this.logicalRange.from;
+      this.targetLogicalRange.to = this.logicalRange.to;
+      this.dragDeltaBars = 0;
+      this.updateTargetPriceRange();
+      needsRender = true;
+    }
+    // 1. Pan momentum friction decay
+    if (this.isFlinging && Math.abs(this.velocityX) > 0) {
+      const decay = Math.exp(-this.config.panFriction * dt);
+      const plotWidth = this.getPlotWidth();
+      const span = this.logicalRange.to - this.logicalRange.from;
+      const barsPerPx = span / plotWidth;
+
+      // Integrate velocity: offset = v * dt
+      const dx = this.velocityX * dt;
+      const deltaBars = -dx * barsPerPx;
+
+      this.logicalRange.from += deltaBars;
+      this.logicalRange.to += deltaBars;
+      this.targetLogicalRange.from = this.logicalRange.from;
+      this.targetLogicalRange.to = this.logicalRange.to;
+
+      this.velocityX *= decay;
+
+      if (Math.abs(this.velocityX) < this.config.panMinFlingVelocity) {
+        this.velocityX = 0;
+        this.isFlinging = false;
+      }
+      needsRender = true;
+      this.updateTargetPriceRange();
+    }
+
+    // 2. Zoom easing interpolation: alpha = 1 - exp(-zoomEaseRate * dt)
+    if (this.config.zoomEasing && !this.isDragging) {
+      const alpha = 1.0 - Math.exp(-this.config.zoomEaseRate * dt);
+      const diffFrom = this.targetLogicalRange.from - this.logicalRange.from;
+      const diffTo = this.targetLogicalRange.to - this.logicalRange.to;
+
+      if (Math.abs(diffFrom) > 0.01 || Math.abs(diffTo) > 0.01) {
+        this.logicalRange.from += diffFrom * alpha;
+        this.logicalRange.to += diffTo * alpha;
+        needsRender = true;
+      } else {
+        this.logicalRange.from = this.targetLogicalRange.from;
+        this.logicalRange.to = this.targetLogicalRange.to;
+      }
+    }
+
+    // 3. Smooth Y-axis auto-scaling continuous convergence
+    if (this.config.autoScaleEasing) {
+      if (this.isDragging) {
+        // Khi đang chủ động kéo chuột (pan), khớp ngay lập tức targetPriceRange
+        // để nến không bị trồi sụt/nhấp nhô theo phương thẳng đứng dưới con trỏ
+        if (
+          this.priceRange.min !== this.targetPriceRange.min ||
+          this.priceRange.max !== this.targetPriceRange.max
+        ) {
+          this.priceRange.min = this.targetPriceRange.min;
+          this.priceRange.max = this.targetPriceRange.max;
+          needsRender = true;
+        }
+      } else {
+        const alphaY = 1.0 - Math.exp(-this.config.autoScaleEaseRate * dt);
+        const diffMin = this.targetPriceRange.min - this.priceRange.min;
+        const diffMax = this.targetPriceRange.max - this.priceRange.max;
+        const spanY = Math.max(1e-6, this.priceRange.max - this.priceRange.min);
+        const deadband = this.config.autoScaleEaseDeadband || 0.0005;
+
+        if (Math.abs(diffMin) / spanY > deadband || Math.abs(diffMax) / spanY > deadband) {
+          this.priceRange.min += diffMin * alphaY;
+          this.priceRange.max += diffMax * alphaY;
+          needsRender = true;
+        } else if (
+          this.priceRange.min !== this.targetPriceRange.min ||
+          this.priceRange.max !== this.targetPriceRange.max
+        ) {
+          this.priceRange.min = this.targetPriceRange.min;
+          this.priceRange.max = this.targetPriceRange.max;
+          needsRender = true;
+        }
+      }
+    }
+
+    // 4. Dynamic DPR Throttling: lower DPR during high-speed fling
+    let effectiveDpr = this.dpr;
+    if (this.isFlinging && Math.abs(this.velocityX) > 500) {
+      effectiveDpr = Math.min(this.dpr, this.config.dprCapHeld);
+    }
+
+    // Emit viewport update
+    const plotWidth = this.getPlotWidth();
+    const plotHeight = this.getPlotHeight();
+    const viewport: ViewportState = {
+      logicalRange: { ...this.logicalRange },
+      priceRange: { ...this.priceRange },
+      targetPriceRange: { ...this.targetPriceRange },
+      dimensions: {
+        width: this.width,
+        height: this.height,
+        dpr: effectiveDpr,
+        priceScaleWidth: this.priceScaleWidth,
+        timeScaleHeight: this.timeScaleHeight,
+        plotWidth,
+        plotHeight,
+      },
+      subPanes: [],
+    };
+    if (needsRender || this.isFlinging || this.isDragging) {
+      this.callbacks.onViewportChange(viewport, effectiveDpr);
+    }
+  }
+}

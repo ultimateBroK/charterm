@@ -1,7 +1,6 @@
 import { kvGet, kvSet } from "@/lib/db/sqlite";
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 
-export const dynamic = "force-dynamic";
 
 function getDbKey(login?: string | number | null): string {
   if (login && String(login).trim().length > 0) {

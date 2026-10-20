@@ -25,8 +25,14 @@ export type Mt5McpConfig = {
 export const DEFAULT_CANDIDATE_PORTS = [22345, 22346, 22347, 22348, 22349, 22350];
 
 export const DEFAULT_MT5_MCP_CONFIG: Mt5McpConfig = {
-  endpoint: process.env.MT5_MCP_ENDPOINT || "http://127.0.0.1:22345/mcp",
-  apiKey: process.env.MT5_MCP_API_KEY || "",
+  endpoint:
+    (typeof process !== "undefined"
+      ? process.env?.MT5_MCP_ENDPOINT
+      : undefined) || "http://127.0.0.1:22345/mcp",
+  apiKey:
+    (typeof process !== "undefined"
+      ? process.env?.MT5_MCP_API_KEY
+      : undefined) || "",
   enabled: true,
 };
 

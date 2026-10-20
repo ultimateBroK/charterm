@@ -8,6 +8,9 @@ import {
   SparklesIcon,
   LockIcon,
   BookOpenIcon,
+  TrendingUpIcon,
+  TrendingDownIcon,
+  HelpCircleIcon,
 } from "lucide-react";
 import type { PriceActionScorecardResult } from "@/lib/forex/price-action-scorecard";
 import { cn } from "@/lib/utils";
@@ -27,8 +30,26 @@ export function LiquidScorecardHud({
   className,
   compact = false,
 }: LiquidScorecardHudProps) {
-  const { totalScore, maxPossibleScore, grade, executable, items, actionVi } = scorecard;
+  const {
+    totalScore,
+    maxPossibleScore,
+    grade,
+    direction = "wait",
+    setupName,
+    entryPrice,
+    stopLoss,
+    takeProfit,
+    riskRewardRatio,
+    htfTimeframe,
+    htfBias,
+    items,
+    actionVi,
+  } = scorecard;
   const pct = Math.round((totalScore / maxPossibleScore) * 100);
+
+  const isBuy = direction === "buy";
+  const isSell = direction === "sell";
+  const isWait = direction === "wait";
 
   return (
     <div
@@ -78,10 +99,102 @@ export function LiquidScorecardHud({
         </div>
       </div>
 
-      {/* 2. Interactive Execution Verdict Banner */}
+      {/* 2. Explicit Signal & Trade Direction Pill */}
       <div
         className={cn(
-          "p-2.5 rounded-lg border flex items-center justify-between gap-2.5 transition-all",
+          "p-2.5 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-all",
+          isBuy
+            ? "bg-bull/15 border-bull/35 text-bull"
+            : isSell
+              ? "bg-bear/15 border-bear/35 text-bear"
+              : "bg-muted/40 border-border/50 text-muted-foreground"
+        )}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <div
+            className={cn(
+              "size-6 rounded-md flex items-center justify-center shrink-0 font-bold",
+              isBuy
+                ? "bg-bull text-white"
+                : isSell
+                  ? "bg-bear text-white"
+                  : "bg-muted text-foreground"
+            )}
+          >
+            {isBuy ? (
+              <TrendingUpIcon className="size-3.5" />
+            ) : isSell ? (
+              <TrendingDownIcon className="size-3.5" />
+            ) : (
+              <HelpCircleIcon className="size-3.5" />
+            )}
+          </div>
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-black text-xs uppercase tracking-wide">
+                {isBuy
+                  ? "▲ TÍN HIỆU: MUA (BUY)"
+                  : isSell
+                    ? "▼ TÍN HIỆU: BÁN (SELL)"
+                    : "◆ TRẠNG THÁI: CHỜ ĐỢI (WAIT)"}
+              </span>
+              <span className="text-[10px] px-1.5 py-0.2 rounded font-mono font-bold border border-current/30">
+                {grade === "A"
+                  ? "ĐỦ CHUẨN A+ VÀO LỆNH"
+                  : grade === "B"
+                    ? "B-TRADE: BẮT BUỘC BỎ QUA"
+                    : "DƯỚI CHUẨN: KHÓA LỆNH"}
+              </span>
+            </div>
+            <span className="text-[11px] opacity-90 truncate font-medium">
+              {setupName || (isWait ? "Thị trường đi ngang / Chưa có cấu trúc rõ ràng" : `${direction.toUpperCase()} Price Action Setup`)}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 self-end sm:self-center font-mono text-[11px] shrink-0">
+          {htfTimeframe && (
+            <span className="px-2 py-0.5 rounded bg-background/50 border border-border/50 text-foreground/80">
+              HTF {htfTimeframe.toUpperCase()}: <strong className="uppercase">{htfBias || "Neutral"}</strong>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* 2b. Execution Parameters Box (Entry, SL, TP, R:R) */}
+      {!isWait && (entryPrice || stopLoss || takeProfit) && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg bg-card/60 border border-border/40 font-mono text-xs">
+          <div className="flex flex-col">
+            <span className="text-[10px] text-muted-foreground uppercase font-sans">Giá Vào Lệnh</span>
+            <span className="font-bold text-foreground">
+              {entryPrice ? `@${entryPrice}` : "Giá thị trường"}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-bear uppercase font-sans font-semibold">Cắt Lỗ (SL)</span>
+            <span className="font-bold text-bear">
+              {stopLoss ? stopLoss : "—"}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-bull uppercase font-sans font-semibold">Chốt Lời (TP)</span>
+            <span className="font-bold text-bull">
+              {takeProfit ? takeProfit : "—"}
+            </span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] text-muted-foreground uppercase font-sans">Tỉ Lệ R:R</span>
+            <span className="font-bold text-foreground">
+              {riskRewardRatio ? `${riskRewardRatio.toFixed(1)}R` : "≥ 2.0R"}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* 2c. Actionable Verdict Banner */}
+      <div
+        className={cn(
+          "p-2.5 rounded-lg border flex items-center justify-between gap-2.5 transition-all text-xs",
           grade === "A"
             ? "liquid-glass-card-grade-a text-primary"
             : grade === "B"
@@ -97,16 +210,12 @@ export function LiquidScorecardHud({
           ) : (
             <LockIcon className="size-4 text-rose-400 shrink-0" />
           )}
-          <span className="font-semibold text-[11.5px] leading-tight">
-            {grade === "A"
-              ? "Kế Hoạch A+ Đạt Chuẩn — Sizing 0.5% (Tối Đa 1.0%) — R:R ≥ 2.0"
-              : grade === "B"
-                ? "Lệnh B Trade — Bắt Buộc Bỏ Qua & Ghi Nhật Ký (Hành Động Đúng)"
-                : "Lệnh Dưới Tiêu Chuẩn (< 5đ) — Khóa Lệnh Cứng — Đóng Biểu Đồ"}
+          <span className="font-semibold text-[11px] leading-tight">
+            {actionVi}
           </span>
         </div>
         <span className="font-mono text-[10px] px-2 py-0.5 rounded uppercase font-bold shrink-0 bg-background/40 border border-border/50">
-          {grade === "A" ? "Execute" : grade === "B" ? "Pass & Log" : "Lockout"}
+          {grade === "A" ? "VÀO LỆNH" : grade === "B" ? "BỎ QUA" : "KHÓA LỆNH"}
         </span>
       </div>
 

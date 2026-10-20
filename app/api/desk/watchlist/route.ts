@@ -6,10 +6,6 @@ import {
 import { parseDeskRequestOptions } from "@/lib/desk/route-helpers";
 import { apiError } from "@/lib/api/response";
 
-export const dynamic = "force-dynamic";
-export const maxDuration = 60;
-export const runtime = "nodejs";
-export const revalidate = 0;
 
 const NO_STORE = {
   "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",

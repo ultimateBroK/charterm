@@ -1,0 +1,96 @@
+import { defineConfig, loadEnv } from "@rsbuild/core";
+import { pluginReact } from "@rsbuild/plugin-react";
+import { pluginTailwindcss } from "@rsbuild/plugin-tailwindcss";
+import { tanstackStart } from "@tanstack/react-start/plugin/rsbuild";
+import Module from "node:module";
+
+// Patch Rsbuild dev SSR runner: it strips "node:" from resolved external specifiers,
+// which breaks "node:sqlite" because Node only exposes SQLite under the "node:" prefix.
+const anyModule = Module as any;
+const origResolveFilename = anyModule._resolveFilename;
+const origLoad = anyModule._load;
+if (origResolveFilename && origLoad) {
+  anyModule._resolveFilename = function (request: string, ...args: any[]) {
+    if (request === "sqlite") return "node:sqlite";
+    return origResolveFilename.call(this, request, ...args);
+  };
+  anyModule._load = function (request: string, ...args: any[]) {
+    if (request === "sqlite" || request === "node:sqlite") {
+      return origLoad.call(this, "node:sqlite", ...args);
+    }
+    return origLoad.call(this, request, ...args);
+  };
+}
+// Suppress DEP0040 punycode deprecation warning from transitive dependencies
+const origEmitWarning = process.emitWarning.bind(process);
+process.emitWarning = (warning: any, ...args: any[]) => {
+  if (
+    (typeof warning === "string" && warning.includes("punycode")) ||
+    (typeof warning === "object" &&
+      warning?.name === "DeprecationWarning" &&
+      warning?.message?.includes("punycode"))
+  ) {
+    return;
+  }
+  return (origEmitWarning as any)(warning, ...args);
+};
+
+// Suppress benign client abort socket errors (ECONNRESET / aborted) when browser cancels streaming requests
+process.on("uncaughtException", (err: any) => {
+  if (
+    err?.code === "ECONNRESET" ||
+    err?.message === "aborted" ||
+    err?.name === "AbortError" ||
+    err?.code === "EPIPE" ||
+    err?.code === "ERR_STREAM_PREMATURE_CLOSE" ||
+    (typeof err?.message === "string" &&
+      (err.message.includes("abortIncoming") || err.message.includes("aborted")))
+  ) {
+    return;
+  }
+  console.error("[UncaughtException]", err);
+});
+
+
+const { parsed: envFile } = loadEnv({ prefixes: ["NEXT_PUBLIC_"] });
+const env = { ...process.env, ...envFile };
+
+export default defineConfig({
+  plugins: [
+    pluginReact(),
+    pluginTailwindcss(),
+    tanstackStart(),
+  ],
+  source: {
+    define: {
+      "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV || "development"),
+      "process.env.NEXT_PUBLIC_DESK_AURORA": JSON.stringify(env?.NEXT_PUBLIC_DESK_AURORA ?? ""),
+      "process.env.NEXT_PUBLIC_DEEPSEEK_MODEL": JSON.stringify(env?.NEXT_PUBLIC_DEEPSEEK_MODEL ?? "deepseek-flash"),
+      "process.env.NEXT_PUBLIC_BRAND_ID": JSON.stringify(env?.NEXT_PUBLIC_BRAND_ID ?? "chat-lab"),
+      "process.env.NEXT_PUBLIC_DESK_V2": JSON.stringify(env?.NEXT_PUBLIC_DESK_V2 ?? "1"),
+    },
+  },
+  tools: {
+    rspack: {
+      ignoreWarnings: [/supports-color/],
+    },
+  },
+  server: {
+    host: "0.0.0.0",
+    port: 3000,
+    setup: ({ server }) => {
+      if (server?.httpServer) {
+        server.httpServer.on("clientError", (err: any, socket) => {
+          if (
+            err?.code === "ECONNRESET" ||
+            err?.message === "aborted" ||
+            !socket.writable
+          ) {
+            return socket.destroy();
+          }
+          socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
+        });
+      }
+    },
+  },
+});

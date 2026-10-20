@@ -5,7 +5,6 @@ import {
 } from "@/lib/desk/mt5-drift";
 import { apiError } from "@/lib/api/response";
 
-export const dynamic = "force-dynamic";
 
 /**
  * MT5 real vs Gate-sim drift: matches closed AI signals (from the backtest KV

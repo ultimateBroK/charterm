@@ -14,9 +14,18 @@ import { cn } from "@/lib/utils";
 
 type OpenPositionsTableProps = {
   positions: Mt5Position[];
+  variant?: "card" | "terminal";
+  className?: string;
+  onSelectSymbol?: (symbol: string) => void;
 };
 
-export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
+export function OpenPositionsTable({
+  positions,
+  variant = "card",
+  className,
+  onSelectSymbol,
+}: OpenPositionsTableProps) {
+
   const { locale, t } = useI18n();
   const m = t.mt5Monitor;
 
@@ -50,8 +59,172 @@ export function OpenPositionsTable({ positions }: OpenPositionsTableProps) {
     }
   };
 
+  if (variant === "terminal") {
+    return (
+      <div className={cn("flex flex-col h-full min-h-0 w-full bg-transparent select-none", className)}>
+        {/* Compact Dock Toolbar */}
+        <div className="h-8.5 shrink-0 px-3 border-b border-border/40 bg-card/25 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 sm:gap-3 text-[11px] text-muted-foreground">
+            <span className="font-semibold text-foreground">
+              {filteredPositions.length}{" "}
+              <span className="font-normal text-muted-foreground">
+                {locale === "vi" ? "vị thế" : "pos"}
+              </span>
+            </span>
+            <span className="text-border/80">|</span>
+            <span>
+              {m.totalLots}:{" "}
+              <span className="font-semibold text-foreground font-mono">
+                {totalVolume.toFixed(2)}L
+              </span>
+            </span>
+            <span className="text-border/80">|</span>
+            <div
+              className={cn(
+                "px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1",
+                isTotalProfitable
+                  ? "bg-bull/15 text-bull border border-bull/20"
+                  : "bg-bear/15 text-bear border border-bear/20"
+              )}
+            >
+              <span>{isTotalProfitable ? "+" : ""}${totalProfit.toFixed(2)}</span>
+            </div>
+          </div>
+
+          <div className="relative">
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder={m.searchPlaceholder}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="h-6 w-36 sm:w-48 text-[11px] rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
+            />
+          </div>
+        </div>
+
+        {/* Scrollable table container with sticky header */}
+        <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-xs border-b border-border/50 text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+              <tr>
+                <th className="py-2 px-3">{m.ticket}</th>
+                <th
+                  className="py-2 px-3 cursor-pointer hover:text-foreground"
+                  onClick={() => toggleSort("symbol")}
+                >
+                  <div className="flex items-center gap-1">
+                    {m.symbol} <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+                <th className="py-2 px-3">{m.type}</th>
+                <th
+                  className="py-2 px-3 cursor-pointer hover:text-foreground"
+                  onClick={() => toggleSort("volume")}
+                >
+                  <div className="flex items-center gap-1">
+                    {m.volume} <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+                <th className="py-2 px-3">{m.openPrice}</th>
+                <th className="py-2 px-3">{m.currentPrice}</th>
+                <th className="py-2 px-3">{m.sl}</th>
+                <th className="py-2 px-3">{m.tp}</th>
+                <th
+                  className="py-2 px-3 text-right cursor-pointer hover:text-foreground"
+                  onClick={() => toggleSort("profit")}
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    {m.floatingPnl} <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/20 font-medium">
+              {sortedPositions.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="py-8 text-center text-xs text-muted-foreground"
+                  >
+                    {m.noPositions}
+                  </td>
+                </tr>
+              ) : (
+                sortedPositions.map((pos, idx) => {
+                  const isBuy = pos.type === "BUY";
+                  const isProfitablePos = pos.profit >= 0;
+                  const uniqueKey = pos.ticket ? `t-${pos.ticket}-${idx}` : `pos-${idx}`;
+                  return (
+                    <tr
+                      key={uniqueKey}
+                      className="hover:bg-muted/30 transition-colors duration-150"
+                    >
+                      <td className="py-2 px-3 font-mono text-muted-foreground text-[11px]">
+                        #{pos.ticket}
+                      </td>
+                      <td className="py-2 px-3 font-bold text-foreground">
+                        {onSelectSymbol ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectSymbol(pos.symbol)}
+                            className="font-bold text-foreground hover:text-primary hover:underline transition-colors"
+                          >
+                            {pos.symbol}
+                          </button>
+                        ) : (
+                          pos.symbol
+                        )}
+                      </td>
+                      <td className="py-2 px-3">
+                        <span
+                          className={cn(
+                            "px-1.5 py-0.5 rounded font-bold text-[10px] uppercase tracking-wider",
+                            isBuy
+                              ? "bg-bull/15 text-bull border border-bull/20"
+                              : "bg-bear/15 text-bear border border-bear/20"
+                          )}
+                        >
+                          {pos.type}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 font-mono font-semibold text-[11px]">
+                        {pos.volume}L
+                      </td>
+                      <td className="py-2 px-3 font-mono text-muted-foreground text-[11px]">
+                        {pos.openPrice}
+                      </td>
+                      <td className="py-2 px-3 font-mono font-semibold text-foreground text-[11px]">
+                        {pos.currentPrice}
+                      </td>
+                      <td className="py-2 px-3 font-mono text-bear/80 text-[11px]">
+                        {pos.sl > 0 ? pos.sl : "—"}
+                      </td>
+                      <td className="py-2 px-3 font-mono text-bull/80 text-[11px]">
+                        {pos.tp > 0 ? pos.tp : "—"}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono font-bold text-[11px]">
+                        <span
+                          className={cn(
+                            isProfitablePos ? "text-bull" : "text-bear"
+                          )}
+                        >
+                          {isProfitablePos ? "+" : ""}${pos.profit.toFixed(2)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="glass-surface rounded-2xl p-5 shadow-xs transition-all duration-300">
+    <div className={cn("glass-surface rounded-2xl p-5 shadow-xs transition-all duration-300", className)}>
       {/* Header & Controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b glass-hairline">
         <div className="flex items-center gap-2.5">

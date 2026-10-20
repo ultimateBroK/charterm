@@ -76,7 +76,11 @@ export function DeskShell({
     const nextSym = sym.toUpperCase();
     navigate({
       to: pathname as any,
-      search: ((prev: any) => ({ ...prev, symbol: nextSym, tf: currentTimeframe })) as any,
+      search: ((prev: any) => {
+        const next = { ...prev, symbol: nextSym, tf: currentTimeframe };
+        delete next.timeframe;
+        return next;
+      }) as any,
     });
   };
 
@@ -84,7 +88,11 @@ export function DeskShell({
     const nextTf = tf.toLowerCase();
     navigate({
       to: pathname as any,
-      search: ((prev: any) => ({ ...prev, symbol: currentSymbol, tf: nextTf })) as any,
+      search: ((prev: any) => {
+        const next = { ...prev, symbol: currentSymbol, tf: nextTf };
+        delete next.timeframe;
+        return next;
+      }) as any,
     });
   };
 

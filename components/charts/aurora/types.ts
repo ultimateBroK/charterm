@@ -1,0 +1,123 @@
+import type {
+  TradingBox,
+  TradingCandle,
+  TradingLevel,
+  TradingLine,
+  TradingMarker,
+  TradingPane,
+  TradingPriceScaleConfig,
+  TradingPriceScaleMode,
+} from "../trading-chart";
+
+export type {
+  TradingBox,
+  TradingCandle,
+  TradingLevel,
+  TradingLine,
+  TradingMarker,
+  TradingPane,
+  TradingPriceScaleConfig,
+  TradingPriceScaleMode,
+};
+
+export interface LogicalRange {
+  from: number;
+  to: number;
+}
+
+export interface PriceRange {
+  min: number;
+  max: number;
+}
+
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
+export interface WorldPoint {
+  time: number;
+  price: number;
+}
+
+export interface ChartDimensions {
+  width: number;
+  height: number;
+  dpr: number;
+  priceScaleWidth: number;
+  timeScaleHeight: number;
+  plotWidth: number;
+  plotHeight: number;
+}
+
+export interface PaneLayout {
+  id: string;
+  top: number;
+  height: number;
+  plotHeight: number;
+  isMain: boolean;
+}
+
+export interface ViewportState {
+  logicalRange: LogicalRange;
+  priceRange: PriceRange;
+  targetPriceRange: PriceRange;
+  dimensions: ChartDimensions;
+  subPanes: PaneLayout[];
+}
+
+export interface AuroraTheme {
+  isDark: boolean;
+  background: string;
+  surface: string;
+  grid: string;
+  border: string;
+  text: string;
+  textMuted: string;
+  bull: string;
+  bear: string;
+  bullWick: string;
+  bearWick: string;
+  crosshair: string;
+  scaleBackground: string;
+  scaleText: string;
+  badgeBg: string;
+  badgeText: string;
+}
+
+export interface KinematicsConfig {
+  panMomentum: boolean;
+  panFriction: number;
+  panMinFlingVelocity: number;
+  panMaxFlingVelocity: number;
+  zoomEasing: boolean;
+  zoomEaseRate: number;
+  autoScaleEasing: boolean;
+  autoScaleEaseRate: number;
+  autoScaleEaseDeadband: number;
+  dprCapHeld: number;
+}
+
+export const DEFAULT_KINEMATICS: KinematicsConfig = {
+  panMomentum: true,
+  panFriction: 12.0,
+  panMinFlingVelocity: 140.0,
+  panMaxFlingVelocity: 3000.0,
+  zoomEasing: true,
+  zoomEaseRate: 21.5,
+  autoScaleEasing: true,
+  autoScaleEaseRate: 20.0,
+  autoScaleEaseDeadband: 0.0005, // 0.05% change deadband
+  dprCapHeld: 1.25,
+};
+
+export interface CandleBufferLayout {
+  // Candle count
+  count: number;
+  // Raw packed float32 buffer:
+  // Each candle: [index, time, open, high, low, close, volume, isUp] (8 floats = 32 bytes)
+  buffer: Float32Array;
+  // Lookups
+  timeToIndexMap: Map<number, number>;
+  times: Float64Array;
+}

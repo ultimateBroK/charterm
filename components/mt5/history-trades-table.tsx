@@ -24,11 +24,21 @@ import { cn } from "@/lib/utils";
 type HistoryTradesTableProps = {
   history: Mt5HistoryTrade[];
   account?: Mt5AccountSummary;
+  variant?: "card" | "terminal";
+  className?: string;
+  onSelectSymbol?: (symbol: string) => void;
 };
 
 type SortableHistoryField = keyof Mt5HistoryTrade;
 
-export function HistoryTradesTable({ history, account }: HistoryTradesTableProps) {
+export function HistoryTradesTable({
+  history,
+  account,
+  variant = "card",
+  className,
+  onSelectSymbol,
+}: HistoryTradesTableProps) {
+
   const { locale, t } = useI18n();
   const m = t.mt5Monitor;
   const isVi = locale === "vi";
@@ -79,8 +89,200 @@ export function HistoryTradesTable({ history, account }: HistoryTradesTableProps
     }
   };
 
+  if (variant === "terminal") {
+    return (
+      <div className={cn("flex flex-col h-full min-h-0 w-full bg-transparent select-none", className)}>
+        {/* Compact Dock Toolbar */}
+        <div className="h-8.5 shrink-0 px-3 border-b border-border/40 bg-card/25 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 sm:gap-3 text-[11px] text-muted-foreground">
+            <span className="font-semibold text-foreground">
+              {filteredHistory.length}{" "}
+              <span className="font-normal text-muted-foreground">
+                {isVi ? "lệnh đóng" : "closed"}
+              </span>
+            </span>
+            <span className="text-border/80">|</span>
+            <span>
+              {m.winRate}:{" "}
+              <span className="font-semibold text-bull font-mono">
+                {winRate.toFixed(1)}%
+              </span>
+            </span>
+            <span className="text-border/80">|</span>
+            <div
+              className={cn(
+                "px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1",
+                totalProfit >= 0
+                  ? "bg-bull/15 text-bull border border-bull/20"
+                  : "bg-bear/15 text-bear border border-bear/20"
+              )}
+            >
+              <span>{totalProfit >= 0 ? "+" : ""}${totalProfit.toFixed(2)}</span>
+            </div>
+          </div>
+
+          <div className="relative">
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder={m.searchPlaceholder}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="h-6 w-36 sm:w-48 text-[11px] rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
+            />
+          </div>
+        </div>
+
+        {/* Scrollable table container with sticky header */}
+        <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-xs border-b border-border/50 text-[11px] uppercase tracking-wider font-semibold text-muted-foreground whitespace-nowrap">
+              <tr>
+                <th
+                  className="py-2 px-3 cursor-pointer hover:text-foreground"
+                  onClick={() => toggleSort("ticket")}
+                >
+                  <div className="flex items-center gap-1">
+                    {m.ticket} <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+                <th
+                  className="py-2 px-3 cursor-pointer hover:text-foreground"
+                  onClick={() => toggleSort("symbol")}
+                >
+                  <div className="flex items-center gap-1">
+                    {m.symbol} <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+                <th className="py-2 px-3">{m.type}</th>
+                <th
+                  className="py-2 px-3 cursor-pointer hover:text-foreground"
+                  onClick={() => toggleSort("volume")}
+                >
+                  <div className="flex items-center gap-1">
+                    VOL <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+                <th className="py-2 px-3">{m.openPrice}</th>
+                <th className="py-2 px-3">{m.closePrice}</th>
+                <th
+                  className="py-2 px-3 cursor-pointer hover:text-foreground"
+                  onClick={() => toggleSort("openTime")}
+                >
+                  <div className="flex items-center gap-1">
+                    {m.openTime} <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+                <th
+                  className="py-2 px-3 cursor-pointer hover:text-foreground"
+                  onClick={() => toggleSort("closeTime")}
+                >
+                  <div className="flex items-center gap-1">
+                    {m.closeTime} <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+                <th className="py-2 px-3">SWAP</th>
+                <th
+                  className="py-2 px-3 text-right cursor-pointer hover:text-foreground"
+                  onClick={() => toggleSort("profit")}
+                >
+                  <div className="flex items-center justify-end gap-1">
+                    {m.totalRealizedPnl} <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/20 font-medium">
+              {sortedHistory.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={10}
+                    className="py-8 text-center text-xs text-muted-foreground"
+                  >
+                    {m.noHistory}
+                  </td>
+                </tr>
+              ) : (
+                sortedHistory.map((h, idx) => {
+                  const netPnl = h.profit + h.swap + h.commission;
+                  const isWin = netPnl >= 0;
+                  const openTimeStr = h.openTime ? formatToLocalDateTime(h.openTime, false) : "-";
+                  const closeTimeStr = formatToLocalDateTime(h.closeTime, false);
+                  const uniqueKey = h.ticket ? `hist-t-${h.ticket}-${idx}` : `hist-${idx}`;
+
+                  return (
+                    <tr
+                      key={uniqueKey}
+                      className="hover:bg-muted/30 transition-colors duration-150 whitespace-nowrap"
+                    >
+                      <td className="py-2 px-3 font-mono text-muted-foreground text-[11px]">
+                        #{h.ticket}
+                      </td>
+                      <td className="py-2 px-3 font-bold text-foreground">
+                        {onSelectSymbol ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectSymbol(h.symbol)}
+                            className="font-bold text-foreground hover:text-primary hover:underline transition-colors"
+                          >
+                            {h.symbol}
+                          </button>
+                        ) : (
+                          h.symbol
+                        )}
+                      </td>
+                      <td className="py-2 px-3">
+                        <span
+                          className={cn(
+                            "px-1.5 py-0.5 rounded font-bold text-[10px] uppercase tracking-wider",
+                            h.type === "BUY"
+                              ? "bg-bull/15 text-bull border border-bull/20"
+                              : "bg-bear/15 text-bear border border-bear/20"
+                          )}
+                        >
+                          {h.type}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 font-mono font-semibold text-[11px]">
+                        {h.volume.toFixed(2)}L
+                      </td>
+                      <td className="py-2 px-3 font-mono text-muted-foreground text-[11px]">
+                        {h.openPrice}
+                      </td>
+                      <td className="py-2 px-3 font-mono font-semibold text-foreground text-[11px]">
+                        {h.closePrice || "-"}
+                      </td>
+                      <td className="py-2 px-3 font-mono text-muted-foreground text-[11px]">
+                        {openTimeStr}
+                      </td>
+                      <td className="py-2 px-3 font-mono text-muted-foreground text-[11px]">
+                        {closeTimeStr}
+                      </td>
+                      <td className="py-2 px-3 font-mono text-muted-foreground text-[11px]">
+                        ${h.swap.toFixed(2)}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono font-bold text-[11px]">
+                        <span
+                          className={cn(
+                            isWin ? "text-bull" : "text-bear"
+                          )}
+                        >
+                          {isWin ? "+" : ""}${netPnl.toFixed(2)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
+    <div className={cn("space-y-6", className)}>
       {/* Account Growth Curve Chart Component */}
       <AccountGrowthChart history={history} account={account} />
 

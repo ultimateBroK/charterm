@@ -2,8 +2,6 @@ import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetche
 import { DEFAULT_FOREX_DATA_SOURCE } from "@/lib/forex/data-source";
 import { runPythonSmcScan, runPythonSmcBacktest } from "@/lib/forex/smc";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

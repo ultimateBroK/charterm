@@ -32,7 +32,7 @@ export type JevMarketStateInput = {
   macroContext?: string;
 };
 
-const DEFAULT_TIMEOUT_MS = 8000;
+const DEFAULT_TIMEOUT_MS = 15_000;
 
 /**
  * Evaluates trade setup with Decision AI (Julia 1 Local or Jev TypeSafe AI) via Python subprocess.

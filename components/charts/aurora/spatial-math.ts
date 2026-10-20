@@ -1,0 +1,254 @@
+import type { LogicalRange, PriceRange, ScreenPoint } from "./types";
+
+/**
+ * 4-Layer Coordinate Space transformations:
+ * 1. World Space: (time: number, price: number)
+ * 2. Logical Index Space: index: number (continuous, gap-free trading bars)
+ * 3. Screen Pixel Space: (x: number, y: number) in CSS pixels (multiply by DPR for physical pixels)
+ * 4. Normalized Device Coordinates (NDC) for WebGL: [-1, 1] x [-1, 1]
+ */
+
+/**
+ * Binary search timestamp in sorted times array.
+ * If timestamp is outside array bounds, extrapolates using average step.
+ */
+export function timeToLogical(time: number, times: Float64Array | number[]): number {
+  const n = times.length;
+  if (n === 0) return 0;
+  if (n === 1) return 0;
+
+  const firstTime = times[0]!;
+  const lastTime = times[n - 1]!;
+  const avgStep = (lastTime - firstTime) / (n - 1);
+
+  if (time < firstTime) {
+    if (avgStep <= 0) return 0;
+    return (time - firstTime) / avgStep;
+  }
+  if (time > lastTime) {
+    if (avgStep <= 0) return n - 1;
+    return (n - 1) + (time - lastTime) / avgStep;
+  }
+
+  let low = 0;
+  let high = n - 1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const midTime = times[mid]!;
+    if (midTime === time) return mid;
+    if (midTime < time) {
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  // Linear interpolation between high and low
+  if (high < 0) return 0;
+  if (low >= n) return n - 1;
+  const tLow = times[high]!;
+  const tHigh = times[low]!;
+  const delta = tHigh - tLow;
+  if (delta <= 0) return high;
+  return high + (time - tLow) / delta;
+}
+
+/**
+ * Maps logical bar index to continuous timestamp.
+ */
+export function logicalToTime(logical: number, times: Float64Array | number[]): number {
+  const n = times.length;
+  if (n === 0) return 0;
+  if (n === 1) return times[0]!;
+
+  const firstTime = times[0]!;
+  const lastTime = times[n - 1]!;
+  const avgStep = (lastTime - firstTime) / (n - 1);
+
+  if (logical <= 0) {
+    return firstTime + logical * avgStep;
+  }
+  if (logical >= n - 1) {
+    return lastTime + (logical - (n - 1)) * avgStep;
+  }
+
+  const baseIndex = Math.floor(logical);
+  const frac = logical - baseIndex;
+  const t0 = times[baseIndex]!;
+  const t1 = times[baseIndex + 1] ?? (t0 + avgStep);
+  return t0 + frac * (t1 - t0);
+}
+
+/**
+ * Maps logical bar index to screen pixel X coordinate.
+ */
+export function logicalToScreenX(
+  logical: number,
+  range: LogicalRange,
+  plotWidth: number,
+): number {
+  const span = range.to - range.from;
+  if (span <= 0) return 0;
+  return ((logical - range.from) / span) * plotWidth;
+}
+
+/**
+ * Maps screen pixel X coordinate to logical bar index.
+ */
+export function screenXToLogical(
+  x: number,
+  range: LogicalRange,
+  plotWidth: number,
+): number {
+  if (plotWidth <= 0) return range.from;
+  const span = range.to - range.from;
+  return range.from + (x / plotWidth) * span;
+}
+
+/**
+ * Maps price to screen pixel Y coordinate (0 = top, plotHeight = bottom).
+ */
+export function priceToScreenY(
+  price: number,
+  range: PriceRange,
+  plotHeight: number,
+  topOffset = 0,
+): number {
+  const span = range.max - range.min;
+  if (span <= 0) return topOffset + plotHeight / 2;
+  return topOffset + ((range.max - price) / span) * plotHeight;
+}
+
+/**
+ * Maps screen pixel Y coordinate to price.
+ */
+export function screenYToPrice(
+  y: number,
+  range: PriceRange,
+  plotHeight: number,
+  topOffset = 0,
+): number {
+  if (plotHeight <= 0) return (range.min + range.max) / 2;
+  const span = range.max - range.min;
+  return range.max - ((y - topOffset) / plotHeight) * span;
+}
+
+/**
+ * Converts screen pixel coordinates to WebGL Normalized Device Coordinates (NDC) [-1, 1].
+ */
+export function screenToNDC(
+  x: number,
+  y: number,
+  screenWidth: number,
+  screenHeight: number,
+): ScreenPoint {
+  if (screenWidth <= 0 || screenHeight <= 0) return { x: 0, y: 0 };
+  return {
+    x: (x / screenWidth) * 2.0 - 1.0,
+    y: 1.0 - (y / screenHeight) * 2.0,
+  };
+}
+
+/**
+ * Calculates current candle spacing (pixels between bars).
+ */
+export function calculateBarSpacing(range: LogicalRange, plotWidth: number): number {
+  const span = range.to - range.from;
+  if (span <= 0) return 6;
+  return plotWidth / span;
+}
+
+/**
+ * Calculates visible price bounds given a logical range and candles array,
+ * applying top and bottom percentage margins.
+ */
+export function calculateVisiblePriceRange(
+  candleData: Float32Array,
+  candleCount: number,
+  stride: number,
+  range: LogicalRange,
+  margins: { top: number; bottom: number } = { top: 0.1, bottom: 0.1 },
+): PriceRange {
+  if (candleCount === 0) {
+    return { min: 0, max: 100 };
+  }
+
+  const startIdx = Math.max(0, Math.floor(range.from));
+  const endIdx = Math.min(candleCount - 1, Math.ceil(range.to));
+
+  if (startIdx > endIdx) {
+    // Range is out of bounds (panned into the past or future)
+    const fallbackIdx = range.to < 0 ? 0 : Math.max(0, candleCount - 1);
+    const high = candleData[fallbackIdx * stride + 3]!;
+    const low = candleData[fallbackIdx * stride + 4]!;
+    const diff = high - low;
+    const pad = diff === 0 ? (high !== 0 ? Math.abs(high) * 0.02 : 1) : diff;
+    return { min: low - pad * margins.bottom, max: high + pad * margins.top };
+  }
+
+  let minLow = Infinity;
+  let maxHigh = -Infinity;
+
+  for (let i = startIdx; i <= endIdx; i++) {
+    const high = candleData[i * stride + 3]!;
+    const low = candleData[i * stride + 4]!;
+    if (high > maxHigh) maxHigh = high;
+    if (low < minLow) minLow = low;
+  }
+
+  if (!Number.isFinite(minLow) || !Number.isFinite(maxHigh) || minLow > maxHigh) {
+    minLow = 0;
+    maxHigh = 100;
+  }
+
+  const diff = maxHigh - minLow;
+  const padding = diff === 0 ? (maxHigh !== 0 ? Math.abs(maxHigh) * 0.02 : 1) : diff;
+
+  return {
+    min: minLow - padding * margins.bottom,
+    max: maxHigh + padding * margins.top,
+  };
+}
+
+/**
+ * Generates human-friendly nice tick intervals for numeric axes.
+ */
+export function getNiceTickStep(range: number, targetTicks = 6): number {
+  if (range <= 0 || !Number.isFinite(range)) return 1;
+  const rawStep = range / targetTicks;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const residual = rawStep / mag;
+
+  let niceFraction: number;
+  if (residual < 1.5) niceFraction = 1;
+  else if (residual < 3) niceFraction = 2;
+  else if (residual < 7) niceFraction = 5;
+  else niceFraction = 10;
+
+  return niceFraction * mag;
+}
+
+/**
+ * Snaps pixel coordinate to 0.5 boundary for sharp 1px grid and crosshair lines.
+ */
+export function snap(val: number): number {
+  return Math.floor(val) + 0.5;
+}
+
+/**
+ * Safely draws a rounded rectangle with fallback to standard rect for older browsers.
+ */
+export function safeRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  if (typeof (ctx as any).roundRect === "function") {
+    (ctx as any).roundRect(x, y, w, h, r);
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+}

@@ -80,6 +80,12 @@ function RootComponent() {
   return (
     <html lang="vi" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "window.process=window.process||{env:{}};window.global=window.global||window;",
+          }}
+        />
         <HeadContent />
       </head>
       <body

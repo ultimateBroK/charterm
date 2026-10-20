@@ -63,12 +63,17 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
     id: "lmstudio",
     name: "LM Studio",
     label: "LM Studio",
-    baseURL: process.env.LMSTUDIO_BASE_URL || "http://localhost:1234/v1",
+    baseURL:
+      (typeof process !== "undefined"
+        ? process.env?.LMSTUDIO_BASE_URL
+        : undefined) || "http://localhost:1234/v1",
     envKey: "LMSTUDIO_API_KEY",
     defaultModel: "local-model",
     models: [],
-    modelsEndpoint: process.env.LMSTUDIO_BASE_URL
-      ? `${process.env.LMSTUDIO_BASE_URL.replace(/\/v1\/?$/, "")}/v1/models`
+    modelsEndpoint: (typeof process !== "undefined"
+      ? process.env?.LMSTUDIO_BASE_URL
+      : undefined)
+      ? `${(typeof process !== "undefined" ? process.env?.LMSTUDIO_BASE_URL : "")!.replace(/\/v1\/?$/, "")}/v1/models`
       : "http://localhost:1234/v1/models",
     accent: "#06B6D4",
     supportsReasoning: true,

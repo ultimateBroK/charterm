@@ -368,6 +368,7 @@ export function computeSupportResistance(
 /** Default swing length by timeframe (legacy swing_cluster / fallback). */
 export function defaultSwingLength(timeframe: string): number {
   switch (timeframe) {
+    case "m1":
     case "m5":
       return 12;
     case "m15":

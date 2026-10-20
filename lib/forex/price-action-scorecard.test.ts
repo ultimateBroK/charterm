@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   scorePriceActionSetup,
+  derivePriceActionScorecard,
   type PriceActionScorecardInput,
 } from "./price-action-scorecard";
 
@@ -112,5 +113,52 @@ describe("scorePriceActionSetup - 9-Point Playbook Scorecard", () => {
     assert.equal(scorePriceActionSetup({ ...base, zoneFreshness: "untested" }).items[1]?.score, 2);
     assert.equal(scorePriceActionSetup({ ...base, zoneFreshness: "tested_once" }).items[1]?.score, 1);
     assert.equal(scorePriceActionSetup({ ...base, zoneFreshness: "tested_multiple" }).items[1]?.score, 0);
+  });
+
+  it("derivePriceActionScorecard propagates direction, targets, and HTF bias", () => {
+    const res = derivePriceActionScorecard(
+      {
+        last: 4150.5,
+        smc: {
+          mtf: { htfTimeframe: "h4", htfBias: "bearish", ltfBias: "bearish" },
+          structure: [{ type: "choch", direction: "bear", level: 4165.0, hasFvg: true }],
+          drawOnLiquidity: { ssl: { level: 4100.0 } },
+        },
+        sessions: { activeKillzones: ["london_open"] },
+      },
+      "sell",
+      2.4,
+      {
+        setupName: "Bearish CHOCH + FVG",
+        entryPrice: 4150.5,
+        stopLoss: 4168.0,
+        takeProfit: 4100.0,
+      }
+    );
+
+    assert.equal(res.direction, "sell");
+    assert.equal(res.htfTimeframe, "h4");
+    assert.equal(res.htfBias, "bearish");
+    assert.equal(res.setupName, "Bearish CHOCH + FVG");
+    assert.equal(res.entryPrice, 4150.5);
+    assert.equal(res.stopLoss, 4168.0);
+    assert.equal(res.takeProfit, 4100.0);
+    assert.equal(res.riskRewardRatio, 2.4);
+    // Aligned with HTF bear -> HTF structure score should be 2
+    assert.equal(res.items[0]?.score, 2);
+  });
+
+  it("derivePriceActionScorecard handles wait direction correctly", () => {
+    const res = derivePriceActionScorecard(
+      {
+        last: 4150.0,
+        smc: { mtf: { htfBias: "neutral" } },
+      },
+      "wait"
+    );
+
+    assert.equal(res.direction, "wait");
+    assert.equal(res.grade, "C");
+    assert.equal(res.executable, false);
   });
 });

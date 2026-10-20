@@ -1,6 +1,5 @@
 import { buildSessionNow } from "@/lib/desk";
 
-export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {

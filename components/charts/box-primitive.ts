@@ -172,11 +172,22 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
 
       // Draw box fill with subtle vertical glass gradient
       if (b.glassStyle !== false && boxH > 4) {
-        const grad = ctx.createLinearGradient(0, rawMinY, 0, rawMaxY);
-        grad.addColorStop(0, b.color);
-        grad.addColorStop(0.5, b.color);
-        grad.addColorStop(1, b.color);
-        ctx.fillStyle = grad;
+        // Parse base color → derive top specular (higher alpha) and bottom shadow (lower alpha)
+        const alphaMatch = b.color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+        if (alphaMatch) {
+          const r = alphaMatch[1], g = alphaMatch[2], bl = alphaMatch[3];
+          const a = parseFloat(alphaMatch[4] ?? "1");
+          const aTop    = Math.min(1, a * 2.2);   // specular highlight
+          const aMid    = a;
+          const aBottom = Math.max(0, a * 0.5);   // subtle shadow
+          const grad = ctx.createLinearGradient(0, rawMinY, 0, rawMaxY);
+          grad.addColorStop(0,   `rgba(${r},${g},${bl},${aTop})`);
+          grad.addColorStop(0.5, `rgba(${r},${g},${bl},${aMid})`);
+          grad.addColorStop(1,   `rgba(${r},${g},${bl},${aBottom})`);
+          ctx.fillStyle = grad;
+        } else {
+          ctx.fillStyle = b.color;
+        }
         ctx.fillRect(x, rawMinY, boxW, boxH);
       } else {
         ctx.fillStyle = b.color;

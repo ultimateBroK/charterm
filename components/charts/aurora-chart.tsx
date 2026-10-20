@@ -1,0 +1,724 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RotateCcwIcon } from "lucide-react";
+import { useTheme } from "@/components/theme-provider";
+import { cn } from "@/lib/utils";
+import type {
+  TradingBox,
+  TradingCandle,
+  TradingChartProps,
+  TradingLevel,
+  TradingLine,
+  TradingMarker,
+  TradingPane,
+} from "./trading-chart";
+import { CandleDataBuffer } from "./aurora/data-buffer";
+import { AuroraGLPipeline } from "./aurora/gl-pipeline";
+import { HUDController, type HoverData } from "./aurora/hud-controller";
+import { GestureKinematicsController } from "./aurora/kinematics";
+import {
+  renderBoxes,
+  renderFallbackCandles,
+  renderGrid,
+  renderLevels,
+  renderLines,
+  renderMarkers,
+  renderSubPanes,
+} from "./aurora/primitives-renderer";
+import {
+  generatePriceTicks,
+  generateTimeTicks,
+  ScaleRenderer,
+} from "./aurora/scale-renderer";
+import { getAuroraTheme } from "./aurora/theme";
+import type { PaneLayout, ViewportState } from "./aurora/types";
+
+function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
+  const data = (candles || [])
+    .filter(
+      (c) =>
+        c != null &&
+        typeof c.time === "number" &&
+        Number.isFinite(c.time) &&
+        c.time > 0 &&
+        typeof c.open === "number" &&
+        Number.isFinite(c.open) &&
+        typeof c.high === "number" &&
+        Number.isFinite(c.high) &&
+        typeof c.low === "number" &&
+        Number.isFinite(c.low) &&
+        typeof c.close === "number" &&
+        Number.isFinite(c.close),
+    )
+    .sort((a, b) => a.time - b.time);
+
+  const deduped: TradingCandle[] = [];
+  for (const row of data) {
+    if (deduped.length && deduped[deduped.length - 1]!.time === row.time) {
+      deduped[deduped.length - 1] = row;
+    } else {
+      deduped.push(row);
+    }
+  }
+  return deduped;
+}
+
+export function AuroraChart({
+  candles = [],
+  lines = [],
+  levels = [],
+  markers = [],
+  boxes = [],
+  panes = [],
+  height = 460,
+  decimals = 2,
+  className,
+  visibleBars = 120,
+  extraRightBars = 0,
+  fitContainerHeight = false,
+  paneId = "aurora-main",
+  syncCrosshair = false,
+  priceScale,
+  showScaleReset = true,
+}: TradingChartProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme !== "light";
+  const theme = useMemo(() => getAuroraTheme(isDark), [isDark]);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const glCanvasRef = useRef<HTMLCanvasElement>(null);
+  const primitivesCanvasRef = useRef<HTMLCanvasElement>(null);
+  const scalesCanvasRef = useRef<HTMLCanvasElement>(null);
+  const hudCanvasRef = useRef<HTMLCanvasElement>(null);
+
+  const [isWebGLSupported, setIsWebGLSupported] = useState<boolean>(true);
+
+  // Direct DOM refs for 120 FPS HUD updates without React re-renders
+  const legendTitleRef = useRef<HTMLSpanElement>(null);
+  const legendOhlcContainerRef = useRef<HTMLDivElement>(null);
+  const legendTimeRef = useRef<HTMLSpanElement>(null);
+  const legendOpenRef = useRef<HTMLSpanElement>(null);
+  const legendHighRef = useRef<HTMLSpanElement>(null);
+  const legendLowRef = useRef<HTMLSpanElement>(null);
+  const legendCloseRef = useRef<HTMLSpanElement>(null);
+  const legendChangeRef = useRef<HTMLSpanElement>(null);
+
+  // Engine instances refs
+  const bufferRef = useRef<CandleDataBuffer>(new CandleDataBuffer());
+  const glPipelineRef = useRef<AuroraGLPipeline | null>(null);
+  const scaleRendererRef = useRef<ScaleRenderer>(new ScaleRenderer());
+  const hudControllerRef = useRef<HUDController | null>(null);
+  const kinematicsRef = useRef<GestureKinematicsController | null>(null);
+
+  // Viewport dimensions & state
+  const viewportRef = useRef<ViewportState | null>(null);
+  const effectiveDprRef = useRef<number>(1);
+  const initialH = fitContainerHeight ? height : height + panes.length * 96;
+  const dimensionsRef = useRef({ width: 800, height: initialH });
+  const hasInitializedRangeRef = useRef<boolean>(false);
+  const visibleBarsRef = useRef(visibleBars);
+  visibleBarsRef.current = visibleBars;
+  const extraRightBarsRef = useRef(extraRightBars);
+  extraRightBarsRef.current = extraRightBars;
+
+  // Layout calculations
+  const priceScaleWidth = 65;
+  const timeScaleHeight = 26;
+  const paneCount = panes.length;
+  const calculatedHeight = fitContainerHeight ? (dimensionsRef.current?.height || height) : height + paneCount * 96;
+
+  const getMainPlotHeight = useCallback(
+    (h: number) => {
+      const totalPlotH = Math.max(10, h - timeScaleHeight);
+      if (paneCount === 0) return totalPlotH;
+      const totalStretch = 3.2 + panes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
+      return Math.round((totalPlotH * 3.2) / totalStretch);
+    },
+    [paneCount, panes, timeScaleHeight],
+  );
+
+  const getPaneLayouts = useCallback(
+    (h: number) => {
+      if (paneCount === 0) return [];
+      const totalPlotH = Math.max(10, h - timeScaleHeight);
+      const totalStretch = 3.2 + panes.reduce((acc, p) => acc + (p.stretch ?? 1), 0);
+      const mainPlotH = Math.round((totalPlotH * 3.2) / totalStretch);
+      const remPlotH = totalPlotH - mainPlotH;
+      const subStretch = totalStretch - 3.2;
+
+      const layouts: PaneLayout[] = [];
+      let currentY = mainPlotH;
+
+      for (let i = 0; i < paneCount; i++) {
+        const p = panes[i]!;
+        const stretch = p.stretch ?? 1;
+        const pH = Math.round((remPlotH * stretch) / subStretch);
+        layouts.push({
+          id: p.id,
+          top: currentY,
+          height: pH,
+          plotHeight: pH,
+          isMain: false,
+        });
+        currentY += pH;
+      }
+      return layouts;
+    },
+    [paneCount, panes, timeScaleHeight],
+  );
+
+  const renderStateRef = useRef({
+    boxes,
+    lines,
+    levels,
+    markers,
+    panes,
+    theme,
+    decimals,
+    isWebGLSupported,
+  });
+  renderStateRef.current = {
+    boxes,
+    lines,
+    levels,
+    markers,
+    panes,
+    theme,
+    decimals,
+    isWebGLSupported,
+  };
+
+  // Redraw full frame
+  const drawFrame = useCallback(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+
+    const {
+      boxes,
+      lines,
+      levels,
+      markers,
+      panes,
+      theme,
+      decimals,
+      isWebGLSupported,
+    } = renderStateRef.current;
+
+    const dpr = effectiveDprRef.current;
+    const { plotWidth } = vp.dimensions;
+    const currentH = dimensionsRef.current.height;
+    const totalPlotH = getMainPlotHeight(currentH);
+    const paneLayouts = getPaneLayouts(currentH);
+    const buffer = bufferRef.current;
+    const layout = buffer.getLayout();
+
+    const candleSpacing = Math.max(1, plotWidth / (vp.logicalRange.to - vp.logicalRange.from));
+    const candleWidth = Math.max(2, candleSpacing * 0.72);
+
+    // 1. Render Candlesticks (WebGL2 or Canvas 2D Fallback)
+    const glPipeline = glPipelineRef.current;
+    if (isWebGLSupported && glPipeline) {
+      glPipeline.render({
+        logicalRange: vp.logicalRange,
+        priceRange: vp.priceRange,
+        plotWidth,
+        plotHeight: totalPlotH,
+        dpr,
+        candleWidth,
+        wickWidth: 1.0,
+        cornerRadius: 1.5,
+        theme,
+      });
+    }
+
+    // 2. Render Primitives & Grid (Canvas 2D)
+    const primCanvas = primitivesCanvasRef.current;
+    if (primCanvas) {
+      const ctx = primCanvas.getContext("2d");
+      if (ctx) {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+
+        // Fallback candles if WebGL2 is unavailable
+        if (!isWebGLSupported || !glPipeline) {
+          renderFallbackCandles(
+            ctx,
+            layout.buffer,
+            layout.count,
+            vp,
+            theme,
+            candleWidth,
+            totalPlotH,
+          );
+        }
+
+        const priceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals).map((t) => t.price);
+        const timeTicks = generateTimeTicks(vp.logicalRange, layout.times, plotWidth);
+
+        // Grid
+        renderGrid(ctx, vp, theme, priceTicks, timeTicks, totalPlotH);
+
+        // SMC Boxes
+        renderBoxes(ctx, boxes, vp, layout.times, totalPlotH);
+
+        // Indicator Lines
+        renderLines(ctx, lines, vp, layout.times, totalPlotH);
+
+        // Levels
+        renderLevels(ctx, levels, vp, theme, totalPlotH);
+
+        // Markers
+        renderMarkers(ctx, markers, vp, layout.times, totalPlotH);
+
+        // Sub-panes (RSI, ATR, Histograms)
+        renderSubPanes(ctx, panes, paneLayouts, vp, layout.times, theme);
+
+        ctx.restore();
+      }
+    }
+
+    // 3. Render Scales (Right Price & Bottom Time axes)
+    const scalesCanvas = scalesCanvasRef.current;
+    if (scalesCanvas) {
+      const ctx = scalesCanvas.getContext("2d");
+      if (ctx) {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+
+        const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
+        const lastPrice = lastCandle ? lastCandle.close : null;
+        const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
+        const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
+        const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
+
+        scaleRendererRef.current.renderPriceScale(
+          ctx,
+          vp,
+          theme,
+          decimals,
+          lastPrice,
+          isLastBull,
+          crosshairPrice,
+          levels,
+        );
+
+        scaleRendererRef.current.renderTimeScale(
+          ctx,
+          vp,
+          layout.times,
+          theme,
+          crosshairLogical,
+        );
+
+        ctx.restore();
+      }
+    }
+
+    // 4. Render HUD & Crosshair lines
+    const hudCanvas = hudCanvasRef.current;
+    if (hudCanvas && hudControllerRef.current) {
+      const ctx = hudCanvas.getContext("2d");
+      if (ctx) {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+        hudControllerRef.current.render(ctx, vp, theme, layout.times);
+        ctx.restore();
+      }
+    }
+  }, [getMainPlotHeight, getPaneLayouts]);
+
+  const drawFrameRef = useRef(drawFrame);
+  drawFrameRef.current = drawFrame;
+
+  // Redraw primitives whenever visual props update without re-attaching kinematics
+  useEffect(() => {
+    drawFrame();
+  }, [boxes, lines, levels, markers, panes, theme, decimals, drawFrame]);
+
+  // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
+  const drawHudOnly = useCallback(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const hudCanvas = hudCanvasRef.current;
+    if (!hudCanvas || !hudControllerRef.current) return;
+    const ctx = hudCanvas.getContext("2d");
+    if (!ctx) return;
+    const dpr = effectiveDprRef.current;
+    const layout = bufferRef.current.getLayout();
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+    hudControllerRef.current.render(ctx, vp, theme, layout.times);
+    ctx.restore();
+  }, [theme]);
+
+  const drawHudOnlyRef = useRef(drawHudOnly);
+  drawHudOnlyRef.current = drawHudOnly;
+
+  // Direct DOM legend update (Zero React component re-renders)
+  const updateDomLegend = useCallback((hover: HoverData | null) => {
+    if (hover) {
+      if (legendTitleRef.current) legendTitleRef.current.style.display = "none";
+      if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "flex";
+      if (legendTimeRef.current) legendTimeRef.current.textContent = hover.timeStr;
+      if (legendOpenRef.current) legendOpenRef.current.textContent = hover.open;
+      if (legendHighRef.current) legendHighRef.current.textContent = hover.high;
+      if (legendLowRef.current) legendLowRef.current.textContent = hover.low;
+      if (legendCloseRef.current) {
+        legendCloseRef.current.textContent = hover.close;
+        legendCloseRef.current.className = hover.isUp ? "font-semibold text-emerald-500" : "font-semibold text-rose-500";
+      }
+      if (legendChangeRef.current) {
+        legendChangeRef.current.textContent = hover.changeStr;
+        legendChangeRef.current.className = hover.isUp ? "font-semibold text-emerald-500" : "font-semibold text-rose-500";
+      }
+    } else {
+      if (legendOhlcContainerRef.current) legendOhlcContainerRef.current.style.display = "none";
+      if (legendTitleRef.current) legendTitleRef.current.style.display = "inline";
+    }
+  }, []);
+
+  // Handle data updates
+  useEffect(() => {
+    const deduped = normalizeCandles(candles);
+    const buffer = bufferRef.current;
+    buffer.setCandles(deduped);
+
+    const layout = buffer.getLayout();
+    if (glPipelineRef.current) {
+      glPipelineRef.current.uploadCandles(layout.buffer, layout.count);
+    }
+
+    if (kinematicsRef.current) {
+      kinematicsRef.current.setCandleData(layout.buffer, layout.count, 8);
+
+      if (!hasInitializedRangeRef.current && layout.count > 0) {
+        const from = Math.max(0, layout.count - visibleBarsRef.current);
+        const to = layout.count + extraRightBarsRef.current;
+        kinematicsRef.current.setRange({ from, to }, true);
+        hasInitializedRangeRef.current = true;
+      }
+    }
+    drawFrame();
+  }, [candles, drawFrame]);
+
+  // Update view range when visibleBars or extraRightBars prop change without recreating engine
+  useEffect(() => {
+    if (!kinematicsRef.current) return;
+    const layout = bufferRef.current.getLayout();
+    if (layout.count > 0 && hasInitializedRangeRef.current) {
+      const from = Math.max(0, layout.count - visibleBars);
+      const to = layout.count + extraRightBars;
+      kinematicsRef.current.setRange({ from, to }, false);
+      drawFrameRef.current();
+    }
+  }, [visibleBars, extraRightBars]);
+
+  // Setup HUD Controller
+  useEffect(() => {
+    const hud = new HUDController(paneId, syncCrosshair, decimals, updateDomLegend);
+    hudControllerRef.current = hud;
+
+    return () => {
+      hud.destroy();
+      hudControllerRef.current = null;
+    };
+  }, [paneId, syncCrosshair, decimals, updateDomLegend]);
+
+  // Setup Kinematics & WebGL2 Pipeline (Runs ONCE on mount, NEVER tears down on prop updates)
+  useEffect(() => {
+    const container = containerRef.current;
+    const glCanvas = glCanvasRef.current;
+    if (!container) return;
+
+    // WebGL2 Initialization
+    if (glCanvas) {
+      const pipeline = new AuroraGLPipeline();
+      const ok = pipeline.init(glCanvas);
+      if (ok) {
+        glPipelineRef.current = pipeline;
+        setIsWebGLSupported(true);
+        const layout = bufferRef.current.getLayout();
+        if (layout.count > 0) {
+          pipeline.uploadCandles(layout.buffer, layout.count);
+        }
+      } else {
+        setIsWebGLSupported(false);
+      }
+    }
+
+    // Kinematics Controller
+    const controller = new GestureKinematicsController(
+      {
+        onViewportChange: (vp, effectiveDpr) => {
+          viewportRef.current = vp;
+          effectiveDprRef.current = effectiveDpr;
+          drawFrameRef.current();
+        },
+        onCrosshairMove: (screenX, screenY) => {
+          if (!hudControllerRef.current || !viewportRef.current) return;
+          const layout = bufferRef.current.getLayout();
+          hudControllerRef.current.setPointerPosition(
+            screenX,
+            screenY,
+            viewportRef.current,
+            layout.buffer,
+            layout.count,
+            layout.times,
+          );
+          drawHudOnlyRef.current();
+        },
+      },
+      {
+        panMomentum: true,
+        panFriction: 12.0,
+        panMinFlingVelocity: 140.0,
+        panMaxFlingVelocity: 3000.0,
+        zoomEasing: true,
+        autoScaleEasing: true,
+        autoScaleEaseDeadband: 0.0005,
+      },
+    );
+
+    kinematicsRef.current = controller;
+    const initialLayout = bufferRef.current.getLayout();
+    if (initialLayout.count > 0) {
+      controller.setCandleData(initialLayout.buffer, initialLayout.count, 8);
+      if (!hasInitializedRangeRef.current) {
+        const from = Math.max(0, initialLayout.count - visibleBarsRef.current);
+        const to = initialLayout.count + extraRightBarsRef.current;
+        controller.setRange({ from, to }, true);
+        hasInitializedRangeRef.current = true;
+      }
+    }
+    controller.attach(container);
+
+    return () => {
+      controller.detach();
+      kinematicsRef.current = null;
+      hasInitializedRangeRef.current = false;
+
+      if (glPipelineRef.current) {
+        glPipelineRef.current.destroy();
+        glPipelineRef.current = null;
+      }
+    };
+  }, []);
+
+  // ResizeObserver for responsive canvas sizing without React state churn
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+
+      const rect = entry.contentRect;
+      const w = Math.max(100, Math.floor(rect.width));
+      const fallbackH = height + panes.length * 96;
+      const measuredH = rect.height > 0 ? Math.floor(rect.height) : fallbackH;
+      const h = Math.max(100, fitContainerHeight ? measuredH : fallbackH);
+      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+
+      dimensionsRef.current = { width: w, height: h };
+
+      if (kinematicsRef.current) {
+        kinematicsRef.current.setDimensions(w, h, dpr, priceScaleWidth, timeScaleHeight);
+      }
+
+      const currentMainPlotH = getMainPlotHeight(h);
+
+      // Update 2D Canvas resolutions
+      const setupCanvas = (c: HTMLCanvasElement | null) => {
+        if (!c) return;
+        const physW = Math.round(w * dpr);
+        const physH = Math.round(h * dpr);
+        if (c.width !== physW || c.height !== physH) {
+          c.width = physW;
+          c.height = physH;
+          c.style.width = `${w}px`;
+          c.style.height = `${h}px`;
+        }
+      };
+      if (glCanvasRef.current) {
+        const plotW = Math.max(10, w - priceScaleWidth);
+        const physPlotW = Math.round(plotW * dpr);
+        const physPlotH = Math.round(currentMainPlotH * dpr);
+        if (glCanvasRef.current.width !== physPlotW || glCanvasRef.current.height !== physPlotH) {
+          glCanvasRef.current.width = physPlotW;
+          glCanvasRef.current.height = physPlotH;
+          glCanvasRef.current.style.width = `${plotW}px`;
+          glCanvasRef.current.style.height = `${currentMainPlotH}px`;
+        }
+      }
+
+      setupCanvas(primitivesCanvasRef.current);
+      setupCanvas(scalesCanvasRef.current);
+      setupCanvas(hudCanvasRef.current);
+
+      drawFrame();
+    });
+
+    resizeObserver.observe(container);
+    return () => resizeObserver.disconnect();
+  }, [drawFrame, fitContainerHeight, getMainPlotHeight, height, panes.length, priceScaleWidth, timeScaleHeight]);
+
+  // Reset Scale Handler
+  const handleResetScale = useCallback(() => {
+    const layout = bufferRef.current.getLayout();
+    if (!kinematicsRef.current || layout.count === 0) return;
+
+    const from = Math.max(0, layout.count - visibleBars);
+    const to = layout.count + extraRightBars;
+    kinematicsRef.current.setRange({ from, to }, false); // Smooth animation
+  }, [visibleBars, extraRightBars]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn(
+        "relative w-full select-none overflow-hidden rounded-lg font-sans",
+        fitContainerHeight && "h-full flex flex-col min-h-0",
+        className,
+      )}
+      style={{
+        height: fitContainerHeight ? "100%" : calculatedHeight,
+        backgroundColor: theme.background,
+        touchAction: "none",
+      }}
+    >
+      {/* Layer 1: GPU Base WebGL2 Canvas (z-1) */}
+      <canvas
+        ref={glCanvasRef}
+        id="aurora-gl-canvas"
+        className="pointer-events-none absolute left-0 top-0 z-[1]"
+      />
+
+      {/* Layer 2: Grid & Primitives Canvas 2D (z-2) */}
+      <canvas
+        ref={primitivesCanvasRef}
+        id="aurora-primitives-canvas"
+        className="pointer-events-none absolute left-0 top-0 z-[2]"
+      />
+
+      {/* Layer 3: Scales Canvas 2D (z-3) */}
+      <canvas
+        ref={scalesCanvasRef}
+        id="aurora-scales-canvas"
+        className="pointer-events-none absolute left-0 top-0 z-[3]"
+      />
+
+      {/* Layer 4: HUD & Crosshairs Canvas 2D (z-4) */}
+      <canvas
+        ref={hudCanvasRef}
+        id="aurora-hud-canvas"
+        className="pointer-events-none absolute left-0 top-0 z-[4]"
+      />
+
+      {/* Layer 5: DOM HUD Legend (z-5) */}
+      <div className="pointer-events-none absolute left-3 top-2 z-[5] flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span ref={legendTitleRef} className="font-mono text-[11px] text-muted-foreground">
+          Aurora Institutional Engine (WebGL2 SDF)
+        </span>
+        <div ref={legendOhlcContainerRef} className="hidden items-center gap-2 font-mono text-[11px]">
+          <span ref={legendTimeRef} className="text-muted-foreground mr-1" />
+          <span>
+            <span className="text-muted-foreground mr-0.5">O:</span>
+            <span ref={legendOpenRef} className="font-semibold text-foreground" />
+          </span>
+          <span>
+            <span className="text-muted-foreground mr-0.5">H:</span>
+            <span ref={legendHighRef} className="font-semibold text-foreground" />
+          </span>
+          <span>
+            <span className="text-muted-foreground mr-0.5">L:</span>
+            <span ref={legendLowRef} className="font-semibold text-foreground" />
+          </span>
+          <span>
+            <span className="text-muted-foreground mr-0.5">C:</span>
+            <span ref={legendCloseRef} className="font-semibold" />
+          </span>
+          <span ref={legendChangeRef} className="font-semibold" />
+        </div>
+      </div>
+
+      {/* Bottom Indicator & Pane Pills (z-5) */}
+      {(() => {
+        const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));
+        const pivotSegs = lines.filter((l) => l.key.startsWith("pp-")).length;
+        const bbOn = lines.some((l) => l.key.startsWith("bb-"));
+        const paneLabels = Array.from(
+          new Set(panes.map((p) => p.label ?? p.id.toUpperCase())),
+        );
+        if (
+          legendLines.length === 0 &&
+          pivotSegs === 0 &&
+          !bbOn &&
+          paneLabels.length === 0
+        ) {
+          return null;
+        }
+        return (
+          <div className="pointer-events-none absolute bottom-7 left-3 z-[6] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground/80">
+            {legendLines.map((l) => (
+              <span key={l.key} className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-0.5 w-3 rounded-full"
+                  style={{ background: l.color }}
+                />
+                {l.key.toUpperCase()}
+              </span>
+            ))}
+            {bbOn ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-0.5 w-3 rounded-full"
+                  style={{ background: "rgba(148, 163, 184, 0.85)" }}
+                />
+                BB
+              </span>
+            ) : null}
+            {pivotSegs > 0 ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-0.5 w-3 rounded-full"
+                  style={{ background: "rgba(251, 140, 0, 0.95)" }}
+                />
+                Fib pivots
+              </span>
+            ) : null}
+            {paneLabels.map((label) => (
+              <span
+                key={label}
+                className="inline-flex items-center gap-1 rounded bg-muted/40 px-1.5 py-0.5 text-[9px] font-medium tracking-wide uppercase"
+              >
+                {label}
+              </span>
+            ))}
+            <span className="tabular-nums opacity-50">
+              {candles.length} bars
+            </span>
+          </div>
+        );
+      })()}
+
+      {/* Reset Scale Button (z-5) */}
+      {showScaleReset && (
+        <button
+          type="button"
+          onClick={handleResetScale}
+          title="Reset chart view"
+          className="absolute bottom-9 right-16 z-[10] flex h-7 w-7 items-center justify-center rounded-md border border-border/40 bg-background/80 text-muted-foreground shadow-sm backdrop-blur-xs transition hover:bg-accent hover:text-foreground"
+        >
+          <RotateCcwIcon className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}

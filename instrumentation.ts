@@ -1,5 +1,5 @@
 /**
- * instrumentation.ts — runs once when the Next.js server boots (Node.js runtime).
+ * instrumentation.ts — runs once when the TanStack Start server boots (Node.js runtime).
  * Starts the MT5 background worker (MCP polling + Telegram alerts) at server
  * start so monitoring runs 24/7 even before any browser opens the app. Config
  * comes from .data/mt5-server-config.json (single source of truth).
@@ -9,6 +9,21 @@
  */
 export async function register() {
   if (typeof window !== "undefined") return;
+  if (typeof process !== "undefined" && process.on) {
+    process.on("uncaughtException", (err: any) => {
+      if (
+        err?.code === "ECONNRESET" ||
+        err?.message === "aborted" ||
+        err?.name === "AbortError" ||
+        err?.code === "EPIPE" ||
+        err?.code === "ERR_STREAM_PREMATURE_CLOSE" ||
+        (typeof err?.message === "string" && (err.message.includes("abortIncoming") || err.message.includes("aborted")))
+      ) {
+        return;
+      }
+      console.error("[instrumentation uncaughtException]", err);
+    });
+  }
   try {
     const [{ loadRuntimeMcpConfig }, { ensureMt5BackgroundWorkerStarted }] =
       await Promise.all([

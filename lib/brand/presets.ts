@@ -160,10 +160,11 @@ export function isBrandId(value: string): value is BrandId {
  * Safe on both client and server (public env only).
  */
 export function getActiveBrandId(): BrandId {
-  const fromPublic = process.env.NEXT_PUBLIC_BRAND_ID?.trim();
+  const envObj = typeof process !== "undefined" ? process.env : undefined;
+  const fromPublic = envObj?.NEXT_PUBLIC_BRAND_ID?.trim();
   if (fromPublic && isBrandId(fromPublic)) return fromPublic;
 
-  const fromDefault = process.env.DEFAULT_BRAND_ID?.trim();
+  const fromDefault = envObj?.DEFAULT_BRAND_ID?.trim();
   if (fromDefault && isBrandId(fromDefault)) return fromDefault;
 
   return DEFAULT_BRAND_ID;

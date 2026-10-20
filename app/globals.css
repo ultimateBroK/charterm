@@ -200,27 +200,26 @@
 }
 
 .dark {
-  /* Pinterest Palette — Obsidian Base (#030F0F) + Rich Black (#021B1A) + Caribbean Green (#00DF81) */
-  --background: oklch(0.140 0.018 195.0);
+  /* AMOLED Obsidian System — Pure Black (#000000) Base + Caribbean Green (#00DF81) */
+  --background: oklch(0 0 0);
   --foreground: oklch(0.971 0.006 185.3);
-  --card: oklch(0.185 0.028 191.4);
+  --card: oklch(0.110 0.012 195.0);
   --card-foreground: oklch(0.971 0.006 185.3);
-  --popover: oklch(0.210 0.032 191.9);
+  --popover: oklch(0.130 0.015 195.0);
   --popover-foreground: oklch(0.971 0.006 185.3);
-
   /* Primary Accent: Caribbean Green (#00DF81) — 10.11:1 against Rich Black */
   --primary: oklch(0.794 0.196 154.9);
   --primary-foreground: oklch(0.160 0.025 191.4);
-  --secondary: oklch(0.235 0.036 191.9);
+  --secondary: oklch(0.160 0.018 195.0);
   --secondary-foreground: oklch(0.930 0.015 185.0);
-  --muted: oklch(0.210 0.028 188.0);
-  --muted-foreground: oklch(0.660 0.020 196.7);
-  --accent: oklch(0.260 0.042 185.0);
+  --muted: oklch(0.140 0.012 195.0);
+  --muted-foreground: oklch(0.680 0.020 196.7);
+  --accent: oklch(0.180 0.025 195.0);
   --accent-foreground: oklch(0.960 0.010 185.0);
   --destructive: oklch(0.66 0.19 25);
   --destructive-foreground: oklch(0.98 0.005 25);
-  --border: oklch(0.35 0.03 185 / 0.35);
-  --input: oklch(0.35 0.03 185 / 0.40);
+  --border: oklch(0.25 0.015 185 / 0.50);
+  --input: oklch(0.25 0.015 185 / 0.55);
   --ring: oklch(0.794 0.196 154.9);
 
   /* Semantic Trading Market Indicators */
@@ -237,26 +236,25 @@
   --chart-5: oklch(0.816 0.037 181.1);
 
   /* Obsidian & Rich Black Sidebar System */
-  --sidebar: oklch(0.185 0.028 191.4);
+  --sidebar: oklch(0.060 0.008 195.0);
   --sidebar-foreground: oklch(0.971 0.006 185.3);
   --sidebar-primary: oklch(0.794 0.196 154.9);
   --sidebar-primary-foreground: oklch(0.160 0.025 191.4);
-  --sidebar-accent: oklch(0.260 0.042 185.0);
+  --sidebar-accent: oklch(0.160 0.020 195.0);
   --sidebar-accent-foreground: oklch(0.960 0.010 185.0);
-  --sidebar-border: oklch(0.35 0.03 185 / 0.35);
+  --sidebar-border: oklch(0.25 0.015 185 / 0.50);
   --sidebar-ring: oklch(0.794 0.196 154.9);
-
   /* Ambient Caribbean & Mountain Meadow Glow */
   --glow-primary: oklch(0.794 0.196 154.9 / 0.15);
   --glow-secondary: oklch(0.735 0.145 167.3 / 0.08);
   --grid-line: oklch(1 0 0 / 0.03);
 
   /* Precision Surface System on Dark Obsidian */
-  --glass-bg: oklch(0.185 0.028 191.4 / 0.95);
-  --glass-bg-elevated: oklch(0.210 0.032 191.9 / 0.98);
-  --glass-bg-inset: oklch(0.210 0.028 188.0 / 0.50);
-  --glass-bg-nav: oklch(0.140 0.018 195.0 / 0.95);
-  --glass-border: oklch(0.35 0.03 185 / 0.35);
+  --glass-bg: oklch(0.080 0.010 195.0 / 0.95);
+  --glass-bg-elevated: oklch(0.110 0.015 195.0 / 0.98);
+  --glass-bg-inset: oklch(0.080 0.010 195.0 / 0.60);
+  --glass-bg-nav: oklch(0 0 0 / 0.96);
+  --glass-border: oklch(0.25 0.015 185 / 0.45);
   --glass-border-accent: oklch(0.794 0.196 154.9 / 0.35);
   --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.08);
   --glass-blur: 12px;
@@ -273,9 +271,9 @@
   --invert: oklch(0.971 0.006 185.3);
   --invert-foreground: oklch(0.140 0.018 195.0);
   /* --- Liquid Glass Optical System Tokens (Dark Mode) --- */
-  --glass-refract-bg: oklch(0.185 0.028 191.4 / 0.82);
-  --glass-refract-elevated: oklch(0.210 0.032 191.9 / 0.88);
-  --glass-refract-hud: oklch(0.160 0.025 191.4 / 0.85);
+  --glass-refract-bg: oklch(0.080 0.010 195.0 / 0.85);
+  --glass-refract-elevated: oklch(0.110 0.015 195.0 / 0.90);
+  --glass-refract-hud: oklch(0.050 0.008 195.0 / 0.88);
   --glass-hairline-specular: inset 0 1px 0 0 oklch(1 0 0 / 0.16), inset 0 -1px 0 0 oklch(0 0 0 / 0.25);
   --glass-hairline-accent: inset 0 1px 0 0 oklch(0.794 0.196 154.9 / 0.40);
   --glass-rim-glow: 0 12px 40px -10px oklch(0 0 0 / 0.55), 0 0 0 1px oklch(0.35 0.03 185 / 0.35);

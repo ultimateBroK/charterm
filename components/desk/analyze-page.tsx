@@ -248,6 +248,11 @@ export function AnalyzePage() {
     };
   }, [symbol]);
 
+  // Reset live tick when timeframe changes to avoid stale price on new series
+  useEffect(() => {
+    setLiveTick(null);
+  }, [timeframe]);
+
   // Base candles: the heavy filter/map runs ONLY when series data changes.
   const baseCandles = useMemo((): TradingCandle[] => {
     if (!series.data?.candle?.data) return [];
@@ -303,6 +308,7 @@ export function AnalyzePage() {
   const chartModel = useMemo(() => {
     const lines: TradingLine[] = [];
     const candleData = candles;
+    const currentPrice = candleData.length > 0 ? candleData[candleData.length - 1]!.close : undefined;
 
     const levels: TradingLevel[] = [];
 
@@ -310,45 +316,66 @@ export function AnalyzePage() {
       const p = series.data.indicators.pivot;
 
       if (p.history && p.history.length > 0) {
-        for (let segIdx = 0; segIdx < p.history.length; segIdx++) {
-          const seg = p.history[segIdx]!;
-          const keys: Array<keyof typeof seg.levels> = ["r3", "r2", "r1", "pivot", "s1", "s2", "s3"];
-          const t0 = Math.floor(seg.startTs / 1000);
-          const t1 = Math.max(t0 + 1, Math.floor(seg.endTs / 1000));
+        // Chỉ vẽ cho phân đoạn hiện tại/mới nhất để tránh tạo lưới dày đặc che khuất nến
+        const segIdx = p.history.length - 1;
+        const seg = p.history[segIdx]!;
+        const keys: Array<keyof typeof seg.levels> = ["r3", "r2", "r1", "pivot", "s1", "s2", "s3"];
+        const t0 = Math.floor(seg.startTs / 1000);
+        const t1 = Math.max(t0 + 1, Math.floor(seg.endTs / 1000));
 
-          for (const key of keys) {
-            const val = seg.levels[key];
-            if (typeof val !== "number" || !Number.isFinite(val)) continue;
+        for (const key of keys) {
+          const val = seg.levels[key];
+          if (typeof val !== "number" || !Number.isFinite(val)) continue;
 
-            const color =
-              (key === "pivot"
-                ? PIVOT_FIB_COLORS.P
-                : PIVOT_FIB_COLORS[key.toUpperCase() as keyof typeof PIVOT_FIB_COLORS]) ||
-              "rgba(148,163,184,0.6)";
+          const color =
+            (key === "pivot"
+              ? PIVOT_FIB_COLORS.P
+              : PIVOT_FIB_COLORS[key.toUpperCase() as keyof typeof PIVOT_FIB_COLORS]) ||
+            "rgba(148,163,184,0.6)";
 
-            lines.push({
-              key: `pp-${segIdx}-${key}`,
-              color,
-              data: [
-                { time: t0, value: val },
-                { time: t1, value: val },
-              ],
-              lineWidth: key === "pivot" ? 2 : 1,
-              lineStyle: key === "pivot" ? 0 : 2,
-            });
-          }
+          lines.push({
+            key: `pp-${segIdx}-${key}`,
+            color,
+            data: [
+              { time: t0, value: val },
+              { time: t1, value: val },
+            ],
+            lineWidth: key === "pivot" ? 2 : 1,
+            lineStyle: key === "pivot" ? 0 : 2,
+          });
         }
       }
     }
 
     if (indicators.sr && series.data?.indicators?.sr?.levels) {
-      for (const lvl of series.data.indicators.sr.levels) {
-        levels.push({
-          price: lvl.price,
-          title: lvl.kind.toUpperCase(),
-          color: lvl.kind === "resistance" ? "rgba(248,113,113,0.75)" : "rgba(52,211,153,0.75)",
-          dashed: true,
-        });
+      const allSr = series.data.indicators.sr.levels;
+      if (currentPrice != null) {
+        const resistances = allSr
+          .filter((lvl) => lvl.kind === "resistance" || lvl.price >= currentPrice)
+          .sort((a, b) => Math.abs(a.price - currentPrice) - Math.abs(b.price - currentPrice))
+          .slice(0, 3);
+        const supports = allSr
+          .filter((lvl) => lvl.kind === "support" || lvl.price < currentPrice)
+          .sort((a, b) => Math.abs(a.price - currentPrice) - Math.abs(b.price - currentPrice))
+          .slice(0, 3);
+
+        for (const lvl of [...resistances, ...supports]) {
+          levels.push({
+            price: lvl.price,
+            title: lvl.kind.toUpperCase(),
+            color: lvl.kind === "resistance" ? "rgba(248,113,113,0.75)" : "rgba(52,211,153,0.75)",
+            dashed: true,
+          });
+        }
+      } else {
+        for (const lvl of allSr.slice(0, 6)) {
+          levels.push({
+            price: lvl.price,
+            title: lvl.kind.toUpperCase(),
+            color: lvl.kind === "resistance" ? "rgba(248,113,113,0.75)" : "rgba(52,211,153,0.75)",
+            dashed: true,
+          });
+        }
       }
     }
 
@@ -384,7 +411,7 @@ export function AnalyzePage() {
         );
       }
 
-      const currentPrice = candleData.length > 0 ? candleData[candleData.length - 1]!.close : undefined;
+      // currentPrice already initialized above
 
       // Helper to align server timestamps to client chart candles
       const findCandleIndex = (

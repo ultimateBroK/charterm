@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, lazy, Suspense } from "react";
+import { useMemo, useState, useEffect, lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ResizableHandle,
@@ -9,32 +9,28 @@ import {
 } from "@/components/ui/resizable";
 import { useDefaultLayout } from "react-resizable-panels";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
-import { WatchlistTable } from "@/components/desk/watchlist-table";
+import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
+import { analyzePriceAction } from "@/lib/forex/price-action";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
-import { scoreMarketConfluence } from "@/lib/desk/interpret-confluence";
-import { resolveSignalTier } from "@/lib/desk/interpret-tiers";
 import type {
   DeskSeriesResponse,
   DeskSmcResponse,
-  WatchlistResponse,
   DeskSessionResponse,
 } from "@/lib/desk";
-import type { ConfluenceScore, SignalTierInfo } from "@/lib/desk";
-import type { InterpretInput } from "@/lib/desk/interpret-schema";
-import type { Mt5Position, Mt5AccountSummary } from "@/lib/mt5/types";
+import type { Mt5Position, Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
 import type { TradingBox, TradingCandle, TradingLevel } from "@/components/charts/trading-chart";
 import { LiquidScorecardHud } from "@/components/desk/liquid-scorecard-hud";
 import {
   derivePriceActionScorecard,
   type PriceActionScorecardResult,
 } from "@/lib/forex/price-action-scorecard";
+import { FOREX_PAIRS } from "@/lib/forex/instruments";
 import {
   CandlestickChartIcon,
   ChevronDownIcon,
-  ListIcon,
   LayersIcon,
+  HistoryIcon,
   SearchIcon,
-  SparklesIcon,
   ShieldCheckIcon,
 } from "lucide-react";
 import {
@@ -43,6 +39,15 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import {
+  IndicatorToggles,
+  type IndicatorVisibility,
+  DEFAULT_INDICATORS,
+} from "@/components/desk/indicator-toggles";
+import {
+  loadIndicatorPrefs,
+  saveIndicatorPrefs,
+} from "@/lib/desk/indicator-profiles";
 const LazyTradingChart = lazy(() =>
   import("@/components/charts/trading-chart").then((m) => ({
     default: m.TradingChart,
@@ -63,7 +68,7 @@ function TradingChart(props: React.ComponentProps<typeof LazyTradingChart>) {
   );
 }
 
-type BottomTab = "positions" | "watchlist" | "scorecard" | "insight";
+type BottomTab = "positions" | "history" | "scorecard";
 
 type TerminalCanvasProps = {
   symbol?: string;
@@ -74,6 +79,7 @@ type TerminalCanvasProps = {
 type Mt5AccountResponse = {
   account?: Mt5AccountSummary;
   positions?: Mt5Position[];
+  history?: Mt5HistoryTrade[];
   connected?: boolean;
 };
 
@@ -92,15 +98,27 @@ const layoutStorage = {
   },
 };
 
-const QUICK_SYMBOLS = [
-  { symbol: "XAUUSD", name: "Gold Spot", cat: "Metals" },
-  { symbol: "EURUSD", name: "Euro / US Dollar", cat: "Forex" },
-  { symbol: "GBPUSD", name: "British Pound", cat: "Forex" },
-  { symbol: "USDJPY", name: "US Dollar / Yen", cat: "Forex" },
-  { symbol: "BTCUSD", name: "Bitcoin / USD", cat: "Crypto" },
-  { symbol: "US30", name: "Dow Jones 30", cat: "Indices" },
-];
+const INSTRUMENT_CATEGORIES: Record<string, string> = {
+  XAUUSD: "Metals",
+  XAGUSD: "Metals",
+  BTCUSD: "Crypto",
+  ETHUSD: "Crypto",
+  NAS100: "Indices",
+  US30: "Indices",
+  US500: "Indices",
+  GER40: "Indices",
+  UK100: "Indices",
+  JPN225: "Indices",
+  USIDX: "Indices",
+  XTIUSD: "Commodities",
+  XBRUSD: "Commodities",
+};
 
+const ALL_SYMBOLS = Object.values(FOREX_PAIRS).map((p) => ({
+  symbol: p.symbol,
+  name: p.label,
+  cat: INSTRUMENT_CATEGORIES[p.symbol] ?? "Forex",
+}));
 const TIMEFRAMES = [
   { id: "m1", label: "M1" },
   { id: "m5", label: "M5" },
@@ -133,17 +151,46 @@ export function TerminalCanvas({
 
   const [activeBottomTab, setActiveBottomTab] = useState<BottomTab>("positions");
   const [symbolPopoverOpen, setSymbolPopoverOpen] = useState(false);
+  const [symbolSearch, setSymbolSearch] = useState("");
   const [tfPopoverOpen, setTfPopoverOpen] = useState(false);
+  const [indicators, setIndicators] =
+    useState<IndicatorVisibility>(DEFAULT_INDICATORS);
+
+  useEffect(() => {
+    setIndicators(loadIndicatorPrefs());
+  }, []);
+
+  const handleIndicatorsChange = (next: IndicatorVisibility) => {
+    setIndicators(next);
+    saveIndicatorPrefs(next);
+  };
+
+  const filteredSymbols = useMemo(() => {
+    const q = symbolSearch.trim().toLowerCase();
+    if (!q) return ALL_SYMBOLS;
+    return ALL_SYMBOLS.filter(
+      (s) =>
+        s.symbol.toLowerCase().includes(q) ||
+        s.name.toLowerCase().includes(q) ||
+        s.cat.toLowerCase().includes(q)
+    );
+  }, [symbolSearch]);
 
   const handleSymbolChange = (newSymbol: string) => {
     navigate({
       to: ".",
-      search: (prev: any) => ({
-        ...prev,
-        symbol: newSymbol.toUpperCase(),
-      }),
+      search: (prev: any) => {
+        const next = {
+          ...prev,
+          symbol: newSymbol.toUpperCase(),
+          tf: timeframe,
+        };
+        delete next.timeframe;
+        return next;
+      },
     });
     setSymbolPopoverOpen(false);
+    setSymbolSearch("");
   };
 
   // P2 gate: layout persistence. react-resizable-panels owns the
@@ -157,29 +204,33 @@ export function TerminalCanvas({
   });
 
   const handleTimeframeChange = (newTf: string) => {
+    const cleanTf = newTf.toLowerCase();
     navigate({
       to: ".",
-      search: (prev: any) => ({
-        ...prev,
-        symbol,
-        tf: newTf.toLowerCase(),
-      }),
+      search: (prev: any) => {
+        const next = { ...prev, symbol, tf: cleanTf };
+        delete next.timeframe;
+        return next;
+      },
     });
   };
 
   // Fetch candle series
-  const { data: seriesData, loading: chartLoading } = useDeskFetch<DeskSeriesResponse>(
-    `/api/desk/series?symbol=${symbol}&timeframe=${timeframe}`
-  );
+  const refreshIntervalMs =
+    timeframe === "m5"  ? 180_000
+    : timeframe === "m15" ? 300_000
+    : timeframe === "m30" ? 600_000
+    : 900_000;
 
-  // Fetch watchlist
-  const { data: watchlistData } = useDeskFetch<WatchlistResponse>(
-    `/api/desk/watchlist?timeframe=${timeframe}`
+  const { data: seriesData, loading: chartLoading } = useDeskFetch<DeskSeriesResponse>(
+    `/api/desk/series?symbol=${symbol}&timeframe=${timeframe}`,
+    { refreshIntervalMs }
   );
 
   // Fetch SMC structure for the insight tab
   const { data: smcData, loading: smcLoading } = useDeskFetch<DeskSmcResponse>(
-    `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}`
+    `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}`,
+    { refreshIntervalMs }
   );
 
   // Fetch session state for the killzone chip
@@ -196,6 +247,50 @@ export function TerminalCanvas({
     { refreshIntervalMs: 5_000, autoRefresh: true }
   );
   const positions = mt5Data?.positions ?? [];
+  const history = mt5Data?.history ?? [];
+  const account = mt5Data?.account;
+
+  // Lọc vị thế khớp với mã symbol hiện tại trên biểu đồ
+  const currentSymbolPositions = useMemo(() => {
+    return positions.filter(
+      (p) => p.symbol.toUpperCase() === symbol.toUpperCase()
+    );
+  }, [positions, symbol]);
+
+  // Đường giá vào lệnh (Entry), Cắt lỗ (SL), Chốt lời (TP) hiển thị trên biểu đồ
+  const positionLevels: TradingLevel[] = useMemo(() => {
+    const levels: TradingLevel[] = [];
+    for (const pos of currentSymbolPositions) {
+      const isBuy = pos.type === "BUY";
+      // Đường giá vào lệnh (Entry Level) - đường liền nét nổi bật
+      levels.push({
+        price: pos.openPrice,
+        title: `${pos.type} #${pos.ticket} (${pos.volume}L)`,
+        color: isBuy ? "#10b981" : "#f43f5e",
+        dashed: false,
+      });
+      // Đường Cắt lỗ (SL) - đường nét đứt đỏ
+      if (pos.sl && pos.sl > 0) {
+        levels.push({
+          price: pos.sl,
+          title: `SL #${pos.ticket}`,
+          color: "#f43f5e",
+          dashed: true,
+        });
+      }
+      // Đường Chốt lời (TP) - đường nét đứt xanh
+      if (pos.tp && pos.tp > 0) {
+        levels.push({
+          price: pos.tp,
+          title: `TP #${pos.ticket}`,
+          color: "#10b981",
+          dashed: true,
+        });
+      }
+    }
+    return levels;
+  }, [currentSymbolPositions]);
+
 
   const killzoneLabel = useMemo(() => {
     const active = sessionData?.killzones?.[0]?.label;
@@ -222,42 +317,15 @@ export function TerminalCanvas({
       close: d.close,
     }));
 
-  // Deterministic confluence score from real desk data — same engine the
-  // analyze page feeds the AI signal card (scoreMarketConfluence), computed
-  // client-side so the tab renders instantly without a LLM round-trip.
-  const insight = useMemo(() => {
-    const smc = smcData;
-    if (!seriesData || !smc) return null;
-    const snapshot = seriesData.snapshot;
-    if (!snapshot) return null;
-
-    const input: InterpretInput = {
-      symbol,
-      timeframe,
-      last: snapshot.last,
-      decimals: snapshot.decimals,
-      changePct: snapshot.changePct,
-      trend: snapshot.trend,
-      locale: "vi",
-      bars: candles,
-      indicators: seriesData.indicators,
-      smc,
-      sessions: sessionData
-        ? {
-            activeKillzones: sessionData.killzones.map((k: { label: string }) => k.label),
-            silverBulletActive: sessionData.silverBullets.some((sb: { active: boolean }) => sb.active),
-          }
-        : null,
-      correlations: null,
-      calendar: null,
-    };
-
-    const pre = scoreMarketConfluence(input);
-    const tier = resolveSignalTier(pre.score);
-    return { pre, tier };
-  }, [seriesData, smcData, sessionData, candles, symbol, timeframe]);
-
   const decimals = seriesData?.snapshot?.decimals ?? 2;
+  // Phân tích Price Action trực tiếp từ chuỗi nến hiện tại
+  const priceActionAnalysis = useMemo(() => {
+    if (candles && candles.length >= 5) {
+      return analyzePriceAction(candles, decimals);
+    }
+    return null;
+  }, [candles, decimals]);
+
   const trend = seriesData?.snapshot?.trend;
   const bias = trend === "up" ? "bullish" : trend === "down" ? "bearish" : "neutral";
   const atr = seriesData?.indicators?.atr?.value;
@@ -323,26 +391,72 @@ export function TerminalCanvas({
       return ts > 1e11 ? Math.floor(ts / 1000) : ts;
     };
 
+    const currentPrice =
+      smcData?.last ??
+      seriesData?.snapshot?.last ??
+      (candles.length > 0 ? candles[candles.length - 1]?.close : 0) ??
+      0;
+
+    const byPriceProximity = <T extends { top: number; bottom: number }>(a: T, b: T) => {
+      if (!currentPrice) return 0;
+      return (
+        Math.abs((a.top + a.bottom) / 2 - currentPrice) -
+        Math.abs((b.top + b.bottom) / 2 - currentPrice)
+      );
+    };
+
     // FVG Zones (BISI / SIBI) with Consequent Encroachment (50% CE)
-    if (smcData.fvg) {
-      for (let i = 0; i < smcData.fvg.length; i++) {
-        const f = smcData.fvg[i];
+    if (indicators.fvg && smcData.fvg) {
+      const activeFvgs = smcData.fvg
+        .filter((f) => !f.mitigated)
+        .sort(byPriceProximity)
+        .slice(0, 3);
+      const mitigatedFvgs = smcData.fvg
+        .filter((f) => f.mitigated)
+        .sort((a, b) => (b.mitigatedTimestamp ?? b.timestamp ?? 0) - (a.mitigatedTimestamp ?? a.timestamp ?? 0))
+        .slice(0, 1);
+
+      for (let i = 0; i < activeFvgs.length; i++) {
+        const f = activeFvgs[i];
         const isBull = f.direction === "bull";
         boxes.push({
-          id: `fvg-${i}-${f.top}-${f.bottom}`,
+          id: `fvg-act-${i}-${f.top}-${f.bottom}`,
           top: f.top,
           bottom: f.bottom,
           startTime: toSec(f.timestamp),
           endTime: toSec(f.mitigatedTimestamp),
           startBarIndex: f.index,
-          extendRight: !f.mitigated,
+          extendRight: true,
           color: isBull ? "rgba(0, 223, 129, 0.12)" : "rgba(244, 63, 94, 0.12)",
           borderColor: isBull ? "rgba(0, 223, 129, 0.55)" : "rgba(244, 63, 94, 0.55)",
           label: isBull ? "+FVG (BISI)" : "-FVG (SIBI)",
           midline: true,
           midlineColor: isBull ? "rgba(0, 223, 129, 0.85)" : "rgba(244, 63, 94, 0.85)",
           midlineLabel: "CE 50%",
-          dashed: f.mitigated,
+          dashed: false,
+          glassStyle: true,
+          kind: "fvg",
+        });
+      }
+
+      for (let i = 0; i < mitigatedFvgs.length; i++) {
+        const f = mitigatedFvgs[i];
+        const isBull = f.direction === "bull";
+        boxes.push({
+          id: `fvg-mit-${i}-${f.top}-${f.bottom}`,
+          top: f.top,
+          bottom: f.bottom,
+          startTime: toSec(f.timestamp),
+          endTime: toSec(f.mitigatedTimestamp),
+          startBarIndex: f.index,
+          extendRight: false,
+          color: isBull ? "rgba(0, 223, 129, 0.05)" : "rgba(244, 63, 94, 0.05)",
+          borderColor: isBull ? "rgba(0, 223, 129, 0.25)" : "rgba(244, 63, 94, 0.25)",
+          label: isBull ? "+FVG (Mitigated)" : "-FVG (Mitigated)",
+          midline: true,
+          midlineColor: isBull ? "rgba(0, 223, 129, 0.4)" : "rgba(244, 63, 94, 0.4)",
+          midlineLabel: "CE 50%",
+          dashed: true,
           glassStyle: true,
           kind: "fvg",
         });
@@ -350,53 +464,96 @@ export function TerminalCanvas({
     }
 
     // Order Blocks & Breakers with Mean Threshold (50% MT)
-    if (smcData.orderBlocks) {
-      for (let i = 0; i < smcData.orderBlocks.length; i++) {
-        const ob = smcData.orderBlocks[i];
-        const isBreaker = ob.isBreaker || ob.status === "breaker";
-        const isBull = ob.direction === "bull";
-        const isMitigated = ob.status === "mitigated" || ob.status === "invalidated";
+    if (indicators.ob && smcData.orderBlocks) {
+      const activeObs = smcData.orderBlocks
+        .filter((ob) => ob.status === "active" && !ob.isBreaker)
+        .sort(byPriceProximity)
+        .slice(0, 2);
+      const breakerObs = smcData.orderBlocks
+        .filter((ob) => ob.isBreaker || ob.status === "breaker")
+        .sort(byPriceProximity)
+        .slice(0, 1);
+      const mitigatedObs = smcData.orderBlocks
+        .filter((ob) => (ob.status === "mitigated" || ob.status === "invalidated") && !ob.isBreaker)
+        .sort((a, b) => (b.mitigatedTimestamp ?? b.timestamp ?? 0) - (a.mitigatedTimestamp ?? a.timestamp ?? 0))
+        .slice(0, 1);
 
+      for (let i = 0; i < activeObs.length; i++) {
+        const ob = activeObs[i];
+        const isBull = ob.direction === "bull";
         boxes.push({
-          id: `ob-${i}-${ob.top}-${ob.bottom}`,
+          id: `ob-act-${i}-${ob.top}-${ob.bottom}`,
           top: ob.top,
           bottom: ob.bottom,
           startTime: toSec(ob.timestamp),
           endTime: toSec(ob.mitigatedTimestamp),
           startBarIndex: ob.index,
-          extendRight: ob.status === "active" || isBreaker,
-          color: isBreaker
-            ? "rgba(168, 85, 247, 0.12)"
-            : isBull
-              ? "rgba(16, 185, 129, 0.14)"
-              : "rgba(239, 68, 68, 0.14)",
-          borderColor: isBreaker
-            ? "rgba(168, 85, 247, 0.6)"
-            : isBull
-              ? "rgba(16, 185, 129, 0.6)"
-              : "rgba(239, 68, 68, 0.6)",
-          label: isBreaker ? "Breaker Block" : isBull ? "+OB" : "-OB",
+          extendRight: true,
+          color: isBull ? "rgba(16, 185, 129, 0.14)" : "rgba(239, 68, 68, 0.14)",
+          borderColor: isBull ? "rgba(16, 185, 129, 0.6)" : "rgba(239, 68, 68, 0.6)",
+          label: isBull ? "+OB" : "-OB",
           midline: true,
-          midlineColor: isBreaker
-            ? "rgba(168, 85, 247, 0.85)"
-            : isBull
-              ? "rgba(16, 185, 129, 0.85)"
-              : "rgba(239, 68, 68, 0.85)",
+          midlineColor: isBull ? "rgba(16, 185, 129, 0.85)" : "rgba(239, 68, 68, 0.85)",
           midlineLabel: "MT 50%",
-          dashed: isMitigated || isBreaker,
+          dashed: false,
           glassStyle: true,
-          kind: isBreaker ? "breaker" : "ob",
+          kind: "ob",
+        });
+      }
+
+      for (let i = 0; i < breakerObs.length; i++) {
+        const ob = breakerObs[i];
+        boxes.push({
+          id: `ob-brk-${i}-${ob.top}-${ob.bottom}`,
+          top: ob.top,
+          bottom: ob.bottom,
+          startTime: toSec(ob.timestamp),
+          endTime: toSec(ob.mitigatedTimestamp),
+          startBarIndex: ob.index,
+          extendRight: true,
+          color: "rgba(168, 85, 247, 0.12)",
+          borderColor: "rgba(168, 85, 247, 0.6)",
+          label: "Breaker Block",
+          midline: true,
+          midlineColor: "rgba(168, 85, 247, 0.85)",
+          midlineLabel: "MT 50%",
+          dashed: true,
+          glassStyle: true,
+          kind: "breaker",
+        });
+      }
+
+      for (let i = 0; i < mitigatedObs.length; i++) {
+        const ob = mitigatedObs[i];
+        const isBull = ob.direction === "bull";
+        boxes.push({
+          id: `ob-mit-${i}-${ob.top}-${ob.bottom}`,
+          top: ob.top,
+          bottom: ob.bottom,
+          startTime: toSec(ob.timestamp),
+          endTime: toSec(ob.mitigatedTimestamp),
+          startBarIndex: ob.index,
+          extendRight: false,
+          color: isBull ? "rgba(16, 185, 129, 0.05)" : "rgba(239, 68, 68, 0.05)",
+          borderColor: isBull ? "rgba(16, 185, 129, 0.25)" : "rgba(239, 68, 68, 0.25)",
+          label: isBull ? "+OB (Mitigated)" : "-OB (Mitigated)",
+          midline: true,
+          midlineColor: isBull ? "rgba(16, 185, 129, 0.4)" : "rgba(239, 68, 68, 0.4)",
+          midlineLabel: "MT 50%",
+          dashed: true,
+          glassStyle: true,
+          kind: "ob",
         });
       }
     }
 
     return boxes;
-  }, [smcData]);
+  }, [smcData, indicators.fvg, indicators.ob, seriesData?.snapshot?.last, candles]);
 
   // 6. SMC Levels: Dealing Range Equilibrium (50% EQ) and Liquidity Targets
   const chartLevels: TradingLevel[] = useMemo(() => {
     const levels: TradingLevel[] = [];
-    if (smcData?.premiumDiscount) {
+    if (indicators.range && smcData?.premiumDiscount) {
       levels.push({
         price: smcData.premiumDiscount.equilibrium,
         title: "50% EQ (Cân Bằng)",
@@ -419,7 +576,7 @@ export function TerminalCanvas({
       }
     }
 
-    if (smcData?.drawOnLiquidity?.bsl) {
+    if (indicators.liq && smcData?.drawOnLiquidity?.bsl) {
       levels.push({
         price: smcData.drawOnLiquidity.bsl.level,
         title: `BSL ${smcData.drawOnLiquidity.bsl.description || ""}`,
@@ -427,7 +584,7 @@ export function TerminalCanvas({
         dashed: true,
       });
     }
-    if (smcData?.drawOnLiquidity?.ssl) {
+    if (indicators.liq && smcData?.drawOnLiquidity?.ssl) {
       levels.push({
         price: smcData.drawOnLiquidity.ssl.level,
         title: `SSL ${smcData.drawOnLiquidity.ssl.description || ""}`,
@@ -437,19 +594,110 @@ export function TerminalCanvas({
     }
 
     return levels;
-  }, [smcData]);
+  }, [smcData, indicators.range, indicators.liq]);
+
+  // Gộp các mức SMC/Pivot cùng các đường vị thế thực tế
+  const combinedLevels = useMemo(() => {
+    return [...chartLevels, ...positionLevels];
+  }, [chartLevels, positionLevels]);
 
   // 7. 9-Point Scorecard (Mục 9.2 Playbook)
   const scorecardResult = useMemo(() => {
-    const direction = smcData?.structure?.some((s) => s.direction === "bull")
-      ? "buy"
-      : smcData?.structure?.some((s) => s.direction === "bear")
-        ? "sell"
-        : "wait";
+    const lastStruct = smcData?.structure?.[smcData.structure.length - 1];
+    const mtf = smcData?.mtf;
+    const paBias = priceActionAnalysis?.structure?.bias;
+    const currentPrice =
+      smcData?.last ??
+      seriesData?.snapshot?.last ??
+      (candles.length > 0 ? candles[candles.length - 1]?.close : 0) ??
+      0;
+
+    // 1. Xác định hướng tín hiệu chuẩn xác theo Timeframe đang chọn
+    let direction: "buy" | "sell" | "wait" = "wait";
+    if (mtf?.confluence === "aligned_bear") {
+      direction = "sell";
+    } else if (mtf?.confluence === "aligned_bull") {
+      direction = "buy";
+    } else if (mtf?.ltfBias === "bearish") {
+      direction = "sell";
+    } else if (mtf?.ltfBias === "bullish") {
+      direction = "buy";
+    } else if (lastStruct?.direction === "bear") {
+      direction = "sell";
+    } else if (lastStruct?.direction === "bull") {
+      direction = "buy";
+    } else if (paBias === "bearish") {
+      direction = "sell";
+    } else if (paBias === "bullish") {
+      direction = "buy";
+    } else if (bias === "bearish") {
+      direction = "sell";
+    } else if (bias === "bullish") {
+      direction = "buy";
+    }
+
+    // 2. Tính toán thông số vào lệnh cụ thể (Entry, SL, TP, R:R, Tên mô hình)
+    let setupName = "Thị trường đi ngang / Chờ phá vỡ cấu trúc";
+    let entryPrice: number | undefined = undefined;
+    let stopLoss: number | undefined = undefined;
+    let takeProfit: number | undefined = undefined;
+    let riskRewardRatio = 2.2;
+
+    if (currentPrice > 0 && direction !== "wait") {
+      entryPrice = currentPrice;
+      const atrBuffer = atr && atr > 0 ? atr : currentPrice * 0.003;
+
+      if (direction === "sell") {
+        setupName = lastStruct
+          ? `Bearish ${lastStruct.type.toUpperCase()}${lastStruct.hasFvg ? " + FVG" : ""}`
+          : "Bearish Breakdown Continuation";
+
+        // Stop loss: recent swing high or structural resistance
+        const structHigh = lastStruct && lastStruct.level > currentPrice ? lastStruct.level : null;
+        stopLoss = structHigh
+          ? Number((structHigh + atrBuffer * 0.2).toFixed(decimals))
+          : Number((currentPrice + atrBuffer * 1.5).toFixed(decimals));
+
+        // Take profit: SSL liquidity or 2.5R projection
+        const sslTarget = smcData?.drawOnLiquidity?.ssl?.level;
+        if (sslTarget && sslTarget < currentPrice) {
+          takeProfit = Number(sslTarget.toFixed(decimals));
+        } else {
+          const slDistance = Math.abs(stopLoss - entryPrice);
+          takeProfit = Number((currentPrice - slDistance * 2.5).toFixed(decimals));
+        }
+      } else {
+        setupName = lastStruct
+          ? `Bullish ${lastStruct.type.toUpperCase()}${lastStruct.hasFvg ? " + FVG" : ""}`
+          : "Bullish Breakout Continuation";
+
+        // Stop loss: recent swing low or structural support
+        const structLow = lastStruct && lastStruct.level < currentPrice ? lastStruct.level : null;
+        stopLoss = structLow
+          ? Number((structLow - atrBuffer * 0.2).toFixed(decimals))
+          : Number((currentPrice - atrBuffer * 1.5).toFixed(decimals));
+
+        // Take profit: BSL liquidity or 2.5R projection
+        const bslTarget = smcData?.drawOnLiquidity?.bsl?.level;
+        if (bslTarget && bslTarget > currentPrice) {
+          takeProfit = Number(bslTarget.toFixed(decimals));
+        } else {
+          const slDistance = Math.abs(entryPrice - stopLoss);
+          takeProfit = Number((currentPrice + slDistance * 2.5).toFixed(decimals));
+        }
+      }
+
+      const risk = Math.abs(entryPrice - stopLoss);
+      const reward = Math.abs(takeProfit - entryPrice);
+      if (risk > 0) {
+        riskRewardRatio = Number((reward / risk).toFixed(1));
+      }
+    }
 
     return derivePriceActionScorecard(
       {
-        last: smcData?.last ?? seriesData?.snapshot?.last ?? 0,
+        last: currentPrice,
+        priceAction: priceActionAnalysis,
         smc: smcData,
         sessions: sessionData
           ? {
@@ -459,9 +707,15 @@ export function TerminalCanvas({
           : null,
       },
       direction,
-      2.2
+      riskRewardRatio,
+      {
+        setupName,
+        entryPrice,
+        stopLoss,
+        takeProfit,
+      }
     );
-  }, [smcData, seriesData, sessionData]);
+  }, [smcData, seriesData, sessionData, priceActionAnalysis, candles, decimals, bias, atr]);
 
   return (
     <div
@@ -488,7 +742,13 @@ export function TerminalCanvas({
           <div className="flex items-center justify-between px-3 py-1.5 border-b border-border/50 shrink-0 bg-background/50">
             <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-0.5">
               {/* Interactive Symbol Quick Selector Popover */}
-              <Popover open={symbolPopoverOpen} onOpenChange={setSymbolPopoverOpen}>
+              <Popover
+                open={symbolPopoverOpen}
+                onOpenChange={(open) => {
+                  setSymbolPopoverOpen(open);
+                  if (!open) setSymbolSearch("");
+                }}
+              >
                 <PopoverTrigger asChild>
                   <button
                     type="button"
@@ -500,33 +760,72 @@ export function TerminalCanvas({
                     <ChevronDownIcon className="size-3 text-muted-foreground" />
                   </button>
                 </PopoverTrigger>
-                <PopoverContent align="start" className="w-56 p-2 rounded-xl border border-border/70 bg-card/95 shadow-xl backdrop-blur-xl z-50">
-                  <div className="flex items-center justify-between pb-1.5 px-1 border-b border-border/60 mb-1 text-[11px] font-semibold text-muted-foreground">
-                    <span>Cặp giao dịch phổ biến</span>
-                    <span className="text-[9px] font-mono">Click để chọn</span>
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    {QUICK_SYMBOLS.map((item) => (
+                <PopoverContent align="start" className="w-64 sm:w-72 p-2 rounded-xl border border-border/70 bg-popover/95 shadow-2xl backdrop-blur-2xl z-50">
+                  {/* Search Input Bar */}
+                  <div className="relative flex items-center mb-2 px-2 py-1.5 rounded-lg bg-muted/40 border border-border/60 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/30 transition-all">
+                    <SearchIcon className="size-3.5 text-muted-foreground shrink-0 mr-1.5" />
+                    <input
+                      type="text"
+                      value={symbolSearch}
+                      onChange={(e) => setSymbolSearch(e.target.value)}
+                      placeholder="Tìm cặp (XAU, EUR, BTC...)"
+                      className="w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none"
+                      autoFocus
+                    />
+                    {symbolSearch && (
                       <button
-                        key={item.symbol}
                         type="button"
-                        onClick={() => handleSymbolChange(item.symbol)}
-                        className={cn(
-                          "flex items-center justify-between px-2 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer",
-                          item.symbol === symbol
-                            ? "bg-primary/15 text-primary font-bold border border-primary/30"
-                            : "text-foreground hover:bg-muted/60"
-                        )}
+                        onClick={() => setSymbolSearch("")}
+                        className="text-muted-foreground hover:text-foreground text-[10px] px-1 py-0.5 rounded cursor-pointer"
+                        title="Xóa tìm kiếm"
                       >
-                        <span className="font-mono">{item.symbol}</span>
-                        <span className="text-[10px] text-muted-foreground">{item.name}</span>
+                        ✕
                       </button>
-                    ))}
+                    )}
                   </div>
+
+                  <div className="flex items-center justify-between pb-1 px-1 border-b border-border/50 mb-1 text-[10.5px] font-semibold text-muted-foreground">
+                    <span>Danh sách cặp ({filteredSymbols.length})</span>
+                    <span className="text-[9px] font-mono">Cuộn để xem thêm</span>
+                  </div>
+
+                  {/* Scrollable Symbol List */}
+                  <div className="flex flex-col gap-0.5 max-h-64 overflow-y-auto scrollbar-thin pr-0.5">
+                    {filteredSymbols.length > 0 ? (
+                      filteredSymbols.map((item) => (
+                        <button
+                          key={item.symbol}
+                          type="button"
+                          onClick={() => handleSymbolChange(item.symbol)}
+                          className={cn(
+                            "flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors text-left cursor-pointer",
+                            item.symbol === symbol
+                              ? "bg-primary/15 text-primary font-bold border border-primary/30"
+                              : "text-foreground hover:bg-muted/60"
+                          )}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-mono font-semibold">{item.symbol}</span>
+                            <span className="text-[10px] text-muted-foreground truncate">{item.name}</span>
+                          </div>
+                          <span className="text-[9px] font-mono text-muted-foreground/80 shrink-0 bg-muted/50 px-1.5 py-0.5 rounded border border-border/40">
+                            {item.cat}
+                          </span>
+                        </button>
+                      ))
+                    ) : (
+                      <div className="py-6 text-center text-xs text-muted-foreground">
+                        Không tìm thấy cặp &quot;{symbolSearch}&quot;
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Quick Shortcut to Command Palette */}
                   <button
                     type="button"
                     onClick={() => {
                       setSymbolPopoverOpen(false);
+                      setSymbolSearch("");
                       window.dispatchEvent(
                         new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true })
                       );
@@ -534,7 +833,7 @@ export function TerminalCanvas({
                     className="w-full mt-2 pt-1.5 border-t border-border/60 flex items-center justify-center gap-1.5 text-[11px] text-primary hover:underline cursor-pointer"
                   >
                     <SearchIcon className="size-3" />
-                    <span>Tìm tất cả cặp (⌘K)</span>
+                    <span>Mở Command Palette (⌘K)</span>
                   </button>
                 </PopoverContent>
               </Popover>
@@ -636,34 +935,79 @@ export function TerminalCanvas({
               </div>
             </div>
 
-            {/* Quick Timeframe Pills (Desktop/Tablet >= sm) */}
-            <div className="hidden sm:flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-lg border border-border/40 shrink-0">
-              {TIMEFRAMES.map((tf) => (
-                <button
-                  key={tf.id}
-                  type="button"
-                  onClick={() => handleTimeframeChange(tf.id)}
-                  className={cn(
-                    "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer",
-                    timeframe.toLowerCase() === tf.id.toLowerCase()
-                      ? "bg-primary text-primary-foreground font-bold shadow-xs"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                  )}
-                >
-                  {tf.label}
-                </button>
-              ))}
+            {/* Indicator Presets & Quick Timeframe Pills */}
+            <div className="flex items-center gap-2 shrink-0">
+              <IndicatorToggles
+                value={indicators}
+                onChange={handleIndicatorsChange}
+                compact
+              />
+              <div className="hidden sm:flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-lg border border-border/40 shrink-0">
+                {TIMEFRAMES.map((tf) => (
+                  <button
+                    key={tf.id}
+                    type="button"
+                    onClick={() => handleTimeframeChange(tf.id)}
+                    className={cn(
+                      "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer",
+                      timeframe.toLowerCase() === tf.id.toLowerCase()
+                        ? "bg-primary text-primary-foreground font-bold shadow-xs"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                    )}
+                  >
+                    {tf.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* Chart Canvas */}
           <div className="flex-1 w-full min-h-0 relative p-1">
+            {/* On-Chart Position HUD Overlay khi có vị thế mở trên cặp hiện tại */}
+            {currentSymbolPositions.length > 0 && (
+              <div className="absolute top-3 left-3 z-20 pointer-events-auto flex flex-col gap-1.5 max-w-[calc(100%-2rem)]">
+                {currentSymbolPositions.map((pos) => {
+                  const isBuy = pos.type === "BUY";
+                  const isProfit = pos.profit >= 0;
+                  return (
+                    <div
+                      key={`chart-pos-hud-${pos.ticket}`}
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-border/60 bg-background/85 backdrop-blur-md shadow-md text-xs font-mono select-none"
+                    >
+                      <span
+                        className={cn(
+                          "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider",
+                          isBuy
+                            ? "bg-bull/20 text-bull border border-bull/30"
+                            : "bg-bear/20 text-bear border border-bear/30"
+                        )}
+                      >
+                        {pos.type} {pos.volume}L
+                      </span>
+                      <span className="text-muted-foreground text-[11px]">
+                        @{pos.openPrice}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-bold text-[11px] tabular-nums",
+                          isProfit ? "text-bull" : "text-bear"
+                        )}
+                      >
+                        {isProfit ? "+" : ""}${pos.profit.toFixed(2)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {candles.length > 0 ? (
               <TradingChart
                 key={`${symbol}-${timeframe}`}
                 candles={candles}
                 boxes={chartBoxes}
-                levels={chartLevels}
+                levels={combinedLevels}
                 height={400}
                 fitContainerHeight={true}
                 decimals={decimals}
@@ -709,17 +1053,17 @@ export function TerminalCanvas({
 
               <button
                 type="button"
-                onClick={() => setActiveBottomTab("watchlist")}
+                onClick={() => setActiveBottomTab("history")}
                 className={cn(
                   "flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
-                  activeBottomTab === "watchlist"
+                  activeBottomTab === "history"
                     ? "liquid-glass-chip bg-primary/15 text-primary border-primary/40 shadow-xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
               >
-                <ListIcon className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Bảng Giá Theo Dõi</span>
-                <span className="sm:hidden">Bảng Giá</span>
+                <HistoryIcon className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Lịch Sử Vị Thế ({history.length})</span>
+                <span className="sm:hidden">Lịch Sử ({history.length})</span>
               </button>
 
               <button
@@ -738,168 +1082,47 @@ export function TerminalCanvas({
                 </span>
                 <span className="sm:hidden">9-Điểm A+ ({scorecardResult.totalScore}/9)</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveBottomTab("insight")}
-                className={cn(
-                  "flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
-                  activeBottomTab === "insight"
-                    ? "liquid-glass-chip bg-primary/15 text-primary border-primary/40 shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                )}
-              >
-                <SparklesIcon className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Hợp Lưu SMC</span>
-                <span className="sm:hidden">SMC</span>
-              </button>
             </div>
+
 
             <span className="text-[10px] text-muted-foreground hidden sm:inline font-mono">
               Co giãn: Kéo thanh chia
             </span>
           </div>
 
-          {/* Tab Content with Localized Scroll */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-2 scrollbar-thin">
-            {activeBottomTab === "positions" && (
-              <OpenPositionsTable positions={positions} />
-            )}
+          {/* Tab Content with Localized Scroll / Flattened Container */}
+          {activeBottomTab === "positions" && (
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <OpenPositionsTable
+                positions={positions}
+                variant="terminal"
+                onSelectSymbol={handleSymbolChange}
+              />
+            </div>
+          )}
 
-            {activeBottomTab === "watchlist" && watchlistData?.items && (
-              <WatchlistTable items={watchlistData.items} compact highlightSymbol={symbol} />
-            )}
+          {activeBottomTab === "history" && (
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <HistoryTradesTable
+                history={history}
+                account={account}
+                variant="terminal"
+                onSelectSymbol={handleSymbolChange}
+              />
+            </div>
+          )}
 
-            {activeBottomTab === "scorecard" && (
+          {activeBottomTab === "scorecard" && (
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 scrollbar-thin">
               <LiquidScorecardHud
                 scorecard={scorecardResult}
                 symbol={symbol}
                 timeframe={timeframe}
               />
-            )}
-
-            {activeBottomTab === "insight" && (
-              <div className="flex flex-col gap-2">
-                <InsightPanel
-                  symbol={symbol}
-                  insight={insight}
-                  loading={smcLoading || chartLoading}
-                  smc={smcData}
-                />
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </ResizablePanel>
       </ResizablePanelGroup>
-    </div>
-  );
-}
-
-type InsightPanelData = {
-  pre: ConfluenceScore;
-  tier: SignalTierInfo;
-};
-
-type InsightPanelProps = {
-  symbol: string;
-  insight: InsightPanelData | null;
-  loading: boolean;
-  smc: DeskSmcResponse | null;
-};
-
-function InsightPanel({ symbol, insight, loading, smc }: InsightPanelProps) {
-  if (loading && !insight) {
-    return (
-      <div className="p-4 rounded-xl border border-border/50 bg-card/40 text-xs text-muted-foreground">
-        Đang tính điểm hợp lưu SMC...
-      </div>
-    );
-  }
-
-  if (!insight) {
-    return (
-      <div className="p-4 rounded-xl border border-border/50 bg-card/40 text-xs text-muted-foreground">
-        Chưa đủ dữ liệu SMC/series để tính điểm hợp lưu.
-      </div>
-    );
-  }
-
-  const { pre, tier } = insight;
-  const bullPct = Math.round(pre.bullPct);
-  const topFactors = [...pre.factors]
-    .sort((a, b) => b.weight - a.weight)
-    .slice(0, 5);
-  const zone = smc?.premiumDiscount?.zone;
-  const lastStructure = smc?.mtf?.ltfLastStructure ?? smc?.mtf?.htfLastStructure;
-
-  return (
-    <div className="p-4 rounded-xl border border-border/50 bg-card/40 flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-foreground">
-          Hợp Lưu SMC {symbol}
-        </span>
-        <span className="font-mono text-xs text-primary font-bold">
-          {tier.badgeVi} · {Math.round(pre.score)}/100
-        </span>
-      </div>
-
-      <div className="flex items-center gap-2 text-[10px]">
-        <span
-          className={cn(
-            "px-2 py-0.5 rounded-full border font-mono",
-            pre.net > 0
-              ? "text-bull border-bull/40 bg-bull/10"
-              : pre.net < 0
-                ? "text-bear border-bear/40 bg-bear/10"
-                : "text-muted-foreground border-border/40"
-          )}
-        >
-          Bull {bullPct}% · Bear {100 - bullPct}% · Net {pre.net >= 0 ? "+" : ""}
-          {pre.net.toFixed(1)}
-        </span>
-        {zone && (
-          <span className="px-2 py-0.5 rounded-full border border-border/40 bg-muted/40 text-muted-foreground font-mono capitalize">
-            Vùng: {zone}
-          </span>
-        )}
-        {lastStructure && (
-          <span className="px-2 py-0.5 rounded-full border border-border/40 bg-muted/40 text-muted-foreground font-mono uppercase">
-            {lastStructure.type} {lastStructure.direction}
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        {topFactors.map((f, idx) => (
-          <div
-            key={`${f.id}-${idx}`}
-            className="flex items-center justify-between gap-2 py-1 border-b border-border/30 last:border-0"
-          >
-            <span className="text-[11px] text-foreground/90 truncate" title={f.detail}>
-              {f.detail}
-            </span>
-            <span
-              className={cn(
-                "text-[10px] font-mono font-bold shrink-0",
-                f.side === "bull"
-                  ? "text-bull"
-                  : f.side === "bear"
-                    ? "text-bear"
-                    : "text-muted-foreground"
-              )}
-            >
-              {f.side === "bull" ? "+" : f.side === "bear" ? "−" : "~"}
-              {f.weight.toFixed(1)}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {pre.missing.length > 0 && (
-        <p className="text-[10px] text-muted-foreground">
-          Thiếu dữ liệu: {pre.missing.join(", ")}
-        </p>
-      )}
     </div>
   );
 }

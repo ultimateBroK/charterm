@@ -1,8 +1,6 @@
 import { buildDeskCalendar, parseCalendarScope } from "@/lib/desk";
 import { apiError } from "@/lib/api/response";
 
-export const dynamic = "force-dynamic";
-export const maxDuration = 30;
 
 export async function GET(req: Request) {
   try {

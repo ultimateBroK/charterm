@@ -6,9 +6,6 @@ import { validateBody } from "@/lib/api/validate";
 import { loadRuntimeMcpConfig, clearRuntimeMcpConfigCache } from "@/lib/mt5/runtime-config";
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
-export const revalidate = 0;
 
 const CONFIG_PATH = path.join(process.cwd(), ".data", "mt5-server-config.json");
 

@@ -9,9 +9,6 @@ import {
   type ForexDataSource,
 } from "@/lib/forex/data-source";
 
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
-export const revalidate = 0;
 
 const NO_STORE = {
   "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",

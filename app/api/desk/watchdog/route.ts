@@ -1,7 +1,5 @@
 import { runMarketWatchdogScan, WATCHDOG_UNIVERSE } from "@/lib/forex/watchdog/market-watchdog";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

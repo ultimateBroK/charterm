@@ -2,9 +2,6 @@ import { cacheClearAll } from "@/lib/forex/cache";
 import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 import { methodNotAllowed } from "@/lib/api/response";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
-export const revalidate = 0;
 
 export async function POST(req: Request) {
   try {

@@ -1,0 +1,389 @@
+import { CANDLE_FRAGMENT_SHADER, CANDLE_VERTEX_SHADER } from "./shaders";
+import type { AuroraTheme, LogicalRange, PriceRange } from "./types";
+
+export interface RenderParams {
+  logicalRange: LogicalRange;
+  priceRange: PriceRange;
+  plotWidth: number;
+  plotHeight: number;
+  dpr: number;
+  candleWidth: number;
+  wickWidth?: number;
+  cornerRadius?: number;
+  borderWidth?: number;
+  theme: AuroraTheme;
+}
+
+export function parseColorToVec4(color?: string): [number, number, number, number] {
+  if (!color || typeof color !== "string") {
+    return [1.0, 1.0, 1.0, 1.0];
+  }
+
+  if (color.startsWith("#")) {
+    let hex = color.slice(1);
+    if (hex.length === 3) {
+      hex = hex
+        .split("")
+        .map((c) => c + c)
+        .join("");
+    }
+    if (hex.length === 6) {
+      const r = parseInt(hex.slice(0, 2), 16) / 255;
+      const g = parseInt(hex.slice(2, 4), 16) / 255;
+      const b = parseInt(hex.slice(4, 6), 16) / 255;
+      return [r, g, b, 1.0];
+    }
+    if (hex.length === 8) {
+      const r = parseInt(hex.slice(0, 2), 16) / 255;
+      const g = parseInt(hex.slice(2, 4), 16) / 255;
+      const b = parseInt(hex.slice(4, 6), 16) / 255;
+      const a = parseInt(hex.slice(6, 8), 16) / 255;
+      return [r, g, b, a];
+    }
+  }
+
+  const rgbaMatch = color.match(
+    /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i,
+  );
+  if (rgbaMatch) {
+    const r = parseInt(rgbaMatch[1]!, 10) / 255;
+    const g = parseInt(rgbaMatch[2]!, 10) / 255;
+    const b = parseInt(rgbaMatch[3]!, 10) / 255;
+    const a = rgbaMatch[4] != null ? parseFloat(rgbaMatch[4]) : 1.0;
+    return [r, g, b, a];
+  }
+
+  // Fallback white
+  return [1.0, 1.0, 1.0, 1.0];
+}
+
+export class AuroraGLPipeline {
+  private canvas: HTMLCanvasElement | null = null;
+  private gl: WebGL2RenderingContext | null = null;
+  private program: WebGLProgram | null = null;
+  private vao: WebGLVertexArrayObject | null = null;
+  private quadBuffer: WebGLBuffer | null = null;
+  private instanceBuffer: WebGLBuffer | null = null;
+
+  // Uniform locations cache
+  private uniforms: Record<string, WebGLUniformLocation | null> = {};
+
+  private totalCandles: number = 0;
+  private isContextLost: boolean = false;
+
+  public init(canvas: HTMLCanvasElement): boolean {
+    this.canvas = canvas;
+    const gl = canvas.getContext("webgl2", {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: false,
+      powerPreference: "high-performance",
+    });
+
+    if (!gl) {
+      console.warn("[AuroraGLPipeline] WebGL2 not supported on this device.");
+      return false;
+    }
+
+    this.gl = gl;
+    this.setupContextListeners();
+    return this.buildResources();
+  }
+
+  private setupContextListeners(): void {
+    if (!this.canvas) return;
+
+    this.canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      this.isContextLost = true;
+      console.warn("[AuroraGLPipeline] Context lost.");
+    });
+
+    this.canvas.addEventListener("webglcontextrestored", () => {
+      this.isContextLost = false;
+      console.info("[AuroraGLPipeline] Context restored, rebuilding resources.");
+      this.buildResources();
+    });
+  }
+
+  private buildResources(): boolean {
+    const gl = this.gl;
+    if (!gl) return false;
+
+    // 1. Shaders
+    const vertShader = this.compileShader(gl.VERTEX_SHADER, CANDLE_VERTEX_SHADER);
+    const fragShader = this.compileShader(gl.FRAGMENT_SHADER, CANDLE_FRAGMENT_SHADER);
+    if (!vertShader || !fragShader) return false;
+
+    // 2. Program
+    const program = gl.createProgram();
+    if (!program) return false;
+    gl.attachShader(program, vertShader);
+    gl.attachShader(program, fragShader);
+    gl.linkProgram(program);
+
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.error("[AuroraGLPipeline] Program link error:", gl.getProgramInfoLog(program));
+      return false;
+    }
+
+    this.program = program;
+
+    // 3. Cache uniform locations
+    const uniformNames = [
+      "uIndexRange",
+      "uPriceRange",
+      "uScreenSize",
+      "uCandleWidth",
+      "uWickWidth",
+      "uCornerRadius",
+      "uDpr",
+      "uInstanceOffset",
+      "uBullColor",
+      "uBearColor",
+      "uBullWickColor",
+      "uBearWickColor",
+      "uBorderColor",
+      "uBorderWidth",
+    ];
+    this.uniforms = {};
+    for (const name of uniformNames) {
+      this.uniforms[name] = gl.getUniformLocation(program, name);
+    }
+
+    // 4. VAO and Quad Buffer
+    this.vao = gl.createVertexArray();
+    gl.bindVertexArray(this.vao);
+
+    // Quad geometry (2 triangles = 6 vertices: [-1,-1] to [1,1])
+    const quadVertices = new Float32Array([
+      -1, -1,
+       1, -1,
+      -1,  1,
+      -1,  1,
+       1, -1,
+       1,  1,
+    ]);
+
+    this.quadBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, quadVertices, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    // 5. Instance Buffer
+    this.instanceBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+
+    const stride = 8 * 4; // 8 floats = 32 bytes
+
+    // aIndex (offset 0)
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, stride, 0);
+    gl.vertexAttribDivisor(1, 1);
+
+    // aTime (offset 4)
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, stride, 4);
+    gl.vertexAttribDivisor(2, 1);
+
+    // aOpen (offset 8)
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, 8);
+    gl.vertexAttribDivisor(3, 1);
+
+    // aHigh (offset 12)
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribPointer(4, 1, gl.FLOAT, false, stride, 12);
+    gl.vertexAttribDivisor(4, 1);
+
+    // aLow (offset 16)
+    gl.enableVertexAttribArray(5);
+    gl.vertexAttribPointer(5, 1, gl.FLOAT, false, stride, 16);
+    gl.vertexAttribDivisor(5, 1);
+
+    // aClose (offset 20)
+    gl.enableVertexAttribArray(6);
+    gl.vertexAttribPointer(6, 1, gl.FLOAT, false, stride, 20);
+    gl.vertexAttribDivisor(6, 1);
+
+    // aVolume (offset 24)
+    gl.enableVertexAttribArray(7);
+    gl.vertexAttribPointer(7, 1, gl.FLOAT, false, stride, 24);
+    gl.vertexAttribDivisor(7, 1);
+
+    // aIsUp (offset 28)
+    gl.enableVertexAttribArray(8);
+    gl.vertexAttribPointer(8, 1, gl.FLOAT, false, stride, 28);
+    gl.vertexAttribDivisor(8, 1);
+
+    gl.bindVertexArray(null);
+
+    // Blending and 2D rendering config
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    return true;
+  }
+
+  private compileShader(type: number, source: string): WebGLShader | null {
+    const gl = this.gl;
+    if (!gl) return null;
+
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error(
+        `[AuroraGLPipeline] Shader compile error (${type === gl.VERTEX_SHADER ? "VERT" : "FRAG"}):`,
+        gl.getShaderInfoLog(shader),
+      );
+      gl.deleteShader(shader);
+      return null;
+    }
+
+    return shader;
+  }
+
+  public uploadCandles(data: Float32Array, count: number): void {
+    const gl = this.gl;
+    if (!gl || this.isContextLost || !this.instanceBuffer) return;
+
+    this.totalCandles = count;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+  }
+
+  public updateLastCandle(candleData: Float32Array, lastIndex: number): void {
+    const gl = this.gl;
+    if (!gl || this.isContextLost || !this.instanceBuffer || lastIndex < 0) return;
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+    const offsetBytes = lastIndex * 8 * 4;
+    gl.bufferSubData(gl.ARRAY_BUFFER, offsetBytes, candleData.subarray(lastIndex * 8, (lastIndex + 1) * 8));
+  }
+
+  public render(params: RenderParams): void {
+    const gl = this.gl;
+    if (!gl || this.isContextLost || !this.program || !this.vao || this.totalCandles === 0) {
+      return;
+    }
+
+    const {
+      logicalRange,
+      priceRange,
+      plotWidth,
+      plotHeight,
+      dpr,
+      candleWidth,
+      wickWidth = 1.0,
+      cornerRadius = 1.5,
+      borderWidth = 0.0,
+      theme,
+    } = params;
+
+    // Viewport configuration in physical pixels
+    const widthPx = Math.round(plotWidth * dpr);
+    const heightPx = Math.round(plotHeight * dpr);
+
+    if (this.canvas) {
+      if (this.canvas.width !== widthPx || this.canvas.height !== heightPx) {
+        this.canvas.width = widthPx;
+        this.canvas.height = heightPx;
+      }
+    }
+
+    gl.viewport(0, 0, widthPx, heightPx);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    gl.useProgram(this.program);
+    gl.bindVertexArray(this.vao);
+
+    // Uniforms in CSS pixels
+    if (this.uniforms.uIndexRange) {
+      gl.uniform2f(this.uniforms.uIndexRange, logicalRange.from, logicalRange.to);
+    }
+    if (this.uniforms.uPriceRange) {
+      gl.uniform2f(this.uniforms.uPriceRange, priceRange.min, priceRange.max);
+    }
+    if (this.uniforms.uScreenSize) {
+      gl.uniform2f(this.uniforms.uScreenSize, plotWidth, plotHeight);
+    }
+    if (this.uniforms.uCandleWidth) {
+      gl.uniform1f(this.uniforms.uCandleWidth, candleWidth);
+    }
+    if (this.uniforms.uWickWidth) {
+      gl.uniform1f(this.uniforms.uWickWidth, wickWidth);
+    }
+    if (this.uniforms.uCornerRadius) {
+      gl.uniform1f(this.uniforms.uCornerRadius, cornerRadius);
+    }
+    if (this.uniforms.uDpr) {
+      gl.uniform1f(this.uniforms.uDpr, dpr);
+    }
+
+    // Theme colors
+    const bullVec = parseColorToVec4(theme.bull);
+    const bearVec = parseColorToVec4(theme.bear);
+    const bullWickVec = parseColorToVec4(theme.bullWick);
+    const bearWickVec = parseColorToVec4(theme.bearWick);
+    const borderVec = parseColorToVec4(theme.border);
+
+    if (this.uniforms.uBullColor) gl.uniform4fv(this.uniforms.uBullColor, bullVec);
+    if (this.uniforms.uBearColor) gl.uniform4fv(this.uniforms.uBearColor, bearVec);
+    if (this.uniforms.uBullWickColor) gl.uniform4fv(this.uniforms.uBullWickColor, bullWickVec);
+    if (this.uniforms.uBearWickColor) gl.uniform4fv(this.uniforms.uBearWickColor, bearWickVec);
+    if (this.uniforms.uBorderColor) gl.uniform4fv(this.uniforms.uBorderColor, borderVec);
+    if (this.uniforms.uBorderWidth) gl.uniform1f(this.uniforms.uBorderWidth, borderWidth);
+
+    // Visible instance range with 4-bar safety margin
+    const startIdx = Math.max(0, Math.floor(logicalRange.from) - 4);
+    const endIdx = Math.min(this.totalCandles - 1, Math.ceil(logicalRange.to) + 4);
+    const visibleCount = endIdx - startIdx + 1;
+
+    if (visibleCount > 0 && startIdx < this.totalCandles) {
+      if (this.uniforms.uInstanceOffset) {
+        gl.uniform1f(this.uniforms.uInstanceOffset, startIdx);
+      }
+
+      // Rebind instance buffer with offset for frustum culling
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+      const stride = 8 * 4; // 8 floats = 32 bytes
+      const byteOffset = startIdx * stride;
+
+      gl.vertexAttribPointer(1, 1, gl.FLOAT, false, stride, byteOffset + 0);
+      gl.vertexAttribPointer(2, 1, gl.FLOAT, false, stride, byteOffset + 4);
+      gl.vertexAttribPointer(3, 1, gl.FLOAT, false, stride, byteOffset + 8);
+      gl.vertexAttribPointer(4, 1, gl.FLOAT, false, stride, byteOffset + 12);
+      gl.vertexAttribPointer(5, 1, gl.FLOAT, false, stride, byteOffset + 16);
+      gl.vertexAttribPointer(6, 1, gl.FLOAT, false, stride, byteOffset + 20);
+      gl.vertexAttribPointer(7, 1, gl.FLOAT, false, stride, byteOffset + 24);
+      gl.vertexAttribPointer(8, 1, gl.FLOAT, false, stride, byteOffset + 28);
+
+      // Draw only visible quad instances with startIdx offset
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, visibleCount);
+    }
+
+    gl.bindVertexArray(null);
+  }
+
+  public destroy(): void {
+    const gl = this.gl;
+    if (!gl) return;
+
+    if (this.quadBuffer) gl.deleteBuffer(this.quadBuffer);
+    if (this.instanceBuffer) gl.deleteBuffer(this.instanceBuffer);
+    if (this.vao) gl.deleteVertexArray(this.vao);
+    if (this.program) gl.deleteProgram(this.program);
+
+    this.gl = null;
+    this.canvas = null;
+  }
+}

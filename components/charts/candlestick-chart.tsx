@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useId, useMemo } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import {
   Card,
@@ -105,8 +105,8 @@ export const CandlestickChart = memo(function CandlestickChart({
   description,
   data,
   className,
-  upColor = "#2cc295",
-  downColor = "#f87171",
+  upColor = "#32bb84",
+  downColor = "#f5485d",
   height = 280,
   variant = "card",
   levels,
@@ -118,6 +118,20 @@ export const CandlestickChart = memo(function CandlestickChart({
   const { t } = useI18n();
   const gid = useId();
 
+
+  const containerRef = useRef<SVGSVGElement>(null);
+  const [measuredWidth, setMeasuredWidth] = useState(720);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w && w > 0) setMeasuredWidth(Math.round(w));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // Slice data visually to ensure clear, readable candle body widths
   const displayData = useMemo(() => {
     if (data.length <= maxDisplayBars) return data;
@@ -130,7 +144,7 @@ export const CandlestickChart = memo(function CandlestickChart({
   );
 
   const pad = { top: 12, right: levels?.some((l) => l.showLabel !== false) ? 56 : 12, bottom: 28, left: 52 };
-  const width = 720;
+  const width = measuredWidth;
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
 
@@ -155,6 +169,7 @@ export const CandlestickChart = memo(function CandlestickChart({
   const plot = (
     <>
       <svg
+        ref={containerRef}
         viewBox={`0 0 ${width} ${height}`}
         className="h-auto w-full text-muted-foreground transition-all duration-300 animate-in fade-in-50 duration-500"
         role="img"

@@ -24,8 +24,8 @@ export function parseDeskRequestOptions(
     url.searchParams.get("symbol") || defaults?.defaultSymbol
   );
   const timeframe = parseTimeframe(
-    url.searchParams.get("timeframe") ||
-      url.searchParams.get("tf") ||
+    url.searchParams.get("tf") ||
+      url.searchParams.get("timeframe") ||
       defaults?.defaultTf
   );
   const lookbackRaw = url.searchParams.get("lookbackDays");

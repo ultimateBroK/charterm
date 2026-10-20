@@ -82,6 +82,7 @@ declare global {
         notifiedOpeningTickets: Set<number>;
         notifiedClosedTickets: Set<number>;
         chartSentTickets: Set<number>; // tickets whose position chart photo was already pushed
+        isNotifying: boolean; // cross-path notification mutex: prevents background worker + webhook from double-sending
       }
     | undefined;
 }
@@ -106,6 +107,7 @@ if (!globalThis.__mt5_service_state) {
     notifiedOpeningTickets: initialNotifiedTickets,
     notifiedClosedTickets: new Set<number>(),
     chartSentTickets: initialChartSentTickets,
+    isNotifying: false,
   };
 } else {
   // If state already exists in globalThis (e.g. after HMR/cache reload), ensure any newly loaded persisted tickets are retained
@@ -220,6 +222,28 @@ export async function processMt5WebhookPayload(
   marginCallNotified: boolean;
 }> {
   const previousPositions = svcState.currentPositions;
+
+  // Cross-path duplicate-notification guard. The background worker polls every
+  // 500 ms; the MT5 EA webhook fires concurrently. Both call this function and
+  // would both see the same un-notified tickets before either await completes.
+  // isNotifying serialises notification evaluation across all callers.
+  if (svcState.isNotifying) {
+    console.log('[MT5 Service] processMt5WebhookPayload: notification mutex held by another caller — skipping duplicate notification');
+    // Still apply state updates synchronously, but skip sending Telegram messages.
+    svcState.currentAccount = { ...payload.account, lastUpdated: new Date().toISOString() };
+    svcState.currentPositions = payload.positions || [];
+    if (payload.history && payload.history.length > 0) svcState.currentHistory = payload.history;
+    return {
+      success: true,
+      openedTradesNotified: 0,
+      closedTradesNotified: 0,
+      slTpModifiedNotified: 0,
+      marginCallNotified: false,
+    };
+  }
+  svcState.isNotifying = true;
+
+  try {
 
   // Update in-memory cache
   svcState.currentAccount = {
@@ -708,4 +732,7 @@ export async function processMt5WebhookPayload(
     slTpModifiedNotified: slTpModifiedNotified,
     marginCallNotified: marginCallNotified,
   };
+  } finally {
+    svcState.isNotifying = false;
+  }
 }

@@ -4,7 +4,6 @@ import { verifyLanAccess, forbiddenResponse } from "@/lib/auth/api-guard";
 import { validateBody, validateQuery } from "@/lib/api/validate";
 import { apiError, apiSuccess } from "@/lib/api/response";
 
-export const runtime = "nodejs";
 
 const StorageKeyQuerySchema = z.object({
   key: z.string().min(1).max(256),

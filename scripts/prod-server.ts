@@ -1,5 +1,5 @@
-// @ts-ignore - Generated at build time by vite build
-import entry from "../dist/server/server.js";
+// @ts-ignore - Generated at build time by rsbuild build
+import entry from "../dist/server/index.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { register } from "../instrumentation.js";

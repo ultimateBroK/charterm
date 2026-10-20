@@ -48,6 +48,10 @@ function ensureServerWorker() {
 }
 
 async function handleApiRequest(request: Request, method: string) {
+  if (request.signal?.aborted) {
+    return new Response(null, { status: 499 });
+  }
+
   ensureServerWorker();
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/\/$/, "");
@@ -75,8 +79,24 @@ async function handleApiRequest(request: Request, method: string) {
       );
     }
 
+    if (request.signal?.aborted) {
+      return new Response(null, { status: 499 });
+    }
+
     return await handler(request);
   } catch (err: any) {
+    const isAbort =
+      request.signal?.aborted ||
+      err?.name === "AbortError" ||
+      err?.code === "ECONNRESET" ||
+      err?.message === "aborted" ||
+      (typeof err?.message === "string" &&
+        (err.message.includes("aborted") || err.message.includes("ECONNRESET")));
+
+    if (isAbort) {
+      return new Response(null, { status: 499 });
+    }
+
     console.error(`[API Router Error] ${method} ${pathname}:`, err);
     return new Response(
       JSON.stringify({ error: err?.message || "Internal Server Error" }),
@@ -100,4 +120,4 @@ export const Route = createFileRoute("/api/$")({
         handleApiRequest(request, "PATCH"),
     },
   },
-} as any);
+});

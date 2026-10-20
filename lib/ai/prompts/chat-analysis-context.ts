@@ -58,7 +58,7 @@ async function queryJuliaDecisionBrief(
           bias: isBullish ? "bullish" : "bearish",
         },
       }),
-      8000,
+      15_000,
       "julia_decision",
     );
 

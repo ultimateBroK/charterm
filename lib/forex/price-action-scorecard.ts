@@ -49,6 +49,14 @@ export type PriceActionScorecardResult = {
   totalScore: number;
   maxPossibleScore: number;
   grade: "A" | "B" | "C";
+  direction: "buy" | "sell" | "wait";
+  setupName?: string;
+  entryPrice?: number;
+  stopLoss?: number;
+  takeProfit?: number;
+  riskRewardRatio?: number;
+  htfTimeframe?: string;
+  htfBias?: string;
   executable: boolean;
   suggestedRiskPct: number;
   actionVi: string;
@@ -227,6 +235,9 @@ export function scorePriceActionSetup(
     totalScore,
     maxPossibleScore: 9,
     grade,
+    direction: input.direction,
+    riskRewardRatio: input.riskRewardRatio,
+    htfBias: input.htfBias,
     executable,
     suggestedRiskPct,
     actionVi,
@@ -240,7 +251,7 @@ export function derivePriceActionScorecard(
     last: number;
     priceAction?: {
       structure?: { bias: "bullish" | "bearish" | "neutral" };
-      patterns?: Array<{ id: string }>;
+      patterns?: Array<{ id: string; name?: string }>;
       sweeps?: Array<{ type: string }>;
       lastCandle?: {
         relativeAtr?: number;
@@ -250,10 +261,11 @@ export function derivePriceActionScorecard(
       };
     } | null;
     smc?: {
-      mtf?: { htfBias?: string | null };
-      orderBlocks?: Array<{ status: string }>;
-      fvg?: Array<{ mitigated: boolean }>;
-      drawOnLiquidity?: { bsl?: unknown; ssl?: unknown };
+      mtf?: { htfTimeframe?: string | null; htfBias?: string | null; ltfBias?: string | null };
+      orderBlocks?: Array<{ status: string; top?: number; bottom?: number; direction?: string }>;
+      fvg?: Array<{ mitigated: boolean; top?: number; bottom?: number; direction?: string }>;
+      drawOnLiquidity?: { bsl?: { level?: number }; ssl?: { level?: number } };
+      structure?: Array<{ type: string; direction: string; level: number; hasFvg?: boolean }>;
     } | null;
     sessions?: {
       activeKillzones?: string[];
@@ -262,6 +274,12 @@ export function derivePriceActionScorecard(
   },
   signal: "buy" | "sell" | "wait",
   riskRewardRatio?: number,
+  targets?: {
+    entryPrice?: number;
+    stopLoss?: number;
+    takeProfit?: number;
+    setupName?: string;
+  },
 ): PriceActionScorecardResult {
   const rawHtf =
     input.smc?.mtf?.htfBias ?? input.priceAction?.structure?.bias ?? "neutral";
@@ -289,7 +307,7 @@ export function derivePriceActionScorecard(
     Boolean(input.sessions?.activeKillzones && input.sessions.activeKillzones.length > 0) ||
     Boolean(input.sessions?.silverBulletActive);
 
-  return scorePriceActionSetup({
+  const baseResult = scorePriceActionSetup({
     direction: signal,
     htfBias,
     zoneFreshness,
@@ -299,5 +317,15 @@ export function derivePriceActionScorecard(
     hasHighImpactNewsSoon: false,
     riskRewardRatio: riskRewardRatio ?? 2.2,
   });
+
+  return {
+    ...baseResult,
+    setupName: targets?.setupName,
+    entryPrice: targets?.entryPrice,
+    stopLoss: targets?.stopLoss,
+    takeProfit: targets?.takeProfit,
+    htfTimeframe: input.smc?.mtf?.htfTimeframe ?? undefined,
+    htfBias,
+  };
 }
 
