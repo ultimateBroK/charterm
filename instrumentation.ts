@@ -10,19 +10,79 @@
 export async function register() {
   if (typeof window !== "undefined") return;
   if (typeof process !== "undefined" && process.on) {
-    process.on("uncaughtException", (err: any) => {
-      if (
-        err?.code === "ECONNRESET" ||
-        err?.message === "aborted" ||
-        err?.name === "AbortError" ||
-        err?.code === "EPIPE" ||
-        err?.code === "ERR_STREAM_PREMATURE_CLOSE" ||
-        (typeof err?.message === "string" && (err.message.includes("abortIncoming") || err.message.includes("aborted")))
-      ) {
-        return;
-      }
+    const isBenign = (err: unknown): boolean => {
+      if (!err || typeof err !== "object") return false;
+      const e = err as Record<string, unknown>;
+      const code = typeof e.code === "string" ? e.code : "";
+      const name = typeof e.name === "string" ? e.name : "";
+      const message = typeof e.message === "string" ? e.message : "";
+      return (
+        code === "ECONNRESET" ||
+        code === "EPIPE" ||
+        code === "ERR_STREAM_PREMATURE_CLOSE" ||
+        name === "AbortError" ||
+        message === "aborted" ||
+        message.includes("abortIncoming") ||
+        message.includes("aborted")
+      );
+    };
+
+    process.on("uncaughtException", (err: unknown) => {
+      if (isBenign(err)) return;
       console.error("[instrumentation uncaughtException]", err);
     });
+
+    process.on("unhandledRejection", (reason: unknown) => {
+      if (isBenign(reason)) return;
+      console.error("[instrumentation unhandledRejection]", reason);
+    });
+
+    // Dynamically patch Node HTTP & net prototypes in Node.js runtime
+    Promise.all([import("node:http"), import("node:net")])
+      .then(([httpMod, netMod]) => {
+        const http = httpMod.default || httpMod;
+        const net = netMod.default || netMod;
+
+        if (http?.IncomingMessage?.prototype?.emit) {
+          const orig = http.IncomingMessage.prototype.emit;
+          http.IncomingMessage.prototype.emit = function (
+            type: string,
+            ...args: unknown[]
+          ) {
+            if (type === "error" && isBenign(args[0]) && this.listenerCount("error") === 0) {
+              return false;
+            }
+            return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+          };
+        }
+
+        if (http?.ServerResponse?.prototype?.emit) {
+          const orig = http.ServerResponse.prototype.emit;
+          http.ServerResponse.prototype.emit = function (
+            type: string,
+            ...args: unknown[]
+          ) {
+            if (type === "error" && isBenign(args[0]) && this.listenerCount("error") === 0) {
+              return false;
+            }
+            return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+          };
+        }
+
+        if (net?.Socket?.prototype?.emit) {
+          const orig = net.Socket.prototype.emit;
+          net.Socket.prototype.emit = function (
+            type: string,
+            ...args: unknown[]
+          ) {
+            if (type === "error" && isBenign(args[0]) && this.listenerCount("error") === 0) {
+              return false;
+            }
+            return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+          };
+        }
+      })
+      .catch(() => {});
   }
   try {
     const [{ loadRuntimeMcpConfig }, { ensureMt5BackgroundWorkerStarted }] =

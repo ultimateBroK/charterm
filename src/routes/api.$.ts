@@ -84,14 +84,15 @@ async function handleApiRequest(request: Request, method: string) {
     }
 
     return await handler(request);
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const e = err && typeof err === "object" ? (err as Record<string, unknown>) : null;
     const isAbort =
       request.signal?.aborted ||
-      err?.name === "AbortError" ||
-      err?.code === "ECONNRESET" ||
-      err?.message === "aborted" ||
-      (typeof err?.message === "string" &&
-        (err.message.includes("aborted") || err.message.includes("ECONNRESET")));
+      e?.name === "AbortError" ||
+      e?.code === "ECONNRESET" ||
+      e?.message === "aborted" ||
+      (typeof e?.message === "string" &&
+        (e.message.includes("aborted") || e.message.includes("ECONNRESET")));
 
     if (isAbort) {
       return new Response(null, { status: 499 });
@@ -99,7 +100,7 @@ async function handleApiRequest(request: Request, method: string) {
 
     console.error(`[API Router Error] ${method} ${pathname}:`, err);
     return new Response(
-      JSON.stringify({ error: err?.message || "Internal Server Error" }),
+      JSON.stringify({ error: typeof e?.message === "string" ? e.message : "Internal Server Error" }),
       {
         status: 500,
         headers: { "Content-Type": "application/json" },

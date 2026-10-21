@@ -3,7 +3,8 @@ import { pluginReact } from "@rsbuild/plugin-react";
 import { pluginTailwindcss } from "@rsbuild/plugin-tailwindcss";
 import { tanstackStart } from "@tanstack/react-start/plugin/rsbuild";
 import Module from "node:module";
-
+import http from "node:http";
+import net from "node:net";
 // Patch Rsbuild dev SSR runner: it strips "node:" from resolved external specifiers,
 // which breaks "node:sqlite" because Node only exposes SQLite under the "node:" prefix.
 const anyModule = Module as any;
@@ -36,21 +37,59 @@ process.emitWarning = (warning: any, ...args: any[]) => {
 };
 
 // Suppress benign client abort socket errors (ECONNRESET / aborted) when browser cancels streaming requests
-process.on("uncaughtException", (err: any) => {
-  if (
-    err?.code === "ECONNRESET" ||
-    err?.message === "aborted" ||
-    err?.name === "AbortError" ||
-    err?.code === "EPIPE" ||
-    err?.code === "ERR_STREAM_PREMATURE_CLOSE" ||
-    (typeof err?.message === "string" &&
-      (err.message.includes("abortIncoming") || err.message.includes("aborted")))
-  ) {
-    return;
+function isBenignNetworkError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as Record<string, unknown>;
+  const code = typeof e.code === "string" ? e.code : "";
+  const name = typeof e.name === "string" ? e.name : "";
+  const message = typeof e.message === "string" ? e.message : "";
+
+  return (
+    code === "ECONNRESET" ||
+    code === "EPIPE" ||
+    code === "ERR_STREAM_PREMATURE_CLOSE" ||
+    name === "AbortError" ||
+    message === "aborted" ||
+    message.includes("abortIncoming") ||
+    message.includes("aborted")
+  );
+}
+
+// Intercept unhandled client reset/abort errors directly on Node HTTP/net prototypes
+// so that abortIncoming() in node:_http_server never throws an unhandled 'error' event.
+const origIncomingEmit = http.IncomingMessage.prototype.emit;
+http.IncomingMessage.prototype.emit = function (this: http.IncomingMessage, type: string, ...args: unknown[]) {
+  if (type === "error" && isBenignNetworkError(args[0]) && this.listenerCount("error") === 0) {
+    return false;
   }
+  return origIncomingEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+};
+
+const origResponseEmit = http.ServerResponse.prototype.emit;
+http.ServerResponse.prototype.emit = function (this: http.ServerResponse, type: string, ...args: unknown[]) {
+  if (type === "error" && isBenignNetworkError(args[0]) && this.listenerCount("error") === 0) {
+    return false;
+  }
+  return origResponseEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+};
+
+const origSocketEmit = net.Socket.prototype.emit;
+net.Socket.prototype.emit = function (this: net.Socket, type: string, ...args: unknown[]) {
+  if (type === "error" && isBenignNetworkError(args[0]) && this.listenerCount("error") === 0) {
+    return false;
+  }
+  return origSocketEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+};
+
+process.on("uncaughtException", (err: unknown) => {
+  if (isBenignNetworkError(err)) return;
   console.error("[UncaughtException]", err);
 });
 
+process.on("unhandledRejection", (reason: unknown) => {
+  if (isBenignNetworkError(reason)) return;
+  console.error("[UnhandledRejection]", reason);
+});
 
 const { parsed: envFile } = loadEnv({ prefixes: ["NEXT_PUBLIC_"] });
 const env = { ...process.env, ...envFile };
@@ -79,13 +118,20 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 3000,
     setup: ({ server }) => {
+      // Attach early middleware to silence aborted/reset streams on incoming requests & responses
+      server.middlewares.use((req, res, next) => {
+        req.on("error", (err: unknown) => {
+          if (isBenignNetworkError(err)) return;
+        });
+        res.on("error", (err: unknown) => {
+          if (isBenignNetworkError(err)) return;
+        });
+        next();
+      });
+
       if (server?.httpServer) {
-        server.httpServer.on("clientError", (err: any, socket) => {
-          if (
-            err?.code === "ECONNRESET" ||
-            err?.message === "aborted" ||
-            !socket.writable
-          ) {
+        server.httpServer.on("clientError", (err: unknown, socket) => {
+          if (isBenignNetworkError(err) || !socket.writable) {
             return socket.destroy();
           }
           socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
