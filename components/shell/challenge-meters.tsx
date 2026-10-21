@@ -39,7 +39,7 @@ export function ChallengeMeters({ risk, className }: ChallengeMetersProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-2.5 p-3 rounded-xl border border-border/60 bg-card/60 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
+        "flex flex-col gap-2 p-2.5 rounded-lg border border-border/60 bg-card/60 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
         className
       )}
     >
@@ -64,7 +64,7 @@ export function ChallengeMeters({ risk, className }: ChallengeMetersProps) {
       </div>
 
       {/* Target ring with Luminous Halo */}
-      <div className="flex items-center gap-3 p-2 rounded-lg bg-muted/20 border border-border/30">
+      <div className="flex items-center gap-2 p-1.5 rounded-lg bg-muted/20 border border-border/30">
         <div
           className="relative size-11 shrink-0"
           role="progressbar"
@@ -91,17 +91,17 @@ export function ChallengeMeters({ risk, className }: ChallengeMetersProps) {
           </span>
         </div>
         <div className="flex flex-col min-w-0">
-          <span className="text-[11.5px] text-foreground font-semibold truncate">
+          <span className="text-[11px] text-foreground font-semibold truncate">
             Mục tiêu: {fmtMoney(risk.profitTarget.targetAmount)}
           </span>
-          <span className="text-[10px] text-muted-foreground font-mono">
+          <span className="text-[9.5px] text-muted-foreground font-mono">
             Vốn hiện tại: {fmtMoney(risk.currentEquity)}
           </span>
         </div>
       </div>
 
       {/* 1. Daily buffer liquid tube gauge */}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between text-[10px]">
           <span className="text-muted-foreground">Khiên ngày (Buffer)</span>
           <span className="font-mono text-foreground font-semibold tabular-nums">
@@ -124,7 +124,7 @@ export function ChallengeMeters({ risk, className }: ChallengeMetersProps) {
       </div>
 
       {/* 2. Max drawdown liquid tube gauge */}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-0.5">
         <div className="flex items-center justify-between text-[10px]">
           <span className="text-muted-foreground">Khiên tổng (Max DD)</span>
           <span className="font-mono text-foreground font-semibold tabular-nums">
@@ -163,7 +163,7 @@ export function ChallengeMeters({ risk, className }: ChallengeMetersProps) {
       )}
 
       {/* 4. DCA Warning Card (Mục 8.7 Playbook) */}
-      <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 flex flex-col gap-1 text-[10px]">
+      <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 flex flex-col gap-0.5 text-[9.5px]">
         <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-300 font-semibold uppercase tracking-tight">
           <AlertOctagonIcon className="size-3 text-amber-500 dark:text-amber-400 shrink-0" />
           <span>Cảnh Báo DCA (Mục 8.7)</span>

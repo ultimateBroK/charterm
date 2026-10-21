@@ -121,7 +121,7 @@ export function CommandBar({
   return (
     <header
       className={cn(
-        "liquid-glass-hud flex items-center gap-2 h-11 px-3 rounded-xl shrink-0 select-none z-20 transition-all duration-300",
+        "liquid-glass-hud flex items-center gap-1.5 sm:gap-2 h-9 px-2 sm:px-2.5 rounded-lg shrink-0 select-none z-20 transition-all duration-300",
         className
       )}
     >
@@ -131,8 +131,8 @@ export function CommandBar({
         className="shrink-0 flex items-center gap-2 transition-opacity hover:opacity-85 group mr-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
         title="Chart Lab — Terminal"
       >
-        <ProductLogo markClassName="size-6" showName={false} />
-        <span className="font-bold text-[13px] tracking-tight text-foreground hidden sm:inline group-hover:text-primary transition-colors">
+        <ProductLogo markClassName="size-5" showName={false} />
+        <span className="font-bold text-xs tracking-tight text-foreground hidden sm:inline group-hover:text-primary transition-colors">
           Chart Lab
         </span>
       </Link>
@@ -141,12 +141,12 @@ export function CommandBar({
 
       {/* Hub Name + Subtabs */}
       <div className="flex items-center gap-1">
-        <span className="font-semibold text-[13px] tracking-tight text-foreground pr-1">
+        <span className="font-semibold text-xs tracking-tight text-foreground pr-1">
           {currentHubInfo.label}
         </span>
 
         {/* Dynamic Sub-tabs for the active hub */}
-        <div className="hidden md:flex items-center gap-1 bg-muted/40 p-0.5 rounded-lg border border-border/40">
+        <div className="hidden md:flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-md border border-border/40">
           {activeSubtabs.map((tab) => {
             const active = isSubtabActive(tab);
             return (
@@ -154,7 +154,7 @@ export function CommandBar({
                 key={tab.id}
                 to={tab.href as any}
                 className={cn(
-                  "px-2.5 py-0.5 rounded-md text-[11px] font-medium transition-colors",
+                  "px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors",
                   active
                     ? "bg-primary/20 text-primary font-semibold border border-primary/30 shadow-xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -171,15 +171,15 @@ export function CommandBar({
       </div>
 
       {/* Right Side: Hazard Banner + ⌘K + Copilot + Context Rail + Theme + Settings */}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
         {/* 1. Cảnh báo tin tức mạnh khẩn cấp (Hazard Banner) */}
         {upcomingHighImpact && (
           <div
-            className="hidden md:inline-flex items-center gap-1.5 py-0.5 px-2.5 rounded-lg liquid-glass-hazard-banner text-[10.5px] font-mono font-semibold text-amber-300"
+            className="hidden md:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md liquid-glass-hazard-banner text-[10px] font-mono font-semibold text-amber-300"
             title={`Cảnh báo tin tức mạnh: ${upcomingHighImpact.event.title}. Quy tắc Playbook 8.7 & 9.2: Chặn vào lệnh trước/sau 15 phút.`}
           >
             <AlertTriangleIcon className="size-3 text-amber-400 shrink-0" />
-            <span className="truncate max-w-[130px] sm:max-w-[190px]">
+            <span className="truncate max-w-[110px] sm:max-w-[160px]">
               {upcomingHighImpact.event.title}
             </span>
             <span className="tabular-nums font-bold text-amber-200">
@@ -192,14 +192,14 @@ export function CommandBar({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="hidden sm:inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border border-border/70 bg-muted/40 text-[11px] font-mono text-muted-foreground hover:text-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer"
+          className="hidden sm:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md border border-border/70 bg-muted/40 text-[10px] h-6.5 font-mono text-muted-foreground hover:text-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer"
           title="Mở bảng lệnh (⌘K)"
         >
           <span>⌘K</span>
         </button>
 
         {/* 3. AI Copilot Drawer */}
-        <ChatDrawer />
+        <ChatDrawer className="size-7 rounded-md" iconClassName="size-3.5" />
 
         {/* 4. Toggle Context Rail */}
         {onToggleContextRail && (
@@ -207,19 +207,19 @@ export function CommandBar({
             type="button"
             onClick={onToggleContextRail}
             className={cn(
-              "hidden xl:inline-flex items-center justify-center size-8 rounded-lg border transition-colors cursor-pointer",
+              "hidden xl:inline-flex items-center justify-center size-7 rounded-md border transition-colors cursor-pointer",
               showContextRail
                 ? "border-primary/40 text-primary bg-primary/10 hover:bg-primary/20"
                 : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/60"
             )}
             title={showContextRail ? "Ẩn thanh ngữ cảnh (Context Rail)" : "Hiện thanh ngữ cảnh (Context Rail)"}
           >
-            <PanelRightIcon className="size-4" />
+            <PanelRightIcon className="size-3.5" />
           </button>
         )}
 
         {/* 5. Theme Toggle */}
-        <ThemeToggle />
+        <ThemeToggle className="size-7 rounded-md" iconClassName="size-3.5" />
 
         {/* 6. Settings Sheet */}
         <SettingsSheet
@@ -232,11 +232,11 @@ export function CommandBar({
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="size-7 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               title="Cài đặt hệ thống"
               aria-label="Cài đặt hệ thống"
             >
-              <Settings2Icon className="size-4" />
+              <Settings2Icon className="size-3.5" />
             </Button>
           }
         />

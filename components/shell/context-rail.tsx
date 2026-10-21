@@ -66,12 +66,12 @@ export function ContextRail({ className, risk }: ContextRailProps) {
   return (
     <aside
       className={cn(
-        "liquid-glass-panel flex flex-col gap-2.5 w-[310px] p-3 rounded-xl shrink-0 overflow-y-auto overflow-x-hidden select-none z-20",
+        "liquid-glass-panel flex flex-col gap-2 w-[260px] xl:w-[260px] 2xl:w-[275px] p-2 sm:p-2.5 rounded-lg shrink-0 overflow-y-auto overflow-x-hidden select-none z-20",
         className
       )}
     >
       {/* 1. Account & Margin Overview — Crystalline Glass Card */}
-      <div className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-card/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+      <div className="flex flex-col gap-1.5 p-2.5 rounded-lg border border-border/60 bg-card/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold">
           <div className="flex items-center gap-1.5">
             <WalletIcon className="w-3.5 h-3.5 text-primary" />
@@ -82,7 +82,7 @@ export function ContextRail({ className, risk }: ContextRailProps) {
           </span>
         </div>
 
-        <div className="flex flex-col gap-1 text-[11px]">
+        <div className="flex flex-col gap-1 text-[10.5px]">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Số dư (Balance):</span>
             <span className="font-mono tabular-nums font-semibold text-foreground">
@@ -132,7 +132,7 @@ export function ContextRail({ className, risk }: ContextRailProps) {
 
 
       {/* 3. Session & Killzone Status — Refractive Glass Card */}
-      <div className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-card/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+      <div className="flex flex-col gap-1.5 p-2.5 rounded-lg border border-border/60 bg-card/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold">
           <div className="flex items-center gap-1">
             <ClockIcon className="w-3 h-3 text-primary" />
@@ -147,9 +147,9 @@ export function ContextRail({ className, risk }: ContextRailProps) {
           )}
         </div>
 
-        <div className="flex flex-col gap-1 text-[11px]">
+        <div className="flex flex-col gap-1 text-[10.5px]">
           {isClosed ? (
-            <div className="text-[11px] text-muted-foreground/90 leading-snug py-0.5">
+            <div className="text-[10.5px] text-muted-foreground/90 leading-snug py-0.5">
               <span>{closedReason || "Thị trường Forex tạm đóng cửa vào cuối tuần."}</span>
               <div className="mt-1 text-[10px] font-mono text-primary/90">
                 Mở lại: 05:00 sáng Thứ Hai (UTC+7)
@@ -178,7 +178,7 @@ export function ContextRail({ className, risk }: ContextRailProps) {
         </div>
       </div>
       {/* 4. Upcoming Economic News — Liquid Glass Hazard Shield */}
-      <div className="flex flex-col gap-2 p-3 rounded-xl border border-border/60 bg-card/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+      <div className="flex flex-col gap-1.5 p-2.5 rounded-lg border border-border/60 bg-card/60 backdrop-blur-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold">
           <div className="flex items-center gap-1">
             <CalendarIcon className="w-3 h-3 text-warn" />
@@ -195,14 +195,14 @@ export function ContextRail({ className, risk }: ContextRailProps) {
         </div>
 
         {events.length > 0 ? (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             {events.map((ev, idx) => {
               const timePair = formatEventTimeShortPair(ev.at);
               const isHigh = ev.impact === "high";
               return (
                 <div
                   key={`${ev.at}-${idx}`}
-                  className="flex items-start justify-between gap-1.5 py-1 border-b border-border/40 last:border-0"
+                  className="flex items-start justify-between gap-1.5 py-0.5 border-b border-border/40 last:border-0"
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span
@@ -215,11 +215,11 @@ export function ContextRail({ className, risk }: ContextRailProps) {
                     >
                       {ev.currency}
                     </span>
-                    <span className="text-[11px] text-foreground font-medium truncate" title={ev.title}>
+                    <span className="text-[10.5px] text-foreground font-medium truncate" title={ev.title}>
                       {ev.title}
                     </span>
                   </div>
-                  <span className="font-mono tabular-nums text-[10.5px] text-muted-foreground shrink-0">
+                  <span className="font-mono tabular-nums text-[10px] text-muted-foreground shrink-0">
                     {timePair.utc7}
                   </span>
                 </div>
@@ -227,7 +227,7 @@ export function ContextRail({ className, risk }: ContextRailProps) {
             })}
           </div>
         ) : (
-          <div className="py-2.5 px-1 text-center text-[11px] text-muted-foreground">
+          <div className="py-2 px-1 text-center text-[10.5px] text-muted-foreground">
             Chưa có tin tức đỏ/cam trong 24h tới.
           </div>
         )}

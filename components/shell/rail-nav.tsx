@@ -17,7 +17,7 @@ export function RailNav({ className }: RailNavProps) {
   return (
     <nav
       className={cn(
-        "flex flex-col items-center gap-1.5 w-14 py-2.5 rounded-xl border border-border/80 bg-card/95 shrink-0 select-none z-20",
+        "flex flex-col items-center gap-1 w-11 sm:w-12 py-1.5 rounded-lg border border-border/70 bg-card/95 shrink-0 select-none z-20",
         className
       )}
     >
@@ -36,13 +36,13 @@ export function RailNav({ className }: RailNavProps) {
             to={hub.href as any}
             title={`${hub.labelVi} (${hub.labelEn})`}
             className={cn(
-              "relative flex flex-col items-center justify-center w-10 h-10 rounded-lg text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-accent/60",
+              "relative flex flex-col items-center justify-center w-9 sm:w-10 h-8.5 sm:h-9 rounded-md text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-accent/60",
               isActive &&
                 "text-primary bg-primary/10 border border-primary/30 shadow-xs ring-1 ring-primary/40"
             )}
           >
-            <Icon className="w-5 h-5" />
-            <span className="text-[8px] font-medium tracking-tight mt-0.5 leading-none">
+            <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+            <span className="text-[7.5px] sm:text-[8px] font-medium tracking-tight mt-0.5 leading-none">
               {hub.labelVi}
             </span>
 
@@ -64,7 +64,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
   return (
     <nav
       className={cn(
-        "md:hidden flex items-center justify-around h-12 w-full px-1.5 rounded-xl border border-border/80 bg-card/95 shrink-0 select-none z-20 shadow-md",
+        "md:hidden flex items-center justify-around h-10.5 w-full px-1 rounded-lg border border-border/80 bg-card/95 shrink-0 select-none z-20 shadow-md",
         className
       )}
     >
@@ -81,7 +81,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
             to={hub.href as any}
             title={`${hub.labelVi} (${hub.labelEn})`}
             className={cn(
-              "relative flex flex-col items-center justify-center flex-1 h-10 rounded-lg text-muted-foreground transition-all duration-200 hover:text-foreground",
+              "relative flex flex-col items-center justify-center flex-1 h-9 rounded-md text-muted-foreground transition-all duration-200 hover:text-foreground",
               isActive && "text-primary font-bold bg-primary/10"
             )}
           >
@@ -101,7 +101,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
         type="button"
         onClick={onOpenSettings}
         title="Cài đặt hệ thống"
-        className="relative flex flex-col items-center justify-center flex-1 h-10 rounded-lg text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        className="relative flex flex-col items-center justify-center flex-1 h-9 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
       >
         <div className="relative">
           <Settings2Icon className="w-4 h-4" />

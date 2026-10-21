@@ -86,12 +86,12 @@ export function DashboardShell({
   return (
     <div
       className={cn(
-        "relative flex h-full w-full overflow-hidden p-2 gap-2 bg-background flex-col",
+        "relative flex h-full w-full overflow-hidden p-1 sm:p-1.5 gap-1 sm:gap-1.5 bg-background flex-col",
       )}
     >
       <div
         suppressHydrationWarning
-        className="relative flex h-full w-full overflow-hidden gap-2 visible opacity-100 flex-col"
+        className="relative flex h-full w-full overflow-hidden gap-1 sm:gap-1.5 visible opacity-100 flex-col"
       >
         {isDark && showAurora ? (
           <EmeraldAurora
@@ -120,7 +120,7 @@ export function DashboardShell({
           )}
         >
           {contentMode === "desk" ? (
-            <div className="mx-auto flex w-full max-w-[2560px] flex-col px-2 py-1.5 sm:px-4 md:px-5 md:pt-2 md:pb-2.5 lg:px-6">
+            <div className="mx-auto flex w-full max-w-[2560px] flex-col px-1.5 py-1 sm:px-3 md:px-4 md:pt-1.5 md:pb-2 lg:px-4">
               <AnimatedContent>{children}</AnimatedContent>
             </div>
           ) : (

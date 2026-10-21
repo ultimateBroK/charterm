@@ -5,6 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   MenuIcon,
   SparklesIcon,
+  Settings2Icon,
 } from "lucide-react";
 import { Link, useLocation } from "@tanstack/react-router";
 
@@ -102,7 +103,7 @@ function DeskTopbarInner({
     <TooltipProvider delayDuration={150}>
       <header
         className={cn(
-          "glass-surface flex h-12 shrink-0 items-center justify-between gap-2 rounded-xl px-2.5 shadow-xs md:px-3.5 min-w-0 overflow-hidden",
+          "glass-surface flex h-10 shrink-0 items-center justify-between gap-1.5 sm:gap-2 rounded-lg px-2 shadow-xs sm:px-3 min-w-0 overflow-hidden",
           "pt-[env(safe-area-inset-top,0px)]",
           className
         )}
@@ -115,10 +116,10 @@ function DeskTopbarInner({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 rounded-lg shrink-0 md:hidden text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                className="size-7.5 rounded-md shrink-0 md:hidden text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 aria-label={t.common.openMenu}
               >
-                <MenuIcon className="size-4" />
+                <MenuIcon className="size-3.5" />
               </Button>
             </SheetTrigger>
             <SheetContent
@@ -161,7 +162,7 @@ function DeskTopbarInner({
           <div className="h-4 w-px bg-border/40 shrink-0 hidden md:block" />
 
           {/* Desktop Segmented Precision Dock with Hover Dropdowns */}
-          <nav aria-label="Primary Hubs" className="hidden md:flex items-center gap-1 shrink-0 select-none bg-background/50 border border-border/40 p-0.5 rounded-lg">
+          <nav aria-label="Primary Hubs" className="hidden md:flex items-center gap-0.5 shrink-0 select-none bg-background/50 border border-border/40 p-0.5 rounded-md">
             {DESK_NAV.map((item) => {
               const active = isNavActive(pathname, item);
               const Icon = item.icon;
@@ -178,7 +179,7 @@ function DeskTopbarInner({
                     aria-label={label}
                     title={label}
                     className={cn(
-                      "relative flex items-center justify-center size-8 rounded-lg transition-colors shrink-0 cursor-pointer select-none",
+                      "relative flex items-center justify-center size-7.5 rounded-md transition-colors shrink-0 cursor-pointer select-none",
                       "touch-manipulation outline-hidden",
                       active
                         ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35"
@@ -187,7 +188,7 @@ function DeskTopbarInner({
                   >
                     <Icon
                       className={cn(
-                        "size-4 shrink-0",
+                        "size-3.5 shrink-0",
                         active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
                       )}
                     />
@@ -214,7 +215,7 @@ function DeskTopbarInner({
                       aria-label={label}
                       title={label}
                       className={cn(
-                        "relative flex items-center justify-center size-8 rounded-lg transition-colors shrink-0 cursor-pointer select-none",
+                        "relative flex items-center justify-center size-7.5 rounded-md transition-colors shrink-0 cursor-pointer select-none",
                         "touch-manipulation outline-hidden",
                         active
                           ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35"
@@ -223,7 +224,7 @@ function DeskTopbarInner({
                     >
                       <Icon
                         className={cn(
-                          "size-4 shrink-0",
+                          "size-3.5 shrink-0",
                           active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
                         )}
                       />
@@ -314,7 +315,7 @@ function DeskTopbarInner({
         {/* Right side: Live Market Clock, Status Badges & Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
           {/* ReUI Glass Market Clock Container */}
-          <div className="hidden xl:inline-flex items-center rounded-lg glass-chip px-2 py-0.5 shadow-2xs">
+          <div className="hidden xl:inline-flex items-center rounded-md glass-chip px-1.5 py-0.5 shadow-2xs">
             <DualClock variant="topbar" live />
           </div>
 
@@ -332,14 +333,23 @@ function DeskTopbarInner({
           {/* Action Controls */}
           <div className="flex items-center gap-0.5 sm:gap-1">
             {/* AI Copilot Quick Drawer */}
-            <ChatDrawer />
-
-            <ThemeToggle />
-
+            <ChatDrawer className="size-7.5 rounded-md" iconClassName="size-3.5" />
+            <ThemeToggle className="size-7.5 rounded-md" iconClassName="size-3.5" />
             <SettingsSheet
               settings={settings}
               onChange={onSettingsChange}
               modelId={MODEL_ID}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7.5 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  title="Cài đặt hệ thống"
+                  aria-label="Cài đặt hệ thống"
+                >
+                  <Settings2Icon className="size-3.5" />
+                </Button>
+              }
             />
           </div>
         </div>
@@ -352,7 +362,7 @@ export function DeskTopbar(props: DeskTopbarProps) {
   return (
     <Suspense
       fallback={
-        <header className="glass-surface flex h-11 shrink-0 items-center justify-between gap-2 rounded-xl px-2 shadow-xs md:px-3 min-w-0 overflow-hidden" />
+        <header className="glass-surface flex h-10 shrink-0 items-center justify-between gap-1.5 sm:gap-2 rounded-lg px-2 shadow-xs sm:px-3 min-w-0 overflow-hidden" />
       }
     >
       <DeskTopbarInner {...props} />

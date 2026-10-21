@@ -91,7 +91,7 @@ export function OverviewPage() {
   }, [wl.data, focusSymbol]);
 
   return (
-    <div className="flex flex-col space-y-3">
+    <div className="flex flex-col space-y-2">
       {/* Header */}
       <PageHeader
         title={t.overview.title}
@@ -154,19 +154,19 @@ export function OverviewPage() {
           className="min-h-40 py-8"
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-12 xl:gap-3">
+        <div className="grid grid-cols-1 gap-2 xl:grid-cols-12 xl:gap-2.5">
           {/* Row 1 — Hero Focus Tile + Live Session Pulse */}
           <OverviewHero
             focus={focus}
             session={sess.data}
             watchlistItems={wl.data?.items}
             onSelectSymbol={handleSelectSymbol}
-            className="xl:col-span-7 xl:min-h-[300px]"
+            className="xl:col-span-7 xl:min-h-[260px]"
           />
           <SessionPulseBar
             data={sess.data}
             error={sess.error}
-            className="xl:col-span-5 xl:min-h-[300px]"
+            className="xl:col-span-5 xl:min-h-[260px]"
           />
 
           {/* Row 2 — Currency Strength Matrix */}

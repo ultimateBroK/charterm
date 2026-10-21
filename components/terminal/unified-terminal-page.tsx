@@ -97,7 +97,7 @@ export function UnifiedTerminalPage() {
   }, []);
 
   return (
-    <div className="flex flex-col space-y-2 pb-4">
+    <div className="flex flex-col space-y-2 pb-2">
       {/* Global Command Palette */}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
@@ -108,7 +108,7 @@ export function UnifiedTerminalPage() {
 
       {/* Render active subpage view */}
       {activeTab === "analyze" && (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {/* Quick Terminal Control Bar */}
           <div className="flex items-center justify-between gap-2 border-b border-border/30 pb-2">
             <div className="flex items-center gap-2">
@@ -130,9 +130,9 @@ export function UnifiedTerminalPage() {
           </div>
 
           {/* Unified Workstation: Watchlist Sidebar + Main Chart & Pure Price Action */}
-          <div className="flex flex-col lg:flex-row gap-3 items-start">
+          <div className="flex flex-col lg:flex-row gap-2 sm:gap-2.5 items-start">
             {showWatchlist && (
-              <aside className="w-full lg:w-72 shrink-0">
+              <aside className="w-full lg:w-64 shrink-0">
                 <WatchlistSidebar currentSymbol={currentSymbol} />
               </aside>
             )}

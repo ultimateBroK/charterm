@@ -99,7 +99,7 @@ export function DeskShell({
   return (
     <div
       className={cn(
-        "relative flex flex-col h-screen w-screen overflow-hidden p-2 gap-2 bg-background text-foreground select-none",
+        "relative flex flex-col h-screen w-screen overflow-hidden p-1 sm:p-1.5 gap-1 sm:gap-1.5 bg-background text-foreground select-none",
         className
       )}
     >
@@ -115,7 +115,7 @@ export function DeskShell({
       />
 
       {/* 2. Middle Row: Rail Nav + Canvas Viewport + Context Rail */}
-      <div className="flex flex-1 min-h-0 w-full gap-2 overflow-hidden">
+      <div className="flex flex-1 min-h-0 w-full gap-1 sm:gap-1.5 overflow-hidden">
         {/* Left Rail (56px) - Desktop only */}
         <RailNav className="hidden md:flex" />
 
@@ -123,13 +123,13 @@ export function DeskShell({
         <main
           className={cn(
             "flex-1 min-w-0 h-full flex flex-col",
-            isTerminal ? "overflow-hidden" : "overflow-y-auto p-1 scrollbar-thin"
+            isTerminal ? "overflow-hidden p-0" : "overflow-y-auto p-0.5 sm:p-1 scrollbar-thin"
           )}
         >
           {children}
         </main>
 
-        {/* Right Context Rail (310px) — P4: thêm khối Hành trình */}
+        {/* Right Context Rail (260px) — P4: thêm khối Hành trình */}
         {shouldShowContextRail && (
           <div className="hidden xl:flex h-full shrink-0">
             <ContextRail risk={risk} />

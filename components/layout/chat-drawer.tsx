@@ -37,7 +37,12 @@ function ChatWorkspaceDynamic(props: React.ComponentProps<typeof LazyChatWorkspa
   );
 }
 
-export function ChatDrawer() {
+export type ChatDrawerProps = {
+  className?: string;
+  iconClassName?: string;
+};
+
+export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
   const [open, setOpen] = useState(false);
 
   // Listen for Ctrl+J / Cmd+J globally to toggle Chat Drawer
@@ -65,10 +70,10 @@ export function ChatDrawer() {
                 open
                   ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/35"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
+                className
               )}
-              aria-label="AI Copilot Drawer (Ctrl+J)"
             >
-              <BotIcon className="size-4 shrink-0 text-primary" />
+              <BotIcon className={cn("size-4 shrink-0 text-primary", iconClassName)} />
               <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary ring-2 ring-background animate-pulse" />
             </Button>
           </SheetTrigger>

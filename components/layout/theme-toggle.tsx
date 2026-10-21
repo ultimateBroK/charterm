@@ -9,7 +9,12 @@ import { useI18n } from "@/lib/i18n";
 
 import { cn } from "@/lib/utils";
 
-export function ThemeToggle() {
+export type ThemeToggleProps = {
+  className?: string;
+  iconClassName?: string;
+};
+
+export function ThemeToggle({ className, iconClassName }: ThemeToggleProps = {}) {
   const { resolvedTheme, setTheme } = useTheme();
   const { t } = useI18n();
   const [mounted, setMounted] = useState(false);
@@ -23,10 +28,10 @@ export function ThemeToggle() {
       <Button
         variant="ghost"
         size="icon"
-        className="size-8"
+        className={cn("size-8", className)}
         aria-label={t.settings.appearance}
       >
-        <SunIcon className="size-4 opacity-70" />
+        <SunIcon className={cn("size-4 opacity-70", iconClassName)} />
       </Button>
     );
   }
@@ -37,13 +42,14 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      className="relative size-8 overflow-hidden text-muted-foreground hover:text-foreground transition-colors"
+      className={cn("relative size-8 overflow-hidden text-muted-foreground hover:text-foreground transition-colors", className)}
       aria-label={isDark ? t.theme.toLight : t.theme.toDark}
       onClick={() => setTheme(isDark ? "light" : "dark")}
     >
       <SunIcon
         className={cn(
           "size-4 text-muted-foreground transition-all duration-500 ease-out transform-gpu",
+          iconClassName,
           isDark
             ? "rotate-0 scale-100 opacity-100"
             : "-rotate-90 scale-0 opacity-0 absolute",
@@ -52,6 +58,7 @@ export function ThemeToggle() {
       <MoonIcon
         className={cn(
           "size-4 text-muted-foreground transition-all duration-500 ease-out transform-gpu",
+          iconClassName,
           !isDark
             ? "rotate-0 scale-100 opacity-100"
             : "rotate-90 scale-0 opacity-0 absolute",
