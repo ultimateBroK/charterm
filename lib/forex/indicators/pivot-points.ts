@@ -104,13 +104,14 @@ export function resolvePivotAnchor(
 }
 
 function dayKey(ts: number): string {
-  // Shift by +3 hours so 21:00 UTC (17:00 NY close) aligns to 00:00 UTC next day
-  const shifted = ts + 3 * 3600 * 1000;
+  // Shift by +2 hours so 22:00 UTC (05:00 AM Vietnam time / 17:00 NY EST close) aligns to 00:00 UTC next day
+  const shifted = ts + 2 * 3600 * 1000;
   return new Date(shifted).toISOString().slice(0, 10);
 }
 
 function weekKey(ts: number): string {
-  const shifted = ts + 3 * 3600 * 1000;
+  // Shift by +2 hours to align weekly boundary to 05:00 AM Monday Vietnam time
+  const shifted = ts + 2 * 3600 * 1000;
   const d = new Date(shifted);
   const tmp = new Date(
     Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
@@ -125,13 +126,12 @@ function weekKey(ts: number): string {
 }
 
 function monthKey(ts: number): string {
-  const shifted = ts + 3 * 3600 * 1000;
+  const shifted = ts + 2 * 3600 * 1000;
   const d = new Date(shifted);
   const y = d.getUTCFullYear();
   const m = String(d.getUTCMonth() + 1).padStart(2, "0");
   return `${y}-${m}`;
 }
-
 function keyFnFor(anchor: PivotResolvedAnchor): (ts: number) => string {
   if (anchor === "weekly") return weekKey;
   if (anchor === "monthly") return monthKey;

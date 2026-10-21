@@ -13,6 +13,17 @@ import { computeAtrPack } from "@/lib/forex/indicators/atr";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 import { seriesToCandleChart } from "@/lib/forex/to-chart";
 import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
+import {
+  computeAnchoredVwap,
+  computeEmaPack,
+  computeOrderFlowSession,
+  computeSmcOrderBlocks,
+  computeHtfLevels,
+  computeIctKillzones,
+  computeMtfDashboard,
+  type AdhdBar,
+} from "@/lib/forex/indicators/adhd-engine";
+import type { DeskAdhdIndicators } from "./types";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 
 import {
@@ -70,6 +81,33 @@ function buildIndicators(
     method: "aio_pattern",
   });
 
+  // Compute ADHD Pro indicator suite from indicator.pine
+  const adhdBars: AdhdBar[] = full.map((b) => ({
+    timestamp: b.timestamp,
+    open: b.open,
+    high: b.high,
+    low: b.low,
+    close: b.close,
+    volume: b.volume,
+  }));
+
+  const vwap = computeAnchoredVwap(adhdBars, { anchor: "Daily", stdevMult: 1.5 });
+  const ema = computeEmaPack(adhdBars);
+  const orderFlow = computeOrderFlowSession(adhdBars, { anchor: "Daily", vaPct: 70 });
+  const smcBlocks = computeSmcOrderBlocks(adhdBars, { swingLen: 5, maxCount: 3 });
+  const htf = computeHtfLevels(adhdBars);
+  const killzones = computeIctKillzones(adhdBars);
+  const mtfDashboard = computeMtfDashboard(adhdBars);
+
+  const adhd: DeskAdhdIndicators = {
+    vwap,
+    ema,
+    orderFlow,
+    smc: smcBlocks,
+    htf,
+    killzones,
+    mtfDashboard,
+  };
   return {
     atr: {
       value: atrPack.value,
@@ -114,6 +152,7 @@ function buildIndicators(
       swingLength: sr.swingLength,
       levels: sr.levels,
     },
+    adhd,
   };
 }
 

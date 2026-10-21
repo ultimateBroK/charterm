@@ -1,3 +1,37 @@
+import type {
+  OrderFlowSession,
+  VirginPoc,
+  SmcBlock,
+  HtfLevels,
+  IctKillzone,
+  MtfDashboardResult,
+} from "@/lib/forex/indicators/adhd-engine";
+
+export type DeskAdhdIndicators = {
+  vwap: {
+    vwap: Array<{ time: number; value: number }>;
+    upperBand: Array<{ time: number; value: number }>;
+    lowerBand: Array<{ time: number; value: number }>;
+  };
+  ema: {
+    ema89: Array<{ time: number; value: number }>;
+  };
+  orderFlow: {
+    currentSession: OrderFlowSession | null;
+    historySessions: OrderFlowSession[];
+    vpocs: VirginPoc[];
+  };
+  smc: {
+    bullObs: SmcBlock[];
+    bearObs: SmcBlock[];
+    bullBbs: SmcBlock[];
+    bearBbs: SmcBlock[];
+  };
+  htf: HtfLevels;
+  killzones: IctKillzone[];
+  mtfDashboard: MtfDashboardResult;
+};
+
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import type { ForexTimeframe } from "@/lib/forex/series-fetcher";
 import type { CandleChartPayload } from "@/lib/forex/to-chart";
@@ -154,6 +188,8 @@ export type DeskSeriesIndicators = {
       pattern?: "r1" | "r2" | "s1" | "s2";
     }>;
   };
+  /** ADHD Pro Indicator Suite results from indicator.pine */
+  adhd?: DeskAdhdIndicators;
 };
 
 export type DeskSeriesResponse = {

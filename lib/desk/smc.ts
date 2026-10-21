@@ -25,6 +25,12 @@ export type DeskSmcResponse = {
   decimals: number;
   swingLength: number;
   bars: number;
+  swings?: Array<{
+    index: number;
+    type: "high" | "low";
+    level: number;
+    time?: string;
+  }>;
   structure: Array<{
     type: "bos" | "choch" | "mss";
     direction: "bull" | "bear";
@@ -243,6 +249,7 @@ export async function buildDeskSmc(options?: {
     decimals,
     swingLength: smc.swingLength,
     bars: smc.bars,
+    swings: smc.swings,
     structure: smc.structure.map((s) => ({
       type: s.type,
       direction: s.direction,
