@@ -57,11 +57,16 @@ import {
   type IndicatorVisibility,
 } from "@/lib/desk/indicator-profiles";
 import {
+  buildCleanBands,
+  buildCleanLines,
   buildCleanBoxes,
   buildCleanLevels,
   buildCleanMarkers,
+  buildCleanPolylines,
+  buildCleanSegments,
 } from "@/lib/desk/chart-cleaner";
 import { IndicatorToggles } from "./indicator-toggles";
+import { AdhdPerformanceHud } from "./adhd-hud";
 import { PageHeader } from "./page-header";
 import { PairPicker } from "./pair-picker";
 
@@ -309,7 +314,6 @@ export function AnalyzePage() {
 
   // Transform raw indicator data into lightweight-charts options
   const chartModel = useMemo(() => {
-    const lines: TradingLine[] = [];
     const candleData = candles;
     const currentPrice = candleData.length > 0 ? candleData[candleData.length - 1]!.close : undefined;
     // Helper to align server timestamps to client chart candles
@@ -341,60 +345,51 @@ export function AnalyzePage() {
       return { index: Math.max(0, high), sec };
     };
 
+    const lines = buildCleanLines({
+      adhd: series.data?.indicators?.adhd,
+      indicators,
+      candles: candleData,
+    });
+
     const levels = buildCleanLevels({
-      srLevels: series.data?.indicators?.sr?.levels,
-      premiumDiscount: smc.data?.premiumDiscount,
-      drawOnLiquidity: smc.data?.drawOnLiquidity,
-      liquidity: smc.data?.liquidity,
+      adhd: series.data?.indicators?.adhd,
       pivot: series.data?.indicators?.pivot,
       currentPrice,
       indicators,
     });
 
     const boxes = buildCleanBoxes({
-      smcData: smc.data,
+      adhd: series.data?.indicators?.adhd,
+      candles: candleData,
       indicators,
       currentPrice,
-      findCandleIndex,
+    });
+
+    const segments = buildCleanSegments({
+      adhd: series.data?.indicators?.adhd,
+      pivot: series.data?.indicators?.pivot,
+      indicators,
+      candles: candleData,
+    });
+    const polylines = buildCleanPolylines({
+      indicators,
+      candles: candleData,
+    });
+
+    const bands = buildCleanBands({
+      lines,
+      indicators,
     });
 
     const markers = buildCleanMarkers({
-      structureEvents: smc.data?.structure,
+      adhd: series.data?.indicators?.adhd,
       indicators,
       candleData,
     });
-
-    // Context & Volatility panes under price
+    // Sub-panes under price if needed
     const panes: TradingPane[] = [];
 
-    if (indicators.atr) {
-      const data: Array<{ time: number; value: number }> = [];
-      for (let i = 0; i < candleData.length; i++) {
-        const v = atrOverlay[i]?.atr;
-        const t = candleData[i]?.time;
-        if (typeof v === "number" && typeof t === "number") {
-          data.push({ time: t, value: v });
-        }
-      }
-      if (data.length) {
-        panes.push({
-          id: "atr",
-          label: "ATR",
-          stretch: 0.9,
-          series: [
-            {
-              key: "atr",
-              color: "#a78bfa",
-              data,
-              lineWidth: 2,
-              lastValueVisible: true,
-            },
-          ],
-        });
-      }
-    }
-
-    return { lines, levels, boxes, markers, panes };
+    return { lines, levels, boxes, markers, segments, polylines, bands, panes };
   }, [series.data, smc.data, indicators, candles, atrOverlay]);
 
   const chartBars = series.data?.candle.data.length ?? 0;
@@ -509,19 +504,28 @@ export function AnalyzePage() {
             }
             bodyClassName="pt-1 sm:pt-1.5"
           >
-            <TradingChart
-              key={`${series.data.source}-${symbol}-${timeframe}`}
-              candles={candles}
-              lines={chartModel.lines}
-              levels={chartModel.levels}
-              boxes={chartModel.boxes}
-              markers={chartModel.markers}
-              panes={chartModel.panes}
-              height={540}
-              decimals={series.data.snapshot.decimals}
-              visibleBars={140}
-              className="max-w-full"
-            />
+            <div className="relative w-full">
+              <TradingChart
+                key={`${series.data.source}-${symbol}-${timeframe}`}
+                candles={candles}
+                lines={chartModel.lines}
+                levels={chartModel.levels}
+                boxes={chartModel.boxes}
+                segments={chartModel.segments}
+                polylines={chartModel.polylines}
+                bands={chartModel.bands}
+                markers={chartModel.markers}
+                panes={chartModel.panes}
+                decimals={series.data.snapshot.decimals}
+                visibleBars={140}
+                className="max-w-full"
+              />
+              <AdhdPerformanceHud
+                adhd={series.data?.indicators?.adhd}
+                showMtfDash={indicators.mtf_dash}
+                className="right-[72px] sm:right-[76px] top-2"
+              />
+            </div>
           </DeskCard>
 
           {smc.error && !smc.data ? (
@@ -600,20 +604,27 @@ export function AnalyzePage() {
             </div>
 
             {/* Main Fullscreen TradingChart Canvas (Bounded fitContainerHeight=true to ensure sub-windows fit inside viewport) */}
-            <div className="flex-1 w-full overflow-hidden rounded-xl border border-border/40 bg-background/60">
+            <div className="relative flex-1 w-full overflow-hidden rounded-xl border border-border/40 bg-background/60">
               <TradingChart
                 key={`fs-${series.data.source}-${symbol}-${timeframe}`}
                 candles={candles}
                 lines={chartModel.lines}
                 levels={chartModel.levels}
                 boxes={chartModel.boxes}
+                segments={chartModel.segments}
+                polylines={chartModel.polylines}
+                bands={chartModel.bands}
                 markers={chartModel.markers}
                 panes={chartModel.panes}
-                height={fsHeight}
                 fitContainerHeight={true}
                 decimals={series.data.snapshot.decimals}
                 visibleBars={160}
                 className="max-w-full"
+              />
+              <AdhdPerformanceHud
+                adhd={series.data?.indicators?.adhd}
+                showMtfDash={indicators.mtf_dash}
+                className="right-[72px] sm:right-[76px] top-3"
               />
             </div>
           </div>,

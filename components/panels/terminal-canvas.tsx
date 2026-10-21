@@ -7,28 +7,37 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
-import { useDefaultLayout } from "react-resizable-panels";
+import { useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
 import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
 import { analyzePriceAction } from "@/lib/forex/price-action";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type {
+  DeskSeriesIndicators,
   DeskSeriesResponse,
   DeskSmcResponse,
   DeskSessionResponse,
 } from "@/lib/desk";
 import type { Mt5Position, Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
 import type {
+  TradingBand,
   TradingBox,
   TradingCandle,
   TradingLevel,
   TradingMarker,
+  TradingPolyline,
+  TradingSegment,
 } from "@/components/charts/trading-chart";
 import {
+  buildCleanBands,
+  buildCleanLines,
   buildCleanBoxes,
   buildCleanLevels,
   buildCleanMarkers,
+  buildCleanPolylines,
+  buildCleanSegments,
 } from "@/lib/desk/chart-cleaner";
+import { AdhdPerformanceHud } from "@/components/desk/adhd-hud";
 import { LiquidScorecardHud } from "@/components/desk/liquid-scorecard-hud";
 import {
   derivePriceActionScorecard,
@@ -40,6 +49,8 @@ import {
   ChevronDownIcon,
   LayersIcon,
   HistoryIcon,
+  Maximize2Icon,
+  Minimize2Icon,
   SearchIcon,
   ShieldCheckIcon,
 } from "lucide-react";
@@ -212,6 +223,21 @@ export function TerminalCanvas({
     storage: layoutStorage,
     onlySaveAfterUserInteractions: true,
   });
+
+  const bottomPanelRef = usePanelRef();
+  const [isChartMaximized, setIsChartMaximized] = useState(false);
+
+  const toggleMaximizeChart = () => {
+    const panel = bottomPanelRef.current;
+    if (!panel) return;
+    if (isChartMaximized || panel.isCollapsed()) {
+      panel.expand();
+      setIsChartMaximized(false);
+    } else {
+      panel.collapse();
+      setIsChartMaximized(true);
+    }
+  };
 
   const handleTimeframeChange = (newTf: string) => {
     const cleanTf = newTf.toLowerCase();
@@ -392,6 +418,15 @@ export function TerminalCanvas({
   }, [sessionData]);
 
   // 5. SMC Boxes (Clean Active FVG & OB) for TradingChart
+  const chartLines = useMemo(() => {
+    return buildCleanLines({
+      adhd: seriesData?.indicators?.adhd,
+      indicators,
+      candles,
+    });
+  }, [seriesData?.indicators?.adhd, indicators, candles]);
+
+  // 5. SMC Boxes (Clean Active FVG & OB) for TradingChart
   const chartBoxes: TradingBox[] = useMemo(() => {
     const currentPrice =
       smcData?.last ??
@@ -400,11 +435,12 @@ export function TerminalCanvas({
       0;
 
     return buildCleanBoxes({
-      smcData,
+      adhd: seriesData?.indicators?.adhd,
+      candles,
       indicators,
       currentPrice,
     });
-  }, [smcData, indicators, seriesData?.snapshot?.last, candles]);
+  }, [seriesData?.indicators?.adhd, indicators, smcData?.last, seriesData?.snapshot?.last, candles]);
 
   // 6. Clean Levels: Dealing Range Equilibrium (50% EQ), S/R, Liquidity (BSL/SSL), Pivot P
   const chartLevels: TradingLevel[] = useMemo(() => {
@@ -415,24 +451,60 @@ export function TerminalCanvas({
       0;
 
     return buildCleanLevels({
-      srLevels: seriesData?.indicators?.sr?.levels,
-      premiumDiscount: smcData?.premiumDiscount,
-      drawOnLiquidity: smcData?.drawOnLiquidity,
-      liquidity: smcData?.liquidity,
+      adhd: seriesData?.indicators?.adhd,
       pivot: seriesData?.indicators?.pivot,
       currentPrice,
       indicators,
     });
-  }, [smcData, seriesData, indicators, candles]);
+  }, [seriesData?.indicators, indicators, smcData?.last, candles]);
 
   // 7. Clean Structure Event Markers (MSS / BOS / CHoCH)
   const chartMarkers: TradingMarker[] = useMemo(() => {
     return buildCleanMarkers({
-      structureEvents: smcData?.structure,
+      adhd: seriesData?.indicators?.adhd,
       indicators,
       candleData: candles,
     });
-  }, [smcData?.structure, indicators, candles]);
+  }, [seriesData?.indicators?.adhd, indicators, candles]);
+  // 8. TradingView-Style Segments (BOS / CHoCH / MSS / Liquidity)
+  const chartSegments: TradingSegment[] = useMemo(() => {
+    return buildCleanSegments({
+      adhd: seriesData?.indicators?.adhd,
+      pivot: seriesData?.indicators?.pivot,
+      indicators,
+      candles,
+    });
+  }, [seriesData?.indicators?.adhd, seriesData?.indicators?.pivot, indicators, candles]);
+
+  // 9. Zigzag Swing Polyline (HH / HL / LH / LL)
+  const chartPolylines: TradingPolyline[] = useMemo(() => {
+    return buildCleanPolylines({
+      swings: smcData?.swings,
+      indicators,
+      candles,
+    });
+  }, [smcData?.swings, indicators, candles]);
+
+  // 10. Bollinger Bands / Indicator Clouds
+  const chartBands: TradingBand[] = useMemo(() => {
+    const rawIndicators = seriesData?.indicators as
+      | (DeskSeriesIndicators & {
+          bb?: {
+            upper?: Array<{ time: number; value: number }>;
+            lower?: Array<{ time: number; value: number }>;
+          };
+        })
+      | undefined;
+    const bb = rawIndicators?.bb;
+    if (!bb || !bb.upper || !bb.lower) return [];
+    return buildCleanBands({
+      lines: [
+        { key: "bb-upper", data: bb.upper },
+        { key: "bb-lower", data: bb.lower },
+      ],
+      indicators,
+    });
+  }, [seriesData?.indicators, indicators]);
 
   // Gộp các mức SMC/Pivot cùng các đường vị thế thực tế
   const combinedLevels = useMemo(() => {
@@ -558,7 +630,7 @@ export function TerminalCanvas({
   return (
     <div
       className={cn(
-        "liquid-glass-panel h-full w-full overflow-hidden flex flex-col rounded-xl",
+        "liquid-glass-panel h-full w-full overflow-hidden flex flex-col rounded-lg",
         className
       )}
     >
@@ -571,13 +643,13 @@ export function TerminalCanvas({
         {/* TẦNG 1: TRADING CHART (>= 58%) */}
         <ResizablePanel
           id="chart"
-          defaultSize={62}
+          defaultSize={68}
           minSize={40}
           className="flex flex-col min-h-0"
         >
           {/* Header Bar với 3 Chip tinh gọn (Bias, ATR, Killzone) & Timeframe Selector */}
           {/* Header Bar với 4 Chip Liquid Glass & Timeframe Selector */}
-          <div className="flex items-center justify-between px-3 py-1.5 border-b border-border/50 shrink-0 bg-background/50">
+          <div className="flex items-center justify-between px-2 sm:px-2.5 py-1 min-h-[34px] border-b border-border/50 shrink-0 bg-background/50">
             <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-0.5">
               {/* Interactive Symbol Quick Selector Popover */}
               <Popover
@@ -590,7 +662,7 @@ export function TerminalCanvas({
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-lg border border-border/60 bg-muted/40 text-xs font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 py-0.5 px-2 h-7 rounded-md border border-border/60 bg-muted/40 text-xs font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
                     title="Đổi cặp giao dịch"
                   >
                     <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
@@ -681,7 +753,7 @@ export function TerminalCanvas({
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="sm:hidden inline-flex items-center gap-1 py-1 px-2 rounded-lg border border-border/60 bg-muted/40 text-[11px] font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
+                    className="sm:hidden inline-flex items-center gap-1 py-0.5 px-1.5 h-7 rounded-md border border-border/60 bg-muted/40 text-[10.5px] font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
                     title="Đổi khung thời gian"
                   >
                     <span className="text-foreground font-semibold uppercase">{timeframe}</span>
@@ -774,20 +846,21 @@ export function TerminalCanvas({
             </div>
 
             {/* Indicator Presets & Quick Timeframe Pills */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Indicator Presets & Quick Timeframe Pills & Maximize Chart Toggle */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <IndicatorToggles
                 value={indicators}
                 onChange={handleIndicatorsChange}
                 compact
               />
-              <div className="hidden sm:flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-lg border border-border/40 shrink-0">
+              <div className="hidden sm:flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-md border border-border/40 shrink-0">
                 {TIMEFRAMES.map((tf) => (
                   <button
                     key={tf.id}
                     type="button"
                     onClick={() => handleTimeframeChange(tf.id)}
                     className={cn(
-                      "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer",
+                      "px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase transition-colors cursor-pointer",
                       timeframe.toLowerCase() === tf.id.toLowerCase()
                         ? "bg-primary text-primary-foreground font-bold shadow-xs"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -797,11 +870,31 @@ export function TerminalCanvas({
                   </button>
                 ))}
               </div>
+
+              {/* Maximize / Restore Chart Button */}
+              <button
+                type="button"
+                onClick={toggleMaximizeChart}
+                className={cn(
+                  "hidden sm:inline-flex items-center justify-center size-7 rounded-md border transition-colors cursor-pointer shrink-0",
+                  isChartMaximized
+                    ? "border-primary/40 text-primary bg-primary/10 hover:bg-primary/20"
+                    : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                )}
+                title={isChartMaximized ? "Phục hồi bảng dưới" : "Tối đa hóa biểu đồ"}
+                aria-label={isChartMaximized ? "Phục hồi bảng dưới" : "Tối đa hóa biểu đồ"}
+              >
+                {isChartMaximized ? (
+                  <Minimize2Icon className="size-3.5" />
+                ) : (
+                  <Maximize2Icon className="size-3.5" />
+                )}
+              </button>
             </div>
           </div>
 
           {/* Chart Canvas */}
-          <div className="flex-1 w-full min-h-0 relative p-1">
+          <div className="flex-1 w-full min-h-0 relative p-0 sm:p-0.5">
             {/* On-Chart Position HUD Overlay khi có vị thế mở trên cặp hiện tại */}
             {currentSymbolPositions.length > 0 && (
               <div className="absolute top-3 left-3 z-20 pointer-events-auto flex flex-col gap-1.5 max-w-[calc(100%-2rem)]">
@@ -841,18 +934,28 @@ export function TerminalCanvas({
             )}
 
             {candles.length > 0 ? (
-              <TradingChart
-                key={`${symbol}-${timeframe}`}
-                candles={candles}
-                boxes={chartBoxes}
-                levels={combinedLevels}
-                markers={chartMarkers}
-                height={400}
-                fitContainerHeight={true}
-                decimals={decimals}
-                visibleBars={140}
-                className="h-full w-full"
-              />
+              <>
+                <TradingChart
+                  key={`${symbol}-${timeframe}`}
+                  candles={candles}
+                  lines={chartLines}
+                  boxes={chartBoxes}
+                  segments={chartSegments}
+                  polylines={chartPolylines}
+                  bands={chartBands}
+                  levels={combinedLevels}
+                  markers={chartMarkers}
+                  fitContainerHeight={true}
+                  decimals={decimals}
+                  visibleBars={140}
+                  className="h-full w-full"
+                />
+                <AdhdPerformanceHud
+                  adhd={seriesData?.indicators?.adhd}
+                  showMtfDash={indicators.mtf_dash}
+                  className="right-[72px] sm:right-[76px] top-3"
+                />
+              </>
             ) : (
               <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
                 {chartLoading ? "Đang tải dữ liệu biểu đồ..." : "Chưa có dữ liệu nến."}
@@ -867,19 +970,24 @@ export function TerminalCanvas({
         {/* TẦNG 2: PANEL PHỤ (VỊ THẾ / WATCHLIST / INSIGHT) */}
         <ResizablePanel
           id="bottom"
-          defaultSize={38}
-          minSize={20}
+          defaultSize={32}
+          minSize={15}
+          collapsible={true}
+          collapsedSize={0}
+          panelRef={bottomPanelRef}
+          onResize={(size) => {
+            setIsChartMaximized(size.asPercentage <= 2);
+          }}
           className="flex flex-col min-h-0 bg-background/40"
         >
-          {/* Tab Selection Header */}
           {/* Tab Selection Header — Liquid Glass Segmented Pills */}
-          <div className="flex items-center justify-between px-3 border-b border-border/50 shrink-0 h-9 bg-card/50">
+          <div className="flex items-center justify-between px-2 sm:px-2.5 border-b border-border/50 shrink-0 h-8 bg-card/50">
             <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5">
               <button
                 type="button"
                 onClick={() => setActiveBottomTab("positions")}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
+                  "flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
                   activeBottomTab === "positions"
                     ? "liquid-glass-chip bg-primary/15 text-primary border-primary/40 shadow-xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -894,7 +1002,7 @@ export function TerminalCanvas({
                 type="button"
                 onClick={() => setActiveBottomTab("history")}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
+                  "flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
                   activeBottomTab === "history"
                     ? "liquid-glass-chip bg-primary/15 text-primary border-primary/40 shadow-xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -909,7 +1017,7 @@ export function TerminalCanvas({
                 type="button"
                 onClick={() => setActiveBottomTab("scorecard")}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
+                  "flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
                   activeBottomTab === "scorecard"
                     ? "liquid-glass-chip bg-primary/15 text-primary border-primary/40 shadow-xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
@@ -923,10 +1031,30 @@ export function TerminalCanvas({
               </button>
             </div>
 
-
-            <span className="text-[10px] text-muted-foreground hidden sm:inline font-mono">
-              Co giãn: Kéo thanh chia
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-muted-foreground hidden sm:inline font-mono">
+                Co giãn: Kéo thanh chia
+              </span>
+              <button
+                type="button"
+                onClick={toggleMaximizeChart}
+                className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                title={isChartMaximized ? "Phục hồi bảng dưới" : "Thu gọn bảng dưới (Maximize Chart)"}
+                aria-label={isChartMaximized ? "Phục hồi bảng dưới" : "Thu gọn bảng dưới"}
+              >
+                {isChartMaximized ? (
+                  <>
+                    <Minimize2Icon className="size-3" />
+                    <span className="hidden sm:inline">Phục hồi</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2Icon className="size-3" />
+                    <span className="hidden sm:inline">Tối đa chart</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Tab Content with Localized Scroll / Flattened Container */}

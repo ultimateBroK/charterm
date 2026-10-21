@@ -38,34 +38,70 @@ function installBrowserEnv() {
 
 beforeEach(() => installBrowserEnv());
 afterEach(() => {
-  delete g.window;
   delete g.localStorage;
+  delete g.window;
 });
 
-describe("presets & constants", () => {
-  it("PRESETS cover every indicator key", () => {
-    assert.ok(INDICATOR_KEYS.includes("structure"));
-    assert.equal(DEFAULT_INDICATORS.structure, true);
-    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v16");
+describe("ADHD Pro indicator presets & constants", () => {
+  it("defines ADHD indicators list and default preset without of and pp", () => {
+    assert.ok(INDICATOR_KEYS.includes("mtf_dash"));
+    assert.ok(INDICATOR_KEYS.includes("ema"));
+    assert.ok(INDICATOR_KEYS.includes("vwap"));
+    assert.ok(INDICATOR_KEYS.includes("htf"));
+    assert.ok(INDICATOR_KEYS.includes("kz"));
+    assert.ok(INDICATOR_KEYS.includes("ob"));
+    assert.ok(!INDICATOR_KEYS.includes("of" as any));
+    assert.ok(!INDICATOR_KEYS.includes("pp" as any));
+    assert.ok(!INDICATOR_KEYS.includes("signals" as any));
+
+    assert.equal(DEFAULT_INDICATORS.mtf_dash, true);
+    assert.equal(DEFAULT_INDICATORS.ema, true);
+    assert.equal(DEFAULT_INDICATORS.vwap, false);
+
+    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v19-adhd");
+
     for (const id of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
       for (const k of INDICATOR_KEYS) {
         assert.equal(typeof PRESETS[id][k], "boolean");
       }
     }
   });
-  it("clean = all off, full = all on", () => {
-    assert.ok(INDICATOR_KEYS.every((k) => PRESETS.clean[k] === false));
-    assert.ok(INDICATOR_KEYS.every((k) => PRESETS.full[k] === true));
+
+  it("trend_mtf preset isolates mtf_dash and ema 89", () => {
+    const p = PRESETS.trend_mtf;
+    assert.equal(p.mtf_dash, true);
+    assert.equal(p.ema, true);
+    assert.equal(p.vwap, false);
+    assert.equal(p.ob, false);
   });
-  it("smc preset enables core PA plus fvg and ob", () => {
-    assert.equal(PRESETS.smc.structure, true);
-    assert.equal(PRESETS.smc.sr, true);
-    assert.equal(PRESETS.smc.range, true);
-    assert.equal(PRESETS.smc.liq, true);
-    assert.equal(PRESETS.smc.fvg, true);
-    assert.equal(PRESETS.smc.ob, true);
-    assert.equal(PRESETS.smc.pivot, false);
-    assert.equal(PRESETS.smc.atr, false);
+
+  it("vwap preset isolates vwap only", () => {
+    const p = PRESETS.vwap;
+    assert.equal(p.vwap, true);
+    assert.equal(p.ema, false);
+    assert.equal(p.mtf_dash, false);
+  });
+
+  it("key_levels preset isolates htf and kz", () => {
+    const p = PRESETS.key_levels;
+    assert.equal(p.htf, true);
+    assert.equal(p.kz, true);
+    assert.equal(p.ema, false);
+    assert.equal(p.mtf_dash, false);
+  });
+
+  it("clean preset turns off all indicators", () => {
+    const p = PRESETS.clean;
+    for (const k of INDICATOR_KEYS) {
+      assert.equal(p[k], false);
+    }
+  });
+
+  it("full preset turns on all indicators", () => {
+    const p = PRESETS.full;
+    for (const k of INDICATOR_KEYS) {
+      assert.equal(p[k], true);
+    }
   });
 });
 
@@ -74,35 +110,36 @@ describe("sanitizeVisibility", () => {
     assert.deepEqual(sanitizeVisibility(null), DEFAULT_INDICATORS);
     assert.deepEqual(sanitizeVisibility("nope"), DEFAULT_INDICATORS);
   });
+
   it("overlays only boolean keys onto the defaults", () => {
-    const out = sanitizeVisibility({ atr: true, junk: 5 });
-    assert.equal(out.atr, true);
-    // untouched key keeps its default
-    assert.equal(out.sr, DEFAULT_INDICATORS.sr);
+    const out = sanitizeVisibility({ vwap: true, junk: 5 });
+    assert.equal(out.vwap, true);
+    assert.equal(out.mtf_dash, DEFAULT_INDICATORS.mtf_dash);
     assert.ok(!("junk" in out));
   });
 });
 
 describe("detectPreset", () => {
-  it("matches a known preset exactly", () => {
-    assert.equal(detectPreset(PRESETS.levels), "levels");
-    assert.equal(detectPreset(PRESETS.full), "full");
-    assert.equal(detectPreset(PRESETS.pa), "pa");
+  it("detects exact preset matches", () => {
+    assert.equal(detectPreset(PRESETS.trend_mtf), "trend_mtf");
+    assert.equal(detectPreset(PRESETS.vwap), "vwap");
+    assert.equal(detectPreset(PRESETS.key_levels), "key_levels");
+    assert.equal(detectPreset(PRESETS.smc_blocks), "smc_blocks");
     assert.equal(detectPreset(PRESETS.clean), "clean");
-    assert.equal(detectPreset(PRESETS.smc), "smc");
+    assert.equal(detectPreset(PRESETS.full), "full");
   });
+
   it("returns custom for a non-matching visibility", () => {
-    const custom: IndicatorVisibility = { ...PRESETS.clean, sr: true, atr: true };
+    const custom: IndicatorVisibility = { ...PRESETS.clean, vwap: true, ema: true };
     assert.equal(detectPreset(custom), "custom");
   });
 });
 
 describe("loadIndicatorPrefs / saveIndicatorPrefs", () => {
-  it("returns defaults server-side (no window)", () => {
+  it("handles missing window / SSR gracefully", () => {
     delete g.window;
     delete g.localStorage;
     assert.deepEqual(loadIndicatorPrefs(), DEFAULT_INDICATORS);
-    // save is a no-op server-side (must not throw)
     saveIndicatorPrefs(PRESETS.full);
     installBrowserEnv();
   });
@@ -112,11 +149,11 @@ describe("loadIndicatorPrefs / saveIndicatorPrefs", () => {
   });
 
   it("round-trips a saved visibility", () => {
-    saveIndicatorPrefs(PRESETS.levels);
-    assert.deepEqual(loadIndicatorPrefs(), PRESETS.levels);
+    saveIndicatorPrefs(PRESETS.vwap);
+    assert.deepEqual(loadIndicatorPrefs(), PRESETS.vwap);
   });
 
-  it("returns defaults on corrupted JSON", () => {
+  it("recovers from corrupt storage payload", () => {
     g.localStorage.setItem(IND_PREF_KEY, "{broken");
     assert.deepEqual(loadIndicatorPrefs(), DEFAULT_INDICATORS);
   });

@@ -1,65 +1,42 @@
 /**
- * Pure Price Action presets for /analyze (localStorage visibility only).
- * Core Focus according to price-action-playbook-2026:
- * 1. Price Action Core: Support/Resistance (S/R), Swings (Range/High/Low), Liquidity Sweeps (Rejections)
- * 2. Levels & Risk: Pivot & Round Numbers, ATR Volatility & SL Buffer
+ * ADHD Pro Indicator Suite Presets for /analyze (localStorage visibility only).
+ * Key Levels & Trend Pro [ADHD Pro Edition]
+ * 
+ * Focus Templates (Presets):
+ * 1. trend_mtf: EMA 89 + MTF Trend Dashboard (ADHD Primary - clean, uncluttered)
+ * 2. vwap: Anchored VWAP + StdDev Bands
+ * 3. key_levels: HTF Levels (PDH/PDL, 2D H/L, PWH/PWL) + ICT Killzones
+ * 4. smc_blocks: Order Blocks (+OB/-OB) + Breaker Blocks (+BB/-BB)
+ * 5. clean: 100% Naked Candlesticks
+ * 6. full: All indicators active
  */
 
 export type IndicatorKey =
-  | "structure"
-  | "sr"
-  | "range"
-  | "liq"
-  | "pivot"
-  | "atr"
-  | "fvg"
-  | "ob";
+  | "mtf_dash"
+  | "ema"
+  | "vwap"
+  | "ob"
+  | "htf"
+  | "kz";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
 export type IndicatorPresetId =
-  | "pa"
+  | "trend_mtf"
+  | "vwap"
+  | "key_levels"
+  | "smc_blocks"
   | "clean"
-  | "smc"
-  | "levels"
   | "full";
 
 export const INDICATOR_KEYS: IndicatorKey[] = [
-  "structure",
-  "sr",
-  "range",
-  "liq",
-  "pivot",
-  "atr",
-  "fvg",
+  "mtf_dash",
+  "ema",
+  "vwap",
   "ob",
+  "htf",
+  "kz",
 ];
-
-export const PA_INDICATOR_KEYS: IndicatorKey[] = [
-  "structure",
-  "sr",
-  "range",
-  "liq",
-];
-
-export const LEVELS_INDICATOR_KEYS: IndicatorKey[] = [
-  "pivot",
-  "atr",
-  "fvg",
-  "ob",
-];
-
-/** Pure Price Action Default: Market Structure (BOS/MSS) + Horizontal S/R + Swings Range + Liquidity Sweeps */
-export const DEFAULT_INDICATORS: IndicatorVisibility = {
-  structure: true,
-  sr: true,
-  range: true,
-  liq: true,
-  pivot: false,
-  atr: false,
-  fvg: false,
-  ob: false,
-};
 
 function allOn(): IndicatorVisibility {
   return Object.fromEntries(
@@ -74,29 +51,97 @@ function allOff(): IndicatorVisibility {
 }
 
 export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
-  /** Pure Price Action: Structure, S/R, Swings, Liquidity Sweeps */
-  pa: {
-    ...DEFAULT_INDICATORS,
+  /** 1. Xu Hướng & Đồng Thuận MTF (Mặc định khuyên dùng cho ADHD) */
+  trend_mtf: {
+    mtf_dash: true,
+    ema: true,
+    vwap: false,
+    ob: false,
+    htf: false,
+    kz: false,
   },
-  /** Clean: Pure naked candlesticks */
-  clean: allOff(),
-  /** SMC Setup: Pure PA core + max 2 active FVG and 2 active OB */
-  smc: {
-    ...DEFAULT_INDICATORS,
-    fvg: true,
+  /** 2. VWAP & Bands */
+  vwap: {
+    mtf_dash: false,
+    ema: false,
+    vwap: true,
+    ob: false,
+    htf: false,
+    kz: false,
+  },
+  /** 3. Key Levels & Phiên */
+  key_levels: {
+    mtf_dash: false,
+    ema: false,
+    vwap: false,
+    ob: false,
+    htf: true,
+    kz: true,
+  },
+  /** 4. SMC Cấu Trúc Khối Lệnh */
+  smc_blocks: {
+    mtf_dash: false,
+    ema: false,
+    vwap: false,
     ob: true,
+    htf: false,
+    kz: false,
   },
-  /** Levels: Core PA + Key Pivot & Round Numbers */
-  levels: {
-    ...DEFAULT_INDICATORS,
-    pivot: true,
-  },
-  /** Full: All indicators & overlays active (including ATR sub-pane) */
+  /** 5. Nến Trơn */
+  clean: allOff(),
+  /** 6. Tất Cả Chỉ Báo */
   full: allOn(),
 };
 
-/** Bump to v16 to migrate all browsers to Pure Price Action default preset */
-export const IND_PREF_KEY = "desk:analyze:indicators:v16";
+/** Default ADHD Preset: EMA 89 & MTF Trend Dashboard */
+export const DEFAULT_INDICATORS: IndicatorVisibility = {
+  ...PRESETS.trend_mtf,
+};
+
+/** Bump to v19-adhd to cleanly migrate all browsers */
+export const IND_PREF_KEY = "desk:analyze:indicators:v19-adhd";
+
+export const ADHD_PRESETS_META: Record<
+  IndicatorPresetId,
+  { label: string; shortLabel: string; icon: string; desc: string }
+> = {
+  trend_mtf: {
+    label: "⚡ Xu Hướng & MTF",
+    shortLabel: "Xu Hướng",
+    icon: "TrendingUp",
+    desc: "Khuyên dùng cho ADHD: Đường EMA 89 & Bảng Đồng Thuận Đa Khung MTF (Sạch sẽ, không nhiễu)",
+  },
+  vwap: {
+    label: "🌊 VWAP & Bands",
+    shortLabel: "VWAP",
+    icon: "Waves",
+    desc: "Anchored VWAP theo phiên ngày và 2 dải biên độ lệch chuẩn",
+  },
+  key_levels: {
+    label: "🎯 Key Levels & Phiên",
+    shortLabel: "Key Levels",
+    icon: "Target",
+    desc: "HTF Levels (PDH/PDL, PWH/PWL) & Phiên ICT Killzones (Á, London, NY)",
+  },
+  smc_blocks: {
+    label: "🧱 SMC Khối Lệnh",
+    shortLabel: "SMC Blocks",
+    icon: "Boxes",
+    desc: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) kèm 50% Mean Threshold",
+  },
+  clean: {
+    label: "✨ Nến Trơn",
+    shortLabel: "Nến Trơn",
+    icon: "Sparkles",
+    desc: "Biểu đồ nến sạch 100%, không chỉ báo nào gây nhiễu nhận thức",
+  },
+  full: {
+    label: "🔮 Tất Cả",
+    shortLabel: "Tất Cả",
+    icon: "Layers",
+    desc: "Bật toàn bộ hệ thống chỉ báo còn lại",
+  },
+};
 
 export function sanitizeVisibility(raw: unknown): IndicatorVisibility {
   const base = { ...DEFAULT_INDICATORS };
@@ -112,10 +157,11 @@ export function detectPreset(
   value: IndicatorVisibility,
 ): IndicatorPresetId | "custom" {
   for (const id of [
-    "pa",
+    "trend_mtf",
+    "vwap",
+    "key_levels",
+    "smc_blocks",
     "clean",
-    "smc",
-    "levels",
     "full",
   ] as const) {
     const p = PRESETS[id];
