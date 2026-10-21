@@ -18,12 +18,15 @@ import { AuroraGLPipeline } from "./aurora/gl-pipeline";
 import { HUDController, type HoverData } from "./aurora/hud-controller";
 import { GestureKinematicsController } from "./aurora/kinematics";
 import {
+  renderBands,
   renderBoxes,
   renderFallbackCandles,
   renderGrid,
   renderLevels,
   renderLines,
   renderMarkers,
+  renderPolylines,
+  renderSegments,
   renderSubPanes,
 } from "./aurora/primitives-renderer";
 import {
@@ -70,6 +73,9 @@ export function AuroraChart({
   levels = [],
   markers = [],
   boxes = [],
+  segments = [],
+  polylines = [],
+  bands = [],
   panes = [],
   height = 460,
   decimals = 2,
@@ -170,6 +176,9 @@ export function AuroraChart({
 
   const renderStateRef = useRef({
     boxes,
+    segments,
+    polylines,
+    bands,
     lines,
     levels,
     markers,
@@ -180,6 +189,9 @@ export function AuroraChart({
   });
   renderStateRef.current = {
     boxes,
+    segments,
+    polylines,
+    bands,
     lines,
     levels,
     markers,
@@ -196,6 +208,9 @@ export function AuroraChart({
 
     const {
       boxes,
+      segments,
+      polylines,
+      bands,
       lines,
       levels,
       markers,
@@ -260,12 +275,20 @@ export function AuroraChart({
         // Grid
         renderGrid(ctx, vp, theme, priceTicks, timeTicks, totalPlotH);
 
+        // Bands / Clouds (Linefill)
+        renderBands(ctx, bands, vp, layout.times, totalPlotH);
+
         // SMC Boxes
         renderBoxes(ctx, boxes, vp, layout.times, totalPlotH);
 
         // Indicator Lines
         renderLines(ctx, lines, vp, layout.times, totalPlotH);
 
+        // Polylines (Zigzag swings)
+        renderPolylines(ctx, polylines, vp, layout.times, totalPlotH);
+
+        // Segments (BOS, CHoCH, MSS displacement arrows, Liquidity rays)
+        renderSegments(ctx, segments, vp, layout.times, totalPlotH);
         // Levels
         renderLevels(ctx, levels, vp, theme, totalPlotH);
 
@@ -345,17 +368,57 @@ export function AuroraChart({
     if (!vp) return;
     const hudCanvas = hudCanvasRef.current;
     if (!hudCanvas || !hudControllerRef.current) return;
-    const ctx = hudCanvas.getContext("2d");
-    if (!ctx) return;
     const dpr = effectiveDprRef.current;
     const layout = bufferRef.current.getLayout();
 
-    ctx.save();
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
-    hudControllerRef.current.render(ctx, vp, theme, layout.times);
-    ctx.restore();
-  }, [theme]);
+    // 1. Draw HUD crosshairs
+    const ctx = hudCanvas.getContext("2d");
+    if (ctx) {
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+      hudControllerRef.current.render(ctx, vp, theme, layout.times);
+      ctx.restore();
+    }
+
+    // 2. Draw Scales crosshair badges immediately (Zero delay)
+    const scalesCanvas = scalesCanvasRef.current;
+    if (scalesCanvas) {
+      const sCtx = scalesCanvas.getContext("2d");
+      if (sCtx) {
+        sCtx.save();
+        sCtx.scale(dpr, dpr);
+        sCtx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+
+        const lastCandle = layout.count > 0 ? bufferRef.current.getCandle(layout.count - 1) : null;
+        const lastPrice = lastCandle ? lastCandle.close : null;
+        const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
+        const crosshairPrice = hudControllerRef.current.getHoverPrice();
+        const crosshairLogical = hudControllerRef.current.getHoverLogical();
+
+        scaleRendererRef.current.renderPriceScale(
+          sCtx,
+          vp,
+          theme,
+          decimals,
+          lastPrice,
+          isLastBull,
+          crosshairPrice,
+          levels,
+        );
+
+        scaleRendererRef.current.renderTimeScale(
+          sCtx,
+          vp,
+          layout.times,
+          theme,
+          crosshairLogical,
+        );
+
+        sCtx.restore();
+      }
+    }
+  }, [theme, decimals, levels]);
 
   const drawHudOnlyRef = useRef(drawHudOnly);
   drawHudOnlyRef.current = drawHudOnly;

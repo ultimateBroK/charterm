@@ -25,11 +25,11 @@ export function formatTime(timestampSec: number, spanSeconds: number): string {
   if (!Number.isFinite(timestampSec) || timestampSec <= 0) return "";
   const d = new Date(timestampSec * 1000);
 
-  const yyyy = d.getUTCFullYear();
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mi = String(d.getUTCMinutes()).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
 
   if (spanSeconds < 86400 * 2) {
     // Within 2 days: show HH:mm
@@ -353,9 +353,12 @@ export class ScaleRenderer {
 
     // Crosshair Time Badge
     if (crosshairLogical != null) {
-      const x = logicalToScreenX(crosshairLogical, viewport.logicalRange, plotWidth);
+      const snappedIdx = Math.round(crosshairLogical);
+      const x = logicalToScreenX(snappedIdx, viewport.logicalRange, plotWidth);
       if (x >= 0 && x <= plotWidth) {
-        const time = logicalToTime(crosshairLogical, times);
+        const time = snappedIdx >= 0 && snappedIdx < times.length
+          ? times[snappedIdx]!
+          : logicalToTime(snappedIdx, times);
         const tStart = logicalToTime(viewport.logicalRange.from, times);
         const tEnd = logicalToTime(viewport.logicalRange.to, times);
         const text = formatTime(time, Math.abs(tEnd - tStart));

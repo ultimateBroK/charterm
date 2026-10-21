@@ -1,23 +1,29 @@
 import type {
+  TradingBand,
   TradingBox,
   TradingCandle,
   TradingLevel,
   TradingLine,
   TradingMarker,
   TradingPane,
+  TradingPolyline,
   TradingPriceScaleConfig,
   TradingPriceScaleMode,
+  TradingSegment,
 } from "../trading-chart";
 
 export type {
+  TradingBand,
   TradingBox,
   TradingCandle,
   TradingLevel,
   TradingLine,
   TradingMarker,
   TradingPane,
+  TradingPolyline,
   TradingPriceScaleConfig,
   TradingPriceScaleMode,
+  TradingSegment,
 };
 
 export interface LogicalRange {

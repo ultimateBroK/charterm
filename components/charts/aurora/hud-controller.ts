@@ -133,12 +133,15 @@ export class HUDController {
 
     // Calculate logical and price
     const logical = screenXToLogical(screenX, viewport.logicalRange, plotWidth);
-    this.hoverLogical = logical;
-    this.hoverPrice = screenYToPrice(screenY, viewport.priceRange, plotHeight);
-
-    // Closest candle index
     const nearestIdx = Math.max(0, Math.min(candleCount - 1, Math.round(logical)));
     const candleTime = times[nearestIdx];
+
+    // Snap crosshair X to the center of the candle
+    const snappedScreenX = logicalToScreenX(nearestIdx, viewport.logicalRange, plotWidth);
+    this.crosshairX = snappedScreenX;
+    this.crosshairY = screenY;
+    this.hoverLogical = nearestIdx;
+    this.hoverPrice = screenYToPrice(screenY, viewport.priceRange, plotHeight);
 
     if (candleCount > 0 && nearestIdx >= 0 && nearestIdx < candleCount) {
       const offset = nearestIdx * 8;
@@ -153,8 +156,7 @@ export class HUDController {
       const changeStr = `${change >= 0 ? "+" : ""}${change.toFixed(this.decimals)} (${change >= 0 ? "+" : ""}${changePct.toFixed(2)}%)`;
 
       const d = new Date((candleTime ?? 0) * 1000);
-      const timeStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-
+      const timeStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
       this.hoverData = {
         timeStr,
         timeSec: candleTime ?? 0,
@@ -190,8 +192,9 @@ export class HUDController {
     if (this.crosshairX == null && (this as any)._syncedTime != null) {
       const syncedTime = (this as any)._syncedTime;
       const logical = timeToLogical(syncedTime, times);
-      this.crosshairX = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
-      this.hoverLogical = logical;
+      const snappedIdx = Math.max(0, Math.min(times.length - 1, Math.round(logical)));
+      this.crosshairX = logicalToScreenX(snappedIdx, viewport.logicalRange, plotWidth);
+      this.hoverLogical = snappedIdx;
     }
 
     if (this.crosshairX == null && this.crosshairY == null) return;

@@ -100,8 +100,21 @@ export type TradingBox = {
   endTime?: number;
   color: string;
   borderColor?: string;
+  borderStyle?: "solid" | "dashed" | "dotted";
+  borderWidth?: number;
   label?: string;
+  labelAlign?:
+    | "top-left"
+    | "top-center"
+    | "top-right"
+    | "bottom-left"
+    | "bottom-center"
+    | "bottom-right"
+    | "center";
+  labelColor?: string;
+  labelBgColor?: string;
   extendRight?: boolean;
+  extendLeft?: boolean;
   /** Dashed border (breaker / swept states) */
   dashed?: boolean;
   /** Dashed midline across the box, e.g. FVG Consequent Encroachment (50%) */
@@ -110,10 +123,76 @@ export type TradingBox = {
   midlineLabel?: string;
   /** Custom midline color override */
   midlineColor?: string;
+  /** Internal Fibonacci / OTE / dealing range levels within the box */
+  internalLevels?: Array<{
+    ratio: number;
+    label?: string;
+    color?: string;
+    dashed?: boolean;
+  }>;
   /** Optical glass rendering with top specular highlight and gradient */
   glassStyle?: boolean;
   /** Semantic kind for price action */
-  kind?: "fvg" | "ob" | "breaker" | "dealing_range";
+  kind?: "fvg" | "ob" | "breaker" | "dealing_range" | "session" | "risk_reward" | "custom";
+  /** Session/Killzone label tag (for kind === 'session') */
+  sessionTag?: string;
+  /** Risk/Reward long/short position tool overlay */
+  riskReward?: {
+    entry: number;
+    target: number;
+    stop: number;
+    ratio: number;
+    pipsGain?: number;
+    pipsRisk?: number;
+  };
+};
+
+export type TradingSegment = {
+  id: string;
+  /** Start point (bar index or Unix timestamp seconds) */
+  x1?: number;
+  t1?: number;
+  y1: number;
+  /** End point */
+  x2?: number;
+  t2?: number;
+  y2: number;
+  color: string;
+  lineWidth?: number;
+  lineStyle?: "solid" | "dashed" | "dotted";
+  extend?: "none" | "right" | "left" | "both";
+  endpoint?: "none" | "arrow_right" | "arrow_left" | "arrow_both" | "circle";
+  label?: string;
+  labelPosition?: "left" | "center" | "right";
+  labelColor?: string;
+  labelBgColor?: string;
+  kind?: "bos" | "choch" | "mss" | "trendline" | "liquidity" | "ray" | "vertical" | "custom";
+};
+
+export type TradingPolyline = {
+  id: string;
+  points: Array<{
+    x?: number;
+    time?: number;
+    price: number;
+    label?: string; // "HH", "HL", "LH", "LL"
+    labelPosition?: "above" | "below";
+  }>;
+  color: string;
+  lineWidth?: number;
+  lineStyle?: "solid" | "dashed" | "dotted";
+  fillColor?: string;
+  kind?: "zigzag" | "channel" | "pattern" | "custom";
+};
+
+export type TradingBand = {
+  id: string;
+  upperKey?: string;
+  lowerKey?: string;
+  upperData?: Array<{ time: number; value: number }>;
+  lowerData?: Array<{ time: number; value: number }>;
+  color: string;
+  kind?: "bb" | "cloud" | "channel" | "custom";
 };
 
 export type TradingPriceScaleMode = "normal" | "logarithmic" | "percentage" | "indexedTo100";
@@ -156,6 +235,9 @@ export type TradingChartProps = {
   levels?: TradingLevel[];
   markers?: TradingMarker[];
   boxes?: TradingBox[];
+  segments?: TradingSegment[];
+  polylines?: TradingPolyline[];
+  bands?: TradingBand[];
   /** Sub-panes under the main price chart (volatility, e.g. ATR) */
   panes?: TradingPane[];
   height?: number;
@@ -197,10 +279,10 @@ function fmtPrice(n: number, decimals: number) {
 
 function fmtTime(sec: number) {
   const d = new Date(sec * 1000);
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mi = String(d.getUTCMinutes()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
   return `${mm}-${dd} ${hh}:${mi}`;
 }
 
@@ -311,6 +393,9 @@ function LightweightTradingChart({
   levels = [],
   markers = [],
   boxes = [],
+  segments = [],
+  polylines = [],
+  bands = [],
   panes = [],
   height = 460,
   decimals = 2,
@@ -438,9 +523,9 @@ function LightweightTradingChart({
 
   const scheduleUpdateOverlays = useCallback(() => {
     if (boxPrimitiveRef.current) {
-      boxPrimitiveRef.current.updateData(boxes, candles, mainPaneHeight, extraRightBars);
+      boxPrimitiveRef.current.updateData(boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars);
     }
-  }, [boxes, candles, mainPaneHeight, extraRightBars]);
+  }, [boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars]);
 
   const scheduleUpdateOverlaysRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -450,8 +535,8 @@ function LightweightTradingChart({
   // Update box primitive data whenever boxes, candles, height, or extra bars change
   useEffect(() => {
     if (!boxPrimitiveRef.current) return;
-    boxPrimitiveRef.current.updateData(boxes, candles, mainPaneHeight, extraRightBars);
-  }, [boxes, candles, mainPaneHeight, extraRightBars]);
+    boxPrimitiveRef.current.updateData(boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars);
+  }, [boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars]);
 
   // Update series markers plugin data whenever markers change
   useEffect(() => {
@@ -489,7 +574,7 @@ function LightweightTradingChart({
         horzLines: { color: isDarkRef.current ? "rgba(255, 255, 255, 0.045)" : "rgba(0, 0, 0, 0.06)" },
       },
       crosshair: {
-        mode: CrosshairMode.Normal,
+        mode: CrosshairMode.Magnet,
         vertLine: {
           color: isDarkRef.current ? "rgba(52, 211, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
           width: 1,
@@ -520,6 +605,23 @@ function LightweightTradingChart({
         invertScale: priceScale?.invertScale ?? DEFAULT_PRICE_SCALE_CONFIG.invertScale,
         entireTextOnly: priceScale?.entireTextOnly ?? DEFAULT_PRICE_SCALE_CONFIG.entireTextOnly,
       },
+      localization: {
+        locale: typeof navigator !== "undefined" ? navigator.language : "vi-VN",
+        dateFormat: "yyyy-MM-dd",
+        timeFormatter: (time: number) => {
+          const d = new Date(time * 1000);
+          const datePart = d.toLocaleDateString(undefined, {
+            month: "short",
+            day: "numeric",
+          });
+          const timePart = d.toLocaleTimeString(undefined, {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          });
+          return `${datePart} ${timePart}`;
+        },
+      },
       timeScale: {
         borderColor: isDarkRef.current ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)",
         timeVisible: true,
@@ -527,6 +629,33 @@ function LightweightTradingChart({
         rightOffset: 4,
         barSpacing: 6,
         minBarSpacing: 2,
+        tickMarkFormatter: (time: number, tickMarkType: number) => {
+          const d = new Date(time * 1000);
+          if (tickMarkType === 3 || tickMarkType === 4) {
+            return d.toLocaleTimeString(undefined, {
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false,
+            });
+          }
+          if (tickMarkType === 2) {
+            return d.toLocaleDateString(undefined, {
+              day: "numeric",
+              month: "short",
+            });
+          }
+          if (tickMarkType === 1) {
+            return d.toLocaleDateString(undefined, {
+              month: "short",
+            });
+          }
+          if (tickMarkType === 0) {
+            return d.toLocaleDateString(undefined, {
+              year: "numeric",
+            });
+          }
+          return d.toLocaleDateString(undefined);
+        },
       },
       handleScroll: {
         mouseWheel: true,
@@ -558,7 +687,7 @@ function LightweightTradingChart({
     });
 
     const boxPrimitive = new BoxPrimitive();
-    boxPrimitive.updateData(boxes, candles, mainPaneHeight, extraRightBars);
+    boxPrimitive.updateData(boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars);
     candleSeries.attachPrimitive(boxPrimitive);
     boxPrimitiveRef.current = boxPrimitive;
 
@@ -579,42 +708,45 @@ function LightweightTradingChart({
       if (range) visibleRangeRef.current = range;
     });
 
+    let crosshairRafId: number | null = null;
     chart.subscribeCrosshairMove((param) => {
-      if (!param.time || !param.seriesData?.size) {
-        setHover(null);
-        return;
-      }
-      const raw = param.seriesData.get(candleSeries) as
-        | { open: number; high: number; low: number; close: number }
-        | undefined;
-      if (!raw) {
-        setHover(null);
-        return;
-      }
-      const t =
-        typeof param.time === "number"
-          ? param.time
-          : typeof param.time === "string"
-            ? Date.parse(param.time) / 1000
-            : null;
-      setHover({
-        time: t != null ? fmtTime(t) : "",
-        o: fmtPrice(raw.open, decimals),
-        h: fmtPrice(raw.high, decimals),
-        l: fmtPrice(raw.low, decimals),
-        c: fmtPrice(raw.close, decimals),
-        up: raw.close >= raw.open,
-      });
-
-      if (syncCrosshairRef.current && paneIdRef.current && t != null) {
-        crosshairBus.emit({
-          sourcePaneId: paneIdRef.current,
-          time: t,
-          price: raw.close,
+      if (crosshairRafId != null) cancelAnimationFrame(crosshairRafId);
+      crosshairRafId = requestAnimationFrame(() => {
+        if (!param.time || !param.seriesData?.size) {
+          setHover(null);
+          return;
+        }
+        const raw = param.seriesData.get(candleSeries) as
+          | { open: number; high: number; low: number; close: number }
+          | undefined;
+        if (!raw) {
+          setHover(null);
+          return;
+        }
+        const t =
+          typeof param.time === "number"
+            ? param.time
+            : typeof param.time === "string"
+              ? Date.parse(param.time) / 1000
+              : null;
+        setHover({
+          time: t != null ? fmtTime(t) : "",
+          o: fmtPrice(raw.open, decimals),
+          h: fmtPrice(raw.high, decimals),
+          l: fmtPrice(raw.low, decimals),
+          c: fmtPrice(raw.close, decimals),
+          up: raw.close >= raw.open,
         });
-      }
-    });
 
+        if (syncCrosshairRef.current && paneIdRef.current && t != null) {
+          crosshairBus.emit({
+            sourcePaneId: paneIdRef.current,
+            time: t,
+            price: raw.close,
+          });
+        }
+      });
+    });
     const ro = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (entry && chartRef.current && fitContainerHeightRef.current) {

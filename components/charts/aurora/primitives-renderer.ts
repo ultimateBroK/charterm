@@ -10,14 +10,16 @@ import type {
   LogicalRange,
   PaneLayout,
   PriceRange,
+  TradingBand,
   TradingBox,
   TradingLevel,
   TradingLine,
   TradingMarker,
   TradingPane,
+  TradingPolyline,
+  TradingSegment,
   ViewportState,
 } from "./types";
-
 export interface PrimitiveRenderOptions {
   ctx: CanvasRenderingContext2D;
   viewport: ViewportState;
@@ -28,6 +30,9 @@ export interface PrimitiveRenderOptions {
   levels?: TradingLevel[];
   markers?: TradingMarker[];
   panes?: TradingPane[];
+  segments?: TradingSegment[];
+  polylines?: TradingPolyline[];
+  bands?: TradingBand[];
   decimals?: number;
   priceTicks?: number[];
   timeTicks?: Array<{ logical: number; text: string }>;
@@ -74,6 +79,30 @@ export function colorToRgba(color: string, alpha: number): string {
   }
 
   return trimmed;
+}
+/**
+ * Draws an arrowhead pointing from (fromX, fromY) to (toX, toY).
+ */
+export function drawArrowhead(
+  ctx: CanvasRenderingContext2D,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  size = 8,
+): void {
+  const angle = Math.atan2(toY - fromY, toX - fromX);
+  ctx.save();
+  ctx.translate(toX, toY);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-size, -size * 0.45);
+  ctx.lineTo(-size * 0.7, 0);
+  ctx.lineTo(-size, size * 0.45);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 /**
  * Renders grid lines on Canvas 2D with sub-pixel snapping.
@@ -137,6 +166,138 @@ export function renderBoxes(
   ctx.clip();
 
   for (const b of boxes) {
+    // Session killzone boxes (full plot height)
+    if (b.kind === "session") {
+      let startLogical: number | null = null;
+      if (typeof b.startBarIndex === "number") startLogical = b.startBarIndex;
+      else if (b.startTime != null) startLogical = timeToLogical(b.startTime, times);
+
+      let endLogical: number | null = null;
+      if (typeof b.endBarIndex === "number") endLogical = b.endBarIndex;
+      else if (b.endTime != null) endLogical = timeToLogical(b.endTime, times);
+
+      let xLeft = startLogical != null ? logicalToScreenX(startLogical, viewport.logicalRange, plotWidth) : 0;
+      let xRight = endLogical != null ? logicalToScreenX(endLogical, viewport.logicalRange, plotWidth) : plotWidth;
+
+      if (xRight < xLeft) {
+        const temp = xLeft;
+        xLeft = xRight;
+        xRight = temp;
+      }
+
+      const boxWidth = Math.max(2, xRight - xLeft);
+      if (boxWidth <= 0 || xRight < 0 || xLeft > plotWidth) continue;
+
+      ctx.save();
+      // Backdrop
+      ctx.fillStyle = b.color || "rgba(56, 189, 248, 0.04)";
+      ctx.fillRect(xLeft, 0, boxWidth, mainPlotHeight);
+
+      // Boundaries
+      ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.25)";
+      ctx.lineWidth = b.borderWidth || 1;
+      const dash = b.borderStyle === "dashed" ? [4, 3] : b.borderStyle === "dotted" ? [2, 2] : [];
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(snap(xLeft), 0);
+      ctx.lineTo(snap(xLeft), mainPlotHeight);
+      ctx.moveTo(snap(xRight), 0);
+      ctx.lineTo(snap(xRight), mainPlotHeight);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Top session chip
+      const sessionLabel = b.sessionTag || b.label;
+      if (sessionLabel) {
+        const visibleLeft = Math.max(0, xLeft);
+        const visibleRight = Math.min(plotWidth, xRight);
+        if (visibleRight - visibleLeft > 36) {
+          ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
+          const tw = ctx.measureText(sessionLabel).width;
+          const chipX = visibleLeft + 6;
+          const chipY = 6;
+          const chipW = tw + 10;
+          const chipH = 16;
+
+          ctx.fillStyle = b.labelBgColor || "rgba(15, 23, 42, 0.85)";
+          safeRoundRect(ctx, chipX, chipY, chipW, chipH, 3);
+          ctx.fill();
+
+          ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = b.labelColor || "#f8fafc";
+          ctx.fillText(sessionLabel, chipX + 5, chipY + 11.5);
+        }
+      }
+      ctx.restore();
+      continue;
+    }
+
+    // Risk / Reward tool overlay
+    if (b.riskReward) {
+      const rr = b.riskReward;
+      const yEntry = priceToScreenY(rr.entry, viewport.priceRange, mainPlotHeight);
+      const yTarget = priceToScreenY(rr.target, viewport.priceRange, mainPlotHeight);
+      const yStop = priceToScreenY(rr.stop, viewport.priceRange, mainPlotHeight);
+
+      if (Number.isFinite(yEntry) && Number.isFinite(yTarget) && Number.isFinite(yStop)) {
+        let startLogical: number | null = null;
+        if (typeof b.startBarIndex === "number") startLogical = b.startBarIndex;
+        else if (b.startTime != null) startLogical = timeToLogical(b.startTime, times);
+        let xLeft = startLogical != null ? logicalToScreenX(startLogical, viewport.logicalRange, plotWidth) : 0;
+
+        let endLogical: number | null = null;
+        if (typeof b.endBarIndex === "number") endLogical = b.endBarIndex;
+        else if (b.endTime != null) endLogical = timeToLogical(b.endTime, times);
+        let xRight = endLogical != null ? logicalToScreenX(endLogical, viewport.logicalRange, plotWidth) : plotWidth;
+
+        const boxWidth = Math.max(20, xRight - xLeft);
+
+        ctx.save();
+        // Target box (Green)
+        const targetMinY = Math.min(yEntry, yTarget);
+        const targetH = Math.abs(yTarget - yEntry);
+        ctx.fillStyle = "rgba(16, 185, 129, 0.15)";
+        ctx.fillRect(xLeft, targetMinY, boxWidth, targetH);
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.6)";
+        ctx.strokeRect(xLeft, targetMinY, boxWidth, targetH);
+
+        // Stop box (Red)
+        const stopMinY = Math.min(yEntry, yStop);
+        const stopH = Math.abs(yStop - yEntry);
+        ctx.fillStyle = "rgba(239, 68, 68, 0.15)";
+        ctx.fillRect(xLeft, stopMinY, boxWidth, stopH);
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.6)";
+        ctx.strokeRect(xLeft, stopMinY, boxWidth, stopH);
+
+        // Entry line
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(xLeft, yEntry);
+        ctx.lineTo(xLeft + boxWidth, yEntry);
+        ctx.stroke();
+
+        // R:R Pill badge
+        const rrText = `R:R 1:${rr.ratio.toFixed(2)}${rr.pipsGain != null ? ` (+${rr.pipsGain.toFixed(0)}p)` : ""}`;
+        ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
+        const tw = ctx.measureText(rrText).width;
+        const badgeX = Math.min(plotWidth - tw - 12, xLeft + boxWidth - tw - 8);
+        const badgeY = yEntry - 8;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+        safeRoundRect(ctx, badgeX, badgeY, tw + 8, 16, 3);
+        ctx.fill();
+        ctx.strokeStyle = "#10b981";
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(rrText, badgeX + 4, badgeY + 11.5);
+        ctx.restore();
+        continue;
+      }
+    }
+
     const yTop = priceToScreenY(b.top, viewport.priceRange, mainPlotHeight);
     const yBottom = priceToScreenY(b.bottom, viewport.priceRange, mainPlotHeight);
     if (!Number.isFinite(yTop) || !Number.isFinite(yBottom)) continue;
@@ -171,7 +332,7 @@ export function renderBoxes(
     }
 
     let xLeft = 0;
-    if (startLogical != null) {
+    if (!b.extendLeft && startLogical != null) {
       xLeft = logicalToScreenX(startLogical, viewport.logicalRange, plotWidth);
     }
 
@@ -207,14 +368,41 @@ export function renderBoxes(
     // 2. Border
     const borderColor = b.borderColor || b.color;
     ctx.strokeStyle = borderColor;
-    ctx.lineWidth = 1;
-    if (b.dashed) {
-      ctx.setLineDash([4, 3]);
-    } else {
-      ctx.setLineDash([]);
-    }
+    ctx.lineWidth = b.borderWidth || 1;
+    const dash = b.borderStyle === "dashed"
+      ? [4, 3]
+      : b.borderStyle === "dotted"
+        ? [2, 2]
+        : b.dashed
+          ? [4, 3]
+          : [];
+    ctx.setLineDash(dash);
     ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
+    ctx.setLineDash([]);
 
+    // Internal Fibonacci / OTE levels
+    if (b.internalLevels && b.internalLevels.length > 0 && boxHeight >= 8) {
+      ctx.save();
+      for (const lvl of b.internalLevels) {
+        const lvlY = snap(maxY - boxHeight * lvl.ratio);
+        if (lvlY < minY || lvlY > maxY) continue;
+
+        ctx.strokeStyle = lvl.color || borderColor;
+        ctx.lineWidth = 1;
+        ctx.setLineDash(lvl.dashed !== false ? [3, 2] : []);
+        ctx.beginPath();
+        ctx.moveTo(xLeft + 1, lvlY);
+        ctx.lineTo(xRight - 1, lvlY);
+        ctx.stroke();
+
+        if (lvl.label && boxWidth >= 50) {
+          ctx.font = "9px sans-serif";
+          ctx.fillStyle = lvl.color || borderColor;
+          ctx.fillText(lvl.label, Math.max(xLeft + 4, 4), lvlY - 2);
+        }
+      }
+      ctx.restore();
+    }
     // 3. Consequent Encroachment (CE 50% Midline)
     if (b.midline) {
       const midY = snap((minY + maxY) / 2);
@@ -268,6 +456,281 @@ export function renderBoxes(
       }
     }
 
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+/**
+ * Renders Bands / Cloud fills between two data series (e.g. Bollinger Bands).
+ */
+export function renderBands(
+  ctx: CanvasRenderingContext2D,
+  bands: TradingBand[] | undefined,
+  viewport: ViewportState,
+  times: Float64Array,
+  mainPlotHeight: number,
+): void {
+  if (!bands || bands.length === 0) return;
+  const { plotWidth } = viewport.dimensions;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, plotWidth, mainPlotHeight);
+  ctx.clip();
+
+  for (const band of bands) {
+    if (!band.upperData?.length || !band.lowerData?.length) continue;
+
+    const upperPts: Array<{ x: number; y: number }> = [];
+    for (const pt of band.upperData) {
+      const logical = timeToLogical(pt.time, times);
+      const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+      const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
+      if (Number.isFinite(x) && Number.isFinite(y)) upperPts.push({ x, y });
+    }
+
+    const lowerPts: Array<{ x: number; y: number }> = [];
+    for (const pt of band.lowerData) {
+      const logical = timeToLogical(pt.time, times);
+      const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+      const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
+      if (Number.isFinite(x) && Number.isFinite(y)) lowerPts.push({ x, y });
+    }
+
+    if (upperPts.length >= 2 && lowerPts.length >= 2) {
+      ctx.save();
+      ctx.fillStyle = band.color;
+      ctx.beginPath();
+      ctx.moveTo(upperPts[0]!.x, upperPts[0]!.y);
+      for (let i = 1; i < upperPts.length; i++) {
+        ctx.lineTo(upperPts[i]!.x, upperPts[i]!.y);
+      }
+      for (let i = lowerPts.length - 1; i >= 0; i--) {
+        ctx.lineTo(lowerPts[i]!.x, lowerPts[i]!.y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Renders Polylines (Zigzag swings, Market Structure steps).
+ */
+export function renderPolylines(
+  ctx: CanvasRenderingContext2D,
+  polylines: TradingPolyline[] | undefined,
+  viewport: ViewportState,
+  times: Float64Array,
+  mainPlotHeight: number,
+): void {
+  if (!polylines || polylines.length === 0) return;
+  const { plotWidth } = viewport.dimensions;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, plotWidth, mainPlotHeight);
+  ctx.clip();
+
+  for (const poly of polylines) {
+    if (!poly.points || poly.points.length < 2) continue;
+
+    const screenPts: Array<{
+      x: number;
+      y: number;
+      label?: string;
+      labelPosition?: "above" | "below";
+    }> = [];
+
+    for (const pt of poly.points) {
+      let logical: number | null = null;
+      if (pt.x != null) logical = pt.x;
+      else if (pt.time != null) logical = timeToLogical(pt.time, times);
+
+      if (logical == null) continue;
+      const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+      const y = priceToScreenY(pt.price, viewport.priceRange, mainPlotHeight);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        screenPts.push({
+          x,
+          y,
+          label: pt.label,
+          labelPosition: pt.labelPosition,
+        });
+      }
+    }
+
+    if (screenPts.length < 2) continue;
+
+    ctx.save();
+    if (poly.fillColor) {
+      ctx.fillStyle = poly.fillColor;
+      ctx.beginPath();
+      ctx.moveTo(screenPts[0]!.x, screenPts[0]!.y);
+      for (let i = 1; i < screenPts.length; i++) {
+        ctx.lineTo(screenPts[i]!.x, screenPts[i]!.y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = poly.color;
+    ctx.lineWidth = poly.lineWidth || 1.5;
+    const dash = poly.lineStyle === "dashed" ? [4, 3] : poly.lineStyle === "dotted" ? [2, 2] : [];
+    ctx.setLineDash(dash);
+
+    ctx.beginPath();
+    ctx.moveTo(screenPts[0]!.x, screenPts[0]!.y);
+    for (let i = 1; i < screenPts.length; i++) {
+      ctx.lineTo(screenPts[i]!.x, screenPts[i]!.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw swing labels ("HH", "HL", "LH", "LL")
+    for (const sp of screenPts) {
+      if (!sp.label) continue;
+      if (sp.x < -20 || sp.x > plotWidth + 20) continue;
+      if (sp.y < 0 || sp.y > mainPlotHeight) continue;
+
+      ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
+      const tw = ctx.measureText(sp.label).width;
+      const bw = tw + 8;
+      const bh = 14;
+      const bx = sp.x - bw / 2;
+      const by = sp.labelPosition === "below" ? sp.y + 6 : sp.y - bh - 6;
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      safeRoundRect(ctx, bx, by, bw, bh, 3);
+      ctx.fill();
+
+      ctx.strokeStyle = poly.color;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = poly.color;
+      ctx.fillText(sp.label, bx + 4, by + 10.5);
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Renders Segments, Rays, and Arrows (BOS, CHoCH, MSS, Liquidity Pools).
+ */
+export function renderSegments(
+  ctx: CanvasRenderingContext2D,
+  segments: TradingSegment[] | undefined,
+  viewport: ViewportState,
+  times: Float64Array,
+  mainPlotHeight: number,
+): void {
+  if (!segments || segments.length === 0) return;
+  const { plotWidth } = viewport.dimensions;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, plotWidth, mainPlotHeight);
+  ctx.clip();
+
+  for (const seg of segments) {
+    let l1: number | null = null;
+    if (seg.x1 != null) l1 = seg.x1;
+    else if (seg.t1 != null) l1 = timeToLogical(seg.t1, times);
+
+    let l2: number | null = null;
+    if (seg.x2 != null) l2 = seg.x2;
+    else if (seg.t2 != null) l2 = timeToLogical(seg.t2, times);
+
+    if (l1 == null || l2 == null) continue;
+
+    let x1 = logicalToScreenX(l1, viewport.logicalRange, plotWidth);
+    let y1 = priceToScreenY(seg.y1, viewport.priceRange, mainPlotHeight);
+    let x2 = logicalToScreenX(l2, viewport.logicalRange, plotWidth);
+    let y2 = priceToScreenY(seg.y2, viewport.priceRange, mainPlotHeight);
+
+    if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) continue;
+
+    // Handle extensions
+    if (seg.extend === "right" || seg.extend === "both") {
+      if (Math.abs(y2 - y1) < 0.001) {
+        x2 = plotWidth + 20;
+      } else {
+        const slope = (y2 - y1) / (x2 - x1 || 1);
+        const targetX = plotWidth + 20;
+        y2 = y1 + slope * (targetX - x1);
+        x2 = targetX;
+      }
+    }
+    if (seg.extend === "left" || seg.extend === "both") {
+      if (Math.abs(y2 - y1) < 0.001) {
+        x1 = -20;
+      } else {
+        const slope = (y2 - y1) / (x2 - x1 || 1);
+        const targetX = -20;
+        y1 = y2 + slope * (targetX - x2);
+        x1 = targetX;
+      }
+    }
+
+    ctx.save();
+    ctx.strokeStyle = seg.color;
+    ctx.lineWidth = seg.lineWidth || 1.5;
+    const dash = seg.lineStyle === "dashed" ? [4, 3] : seg.lineStyle === "dotted" ? [2, 2] : [];
+    ctx.setLineDash(dash);
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Endpoints
+    ctx.fillStyle = seg.color;
+    if (seg.endpoint === "arrow_right" || seg.endpoint === "arrow_both") {
+      drawArrowhead(ctx, x1, y1, x2, y2, 8);
+    }
+    if (seg.endpoint === "arrow_left" || seg.endpoint === "arrow_both") {
+      drawArrowhead(ctx, x2, y2, x1, y1, 8);
+    }
+    if (seg.endpoint === "circle") {
+      ctx.beginPath();
+      ctx.arc(x2, y2, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Label badge
+    if (seg.label) {
+      ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
+      const tw = ctx.measureText(seg.label).width;
+      const bw = tw + 8;
+      const bh = 14;
+
+      let lx = (x1 + x2) / 2;
+      let ly = (y1 + y2) / 2;
+      if (seg.labelPosition === "left") lx = x1 + bw / 2 + 4;
+      else if (seg.labelPosition === "right") lx = x2 - bw / 2 - 4;
+
+      const bx = Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2));
+      const by = Math.min(mainPlotHeight - bh - 4, Math.max(4, ly - bh / 2));
+
+      ctx.fillStyle = seg.labelBgColor || "rgba(15, 23, 42, 0.9)";
+      safeRoundRect(ctx, bx, by, bw, bh, 3);
+      ctx.fill();
+
+      ctx.strokeStyle = seg.color;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = seg.labelColor || seg.color;
+      ctx.fillText(seg.label, bx + 4, by + 10.5);
+    }
     ctx.restore();
   }
 

@@ -1,0 +1,255 @@
+import { describe, expect, it } from "bun:test";
+import {
+  renderBands,
+  renderBoxes,
+  renderPolylines,
+  renderSegments,
+} from "./primitives-renderer";
+import type {
+  TradingBand,
+  TradingBox,
+  TradingPolyline,
+  TradingSegment,
+  ViewportState,
+} from "./types";
+
+const baseViewport: ViewportState = {
+  logicalRange: { from: 0, to: 10 },
+  priceRange: { min: 100, max: 200 },
+  targetPriceRange: { min: 100, max: 200 },
+  dimensions: {
+    width: 800,
+    height: 500,
+    dpr: 1,
+    priceScaleWidth: 65,
+    timeScaleHeight: 26,
+    plotWidth: 735,
+    plotHeight: 474,
+  },
+  subPanes: [],
+};
+
+function createMockCtx() {
+  const texts: Array<{ text: string; x: number; y: number }> = [];
+  const fills: Array<{ color: any; rect?: any; isPath?: boolean }> = [];
+  const strokes: Array<{ color: any; rect?: any; isPath?: boolean }> = [];
+  let currentStroke = "";
+  let currentFill = "";
+
+  const ctx = {
+    save: () => {},
+    restore: () => {},
+    beginPath: () => {},
+    closePath: () => {},
+    moveTo: (_x: number, _y: number) => {},
+    lineTo: (_x: number, _y: number) => {},
+    stroke: () => {
+      strokes.push({ color: currentStroke, isPath: true });
+    },
+    strokeRect: (x: number, y: number, w: number, h: number) => {
+      strokes.push({ color: currentStroke, rect: { x, y, w, h } });
+    },
+    fill: () => {
+      fills.push({ color: currentFill, isPath: true });
+    },
+    fillRect: (x: number, y: number, w: number, h: number) => {
+      fills.push({ color: currentFill, rect: { x, y, w, h } });
+    },
+    rect: () => {},
+    clip: () => {},
+    arc: () => {},
+    arcTo: () => {},
+    measureText: (text: string) => ({ width: text.length * 6 }),
+    fillText: (text: string, x: number, y: number) => {
+      texts.push({ text, x, y });
+    },
+    setLineDash: () => {},
+    createLinearGradient: () => ({
+      addColorStop: () => {},
+    }),
+    translate: () => {},
+    rotate: () => {},
+    get strokeStyle() {
+      return currentStroke;
+    },
+    set strokeStyle(v: any) {
+      currentStroke = v;
+    },
+    get fillStyle() {
+      return currentFill;
+    },
+    set fillStyle(v: any) {
+      currentFill = v;
+    },
+    lineWidth: 1,
+    font: "",
+  } as any;
+
+  return { ctx, texts, fills, strokes };
+}
+
+describe("TradingView Indicator Drawings Renderer", () => {
+  const times = new Float64Array([1000, 1060, 1120, 1180, 1240, 1300, 1360, 1420, 1480, 1540]);
+
+  it("renderSegments renders BOS and CHoCH lines with labels and arrow endpoints", () => {
+    const { ctx, texts, strokes } = createMockCtx();
+    const segments: TradingSegment[] = [
+      {
+        id: "seg-bos-1",
+        x1: 2,
+        y1: 150,
+        x2: 5,
+        y2: 150,
+        color: "#10b981",
+        lineStyle: "dashed",
+        endpoint: "arrow_right",
+        label: "BOS ↑",
+        labelPosition: "center",
+      },
+      {
+        id: "seg-choch-1",
+        x1: 3,
+        y1: 160,
+        x2: 7,
+        y2: 160,
+        color: "#f59e0b",
+        lineStyle: "dashed",
+        endpoint: "none",
+        label: "CHoCH",
+      },
+    ];
+
+    renderSegments(ctx, segments, baseViewport, times, 474);
+
+    expect(texts.some((t) => t.text === "BOS ↑")).toBe(true);
+    expect(texts.some((t) => t.text === "CHoCH")).toBe(true);
+    expect(strokes.length).toBeGreaterThan(0);
+  });
+
+  it("renderPolylines renders zigzag swings and labels HH/HL/LH/LL", () => {
+    const { ctx, texts, strokes } = createMockCtx();
+    const polylines: TradingPolyline[] = [
+      {
+        id: "zigzag-1",
+        points: [
+          { x: 1, price: 120, label: "LL", labelPosition: "below" },
+          { x: 3, price: 170, label: "HH", labelPosition: "above" },
+          { x: 5, price: 140, label: "HL", labelPosition: "below" },
+          { x: 7, price: 185, label: "HH", labelPosition: "above" },
+        ],
+        color: "rgba(167, 139, 250, 0.7)",
+        lineWidth: 1.5,
+      },
+    ];
+
+    renderPolylines(ctx, polylines, baseViewport, times, 474);
+
+    expect(texts.some((t) => t.text === "LL")).toBe(true);
+    expect(texts.some((t) => t.text === "HH")).toBe(true);
+    expect(texts.some((t) => t.text === "HL")).toBe(true);
+    expect(strokes.length).toBeGreaterThan(0);
+  });
+
+  it("renderBands renders cloud fills between upper and lower series", () => {
+    const { ctx, fills } = createMockCtx();
+    const bands: TradingBand[] = [
+      {
+        id: "bb-cloud",
+        color: "rgba(56, 189, 248, 0.08)",
+        upperData: [
+          { time: 1000, value: 160 },
+          { time: 1060, value: 165 },
+          { time: 1120, value: 170 },
+        ],
+        lowerData: [
+          { time: 1000, value: 130 },
+          { time: 1060, value: 135 },
+          { time: 1120, value: 140 },
+        ],
+      },
+    ];
+
+    renderBands(ctx, bands, baseViewport, times, 474);
+
+    expect(fills.some((f) => f.isPath)).toBe(true);
+  });
+
+  it("renderBoxes renders session boxes with top chip across full height", () => {
+    const { ctx, texts, fills, strokes } = createMockCtx();
+    const sessionBoxes: TradingBox[] = [
+      {
+        id: "session-london",
+        top: 200,
+        bottom: 100,
+        startBarIndex: 2,
+        endBarIndex: 6,
+        color: "rgba(56, 189, 248, 0.06)",
+        borderColor: "rgba(56, 189, 248, 0.3)",
+        kind: "session",
+        sessionTag: "London Open",
+      },
+    ];
+
+    renderBoxes(ctx, sessionBoxes, baseViewport, times, 474);
+
+    expect(texts.some((t) => t.text === "London Open")).toBe(true);
+    expect(fills.some((f) => f.rect && f.rect.h === 474)).toBe(true);
+    expect(strokes.length).toBeGreaterThan(0);
+  });
+
+  it("renderBoxes renders riskReward position tool with R:R pill", () => {
+    const { ctx, texts, fills } = createMockCtx();
+    const rrBox: TradingBox[] = [
+      {
+        id: "rr-long-1",
+        top: 180,
+        bottom: 130,
+        startBarIndex: 2,
+        endBarIndex: 6,
+        color: "transparent",
+        kind: "risk_reward",
+        riskReward: {
+          entry: 150,
+          target: 180,
+          stop: 135,
+          ratio: 2.0,
+          pipsGain: 30,
+          pipsRisk: 15,
+        },
+      },
+    ];
+
+    renderBoxes(ctx, rrBox, baseViewport, times, 474);
+
+    expect(texts.some((t) => t.text.includes("R:R 1:2.00"))).toBe(true);
+    expect(fills.length).toBeGreaterThan(0);
+  });
+
+  it("renderBoxes renders internal Fibonacci / OTE levels within box", () => {
+    const { ctx, texts, strokes } = createMockCtx();
+    const drBox: TradingBox[] = [
+      {
+        id: "dr-box-1",
+        top: 190,
+        bottom: 110,
+        startBarIndex: 1,
+        endBarIndex: 8,
+        color: "rgba(167, 139, 250, 0.05)",
+        borderColor: "rgba(167, 139, 250, 0.4)",
+        kind: "dealing_range",
+        internalLevels: [
+          { ratio: 0.5, label: "EQ 50%", dashed: true },
+          { ratio: 0.618, label: "0.618 OTE", dashed: true },
+          { ratio: 0.705, label: "0.705 OTE", dashed: true },
+        ],
+      },
+    ];
+
+    renderBoxes(ctx, drBox, baseViewport, times, 474);
+
+    expect(texts.some((t) => t.text === "EQ 50%")).toBe(true);
+    expect(texts.some((t) => t.text === "0.618 OTE")).toBe(true);
+    expect(texts.some((t) => t.text === "0.705 OTE")).toBe(true);
+    expect(strokes.length).toBeGreaterThan(0);
+  });
+});
