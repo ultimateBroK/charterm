@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
+import { ChevronLeftIcon, ShieldCheckIcon } from "lucide-react";
 import { CommandBar } from "./command-bar";
 import { RailNav, MobileBottomNav } from "./rail-nav";
 import { ContextRail } from "./context-rail";
@@ -13,6 +15,8 @@ import type { DeskSessionResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+const TERMINAL_SIDEBAR_COLLAPSED_KEY = "chat-lab:terminal-sidebar-collapsed";
 
 type DeskShellProps = {
   children: ReactNode;
@@ -33,13 +37,63 @@ export function DeskShell({
   const isVi = locale === "vi";
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [railVisible, setRailVisible] = useState(true);
 
   const location = useLocation();
   const navigate = useNavigate();
   const pathname = location.pathname || "/";
   const searchParams = new URLSearchParams(location.searchStr);
+  const isTerminal = pathname === "/";
 
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const stored = localStorage.getItem(TERMINAL_SIDEBAR_COLLAPSED_KEY);
+      if (stored !== null) return stored === "1" || stored === "true";
+    } catch {
+      /* ignore */
+    }
+    return false;
+  });
+
+  const toggleSidebar = useCallback(() => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(TERMINAL_SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  // Keyboard shortcut Ctrl+B / Cmd+B to toggle Terminal Sidebar
+  useEffect(() => {
+    if (!isTerminal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === "b" || e.key === "B")) {
+        e.preventDefault();
+        toggleSidebar();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isTerminal, toggleSidebar]);
+
+  // Responsive 2xl breakpoint tracker for smooth sidebar expansion without width desync
+  const [is2xl, setIs2xl] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(min-width: 1536px)").matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mql = window.matchMedia("(min-width: 1536px)");
+    setIs2xl(mql.matches);
+    const onChange = (e: MediaQueryListEvent) => setIs2xl(e.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
   // Risk Guard calculation — quản trị rủi ro quỹ (không gamification).
   const { risk } = useDeskRisk();
   // Real-time Forex market session & killzones
@@ -47,18 +101,13 @@ export function DeskShell({
     "/api/desk/session",
     { refreshIntervalMs: 30_000 }
   );
-
   const isClosed = sessionData?.isClosed ?? false;
   const activeSessionName = isClosed
     ? (isVi ? "Đã Đóng Cửa" : "Market Closed")
     : (sessionData?.sessions?.[0]?.label ?? "London");
-
-  const isTerminal = pathname === "/";
   const currentSymbol = (searchParams?.get("symbol") || "XAUUSD").toUpperCase();
   const currentTimeframe = (searchParams?.get("tf") || searchParams?.get("timeframe") || "h1").toLowerCase();
 
-  // Context Rail is visible on Terminal by default on desktop screens, or if toggled
-  const shouldShowContextRail = showContextRail !== undefined ? showContextRail : (isTerminal && railVisible);
 
   // P6: phím tắt chuyển hub Ctrl/Cmd+1..4 (Terminal · Macro · Portfolio · AI).
   useEffect(() => {
@@ -74,6 +123,8 @@ export function DeskShell({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [navigate]);
+
+
   const handleSelectSymbol = (sym: string) => {
     const nextSym = sym.toUpperCase();
     navigate({
@@ -105,10 +156,7 @@ export function DeskShell({
         className
       )}
     >
-      {/* 1. Command Bar (44px) */}
       <CommandBar
-        showContextRail={shouldShowContextRail}
-        onToggleContextRail={() => setRailVisible((prev) => !prev)}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         settings={settings}
         onSettingsChange={onSettingsChange}
@@ -116,7 +164,7 @@ export function DeskShell({
         onSettingsOpenChange={setSettingsOpen}
       />
 
-      {/* 2. Middle Row: Rail Nav + Canvas Viewport + Context Rail */}
+      {/* 2. Middle Row: Rail Nav + Canvas Viewport + Terminal Sidebar */}
       <div className="flex flex-1 min-h-0 w-full gap-1 sm:gap-1.5 overflow-hidden">
         {/* Left Rail (56px) - Desktop only */}
         <RailNav className="hidden md:flex" />
@@ -131,11 +179,70 @@ export function DeskShell({
           {children}
         </main>
 
-        {/* Right Context Rail (285px) — P4: thêm khối Hành trình */}
-        {shouldShowContextRail && (
-          <div className="hidden xl:flex h-full shrink-0">
-            <ContextRail risk={risk} />
-          </div>
+        {/* Right Terminal Sidebar — exclusively on Terminal page with seamless width glide */}
+        {isTerminal && (
+          <motion.aside
+            key="terminal-sidebar-container"
+            initial={false}
+            animate={{ width: isSidebarCollapsed ? 34 : (is2xl ? 330 : 305) }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="hidden lg:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative will-change-[width] transform-gpu"
+            data-expanded={!isSidebarCollapsed}
+          >
+            {isSidebarCollapsed ? (
+              /* Collapsed Vertical Rail Strip running full height of chart & dock */
+              <motion.button
+                key="collapsed-strip-btn"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                type="button"
+                onClick={toggleSidebar}
+                title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
+                aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
+                className="group relative flex flex-col items-center justify-between w-[34px] h-full rounded-2xl border border-border/60 bg-card/60 backdrop-blur-md shadow-xs hover:border-primary/50 hover:bg-muted/40 transition-colors cursor-pointer select-none py-2.5 shrink-0"
+              >
+                {/* Top Toggle Arrow */}
+                <div className="flex flex-col items-center gap-1.5 shrink-0">
+                  <div className="size-5.5 rounded-md flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:bg-primary/10 transition-colors">
+                    <ChevronLeftIcon className="size-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                  </div>
+                  <span className="size-1.5 rounded-full bg-bull animate-pulse" />
+                </div>
+
+                {/* Middle Vertical Text Label */}
+                <div className="flex flex-col items-center gap-2 my-auto">
+                  <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[9.5px] font-mono font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
+                    {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
+                  </span>
+                  {risk?.accountAgeDays ? (
+                    <span className="[writing-mode:vertical-rl] rotate-180 text-[8.5px] font-mono font-bold text-primary whitespace-nowrap">
+                      {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* Bottom Status / Icon */}
+                <div className="flex flex-col items-center gap-1 shrink-0">
+                  <ShieldCheckIcon className="size-3.5 text-bull" />
+                  <ChevronLeftIcon className="size-3 text-muted-foreground/60 group-hover:text-foreground transition-colors" />
+                </div>
+              </motion.button>
+            ) : (
+              /* Expanded Full Context Rail */
+              <motion.div
+                key="expanded-rail-view"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                className="w-full h-full max-h-full min-h-0 flex flex-col shrink-0"
+              >
+                <ContextRail risk={risk} onCollapse={toggleSidebar} />
+              </motion.div>
+            )}
+          </motion.aside>
         )}
       </div>
 
@@ -153,7 +260,6 @@ export function DeskShell({
         onSelectSymbol={handleSelectSymbol}
         onSelectTimeframe={handleSelectTimeframe}
       />
-
     </div>
   );
 }

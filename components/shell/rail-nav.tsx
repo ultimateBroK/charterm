@@ -1,6 +1,8 @@
 "use client";
 
 import { Link, useLocation } from "@tanstack/react-router";
+import { motion } from "motion/react";
+import { SPRING_SNAPPY } from "@/lib/motion";
 import { Settings2Icon } from "lucide-react";
 import { SHELL_HUBS } from "@/lib/shell/nav";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
@@ -38,19 +40,25 @@ export function RailNav({ className }: RailNavProps) {
             to={hub.href as any}
             title={isVi ? hub.labelVi : hub.labelEn}
             className={cn(
-              "relative flex flex-col items-center justify-center w-9 sm:w-10 h-8.5 sm:h-9 rounded-md text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-accent/60",
-              isActive &&
-                "text-primary bg-primary/15 border border-primary/30 shadow-xs"
+              "relative flex flex-col items-center justify-center w-9 sm:w-10 h-8.5 sm:h-9 rounded-md text-muted-foreground transition-colors hover:text-foreground",
+              isActive ? "text-primary font-semibold" : "hover:bg-accent/40"
             )}
           >
-            <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-            <span className="text-[7.5px] sm:text-[8px] font-medium tracking-tight mt-0.5 leading-none">
+            {isActive && (
+              <motion.span
+                layoutId="rail-nav-active-pill"
+                className="absolute inset-0 rounded-md bg-primary/15 border border-primary/30 shadow-xs -z-0"
+                transition={SPRING_SNAPPY}
+              />
+            )}
+            <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5 relative z-10" />
+            <span className="text-[7.5px] sm:text-[8px] font-medium tracking-tight mt-0.5 leading-none relative z-10">
               {isVi ? hub.labelVi : hub.labelEn}
             </span>
 
             {/* Hub Badge if available */}
             {hub.badge && (
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary z-20" />
             )}
           </Link>
         );
@@ -85,16 +93,23 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
             to={hub.href as any}
             title={isVi ? hub.labelVi : hub.labelEn}
             className={cn(
-              "relative flex flex-col items-center justify-center flex-1 h-9 rounded-md text-muted-foreground transition-all duration-200 hover:text-foreground",
-              isActive && "text-primary font-bold bg-primary/15 border border-primary/30"
+              "relative flex flex-col items-center justify-center flex-1 h-9 rounded-md text-muted-foreground transition-colors hover:text-foreground",
+              isActive ? "text-primary font-bold" : ""
             )}
           >
-            <Icon className="w-4 h-4" />
-            <span className="text-[9px] tracking-tight mt-0.5 leading-none">
+            {isActive && (
+              <motion.span
+                layoutId="mobile-nav-active-pill"
+                className="absolute inset-0 rounded-md bg-primary/15 border border-primary/30 shadow-xs -z-0"
+                transition={SPRING_SNAPPY}
+              />
+            )}
+            <Icon className="w-4 h-4 relative z-10" />
+            <span className="text-[9px] tracking-tight mt-0.5 leading-none relative z-10">
               {isVi ? hub.labelVi : hub.labelEn}
             </span>
             {hub.badge && (
-              <span className="absolute top-1.5 right-1/4 w-1.5 h-1.5 rounded-full bg-primary" />
+              <span className="absolute top-1.5 right-1/4 w-1.5 h-1.5 rounded-full bg-primary z-20" />
             )}
           </Link>
         );

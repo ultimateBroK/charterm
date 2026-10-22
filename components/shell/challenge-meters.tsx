@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   AlertOctagonIcon,
+  CalendarDaysIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   LockIcon,
@@ -34,7 +35,31 @@ export function ChallengeMeters({
 }: ChallengeMetersProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("chat-lab:rail-card-challenge");
+        if (saved !== null) return saved === "true" || saved === "1";
+      } catch {
+        /* ignore */
+      }
+    }
+    return defaultCollapsed;
+  });
+
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("chat-lab:rail-card-challenge", next ? "true" : "false");
+        } catch {
+          /* ignore */
+        }
+      }
+      return next;
+    });
+  }, []);
   const [showDcaInfo, setShowDcaInfo] = useState(false);
   if (!risk) return null;
 
@@ -80,7 +105,7 @@ export function ChallengeMeters({
     <LiquidGlass
       variant="card"
       className={cn(
-        "flex flex-col gap-2.5 p-3 rounded-xl transition-all duration-200",
+        "flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200",
         className
       )}
     >
@@ -91,6 +116,14 @@ export function ChallengeMeters({
           <span className="tracking-wider whitespace-nowrap">{isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}</span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          {risk.accountAgeDays > 0 && (
+            <span
+              className="font-mono font-bold px-1.5 py-0.5 rounded text-[9px] border border-border/40 bg-muted/40 text-muted-foreground leading-none tracking-tight whitespace-nowrap"
+              title={risk.firstTradeDate ? (isVi ? `Hoạt động ${risk.accountAgeDays} ngày (kể từ lệnh đầu: ${risk.firstTradeDate})` : `Active for ${risk.accountAgeDays} days (first trade: ${risk.firstTradeDate})`) : undefined}
+            >
+              {isVi ? `${risk.accountAgeDays} ngày` : `${risk.accountAgeDays}d`}
+            </span>
+          )}
           <span
             className={cn(
               "font-mono font-bold px-1.5 py-0.5 rounded text-[9px] border leading-none tracking-tight whitespace-nowrap",
@@ -109,7 +142,7 @@ export function ChallengeMeters({
           </span>
           <button
             type="button"
-            onClick={() => setIsCollapsed((prev) => !prev)}
+            onClick={toggleCollapse}
             className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
             aria-label={isCollapsed ? (isVi ? "Mở rộng khối thách thức quỹ" : "Expand challenge meters") : (isVi ? "Thu gọn khối thách thức quỹ" : "Collapse challenge meters")}
@@ -124,10 +157,10 @@ export function ChallengeMeters({
       </div>
 
       {!isCollapsed && (
-        <div className="flex flex-col gap-2.5 pt-0.5 animate-in fade-in-50 duration-200">
+        <div className="flex flex-col gap-2 pt-0.5 animate-in fade-in-50 duration-200">
           {/* 1. Hero Semi-Arc: Mục Tiêu (Profit Target) */}
-          <div className="p-2.5 rounded-xl bg-muted/20 border border-border/40 flex flex-col items-center">
-            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+          <div className="p-2 rounded-lg bg-muted/20 border border-border/40 flex flex-col items-center">
+            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">
               <TargetIcon className="w-3.5 h-3.5 text-primary shrink-0" />
               <span>{isVi ? "Mục Tiêu" : "Profit Target"}</span>
             </div>
@@ -165,7 +198,7 @@ export function ChallengeMeters({
               </Gauge>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-[9.5px] font-mono px-2.5 py-1.5 rounded-lg bg-muted/25 border border-border/30 w-full mt-2">
+            <div className="grid grid-cols-2 gap-1.5 text-[9.5px] font-mono px-2 py-1.5 rounded-lg bg-muted/25 border border-border/30 w-full mt-1.5">
               <div className="flex flex-col gap-0.5 min-w-0">
                 <span className="text-[8.5px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
                   {isVi ? "Đạt:" : "Achieved:"}
@@ -193,9 +226,9 @@ export function ChallengeMeters({
           </div>
 
           {/* 2. Twin Mini Dials: Khiên Ngày & Khiên Tổng */}
-          <div className="grid grid-cols-2 gap-2 mt-0.5">
+          <div className="grid grid-cols-2 gap-1.5 mt-0.5">
             {/* Dial 3A: Khiên Ngày */}
-            <div className="p-2 rounded-lg bg-muted/15 border border-border/40 flex flex-col items-center min-w-0">
+            <div className="p-1.5 rounded-lg bg-muted/15 border border-border/40 flex flex-col items-center min-w-0">
               <div className="w-[84px] h-[50px] relative flex items-center justify-center">
                 <Gauge
                   value={dailyBufferPct}
@@ -255,7 +288,7 @@ export function ChallengeMeters({
             </div>
 
             {/* Dial 3B: Khiên Tổng */}
-            <div className="p-2 rounded-lg bg-muted/15 border border-border/40 flex flex-col items-center min-w-0">
+            <div className="p-1.5 rounded-lg bg-muted/15 border border-border/40 flex flex-col items-center min-w-0">
               <div className="w-[84px] h-[50px] relative flex items-center justify-center">
                 <Gauge
                   value={maxDdBufferPct}
@@ -307,6 +340,26 @@ export function ChallengeMeters({
               </div>
             </div>
           </div>
+          {/* 3B. Account Age / Days count from first trade */}
+          <div className="px-2.5 py-1.5 rounded-lg bg-muted/25 border border-border/35 flex items-center justify-between text-[9.5px] font-mono">
+            <div className="flex items-center gap-1.5 text-muted-foreground min-w-0">
+              <CalendarDaysIcon className="w-3 h-3 text-primary shrink-0" />
+              <span className="whitespace-nowrap">{isVi ? "Tuổi tài khoản:" : "Account age:"}</span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-foreground font-bold tabular-nums whitespace-nowrap">
+                {risk.accountAgeDays > 0
+                  ? (isVi ? `${risk.accountAgeDays} ngày` : `${risk.accountAgeDays} ${risk.accountAgeDays === 1 ? "day" : "days"}`)
+                  : (isVi ? "Chưa vào lệnh" : "No trades")}
+              </span>
+              {risk.firstTradeDate && (
+                <span className="text-[8.5px] text-muted-foreground font-normal whitespace-nowrap">
+                  ({isVi ? `từ ${risk.firstTradeDate}` : `since ${risk.firstTradeDate}`})
+                </span>
+              )}
+            </div>
+          </div>
+
 
           {/* 4. Daily Loss Hard Stop Badge (Mục 9.6) — single-line guaranteed */}
           {isNearDailyStop ? (

@@ -3,7 +3,7 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { ChallengeMeters } from "./challenge-meters";
 import { calculateRiskGuard, RISK_GUARD_PRESETS } from "@/lib/mt5/risk-calc";
-import type { Mt5AccountSummary } from "@/lib/mt5/types";
+import type { Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
 
 const mockSafeAccount: Mt5AccountSummary = {
   login: 123456,
@@ -120,5 +120,32 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     expect(html).toContain("Thách Thức Quỹ");
     expect(html).not.toContain("Khiên Ngày");
     expect(html).not.toContain("Khiên Tổng");
+  });
+
+  it("renders account age calculated from earliest trade", () => {
+    const historyTrades: Mt5HistoryTrade[] = [
+      {
+        ticket: 1001,
+        symbol: "XAUUSD",
+        type: "BUY",
+        volume: 0.1,
+        openPrice: 2400,
+        closePrice: 2410,
+        profit: 100,
+        swap: 0,
+        commission: -2,
+        openTime: "2026-10-15T10:00:00.000Z",
+        closeTime: "2026-10-15T12:00:00.000Z",
+      },
+    ];
+    const riskWithHistory = calculateRiskGuard(mockSafeAccount, historyTrades, [], {
+      ...RISK_GUARD_PRESETS.goat_p1,
+      customProfitTargetAmount: 800,
+    });
+    const html = renderToString(<ChallengeMeters risk={riskWithHistory} />);
+
+    expect(html).toContain("Tuổi tài khoản:");
+    expect(html).toContain("ngày");
+    expect(html).toContain("15/10/2026");
   });
 });

@@ -2,9 +2,10 @@
 
 import { useMemo } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
+import { motion } from "motion/react";
+import { SPRING_SNAPPY } from "@/lib/motion";
 import {
   AlertTriangleIcon,
-  PanelRightIcon,
   Settings2Icon,
 } from "lucide-react";
 import { SHELL_HUBS } from "@/lib/shell/nav";
@@ -165,13 +166,20 @@ export function CommandBar({
                 key={tab.id}
                 to={tab.href as any}
                 className={cn(
-                  "px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors",
+                  "relative px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors",
                   active
-                    ? "bg-primary/15 text-primary font-semibold border border-primary/30"
+                    ? "text-primary font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 )}
               >
-                {isVi ? tab.labelVi : tab.labelEn}
+                {active && (
+                  <motion.span
+                    layoutId="command-bar-subtab-active"
+                    className="absolute inset-0 bg-primary/15 border border-primary/30 rounded shadow-xs -z-0"
+                    transition={SPRING_SNAPPY}
+                  />
+                )}
+                <span className="relative z-10">{isVi ? tab.labelVi : tab.labelEn}</span>
               </Link>
             );
           })}
@@ -216,26 +224,6 @@ export function CommandBar({
         {/* 3. AI Copilot Drawer */}
         <ChatDrawer className="size-7 rounded-md" iconClassName="size-3.5" />
 
-        {/* 4. Toggle Context Rail */}
-        {onToggleContextRail && (
-          <button
-            type="button"
-            onClick={onToggleContextRail}
-            className={cn(
-              "hidden xl:inline-flex items-center justify-center size-7 rounded-md border transition-colors cursor-pointer",
-              showContextRail
-                ? "border-primary/40 text-primary bg-primary/10 hover:bg-primary/20"
-                : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/60"
-            )}
-            title={
-              showContextRail
-                ? (isVi ? "Ẩn thanh ngữ cảnh (Context Rail)" : "Hide Context Rail")
-                : (isVi ? "Hiện thanh ngữ cảnh (Context Rail)" : "Show Context Rail")
-            }
-          >
-            <PanelRightIcon className="size-3.5" />
-          </button>
-        )}
 
         {/* 5. Theme Toggle */}
         <ThemeToggle className="size-7 rounded-md" iconClassName="size-3.5" />

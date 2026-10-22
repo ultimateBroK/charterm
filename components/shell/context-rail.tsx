@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   AlertTriangleIcon,
   CalendarIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   ChevronUpIcon,
   ClockIcon,
   ExternalLinkIcon,
@@ -37,9 +38,10 @@ import {
   type ImpactLevel,
 } from "@/components/desk/calendar-timeline";
 
-type ContextRailProps = {
+export type ContextRailProps = {
   className?: string;
   risk?: RiskGuardCalculation | null;
+  onCollapse?: () => void;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -54,7 +56,31 @@ type AccountCockpitCardProps = {
 function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpitCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("chat-lab:rail-card-account");
+        if (saved !== null) return saved === "true" || saved === "1";
+      } catch {
+        /* ignore */
+      }
+    }
+    return defaultCollapsed;
+  });
+
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("chat-lab:rail-card-account", next ? "true" : "false");
+        } catch {
+          /* ignore */
+        }
+      }
+      return next;
+    });
+  }, []);
   const balance = Number(account?.balance) || 100000;
   const equity = Number(account?.equity) || 101250;
   const floating = Number(account?.floatingProfit) || (equity - balance);
@@ -76,7 +102,7 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
   const brokerName = account?.broker || account?.server || "Goat Funded Ltd.";
 
   return (
-    <LiquidGlass variant="card" className="flex flex-col gap-2.5 p-3 rounded-xl transition-all duration-200">
+    <LiquidGlass variant="card" className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200">
       {/* Header — clean title on left, status on right */}
       <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -94,7 +120,7 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
           </div>
           <button
             type="button"
-            onClick={() => setIsCollapsed((prev) => !prev)}
+            onClick={toggleCollapse}
             className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
             aria-label={isCollapsed ? (isVi ? "Mở rộng khối tài khoản" : "Expand account block") : (isVi ? "Thu gọn khối tài khoản" : "Collapse account block")}
@@ -153,28 +179,28 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
       {!isCollapsed && (
         <div className="flex flex-col gap-2 pt-1 border-t border-border/40 animate-in fade-in-50 duration-200">
           {/* Secondary Metrics: 2x2 Clean Grid */}
-          <div className="grid grid-cols-2 gap-2 text-[9.5px]">
-            <div className="flex flex-col gap-0.5 p-2 rounded-lg bg-muted/20 border border-border/25">
+          <div className="grid grid-cols-2 gap-1.5 text-[9.5px]">
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
               <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Số dư (Balance)" : "Balance"}</span>
               <span className="font-mono font-semibold tabular-nums text-foreground truncate">
                 {fmtCurrency(balance)}
               </span>
             </div>
 
-            <div className="flex flex-col gap-0.5 p-2 rounded-lg bg-muted/20 border border-border/25">
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
               <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Ký quỹ đã dùng" : "Used Margin"}</span>
               <span className="font-mono font-semibold tabular-nums text-foreground truncate">
                 {fmtCurrency(margin)}
               </span>
             </div>
 
-            <div className="flex flex-col gap-0.5 p-2 rounded-lg bg-muted/20 border border-border/25">
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
               <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Ký quỹ khả dụng" : "Free Margin"}</span>
               <span className="font-mono font-semibold tabular-nums text-foreground truncate">
                 {fmtCurrency(freeMargin)}
               </span>
             </div>
-            <div className="flex flex-col gap-0.5 p-2 rounded-lg bg-muted/20 border border-border/25">
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
               <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}</span>
               <span
                 className={cn(
@@ -264,7 +290,31 @@ function SessionCockpitCard({
 }: SessionCockpitCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("chat-lab:rail-card-session");
+        if (saved !== null) return saved === "true" || saved === "1";
+      } catch {
+        /* ignore */
+      }
+    }
+    return defaultCollapsed;
+  });
+
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("chat-lab:rail-card-session", next ? "true" : "false");
+        } catch {
+          /* ignore */
+        }
+      }
+      return next;
+    });
+  }, []);
 
   const isClosed = sessionData?.isClosed ?? false;
   const closedReason = sessionData?.closedReason;
@@ -350,7 +400,7 @@ function SessionCockpitCard({
   }, [now, isClosed, activeKillzones]);
 
   return (
-    <LiquidGlass variant="card" className="flex flex-col gap-2.5 p-3 rounded-xl transition-all duration-200">
+    <LiquidGlass variant="card" className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200">
       {/* Header — single line */}
       <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -359,7 +409,7 @@ function SessionCockpitCard({
         </div>
         <button
           type="button"
-          onClick={() => setIsCollapsed((prev) => !prev)}
+          onClick={toggleCollapse}
           className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
           aria-label={isCollapsed ? (isVi ? "Mở rộng khối phiên giao dịch" : "Expand sessions block") : (isVi ? "Thu gọn khối phiên giao dịch" : "Collapse sessions block")}
@@ -406,7 +456,7 @@ function SessionCockpitCard({
                     <div
                       key={pill.id}
                       className={cn(
-                        "flex flex-col p-1.5 sm:p-2 rounded-lg border text-center transition-all",
+                        "flex flex-col p-1.5 rounded-lg border text-center transition-all",
                         active
                           ? "bg-bull/15 border-bull/40 text-bull shadow-[0_0_8px_rgba(16,185,129,0.12)]"
                           : "bg-muted/20 border-border/30 text-muted-foreground hover:bg-muted/30"
@@ -512,12 +562,11 @@ function NewsRadarCard({
   events,
   highImpactCount,
   now,
-  defaultCollapsed = false,
+  defaultCollapsed = true,
   impacts,
 }: NewsRadarCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
   const isOnlyHigh = Boolean(
     impacts && impacts.length === 1 && impacts[0] === "high"
   );
@@ -533,6 +582,40 @@ function NewsRadarCard({
   };
 
   const hasActiveLockout = events.some(isHighImpactLockout);
+
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (hasActiveLockout) return false;
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("chat-lab:rail-card-news");
+        if (saved !== null) return saved === "true" || saved === "1";
+      } catch {
+        /* ignore */
+      }
+    }
+    return defaultCollapsed;
+  });
+
+  // Auto-expand if active blackout occurs
+  useEffect(() => {
+    if (hasActiveLockout) {
+      setIsCollapsed(false);
+    }
+  }, [hasActiveLockout]);
+
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("chat-lab:rail-card-news", next ? "true" : "false");
+        } catch {
+          /* ignore */
+        }
+      }
+      return next;
+    });
+  }, []);
 
   const getCountdownText = (evAt: string) => {
     const diffMins = Math.round((new Date(evAt).getTime() - now.getTime()) / 60000);
@@ -555,7 +638,7 @@ function NewsRadarCard({
   const redCount = highImpactCount ?? events.filter((e) => e.impact === "high").length;
 
   return (
-    <LiquidGlass variant="card" className="flex flex-col gap-2.5 p-3 rounded-xl transition-all duration-200">
+    <LiquidGlass variant="card" className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200">
       {/* Header — single line with title on left, red badge + chevron on right */}
       <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -571,7 +654,7 @@ function NewsRadarCard({
           )}
           <button
             type="button"
-            onClick={() => setIsCollapsed((prev) => !prev)}
+            onClick={toggleCollapse}
             className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
             aria-label={isCollapsed ? (isVi ? "Mở rộng khối tin tức" : "Expand news block") : (isVi ? "Thu gọn khối tin tức" : "Collapse news block")}
@@ -716,7 +799,9 @@ function NewsRadarCard({
 // 4. MAIN CONTEXT RAIL CONTAINER
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function ContextRail({ className, risk }: ContextRailProps) {
+export function ContextRail({ className, risk, onCollapse }: ContextRailProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   // Live clock state updated every 10 seconds for real-time count down
   const [now, setNow] = useState<Date>(() => new Date());
   const [filterState, setFilterState] = useState<CalendarFilterState>(() =>
@@ -817,30 +902,90 @@ export function ContextRail({ className, risk }: ContextRailProps) {
     };
   }, []);
 
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+
+  const checkScrollOverflow = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const hasMore = el.scrollHeight - el.scrollTop - el.clientHeight > 10;
+    setHasMoreBelow(hasMore);
+  }, []);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    checkScrollOverflow();
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(() => {
+        checkScrollOverflow();
+      });
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+  }, [checkScrollOverflow, account, risk, sessionData, events]);
+
   return (
-    <aside
+    <div
       className={cn(
-        "liquid-glass-panel flex flex-col gap-2.5 w-[285px] xl:w-[290px] 2xl:w-[315px] p-2.5 sm:p-3 rounded-2xl shrink-0 overflow-y-auto overflow-x-hidden select-none z-20",
+        "liquid-glass-panel relative flex flex-col w-full h-full max-h-full rounded-2xl overflow-hidden select-none z-20 shadow-[var(--glass-shadow-elevated)] border border-border/60",
         className
       )}
       aria-label="Tactical Trading Cockpit Sidebar"
     >
-      {/* 1. Account & Capital Cockpit */}
-      <AccountCockpitCard account={account} />
+      {/* 1. Fixed Pinned Cockpit Header with Collapse Button */}
+      <div className="flex items-center justify-between h-9 px-3 border-b border-border/40 shrink-0 bg-card/40 backdrop-blur-md">
+        <div className="flex items-center gap-1.5 text-foreground font-mono font-bold text-[11px] uppercase tracking-wider">
+          <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
+          <span>{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
+        </div>
+        {onCollapse && (
+          <button
+            type="button"
+            onClick={onCollapse}
+            className="flex items-center justify-center size-6 rounded-md hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            title={isVi ? "Thu gọn thanh bên (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
+            aria-label={isVi ? "Thu gọn thanh bên" : "Collapse sidebar"}
+          >
+            <ChevronRightIcon className="size-4" />
+          </button>
+        )}
+      </div>
 
-      {/* 2. Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
-      <ChallengeMeters risk={risk ?? null} />
+      {/* 2. Scrollable Body with symmetric padding and clean bottom breathing room */}
+      <div
+        ref={scrollContainerRef}
+        onScroll={checkScrollOverflow}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 flex flex-col gap-2 pb-3 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full"
+      >
+        {/* 1. Account & Capital Cockpit */}
+        <AccountCockpitCard account={account} />
 
-      {/* 3. Session & ICT Killzone Cockpit (4-Pill Matrix & Countdown) */}
-      <SessionCockpitCard sessionData={sessionData} now={now} />
+        {/* 2. Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
+        <ChallengeMeters risk={risk ?? null} />
 
-      {/* 4. Upcoming Economic News & Prop Firm Lockout Radar */}
-      <NewsRadarCard
-        events={events}
-        highImpactCount={highImpactCount}
-        now={now}
-        impacts={filterState.impacts}
-      />
-    </aside>
+        {/* 3. Session & ICT Killzone Cockpit (4-Pill Matrix & Countdown) */}
+        <SessionCockpitCard sessionData={sessionData} now={now} />
+
+        {/* 4. Upcoming Economic News & Prop Firm Lockout Radar */}
+        <NewsRadarCard
+          events={events}
+          highImpactCount={highImpactCount}
+          now={now}
+          impacts={filterState.impacts}
+        />
+      </div>
+
+      {/* 3. Subtle bottom gradient glow indicating content below */}
+      <div
+        className={cn(
+          "absolute bottom-0 inset-x-0 h-6 pointer-events-none bg-gradient-to-t from-card/90 via-card/40 to-transparent transition-opacity duration-200 z-10 flex items-end justify-center pb-1",
+          hasMoreBelow ? "opacity-100" : "opacity-0"
+        )}
+        aria-hidden="true"
+      >
+        <span className="w-8 h-0.5 rounded-full bg-primary/40" />
+      </div>
+    </div>
   );
 }
