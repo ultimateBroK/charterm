@@ -9,7 +9,9 @@ export async function GET(req: Request) {
   const symbol = (searchParams.get("symbol") || "XAUUSD").trim().toUpperCase();
   const rawTf = searchParams.get("timeframe") || "m1";
   const timeframe = normalizeTimeframe(rawTf);
-
+  const rawSource = searchParams.get("source");
+  const preferredSource =
+    rawSource === "gate" ? "gate" : rawSource === "mt5" ? "mt5" : rawSource === "auto" ? "auto" : undefined;
   const hub = getMarketFeedHub();
   const encoder = new TextEncoder();
 
@@ -24,15 +26,18 @@ export async function GET(req: Request) {
         try {
           controller.enqueue(encoder.encode(payload));
         } catch {
-          isClosed = true;
+          cleanup();
         }
       };
 
       const cleanup = () => {
         if (isClosed) return;
         isClosed = true;
-        clearInterval(pingTimer!);
-        pingTimer = null;
+        req.signal.removeEventListener("abort", cleanup);
+        if (pingTimer) {
+          clearInterval(pingTimer);
+          pingTimer = null;
+        }
         if (unsub) {
           unsub();
           unsub = null;
@@ -45,9 +50,15 @@ export async function GET(req: Request) {
       req.signal.addEventListener("abort", cleanup);
 
       // Subscribe to central MarketFeedHub fan-out
-      unsub = hub.subscribe(symbol, timeframe, (candle: LiveCandle) => {
-        safeEnqueue(`data: ${JSON.stringify(candle)}\n\n`);
-      });
+      // Subscribe to central MarketFeedHub fan-out with optional source preference
+      unsub = hub.subscribe(
+        symbol,
+        timeframe,
+        (candle: LiveCandle) => {
+          safeEnqueue(`data: ${JSON.stringify(candle)}\n\n`);
+        },
+        preferredSource
+      );
 
       // Dedicated SSE heartbeat ping every 15s to keep proxy/browser connection alive
       pingTimer = setInterval(() => {
@@ -56,8 +67,11 @@ export async function GET(req: Request) {
     },
     cancel() {
       isClosed = true;
-      clearInterval(pingTimer!);
-      pingTimer = null;
+      req.signal.removeEventListener("abort", () => {});
+      if (pingTimer) {
+        clearInterval(pingTimer);
+        pingTimer = null;
+      }
       if (unsub) {
         unsub();
         unsub = null;

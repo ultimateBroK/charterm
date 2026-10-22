@@ -290,3 +290,30 @@ export function isActiveSymbol(sym: string): boolean {
 export function supportedPairsHelp(): string {
   return listForexSymbols().join(", ");
 }
+
+export function getPipSize(symbol: string): number {
+  const s = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
+  if (
+    s.includes("BTC") ||
+    s.includes("ETH") ||
+    s.includes("SOL") ||
+    s.includes("BNB") ||
+    s.includes("CRYPTO") ||
+    s.includes("US30") ||
+    s.includes("SPX") ||
+    s.includes("NAS")
+  ) {
+    return 1.0;
+  }
+  if (s.includes("XAU") || s.includes("GOLD")) return 0.1;
+  if (s.includes("JPY")) return 0.01;
+  return 0.0001;
+}
+
+export function getPipMultiplier(symbol: string): number {
+  return 1 / getPipSize(symbol);
+}
+
+export function calculatePipDifference(diff: number, symbol: string): number {
+  return parseFloat((diff * getPipMultiplier(symbol)).toFixed(1));
+}

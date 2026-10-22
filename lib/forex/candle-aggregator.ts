@@ -30,7 +30,7 @@ export type TradingCandle = {
   volume?: number;
 };
 
-export type CandleSource = "mt5" | "gate" | "gate-ws";
+export type CandleSource = "mt5" | "gate" | "gate-ws" | "gate-tradfi-ws";
 
 export type LiveCandle = {
   symbol: string;
@@ -62,6 +62,7 @@ export type M1Bar = {
   close: number;
   volume?: number;
   source?: CandleSource;
+  isClosed?: boolean;
 };
 
 export type AggregateResult = {
@@ -201,7 +202,7 @@ export function aggregateM1Bar(
       low: bar.low,
       close: bar.close,
       volume: barVol,
-      isClosed: false,
+      isClosed: canonTf === "m1" ? (bar.isClosed ?? false) : false,
       timestamp: Date.now(),
       source,
     };
@@ -215,7 +216,7 @@ export function aggregateM1Bar(
       low: Math.min(currentCandle.low, bar.low),
       close: bar.close,
       volume: Math.max(currentCandle.volume, barVol),
-      isClosed: false,
+      isClosed: canonTf === "m1" ? (bar.isClosed ?? false) : false,
       timestamp: Date.now(),
       source,
     };
@@ -237,7 +238,7 @@ export function aggregateM1Bar(
       low: bar.low,
       close: bar.close,
       volume: barVol,
-      isClosed: false,
+      isClosed: canonTf === "m1" ? (bar.isClosed ?? false) : false,
       timestamp: Date.now(),
       source,
     };
@@ -377,9 +378,8 @@ export function fillCandleGaps(
     return baseCandles;
   }
 
-  const copy = [...baseCandles];
-  const lastIdx = copy.length - 1;
-  const lastBar = copy[lastIdx]!;
+  const lastIdx = baseCandles.length - 1;
+  const lastBar = baseCandles[lastIdx]!;
 
   const toSec = (t: number) => (t > 1e11 ? Math.floor(t / 1000) : Math.floor(t));
   const lastTimeSec = toSec(lastBar.time);
@@ -389,7 +389,24 @@ export function fillCandleGaps(
   const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
   const stepSec = Math.max(1, Math.floor(stepMs / 1000));
 
+  // Same candle bucket or tick within current candle: overlay live price and bounds
+  if (liveTimeSec === lastTimeSec || (liveTimeSec <= lastTimeSec && lastTimeSec - liveTimeSec < stepSec)) {
+    const updatedLast: TradingCandle = {
+      ...lastBar,
+      time: lastBar.time,
+      open: lastBar.open,
+      high: Math.max(lastBar.high, liveCandle.high, liveCandle.close),
+      low: Math.min(lastBar.low, liveCandle.low, liveCandle.close),
+      close: liveCandle.close,
+      volume: (lastBar.volume ?? 0) + (liveCandle.volume ?? 0),
+    };
+    const copy = baseCandles.slice();
+    copy[lastIdx] = updatedLast;
+    return copy;
+  }
+
   if (liveTimeSec > lastTimeSec) {
+    const copy = [...baseCandles];
     const gapBars = Math.floor((liveTimeSec - lastTimeSec) / stepSec);
     // Fill gaps only for minor intervals (1 to 3 missed bars in an active session).
     // For larger gaps (> 3 bars, e.g. market weekend or session boundary),
@@ -420,20 +437,6 @@ export function fillCandleGaps(
     return copy;
   }
 
-  // Same candle bucket or tick within current candle: overlay live price and bounds
-  if (liveTimeSec === lastTimeSec || (liveTimeSec <= lastTimeSec && lastTimeSec - liveTimeSec < stepSec)) {
-    copy[lastIdx] = {
-      ...lastBar,
-      time: lastBar.time,
-      open: lastBar.open,
-      high: Math.max(lastBar.high, liveCandle.high, liveCandle.close),
-      low: Math.min(lastBar.low, liveCandle.low, liveCandle.close),
-      close: liveCandle.close,
-      volume: (lastBar.volume ?? 0) + (liveCandle.volume ?? 0),
-    };
-    return copy;
-  }
-
   // Out-of-order or stale candle older than previous closed candle
-  return copy;
+  return baseCandles;
 }

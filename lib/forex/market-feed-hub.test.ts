@@ -110,5 +110,35 @@ describe("market-feed-hub", () => {
 
       unsub();
     });
+
+    it("routes FX/Metals to gate-tradfi-ws when preferredSource is gate", async () => {
+      let receivedCandle: LiveCandle | null = null;
+      const unsub = hub.subscribe("XAUUSD", "m1", (c) => {
+        receivedCandle = c;
+      }, "gate");
+
+      expect(hub.getActiveSource("XAUUSD")).toBe("gate-tradfi-ws");
+
+      // Simulate incoming M1 bar from Gate TradFi WS
+      hub.handleIncomingM1Bar("XAUUSD", {
+        time: Math.floor(Date.now() / 1000),
+        open: 4080.0,
+        high: 4085.0,
+        low: 4079.0,
+        close: 4084.5,
+        volume: 50,
+        source: "gate-tradfi-ws",
+        isClosed: true,
+      });
+
+      expect(receivedCandle).not.toBeNull();
+      expect(receivedCandle!.symbol).toBe("XAUUSD");
+      expect(receivedCandle!.close).toBe(4084.5);
+      expect(receivedCandle!.source).toBe("gate-tradfi-ws");
+      expect(receivedCandle!.isClosed).toBe(true);
+
+      unsub();
+      expect(hub.getSubscriberCount("XAUUSD")).toBe(0);
+    });
   });
 });

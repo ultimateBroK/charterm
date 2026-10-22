@@ -15,7 +15,11 @@ export type CandleStreamState = {
  * Employs micro-batching with requestAnimationFrame to cap re-renders at ~60 FPS,
  * avoiding React component thrashing on high-frequency market updates.
  */
-export function useCandleStream(symbol: string, timeframe: string): CandleStreamState {
+export function useCandleStream(
+  symbol: string,
+  timeframe: string,
+  preferredSource?: string
+): CandleStreamState {
   const [state, setState] = useState<CandleStreamState>({
     liveCandle: null,
     isConnected: false,
@@ -64,7 +68,8 @@ export function useCandleStream(symbol: string, timeframe: string): CandleStream
     const connect = () => {
       if (isCancelled || typeof window === "undefined") return;
       try {
-        const url = `/api/desk/candle-stream?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}`;
+        const sourceParam = preferredSource ? `&source=${encodeURIComponent(preferredSource)}` : "";
+        const url = `/api/desk/candle-stream?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}${sourceParam}`;
         es = new EventSource(url);
 
         es.onopen = () => {
@@ -121,7 +126,7 @@ export function useCandleStream(symbol: string, timeframe: string): CandleStream
         es = null;
       }
     };
-  }, [symbol, timeframe]);
+  }, [symbol, timeframe, preferredSource]);
 
   return state;
 }

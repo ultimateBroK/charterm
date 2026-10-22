@@ -285,6 +285,10 @@ cleanupDiskCache().catch(() => {});
 /** TTL: shorter for intraday, longer for daily */
 export function ttlForTimeframe(timeframe: string): number {
   switch (timeframe) {
+    case "m1":
+      return 15_000;          // 15 sec — M1 candles need fresh ticks
+    case "m3":
+      return 30_000;          // 30 sec for M3
     case "m5":
       return 2 * 60 * 1000;   // 2 min — M5 candles release with ~1-2 min delay
     case "m15":

@@ -9,16 +9,40 @@ export async function GET(req: Request) {
   const encoder = new TextEncoder();
   const cleanSymbol = symbol.trim().toUpperCase();
 
+  let isClosed = false;
+  let tickTimeoutId: NodeJS.Timeout | null = null;
+  let pingInterval: NodeJS.Timeout | null = null;
+  let cleanupFn: (() => void) | null = null;
+
   const stream = new ReadableStream({
     async start(controller) {
-      let isClosed = false;
+      const cleanup = () => {
+        if (isClosed) return;
+        isClosed = true;
+        req.signal.removeEventListener("abort", cleanup);
+        if (tickTimeoutId) {
+          clearTimeout(tickTimeoutId);
+          tickTimeoutId = null;
+        }
+        if (pingInterval) {
+          clearInterval(pingInterval);
+          pingInterval = null;
+        }
+        try {
+          controller.close();
+        } catch {
+          /* ignore */
+        }
+      };
+      cleanupFn = cleanup;
+      req.signal.addEventListener("abort", cleanup);
 
       const safeEnqueue = (payload: string) => {
         if (isClosed || req.signal.aborted) return;
         try {
           controller.enqueue(encoder.encode(payload));
         } catch {
-          isClosed = true;
+          cleanup();
         }
       };
 
@@ -48,40 +72,39 @@ export async function GET(req: Request) {
         return null;
       };
 
-      // Send initial tick immediately
+      // Self-scheduling tick loop: avoids request pile-up during slow network/RPC responses
+      const scheduleNextTick = () => {
+        if (isClosed || req.signal.aborted) return;
+        tickTimeoutId = setTimeout(async () => {
+          if (isClosed || req.signal.aborted) return;
+          try {
+            const spot = await getLatestPrice();
+            if (spot) {
+              safeEnqueue(`data: ${JSON.stringify(spot)}\n\n`);
+            } else {
+              safeEnqueue(`: keepalive\n\n`);
+            }
+          } finally {
+            scheduleNextTick();
+          }
+        }, 3000);
+      };
+
+      // Send initial tick immediately, then begin self-scheduling loop
       const initialSpot = await getLatestPrice();
       if (initialSpot) {
         safeEnqueue(`data: ${JSON.stringify(initialSpot)}\n\n`);
       }
-
-      // Continuous live tick interval (3s)
-      const interval = setInterval(async () => {
-        if (isClosed || req.signal.aborted) return;
-        const spot = await getLatestPrice();
-        if (spot) {
-          safeEnqueue(`data: ${JSON.stringify(spot)}\n\n`);
-        } else {
-          // Send keepalive comment when no price is available to keep SSE connection alive
-          safeEnqueue(`: keepalive\n\n`);
-        }
-      }, 3000);
+      scheduleNextTick();
 
       // Dedicated SSE keepalive heartbeat ping every 15s to prevent proxy/browser timeout
-      const pingInterval = setInterval(() => {
+      pingInterval = setInterval(() => {
         if (isClosed || req.signal.aborted) return;
         safeEnqueue(`: ping ${Date.now()}\n\n`);
       }, 15000);
-
-      req.signal.addEventListener("abort", () => {
-        isClosed = true;
-        clearInterval(interval);
-        clearInterval(pingInterval);
-        try {
-          controller.close();
-        } catch {
-          /* ignore */
-        }
-      });
+    },
+    cancel() {
+      if (cleanupFn) cleanupFn();
     },
   });
 

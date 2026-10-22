@@ -19,6 +19,7 @@ import {
   type CandleSource,
 } from "./candle-aggregator";
 import { isCryptoSymbol, getGateSpotWsClient } from "./gate-ws";
+import { getGateTradFiWsClient } from "./gate-tradfi-ws";
 import {
   fetchMt5LiveCandle,
   isMt5StreamAvailable,
@@ -30,8 +31,9 @@ import { fetchGateTicker } from "./gate";
 
 export type CandleSubscriber = (candle: LiveCandle) => void;
 
-type ActiveSourceType = "mt5" | "gate" | "gate-ws";
+export type PreferredDataSource = "mt5" | "gate" | "auto";
 
+type ActiveSourceType = "mt5" | "gate" | "gate-ws" | "gate-tradfi-ws";
 type ActiveSourceState = {
   symbol: string;
   type: ActiveSourceType;
@@ -81,8 +83,8 @@ export class MarketFeedHub {
 
   // symbol -> Set of subscribers
   private subscribers = new Map<string, Set<CandleSubscriber>>();
-  // symbol -> Set of canonical timeframes being watched
-  private activeTimeframes = new Map<string, Set<string>>();
+  // symbol -> Map of canonical timeframes to subscriber count
+  private activeTimeframes = new Map<string, Map<string, number>>();
   // symbol -> active running worker
   private activeSources = new Map<string, ActiveSourceState>();
   // symbol -> idle disconnect timer
@@ -114,10 +116,14 @@ export class MarketFeedHub {
    * Subscribes a client to live aggregated candles for a symbol and timeframe.
    * Reference-counted: activates sources on first listener and stops them after grace period.
    */
-  public subscribe(symbol: string, timeframe: string, subscriber: CandleSubscriber): () => void {
+  public subscribe(
+    symbol: string,
+    timeframe: string,
+    subscriber: CandleSubscriber,
+    preferredSource?: PreferredDataSource
+  ): () => void {
     const cleanSymbol = symbol.trim().toUpperCase();
     const canonTf = normalizeTimeframe(timeframe);
-
     // Cancel idle timer if symbol was pending shutdown
     const idleTimer = this.idleTimers.get(cleanSymbol);
     if (idleTimer) {
@@ -134,13 +140,13 @@ export class MarketFeedHub {
     }
     subs.add(subscriber);
 
-    // Register active timeframe
+    // Register active timeframe subscriber count
     let tfs = this.activeTimeframes.get(cleanSymbol);
     if (!tfs) {
-      tfs = new Set();
+      tfs = new Map();
       this.activeTimeframes.set(cleanSymbol, tfs);
     }
-    tfs.add(canonTf);
+    tfs.set(canonTf, (tfs.get(canonTf) || 0) + 1);
 
     // Event listener on eventBus
     const channelName = `candle:${cleanSymbol}:${canonTf}`;
@@ -148,7 +154,10 @@ export class MarketFeedHub {
 
     // If initial subscriber, activate source stream
     if (isFirstSub || !this.activeSources.has(cleanSymbol)) {
-      this.activateSource(cleanSymbol);
+      this.activateSource(cleanSymbol, preferredSource);
+    } else if (preferredSource === "gate" && this.getActiveSource(cleanSymbol) === "mt5") {
+      // Switch active source if subscriber explicitly prefers Gate
+      this.activateSource(cleanSymbol, preferredSource);
     }
 
     // Immediately send cached candle if available
@@ -180,6 +189,20 @@ export class MarketFeedHub {
         this.scheduleIdleShutdown(cleanSymbol);
       }
     }
+
+    // Decrement timeframe subscriber count; remove timeframe when 0 listeners remain
+    const tfs = this.activeTimeframes.get(cleanSymbol);
+    if (tfs) {
+      const count = tfs.get(canonTf) || 0;
+      if (count <= 1) {
+        tfs.delete(canonTf);
+        if (tfs.size === 0) {
+          this.activeTimeframes.delete(cleanSymbol);
+        }
+      } else {
+        tfs.set(canonTf, count - 1);
+      }
+    }
   }
 
   private scheduleIdleShutdown(symbol: string): void {
@@ -199,8 +222,17 @@ export class MarketFeedHub {
     this.idleTimers.set(symbol, timer);
   }
 
-  private async activateSource(symbol: string): Promise<void> {
-    if (this.activeSources.has(symbol)) return;
+  private async activateSource(
+    symbol: string,
+    preferredSource?: PreferredDataSource
+  ): Promise<void> {
+    // If already active with requested explicit source, do not re-activate
+    const currentSource = this.activeSources.get(symbol);
+    if (currentSource) {
+      if (!preferredSource || preferredSource === "auto") return;
+      if (preferredSource === "gate" && (currentSource.type === "gate-tradfi-ws" || currentSource.type === "gate-ws")) return;
+      if (preferredSource === "mt5" && currentSource.type === "mt5") return;
+    }
 
     // Route decision:
     // 1. Crypto -> Gate Spot WS
@@ -209,15 +241,21 @@ export class MarketFeedHub {
       return;
     }
 
-    // 2. MT5 Primary (if connected or responsive)
+    // 2. Explicit Gate preference -> Gate TradFi WS
+    if (preferredSource === "gate") {
+      this.startGateTradFiWsSource(symbol);
+      return;
+    }
+
+    // 3. MT5 Primary (if connected or responsive)
     const mt5Available = isMt5Connected() || (await isMt5StreamAvailable());
     if (mt5Available) {
       this.startMt5Source(symbol);
       return;
     }
 
-    // 3. Fallback to Gate TradFi Poller
-    this.startGateFallbackSource(symbol);
+    // 4. Primary Fallback -> Gate TradFi WS
+    this.startGateTradFiWsSource(symbol);
   }
 
   private stopSource(symbol: string): void {
@@ -249,17 +287,17 @@ export class MarketFeedHub {
             currentSource.lastSuccessTimestamp = Date.now();
           }
         } else {
-          // If MT5 fails 3 times consecutively, failover to Gate TradFi
-          if (getMt5ConsecutiveFailures() >= 3) {
-            console.warn(`[MarketFeedHub] MT5 failed >= 3 times for ${symbol}, failing over to Gate TradFi`);
-            this.startGateFallbackSource(symbol);
+          // Failover to Gate TradFi WS after 15s (~25 consecutive failures at 600ms)
+          if (getMt5ConsecutiveFailures() >= 25) {
+            console.warn(`[MarketFeedHub] MT5 failed >= 25 times (~15s) for ${symbol}, failing over to Gate TradFi WS`);
+            this.startGateTradFiWsSource(symbol);
             return;
           }
         }
       } catch (err) {
-        if (getMt5ConsecutiveFailures() >= 3) {
-          console.warn(`[MarketFeedHub] MT5 error for ${symbol}, failing over to Gate TradFi`, err);
-          this.startGateFallbackSource(symbol);
+        if (getMt5ConsecutiveFailures() >= 25) {
+          console.warn(`[MarketFeedHub] MT5 error for ${symbol}, failing over to Gate TradFi WS`, err);
+          this.startGateTradFiWsSource(symbol);
           return;
         }
       }
@@ -303,6 +341,50 @@ export class MarketFeedHub {
       lastSuccessTimestamp: Date.now(),
     });
   }
+  /**
+   * Gate TradFi WebSocket Source for FX, Metals, and Indices (~250ms push updates).
+   */
+  private startGateTradFiWsSource(symbol: string): void {
+    this.stopSource(symbol);
+
+    const wsClient = getGateTradFiWsClient();
+    let watchdogTimer: NodeJS.Timeout | null = null;
+
+    const unsub = wsClient.subscribe(symbol, (bar: M1Bar) => {
+      this.handleIncomingM1Bar(symbol, bar);
+      const current = this.activeSources.get(symbol);
+      if (current) current.lastSuccessTimestamp = Date.now();
+    });
+
+    // Periodic watchdog: if TradFi WS is silent for > 15s, fall back to Tier 3 Gate REST Poller
+    watchdogTimer = setInterval(() => {
+      const current = this.activeSources.get(symbol);
+      if (
+        current &&
+        current.type === "gate-tradfi-ws" &&
+        (!wsClient.connected || Date.now() - current.lastSuccessTimestamp > 15000)
+      ) {
+        console.warn(
+          `[MarketFeedHub] Gate TradFi WS silent for >15s on ${symbol}, falling back to Tier 3 REST poller`
+        );
+        this.startGateFallbackSource(symbol);
+      }
+    }, 5000);
+
+    this.activeSources.set(symbol, {
+      symbol,
+      type: "gate-tradfi-ws",
+      cleanup: () => {
+        if (watchdogTimer) {
+          clearInterval(watchdogTimer);
+          watchdogTimer = null;
+        }
+        unsub();
+      },
+      lastSuccessTimestamp: Date.now(),
+    });
+  }
+
 
   /**
    * Gate TradFi Paced Single-Flight Poller (Fallback when MT5 is offline).
@@ -363,7 +445,7 @@ export class MarketFeedHub {
     const tfs = this.activeTimeframes.get(cleanSymbol);
     if (!tfs || tfs.size === 0) return;
 
-    for (const tf of tfs) {
+    for (const tf of tfs.keys()) {
       const res = this.aggregator.processM1Bar(cleanSymbol, tf, bar);
       this.dispatchCandleUpdates(cleanSymbol, tf, res);
     }
@@ -377,7 +459,7 @@ export class MarketFeedHub {
     const tfs = this.activeTimeframes.get(cleanSymbol);
     if (!tfs || tfs.size === 0) return;
 
-    for (const tf of tfs) {
+    for (const tf of tfs.keys()) {
       const res = this.aggregator.processTick(cleanSymbol, tf, tick);
       this.dispatchCandleUpdates(cleanSymbol, tf, res);
     }
@@ -406,10 +488,13 @@ export class MarketFeedHub {
   private startHealthCheckLoop(): void {
     clearInterval(this.healthCheckInterval!);
     this.healthCheckInterval = setInterval(async () => {
-      // Find symbols running on fallback gate that are FX/Metals
+      // Find symbols running on fallback Gate WS or REST that are FX/Metals
       const fallbackSymbols: string[] = [];
       for (const [sym, state] of this.activeSources.entries()) {
-        if (state.type === "gate" && !isCryptoSymbol(sym)) {
+        if (
+          (state.type === "gate-tradfi-ws" || state.type === "gate") &&
+          !isCryptoSymbol(sym)
+        ) {
           fallbackSymbols.push(sym);
         }
       }

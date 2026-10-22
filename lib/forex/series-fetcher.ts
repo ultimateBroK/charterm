@@ -175,7 +175,7 @@ export async function fetchForexSeries(
         });
 
         if (!("error" in result)) {
-          cacheSet(mt5Key, result, 10); // 10s TTL for MT5
+          cacheSet(mt5Key, result, 10_000); // 10s TTL for MT5
           return result;
         }
       }

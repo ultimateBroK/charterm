@@ -1,9 +1,11 @@
 import type { OhlcBar } from "./analyze";
+import { getPipMultiplier } from "./instruments";
 
 export type PositionType = "buy" | "sell";
 
 export type PositionEvaluationOptions = {
   type: PositionType;
+  symbol?: string;
   entryPrice?: number;
   tp?: number;
   sl?: number;
@@ -49,8 +51,13 @@ export function evaluatePosition(
   const highestHigh = Math.max(...relevantBars.map((b) => b.high));
   const lowestLow = Math.min(...relevantBars.map((b) => b.low));
 
-  const pipsMultiplier = decimals === 3 || decimals === 5 ? 10000 : 100;
-
+  const pipsMultiplier = options.symbol
+    ? getPipMultiplier(options.symbol)
+    : decimals === 3 || decimals === 5
+      ? 10000
+      : decimals === 1
+        ? 10
+        : 100;
   let status: "TP_HIT" | "SL_HIT" | "OPEN" = "OPEN";
   let hitPrice: number | undefined;
   let hitTime: string | undefined;
