@@ -257,8 +257,9 @@ export type TradingChartProps = {
   priceScale?: TradingPriceScaleConfig;
   /** Whether to show on-chart reset/default scale button. Default: true */
   showScaleReset?: boolean;
-  /** Charting engine: 'aurora' (institutional WebGL2 + Kinematics) or 'lightweight' (Canvas 2D) */
   engine?: "aurora" | "lightweight";
+  /** Live candle close countdown string e.g. "00:42" or "03:15" */
+  countdown?: string;
 };
 
 type HoverInfo = {
@@ -401,7 +402,7 @@ function LightweightTradingChart({
   decimals = 2,
   className,
   visibleBars = 120,
-  extraRightBars = 0,
+  extraRightBars = 50,
   fitContainerHeight = false,
   paneId,
   syncCrosshair = false,
@@ -439,7 +440,8 @@ function LightweightTradingChart({
   const paneRefLinesRef = useRef<Map<string, IPriceLine[]>>(new Map());
   const priceLinesRef = useRef<IPriceLine[]>([]);
   const visibleRangeRef = useRef<LogicalRange | null>(null);
-  const candlesFingerprintRef = useRef<string>("");
+  const prevCandlesCountRef = useRef<number>(0);
+  const prevFirstBarTimeRef = useRef<number>(0);
   const totalHeightRef = useRef<number>(totalHeight);
   totalHeightRef.current = totalHeight;
 
@@ -448,7 +450,6 @@ function LightweightTradingChart({
   const paneIdRef = useRef(paneId);
   paneIdRef.current = paneId;
 
-  const lastSeriesKeyRef = useRef<string>("");
   const dedupedCandlesRef = useRef<TradingCandle[]>([]);
   const visibleBarsRef = useRef(visibleBars);
   visibleBarsRef.current = visibleBars;
@@ -464,7 +465,7 @@ function LightweightTradingChart({
       try {
         c.timeScale().setVisibleLogicalRange({
           from: from - 0.5,
-          to: n + (extraRightBarsRef.current || 0) + 0.5,
+          to: n + (extraRightBarsRef.current ?? 50) + 0.5,
         });
       } catch {
         /* ignore */
@@ -626,7 +627,7 @@ function LightweightTradingChart({
         borderColor: isDarkRef.current ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)",
         timeVisible: true,
         secondsVisible: false,
-        rightOffset: 4,
+        rightOffset: 50,
         barSpacing: 6,
         minBarSpacing: 2,
         tickMarkFormatter: (time: number, tickMarkType: number) => {
@@ -774,8 +775,8 @@ function LightweightTradingChart({
 
     chartRef.current = chart;
     candleSeriesRef.current = candleSeries;
-    candlesFingerprintRef.current = "";
-    lastSeriesKeyRef.current = "";
+    prevCandlesCountRef.current = 0;
+    prevFirstBarTimeRef.current = 0;
     setReady(true);
 
     return () => {
@@ -808,8 +809,8 @@ function LightweightTradingChart({
       paneSeriesRef.current.clear();
       paneRefLinesRef.current.clear();
       priceLinesRef.current = [];
-      candlesFingerprintRef.current = "";
-      lastSeriesKeyRef.current = "";
+      prevCandlesCountRef.current = 0;
+      prevFirstBarTimeRef.current = 0;
       setReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -866,15 +867,31 @@ function LightweightTradingChart({
     if (deduped.length === 0) return;
     dedupedCandlesRef.current = deduped;
 
-    const fingerprint = `${deduped.length}:${deduped[0]!.time}:${deduped[deduped.length - 1]!.time}:${deduped[deduped.length - 1]!.close}`;
-    const isSameSeries = fingerprint === candlesFingerprintRef.current;
-    candlesFingerprintRef.current = fingerprint;
+    const firstBarTime = Number(deduped[0]!.time);
+    const lastBar = deduped[deduped.length - 1]!;
+    const prevCount = prevCandlesCountRef.current;
+    const prevFirstTime = prevFirstBarTimeRef.current;
+
+    const isSameBarUpdate =
+      prevFirstTime === firstBarTime && deduped.length === prevCount;
+
+    const isAppendedBarsUpdate =
+      prevFirstTime === firstBarTime &&
+      prevCount > 0 &&
+      deduped.length > prevCount &&
+      deduped.length <= prevCount + 50;
+
+    const isLiveUpdate = isSameBarUpdate || isAppendedBarsUpdate;
 
     try {
-      if (isSameSeries) {
-        // Only last bar changed (live tick) — update without resetting viewport
-        const lastBar = deduped[deduped.length - 1];
-        if (lastBar) series.update(lastBar);
+      if (isSameBarUpdate) {
+        // Only last bar changed — update in O(1) without resetting viewport
+        series.update(lastBar);
+      } else if (isAppendedBarsUpdate) {
+        // One or more bars appended (new candle or gap fillers) — update sequentially to avoid resetting viewport
+        for (let i = prevCount - 1; i < deduped.length; i++) {
+          series.update(deduped[i]!);
+        }
       } else {
         series.setData(deduped);
       }
@@ -882,26 +899,23 @@ function LightweightTradingChart({
       return;
     }
 
-    if (!isSameSeries) {
-      const seriesKey = `${deduped.length}:${deduped[0]!.time}`;
-      const isNewSeries = seriesKey !== lastSeriesKeyRef.current;
-      lastSeriesKeyRef.current = seriesKey;
+    prevCandlesCountRef.current = deduped.length;
+    prevFirstBarTimeRef.current = firstBarTime;
 
-      if (isNewSeries) {
-        const n = deduped.length;
-        const from = Math.max(0, n - visibleBars);
-        try {
-          chart.timeScale().setVisibleLogicalRange({
-            from: from - 0.5,
-            to: n + (extraRightBars || 0) + 0.5,
-          });
-          chart.priceScale("right").applyOptions({
-            autoScale: priceScale?.autoScale ?? DEFAULT_PRICE_SCALE_CONFIG.autoScale,
-            scaleMargins: priceScale?.scaleMargins ?? DEFAULT_PRICE_SCALE_CONFIG.scaleMargins,
-          });
-        } catch {
-          /* ignore */
-        }
+    if (!isLiveUpdate) {
+      const n = deduped.length;
+      const from = Math.max(0, n - visibleBars);
+      try {
+        chart.timeScale().setVisibleLogicalRange({
+          from: from - 0.5,
+          to: n + (extraRightBars ?? 50) + 0.5,
+        });
+        chart.priceScale("right").applyOptions({
+          autoScale: priceScale?.autoScale ?? DEFAULT_PRICE_SCALE_CONFIG.autoScale,
+          scaleMargins: priceScale?.scaleMargins ?? DEFAULT_PRICE_SCALE_CONFIG.scaleMargins,
+        });
+      } catch {
+        /* ignore */
       }
     }
     scheduleUpdateOverlaysRef.current();

@@ -122,6 +122,7 @@ export class ScaleRenderer {
     isLastBull: boolean,
     crosshairPrice: number | null,
     levels?: TradingLevel[],
+    countdown?: string,
   ): void {
     const { width, height, priceScaleWidth, plotWidth, plotHeight } =
       viewport.dimensions;
@@ -280,6 +281,26 @@ export class ScaleRenderer {
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 10px sans-serif";
         ctx.fillText(text, plotWidth + 6, y + 4);
+
+        // Candle Close Countdown Timer Pill directly below price badge
+        if (countdown && y + 26 <= plotHeight) {
+          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+          ctx.beginPath();
+          safeRoundRect(ctx, plotWidth + 3, y + 10, priceScaleWidth - 6, 15, 2);
+          ctx.fill();
+
+          ctx.strokeStyle = badgeColor;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          safeRoundRect(ctx, plotWidth + 3, y + 10, priceScaleWidth - 6, 15, 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "bold 9px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(countdown, plotWidth + priceScaleWidth / 2, y + 21);
+          ctx.textAlign = "left";
+        }
       }
     }
 

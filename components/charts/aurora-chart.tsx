@@ -81,12 +81,13 @@ export function AuroraChart({
   decimals = 2,
   className,
   visibleBars = 120,
-  extraRightBars = 0,
+  extraRightBars = 50,
   fitContainerHeight = false,
   paneId = "aurora-main",
   syncCrosshair = false,
   priceScale,
   showScaleReset = true,
+  countdown,
 }: TradingChartProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme !== "light";
@@ -127,6 +128,8 @@ export function AuroraChart({
   visibleBarsRef.current = visibleBars;
   const extraRightBarsRef = useRef(extraRightBars);
   extraRightBarsRef.current = extraRightBars;
+  const prevCountRef = useRef<number>(0);
+  const prevFirstBarTimeRef = useRef<number | null>(null);
 
   // Layout calculations
   const priceScaleWidth = 65;
@@ -186,6 +189,7 @@ export function AuroraChart({
     theme,
     decimals,
     isWebGLSupported,
+    countdown,
   });
   renderStateRef.current = {
     boxes,
@@ -199,6 +203,7 @@ export function AuroraChart({
     theme,
     decimals,
     isWebGLSupported,
+    countdown,
   };
 
   // Redraw full frame
@@ -218,6 +223,7 @@ export function AuroraChart({
       theme,
       decimals,
       isWebGLSupported,
+      countdown,
     } = renderStateRef.current;
 
     const dpr = effectiveDprRef.current;
@@ -326,6 +332,7 @@ export function AuroraChart({
           isLastBull,
           crosshairPrice,
           levels,
+          countdown,
         );
 
         scaleRendererRef.current.renderTimeScale(
@@ -360,7 +367,7 @@ export function AuroraChart({
   // Redraw primitives whenever visual props update without re-attaching kinematics
   useEffect(() => {
     drawFrame();
-  }, [boxes, lines, levels, markers, panes, theme, decimals, drawFrame]);
+  }, [boxes, lines, levels, markers, panes, theme, decimals, countdown, drawFrame]);
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {
@@ -370,6 +377,12 @@ export function AuroraChart({
     if (!hudCanvas || !hudControllerRef.current) return;
     const dpr = effectiveDprRef.current;
     const layout = bufferRef.current.getLayout();
+    const {
+      theme: currentTheme,
+      decimals: currentDecimals,
+      levels: currentLevels,
+      countdown: currentCountdown,
+    } = renderStateRef.current;
 
     // 1. Draw HUD crosshairs
     const ctx = hudCanvas.getContext("2d");
@@ -377,7 +390,7 @@ export function AuroraChart({
       ctx.save();
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
-      hudControllerRef.current.render(ctx, vp, theme, layout.times);
+      hudControllerRef.current.render(ctx, vp, currentTheme, layout.times);
       ctx.restore();
     }
 
@@ -399,26 +412,27 @@ export function AuroraChart({
         scaleRendererRef.current.renderPriceScale(
           sCtx,
           vp,
-          theme,
-          decimals,
+          currentTheme,
+          currentDecimals,
           lastPrice,
           isLastBull,
           crosshairPrice,
-          levels,
+          currentLevels,
+          currentCountdown,
         );
 
         scaleRendererRef.current.renderTimeScale(
           sCtx,
           vp,
           layout.times,
-          theme,
+          currentTheme,
           crosshairLogical,
         );
 
         sCtx.restore();
       }
     }
-  }, [theme, decimals, levels]);
+  }, []);
 
   const drawHudOnlyRef = useRef(drawHudOnly);
   drawHudOnlyRef.current = drawHudOnly;
@@ -450,6 +464,17 @@ export function AuroraChart({
   useEffect(() => {
     const deduped = normalizeCandles(candles);
     const buffer = bufferRef.current;
+    const prevCount = prevCountRef.current;
+    const firstBarTime = deduped.length > 0 ? Number(deduped[0]!.time) : null;
+    const isDatasetChange =
+      prevFirstBarTimeRef.current !== null &&
+      firstBarTime !== null &&
+      prevFirstBarTimeRef.current !== firstBarTime;
+
+    if (isDatasetChange) {
+      hasInitializedRangeRef.current = false;
+    }
+
     buffer.setCandles(deduped);
 
     const layout = buffer.getLayout();
@@ -462,11 +487,28 @@ export function AuroraChart({
 
       if (!hasInitializedRangeRef.current && layout.count > 0) {
         const from = Math.max(0, layout.count - visibleBarsRef.current);
-        const to = layout.count + extraRightBarsRef.current;
+        const to = layout.count + (extraRightBarsRef.current ?? 50);
         kinematicsRef.current.setRange({ from, to }, true);
         hasInitializedRangeRef.current = true;
+      } else if (hasInitializedRangeRef.current && layout.count > prevCount && prevCount > 0) {
+        // Auto-scroll tracking: if user's viewport is near the right edge, advance smoothly
+        const currentRange = kinematicsRef.current.getLogicalRange();
+        const delta = layout.count - prevCount;
+        const expectedTo = prevCount + (extraRightBarsRef.current ?? 50);
+        const isNearRightEdge = currentRange.to >= expectedTo - 5;
+        if (isNearRightEdge) {
+          kinematicsRef.current.setRange(
+            {
+              from: currentRange.from + delta,
+              to: currentRange.to + delta,
+            },
+            true,
+          );
+        }
       }
     }
+    prevCountRef.current = layout.count;
+    prevFirstBarTimeRef.current = firstBarTime;
     drawFrame();
   }, [candles, drawFrame]);
 
@@ -476,7 +518,7 @@ export function AuroraChart({
     const layout = bufferRef.current.getLayout();
     if (layout.count > 0 && hasInitializedRangeRef.current) {
       const from = Math.max(0, layout.count - visibleBars);
-      const to = layout.count + extraRightBars;
+      const to = layout.count + (extraRightBars ?? 50);
       kinematicsRef.current.setRange({ from, to }, false);
       drawFrameRef.current();
     }
@@ -554,7 +596,7 @@ export function AuroraChart({
       controller.setCandleData(initialLayout.buffer, initialLayout.count, 8);
       if (!hasInitializedRangeRef.current) {
         const from = Math.max(0, initialLayout.count - visibleBarsRef.current);
-        const to = initialLayout.count + extraRightBarsRef.current;
+        const to = initialLayout.count + (extraRightBarsRef.current ?? 50);
         controller.setRange({ from, to }, true);
         hasInitializedRangeRef.current = true;
       }
@@ -638,7 +680,7 @@ export function AuroraChart({
     if (!kinematicsRef.current || layout.count === 0) return;
 
     const from = Math.max(0, layout.count - visibleBars);
-    const to = layout.count + extraRightBars;
+    const to = layout.count + (extraRightBars ?? 50);
     kinematicsRef.current.setRange({ from, to }, false); // Smooth animation
   }, [visibleBars, extraRightBars]);
 
@@ -685,7 +727,7 @@ export function AuroraChart({
       />
 
       {/* Layer 5: DOM HUD Legend (z-5) */}
-      <div className="pointer-events-none absolute left-3 top-2 z-[5] flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      <div className="pointer-events-none absolute left-3 top-2 z-[5] flex flex-wrap items-center gap-x-3 gap-y-1 text-xs px-2 py-0.5 rounded-md bg-background/85 dark:bg-black/60 backdrop-blur-xs border border-border/40 shadow-xs">
         <span ref={legendTitleRef} className="font-mono text-[11px] text-muted-foreground">
           Aurora Institutional Engine (WebGL2 SDF)
         </span>
@@ -728,7 +770,7 @@ export function AuroraChart({
           return null;
         }
         return (
-          <div className="pointer-events-none absolute bottom-7 left-3 z-[6] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground/80">
+          <div className="pointer-events-none absolute bottom-7 left-3 z-[6] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground px-2 py-0.5 rounded-md bg-background/85 dark:bg-black/60 backdrop-blur-xs border border-border/40 shadow-xs">
             {legendLines.map((l) => (
               <span key={l.key} className="inline-flex items-center gap-1.5">
                 <span
@@ -764,7 +806,7 @@ export function AuroraChart({
                 {label}
               </span>
             ))}
-            <span className="tabular-nums opacity-50">
+            <span className="tabular-nums opacity-85 font-medium">
               {candles.length} bars
             </span>
           </div>
