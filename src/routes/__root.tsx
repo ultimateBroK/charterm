@@ -86,7 +86,7 @@ function RootComponent() {
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
-          enableSystem
+          enableSystem={false}
           storageKey="chat-lab-theme"
         >
           <TooltipProvider delayDuration={200}>

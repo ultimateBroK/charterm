@@ -579,7 +579,7 @@ const UserMessage: FC = () => {
       <UserMessageAttachments />
 
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
-        <div className="aui-user-message-content peer bg-muted/60 text-foreground rounded-xl px-3.5 py-2 text-sm leading-relaxed wrap-break-word empty:hidden border border-border/35 shadow-2xs dark:bg-bull/30 dark:border-bull/20 dark:ring-1 dark:ring-bull/10">
+        <div className="aui-user-message-content peer bg-muted/60 text-foreground rounded-xl px-3.5 py-2 text-sm leading-relaxed wrap-break-word empty:hidden border border-border/35 shadow-2xs dark:bg-primary/12 dark:border-primary/25 dark:ring-1 dark:ring-primary/15 dark:text-foreground">
           <MessagePrimitive.Parts />
         </div>
         <div className="aui-user-action-bar-wrapper absolute top-1/2 left-0 -translate-x-full -translate-y-1/2 pr-2 peer-empty:hidden">

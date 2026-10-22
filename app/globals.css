@@ -91,7 +91,7 @@
  * "Precision Terminal" desk palette — Trading x AI
  *
  * Light: warm bone paper + deep teal ink (machined, print-grade)
- * Dark:  graphite ink (never pure black) + one electric mint accent
+ * Dark:  pure AMOLED (0-nits black #000000) + layered obsidian glass + electric mint emerald accent
  *
  * Data semantics (bull/bear/warn/info) stay independent from the single
  * brand accent. Hairline borders over shadows. Tabular numerals everywhere.
@@ -201,104 +201,104 @@
 }
 
 .dark {
-  /* Obsidian Slate System — Deep (#0d0f14) Base + Mint Emerald (#00DF81 refined) */
-  --background: oklch(0.10 0.008 250);
-  --foreground: oklch(0.96 0.006 250);
-  --card: oklch(0.14 0.012 250 / 0.72);
-  --card-foreground: oklch(0.96 0.006 250);
-  --popover: oklch(0.12 0.014 250 / 0.88);
-  --popover-foreground: oklch(0.96 0.006 250);
-  /* Primary Accent: Mint Emerald — refined chroma */
-  --primary: oklch(0.78 0.13 162);
+  /* Pure AMOLED 0-nits System (#000000) + Layered Obsidian Glass + Electric Mint Emerald (#00e699) */
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.96 0.004 250);
+  --card: oklch(0.06 0.005 250 / 0.82);
+  --card-foreground: oklch(0.96 0.004 250);
+  --popover: oklch(0.09 0.008 250 / 0.96);
+  --popover-foreground: oklch(0.96 0.004 250);
+  /* Primary Accent: Electric Mint Emerald */
+  --primary: oklch(0.78 0.145 160);
   --primary-foreground: oklch(0.12 0.02 250);
-  --secondary: oklch(0.17 0.012 250);
+  --secondary: oklch(0.11 0.008 250);
   --secondary-foreground: oklch(0.93 0.01 250);
-  --muted: oklch(0.15 0.010 250);
-  --muted-foreground: oklch(0.72 0.015 250);
-  --accent: oklch(0.19 0.018 250);
+  --muted: oklch(0.10 0.008 250 / 0.70);
+  --muted-foreground: oklch(0.66 0.012 250);
+  --accent: oklch(0.14 0.010 250);
   --accent-foreground: oklch(0.96 0.01 250);
-  --destructive: oklch(0.66 0.18 25);
-  --destructive-foreground: oklch(0.98 0.005 25);
-  --border: oklch(0.26 0.012 250 / 0.50);
-  --input: oklch(0.26 0.012 250 / 0.55);
-  --ring: oklch(0.78 0.13 162);
+  --destructive: oklch(0.68 0.205 24);
+  --destructive-foreground: oklch(0.98 0.005 24);
+  --border: oklch(1 0 0 / 0.08);
+  --input: oklch(1 0 0 / 0.10);
+  --ring: oklch(0.78 0.145 160 / 0.8);
 
   /* Semantic Trading Market Indicators */
-  --bull: oklch(0.75 0.13 162);
-  --bear: oklch(0.71 0.16 25);
-  --warn: oklch(0.78 0.13 75);
-  --info: oklch(0.76 0.11 235);
+  --bull: oklch(0.75 0.155 158);
+  --bear: oklch(0.68 0.205 24);
+  --warn: oklch(0.78 0.145 74);
+  --info: oklch(0.74 0.125 235);
 
   /* Charts */
-  --chart-1: oklch(0.78 0.13 162);
-  --chart-2: oklch(0.72 0.12 165);
-  --chart-3: oklch(0.66 0.11 173);
-  --chart-4: oklch(0.55 0.10 172);
-  --chart-5: oklch(0.80 0.03 181);
+  --chart-1: oklch(0.78 0.145 160);
+  --chart-2: oklch(0.75 0.155 158);
+  --chart-3: oklch(0.74 0.125 235);
+  --chart-4: oklch(0.78 0.145 74);
+  --chart-5: oklch(0.68 0.205 24);
 
   /* Obsidian Sidebar System */
-  --sidebar: oklch(0.08 0.008 250);
-  --sidebar-foreground: oklch(0.96 0.006 250);
-  --sidebar-primary: oklch(0.78 0.13 162);
+  --sidebar: oklch(0.02 0.002 250);
+  --sidebar-foreground: oklch(0.96 0.004 250);
+  --sidebar-primary: oklch(0.78 0.145 160);
   --sidebar-primary-foreground: oklch(0.12 0.02 250);
-  --sidebar-accent: oklch(0.16 0.015 250);
-  --sidebar-accent-foreground: oklch(0.96 0.010 250);
-  --sidebar-border: oklch(0.26 0.012 250 / 0.50);
-  --sidebar-ring: oklch(0.78 0.13 162);
+  --sidebar-accent: oklch(0.14 0.010 250);
+  --sidebar-accent-foreground: oklch(0.96 0.004 250);
+  --sidebar-border: oklch(1 0 0 / 0.08);
+  --sidebar-ring: oklch(0.78 0.145 160 / 0.8);
   /* Ambient Mint Emerald Glow */
-  --glow-primary: oklch(0.78 0.13 162 / 0.12);
-  --glow-secondary: oklch(0.72 0.12 165 / 0.06);
-  --grid-line: oklch(1 0 0 / 0.03);
+  --glow-primary: oklch(0.78 0.145 160 / 0.08);
+  --glow-secondary: oklch(0.72 0.12 230 / 0.04);
+  --grid-line: oklch(1 0 0 / 0.025);
 
   /* Precision Surface System on Obsidian Slate */
-  --glass-bg: linear-gradient(135deg, oklch(0.16 0.015 250 / 0.75) 0%, oklch(0.12 0.010 250 / 0.65) 100%);
-  --glass-bg-elevated: oklch(0.13 0.014 250 / 0.90);
-  --glass-bg-inset: oklch(0.11 0.010 250 / 0.60);
-  --glass-bg-nav: oklch(0.10 0.008 250 / 0.85);
-  --glass-border: oklch(1 0 0 / 0.05);
-  --glass-border-accent: oklch(0.78 0.13 162 / 0.35);
-  --glass-highlight: inset 0 1px 0 oklch(1 0 0 / 0.08);
+  --glass-bg: linear-gradient(180deg, oklch(0.08 0.006 250 / 0.85) 0%, oklch(0.04 0.003 250 / 0.75) 100%);
+  --glass-bg-elevated: oklch(0.09 0.008 250 / 0.95);
+  --glass-bg-inset: oklch(0.04 0.003 250 / 0.70);
+  --glass-bg-nav: oklch(0.02 0.002 250 / 0.85);
+  --glass-border: oklch(1 0 0 / 0.08);
+  --glass-border-accent: oklch(0.78 0.145 160 / 0.35);
+  --glass-highlight: inset 0 1px 0 0 oklch(1 0 0 / 0.08);
   --glass-blur: 12px;
   --glass-blur-strong: 16px;
   --glass-shadow:
-    0 4px 24px -2px oklch(0 0 0 / 0.35);
+    0 4px 20px -2px rgba(0, 0, 0, 0.90);
   --glass-shadow-elevated:
-    0 8px 32px -4px oklch(0 0 0 / 0.45);
+    0 12px 40px -4px rgba(0, 0, 0, 0.98), 0 0 0 1px oklch(1 0 0 / 0.10);
   --glass-saturate: 1.3;
-  --success: oklch(0.75 0.13 162);
+  --success: oklch(0.75 0.155 158);
   --success-foreground: oklch(0.12 0.02 250);
   --info-foreground: oklch(0.98 0.005 235);
-  --warning: oklch(0.78 0.13 75);
-  --warning-foreground: oklch(0.15 0.04 75);
-  --invert: oklch(0.96 0.006 250);
-  --invert-foreground: oklch(0.140 0.018 250);
+  --warning: oklch(0.78 0.145 74);
+  --warning-foreground: oklch(0.15 0.04 74);
+  --invert: oklch(0.96 0.004 250);
+  --invert-foreground: oklch(0.10 0.008 250);
   /* --- Liquid Glass Optical System Tokens (Dark Mode) --- */
-  --glass-refract-bg: oklch(0.14 0.012 250 / 0.72);
-  --glass-refract-elevated: oklch(0.12 0.014 250 / 0.88);
-  --glass-refract-hud: oklch(0.10 0.008 250 / 0.80);
-  --glass-hairline-specular: inset 0 0 0 0.5px oklch(1 0 0 / 0.06);
-  --glass-hairline-accent: inset 0 1px 0 0 oklch(0.78 0.13 162 / 0.40);
-  --glass-rim-glow: 0 8px 30px -8px oklch(0 0 0 / 0.40), 0 0 0 1px oklch(1 0 0 / 0.08);
+  --glass-refract-bg: oklch(0.06 0.005 250 / 0.82);
+  --glass-refract-elevated: oklch(0.09 0.008 250 / 0.96);
+  --glass-refract-hud: oklch(0.02 0.002 250 / 0.85);
+  --glass-hairline-specular: inset 0 0 0 0.5px oklch(1 0 0 / 0.08);
+  --glass-hairline-accent: inset 0 1px 0 0 oklch(0.78 0.145 160 / 0.40);
+  --glass-rim-glow: 0 8px 30px -8px rgba(0, 0, 0, 0.90), 0 0 0 1px oklch(1 0 0 / 0.08);
 
   /* --- Price Action Semantic Glass Accents (Dark Mode) --- */
-  --glass-pa-premium: oklch(0.68 0.16 35 / 0.09);
-  --glass-pa-discount: oklch(0.75 0.13 162 / 0.09);
-  --glass-pa-ote: oklch(0.78 0.13 75 / 0.18);
-  --glass-pa-fvg-bull: oklch(0.75 0.13 162 / 0.14);
-  --glass-pa-fvg-bear: oklch(0.71 0.16 25 / 0.14);
-  --glass-pa-ce-line: oklch(0.78 0.13 162 / 0.85);
-  --glass-pa-sweep-shock: oklch(0.78 0.13 75 / 0.35);
-  --glass-pa-hazard-news: oklch(0.78 0.13 75 / 0.22);
+  --glass-pa-premium: oklch(0.68 0.205 24 / 0.10);
+  --glass-pa-discount: oklch(0.75 0.155 158 / 0.10);
+  --glass-pa-ote: oklch(0.78 0.145 74 / 0.18);
+  --glass-pa-fvg-bull: oklch(0.75 0.155 158 / 0.14);
+  --glass-pa-fvg-bear: oklch(0.68 0.205 24 / 0.14);
+  --glass-pa-ce-line: oklch(0.78 0.145 160 / 0.85);
+  --glass-pa-sweep-shock: oklch(0.78 0.145 74 / 0.35);
+  --glass-pa-hazard-news: oklch(0.78 0.145 74 / 0.22);
   /* Sugar High — Vesper Dark Theme */
-  --sh-class: #ffc799;
-  --sh-identifier: #e5e5e5;
-  --sh-keyword: #ff8000;
-  --sh-string: #99ffe4;
-  --sh-property: #ff8000;
-  --sh-entity: #ffc799;
-  --sh-jsxliteral: #99ffe4;
-  --sh-sign: #a0a0a0;
-  --sh-comment: #707070;
+  --sh-class: #ffb86c;
+  --sh-identifier: #f1f3f7;
+  --sh-keyword: #ff79c6;
+  --sh-string: #50fa7b;
+  --sh-property: #8be9fd;
+  --sh-entity: #f1fa8c;
+  --sh-jsxliteral: #50fa7b;
+  --sh-sign: #a0aab8;
+  --sh-comment: #6272a4;
   --sh-space: transparent;
 }
 

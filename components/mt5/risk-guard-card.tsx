@@ -1062,7 +1062,7 @@ export function RiskGuardCard({
           </div>
 
           <div className="mt-3 space-y-1.5">
-            <div className="w-full bg-muted dark:bg-zinc-800/90 rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-muted dark:bg-white/10 rounded-full h-1.5 overflow-hidden">
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-300",
@@ -1152,7 +1152,7 @@ export function RiskGuardCard({
           </div>
 
           <div className="mt-3 space-y-1.5">
-            <div className="w-full bg-muted dark:bg-zinc-800/90 rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-muted dark:bg-white/10 rounded-full h-1.5 overflow-hidden">
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-300",
@@ -1265,7 +1265,7 @@ export function RiskGuardCard({
                                 setCustomTargetPercentInput(((Number(val) / cap) * 100).toFixed(1));
                               }
                             }}
-                            className="h-8 pl-6 font-mono text-xs bg-background dark:bg-zinc-950 border-input dark:border-white/15 text-foreground dark:text-white focus-visible:ring-1 focus-visible:ring-bull"
+                            className="h-8 pl-6 font-mono text-xs bg-background dark:bg-black/80 border-input dark:border-white/10 text-foreground dark:text-white focus-visible:ring-1 focus-visible:ring-bull"
                           />
                         </div>
                       </div>
@@ -1289,7 +1289,7 @@ export function RiskGuardCard({
                                 setCustomTargetAmountInput(String(Math.round(cap * (Number(val) / 100))));
                               }
                             }}
-                            className="h-8 pr-7 font-mono text-xs bg-background dark:bg-zinc-950 border-input dark:border-white/15 text-foreground dark:text-white focus-visible:ring-1 focus-visible:ring-bull"
+                            className="h-8 pr-7 font-mono text-xs bg-background dark:bg-black/80 border-input dark:border-white/10 text-foreground dark:text-white focus-visible:ring-1 focus-visible:ring-bull"
                           />
                           <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground dark:text-zinc-400 font-mono text-xs">%</span>
                         </div>
@@ -1349,7 +1349,7 @@ export function RiskGuardCard({
           </div>
 
           <div className="mt-3 space-y-1.5">
-            <div className="w-full bg-muted dark:bg-zinc-800/90 rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-muted dark:bg-white/10 rounded-full h-1.5 overflow-hidden">
               <div
                 className="h-full bg-bull rounded-full transition-all duration-300"
                 style={{ width: `${Math.min(100, Math.max(0, risk.profitTarget.progressPercent))}%` }}
@@ -1447,7 +1447,7 @@ export function RiskGuardCard({
           </div>
 
           <div className="mt-3 space-y-1.5">
-            <div className="w-full bg-muted dark:bg-zinc-800/90 rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-muted dark:bg-white/10 rounded-full h-1.5 overflow-hidden">
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-300",
