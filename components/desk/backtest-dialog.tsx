@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { modalBackdropVariants, modalWindowVariants, useMotionSafe } from "@/lib/motion";
 import { format } from "date-fns";
 import {
   XIcon,
@@ -74,6 +76,12 @@ export function BacktestDetailDialog({
   onSave,
   onDelete,
 }: EditDialogProps) {
+  const [isMounted, setIsMounted] = useState(false);
+  const { getSafeVariants } = useMotionSafe();
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   const { t, locale } = useI18n();
 
   const form = useForm({
@@ -378,7 +386,7 @@ export function BacktestDetailDialog({
     }
   };
 
-  if (!record) return null;
+  if (!isMounted) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -387,8 +395,27 @@ export function BacktestDetailDialog({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="relative w-full max-w-2xl rounded-2xl border border-border/80 bg-background p-5 shadow-[var(--glass-shadow-elevated)] animate-in fade-in zoom-in-95 duration-150 my-8 max-h-[90vh] flex flex-col">
+    <AnimatePresence>
+      {record && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <motion.div
+            key="backtest-detail-backdrop"
+            variants={getSafeVariants(modalBackdropVariants)}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="fixed inset-0 bg-background/80 backdrop-blur-md"
+            onClick={onClose}
+          />
+          <motion.div
+            key="backtest-detail-window"
+            variants={getSafeVariants(modalWindowVariants)}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onClick={(e) => e.stopPropagation()}
+            className="relative z-10 w-full max-w-2xl rounded-2xl border border-border/80 bg-background p-5 shadow-[var(--glass-shadow-elevated)] glass-elevated my-8 max-h-[90vh] flex flex-col"
+          >
         {/* HEADER */}
         <div className="flex items-center justify-between border-b border-border/40 pb-3.5">
           <div className="flex items-center gap-2.5">
@@ -913,8 +940,10 @@ export function BacktestDetailDialog({
             </Button>
           </div>
         </div>
-      </div>
-    </div>,
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 }

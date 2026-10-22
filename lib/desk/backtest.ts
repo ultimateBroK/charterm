@@ -132,6 +132,8 @@ export type BacktestStats = {
   totalPips: number;
   portfolio: DemoPortfolioStats;
   profitTracking: ProfitTrackingStats;
+  accountAgeDays?: number;
+  firstTradeDate?: string | null;
   confidenceAccuracy: {
     high: ConfidenceGroupStats;
     medium: ConfidenceGroupStats;
@@ -816,6 +818,32 @@ export function calculateBacktestStats(records: BacktestRecord[]): BacktestStats
   const avgLossUsd = lossCountUsd > 0 ? Math.round((totalLossUsd / lossCountUsd) * 100) / 100 : 0;
   const profitFactor = roundedLossUsd > 0 ? Math.round((roundedWinUsd / roundedLossUsd) * 100) / 100 : (roundedWinUsd > 0 ? 99.99 : 0);
 
+  let earliestMs: number | null = null;
+  for (const r of records) {
+    const timeStr = r.createdAt;
+    if (timeStr) {
+      const ms = new Date(timeStr).getTime();
+      if (!isNaN(ms) && (earliestMs === null || ms < earliestMs)) {
+        earliestMs = ms;
+      }
+    }
+  }
+
+  let accountAgeDays = 0;
+  let firstTradeDate: string | null = null;
+  if (earliestMs !== null) {
+    const firstD = new Date(earliestMs);
+    const dd = String(firstD.getDate()).padStart(2, "0");
+    const mm = String(firstD.getMonth() + 1).padStart(2, "0");
+    const yyyy = firstD.getFullYear();
+    firstTradeDate = `${dd}/${mm}/${yyyy}`;
+    const startMidnight = new Date(firstD.getFullYear(), firstD.getMonth(), firstD.getDate()).getTime();
+    const today = new Date();
+    const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    const calendarDays = Math.max(0, Math.round((todayMidnight - startMidnight) / 86400000));
+    accountAgeDays = calendarDays === 0 ? 1 : calendarDays;
+  }
+
   return {
     totalTrades,
     wins,
@@ -836,6 +864,8 @@ export function calculateBacktestStats(records: BacktestRecord[]): BacktestStats
       totalPnlUsd: roundedPnlUsd,
       growthPct,
     },
+    accountAgeDays,
+    firstTradeDate,
     profitTracking: {
       totalWinUsd: roundedWinUsd,
       totalLossUsd: roundedLossUsd,

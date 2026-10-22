@@ -71,8 +71,13 @@ export function BacktestStatsView({ stats }: Props) {
               </span>
             </div>
             <div className="mt-2 text-[10px] text-muted-foreground/80 font-mono flex items-center justify-between border-t border-border/30 pt-2">
-              <span>{locale === "vi" ? "Đòn bẩy mặc định" : "Default Leverage"}</span>
-              <span className="font-semibold text-foreground/80">{locale === "vi" ? "Forex 1:50 · Chỉ số 1:10" : "Forex 1:50 · Indices 1:10"}</span>
+              <span>{locale === "vi" ? "Thời gian hoạt động" : "Journal Age"}</span>
+              <span className="font-semibold text-foreground/80">
+                {stats.accountAgeDays && stats.accountAgeDays > 0
+                  ? (locale === "vi" ? `${stats.accountAgeDays} ngày` : `${stats.accountAgeDays} days`) +
+                    (stats.firstTradeDate ? ` (${locale === "vi" ? "từ" : "since"} ${stats.firstTradeDate})` : "")
+                  : (locale === "vi" ? "Chưa có lệnh" : "No trades")}
+              </span>
             </div>
             <div className="absolute -bottom-6 -right-6 size-24 rounded-full bg-primary/[0.08] blur-3xl pointer-events-none" />
           </div>

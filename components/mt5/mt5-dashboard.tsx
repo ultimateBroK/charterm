@@ -156,7 +156,7 @@ export function Mt5Dashboard() {
   return (
     <div className="space-y-4">
       {/* Account KPI Cards */}
-      <AccountSummaryCards account={account} />
+      <AccountSummaryCards account={account} history={history} positions={positions} />
 
       {/* Pro Sub-Navigation Segmented Control */}
       <div className="flex flex-wrap items-center justify-between gap-2 p-1.5 rounded-xl surface-card">

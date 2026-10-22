@@ -41,6 +41,7 @@ import { EvilRadarChart } from "@/components/evilcharts/charts/recharts-radar-ch
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import type { Mt5HistoryTrade, Mt5Position, Mt5AccountSummary } from "@/lib/mt5/types";
 import { calculateTradingOverview } from "@/lib/mt5/analytics";
+import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
 import { TradingRadarCards } from "./trading-radar-cards";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -249,6 +250,10 @@ export function TradingOverviewCard({
   const data = React.useMemo(
     () => calculateTradingOverview(history, positions, account, 3, isMock),
     [history, positions, account, isMock]
+  );
+  const accountAge = React.useMemo(
+    () => calculateAccountAgeFromTrades(history, positions),
+    [history, positions]
   );
   const [timeframe, setTimeframe] = useState<"All" | "1Y" | "1M" | "1W" | "1D">("All");
   const [directionFilter, setDirectionFilter] = useState<"All" | "Long" | "Short">("All");
@@ -2174,9 +2179,20 @@ export function TradingOverviewCard({
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
-                <span className="text-muted-foreground font-medium">Trading Days</span>
+                <span className="text-muted-foreground font-medium">{isVi ? "Số ngày giao dịch" : "Trading Days"}</span>
                 <span className="font-bold font-mono text-foreground text-[13px] sm:text-sm tabular-nums">
                   {data.tradingActivity.tradingDays}
+                </span>
+              </div>
+              <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">
+                <span className="text-muted-foreground font-medium">{isVi ? "Tuổi tài khoản" : "Account Age"}</span>
+                <span className="font-bold font-mono text-foreground text-[13px] sm:text-sm tabular-nums flex items-center gap-1">
+                  <span>{accountAge.accountAgeDays > 0 ? `${accountAge.accountAgeDays} ${isVi ? "ngày" : "days"}` : (isVi ? "Chưa vào lệnh" : "No trades")}</span>
+                  {accountAge.firstTradeDate && (
+                    <span className="text-xs text-muted-foreground font-normal">
+                      ({accountAge.firstTradeDate})
+                    </span>
+                  )}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 px-1.5 rounded-lg hover:bg-white/[0.04] transition-colors text-[13px]">

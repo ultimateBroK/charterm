@@ -20,6 +20,68 @@ import {
 } from "./risk-calc-constants";
 
 export * from "./risk-calc-constants";
+export function calculateAccountAgeFromTrades(
+  history: Mt5HistoryTrade[] = [],
+  positions: Mt5Position[] = [],
+  now: Date = new Date()
+): {
+  accountAgeDays: number;
+  firstTradeDate: string | null;
+  firstTradeTime: string | null;
+} {
+  let earliestMs: number | null = null;
+  let firstTradeTime: string | null = null;
+
+  const consider = (timeStr?: string) => {
+    if (!timeStr) return;
+    const rawStr = String(timeStr).trim();
+    let d = new Date(rawStr);
+    if (isNaN(d.getTime())) {
+      d = new Date(rawStr.replace(/\./g, "-"));
+    }
+    const ms = d.getTime();
+    if (!isNaN(ms) && ms > 0) {
+      if (earliestMs === null || ms < earliestMs) {
+        earliestMs = ms;
+        firstTradeTime = d.toISOString();
+      }
+    }
+  };
+
+  for (const t of history) {
+    consider(t.openTime);
+    consider(t.closeTime);
+  }
+  for (const p of positions) {
+    consider(p.openTime);
+  }
+
+  if (earliestMs === null) {
+    return {
+      accountAgeDays: 0,
+      firstTradeDate: null,
+      firstTradeTime: null,
+    };
+  }
+
+  const firstD = new Date(earliestMs);
+  const dd = String(firstD.getDate()).padStart(2, "0");
+  const mm = String(firstD.getMonth() + 1).padStart(2, "0");
+  const yyyy = firstD.getFullYear();
+  const firstTradeDate = `${dd}/${mm}/${yyyy}`;
+
+  const firstMidnight = new Date(firstD.getFullYear(), firstD.getMonth(), firstD.getDate()).getTime();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const calendarDays = Math.max(0, Math.round((todayMidnight - firstMidnight) / 86400000));
+  const accountAgeDays = calendarDays === 0 ? 1 : calendarDays;
+
+  return {
+    accountAgeDays,
+    firstTradeDate,
+    firstTradeTime,
+  };
+}
+
 
 export function autoDetectPropFirm(account: Mt5AccountSummary): AutoDetectionResult {
   const broker = (account.broker || "").toLowerCase();
@@ -466,6 +528,11 @@ export function calculateRiskGuard(
   const currentDays = qualifyingDates.length;
   const isRequirementMet = minRequiredDays === 0 || currentDays >= minRequiredDays;
   const daysRemaining = Math.max(0, minRequiredDays - currentDays);
+  const { accountAgeDays, firstTradeDate, firstTradeTime } = calculateAccountAgeFromTrades(
+    history,
+    positions
+  );
+
 
   // 7. Overall safety status & score
   let overallStatus: RiskStatusLevel = "safe";
@@ -557,7 +624,12 @@ export function calculateRiskGuard(
       minDailyProfitPercent: tradingDaysType === "profitable_days" ? minDailyProfitPercent : undefined,
       minDailyProfitAmount: tradingDaysType === "profitable_days" ? minDailyProfitAmount : undefined,
       qualifyingDates,
+      firstTradeDate,
+      firstTradeTime,
+      accountAgeDays,
     },
+    accountAgeDays,
+    firstTradeDate,
     overallStatus,
     safetyScore,
     statusMessage,

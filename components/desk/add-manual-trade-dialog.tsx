@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { modalBackdropVariants, modalWindowVariants, useMotionSafe } from "@/lib/motion";
 import { XIcon } from "lucide-react";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
@@ -55,6 +57,12 @@ export function AddManualTradeDialog({
   onClose,
   onAdd,
 }: AddManualDialogProps) {
+  const [isMounted, setIsMounted] = useState(false);
+  const { getSafeVariants } = useMotionSafe();
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   const { t } = useI18n();
   const symbols = useMemo(() => listForexSymbols(), []);
 
@@ -112,15 +120,30 @@ export function AddManualTradeDialog({
     },
   });
 
-  if (!isOpen) return null;
+  if (!isMounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="fixed inset-0 bg-background/80 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--glass-shadow-elevated)] glass-elevated">
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <motion.div
+            key="manual-trade-backdrop"
+            variants={getSafeVariants(modalBackdropVariants)}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="fixed inset-0 bg-background/80 backdrop-blur-md"
+            onClick={onClose}
+          />
+          <motion.div
+            key="manual-trade-window"
+            variants={getSafeVariants(modalWindowVariants)}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="relative z-10 w-full max-w-lg rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--glass-shadow-elevated)] glass-elevated"
+            onClick={(e) => e.stopPropagation()}
+          >
         <div className="flex items-center justify-between border-b border-border/40 pb-3 mb-4">
           <div>
             <h3 className="text-base font-semibold text-foreground">
@@ -430,8 +453,10 @@ export function AddManualTradeDialog({
             </Button>
           </div>
         </form>
-      </div>
-    </div>,
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 }

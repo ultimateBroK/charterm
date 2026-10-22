@@ -135,6 +135,9 @@ export type TradingDaysDetail = {
   minDailyProfitPercent?: number;
   minDailyProfitAmount?: number;
   qualifyingDates: string[];
+  firstTradeDate?: string | null;
+  firstTradeTime?: string | null;
+  accountAgeDays?: number;
 };
 
 export type AutoDetectionResult = {
@@ -160,6 +163,8 @@ export type RiskGuardCalculation = {
   maxDrawdown: RiskMetricDetail;
   profitTarget: TargetMetricDetail;
   tradingDays: TradingDaysDetail;
+  accountAgeDays: number;
+  firstTradeDate: string | null;
   overallStatus: RiskStatusLevel;
   safetyScore: number; // 0 - 100%
   statusMessage: string;

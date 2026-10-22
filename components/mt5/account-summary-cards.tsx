@@ -1,24 +1,34 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   WalletIcon,
   TrendingUpIcon,
   ShieldCheckIcon,
   AlertTriangleIcon,
   ActivityIcon,
+  CalendarDaysIcon,
 } from "lucide-react";
-import type { Mt5AccountSummary } from "@/lib/mt5/types";
+import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "@/lib/mt5/types";
+import { calculateAccountAgeFromTrades } from "@/lib/mt5/risk-calc";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type AccountSummaryCardsProps = {
   account: Mt5AccountSummary;
+  history?: Mt5HistoryTrade[];
+  positions?: Mt5Position[];
 };
 
-export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
+export function AccountSummaryCards({ account, history = [], positions = [] }: AccountSummaryCardsProps) {
   const { t } = useI18n();
   const m = t.mt5Monitor;
 
+  const { locale } = useI18n();
+  const accountAge = useMemo(
+    () => calculateAccountAgeFromTrades(history, positions),
+    [history, positions]
+  );
   const floatingProfit = Number(account.floatingProfit) || 0;
   const balance = Number(account.balance) || 0;
   const equity = Number(account.equity) || 0;
@@ -83,7 +93,17 @@ export function AccountSummaryCards({ account }: AccountSummaryCardsProps) {
 
         <div className="mt-2.5 flex items-center justify-between text-xs border-t border-border/40 pt-2 text-muted-foreground font-mono font-medium">
           <span className="text-foreground/80">{account.login ? `#${account.login}` : "MT5 Terminal"}</span>
-          <span className="text-foreground/80">Lev 1:{account.leverage || 100}</span>
+          {accountAge.accountAgeDays > 0 ? (
+            <span
+              className="text-primary font-bold flex items-center gap-1"
+              title={accountAge.firstTradeDate ? (locale === "vi" ? `Lệnh đầu tiên: ${accountAge.firstTradeDate}` : `First trade: ${accountAge.firstTradeDate}`) : undefined}
+            >
+              <CalendarDaysIcon className="size-3" />
+              <span>{locale === "vi" ? `${accountAge.accountAgeDays} ngày tuổi` : `${accountAge.accountAgeDays}d age`}</span>
+            </span>
+          ) : (
+            <span className="text-foreground/80">Lev 1:{account.leverage || 100}</span>
+          )}
         </div>
       </div>
 

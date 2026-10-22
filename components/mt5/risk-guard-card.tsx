@@ -1488,6 +1488,23 @@ export function RiskGuardCard({
               </span>
             </div>
           </div>
+            {/* Account Age Display */}
+            <div className="flex items-center justify-between text-[10px] font-mono border-t border-border/30 dark:border-white/10 pt-1.5 mt-1 text-muted-foreground dark:text-zinc-400">
+              <span className="flex items-center gap-1">
+                <ClockIcon className="size-3 text-primary" />
+                <span>{isVi ? "Tuổi tài khoản:" : "Account age:"}</span>
+              </span>
+              <span className="font-bold text-foreground dark:text-white">
+                {risk.accountAgeDays > 0
+                  ? (isVi ? `${risk.accountAgeDays} ngày` : `${risk.accountAgeDays} ${risk.accountAgeDays === 1 ? "day" : "days"}`)
+                  : (isVi ? "Chưa vào lệnh" : "No trades")}
+                {risk.firstTradeDate ? (
+                  <span className="text-[9px] text-muted-foreground dark:text-zinc-400 font-normal ml-1">
+                    ({isVi ? `từ ${risk.firstTradeDate}` : `since ${risk.firstTradeDate}`})
+                  </span>
+                ) : null}
+              </span>
+            </div>
         </div>
       </div>
 
