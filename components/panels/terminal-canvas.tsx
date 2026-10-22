@@ -44,13 +44,18 @@ import {
   buildTradeOverlays,
   DEFAULT_TRADE_OVERLAY_CONFIG,
   isMatchingSymbol,
+  loadTradeOverlayPrefs,
+  saveTradeOverlayPrefs,
+  type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
+import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
 import { useI18n } from "@/lib/i18n";
-import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
-import { fillCandleGaps, type LiveCandle } from "@/lib/forex/candle-aggregator";
+import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
+import { fillCandleGaps, normalizeTimeframe, TIMEFRAME_MS, type LiveCandle } from "@/lib/forex/candle-aggregator";
+import { DEFAULT_FOREX_DATA_SOURCE, type ForexDataSource } from "@/lib/forex/data-source";
 import { FOREX_PAIRS } from "@/lib/forex/instruments";
 import {
   CandlestickChartIcon,
@@ -65,17 +70,10 @@ import {
   Maximize2Icon,
   Minimize2Icon,
   SearchIcon,
+  SlidersHorizontalIcon,
   TimerIcon,
   XIcon,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Popover,
   PopoverContent,
@@ -83,10 +81,9 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import {
-  IndicatorToggles,
   type IndicatorVisibility,
   DEFAULT_INDICATORS,
-} from "@/components/desk/indicator-toggles";
+} from "@/lib/desk/indicator-profiles";
 import {
   loadIndicatorPrefs,
   saveIndicatorPrefs,
@@ -214,6 +211,15 @@ export function TerminalCanvas({
     saveIndicatorPrefs(next);
   };
 
+  const [chartSettingsOpen, setChartSettingsOpen] = useState(false);
+  const [chartSettingsTab, setChartSettingsTab] = useState<"feed" | "indicators" | "overlays">("feed");
+  const [tradeOverlayConfig, setTradeOverlayConfig] = useState<TradeOverlayConfig>(() => loadTradeOverlayPrefs());
+
+  const handleTradeOverlayConfigChange = useCallback((nextConfig: TradeOverlayConfig) => {
+    setTradeOverlayConfig(nextConfig);
+    saveTradeOverlayPrefs(nextConfig);
+  }, []);
+
   const filteredSymbols = useMemo(() => {
     const q = symbolSearch.trim().toLowerCase();
     if (!q) return ALL_SYMBOLS;
@@ -292,6 +298,31 @@ export function TerminalCanvas({
     [navigate, symbol],
   );
 
+  // Data source preference: Gate TradFi (continuous sub-second WS) or MT5
+  const [dataSource, setDataSource] = useState<ForexDataSource>(() => {
+    if (typeof window === "undefined") return DEFAULT_FOREX_DATA_SOURCE;
+    try {
+      const raw = localStorage.getItem("chat-lab:settings");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.dataSource === "gate" || parsed.dataSource === "mt5") {
+          return parsed.dataSource;
+        }
+      }
+    } catch {}
+    return DEFAULT_FOREX_DATA_SOURCE;
+  });
+
+  const handleDataSourceChange = useCallback((nextSource: ForexDataSource) => {
+    setDataSource(nextSource);
+    try {
+      const raw = localStorage.getItem("chat-lab:settings");
+      const parsed = raw ? JSON.parse(raw) : {};
+      parsed.dataSource = nextSource;
+      localStorage.setItem("chat-lab:settings", JSON.stringify(parsed));
+    } catch {}
+  }, []);
+
   // Fetch candle series
   const refreshIntervalMs =
     timeframe === "m5"  ? 180_000
@@ -299,14 +330,14 @@ export function TerminalCanvas({
     : timeframe === "m30" ? 600_000
     : 900_000;
 
-  const { data: seriesData, loading: chartLoading } = useDeskFetch<DeskSeriesResponse>(
-    `/api/desk/series?symbol=${symbol}&timeframe=${timeframe}`,
+  const { data: seriesData, loading: chartLoading, refetch: refetchSeries } = useDeskFetch<DeskSeriesResponse>(
+    `/api/desk/series?symbol=${symbol}&timeframe=${timeframe}&source=${dataSource}`,
     { refreshIntervalMs }
   );
 
   // Fetch SMC structure for the insight tab
   const { data: smcData, loading: smcLoading } = useDeskFetch<DeskSmcResponse>(
-    `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}`,
+    `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`,
     { refreshIntervalMs }
   );
 
@@ -346,6 +377,14 @@ export function TerminalCanvas({
     return history.filter((h) => isMatchingSymbol(h.symbol, symbol));
   }, [history, symbol]);
 
+  const mt5Connected = Boolean(mt5Data?.connected);
+  const { data: mt5PriceData } = useDeskFetch<{ connected: boolean; price: number | null }>(
+    mt5Connected ? `/api/mt5/price?symbol=${encodeURIComponent(symbol)}` : null,
+    {
+      refreshIntervalMs: mt5RefreshIntervalMs,
+      autoRefresh: isAutoRefreshEnabled && mt5Connected,
+    }
+  );
 
   // Thống kê docked metrics theo từ khóa tìm kiếm trên bottom dock
   const filteredDockPositions = useMemo(() => {
@@ -390,10 +429,36 @@ export function TerminalCanvas({
     if (sessionData?.isClosed) return isVi ? "Thị trường đóng" : "Market Closed";
     return isVi ? "Giờ giữa phiên" : "Between sessions";
   }, [sessionData, isVi]);
-  // Subscribe to real-time O(1) multi-source candle stream (MT5 -> Gate WS -> Gate TradFi)
-  const { liveCandle, isConnected: isLiveConnected, source: liveSource } = useCandleStream(symbol, timeframe);
+  // Subscribe to real-time O(1) multi-source candle stream (Gate TradFi WS or MT5)
+  const {
+    liveCandle,
+    batch: liveBatch,
+    isConnected: isLiveConnected,
+    source: liveSource,
+  } = useCandleStream(symbol, timeframe, dataSource);
   const { countdownStr } = useCandleCountdown(timeframe);
 
+  const lastRefetchRef = useRef<number>(0);
+  const triggerSeriesRefetch = useCallback(() => {
+    const now = Date.now();
+    if (now - lastRefetchRef.current > 5_000) {
+      lastRefetchRef.current = now;
+      refetchSeries();
+    }
+  }, [refetchSeries]);
+
+  // Tab visibility reconciliation: heals candle gaps if browser tab was backgrounded or asleep
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        triggerSeriesRefetch();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [triggerSeriesRefetch]);
 
   const baseCandles = useMemo((): TradingCandle[] => {
     return (seriesData?.candle?.data ?? [])
@@ -419,6 +484,10 @@ export function TerminalCanvas({
 
   const liveStreamBufferRef = useRef<Map<number, TradingCandle>>(new Map());
 
+  // Reset live buffer when symbol, timeframe, or dataSource changes to prevent cross-contamination
+  useEffect(() => {
+    liveStreamBufferRef.current.clear();
+  }, [symbol, timeframe, dataSource]);
   // Fast live candle update with stream buffering & gap-filling for seamless streaming
   const candles = useMemo((): TradingCandle[] => {
     if (!baseCandles.length) {
@@ -450,11 +519,13 @@ export function TerminalCanvas({
       }
     }
 
-    if (liveCandle) {
+    // Process all incoming candles in sequence (preserving bar close transitions T0 before T1)
+    const incoming = liveBatch && liveBatch.length > 0 ? liveBatch : liveCandle ? [liveCandle] : [];
+    for (const candle of incoming) {
       const liveTime =
-        liveCandle.time > 1e11
-          ? Math.floor(liveCandle.time / 1000)
-          : Math.floor(liveCandle.time);
+        candle.time > 1e11
+          ? Math.floor(candle.time / 1000)
+          : Math.floor(candle.time);
       if (liveTime > lastHistoricalTime) {
         // Any earlier buffered bars prior to current live bucket are finalized
         for (const [t, b] of buffer.entries()) {
@@ -464,29 +535,29 @@ export function TerminalCanvas({
         }
 
         const existing = buffer.get(liveTime);
-        const isClosed = (existing as any)?.isClosed || Boolean(liveCandle.isClosed);
+        const isClosed = (existing as any)?.isClosed || Boolean(candle.isClosed);
         if (existing) {
           buffer.set(liveTime, {
             time: liveTime,
             open: existing.open,
             high: (existing as any).isClosed
               ? existing.high
-              : Math.max(existing.high, liveCandle.high, liveCandle.close),
+              : Math.max(existing.high, candle.high, candle.close),
             low: (existing as any).isClosed
               ? existing.low
-              : Math.min(existing.low, liveCandle.low, liveCandle.close),
-            close: (existing as any).isClosed ? existing.close : liveCandle.close,
-            volume: Math.max(existing.volume ?? 0, liveCandle.volume ?? 0),
+              : Math.min(existing.low, candle.low, candle.close),
+            close: (existing as any).isClosed ? existing.close : candle.close,
+            volume: Math.max(existing.volume ?? 0, candle.volume ?? 0),
             ...(isClosed ? { isClosed: true } : {}),
           });
         } else {
           buffer.set(liveTime, {
             time: liveTime,
-            open: liveCandle.open,
-            high: liveCandle.high,
-            low: liveCandle.low,
-            close: liveCandle.close,
-            volume: liveCandle.volume,
+            open: candle.open,
+            high: candle.high,
+            low: candle.low,
+            close: candle.close,
+            volume: candle.volume,
             ...(isClosed ? { isClosed: true } : {}),
           });
         }
@@ -494,20 +565,21 @@ export function TerminalCanvas({
     }
 
     let combined = [...baseCandles];
-    if (liveCandle && combined.length > 0) {
+    if (incoming.length > 0 && combined.length > 0) {
+      const lastIncoming = incoming[incoming.length - 1]!;
       const liveTime =
-        liveCandle.time > 1e11
-          ? Math.floor(liveCandle.time / 1000)
-          : Math.floor(liveCandle.time);
+        lastIncoming.time > 1e11
+          ? Math.floor(lastIncoming.time / 1000)
+          : Math.floor(lastIncoming.time);
       if (liveTime === lastHistoricalTime) {
         const lastIdx = combined.length - 1;
         const cur = combined[lastIdx]!;
         combined[lastIdx] = {
           ...cur,
-          high: Math.max(cur.high, liveCandle.high, liveCandle.close),
-          low: Math.min(cur.low, liveCandle.low, liveCandle.close),
-          close: liveCandle.close,
-          volume: Math.max(cur.volume ?? 0, liveCandle.volume ?? 0),
+          high: Math.max(cur.high, lastIncoming.high, lastIncoming.close),
+          low: Math.min(cur.low, lastIncoming.low, lastIncoming.close),
+          close: lastIncoming.close,
+          volume: Math.max(cur.volume ?? 0, lastIncoming.volume ?? 0),
         };
       }
     }
@@ -517,7 +589,47 @@ export function TerminalCanvas({
       combined = fillCandleGaps(combined, bar as unknown as LiveCandle, timeframe);
     }
     return combined;
-  }, [baseCandles, liveCandle, timeframe]);
+  }, [baseCandles, liveCandle, liveBatch, timeframe]);
+
+  // Candle stream gap auto-healing: if live candle is > 2 steps ahead of historical series
+  useEffect(() => {
+    if (!liveCandle || !baseCandles.length) return;
+    const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
+    const lastHistTime =
+      lastHistoricalBar.time > 1e11
+        ? Math.floor(lastHistoricalBar.time / 1000)
+        : Math.floor(lastHistoricalBar.time);
+    const liveTime =
+      liveCandle.time > 1e11
+        ? Math.floor(liveCandle.time / 1000)
+        : Math.floor(liveCandle.time);
+    const stepSec = Math.floor((TIMEFRAME_MS[normalizeTimeframe(timeframe)] ?? 60_000) / 1000);
+
+    if (liveTime > lastHistTime + 2 * stepSec) {
+      triggerSeriesRefetch();
+    }
+  }, [liveCandle, baseCandles, timeframe, triggerSeriesRefetch]);
+
+  // Broker Basis Delta computation (Gate TradFi vs MT5 Broker Quotes)
+  const mt5LivePrice = currentSymbolPositions[0]?.currentPrice ?? mt5PriceData?.price ?? null;
+  const chartLastPrice = liveCandle?.close ?? (candles.length ? candles[candles.length - 1]!.close : null);
+
+  const brokerDelta = useMemo(() => {
+    if (dataSource !== "gate" || !mt5Connected || mt5LivePrice == null || chartLastPrice == null) {
+      return null;
+    }
+    return mt5LivePrice - chartLastPrice;
+  }, [dataSource, mt5Connected, mt5LivePrice, chartLastPrice]);
+
+  const brokerDeltaStr = useMemo(() => {
+    if (brokerDelta == null) return null;
+    const sign = brokerDelta >= 0 ? "+" : "-";
+    const abs = Math.abs(brokerDelta);
+    if (abs > 100 || (chartLastPrice && chartLastPrice > 100)) {
+      return `${sign}$${abs.toFixed(2)}`;
+    }
+    return `${sign}${abs.toFixed(4)}`;
+  }, [brokerDelta, chartLastPrice]);
   // Stable indicator candles: only advance on bar close, new bar bucket, or throttled to >= 1000ms
   const [indicatorCandles, setIndicatorCandles] = useState<TradingCandle[]>(candles);
   const lastIndicatorTimeRef = useRef<number>(0);
@@ -547,7 +659,7 @@ export function TerminalCanvas({
       history,
       symbol,
       candles: indicatorCandles,
-      config: DEFAULT_TRADE_OVERLAY_CONFIG,
+      config: tradeOverlayConfig,
       decimals,
       isVi: locale === "vi",
     });
@@ -556,6 +668,7 @@ export function TerminalCanvas({
     history,
     symbol,
     indicatorCandles,
+    tradeOverlayConfig,
     decimals,
     locale,
   ]);
@@ -950,21 +1063,15 @@ export function TerminalCanvas({
               </div>
             </div>
 
-            {/* Indicator Presets & Quick Timeframe Pills */}
-            {/* Indicator Presets & Quick Timeframe Pills & Maximize Chart Toggle */}
+            {/* Chart Toolbar Controls: Timeframe, Countdown, Unified Settings & Maximize */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <IndicatorToggles
-                value={indicators}
-                onChange={handleIndicatorsChange}
-                compact
-              />
-
               <div className="hidden sm:flex items-center shrink-0">
                 <TimeframeBar
                   timeframe={timeframe}
                   onTimeframeChange={handleTimeframeChange}
                 />
               </div>
+
               <div
                 className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
                 title={isVi ? "Thời gian còn lại của nến hiện tại" : "Current candle countdown"}
@@ -973,45 +1080,32 @@ export function TerminalCanvas({
                 <span className="tabular-nums">{countdownStr}</span>
               </div>
 
-              {/* Synchronized Auto Refresh Dropdown (shared with Portfolio) */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground hover:bg-muted/70 hover:border-primary/40 transition-colors cursor-pointer shrink-0"
-                    title={locale === "vi" ? "Chu kỳ làm mới MT5 (đồng bộ Portfolio)" : "MT5 Refresh Interval (sync with Portfolio)"}
-                  >
-                    <TimerIcon className="size-3 text-primary" />
-                    <span className="font-semibold">
-                      {autoRefreshSec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${autoRefreshSec}s`}
-                    </span>
-                    <ChevronDownIcon className="size-3 text-muted-foreground opacity-60" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-40 font-mono text-xs p-1 rounded-xl glass-elevated z-50">
-                  <DropdownMenuLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
-                    {locale === "vi" ? "Tự động làm mới MT5" : "MT5 Auto Refresh"}
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {AUTO_REFRESH_OPTIONS.map((sec) => (
-                    <DropdownMenuItem
-                      key={sec}
-                      onClick={() => setAutoRefreshSec(sec)}
-                      className={cn(
-                        "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
-                        autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
-                      )}
-                    >
-                      <span>
-                        {sec === 0
-                          ? (locale === "vi" ? "Tắt (Thủ công)" : "Off (Manual)")
-                          : `${sec}s (${sec} ${locale === "vi" ? "giây" : "sec"})`}
-                      </span>
-                      {autoRefreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {/* Unified Chart Settings Button */}
+              <button
+                type="button"
+                onClick={() => setChartSettingsOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground hover:bg-muted/70 hover:border-primary/40 transition-colors cursor-pointer shrink-0"
+                title={
+                  isVi
+                    ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
+                    : `Chart Settings (Feed: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
+                }
+              >
+                <SlidersHorizontalIcon className="size-3.5 text-primary shrink-0" />
+                <span className="font-semibold">{isVi ? "Cài đặt" : "Settings"}</span>
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full shrink-0",
+                    isLiveConnected ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground/60"
+                  )}
+                  title={dataSource === "gate" ? "Gate TradFi WS (~250ms)" : "MT5 Stream (~600ms)"}
+                />
+                {dataSource === "gate" && brokerDeltaStr && (
+                  <span className="text-[10px] font-mono font-bold text-emerald-400">
+                    {brokerDeltaStr}
+                  </span>
+                )}
+              </button>
 
               {/* Maximize / Restore Chart Button */}
               <button
@@ -1419,6 +1513,24 @@ export function TerminalCanvas({
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
+      <ChartSettingsDialog
+        open={chartSettingsOpen}
+        onOpenChange={setChartSettingsOpen}
+        defaultTab={chartSettingsTab}
+        dataSource={dataSource}
+        onDataSourceChange={handleDataSourceChange}
+        isLiveConnected={isLiveConnected}
+        symbol={symbol}
+        chartLastPrice={chartLastPrice}
+        mt5LivePrice={mt5LivePrice}
+        brokerDeltaStr={brokerDeltaStr}
+        autoRefreshSec={autoRefreshSec}
+        onAutoRefreshSecChange={setAutoRefreshSec}
+        indicators={indicators}
+        onIndicatorsChange={handleIndicatorsChange}
+        tradeOverlayConfig={tradeOverlayConfig}
+        onTradeOverlayConfigChange={handleTradeOverlayConfigChange}
+      />
     </div>
   );
 }

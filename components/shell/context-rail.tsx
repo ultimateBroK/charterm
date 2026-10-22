@@ -441,8 +441,9 @@ function SessionCockpitCard({
                   </span>
 
                   {activeKillzones.length > 0 ? (
-                    <span className="font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded text-[9px] animate-pulse whitespace-nowrap shrink-0">
-                      ⚡ {activeKillzones.map((k) => k.label).join(", ")}
+                    <span className="font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded text-[9px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
+                      <ZapIcon className="size-2.5 text-amber-300 shrink-0" />
+                      <span>{activeKillzones.map((k) => k.label).join(", ")}</span>
                     </span>
                   ) : nextKz ? (
                     <span
@@ -465,8 +466,9 @@ function SessionCockpitCard({
                     <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
                   </span>
                   {isOverlapActive ? (
-                    <span className="font-mono font-bold text-bull bg-bull/15 border border-bull/30 px-1.5 py-0.5 rounded text-[8.5px] animate-pulse whitespace-nowrap shrink-0">
-                      {isVi ? "🔥 Đang mở (Đỉnh vol)" : "🔥 Active (Peak vol)"}
+                    <span className="font-mono font-bold text-bull bg-bull/15 border border-bull/30 px-1.5 py-0.5 rounded text-[8.5px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
+                      <FlameIcon className="size-2.5 text-bull shrink-0" />
+                      <span>{isVi ? "Đang mở (Đỉnh vol)" : "Active (Peak vol)"}</span>
                     </span>
                   ) : (
                     <span className="font-mono text-primary font-medium whitespace-nowrap shrink-0">
@@ -587,7 +589,7 @@ function NewsRadarCard({
       {hasActiveLockout && (
         <div className="p-1.5 rounded-md bg-rose-500/15 border border-rose-500/40 text-rose-300 flex items-center gap-1.5 font-mono text-[9px] font-bold animate-pulse whitespace-nowrap">
           <AlertTriangleIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-          <span>{isVi ? "⚠️ KHÓA LỆNH: Cấm trade quanh tin đỏ (±2m)!" : "⚠️ LOCKOUT: No trading around red news (±2m)!"}</span>
+          <span>{isVi ? "KHÓA LỆNH: Cấm trade quanh tin đỏ (±2m)!" : "LOCKOUT: No trading around red news (±2m)!"}</span>
         </div>
       )}
 

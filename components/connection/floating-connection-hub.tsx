@@ -1395,10 +1395,13 @@ export function FloatingConnectionHub() {
                   />
                 </div>
                 {typeof mcpConfig.apiKey === "string" && /^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(mcpConfig.apiKey.trim()) && (
-                  <p className="text-[10px] text-destructive font-medium bg-destructive/10 p-1.5 rounded-lg border border-destructive/20">
-                    {isVi
-                      ? "⚠️ Đây là Telegram Bot Token, không phải MT5 API Key! Hãy lấy API Key từ MT5: Tools > Options > MCP."
-                      : "⚠️ This is a Telegram Bot Token, not MT5 API Key! Copy it from MT5: Tools > Options > MCP."}
+                  <p className="text-[10px] text-destructive font-medium bg-destructive/10 p-1.5 rounded-lg border border-destructive/20 flex items-start gap-1.5">
+                    <AlertCircleIcon className="size-3 text-destructive shrink-0 mt-0.5" />
+                    <span>
+                      {isVi
+                        ? "Đây là Telegram Bot Token, không phải MT5 API Key! Hãy lấy API Key từ MT5: Tools > Options > MCP."
+                        : "This is a Telegram Bot Token, not MT5 API Key! Copy it from MT5: Tools > Options > MCP."}
+                    </span>
                   </p>
                 )}
                 <p className="text-[10px] text-muted-foreground">

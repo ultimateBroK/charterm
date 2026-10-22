@@ -431,8 +431,8 @@ function ProviderSection({
                         : "Detecting models from LM Studio..."
                       : settings.provider === "lmstudio"
                         ? locale === "vi"
-                          ? "Chưa phát hiện model (bấm 🔄 để quét)"
-                          : "No model detected (click 🔄)"
+                          ? "Chưa phát hiện model (bấm Quét lại)"
+                          : "No model detected (click Refresh)"
                         : "Select model...")}
                 </span>
                 <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -489,8 +489,9 @@ function ProviderSection({
                     >
                       <span className="flex-1 truncate text-left">{m.name}</span>
                       {m.vision && (
-                        <span className="inline-flex items-center rounded-md bg-info/15 px-1.5 py-0.5 text-[9px] font-bold text-info dark:text-info">
-                          Vision 👁️
+                        <span className="inline-flex items-center gap-1 rounded-md bg-info/15 px-1.5 py-0.5 text-[9px] font-bold text-info dark:text-info">
+                          <span>Vision</span>
+                          <EyeIcon className="size-2.5 text-info" />
                         </span>
                       )}
                       <span className="text-[10px] text-muted-foreground/60 truncate max-w-[120px]">
@@ -514,11 +515,11 @@ function ProviderSection({
                     <p className="text-[11px] leading-relaxed">
                       {settings.provider === "lmstudio"
                         ? locale === "vi"
-                          ? "Hãy chắc chắn LM Studio đang chạy Local Server (cổng 1234) rồi bấm 🔄 để quét model, hoặc bấm ✏️ để nhập ID model."
-                          : "Ensure LM Studio Local Server is running (port 1234), then click 🔄 to discover models or ✏️ to type ID."
+                          ? "Hãy chắc chắn LM Studio đang chạy Local Server (cổng 1234) rồi bấm nút Quét để tìm model, hoặc bấm nút Sửa để nhập ID model."
+                          : "Ensure LM Studio Local Server is running (port 1234), then click Scan to discover models or Edit to type ID."
                         : locale === "vi"
-                          ? "Nhập API key và bấm 🔄 để tải model, hoặc dùng ✏️ để nhập ID."
-                          : "Enter API key and click 🔄, or use ✏️ to type manually."}
+                          ? "Nhập API key và bấm Quét để tải danh sách model, hoặc bấm Sửa để nhập ID."
+                          : "Enter API key and click Scan to load models, or click Edit to type ID manually."}
                     </p>
                   </div>
                 )}
