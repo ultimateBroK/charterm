@@ -93,14 +93,13 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
   full: allOn(),
 };
 
-/** Default ADHD Preset: EMA 89 & MTF Trend Dashboard */
+/** Default Preset: SMC Khối Lệnh (Order Blocks & Breaker Blocks) */
 export const DEFAULT_INDICATORS: IndicatorVisibility = {
-  ...PRESETS.trend_mtf,
+  ...PRESETS.smc_blocks,
 };
 
-/** Bump to v19-adhd to cleanly migrate all browsers */
-export const IND_PREF_KEY = "desk:analyze:indicators:v19-adhd";
-
+/** Bump to v20-smc-blocks to cleanly migrate all browsers */
+export const IND_PREF_KEY = "desk:analyze:indicators:v20-smc-blocks";
 export const ADHD_PRESETS_META: Record<
   IndicatorPresetId,
   { label: string; shortLabel: string; icon: string; desc: string }

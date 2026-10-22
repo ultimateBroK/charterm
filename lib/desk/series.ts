@@ -11,6 +11,7 @@ import {
 } from "@/lib/forex/indicators";
 import { computeAtrPack } from "@/lib/forex/indicators/atr";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
+import type { OhlcBar } from "@/lib/forex/analyze";
 import { seriesToCandleChart } from "@/lib/forex/to-chart";
 import { cacheGet, cacheSet, ttlForTimeframe } from "@/lib/forex/cache";
 import {
@@ -48,7 +49,10 @@ function buildIndicators(
   series: Exclude<Awaited<ReturnType<typeof fetchForexSeries>>, { error: string }>,
   decimals: number,
   timeframe: string,
-  htfBars?: ReturnType<typeof analysisBarsOf>,
+  htfBars?: OhlcBar[],
+  h4Bars?: OhlcBar[],
+  h1Bars?: OhlcBar[],
+  m5Bars?: OhlcBar[],
 ): DeskSeriesIndicators {
   const full = analysisBarsOf(series);
   const atrPack = computeAtrPack(full, { decimals, seriesStep: 1 });
@@ -97,7 +101,14 @@ function buildIndicators(
   const smcBlocks = computeSmcOrderBlocks(adhdBars, { swingLen: 5, maxCount: 3 });
   const htf = computeHtfLevels(adhdBars);
   const killzones = computeIctKillzones(adhdBars);
-  const mtfDashboard = computeMtfDashboard(adhdBars);
+  const mtfDashboard = computeMtfDashboard(adhdBars, {
+    timeframe,
+    htfBars,
+    h4Bars,
+    h1Bars,
+    m5Bars,
+    decimals,
+  });
 
   const adhd: DeskAdhdIndicators = {
     vwap,
@@ -178,13 +189,13 @@ export async function buildDeskSeries(options?: {
 
   // Response-level cache (parity with smc/correlation builders): every 60s
   // client poll otherwise recomputes the full indicator pack from scratch.
-  const cKey = `desk_series:${symbol}:${timeframe}:${lookbackDays}:${options?.source ?? "default"}`;
+  const cKey = `desk_series_v5:${symbol}:${timeframe}:${lookbackDays}:${options?.source ?? "default"}`;
   if (!options?.bypassCache) {
     const cached = cacheGet<DeskSeriesResponse>(cKey);
     if (cached) return cached;
   }
 
-  const [series, d1Series] = await Promise.all([
+  const [series, d1Series, h4Series, h1Series, m5Series] = await Promise.all([
     fetchForexSeries({
       symbol,
       timeframe,
@@ -202,6 +213,33 @@ export async function buildDeskSeries(options?: {
           source: options?.source,
         })
       : Promise.resolve(null),
+    timeframe !== "h4"
+      ? fetchForexSeries({
+          symbol,
+          timeframe: "h4",
+          lookbackDays: 30,
+          bypassCache: options?.bypassCache,
+          source: options?.source,
+        })
+      : Promise.resolve(null),
+    timeframe !== "h1"
+      ? fetchForexSeries({
+          symbol,
+          timeframe: "h1",
+          lookbackDays: 14,
+          bypassCache: options?.bypassCache,
+          source: options?.source,
+        })
+      : Promise.resolve(null),
+    timeframe !== "m5"
+      ? fetchForexSeries({
+          symbol,
+          timeframe: "m5",
+          lookbackDays: 3,
+          bypassCache: options?.bypassCache,
+          source: options?.source,
+        })
+      : Promise.resolve(null),
   ]);
 
   if ("error" in series) {
@@ -212,13 +250,32 @@ export async function buildDeskSeries(options?: {
   const candle = seriesToCandleChart(series, {
     id: `desk-${symbol}-${timeframe}`,
   });
-  let htfBars: ReturnType<typeof analysisBarsOf> | undefined;
+  const full = analysisBarsOf(series);
+  let htfBars: OhlcBar[] | undefined;
   if (d1Series && !("error" in d1Series)) {
     htfBars = analysisBarsOf(d1Series);
+  } else if (timeframe === "d1") {
+    htfBars = full;
   }
-
-  const indicators = buildIndicators(series, meta.decimals, timeframe, htfBars);
-
+  let h4Bars: OhlcBar[] | undefined;
+  if (h4Series && !("error" in h4Series)) {
+    h4Bars = analysisBarsOf(h4Series);
+  } else if (timeframe === "h4") {
+    h4Bars = full;
+  }
+  let h1Bars: OhlcBar[] | undefined;
+  if (h1Series && !("error" in h1Series)) {
+    h1Bars = analysisBarsOf(h1Series);
+  } else if (timeframe === "h1") {
+    h1Bars = full;
+  }
+  let m5Bars: OhlcBar[] | undefined;
+  if (m5Series && !("error" in m5Series)) {
+    m5Bars = analysisBarsOf(m5Series);
+  } else if (timeframe === "m5") {
+    m5Bars = full;
+  }
+  const indicators = buildIndicators(series, meta.decimals, timeframe, htfBars, h4Bars, h1Bars, m5Bars);
   const response: DeskSeriesResponse = {
     symbol,
     label: meta.label,

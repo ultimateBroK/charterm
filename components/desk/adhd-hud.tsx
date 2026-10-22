@@ -8,20 +8,89 @@ import {
   ActivityIcon,
   LineChartIcon,
   ArrowLeftRightIcon,
+  AlertTriangleIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DeskAdhdIndicators } from "@/lib/desk/types";
 
-export function AdhdMtfHud({
-  adhd,
-  showMtfDash = true,
-  className,
-}: {
+export function mapScaleToTimeframe(tf?: string, name?: string): string {
+  const key = (name || tf || "").trim().toLowerCase();
+  switch (key) {
+    case "1m":
+    case "1":
+      return "m1";
+    case "3m":
+    case "3":
+      return "m5";
+    case "5m":
+    case "5":
+      return "m5";
+    case "15m":
+    case "15":
+      return "m15";
+    case "30m":
+    case "30":
+      return "m30";
+    case "1h":
+    case "60":
+      return "h1";
+    case "2h":
+    case "120":
+      return "h2";
+    case "4h":
+    case "240":
+      return "h4";
+    case "8h":
+    case "480":
+      return "h4";
+    case "1d":
+    case "d":
+      return "d1";
+    default:
+      return key;
+  }
+}
+
+export function isTimeframeActive(
+  currentTimeframe?: string,
+  scaleTf?: string,
+  scaleName?: string
+): boolean {
+  if (!currentTimeframe) return false;
+  const cur = currentTimeframe.trim().toLowerCase();
+  const rawTf = (scaleTf || "").trim().toLowerCase();
+  const rawName = (scaleName || "").trim().toLowerCase();
+
+  if (cur === "m1") return rawName === "1m" || rawTf === "1" || rawTf === "m1";
+  if (cur === "m3") return rawName === "3m" || rawTf === "3" || rawTf === "m3";
+  if (cur === "m5") return rawName === "5m" || rawTf === "5" || rawTf === "m5";
+  if (cur === "m15") return rawName === "15m" || rawTf === "15" || rawTf === "m15";
+  if (cur === "m30") return rawName === "30m" || rawTf === "30" || rawTf === "m30";
+  if (cur === "h1") return rawName === "1h" || rawTf === "60" || rawTf === "h1";
+  if (cur === "h2") return rawName === "2h" || rawTf === "120" || rawTf === "h2";
+  if (cur === "h4") return rawName === "4h" || rawTf === "240" || rawTf === "h4";
+  if (cur === "h8") return rawName === "8h" || rawTf === "480" || rawTf === "h8";
+  if (cur === "d1") return rawName === "1d" || rawTf === "d" || rawTf === "d1";
+
+  return cur === rawTf || cur === rawName;
+}
+
+export type AdhdMtfHudProps = {
   adhd?: DeskAdhdIndicators;
   showMtfDash?: boolean;
   showPerfTable?: boolean; // kept for backwards compatibility
+  currentTimeframe?: string;
+  onSelectTimeframe?: (tf: string) => void;
   className?: string;
-}) {
+};
+
+export function AdhdMtfHud({
+  adhd,
+  showMtfDash = true,
+  currentTimeframe,
+  onSelectTimeframe,
+  className,
+}: AdhdMtfHudProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [dockLeft, setDockLeft] = useState(false);
 
@@ -90,7 +159,9 @@ export function AdhdMtfHud({
             <div className="flex items-center justify-between rounded-lg border border-border/30 bg-muted/20 px-2 py-1.5 text-[10px]">
               <div className="flex items-center gap-1 text-muted-foreground">
                 <LineChartIcon className="size-3 text-red-500" />
-                <span className="font-semibold text-foreground">EMA 89:</span>
+                <span className="font-semibold text-foreground">
+                  EMA 89{currentTimeframe ? ` (${currentTimeframe.toUpperCase()})` : ""}:
+                </span>
                 <span className="font-mono">{ema89.emaValue}</span>
               </div>
               <div className="flex items-center gap-1 font-mono font-bold">
@@ -98,8 +169,8 @@ export function AdhdMtfHud({
                   className={cn(
                     "px-1.5 py-0.5 rounded text-[9px]",
                     ema89.isAbove
-                      ? "bg-emerald-950/50 text-emerald-400 border border-emerald-800/40"
-                      : "bg-rose-950/50 text-rose-400 border border-rose-800/40"
+                      ? "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800/40"
+                      : "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-800/40"
                   )}
                 >
                   {ema89.isAbove ? "Trên EMA (+Bullish)" : "Dưới EMA (-Bearish)"}
@@ -112,7 +183,7 @@ export function AdhdMtfHud({
           <div className="flex flex-col gap-1 rounded-lg border border-border/30 bg-muted/20 p-2">
             <div className="flex items-center justify-between text-[10px] text-muted-foreground font-medium pb-1 border-b border-border/20">
               <span className="flex items-center gap-1">
-                <TrendingUpIcon className="size-3 text-cyan-400" />
+                <TrendingUpIcon className="size-3 text-cyan-700 dark:text-cyan-400" />
                 10 Khung Thời Gian
               </span>
               <span className="font-mono font-bold text-foreground">
@@ -121,27 +192,83 @@ export function AdhdMtfHud({
             </div>
 
             <div className="grid grid-cols-5 gap-1 pt-1">
-              {mtf.timeframes.map((t) => (
-                <div
-                  key={t.tf}
-                  className={cn(
-                    "flex flex-col items-center justify-center rounded py-0.5 text-[9px] font-mono font-bold leading-tight border",
-                    t.isBull
-                      ? "bg-emerald-950/40 text-emerald-400 border-emerald-800/40"
-                      : "bg-rose-950/40 text-rose-400 border-rose-800/40"
-                  )}
-                >
-                  <span>{t.name}</span>
-                  <span className="text-[8px]">{t.isBull ? "🟢" : "🔴"}</span>
-                </div>
-              ))}
+              {mtf.timeframes.map((t) => {
+                const isActive = isTimeframeActive(currentTimeframe, t.tf, t.name);
+                const targetTf = mapScaleToTimeframe(t.tf, t.name);
+                return (
+                  <button
+                    key={t.tf}
+                    type="button"
+                    disabled={!onSelectTimeframe}
+                    onClick={() => onSelectTimeframe?.(targetTf)}
+                    title={`${t.name}: ${t.isBull ? "Tăng (+Bullish)" : "Giảm (-Bearish)"}${isActive ? " (Đang xem)" : onSelectTimeframe ? ` — Bấm để chuyển biểu đồ sang ${targetTf.toUpperCase()}` : ""}`}
+                    className={cn(
+                      "flex flex-col items-center justify-center rounded py-1 px-0.5 text-[9px] font-mono font-bold leading-tight border transition-all select-none",
+                      onSelectTimeframe
+                        ? "cursor-pointer hover:scale-105 hover:brightness-110 active:scale-95"
+                        : "cursor-default",
+                      t.isBull
+                        ? "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800/40"
+                        : "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800/40",
+                      isActive &&
+                        "ring-2 ring-primary ring-offset-1 ring-offset-background font-black shadow-md border-primary"
+                    )}
+                  >
+                    <span className="flex items-center gap-0.5">
+                      {t.name}
+                      {isActive && <span className="text-[7px] text-primary leading-none">●</span>}
+                    </span>
+                    <span className="text-[8px] leading-none mt-0.5">{t.isBull ? "🟢" : "🔴"}</span>
+                  </button>
+                );
+              })}
             </div>
 
+            {/* Signal Conflict Warning Banner & 1-Click HTF Sync */}
+            {(() => {
+              const activeBadge = mtf.timeframes.find((t) =>
+                isTimeframeActive(currentTimeframe, t.tf, t.name)
+              );
+              const isLtfContradiction =
+                mtf.htfBias &&
+                mtf.htfBias !== "neutral" &&
+                activeBadge &&
+                (mtf.htfBias === "bear" ? activeBadge.isBull : !activeBadge.isBull);
+              const hasConflict = Boolean(mtf.hasConflict || isLtfContradiction);
+
+              if (!hasConflict) return null;
+
+              const conflictMessage =
+                mtf.conflictMessage ||
+                `Khung ${currentTimeframe ? currentTimeframe.toUpperCase() : "hiện tại"} lệch pha xu hướng HTF`;
+              const suggestedTf = mtf.suggestedTf ? mapScaleToTimeframe(mtf.suggestedTf) : "h4";
+
+              return (
+                <div className="flex flex-col gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[10px] text-amber-900 dark:text-amber-200 mt-1">
+                  <div className="flex items-center gap-1.5 leading-tight">
+                    <AlertTriangleIcon className="size-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span className="font-semibold line-clamp-2">{conflictMessage}</span>
+                  </div>
+                  {onSelectTimeframe && (
+                    <div className="flex justify-end pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onSelectTimeframe(suggestedTf)}
+                        className="rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-950 dark:text-amber-100 px-2 py-0.5 text-[9px] font-bold border border-amber-500/40 transition-all cursor-pointer hover:scale-105 active:scale-95"
+                        title={`Chuyển ngay sang khung ${suggestedTf.toUpperCase()} đồng thuận HTF`}
+                      >
+                        ⚡ Đồng bộ HTF ({suggestedTf.toUpperCase()})
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             {/* Current Active Killzone */}
             {currentKz && (
-              <div className="flex items-center justify-between text-[9.5px] text-muted-foreground/80 pt-1 border-t border-border/20">
+              <div className="flex items-center justify-between text-[9.5px] text-muted-foreground pt-1 border-t border-border/20">
                 <span>Phiên ICT:</span>
-                <span className="font-medium text-cyan-400 font-mono">
+                <span className="font-semibold text-cyan-800 dark:text-cyan-300 font-mono">
                   {currentKz.name} ({currentKz.range} giá)
                 </span>
               </div>

@@ -54,11 +54,12 @@ describe("ADHD Pro indicator presets & constants", () => {
     assert.ok(!INDICATOR_KEYS.includes("pp" as any));
     assert.ok(!INDICATOR_KEYS.includes("signals" as any));
 
-    assert.equal(DEFAULT_INDICATORS.mtf_dash, true);
-    assert.equal(DEFAULT_INDICATORS.ema, true);
+    assert.equal(DEFAULT_INDICATORS.ob, true);
+    assert.equal(DEFAULT_INDICATORS.mtf_dash, false);
+    assert.equal(DEFAULT_INDICATORS.ema, false);
     assert.equal(DEFAULT_INDICATORS.vwap, false);
 
-    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v19-adhd");
+    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v20-smc-blocks");
 
     for (const id of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
       for (const k of INDICATOR_KEYS) {
