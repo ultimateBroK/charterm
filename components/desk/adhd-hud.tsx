@@ -9,6 +9,7 @@ import {
   LineChartIcon,
   ArrowLeftRightIcon,
   AlertTriangleIcon,
+  ZapIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
@@ -128,10 +129,11 @@ function AdhdMtfHudImpl({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <span
-            className="rounded px-1.5 py-0.5 text-[9.5px] font-bold leading-none shrink-0"
+            className="rounded px-1.5 py-0.5 text-[9.5px] font-bold leading-none shrink-0 inline-flex items-center gap-1"
             style={{ backgroundColor: mtf.ratingBg, color: mtf.ratingColor }}
           >
-            {mtf.ratingText}
+            <span className="size-1.5 rounded-full shrink-0" style={{ backgroundColor: mtf.ratingColor }} />
+            <span>{mtf.ratingText}</span>
           </span>
           <button
             type="button"
@@ -220,7 +222,7 @@ function AdhdMtfHudImpl({
                       {t.name}
                       {isActive && <span className="text-[7px] text-primary leading-none">●</span>}
                     </span>
-                    <span className="text-[8px] leading-none mt-0.5">{t.isBull ? "🟢" : "🔴"}</span>
+                    <span className={cn("size-2 rounded-full shrink-0 mt-0.5", t.isBull ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" : "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.5)]")} />
                   </button>
                 );
               })}
@@ -258,10 +260,11 @@ function AdhdMtfHudImpl({
                       <button
                         type="button"
                         onClick={() => onSelectTimeframe(suggestedTf)}
-                        className="rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-950 dark:text-amber-100 px-2 py-0.5 text-[9px] font-bold border border-amber-500/40 transition-all cursor-pointer hover:scale-105 active:scale-95"
+                        className="rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-950 dark:text-amber-100 px-2 py-0.5 text-[9px] font-bold border border-amber-500/40 transition-all cursor-pointer hover:scale-105 active:scale-95 inline-flex items-center gap-1"
                         title={isVi ? `Chuyển ngay sang khung ${suggestedTf.toUpperCase()} đồng thuận HTF` : `Switch to ${suggestedTf.toUpperCase()} to align with HTF`}
                       >
-                        {isVi ? `⚡ Đồng bộ HTF (${suggestedTf.toUpperCase()})` : `⚡ Sync HTF (${suggestedTf.toUpperCase()})`}
+                        <ZapIcon className="size-2.5 text-amber-500 shrink-0" />
+                        <span>{isVi ? `Đồng bộ HTF (${suggestedTf.toUpperCase()})` : `Sync HTF (${suggestedTf.toUpperCase()})`}</span>
                       </button>
                     </div>
                   )}

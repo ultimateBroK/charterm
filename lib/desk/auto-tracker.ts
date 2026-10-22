@@ -199,7 +199,7 @@ export function evaluateTradeOutcome(
       currentPrice: Number(currentPrice.toFixed(5)),
       pnlPips: 0,
       pnlUsd: 0,
-      summaryText: `⏳ Pending Entry · Waiting for future price action (Signal price: ${entryPrice})`,
+      summaryText: `Pending Entry · Waiting for future price action (Signal price: ${entryPrice})`,
     };
   }
 
@@ -234,7 +234,7 @@ export function evaluateTradeOutcome(
             currentPrice: Number(currentPrice.toFixed(5)),
             pnlPips: 0,
             pnlUsd: 0,
-            summaryText: `🚫 Limit Order Unfilled · Price invalidated SL before entry was touched`,
+            summaryText: `Limit Order Unfilled · Price invalidated SL before entry was touched`,
           };
         }
       }
@@ -320,14 +320,14 @@ export function evaluateTradeOutcome(
   if (resolvedStatus === "win") {
     const isSlHit = exitPrice === stopLoss;
     summaryText = isSlHit
-      ? `🎯 Trailing SL Hit in Profit (WIN @ ${exitPrice})`
-      : `🎯 Target Reached (TP Hit @ ${exitPrice})`;
+      ? `Trailing SL Hit in Profit (WIN @ ${exitPrice})`
+      : `Target Reached (TP Hit @ ${exitPrice})`;
   } else if (resolvedStatus === "loss") {
-    summaryText = `🛑 Invalidation Hit (SL Hit @ ${exitPrice})`;
+    summaryText = `Invalidation Hit (SL Hit @ ${exitPrice})`;
   } else if (resolvedStatus === "filled") {
-    summaryText = `⚡ Position Active · Current: ${currentPrice} · Floating PnL: ${pnlUsd >= 0 ? "+$" : "-$"}${Math.abs(pnlUsd).toFixed(2)}`;
+    summaryText = `Position Active · Current: ${currentPrice} · Floating PnL: ${pnlUsd >= 0 ? "+$" : "-$"}${Math.abs(pnlUsd).toFixed(2)}`;
   } else {
-    summaryText = `⏳ Pending Entry · Waiting for level ${entryPrice}`;
+    summaryText = `Pending Entry · Waiting for level ${entryPrice}`;
   }
 
   return {

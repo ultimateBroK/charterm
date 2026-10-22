@@ -4,13 +4,6 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import {
   ChevronDownIcon,
   CheckIcon,
-  SparklesIcon,
-  TrendingUpIcon,
-  WavesIcon,
-  TargetIcon,
-  BoxesIcon,
-  LayersIcon,
-  SlidersHorizontalIcon,
 } from "lucide-react";
 
 import {
@@ -35,7 +28,9 @@ export {
   PRESETS,
 } from "@/lib/desk/indicator-profiles";
 
-export type IndicatorPreset = IndicatorPresetId | "custom";
+import { renderPresetIcon, type IndicatorPreset } from "@/components/desk/preset-icon";
+export { renderPresetIcon };
+export type { IndicatorPreset };
 
 const INDICATOR_ITEMS: Array<{
   key: IndicatorKey;
@@ -109,24 +104,6 @@ const INDICATOR_ITEMS: Array<{
   },
 ];
 
-function renderPresetIcon(preset: IndicatorPreset, className = "size-3.5") {
-  switch (preset) {
-    case "trend_mtf":
-      return <TrendingUpIcon className={cn(className, "text-primary")} />;
-    case "vwap":
-      return <WavesIcon className={cn(className, "text-sky-400")} />;
-    case "key_levels":
-      return <TargetIcon className={cn(className, "text-amber-400")} />;
-    case "smc_blocks":
-      return <BoxesIcon className={cn(className, "text-emerald-400")} />;
-    case "clean":
-      return <SparklesIcon className={cn(className, "text-muted-foreground")} />;
-    case "full":
-      return <LayersIcon className={cn(className, "text-indigo-400")} />;
-    default:
-      return <SlidersHorizontalIcon className={cn(className, "text-primary")} />;
-  }
-}
 
 export function IndicatorToggles({
   value,

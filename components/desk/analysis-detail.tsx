@@ -16,6 +16,7 @@ import {
   CrosshairIcon,
   CheckCircle2Icon,
   ShieldCheckIcon,
+  TimerIcon,
 } from "lucide-react";
 
 import { LevelsPanel } from "@/components/forex/levels-panel";
@@ -312,12 +313,20 @@ function PriceActionCandlePanel({
               <span>
                 ATR(14): {fmt(lastCandle.atr, decimals)} ({lastCandle.relativeAtr.toFixed(1)}x ATR)
               </span>
-              <span className={cn("font-bold", lastCandle.isDisplacement ? "text-bull" : lastCandle.isCompression ? "text-warn" : "text-muted-foreground")}>
-                {lastCandle.isDisplacement
-                  ? (isVi ? "⚡ Displacement (Xung Lực)" : "⚡ High Displacement")
-                  : lastCandle.isCompression
-                    ? (isVi ? "⏳ Compression (Nén Hẹp)" : "⏳ Compression")
-                    : (isVi ? "Bình Thường" : "Normal")}
+              <span className={cn("font-bold inline-flex items-center gap-1", lastCandle.isDisplacement ? "text-bull" : lastCandle.isCompression ? "text-warn" : "text-muted-foreground")}>
+                {lastCandle.isDisplacement ? (
+                  <>
+                    <ZapIcon className="size-3 text-amber-400 shrink-0" />
+                    <span>{isVi ? "Displacement (Xung Lực)" : "High Displacement"}</span>
+                  </>
+                ) : lastCandle.isCompression ? (
+                  <>
+                    <TimerIcon className="size-3 text-cyan-400 shrink-0" />
+                    <span>{isVi ? "Compression (Nén Hẹp)" : "Compression"}</span>
+                  </>
+                ) : (
+                  <span>{isVi ? "Bình Thường" : "Normal"}</span>
+                )}
               </span>
             </div>
           </div>

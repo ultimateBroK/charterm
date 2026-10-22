@@ -13,6 +13,7 @@ import {
   SparklesIcon,
   ZapIcon,
   ShieldCheckIcon,
+  TimerIcon,
 } from "lucide-react";
 import { analyzePriceAction } from "@/lib/forex/price-action";
 import { derivePriceActionScorecard } from "@/lib/forex/price-action-scorecard";
@@ -201,12 +202,20 @@ export function AnalyzeHero({
             {topPattern ? (isVi ? topPattern.nameVi : topPattern.name) : (lastCandle ? `${isVi ? "Thân nến" : "Body"} ${Math.round((lastCandle.body / (lastCandle.range || 1)) * 100)}%` : "—")}
           </span>
         </div>
-        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
-          {lastCandle?.isDisplacement
-            ? (isVi ? "⚡ Xung lực lớn (> 1.2 ATR)" : "⚡ High Displacement (> 1.2 ATR)")
-            : lastCandle?.isCompression
-              ? (isVi ? "⏳ Nén biến động (< 0.5 ATR)" : "⏳ Compression (< 0.5 ATR)")
-              : `${isVi ? "Biên độ nến" : "Range"}: ${lastCandle?.relativeAtr?.toFixed(1) ?? "1.0"}x ATR`}
+        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5 flex items-center gap-1">
+          {lastCandle?.isDisplacement ? (
+            <>
+              <ZapIcon className="size-3 text-amber-400 shrink-0" />
+              <span>{isVi ? "Xung lực lớn (> 1.2 ATR)" : "High Displacement (> 1.2 ATR)"}</span>
+            </>
+          ) : lastCandle?.isCompression ? (
+            <>
+              <TimerIcon className="size-3 text-cyan-400 shrink-0" />
+              <span>{isVi ? "Nén biến động (< 0.5 ATR)" : "Compression (< 0.5 ATR)"}</span>
+            </>
+          ) : (
+            <span>{`${isVi ? "Biên độ nến" : "Range"}: ${lastCandle?.relativeAtr?.toFixed(1) ?? "1.0"}x ATR`}</span>
+          )}
         </div>
       </div>
 

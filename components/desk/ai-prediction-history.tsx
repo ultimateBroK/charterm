@@ -351,8 +351,9 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
                         <TargetIcon className="size-3" /> TP:
                       </span>
                       {r.status === "win" ? (
-                        <span className="rounded bg-bull/20 border border-bull/40 px-1.5 py-0.2 font-bold text-bull text-[10px]">
-                          🎯 TP Hit: {r.takeProfit ? r.takeProfit.toLocaleString(undefined, { minimumFractionDigits: r.decimals }) : r.targets?.[0]}
+                        <span className="rounded bg-bull/20 border border-bull/40 px-1.5 py-0.2 font-bold text-bull text-[10px] inline-flex items-center gap-1">
+                          <TargetIcon className="size-2.5 shrink-0 text-bull" />
+                          <span>TP Hit: {r.takeProfit ? r.takeProfit.toLocaleString(undefined, { minimumFractionDigits: r.decimals }) : r.targets?.[0]}</span>
                         </span>
                       ) : (
                         <span className="font-bold text-bull">
@@ -367,8 +368,9 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
                         <ShieldAlertIcon className="size-3" /> SL:
                       </span>
                       {r.status === "loss" ? (
-                        <span className="rounded bg-bear/20 border border-bear/40 px-1.5 py-0.2 font-bold text-bear text-[10px]">
-                          🛡️ SL Hit: {r.stopLoss ? r.stopLoss.toLocaleString(undefined, { minimumFractionDigits: r.decimals }) : r.invalidationText}
+                        <span className="rounded bg-bear/20 border border-bear/40 px-1.5 py-0.2 font-bold text-bear text-[10px] inline-flex items-center gap-1">
+                          <ShieldAlertIcon className="size-2.5 shrink-0 text-bear" />
+                          <span>SL Hit: {r.stopLoss ? r.stopLoss.toLocaleString(undefined, { minimumFractionDigits: r.decimals }) : r.invalidationText}</span>
                         </span>
                       ) : (
                         <span className="font-bold text-bear">

@@ -79,7 +79,7 @@ const mockAdhdData: DeskAdhdIndicators = {
     bullCount: 8,
     totalCount: 10,
     scorePct: 80,
-    ratingText: "🟢 SIÊU TĂNG (80%)",
+    ratingText: "SIÊU TĂNG (80%)",
     ratingColor: "#00E676",
     ratingBg: "#133816",
     isHighConfluence: true,

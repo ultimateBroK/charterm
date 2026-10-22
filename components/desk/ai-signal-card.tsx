@@ -16,6 +16,10 @@ import {
   AlertTriangleIcon,
   BookmarkIcon,
   BookmarkCheckIcon,
+  ZapIcon,
+  SearchIcon,
+  BarChart3Icon,
+  ClockIcon,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -469,7 +473,8 @@ export function AiSignalCard({
             <CrosshairIcon className="size-5" />
           </div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/25 px-2.5 py-0.5 text-[10.5px] font-bold text-primary">
-            <span>⚡ Pure Price Action Engine 2026</span>
+            <ZapIcon className="size-3 text-primary shrink-0" />
+            <span>Pure Price Action Engine 2026</span>
           </div>
           <p className="text-[13px] font-semibold text-foreground/90">
             {locale === "vi"
@@ -691,7 +696,16 @@ export function AiSignalCard({
                 return (
                   <div className={cn("mb-3 rounded-lg border px-3.5 py-2.5 shadow-2xs font-sans", entryStatus.bannerClass)}>
                     <div className="text-[11px] font-black tracking-wide uppercase flex items-center gap-1.5">
-                      {entryStatus.label}
+                      {entryStatus.status === "in_zone" ? (
+                        <CheckCircle2Icon className="size-3.5 text-bull shrink-0" />
+                      ) : entryStatus.status === "invalidated" ? (
+                        <ShieldAlertIcon className="size-3.5 text-warn shrink-0" />
+                      ) : entryStatus.status === "extended" ? (
+                        <AlertTriangleIcon className="size-3.5 text-warn shrink-0" />
+                      ) : (
+                        <ClockIcon className="size-3.5 text-info shrink-0" />
+                      )}
+                      <span>{entryStatus.label}</span>
                     </div>
                     <p className="mt-0.5 text-[11px] font-medium opacity-90 leading-snug">
                       {result.tradePlan.executionAdvice || entryStatus.desc}
@@ -1198,10 +1212,13 @@ export function AiSignalCard({
                     onClick={() => setShowDebug((v) => !v)}
                     className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-1 text-left text-[11px] font-medium text-primary transition-colors hover:text-primary/80"
                   >
-                    <span>
-                      {locale === "vi"
-                        ? "🔍 Kiểm tra hệ số tính toán (Debug Score)"
-                        : "🔍 Inspect Confluence Factors (Debug Score)"}
+                    <span className="inline-flex items-center gap-1.5">
+                      <SearchIcon className="size-3 shrink-0 text-primary" />
+                      <span>
+                        {locale === "vi"
+                          ? "Kiểm tra hệ số tính toán (Debug Score)"
+                          : "Inspect Confluence Factors (Debug Score)"}
+                      </span>
                     </span>
                     <ChevronDownIcon
                       className={cn(
@@ -1267,10 +1284,13 @@ export function AiSignalCard({
                       {/* SIGNAL STRENGTH TIER MATRIX */}
                       <div className="my-1.5 flex flex-col gap-1 rounded-md border border-border/40 bg-background/50 p-2">
                         <div className="flex items-center justify-between text-[10px] font-semibold text-muted-foreground">
-                          <span>
-                            {locale === "vi"
-                              ? "📊 Thang phân cấp độ mạnh tín hiệu (Desk Score Tiers):"
-                              : "📊 Signal Strength Tiers:"}
+                          <span className="inline-flex items-center gap-1.5">
+                            <BarChart3Icon className="size-3.5 text-primary shrink-0" />
+                            <span>
+                              {locale === "vi"
+                                ? "Thang phân cấp độ mạnh tín hiệu (Desk Score Tiers):"
+                                : "Signal Strength Tiers:"}
+                            </span>
                           </span>
                           {activeTier ? (
                             <span className="font-mono font-bold text-primary">
@@ -1284,8 +1304,8 @@ export function AiSignalCard({
                           {[
                             {
                               score: "80 → 100",
-                              nameVi: "🔥 MUA MẠNH",
-                              nameEn: "🔥 STRONG BUY",
+                              nameVi: "MUA MẠNH",
+                              nameEn: "STRONG BUY",
                               descVi: "Đồng thuận tăng rất mạnh (Trend + Swings + Candle Anatomy)",
                               descEn: "Very strong bull alignment (Trend + Swings + Candle Anatomy)",
                               active: (result.preScore.score ?? 50) >= 80,
@@ -1294,8 +1314,8 @@ export function AiSignalCard({
                             },
                             {
                               score: "65 → 79",
-                              nameVi: "🟩 MUA VỪA",
-                              nameEn: "🟩 MODERATE BUY",
+                              nameVi: "MUA VỪA",
+                              nameEn: "MODERATE BUY",
                               descVi: "Đồng thuận tăng khá, ưu tiên Long khi pullback",
                               descEn: "Moderate bull confluence, prefer Long on dip",
                               active:
@@ -1306,8 +1326,8 @@ export function AiSignalCard({
                             },
                             {
                               score: "55 → 64",
-                              nameVi: "⚠️ MUA YẾU (CHỜ)",
-                              nameEn: "⚠️ WEAK BUY (WAIT)",
+                              nameVi: "MUA YẾU (CHỜ)",
+                              nameEn: "WEAK BUY (WAIT)",
                               descVi: "Lực tăng yếu, chưa đủ đồng thuận → NÊN CHỜ",
                               descEn: "Weak bull bias, thin edge → PREFER WAIT",
                               active:
@@ -1318,8 +1338,8 @@ export function AiSignalCard({
                             },
                             {
                               score: "45 → 54",
-                              nameVi: "⚖️ CHỜ / TRUNG TÍNH",
-                              nameEn: "⚖️ NEUTRAL / CHOP",
+                              nameVi: "CHỜ / TRUNG TÍNH",
+                              nameEn: "NEUTRAL / CHOP",
                               descVi:
                                 "Thị trường đi ngang hoặc các lớp chỉ báo chọi nhau",
                               descEn: "Range chop or opposing layers cancelling out",
@@ -1331,8 +1351,8 @@ export function AiSignalCard({
                             },
                             {
                               score: "36 → 44",
-                              nameVi: "⚠️ BÁN YẾU (CHỜ)",
-                              nameEn: "⚠️ WEAK SELL (WAIT)",
+                              nameVi: "BÁN YẾU (CHỜ)",
+                              nameEn: "WEAK SELL (WAIT)",
                               descVi: "Lực giảm yếu, chưa đủ đồng thuận → NÊN CHỜ",
                               descEn: "Weak bear bias, thin edge → PREFER WAIT",
                               active:
@@ -1343,8 +1363,8 @@ export function AiSignalCard({
                             },
                             {
                               score: "21 → 35",
-                              nameVi: "🟥 BÁN VỪA",
-                              nameEn: "🟥 MODERATE SELL",
+                              nameVi: "BÁN VỪA",
+                              nameEn: "MODERATE SELL",
                               descVi: "Đồng thuận giảm khá, ưu tiên Short khi giá hồi",
                               descEn: "Moderate bear confluence, prefer Short on rally",
                               active:
@@ -1355,8 +1375,8 @@ export function AiSignalCard({
                             },
                             {
                               score: "0 → 20",
-                              nameVi: "💥 BÁN MẠNH",
-                              nameEn: "💥 STRONG SELL",
+                              nameVi: "BÁN MẠNH",
+                              nameEn: "STRONG SELL",
                               descVi: "Đồng thuận giảm rất mạnh (Trend + Swings + Candle Anatomy)",
                               descEn: "Very strong bear alignment (Trend + Swings + Candle Anatomy)",
                               active: (result.preScore.score ?? 50) <= 20,
