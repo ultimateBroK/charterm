@@ -133,9 +133,37 @@ export async function fetchGateKlines(
 
   const promise = (async () => {
     try {
+      if (timeframe === "m3") {
+        const m1Bars = await fetchGateKlines(symbol, "m1", limit * 3);
+        return aggregateOhlcBars(m1Bars, 3 * 60 * 1000);
+      }
+      if (timeframe === "m45") {
+        const m15Bars = await fetchGateKlines(symbol, "m15", limit * 3);
+        return aggregateOhlcBars(m15Bars, 45 * 60 * 1000);
+      }
       if (timeframe === "h2") {
         const h1Bars = await fetchGateKlines(symbol, "h1", limit * 2);
         return aggregateOhlcBars(h1Bars, 2 * 60 * 60 * 1000);
+      }
+      if (timeframe === "h3") {
+        const h1Bars = await fetchGateKlines(symbol, "h1", limit * 3);
+        return aggregateOhlcBars(h1Bars, 3 * 60 * 60 * 1000);
+      }
+      if (timeframe === "h8") {
+        const h4Bars = await fetchGateKlines(symbol, "h4", limit * 2);
+        return aggregateOhlcBars(h4Bars, 8 * 60 * 60 * 1000);
+      }
+      if (timeframe === "h12") {
+        const h4Bars = await fetchGateKlines(symbol, "h4", limit * 3);
+        return aggregateOhlcBars(h4Bars, 12 * 60 * 60 * 1000);
+      }
+      if (timeframe === "w1") {
+        const d1Bars = await fetchGateKlines(symbol, "d1", limit * 7);
+        return aggregateOhlcBars(d1Bars, 7 * 24 * 60 * 60 * 1000);
+      }
+      if (timeframe === "mn") {
+        const d1Bars = await fetchGateKlines(symbol, "d1", limit * 30);
+        return aggregateOhlcBars(d1Bars, 30 * 24 * 60 * 60 * 1000);
       }
 
       if (route.type === "spot") {

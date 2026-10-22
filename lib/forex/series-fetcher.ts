@@ -19,6 +19,9 @@ import {
 } from "./instruments";
 import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 import { fetchGateKlines, fetchGateTicker } from "./gate";
+import { fetchMt5Klines } from "@/lib/mt5/market-stream";
+import { isMt5Connected } from "@/lib/mt5/background-worker";
+import { isCryptoSymbol } from "./gate-ws";
 
 export type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 export { fetchGateKlines } from "./gate";
@@ -126,18 +129,59 @@ export async function fetchForexSeries(
   const tf = opts.timeframe ?? "h1";
   const barsPerDay: Record<ForexTimeframe, number> = {
     m1: 1440,
+    m3: 480,
     m5: 288,
     m15: 96,
     m30: 48,
+    m45: 32,
     h1: 24,
     h2: 12,
+    h3: 8,
     h4: 6,
+    h8: 3,
+    h12: 2,
     d1: 1,
+    w1: 1 / 7,
+    mn: 1 / 30,
   };
   const calculatedBars = opts.lookbackDays
     ? Math.ceil(opts.lookbackDays * (barsPerDay[tf] ?? 24))
     : 500;
   const mcb = opts.maxChartBars ?? Math.min(500, Math.max(120, calculatedBars));
+  // 1. Try MT5 Primary for non-crypto symbols when MT5 is connected or requested
+  const shouldTryMt5 =
+    !isCryptoSymbol(symbol) &&
+    (opts.source === "mt5" || isMt5Connected());
+  if (shouldTryMt5) {
+    const mt5Key = `mt5:${symbol}:${tf}:${mcb}`;
+    if (!opts.bypassCache) {
+      const hit = cacheGet<ForexSeriesResult>(mt5Key);
+      if (hit) return { ...hit, cached: true, source: "mt5" };
+    }
+
+    try {
+      const bars = await fetchMt5Klines(symbol, tf, mcb);
+      if (bars.length > 0) {
+        const meta = FOREX_PAIRS[symbol];
+        const result = buildSeriesResultFromBars({
+          symbol,
+          instrument: meta.instrument,
+          timeframe: tf,
+          fromIso: new Date(bars[0]!.timestamp).toISOString(),
+          toIso: new Date(bars[bars.length - 1]!.timestamp).toISOString(),
+          bars,
+          maxChartBars: mcb,
+          source: "mt5",
+        });
+
+        if (!("error" in result)) {
+          cacheSet(mt5Key, result, 10); // 10s TTL for MT5
+          return result;
+        }
+      }
+    } catch {}
+  }
+
 
   if (!GATE_PAIRS.has(symbol)) {
     return {

@@ -1,0 +1,466 @@
+/**
+ * MarketFeedHub - Central Server-Side Singleton Engine for Real-Time Market Data.
+ * Routes market data across:
+ * 1. MT5 Local MCP (Primary for FX / Metals / Indices, ~50ms latency, 0 external calls, 0 rate limit)
+ * 2. Gate Spot WebSocket v4 (For Crypto like BTC, ETH, push 0 req/s)
+ * 3. Gate TradFi Paced Single-Flight Poller (Fallback, <= 2 req/s token bucket)
+ *
+ * Implements reference-counted symbol subscriptions, in-memory live candle aggregation,
+ * automatic seamless failover and failback, and fan-out Pub/Sub event bus.
+ */
+
+import { EventEmitter } from "node:events";
+import {
+  LiveCandleAggregator,
+  normalizeTimeframe,
+  type LiveCandle,
+  type M1Bar,
+  type LiveTick,
+  type CandleSource,
+} from "./candle-aggregator";
+import { isCryptoSymbol, getGateSpotWsClient } from "./gate-ws";
+import {
+  fetchMt5LiveCandle,
+  isMt5StreamAvailable,
+  getMt5ConsecutiveFailures,
+  resetMt5ConsecutiveFailures,
+} from "@/lib/mt5/market-stream";
+import { isMt5Connected } from "@/lib/mt5/background-worker";
+import { fetchGateTicker } from "./gate";
+
+export type CandleSubscriber = (candle: LiveCandle) => void;
+
+type ActiveSourceType = "mt5" | "gate" | "gate-ws";
+
+type ActiveSourceState = {
+  symbol: string;
+  type: ActiveSourceType;
+  cleanup: () => void;
+  lastSuccessTimestamp: number;
+};
+
+/**
+ * Paced Token Bucket Rate Limiter to guarantee <= 2 req/s outbound for Gate REST.
+ */
+export class TokenBucketLimiter {
+  private tokens: number;
+  private lastRefill: number;
+
+  constructor(
+    private readonly capacity: number = 2,
+    private readonly refillPerSecond: number = 2
+  ) {
+    this.tokens = capacity;
+    this.lastRefill = Date.now();
+  }
+
+  public async acquire(): Promise<void> {
+    while (true) {
+      const now = Date.now();
+      const elapsedSec = (now - this.lastRefill) / 1000;
+      this.tokens = Math.min(this.capacity, this.tokens + elapsedSec * this.refillPerSecond);
+      this.lastRefill = now;
+
+      if (this.tokens >= 1) {
+        this.tokens -= 1;
+        return;
+      }
+
+      // Wait until next token is available
+      const waitMs = Math.ceil(((1 - this.tokens) / this.refillPerSecond) * 1000);
+      const { promise, resolve } = Promise.withResolvers<void>();
+      setTimeout(resolve, Math.max(waitMs, 50));
+      await promise;
+    }
+  }
+}
+
+export class MarketFeedHub {
+  private aggregator = new LiveCandleAggregator();
+  private bus = new EventEmitter();
+
+  // symbol -> Set of subscribers
+  private subscribers = new Map<string, Set<CandleSubscriber>>();
+  // symbol -> Set of canonical timeframes being watched
+  private activeTimeframes = new Map<string, Set<string>>();
+  // symbol -> active running worker
+  private activeSources = new Map<string, ActiveSourceState>();
+  // symbol -> idle disconnect timer
+  private idleTimers = new Map<string, NodeJS.Timeout>();
+
+  private tokenBucket = new TokenBucketLimiter(2, 2);
+  private healthCheckInterval: NodeJS.Timeout | null = null;
+
+  constructor() {
+    this.bus.setMaxListeners(1000);
+    this.startHealthCheckLoop();
+  }
+
+  public getAggregator(): LiveCandleAggregator {
+    return this.aggregator;
+  }
+
+  public getActiveSource(symbol: string): ActiveSourceType | null {
+    const clean = symbol.trim().toUpperCase();
+    return this.activeSources.get(clean)?.type ?? null;
+  }
+
+  public getSubscriberCount(symbol: string): number {
+    const clean = symbol.trim().toUpperCase();
+    return this.subscribers.get(clean)?.size ?? 0;
+  }
+
+  /**
+   * Subscribes a client to live aggregated candles for a symbol and timeframe.
+   * Reference-counted: activates sources on first listener and stops them after grace period.
+   */
+  public subscribe(symbol: string, timeframe: string, subscriber: CandleSubscriber): () => void {
+    const cleanSymbol = symbol.trim().toUpperCase();
+    const canonTf = normalizeTimeframe(timeframe);
+
+    // Cancel idle timer if symbol was pending shutdown
+    const idleTimer = this.idleTimers.get(cleanSymbol);
+    if (idleTimer) {
+      clearTimeout(idleTimer);
+      this.idleTimers.delete(cleanSymbol);
+    }
+
+    // Register subscriber
+    let subs = this.subscribers.get(cleanSymbol);
+    const isFirstSub = !subs || subs.size === 0;
+    if (!subs) {
+      subs = new Set();
+      this.subscribers.set(cleanSymbol, subs);
+    }
+    subs.add(subscriber);
+
+    // Register active timeframe
+    let tfs = this.activeTimeframes.get(cleanSymbol);
+    if (!tfs) {
+      tfs = new Set();
+      this.activeTimeframes.set(cleanSymbol, tfs);
+    }
+    tfs.add(canonTf);
+
+    // Event listener on eventBus
+    const channelName = `candle:${cleanSymbol}:${canonTf}`;
+    this.bus.on(channelName, subscriber);
+
+    // If initial subscriber, activate source stream
+    if (isFirstSub || !this.activeSources.has(cleanSymbol)) {
+      this.activateSource(cleanSymbol);
+    }
+
+    // Immediately send cached candle if available
+    const cached = this.aggregator.getCandle(cleanSymbol, canonTf);
+    if (cached) {
+      try {
+        subscriber(cached);
+      } catch {}
+    }
+
+    // Return unsubscribe callback
+    return () => {
+      this.unsubscribe(cleanSymbol, canonTf, subscriber);
+    };
+  }
+
+  public unsubscribe(symbol: string, timeframe: string, subscriber: CandleSubscriber): void {
+    const cleanSymbol = symbol.trim().toUpperCase();
+    const canonTf = normalizeTimeframe(timeframe);
+
+    const channelName = `candle:${cleanSymbol}:${canonTf}`;
+    this.bus.off(channelName, subscriber);
+
+    const subs = this.subscribers.get(cleanSymbol);
+    if (subs) {
+      subs.delete(subscriber);
+      if (subs.size === 0) {
+        this.subscribers.delete(cleanSymbol);
+        this.scheduleIdleShutdown(cleanSymbol);
+      }
+    }
+  }
+
+  private scheduleIdleShutdown(symbol: string): void {
+    const existing = this.idleTimers.get(symbol);
+    if (existing) clearTimeout(existing);
+
+    const timer = setTimeout(() => {
+      this.idleTimers.delete(symbol);
+      const subs = this.subscribers.get(symbol);
+      if (!subs || subs.size === 0) {
+        this.stopSource(symbol);
+        this.activeTimeframes.delete(symbol);
+        this.aggregator.clear(symbol);
+      }
+    }, 30000); // 30s grace period
+
+    this.idleTimers.set(symbol, timer);
+  }
+
+  private async activateSource(symbol: string): Promise<void> {
+    if (this.activeSources.has(symbol)) return;
+
+    // Route decision:
+    // 1. Crypto -> Gate Spot WS
+    if (isCryptoSymbol(symbol)) {
+      this.startGateWsSource(symbol);
+      return;
+    }
+
+    // 2. MT5 Primary (if connected or responsive)
+    const mt5Available = isMt5Connected() || (await isMt5StreamAvailable());
+    if (mt5Available) {
+      this.startMt5Source(symbol);
+      return;
+    }
+
+    // 3. Fallback to Gate TradFi Poller
+    this.startGateFallbackSource(symbol);
+  }
+
+  private stopSource(symbol: string): void {
+    const active = this.activeSources.get(symbol);
+    if (active) {
+      active.cleanup();
+      this.activeSources.delete(symbol);
+    }
+  }
+
+  /**
+   * MT5 Primary Poller: ~600ms loop, 0 external calls, 0 rate limit.
+   */
+  private startMt5Source(symbol: string): void {
+    this.stopSource(symbol);
+
+    let isRunning = true;
+    let timer: NodeJS.Timeout | null = null;
+
+    const pollLoop = async () => {
+      if (!isRunning) return;
+
+      try {
+        const res = await fetchMt5LiveCandle(symbol, "M1");
+        if (res && res.candle) {
+          this.handleIncomingM1Bar(symbol, res.candle);
+          const currentSource = this.activeSources.get(symbol);
+          if (currentSource) {
+            currentSource.lastSuccessTimestamp = Date.now();
+          }
+        } else {
+          // If MT5 fails 3 times consecutively, failover to Gate TradFi
+          if (getMt5ConsecutiveFailures() >= 3) {
+            console.warn(`[MarketFeedHub] MT5 failed >= 3 times for ${symbol}, failing over to Gate TradFi`);
+            this.startGateFallbackSource(symbol);
+            return;
+          }
+        }
+      } catch (err) {
+        if (getMt5ConsecutiveFailures() >= 3) {
+          console.warn(`[MarketFeedHub] MT5 error for ${symbol}, failing over to Gate TradFi`, err);
+          this.startGateFallbackSource(symbol);
+          return;
+        }
+      }
+
+      if (isRunning) {
+        timer = setTimeout(pollLoop, 600);
+      }
+    };
+
+    pollLoop();
+
+    this.activeSources.set(symbol, {
+      symbol,
+      type: "mt5",
+      cleanup: () => {
+        isRunning = false;
+        clearTimeout(timer!);
+        timer = null;
+      },
+      lastSuccessTimestamp: Date.now(),
+    });
+  }
+
+  /**
+   * Gate Spot WebSocket Source for Crypto.
+   */
+  private startGateWsSource(symbol: string): void {
+    this.stopSource(symbol);
+
+    const wsClient = getGateSpotWsClient();
+    const unsub = wsClient.subscribe(symbol, (bar: M1Bar) => {
+      this.handleIncomingM1Bar(symbol, bar);
+      const current = this.activeSources.get(symbol);
+      if (current) current.lastSuccessTimestamp = Date.now();
+    });
+
+    this.activeSources.set(symbol, {
+      symbol,
+      type: "gate-ws",
+      cleanup: unsub,
+      lastSuccessTimestamp: Date.now(),
+    });
+  }
+
+  /**
+   * Gate TradFi Paced Single-Flight Poller (Fallback when MT5 is offline).
+   * Paced by Token Bucket to ensure <= 2 req/s total across the server.
+   */
+  private startGateFallbackSource(symbol: string): void {
+    this.stopSource(symbol);
+
+    let isRunning = true;
+    let timer: NodeJS.Timeout | null = null;
+
+    const poller = async () => {
+      if (!isRunning) return;
+
+      try {
+        await this.tokenBucket.acquire();
+        if (!isRunning) return;
+
+        const res = await fetchGateTicker(symbol);
+        if ("price" in res && Number.isFinite(res.price)) {
+          this.handleIncomingTick(symbol, {
+            symbol,
+            price: res.price,
+            timestamp: res.timestamp || Date.now(),
+            source: "gate",
+          });
+          const current = this.activeSources.get(symbol);
+          if (current) current.lastSuccessTimestamp = Date.now();
+        }
+      } catch (e) {
+        // ignore occasional network hiccups
+      }
+
+      if (isRunning) {
+        timer = setTimeout(poller, 1000);
+      }
+    };
+
+    poller();
+
+    this.activeSources.set(symbol, {
+      symbol,
+      type: "gate",
+      cleanup: () => {
+        isRunning = false;
+        clearTimeout(timer!);
+        timer = null;
+      },
+      lastSuccessTimestamp: Date.now(),
+    });
+  }
+
+  /**
+   * Processes an incoming M1 bar across all active timeframes for the symbol.
+   */
+  public handleIncomingM1Bar(symbol: string, bar: M1Bar): void {
+    const cleanSymbol = symbol.trim().toUpperCase();
+    const tfs = this.activeTimeframes.get(cleanSymbol);
+    if (!tfs || tfs.size === 0) return;
+
+    for (const tf of tfs) {
+      const res = this.aggregator.processM1Bar(cleanSymbol, tf, bar);
+      this.dispatchCandleUpdates(cleanSymbol, tf, res);
+    }
+  }
+
+  /**
+   * Processes an incoming tick across all active timeframes for the symbol.
+   */
+  public handleIncomingTick(symbol: string, tick: LiveTick): void {
+    const cleanSymbol = symbol.trim().toUpperCase();
+    const tfs = this.activeTimeframes.get(cleanSymbol);
+    if (!tfs || tfs.size === 0) return;
+
+    for (const tf of tfs) {
+      const res = this.aggregator.processTick(cleanSymbol, tf, tick);
+      this.dispatchCandleUpdates(cleanSymbol, tf, res);
+    }
+  }
+
+  private dispatchCandleUpdates(
+    symbol: string,
+    timeframe: string,
+    result: { current: LiveCandle; closed?: LiveCandle }
+  ): void {
+    const channelName = `candle:${symbol}:${timeframe}`;
+
+    if (result.closed) {
+      this.bus.emit("candle", result.closed);
+      this.bus.emit(channelName, result.closed);
+    }
+
+    this.bus.emit("candle", result.current);
+    this.bus.emit(channelName, result.current);
+  }
+
+  /**
+   * Background Health Check & Failback loop:
+   * Every 10s, checks if MT5 is back online for symbols currently on Gate fallback.
+   */
+  private startHealthCheckLoop(): void {
+    clearInterval(this.healthCheckInterval!);
+    this.healthCheckInterval = setInterval(async () => {
+      // Find symbols running on fallback gate that are FX/Metals
+      const fallbackSymbols: string[] = [];
+      for (const [sym, state] of this.activeSources.entries()) {
+        if (state.type === "gate" && !isCryptoSymbol(sym)) {
+          fallbackSymbols.push(sym);
+        }
+      }
+
+      if (fallbackSymbols.length === 0) return;
+
+      const mt5Healthy = isMt5Connected() || (await isMt5StreamAvailable());
+      if (mt5Healthy) {
+        resetMt5ConsecutiveFailures();
+        for (const sym of fallbackSymbols) {
+          console.log(`[MarketFeedHub] MT5 restored! Seamlessly failing back ${sym} to MT5 primary.`);
+          this.startMt5Source(sym);
+        }
+      }
+    }, 10000);
+  }
+
+  public destroy(): void {
+    clearInterval(this.healthCheckInterval!);
+    this.healthCheckInterval = null;
+
+    for (const timer of this.idleTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.idleTimers.clear();
+
+    for (const state of this.activeSources.values()) {
+      state.cleanup();
+    }
+    this.activeSources.clear();
+    this.subscribers.clear();
+    this.activeTimeframes.clear();
+    this.bus.removeAllListeners();
+  }
+}
+
+// Global server singleton
+declare global {
+  var __market_feed_hub: MarketFeedHub | undefined;
+}
+
+if (process.env.NODE_ENV !== "production" && globalThis.__market_feed_hub) {
+  try {
+    globalThis.__market_feed_hub.destroy();
+  } catch {}
+  globalThis.__market_feed_hub = undefined;
+}
+
+export function getMarketFeedHub(): MarketFeedHub {
+  if (!globalThis.__market_feed_hub) {
+    globalThis.__market_feed_hub = new MarketFeedHub();
+  }
+  return globalThis.__market_feed_hub;
+}
