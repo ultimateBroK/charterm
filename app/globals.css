@@ -114,7 +114,7 @@
   --secondary: oklch(0.945 0.010 185.0);
   --secondary-foreground: oklch(0.202 0.032 191.4);
   --muted: oklch(0.945 0.010 185.0);
-  --muted-foreground: oklch(0.520 0.020 195.0);
+  --muted-foreground: oklch(0.440 0.024 195.0);
   --accent: oklch(0.925 0.020 185.0);
   --accent-foreground: oklch(0.202 0.032 191.4);
   --destructive: oklch(0.52 0.19 25);
@@ -125,7 +125,7 @@
 
   --bull: oklch(0.460 0.120 168.0);
   --bear: oklch(0.52 0.18 25);
-  --warn: oklch(0.55 0.13 75);
+  --warn: oklch(0.48 0.14 70);
   --info: oklch(0.5 0.11 245);
 
   --chart-1: oklch(0.442 0.086 170.4);
@@ -164,7 +164,7 @@
   --success: oklch(0.460 0.120 168.0);
   --success-foreground: oklch(0.972 0.006 185.3);
   --info-foreground: oklch(0.98 0.005 245);
-  --warning: oklch(0.65 0.15 75);
+  --warning: oklch(0.50 0.14 70);
   --warning-foreground: oklch(0.18 0.04 75);
   --invert: oklch(0.185 0.028 191.4);
   --invert-foreground: oklch(0.972 0.006 185.3);
@@ -213,7 +213,7 @@
   --secondary: oklch(0.160 0.018 195.0);
   --secondary-foreground: oklch(0.930 0.015 185.0);
   --muted: oklch(0.140 0.012 195.0);
-  --muted-foreground: oklch(0.680 0.020 196.7);
+  --muted-foreground: oklch(0.740 0.018 196.7);
   --accent: oklch(0.180 0.025 195.0);
   --accent-foreground: oklch(0.960 0.010 185.0);
   --destructive: oklch(0.66 0.19 25);

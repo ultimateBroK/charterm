@@ -166,7 +166,7 @@ export function SessionsPage() {
             </DeskCard>
           </div>
 
-          <p className="pt-0.5 text-center text-[10px] text-muted-foreground/60">
+          <p className="pt-0.5 text-center text-[10px] text-muted-foreground">
             {t.sessions.footerNote}
           </p>
         </div>

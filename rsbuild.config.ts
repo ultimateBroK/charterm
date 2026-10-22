@@ -37,22 +37,47 @@ process.emitWarning = (warning: any, ...args: any[]) => {
 };
 
 // Suppress benign client abort socket errors (ECONNRESET / aborted) when browser cancels streaming requests
-function isBenignNetworkError(err: unknown): boolean {
-  if (!err || typeof err !== "object") return false;
+function isBenignNetworkError(err: unknown, seen = new Set<unknown>()): boolean {
+  if (!err) return false;
+  if (typeof err === "string") {
+    return (
+      err === "aborted" ||
+      err.includes("ECONNRESET") ||
+      err.includes("EPIPE") ||
+      err.includes("ERR_STREAM_PREMATURE_CLOSE") ||
+      err.includes("abortIncoming") ||
+      err.includes("aborted")
+    );
+  }
+  if (typeof err !== "object") return false;
+  if (seen.has(err)) return false;
+  seen.add(err);
+
   const e = err as Record<string, unknown>;
   const code = typeof e.code === "string" ? e.code : "";
   const name = typeof e.name === "string" ? e.name : "";
   const message = typeof e.message === "string" ? e.message : "";
 
-  return (
+  if (
     code === "ECONNRESET" ||
     code === "EPIPE" ||
     code === "ERR_STREAM_PREMATURE_CLOSE" ||
     name === "AbortError" ||
     message === "aborted" ||
     message.includes("abortIncoming") ||
-    message.includes("aborted")
-  );
+    message.includes("aborted") ||
+    message.includes("ECONNRESET") ||
+    message.includes("EPIPE") ||
+    message.includes("ERR_STREAM_PREMATURE_CLOSE")
+  ) {
+    return true;
+  }
+
+  if (e.cause && isBenignNetworkError(e.cause, seen)) {
+    return true;
+  }
+
+  return false;
 }
 
 // Intercept unhandled client reset/abort errors directly on Node HTTP/net prototypes
@@ -62,7 +87,14 @@ http.IncomingMessage.prototype.emit = function (this: http.IncomingMessage, type
   if (type === "error" && isBenignNetworkError(args[0]) && this.listenerCount("error") === 0) {
     return false;
   }
-  return origIncomingEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+  try {
+    return origIncomingEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+  } catch (thrown) {
+    if (isBenignNetworkError(thrown) || isBenignNetworkError(args[0])) {
+      return false;
+    }
+    throw thrown;
+  }
 };
 
 const origResponseEmit = http.ServerResponse.prototype.emit;
@@ -70,7 +102,14 @@ http.ServerResponse.prototype.emit = function (this: http.ServerResponse, type: 
   if (type === "error" && isBenignNetworkError(args[0]) && this.listenerCount("error") === 0) {
     return false;
   }
-  return origResponseEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+  try {
+    return origResponseEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+  } catch (thrown) {
+    if (isBenignNetworkError(thrown) || isBenignNetworkError(args[0])) {
+      return false;
+    }
+    throw thrown;
+  }
 };
 
 const origSocketEmit = net.Socket.prototype.emit;
@@ -78,7 +117,14 @@ net.Socket.prototype.emit = function (this: net.Socket, type: string, ...args: u
   if (type === "error" && isBenignNetworkError(args[0]) && this.listenerCount("error") === 0) {
     return false;
   }
-  return origSocketEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+  try {
+    return origSocketEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+  } catch (thrown) {
+    if (isBenignNetworkError(thrown) || isBenignNetworkError(args[0])) {
+      return false;
+    }
+    throw thrown;
+  }
 };
 
 process.on("uncaughtException", (err: unknown) => {
@@ -90,6 +136,7 @@ process.on("unhandledRejection", (reason: unknown) => {
   if (isBenignNetworkError(reason)) return;
   console.error("[UnhandledRejection]", reason);
 });
+
 
 const { parsed: envFile } = loadEnv({ prefixes: ["NEXT_PUBLIC_"] });
 const env = { ...process.env, ...envFile };
@@ -126,7 +173,24 @@ export default defineConfig({
         res.on("error", (err: unknown) => {
           if (isBenignNetworkError(err)) return;
         });
+        if (req.socket && !(req.socket as any).__benignPatched) {
+          (req.socket as any).__benignPatched = true;
+          req.socket.on("error", (err: unknown) => {
+            if (isBenignNetworkError(err)) return;
+          });
+        }
         next();
+      });
+
+      // Early Connect error-handling middleware
+      server.middlewares.use((err: unknown, req: http.IncomingMessage, res: http.ServerResponse, next: (err?: unknown) => void) => {
+        if (isBenignNetworkError(err)) {
+          if (!res.headersSent && !res.writableEnded) {
+            res.destroy();
+          }
+          return;
+        }
+        next(err);
       });
 
       if (server?.httpServer) {
@@ -137,6 +201,19 @@ export default defineConfig({
           socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
         });
       }
+
+      // Post-setup callback: runs after built-in middlewares and SSR handler to catch any unhandled aborts
+      return () => {
+        server.middlewares.use((err: unknown, req: http.IncomingMessage, res: http.ServerResponse, next: (err?: unknown) => void) => {
+          if (isBenignNetworkError(err)) {
+            if (!res.headersSent && !res.writableEnded) {
+              res.destroy();
+            }
+            return;
+          }
+          next(err);
+        });
+      };
     },
   },
 });

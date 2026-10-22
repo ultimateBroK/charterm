@@ -98,7 +98,7 @@ function HourAxis() {
       </div>
       <p className="mt-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
         {LABEL_UTC}{" "}
-        <span className="font-normal normal-case tracking-normal text-muted-foreground/60">
+        <span className="font-normal normal-case tracking-normal text-muted-foreground">
           {isVi ? "· nhãn mỗi 3 giờ · vạch mỗi 1 giờ" : "· 3h labels · 1h ticks"}
         </span>
       </p>
@@ -124,7 +124,7 @@ function HourAxis() {
       </div>
       <p className="mt-0.5 text-[10px] font-medium tracking-wide text-primary uppercase">
         {LABEL_UTC7}{" "}
-        <span className="font-normal normal-case tracking-normal text-muted-foreground/55">
+        <span className="font-normal normal-case tracking-normal text-muted-foreground">
           {isVi ? "· cùng vị trí trên thanh" : "· same bar position"}
         </span>
       </p>
@@ -162,7 +162,7 @@ function Track({
           <span className="font-semibold text-foreground/90">
             {pad2(nowH)}:{pad2(nowM)}
           </span>{" "}
-          <span className="text-muted-foreground/70">{LABEL_UTC}</span>
+          <span className="text-muted-foreground">{LABEL_UTC}</span>
         </span>
       </div>
 

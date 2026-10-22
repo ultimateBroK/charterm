@@ -49,7 +49,7 @@ export function ChatWelcome() {
       <h1 className="aui-thread-welcome-message-inner text-base sm:text-xl font-bold tracking-tight text-foreground">
         {t.chat.welcome}
       </h1>
-      <p className="text-muted-foreground/80 mt-1 max-w-sm text-xs leading-relaxed">
+      <p className="text-muted-foreground mt-1 max-w-sm text-xs leading-relaxed">
         {t.chat.tagline}
       </p>
 
@@ -62,9 +62,9 @@ export function ChatWelcome() {
             onClick={() => handleInsertPrompt(prompt)}
             className="glass-chip text-muted-foreground hover:text-primary hover:border-primary/35 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer"
           >
-            <span className="text-primary/60 select-none">&gt;</span>
+            <span className="text-primary font-bold select-none">&gt;</span>
             {prompt}
-            <Icon className="size-3 text-primary/70" aria-hidden />
+            <Icon className="size-3 text-primary font-bold" aria-hidden />
           </button>
         ))}
       </div>

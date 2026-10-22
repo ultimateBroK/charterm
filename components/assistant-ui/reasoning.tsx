@@ -180,7 +180,7 @@ function ReasoningTrigger({
     <CollapsibleTrigger
       data-slot="reasoning-trigger"
       className={cn(
-        "aui-reasoning-trigger group/trigger inline-flex items-center gap-2 text-xs font-medium text-muted-foreground/80 hover:text-foreground hover:bg-accent/40 rounded-lg px-2 py-1 transition-all duration-150 active:scale-[0.99] cursor-pointer",
+        "aui-reasoning-trigger group/trigger inline-flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/40 rounded-lg px-2 py-1 transition-all duration-150 active:scale-[0.99] cursor-pointer",
         className,
       )}
       {...props}
@@ -191,7 +191,7 @@ function ReasoningTrigger({
         ) : (
           <BrainIcon
             data-slot="reasoning-trigger-icon"
-            className="aui-reasoning-trigger-icon size-3.5 text-primary/70 shrink-0 group-hover:text-primary transition-colors"
+            className="aui-reasoning-trigger-icon size-3.5 text-primary shrink-0 group-hover:text-primary transition-colors"
           />
         )}
         <span
@@ -206,7 +206,7 @@ function ReasoningTrigger({
           </Badge>
         ) : (
           durationText && (
-            <span className="text-[10px] text-muted-foreground/60 font-mono">
+            <span className="text-[10px] text-muted-foreground font-mono">
               ({durationText})
             </span>
           )
@@ -216,7 +216,7 @@ function ReasoningTrigger({
       <ChevronDownIcon
         data-slot="reasoning-trigger-chevron"
         className={cn(
-          "aui-reasoning-trigger-chevron size-3.5 shrink-0 text-muted-foreground/70 ml-0.5",
+          "aui-reasoning-trigger-chevron size-3.5 shrink-0 text-muted-foreground ml-0.5",
           "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           "-rotate-90",
           "group-data-open/trigger:rotate-0",

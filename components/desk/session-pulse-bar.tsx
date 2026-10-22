@@ -99,7 +99,7 @@ const SessionLegendRow = memo(function SessionLegendRow({
       <span
         className={cn(
           "shrink-0 text-[10px] font-semibold tabular-nums",
-          active ? "text-primary font-bold" : "text-muted-foreground/50",
+          active ? "text-primary font-bold" : "text-muted-foreground",
         )}
       >
         {active && rem != null
@@ -343,7 +343,7 @@ export const SessionPulseBar = memo(function SessionPulseBar({
                     }}
                   >
                     {wide ? (
-                      <span className="truncate px-0.5 text-[9px] font-bold tracking-wide text-foreground/90">
+                      <span className="truncate px-1 py-px rounded text-[9px] font-bold tracking-wide text-white bg-black/60 shadow-xs">
                         {meta?.short ?? w.label.slice(0, 3)}
                       </span>
                     ) : null}
@@ -364,7 +364,7 @@ export const SessionPulseBar = memo(function SessionPulseBar({
             />
           </div>
 
-          <div className="mt-1 flex justify-between font-mono text-[9px] tabular-nums text-muted-foreground/70">
+          <div className="mt-1 flex justify-between font-mono text-[9px] tabular-nums text-muted-foreground">
             <span>00:00</span>
             <span>06:00</span>
             <span>12:00</span>

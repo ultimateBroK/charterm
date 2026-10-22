@@ -13,6 +13,7 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/desk/prefs": () => import("@/app/api/desk/prefs/route"),
   "/api/desk/interpret": () => import("@/app/api/desk/interpret/route"),
   "/api/desk/live-ticks": () => import("@/app/api/desk/live-ticks/route"),
+  "/api/desk/candle-stream": () => import("@/app/api/desk/candle-stream/route"),
   "/api/desk/mt5-drift": () => import("@/app/api/desk/mt5-drift/route"),
   "/api/desk/cache": () => import("@/app/api/desk/cache/route"),
   "/api/desk/watchdog": () => import("@/app/api/desk/watchdog/route"),
@@ -45,6 +46,48 @@ function ensureServerWorker() {
   import("@/instrumentation")
     .then(({ register }) => register?.())
     .catch((err) => console.error("[API Router] MT5 worker boot error:", err));
+}
+function isBenignApiAbort(err: unknown, seen = new Set<unknown>()): boolean {
+  if (!err) return false;
+  if (typeof err === "string") {
+    return (
+      err === "aborted" ||
+      err.includes("ECONNRESET") ||
+      err.includes("EPIPE") ||
+      err.includes("ERR_STREAM_PREMATURE_CLOSE") ||
+      err.includes("abortIncoming") ||
+      err.includes("aborted")
+    );
+  }
+  if (typeof err !== "object") return false;
+  if (seen.has(err)) return false;
+  seen.add(err);
+
+  const e = err as Record<string, unknown>;
+  const code = typeof e.code === "string" ? e.code : "";
+  const name = typeof e.name === "string" ? e.name : "";
+  const message = typeof e.message === "string" ? e.message : "";
+
+  if (
+    code === "ECONNRESET" ||
+    code === "EPIPE" ||
+    code === "ERR_STREAM_PREMATURE_CLOSE" ||
+    name === "AbortError" ||
+    message === "aborted" ||
+    message.includes("abortIncoming") ||
+    message.includes("aborted") ||
+    message.includes("ECONNRESET") ||
+    message.includes("EPIPE") ||
+    message.includes("ERR_STREAM_PREMATURE_CLOSE")
+  ) {
+    return true;
+  }
+
+  if (e.cause && isBenignApiAbort(e.cause, seen)) {
+    return true;
+  }
+
+  return false;
 }
 
 async function handleApiRequest(request: Request, method: string) {
@@ -85,19 +128,11 @@ async function handleApiRequest(request: Request, method: string) {
 
     return await handler(request);
   } catch (err: unknown) {
-    const e = err && typeof err === "object" ? (err as Record<string, unknown>) : null;
-    const isAbort =
-      request.signal?.aborted ||
-      e?.name === "AbortError" ||
-      e?.code === "ECONNRESET" ||
-      e?.message === "aborted" ||
-      (typeof e?.message === "string" &&
-        (e.message.includes("aborted") || e.message.includes("ECONNRESET")));
-
-    if (isAbort) {
+    if (request.signal?.aborted || isBenignApiAbort(err)) {
       return new Response(null, { status: 499 });
     }
 
+    const e = err && typeof err === "object" ? (err as Record<string, unknown>) : null;
     console.error(`[API Router Error] ${method} ${pathname}:`, err);
     return new Response(
       JSON.stringify({ error: typeof e?.message === "string" ? e.message : "Internal Server Error" }),

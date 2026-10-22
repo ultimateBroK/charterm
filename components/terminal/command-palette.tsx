@@ -203,7 +203,7 @@ export function CommandPalette({
             }}
             onKeyDown={handleKeyDownList}
             placeholder={isVi ? "Gõ để tìm cặp tiền hoặc khung giờ (/15m)..." : "Type to search symbols or timeframes (/15m)..."}
-            className="w-full bg-transparent text-sm font-mono placeholder:text-muted-foreground/60 outline-none text-foreground"
+            className="w-full bg-transparent text-sm font-mono placeholder:text-muted-foreground outline-none text-foreground"
           />
           <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-background border border-border text-muted-foreground shrink-0">
             ESC
@@ -250,7 +250,7 @@ export function CommandPalette({
                     </div>
                   </div>
 
-                  <span className="text-[10px] text-muted-foreground/60 shrink-0 ml-2 uppercase font-medium">
+                  <span className="text-[10px] text-muted-foreground shrink-0 ml-2 uppercase font-semibold">
                     {cmd.category}
                   </span>
                 </button>

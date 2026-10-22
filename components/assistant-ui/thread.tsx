@@ -158,7 +158,7 @@ const ThreadRoot: FC<{ isEmpty: boolean }> = ({ isEmpty }) => {
         <ThreadScrollToBottom />
         <ThreadFollowupSuggestions />
         <Composer />
-        <p className="text-muted-foreground/50 select-none text-center text-[10px] leading-none pt-0.5">
+        <p className="text-muted-foreground select-none text-center text-[10px] leading-none pt-0.5">
           AI Assistant can make mistakes. Verify important information.
         </p>
       </ThreadPrimitive.ViewportFooter>
@@ -265,7 +265,7 @@ const Composer: FC = () => {
           <ComposerAttachments />
           <ComposerPrimitive.Input
             placeholder="Send a message... (gõ / để mở Slash Commands)"
-            className="aui-composer-input caret-primary placeholder:text-muted-foreground/60 max-h-36 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-sm outline-none leading-relaxed"
+            className="aui-composer-input caret-primary placeholder:text-muted-foreground max-h-36 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-sm outline-none leading-relaxed"
             rows={1}
             autoFocus
             enterKeyHint="send"

@@ -93,11 +93,11 @@ function WindowRow({
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] tabular-nums">
             <span className="text-muted-foreground">
               {rangeUtc}{" "}
-              <span className="text-muted-foreground/60">{labelUtc}</span>
+              <span className="text-muted-foreground font-medium">{labelUtc}</span>
             </span>
             <span className="text-primary">
               {rangeUtc7}{" "}
-              <span className="text-muted-foreground/60">{labelUtc7}</span>
+              <span className="text-muted-foreground font-medium">{labelUtc7}</span>
             </span>
           </div>
         </div>

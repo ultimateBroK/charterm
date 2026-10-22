@@ -175,14 +175,14 @@ export function CommandBar({
         {/* 1. Cảnh báo tin tức mạnh khẩn cấp (Hazard Banner) */}
         {upcomingHighImpact && (
           <div
-            className="hidden md:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md liquid-glass-hazard-banner text-[10px] font-mono font-semibold text-amber-300"
+            className="hidden md:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md liquid-glass-hazard-banner text-[10px] font-mono font-semibold text-amber-950 dark:text-amber-300"
             title={`Cảnh báo tin tức mạnh: ${upcomingHighImpact.event.title}. Quy tắc Playbook 8.7 & 9.2: Chặn vào lệnh trước/sau 15 phút.`}
           >
-            <AlertTriangleIcon className="size-3 text-amber-400 shrink-0" />
+            <AlertTriangleIcon className="size-3 text-amber-700 dark:text-amber-400 shrink-0" />
             <span className="truncate max-w-[110px] sm:max-w-[160px]">
               {upcomingHighImpact.event.title}
             </span>
-            <span className="tabular-nums font-bold text-amber-200">
+            <span className="tabular-nums font-bold text-amber-900 dark:text-amber-200">
               {upcomingHighImpact.diffMin > 0 ? `-${upcomingHighImpact.diffMin}m` : "LIVE"}
             </span>
           </div>

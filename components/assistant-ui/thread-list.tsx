@@ -62,7 +62,7 @@ export const ThreadListSearch = forwardRef<
     <div data-slot="aui_thread-list-search" className="relative px-0.5 py-0.5">
       <SearchIcon
         data-slot="aui_thread-list-search-icon"
-        className="text-muted-foreground/70 pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2"
+        className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2"
       />
       <Input
         ref={ref}
@@ -272,7 +272,7 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
         className="sticky top-0 z-10 bg-background/95 backdrop-blur-md text-foreground/70 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 border-b border-border/10 mb-1"
       >
         <span>{getGroupLabel(group.key)}</span>
-        <span className="text-[10px] font-medium text-muted-foreground/60">
+        <span className="text-[10px] font-medium text-muted-foreground">
           ({group.indices.length})
         </span>
       </div>
@@ -412,7 +412,7 @@ export const ThreadListItem: FC = () => {
         </span>
         
         {formattedDate ? (
-          <span className="ml-1 shrink-0 text-[10px] text-muted-foreground/50 group-data-active:text-muted-foreground/70 group-hover:hidden group-data-active:group-hover:hidden font-mono font-medium">
+          <span className="ml-1 shrink-0 text-[10px] text-muted-foreground group-data-active:text-foreground group-hover:hidden group-data-active:group-hover:hidden font-mono font-medium">
             {formattedDate}
           </span>
         ) : null}
@@ -447,7 +447,7 @@ const ThreadListItemMore: FC<{ formattedDate?: string }> = ({ formattedDate }) =
         className="glass-elevated text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-36 overflow-hidden rounded-xl p-1.5 shadow-lg border border-border/20"
       >
         {formattedDate ? (
-          <div className="px-2.5 py-1.5 text-[10px] font-medium text-muted-foreground/70 border-b border-border/15 mb-1 flex items-center justify-between">
+          <div className="px-2.5 py-1.5 text-[10px] font-medium text-muted-foreground border-b border-border/15 mb-1 flex items-center justify-between">
             <span>{t.chat.created}</span>
             <span className="font-mono text-foreground/80">{formattedDate}</span>
           </div>

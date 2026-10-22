@@ -38,7 +38,7 @@ export function PageHeader({
             </h2>
           )}
           {description ? (
-            <p className="text-[12px] text-muted-foreground/75 leading-tight max-w-2xl font-normal">
+            <p className="text-[12px] text-muted-foreground leading-tight max-w-2xl font-normal">
               {description}
             </p>
           ) : null}

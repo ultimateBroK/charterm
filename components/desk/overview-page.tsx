@@ -222,7 +222,7 @@ export function OverviewPage() {
         </div>
       )}
 
-      <p className="pt-1 text-center text-[10px] tracking-wide text-muted-foreground/50">
+      <p className="pt-1 text-center text-[10px] tracking-wide text-muted-foreground">
         {t.common.educational}
       </p>
     </div>

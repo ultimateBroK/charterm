@@ -138,7 +138,7 @@ export function CorrelationPage() {
                   on
                     ? "border border-primary/40 bg-primary-soft text-primary font-bold shadow-xs"
                     : atMax
-                      ? "cursor-not-allowed border border-border/30 text-muted-foreground/40 opacity-50"
+                      ? "cursor-not-allowed border border-border/30 text-muted-foreground/70 opacity-60"
                       : "glass-surface text-muted-foreground hover:text-foreground hover:glass-accent-ring",
                 )}
               >

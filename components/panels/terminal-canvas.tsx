@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, lazy, Suspense } from "react";
+import { useMemo, useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ResizableHandle,
@@ -38,7 +38,13 @@ import {
   buildCleanSegments,
 } from "@/lib/desk/chart-cleaner";
 import { AdhdPerformanceHud } from "@/components/desk/adhd-hud";
+import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import { LiquidScorecardHud } from "@/components/desk/liquid-scorecard-hud";
+import { useCandleStream } from "@/lib/forex/use-candle-stream";
+import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
+import { useI18n } from "@/lib/i18n";
+import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
+import { fillCandleGaps } from "@/lib/forex/candle-aggregator";
 import {
   derivePriceActionScorecard,
   type PriceActionScorecardResult,
@@ -46,14 +52,25 @@ import {
 import { FOREX_PAIRS } from "@/lib/forex/instruments";
 import {
   CandlestickChartIcon,
+  CheckIcon,
   ChevronDownIcon,
-  LayersIcon,
+  ClockIcon,
   HistoryIcon,
+  LayersIcon,
   Maximize2Icon,
   Minimize2Icon,
   SearchIcon,
   ShieldCheckIcon,
+  TimerIcon,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Popover,
   PopoverContent,
@@ -154,6 +171,7 @@ export function TerminalCanvas({
   timeframe: propTimeframe,
   className,
 }: TerminalCanvasProps) {
+  const { locale } = useI18n();
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = useMemo(
@@ -278,9 +296,20 @@ export function TerminalCanvas({
   // Fetch MT5 live account + positions through the shared hook
   // (auto-refresh, abort-on-unmount, request de-dup) — replaces the
   // hand-rolled setInterval + mock fallback from P1.
+  const {
+    autoRefreshSec,
+    setAutoRefreshSec,
+    refreshIntervalMs: mt5RefreshIntervalMs,
+    isAutoRefreshEnabled,
+  } = useMt5AutoRefresh();
+
+  // Fetch MT5 live account + positions synchronized with Portfolio auto-refresh setting
   const { data: mt5Data } = useDeskFetch<Mt5AccountResponse>(
     "/api/mt5/account",
-    { refreshIntervalMs: 5_000, autoRefresh: true }
+    {
+      refreshIntervalMs: mt5RefreshIntervalMs,
+      autoRefresh: isAutoRefreshEnabled,
+    }
   );
   const positions = mt5Data?.positions ?? [];
   const history = mt5Data?.history ?? [];
@@ -334,25 +363,89 @@ export function TerminalCanvas({
     if (sessionData?.isClosed) return "Thị trường đóng";
     return "Giờ giữa phiên";
   }, [sessionData]);
-  const candles: TradingCandle[] = (seriesData?.candle?.data ?? [])
-    .filter(
-      (d) =>
-        d != null &&
-        typeof d.time === "number" &&
-        Number.isFinite(d.time) &&
-        typeof d.open === "number" &&
-        typeof d.high === "number" &&
-        typeof d.low === "number" &&
-        typeof d.close === "number"
-    )
-    .map((d) => ({
-      time: d.time as number,
-      open: d.open,
-      high: d.high,
-      low: d.low,
-      close: d.close,
-    }));
+  // Subscribe to real-time O(1) multi-source candle stream (MT5 -> Gate WS -> Gate TradFi)
+  const { liveCandle, isConnected: isLiveConnected, source: liveSource } = useCandleStream(symbol, timeframe);
+  const { countdownStr } = useCandleCountdown(timeframe);
 
+
+  const baseCandles = useMemo((): TradingCandle[] => {
+    return (seriesData?.candle?.data ?? [])
+      .filter(
+        (d) =>
+          d != null &&
+          typeof d.time === "number" &&
+          Number.isFinite(d.time) &&
+          typeof d.open === "number" &&
+          typeof d.high === "number" &&
+          typeof d.low === "number" &&
+          typeof d.close === "number"
+      )
+      .map((d) => ({
+        time: d.time as number,
+        open: d.open,
+        high: d.high,
+        low: d.low,
+        close: d.close,
+      }))
+      .sort((a, b) => a.time - b.time);
+  }, [seriesData?.candle?.data]);
+
+  const liveStreamBufferRef = useRef<Map<number, TradingCandle>>(new Map());
+
+  // Fast live candle update with stream buffering & gap-filling for seamless streaming
+  const candles = useMemo((): TradingCandle[] => {
+    if (!baseCandles.length) {
+      if (liveCandle) {
+        return [
+          {
+            time: liveCandle.time,
+            open: liveCandle.open,
+            high: liveCandle.high,
+            low: liveCandle.low,
+            close: liveCandle.close,
+          },
+        ];
+      }
+      return [];
+    }
+
+    const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
+    const lastHistoricalTime =
+      lastHistoricalBar.time > 1e11
+        ? Math.floor(lastHistoricalBar.time / 1000)
+        : Math.floor(lastHistoricalBar.time);
+
+    // Evict buffered candles that are already part of baseCandles
+    const buffer = liveStreamBufferRef.current;
+    for (const time of buffer.keys()) {
+      if (time <= lastHistoricalTime) {
+        buffer.delete(time);
+      }
+    }
+
+    if (liveCandle) {
+      const liveTime =
+        liveCandle.time > 1e11
+          ? Math.floor(liveCandle.time / 1000)
+          : Math.floor(liveCandle.time);
+      if (liveTime > lastHistoricalTime) {
+        buffer.set(liveTime, {
+          time: liveTime,
+          open: liveCandle.open,
+          high: liveCandle.high,
+          low: liveCandle.low,
+          close: liveCandle.close,
+        });
+      }
+    }
+
+    let combined = [...baseCandles];
+    const bufferedBars = (Array.from(buffer.values()) as TradingCandle[]).sort((a, b) => a.time - b.time);
+    for (const bar of bufferedBars) {
+      combined = fillCandleGaps(combined, bar as any, timeframe);
+    }
+    return combined;
+  }, [baseCandles, liveCandle, timeframe]);
   const decimals = seriesData?.snapshot?.decimals ?? 2;
   // Phân tích Price Action trực tiếp từ chuỗi nến hiện tại
   const priceActionAnalysis = useMemo(() => {
@@ -524,7 +617,9 @@ export function TerminalCanvas({
 
     // 1. Xác định hướng tín hiệu chuẩn xác theo Timeframe đang chọn
     let direction: "buy" | "sell" | "wait" = "wait";
-    if (mtf?.confluence === "aligned_bear") {
+    if (mtf?.confluence === "mixed") {
+      direction = "wait";
+    } else if (mtf?.confluence === "aligned_bear") {
       direction = "sell";
     } else if (mtf?.confluence === "aligned_bull") {
       direction = "buy";
@@ -547,7 +642,10 @@ export function TerminalCanvas({
     }
 
     // 2. Tính toán thông số vào lệnh cụ thể (Entry, SL, TP, R:R, Tên mô hình)
-    let setupName = "Thị trường đi ngang / Chờ phá vỡ cấu trúc";
+    let setupName =
+      mtf?.confluence === "mixed"
+        ? "⚠️ Bất đồng tín hiệu MTF (HTF vs LTF) — Chờ đồng thuận xu hướng hoặc đổi khung thời gian"
+        : "Thị trường đi ngang / Chờ phá vỡ cấu trúc";
     let entryPrice: number | undefined = undefined;
     let stopLoss: number | undefined = undefined;
     let takeProfit: number | undefined = undefined;
@@ -667,6 +765,11 @@ export function TerminalCanvas({
                   >
                     <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
                     <span className="font-bold text-foreground">{symbol}</span>
+                    {liveCandle?.close ? (
+                      <span className="text-[11px] font-mono font-bold text-bull bg-bull/10 border border-bull/20 px-1.5 py-0.5 rounded">
+                        {liveCandle.close.toFixed(decimals)}
+                      </span>
+                    ) : null}
                     <ChevronDownIcon className="size-3 text-muted-foreground" />
                   </button>
                 </PopoverTrigger>
@@ -806,7 +909,7 @@ export function TerminalCanvas({
 
                 {/* 2. Thanh khoản gần nhất */}
                 <span
-                  className="hidden md:inline-flex text-[10px] font-mono px-2 py-0.5 rounded-full border border-border/50 bg-muted/30 text-foreground/80 shrink-0"
+                  className="hidden md:inline-flex text-[10px] font-mono px-2 py-0.5 rounded-full border border-border/50 bg-muted/30 text-foreground font-medium shrink-0"
                   title="Thanh khoản mục tiêu theo mục 4.4 Playbook"
                 >
                   {nearestLiquidity}
@@ -819,7 +922,7 @@ export function TerminalCanvas({
                     atrVolatility.type === "displacement"
                       ? "text-primary border-primary/40 bg-primary/10 font-bold"
                       : atrVolatility.type === "compressed"
-                        ? "text-amber-300 border-amber-500/40 bg-amber-500/10"
+                        ? "text-amber-900 dark:text-amber-300 border-amber-500/40 bg-amber-500/15 dark:bg-amber-500/20 font-bold"
                         : "text-muted-foreground border-border/50 bg-muted/30"
                   )}
                   title="Biến động ATR(14) theo mục 2.3 Playbook"
@@ -853,23 +956,59 @@ export function TerminalCanvas({
                 onChange={handleIndicatorsChange}
                 compact
               />
-              <div className="hidden sm:flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-md border border-border/40 shrink-0">
-                {TIMEFRAMES.map((tf) => (
-                  <button
-                    key={tf.id}
-                    type="button"
-                    onClick={() => handleTimeframeChange(tf.id)}
-                    className={cn(
-                      "px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase transition-colors cursor-pointer",
-                      timeframe.toLowerCase() === tf.id.toLowerCase()
-                        ? "bg-primary text-primary-foreground font-bold shadow-xs"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                    )}
-                  >
-                    {tf.label}
-                  </button>
-                ))}
+              <div className="hidden sm:flex items-center shrink-0">
+                <TimeframeBar
+                  timeframe={timeframe}
+                  onTimeframeChange={handleTimeframeChange}
+                />
               </div>
+              <div
+                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
+                title="Thời gian còn lại của nến hiện tại"
+              >
+                <ClockIcon className="size-3 text-primary animate-pulse shrink-0" />
+                <span className="tabular-nums">{countdownStr}</span>
+              </div>
+
+              {/* Synchronized Auto Refresh Dropdown (shared with Portfolio) */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground hover:bg-muted/70 hover:border-primary/40 transition-colors cursor-pointer shrink-0"
+                    title={locale === "vi" ? "Chu kỳ làm mới MT5 (đồng bộ Portfolio)" : "MT5 Refresh Interval (sync with Portfolio)"}
+                  >
+                    <TimerIcon className="size-3 text-primary" />
+                    <span className="font-semibold">
+                      {autoRefreshSec === 0 ? (locale === "vi" ? "Tắt" : "Off") : `${autoRefreshSec}s`}
+                    </span>
+                    <ChevronDownIcon className="size-3 text-muted-foreground opacity-60" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40 font-mono text-xs p-1 rounded-xl border border-border/70 bg-popover/95 shadow-xl backdrop-blur-xl z-50">
+                  <DropdownMenuLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
+                    {locale === "vi" ? "Tự động làm mới MT5" : "MT5 Auto Refresh"}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {AUTO_REFRESH_OPTIONS.map((sec) => (
+                    <DropdownMenuItem
+                      key={sec}
+                      onClick={() => setAutoRefreshSec(sec)}
+                      className={cn(
+                        "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
+                        autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
+                      )}
+                    >
+                      <span>
+                        {sec === 0
+                          ? (locale === "vi" ? "Tắt (Thủ công)" : "Off (Manual)")
+                          : `${sec}s (${sec} ${locale === "vi" ? "giây" : "sec"})`}
+                      </span>
+                      {autoRefreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               {/* Maximize / Restore Chart Button */}
               <button
@@ -949,10 +1088,13 @@ export function TerminalCanvas({
                   decimals={decimals}
                   visibleBars={140}
                   className="h-full w-full"
+                  countdown={countdownStr}
                 />
                 <AdhdPerformanceHud
                   adhd={seriesData?.indicators?.adhd}
                   showMtfDash={indicators.mtf_dash}
+                  currentTimeframe={timeframe}
+                  onSelectTimeframe={handleTimeframeChange}
                   className="right-[72px] sm:right-[76px] top-3"
                 />
               </>

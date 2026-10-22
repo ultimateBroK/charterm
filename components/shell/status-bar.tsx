@@ -83,14 +83,14 @@ export function StatusBar({
       <div className="ml-auto flex items-center gap-3">
         {timeStr && (
           <span
-            className="font-mono tabular-nums text-foreground/80 hidden sm:inline"
+            className="font-mono tabular-nums text-foreground hidden sm:inline"
             aria-live="off"
           >
             {timeStr}
           </span>
         )}
         <span className="w-px h-3 bg-border/50 hidden sm:inline" />
-        <span className="font-mono text-muted-foreground/80">Terminal v2.4</span>
+        <span className="font-mono text-muted-foreground">Terminal v2.4</span>
       </div>
     </footer>
   );

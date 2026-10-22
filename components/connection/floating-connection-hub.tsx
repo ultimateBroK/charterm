@@ -51,10 +51,10 @@ import type { Mt5McpConfig } from "@/lib/mt5/mcp-client";
 import { DEFAULT_MT5_MCP_CONFIG } from "@/lib/mt5/mcp-client";
 import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
 import { AVAILABLE_AUTO_SIGNAL_PAIRS } from "@/lib/signals/config";
+import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 
 const MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
 const TG_STORAGE_KEY = "chat-lab:telegram-config";
-const REFRESH_STORAGE_KEY = "chat-lab:mt5-auto-refresh";
 
 export function FloatingConnectionHub() {
   const { locale, t, setLocale } = useI18n();
@@ -77,7 +77,7 @@ export function FloatingConnectionHub() {
   >("disconnected");
   const [activeEndpoint, setActiveEndpoint] = useState<string>("");
   const [detectedEndpoints, setDetectedEndpoints] = useState<any[]>([]);
-  const [autoRefreshSec, setAutoRefreshSec] = useState<number>(0.5);
+  const { autoRefreshSec, setAutoRefreshSec } = useMt5AutoRefresh();
   const [showMcpKey, setShowMcpKey] = useState(false);
 
   // Telegram State
@@ -154,13 +154,6 @@ export function FloatingConnectionHub() {
         })
         .catch(() => {});
 
-      const savedRefresh = localStorage.getItem(REFRESH_STORAGE_KEY);
-      if (savedRefresh !== null) {
-        const parsed = parseFloat(savedRefresh);
-        if (!isNaN(parsed) && parsed >= 0) {
-          setAutoRefreshSec(parsed);
-        }
-      }
 
       const savedTg = localStorage.getItem(TG_STORAGE_KEY);
       if (savedTg) {
@@ -219,9 +212,6 @@ export function FloatingConnectionHub() {
   // Save Refresh rate
   const updateRefreshSec = (sec: number) => {
     setAutoRefreshSec(sec);
-    try {
-      localStorage.setItem(REFRESH_STORAGE_KEY, String(sec));
-    } catch (e) {}
   };
 
   // Error debounce counter
@@ -922,7 +912,7 @@ export function FloatingConnectionHub() {
         {/* Liquid Glass Header */}
         <div className="relative z-10 flex items-center justify-between border-b glass-hairline px-4 py-3 shrink-0 glass-nav">
           <div className="flex items-center gap-2.5">
-            <div className="glass-chip flex h-8.5 w-8.5 items-center justify-center rounded-xl text-info dark:text-info bg-info dark:bg-info/15 border-info dark:border-info/20 shadow-xs">
+            <div className="glass-chip flex h-8.5 w-8.5 items-center justify-center rounded-xl text-info dark:text-info bg-info/15 dark:bg-info/15 border border-info/30 dark:border-info/20 shadow-xs">
               <SlidersHorizontalIcon className="h-4.5 w-4.5" />
             </div>
             <div>
@@ -930,7 +920,7 @@ export function FloatingConnectionHub() {
                 <h3 className="text-sm font-bold text-foreground tracking-tight">
                   {isVi ? "Trạm Quản Lý Kết Nối" : "Connections Hub"}
                 </h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-info dark:bg-info/15 text-info dark:text-info border border-info dark:border-info/20 font-bold uppercase shadow-xs">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-info/15 dark:bg-info/15 text-info dark:text-info border border-info/30 dark:border-info/20 font-bold uppercase shadow-xs">
                   {m.readOnlyBadge}
                 </span>
               </div>
@@ -1018,7 +1008,7 @@ export function FloatingConnectionHub() {
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "mt5"
-                ? "border-info text-info bg-info dark:border-info dark:text-info dark:bg-info/10 shadow-xs font-bold"
+                ? "border-info text-info bg-info/15 dark:border-info dark:text-info dark:bg-info/10 shadow-xs font-bold"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
@@ -1035,7 +1025,7 @@ export function FloatingConnectionHub() {
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "telegram"
-                ? "border-info text-info bg-info dark:border-info dark:text-info dark:bg-info/10 shadow-xs font-bold"
+                ? "border-info text-info bg-info/15 dark:border-info dark:text-info dark:bg-info/10 shadow-xs font-bold"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
@@ -1052,7 +1042,7 @@ export function FloatingConnectionHub() {
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "dispatch"
-                ? "border-info text-info bg-info dark:border-info dark:text-info dark:bg-info/10 shadow-xs font-bold"
+                ? "border-info text-info bg-info/15 dark:border-info dark:text-info dark:bg-info/10 shadow-xs font-bold"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
@@ -1069,7 +1059,7 @@ export function FloatingConnectionHub() {
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "signals"
-                ? "border-bull text-bull bg-bull dark:border-bull dark:text-bull dark:bg-bull/10 shadow-xs font-bold"
+                ? "border-bull text-bull bg-bull/15 dark:border-bull dark:text-bull dark:bg-bull/10 shadow-xs font-bold"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
@@ -1086,7 +1076,7 @@ export function FloatingConnectionHub() {
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer whitespace-nowrap",
               activeTab === "display"
-                ? "border-warn text-warn bg-warn dark:border-warn dark:text-warn dark:bg-warn/10 shadow-xs font-bold"
+                ? "border-warn text-warn bg-warn/15 dark:border-warn dark:text-warn dark:bg-warn/10 shadow-xs font-bold"
                 : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
             )}
           >
@@ -1140,7 +1130,7 @@ export function FloatingConnectionHub() {
               {/* Master MCP Toggle & Status Header */}
               <div className="glass-surface p-3.5 rounded-2xl flex items-center justify-between shadow-xs">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-xl bg-info text-info dark:bg-info/15 dark:text-info flex items-center justify-center">
+                  <div className="h-8 w-8 rounded-xl bg-info/15 text-info dark:bg-info/15 dark:text-info border border-info/30 dark:border-info/20 flex items-center justify-center">
                     <ZapIcon className="h-4 w-4" />
                   </div>
                   <div>
@@ -1674,7 +1664,7 @@ export function FloatingConnectionHub() {
                     type="button"
                     onClick={handleTestTelegram}
                     disabled={testLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9 px-2 rounded-xl bg-info hover:bg-info text-info border border-info dark:bg-info/20 dark:hover:bg-info/30 dark:text-info dark:border-info/30 text-[11px] font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    className="h-9 px-2 rounded-xl bg-info/15 hover:bg-info/25 text-info border border-info/40 dark:bg-info/20 dark:hover:bg-info/30 dark:text-info dark:border-info/30 text-[11px] font-bold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
                     title={isVi ? "Gửi tin nhắn văn bản thử nghiệm tới Telegram" : "Send test message to Telegram"}
                   >
                     <ZapIcon className={cn("size-3.5 shrink-0", testLoading && "animate-spin")} />
@@ -1685,7 +1675,7 @@ export function FloatingConnectionHub() {
                     type="button"
                     onClick={handleTestChart}
                     disabled={chartLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9 px-2 rounded-xl bg-info hover:bg-info text-info border border-info dark:bg-info/20 dark:hover:bg-info/30 dark:text-info dark:border-info/30 text-[11px] font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    className="h-9 px-2 rounded-xl bg-info/15 hover:bg-info/25 text-info border border-info/40 dark:bg-info/20 dark:hover:bg-info/30 dark:text-info dark:border-info/30 text-[11px] font-bold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
                     title={isVi ? "Gửi ảnh biểu đồ nến demo thử nghiệm tới Telegram" : "Send demo candlestick chart image to Telegram"}
                   >
                     <ImageIcon className={cn("size-3.5 shrink-0", chartLoading && "animate-pulse")} />
@@ -1696,7 +1686,7 @@ export function FloatingConnectionHub() {
                     type="button"
                     onClick={() => handleRunRealDispatch("direct")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9 px-2 rounded-xl bg-info hover:bg-info text-info border border-info dark:bg-info/20 dark:hover:bg-info/30 dark:text-info dark:border-info/30 text-[11px] font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    className="h-9 px-2 rounded-xl bg-info/15 hover:bg-info/25 text-info border border-info/40 dark:bg-info/20 dark:hover:bg-info/30 dark:text-info dark:border-info/30 text-[11px] font-bold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
                     title={isVi ? "Gửi thông báo đẩy lệnh trực tiếp thử nghiệm tới Telegram" : "Push direct trade alerts to Telegram"}
                   >
                     <SendHorizonalIcon className="size-3.5 shrink-0" />
@@ -1739,7 +1729,7 @@ export function FloatingConnectionHub() {
                     type="button"
                     onClick={() => handleRunRealDispatch("positions")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9.5 px-2 rounded-xl bg-info hover:bg-info text-info border border-info dark:bg-info/15 dark:hover:bg-info/25 dark:text-info dark:border-info/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    className="h-9.5 px-2 rounded-xl bg-info/15 hover:bg-info/25 text-info border border-info/40 dark:bg-info/15 dark:hover:bg-info/25 dark:text-info dark:border-info/30 text-xs font-bold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
                     title={isVi ? "Gửi báo cáo tổng hợp danh sách lệnh đang mở" : "Send open positions summary"}
                   >
                     <SendIcon className="size-3.5 shrink-0" />
@@ -1750,7 +1740,7 @@ export function FloatingConnectionHub() {
                     type="button"
                     onClick={() => handleRunRealDispatch("growth")}
                     disabled={realDispatchLoading || !tgConfig.botToken || !validChatIds.length}
-                    className="h-9.5 px-2 rounded-xl bg-bull hover:bg-bull text-bull border border-bull dark:bg-bull/15 dark:hover:bg-bull/25 dark:text-bull dark:border-bull/30 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
+                    className="h-9.5 px-2 rounded-xl bg-bull/15 hover:bg-bull/25 text-bull border border-bull/40 dark:bg-bull/15 dark:hover:bg-bull/25 dark:text-bull dark:border-bull/30 text-xs font-bold gap-1.5 cursor-pointer shadow-xs transition-all min-w-0"
                     title={isVi ? "Gửi báo cáo toàn diện tài khoản kèm biểu đồ tăng trưởng vốn" : "Send full account snapshot & growth chart"}
                   >
                     <TrendingUpIcon className="size-3.5 shrink-0" />

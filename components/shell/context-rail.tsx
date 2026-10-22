@@ -113,14 +113,14 @@ export function ContextRail({ className, risk }: ContextRailProps) {
 
           <div className="flex items-center justify-between pt-1 border-t border-border/40">
             <span className="text-muted-foreground">Ký quỹ (Margin):</span>
-            <span className="font-mono tabular-nums text-foreground/80">
+            <span className="font-mono tabular-nums text-foreground">
               ${margin.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
 
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Ký quỹ khả dụng:</span>
-            <span className="font-mono tabular-nums text-foreground/80">
+            <span className="font-mono tabular-nums text-foreground">
               ${freeMargin.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
@@ -165,7 +165,7 @@ export function ContextRail({ className, risk }: ContextRailProps) {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Phiên đang chạy:</span>
-                <span className="font-mono tabular-nums text-foreground/90">
+                <span className="font-mono tabular-nums text-foreground">
                   {activeSessions.map((s) => s.label).join(", ") || "Chờ phiên mới"}
                 </span>
               </div>
@@ -210,7 +210,7 @@ export function ContextRail({ className, risk }: ContextRailProps) {
                         "text-[9px] font-mono font-bold px-1 py-0.2 rounded shrink-0",
                         isHigh
                           ? "bg-bear/20 text-bear border border-bear/30"
-                          : "bg-warn/20 text-warn border border-warn/30"
+                          : "bg-warn/15 text-warn border border-warn/35 font-bold"
                       )}
                     >
                       {ev.currency}

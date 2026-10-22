@@ -62,12 +62,12 @@ export function DualClock({
         >
           <span>
             <span className="text-foreground/80">-- ---, --:--:--</span>
-            <span className="ml-1 text-muted-foreground/70">{LABEL_UTC}</span>
+            <span className="ml-1 text-muted-foreground">{LABEL_UTC}</span>
           </span>
           <span className="text-muted-foreground/40">·</span>
           <span>
             <span className="text-primary">-- ---, --:--:--</span>
-            <span className="ml-1 text-muted-foreground/70">{LABEL_UTC7}</span>
+            <span className="ml-1 text-muted-foreground">{LABEL_UTC7}</span>
           </span>
         </span>
       );
@@ -127,12 +127,12 @@ export function DualClock({
       >
         <span>
           <span className="text-foreground/80">{pair.utc}</span>
-          <span className="ml-1 text-muted-foreground/70">{LABEL_UTC}</span>
+          <span className="ml-1 text-muted-foreground">{LABEL_UTC}</span>
         </span>
         <span className="text-muted-foreground/40">·</span>
         <span>
           <span className="text-primary">{pair.utc7}</span>
-          <span className="ml-1 text-muted-foreground/70">{LABEL_UTC7}</span>
+          <span className="ml-1 text-muted-foreground">{LABEL_UTC7}</span>
         </span>
       </span>
     );
@@ -172,7 +172,7 @@ export function DualClock({
           <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             {LABEL_UTC}
           </p>
-          <span className="text-[10px] font-mono text-muted-foreground/70">{dateOnlyUtc}</span>
+          <span className="text-[10px] font-mono text-muted-foreground">{dateOnlyUtc}</span>
         </div>
         <p className="font-mono text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-foreground/90 leading-tight">
           {timePair.utc}
@@ -180,7 +180,7 @@ export function DualClock({
       </div>
       <div className="min-w-0 text-right">
         <div className="flex items-center justify-end gap-1.5">
-          <span className="text-[10px] font-mono text-muted-foreground/70">{dateOnlyUtc7}</span>
+          <span className="text-[10px] font-mono text-muted-foreground">{dateOnlyUtc7}</span>
           <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             {LABEL_UTC7}
           </p>

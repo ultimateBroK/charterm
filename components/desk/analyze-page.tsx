@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } fro
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
+  ClockIcon,
   Maximize2Icon,
   Minimize2Icon,
   MessageSquareIcon,
@@ -19,6 +20,9 @@ import type {
   TradingMarker,
   TradingPane,
 } from "@/components/charts/trading-chart";
+import { useCandleStream } from "@/lib/forex/use-candle-stream";
+import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
+import { fillCandleGaps } from "@/lib/forex/candle-aggregator";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 
 const LazyTradingChart = lazy(() =>
@@ -66,6 +70,7 @@ import {
   buildCleanSegments,
 } from "@/lib/desk/chart-cleaner";
 import { IndicatorToggles } from "./indicator-toggles";
+import { TimeframeBar } from "./timeframe-bar";
 import { AdhdPerformanceHud } from "./adhd-hud";
 import { PageHeader } from "./page-header";
 import { PairPicker } from "./pair-picker";
@@ -182,6 +187,13 @@ export function AnalyzePage() {
     [navigate],
   );
 
+  const handleTimeframeChange = useCallback(
+    (newTf: string) => {
+      setTimeframe(newTf);
+      syncUrl(symbol, newTf);
+    },
+    [symbol, syncUrl],
+  );
   const seriesUrl = `/api/desk/series?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`;
   const smcUrl = `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`;
 
@@ -206,60 +218,10 @@ export function AnalyzePage() {
       ? `${symbol} ${timeframe}: phân tích Pure Price Action full — cấu trúc nến, swings đỉnh đáy, cản ngang S/R, bẫy giá sweeps, đệm ATR.`
       : `${symbol} ${timeframe}: full Pure Price Action analysis — candle anatomy, swings, S/R levels, liquidity sweeps, ATR buffer.`;
 
-  const [liveTick, setLiveTick] = useState<{ price: number; timestamp: number } | null>(null);
-
-  // Subscribe to Realtime Live Tick SSE stream (3s interval)
-  useEffect(() => {
-    setLiveTick(null);
-    let es: EventSource | null = null;
-    let reconnectTimeout: NodeJS.Timeout | null = null;
-    let isCancelled = false;
-
-    const connectSse = () => {
-      if (isCancelled) return;
-      try {
-        es = new EventSource(`/api/desk/live-ticks?symbol=${encodeURIComponent(symbol)}`);
-        es.onmessage = (event) => {
-          try {
-            const data = JSON.parse(event.data);
-            if (data && typeof data.price === "number" && Number.isFinite(data.price)) {
-              setLiveTick({ price: data.price, timestamp: data.timestamp });
-            }
-          } catch {
-            /* ignore */
-          }
-        };
-
-        es.onerror = () => {
-          if (es) {
-            es.close();
-            es = null;
-          }
-          if (!isCancelled && !reconnectTimeout) {
-            reconnectTimeout = setTimeout(() => {
-              reconnectTimeout = null;
-              connectSse();
-            }, 5000);
-          }
-        };
-      } catch {
-        /* ignore */
-      }
-    };
-
-    connectSse();
-
-    return () => {
-      isCancelled = true;
-      if (reconnectTimeout) clearTimeout(reconnectTimeout);
-      if (es) es.close();
-    };
-  }, [symbol]);
-
-  // Reset live tick when timeframe changes to avoid stale price on new series
-  useEffect(() => {
-    setLiveTick(null);
-  }, [timeframe]);
+  // Subscribe to real-time O(1) multi-source candle stream (MT5 -> Gate WS -> Gate TradFi)
+  const { liveCandle, isConnected: isLiveConnected, source: liveSource } = useCandleStream(symbol, timeframe);
+  const { countdownStr } = useCandleCountdown(timeframe);
+  const livePrice = liveCandle?.close ?? series.data?.snapshot.last;
 
   // Base candles: the heavy filter/map runs ONLY when series data changes.
   const baseCandles = useMemo((): TradingCandle[] => {
@@ -290,22 +252,62 @@ export function AnalyzePage() {
       .sort((a, b) => a.time - b.time);
   }, [series.data?.candle?.data]);
 
-  // Fast live tick update: overlay ONLY the last bar close in O(1) time
-  const candles = useMemo((): TradingCandle[] => {
-    if (!baseCandles.length) return baseCandles;
-    if (!liveTick?.price) return baseCandles;
+  const liveStreamBufferRef = useRef<Map<number, TradingCandle>>(new Map());
 
-    const copy = [...baseCandles];
-    const lastIdx = copy.length - 1;
-    const lastBar = copy[lastIdx]!;
-    copy[lastIdx] = {
-      ...lastBar,
-      close: liveTick.price,
-      high: Math.max(lastBar.high, liveTick.price),
-      low: Math.min(lastBar.low, liveTick.price),
-    };
-    return copy;
-  }, [baseCandles, liveTick]);
+  // Fast live candle update with stream buffering & gap-filling for seamless streaming
+  const candles = useMemo((): TradingCandle[] => {
+    if (!baseCandles.length) {
+      if (liveCandle) {
+        return [
+          {
+            time: liveCandle.time,
+            open: liveCandle.open,
+            high: liveCandle.high,
+            low: liveCandle.low,
+            close: liveCandle.close,
+          },
+        ];
+      }
+      return [];
+    }
+
+    const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
+    const lastHistoricalTime =
+      lastHistoricalBar.time > 1e11
+        ? Math.floor(lastHistoricalBar.time / 1000)
+        : Math.floor(lastHistoricalBar.time);
+
+    // Evict buffered candles that are already part of baseCandles
+    const buffer = liveStreamBufferRef.current;
+    for (const time of buffer.keys()) {
+      if (time <= lastHistoricalTime) {
+        buffer.delete(time);
+      }
+    }
+
+    if (liveCandle) {
+      const liveTime =
+        liveCandle.time > 1e11
+          ? Math.floor(liveCandle.time / 1000)
+          : Math.floor(liveCandle.time);
+      if (liveTime > lastHistoricalTime) {
+        buffer.set(liveTime, {
+          time: liveTime,
+          open: liveCandle.open,
+          high: liveCandle.high,
+          low: liveCandle.low,
+          close: liveCandle.close,
+        });
+      }
+    }
+
+    let combined = [...baseCandles];
+    const bufferedBars = (Array.from(buffer.values()) as TradingCandle[]).sort((a, b) => a.time - b.time);
+    for (const bar of bufferedBars) {
+      combined = fillCandleGaps(combined, bar as any, timeframe);
+    }
+    return combined;
+  }, [baseCandles, liveCandle, timeframe]);
 
   // Derived indicators & overlays on closed candles
   const atrOverlay = useMemo(() => {
@@ -457,7 +459,7 @@ export function AnalyzePage() {
           <AnalyzeHero
             symbol={series.data.snapshot.symbol}
             timeframe={series.data.snapshot.timeframe}
-            last={liveTick?.price ?? series.data.snapshot.last}
+            last={livePrice ?? series.data.snapshot.last}
             changePct={series.data.snapshot.changePct}
             trend={series.data.snapshot.trend}
             decimals={series.data.snapshot.decimals}
@@ -474,6 +476,10 @@ export function AnalyzePage() {
             variant="solid"
             action={
               <div className="flex flex-wrap items-center gap-1.5 justify-end">
+                <TimeframeBar
+                  timeframe={timeframe}
+                  onTimeframeChange={handleTimeframeChange}
+                />
                 <IndicatorToggles
                   value={indicators}
                   onChange={setIndicators}
@@ -519,10 +525,13 @@ export function AnalyzePage() {
                 decimals={series.data.snapshot.decimals}
                 visibleBars={140}
                 className="max-w-full"
+                countdown={countdownStr}
               />
               <AdhdPerformanceHud
                 adhd={series.data?.indicators?.adhd}
                 showMtfDash={indicators.mtf_dash}
+                currentTimeframe={timeframe}
+                onSelectTimeframe={handleTimeframeChange}
                 className="right-[72px] sm:right-[76px] top-2"
               />
             </div>
@@ -544,7 +553,7 @@ export function AnalyzePage() {
             <AnalysisDetail
               indicators={series.data.indicators}
               smc={smc.data}
-              last={liveTick?.price ?? series.data.snapshot.last}
+              last={livePrice ?? series.data.snapshot.last}
               decimals={series.data.snapshot.decimals}
               bars={candles}
               changePct={series.data.snapshot.changePct}
@@ -571,10 +580,21 @@ export function AnalyzePage() {
                 <span className="text-muted-foreground">·</span>
                 <span className="text-primary">{series.data.timeframe.toUpperCase()}</span>
                 <span className="text-xs font-semibold text-bull bg-bull/10 border border-bull/20 px-2 py-0.5 rounded-md">
-                  {liveTick?.price ?? series.data.snapshot.last}
+                  {livePrice ?? series.data.snapshot.last}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <TimeframeBar
+                  timeframe={timeframe}
+                  onTimeframeChange={handleTimeframeChange}
+                />
+                <div
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
+                  title="Thời gian còn lại của nến hiện tại"
+                >
+                  <ClockIcon className="size-3 text-primary animate-pulse shrink-0" />
+                  <span className="tabular-nums">{countdownStr}</span>
+                </div>
                 <IndicatorToggles
                   value={indicators}
                   onChange={setIndicators}
@@ -620,10 +640,13 @@ export function AnalyzePage() {
                 decimals={series.data.snapshot.decimals}
                 visibleBars={160}
                 className="max-w-full"
+                countdown={countdownStr}
               />
               <AdhdPerformanceHud
                 adhd={series.data?.indicators?.adhd}
                 showMtfDash={indicators.mtf_dash}
+                currentTimeframe={timeframe}
+                onSelectTimeframe={handleTimeframeChange}
                 className="right-[72px] sm:right-[76px] top-3"
               />
             </div>

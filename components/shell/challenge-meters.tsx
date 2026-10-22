@@ -148,8 +148,8 @@ export function ChallengeMeters({ risk, className }: ChallengeMetersProps) {
 
       {/* 3. Daily Loss Hard Stop Badge (Luật 2 lệnh thua / dừng ngày - Mục 9.6) */}
       {dailyUsedPct >= 75 ? (
-        <div className="liquid-glass-card-grade-c p-2 rounded-lg flex items-center gap-2 text-rose-300 font-mono text-[10.5px]">
-          <LockIcon className="size-3.5 text-rose-400 shrink-0" />
+        <div className="liquid-glass-card-grade-c p-2 rounded-lg flex items-center gap-2 text-rose-900 dark:text-rose-300 font-mono text-[10.5px]">
+          <LockIcon className="size-3.5 text-rose-700 dark:text-rose-400 shrink-0" />
           <span className="font-bold">KHÓA LỆNH NGÀY: Chạm giới hạn lỗ (Mục 9.6)</span>
         </div>
       ) : (
@@ -168,7 +168,7 @@ export function ChallengeMeters({ risk, className }: ChallengeMetersProps) {
           <AlertOctagonIcon className="size-3 text-amber-500 dark:text-amber-400 shrink-0" />
           <span>Cảnh Báo DCA (Mục 8.7)</span>
         </div>
-        <p className="text-muted-foreground leading-snug">
+        <p className="text-amber-950/90 dark:text-amber-200/80 leading-snug">
           Cấm nhồi lệnh khi giá đi ngược. Nhồi 3–5 lần biến risk 0.5% thành 4.5%–10% tài khoản.
         </p>
       </div>

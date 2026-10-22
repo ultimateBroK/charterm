@@ -10,21 +10,46 @@
 export async function register() {
   if (typeof window !== "undefined") return;
   if (typeof process !== "undefined" && process.on) {
-    const isBenign = (err: unknown): boolean => {
-      if (!err || typeof err !== "object") return false;
+    const isBenign = (err: unknown, seen = new Set<unknown>()): boolean => {
+      if (!err) return false;
+      if (typeof err === "string") {
+        return (
+          err === "aborted" ||
+          err.includes("ECONNRESET") ||
+          err.includes("EPIPE") ||
+          err.includes("ERR_STREAM_PREMATURE_CLOSE") ||
+          err.includes("abortIncoming") ||
+          err.includes("aborted")
+        );
+      }
+      if (typeof err !== "object") return false;
+      if (seen.has(err)) return false;
+      seen.add(err);
+
       const e = err as Record<string, unknown>;
       const code = typeof e.code === "string" ? e.code : "";
       const name = typeof e.name === "string" ? e.name : "";
       const message = typeof e.message === "string" ? e.message : "";
-      return (
+      if (
         code === "ECONNRESET" ||
         code === "EPIPE" ||
         code === "ERR_STREAM_PREMATURE_CLOSE" ||
         name === "AbortError" ||
         message === "aborted" ||
         message.includes("abortIncoming") ||
-        message.includes("aborted")
-      );
+        message.includes("aborted") ||
+        message.includes("ECONNRESET") ||
+        message.includes("EPIPE") ||
+        message.includes("ERR_STREAM_PREMATURE_CLOSE")
+      ) {
+        return true;
+      }
+
+      if (e.cause && isBenign(e.cause, seen)) {
+        return true;
+      }
+
+      return false;
     };
 
     process.on("uncaughtException", (err: unknown) => {
@@ -52,7 +77,14 @@ export async function register() {
             if (type === "error" && isBenign(args[0]) && this.listenerCount("error") === 0) {
               return false;
             }
-            return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+            try {
+              return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+            } catch (thrown) {
+              if (isBenign(thrown) || isBenign(args[0])) {
+                return false;
+              }
+              throw thrown;
+            }
           };
         }
 
@@ -65,7 +97,14 @@ export async function register() {
             if (type === "error" && isBenign(args[0]) && this.listenerCount("error") === 0) {
               return false;
             }
-            return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+            try {
+              return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+            } catch (thrown) {
+              if (isBenign(thrown) || isBenign(args[0])) {
+                return false;
+              }
+              throw thrown;
+            }
           };
         }
 
@@ -78,7 +117,14 @@ export async function register() {
             if (type === "error" && isBenign(args[0]) && this.listenerCount("error") === 0) {
               return false;
             }
-            return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+            try {
+              return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+            } catch (thrown) {
+              if (isBenign(thrown) || isBenign(args[0])) {
+                return false;
+              }
+              throw thrown;
+            }
           };
         }
       })

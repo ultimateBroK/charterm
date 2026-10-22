@@ -172,13 +172,13 @@ function Metric({
   const empty = !value?.trim();
   return (
     <div className="min-w-0">
-      <div className="text-[9px] font-medium tracking-wide text-muted-foreground/80 uppercase">
+      <div className="text-[9px] font-medium tracking-wide text-muted-foreground uppercase">
         {label}
       </div>
       <div
         className={cn(
           "mt-0.5 font-mono text-[11px] tabular-nums sm:text-xs",
-          empty && "text-muted-foreground/55",
+          empty && "text-muted-foreground",
           !empty && tone === "actual" && "font-semibold text-primary",
           !empty && tone === "beat" && "font-semibold text-primary",
           !empty && tone === "miss" && "font-semibold text-bear",
@@ -537,7 +537,7 @@ export function CalendarFilterBar({
                   "rounded-md px-2.5 py-1 text-[11px] font-semibold touch-manipulation transition-colors",
                   source === "forexfactory"
                     ? "bg-primary-soft text-primary shadow-sm"
-                    : "text-muted-foreground/70 hover:text-foreground/80",
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 Forex Factory
@@ -549,7 +549,7 @@ export function CalendarFilterBar({
                   "rounded-md px-2.5 py-1 text-[11px] font-semibold touch-manipulation transition-colors",
                   source === "fxempire"
                     ? "bg-primary-soft text-primary shadow-sm"
-                    : "text-muted-foreground/70 hover:text-foreground/80",
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 FXEmpire
@@ -579,7 +579,7 @@ export function CalendarFilterBar({
                     "rounded-md px-2.5 py-1 text-[11px] font-semibold touch-manipulation transition-colors",
                     active
                       ? opt.activeClass
-                      : "text-muted-foreground/70 hover:text-foreground/80",
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {opt.label}
@@ -685,13 +685,13 @@ function EventRow({
             <div className="font-mono text-[11px] leading-tight tabular-nums">
               <div className="text-foreground/85">
                 {short.utc}{" "}
-                <span className="text-[9px] text-muted-foreground/70">
+                <span className="text-[9px] text-muted-foreground">
                   {LABEL_UTC}
                 </span>
               </div>
               <div className="text-primary">
                 {short.utc7}{" "}
-                <span className="text-[9px] text-muted-foreground/70">
+                <span className="text-[9px] text-muted-foreground">
                   {LABEL_UTC7}
                 </span>
               </div>
@@ -703,7 +703,7 @@ function EventRow({
                   ? "bg-warn/15 text-warn"
                   : e.isNext
                     ? "bg-primary-soft text-primary"
-                    : "text-muted-foreground/80",
+                    : "text-muted-foreground",
               )}
             >
               {rel}
@@ -729,7 +729,7 @@ function EventRow({
           <span className="rounded bg-muted/80 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide">
             {e.currency}
           </span>
-          <span className="text-[10px] text-muted-foreground/70">
+          <span className="text-[10px] text-muted-foreground">
             {statusLabel}
           </span>
         </div>
@@ -833,7 +833,7 @@ export function CalendarTimeline({
               </h3>
               <p className="text-[11px] text-primary">
                 {g.heading.utc7}{" "}
-                <span className="text-muted-foreground/70">{LABEL_UTC7}</span>
+                <span className="text-muted-foreground">{LABEL_UTC7}</span>
               </p>
             </div>
             <div className="shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">
