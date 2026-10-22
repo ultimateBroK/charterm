@@ -9,11 +9,11 @@ describe("getAuroraTheme", () => {
     expect(theme.background).toBe("#000000");
     expect(theme.scaleBackground).toBe("#000000");
     expect(theme.surface).toBe("#0a0a0c");
-    expect(theme.bull).toBe("#32bb84");
-    expect(theme.bullWick).toBe("#32bb84");
-    expect(theme.bear).toBe("#f5485d");
-    expect(theme.bearWick).toBe("#f5485d");
-    expect(theme.grid).toBe("rgba(255, 255, 255, 0.05)");
+    expect(theme.bull).toBe("#00d67d");
+    expect(theme.bullWick).toBe("#00d67d");
+    expect(theme.bear).toBe("#ff4660");
+    expect(theme.bearWick).toBe("#ff4660");
+    expect(theme.grid).toBe("rgba(255, 255, 255, 0.035)");
   });
 
   it("returns light theme defaults in light mode", () => {

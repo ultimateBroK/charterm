@@ -316,10 +316,13 @@ function normalizeCandles(
     const prevLast = prevNormalized[n - 1]!;
     const firstInput = candles[0]!;
     const prevFirst = prevNormalized[0]!;
+    const lastTimeSec = lastInput.time > 1e11 ? Math.floor(lastInput.time / 1000) : Math.floor(lastInput.time);
+    const firstTimeSec = firstInput.time > 1e11 ? Math.floor(firstInput.time / 1000) : Math.floor(firstInput.time);
+    const prevTimeSec = candles[n - 2]!.time > 1e11 ? Math.floor(candles[n - 2]!.time / 1000) : Math.floor(candles[n - 2]!.time);
     if (
-      firstInput.time === (prevFirst.time as number) &&
-      lastInput.time === (prevLast.time as number) &&
-      candles[n - 2]!.time === (prevNormalized[n - 2]!.time as number)
+      firstTimeSec === (prevFirst.time as number) &&
+      lastTimeSec === (prevLast.time as number) &&
+      prevTimeSec === (prevNormalized[n - 2]!.time as number)
     ) {
       if (
         typeof lastInput.open === "number" &&
@@ -333,7 +336,7 @@ function normalizeCandles(
       ) {
         const updated = prevNormalized.slice();
         updated[n - 1] = {
-          time: lastInput.time as UTCTimestamp,
+          time: lastTimeSec as UTCTimestamp,
           open: lastInput.open,
           high: lastInput.high,
           low: lastInput.low,
@@ -361,7 +364,7 @@ function normalizeCandles(
         Number.isFinite(c.close),
     )
     .map((c) => ({
-      time: c.time as UTCTimestamp,
+      time: (c.time > 1e11 ? Math.floor(c.time / 1000) : Math.floor(c.time)) as UTCTimestamp,
       open: c.open,
       high: c.high,
       low: c.low,
@@ -639,7 +642,7 @@ function LightweightTradingChart({
         fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
         panes: {
           separatorColor: isDarkRef.current ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)",
-          separatorHoverColor: "rgba(16, 185, 129, 0.6)",
+          separatorHoverColor: isDarkRef.current ? "rgba(0, 230, 153, 0.6)" : "rgba(16, 185, 129, 0.6)",
           enableResize: true,
         },
       },
@@ -650,16 +653,16 @@ function LightweightTradingChart({
       crosshair: {
         mode: CrosshairMode.Magnet,
         vertLine: {
-          color: isDarkRef.current ? "rgba(52, 211, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
+          color: isDarkRef.current ? "rgba(0, 230, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: isDarkRef.current ? "rgba(16, 185, 129, 0.9)" : "rgba(5, 150, 105, 0.95)",
+          labelBackgroundColor: isDarkRef.current ? "rgba(0, 214, 125, 0.95)" : "rgba(5, 150, 105, 0.95)",
         },
         horzLine: {
-          color: isDarkRef.current ? "rgba(52, 211, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
+          color: isDarkRef.current ? "rgba(0, 230, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: isDarkRef.current ? "rgba(16, 185, 129, 0.9)" : "rgba(5, 150, 105, 0.95)",
+          labelBackgroundColor: isDarkRef.current ? "rgba(0, 214, 125, 0.95)" : "rgba(5, 150, 105, 0.95)",
         },
       },
       rightPriceScale: {
@@ -744,13 +747,14 @@ function LightweightTradingChart({
       },
     });
 
+    const isDark = isDarkRef.current;
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "#32bb84",
-      downColor: "#f5485d",
-      borderUpColor: "#32bb84",
-      borderDownColor: "#f5485d",
-      wickUpColor: "#32bb84",
-      wickDownColor: "#f5485d",
+      upColor: isDark ? "#00d67d" : "#16a34a",
+      downColor: isDark ? "#ff4660" : "#dc2626",
+      borderUpColor: isDark ? "#00d67d" : "#16a34a",
+      borderDownColor: isDark ? "#ff4660" : "#dc2626",
+      wickUpColor: isDark ? "#00d67d" : "#16a34a",
+      wickDownColor: isDark ? "#ff4660" : "#dc2626",
       priceLineVisible: true,
       lastValueVisible: true,
       priceFormat: {
@@ -973,14 +977,20 @@ function LightweightTradingChart({
         series.update(lastBar);
       } else if (isAppendedBarsUpdate) {
         // One or more bars appended (new candle or gap fillers) — update sequentially to avoid resetting viewport
-        for (let i = prevCount - 1; i < deduped.length; i++) {
+        for (let i = Math.max(0, prevCount - 1); i < deduped.length; i++) {
           series.update(deduped[i]!);
         }
       } else {
         series.setData(deduped);
       }
     } catch {
-      return;
+      // Out-of-order timestamp or bar mismatch rejection in lightweight-charts:
+      // Fall back safely to setData to preserve continuous streaming without halting
+      try {
+        series.setData(deduped);
+      } catch {
+        /* ignore */
+      }
     }
 
     prevCandlesCountRef.current = deduped.length;
@@ -1048,7 +1058,7 @@ function LightweightTradingChart({
           textColor: isDark ? "rgba(148, 163, 184, 0.85)" : "rgba(51, 65, 85, 0.9)",
           panes: {
             separatorColor: isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)",
-            separatorHoverColor: "rgba(16, 185, 129, 0.6)",
+            separatorHoverColor: isDark ? "rgba(0, 230, 153, 0.6)" : "rgba(16, 185, 129, 0.6)",
           },
         },
         grid: {
@@ -1057,12 +1067,12 @@ function LightweightTradingChart({
         },
         crosshair: {
           vertLine: {
-            color: isDark ? "rgba(52, 211, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
-            labelBackgroundColor: isDark ? "rgba(16, 185, 129, 0.9)" : "rgba(5, 150, 105, 0.95)",
+            color: isDark ? "rgba(0, 230, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
+            labelBackgroundColor: isDark ? "rgba(0, 214, 125, 0.95)" : "rgba(5, 150, 105, 0.95)",
           },
           horzLine: {
-            color: isDark ? "rgba(52, 211, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
-            labelBackgroundColor: isDark ? "rgba(16, 185, 129, 0.9)" : "rgba(5, 150, 105, 0.95)",
+            color: isDark ? "rgba(0, 230, 153, 0.45)" : "rgba(16, 185, 129, 0.45)",
+            labelBackgroundColor: isDark ? "rgba(0, 214, 125, 0.95)" : "rgba(5, 150, 105, 0.95)",
           },
         },
         timeScale: {
@@ -1072,6 +1082,19 @@ function LightweightTradingChart({
           borderColor: priceScale?.borderColor ?? (isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.1)"),
         },
       });
+      const candleSeries = candleSeriesRef.current;
+      if (candleSeries) {
+        const up = isDark ? "#00d67d" : "#16a34a";
+        const down = isDark ? "#ff4660" : "#dc2626";
+        candleSeries.applyOptions({
+          upColor: up,
+          downColor: down,
+          borderUpColor: up,
+          borderDownColor: down,
+          wickUpColor: up,
+          wickDownColor: down,
+        });
+      }
     } catch {
       /* ignore */
     }
