@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react";
 import {
   CandlestickSeries,
   ColorType,
@@ -26,9 +26,21 @@ import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BoxPrimitive } from "./box-primitive";
-import { AuroraChart } from "./aurora-chart";
+const LazyAuroraChart = lazy(() =>
+  import("./aurora-chart").then((m) => ({ default: m.AuroraChart }))
+);
 
-export { AuroraChart };
+export const AuroraChart = (props: TradingChartProps) => (
+  <Suspense
+    fallback={
+      <div className="w-full h-full flex items-center justify-center bg-background text-xs text-muted-foreground animate-pulse">
+        Đang khởi tạo WebGL Chart...
+      </div>
+    }
+  >
+    <LazyAuroraChart {...props} />
+  </Suspense>
+);
 
 export type TradingCandle = {
   time: number;
@@ -289,8 +301,50 @@ function fmtTime(sec: number) {
   return `${mm}-${dd} ${hh}:${mi}`;
 }
 
-function normalizeCandles(candles: TradingCandle[]) {
-  const data = (candles || [])
+type NormalizedCandle = Omit<TradingCandle, "time"> & { time: UTCTimestamp };
+
+function normalizeCandles(
+  candles: TradingCandle[],
+  prevNormalized?: NormalizedCandle[],
+): NormalizedCandle[] {
+  if (!candles || candles.length === 0) return [];
+  const n = candles.length;
+
+  // Fast path: if candle count hasn't changed and only the last candle's OHLC updated
+  if (prevNormalized && prevNormalized.length === n && n > 1) {
+    const lastInput = candles[n - 1]!;
+    const prevLast = prevNormalized[n - 1]!;
+    const firstInput = candles[0]!;
+    const prevFirst = prevNormalized[0]!;
+    if (
+      firstInput.time === (prevFirst.time as number) &&
+      lastInput.time === (prevLast.time as number) &&
+      candles[n - 2]!.time === (prevNormalized[n - 2]!.time as number)
+    ) {
+      if (
+        typeof lastInput.open === "number" &&
+        Number.isFinite(lastInput.open) &&
+        typeof lastInput.high === "number" &&
+        Number.isFinite(lastInput.high) &&
+        typeof lastInput.low === "number" &&
+        Number.isFinite(lastInput.low) &&
+        typeof lastInput.close === "number" &&
+        Number.isFinite(lastInput.close)
+      ) {
+        const updated = prevNormalized.slice();
+        updated[n - 1] = {
+          time: lastInput.time as UTCTimestamp,
+          open: lastInput.open,
+          high: lastInput.high,
+          low: lastInput.low,
+          close: lastInput.close,
+        };
+        return updated;
+      }
+    }
+  }
+
+  const data = candles
     .filter(
       (c) =>
         c != null &&
@@ -452,7 +506,7 @@ function LightweightTradingChart({
   const paneIdRef = useRef(paneId);
   paneIdRef.current = paneId;
 
-  const dedupedCandlesRef = useRef<TradingCandle[]>([]);
+  const dedupedCandlesRef = useRef<NormalizedCandle[]>([]);
   const visibleBarsRef = useRef(visibleBars);
   visibleBarsRef.current = visibleBars;
   const resolvedExtraRightBars = extraRightBars !== undefined
@@ -526,22 +580,34 @@ function LightweightTradingChart({
   const candlesRef = useRef(candles);
   candlesRef.current = candles;
 
+  const boxRafIdRef = useRef<number | null>(null);
   const scheduleUpdateOverlays = useCallback(() => {
-    if (boxPrimitiveRef.current) {
-      boxPrimitiveRef.current.updateData(boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars);
+    if (boxRafIdRef.current !== null) {
+      cancelAnimationFrame(boxRafIdRef.current);
     }
+    boxRafIdRef.current = requestAnimationFrame(() => {
+      boxRafIdRef.current = null;
+      if (boxPrimitiveRef.current) {
+        boxPrimitiveRef.current.updateData(boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars);
+      }
+    });
   }, [boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars]);
 
-  const scheduleUpdateOverlaysRef = useRef<() => void>(() => {});
+  const scheduleUpdateOverlaysRef = useRef<() => void>(scheduleUpdateOverlays);
   useEffect(() => {
     scheduleUpdateOverlaysRef.current = scheduleUpdateOverlays;
   }, [scheduleUpdateOverlays]);
 
-  // Update box primitive data whenever boxes, candles, height, or extra bars change
+  // Coalesce box primitive data updates via RAF
   useEffect(() => {
-    if (!boxPrimitiveRef.current) return;
-    boxPrimitiveRef.current.updateData(boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars);
-  }, [boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars]);
+    scheduleUpdateOverlays();
+    return () => {
+      if (boxRafIdRef.current !== null) {
+        cancelAnimationFrame(boxRafIdRef.current);
+        boxRafIdRef.current = null;
+      }
+    };
+  }, [scheduleUpdateOverlays]);
 
   // Update series markers plugin data whenever markers change
   useEffect(() => {
@@ -755,22 +821,30 @@ function LightweightTradingChart({
         }
       });
     });
+    let resizeRafId: number | null = null;
     const ro = new ResizeObserver((entries) => {
       const entry = entries[0];
-      if (entry && chartRef.current && fitContainerHeightRef.current) {
-        const { width, height: observedHeight } = entry.contentRect;
-        if (width > 0 && observedHeight > 0) {
-          try {
-            chartRef.current.applyOptions({
-              width: Math.round(width),
-              height: Math.round(observedHeight),
-            });
-          } catch {
-            /* ignore */
+      if (!entry) return;
+      if (resizeRafId !== null) {
+        cancelAnimationFrame(resizeRafId);
+      }
+      resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = null;
+        if (chartRef.current && fitContainerHeightRef.current) {
+          const { width, height: observedHeight } = entry.contentRect;
+          if (width > 0 && observedHeight > 0) {
+            try {
+              chartRef.current.applyOptions({
+                width: Math.round(width),
+                height: Math.round(observedHeight),
+              });
+            } catch {
+              /* ignore */
+            }
           }
         }
-      }
-      scheduleUpdateOverlaysRef.current();
+        scheduleUpdateOverlaysRef.current();
+      });
     });
     ro.observe(el);
 
@@ -787,6 +861,9 @@ function LightweightTradingChart({
     setReady(true);
 
     return () => {
+      if (resizeRafId !== null) {
+        cancelAnimationFrame(resizeRafId);
+      }
       ro.disconnect();
       el.removeEventListener("dblclick", onDoubleClick);
       if (boxPrimitiveRef.current && candleSeriesRef.current) {
@@ -870,7 +947,7 @@ function LightweightTradingChart({
     const chart = chartRef.current;
     if (!series || !chart || !ready) return;
 
-    const deduped = normalizeCandles(candles);
+    const deduped = normalizeCandles(candles, dedupedCandlesRef.current);
     if (deduped.length === 0) return;
     dedupedCandlesRef.current = deduped;
 
@@ -1467,7 +1544,17 @@ export function TradingChart(props: TradingChartProps) {
   const useAurora = props.engine !== "lightweight";
 
   if (useAurora) {
-    return <AuroraChart {...props} />;
+    return (
+      <Suspense
+        fallback={
+          <div className="w-full h-full flex items-center justify-center bg-background text-xs text-muted-foreground animate-pulse">
+            Đang khởi tạo WebGL Chart...
+          </div>
+        }
+      >
+        <LazyAuroraChart {...props} />
+      </Suspense>
+    );
   }
 
   return <LightweightTradingChart {...props} />;

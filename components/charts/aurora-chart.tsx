@@ -100,6 +100,35 @@ export function AuroraChart({
   const primitivesCanvasRef = useRef<HTMLCanvasElement>(null);
   const scalesCanvasRef = useRef<HTMLCanvasElement>(null);
   const hudCanvasRef = useRef<HTMLCanvasElement>(null);
+  const bgCtxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const primitivesCtxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const scalesCtxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const hudCtxRef = useRef<CanvasRenderingContext2D | null>(null);
+
+  const getBgCtx = () => {
+    if (!bgCtxRef.current && backgroundCanvasRef.current) {
+      bgCtxRef.current = backgroundCanvasRef.current.getContext("2d");
+    }
+    return bgCtxRef.current;
+  };
+  const getPrimitivesCtx = () => {
+    if (!primitivesCtxRef.current && primitivesCanvasRef.current) {
+      primitivesCtxRef.current = primitivesCanvasRef.current.getContext("2d");
+    }
+    return primitivesCtxRef.current;
+  };
+  const getScalesCtx = () => {
+    if (!scalesCtxRef.current && scalesCanvasRef.current) {
+      scalesCtxRef.current = scalesCanvasRef.current.getContext("2d");
+    }
+    return scalesCtxRef.current;
+  };
+  const getHudCtx = () => {
+    if (!hudCtxRef.current && hudCanvasRef.current) {
+      hudCtxRef.current = hudCanvasRef.current.getContext("2d");
+    }
+    return hudCtxRef.current;
+  };
   const [isWebGLSupported, setIsWebGLSupported] = useState<boolean>(true);
 
   // Direct DOM refs for 120 FPS HUD updates without React re-renders
@@ -261,7 +290,7 @@ export function AuroraChart({
     // 0. Render Background Canvas (Grid, Bands/Clouds, Box Background Fills) on z-[0]
     const bgCanvas = backgroundCanvasRef.current;
     if (bgCanvas) {
-      const bgCtx = bgCanvas.getContext("2d");
+      const bgCtx = getBgCtx();
       if (bgCtx) {
         bgCtx.save();
         bgCtx.scale(dpr, dpr);
@@ -286,7 +315,7 @@ export function AuroraChart({
     // 2. Render Primitives Canvas (Overlays, Lines, Levels, Live Price Line) on z-[2]
     const primCanvas = primitivesCanvasRef.current;
     if (primCanvas) {
-      const ctx = primCanvas.getContext("2d");
+      const ctx = getPrimitivesCtx();
       if (ctx) {
         ctx.save();
         ctx.scale(dpr, dpr);
@@ -347,7 +376,7 @@ export function AuroraChart({
     // 3. Render Scales (Right Price & Bottom Time axes)
     const scalesCanvas = scalesCanvasRef.current;
     if (scalesCanvas) {
-      const ctx = scalesCanvas.getContext("2d");
+      const ctx = getScalesCtx();
       if (ctx) {
         ctx.save();
         ctx.scale(dpr, dpr);
@@ -386,7 +415,7 @@ export function AuroraChart({
     // 4. Render HUD & Crosshair lines
     const hudCanvas = hudCanvasRef.current;
     if (hudCanvas && hudControllerRef.current) {
-      const ctx = hudCanvas.getContext("2d");
+      const ctx = getHudCtx();
       if (ctx) {
         ctx.save();
         ctx.scale(dpr, dpr);
@@ -403,7 +432,7 @@ export function AuroraChart({
   // Redraw primitives whenever visual props update without re-attaching kinematics
   useEffect(() => {
     drawFrame();
-  }, [boxes, lines, levels, markers, panes, theme, decimals, countdown, drawFrame]);
+  }, [boxes, lines, levels, markers, panes, theme, decimals, drawFrame]);
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {
@@ -421,7 +450,7 @@ export function AuroraChart({
     } = renderStateRef.current;
 
     // 1. Draw HUD crosshairs
-    const ctx = hudCanvas.getContext("2d");
+    const ctx = getHudCtx();
     if (ctx) {
       ctx.save();
       ctx.scale(dpr, dpr);
@@ -433,7 +462,7 @@ export function AuroraChart({
     // 2. Draw Scales crosshair badges immediately (Zero delay)
     const scalesCanvas = scalesCanvasRef.current;
     if (scalesCanvas) {
-      const sCtx = scalesCanvas.getContext("2d");
+      const sCtx = getScalesCtx();
       if (sCtx) {
         sCtx.save();
         sCtx.scale(dpr, dpr);
@@ -473,6 +502,60 @@ export function AuroraChart({
   const drawHudOnlyRef = useRef(drawHudOnly);
   drawHudOnlyRef.current = drawHudOnly;
 
+  // Dedicated countdown-only redraw: updates only scales canvas without touching WebGL or primitives
+  const drawCountdownOnly = useCallback(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const scalesCanvas = scalesCanvasRef.current;
+    if (!scalesCanvas) return;
+    const sCtx = getScalesCtx();
+    if (!sCtx) return;
+    const dpr = effectiveDprRef.current;
+    const layout = bufferRef.current.getLayout();
+    const {
+      theme: currentTheme,
+      decimals: currentDecimals,
+      levels: currentLevels,
+      countdown: currentCountdown,
+    } = renderStateRef.current;
+
+    sCtx.save();
+    sCtx.scale(dpr, dpr);
+    sCtx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+
+    const lastCandle = layout.count > 0 ? bufferRef.current.getCandle(layout.count - 1) : null;
+    const lastPrice = lastCandle ? lastCandle.close : null;
+    const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
+    const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
+    const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
+
+    scaleRendererRef.current.renderPriceScale(
+      sCtx,
+      vp,
+      currentTheme,
+      currentDecimals,
+      lastPrice,
+      isLastBull,
+      crosshairPrice,
+      currentLevels,
+      currentCountdown,
+    );
+
+    scaleRendererRef.current.renderTimeScale(
+      sCtx,
+      vp,
+      layout.times,
+      currentTheme,
+      crosshairLogical,
+    );
+
+    sCtx.restore();
+  }, []);
+
+  // Redraw countdown timer without recalculating primitives or WebGL
+  useEffect(() => {
+    drawCountdownOnly();
+  }, [countdown, drawCountdownOnly]);
   // Direct DOM legend update (Zero React component re-renders)
   const updateDomLegend = useCallback((hover: HoverData | null) => {
     if (hover) {
@@ -717,64 +800,78 @@ export function AuroraChart({
     };
   }, []);
 
-  // ResizeObserver for responsive canvas sizing without React state churn
+  // ResizeObserver for responsive canvas sizing without React state churn (throttled via RAF)
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+
+    let resizeRafId: number | null = null;
 
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
 
-      const rect = entry.contentRect;
-      const w = Math.max(100, Math.floor(rect.width));
-      const fallbackH = height + panes.length * 96;
-      const measuredH = rect.height > 0 ? Math.floor(rect.height) : fallbackH;
-      const h = Math.max(100, fitContainerHeight ? measuredH : fallbackH);
-      const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
-
-      dimensionsRef.current = { width: w, height: h };
-
-      if (kinematicsRef.current) {
-        kinematicsRef.current.setDimensions(w, h, dpr, priceScaleWidth, timeScaleHeight);
+      if (resizeRafId !== null) {
+        cancelAnimationFrame(resizeRafId);
       }
 
-      const currentMainPlotH = getMainPlotHeight(h);
+      resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = null;
+        const rect = entry.contentRect;
+        const w = Math.max(100, Math.floor(rect.width));
+        const fallbackH = height + panes.length * 96;
+        const measuredH = rect.height > 0 ? Math.floor(rect.height) : fallbackH;
+        const h = Math.max(100, fitContainerHeight ? measuredH : fallbackH);
+        const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
 
-      // Update 2D Canvas resolutions
-      const setupCanvas = (c: HTMLCanvasElement | null) => {
-        if (!c) return;
-        const physW = Math.round(w * dpr);
-        const physH = Math.round(h * dpr);
-        if (c.width !== physW || c.height !== physH) {
-          c.width = physW;
-          c.height = physH;
-          c.style.width = `${w}px`;
-          c.style.height = `${h}px`;
+        dimensionsRef.current = { width: w, height: h };
+
+        if (kinematicsRef.current) {
+          kinematicsRef.current.setDimensions(w, h, dpr, priceScaleWidth, timeScaleHeight);
         }
-      };
-      if (glCanvasRef.current) {
-        const plotW = Math.max(10, w - priceScaleWidth);
-        const physPlotW = Math.round(plotW * dpr);
-        const physPlotH = Math.round(currentMainPlotH * dpr);
-        if (glCanvasRef.current.width !== physPlotW || glCanvasRef.current.height !== physPlotH) {
-          glCanvasRef.current.width = physPlotW;
-          glCanvasRef.current.height = physPlotH;
-          glCanvasRef.current.style.width = `${plotW}px`;
-          glCanvasRef.current.style.height = `${currentMainPlotH}px`;
+
+        const currentMainPlotH = getMainPlotHeight(h);
+
+        // Update 2D Canvas resolutions
+        const setupCanvas = (c: HTMLCanvasElement | null) => {
+          if (!c) return;
+          const physW = Math.round(w * dpr);
+          const physH = Math.round(h * dpr);
+          if (c.width !== physW || c.height !== physH) {
+            c.width = physW;
+            c.height = physH;
+            c.style.width = `${w}px`;
+            c.style.height = `${h}px`;
+          }
+        };
+        if (glCanvasRef.current) {
+          const plotW = Math.max(10, w - priceScaleWidth);
+          const physPlotW = Math.round(plotW * dpr);
+          const physPlotH = Math.round(currentMainPlotH * dpr);
+          if (glCanvasRef.current.width !== physPlotW || glCanvasRef.current.height !== physPlotH) {
+            glCanvasRef.current.width = physPlotW;
+            glCanvasRef.current.height = physPlotH;
+            glCanvasRef.current.style.width = `${plotW}px`;
+            glCanvasRef.current.style.height = `${currentMainPlotH}px`;
+          }
         }
-      }
 
-      setupCanvas(backgroundCanvasRef.current);
-      setupCanvas(primitivesCanvasRef.current);
-      setupCanvas(scalesCanvasRef.current);
-      setupCanvas(hudCanvasRef.current);
+        setupCanvas(backgroundCanvasRef.current);
+        setupCanvas(primitivesCanvasRef.current);
+        setupCanvas(scalesCanvasRef.current);
+        setupCanvas(hudCanvasRef.current);
 
-      drawFrame();
+        drawFrame();
+      });
     });
 
     resizeObserver.observe(container);
-    return () => resizeObserver.disconnect();
+    return () => {
+      if (resizeRafId !== null) {
+        cancelAnimationFrame(resizeRafId);
+      }
+      resizeObserver.disconnect();
+    };
   }, [drawFrame, fitContainerHeight, getMainPlotHeight, height, panes.length, priceScaleWidth, timeScaleHeight]);
 
   // Reset Scale Handler
