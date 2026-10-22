@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { SPRING_GENTLE } from "@/lib/motion";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 
 import { AnalyzePage } from "@/components/desk/analyze-page";
@@ -56,8 +58,28 @@ export function UnifiedTerminalPage() {
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
 
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [showWatchlist, setShowWatchlist] = useState(true);
+  const [showWatchlist, setShowWatchlist] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      const stored = localStorage.getItem("chat-lab:watchlist-sidebar-visible");
+      if (stored !== null) return stored === "1" || stored === "true";
+    } catch {
+      /* ignore */
+    }
+    return true;
+  });
 
+  const toggleWatchlist = useCallback(() => {
+    setShowWatchlist((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("chat-lab:watchlist-sidebar-visible", next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
   const currentSymbol = searchParams?.get("symbol")?.toUpperCase() || "XAUUSD";
 
   // Legacy tab aliases (market/matrix) kept for old bookmarked ?tab= URLs
@@ -115,8 +137,7 @@ export function UnifiedTerminalPage() {
               <Button
                 variant={showWatchlist ? "default" : "outline"}
                 size="sm"
-                onClick={() => setShowWatchlist((prev) => !prev)}
-                className="h-7 text-xs gap-1.5 px-2.5"
+                onClick={toggleWatchlist}
               >
                 <PanelLeftIcon className="size-3.5" />
                 <span className="hidden sm:inline">
@@ -131,11 +152,20 @@ export function UnifiedTerminalPage() {
 
           {/* Unified Workstation: Watchlist Sidebar + Main Chart & Pure Price Action */}
           <div className="flex flex-col lg:flex-row gap-2 sm:gap-2.5 items-start">
-            {showWatchlist && (
-              <aside className="w-full lg:w-64 shrink-0">
-                <WatchlistSidebar currentSymbol={currentSymbol} />
-              </aside>
-            )}
+            <AnimatePresence initial={false}>
+              {showWatchlist && (
+                <motion.aside
+                  key="watchlist-sidebar-panel"
+                  initial={{ width: 0, opacity: 0 }}
+                  animate={{ width: "auto", opacity: 1 }}
+                  exit={{ width: 0, opacity: 0 }}
+                  transition={SPRING_GENTLE}
+                  className="w-full lg:w-64 shrink-0 overflow-hidden"
+                >
+                  <WatchlistSidebar currentSymbol={currentSymbol} />
+                </motion.aside>
+              )}
+            </AnimatePresence>
             <main className="flex-1 min-w-0 w-full">
               <AnalyzePage />
             </main>

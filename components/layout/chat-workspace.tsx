@@ -291,17 +291,14 @@ function ChatInner({
   initialThreadId?: string;
 }) {
   const { t, locale } = useI18n();
-  const [railCollapsed, setRailCollapsed] = useState<boolean>(false);
-
-  useEffect(() => {
+  const [railCollapsed, setRailCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
     try {
-      if (localStorage.getItem(THREAD_RAIL_KEY) === "1") {
-        setRailCollapsed(true);
-      }
+      return localStorage.getItem(THREAD_RAIL_KEY) === "1";
     } catch {
-      /* ignore */
+      return false;
     }
-  }, []);
+  });
   const location = useLocation();
   const searchParams = useMemo(
     () => new URLSearchParams(location.searchStr),

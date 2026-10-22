@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
+import { motion } from "motion/react";
+import { SPRING_SNAPPY } from "@/lib/motion";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ResizableHandle,
@@ -260,6 +262,7 @@ export function TerminalCanvas({
 
   const bottomPanelRef = usePanelRef();
   const [isChartMaximized, setIsChartMaximized] = useState(false);
+  const [isTogglingMaximize, setIsTogglingMaximize] = useState(false);
 
   const [isPositionHudExpanded, setIsPositionHudExpanded] = useState(false);
 
@@ -267,13 +270,19 @@ export function TerminalCanvas({
     setActiveBottomTab("positions");
     const panel = bottomPanelRef.current;
     if (panel && (isChartMaximized || panel.isCollapsed())) {
+      setIsTogglingMaximize(true);
       panel.expand();
       setIsChartMaximized(false);
+      setTimeout(() => {
+        setIsTogglingMaximize(false);
+        window.dispatchEvent(new Event("resize"));
+      }, 260);
     }
   };
-  const toggleMaximizeChart = () => {
+  const toggleMaximizeChart = useCallback(() => {
     const panel = bottomPanelRef.current;
     if (!panel) return;
+    setIsTogglingMaximize(true);
     if (isChartMaximized || panel.isCollapsed()) {
       panel.expand();
       setIsChartMaximized(false);
@@ -281,7 +290,22 @@ export function TerminalCanvas({
       panel.collapse();
       setIsChartMaximized(true);
     }
-  };
+    setTimeout(() => {
+      setIsTogglingMaximize(false);
+      window.dispatchEvent(new Event("resize"));
+    }, 260);
+  }, [isChartMaximized]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === "m" || e.key === "M")) {
+        e.preventDefault();
+        toggleMaximizeChart();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleMaximizeChart]);
 
   const handleTimeframeChange = useCallback(
     (newTf: string) => {
@@ -858,9 +882,11 @@ export function TerminalCanvas({
           id="chart"
           defaultSize="68%"
           minSize="40%"
-          className="flex flex-col min-h-0"
+          className={cn(
+            "flex flex-col min-h-0 bg-background/50",
+            isTogglingMaximize && "transition-[flex-grow,flex-basis,flex] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          )}
         >
-          {/* Header Bar với 3 Chip tinh gọn (Bias, ATR, Killzone) & Timeframe Selector */}
           {/* Header Bar với 4 Chip Liquid Glass & Timeframe Selector */}
           <div className="flex items-center justify-between px-2 sm:px-2.5 py-1 min-h-[34px] border-b border-border/50 shrink-0 bg-background/50">
             <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-0.5">
@@ -1107,24 +1133,31 @@ export function TerminalCanvas({
                 )}
               </button>
 
-              {/* Maximize / Restore Chart Button */}
+              {/* Maximize / Restore Chart Button with Spring Motion */}
               <button
                 type="button"
                 onClick={toggleMaximizeChart}
                 className={cn(
-                  "hidden sm:inline-flex items-center justify-center size-7 rounded-md border transition-colors cursor-pointer shrink-0",
+                  "hidden sm:inline-flex items-center justify-center size-7 rounded-md border transition-all duration-150 cursor-pointer shrink-0 active:scale-95",
                   isChartMaximized
-                    ? "border-primary/40 text-primary bg-primary/10 hover:bg-primary/20"
+                    ? "border-primary/40 text-primary bg-primary/10 hover:bg-primary/20 shadow-xs"
                     : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 )}
-                title={isChartMaximized ? "Phục hồi bảng dưới" : "Tối đa hóa biểu đồ"}
+                title={isChartMaximized ? (isVi ? "Phục hồi bảng dưới (Ctrl+M)" : "Restore dock (Ctrl+M)") : (isVi ? "Tối đa hóa biểu đồ (Ctrl+M)" : "Maximize chart (Ctrl+M)")}
                 aria-label={isChartMaximized ? "Phục hồi bảng dưới" : "Tối đa hóa biểu đồ"}
               >
-                {isChartMaximized ? (
-                  <Minimize2Icon className="size-3.5" />
-                ) : (
-                  <Maximize2Icon className="size-3.5" />
-                )}
+                <motion.div
+                  key={isChartMaximized ? "maximized" : "restored"}
+                  initial={{ scale: 0.75, rotate: isChartMaximized ? -30 : 30, opacity: 0 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  transition={SPRING_SNAPPY}
+                >
+                  {isChartMaximized ? (
+                    <Minimize2Icon className="size-3.5" />
+                  ) : (
+                    <Maximize2Icon className="size-3.5" />
+                  )}
+                </motion.div>
               </button>
             </div>
           </div>
@@ -1336,8 +1369,19 @@ export function TerminalCanvas({
           onResize={(size) => {
             setIsChartMaximized(size.asPercentage <= 2);
           }}
-          className="flex flex-col min-h-0 bg-background/40"
+          className={cn(
+            "flex flex-col min-h-0 bg-background/40 overflow-hidden",
+            isTogglingMaximize && "transition-[flex-grow,flex-basis,flex] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          )}
         >
+          <motion.div
+            animate={{
+              opacity: isChartMaximized ? 0 : 1,
+              y: isChartMaximized ? 12 : 0,
+            }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col h-full w-full min-h-0"
+          >
           {/* Unified Pro Dock Header (32px h-8) */}
           <div className="flex items-center justify-between px-2 sm:px-2.5 border-b border-border/50 shrink-0 h-8 bg-card/50 text-xs gap-2 select-none">
             {/* Left: Tab Switcher & Inline Metrics */}
@@ -1465,19 +1509,25 @@ export function TerminalCanvas({
               <button
                 type="button"
                 onClick={toggleMaximizeChart}
-                className="inline-flex items-center justify-center size-6 rounded border border-border/40 bg-background/40 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                title={isChartMaximized ? (locale === "vi" ? "Mở rộng bảng dưới" : "Expand dock") : (locale === "vi" ? "Thu gọn bảng dưới" : "Collapse dock")}
-                aria-label={isChartMaximized ? (locale === "vi" ? "Mở rộng bảng dưới" : "Expand dock") : (locale === "vi" ? "Thu gọn bảng dưới" : "Collapse dock")}
+                className="inline-flex items-center justify-center size-6 rounded border border-border/40 bg-background/40 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-95"
+                title={isChartMaximized ? (locale === "vi" ? "Mở rộng bảng dưới (Ctrl+M)" : "Expand dock (Ctrl+M)") : (locale === "vi" ? "Thu gọn bảng dưới (Ctrl+M)" : "Collapse dock (Ctrl+M)")}
+                aria-label={isChartMaximized ? "Mở rộng bảng dưới" : "Thu gọn bảng dưới"}
               >
-                {isChartMaximized ? (
-                  <ChevronUpIcon className="size-3.5" />
-                ) : (
-                  <ChevronDownIcon className="size-3.5" />
-                )}
+                <motion.div
+                  key={isChartMaximized ? "collapsed" : "expanded"}
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={SPRING_SNAPPY}
+                >
+                  {isChartMaximized ? (
+                    <ChevronUpIcon className="size-3.5" />
+                  ) : (
+                    <ChevronDownIcon className="size-3.5" />
+                  )}
+                </motion.div>
               </button>
             </div>
           </div>
-
           {/* Tab Content with Localized Scroll / Flattened Container */}
           {activeBottomTab === "positions" && (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -1511,6 +1561,7 @@ export function TerminalCanvas({
               </Suspense>
             </div>
           )}
+          </motion.div>
         </ResizablePanel>
       </ResizablePanelGroup>
       <ChartSettingsDialog

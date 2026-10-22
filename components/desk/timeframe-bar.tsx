@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo, memo } from "react";
+import { motion } from "motion/react";
+import { SPRING_SNAPPY } from "@/lib/motion";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -147,13 +149,20 @@ function TimeframeBarImpl({
                 onClick={() => onTimeframeChange(tf.id)}
                 title={tf.title}
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase transition-all cursor-pointer",
+                  "relative px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer",
                   isActive
-                    ? "bg-primary text-primary-foreground font-black shadow-xs ring-1 ring-primary/40"
+                    ? "text-primary-foreground font-black"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 )}
               >
-                {tf.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="timeframe-pill-active"
+                    className="absolute inset-0 bg-primary rounded shadow-xs -z-0"
+                    transition={SPRING_SNAPPY}
+                  />
+                )}
+                <span className="relative z-10">{tf.label}</span>
               </button>
             );
           })}
@@ -164,12 +173,16 @@ function TimeframeBarImpl({
               type="button"
               onClick={() => onTimeframeChange(activeUnpinnedItem.id)}
               title={activeUnpinnedItem.title}
-              className="px-1.5 py-0.5 rounded text-[10px] font-mono font-black uppercase transition-all bg-primary text-primary-foreground shadow-xs ring-1 ring-primary/40 cursor-pointer"
+              className="relative px-1.5 py-0.5 rounded text-[10px] font-mono font-black uppercase transition-colors text-primary-foreground cursor-pointer"
             >
-              {activeUnpinnedItem.label}
+              <motion.span
+                layoutId="timeframe-pill-active"
+                className="absolute inset-0 bg-primary rounded shadow-xs -z-0"
+                transition={SPRING_SNAPPY}
+              />
+              <span className="relative z-10">{activeUnpinnedItem.label}</span>
             </button>
           )}
-
           {/* Menu Trigger Button with Arrow */}
           <PopoverTrigger asChild>
             <button

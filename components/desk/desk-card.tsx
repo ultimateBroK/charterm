@@ -12,6 +12,7 @@ export function DeskCard({
   bodyClassName,
   flush,
   variant = "glass",
+  interactive = false,
 }: {
   title?: string;
   description?: string;
@@ -27,6 +28,8 @@ export function DeskCard({
    * `solid` — denser underlay (e.g. chart chrome).
    */
   variant?: "glass" | "elevated" | "solid";
+  /** Subtle lift and border glow on hover */
+  interactive?: boolean;
 }) {
   const liquidVariant = variant === "elevated" ? "elevated" : "card";
 
@@ -35,7 +38,8 @@ export function DeskCard({
       component="section"
       variant={liquidVariant}
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl",
+        "flex flex-col overflow-hidden rounded-2xl transition-all duration-200",
+        interactive && "hover:-translate-y-0.5 hover:shadow-md hover:border-primary/30 transition-transform",
         variant === "solid" && "bg-card/90 dark:bg-card/80",
         className,
       )}

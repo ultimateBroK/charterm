@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { floatingHubVariants, useMotionSafe } from "@/lib/motion";
 import {
   RadioIcon,
   CpuIcon,
@@ -62,6 +64,7 @@ export function FloatingConnectionHub() {
   const m = t.mt5Monitor;
   const isVi = locale === "vi";
 
+  const { getSafeVariants } = useMotionSafe();
   // Drawer state & Navigation
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<
@@ -843,20 +846,22 @@ export function FloatingConnectionHub() {
         )}
         style={btnPos ? { left: `${btnPos.x}px`, top: `${btnPos.y}px` } : undefined}
       >
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.92 }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           className={cn(
-            "glass-elevated relative group h-12 w-12 rounded-full transition-all duration-200 flex items-center justify-center transform-gpu cursor-grab active:cursor-grabbing touch-none select-none shadow-[var(--glass-shadow-elevated)]",
+            "glass-elevated relative group h-12 w-12 rounded-full transition-colors duration-200 flex items-center justify-center transform-gpu cursor-grab active:cursor-grabbing touch-none select-none shadow-[var(--glass-shadow-elevated)]",
             isOpen
               ? "rotate-90 text-foreground glass-accent-ring"
               : isMt5Live
-                ? "text-bull dark:text-bull glass-accent-ring hover:scale-105"
+                ? "text-bull dark:text-bull glass-accent-ring"
                 : isMt5Demo
-                  ? "text-warn dark:text-warn glass-accent-ring hover:scale-105"
-                  : "text-foreground hover:scale-105 hover:glass-accent-ring"
+                  ? "text-warn dark:text-warn glass-accent-ring"
+                  : "text-foreground hover:glass-accent-ring"
           )}
           title={isVi ? "Kéo để di chuyển vị trí | Bấm để Mở kết nối MT5 & Telegram" : "Drag to move | Click to Open MT5 & Telegram Hub"}
         >
@@ -893,21 +898,28 @@ export function FloatingConnectionHub() {
           ) : (
             <SlidersHorizontalIcon className="h-5 w-5 transition-transform group-hover:rotate-45 pointer-events-none" />
           )}
-        </button>
+        </motion.button>
       </div>
 
       {/* Spacious Liquid Glass Floating Drawer Panel */}
-      <LiquidGlass
-        variant="elevated"
-        style={getDrawerPlacement()}
-        className={cn(
-          "fixed z-50 flex h-[680px] max-h-[calc(100dvh-5.5rem)] flex-col rounded-3xl p-0 transform-gpu transition-all duration-300 ease-out md:w-[540px] overflow-hidden",
-          !btnPos && "right-3 left-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:left-auto md:right-6 md:bottom-20 origin-bottom-right",
-          isOpen
-            ? "translate-y-0 scale-100 opacity-100 pointer-events-auto"
-            : "translate-y-4 scale-95 opacity-0 pointer-events-none"
-        )}
-      >
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            key="floating-hub-popup"
+            variants={getSafeVariants(floatingHubVariants)}
+            initial="closed"
+            animate="open"
+            exit="closed"
+            style={getDrawerPlacement()}
+            className={cn(
+              "fixed z-50 flex h-[680px] max-h-[calc(100dvh-5.5rem)] flex-col rounded-3xl p-0 md:w-[540px] overflow-hidden shadow-[var(--glass-shadow-elevated)]",
+              !btnPos && "right-3 left-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:left-auto md:right-6 md:bottom-20 origin-bottom-right"
+            )}
+          >
+            <LiquidGlass
+              variant="elevated"
+              className="flex h-full w-full flex-col rounded-3xl p-0 overflow-hidden"
+            >
         {/* Ambient Top Glow Layer */}
         <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-info/10 via-info/5 to-transparent pointer-events-none" />
 
@@ -2102,7 +2114,10 @@ export function FloatingConnectionHub() {
             <ExternalLinkIcon className="size-3" />
           </Link>
         </div>
-      </LiquidGlass>
+            </LiquidGlass>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
