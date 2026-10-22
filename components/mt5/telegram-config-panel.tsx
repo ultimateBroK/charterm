@@ -747,7 +747,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               value={config.autoSignalTimeframe || "m15"}
               onValueChange={(val) => updateConfig("autoSignalTimeframe", val)}
             >
-              <SelectTrigger className="h-8.5 text-xs font-medium rounded-full border border-border/40 bg-black/90 px-3.5 hover:bg-card/80 w-full">
+              <SelectTrigger className="h-8.5 text-xs font-medium rounded-full border border-border/40 bg-muted/40 px-3.5 hover:bg-card/80 w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="start">
@@ -767,7 +767,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               value={String(config.autoSignalMinScore || 70)}
               onValueChange={(val) => updateConfig("autoSignalMinScore", Number(val))}
             >
-              <SelectTrigger className="h-8.5 text-xs font-medium rounded-full border border-border/40 bg-black/90 px-3.5 hover:bg-card/80 w-full">
+              <SelectTrigger className="h-8.5 text-xs font-medium rounded-full border border-border/40 bg-muted/40 px-3.5 hover:bg-card/80 w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="start">
@@ -877,7 +877,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                   value={config.language}
                   onValueChange={(val: "vi" | "en") => updateConfig("language", val)}
                 >
-                  <SelectTrigger className="h-8 px-3.5 text-xs font-medium rounded-full border border-border/40 bg-black/90 hover:bg-card/80 w-[110px]">
+                  <SelectTrigger className="h-8 px-3.5 text-xs font-medium rounded-full border border-border/40 bg-muted/40 hover:bg-card/80 w-[110px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent align="end">

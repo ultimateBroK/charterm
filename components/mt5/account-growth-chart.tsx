@@ -403,7 +403,7 @@ export function AccountGrowthChart({ history, account, className }: AccountGrowt
                   const tradePct = (data.tradePnl / baseBalance) * 100;
 
                   return (
-                    <div className="rounded-xl border border-border/80 bg-card/95 backdrop-blur-xl p-3 shadow-2xl text-xs space-y-1.5 min-w-[190px]">
+                    <div className="rounded-xl border border-border/80 bg-card/95 backdrop-blur-xl p-3 shadow-[var(--glass-shadow-elevated)] text-xs space-y-1.5 min-w-[190px]">
                       <div className="font-bold text-foreground flex items-center justify-between gap-2 border-b border-border/40 pb-1">
                         <span>{data.label}</span>
                         {data.ticket ? <span className="text-[10px] text-muted-foreground font-mono">#{data.ticket}</span> : null}

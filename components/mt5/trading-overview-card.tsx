@@ -175,7 +175,7 @@ function CustomCumulativeTooltip({ active, payload, label, showStdDev }: any) {
   const isPos = (point.cumulativePnl ?? 0) >= 0;
 
   return (
-    <div className="bg-popover/95 border border-border/80 rounded-xl p-3 shadow-2xl backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
+    <div className="bg-popover/95 border border-border/80 rounded-xl p-3 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl min-w-[190px] text-xs font-sans space-y-1.5 z-50">
       <div className="font-bold text-foreground pb-1 border-b border-border/40 text-xs">
         {label || point.date}
       </div>
@@ -1333,7 +1333,7 @@ export function TradingOverviewCard({
               </PopoverTrigger>
               <PopoverContent
                 align="end"
-                className="w-72 bg-popover/95 border-border/60 backdrop-blur-xl p-4 rounded-2xl shadow-2xl space-y-4 text-xs select-none"
+                className="w-72 bg-popover/95 border-border/60 backdrop-blur-xl p-4 rounded-2xl shadow-[var(--glass-shadow-elevated)] space-y-4 text-xs select-none"
               >
                 {/* TREND LINES */}
                 <div>
@@ -2296,7 +2296,7 @@ export function TradingOverviewCard({
 
             {/* Overlay Dropdown Popover */}
             {isOverlayOpen && (
-              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-2xl p-4 shadow-2xl z-50 text-xs space-y-4 animate-in fade-in-0 zoom-in-95 origin-top-right duration-200 ease-out">
+              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-border/70 bg-card/95 backdrop-blur-2xl p-4 shadow-[var(--glass-shadow-elevated)] z-50 text-xs space-y-4 animate-in fade-in-0 zoom-in-95 origin-top-right duration-200 ease-out">
                 {/* 1. AVERAGES */}
                 <div>
                   <div className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase mb-2">

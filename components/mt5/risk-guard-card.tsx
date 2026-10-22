@@ -453,14 +453,11 @@ export function RiskGuardCard({
   return (
     <div
       className={cn(
-        // Style 1: Hairline Glassmorphism (Linear / macOS Sequoia)
-        "relative overflow-hidden rounded-2xl border border-border/80 dark:border-white/10 bg-card/85 text-card-foreground dark:bg-black/90 dark:text-white p-4 sm:p-5 backdrop-blur-2xl transition-all duration-300 hover:border-border dark:hover:border-white/20",
+        "relative overflow-hidden rounded-2xl border border-border/80 bg-card/85 text-card-foreground dark:bg-card/70 p-4 sm:p-5 backdrop-blur-2xl transition-all duration-300 hover:border-border",
         className
       )}
       style={{
-        boxShadow: isDark
-          ? `0 16px 40px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.12)`
-          : `0 1px 3px 0 rgba(0, 0, 0, 0.02), 0 8px 24px -4px rgba(0, 0, 0, 0.04), inset 0 1px 0 0 rgba(255, 255, 255, 0.9)`,
+        boxShadow: "var(--glass-shadow)",
       }}
     >
       {/* Top Specular Hairline Accent */}
@@ -574,7 +571,7 @@ export function RiskGuardCard({
                 <ChevronDownIcon className="size-3 opacity-60 ml-0.5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 max-h-[460px] overflow-y-auto text-xs font-sans bg-popover text-popover-foreground border-border dark:bg-[#0c0d12]/98 dark:border-white/10 dark:text-white backdrop-blur-2xl p-1.5 shadow-xl">
+            <DropdownMenuContent align="end" className="w-80 max-h-[460px] overflow-y-auto text-xs font-sans bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl p-1.5 shadow-[var(--glass-shadow-elevated)]">
               <DropdownMenuLabel className="text-[11px] text-muted-foreground dark:text-muted-foreground uppercase tracking-wider font-bold px-2 py-1 flex items-center justify-between">
                 <span>{isVi ? "Chọn Loại Tài Khoản (Model)" : "Select Account Model"}</span>
                 <span className="text-[10px] opacity-70 font-mono">Playbook 2026</span>
@@ -712,7 +709,7 @@ export function RiskGuardCard({
                 <span className="hidden sm:inline">{isVi ? "Tùy biến" : "Config"}</span>
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 p-4 space-y-3.5 text-xs bg-popover text-popover-foreground border-border dark:bg-[#0b0c10]/95 dark:border-white/15 dark:text-white backdrop-blur-2xl shadow-xl">
+            <PopoverContent align="end" className="w-80 p-4 space-y-3.5 text-xs bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl shadow-[var(--glass-shadow-elevated)]">
               <div className="flex items-center justify-between pb-2 border-b border-border/80 dark:border-white/10">
                 <span className="font-bold text-sm text-foreground dark:text-white">
                   {isVi ? "Cài đặt thông số rủi ro" : "Risk Parameters"}
@@ -759,15 +756,15 @@ export function RiskGuardCard({
                         });
                       }
                     }}
-                    className="w-full h-8 font-sans text-xs mt-1 bg-background dark:bg-[#12141a] border border-input dark:border-white/10 rounded-md text-foreground dark:text-white px-2 focus:outline-none"
+                    className="w-full h-8 font-sans text-xs mt-1 bg-background border border-input rounded-md text-foreground px-2 focus:outline-none"
                   >
                     <option value="" className="text-muted-foreground dark:text-muted-foreground">
                       -- {isVi ? "Chọn Model chính xác" : "Select Model"} --
                     </option>
                     {(["goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => (
-                      <optgroup key={firmId} label={FIRM_BRAND_THEMES[firmId].firmName} className="bg-popover dark:bg-[#12141a] text-foreground dark:text-white">
+                      <optgroup key={firmId} label={FIRM_BRAND_THEMES[firmId].firmName} className="bg-popover text-foreground">
                         {getModelsForFirm(firmId).map((m) => (
-                          <option key={m.id} value={m.id} className="bg-popover dark:bg-[#12141a] text-foreground dark:text-white">
+                          <option key={m.id} value={m.id} className="bg-popover text-foreground">
                             {m.name} (Daily {m.maxDailyLossPercent}%, Max {m.maxTotalLossPercent}%)
                           </option>
                         ))}
@@ -1023,7 +1020,7 @@ export function RiskGuardCard({
 
         {/* Product-specific rule snippet */}
         <div
-          className="text-xs font-mono px-3 py-1.5 rounded-xl bg-muted/40 dark:bg-black border flex flex-wrap items-center gap-3 text-muted-foreground dark:text-zinc-400 shadow-2xs"
+          className="text-xs font-mono px-3 py-1.5 rounded-xl bg-muted/40 dark:bg-card/40 border flex flex-wrap items-center gap-3 text-muted-foreground shadow-2xs"
           style={{ borderColor: isDark ? `${theme.accentColor}30` : `${effectiveAccentColor}25` }}
         >
           <span>
@@ -1250,7 +1247,7 @@ export function RiskGuardCard({
                 <Popover open={isTargetPopoverOpen} onOpenChange={setIsTargetPopoverOpen}>
                   <PopoverTrigger asChild>
                     <button
-                      className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors cursor-pointer border border-border/80 dark:border-white/15 bg-background dark:bg-black"
+                      className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer border border-border/80 bg-background"
                       title={isVi ? "Tự chỉnh mục tiêu & lưu vào DB" : "Custom target & save to DB"}
                     >
                       <PencilIcon className="size-3" />
@@ -1258,7 +1255,7 @@ export function RiskGuardCard({
                   </PopoverTrigger>
                   <PopoverContent
                     align="end"
-                    className="w-80 p-4 text-xs font-sans bg-popover text-popover-foreground border-border dark:bg-black dark:border-white/20 dark:text-white backdrop-blur-2xl shadow-2xl rounded-xl space-y-3 z-50"
+                    className="w-80 p-4 text-xs font-sans bg-popover text-popover-foreground border-border/70 backdrop-blur-2xl shadow-[var(--glass-shadow-elevated)] rounded-xl space-y-3 z-50"
                   >
                     <div className="flex items-center justify-between pb-2 border-b border-border/80 dark:border-white/10">
                       <div className="flex items-center gap-1.5">

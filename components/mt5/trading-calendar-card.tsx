@@ -544,18 +544,18 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                       "min-h-[58px] sm:min-h-[72px] p-2 rounded-xl border transition-all duration-200 flex flex-col justify-between relative select-none",
                       hasTrades ? "cursor-pointer" : "cursor-default",
                       isLoss
-                        ? "bg-bear/15 border-bear/40 hover:border-bear/70 shadow-xs hover:shadow-bear/15 hover:shadow-lg"
+                        ? "bg-bear/15 border-bear/40 hover:border-bear/70 shadow-xs"
                         : isWin
-                        ? "bg-bull/15 border-bull/40 hover:border-bull/70 shadow-xs hover:shadow-bull/15 hover:shadow-lg"
+                        ? "bg-bull/15 border-bull/40 hover:border-bull/70 shadow-xs"
                         : hasTrades
-                        ? "bg-white/[0.04] border-white/20 hover:border-primary/40"
-                        : "bg-white/[0.015] border-white/[0.05] hover:border-white/20 hover:bg-white/[0.03]"
+                        ? "bg-muted/30 border-border/60 hover:border-primary/40"
+                        : "bg-muted/10 border-border/30 hover:border-border/60 hover:bg-muted/20"
                     )}
                   >
                     {/* Top indicator: Day Number or Today Badge */}
                     <div className="flex items-center justify-between">
                       {day.isToday ? (
-                        <span className="size-5 sm:size-6 rounded-full bg-primary text-primary-foreground font-black text-[11px] sm:text-xs flex items-center justify-center shadow-md shadow-primary/30">
+                        <span className="size-5 sm:size-6 rounded-full bg-primary text-primary-foreground font-black text-[11px] sm:text-xs flex items-center justify-center shadow-xs">
                           {day.dayNumber}
                         </span>
                       ) : (
@@ -725,7 +725,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
       ───────────────────────────────────────────────────────────────────────────── */}
       {inspectedDay && (
         <Dialog open={Boolean(inspectedDay)} onOpenChange={() => setInspectedDay(null)}>
-          <DialogContent className="max-w-md sm:max-w-lg bg-black/95 border border-white/15 backdrop-blur-2xl text-foreground p-5 sm:p-6 shadow-2xl">
+          <DialogContent className="max-w-md sm:max-w-lg p-5 sm:p-6">
             {/* Header with pr-12 clearance for top-right close 'X' button */}
             <DialogHeader className="pr-12 space-y-3 text-left">
               <DialogTitle className="flex items-center gap-2 text-base sm:text-lg font-black tracking-tight text-foreground">
@@ -734,7 +734,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
               </DialogTitle>
 
               {/* Institutional 3-metric KPI Banner */}
-              <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+              <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-muted/30 border border-border/40">
                 <div className="flex flex-col">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Net P&L</span>
                   <span
@@ -817,7 +817,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
                     </div>
 
                     {/* Row 2: Price Execution Grid & Ticket (Never wraps awkwardly) */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2.5 rounded-lg bg-black/60 border border-white/5 text-xs font-mono">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-2.5 rounded-lg bg-muted/30 border border-border/30 text-xs font-mono">
                       <div className="min-w-0">
                         <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider block">Open</span>
                         <span className="font-semibold text-foreground/90 tabular-nums truncate block">
