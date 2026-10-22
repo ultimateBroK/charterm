@@ -18,7 +18,7 @@ export type TradeOverlayConfig = {
   showPositions: boolean;
   /** Bật/tắt hiển thị lịch sử lệnh đã đóng */
   showHistory: boolean;
-  /** Giới hạn số lượng lệnh lịch sử hiển thị (5, 10, 25, 50) */
+  /** Giới hạn số lượng lệnh lịch sử hiển thị (0 = không giới hạn) */
   historyLimit: number;
   /** Bật/tắt đường nối giữa điểm vào lệnh và thoát lệnh */
   showHistoryLines: boolean;
@@ -36,7 +36,7 @@ export const DEFAULT_TRADE_OVERLAY_CONFIG: TradeOverlayConfig = {
   showPositionHud: true,
   showPositions: true,
   showHistory: true,
-  historyLimit: 10,
+  historyLimit: 0,
   showHistoryLines: true,
   showHistoryPnlLabel: true,
   density: "sleek",
@@ -108,8 +108,8 @@ export function loadTradeOverlayPrefs(): TradeOverlayConfig {
           ? parsed.showHistory
           : DEFAULT_TRADE_OVERLAY_CONFIG.showHistory,
       historyLimit:
-        typeof parsed.historyLimit === "number" && parsed.historyLimit > 0
-          ? Math.min(Math.max(parsed.historyLimit, 5), 200)
+        typeof parsed.historyLimit === "number" && parsed.historyLimit >= 0
+          ? parsed.historyLimit
           : DEFAULT_TRADE_OVERLAY_CONFIG.historyLimit,
       showHistoryLines:
         typeof parsed.showHistoryLines === "boolean"
@@ -528,8 +528,11 @@ export function buildTradeOverlays(
       return tsB - tsA;
     });
 
-    const limit = Math.max(1, config.historyLimit || 10);
-    const visibleHistory = sortedHistory.slice(0, limit);
+    const limit =
+      typeof config.historyLimit === "number" && config.historyLimit > 0
+        ? config.historyLimit
+        : undefined;
+    const visibleHistory = limit ? sortedHistory.slice(0, limit) : sortedHistory;
     for (const h of visibleHistory) {
       const netPnl = Number(
         (h.profit + (h.swap || 0) + (h.commission || 0)).toFixed(2)

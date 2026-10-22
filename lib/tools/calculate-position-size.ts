@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { fetchMt5FromMcp } from "@/lib/mt5/mcp-client";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
-import { resolveForexSymbol } from "@/lib/forex/instruments";
+import { resolveForexSymbol, calculatePipDifference } from "@/lib/forex/instruments";
 import { getMt5DataForTools } from "@/lib/mt5/service";
 
 export const CalculatePositionSizeInputSchema = z.object({
@@ -44,35 +44,24 @@ export function calculateLossPerLot(
   let distancePips = 0;
   let unitLabel = "pips";
 
+  distancePips = calculatePipDifference(priceDiff, symbol);
+
   if (cleanSymbol.includes("XAU") || cleanSymbol.includes("GOLD")) {
     // Gold: 1 Lot = 100 Troy Oz. $1 movement = $100 per lot.
     lossPerLot = priceDiff * 100;
-    distancePips = parseFloat((priceDiff * 10).toFixed(1)); // 1 pip = 0.10 USD
     unitLabel = "$" + priceDiff.toFixed(2) + " / " + distancePips + " pips";
-  } else if (cleanSymbol.includes("BTC")) {
-    // BTCUSD: 1 Lot = 1 BTC. $1 movement = $1 per lot.
+  } else if (cleanSymbol.includes("BTC") || cleanSymbol.includes("ETH")) {
     lossPerLot = priceDiff;
-    distancePips = Math.round(priceDiff);
-    unitLabel = "$" + priceDiff.toFixed(1) + " USD";
-  } else if (cleanSymbol.includes("ETH")) {
-    // ETHUSD: 1 Lot = 1 ETH. $1 movement = $1 per lot.
-    lossPerLot = priceDiff;
-    distancePips = Math.round(priceDiff);
     unitLabel = "$" + priceDiff.toFixed(1) + " USD";
   } else if (cleanSymbol.includes("JPY")) {
     // JPY pairs: 1 Lot = 100,000 units. 1 pip = 0.01 JPY.
-    // Loss in USD ≈ (priceDiff / entryPrice) * 100,000
     lossPerLot = (priceDiff / Math.max(entryPrice, 0.001)) * 100000;
-    distancePips = parseFloat((priceDiff * 100).toFixed(1));
     unitLabel = distancePips + " pips";
   } else {
-    // Standard Forex (EURUSD, GBPUSD, AUDUSD, NZDUSD, USDCAD, USDCHF...):
-    // 1 Lot = 100,000 units base currency.
+    // Standard Forex (EURUSD, GBPUSD, AUDUSD, NZDUSD, USDCAD, USDCHF...): 1 Lot = 100,000 units.
     lossPerLot = priceDiff * 100000;
-    distancePips = parseFloat((priceDiff * 10000).toFixed(1));
     unitLabel = distancePips + " pips";
   }
-
   lossPerLot = parseFloat(lossPerLot.toFixed(2));
 
   return { lossPerLot, distancePips, unitLabel };

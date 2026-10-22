@@ -36,8 +36,12 @@ export function detectLocale(): Locale {
 }
 
 export function persistLocale(locale: Locale) {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    window.dispatchEvent(
+      new CustomEvent("chat-lab:locale-changed", { detail: locale }),
+    );
   } catch {
     /* ignore */
   }

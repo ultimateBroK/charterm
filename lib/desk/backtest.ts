@@ -1,3 +1,5 @@
+import { getPipMultiplier } from "@/lib/forex/instruments";
+
 /**
  * Data structure, CFD lot sizing, $10K Demo portfolio simulation,
  * and storage engine for trade backtest & AI signal accuracy tracking.
@@ -282,25 +284,7 @@ export function getContractSize(symbol: string): number {
  * Pip / Point Multiplier for distance reporting:
  */
 export function getSymbolPipMultiplier(symbol: string): number {
-  const sym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
-  if (
-    sym.includes("BTC") ||
-    sym.includes("ETH") ||
-    sym.includes("SOL") ||
-    sym.includes("BNB") ||
-    sym.includes("US30") ||
-    sym.includes("SPX") ||
-    sym.includes("NAS")
-  ) {
-    return 1; // 1 point = $1
-  }
-  if (sym.includes("XAU") || sym.includes("GOLD")) {
-    return 10; // 0.1 USD = 1 point
-  }
-  if (sym.includes("JPY")) {
-    return 100; // 0.01 JPY = 1 pip
-  }
-  return 10000; // 0.0001 Forex = 1 pip
+  return getPipMultiplier(symbol);
 }
 
 /**

@@ -157,6 +157,76 @@ describe("mt5 market-stream", () => {
       }
     });
 
+    it("optimizes RPC by only calling get_chart_history once within the same minute", async () => {
+      const originalFetch = globalThis.fetch;
+      const now = Date.now();
+      const bucketSec = Math.floor(now / 60000) * 60;
+      let chartHistoryCallCount = 0;
+      let marketWatchCallCount = 0;
+
+      globalThis.fetch = mock(async (url: any, init: any) => {
+        const body = JSON.parse(init.body);
+        if (body.method === "initialize") {
+          return new Response(JSON.stringify({ result: {} }), {
+            headers: { "Mcp-Session-Id": "sess-candle-opt" },
+          });
+        }
+        if (body.params?.name === "get_marketwatch_symbols") {
+          marketWatchCallCount++;
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([{ symbol: "EURUSD", bid: 1.1000 + marketWatchCallCount * 0.0001, ask: 1.1002 + marketWatchCallCount * 0.0001 }]),
+                  },
+                ],
+              },
+            })
+          );
+        }
+        if (body.params?.name === "get_chart_history") {
+          chartHistoryCallCount++;
+          return new Response(
+            JSON.stringify({
+              result: {
+                content: [
+                  {
+                    type: "text",
+                    text: JSON.stringify([
+                      { time: bucketSec, open: 1.1000, high: 1.1005, low: 1.0995, close: 1.1001, tick_volume: 50 },
+                    ]),
+                  },
+                ],
+              },
+            })
+          );
+        }
+        return new Response(JSON.stringify({ result: {} }));
+      }) as any;
+
+      try {
+        // First poll: must call get_chart_history to initialize base bar
+        const res1 = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp" });
+        expect(res1).not.toBeNull();
+        expect(chartHistoryCallCount).toBe(1);
+
+        // Second poll (same minute): must NOT call get_chart_history again, only marketwatch
+        const res2 = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp" });
+        expect(res2).not.toBeNull();
+        expect(chartHistoryCallCount).toBe(1); // Still 1!
+        expect(marketWatchCallCount).toBeGreaterThanOrEqual(2);
+
+        // Third poll (same minute): still skips get_chart_history
+        const res3 = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp" });
+        expect(res3).not.toBeNull();
+        expect(chartHistoryCallCount).toBe(1); // Still 1!
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
     it("returns null and tracks consecutive failures on error", async () => {
       const originalFetch = globalThis.fetch;
       globalThis.fetch = mock(async () => {

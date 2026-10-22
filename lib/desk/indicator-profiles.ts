@@ -102,43 +102,90 @@ export const DEFAULT_INDICATORS: IndicatorVisibility = {
 export const IND_PREF_KEY = "desk:analyze:indicators:v20-smc-blocks";
 export const ADHD_PRESETS_META: Record<
   IndicatorPresetId,
-  { label: string; shortLabel: string; icon: string; desc: string }
+  {
+    label: string;
+    shortLabel: string;
+    icon: string;
+    desc: string;
+    labelVi: string;
+    labelEn: string;
+    shortLabelVi: string;
+    shortLabelEn: string;
+    descVi: string;
+    descEn: string;
+  }
 > = {
   trend_mtf: {
     label: "⚡ Xu Hướng & MTF",
     shortLabel: "Xu Hướng",
     icon: "TrendingUp",
     desc: "Khuyên dùng cho ADHD: Đường EMA 89 & Bảng Đồng Thuận Đa Khung MTF (Sạch sẽ, không nhiễu)",
+    labelVi: "⚡ Xu Hướng & MTF",
+    labelEn: "⚡ Trend & MTF",
+    shortLabelVi: "Xu Hướng",
+    shortLabelEn: "Trend",
+    descVi: "Khuyên dùng cho ADHD: Đường EMA 89 & Bảng Đồng Thuận Đa Khung MTF (Sạch sẽ, không nhiễu)",
+    descEn: "ADHD recommended: EMA 89 & Multi-Timeframe (MTF) Confluence Dashboard (Clean, no noise)",
   },
   vwap: {
     label: "🌊 VWAP & Bands",
     shortLabel: "VWAP",
     icon: "Waves",
     desc: "Anchored VWAP theo phiên ngày và 2 dải biên độ lệch chuẩn",
+    labelVi: "🌊 VWAP & Bands",
+    labelEn: "🌊 VWAP & Bands",
+    shortLabelVi: "VWAP",
+    shortLabelEn: "VWAP",
+    descVi: "Anchored VWAP theo phiên ngày và 2 dải biên độ lệch chuẩn",
+    descEn: "Session Anchored VWAP with standard deviation bands",
   },
   key_levels: {
     label: "🎯 Key Levels & Phiên",
     shortLabel: "Key Levels",
     icon: "Target",
     desc: "HTF Levels (PDH/PDL, PWH/PWL) & Phiên ICT Killzones (Á, London, NY)",
+    labelVi: "🎯 Key Levels & Phiên",
+    labelEn: "🎯 Key Levels & Sessions",
+    shortLabelVi: "Key Levels",
+    shortLabelEn: "Key Levels",
+    descVi: "HTF Levels (PDH/PDL, PWH/PWL) & Phiên ICT Killzones (Á, London, NY)",
+    descEn: "HTF Levels (PDH/PDL, PWH/PWL) & ICT Killzones (Asian, London, NY)",
   },
   smc_blocks: {
     label: "🧱 SMC Khối Lệnh",
     shortLabel: "SMC Blocks",
     icon: "Boxes",
     desc: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) kèm 50% Mean Threshold",
+    labelVi: "🧱 SMC Khối Lệnh",
+    labelEn: "🧱 SMC Blocks",
+    shortLabelVi: "SMC Blocks",
+    shortLabelEn: "SMC Blocks",
+    descVi: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) kèm 50% Mean Threshold",
+    descEn: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) with 50% Mean Threshold",
   },
   clean: {
     label: "✨ Nến Trơn",
     shortLabel: "Nến Trơn",
     icon: "Sparkles",
     desc: "Biểu đồ nến sạch 100%, không chỉ báo nào gây nhiễu nhận thức",
+    labelVi: "✨ Nến Trơn",
+    labelEn: "✨ Clean Chart",
+    shortLabelVi: "Nến Trơn",
+    shortLabelEn: "Clean",
+    descVi: "Biểu đồ nến sạch 100%, không chỉ báo nào gây nhiễu nhận thức",
+    descEn: "100% naked candlestick chart, zero cognitive noise",
   },
   full: {
     label: "🔮 Tất Cả",
     shortLabel: "Tất Cả",
     icon: "Layers",
     desc: "Bật toàn bộ hệ thống chỉ báo còn lại",
+    labelVi: "🔮 Tất Cả",
+    labelEn: "🔮 All Indicators",
+    shortLabelVi: "Tất Cả",
+    shortLabelEn: "All",
+    descVi: "Bật toàn bộ hệ thống chỉ báo còn lại",
+    descEn: "Enable all available indicators",
   },
 };
 

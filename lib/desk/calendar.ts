@@ -2,6 +2,7 @@ import {
   fetchEconomicCalendar,
   filterCalendarEvents,
   type CalendarEvent,
+  type CalendarImpact,
 } from "@/lib/forex/calendar";
 
 import type { DeskCalendarResponse } from "./types";
@@ -114,6 +115,7 @@ export function parseCalendarScope(raw?: string | null): DeskCalendarScope {
 export async function buildDeskCalendar(options?: {
   scope?: DeskCalendarScope;
   currencies?: string[];
+  minImpact?: CalendarImpact;
   limit?: number;
   source?: "forexfactory" | "fxempire";
   bypassCache?: boolean;
@@ -137,6 +139,9 @@ export async function buildDeskCalendar(options?: {
     if (allowed.length) {
       events = filterCalendarEvents(events, { currencies: allowed });
     }
+  }
+  if (options?.minImpact) {
+    events = filterCalendarEvents(events, { minImpact: options.minImpact });
   }
   const scoped = applyScope(events, scope);
   const sliced = scoped.events.slice(0, limit);

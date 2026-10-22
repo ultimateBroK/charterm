@@ -94,6 +94,16 @@ export function saveLabSettings(settings: LabSettings) {
     /* ignore */
   }
   persistLocale(settings.locale);
+  try {
+    window.dispatchEvent(
+      new CustomEvent("chat-lab:settings-changed", { detail: settings }),
+    );
+    window.dispatchEvent(
+      new CustomEvent("chat-lab:locale-changed", { detail: settings.locale }),
+    );
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Persist data source to server (desk prefs SQLite). */

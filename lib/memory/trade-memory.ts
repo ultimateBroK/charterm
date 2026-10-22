@@ -8,7 +8,7 @@
 import { getDb } from "@/lib/db/sqlite";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
-import { resolveForexSymbol } from "@/lib/forex/instruments";
+import { resolveForexSymbol, getPipSize } from "@/lib/forex/instruments";
 
 export type TradeMemoryStatus = "PENDING" | "TP_HIT" | "SL_HIT" | "CANCELLED" | "EXPIRED";
 
@@ -246,14 +246,6 @@ export function getTradeMemories(options?: {
     createdAt: r.created_at,
     evaluatedAt: r.evaluated_at,
   }));
-}
-
-function getPipSize(symbol: string): number {
-  const s = symbol.toUpperCase();
-  if (s.includes("XAU") || s.includes("GOLD")) return 0.1;
-  if (s.includes("JPY")) return 0.01;
-  if (s.includes("BTC") || s.includes("CRYPTO")) return 1.0;
-  return 0.0001;
 }
 
 /**

@@ -195,52 +195,106 @@ export async function buildDeskSeries(options?: {
     if (cached) return cached;
   }
 
-  const [series, d1Series, h4Series, h1Series, m5Series] = await Promise.all([
-    fetchForexSeries({
+  let series: any;
+  let d1Series: any = null;
+  let h4Series: any = null;
+  let h1Series: any = null;
+  let m5Series: any = null;
+
+  if (options?.source === "mt5") {
+    // Sequential execution for MT5 to prevent choking the single-threaded local RPC server
+    series = await fetchForexSeries({
       symbol,
       timeframe,
       lookbackDays,
       bypassCache: options?.bypassCache,
       maxChartBars: DESK_ANALYZE_MAX_BARS,
       source: options?.source,
-    }),
-    timeframe !== "d1"
-      ? fetchForexSeries({
-          symbol,
-          timeframe: "d1",
-          lookbackDays: 60,
-          bypassCache: options?.bypassCache,
-          source: options?.source,
-        })
-      : Promise.resolve(null),
-    timeframe !== "h4"
-      ? fetchForexSeries({
-          symbol,
-          timeframe: "h4",
-          lookbackDays: 30,
-          bypassCache: options?.bypassCache,
-          source: options?.source,
-        })
-      : Promise.resolve(null),
-    timeframe !== "h1"
-      ? fetchForexSeries({
-          symbol,
-          timeframe: "h1",
-          lookbackDays: 14,
-          bypassCache: options?.bypassCache,
-          source: options?.source,
-        })
-      : Promise.resolve(null),
-    timeframe !== "m5"
-      ? fetchForexSeries({
-          symbol,
-          timeframe: "m5",
-          lookbackDays: 3,
-          bypassCache: options?.bypassCache,
-          source: options?.source,
-        })
-      : Promise.resolve(null),
-  ]);
+    });
+    if (timeframe !== "d1") {
+      d1Series = await fetchForexSeries({
+        symbol,
+        timeframe: "d1",
+        lookbackDays: 60,
+        bypassCache: options?.bypassCache,
+        source: options?.source,
+      });
+    }
+    if (timeframe !== "h4") {
+      h4Series = await fetchForexSeries({
+        symbol,
+        timeframe: "h4",
+        lookbackDays: 30,
+        bypassCache: options?.bypassCache,
+        source: options?.source,
+      });
+    }
+    if (timeframe !== "h1") {
+      h1Series = await fetchForexSeries({
+        symbol,
+        timeframe: "h1",
+        lookbackDays: 14,
+        bypassCache: options?.bypassCache,
+        source: options?.source,
+      });
+    }
+    if (timeframe !== "m5") {
+      m5Series = await fetchForexSeries({
+        symbol,
+        timeframe: "m5",
+        lookbackDays: 3,
+        bypassCache: options?.bypassCache,
+        source: options?.source,
+      });
+    }
+  } else {
+    [series, d1Series, h4Series, h1Series, m5Series] = await Promise.all([
+      fetchForexSeries({
+        symbol,
+        timeframe,
+        lookbackDays,
+        bypassCache: options?.bypassCache,
+        maxChartBars: DESK_ANALYZE_MAX_BARS,
+        source: options?.source,
+      }),
+      timeframe !== "d1"
+        ? fetchForexSeries({
+            symbol,
+            timeframe: "d1",
+            lookbackDays: 60,
+            bypassCache: options?.bypassCache,
+            source: options?.source,
+          })
+        : Promise.resolve(null),
+      timeframe !== "h4"
+        ? fetchForexSeries({
+            symbol,
+            timeframe: "h4",
+            lookbackDays: 30,
+            bypassCache: options?.bypassCache,
+            source: options?.source,
+          })
+        : Promise.resolve(null),
+      timeframe !== "h1"
+        ? fetchForexSeries({
+            symbol,
+            timeframe: "h1",
+            lookbackDays: 14,
+            bypassCache: options?.bypassCache,
+            source: options?.source,
+          })
+        : Promise.resolve(null),
+      timeframe !== "m5"
+        ? fetchForexSeries({
+            symbol,
+            timeframe: "m5",
+            lookbackDays: 3,
+            bypassCache: options?.bypassCache,
+            source: options?.source,
+          })
+        : Promise.resolve(null),
+    ]);
+  }
 
   if ("error" in series) {
     throw new Error(series.error);

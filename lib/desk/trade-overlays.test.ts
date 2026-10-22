@@ -416,8 +416,8 @@ describe("buildTradeOverlays - Closed History Trades", () => {
     expect(lossSeg?.label).toContain("-$62.00");
   });
 
-  it("respects historyLimit", () => {
-    const res = buildTradeOverlays({
+  it("respects historyLimit when positive, and renders all when 0 or default", () => {
+    const resLimited = buildTradeOverlays({
       history,
       symbol: "XAUUSD",
       candles: mockCandles,
@@ -425,8 +425,47 @@ describe("buildTradeOverlays - Closed History Trades", () => {
     });
 
     // Only newest history trade (ticket 202, closed at baseTime + 1050)
-    expect(res.segments.length).toBe(1);
-    expect(res.segments[0].id).toBe("hist-seg-202");
+    expect(resLimited.segments.length).toBe(1);
+    expect(resLimited.segments[0].id).toBe("hist-seg-202");
+
+    const resUnlimited = buildTradeOverlays({
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { historyLimit: 0 },
+    });
+
+    // Both ticket 201 and 202 rendered (ticket 203 is before chart start)
+    expect(resUnlimited.segments.length).toBe(2);
+    expect(resUnlimited.segments.map((s) => s.id)).toEqual(["hist-seg-202", "hist-seg-201"]);
+  });
+
+  it("renders all trades beyond 10 when historyLimit is 0 (default)", () => {
+    // Generate 15 closed trades within the mock candle range
+    const manyHistory: Mt5HistoryTrade[] = Array.from({ length: 15 }, (_, i) => ({
+      ticket: 300 + i,
+      symbol: "XAUUSD",
+      type: "BUY" as const,
+      volume: 0.1,
+      openPrice: 2900 + i,
+      closePrice: 2905 + i,
+      profit: 50,
+      swap: 0,
+      commission: 0,
+      openTime: new Date((baseTime + 10 + i * 10) * 1000).toISOString(),
+      closeTime: new Date((baseTime + 50 + i * 10) * 1000).toISOString(),
+    }));
+
+    const res = buildTradeOverlays({
+      history: manyHistory,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: DEFAULT_TRADE_OVERLAY_CONFIG,
+    });
+
+    // All 15 trades should be rendered as segments (no artificial 10 limit)
+    expect(res.segments.length).toBe(15);
+    expect(res.historyTradesCount).toBe(15);
   });
 
   it("omits history when showHistory is false", () => {
@@ -482,6 +521,17 @@ describe("loadTradeOverlayPrefs and saveTradeOverlayPrefs", () => {
   it("returns default config when localStorage is empty", () => {
     const prefs = loadTradeOverlayPrefs();
     expect(prefs).toEqual(DEFAULT_TRADE_OVERLAY_CONFIG);
+  });
+  it("defaults historyLimit to 0 (unlimited)", () => {
+    expect(DEFAULT_TRADE_OVERLAY_CONFIG.historyLimit).toBe(0);
+    const prefs = loadTradeOverlayPrefs();
+    expect(prefs.historyLimit).toBe(0);
+  });
+
+  it("allows saving historyLimit of 0", () => {
+    saveTradeOverlayPrefs({ historyLimit: 0 });
+    const loaded = loadTradeOverlayPrefs();
+    expect(loaded.historyLimit).toBe(0);
   });
 
   it("returns default config when SSR (no window or storage)", () => {

@@ -158,7 +158,7 @@ export async function buildDeskSmc(options?: {
   const defaultLb =
     options?.lookbackDays ?? DESK_ANALYZE_LOOKBACK[timeframe] ?? 70;
 
-  const cKey = `desk_smc:${symbol}:${timeframe}:${htfTimeframe ?? "none"}:${defaultLb}`;
+  const cKey = `desk_smc:${symbol}:${timeframe}:${htfTimeframe ?? "none"}:${defaultLb}:${options?.source ?? "default"}`;
   if (!options?.bypassCache) {
     const cachedResp = cacheGet<DeskSmcResponse>(cKey);
     if (cachedResp) return cachedResp;

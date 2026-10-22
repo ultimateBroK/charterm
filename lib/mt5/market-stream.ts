@@ -33,17 +33,33 @@ const mcpSessionCache = new Map<string, string>();
 const brokerSymbolCache = new Map<string, string>();
 let consecutiveFailures = 0;
 let lastFailureTime = 0;
+type BaseBarInfo = {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+};
+
 const activeCandleCache = new Map<string, { bucketSec: number; open: number; high: number; low: number }>();
+const baseBarCache = new Map<string, { bucketSec: number; baseBar: BaseBarInfo | null; fetchedAt: number }>();
 
 export function clearActiveCandleCache(symbol?: string): void {
   if (!symbol) {
     activeCandleCache.clear();
+    baseBarCache.clear();
     return;
   }
   const prefix = symbol.trim().toUpperCase();
   for (const key of activeCandleCache.keys()) {
     if (key.startsWith(prefix)) {
       activeCandleCache.delete(key);
+    }
+  }
+  for (const key of baseBarCache.keys()) {
+    if (key.startsWith(prefix)) {
+      baseBarCache.delete(key);
     }
   }
 }
@@ -171,8 +187,17 @@ export async function callMt5Tool<T = any>(
     const result = await executeCall(headers);
     consecutiveFailures = 0;
     return result;
-  } catch (err) {
-    mcpSessionCache.delete(endpoint);
+  } catch (err: any) {
+    const isTimeout =
+      err?.name === "AbortError" ||
+      err?.name === "TimeoutError" ||
+      err?.code === 20 ||
+      (typeof err?.message === "string" && err.message.toLowerCase().includes("timeout"));
+
+    // Only clear cached session ID on explicit session or auth failures, not on timeouts
+    if (!isTimeout) {
+      mcpSessionCache.delete(endpoint);
+    }
     consecutiveFailures++;
     lastFailureTime = Date.now();
     throw err;
@@ -447,41 +472,60 @@ export async function fetchMt5LiveCandle(
     } catch {}
 
     // 2. Fetch history bars for OHLC bounds
-    let baseBar: { time: number; open: number; high: number; low: number; close: number; volume: number } | null = null;
-    try {
-      const fromIso = new Date(now - 24 * 3600 * 1000).toISOString();
-      const toIso = new Date(now + 24 * 3600 * 1000).toISOString();
-      const [histRaw, offsetSec] = await Promise.all([
-        callMt5Tool<any>(
-          "get_chart_history",
-          {
-            symbol: brokerSymbol,
-            period,
-            datetime_from: fromIso,
-            datetime_to: toIso,
-            limit: 2,
-          },
-          options
-        ),
-        getMt5TradeServerOffsetSec(options),
-      ]);
+    // 2. Fetch history bars for OHLC bounds — cached per minute to eliminate redundant RPC roundtrips
+    const cacheKey = `${cleanSymbol}:${period}`;
+    const cachedBase = baseBarCache.get(cacheKey);
+    let baseBar: BaseBarInfo | null = null;
 
-      const bars: Mt5ChartHistoryBar[] = Array.isArray(histRaw)
-        ? histRaw
-        : histRaw?.bars || histRaw?.history || [];
-      if (bars.length > 0) {
-        const latest = bars[bars.length - 1]!;
-        baseBar = {
-          time: parseMt5BarTime(latest.time, offsetSec),
-          open: Number(latest.open) || 0,
-          high: Number(latest.high) || 0,
-          low: Number(latest.low) || 0,
-          close: Number(latest.close) || 0,
-          volume: Number(latest.tick_volume ?? latest.volume ?? 0),
-        };
-      }
-    } catch {}
+    const needChartHistory =
+      !cachedBase ||
+      cachedBase.bucketSec !== bucketSec ||
+      cachedBase.baseBar === null ||
+      now - cachedBase.fetchedAt >= 60_000;
 
+    if (!needChartHistory && cachedBase) {
+      baseBar = cachedBase.baseBar;
+    } else {
+      try {
+        const fromIso = new Date(now - 24 * 3600 * 1000).toISOString();
+        const toIso = new Date(now + 24 * 3600 * 1000).toISOString();
+        const [histRaw, offsetSec] = await Promise.all([
+          callMt5Tool<any>(
+            "get_chart_history",
+            {
+              symbol: brokerSymbol,
+              period,
+              datetime_from: fromIso,
+              datetime_to: toIso,
+              limit: 2,
+            },
+            options
+          ),
+          getMt5TradeServerOffsetSec(options),
+        ]);
+
+        const bars: Mt5ChartHistoryBar[] = Array.isArray(histRaw)
+          ? histRaw
+          : histRaw?.bars || histRaw?.history || [];
+        if (bars.length > 0) {
+          const latest = bars[bars.length - 1]!;
+          baseBar = {
+            time: parseMt5BarTime(latest.time, offsetSec),
+            open: Number(latest.open) || 0,
+            high: Number(latest.high) || 0,
+            low: Number(latest.low) || 0,
+            close: Number(latest.close) || 0,
+            volume: Number(latest.tick_volume ?? latest.volume ?? 0),
+          };
+        }
+      } catch {}
+
+      baseBarCache.set(cacheKey, {
+        bucketSec,
+        baseBar,
+        fetchedAt: now,
+      });
+    }
     const closePrice = livePrice ?? baseBar?.close ?? 0;
     if (!Number.isFinite(closePrice) || closePrice <= 0) {
       return null;
@@ -511,7 +555,6 @@ export async function fetchMt5LiveCandle(
       initialLow = Math.min(initialLow, livePrice);
     }
 
-    const cacheKey = `${cleanSymbol}:${period}`;
     let active = activeCandleCache.get(cacheKey);
     if (!active || active.bucketSec !== bucketSec) {
       active = {
