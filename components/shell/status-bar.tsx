@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type StatusBarProps = {
@@ -13,12 +14,16 @@ type StatusBarProps = {
 };
 
 export function StatusBar({
-  riskPerTrade = "0,5% / lệnh",
-  maxDailyRisk = "Max 2,0R",
+  riskPerTrade,
+  maxDailyRisk,
   spreadPip,
   sessionName,
   className,
 }: StatusBarProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+  const displayRiskPerTrade = riskPerTrade ?? (isVi ? "0,5% / lệnh" : "0.5% / trade");
+  const displayMaxDailyRisk = maxDailyRisk ?? (isVi ? "Max 2,0R" : "Max 2.0R");
   const { isConnected, pingMs } = useMt5Connection();
   const [timeStr, setTimeStr] = useState<string>("");
 
@@ -50,7 +55,9 @@ export function StatusBar({
           )}
         />
         <span className="font-medium text-foreground">
-          {isConnected ? "MT5 Đã Kết Nối" : "MT5 Chưa Kết Nối"}
+          {isVi
+            ? (isConnected ? "MT5 Đã Kết Nối" : "MT5 Chưa Kết Nối")
+            : (isConnected ? "MT5 Connected" : "MT5 Disconnected")}
         </span>
         {isConnected && pingMs !== undefined && (
           <span className="font-mono tabular-nums text-muted-foreground hidden sm:inline">
@@ -63,9 +70,9 @@ export function StatusBar({
 
       {/* Account Risk */}
       <div className="flex items-center gap-1 shrink-0">
-        <span>Rủi ro:</span>
-        <span className="font-mono tabular-nums font-semibold text-bull">{riskPerTrade}</span>
-        <span className="text-muted-foreground hidden sm:inline">({maxDailyRisk})</span>
+        <span>{isVi ? "Rủi ro:" : "Risk:"}</span>
+        <span className="font-mono tabular-nums font-semibold text-bull">{displayRiskPerTrade}</span>
+        <span className="text-muted-foreground hidden sm:inline">({displayMaxDailyRisk})</span>
       </div>
 
       <span className="w-px h-3 bg-border/50 hidden md:inline shrink-0" />

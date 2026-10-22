@@ -116,17 +116,17 @@ function PriceActionStructurePanel({
       {mtf ? (
         <div className="flex flex-wrap items-center gap-2">
           <TonePill
-            label={`Khung Lớn HTF (${mtf.htfTimeframe.toUpperCase()})`}
+            label={isVi ? `Khung Lớn HTF (${mtf.htfTimeframe.toUpperCase()})` : `HTF Context (${mtf.htfTimeframe.toUpperCase()})`}
             value={mtf.htfBias.toUpperCase()}
             tone={biasTone(mtf.htfBias)}
           />
           <TonePill
-            label="Khung Hiện Tại LTF"
+            label={isVi ? "Khung Hiện Tại LTF" : "LTF Context"}
             value={mtf.ltfBias.toUpperCase()}
             tone={biasTone(mtf.ltfBias)}
           />
           <TonePill
-            label="Độ Đồng Thuận"
+            label={isVi ? "Độ Đồng Thuận" : "Confluence"}
             value={mtf.confluence.toUpperCase()}
             tone={biasTone(mtf.confluence)}
           />
@@ -295,17 +295,17 @@ function PriceActionCandlePanel({
           <div className="space-y-1.5 pt-1">
             <div className="flex justify-between text-[10px] font-mono text-muted-foreground">
               <span>{isVi ? "Bóng trên:" : "Upper Wick:"} {upperPct}%</span>
-              <span>{isVi ? "Thân nến:" : "Body:"} {bodyPct}% ({lastCandle.isBullish ? "Tăng" : "Giảm"})</span>
+              <span>{isVi ? "Thân nến:" : "Body:"} {bodyPct}% ({lastCandle.isBullish ? (isVi ? "Tăng" : "Bullish") : (isVi ? "Giảm" : "Bearish")})</span>
               <span>{isVi ? "Bóng dưới:" : "Lower Wick:"} {lowerPct}%</span>
             </div>
             <div className="h-3 w-full rounded-full overflow-hidden flex bg-muted/40 border border-border/40">
-              <div style={{ width: `${upperPct}%` }} className="bg-muted-foreground/40" title="Bóng trên" />
+              <div style={{ width: `${upperPct}%` }} className="bg-muted-foreground/40" title={isVi ? "Bóng trên" : "Upper Wick"} />
               <div
                 style={{ width: `${bodyPct}%` }}
                 className={lastCandle.isBullish ? "bg-bull" : "bg-bear"}
-                title="Thân nến"
+                title={isVi ? "Thân nến" : "Body"}
               />
-              <div style={{ width: `${lowerPct}%` }} className="bg-muted-foreground/40" title="Bóng dưới" />
+              <div style={{ width: `${lowerPct}%` }} className="bg-muted-foreground/40" title={isVi ? "Bóng dưới" : "Lower Wick"} />
             </div>
             <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground pt-1">
               <span>{isVi ? "Biên độ:" : "Range:"} {fmt(lastCandle.range, decimals)}</span>

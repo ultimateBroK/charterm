@@ -41,42 +41,70 @@ const INDICATOR_ITEMS: Array<{
   key: IndicatorKey;
   label: string;
   desc: string;
+  labelVi: string;
+  labelEn: string;
+  descVi: string;
+  descEn: string;
   color: string;
 }> = [
   {
     key: "ob",
     label: "SMC: Khối Lệnh (OB & BB)",
     desc: "Order Blocks & Breakers kèm 50% MT",
+    labelVi: "SMC: Khối Lệnh (OB & BB)",
+    labelEn: "SMC: Order Blocks (OB & BB)",
+    descVi: "Order Blocks & Breakers kèm 50% MT",
+    descEn: "Order Blocks & Breakers with 50% MT",
     color: "#059669",
   },
   {
     key: "htf",
     label: "HTF Key Levels",
     desc: "Đỉnh/Đáy ngày, 2 ngày, tuần trước",
+    labelVi: "HTF Key Levels",
+    labelEn: "HTF Key Levels",
+    descVi: "Đỉnh/Đáy ngày, 2 ngày, tuần trước",
+    descEn: "Previous day, 2-day & week High/Low",
     color: "#D97706",
   },
   {
     key: "kz",
     label: "Phiên ICT Killzones",
     desc: "Khung giờ mở cửa Á, London, NY",
+    labelVi: "Phiên ICT Killzones",
+    labelEn: "ICT Killzone Sessions",
+    descVi: "Khung giờ mở cửa Á, London, NY",
+    descEn: "Asian, London & NY Open killzones",
     color: "#7E22CE",
   },
   {
     key: "ema",
     label: "Đường EMA 89",
     desc: "Đường trung bình hàm mũ xu hướng",
+    labelVi: "Đường EMA 89",
+    labelEn: "EMA 89 Trend Line",
+    descVi: "Đường trung bình hàm mũ xu hướng",
+    descEn: "Exponential moving average trend filter",
     color: "#FF0000",
   },
   {
     key: "mtf_dash",
     label: "Bảng Đồng Thuận MTF",
     desc: "Đo lường xu hướng đa khung thời gian",
+    labelVi: "Bảng Đồng Thuận MTF",
+    labelEn: "MTF Confluence Dashboard",
+    descVi: "Đo lường xu hướng đa khung thời gian",
+    descEn: "Multi-timeframe trend alignment matrix",
     color: "#00E5FF",
   },
   {
     key: "vwap",
     label: "Anchored VWAP & Bands",
     desc: "VWAP neo ngày và 2 dải độ lệch chuẩn",
+    labelVi: "Anchored VWAP & Bands",
+    labelEn: "Anchored VWAP & Bands",
+    descVi: "VWAP neo ngày và 2 dải độ lệch chuẩn",
+    descEn: "Daily anchored VWAP with std dev bands",
     color: "#2962FF",
   },
 ];
@@ -172,7 +200,11 @@ export function IndicatorToggles({
   // Current active label for the trigger button
   const currentButtonLabel = useMemo(() => {
     if (preset !== "custom") {
-      return compact ? ADHD_PRESETS_META[preset].shortLabel : ADHD_PRESETS_META[preset].label;
+      const meta = ADHD_PRESETS_META[preset];
+      if (compact) {
+        return isVi ? (meta.shortLabelVi || meta.shortLabel) : (meta.shortLabelEn || meta.shortLabel);
+      }
+      return isVi ? (meta.labelVi || meta.label) : (meta.labelEn || meta.label);
     }
     return isVi ? `Tùy biến (${activeCount})` : `Custom (${activeCount})`;
   }, [preset, activeCount, compact, isVi]);
@@ -293,10 +325,10 @@ export function IndicatorToggles({
                             isSelected ? "text-primary" : "text-foreground",
                           )}
                         >
-                          {meta.shortLabel}
+                          {isVi ? (meta.shortLabelVi || meta.shortLabel) : (meta.shortLabelEn || meta.shortLabel)}
                         </div>
                         <div className="mt-0.5 line-clamp-1 text-[9.5px] text-muted-foreground/80 leading-tight">
-                          {meta.desc}
+                          {isVi ? (meta.descVi || meta.desc) : (meta.descEn || meta.desc)}
                         </div>
                       </div>
                     </button>
@@ -308,7 +340,7 @@ export function IndicatorToggles({
               <div className="flex items-center justify-between border-t border-border/30 pt-1.5 text-[10.5px]">
                 <span className="text-muted-foreground truncate max-w-[210px] leading-tight">
                   {preset !== "custom"
-                    ? ADHD_PRESETS_META[preset].desc
+                    ? (isVi ? (ADHD_PRESETS_META[preset].descVi || ADHD_PRESETS_META[preset].desc) : (ADHD_PRESETS_META[preset].descEn || ADHD_PRESETS_META[preset].desc))
                     : isVi
                       ? "Đang dùng tổ hợp tùy biến"
                       : "Using custom combination"}
@@ -347,10 +379,10 @@ export function IndicatorToggles({
                         />
                         <div className="min-w-0">
                           <div className="text-[11px] font-semibold leading-tight truncate">
-                            {item.label}
+                            {isVi ? item.labelVi : item.labelEn}
                           </div>
                           <div className="text-[9.5px] text-muted-foreground/80 leading-tight truncate">
-                            {item.desc}
+                            {isVi ? item.descVi : item.descEn}
                           </div>
                         </div>
                       </div>

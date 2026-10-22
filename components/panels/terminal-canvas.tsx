@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useMemo, useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ResizableHandle,
@@ -9,7 +9,9 @@ import {
 } from "@/components/ui/resizable";
 import { useDefaultLayout, usePanelRef } from "react-resizable-panels";
 import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
-import { HistoryTradesTable } from "@/components/mt5/history-trades-table";
+const HistoryTradesTable = lazy(() =>
+  import("@/components/mt5/history-trades-table").then((m) => ({ default: m.HistoryTradesTable }))
+);
 import { analyzePriceAction } from "@/lib/forex/price-action";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type {
@@ -40,10 +42,8 @@ import {
 import { AdhdPerformanceHud } from "@/components/desk/adhd-hud";
 import {
   buildTradeOverlays,
-  loadTradeOverlayPrefs,
-  saveTradeOverlayPrefs,
+  DEFAULT_TRADE_OVERLAY_CONFIG,
   isMatchingSymbol,
-  type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
@@ -91,7 +91,6 @@ import {
   loadIndicatorPrefs,
   saveIndicatorPrefs,
 } from "@/lib/desk/indicator-profiles";
-import { TradeOverlayToggles } from "@/components/mt5/trade-overlay-toggles";
 const LazyTradingChart = lazy(() =>
   import("@/components/charts/trading-chart").then((m) => ({
     default: m.TradingChart,
@@ -99,11 +98,13 @@ const LazyTradingChart = lazy(() =>
 );
 
 function TradingChart(props: React.ComponentProps<typeof LazyTradingChart>) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   return (
     <Suspense
       fallback={
         <div className="flex items-center justify-center h-full w-full bg-card/20 rounded-xl text-muted-foreground text-xs">
-          Đang tải biểu đồ kỹ thuật...
+          {isVi ? "Đang tải biểu đồ kỹ thuật..." : "Loading technical chart..."}
         </div>
       }
     >
@@ -178,6 +179,7 @@ export function TerminalCanvas({
   className,
 }: TerminalCanvasProps) {
   const { locale, t } = useI18n();
+  const isVi = locale === "vi";
   const m = t.mt5Monitor;
   const location = useLocation();
   const navigate = useNavigate();
@@ -210,16 +212,6 @@ export function TerminalCanvas({
   const handleIndicatorsChange = (next: IndicatorVisibility) => {
     setIndicators(next);
     saveIndicatorPrefs(next);
-  };
-  const [tradeOverlayConfig, setTradeOverlayConfig] =
-    useState<TradeOverlayConfig>(() => loadTradeOverlayPrefs());
-
-  const handleTradeOverlayConfigChange = (next: Partial<TradeOverlayConfig>) => {
-    setTradeOverlayConfig((prev) => {
-      const updated = { ...prev, ...next };
-      saveTradeOverlayPrefs(updated);
-      return updated;
-    });
   };
 
   const filteredSymbols = useMemo(() => {
@@ -285,17 +277,20 @@ export function TerminalCanvas({
     }
   };
 
-  const handleTimeframeChange = (newTf: string) => {
-    const cleanTf = newTf.toLowerCase();
-    navigate({
-      to: ".",
-      search: (prev: any) => {
-        const next = { ...prev, symbol, tf: cleanTf };
-        delete next.timeframe;
-        return next;
-      },
-    });
-  };
+  const handleTimeframeChange = useCallback(
+    (newTf: string) => {
+      const cleanTf = newTf.toLowerCase();
+      navigate({
+        to: ".",
+        search: (prev: any) => {
+          const next = { ...prev, symbol, tf: cleanTf };
+          delete next.timeframe;
+          return next;
+        },
+      });
+    },
+    [navigate, symbol],
+  );
 
   // Fetch candle series
   const refreshIntervalMs =
@@ -392,9 +387,9 @@ export function TerminalCanvas({
   const killzoneLabel = useMemo(() => {
     const active = sessionData?.killzones?.[0]?.label;
     if (active) return active;
-    if (sessionData?.isClosed) return "Thị trường đóng";
-    return "Giờ giữa phiên";
-  }, [sessionData]);
+    if (sessionData?.isClosed) return isVi ? "Thị trường đóng" : "Market Closed";
+    return isVi ? "Giờ giữa phiên" : "Between sessions";
+  }, [sessionData, isVi]);
   // Subscribe to real-time O(1) multi-source candle stream (MT5 -> Gate WS -> Gate TradFi)
   const { liveCandle, isConnected: isLiveConnected, source: liveSource } = useCandleStream(symbol, timeframe);
   const { countdownStr } = useCandleCountdown(timeframe);
@@ -461,14 +456,28 @@ export function TerminalCanvas({
           ? Math.floor(liveCandle.time / 1000)
           : Math.floor(liveCandle.time);
       if (liveTime > lastHistoricalTime) {
+        // Any earlier buffered bars prior to current live bucket are finalized
+        for (const [t, b] of buffer.entries()) {
+          if (t < liveTime) {
+            (b as any).isClosed = true;
+          }
+        }
+
         const existing = buffer.get(liveTime);
+        const isClosed = (existing as any)?.isClosed || Boolean(liveCandle.isClosed);
         if (existing) {
           buffer.set(liveTime, {
-            ...existing,
-            high: Math.max(existing.high, liveCandle.high, liveCandle.close),
-            low: Math.min(existing.low, liveCandle.low, liveCandle.close),
-            close: liveCandle.close,
-            volume: (existing.volume ?? 0) + (liveCandle.volume ?? 0),
+            time: liveTime,
+            open: existing.open,
+            high: (existing as any).isClosed
+              ? existing.high
+              : Math.max(existing.high, liveCandle.high, liveCandle.close),
+            low: (existing as any).isClosed
+              ? existing.low
+              : Math.min(existing.low, liveCandle.low, liveCandle.close),
+            close: (existing as any).isClosed ? existing.close : liveCandle.close,
+            volume: Math.max(existing.volume ?? 0, liveCandle.volume ?? 0),
+            ...(isClosed ? { isClosed: true } : {}),
           });
         } else {
           buffer.set(liveTime, {
@@ -478,6 +487,7 @@ export function TerminalCanvas({
             low: liveCandle.low,
             close: liveCandle.close,
             volume: liveCandle.volume,
+            ...(isClosed ? { isClosed: true } : {}),
           });
         }
       }
@@ -497,7 +507,7 @@ export function TerminalCanvas({
           high: Math.max(cur.high, liveCandle.high, liveCandle.close),
           low: Math.min(cur.low, liveCandle.low, liveCandle.close),
           close: liveCandle.close,
-          volume: (cur.volume ?? 0) + (liveCandle.volume ?? 0),
+          volume: Math.max(cur.volume ?? 0, liveCandle.volume ?? 0),
         };
       }
     }
@@ -508,6 +518,27 @@ export function TerminalCanvas({
     }
     return combined;
   }, [baseCandles, liveCandle, timeframe]);
+  // Stable indicator candles: only advance on bar close, new bar bucket, or throttled to >= 1000ms
+  const [indicatorCandles, setIndicatorCandles] = useState<TradingCandle[]>(candles);
+  const lastIndicatorTimeRef = useRef<number>(0);
+  const lastIndicatorUpdateRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!candles.length) {
+      if (indicatorCandles.length) setIndicatorCandles([]);
+      return;
+    }
+    const lastBar = candles[candles.length - 1]!;
+    const now = Date.now();
+    const barTimeChanged = lastBar.time !== lastIndicatorTimeRef.current;
+    const isThrottleExpired = now - lastIndicatorUpdateRef.current >= 1000;
+
+    if (barTimeChanged || isThrottleExpired || liveCandle?.isClosed) {
+      lastIndicatorTimeRef.current = lastBar.time;
+      lastIndicatorUpdateRef.current = now;
+      setIndicatorCandles(candles);
+    }
+  }, [candles, liveCandle?.isClosed, indicatorCandles.length]);
   const decimals = seriesData?.snapshot?.decimals ?? 2;
   // Lớp phủ vị thế mở (Levels, Markers, Ray segments) và lịch sử lệnh cũ (Markers, Segments, PnL)
   const tradeOverlays = useMemo(() => {
@@ -515,8 +546,8 @@ export function TerminalCanvas({
       positions,
       history,
       symbol,
-      candles,
-      config: tradeOverlayConfig,
+      candles: indicatorCandles,
+      config: DEFAULT_TRADE_OVERLAY_CONFIG,
       decimals,
       isVi: locale === "vi",
     });
@@ -524,18 +555,17 @@ export function TerminalCanvas({
     positions,
     history,
     symbol,
-    candles,
-    tradeOverlayConfig,
+    indicatorCandles,
     decimals,
     locale,
   ]);
   // Phân tích Price Action trực tiếp từ chuỗi nến hiện tại
   const priceActionAnalysis = useMemo(() => {
-    if (candles && candles.length >= 5) {
-      return analyzePriceAction(candles, decimals);
+    if (indicatorCandles && indicatorCandles.length >= 5) {
+      return analyzePriceAction(indicatorCandles, decimals);
     }
     return null;
-  }, [candles, decimals]);
+  }, [indicatorCandles, decimals]);
 
   const trend = seriesData?.snapshot?.trend;
   const bias = trend === "up" ? "bullish" : trend === "down" ? "bearish" : "neutral";
@@ -557,30 +587,30 @@ export function TerminalCanvas({
   const nearestLiquidity = useMemo(() => {
     if (smcData?.drawOnLiquidity?.bsl) {
       const bsl = smcData.drawOnLiquidity.bsl;
-      return `BSL ${bsl.level.toFixed(decimals)} Chưa Lấy`;
+      return `BSL ${bsl.level.toFixed(decimals)} ${isVi ? "Chưa Lấy" : "Untaken"}`;
     }
     if (smcData?.drawOnLiquidity?.ssl) {
       const ssl = smcData.drawOnLiquidity.ssl;
-      return `SSL ${ssl.level.toFixed(decimals)} Chưa Lấy`;
+      return `SSL ${ssl.level.toFixed(decimals)} ${isVi ? "Chưa Lấy" : "Untaken"}`;
     }
     if (smcData?.liquidity && smcData.liquidity.length > 0) {
       const l = smcData.liquidity[0];
       const type = l.side === "buy_side" ? "BSL" : "SSL";
-      return `${type} ${l.level.toFixed(decimals)} ${l.swept ? "Quét" : "Chưa Lấy"}`;
+      return `${type} ${l.level.toFixed(decimals)} ${l.swept ? (isVi ? "Quét" : "Swept") : (isVi ? "Chưa Lấy" : "Untaken")}`;
     }
-    return "Thanh khoản: Chờ xác nhận";
-  }, [smcData, decimals]);
+    return isVi ? "Thanh khoản: Chờ xác nhận" : "Liquidity: Awaiting confirmation";
+  }, [smcData, decimals, isVi]);
 
   // 3. ATR Volatility Chip (Mục 2.3 Playbook: Nén / Bình thường / Displacement)
   const atrVolatility = useMemo(() => {
-    if (!atr || candles.length === 0) return { label: "ATR: —", rel: 1, type: "normal" as const };
-    const lastBar = candles[candles.length - 1];
+    if (!atr || indicatorCandles.length === 0) return { label: "ATR: —", rel: 1, type: "normal" as const };
+    const lastBar = indicatorCandles[indicatorCandles.length - 1];
     const range = Math.abs(lastBar.high - lastBar.low);
     const rel = range / atr;
-    if (rel < 0.5) return { label: `Nén (<0.5 ATR: ${rel.toFixed(2)}x)`, rel, type: "compressed" as const };
-    if (rel > 1.2) return { label: `Displacement (>1.2 ATR: ${rel.toFixed(2)}x)`, rel, type: "displacement" as const };
-    return { label: `Bình thường (${rel.toFixed(2)}x ATR)`, rel, type: "normal" as const };
-  }, [atr, candles]);
+    if (rel < 0.5) return { label: isVi ? `Nén (<0.5 ATR: ${rel.toFixed(2)}x)` : `Compression (<0.5 ATR: ${rel.toFixed(2)}x)`, rel, type: "compressed" as const };
+    if (rel > 1.2) return { label: isVi ? `Displacement (>1.2 ATR: ${rel.toFixed(2)}x)` : `Displacement (>1.2 ATR: ${rel.toFixed(2)}x)`, rel, type: "displacement" as const };
+    return { label: isVi ? `Bình thường (${rel.toFixed(2)}x ATR)` : `Normal (${rel.toFixed(2)}x ATR)`, rel, type: "normal" as const };
+  }, [atr, indicatorCandles, isVi]);
 
   // 4. Killzone & Silver Bullet Chip
   const sessionBadge = useMemo(() => {
@@ -588,38 +618,38 @@ export function TerminalCanvas({
     if (isSb) return { text: "Silver Bullet", active: true, isSb: true };
     const activeKz = sessionData?.killzones?.[0]?.label;
     if (activeKz) return { text: `Killzone: ${activeKz}`, active: true, isSb: false };
-    if (sessionData?.isClosed) return { text: "Thị trường đóng", active: false, isSb: false };
-    return { text: "Giữa phiên ICT", active: false, isSb: false };
-  }, [sessionData]);
+    if (sessionData?.isClosed) return { text: isVi ? "Thị trường đóng" : "Market Closed", active: false, isSb: false };
+    return { text: isVi ? "Giữa phiên ICT" : "Mid ICT Session", active: false, isSb: false };
+  }, [sessionData, isVi]);
 
   // 5. SMC Boxes (Clean Active FVG & OB) for TradingChart
   const chartLines = useMemo(() => {
     return buildCleanLines({
       adhd: seriesData?.indicators?.adhd,
       indicators,
-      candles,
+      candles: indicatorCandles,
     });
-  }, [seriesData?.indicators?.adhd, indicators, candles]);
+  }, [seriesData?.indicators?.adhd, indicators, indicatorCandles]);
 
   // Giá thị trường hiện tại dùng chung cho SMC Boxes, Levels và Position HUD
   const currentPrice = useMemo(() => {
     return (
       smcData?.last ??
       seriesData?.snapshot?.last ??
-      (candles.length > 0 ? candles[candles.length - 1]?.close : 0) ??
+      (indicatorCandles.length > 0 ? indicatorCandles[indicatorCandles.length - 1]?.close : 0) ??
       0
     );
-  }, [smcData?.last, seriesData?.snapshot?.last, candles]);
+  }, [smcData?.last, seriesData?.snapshot?.last, indicatorCandles]);
 
   // 5. SMC Boxes (Clean Active FVG & OB) for TradingChart
   const chartBoxes: TradingBox[] = useMemo(() => {
     return buildCleanBoxes({
       adhd: seriesData?.indicators?.adhd,
-      candles,
+      candles: indicatorCandles,
       indicators,
       currentPrice,
     });
-  }, [seriesData?.indicators?.adhd, indicators, currentPrice, candles]);
+  }, [seriesData?.indicators?.adhd, indicators, currentPrice, indicatorCandles]);
 
   // 6. Clean Levels: Dealing Range Equilibrium (50% EQ), S/R, Liquidity (BSL/SSL), Pivot P
   const chartLevels: TradingLevel[] = useMemo(() => {
@@ -629,34 +659,34 @@ export function TerminalCanvas({
       currentPrice,
       indicators,
     });
-  }, [seriesData?.indicators, indicators, currentPrice, candles]);
+  }, [seriesData?.indicators, indicators, currentPrice, indicatorCandles]);
 
   // 7. Clean Structure Event Markers (MSS / BOS / CHoCH)
   const chartMarkers: TradingMarker[] = useMemo(() => {
     return buildCleanMarkers({
       adhd: seriesData?.indicators?.adhd,
       indicators,
-      candleData: candles,
+      candleData: indicatorCandles,
     });
-  }, [seriesData?.indicators?.adhd, indicators, candles]);
+  }, [seriesData?.indicators?.adhd, indicators, indicatorCandles]);
   // 8. TradingView-Style Segments (BOS / CHoCH / MSS / Liquidity)
   const chartSegments: TradingSegment[] = useMemo(() => {
     return buildCleanSegments({
       adhd: seriesData?.indicators?.adhd,
       pivot: seriesData?.indicators?.pivot,
       indicators,
-      candles,
+      candles: indicatorCandles,
     });
-  }, [seriesData?.indicators?.adhd, seriesData?.indicators?.pivot, indicators, candles]);
+  }, [seriesData?.indicators?.adhd, seriesData?.indicators?.pivot, indicators, indicatorCandles]);
 
   // 9. Zigzag Swing Polyline (HH / HL / LH / LL)
   const chartPolylines: TradingPolyline[] = useMemo(() => {
     return buildCleanPolylines({
       swings: smcData?.swings,
       indicators,
-      candles,
+      candles: indicatorCandles,
     });
-  }, [smcData?.swings, indicators, candles]);
+  }, [smcData?.swings, indicators, indicatorCandles]);
 
   // 10. Bollinger Bands / Indicator Clouds
   const chartBands: TradingBand[] = useMemo(() => {
@@ -753,7 +783,7 @@ export function TerminalCanvas({
                       type="text"
                       value={symbolSearch}
                       onChange={(e) => setSymbolSearch(e.target.value)}
-                      placeholder="Tìm cặp (XAU, EUR, BTC...)"
+                      placeholder={isVi ? "Tìm cặp (XAU, EUR, BTC...)" : "Search pair (XAU, EUR, BTC...)"}
                       className="w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none"
                       autoFocus
                     />
@@ -762,7 +792,7 @@ export function TerminalCanvas({
                         type="button"
                         onClick={() => setSymbolSearch("")}
                         className="text-muted-foreground hover:text-foreground text-[10px] px-1 py-0.5 rounded cursor-pointer"
-                        title="Xóa tìm kiếm"
+                        title={isVi ? "Xóa tìm kiếm" : "Clear search"}
                       >
                         ✕
                       </button>
@@ -770,8 +800,8 @@ export function TerminalCanvas({
                   </div>
 
                   <div className="flex items-center justify-between pb-1 px-1 border-b border-border/50 mb-1 text-[10.5px] font-semibold text-muted-foreground">
-                    <span>Danh sách cặp ({filteredSymbols.length})</span>
-                    <span className="text-[9px] font-mono">Cuộn để xem thêm</span>
+                    <span>{isVi ? `Danh sách cặp (${filteredSymbols.length})` : `Pairs (${filteredSymbols.length})`}</span>
+                    <span className="text-[9px] font-mono">{isVi ? "Cuộn để xem thêm" : "Scroll for more"}</span>
                   </div>
 
                   {/* Scrollable Symbol List */}
@@ -800,7 +830,7 @@ export function TerminalCanvas({
                       ))
                     ) : (
                       <div className="py-6 text-center text-xs text-muted-foreground">
-                        Không tìm thấy cặp &quot;{symbolSearch}&quot;
+                        {isVi ? `Không tìm thấy cặp "${symbolSearch}"` : `No pairs found for "${symbolSearch}"`}
                       </div>
                     )}
                   </div>
@@ -818,7 +848,7 @@ export function TerminalCanvas({
                     className="w-full mt-2 pt-1.5 border-t border-border/60 flex items-center justify-center gap-1.5 text-[11px] text-primary hover:underline cursor-pointer"
                   >
                     <SearchIcon className="size-3" />
-                    <span>Mở Command Palette (⌘K)</span>
+                    <span>{isVi ? "Mở Command Palette (⌘K)" : "Open Command Palette (⌘K)"}</span>
                   </button>
                 </PopoverContent>
               </Popover>
@@ -829,7 +859,7 @@ export function TerminalCanvas({
                   <button
                     type="button"
                     className="sm:hidden inline-flex items-center gap-1 py-0.5 px-1.5 h-7 rounded-md border border-border/60 bg-muted/40 text-[10.5px] font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
-                    title="Đổi khung thời gian"
+                    title={isVi ? "Đổi khung thời gian" : "Change timeframe"}
                   >
                     <span className="text-foreground font-semibold uppercase">{timeframe}</span>
                     <ChevronDownIcon className="size-3 text-muted-foreground" />
@@ -837,7 +867,7 @@ export function TerminalCanvas({
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-48 p-2 rounded-xl glass-elevated z-50">
                   <div className="pb-1.5 px-1 border-b border-border/60 mb-1.5 text-[11px] font-semibold text-muted-foreground">
-                    Khung thời gian (SMC)
+                    {isVi ? "Khung thời gian (SMC)" : "Timeframes (SMC)"}
                   </div>
                   <div className="grid grid-cols-3 gap-1">
                     {TIMEFRAMES.map((tf) => (
@@ -874,7 +904,7 @@ export function TerminalCanvas({
                         ? "text-bear border-bear/40 bg-bear/10"
                         : "text-muted-foreground border-border/50 bg-muted/40"
                   )}
-                  title="Cấu trúc & Bias theo mục 3.2 Playbook"
+                  title={isVi ? "Cấu trúc & Bias theo mục 3.2 Playbook" : "Structure & Bias (Playbook 3.2)"}
                 >
                   {structureBias.text}
                 </span>
@@ -882,7 +912,7 @@ export function TerminalCanvas({
                 {/* 2. Thanh khoản gần nhất */}
                 <span
                   className="hidden md:inline-flex text-[10px] font-mono px-2 py-0.5 rounded-full border border-border/50 bg-muted/30 text-foreground font-medium shrink-0"
-                  title="Thanh khoản mục tiêu theo mục 4.4 Playbook"
+                  title={isVi ? "Thanh khoản mục tiêu theo mục 4.4 Playbook" : "Target Liquidity (Playbook 4.4)"}
                 >
                   {nearestLiquidity}
                 </span>
@@ -897,7 +927,7 @@ export function TerminalCanvas({
                         ? "text-amber-900 dark:text-amber-300 border-amber-500/40 bg-amber-500/15 dark:bg-amber-500/20 font-bold"
                         : "text-muted-foreground border-border/50 bg-muted/30"
                   )}
-                  title="Biến động ATR(14) theo mục 2.3 Playbook"
+                  title={isVi ? "Biến động ATR(14) theo mục 2.3 Playbook" : "ATR(14) Volatility (Playbook 2.3)"}
                 >
                   {atrVolatility.label}
                 </span>
@@ -912,7 +942,7 @@ export function TerminalCanvas({
                         ? "border-primary/35 bg-primary/10 text-primary font-medium"
                         : "border-border/50 bg-muted/30 text-muted-foreground"
                   )}
-                  title="Trạng thái phiên giao dịch và Silver Bullet theo mục 5 Playbook"
+                  title={isVi ? "Trạng thái phiên giao dịch và Silver Bullet theo mục 5 Playbook" : "Session & Silver Bullet status (Playbook 5)"}
                 >
                   {sessionBadge.active && <span className="size-1.5 rounded-full bg-primary animate-pulse" />}
                   {sessionBadge.text}
@@ -928,16 +958,6 @@ export function TerminalCanvas({
                 onChange={handleIndicatorsChange}
                 compact
               />
-              <TradeOverlayToggles
-                config={tradeOverlayConfig}
-                onChange={handleTradeOverlayConfigChange}
-                openPositionsCount={currentSymbolPositions.length}
-                historyTradesCount={currentSymbolHistory.length}
-                symbol={symbol}
-                compact
-                dropDirection="down"
-                onOpenTradesWindow={handleOpenPositionsTab}
-              />
 
               <div className="hidden sm:flex items-center shrink-0">
                 <TimeframeBar
@@ -947,7 +967,7 @@ export function TerminalCanvas({
               </div>
               <div
                 className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
-                title="Thời gian còn lại của nến hiện tại"
+                title={isVi ? "Thời gian còn lại của nến hiện tại" : "Current candle countdown"}
               >
                 <ClockIcon className="size-3 text-primary animate-pulse shrink-0" />
                 <span className="tabular-nums">{countdownStr}</span>
@@ -1018,7 +1038,7 @@ export function TerminalCanvas({
           {/* Chart Canvas */}
           <div className="flex-1 w-full min-h-0 relative p-0 sm:p-0.5">
             {/* On-Chart Position HUD Overlay (Top-10 Left-3 để không đè lên OHLC legend tại Top-2) */}
-            {tradeOverlayConfig.showPositionHud !== false && currentSymbolPositions.length > 0 && (
+            {currentSymbolPositions.length > 0 && (
               <div className="absolute top-10 left-3 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-1.5rem)] sm:max-w-md animate-in fade-in-50 duration-200">
                 {currentSymbolPositions.length === 1 ? (() => {
                   const pos = currentSymbolPositions[0];
@@ -1240,8 +1260,8 @@ export function TerminalCanvas({
                 )}
               >
                 <LayersIcon className="size-3.5" />
-                <span className="hidden sm:inline">Vị Thế Đang Mở ({positions.length})</span>
-                <span className="sm:hidden">Vị Thế ({positions.length})</span>
+                <span className="hidden sm:inline">{isVi ? `Vị Thế Đang Mở (${positions.length})` : `Open Positions (${positions.length})`}</span>
+                <span className="sm:hidden">{isVi ? `Vị Thế (${positions.length})` : `Positions (${positions.length})`}</span>
               </button>
 
               {/* Tab: History Trades */}
@@ -1256,8 +1276,8 @@ export function TerminalCanvas({
                 )}
               >
                 <HistoryIcon className="size-3.5" />
-                <span className="hidden sm:inline">Lịch Sử Vị Thế ({history.length})</span>
-                <span className="sm:hidden">Lịch Sử ({history.length})</span>
+                <span className="hidden sm:inline">{isVi ? `Lịch Sử Vị Thế (${history.length})` : `Trade History (${history.length})`}</span>
+                <span className="sm:hidden">{isVi ? `Lịch Sử (${history.length})` : `History (${history.length})`}</span>
               </button>
 
               {/* Vertical divider */}
@@ -1379,14 +1399,22 @@ export function TerminalCanvas({
 
           {activeBottomTab === "history" && (
             <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              <HistoryTradesTable
-                history={history}
-                account={account}
-                searchTerm={dockSearchTerm}
-                hideToolbar
-                variant="terminal"
-                onSelectSymbol={handleSymbolChange}
-              />
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground animate-pulse">
+                    Đang tải lịch sử giao dịch...
+                  </div>
+                }
+              >
+                <HistoryTradesTable
+                  history={history}
+                  account={account}
+                  searchTerm={dockSearchTerm}
+                  hideToolbar
+                  variant="terminal"
+                  onSelectSymbol={handleSymbolChange}
+                />
+              </Suspense>
             </div>
           )}
         </ResizablePanel>

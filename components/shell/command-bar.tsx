@@ -8,6 +8,7 @@ import {
   Settings2Icon,
 } from "lucide-react";
 import { SHELL_HUBS } from "@/lib/shell/nav";
+import { useI18n } from "@/lib/i18n";
 import { ProductLogo } from "@/components/brand/product-logo";
 import { ChatDrawer } from "@/components/layout/chat-drawer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -18,23 +19,30 @@ import type { DeskCalendarResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { cn } from "@/lib/utils";
-const HUB_SUBTABS: Record<string, { id: string; href: string; label: string }[]> = {
+export type SubtabItem = {
+  id: string;
+  href: string;
+  labelVi: string;
+  labelEn: string;
+};
+
+export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   "/": [
-    { id: "analyze", href: "/", label: "Biểu Đồ" },
-    { id: "overview", href: "/?tab=overview", label: "Tổng Quan" },
-    { id: "watchlist", href: "/?tab=watchlist", label: "Watchlist" },
+    { id: "analyze", href: "/", labelVi: "Biểu Đồ & SMC", labelEn: "Chart & SMC" },
+    { id: "overview", href: "/?tab=overview", labelVi: "Tổng Quan", labelEn: "Market Overview" },
+    { id: "watchlist", href: "/?tab=watchlist", labelVi: "Watchlist", labelEn: "Watchlist" },
   ],
   "/macro": [
-    { id: "sessions", href: "/macro", label: "Phiên ICT" },
-    { id: "calendar", href: "/macro?tab=calendar", label: "Lịch Tin Đỏ" },
-    { id: "correlation", href: "/macro?tab=correlation", label: "Tương Quan" },
+    { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions" },
+    { id: "calendar", href: "/macro?tab=calendar", labelVi: "Lịch Tin Đỏ", labelEn: "Economic Calendar" },
+    { id: "correlation", href: "/macro?tab=correlation", labelVi: "Tương Quan", labelEn: "Correlation" },
   ],
   "/portfolio": [
-    { id: "mt5", href: "/portfolio", label: "MT5 Live" },
-    { id: "backtest", href: "/portfolio?tab=backtest", label: "Nhật Ký & Quỹ" },
+    { id: "mt5", href: "/portfolio", labelVi: "MT5 Live", labelEn: "MT5 Live" },
+    { id: "backtest", href: "/portfolio?tab=backtest", labelVi: "Nhật Ký & Quỹ", labelEn: "Journal & Rules" },
   ],
   "/chat": [
-    { id: "chat", href: "/chat", label: "AI Copilot" },
+    { id: "chat", href: "/chat", labelVi: "AI Copilot", labelEn: "AI Copilot" },
   ],
 };
 
@@ -67,10 +75,11 @@ export function CommandBar({
   onSettingsOpenChange,
   className,
 }: CommandBarProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const location = useLocation();
   const pathname = location.pathname || "/";
   const searchParams = useMemo(() => new URLSearchParams(location.searchStr), [location.searchStr]);
-
   // Fetch calendar events to detect high-impact news window (30m before/after)
   const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
     "/api/desk/calendar?scope=next_24h&limit=4"
@@ -93,12 +102,12 @@ export function CommandBar({
   const currentTab = searchParams?.get("tab");
 
   const currentHubInfo = useMemo(() => {
-    if (pathname === "/") return { key: "terminal", label: "Terminal", rootHref: "/" };
+    if (pathname === "/") return { key: "terminal", label: isVi ? "Terminal" : "Terminal", rootHref: "/" };
     const found = SHELL_HUBS.find((h) => h.href !== "/" && pathname.startsWith(h.href));
     return found
-      ? { key: found.key, label: found.labelVi, rootHref: found.href }
-      : { key: "terminal", label: "Terminal", rootHref: "/" };
-  }, [pathname]);
+      ? { key: found.key, label: isVi ? found.labelVi : found.labelEn, rootHref: found.href }
+      : { key: "terminal", label: isVi ? "Terminal" : "Terminal", rootHref: "/" };
+  }, [pathname, isVi]);
 
   const activeSubtabs = HUB_SUBTABS[currentHubInfo.rootHref] || [];
 
@@ -162,7 +171,7 @@ export function CommandBar({
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 )}
               >
-                {tab.label}
+                {isVi ? tab.labelVi : tab.labelEn}
               </Link>
             );
           })}
@@ -178,7 +187,11 @@ export function CommandBar({
         {upcomingHighImpact && (
           <div
             className="hidden md:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md liquid-glass-hazard-banner text-[10px] font-mono font-semibold text-amber-950 dark:text-amber-300"
-            title={`Cảnh báo tin tức mạnh: ${upcomingHighImpact.event.title}. Quy tắc Playbook 8.7 & 9.2: Chặn vào lệnh trước/sau 15 phút.`}
+            title={
+              isVi
+                ? `Cảnh báo tin tức mạnh: ${upcomingHighImpact.event.title}. Quy tắc Playbook 8.7 & 9.2: Chặn vào lệnh trước/sau 15 phút.`
+                : `High-impact news warning: ${upcomingHighImpact.event.title}. Playbook 8.7 & 9.2 rules: Lockout 15m before/after.`
+            }
           >
             <AlertTriangleIcon className="size-3 text-amber-700 dark:text-amber-400 shrink-0" />
             <span className="truncate max-w-[110px] sm:max-w-[160px]">
@@ -195,7 +208,7 @@ export function CommandBar({
           type="button"
           onClick={onOpenCommandPalette}
           className="hidden sm:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md border border-border/70 bg-muted/40 text-[10px] h-6.5 font-mono text-muted-foreground hover:text-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer"
-          title="Mở bảng lệnh (⌘K)"
+          title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
           <span>⌘K</span>
         </button>
@@ -214,7 +227,11 @@ export function CommandBar({
                 ? "border-primary/40 text-primary bg-primary/10 hover:bg-primary/20"
                 : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/60"
             )}
-            title={showContextRail ? "Ẩn thanh ngữ cảnh (Context Rail)" : "Hiện thanh ngữ cảnh (Context Rail)"}
+            title={
+              showContextRail
+                ? (isVi ? "Ẩn thanh ngữ cảnh (Context Rail)" : "Hide Context Rail")
+                : (isVi ? "Hiện thanh ngữ cảnh (Context Rail)" : "Show Context Rail")
+            }
           >
             <PanelRightIcon className="size-3.5" />
           </button>
@@ -235,8 +252,8 @@ export function CommandBar({
               variant="ghost"
               size="icon"
               className="size-7 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              title="Cài đặt hệ thống"
-              aria-label="Cài đặt hệ thống"
+              title={isVi ? "Cài đặt hệ thống" : "System Settings"}
+              aria-label={isVi ? "Cài đặt hệ thống" : "System Settings"}
             >
               <Settings2Icon className="size-3.5" />
             </Button>

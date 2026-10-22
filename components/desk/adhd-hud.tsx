@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo } from "react";
 import {
   TrendingUpIcon,
   ChevronDownIcon,
@@ -11,8 +11,8 @@ import {
   AlertTriangleIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 import type { DeskAdhdIndicators } from "@/lib/desk/types";
-
 export function mapScaleToTimeframe(tf?: string, name?: string): string {
   const key = (name || tf || "").trim().toLowerCase();
   switch (key) {
@@ -84,13 +84,15 @@ export type AdhdMtfHudProps = {
   className?: string;
 };
 
-export function AdhdMtfHud({
+function AdhdMtfHudImpl({
   adhd,
   showMtfDash = true,
   currentTimeframe,
   onSelectTimeframe,
   className,
 }: AdhdMtfHudProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [collapsed, setCollapsed] = useState(false);
   const [dockLeft, setDockLeft] = useState(false);
 
@@ -121,7 +123,7 @@ export function AdhdMtfHud({
         <div className="flex items-center gap-1.5 shrink-0">
           <ActivityIcon className="size-3.5 text-primary" />
           <span className="text-[11px] font-bold tracking-wide uppercase text-foreground">
-            Đồng Thuận MTF
+            {isVi ? "Đồng Thuận MTF" : "MTF Confluence"}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -135,7 +137,7 @@ export function AdhdMtfHud({
             type="button"
             onClick={() => setDockLeft((v) => !v)}
             className="flex size-5 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground"
-            title={dockLeft ? "Chuyển sang góc phải" : "Chuyển sang góc trái"}
+            title={dockLeft ? (isVi ? "Chuyển sang góc phải" : "Switch to right side") : (isVi ? "Chuyển sang góc trái" : "Switch to left side")}
             aria-label="Switch side"
           >
             <ArrowLeftRightIcon className="size-2.5" />
@@ -144,7 +146,7 @@ export function AdhdMtfHud({
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             className="flex size-5 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted/60 hover:text-foreground"
-            title={collapsed ? "Mở rộng bảng" : "Thu gọn bảng"}
+            title={collapsed ? (isVi ? "Mở rộng bảng" : "Expand HUD") : (isVi ? "Thu gọn bảng" : "Collapse HUD")}
             aria-label={collapsed ? "Expand HUD" : "Collapse HUD"}
           >
             {collapsed ? <ChevronDownIcon className="size-3" /> : <ChevronUpIcon className="size-3" />}
@@ -173,7 +175,7 @@ export function AdhdMtfHud({
                       : "bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/50 dark:text-rose-400 dark:border-rose-800/40"
                   )}
                 >
-                  {ema89.isAbove ? "Trên EMA (+Bullish)" : "Dưới EMA (-Bearish)"}
+                  {ema89.isAbove ? (isVi ? "Trên EMA (+Bullish)" : "Above EMA (+Bullish)") : (isVi ? "Dưới EMA (-Bearish)" : "Below EMA (-Bearish)")}
                 </span>
               </div>
             </div>
@@ -184,10 +186,10 @@ export function AdhdMtfHud({
             <div className="flex items-center justify-between text-[10px] text-muted-foreground font-medium pb-1 border-b border-border/20">
               <span className="flex items-center gap-1">
                 <TrendingUpIcon className="size-3 text-cyan-700 dark:text-cyan-400" />
-                10 Khung Thời Gian
+                {isVi ? "10 Khung Thời Gian" : "10 Timeframes"}
               </span>
               <span className="font-mono font-bold text-foreground">
-                {mtf.bullCount}/10 Tăng
+                {isVi ? `${mtf.bullCount}/10 Tăng` : `${mtf.bullCount}/10 Bullish`}
               </span>
             </div>
 
@@ -201,7 +203,7 @@ export function AdhdMtfHud({
                     type="button"
                     disabled={!onSelectTimeframe}
                     onClick={() => onSelectTimeframe?.(targetTf)}
-                    title={`${t.name}: ${t.isBull ? "Tăng (+Bullish)" : "Giảm (-Bearish)"}${isActive ? " (Đang xem)" : onSelectTimeframe ? ` — Bấm để chuyển biểu đồ sang ${targetTf.toUpperCase()}` : ""}`}
+                    title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? ` — Bấm để chuyển biểu đồ sang ${targetTf.toUpperCase()}` : ` — Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                     className={cn(
                       "flex flex-col items-center justify-center rounded py-1 px-0.5 text-[9px] font-mono font-bold leading-tight border transition-all select-none",
                       onSelectTimeframe
@@ -240,7 +242,9 @@ export function AdhdMtfHud({
 
               const conflictMessage =
                 mtf.conflictMessage ||
-                `Khung ${currentTimeframe ? currentTimeframe.toUpperCase() : "hiện tại"} lệch pha xu hướng HTF`;
+                (isVi
+                  ? `Khung ${currentTimeframe ? currentTimeframe.toUpperCase() : "hiện tại"} lệch pha xu hướng HTF`
+                  : `${currentTimeframe ? currentTimeframe.toUpperCase() : "Current"} timeframe contradicts HTF trend`);
               const suggestedTf = mtf.suggestedTf ? mapScaleToTimeframe(mtf.suggestedTf) : "h4";
 
               return (
@@ -255,9 +259,9 @@ export function AdhdMtfHud({
                         type="button"
                         onClick={() => onSelectTimeframe(suggestedTf)}
                         className="rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-950 dark:text-amber-100 px-2 py-0.5 text-[9px] font-bold border border-amber-500/40 transition-all cursor-pointer hover:scale-105 active:scale-95"
-                        title={`Chuyển ngay sang khung ${suggestedTf.toUpperCase()} đồng thuận HTF`}
+                        title={isVi ? `Chuyển ngay sang khung ${suggestedTf.toUpperCase()} đồng thuận HTF` : `Switch to ${suggestedTf.toUpperCase()} to align with HTF`}
                       >
-                        ⚡ Đồng bộ HTF ({suggestedTf.toUpperCase()})
+                        {isVi ? `⚡ Đồng bộ HTF (${suggestedTf.toUpperCase()})` : `⚡ Sync HTF (${suggestedTf.toUpperCase()})`}
                       </button>
                     </div>
                   )}
@@ -267,7 +271,7 @@ export function AdhdMtfHud({
             {/* Current Active Killzone */}
             {currentKz && (
               <div className="flex items-center justify-between text-[9.5px] text-muted-foreground pt-1 border-t border-border/20">
-                <span>Phiên ICT:</span>
+                <span>{isVi ? "Phiên ICT:" : "ICT Session:"}</span>
                 <span className="font-semibold text-cyan-800 dark:text-cyan-300 font-mono">
                   {currentKz.name} ({currentKz.range} giá)
                 </span>
@@ -280,4 +284,5 @@ export function AdhdMtfHud({
   );
 }
 
+export const AdhdMtfHud = memo(AdhdMtfHudImpl);
 export const AdhdPerformanceHud = AdhdMtfHud;

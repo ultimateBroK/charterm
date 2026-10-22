@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 
-import { I18nProvider } from "@/lib/i18n";
+import { I18nProvider, isLocale, type Locale } from "@/lib/i18n";
 import {
   DEFAULT_LAB_SETTINGS,
   fetchServerDataSource,
@@ -63,6 +63,32 @@ export function DeskProviders({ children }: { children: ReactNode }) {
       });
     });
   }, []);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleSettingsChanged = (e: Event) => {
+      const customEvent = e as CustomEvent<LabSettings>;
+      if (customEvent.detail) {
+        setSettings(customEvent.detail);
+      }
+    };
+    const handleLocaleChanged = (e: Event) => {
+      const customEvent = e as CustomEvent<Locale>;
+      if (customEvent.detail && isLocale(customEvent.detail)) {
+        setSettings((prev) =>
+          prev.locale === customEvent.detail
+            ? prev
+            : { ...prev, locale: customEvent.detail },
+        );
+      }
+    };
+    window.addEventListener("chat-lab:settings-changed", handleSettingsChanged);
+    window.addEventListener("chat-lab:locale-changed", handleLocaleChanged);
+    return () => {
+      window.removeEventListener("chat-lab:settings-changed", handleSettingsChanged);
+      window.removeEventListener("chat-lab:locale-changed", handleLocaleChanged);
+    };
+  }, []);
+
 
   const onSettingsChange = useCallback((next: LabSettings) => {
     setSettings(next);

@@ -156,6 +156,50 @@ export default defineConfig({
       "process.env.NEXT_PUBLIC_DESK_V2": JSON.stringify(env?.NEXT_PUBLIC_DESK_V2 ?? "1"),
     },
   },
+  splitChunks: {
+    cacheGroups: {
+      libCharts: {
+        name: "lib-charts",
+        test: /[\\/]node_modules[\\/](lightweight-charts|recharts|d3-[^\\/]+)[\\/]/,
+        priority: 20,
+        chunks: "all",
+      },
+      libFlow: {
+        name: "lib-flow",
+        test: /[\\/]node_modules[\\/](@xyflow\/react|@dagrejs\/dagre)[\\/]/,
+        priority: 20,
+        chunks: "all",
+      },
+      libAssistant: {
+        name: "lib-assistant",
+        test: /[\\/]node_modules[\\/](@assistant-ui|@ai-sdk|streamdown|sugar-high)[\\/]/,
+        priority: 20,
+        chunks: "all",
+      },
+      libKatex: {
+        name: "lib-katex",
+        test: /[\\/]node_modules[\\/]katex[\\/]/,
+        priority: 20,
+        chunks: "all",
+      },
+      libReactCore: {
+        name: "lib-react-core",
+        test: /[\\/]node_modules[\\/](react|react-dom|@tanstack)[\\/]/,
+        priority: 20,
+        chunks: "all",
+      },
+    },
+  },
+  performance: {
+    removeConsole: process.env.NODE_ENV === "production" ? ["log"] : false,
+  },
+  output: {
+    sourceMap: {
+      js: process.env.NODE_ENV === "development" ? "cheap-module-source-map" : false,
+      css: process.env.NODE_ENV === "development",
+    },
+    legalComments: "none",
+  },
   tools: {
     rspack: {
       ignoreWarnings: [/supports-color/],

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, memo } from "react";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -11,6 +11,7 @@ import {
   CheckIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 import {
   Popover,
   PopoverContent,
@@ -55,12 +56,14 @@ export type TimeframeBarProps = {
   compact?: boolean;
 };
 
-export function TimeframeBar({
+function TimeframeBarImpl({
   timeframe,
   onTimeframeChange,
   className,
   compact = false,
 }: TimeframeBarProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [pinned, setPinned] = useState<string[]>(DEFAULT_PINNED_TIMEFRAMES);
@@ -120,11 +123,14 @@ export function TimeframeBar({
     };
   }, [isCurPinned, curTf]);
 
-  const categories = [
-    { key: "minute" as const, label: "Phút / Minutes" },
-    { key: "hour" as const, label: "Giờ / Hours" },
-    { key: "day" as const, label: "Ngày & Tuần / Macro" },
-  ];
+  const categories = useMemo(
+    () => [
+      { key: "minute" as const, label: isVi ? "Phút" : "Minutes" },
+      { key: "hour" as const, label: isVi ? "Giờ" : "Hours" },
+      { key: "day" as const, label: isVi ? "Ngày & Tuần" : "Days & Weeks" },
+    ],
+    [isVi]
+  );
 
   return (
     <div className={cn("inline-flex items-center gap-0.5 select-none", className)}>
@@ -194,7 +200,7 @@ export function TimeframeBar({
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/40">
             <div className="flex items-center gap-1.5 text-muted-foreground font-semibold">
               <ClockIcon className="size-3.5 text-primary" />
-              <span className="text-[11px] font-bold text-foreground">Pinned</span>
+              <span className="text-[11px] font-bold text-foreground">{isVi ? "Đã ghim" : "Pinned"}</span>
             </div>
             <button
               type="button"
@@ -206,7 +212,7 @@ export function TimeframeBar({
                   : "bg-muted/40 text-muted-foreground hover:text-foreground border-border/40 hover:bg-muted/70"
               )}
             >
-              {isEditing ? "Xong (Done)" : "Edit"}
+              {isEditing ? (isVi ? "Xong" : "Done") : (isVi ? "Sửa" : "Edit")}
             </button>
           </div>
 
@@ -237,7 +243,7 @@ export function TimeframeBar({
                   >
                     <span>{tf.label}</span>
                     {isEditing && (
-                      <span className="ml-1 text-rose-500 font-bold" title="Bỏ ghim">
+                      <span className="ml-1 text-rose-500 font-bold" title={isVi ? "Bỏ ghim" : "Unpin"}>
                         ✕
                       </span>
                     )}
@@ -287,7 +293,7 @@ export function TimeframeBar({
                                   togglePin(tf.id);
                                 }
                               }}
-                              title={isPinned ? "Bỏ ghim khỏi thanh trên" : "Ghim lên thanh trên"}
+                              title={isPinned ? (isVi ? "Bỏ ghim khỏi thanh trên" : "Unpin from bar") : (isVi ? "Ghim lên thanh trên" : "Pin to bar")}
                               className={cn(
                                 "flex items-center justify-center size-4 rounded hover:bg-background/80 transition-opacity cursor-pointer",
                                 isPinned
@@ -315,3 +321,5 @@ export function TimeframeBar({
     </div>
   );
 }
+
+export const TimeframeBar = memo(TimeframeBarImpl);

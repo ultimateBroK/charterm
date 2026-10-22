@@ -12,6 +12,7 @@ import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/forma
 import { isMatchingSymbol, normalizeMt5Symbol } from "@/lib/desk/trade-overlays";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { calculatePipDifference } from "@/lib/forex/instruments";
 import {
   SearchIcon,
   CrosshairIcon,
@@ -58,17 +59,7 @@ function calculatePips(
   type: "BUY" | "SELL"
 ): number {
   const diff = type === "BUY" ? targetPrice - openPrice : openPrice - targetPrice;
-  const sym = symbol.toUpperCase();
-  if (sym.includes("XAU") || sym.includes("GOLD")) {
-    return parseFloat((diff * 10).toFixed(1));
-  }
-  if (sym.includes("JPY")) {
-    return parseFloat((diff * 100).toFixed(1));
-  }
-  if (sym.includes("BTC") || sym.includes("ETH")) {
-    return parseFloat(diff.toFixed(1));
-  }
-  return parseFloat((diff * 10000).toFixed(1));
+  return calculatePipDifference(diff, symbol);
 }
 
 export function TradesWindowDialog({

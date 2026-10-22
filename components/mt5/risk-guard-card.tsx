@@ -70,36 +70,7 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
-
-function formatCurrency(
-  val: number,
-  options?: {
-    showSign?: boolean;
-    decimals?: number;
-    roundWhole?: boolean;
-  }
-): string {
-  if (isNaN(val) || !isFinite(val)) return "$0.00";
-  const isNegative = val < 0;
-  const absVal = Math.abs(val);
-
-  if (options?.roundWhole) {
-    const formatted = Math.round(absVal).toLocaleString("en-US");
-    if (isNegative) return `-$${formatted}`;
-    if (options?.showSign && val > 0) return `+$${formatted}`;
-    return `$${formatted}`;
-  }
-
-  const decimals = options?.decimals ?? 2;
-  const formatted = absVal.toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-
-  if (isNegative) return `-$${formatted}`;
-  if (options?.showSign && val > 0) return `+$${formatted}`;
-  return `$${formatted}`;
-}
+import { formatCurrency } from "@/lib/mt5/format";
 
 const STORAGE_KEY = "chat-lab:risk-guard-config-v2";
 

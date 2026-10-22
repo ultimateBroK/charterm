@@ -30,7 +30,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useLabChatRuntime } from "@/hooks/use-lab-chat-runtime";
-import { I18nProvider, useI18n } from "@/lib/i18n";
+import { I18nProvider, isLocale, useI18n, type Locale } from "@/lib/i18n";
 import {
   DEFAULT_LAB_SETTINGS,
   fetchServerDataSource,
@@ -522,6 +522,39 @@ export function ChatWorkspace({
       });
     });
   }, []);
+  const parentI18n = useI18n();
+  useEffect(() => {
+    if (parentI18n?.locale && parentI18n.locale !== settings.locale) {
+      setSettings((prev) => (prev.locale === parentI18n.locale ? prev : { ...prev, locale: parentI18n.locale }));
+    }
+  }, [parentI18n?.locale, settings.locale]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleSettingsChanged = (e: Event) => {
+      const customEvent = e as CustomEvent<LabSettings>;
+      if (customEvent.detail) {
+        setSettings(customEvent.detail);
+      }
+    };
+    const handleLocaleChanged = (e: Event) => {
+      const customEvent = e as CustomEvent<Locale>;
+      if (customEvent.detail && isLocale(customEvent.detail)) {
+        setSettings((prev) =>
+          prev.locale === customEvent.detail
+            ? prev
+            : { ...prev, locale: customEvent.detail },
+        );
+      }
+    };
+    window.addEventListener("chat-lab:settings-changed", handleSettingsChanged);
+    window.addEventListener("chat-lab:locale-changed", handleLocaleChanged);
+    return () => {
+      window.removeEventListener("chat-lab:settings-changed", handleSettingsChanged);
+      window.removeEventListener("chat-lab:locale-changed", handleLocaleChanged);
+    };
+  }, []);
+
 
   const onSettingsChange = (next: LabSettings) => {
     setSettings(next);

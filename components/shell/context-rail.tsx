@@ -27,7 +27,15 @@ import {
   nyMinuteOfDay,
 } from "@/lib/forex/sessions";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import {
+  CALENDAR_FILTER_CHANGED_EVENT,
+  loadCalendarFilterState,
+  eventImpactLevel,
+  type CalendarFilterState,
+  type ImpactLevel,
+} from "@/components/desk/calendar-timeline";
 
 type ContextRailProps = {
   className?: string;
@@ -44,8 +52,9 @@ type AccountCockpitCardProps = {
 };
 
 function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpitCardProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
-
   const balance = Number(account?.balance) || 100000;
   const equity = Number(account?.equity) || 101250;
   const floating = Number(account?.floatingProfit) || (equity - balance);
@@ -67,12 +76,12 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
   const brokerName = account?.broker || account?.server || "Goat Funded Ltd.";
 
   return (
-    <LiquidGlass variant="card" className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200">
+    <LiquidGlass variant="card" className="flex flex-col gap-2.5 p-3 rounded-xl transition-all duration-200">
       {/* Header — clean title on left, status on right */}
       <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <WalletIcon className="w-3.5 h-3.5 text-primary shrink-0" />
-          <span className="tracking-wider whitespace-nowrap">Tài Khoản</span>
+          <span className="tracking-wider whitespace-nowrap">{isVi ? "Tài Khoản" : "Account"}</span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -87,8 +96,8 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
             className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            title={isCollapsed ? "Mở rộng" : "Thu gọn"}
-            aria-label={isCollapsed ? "Mở rộng khối tài khoản" : "Thu gọn khối tài khoản"}
+            title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
+            aria-label={isCollapsed ? (isVi ? "Mở rộng khối tài khoản" : "Expand account block") : (isVi ? "Thu gọn khối tài khoản" : "Collapse account block")}
           >
             {isCollapsed ? (
               <ChevronDownIcon className="w-3.5 h-3.5" />
@@ -103,7 +112,7 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between text-[9px]">
           <span className="uppercase font-semibold text-muted-foreground tracking-wider whitespace-nowrap">
-            Vốn thực (Equity)
+            {isVi ? "Vốn thực (Equity)" : "Equity"}
           </span>
           <span
             className="font-mono text-muted-foreground/75 truncate max-w-[110px]"
@@ -127,7 +136,7 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
                   ? "text-bear bg-bear/15 border-bear/30"
                   : "text-muted-foreground bg-muted/20 border-border/30"
             )}
-            title="Lãi / Lỗ tạm tính của các vị thế đang mở"
+            title={isVi ? "Lãi / Lỗ tạm tính của các vị thế đang mở" : "Floating PnL of open positions"}
           >
             <span>
               {floating >= 0
@@ -144,30 +153,29 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
       {!isCollapsed && (
         <div className="flex flex-col gap-2 pt-1 border-t border-border/40 animate-in fade-in-50 duration-200">
           {/* Secondary Metrics: 2x2 Clean Grid */}
-          <div className="grid grid-cols-2 gap-1.5 text-[9.5px]">
-            <div className="flex flex-col p-1.5 rounded-md bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">Số dư (Balance)</span>
+          <div className="grid grid-cols-2 gap-2 text-[9.5px]">
+            <div className="flex flex-col gap-0.5 p-2 rounded-lg bg-muted/20 border border-border/25">
+              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Số dư (Balance)" : "Balance"}</span>
               <span className="font-mono font-semibold tabular-nums text-foreground truncate">
                 {fmtCurrency(balance)}
               </span>
             </div>
 
-            <div className="flex flex-col p-1.5 rounded-md bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">Ký quỹ đã dùng</span>
+            <div className="flex flex-col gap-0.5 p-2 rounded-lg bg-muted/20 border border-border/25">
+              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Ký quỹ đã dùng" : "Used Margin"}</span>
               <span className="font-mono font-semibold tabular-nums text-foreground truncate">
                 {fmtCurrency(margin)}
               </span>
             </div>
 
-            <div className="flex flex-col p-1.5 rounded-md bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">Ký quỹ khả dụng</span>
+            <div className="flex flex-col gap-0.5 p-2 rounded-lg bg-muted/20 border border-border/25">
+              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Ký quỹ khả dụng" : "Free Margin"}</span>
               <span className="font-mono font-semibold tabular-nums text-foreground truncate">
                 {fmtCurrency(freeMargin)}
               </span>
             </div>
-
-            <div className="flex flex-col p-1.5 rounded-md bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">Tỷ lệ ký quỹ</span>
+            <div className="flex flex-col gap-0.5 p-2 rounded-lg bg-muted/20 border border-border/25">
+              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}</span>
               <span
                 className={cn(
                   "font-mono font-semibold tabular-nums truncate",
@@ -180,16 +188,16 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
                         : "text-bear"
                 )}
               >
-                {margin === 0 ? "100% An toàn" : `${marginLevel.toFixed(1)}%`}
+                {margin === 0 ? (isVi ? "100% An toàn" : "100% Safe") : `${marginLevel.toFixed(1)}%`}
               </span>
             </div>
           </div>
 
           {/* Micro-meter: Margin Utilization */}
-          <div className="flex flex-col gap-1 pt-0.5">
+          <div className="flex flex-col gap-1.5 pt-1">
             <div className="flex items-center justify-between text-[9px]">
-              <span className="text-muted-foreground font-medium whitespace-nowrap">Sử dụng ký quỹ:</span>
-              <div className="flex items-center gap-1 font-mono tabular-nums shrink-0 whitespace-nowrap">
+              <span className="text-muted-foreground font-medium whitespace-nowrap">{isVi ? "Sử dụng ký quỹ:" : "Margin Utilization:"}</span>
+              <div className="flex items-center gap-1.5 font-mono tabular-nums shrink-0 whitespace-nowrap">
                 <span className="font-semibold text-foreground">
                   {marginUtilPct.toFixed(1)}%
                 </span>
@@ -204,15 +212,15 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
                   )}
                 >
                   {marginUtilPct < 30
-                    ? "· An toàn"
+                    ? (isVi ? "· An toàn" : "· Safe")
                     : marginUtilPct < 70
-                      ? "· Cảnh báo"
-                      : "· Nguy hiểm"}
+                      ? (isVi ? "· Cảnh báo" : "· Warning")
+                      : (isVi ? "· Nguy hiểm" : "· Danger")}
                 </span>
               </div>
             </div>
 
-            <div className="h-1 rounded-full bg-muted/60 overflow-hidden relative border border-border/20">
+            <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden relative border border-border/20">
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
@@ -254,6 +262,8 @@ function SessionCockpitCard({
   now,
   defaultCollapsed = false,
 }: SessionCockpitCardProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
 
   const isClosed = sessionData?.isClosed ?? false;
@@ -321,7 +331,9 @@ function SessionCockpitCard({
 
     const hours = Math.floor(minWait / 60);
     const mins = minWait % 60;
-    const timeStr = hours > 0 ? `${hours}h${mins > 0 ? `${mins}p` : ""}` : `${mins}p`;
+    const timeStr = hours > 0
+      ? (isVi ? `${hours}h${mins > 0 ? `${mins}p` : ""}` : `${hours}h${mins > 0 ? `${mins}m` : ""}`)
+      : (isVi ? `${mins}p` : `${mins}m`);
     const nextStartMs = now.getTime() + minWait * 60 * 1000;
     const vnTime = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Asia/Ho_Chi_Minh",
@@ -338,19 +350,19 @@ function SessionCockpitCard({
   }, [now, isClosed, activeKillzones]);
 
   return (
-    <LiquidGlass variant="card" className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200">
+    <LiquidGlass variant="card" className="flex flex-col gap-2.5 p-3 rounded-xl transition-all duration-200">
       {/* Header — single line */}
       <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <ClockIcon className="w-3.5 h-3.5 text-primary shrink-0" />
-          <span className="tracking-wider whitespace-nowrap">Phiên Giao Dịch</span>
+          <span className="tracking-wider whitespace-nowrap">{isVi ? "Phiên Giao Dịch" : "Forex Sessions"}</span>
         </div>
         <button
           type="button"
           onClick={() => setIsCollapsed((prev) => !prev)}
           className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-          title={isCollapsed ? "Mở rộng" : "Thu gọn"}
-          aria-label={isCollapsed ? "Mở rộng khối phiên giao dịch" : "Thu gọn khối phiên giao dịch"}
+          title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
+          aria-label={isCollapsed ? (isVi ? "Mở rộng khối phiên giao dịch" : "Expand sessions block") : (isVi ? "Thu gọn khối phiên giao dịch" : "Collapse sessions block")}
         >
           {isCollapsed ? (
             <ChevronDownIcon className="w-3.5 h-3.5" />
@@ -361,16 +373,16 @@ function SessionCockpitCard({
       </div>
 
       {/* Synchronized Clock & Market State Row */}
-      <div className="flex items-center justify-between text-[9px] font-mono">
-        <span className="text-muted-foreground/90 whitespace-nowrap">
+      <div className="flex items-center justify-between text-[9.5px] font-mono px-0.5">
+        <span className="text-muted-foreground/90 whitespace-nowrap tracking-tight">
           {clockPair}
         </span>
         {isClosed ? (
-          <span className="text-warn font-semibold whitespace-nowrap">ĐÃ ĐÓNG CỬA</span>
+          <span className="text-warn font-semibold whitespace-nowrap">{isVi ? "ĐÃ ĐÓNG CỬA" : "MARKET CLOSED"}</span>
         ) : (
-          <span className="text-bull font-semibold flex items-center gap-1 whitespace-nowrap">
+          <span className="text-bull font-semibold flex items-center gap-1.5 whitespace-nowrap">
             <span className="size-1.5 rounded-full bg-bull animate-pulse" />
-            <span>THỊ TRƯỜNG MỞ</span>
+            <span>{isVi ? "THỊ TRƯỜNG MỞ" : "MARKET OPEN"}</span>
           </span>
         )}
       </div>
@@ -379,41 +391,41 @@ function SessionCockpitCard({
         <div className="flex flex-col gap-2 pt-0.5 animate-in fade-in-50 duration-200">
           {isClosed ? (
             <div className="p-2 rounded-md bg-muted/20 border border-border/30 text-[10px] text-muted-foreground/90 leading-snug">
-              <span>{closedReason || "Thị trường Forex tạm đóng cửa vào cuối tuần."}</span>
+              <span>{closedReason || (isVi ? "Thị trường Forex tạm đóng cửa vào cuối tuần." : "Forex market is closed for the weekend.")}</span>
               <div className="mt-1 text-[9.5px] font-mono text-primary font-medium">
-                Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)
+                {isVi ? "Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)" : "Reopens: 05:00 Monday (VN · UTC+7)"}
               </div>
             </div>
           ) : (
             <>
               {/* 4-Pill World Session Matrix */}
-              <div className="grid grid-cols-4 gap-1">
+              <div className="grid grid-cols-4 gap-1.5">
                 {FOREX_PILLS.map((pill) => {
                   const active = isPillActive(pill.id, pill.name);
                   return (
                     <div
                       key={pill.id}
                       className={cn(
-                        "flex flex-col p-1.5 rounded-md border text-center transition-all",
+                        "flex flex-col p-1.5 sm:p-2 rounded-lg border text-center transition-all",
                         active
-                          ? "bg-bull/15 border-bull/40 text-bull"
+                          ? "bg-bull/15 border-bull/40 text-bull shadow-[0_0_8px_rgba(16,185,129,0.12)]"
                           : "bg-muted/20 border-border/30 text-muted-foreground hover:bg-muted/30"
                       )}
                       title={`${pill.name} (${pill.vnHours} VN)`}
                     >
-                      <div className="flex items-center justify-between text-[9.5px] font-bold">
+                      <div className="flex items-center justify-between text-[10px] font-bold">
                         <span>{pill.code}</span>
                         <span
                           className={cn(
-                            "size-1.5 rounded-full",
+                            "size-1.5 rounded-full shrink-0",
                             active
                               ? "bg-bull animate-pulse"
                               : "bg-muted-foreground/30"
                           )}
                         />
                       </div>
-                      <span className="text-[9px] font-mono mt-0.5 tabular-nums truncate">
-                        {active ? "Mở" : pill.vnOpen}
+                      <span className="text-[9px] font-mono mt-1 tabular-nums truncate font-medium">
+                        {active ? (isVi ? "Mở" : "Open") : pill.vnOpen}
                       </span>
                     </div>
                   );
@@ -421,38 +433,40 @@ function SessionCockpitCard({
               </div>
 
               {/* ICT Killzone Radar */}
-              <div className="flex flex-col gap-1 p-2 rounded-md bg-muted/20 border border-border/30 text-[9.5px]">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground font-medium flex items-center gap-1 whitespace-nowrap">
-                    <ZapIcon className="w-3 h-3 text-amber-400 shrink-0" />
+              <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-muted/20 border border-border/30 text-[9.5px]">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-muted-foreground font-medium flex items-center gap-1.5 whitespace-nowrap">
+                    <ZapIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span>ICT Killzone:</span>
                   </span>
 
                   {activeKillzones.length > 0 ? (
-                    <span className="font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.2 rounded text-[9px] animate-pulse whitespace-nowrap shrink-0">
+                    <span className="font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded text-[9px] animate-pulse whitespace-nowrap shrink-0">
                       ⚡ {activeKillzones.map((k) => k.label).join(", ")}
                     </span>
                   ) : nextKz ? (
                     <span
-                      className="font-mono text-foreground font-medium truncate max-w-[130px] text-right"
-                      title={`Chờ ${nextKz.label} (${nextKz.vnTime} VN)`}
+                      className="font-mono text-foreground font-medium truncate max-w-[140px] text-right"
+                      title={isVi ? `Chờ ${nextKz.label} (${nextKz.vnTime} VN)` : `Waiting ${nextKz.label} (${nextKz.vnTime} VN)`}
                     >
-                      Chờ {nextKz.label} ({nextKz.timeStr})
+                      {isVi ? `Chờ ${nextKz.label} (${nextKz.timeStr})` : `Waiting ${nextKz.label} (${nextKz.timeStr})`}
                     </span>
                   ) : (
-                    <span className="font-mono text-muted-foreground whitespace-nowrap">Chờ phiên mới</span>
+                    <span className="font-mono text-muted-foreground whitespace-nowrap">
+                      {isVi ? "Chờ mở phiên tiếp theo" : "Waiting for next open"}
+                    </span>
                   )}
                 </div>
 
                 {/* Overlap & Liquidity Peaks */}
-                <div className="flex items-center justify-between pt-1 border-t border-border/25 text-[9px]">
-                  <span className="text-muted-foreground flex items-center gap-1 whitespace-nowrap">
-                    <FlameIcon className="w-3 h-3 text-rose-400 shrink-0" />
-                    <span>Trùng phiên:</span>
+                <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-border/25 text-[9px]">
+                  <span className="text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
+                    <FlameIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                    <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
                   </span>
                   {isOverlapActive ? (
-                    <span className="font-mono font-bold text-bull bg-bull/15 border border-bull/30 px-1 py-0.2 rounded text-[8.5px] animate-pulse whitespace-nowrap shrink-0">
-                      🔥 Đang mở (Đỉnh vol)
+                    <span className="font-mono font-bold text-bull bg-bull/15 border border-bull/30 px-1.5 py-0.5 rounded text-[8.5px] animate-pulse whitespace-nowrap shrink-0">
+                      {isVi ? "🔥 Đang mở (Đỉnh vol)" : "🔥 Active (Peak vol)"}
                     </span>
                   ) : (
                     <span className="font-mono text-primary font-medium whitespace-nowrap shrink-0">
@@ -489,6 +503,7 @@ type NewsRadarCardProps = {
   highImpactCount?: number;
   now: Date;
   defaultCollapsed?: boolean;
+  impacts?: ImpactLevel[];
 };
 
 function NewsRadarCard({
@@ -496,8 +511,17 @@ function NewsRadarCard({
   highImpactCount,
   now,
   defaultCollapsed = false,
+  impacts,
 }: NewsRadarCardProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
+  const isOnlyHigh = Boolean(
+    impacts && impacts.length === 1 && impacts[0] === "high"
+  );
+  const headerTitle = isOnlyHigh
+    ? (isVi ? "Tin Tức Trọng Yếu" : "High Impact News")
+    : (isVi ? "Lịch Tin Tức Hôm Nay" : "Today's Economic News");
 
   // Prop firm rule: Red news blackout (usually ±2 mins, alert 15 mins prior)
   const isHighImpactLockout = (ev: DeskCalendarEvent) => {
@@ -513,40 +537,42 @@ function NewsRadarCard({
     if (diffMins > 60) {
       const hours = Math.floor(diffMins / 60);
       const rem = diffMins % 60;
-      return `sau ${hours}h${rem > 0 ? `${rem}p` : ""}`;
+      return isVi
+        ? `sau ${hours}h${rem > 0 ? `${rem}p` : ""}`
+        : `in ${hours}h${rem > 0 ? `${rem}m` : ""}`;
     }
     if (diffMins > 0) {
-      return `sau ${diffMins}p`;
+      return isVi ? `sau ${diffMins}p` : `in ${diffMins}m`;
     }
     if (diffMins >= -5) {
-      return "đang ra tin";
+      return isVi ? "đang ra tin" : "releasing now";
     }
-    return "đã ra tin";
+    return isVi ? "đã ra tin" : "released";
   };
 
   const redCount = highImpactCount ?? events.filter((e) => e.impact === "high").length;
 
   return (
-    <LiquidGlass variant="card" className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200">
+    <LiquidGlass variant="card" className="flex flex-col gap-2.5 p-3 rounded-xl transition-all duration-200">
       {/* Header — single line with title on left, red badge + chevron on right */}
       <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <CalendarIcon className="w-3.5 h-3.5 text-warn shrink-0" />
-          <span className="tracking-wider whitespace-nowrap">Tin Tức Trọng Yếu</span>
+          <span className="tracking-wider whitespace-nowrap">{headerTitle}</span>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
           {redCount > 0 && (
             <span className="font-mono text-[8.5px] font-bold px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap">
-              {redCount} ĐỎ
+              {isVi ? `${redCount} ĐỎ` : `${redCount} RED`}
             </span>
           )}
           <button
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
             className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            title={isCollapsed ? "Mở rộng" : "Thu gọn"}
-            aria-label={isCollapsed ? "Mở rộng khối tin tức" : "Thu gọn khối tin tức"}
+            title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
+            aria-label={isCollapsed ? (isVi ? "Mở rộng khối tin tức" : "Expand news block") : (isVi ? "Thu gọn khối tin tức" : "Collapse news block")}
           >
             {isCollapsed ? (
               <ChevronDownIcon className="w-3.5 h-3.5" />
@@ -561,7 +587,7 @@ function NewsRadarCard({
       {hasActiveLockout && (
         <div className="p-1.5 rounded-md bg-rose-500/15 border border-rose-500/40 text-rose-300 flex items-center gap-1.5 font-mono text-[9px] font-bold animate-pulse whitespace-nowrap">
           <AlertTriangleIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-          <span>⚠️ KHÓA LỆNH: Cấm trade quanh tin đỏ (±2m)!</span>
+          <span>{isVi ? "⚠️ KHÓA LỆNH: Cấm trade quanh tin đỏ (±2m)!" : "⚠️ LOCKOUT: No trading around red news (±2m)!"}</span>
         </div>
       )}
 
@@ -584,12 +610,16 @@ function NewsRadarCard({
                   <div
                     key={`${ev.at}-${idx}`}
                     className={cn(
-                      "flex flex-col gap-0.5 p-1.5 rounded-md border transition-all",
+                      "flex flex-col gap-1 p-2 rounded-lg border transition-all",
                       isLockout
                         ? "bg-rose-500/10 border-rose-500/50"
                         : "bg-muted/15 border-border/30 hover:bg-muted/25"
                     )}
-                    title={`Chỉ số: ${ev.title}\nDự báo: ${ev.forecast || "--"} · Kỳ trước: ${ev.previous || "--"}${ev.actual ? ` · Thực tế: ${ev.actual}` : ""}`}
+                    title={
+                      isVi
+                        ? `Chỉ số: ${ev.title}\nDự báo: ${ev.forecast || "--"} · Kỳ trước: ${ev.previous || "--"}${ev.actual ? ` · Thực tế: ${ev.actual}` : ""}`
+                        : `Indicator: ${ev.title}\nForecast: ${ev.forecast || "--"} · Previous: ${ev.previous || "--"}${ev.actual ? ` · Actual: ${ev.actual}` : ""}`
+                    }
                   >
                     {/* Top Row: Currency Badge, Title, VN Time */}
                     <div className="flex items-center justify-between gap-1">
@@ -604,7 +634,7 @@ function NewsRadarCard({
                         >
                           {ev.currency}
                         </span>
-                        <span className="text-[10px] text-foreground font-medium truncate max-w-[125px]">
+                        <span className="text-[10px] text-foreground font-medium truncate max-w-[145px]">
                           {ev.title}
                         </span>
                       </div>
@@ -616,15 +646,29 @@ function NewsRadarCard({
 
                     {/* Bottom Row: Forecast details and countdown */}
                     <div className="flex items-center justify-between text-[8.5px] font-mono text-muted-foreground pt-0.5">
-                      <span className="truncate max-w-[120px]">
-                        Dự báo: {ev.forecast || "--"}
+                      <span className="truncate max-w-[145px]">
+                        {ev.actual ? (
+                          <span className="truncate">
+                            <span className="text-foreground font-semibold">
+                              {isVi ? `TT: ${ev.actual}` : `Act: ${ev.actual}`}
+                            </span>
+                            <span className="opacity-80">
+                              {` · `}
+                              {isVi ? `DB: ${ev.forecast || "--"}` : `Fcst: ${ev.forecast || "--"}`}
+                            </span>
+                          </span>
+                        ) : (
+                          <span>
+                            {isVi ? `Dự báo: ${ev.forecast || "--"}` : `Forecast: ${ev.forecast || "--"}`}
+                          </span>
+                        )}
                       </span>
                       <span
                         className={cn(
                           "tabular-nums shrink-0 font-medium whitespace-nowrap",
-                          countdown === "đang ra tin"
+                          countdown === "đang ra tin" || countdown === "releasing now"
                             ? "text-rose-400 font-bold animate-pulse"
-                            : countdown.includes("sau")
+                            : countdown.includes("sau") || countdown.startsWith("in ")
                               ? "text-primary"
                               : "text-muted-foreground/70"
                         )}
@@ -639,7 +683,15 @@ function NewsRadarCard({
           ) : (
             <div className="py-2.5 px-2 rounded-md bg-muted/15 border border-border/25 flex items-center justify-center gap-1.5 text-center text-[9.5px] text-muted-foreground font-mono">
               <ShieldCheckIcon className="w-3.5 h-3.5 text-bull" />
-              <span>An toàn: Không có tin đỏ/cam 24h tới</span>
+              <span>
+                {isVi
+                  ? isOnlyHigh
+                    ? "Không có tin tức trọng yếu hôm nay"
+                    : "Không có tin tức Med/High hôm nay"
+                  : isOnlyHigh
+                    ? "No high-impact news today"
+                    : "No Med/High news today"}
+              </span>
             </div>
           )}
 
@@ -649,7 +701,7 @@ function NewsRadarCard({
             search={{ tab: "calendar" }}
             className="flex items-center justify-center gap-1 text-[9px] font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border/25 transition-colors"
           >
-            <span>Xem lịch kinh tế chi tiết</span>
+            <span>{isVi ? "Xem lịch kinh tế đầy đủ →" : "View full economic calendar →"}</span>
             <ExternalLinkIcon className="w-2.5 h-2.5 shrink-0" />
           </Link>
         </div>
@@ -665,17 +717,71 @@ function NewsRadarCard({
 export function ContextRail({ className, risk }: ContextRailProps) {
   // Live clock state updated every 10 seconds for real-time count down
   const [now, setNow] = useState<Date>(() => new Date());
+  const [filterState, setFilterState] = useState<CalendarFilterState>(() =>
+    loadCalendarFilterState()
+  );
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 10000);
     return () => clearInterval(timer);
   }, []);
 
-  // Fetch next upcoming high-impact economic events
+  useEffect(() => {
+    const handleFilterChanged = (e: Event) => {
+      const customEvent = e as CustomEvent<CalendarFilterState>;
+      if (customEvent.detail) {
+        setFilterState(customEvent.detail);
+      } else {
+        setFilterState(loadCalendarFilterState());
+      }
+    };
+    window.addEventListener(CALENDAR_FILTER_CHANGED_EVENT, handleFilterChanged);
+    return () => {
+      window.removeEventListener(CALENDAR_FILTER_CHANGED_EVENT, handleFilterChanged);
+    };
+  }, []);
+
+  const currenciesParam = useMemo(() => {
+    return filterState.currencies.length > 0
+      ? filterState.currencies.join(",")
+      : "USD,EUR,GBP,JPY";
+  }, [filterState.currencies]);
+
+  const minImpactParam = useMemo(() => {
+    if (filterState.impacts.includes("low")) return "low";
+    if (filterState.impacts.includes("medium")) return "medium";
+    return "high";
+  }, [filterState.impacts]);
+
+  // Fetch today's economic events based on persistent calendar filter
   const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
-    "/api/desk/calendar?scope=next_24h&limit=4"
+    `/api/desk/calendar?scope=today&currencies=${currenciesParam}&minImpact=${minImpactParam}&limit=10`
   );
-  const events = calendarData?.events?.slice(0, 4) ?? [];
+
+  const ccySet = useMemo(
+    () => new Set(filterState.currencies.map((c) => c.toUpperCase())),
+    [filterState.currencies]
+  );
+  const impactSet = useMemo(
+    () => new Set(filterState.impacts),
+    [filterState.impacts]
+  );
+
+  const events = useMemo(() => {
+    if (!calendarData?.events) return [];
+    return calendarData.events
+      .filter((ev) => {
+        if (!ccySet.has(ev.currency.toUpperCase())) return false;
+        const lvl = eventImpactLevel(ev.impact);
+        return impactSet.has(lvl);
+      })
+      .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
+      .slice(0, 5);
+  }, [calendarData?.events, ccySet, impactSet]);
+  const highImpactCount = useMemo(() => {
+    return events.filter((e) => e.impact === "high").length;
+  }, [events]);
+
 
   // Fetch real-time Forex market session & killzones
   const { data: sessionData } = useDeskFetch<DeskSessionResponse>(
@@ -712,7 +818,7 @@ export function ContextRail({ className, risk }: ContextRailProps) {
   return (
     <aside
       className={cn(
-        "liquid-glass-panel flex flex-col gap-2 w-[260px] xl:w-[260px] 2xl:w-[275px] p-2 sm:p-2.5 rounded-2xl shrink-0 overflow-y-auto overflow-x-hidden select-none z-20",
+        "liquid-glass-panel flex flex-col gap-2.5 w-[285px] xl:w-[290px] 2xl:w-[315px] p-2.5 sm:p-3 rounded-2xl shrink-0 overflow-y-auto overflow-x-hidden select-none z-20",
         className
       )}
       aria-label="Tactical Trading Cockpit Sidebar"
@@ -729,8 +835,9 @@ export function ContextRail({ className, risk }: ContextRailProps) {
       {/* 4. Upcoming Economic News & Prop Firm Lockout Radar */}
       <NewsRadarCard
         events={events}
-        highImpactCount={calendarData?.highImpactCount}
+        highImpactCount={highImpactCount}
         now={now}
+        impacts={filterState.impacts}
       />
     </aside>
   );

@@ -178,10 +178,12 @@ const ThreadMessage: FC = () => {
 };
 
 const ThreadScrollToBottom: FC = () => {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   return (
     <ThreadPrimitive.ScrollToBottom asChild>
       <TooltipIconButton
-        tooltip="Cuộn xuống cuối"
+        tooltip={isVi ? "Cuộn xuống cuối" : "Scroll to bottom"}
         variant="outline"
         className="aui-thread-scroll-to-bottom glass-elevated absolute -top-12 z-10 self-center rounded-full p-3 transition-all duration-200 ease-in-out opacity-100 data-[state=closed]:opacity-0 data-[state=closed]:pointer-events-none data-[state=closed]:scale-90 data-[state=closed]:translate-y-2 disabled:invisible disabled:opacity-0 disabled:pointer-events-none dark:hover:bg-accent/40"
       >
@@ -192,16 +194,20 @@ const ThreadScrollToBottom: FC = () => {
 };
 
 const ThreadWelcome: FC = () => {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   return (
     <div className="aui-thread-welcome-root mx-auto mb-2 sm:mb-6 flex w-full max-w-(--thread-max-width) flex-col items-center px-2 sm:px-4 text-center">
       <h1 className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-xl sm:text-2xl font-semibold duration-200">
-        How can I help you today?
+        {isVi ? "Tôi có thể giúp gì cho bạn hôm nay?" : "How can I help you today?"}
       </h1>
     </div>
   );
 };
 
 const Composer: FC = () => {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const aui = useAui();
   const input = useAuiState((s) => s.composer.text);
   const isRunning = useAuiState((s) => s.thread.isRunning);
@@ -264,12 +270,12 @@ const Composer: FC = () => {
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
-            placeholder="Send a message... (gõ / để mở Slash Commands)"
+            placeholder={isVi ? "Gửi tin nhắn... (gõ / để mở lệnh)" : "Send a message... (type / for commands)"}
             className="aui-composer-input caret-primary placeholder:text-muted-foreground max-h-36 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-sm outline-none leading-relaxed"
             rows={1}
             autoFocus
             enterKeyHint="send"
-            aria-label="Message input"
+            aria-label={isVi ? "Nhập tin nhắn" : "Message input"}
             onKeyDown={handleKeyDown}
           />
           <ComposerAction

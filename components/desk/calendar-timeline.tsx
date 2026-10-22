@@ -53,6 +53,74 @@ export function createDefaultCurrencySet(): Set<string> {
   return new Set(["USD", "EUR", "GBP", "JPY"]);
 }
 
+export const CALENDAR_FILTER_STORAGE_KEY = "desk:calendar:filters";
+export const CALENDAR_FILTER_CHANGED_EVENT = "chat-lab:calendar-filter-changed";
+
+export type CalendarFilterState = {
+  impacts: ImpactLevel[];
+  currencies: string[];
+  source?: "forexfactory" | "fxempire";
+};
+
+export function loadCalendarFilterState(): CalendarFilterState {
+  if (typeof window === "undefined") {
+    return {
+      impacts: ["medium", "high"],
+      currencies: ["USD", "EUR", "GBP", "JPY"],
+      source: "forexfactory",
+    };
+  }
+  try {
+    const raw = localStorage.getItem(CALENDAR_FILTER_STORAGE_KEY);
+    if (!raw) {
+      return {
+        impacts: ["medium", "high"],
+        currencies: ["USD", "EUR", "GBP", "JPY"],
+        source: "forexfactory",
+      };
+    }
+    const parsed = JSON.parse(raw);
+    const impacts = Array.isArray(parsed?.impacts)
+      ? (parsed.impacts.filter(
+          (i: unknown): i is ImpactLevel =>
+            i === "low" || i === "medium" || i === "high",
+        ) as ImpactLevel[])
+      : (["medium", "high"] as ImpactLevel[]);
+    const currencies = Array.isArray(parsed?.currencies)
+      ? (parsed.currencies.filter(
+          (c: unknown): c is string => typeof c === "string",
+        ) as string[])
+      : ["USD", "EUR", "GBP", "JPY"];
+    const source =
+      parsed?.source === "fxempire" || parsed?.source === "forexfactory"
+        ? parsed.source
+        : "forexfactory";
+    return {
+      impacts: impacts.length ? impacts : ["medium", "high"],
+      currencies: currencies.length ? currencies : ["USD", "EUR", "GBP", "JPY"],
+      source,
+    };
+  } catch {
+    return {
+      impacts: ["medium", "high"],
+      currencies: ["USD", "EUR", "GBP", "JPY"],
+      source: "forexfactory",
+    };
+  }
+}
+
+export function saveCalendarFilterState(state: CalendarFilterState): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(CALENDAR_FILTER_STORAGE_KEY, JSON.stringify(state));
+    window.dispatchEvent(
+      new CustomEvent(CALENDAR_FILTER_CHANGED_EVENT, { detail: state }),
+    );
+  } catch {
+    // ignore quota/storage errors
+  }
+}
+
 export function eventImpactLevel(
   impact: CalendarEventRow["impact"],
 ): ImpactLevel {

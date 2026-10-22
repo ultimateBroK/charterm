@@ -219,7 +219,7 @@ export function AnalyzePage() {
       : `${symbol} ${timeframe}: full Pure Price Action analysis — candle anatomy, swings, S/R levels, liquidity sweeps, ATR buffer.`;
 
   // Subscribe to real-time O(1) multi-source candle stream (MT5 -> Gate WS -> Gate TradFi)
-  const { liveCandle, isConnected: isLiveConnected, source: liveSource } = useCandleStream(symbol, timeframe);
+  const { liveCandle, isConnected: isLiveConnected, source: liveSource } = useCandleStream(symbol, timeframe, dataSource);
   const { countdownStr } = useCandleCountdown(timeframe);
   const livePrice = liveCandle?.close ?? series.data?.snapshot.last;
 
@@ -291,14 +291,28 @@ export function AnalyzePage() {
           ? Math.floor(liveCandle.time / 1000)
           : Math.floor(liveCandle.time);
       if (liveTime > lastHistoricalTime) {
+        // Any earlier buffered bars prior to current live bucket are finalized
+        for (const [t, b] of buffer.entries()) {
+          if (t < liveTime) {
+            (b as any).isClosed = true;
+          }
+        }
+
         const existing = buffer.get(liveTime);
+        const isClosed = (existing as any)?.isClosed || Boolean(liveCandle.isClosed);
         if (existing) {
           buffer.set(liveTime, {
-            ...existing,
-            high: Math.max(existing.high, liveCandle.high, liveCandle.close),
-            low: Math.min(existing.low, liveCandle.low, liveCandle.close),
-            close: liveCandle.close,
-            volume: (existing.volume ?? 0) + (liveCandle.volume ?? 0),
+            time: liveTime,
+            open: existing.open,
+            high: (existing as any).isClosed
+              ? existing.high
+              : Math.max(existing.high, liveCandle.high, liveCandle.close),
+            low: (existing as any).isClosed
+              ? existing.low
+              : Math.min(existing.low, liveCandle.low, liveCandle.close),
+            close: (existing as any).isClosed ? existing.close : liveCandle.close,
+            volume: Math.max(existing.volume ?? 0, liveCandle.volume ?? 0),
+            ...(isClosed ? { isClosed: true } : {}),
           });
         } else {
           buffer.set(liveTime, {
@@ -308,6 +322,7 @@ export function AnalyzePage() {
             low: liveCandle.low,
             close: liveCandle.close,
             volume: liveCandle.volume,
+            ...(isClosed ? { isClosed: true } : {}),
           });
         }
       }
@@ -327,7 +342,7 @@ export function AnalyzePage() {
           high: Math.max(cur.high, liveCandle.high, liveCandle.close),
           low: Math.min(cur.low, liveCandle.low, liveCandle.close),
           close: liveCandle.close,
-          volume: (cur.volume ?? 0) + (liveCandle.volume ?? 0),
+          volume: Math.max(cur.volume ?? 0, liveCandle.volume ?? 0),
         };
       }
     }

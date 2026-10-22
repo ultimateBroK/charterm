@@ -14,7 +14,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import type { Components } from "react-markdown";
-import { type FC, memo, useState } from "react";
+import { type FC, Suspense, lazy, memo, useState } from "react";
 import {
   AlertCircleIcon,
   AlertTriangleIcon,
@@ -25,7 +25,21 @@ import {
   ShieldAlertIcon,
 } from "lucide-react";
 
-import { MermaidDiagram } from "@/components/assistant-ui/mermaid-diagram";
+const LazyMermaidDiagram = lazy(() =>
+  import("@/components/assistant-ui/mermaid-diagram").then((m) => ({ default: m.MermaidDiagram }))
+);
+
+const MermaidDiagramWrapper: FC<SyntaxHighlighterProps> = (props) => (
+  <Suspense
+    fallback={
+      <div className="h-32 rounded border border-border/40 bg-muted/20 animate-pulse flex items-center justify-center text-xs text-muted-foreground">
+        Đang tải sơ đồ...
+      </div>
+    }
+  >
+    <LazyMermaidDiagram {...props} />
+  </Suspense>
+);
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { enhanceChildrenWithAnimatedEmojis } from "@/components/assistant-ui/animated-emoji";
 import { sanitizeTableCellChildren } from "@/lib/markdown-sanitizer";
@@ -323,7 +337,7 @@ const MarkdownTextImpl = () => {
           CodeHeader,
         } as StreamdownTextComponents}
         componentsByLanguage={{
-          mermaid: { SyntaxHighlighter: MermaidDiagram },
+          mermaid: { SyntaxHighlighter: MermaidDiagramWrapper },
           markdown: { SyntaxHighlighter: MarkdownBlockRenderer },
           md: { SyntaxHighlighter: MarkdownBlockRenderer },
         }}

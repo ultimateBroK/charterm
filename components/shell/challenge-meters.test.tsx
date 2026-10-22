@@ -1,0 +1,124 @@
+import { describe, expect, it } from "bun:test";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { ChallengeMeters } from "./challenge-meters";
+import { calculateRiskGuard, RISK_GUARD_PRESETS } from "@/lib/mt5/risk-calc";
+import type { Mt5AccountSummary } from "@/lib/mt5/types";
+
+const mockSafeAccount: Mt5AccountSummary = {
+  login: 123456,
+  name: "Demo Account",
+  broker: "Goat Funded Trader",
+  server: "GoatFundedTrader-Server",
+  balance: 10000,
+  equity: 10210.31,
+  margin: 0,
+  freeMargin: 10210.31,
+  marginLevel: 0,
+  floatingProfit: 210.31,
+  currency: "USD",
+  leverage: 100,
+  isLive: false,
+  lastUpdated: new Date().toISOString(),
+};
+
+const mockDangerAccount: Mt5AccountSummary = {
+  login: 123456,
+  name: "Demo Account",
+  broker: "Goat Funded Trader",
+  server: "GoatFundedTrader-Server",
+  balance: 10000,
+  equity: 9650,
+  margin: 0,
+  freeMargin: 9650,
+  marginLevel: 0,
+  floatingProfit: -350,
+  currency: "USD",
+  leverage: 100,
+  isLive: false,
+  lastUpdated: new Date().toISOString(),
+};
+const mockRiskSafe = calculateRiskGuard(mockSafeAccount, [], [], {
+  ...RISK_GUARD_PRESETS.goat_p1,
+  customProfitTargetAmount: 800,
+});
+
+const mockRiskDanger = calculateRiskGuard(mockDangerAccount, [], [], {
+  ...RISK_GUARD_PRESETS.goat_p1,
+  customProfitTargetAmount: 800,
+});
+
+describe("ChallengeMeters Cockpit Tri-Gauge", () => {
+  it("returns null when risk is null", () => {
+    const html = renderToString(<ChallengeMeters risk={null} />);
+    expect(html).toBe("");
+  });
+
+  it("renders safe state with Hero Arc and twin Mini Dials", () => {
+    const rawHtml = renderToString(<ChallengeMeters risk={mockRiskSafe} />);
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    // Header checks
+    expect(html).toContain("Thách Thức Quỹ");
+    expect(html).toContain("AN TOÀN");
+
+    // Hero Semi-Arc (Mục Tiêu)
+    expect(html).toContain("Mục Tiêu");
+    expect(html).toContain("26.3%");
+    expect(html).toContain("$210.31 / $800");
+    expect(html).toContain("Đạt:");
+    expect(html).toContain("+$210.31");
+    expect(html).toContain("Thiếu:");
+    expect(html).toContain("$589.69");
+
+    // Dial 3A (Khiên Ngày)
+    expect(html).toContain("Khiên Ngày");
+    expect(html).toContain("1.5R");
+    expect(html).toContain("Đệm:");
+    expect(html).toContain("$610.31");
+    expect(html).toContain("Hạn mức:");
+    expect(html).toContain("$400");
+
+    // Dial 3B (Khiên Tổng)
+    expect(html).toContain("Khiên Tổng");
+    expect(html).toContain("3.0R");
+    expect(html).toContain("Đệm:");
+    expect(html).toContain("$1,210.31");
+    expect(html).toContain("Max DD:");
+    expect(html).toContain("$1,000");
+    expect(html).toContain("Sàn:");
+    expect(html).toContain("$9,000");
+
+    // Disciplined remainder badge
+    expect(html).toContain("Kỷ luật ngày:");
+    expect(html).toContain("Còn 1.5/2R");
+
+    // Accordion rule
+    expect(html).toContain("Cấm nhồi lệnh (Mục 8.7)");
+
+    // 3 Gauge SVG primitives are present (Hero + 2 Mini Dials)
+    const gaugeViewBoxMatches = html.match(/viewBox="-224 -224 448 248"/g);
+    expect(gaugeViewBoxMatches?.length).toBe(3);
+  });
+
+  it("renders danger state with hard stop lock banner", () => {
+    const rawHtml = renderToString(<ChallengeMeters risk={mockRiskDanger} />);
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("NGUY HIỂM");
+    expect(html).toContain("KHÓA: Chạm giới hạn lỗ ngày");
+    expect(html).toContain("0.1R");
+    expect(html).toContain("Lỗ:");
+    expect(html).toContain("-$350");
+  });
+
+  it("supports defaultCollapsed mode", () => {
+    const html = renderToString(
+      <ChallengeMeters risk={mockRiskSafe} defaultCollapsed={true} />
+    );
+
+    expect(html).toContain("Thách Thức Quỹ");
+    expect(html).not.toContain("Khiên Ngày");
+    expect(html).not.toContain("Khiên Tổng");
+  });
+});

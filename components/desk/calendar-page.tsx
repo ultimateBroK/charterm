@@ -16,11 +16,12 @@ import {
   CalendarFilterBar,
   CalendarHero,
   CalendarTimeline,
-  createDefaultCurrencySet,
-  createDefaultImpactFilter,
   enrichEvents,
   filterCurrencyOptions,
   filterEvents,
+  loadCalendarFilterState,
+  saveCalendarFilterState,
+  type ImpactFilter,
   type ImpactLevel,
 } from "./calendar-timeline";
 import { EmptyState } from "./empty-state";
@@ -29,11 +30,17 @@ import { PageHeader } from "./page-header";
 export function CalendarPage() {
   const { t, locale } = useI18n();
   const [scope, setScope] = useState<DeskCalendarScope>("today");
-  const [source, setSource] = useState<"forexfactory" | "fxempire">("forexfactory");
-  // Default: Med + High
-  const [impacts, setImpacts] = useState(createDefaultImpactFilter);
-  // Default: USD · EUR · GBP · JPY
-  const [ccySelected, setCcySelected] = useState(createDefaultCurrencySet);
+  const [source, setSource] = useState<"forexfactory" | "fxempire">(() => {
+    return loadCalendarFilterState().source ?? "forexfactory";
+  });
+  // Default: Med + High (synced with storage)
+  const [impacts, setImpacts] = useState<ImpactFilter>(() => {
+    return new Set(loadCalendarFilterState().impacts);
+  });
+  // Default: USD · EUR · GBP · JPY (synced with storage)
+  const [ccySelected, setCcySelected] = useState<Set<string>>(() => {
+    return new Set(loadCalendarFilterState().currencies);
+  });
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   const { data, error, loading, refetch } = useDeskFetch<DeskCalendarResponse>(
@@ -91,6 +98,11 @@ export function CalendarPage() {
       const next = new Set(prev);
       if (next.has(level)) next.delete(level);
       else next.add(level);
+      saveCalendarFilterState({
+        impacts: Array.from(next),
+        currencies: Array.from(ccySelected),
+        source,
+      });
       return next;
     });
   };
@@ -101,7 +113,21 @@ export function CalendarPage() {
       const key = c.toUpperCase();
       if (next.has(key)) next.delete(key);
       else next.add(key);
+      saveCalendarFilterState({
+        impacts: Array.from(impacts),
+        currencies: Array.from(next),
+        source,
+      });
       return next;
+    });
+  };
+
+  const handleSelectSource = (nextSource: "forexfactory" | "fxempire") => {
+    setSource(nextSource);
+    saveCalendarFilterState({
+      impacts: Array.from(impacts),
+      currencies: Array.from(ccySelected),
+      source: nextSource,
     });
   };
 
@@ -210,7 +236,7 @@ export function CalendarPage() {
           >
             <CalendarFilterBar
               source={source}
-              onSelectSource={setSource}
+              onSelectSource={handleSelectSource}
               impacts={impacts}
               onToggleImpact={toggleImpact}
               currencies={currencies}

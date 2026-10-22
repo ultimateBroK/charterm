@@ -13,6 +13,7 @@ import {
   HelpCircleIcon,
 } from "lucide-react";
 import type { PriceActionScorecardResult } from "@/lib/forex/price-action-scorecard";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type LiquidScorecardHudProps = {
@@ -30,6 +31,8 @@ export function LiquidScorecardHud({
   className,
   compact = false,
 }: LiquidScorecardHudProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const {
     totalScore,
     maxPossibleScore,
@@ -44,6 +47,7 @@ export function LiquidScorecardHud({
     htfBias,
     items,
     actionVi,
+    actionEn,
   } = scorecard;
   const pct = Math.round((totalScore / maxPossibleScore) * 100);
 
@@ -75,10 +79,14 @@ export function LiquidScorecardHud({
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-bold text-foreground text-[13px] tracking-tight truncate">
-              {symbol} · {timeframe.toUpperCase()} — Bảng Điểm 9 Tiêu Chí
+              {isVi
+                ? `${symbol} · ${timeframe.toUpperCase()} — Bảng Điểm 9 Tiêu Chí`
+                : `${symbol} · ${timeframe.toUpperCase()} — 9-Point Scorecard`}
             </span>
             <span className="text-[10px] text-muted-foreground font-mono">
-              Cẩm nang Price Action 2026 (Mục 9.2 & 10.2)
+              {isVi
+                ? "Cẩm nang Price Action 2026 (Mục 9.2 & 10.2)"
+                : "Price Action Playbook (Rule 9.2 & 10.2)"}
             </span>
           </div>
         </div>
@@ -94,7 +102,7 @@ export function LiquidScorecardHud({
                 : "bg-destructive/10 text-destructive border-destructive/30"
           )}
         >
-          <span>{totalScore}/{maxPossibleScore} điểm</span>
+          <span>{totalScore}/{maxPossibleScore} {isVi ? "điểm" : "pts"}</span>
           <span className="text-[10px] opacity-75">({pct}%)</span>
         </div>
       </div>
@@ -133,21 +141,21 @@ export function LiquidScorecardHud({
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="font-black text-xs uppercase tracking-wide">
                 {isBuy
-                  ? "▲ TÍN HIỆU: MUA (BUY)"
+                  ? (isVi ? "▲ TÍN HIỆU: MUA (BUY)" : "▲ SIGNAL: BUY")
                   : isSell
-                    ? "▼ TÍN HIỆU: BÁN (SELL)"
-                    : "◆ TRẠNG THÁI: CHỜ ĐỢI (WAIT)"}
+                    ? (isVi ? "▼ TÍN HIỆU: BÁN (SELL)" : "▼ SIGNAL: SELL")
+                    : (isVi ? "◆ TRẠNG THÁI: CHỜ ĐỢI (WAIT)" : "◆ STATUS: STAND ASIDE (WAIT)")}
               </span>
               <span className="text-[10px] px-1.5 py-0.2 rounded font-mono font-bold border border-current/30">
                 {grade === "A"
-                  ? "ĐỦ CHUẨN A+ VÀO LỆNH"
+                  ? (isVi ? "ĐỦ CHUẨN A+ VÀO LỆNH" : "QUALIFIED A+ SETUP")
                   : grade === "B"
-                    ? "B-TRADE: BẮT BUỘC BỎ QUA"
-                    : "DƯỚI CHUẨN: KHÓA LỆNH"}
+                    ? (isVi ? "B-TRADE: BẮT BUỘC BỎ QUA" : "B-TRADE: MANDATORY SKIP")
+                    : (isVi ? "DƯỚI CHUẨN: KHÓA LỆNH" : "BELOW STANDARD: LOCKOUT")}
               </span>
             </div>
             <span className="text-[11px] opacity-90 truncate font-medium">
-              {setupName || (isWait ? "Thị trường đi ngang / Chưa có cấu trúc rõ ràng" : `${direction.toUpperCase()} Price Action Setup`)}
+              {setupName || (isWait ? (isVi ? "Thị trường đi ngang / Chưa có cấu trúc rõ ràng" : "Choppy market / No clear structure") : `${direction.toUpperCase()} Price Action Setup`)}
             </span>
           </div>
         </div>
@@ -165,25 +173,25 @@ export function LiquidScorecardHud({
       {!isWait && (entryPrice || stopLoss || takeProfit) && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg bg-card/60 border border-border/40 font-mono text-xs">
           <div className="flex flex-col">
-            <span className="text-[10px] text-muted-foreground uppercase font-sans">Giá Vào Lệnh</span>
+            <span className="text-[10px] text-muted-foreground uppercase font-sans">{isVi ? "Giá Vào Lệnh" : "Entry Price"}</span>
             <span className="font-bold text-foreground">
-              {entryPrice ? `@${entryPrice}` : "Giá thị trường"}
+              {entryPrice ? `@${entryPrice}` : (isVi ? "Giá thị trường" : "Market Price")}
             </span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[10px] text-bear uppercase font-sans font-semibold">Cắt Lỗ (SL)</span>
+            <span className="text-[10px] text-bear uppercase font-sans font-semibold">{isVi ? "Cắt Lỗ (SL)" : "Stop Loss (SL)"}</span>
             <span className="font-bold text-bear">
               {stopLoss ? stopLoss : "—"}
             </span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[10px] text-bull uppercase font-sans font-semibold">Chốt Lời (TP)</span>
+            <span className="text-[10px] text-bull uppercase font-sans font-semibold">{isVi ? "Chốt Lời (TP)" : "Take Profit (TP)"}</span>
             <span className="font-bold text-bull">
               {takeProfit ? takeProfit : "—"}
             </span>
           </div>
           <div className="flex flex-col">
-            <span className="text-[10px] text-muted-foreground uppercase font-sans">Tỉ Lệ R:R</span>
+            <span className="text-[10px] text-muted-foreground uppercase font-sans">{isVi ? "Tỉ Lệ R:R" : "Risk:Reward"}</span>
             <span className="font-bold text-foreground">
               {riskRewardRatio ? `${riskRewardRatio.toFixed(1)}R` : "≥ 2.0R"}
             </span>
@@ -211,19 +219,19 @@ export function LiquidScorecardHud({
             <LockIcon className="size-4 text-rose-400 shrink-0" />
           )}
           <span className="font-semibold text-[11px] leading-tight">
-            {actionVi}
+            {isVi ? actionVi : (actionEn || actionVi)}
           </span>
         </div>
         <span className="font-mono text-[10px] px-2 py-0.5 rounded uppercase font-bold shrink-0 bg-background/40 border border-border/50">
-          {grade === "A" ? "VÀO LỆNH" : grade === "B" ? "BỎ QUA" : "KHÓA LỆNH"}
+          {grade === "A" ? (isVi ? "VÀO LỆNH" : "EXECUTE") : grade === "B" ? (isVi ? "BỎ QUA" : "SKIP") : (isVi ? "KHÓA LỆNH" : "LOCKOUT")}
         </span>
       </div>
 
       {/* 3. Detailed 7 Criteria List */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold px-1">
-          <span>Giải Phẫu Tiêu Chí (Playbook 9.2)</span>
-          <span>Điểm Số</span>
+          <span>{isVi ? "Giải Phẫu Tiêu Chí (Playbook 9.2)" : "Criteria Breakdown (Playbook 9.2)"}</span>
+          <span>{isVi ? "Điểm Số" : "Score"}</span>
         </div>
 
         <div className={cn("grid gap-1.5", compact ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2")}>
@@ -245,10 +253,10 @@ export function LiquidScorecardHud({
                   )}
                   <div className="flex flex-col min-w-0">
                     <span className="font-semibold text-foreground text-[11px] truncate">
-                      {it.nameVi}
+                      {isVi ? it.nameVi : it.name}
                     </span>
                     <span className="text-[10px] text-muted-foreground line-clamp-2 leading-tight">
-                      {it.reasonVi}
+                      {isVi ? it.reasonVi : it.reason}
                     </span>
                   </div>
                 </div>
@@ -275,10 +283,10 @@ export function LiquidScorecardHud({
       <div className="pt-2 border-t border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[10px] text-muted-foreground">
         <div className="flex items-center gap-1.5">
           <SparklesIcon className="size-3 text-primary shrink-0" />
-          <span>Luật: Chỉ vào lệnh khi ≥ 7/9 điểm. 5–6 điểm ghi nhật ký là B trade đã bỏ.</span>
+          <span>{isVi ? "Luật: Chỉ vào lệnh khi ≥ 7/9 điểm. 5–6 điểm ghi nhật ký là B trade đã bỏ." : "Rule: Execute only when ≥ 7/9 points. 5-6 points logged as skipped B trade."}</span>
         </div>
         <span className="font-mono text-foreground/80 font-semibold shrink-0">
-          Quy tắc 2 lỗ dừng ngày
+          {isVi ? "Quy tắc 2 lỗ dừng ngày" : "Daily 2-loss stop rule"}
         </span>
       </div>
     </div>

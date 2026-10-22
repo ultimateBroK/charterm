@@ -19,6 +19,7 @@ import {
   slashMenuQuery,
 } from "@/lib/chat/slash-menu-state";
 import type { DeskSlashCommand } from "@/lib/desk/slash-commands";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 function getCategoryIcon(cmd: DeskSlashCommand) {
@@ -54,6 +55,8 @@ export function SlashCommandMenu({
   onSelect: (cmd: DeskSlashCommand) => void;
   onClose?: () => void;
 }) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [selectedIndex, setSelectedIndex] = useState(0);
   // Raw input the user dismissed with Escape; typing a different token reopens the menu.
   const [dismissedQuery, setDismissedQuery] = useState<string | null>(null);
@@ -127,8 +130,8 @@ export function SlashCommandMenu({
       className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-72 overflow-y-auto rounded-xl border border-border/80 bg-background/95 p-1.5 shadow-[var(--glass-shadow-elevated)] backdrop-blur-md animate-in fade-in-0 slide-in-from-bottom-2 duration-150"
     >
       <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
-        <span>Gợi ý Slash Commands ({filtered.length})</span>
-        <span className="font-mono text-[9px] lowercase opacity-75">Enter / Tab / ↑↓ để chọn</span>
+        <span>{isVi ? `Gợi ý Slash Commands (${filtered.length})` : `Suggested Slash Commands (${filtered.length})`}</span>
+        <span className="font-mono text-[9px] lowercase opacity-75">{isVi ? "Enter / Tab / ↑↓ để chọn" : "Enter / Tab / ↑↓ to select"}</span>
       </div>
 
       <div className="flex flex-col gap-0.5">

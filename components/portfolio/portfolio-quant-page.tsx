@@ -1,9 +1,17 @@
 "use client";
 
+import { Suspense, lazy } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { Mt5Dashboard } from "@/components/mt5/mt5-dashboard";
-import { BacktestPageComponent } from "@/components/desk/backtest-page";
+import { useI18n } from "@/lib/i18n";
+const Mt5Dashboard = lazy(() =>
+  import("@/components/mt5/mt5-dashboard").then((m) => ({ default: m.Mt5Dashboard }))
+);
+const BacktestPageComponent = lazy(() =>
+  import("@/components/desk/backtest-page").then((m) => ({ default: m.BacktestPageComponent }))
+);
 export function PortfolioQuantPage() {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const location = useLocation();
   const searchParams = new URLSearchParams(location.searchStr);
 
@@ -16,9 +24,16 @@ export function PortfolioQuantPage() {
 
   return (
     <div className="flex flex-col space-y-3 pb-4">
-      {/* Render active subpage view directly */}
-      {mainTab === "mt5" && <Mt5Dashboard />}
-      {mainTab === "backtest" && <BacktestPageComponent />}
+      <Suspense
+        fallback={
+          <div className="flex items-center justify-center p-8 text-xs text-muted-foreground animate-pulse">
+            {isVi ? "Đang tải dữ liệu..." : "Loading data..."}
+          </div>
+        }
+      >
+        {mainTab === "mt5" && <Mt5Dashboard />}
+        {mainTab === "backtest" && <BacktestPageComponent />}
+      </Suspense>
     </div>
   );
 }

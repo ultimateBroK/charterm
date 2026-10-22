@@ -24,6 +24,7 @@ import {
   getTradePnl,
   type DayTradeData,
 } from "@/lib/mt5/calendar-calc";
+import { formatCurrency } from "@/lib/mt5/format";
 import {
   Dialog,
   DialogContent,
@@ -91,13 +92,11 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
       const sign = percentVal > 0 ? "+" : percentVal < 0 ? "-" : "";
       return `${sign}${Math.abs(percentVal).toFixed(2)}%`;
     }
-    const sign = val > 0 ? "+" : val < 0 ? "-" : "";
-    return `${sign}${currencySymbol}${Math.abs(val).toFixed(2)}`;
+    return formatCurrency(val, { showSign: true, currencySymbol });
   };
 
   const formatMoney = (val: number) => {
-    const sign = val > 0 ? "+" : val < 0 ? "-" : "";
-    return `${sign}${currencySymbol}${Math.abs(val).toFixed(2)}`;
+    return formatCurrency(val, { showSign: true, currencySymbol });
   };
 
   // Arc Gauge metrics

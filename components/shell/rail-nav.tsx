@@ -4,6 +4,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { Settings2Icon } from "lucide-react";
 import { SHELL_HUBS } from "@/lib/shell/nav";
 import { useMt5Connection } from "@/lib/mt5/use-mt5-connection";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type RailNavProps = {
@@ -12,8 +13,9 @@ type RailNavProps = {
 };
 
 export function RailNav({ className }: RailNavProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const { pathname = "/" } = useLocation();
-
   return (
     <nav
       className={cn(
@@ -34,7 +36,7 @@ export function RailNav({ className }: RailNavProps) {
           <Link
             key={hub.key}
             to={hub.href as any}
-            title={`${hub.labelVi} (${hub.labelEn})`}
+            title={isVi ? hub.labelVi : hub.labelEn}
             className={cn(
               "relative flex flex-col items-center justify-center w-9 sm:w-10 h-8.5 sm:h-9 rounded-md text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-accent/60",
               isActive &&
@@ -43,7 +45,7 @@ export function RailNav({ className }: RailNavProps) {
           >
             <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
             <span className="text-[7.5px] sm:text-[8px] font-medium tracking-tight mt-0.5 leading-none">
-              {hub.labelVi}
+              {isVi ? hub.labelVi : hub.labelEn}
             </span>
 
             {/* Hub Badge if available */}
@@ -58,6 +60,8 @@ export function RailNav({ className }: RailNavProps) {
 }
 
 export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const { pathname = "/" } = useLocation();
   const { isConnected } = useMt5Connection();
 
@@ -79,7 +83,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
           <Link
             key={hub.key}
             to={hub.href as any}
-            title={`${hub.labelVi} (${hub.labelEn})`}
+            title={isVi ? hub.labelVi : hub.labelEn}
             className={cn(
               "relative flex flex-col items-center justify-center flex-1 h-9 rounded-md text-muted-foreground transition-all duration-200 hover:text-foreground",
               isActive && "text-primary font-bold bg-primary/15 border border-primary/30"
@@ -87,7 +91,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
           >
             <Icon className="w-4 h-4" />
             <span className="text-[9px] tracking-tight mt-0.5 leading-none">
-              {hub.labelVi}
+              {isVi ? hub.labelVi : hub.labelEn}
             </span>
             {hub.badge && (
               <span className="absolute top-1.5 right-1/4 w-1.5 h-1.5 rounded-full bg-primary" />
@@ -100,7 +104,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
       <button
         type="button"
         onClick={onOpenSettings}
-        title="Cài đặt hệ thống"
+        title={isVi ? "Cài đặt hệ thống" : "System Settings"}
         className="relative flex flex-col items-center justify-center flex-1 h-9 rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
       >
         <div className="relative">
@@ -113,7 +117,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
           />
         </div>
         <span className="text-[9px] tracking-tight mt-0.5 leading-none">
-          Cài đặt
+          {isVi ? "Cài đặt" : "Settings"}
         </span>
       </button>
     </nav>

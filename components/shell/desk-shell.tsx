@@ -11,6 +11,7 @@ import { useDeskRisk } from "@/hooks/use-desk-risk";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSessionResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type DeskShellProps = {
@@ -28,6 +29,8 @@ export function DeskShell({
   onSettingsChange = () => {},
   className,
 }: DeskShellProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [railVisible, setRailVisible] = useState(true);
@@ -47,9 +50,8 @@ export function DeskShell({
 
   const isClosed = sessionData?.isClosed ?? false;
   const activeSessionName = isClosed
-    ? "Đã Đóng Cửa"
+    ? (isVi ? "Đã Đóng Cửa" : "Market Closed")
     : (sessionData?.sessions?.[0]?.label ?? "London");
-
 
   const isTerminal = pathname === "/";
   const currentSymbol = (searchParams?.get("symbol") || "XAUUSD").toUpperCase();
@@ -129,7 +131,7 @@ export function DeskShell({
           {children}
         </main>
 
-        {/* Right Context Rail (260px) — P4: thêm khối Hành trình */}
+        {/* Right Context Rail (285px) — P4: thêm khối Hành trình */}
         {shouldShowContextRail && (
           <div className="hidden xl:flex h-full shrink-0">
             <ContextRail risk={risk} />

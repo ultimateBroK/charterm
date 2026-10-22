@@ -10,9 +10,17 @@ import {
   TargetIcon,
 } from "lucide-react";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
+import {
+  Gauge,
+  GaugeArc,
+  GaugeDot,
+  GaugeText,
+  GaugeTrack,
+  GaugeValue,
+} from "@/components/gauge";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-
 type ChallengeMetersProps = {
   risk: RiskGuardCalculation | null;
   className?: string;
@@ -24,9 +32,10 @@ export function ChallengeMeters({
   className,
   defaultCollapsed = false,
 }: ChallengeMetersProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
   const [showDcaInfo, setShowDcaInfo] = useState(false);
-
   if (!risk) return null;
 
   // Engine đã tính sẵn progress/buffer — widget chỉ hiển thị, không tự tính lại
@@ -43,6 +52,20 @@ export function ChallengeMeters({
     Math.max(0, risk.maxDrawdown.bufferPercent)
   );
 
+  const dailyColor =
+    dailyBufferPct >= 60
+      ? "var(--bull)"
+      : dailyBufferPct >= 30
+        ? "var(--warn)"
+        : "var(--bear)";
+
+  const maxDdColor =
+    maxDdBufferPct >= 60
+      ? "var(--bull)"
+      : maxDdBufferPct >= 30
+        ? "var(--warn)"
+        : "var(--bear)";
+
   const fmtMoney = (n: number) => {
     const val = Math.abs(n);
     return `$${val.toLocaleString(undefined, {
@@ -53,12 +76,11 @@ export function ChallengeMeters({
 
   const isNearDailyStop =
     risk.daily.bufferPercent <= 25 || risk.daily.remainingInR <= 0.5;
-
   return (
     <LiquidGlass
       variant="card"
       className={cn(
-        "flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200",
+        "flex flex-col gap-2.5 p-3 rounded-xl transition-all duration-200",
         className
       )}
     >
@@ -66,7 +88,7 @@ export function ChallengeMeters({
       <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <ShieldCheckIcon className="w-3.5 h-3.5 text-primary shrink-0" />
-          <span className="tracking-wider whitespace-nowrap">Thách Thức Quỹ</span>
+          <span className="tracking-wider whitespace-nowrap">{isVi ? "Thách Thức Quỹ" : "Prop Firm Challenge"}</span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <span
@@ -80,17 +102,17 @@ export function ChallengeMeters({
             )}
           >
             {risk.overallStatus === "safe"
-              ? "AN TOÀN"
+              ? (isVi ? "AN TOÀN" : "SAFE")
               : risk.overallStatus === "warning"
-                ? "CẢNH BÁO"
-                : "NGUY HIỂM"}
+                ? (isVi ? "CẢNH BÁO" : "WARNING")
+                : (isVi ? "NGUY HIỂM" : "DANGER")}
           </span>
           <button
             type="button"
             onClick={() => setIsCollapsed((prev) => !prev)}
             className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            title={isCollapsed ? "Mở rộng" : "Thu gọn"}
-            aria-label={isCollapsed ? "Mở rộng khối thách thức quỹ" : "Thu gọn khối thách thức quỹ"}
+            title={isCollapsed ? (isVi ? "Mở rộng" : "Expand") : (isVi ? "Thu gọn" : "Collapse")}
+            aria-label={isCollapsed ? (isVi ? "Mở rộng khối thách thức quỹ" : "Expand challenge meters") : (isVi ? "Thu gọn khối thách thức quỹ" : "Collapse challenge meters")}
           >
             {isCollapsed ? (
               <ChevronDownIcon className="w-3.5 h-3.5" />
@@ -102,129 +124,187 @@ export function ChallengeMeters({
       </div>
 
       {!isCollapsed && (
-        <div className="flex flex-col gap-2 pt-0.5 animate-in fade-in-50 duration-200">
-          {/* 1. Profit Target Linear Gauge */}
-          <div className="flex flex-col gap-1 p-2 rounded-md bg-muted/20 border border-border/40">
-            <div className="flex items-center justify-between text-[10px]">
-              <div className="flex items-center gap-1 text-muted-foreground min-w-0">
-                <TargetIcon className="w-3 h-3 text-primary shrink-0" />
-                <span className="whitespace-nowrap">Mục tiêu:</span>
-                <span className="font-mono font-semibold text-foreground whitespace-nowrap">
-                  {fmtMoney(risk.profitTarget.targetAmount)}
+        <div className="flex flex-col gap-2.5 pt-0.5 animate-in fade-in-50 duration-200">
+          {/* 1. Hero Semi-Arc: Mục Tiêu (Profit Target) */}
+          <div className="p-2.5 rounded-xl bg-muted/20 border border-border/40 flex flex-col items-center">
+            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+              <TargetIcon className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>{isVi ? "Mục Tiêu" : "Profit Target"}</span>
+            </div>
+            <div className="w-[148px] h-[86px] relative flex items-center justify-center">
+              <Gauge
+                value={targetPct}
+                min={0}
+                max={100}
+                startAngle={90}
+                endAngle={270}
+                fit="content"
+                padding={24}
+                transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
+                className="w-full h-full"
+              >
+                <GaugeTrack width={18} color="var(--muted)" opacity={0.35} cap="round" />
+                <GaugeArc width={18} color="var(--primary)" cap="round" />
+                <GaugeDot radius={10} color="var(--primary)" halo={3} haloColor="var(--background)" />
+                <GaugeValue
+                  y={-65}
+                  fontSize={52}
+                  weight="bold"
+                  font="mono"
+                  className="fill-foreground font-bold tracking-tight"
+                  format={(v) => `${v.toFixed(1)}%`}
+                />
+                <GaugeText
+                  y={-12}
+                  fontSize={23}
+                  font="mono"
+                  className="fill-muted-foreground font-medium"
+                >
+                  {`${risk.profitTarget.currentProfit >= 0 ? fmtMoney(risk.profitTarget.currentProfit) : `-${fmtMoney(risk.profitTarget.currentProfit)}`} / ${fmtMoney(risk.profitTarget.targetAmount)}`}
+                </GaugeText>
+              </Gauge>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-[9.5px] font-mono px-2.5 py-1.5 rounded-lg bg-muted/25 border border-border/30 w-full mt-2">
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="text-[8.5px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                  {isVi ? "Đạt:" : "Achieved:"}
                 </span>
-              </div>
-              <span className="font-mono font-bold text-primary tabular-nums text-[9.5px] shrink-0">
-                {targetPct.toFixed(1)}%
-              </span>
-            </div>
-
-            {/* Linear Progress Bar */}
-            <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden relative border border-border/30">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-primary/80 to-primary transition-all duration-500"
-                style={{ width: `${targetPct}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground">
-              <span className="whitespace-nowrap">
-                Đạt:{" "}
-                <span className="text-foreground font-semibold">
+                <span
+                  className={cn(
+                    "font-bold tabular-nums text-[10.5px] truncate",
+                    risk.profitTarget.currentProfit < 0 ? "text-bear" : "text-bull"
+                  )}
+                >
                   {risk.profitTarget.currentProfit >= 0
                     ? `+${fmtMoney(risk.profitTarget.currentProfit)}`
                     : `-${fmtMoney(risk.profitTarget.currentProfit)}`}
                 </span>
-              </span>
-              <span className="whitespace-nowrap">
-                Thiếu:{" "}
-                <span className="text-muted-foreground font-medium">
+              </div>
+              <div className="flex flex-col gap-0.5 min-w-0 text-right border-l border-border/30 pl-2">
+                <span className="text-[8.5px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
+                  {isVi ? "Thiếu:" : "Remaining:"}
+                </span>
+                <span className="font-bold tabular-nums text-[10.5px] text-foreground truncate">
                   {fmtMoney(risk.profitTarget.remainingAmount)}
                 </span>
-              </span>
+              </div>
             </div>
           </div>
 
-          {/* 2. Daily Cushion (Khiên Ngày) */}
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between text-[10px]">
-              <span className="text-muted-foreground font-medium whitespace-nowrap">Khiên Ngày</span>
-              <div className="flex items-center gap-1 font-mono tabular-nums text-[9.5px] shrink-0">
-                <span className="text-muted-foreground">Đệm:</span>
-                <span className="font-semibold text-foreground">
+          {/* 2. Twin Mini Dials: Khiên Ngày & Khiên Tổng */}
+          <div className="grid grid-cols-2 gap-2 mt-0.5">
+            {/* Dial 3A: Khiên Ngày */}
+            <div className="p-2 rounded-lg bg-muted/15 border border-border/40 flex flex-col items-center min-w-0">
+              <div className="w-[84px] h-[50px] relative flex items-center justify-center">
+                <Gauge
+                  value={dailyBufferPct}
+                  min={0}
+                  max={100}
+                  startAngle={90}
+                  endAngle={270}
+                  fit="content"
+                  padding={24}
+                  transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
+                  className="w-full h-full"
+                >
+                  <GaugeTrack width={20} color="var(--muted)" opacity={0.35} cap="round" />
+                  <GaugeArc width={20} color={dailyColor} cap="round" />
+                  <GaugeDot radius={9} color={dailyColor} halo={3} haloColor="var(--background)" />
+                  <GaugeText
+                    y={-40}
+                    fontSize={58}
+                    weight="bold"
+                    font="mono"
+                    className="fill-foreground font-bold"
+                  >
+                    {`${risk.daily.remainingInR.toFixed(1)}R`}
+                  </GaugeText>
+                </Gauge>
+              </div>
+              <span className="text-[9.5px] font-semibold text-muted-foreground uppercase tracking-wide mt-1 whitespace-nowrap">
+                {isVi ? "Khiên Ngày" : "Daily Shield"}
+              </span>
+              <div className="flex items-center gap-1 font-mono text-[10px] mt-0.5">
+                <span className="text-muted-foreground text-[8.5px]">{isVi ? "Đệm:" : "Buffer:"}</span>
+                <span className="font-bold text-foreground tabular-nums">
                   {fmtMoney(risk.daily.bufferRemaining)}
                 </span>
-                <span className="text-[9px] text-muted-foreground/80">
-                  ({risk.daily.remainingInR.toFixed(1)}R)
-                </span>
+              </div>
+              <div className="text-[9px] font-mono w-full flex flex-col gap-1 pt-1.5 mt-1.5 border-t border-border/30">
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span className="whitespace-nowrap">{isVi ? "Hạn mức:" : "Limit:"}</span>
+                  <span className="font-medium text-foreground tabular-nums whitespace-nowrap">
+                    {fmtMoney(risk.daily.limitAmount)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span className="whitespace-nowrap">{isVi ? "Lỗ:" : "Loss:"}</span>
+                  <span
+                    className={cn(
+                      "font-semibold tabular-nums whitespace-nowrap",
+                      risk.todayPnl < 0 ? "text-bear" : "text-foreground"
+                    )}
+                  >
+                    {risk.todayPnl < 0
+                      ? `-${fmtMoney(risk.todayPnl)}`
+                      : fmtMoney(risk.todayPnl)}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Cushion Bar */}
-            <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden relative border border-border/30">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-500",
-                  dailyBufferPct >= 60
-                    ? "bg-emerald-500"
-                    : dailyBufferPct >= 30
-                      ? "bg-amber-500"
-                      : "bg-rose-500"
-                )}
-                style={{ width: `${dailyBufferPct}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground">
-              <span className="whitespace-nowrap">Hạn mức: {fmtMoney(risk.daily.limitAmount)}</span>
-              <span className="whitespace-nowrap">
-                Lỗ:{" "}
-                <span
-                  className={cn(
-                    "font-semibold",
-                    risk.todayPnl < 0 ? "text-bear" : "text-foreground"
-                  )}
+            {/* Dial 3B: Khiên Tổng */}
+            <div className="p-2 rounded-lg bg-muted/15 border border-border/40 flex flex-col items-center min-w-0">
+              <div className="w-[84px] h-[50px] relative flex items-center justify-center">
+                <Gauge
+                  value={maxDdBufferPct}
+                  min={0}
+                  max={100}
+                  startAngle={90}
+                  endAngle={270}
+                  fit="content"
+                  padding={24}
+                  transition={{ type: "spring", visualDuration: 0.5, bounce: 0.1 }}
+                  className="w-full h-full"
                 >
-                  {risk.todayPnl < 0
-                    ? `-${fmtMoney(risk.todayPnl)}`
-                    : fmtMoney(risk.todayPnl)}
-                </span>
+                  <GaugeTrack width={20} color="var(--muted)" opacity={0.35} cap="round" />
+                  <GaugeArc width={20} color={maxDdColor} cap="round" />
+                  <GaugeDot radius={9} color={maxDdColor} halo={3} haloColor="var(--background)" />
+                  <GaugeText
+                    y={-40}
+                    fontSize={58}
+                    weight="bold"
+                    font="mono"
+                    className="fill-foreground font-bold"
+                  >
+                    {`${risk.maxDrawdown.remainingInR.toFixed(1)}R`}
+                  </GaugeText>
+                </Gauge>
+              </div>
+              <span className="text-[9.5px] font-semibold text-muted-foreground uppercase tracking-wide mt-1 whitespace-nowrap">
+                {isVi ? "Khiên Tổng" : "Max DD Shield"}
               </span>
-            </div>
-          </div>
-
-          {/* 3. Max Drawdown Cushion (Khiên Tổng) */}
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center justify-between text-[10px]">
-              <span className="text-muted-foreground font-medium whitespace-nowrap">Khiên Tổng</span>
-              <div className="flex items-center gap-1 font-mono tabular-nums text-[9.5px] shrink-0">
-                <span className="text-muted-foreground">Đệm:</span>
-                <span className="font-semibold text-foreground">
+              <div className="flex items-center gap-1 font-mono text-[10px] mt-0.5">
+                <span className="text-muted-foreground text-[8.5px]">{isVi ? "Đệm:" : "Buffer:"}</span>
+                <span className="font-bold text-foreground tabular-nums">
                   {fmtMoney(risk.maxDrawdown.bufferRemaining)}
                 </span>
-                <span className="text-[9px] text-muted-foreground/80">
-                  ({risk.maxDrawdown.remainingInR.toFixed(1)}R)
-                </span>
               </div>
-            </div>
-
-            {/* Max DD Cushion Bar */}
-            <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden relative border border-border/30">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-500",
-                  maxDdBufferPct >= 60
-                    ? "bg-emerald-500"
-                    : maxDdBufferPct >= 30
-                      ? "bg-amber-500"
-                      : "bg-rose-500"
-                )}
-                style={{ width: `${maxDdBufferPct}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground">
-              <span className="whitespace-nowrap">Max DD: {fmtMoney(risk.maxDrawdown.limitAmount)}</span>
-              <span className="whitespace-nowrap">Sàn: {fmtMoney(risk.maxDrawdown.breachThresholdLevel)}</span>
+              <div className="text-[9px] font-mono w-full flex flex-col gap-1 pt-1.5 mt-1.5 border-t border-border/30">
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span className="whitespace-nowrap">Max DD:</span>
+                  <span className="font-medium text-foreground tabular-nums whitespace-nowrap">
+                    {fmtMoney(risk.maxDrawdown.limitAmount)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-muted-foreground">
+                  <span className="whitespace-nowrap">{isVi ? "Sàn:" : "Floor:"}</span>
+                  <span className="font-medium text-foreground tabular-nums whitespace-nowrap">
+                    {fmtMoney(risk.maxDrawdown.breachThresholdLevel)}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -232,16 +312,16 @@ export function ChallengeMeters({
           {isNearDailyStop ? (
             <div className="p-1.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center gap-1.5 font-mono text-[9.5px] font-semibold animate-pulse">
               <LockIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-              <span className="whitespace-nowrap">KHÓA: Chạm giới hạn lỗ ngày</span>
+              <span className="whitespace-nowrap">{isVi ? "KHÓA: Chạm giới hạn lỗ ngày" : "LOCKED: Daily loss limit hit"}</span>
             </div>
           ) : (
-            <div className="px-2 py-1 rounded-md bg-muted/25 border border-border/35 flex items-center justify-between text-[9.5px] font-mono">
+            <div className="px-2.5 py-1.5 rounded-lg bg-muted/25 border border-border/35 flex items-center justify-between text-[9.5px] font-mono">
               <div className="flex items-center gap-1 text-muted-foreground">
                 <ShieldCheckIcon className="w-3 h-3 text-bull shrink-0" />
-                <span className="whitespace-nowrap">Kỷ luật ngày:</span>
+                <span className="whitespace-nowrap">{isVi ? "Kỷ luật ngày:" : "Daily discipline:"}</span>
               </div>
               <span className="text-bull font-bold whitespace-nowrap shrink-0">
-                Còn {risk.daily.remainingInR.toFixed(1)}/2R
+                {isVi ? `Còn ${risk.daily.remainingInR.toFixed(1)}/2R` : `${risk.daily.remainingInR.toFixed(1)}/2R remaining`}
               </span>
             </div>
           )}
@@ -251,11 +331,11 @@ export function ChallengeMeters({
             <button
               type="button"
               onClick={() => setShowDcaInfo((prev) => !prev)}
-              className="w-full px-2 py-1 rounded-md bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 flex items-center justify-between text-[9.5px] text-amber-400/90 transition-colors cursor-pointer text-left font-mono"
+              className="w-full px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 flex items-center justify-between text-[9.5px] text-amber-400/90 transition-colors cursor-pointer text-left font-mono"
             >
               <div className="flex items-center gap-1.5 font-semibold min-w-0">
                 <AlertOctagonIcon className="w-3 h-3 text-amber-400 shrink-0" />
-                <span className="whitespace-nowrap">Cấm nhồi lệnh (Mục 8.7)</span>
+                <span className="whitespace-nowrap">{isVi ? "Cấm nhồi lệnh (Mục 8.7)" : "No Averaging Down (Rule 8.7)"}</span>
               </div>
               <ChevronDownIcon
                 className={cn(
@@ -267,7 +347,9 @@ export function ChallengeMeters({
 
             {showDcaInfo && (
               <div className="p-1.5 rounded-md bg-amber-500/5 border border-amber-500/20 text-[9px] text-amber-200/90 leading-relaxed font-sans animate-in fade-in-50 duration-150">
-                Cấm nhồi lệnh khi giá đi ngược. Nhồi 3–5 lệnh biến rủi ro 0.5% thành 4.5%–10% tài khoản. Luôn tôn trọng Stoploss cố định!
+                {isVi
+                  ? "Cấm nhồi lệnh khi giá đi ngược. Nhồi 3–5 lệnh biến rủi ro 0.5% thành 4.5%–10% tài khoản. Luôn tôn trọng Stoploss cố định!"
+                  : "Never average down on losing trades. Adding 3-5 orders turns 0.5% risk into 4.5%-10% drawdown. Always honor your stop loss!"}
               </div>
             )}
           </div>
