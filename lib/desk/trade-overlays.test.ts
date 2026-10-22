@@ -1,0 +1,515 @@
+import { describe, expect, it, beforeEach } from "bun:test";
+import {
+  parseMt5TimeToUtcMs,
+  findMatchingCandle,
+  findMatchingCandleTime,
+  buildTradeOverlays,
+  loadTradeOverlayPrefs,
+  saveTradeOverlayPrefs,
+  DEFAULT_TRADE_OVERLAY_CONFIG,
+  TRADE_OVERLAY_PREF_KEY,
+  normalizeMt5Symbol,
+  isMatchingSymbol,
+} from "./trade-overlays";
+import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
+
+// ── Minimal browser env polyfill (Map-backed localStorage) ────────────────
+class MemoryStorage {
+  private m = new Map<string, string>();
+  getItem(k: string): string | null {
+    return this.m.has(k) ? this.m.get(k)! : null;
+  }
+  setItem(k: string, v: string): void {
+    this.m.set(k, String(v));
+  }
+  removeItem(k: string): void {
+    this.m.delete(k);
+  }
+  clear(): void {
+    this.m.clear();
+  }
+}
+
+const g = globalThis as unknown as {
+  window?: { localStorage?: MemoryStorage };
+  localStorage?: MemoryStorage;
+};
+
+function installBrowserEnv(): MemoryStorage {
+  const storage = new MemoryStorage();
+  g.localStorage = storage;
+  g.window = { localStorage: storage };
+  return storage;
+}
+
+function tearDownBrowserEnv(): void {
+  delete g.window;
+  delete g.localStorage;
+}
+import { afterEach } from "bun:test";
+
+// Mock candles: 5-minute bars starting at 2025-02-26 12:00:00 UTC (1740571200)
+const baseTime = 1740571200; // 2025-02-26T12:00:00Z
+const mockCandles: TradingCandle[] = [
+  { time: baseTime, open: 2900, high: 2910, low: 2895, close: 2905 },
+  { time: baseTime + 300, open: 2905, high: 2920, low: 2900, close: 2915 },
+  { time: baseTime + 600, open: 2915, high: 2925, low: 2910, close: 2920 },
+  { time: baseTime + 900, open: 2920, high: 2930, low: 2915, close: 2925 },
+  { time: baseTime + 1200, open: 2925, high: 2935, low: 2920, close: 2930 },
+];
+describe("normalizeMt5Symbol & isMatchingSymbol", () => {
+  it("strips broker suffixes like .x, .m, .raw, etc.", () => {
+    expect(normalizeMt5Symbol("XAUUSD.x")).toBe("XAUUSD");
+    expect(normalizeMt5Symbol("XAUUSD.m")).toBe("XAUUSD");
+    expect(normalizeMt5Symbol("XAUUSD.raw")).toBe("XAUUSD");
+    expect(normalizeMt5Symbol("XAUUSDm")).toBe("XAUUSD");
+    expect(normalizeMt5Symbol("EURUSD.x")).toBe("EURUSD");
+    expect(normalizeMt5Symbol("BTCUSDT")).toBe("BTCUSD");
+  });
+
+  it("resolves symbol aliases", () => {
+    expect(normalizeMt5Symbol("GOLD")).toBe("XAUUSD");
+    expect(normalizeMt5Symbol("SILVER")).toBe("XAGUSD");
+    expect(normalizeMt5Symbol("OIL")).toBe("XTIUSD");
+  });
+
+  it("matches broker symbols with chart symbols bidirectionally", () => {
+    expect(isMatchingSymbol("XAUUSD.x", "XAUUSD")).toBe(true);
+    expect(isMatchingSymbol("XAUUSD", "XAUUSD.x")).toBe(true);
+    expect(isMatchingSymbol("GOLD", "XAUUSD")).toBe(true);
+    expect(isMatchingSymbol("EURUSD.m", "EURUSD")).toBe(true);
+    expect(isMatchingSymbol("EURUSD", "GBPUSD")).toBe(false);
+  });
+});
+
+
+describe("parseMt5TimeToUtcMs", () => {
+  it("handles null, undefined, empty string", () => {
+    expect(parseMt5TimeToUtcMs(null)).toBeNull();
+    expect(parseMt5TimeToUtcMs(undefined)).toBeNull();
+    expect(parseMt5TimeToUtcMs("")).toBeNull();
+    expect(parseMt5TimeToUtcMs("   ")).toBeNull();
+  });
+
+  it("handles numeric epoch seconds and milliseconds", () => {
+    const sec = 1740571200;
+    expect(parseMt5TimeToUtcMs(sec)).toBe(sec * 1000);
+    expect(parseMt5TimeToUtcMs(String(sec))).toBe(sec * 1000);
+
+    const ms = 1740571200000;
+    expect(parseMt5TimeToUtcMs(ms)).toBe(ms);
+    expect(parseMt5TimeToUtcMs(String(ms))).toBe(ms);
+  });
+
+  it("handles ISO strings with Z or timezone offsets", () => {
+    const isoUtc = "2025-02-26T12:00:00Z";
+    expect(parseMt5TimeToUtcMs(isoUtc)).toBe(1740571200000);
+
+    const isoOffset = "2025-02-26T19:00:00+07:00";
+    expect(parseMt5TimeToUtcMs(isoOffset)).toBe(1740571200000);
+  });
+
+  it("handles MT5 broker string matching candle with price range", () => {
+    // 12:05 UTC corresponds to 15:05 MT5 broker time (UTC+3)
+    // Candle at baseTime + 300 has low 2900, high 2920
+    const brokerStr = "2025.02.26 15:05:30";
+    const parsed = parseMt5TimeToUtcMs(brokerStr, mockCandles, 2910);
+    expect(parsed).not.toBeNull();
+    const parsedSec = Math.floor(parsed! / 1000);
+    expect(parsedSec).toBeGreaterThanOrEqual(baseTime + 300);
+    expect(parsedSec).toBeLessThan(baseTime + 600);
+  });
+
+  it("falls back to UTC+3 for MT5 broker string if no price provided", () => {
+    // 2025-02-26 15:00:00 - 3h = 12:00:00 UTC
+    const brokerStr = "2025.02.26 15:00:00";
+    const parsed = parseMt5TimeToUtcMs(brokerStr);
+    expect(parsed).toBe(Date.UTC(2025, 1, 26, 12, 0, 0));
+  });
+});
+
+describe("findMatchingCandle and findMatchingCandleTime", () => {
+  it("returns null if candles array is empty", () => {
+    expect(findMatchingCandle("2025-02-26T12:00:00Z", [])).toBeNull();
+    expect(findMatchingCandleTime("2025-02-26T12:00:00Z", [])).toBeNull();
+  });
+
+  it("detects timestamp before chart boundary", () => {
+    const earlyTime = "2025-02-26T11:00:00Z"; // 1 hour before baseTime
+    const match = findMatchingCandle(earlyTime, mockCandles);
+    expect(match).not.toBeNull();
+    expect(match?.isBeforeChart).toBe(true);
+    expect(match?.candle.time).toBe(mockCandles[0].time);
+  });
+
+  it("matches the exact candle enclosing timestamp", () => {
+    // baseTime + 450 is inside candle 1 (baseTime + 300 to baseTime + 600)
+    const midTime = new Date((baseTime + 450) * 1000).toISOString();
+    const match = findMatchingCandle(midTime, mockCandles);
+    expect(match).not.toBeNull();
+    expect(match?.index).toBe(1);
+    expect(match?.candle.time).toBe(baseTime + 300);
+    expect(match?.isBeforeChart).toBeFalsy();
+  });
+
+  it("matches the last candle when timestamp is at or after last candle", () => {
+    const lateTime = new Date((baseTime + 2000) * 1000).toISOString();
+    const match = findMatchingCandle(lateTime, mockCandles);
+    expect(match).not.toBeNull();
+    expect(match?.index).toBe(mockCandles.length - 1);
+    expect(match?.isAfterChart).toBe(true);
+  });
+});
+
+describe("buildTradeOverlays - Open Positions", () => {
+  const positions: Mt5Position[] = [
+    {
+      ticket: 101,
+      symbol: "XAUUSD",
+      type: "BUY",
+      volume: 0.5,
+      openPrice: 2905.5,
+      currentPrice: 2915.0,
+      sl: 2895.0,
+      tp: 2930.0,
+      profit: 475.0,
+      swap: -2.5,
+      commission: -5.0,
+      openTime: new Date((baseTime + 350) * 1000).toISOString(),
+    },
+    {
+      ticket: 102,
+      symbol: "EURUSD",
+      type: "SELL",
+      volume: 1.0,
+      openPrice: 1.085,
+      currentPrice: 1.082,
+      sl: 1.09,
+      tp: 1.075,
+      profit: 300.0,
+      swap: 0,
+      commission: -6.0,
+      openTime: new Date((baseTime + 650) * 1000).toISOString(),
+    },
+  ];
+
+  it("filters positions by symbol (case-insensitive) and creates levels based on entryStyle", () => {
+    // Default entryStyle is "ray" -> SL and TP levels only (2 levels)
+    const resRay = buildTradeOverlays({
+      positions,
+      symbol: "xauusd",
+      candles: mockCandles,
+    });
+    expect(resRay.openPositionsCount).toBe(1);
+    expect(resRay.levels.length).toBe(2);
+    expect(resRay.levels[0].title).toBe("SL (-10.50 pts)");
+    expect(resRay.levels[1].title).toBe("TP (+24.50 pts)");
+    // entryStyle "full" -> Entry, SL, TP levels (3 levels)
+    const resFull = buildTradeOverlays({
+      positions,
+      symbol: "xauusd",
+      candles: mockCandles,
+      config: { entryStyle: "full" },
+    });
+    expect(resFull.levels.length).toBe(3);
+    expect(resFull.levels[0].price).toBe(2905.5);
+    expect(resFull.levels[0].title).toContain("BUY");
+    expect(resFull.levels[0].title).toContain("+$475.00");
+    expect(resFull.levels[1].title).toBe("SL (-10.50 pts)");
+    expect(resFull.levels[2].title).toBe("TP (+24.50 pts)");
+
+    // Detailed mode includes ticket and exact SL/TP prices
+    const resDetailed = buildTradeOverlays({
+      positions,
+      symbol: "xauusd",
+      candles: mockCandles,
+      config: { density: "detailed" },
+    });
+    expect(resDetailed.levels[0].title).toContain("SL #101 @2895.00 (-10.50 pts)");
+    expect(resDetailed.levels[1].title).toContain("TP #101 @2930.00 (+24.50 pts)");
+  });
+
+  it("generates entry marker and running ray segment for open position", () => {
+    // Default sleek mode: text is undefined for sleek chart display
+    const res = buildTradeOverlays({
+      positions,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+    });
+
+    expect(res.markers.length).toBe(1);
+    expect(res.markers[0].shape).toBe("arrowUp");
+    expect(res.markers[0].time).toBe(baseTime + 300);
+    expect(res.markers[0].text).toBeUndefined();
+
+    // Detailed mode: text contains type and volume
+    const resDetailed = buildTradeOverlays({
+      positions,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { density: "detailed" },
+    });
+    expect(resDetailed.markers[0].text).toBe("BUY 0.5L");
+
+    expect(res.segments.length).toBe(1);
+    const seg = res.segments[0];
+    expect(seg.id).toBe("pos-ray-101");
+    expect(seg.t1).toBe(baseTime + 300);
+    expect(seg.t2).toBe(mockCandles[mockCandles.length - 1].time);
+    expect(seg.y1).toBe(2905.5);
+    expect(seg.y2).toBe(2905.5);
+    expect(seg.lineStyle).toBe("dashed");
+    expect(seg.endpoint).toBe("circle");
+    expect(seg.labelPosition).toBe("right");
+    expect(seg.label).toBe("BUY 0.5L • +$475.00");
+    expect(resDetailed.segments[0].label).toContain("BUY #101 (0.5L) @ 2905.50 (+$475.00)");
+  });
+
+  it("respects showSlTp configuration", () => {
+    const resNoSlTp = buildTradeOverlays({
+      positions,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { showSlTp: false },
+    });
+    expect(resNoSlTp.levels.length).toBe(0);
+  });
+
+  it("handles compact density with clean markers and labels", () => {
+    const resCompact = buildTradeOverlays({
+      positions,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { density: "compact" },
+    });
+    expect(resCompact.markers[0].text).toBeUndefined();
+    expect(resCompact.segments[0].label).toBeUndefined();
+    expect(resCompact.levels[0].title).toBe("SL");
+    expect(resCompact.levels[1].title).toBe("TP");
+  });
+
+  it("handles position opened before first candle by extending ray left", () => {
+    const earlyPos: Mt5Position[] = [
+      {
+        ticket: 99,
+        symbol: "XAUUSD",
+        type: "SELL",
+        volume: 0.2,
+        openPrice: 2950.0,
+        currentPrice: 2915.0,
+        sl: 2965.0,
+        tp: 2880.0,
+        profit: 700.0,
+        swap: 0,
+        commission: 0,
+        openTime: new Date((baseTime - 3600) * 1000).toISOString(),
+      },
+    ];
+
+    const res = buildTradeOverlays({
+      positions: earlyPos,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+    });
+
+    // Marker on bar cannot be placed before chart start, so markers is 0
+    expect(res.markers.length).toBe(0);
+    // But segment extends left
+    expect(res.segments.length).toBe(1);
+    expect(res.segments[0].extend).toBe("left");
+    expect(res.segments[0].t1).toBe(mockCandles[0].time);
+  });
+
+  it("omits positions when showPositions is false", () => {
+    const res = buildTradeOverlays({
+      positions,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { showPositions: false },
+    });
+
+    expect(res.levels.length).toBe(0);
+    expect(res.markers.length).toBe(0);
+    expect(res.segments.length).toBe(0);
+    expect(res.openPositionsCount).toBe(1);
+  });
+});
+
+describe("buildTradeOverlays - Closed History Trades", () => {
+  const history: Mt5HistoryTrade[] = [
+    {
+      ticket: 201,
+      symbol: "XAUUSD",
+      type: "BUY",
+      volume: 0.2,
+      openPrice: 2902.0,
+      closePrice: 2918.0,
+      profit: 320.0,
+      swap: -2.0,
+      commission: -4.0,
+      openTime: new Date((baseTime + 100) * 1000).toISOString(),
+      closeTime: new Date((baseTime + 700) * 1000).toISOString(),
+    },
+    {
+      ticket: 202,
+      symbol: "XAUUSD",
+      type: "SELL",
+      volume: 0.1,
+      openPrice: 2922.0,
+      closePrice: 2928.0,
+      profit: -60.0,
+      swap: 0,
+      commission: -2.0,
+      openTime: new Date((baseTime + 750) * 1000).toISOString(),
+      closeTime: new Date((baseTime + 1050) * 1000).toISOString(),
+    },
+    {
+      ticket: 203,
+      symbol: "XAUUSD",
+      type: "BUY",
+      volume: 0.1,
+      openPrice: 2850.0,
+      closePrice: 2860.0,
+      profit: 100.0,
+      swap: 0,
+      commission: 0,
+      // Both open and close before mock candles
+      openTime: new Date((baseTime - 7200) * 1000).toISOString(),
+      closeTime: new Date((baseTime - 3600) * 1000).toISOString(),
+    },
+  ];
+
+  it("filters history, generates entry/exit markers and trade segments", () => {
+    const res = buildTradeOverlays({
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+    });
+
+    expect(res.historyTradesCount).toBe(3);
+    // Ticket 203 closed before chart so it is excluded from markers/segments
+    // Ticket 201: Win (net $314) -> Entry marker (cyan arrowUp) + Exit marker (green circle)
+    // Ticket 202: Loss (net -$62) -> Entry marker (magenta arrowDown) + Exit marker (red square)
+    expect(res.markers.length).toBe(4);
+
+    // Segment connecting Entry to Exit
+    expect(res.segments.length).toBe(2);
+    const winSeg = res.segments.find((s) => s.id === "hist-seg-201");
+    expect(winSeg).toBeDefined();
+    expect(winSeg?.y1).toBe(2902.0);
+    expect(winSeg?.y2).toBe(2918.0);
+    expect(winSeg?.lineStyle).toBe("dashed");
+    expect(winSeg?.endpoint).toBe("none");
+    expect(winSeg?.labelPosition).toBe("right");
+    expect(winSeg?.labelBgColor).toBe("rgba(6, 78, 59, 0.9)");
+    expect(winSeg?.labelColor).toBe("#10b981");
+    expect(winSeg?.label).toContain("+$314.00");
+
+    const lossSeg = res.segments.find((s) => s.id === "hist-seg-202");
+    expect(lossSeg).toBeDefined();
+    expect(lossSeg?.lineStyle).toBe("dashed");
+    expect(lossSeg?.endpoint).toBe("none");
+    expect(lossSeg?.labelPosition).toBe("right");
+    expect(lossSeg?.labelBgColor).toBe("rgba(136, 19, 55, 0.9)");
+    expect(lossSeg?.labelColor).toBe("#f43f5e");
+    expect(lossSeg?.label).toContain("-$62.00");
+  });
+
+  it("respects historyLimit", () => {
+    const res = buildTradeOverlays({
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { historyLimit: 1 },
+    });
+
+    // Only newest history trade (ticket 202, closed at baseTime + 1050)
+    expect(res.segments.length).toBe(1);
+    expect(res.segments[0].id).toBe("hist-seg-202");
+  });
+
+  it("omits history when showHistory is false", () => {
+    const res = buildTradeOverlays({
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { showHistory: false },
+    });
+
+    expect(res.markers.length).toBe(0);
+    expect(res.segments.length).toBe(0);
+    expect(res.historyTradesCount).toBe(3);
+  });
+
+  it("omits lines when showHistoryLines is false", () => {
+    const res = buildTradeOverlays({
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { showHistoryLines: false },
+    });
+
+    // Markers still present
+    expect(res.markers.length).toBe(4);
+    // Segments omitted
+    expect(res.segments.length).toBe(0);
+  });
+
+  it("omits pnl label when showHistoryPnlLabel is false", () => {
+    const res = buildTradeOverlays({
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      config: { showHistoryPnlLabel: false },
+    });
+
+    expect(res.segments.length).toBe(2);
+    expect(res.segments[0].label).toBeUndefined();
+  });
+});
+describe("loadTradeOverlayPrefs and saveTradeOverlayPrefs", () => {
+  let storage: MemoryStorage;
+
+  beforeEach(() => {
+    storage = installBrowserEnv();
+  });
+
+  afterEach(() => {
+    tearDownBrowserEnv();
+  });
+
+  it("returns default config when localStorage is empty", () => {
+    const prefs = loadTradeOverlayPrefs();
+    expect(prefs).toEqual(DEFAULT_TRADE_OVERLAY_CONFIG);
+  });
+
+  it("returns default config when SSR (no window or storage)", () => {
+    tearDownBrowserEnv();
+    const prefs = loadTradeOverlayPrefs();
+    expect(prefs).toEqual(DEFAULT_TRADE_OVERLAY_CONFIG);
+    saveTradeOverlayPrefs({ showPositions: false }); // should not throw
+  });
+
+  it("saves and reloads custom preferences including showPositionHud", () => {
+    saveTradeOverlayPrefs({
+      showPositionHud: false,
+      showPositions: false,
+      historyLimit: 50,
+      showHistoryPnlLabel: false,
+    });
+
+    const loaded = loadTradeOverlayPrefs();
+    expect(loaded.showPositionHud).toBe(false);
+    expect(loaded.showPositions).toBe(false);
+    expect(loaded.showHistory).toBe(true); // preserved default
+    expect(loaded.historyLimit).toBe(50);
+    expect(loaded.showHistoryPnlLabel).toBe(false);
+  });
+
+  it("handles corrupted JSON gracefully", () => {
+    storage.setItem(TRADE_OVERLAY_PREF_KEY, "{bad json");
+    const loaded = loadTradeOverlayPrefs();
+    expect(loaded).toEqual(DEFAULT_TRADE_OVERLAY_CONFIG);
+  });
+});

@@ -1,0 +1,635 @@
+import type {
+  TradingCandle,
+  TradingLevel,
+  TradingMarker,
+  TradingSegment,
+} from "@/components/charts/trading-chart";
+import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
+
+export const TRADE_OVERLAY_PREF_KEY = "desk_chart_trade_overlay_prefs_v1";
+
+export type TradeOverlayDensity = "sleek" | "compact" | "detailed";
+export type TradeOverlayEntryStyle = "ray" | "full" | "none";
+
+export type TradeOverlayConfig = {
+  /** Bật/tắt hiển thị thẻ vị thế góc trên biểu đồ (Position HUD) */
+  showPositionHud: boolean;
+  /** Bật/tắt hiển thị các vị thế đang mở (Entry, SL, TP, Marker) */
+  showPositions: boolean;
+  /** Bật/tắt hiển thị lịch sử lệnh đã đóng */
+  showHistory: boolean;
+  /** Giới hạn số lượng lệnh lịch sử hiển thị (5, 10, 25, 50) */
+  historyLimit: number;
+  /** Bật/tắt đường nối giữa điểm vào lệnh và thoát lệnh */
+  showHistoryLines: boolean;
+  /** Hiển thị nhãn PnL (+$/-$) trên đường nối lệnh lịch sử */
+  showHistoryPnlLabel: boolean;
+  /** Độ chi tiết hiển thị: sleek (gọn gàng), compact (tối giản), detailed (đầy đủ) */
+  density: TradeOverlayDensity;
+  /** Hiển thị đường mức dừng lỗ (SL) và chốt lời (TP) */
+  showSlTp: boolean;
+  /** Kiểu hiển thị vị thế vào lệnh: ray (đường ray tới nến hiện tại), full (đường ngang vô tận), none (ẩn đường vào) */
+  entryStyle: TradeOverlayEntryStyle;
+};
+
+export const DEFAULT_TRADE_OVERLAY_CONFIG: TradeOverlayConfig = {
+  showPositionHud: true,
+  showPositions: true,
+  showHistory: true,
+  historyLimit: 10,
+  showHistoryLines: true,
+  showHistoryPnlLabel: true,
+  density: "sleek",
+  showSlTp: true,
+  entryStyle: "ray",
+};
+
+export type TradeOverlayResult = {
+  levels: TradingLevel[];
+  markers: TradingMarker[];
+  segments: TradingSegment[];
+  openPositionsCount: number;
+  historyTradesCount: number;
+};
+
+export type BuildTradeOverlaysParams = {
+  positions?: Mt5Position[];
+  history?: Mt5HistoryTrade[];
+  symbol: string;
+  candles?: TradingCandle[];
+  config?: Partial<TradeOverlayConfig>;
+  decimals?: number;
+  isVi?: boolean;
+};
+
+function getStorage(): Storage | null {
+  if (typeof window !== "undefined" && window.localStorage) {
+    return window.localStorage;
+  }
+  if (typeof localStorage !== "undefined") {
+    return localStorage;
+  }
+  return null;
+}
+
+/** SSR-safe load of Trade Overlay preferences from localStorage */
+export function loadTradeOverlayPrefs(): TradeOverlayConfig {
+  const storage = getStorage();
+  if (!storage) {
+    return { ...DEFAULT_TRADE_OVERLAY_CONFIG };
+  }
+  try {
+    const raw = storage.getItem(TRADE_OVERLAY_PREF_KEY);
+    if (!raw) return { ...DEFAULT_TRADE_OVERLAY_CONFIG };
+    const parsed = JSON.parse(raw) as Partial<TradeOverlayConfig>;
+    const density: TradeOverlayDensity =
+      parsed.density === "sleek" ||
+      parsed.density === "compact" ||
+      parsed.density === "detailed"
+        ? parsed.density
+        : DEFAULT_TRADE_OVERLAY_CONFIG.density;
+    const entryStyle: TradeOverlayEntryStyle =
+      parsed.entryStyle === "ray" ||
+      parsed.entryStyle === "full" ||
+      parsed.entryStyle === "none"
+        ? parsed.entryStyle
+        : DEFAULT_TRADE_OVERLAY_CONFIG.entryStyle;
+    return {
+      showPositionHud:
+        typeof parsed.showPositionHud === "boolean"
+          ? parsed.showPositionHud
+          : DEFAULT_TRADE_OVERLAY_CONFIG.showPositionHud,
+      showPositions:
+        typeof parsed.showPositions === "boolean"
+          ? parsed.showPositions
+          : DEFAULT_TRADE_OVERLAY_CONFIG.showPositions,
+      showHistory:
+        typeof parsed.showHistory === "boolean"
+          ? parsed.showHistory
+          : DEFAULT_TRADE_OVERLAY_CONFIG.showHistory,
+      historyLimit:
+        typeof parsed.historyLimit === "number" && parsed.historyLimit > 0
+          ? Math.min(Math.max(parsed.historyLimit, 5), 200)
+          : DEFAULT_TRADE_OVERLAY_CONFIG.historyLimit,
+      showHistoryLines:
+        typeof parsed.showHistoryLines === "boolean"
+          ? parsed.showHistoryLines
+          : DEFAULT_TRADE_OVERLAY_CONFIG.showHistoryLines,
+      showHistoryPnlLabel:
+        typeof parsed.showHistoryPnlLabel === "boolean"
+          ? parsed.showHistoryPnlLabel
+          : DEFAULT_TRADE_OVERLAY_CONFIG.showHistoryPnlLabel,
+      density,
+      showSlTp:
+        typeof parsed.showSlTp === "boolean"
+          ? parsed.showSlTp
+          : DEFAULT_TRADE_OVERLAY_CONFIG.showSlTp,
+      entryStyle,
+    };
+  } catch {
+    return { ...DEFAULT_TRADE_OVERLAY_CONFIG };
+  }
+}
+
+/** SSR-safe save of Trade Overlay preferences to localStorage */
+export function saveTradeOverlayPrefs(prefs: Partial<TradeOverlayConfig>): void {
+  const storage = getStorage();
+  if (!storage) return;
+  try {
+    const current = loadTradeOverlayPrefs();
+    const updated: TradeOverlayConfig = {
+      ...current,
+      ...prefs,
+    };
+    storage.setItem(TRADE_OVERLAY_PREF_KEY, JSON.stringify(updated));
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+/**
+ * Parse MT5 timestamp string or numeric timestamp into UTC milliseconds.
+ * Supports:
+ * - Numeric epoch seconds / milliseconds
+ * - ISO string with explicit 'Z' or timezone offset
+ * - Broker server string format: "YYYY.MM.DD HH:mm:ss" or "YYYY-MM-DD HH:mm:ss"
+ *   with heuristic timezone offset discovery matching candidate candles and price range.
+ */
+export function parseMt5TimeToUtcMs(
+  timeStr: string | number | undefined | null,
+  candles?: TradingCandle[],
+  targetPrice?: number
+): number | null {
+  if (timeStr == null || timeStr === "") return null;
+
+  if (typeof timeStr === "number") {
+    return timeStr > 1e11 ? timeStr : timeStr * 1000;
+  }
+
+  const trimmed = String(timeStr).trim();
+  if (!trimmed) return null;
+
+  // 1. Numeric epoch (seconds or ms)
+  if (/^\d{10,}$/.test(trimmed)) {
+    const num = parseInt(trimmed, 10);
+    return num > 1e11 ? num : num * 1000;
+  }
+
+  // 2. Explicit ISO with Z or timezone offset
+  if (trimmed.includes("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed)) {
+    const parsed = Date.parse(trimmed);
+    return isNaN(parsed) ? null : parsed;
+  }
+
+  // 3. Broker server date string: YYYY.MM.DD HH:mm:ss or YYYY-MM-DD HH:mm:ss
+  const match = trimmed.match(
+    /^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/
+  );
+  if (match) {
+    const [, y, m, d, hh, mm, ss] = match.map((v) => parseInt(v, 10));
+    const naiveUtc = Date.UTC(y, m - 1, d, hh, mm, ss);
+
+    if (candles && candles.length > 0) {
+      const minCandleSec = candles[0].time;
+      const maxCandleSec = candles[candles.length - 1].time + 3600;
+
+      // Candidate broker offsets in hours:
+      // +3: MT5 EEST (Summer) / Broker Server Time (ICMarkets, Exness, RoboForex, XM)
+      // +2: MT5 EET (Winter)
+      //  0: UTC
+      // +7: ICT (Vietnam / Local)
+      // +1: CET (Central European)
+      // -5: EST (New York)
+      const candidateOffsets = [3, 2, 0, 7, 1, -5];
+
+      // Pass 1: If targetPrice is provided, look for the candidate offset whose candle encloses targetPrice
+      if (targetPrice !== undefined && targetPrice > 0) {
+        for (const offH of candidateOffsets) {
+          const candUtcMs = naiveUtc - offH * 3600 * 1000;
+          const candUtcSec = Math.floor(candUtcMs / 1000);
+
+          if (candUtcSec >= minCandleSec - 1800 && candUtcSec <= maxCandleSec) {
+            const cand = candles.find((c, idx) => {
+              const nextTime =
+                idx < candles.length - 1
+                  ? candles[idx + 1].time
+                  : c.time + 3600;
+              return candUtcSec >= c.time && candUtcSec < nextTime;
+            });
+            if (cand && targetPrice >= cand.low && targetPrice <= cand.high) {
+              return candUtcMs;
+            }
+          }
+        }
+      }
+
+      // Pass 2: Pick candidate offset falling cleanly within candles boundary
+      for (const offH of candidateOffsets) {
+        const candUtcMs = naiveUtc - offH * 3600 * 1000;
+        const candUtcSec = Math.floor(candUtcMs / 1000);
+        if (candUtcSec >= minCandleSec && candUtcSec <= maxCandleSec) {
+          return candUtcMs;
+        }
+      }
+    }
+
+    // Default fallback for MT5: UTC+3 (standard broker EEST)
+    return naiveUtc - 3 * 3600 * 1000;
+  }
+
+  const fallback = Date.parse(trimmed);
+  return isNaN(fallback) ? null : fallback;
+}
+
+export type MatchingCandleResult = {
+  candle: TradingCandle;
+  index: number;
+  isBeforeChart?: boolean;
+  isAfterChart?: boolean;
+};
+
+/**
+ * Find the candle covering the given MT5 timestamp.
+ * Returns null if timestamp is unparseable or candles array is empty.
+ */
+export function findMatchingCandle(
+  timeStr: string | number | undefined | null,
+  candles: TradingCandle[],
+  targetPrice?: number
+): MatchingCandleResult | null {
+  if (!candles || candles.length === 0) return null;
+
+  const utcMs = parseMt5TimeToUtcMs(timeStr, candles, targetPrice);
+  if (utcMs === null) return null;
+
+  const targetSec = Math.floor(utcMs / 1000);
+  const n = candles.length;
+  const firstCandle = candles[0];
+  const lastCandle = candles[n - 1];
+
+  if (targetSec < firstCandle.time) {
+    return {
+      candle: firstCandle,
+      index: 0,
+      isBeforeChart: true,
+    };
+  }
+
+  if (targetSec >= lastCandle.time) {
+    return {
+      candle: lastCandle,
+      index: n - 1,
+      isAfterChart: targetSec > lastCandle.time,
+    };
+  }
+
+  // Binary search for candle where candle.time <= targetSec < nextCandle.time
+  let low = 0;
+  let high = n - 1;
+  let matchIdx = 0;
+
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (candles[mid].time <= targetSec) {
+      matchIdx = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return {
+    candle: candles[matchIdx],
+    index: matchIdx,
+  };
+}
+
+/**
+ * Return the exact timestamp (seconds) of the matching candle on chart.
+ */
+export function findMatchingCandleTime(
+  timeStr: string | number | undefined | null,
+  candles: TradingCandle[],
+  targetPrice?: number
+): number | null {
+  const match = findMatchingCandle(timeStr, candles, targetPrice);
+  return match ? match.candle.time : null;
+}
+const SYMBOL_ALIASES: Record<string, string> = {
+  GOLD: "XAUUSD",
+  SILVER: "XAGUSD",
+  WTI: "XTIUSD",
+  OIL: "XTIUSD",
+  BRENT: "XBRUSD",
+  DJ30: "US30",
+  USTEC: "NAS100",
+  SPX500: "US500",
+  DAX: "GER40",
+};
+
+/**
+ * Normalize MT5 and chart symbols by removing broker prefixes/suffixes:
+ * e.g. "XAUUSD.x" -> "XAUUSD", "XAUUSDm" -> "XAUUSD", "GOLD" -> "XAUUSD", "BTCUSDT" -> "BTCUSD"
+ */
+export function normalizeMt5Symbol(sym: string | undefined | null): string {
+  if (!sym) return "";
+  let s = sym.trim().toUpperCase().replace(/[\/\-_]/g, "");
+  // Strip common broker dot extensions: .x, .m, .raw, .pro, .ecn, .std, etc.
+  s = s.replace(/\.[A-Z0-9]+$/i, "");
+  // Normalize crypto USDT -> USD
+  if (s.endsWith("USDT")) {
+    s = s.slice(0, -1);
+  }
+  if (SYMBOL_ALIASES[s]) {
+    return SYMBOL_ALIASES[s];
+  }
+  // Strip single-char broker suffix on 6-char currency/metal symbols (e.g. XAUUSDm, EURUSDm)
+  if (s.length === 7 && /[A-Z0-9]/.test(s.charAt(6))) {
+    const base = s.slice(0, 6);
+    if (SYMBOL_ALIASES[base]) return SYMBOL_ALIASES[base];
+    return base;
+  }
+  return s;
+}
+
+/**
+ * Test if an MT5 trade symbol matches a chart symbol (bidirectional suffix/alias safe).
+ */
+export function isMatchingSymbol(
+  tradeSymbol: string | undefined | null,
+  chartSymbol: string | undefined | null
+): boolean {
+  if (!tradeSymbol || !chartSymbol) return false;
+  const t = normalizeMt5Symbol(tradeSymbol);
+  const c = normalizeMt5Symbol(chartSymbol);
+  if (t === c) return true;
+  const rawT = tradeSymbol.trim().toUpperCase();
+  const rawC = chartSymbol.trim().toUpperCase();
+  if (rawT === rawC) return true;
+  if (rawT.startsWith(c) || rawC.startsWith(t)) return true;
+  return false;
+}
+
+
+/**
+ * Build all trading levels, markers, and segments for open positions and closed history.
+ */
+export function buildTradeOverlays(
+  params: BuildTradeOverlaysParams
+): TradeOverlayResult {
+  const {
+    positions = [],
+    history = [],
+    symbol,
+    candles = [],
+    config: partialConfig,
+    decimals = 2,
+    isVi = true,
+  } = params;
+
+  const config: TradeOverlayConfig = {
+    ...DEFAULT_TRADE_OVERLAY_CONFIG,
+    ...partialConfig,
+  };
+
+  const levels: TradingLevel[] = [];
+  const markers: TradingMarker[] = [];
+  const segments: TradingSegment[] = [];
+
+  // Filter positions and history for current symbol using robust normalization (handles .x, .m, etc.)
+  const currentPositions = positions.filter((p) =>
+    isMatchingSymbol(p.symbol, symbol)
+  );
+  const currentHistory = history.filter((h) =>
+    isMatchingSymbol(h.symbol, symbol)
+  );
+
+  const hasCandles = candles.length > 0;
+  const lastCandle = hasCandles ? candles[candles.length - 1] : null;
+
+  // ==========================================
+  // 1. OPEN POSITIONS OVERLAY
+  // ==========================================
+  if (config.showPositions) {
+    for (const pos of currentPositions) {
+      const isBuy = pos.type === "BUY";
+      const entryColor = isBuy ? "#10b981" : "#f43f5e";
+      const profitFormatted =
+        pos.profit >= 0
+          ? `+$${pos.profit.toFixed(2)}`
+          : `-$${Math.abs(pos.profit).toFixed(2)}`;
+
+      // 1.1 Horizontal Levels: Entry (only if entryStyle === "full"), SL, TP
+      if (config.entryStyle === "full") {
+        levels.push({
+          price: pos.openPrice,
+          title:
+            config.density === "detailed"
+              ? `${pos.type} #${pos.ticket} (${pos.volume}L) ${profitFormatted}`
+              : `${pos.type} ${pos.volume}L (${profitFormatted})`,
+          color: entryColor,
+          dashed: false,
+        });
+      }
+
+      if (config.showSlTp) {
+        if (pos.sl && pos.sl > 0) {
+          const slPts = Math.abs(pos.openPrice - pos.sl).toFixed(decimals > 2 ? 1 : 2);
+          const slTitle =
+            config.density === "compact"
+              ? "SL"
+              : config.density === "detailed"
+              ? `SL #${pos.ticket} @${pos.sl.toFixed(decimals)} (-${slPts} pts)`
+              : `SL (-${slPts} pts)`;
+
+          levels.push({
+            price: pos.sl,
+            title: slTitle,
+            color: "#f43f5e",
+            dashed: true,
+          });
+        }
+
+        if (pos.tp && pos.tp > 0) {
+          const tpPts = Math.abs(pos.tp - pos.openPrice).toFixed(decimals > 2 ? 1 : 2);
+          const tpTitle =
+            config.density === "compact"
+              ? "TP"
+              : config.density === "detailed"
+              ? `TP #${pos.ticket} @${pos.tp.toFixed(decimals)} (+${tpPts} pts)`
+              : `TP (+${tpPts} pts)`;
+
+          levels.push({
+            price: pos.tp,
+            title: tpTitle,
+            color: "#10b981",
+            dashed: true,
+          });
+        }
+      }
+
+      // 1.2 Entry Marker & Running Ray Segment
+      if (hasCandles && lastCandle) {
+        const entryMatch = findMatchingCandle(pos.openTime, candles, pos.openPrice);
+
+        // Marker on candle
+        if (entryMatch && !entryMatch.isBeforeChart) {
+          markers.push({
+            time: entryMatch.candle.time,
+            position: isBuy ? "belowBar" : "aboveBar",
+            color: entryColor,
+            shape: isBuy ? "arrowUp" : "arrowDown",
+            text: config.density === "detailed" ? `${pos.type} ${pos.volume}L` : undefined,
+            price: pos.openPrice,
+          });
+        }
+
+        // Ray from entry candle to latest candle
+        if (entryMatch && config.entryStyle !== "none") {
+          const t1 = entryMatch.isBeforeChart ? candles[0].time : entryMatch.candle.time;
+          const extend = entryMatch.isBeforeChart ? "left" : "none";
+          const t2 = lastCandle.time;
+
+          const rayLabel =
+            config.density === "detailed"
+              ? `${pos.type} #${pos.ticket} (${pos.volume}L) @ ${pos.openPrice.toFixed(decimals)} (${profitFormatted})`
+              : `${pos.type} ${pos.volume}L • ${profitFormatted}`;
+
+          segments.push({
+            id: `pos-ray-${pos.ticket}`,
+            t1,
+            y1: pos.openPrice,
+            t2,
+            y2: pos.openPrice,
+            color: isBuy ? "rgba(16, 185, 129, 0.75)" : "rgba(244, 63, 94, 0.75)",
+            lineWidth: config.density === "sleek" ? 1.2 : 1.5,
+            lineStyle: "dashed",
+            endpoint: "circle",
+            extend,
+            label: config.density === "compact" ? undefined : rayLabel,
+            labelPosition: "right",
+            labelBgColor: "rgba(15, 23, 42, 0.85)",
+            labelColor: entryColor,
+            kind: "ray",
+          });
+        }
+      }
+    }
+  }
+
+  // ==========================================
+  // 2. CLOSED HISTORY TRADES OVERLAY
+  // ==========================================
+  if (config.showHistory && hasCandles) {
+    // Sort trades newest first by closeTime
+    const sortedHistory = [...currentHistory].sort((a, b) => {
+      const tsA = parseMt5TimeToUtcMs(a.closeTime) || 0;
+      const tsB = parseMt5TimeToUtcMs(b.closeTime) || 0;
+      return tsB - tsA;
+    });
+
+    const limit = Math.max(1, config.historyLimit || 10);
+    const visibleHistory = sortedHistory.slice(0, limit);
+    for (const h of visibleHistory) {
+      const netPnl = Number(
+        (h.profit + (h.swap || 0) + (h.commission || 0)).toFixed(2)
+      );
+      const isWin = netPnl >= 0;
+      const pnlColor = netPnl > 0 ? "#10b981" : netPnl < 0 ? "#f43f5e" : "#f59e0b";
+      const pnlText =
+        netPnl >= 0
+          ? `+$${netPnl.toFixed(2)}`
+          : `-$${Math.abs(netPnl).toFixed(2)}`;
+      const isBuy = h.type === "BUY";
+
+      // Match exit candle
+      const exitMatch = findMatchingCandle(h.closeTime, candles, h.closePrice);
+      if (!exitMatch || exitMatch.isBeforeChart) {
+        // Closed before the visible chart range, omit to maintain clean performance
+        continue;
+      }
+
+      const exitCandleTime = exitMatch.candle.time;
+
+      // Match entry candle
+      const entryMatch = h.openTime
+        ? findMatchingCandle(h.openTime, candles, h.openPrice)
+        : null;
+
+      // 2.1 Entry Marker (if within chart boundaries)
+      if (entryMatch && !entryMatch.isBeforeChart) {
+        markers.push({
+          time: entryMatch.candle.time,
+          position: isBuy ? "belowBar" : "aboveBar",
+          color: isBuy ? "#06b6d4" : "#ec4899",
+          shape: isBuy ? "arrowUp" : "arrowDown",
+          text: config.density === "detailed" ? `${h.type} ${h.volume}L` : undefined,
+          price: h.openPrice,
+        });
+      }
+
+      // 2.2 Exit Marker
+      markers.push({
+        time: exitCandleTime,
+        position: isWin ? "aboveBar" : "belowBar",
+        color: pnlColor,
+        shape: isWin ? "circle" : "square",
+        text: config.density === "detailed" ? pnlText : undefined,
+        price: h.closePrice,
+      });
+      // 2.3 Trade Segment (Entry -> Exit)
+      if (config.showHistoryLines) {
+        const isEntryBefore = !entryMatch || entryMatch.isBeforeChart;
+        const t1 = isEntryBefore ? candles[0].time : entryMatch.candle.time;
+        const extend = isEntryBefore ? "left" : "none";
+
+        let segmentLabel: string | undefined = undefined;
+        if (config.showHistoryPnlLabel) {
+          if (config.density === "detailed") {
+            segmentLabel = `${h.type} #${h.ticket} ${pnlText}`;
+          } else if (config.density === "sleek") {
+            segmentLabel = pnlText;
+          } else {
+            segmentLabel = undefined;
+          }
+        }
+
+        segments.push({
+          id: `hist-seg-${h.ticket}`,
+          t1,
+          y1: h.openPrice,
+          t2: exitCandleTime,
+          y2: h.closePrice,
+          color:
+            config.density === "detailed"
+              ? isWin
+                ? "rgba(16, 185, 129, 0.85)"
+                : "rgba(244, 63, 94, 0.85)"
+              : isWin
+                ? "rgba(16, 185, 129, 0.6)"
+                : "rgba(244, 63, 94, 0.6)",
+          lineWidth: config.density === "detailed" ? 1.5 : 1,
+          lineStyle: "dashed",
+          endpoint: "none",
+          extend,
+          label: segmentLabel,
+          labelPosition: "right",
+          labelBgColor: isWin ? "rgba(6, 78, 59, 0.9)" : "rgba(136, 19, 55, 0.9)",
+          labelColor: isWin ? "#10b981" : "#f43f5e",
+          kind: "custom",
+        });
+      }
+    }
+  }
+
+  // Ensure all markers are sorted ascending by time for lightweight-charts compatibility
+  markers.sort((a, b) => a.time - b.time);
+
+  return {
+    levels,
+    markers,
+    segments,
+    openPositionsCount: currentPositions.length,
+    historyTradesCount: currentHistory.length,
+  };
+}

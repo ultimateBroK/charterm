@@ -8,6 +8,7 @@ export * from "./smc";
 export * from "./correlation";
 export * from "./indicator-profiles";
 export * from "./chart-cleaner";
+export * from "./trade-overlays";
 export {
   WATCHLIST_PREF_KEY,
   DATA_SOURCE_PREF_KEY,
