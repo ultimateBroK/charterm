@@ -45,6 +45,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { SPRING_GENTLE, useMotionSafe } from "@/lib/motion";
 import {
   parseMermaidToReactFlow,
   type MermaidFlowNode,
@@ -285,6 +287,7 @@ type MermaidZoomProps = {
 function MermaidZoom({ code, children }: MermaidZoomProps) {
   const [isMounted, setIsMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const { getSafeVariants } = useMotionSafe();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -347,54 +350,66 @@ function MermaidZoom({ code, children }: MermaidZoomProps) {
       </button>
 
       {isMounted &&
-        isOpen &&
         createPortal(
-          <div
-            data-slot="mermaid-zoom-overlay"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Diagram Fullscreen"
-            className="aui-mermaid-zoom-overlay fade-in animate-in bg-background fixed inset-0 z-50 flex flex-col duration-200"
-          >
-            <div className="border-border bg-muted/40 flex items-center justify-between border-b px-4 py-2.5">
-              <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                Sơ đồ tương tác (React Flow Canvas)
-              </span>
-              <button
-                ref={closeRef}
-                type="button"
-                aria-label="Close"
-                onClick={handleClose}
-                className="text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer rounded-md p-1.5 transition"
+          <AnimatePresence>
+            {isOpen && (
+              <motion.div
+                key="mermaid-zoom-overlay"
+                variants={getSafeVariants({
+                  hidden: { opacity: 0, scale: 0.98 },
+                  visible: { opacity: 1, scale: 1, transition: SPRING_GENTLE },
+                  exit: { opacity: 0, scale: 0.98, transition: { duration: 0.15 } },
+                })}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                data-slot="mermaid-zoom-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Diagram Fullscreen"
+                className="aui-mermaid-zoom-overlay bg-background fixed inset-0 z-50 flex flex-col"
               >
-                <X className="size-4" />
-              </button>
-            </div>
+                <div className="border-border bg-muted/40 flex items-center justify-between border-b px-4 py-2.5">
+                  <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                    Sơ đồ tương tác (React Flow Canvas)
+                  </span>
+                  <button
+                    ref={closeRef}
+                    type="button"
+                    aria-label="Close"
+                    onClick={handleClose}
+                    className="text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer rounded-md p-1.5 transition"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
 
-            <div className="relative h-full w-full flex-1">
-              <ReactFlow
-                key={isOpen ? "fullscreen-open" : "fullscreen-closed"}
-                nodes={nodes}
-                edges={edges}
-                onNodesChange={onNodesChange}
-                onEdgesChange={onEdgesChange}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                fitView
-                fitViewOptions={{ padding: 0.15, includeHiddenNodes: true }}
-                minZoom={0.05}
-                maxZoom={2}
-                colorMode="system"
-              >
-                <Background
-                  variant={BackgroundVariant.Dots}
-                  gap={16}
-                  size={1}
-                />
-                <Controls className="!border-border !bg-background !shadow-md" />
-              </ReactFlow>
-            </div>
-          </div>,
+                <div className="relative h-full w-full flex-1">
+                  <ReactFlow
+                    key={isOpen ? "fullscreen-open" : "fullscreen-closed"}
+                    nodes={nodes}
+                    edges={edges}
+                    onNodesChange={onNodesChange}
+                    onEdgesChange={onEdgesChange}
+                    nodeTypes={nodeTypes}
+                    edgeTypes={edgeTypes}
+                    fitView
+                    fitViewOptions={{ padding: 0.15, includeHiddenNodes: true }}
+                    minZoom={0.05}
+                    maxZoom={2}
+                    colorMode="system"
+                  >
+                    <Background
+                      variant={BackgroundVariant.Dots}
+                      gap={16}
+                      size={1}
+                    />
+                    <Controls className="!border-border !bg-background !shadow-md" />
+                  </ReactFlow>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body,
         )}
     </div>

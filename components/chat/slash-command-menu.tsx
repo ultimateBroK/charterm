@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { SPRING_SNAPPY, useMotionSafe } from "@/lib/motion";
 import {
   BookOpenIcon,
   CalendarIcon,
@@ -57,6 +59,7 @@ export function SlashCommandMenu({
 }) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
+  const { shouldReduceMotion } = useMotionSafe();
   const [selectedIndex, setSelectedIndex] = useState(0);
   // Raw input the user dismissed with Escape; typing a different token reopens the menu.
   const [dismissedQuery, setDismissedQuery] = useState<string | null>(null);
@@ -113,8 +116,6 @@ export function SlashCommandMenu({
     }
   }, [selectedIndex]);
 
-  if (!isSlash || filtered.length === 0) return null;
-
   const handleItemClick = (e: React.MouseEvent, cmd: DeskSlashCommand) => {
     e.preventDefault();
     e.stopPropagation();
@@ -123,62 +124,71 @@ export function SlashCommandMenu({
   };
 
   return (
-    <div
-      ref={menuRef}
-      role="menu"
-      aria-label="Slash Commands Menu"
-      className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-72 overflow-y-auto rounded-xl border border-border/80 bg-background/95 p-1.5 shadow-[var(--glass-shadow-elevated)] backdrop-blur-md animate-in fade-in-0 slide-in-from-bottom-2 duration-150"
-    >
-      <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
-        <span>{isVi ? `Gợi ý Slash Commands (${filtered.length})` : `Suggested Slash Commands (${filtered.length})`}</span>
-        <span className="font-mono text-[9px] lowercase opacity-75">{isVi ? "Enter / Tab / ↑↓ để chọn" : "Enter / Tab / ↑↓ to select"}</span>
-      </div>
+    <AnimatePresence>
+      {isSlash && filtered.length > 0 && (
+        <motion.div
+          key="slash-command-menu-popup"
+          ref={menuRef}
+          role="menu"
+          aria-label="Slash Commands Menu"
+          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
+          animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.12 } }}
+          transition={shouldReduceMotion ? { duration: 0.1 } : SPRING_SNAPPY}
+          className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-72 overflow-y-auto rounded-xl border border-border/80 bg-background/95 p-1.5 shadow-[var(--glass-shadow-elevated)] backdrop-blur-md"
+        >
+          <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
+            <span>{isVi ? `Gợi ý Slash Commands (${filtered.length})` : `Suggested Slash Commands (${filtered.length})`}</span>
+            <span className="font-mono text-[9px] lowercase opacity-75">{isVi ? "Enter / Tab / ↑↓ để chọn" : "Enter / Tab / ↑↓ to select"}</span>
+          </div>
 
-      <div className="flex flex-col gap-0.5">
-        {filtered.map((cmd, idx) => {
-          const isSelected = idx === selectedIndex;
-          return (
-            <button
-              key={cmd.id}
-              ref={(el) => {
-                itemRefs.current[idx] = el;
-              }}
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault(); // Prevents textarea from losing focus
-              }}
-              onClick={(e) => handleItemClick(e, cmd)}
-              onMouseEnter={() => setSelectedIndex(idx)}
-              className={cn(
-                "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors touch-manipulation cursor-pointer select-none",
-                isSelected
-                  ? "bg-primary-soft text-primary font-medium shadow-xs ring-1 ring-primary/20"
-                  : "text-foreground hover:bg-muted/60",
-              )}
-            >
-              <div className="mt-0.5 shrink-0">{getCategoryIcon(cmd)}</div>
-              <div className="flex flex-1 flex-col gap-0.5 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold tracking-tight text-foreground">
-                    {cmd.command}
-                  </span>
-                  {cmd.aliases.length > 0 ? (
-                    <span className="font-mono text-[10px] text-muted-foreground/80">
-                      ({cmd.aliases.join(", ")})
+          <div className="flex flex-col gap-0.5">
+            {filtered.map((cmd, idx) => {
+              const isSelected = idx === selectedIndex;
+              return (
+                <button
+                  key={cmd.id}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault(); // Prevents textarea from losing focus
+                  }}
+                  onClick={(e) => handleItemClick(e, cmd)}
+                  onMouseEnter={() => setSelectedIndex(idx)}
+                  className={cn(
+                    "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors touch-manipulation cursor-pointer select-none",
+                    isSelected
+                      ? "bg-primary-soft text-primary font-medium shadow-xs ring-1 ring-primary/20"
+                      : "text-foreground hover:bg-muted/60",
+                  )}
+                >
+                  <div className="mt-0.5 shrink-0">{getCategoryIcon(cmd)}</div>
+                  <div className="flex flex-1 flex-col gap-0.5 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold tracking-tight text-foreground">
+                        {cmd.command}
+                      </span>
+                      {cmd.aliases.length > 0 ? (
+                        <span className="font-mono text-[10px] text-muted-foreground/80">
+                          ({cmd.aliases.join(", ")})
+                        </span>
+                      ) : null}
+                      <span className="ml-auto text-[10px] font-mono text-muted-foreground/60 truncate">
+                        {cmd.example}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-muted-foreground line-clamp-1">
+                      {cmd.label} — {cmd.description}
                     </span>
-                  ) : null}
-                  <span className="ml-auto text-[10px] font-mono text-muted-foreground/60 truncate">
-                    {cmd.example}
-                  </span>
-                </div>
-                <span className="text-[11px] text-muted-foreground line-clamp-1">
-                  {cmd.label} — {cmd.description}
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
