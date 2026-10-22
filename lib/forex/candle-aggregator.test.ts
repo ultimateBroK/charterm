@@ -413,5 +413,54 @@ describe("candle-aggregator", () => {
       expect(res[2]?.time).toBe(1700000120);
       expect(res[3]?.time).toBe(1700000180);
     });
+
+    it("does not synthesize flat dojis when gap is large (> 3 steps, e.g. weekend or session break)", () => {
+      // Last base candle at 1120. Live candle at 1120 + 60 * 10 = 1720 (10 steps ahead)
+      const live: LiveCandle = {
+        symbol: "EURUSD",
+        timeframe: "m1",
+        time: 1720,
+        open: 1.25,
+        high: 1.30,
+        low: 1.24,
+        close: 1.28,
+        volume: 25,
+        isClosed: false,
+        timestamp: 1720500,
+        source: "gate",
+      };
+      const res = fillCandleGaps(sampleBaseCandles, live, "m1");
+      // Original 3 base bars + 1 live bar = 4 bars (NO artificial flat dojis generated)
+      expect(res.length).toBe(4);
+      expect(res[0]?.time).toBe(1000);
+      expect(res[1]?.time).toBe(1060);
+      expect(res[2]?.time).toBe(1120);
+      expect(res[3]?.time).toBe(1720);
+      expect(res[3]?.close).toBe(1.28);
+    });
+
+    it("correctly updates running candle bounds when live candle has same timestamp", () => {
+      const live: LiveCandle = {
+        symbol: "EURUSD",
+        timeframe: "m1",
+        time: 1120, // same timestamp as last candle in sampleBaseCandles
+        open: 1.15,
+        high: 1.25, // higher than 1.18
+        low: 1.10,  // lower than 1.14
+        close: 1.22,
+        volume: 10,
+        isClosed: false,
+        timestamp: 1120500,
+        source: "gate",
+      };
+      const res = fillCandleGaps(sampleBaseCandles, live, "m1");
+      expect(res.length).toBe(3);
+      const last = res[2]!;
+      expect(last.time).toBe(1120);
+      expect(last.high).toBe(1.25);
+      expect(last.low).toBe(1.10);
+      expect(last.close).toBe(1.22);
+      expect(last.volume).toBe(30); // 20 + 10
+    });
   });
 });

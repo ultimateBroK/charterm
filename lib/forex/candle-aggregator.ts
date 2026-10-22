@@ -390,21 +390,23 @@ export function fillCandleGaps(
   const stepSec = Math.max(1, Math.floor(stepMs / 1000));
 
   if (liveTimeSec > lastTimeSec) {
-    // Fill gaps if distance is larger than stepSec
-    let currTime = lastTimeSec + stepSec;
-    let filledCount = 0;
-    const MAX_GAP_FILL = 500;
-    while (currTime < liveTimeSec && filledCount < MAX_GAP_FILL) {
-      copy.push({
-        time: currTime,
-        open: lastBar.close,
-        high: lastBar.close,
-        low: lastBar.close,
-        close: lastBar.close,
-        volume: 0,
-      });
-      currTime += stepSec;
-      filledCount++;
+    const gapBars = Math.floor((liveTimeSec - lastTimeSec) / stepSec);
+    // Fill gaps only for minor intervals (1 to 3 missed bars in an active session).
+    // For larger gaps (> 3 bars, e.g. market weekend or session boundary),
+    // do NOT synthesize flat dojis; append live bar directly as standard institutional practice.
+    if (gapBars > 1 && gapBars <= 3) {
+      let currTime = lastTimeSec + stepSec;
+      while (currTime < liveTimeSec) {
+        copy.push({
+          time: currTime,
+          open: lastBar.close,
+          high: lastBar.close,
+          low: lastBar.close,
+          close: lastBar.close,
+          volume: 0,
+        });
+        currTime += stepSec;
+      }
     }
 
     copy.push({
