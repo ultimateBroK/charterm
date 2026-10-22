@@ -420,5 +420,74 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       expect(controller.getLogicalRange().to).toBe(120);
       expect(lastRange?.from).toBe(60);
     });
+
+    it("CandleDataBuffer updates running candle in-place O(1) via updateLastCandle", () => {
+      const buffer = new CandleDataBuffer(10);
+      buffer.setCandles([
+        { time: 1000, open: 100, high: 105, low: 98, close: 102 },
+        { time: 1060, open: 102, high: 108, low: 101, close: 107 },
+      ]);
+
+      expect(buffer.count).toBe(2);
+      expect(buffer.getCandle(1)?.close).toBe(107);
+
+      // Incoming live tick on current candle 1060
+      buffer.updateLastCandle({ time: 1060, open: 102, high: 112, low: 100, close: 111 });
+
+      // Count remains 2 (no allocation or array reallocation)
+      expect(buffer.count).toBe(2);
+      const updated = buffer.getCandle(1)!;
+      expect(updated.high).toBe(112);
+      expect(updated.low).toBe(100);
+      expect(updated.close).toBe(111);
+      // Candle 0 remains unchanged
+      expect(buffer.getCandle(0)?.close).toBe(102);
+    });
+
+    it("AuroraGLPipeline updateLastCandle uploads only 32 bytes via gl.bufferSubData", () => {
+      let bufferSubDataCalls = 0;
+      let bufferDataCalls = 0;
+      let lastOffset = -1;
+      let lastBytesLength = 0;
+
+      const mockGl = {
+        ARRAY_BUFFER: 0x8892,
+        DYNAMIC_DRAW: 0x88e8,
+        bindBuffer: () => {},
+        bufferData: () => {
+          bufferDataCalls++;
+        },
+        bufferSubData: (_target: number, offset: number, data: ArrayBufferView) => {
+          bufferSubDataCalls++;
+          lastOffset = offset;
+          lastBytesLength = data.byteLength;
+        },
+      } as unknown as WebGL2RenderingContext;
+
+      const pipeline = new AuroraGLPipeline();
+      interface PipelinePrivateFields {
+        gl: WebGL2RenderingContext | null;
+        instanceBuffer: WebGLBuffer | null;
+      }
+      const pipelineInternals = pipeline as unknown as PipelinePrivateFields;
+      pipelineInternals.gl = mockGl;
+      pipelineInternals.instanceBuffer = {} as WebGLBuffer;
+
+      const candleData = new Float32Array(16); // 2 candles (8 floats each = 64 bytes)
+      // Candle 0
+      candleData.set([0, 1000, 100, 105, 95, 102, 0, 1], 0);
+      // Candle 1
+      candleData.set([1, 1060, 102, 110, 101, 109, 0, 1], 8);
+
+      // Update last candle (index 1)
+      pipeline.updateLastCandle(candleData, 1);
+
+      expect(bufferSubDataCalls).toBe(1);
+      expect(bufferDataCalls).toBe(0); // MUST NOT reallocate entire buffer
+      // Byte offset for candle index 1: 1 * 8 floats * 4 bytes/float = 32 bytes
+      expect(lastOffset).toBe(32);
+      // Byte length: 8 floats * 4 bytes = 32 bytes
+      expect(lastBytesLength).toBe(32);
+    });
   });
 });

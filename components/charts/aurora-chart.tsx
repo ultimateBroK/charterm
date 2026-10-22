@@ -24,6 +24,7 @@ import {
   renderGrid,
   renderLevels,
   renderLines,
+  renderLivePriceLine,
   renderMarkers,
   renderPolylines,
   renderSegments,
@@ -81,7 +82,7 @@ export function AuroraChart({
   decimals = 2,
   className,
   visibleBars = 120,
-  extraRightBars = 50,
+  extraRightBars = 12,
   fitContainerHeight = false,
   paneId = "aurora-main",
   syncCrosshair = false,
@@ -94,11 +95,11 @@ export function AuroraChart({
   const theme = useMemo(() => getAuroraTheme(isDark), [isDark]);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const backgroundCanvasRef = useRef<HTMLCanvasElement>(null);
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
   const primitivesCanvasRef = useRef<HTMLCanvasElement>(null);
   const scalesCanvasRef = useRef<HTMLCanvasElement>(null);
   const hudCanvasRef = useRef<HTMLCanvasElement>(null);
-
   const [isWebGLSupported, setIsWebGLSupported] = useState<boolean>(true);
 
   // Direct DOM refs for 120 FPS HUD updates without React re-renders
@@ -126,8 +127,12 @@ export function AuroraChart({
   const hasInitializedRangeRef = useRef<boolean>(false);
   const visibleBarsRef = useRef(visibleBars);
   visibleBarsRef.current = visibleBars;
-  const extraRightBarsRef = useRef(extraRightBars);
-  extraRightBarsRef.current = extraRightBars;
+  const resolvedExtraRightBars =
+    extraRightBars !== undefined
+      ? extraRightBars
+      : Math.min(12, Math.max(6, Math.round(visibleBars * 0.08)));
+  const extraRightBarsRef = useRef(resolvedExtraRightBars);
+  extraRightBarsRef.current = resolvedExtraRightBars;
   const prevCountRef = useRef<number>(0);
   const prevFirstBarTimeRef = useRef<number | null>(null);
 
@@ -253,7 +258,32 @@ export function AuroraChart({
       });
     }
 
-    // 2. Render Primitives & Grid (Canvas 2D)
+    // 0. Render Background Canvas (Grid, Bands/Clouds, Box Background Fills) on z-[0]
+    const bgCanvas = backgroundCanvasRef.current;
+    if (bgCanvas) {
+      const bgCtx = bgCanvas.getContext("2d");
+      if (bgCtx) {
+        bgCtx.save();
+        bgCtx.scale(dpr, dpr);
+        bgCtx.clearRect(0, 0, vp.dimensions.width, vp.dimensions.height);
+
+        const priceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals).map((t) => t.price);
+        const timeTicks = generateTimeTicks(vp.logicalRange, layout.times, plotWidth);
+
+        // Grid
+        renderGrid(bgCtx, vp, theme, priceTicks, timeTicks, totalPlotH);
+
+        // Bands / Clouds (Linefill)
+        renderBands(bgCtx, bands, vp, layout.times, totalPlotH);
+
+        // SMC Boxes (Fill pass behind candles)
+        renderBoxes(bgCtx, boxes, vp, layout.times, totalPlotH, "fill");
+
+        bgCtx.restore();
+      }
+    }
+
+    // 2. Render Primitives Canvas (Overlays, Lines, Levels, Live Price Line) on z-[2]
     const primCanvas = primitivesCanvasRef.current;
     if (primCanvas) {
       const ctx = primCanvas.getContext("2d");
@@ -275,17 +305,8 @@ export function AuroraChart({
           );
         }
 
-        const priceTicks = generatePriceTicks(vp.priceRange, totalPlotH, decimals).map((t) => t.price);
-        const timeTicks = generateTimeTicks(vp.logicalRange, layout.times, plotWidth);
-
-        // Grid
-        renderGrid(ctx, vp, theme, priceTicks, timeTicks, totalPlotH);
-
-        // Bands / Clouds (Linefill)
-        renderBands(ctx, bands, vp, layout.times, totalPlotH);
-
-        // SMC Boxes
-        renderBoxes(ctx, boxes, vp, layout.times, totalPlotH);
+        // SMC Boxes (Overlay pass: borders, midlines, labels)
+        renderBoxes(ctx, boxes, vp, layout.times, totalPlotH, "overlay");
 
         // Indicator Lines
         renderLines(ctx, lines, vp, layout.times, totalPlotH);
@@ -295,11 +316,26 @@ export function AuroraChart({
 
         // Segments (BOS, CHoCH, MSS displacement arrows, Liquidity rays)
         renderSegments(ctx, segments, vp, layout.times, totalPlotH);
+
+        // Live Price Line (dashed line connecting current candle to right price scale)
+        const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
+        const lastPrice = lastCandle ? lastCandle.close : null;
+        const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
+        renderLivePriceLine(
+          ctx,
+          vp,
+          theme,
+          lastPrice,
+          isLastBull,
+          layout.count - 1,
+          totalPlotH,
+        );
+
         // Levels
         renderLevels(ctx, levels, vp, theme, totalPlotH);
 
         // Markers
-        renderMarkers(ctx, markers, vp, layout.times, totalPlotH);
+        renderMarkers(ctx, markers, vp, layout.times, totalPlotH, buffer);
 
         // Sub-panes (RSI, ATR, Histograms)
         renderSubPanes(ctx, panes, paneLayouts, vp, layout.times, theme);
@@ -462,10 +498,77 @@ export function AuroraChart({
 
   // Handle data updates
   useEffect(() => {
-    const deduped = normalizeCandles(candles);
     const buffer = bufferRef.current;
     const prevCount = prevCountRef.current;
-    const firstBarTime = deduped.length > 0 ? Number(deduped[0]!.time) : null;
+    const firstBar = candles.length > 0 ? candles[0] : null;
+    const firstBarTime = firstBar ? Number(firstBar.time) : null;
+    const lastBar = candles.length > 0 ? candles[candles.length - 1] : null;
+    const lastBarTime = lastBar ? Number(lastBar.time) : null;
+
+    // 1. Same-bar tick update: O(1) bufferSubData (32 bytes) without memory allocation
+    const isSameBarUpdate =
+      prevCount > 0 &&
+      candles.length === prevCount &&
+      buffer.count === prevCount &&
+      firstBarTime !== null &&
+      prevFirstBarTimeRef.current === firstBarTime &&
+      lastBarTime !== null &&
+      buffer.getTime(buffer.count - 1) === lastBarTime;
+
+    if (isSameBarUpdate && lastBar) {
+      buffer.updateLastCandle(lastBar);
+      const lastIdx = buffer.count - 1;
+      if (glPipelineRef.current) {
+        glPipelineRef.current.updateLastCandle(buffer.data, lastIdx);
+      }
+      if (kinematicsRef.current) {
+        kinematicsRef.current.setCandleData(buffer.data, buffer.count, 8);
+      }
+      drawFrame();
+      return;
+    }
+
+    // 2. Appended bar(s) update: append new candle(s) without full re-normalization
+    const isAppendedBarsUpdate =
+      prevCount > 0 &&
+      candles.length > prevCount &&
+      candles.length <= prevCount + 5 &&
+      buffer.count === prevCount &&
+      firstBarTime !== null &&
+      prevFirstBarTimeRef.current === firstBarTime;
+
+    if (isAppendedBarsUpdate) {
+      for (let i = prevCount; i < candles.length; i++) {
+        buffer.appendCandle(candles[i]!);
+      }
+      const layout = buffer.getLayout();
+      if (glPipelineRef.current) {
+        glPipelineRef.current.uploadCandles(layout.buffer, layout.count);
+      }
+      if (kinematicsRef.current) {
+        kinematicsRef.current.setCandleData(layout.buffer, layout.count, 8);
+        const currentRange = kinematicsRef.current.getLogicalRange();
+        const delta = layout.count - prevCount;
+        const extraBars = extraRightBarsRef.current ?? 12;
+        const expectedTo = prevCount + extraBars;
+        const isNearRightEdge = currentRange.to >= expectedTo - 5;
+        if (isNearRightEdge) {
+          kinematicsRef.current.setRange(
+            {
+              from: currentRange.from + delta,
+              to: currentRange.to + delta,
+            },
+            true,
+          );
+        }
+      }
+      prevCountRef.current = layout.count;
+      drawFrame();
+      return;
+    }
+
+    // 3. Dataset change / initial load / large history load
+    const deduped = normalizeCandles(candles);
     const isDatasetChange =
       prevFirstBarTimeRef.current !== null &&
       firstBarTime !== null &&
@@ -487,15 +590,14 @@ export function AuroraChart({
 
       if (!hasInitializedRangeRef.current && layout.count > 0) {
         const from = Math.max(0, layout.count - visibleBarsRef.current);
-        const to = layout.count + (extraRightBarsRef.current ?? 50);
+        const to = layout.count + (extraRightBarsRef.current ?? 12);
         kinematicsRef.current.setRange({ from, to }, true);
         hasInitializedRangeRef.current = true;
       } else if (hasInitializedRangeRef.current && layout.count > prevCount && prevCount > 0) {
-        // Auto-scroll tracking: if user's viewport is near the right edge, advance smoothly
         const currentRange = kinematicsRef.current.getLogicalRange();
         const delta = layout.count - prevCount;
-        const expectedTo = prevCount + (extraRightBarsRef.current ?? 50);
-        const isNearRightEdge = currentRange.to >= expectedTo - 5;
+        const toExpected = prevCount + (extraRightBarsRef.current ?? 12);
+        const isNearRightEdge = currentRange.to >= toExpected - 5;
         if (isNearRightEdge) {
           kinematicsRef.current.setRange(
             {
@@ -518,7 +620,7 @@ export function AuroraChart({
     const layout = bufferRef.current.getLayout();
     if (layout.count > 0 && hasInitializedRangeRef.current) {
       const from = Math.max(0, layout.count - visibleBars);
-      const to = layout.count + (extraRightBars ?? 50);
+      const to = layout.count + (extraRightBars ?? 12);
       kinematicsRef.current.setRange({ from, to }, false);
       drawFrameRef.current();
     }
@@ -596,7 +698,7 @@ export function AuroraChart({
       controller.setCandleData(initialLayout.buffer, initialLayout.count, 8);
       if (!hasInitializedRangeRef.current) {
         const from = Math.max(0, initialLayout.count - visibleBarsRef.current);
-        const to = initialLayout.count + (extraRightBarsRef.current ?? 50);
+        const to = initialLayout.count + (extraRightBarsRef.current ?? 12);
         controller.setRange({ from, to }, true);
         hasInitializedRangeRef.current = true;
       }
@@ -663,6 +765,7 @@ export function AuroraChart({
         }
       }
 
+      setupCanvas(backgroundCanvasRef.current);
       setupCanvas(primitivesCanvasRef.current);
       setupCanvas(scalesCanvasRef.current);
       setupCanvas(hudCanvasRef.current);
@@ -680,7 +783,7 @@ export function AuroraChart({
     if (!kinematicsRef.current || layout.count === 0) return;
 
     const from = Math.max(0, layout.count - visibleBars);
-    const to = layout.count + (extraRightBars ?? 50);
+    const to = layout.count + (extraRightBars ?? 12);
     kinematicsRef.current.setRange({ from, to }, false); // Smooth animation
   }, [visibleBars, extraRightBars]);
 
@@ -698,6 +801,13 @@ export function AuroraChart({
         touchAction: "none",
       }}
     >
+      {/* Layer 0: Background Canvas 2D (Grid, Bands, Box Fills) (z-0) */}
+      <canvas
+        ref={backgroundCanvasRef}
+        id="aurora-background-canvas"
+        className="pointer-events-none absolute left-0 top-0 z-[0]"
+      />
+
       {/* Layer 1: GPU Base WebGL2 Canvas (z-1) */}
       <canvas
         ref={glCanvasRef}

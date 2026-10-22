@@ -2,10 +2,13 @@ import { describe, expect, it } from "bun:test";
 import {
   renderBands,
   renderBoxes,
+  renderLivePriceLine,
   renderPolylines,
   renderSegments,
 } from "./primitives-renderer";
+import { getAuroraTheme } from "./theme";
 import type {
+  AuroraTheme,
   TradingBand,
   TradingBox,
   TradingPolyline,
@@ -31,18 +34,29 @@ const baseViewport: ViewportState = {
 
 function createMockCtx() {
   const texts: Array<{ text: string; x: number; y: number }> = [];
-  const fills: Array<{ color: any; rect?: any; isPath?: boolean }> = [];
-  const strokes: Array<{ color: any; rect?: any; isPath?: boolean }> = [];
+  const fills: Array<{ color: unknown; rect?: { x: number; y: number; w: number; h: number }; isPath?: boolean }> = [];
+  const strokes: Array<{ color: unknown; rect?: { x: number; y: number; w: number; h: number }; isPath?: boolean }> = [];
+  const paths: Array<{ fromX: number; fromY: number; toX: number; toY: number }> = [];
   let currentStroke = "";
   let currentFill = "";
+  let currentX = 0;
+  let currentY = 0;
+  let currentDash: number[] = [];
 
   const ctx = {
     save: () => {},
     restore: () => {},
     beginPath: () => {},
     closePath: () => {},
-    moveTo: (_x: number, _y: number) => {},
-    lineTo: (_x: number, _y: number) => {},
+    moveTo: (x: number, y: number) => {
+      currentX = x;
+      currentY = y;
+    },
+    lineTo: (x: number, y: number) => {
+      paths.push({ fromX: currentX, fromY: currentY, toX: x, toY: y });
+      currentX = x;
+      currentY = y;
+    },
     stroke: () => {
       strokes.push({ color: currentStroke, isPath: true });
     },
@@ -63,7 +77,10 @@ function createMockCtx() {
     fillText: (text: string, x: number, y: number) => {
       texts.push({ text, x, y });
     },
-    setLineDash: () => {},
+    setLineDash: (dash: number[]) => {
+      currentDash = dash;
+    },
+    getLineDash: () => currentDash,
     createLinearGradient: () => ({
       addColorStop: () => {},
     }),
@@ -83,9 +100,9 @@ function createMockCtx() {
     },
     lineWidth: 1,
     font: "",
-  } as any;
+  } as unknown as CanvasRenderingContext2D;
 
-  return { ctx, texts, fills, strokes };
+  return { ctx, texts, fills, strokes, paths };
 }
 
 describe("TradingView Indicator Drawings Renderer", () => {
@@ -251,5 +268,44 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(texts.some((t) => t.text === "0.618 OTE")).toBe(true);
     expect(texts.some((t) => t.text === "0.705 OTE")).toBe(true);
     expect(strokes.length).toBeGreaterThan(0);
+  });
+
+  it("renderLivePriceLine draws dashed line connecting last candle to plotWidth", () => {
+    const { ctx, paths, strokes } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    // Price 150 is at 50% height (237 on 474 height)
+    renderLivePriceLine(ctx, baseViewport, theme, 150, true, 8, 474);
+
+    expect(strokes.length).toBe(1);
+    expect(ctx.strokeStyle).toBe(theme.bull);
+    expect(ctx.getLineDash()).toEqual([3, 3]);
+    expect(paths.length).toBe(1);
+    expect(paths[0]?.toX).toBe(baseViewport.dimensions.plotWidth);
+  });
+
+  it("renderBoxes split passes separate fill and overlay rendering", () => {
+    const sessionBoxes: TradingBox[] = [
+      {
+        kind: "session",
+        label: "London Open",
+        startTime: 1000,
+        endTime: 1200,
+        color: "rgba(56, 189, 248, 0.05)",
+      },
+    ];
+
+    // Fill pass
+    const fillContext = createMockCtx();
+    renderBoxes(fillContext.ctx, sessionBoxes, baseViewport, times, 474, "fill");
+    expect(fillContext.fills.length).toBeGreaterThan(0);
+    expect(fillContext.texts.length).toBe(0); // No chip text on fill pass
+
+    // Overlay pass
+    const overlayContext = createMockCtx();
+    renderBoxes(overlayContext.ctx, sessionBoxes, baseViewport, times, 474, "overlay");
+    expect(overlayContext.texts.some((t) => t.text === "London Open")).toBe(true);
+    // Fills should only be the chip badge background, not the full 474 backdrop
+    const backdropFill = overlayContext.fills.find((f) => f.rect && f.rect.h === 474);
+    expect(backdropFill).toBeUndefined();
   });
 });

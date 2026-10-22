@@ -768,19 +768,24 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
       if (seg.label) {
         ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
         const tw = ctx.measureText(seg.label).width;
-        const bw = tw + 8;
-        const bh = 14;
+        const bw = tw + 10;
+        const bh = 16;
 
         let lx = (x1 + x2) / 2;
         let ly = (y1 + y2) / 2;
-        if (seg.labelPosition === "left") lx = x1 + bw / 2 + 4;
-        else if (seg.labelPosition === "right") lx = x2 - bw / 2 - 4;
+        if (seg.labelPosition === "left") {
+          lx = x1 + bw / 2 + 4;
+          ly = y1;
+        } else if (seg.labelPosition === "right") {
+          lx = x2 - bw / 2 - 4;
+          ly = y2;
+        }
 
         const bx = Math.min(maxPlotX - bw - 4, Math.max(4, lx - bw / 2));
         const by = Math.min(mainPaneHeight - bh - 4, Math.max(4, ly - bh / 2));
 
         ctx.fillStyle = seg.labelBgColor || "rgba(15, 23, 42, 0.9)";
-        drawRoundedRect(ctx, bx, by, bw, bh, 3);
+        drawRoundedRect(ctx, bx, by, bw, bh, 4);
         ctx.fill();
 
         ctx.strokeStyle = seg.color;
@@ -788,7 +793,8 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
         ctx.stroke();
 
         ctx.fillStyle = seg.labelColor || seg.color;
-        ctx.fillText(seg.label, bx + 4, by + 10.5);
+        ctx.textBaseline = "middle";
+        ctx.fillText(seg.label, bx + 5, by + bh / 2 + 0.5);
       }
       ctx.restore();
     }
@@ -807,7 +813,7 @@ class BoxPaneView implements IPrimitivePaneView {
   }
 
   public zOrder(): PrimitivePaneViewZOrder {
-    return "normal";
+    return "bottom";
   }
 
   public renderer(): IPrimitivePaneRenderer {

@@ -36,6 +36,7 @@ export type TradingCandle = {
   high: number;
   low: number;
   close: number;
+  volume?: number;
 };
 
 export type TradingLevel = {
@@ -87,7 +88,8 @@ export type TradingMarker = {
   position: "aboveBar" | "belowBar" | "inBar";
   color: string;
   shape: "circle" | "square" | "arrowUp" | "arrowDown";
-  text: string;
+  text?: string;
+  price?: number;
 };
 
 export type TradingBox = {
@@ -402,7 +404,7 @@ function LightweightTradingChart({
   decimals = 2,
   className,
   visibleBars = 120,
-  extraRightBars = 50,
+  extraRightBars = 12,
   fitContainerHeight = false,
   paneId,
   syncCrosshair = false,
@@ -453,9 +455,11 @@ function LightweightTradingChart({
   const dedupedCandlesRef = useRef<TradingCandle[]>([]);
   const visibleBarsRef = useRef(visibleBars);
   visibleBarsRef.current = visibleBars;
-  const extraRightBarsRef = useRef(extraRightBars);
-  extraRightBarsRef.current = extraRightBars;
-
+  const resolvedExtraRightBars = extraRightBars !== undefined
+    ? extraRightBars
+    : Math.min(12, Math.max(6, Math.round(visibleBars * 0.08)));
+  const extraRightBarsRef = useRef(resolvedExtraRightBars);
+  extraRightBarsRef.current = resolvedExtraRightBars;
   const resetToDefaultScale = useCallback(() => {
     const c = chartRef.current;
     if (!c) return;
@@ -465,7 +469,7 @@ function LightweightTradingChart({
       try {
         c.timeScale().setVisibleLogicalRange({
           from: from - 0.5,
-          to: n + (extraRightBarsRef.current ?? 50) + 0.5,
+          to: n + (extraRightBarsRef.current ?? 12) + 0.5,
         });
       } catch {
         /* ignore */
@@ -542,13 +546,16 @@ function LightweightTradingChart({
   // Update series markers plugin data whenever markers change
   useEffect(() => {
     if (!markersPluginRef.current) return;
-    const mapped: SeriesMarker<Time>[] = markers.map((m) => ({
-      time: m.time as UTCTimestamp,
-      position: m.position,
-      color: m.color,
-      shape: m.shape,
-      text: m.text,
-    }));
+    const mapped: SeriesMarker<Time>[] = (markers || [])
+      .slice()
+      .sort((a, b) => a.time - b.time)
+      .map((m) => ({
+        time: m.time as UTCTimestamp,
+        position: m.position,
+        color: m.color,
+        shape: m.shape,
+        text: m.text,
+      }));
     markersPluginRef.current.setMarkers(mapped);
   }, [markers]);
 
@@ -908,7 +915,7 @@ function LightweightTradingChart({
       try {
         chart.timeScale().setVisibleLogicalRange({
           from: from - 0.5,
-          to: n + (extraRightBars ?? 50) + 0.5,
+          to: n + (extraRightBarsRef.current ?? 12) + 0.5,
         });
         chart.priceScale("right").applyOptions({
           autoScale: priceScale?.autoScale ?? DEFAULT_PRICE_SCALE_CONFIG.autoScale,
