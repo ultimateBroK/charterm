@@ -575,7 +575,7 @@ export function RiskGuardCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-80 max-h-[460px] overflow-y-auto text-xs font-sans bg-popover text-popover-foreground border-border dark:bg-[#0c0d12]/98 dark:border-white/10 dark:text-white backdrop-blur-2xl p-1.5 shadow-xl">
-              <DropdownMenuLabel className="text-[11px] text-muted-foreground dark:text-white/50 uppercase tracking-wider font-bold px-2 py-1 flex items-center justify-between">
+              <DropdownMenuLabel className="text-[11px] text-muted-foreground dark:text-muted-foreground uppercase tracking-wider font-bold px-2 py-1 flex items-center justify-between">
                 <span>{isVi ? "Chọn Loại Tài Khoản (Model)" : "Select Account Model"}</span>
                 <span className="text-[10px] opacity-70 font-mono">Playbook 2026</span>
               </DropdownMenuLabel>
@@ -623,7 +623,7 @@ export function RiskGuardCard({
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[10px] text-muted-foreground/80 dark:text-white/45 font-mono truncate">
+                              <div className="text-[10px] text-muted-foreground dark:text-muted-foreground font-mono truncate">
                                 Daily {model.maxDailyLossPercent}% · Max {model.maxTotalLossPercent}% · {getModelDrawdownTypeName(model, isVi ? "vi" : "en")}
                               </div>
                             </div>
@@ -721,7 +721,7 @@ export function RiskGuardCard({
                   variant="ghost"
                   size="xs"
                   onClick={() => setTempConfig(DEFAULT_RISK_GUARD_CONFIG)}
-                  className="h-6 text-[10px] text-muted-foreground hover:text-foreground dark:text-white/60 dark:hover:text-white"
+                  className="h-6 text-[10px] text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground"
                 >
                   <RotateCcwIcon className="size-3 mr-1" />
                   Reset
@@ -730,7 +730,7 @@ export function RiskGuardCard({
 
               <div className="space-y-2.5">
                 <div>
-                  <Label className="text-[11px] text-muted-foreground dark:text-white/60 font-medium">
+                  <Label className="text-[11px] text-muted-foreground dark:text-muted-foreground font-medium">
                     {isVi ? "Model Quỹ (Playbook 2026)" : "Account Model (Playbook 2026)"}
                   </Label>
                   <select
@@ -761,7 +761,7 @@ export function RiskGuardCard({
                     }}
                     className="w-full h-8 font-sans text-xs mt-1 bg-background dark:bg-[#12141a] border border-input dark:border-white/10 rounded-md text-foreground dark:text-white px-2 focus:outline-none"
                   >
-                    <option value="" className="text-muted-foreground dark:text-white/50">
+                    <option value="" className="text-muted-foreground dark:text-muted-foreground">
                       -- {isVi ? "Chọn Model chính xác" : "Select Model"} --
                     </option>
                     {(["goat", "ftmo", "the5ers", "e8"] as RiskFirmId[]).map((firmId) => (
@@ -777,7 +777,7 @@ export function RiskGuardCard({
                 </div>
 
                 <div>
-                  <Label className="text-[11px] text-muted-foreground dark:text-white/60 font-medium">
+                  <Label className="text-[11px] text-muted-foreground dark:text-muted-foreground font-medium">
                     {isVi ? "Vốn ban đầu ($ Initial Capital)" : "Initial Capital ($)"}
                   </Label>
                   <Input
@@ -798,7 +798,7 @@ export function RiskGuardCard({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-[11px] text-muted-foreground dark:text-white/60 font-medium">
+                    <Label className="text-[11px] text-muted-foreground dark:text-muted-foreground font-medium">
                       {isVi ? "Lỗ ngày tối đa (%)" : "Max Daily Loss (%)"}
                     </Label>
                     <Input
@@ -818,7 +818,7 @@ export function RiskGuardCard({
                     />
                   </div>
                   <div>
-                    <Label className="text-[11px] text-muted-foreground dark:text-white/60 font-medium">
+                    <Label className="text-[11px] text-muted-foreground dark:text-muted-foreground font-medium">
                       {isVi ? "Lỗ tổng tối đa (%)" : "Max Total Loss (%)"}
                     </Label>
                     <Input
@@ -841,7 +841,7 @@ export function RiskGuardCard({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-[11px] text-muted-foreground dark:text-white/60 font-medium">
+                    <Label className="text-[11px] text-muted-foreground dark:text-muted-foreground font-medium">
                       {isVi ? "Mục tiêu lãi (%)" : "Profit Target (%)"}
                     </Label>
                     <Input
@@ -861,7 +861,7 @@ export function RiskGuardCard({
                     />
                   </div>
                   <div>
-                    <Label className="text-[11px] text-muted-foreground dark:text-white/60 font-medium">
+                    <Label className="text-[11px] text-muted-foreground dark:text-muted-foreground font-medium">
                       {isVi ? "Kích thước 1R ($)" : "1R Risk Amount ($)"}
                     </Label>
                     <Input
@@ -888,7 +888,7 @@ export function RiskGuardCard({
                   variant="ghost"
                   size="sm"
                   onClick={() => setIsConfigOpen(false)}
-                  className="h-7 text-xs text-muted-foreground hover:text-foreground dark:text-white/60 dark:hover:text-white"
+                  className="h-7 text-xs text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground"
                 >
                   {isVi ? "Hủy" : "Cancel"}
                 </Button>

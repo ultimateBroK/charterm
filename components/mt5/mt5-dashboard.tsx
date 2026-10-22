@@ -42,8 +42,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
+import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 const MCP_STORAGE_KEY = "chat-lab:mt5-mcp-config";
-const REFRESH_STORAGE_KEY = "chat-lab:mt5-auto-refresh";
 const TG_STORAGE_KEY = "chat-lab:telegram-config";
 
 export function Mt5Dashboard() {
@@ -67,27 +67,11 @@ export function Mt5Dashboard() {
     return "overview";
   });
   const [source, setSource] = useState<string>("demo");
-  const [autoRefreshSec, setAutoRefreshSec] = useState<number>(1);
+  const { autoRefreshSec, setAutoRefreshSec, refreshIntervalMs } = useMt5AutoRefresh();
   const [consecutiveErrors, setConsecutiveErrors] = useState<number>(0);
-
-  // Load saved refresh rate on mount
-  useEffect(() => {
-    try {
-      const savedRefresh = localStorage.getItem(REFRESH_STORAGE_KEY);
-      if (savedRefresh !== null) {
-        const parsed = parseFloat(savedRefresh);
-        if (!isNaN(parsed) && parsed >= 0) {
-          setAutoRefreshSec(parsed);
-        }
-      }
-    } catch (e) {}
-  }, []);
 
   const handleUpdateRefreshSec = (sec: number) => {
     setAutoRefreshSec(sec);
-    try {
-      localStorage.setItem(REFRESH_STORAGE_KEY, String(sec));
-    } catch (e) {}
     if (sec > 0) {
       loadMt5Data(true);
     }
@@ -113,17 +97,7 @@ export function Mt5Dashboard() {
         if (savedTg) tgStr = savedTg;
       } catch (e) {}
 
-      let currentRefresh = 1;
-      try {
-        const savedRefresh = localStorage.getItem(REFRESH_STORAGE_KEY);
-        if (savedRefresh !== null) {
-          const parsed = parseFloat(savedRefresh);
-          if (!isNaN(parsed)) {
-            currentRefresh = parsed;
-            setAutoRefreshSec(parsed);
-          }
-        }
-      } catch (e) {}
+      const currentRefresh = autoRefreshSec;
 
       const url = new URL("/api/mt5/account", window.location.href);
       url.searchParams.set("mcpEndpoint", endpoint);
@@ -167,16 +141,15 @@ export function Mt5Dashboard() {
 
   // Continuous auto-streaming interval according to user-selected refresh rate
   useEffect(() => {
-    // If autoRefreshSec is 0 (OFF), don't set an automatic streaming timer
     if (autoRefreshSec === 0) return;
 
-    const intervalMs = Math.max(500, autoRefreshSec * 1000);
+    const intervalMs = refreshIntervalMs;
     const timer = setInterval(() => {
       loadMt5Data(true);
     }, intervalMs);
 
     return () => clearInterval(timer);
-  }, [autoRefreshSec, loadMt5Data]);
+  }, [autoRefreshSec, refreshIntervalMs, loadMt5Data]);
 
   const isLiveConnected = source === "mt5-mcp" || source === "live";
 
@@ -271,7 +244,7 @@ export function Mt5Dashboard() {
                 {m.autoRefresh || (locale === "vi" ? "Tự động làm mới" : "Auto Refresh")}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {[0.5, 1, 2, 3, 5, 10, 0].map((sec) => (
+              {AUTO_REFRESH_OPTIONS.map((sec) => (
                 <DropdownMenuItem
                   key={sec}
                   onClick={() => handleUpdateRefreshSec(sec)}

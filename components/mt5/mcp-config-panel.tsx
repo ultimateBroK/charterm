@@ -17,9 +17,9 @@ import type { Mt5McpConfig } from "@/lib/mt5/mcp-client";
 import { DEFAULT_MT5_MCP_CONFIG } from "@/lib/mt5/mcp-client";
 import { useSyncMt5ConfigToData } from "@/lib/mt5/use-sync-config";
 import { cn } from "@/lib/utils";
+import { useMt5AutoRefresh, AUTO_REFRESH_OPTIONS } from "@/lib/mt5/use-mt5-auto-refresh";
 
 const STORAGE_KEY = "chat-lab:mt5-mcp-config";
-const REFRESH_STORAGE_KEY = "chat-lab:mt5-auto-refresh";
 
 type McpConfigPanelProps = {
   onConnected?: () => void;
@@ -31,7 +31,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
   const m = t.mt5Monitor;
 
   const [config, setConfig] = useState<Mt5McpConfig>(DEFAULT_MT5_MCP_CONFIG);
-  const [autoRefreshSec, setAutoRefreshSec] = useState<number>(1);
+  const { autoRefreshSec, setAutoRefreshSec } = useMt5AutoRefresh();
   const [testing, setTesting] = useState(false);
   const [status, setStatus] = useState<{
     type: "success" | "error";
@@ -47,21 +47,11 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
       if (saved) {
         setConfig({ ...DEFAULT_MT5_MCP_CONFIG, ...JSON.parse(saved) });
       }
-      const savedRefresh = localStorage.getItem(REFRESH_STORAGE_KEY);
-      if (savedRefresh !== null) {
-        const parsed = parseFloat(savedRefresh);
-        if (!isNaN(parsed) && parsed >= 0) {
-          setAutoRefreshSec(parsed);
-        }
-      }
     } catch (e) {}
   }, []);
 
   const updateRefreshSec = (sec: number) => {
     setAutoRefreshSec(sec);
-    try {
-      localStorage.setItem(REFRESH_STORAGE_KEY, String(sec));
-    } catch (e) {}
   };
 
   // Persist MCP config to .data (boot seed) so the 24/7 monitor keeps it across restarts.

@@ -128,7 +128,7 @@ export function HistoryTradesTable({
               placeholder={m.searchPlaceholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-6 w-36 sm:w-48 text-[11px] rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
+              className="h-6 w-36 sm:w-48 text-[11px] rounded-md border border-border/40 bg-background/50 pl-7 pr-2 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
             />
           </div>
         </div>
@@ -442,7 +442,7 @@ export function HistoryTradesTable({
                         </span>
 
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted/30 border border-border/40 font-mono text-xs text-muted-foreground">
-                          <HashIcon className="size-3 text-muted-foreground/70" />
+                          <HashIcon className="size-3 text-muted-foreground" />
                           {h.ticket}
                         </span>
 
@@ -502,7 +502,7 @@ export function HistoryTradesTable({
                       {/* Metric 3: Open Timestamp */}
                       <div className="rounded-lg border border-border/30 bg-muted/20 p-2.5 flex flex-col justify-between">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                          <CalendarIcon className="size-3 text-muted-foreground/70" />
+                          <CalendarIcon className="size-3 text-muted-foreground" />
                           {isVi ? "Thời Gian Mở" : "Open Time"} (UTC+7)
                         </span>
                         <div className="mt-1 font-mono text-[11px] text-muted-foreground">
@@ -513,7 +513,7 @@ export function HistoryTradesTable({
                       {/* Metric 4: Close Timestamp */}
                       <div className="rounded-lg border border-border/30 bg-muted/20 p-2.5 flex flex-col justify-between">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                          <CalendarIcon className="size-3 text-muted-foreground/70" />
+                          <CalendarIcon className="size-3 text-muted-foreground" />
                           {isVi ? "Thời Gian Đóng" : "Close Time"} (UTC+7)
                         </span>
                         <div className="mt-1 font-mono text-[11px] text-muted-foreground">

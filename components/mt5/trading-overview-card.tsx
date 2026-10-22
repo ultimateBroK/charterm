@@ -1337,7 +1337,7 @@ export function TradingOverviewCard({
               >
                 {/* TREND LINES */}
                 <div>
-                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
                     Trend Lines
                   </div>
                   <div className="space-y-2">
@@ -1396,7 +1396,7 @@ export function TradingOverviewCard({
 
                 {/* STATISTICAL */}
                 <div className="pt-2 border-t border-border/40">
-                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
                     Statistical
                   </div>
                   <div className="space-y-2">
@@ -1438,7 +1438,7 @@ export function TradingOverviewCard({
 
                 {/* VISUAL AIDS */}
                 <div className="pt-2 border-t border-border/40">
-                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
                     Visual Aids
                   </div>
                   <div className="space-y-2">
@@ -1469,7 +1469,7 @@ export function TradingOverviewCard({
 
                 {/* VIEW MODE */}
                 <div className="pt-2 border-t border-border/40">
-                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
                     View Mode
                   </div>
                   <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/50 text-center">
@@ -1492,7 +1492,7 @@ export function TradingOverviewCard({
 
                 {/* X-AXIS DAYS */}
                 <div className="pt-2 border-t border-border/40">
-                  <div className="text-[10px] font-bold text-muted-foreground/70 tracking-wider uppercase mb-2">
+                  <div className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">
                     X-Axis Days
                   </div>
                   <div className="grid grid-cols-3 gap-1 bg-card/80 p-1 rounded-xl border border-border/50 text-center">
