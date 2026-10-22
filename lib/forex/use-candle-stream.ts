@@ -5,6 +5,7 @@ import type { LiveCandle } from "./candle-aggregator";
 
 export type CandleStreamState = {
   liveCandle: LiveCandle | null;
+  batch: LiveCandle[];
   isConnected: boolean;
   source: string | null;
   lastUpdated: number;
@@ -18,44 +19,56 @@ export type CandleStreamState = {
 export function useCandleStream(
   symbol: string,
   timeframe: string,
-  preferredSource?: string
+  preferredSource?: string,
+  onCandle?: (candle: LiveCandle) => void
 ): CandleStreamState {
   const [state, setState] = useState<CandleStreamState>({
     liveCandle: null,
+    batch: [],
     isConnected: false,
     source: null,
     lastUpdated: 0,
   });
 
-  const pendingCandleRef = useRef<LiveCandle | null>(null);
+  const pendingQueueRef = useRef<LiveCandle[]>([]);
   const rafIdRef = useRef<number | null>(null);
+  const onCandleRef = useRef(onCandle);
+  onCandleRef.current = onCandle;
 
   useEffect(() => {
     setState({
       liveCandle: null,
+      batch: [],
       isConnected: false,
       source: null,
       lastUpdated: 0,
     });
-    pendingCandleRef.current = null;
+    pendingQueueRef.current = [];
     if (rafIdRef.current !== null) {
       cancelAnimationFrame(rafIdRef.current);
       rafIdRef.current = null;
     }
-
     let es: EventSource | null = null;
     let reconnectTimer: NodeJS.Timeout | null = null;
     let isCancelled = false;
 
     const scheduleBatchUpdate = (candle: LiveCandle) => {
-      pendingCandleRef.current = candle;
+      pendingQueueRef.current.push(candle);
       if (rafIdRef.current === null) {
         rafIdRef.current = requestAnimationFrame(() => {
           rafIdRef.current = null;
-          const next = pendingCandleRef.current;
-          if (next && !isCancelled) {
+          const queue = pendingQueueRef.current;
+          pendingQueueRef.current = [];
+          if (queue.length > 0 && !isCancelled) {
+            for (const item of queue) {
+              try {
+                onCandleRef.current?.(item);
+              } catch {}
+            }
+            const next = queue[queue.length - 1]!;
             setState({
               liveCandle: next,
+              batch: queue,
               isConnected: true,
               source: next.source,
               lastUpdated: Date.now(),

@@ -151,7 +151,7 @@ export async function fetchForexSeries(
   // 1. Try MT5 Primary for non-crypto symbols when MT5 is connected or requested
   const shouldTryMt5 =
     !isCryptoSymbol(symbol) &&
-    (opts.source === "mt5" || isMt5Connected());
+    (opts.source === "mt5" || (isMt5Connected() && opts.source !== "gate"));
   if (shouldTryMt5) {
     const mt5Key = `mt5:${symbol}:${tf}:${mcb}`;
     if (!opts.bypassCache) {

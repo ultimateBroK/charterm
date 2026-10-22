@@ -39,6 +39,7 @@ type ActiveSourceState = {
   type: ActiveSourceType;
   cleanup: () => void;
   lastSuccessTimestamp: number;
+  isExplicitGate?: boolean;
 };
 
 /**
@@ -158,6 +159,9 @@ export class MarketFeedHub {
     } else if (preferredSource === "gate" && this.getActiveSource(cleanSymbol) === "mt5") {
       // Switch active source if subscriber explicitly prefers Gate
       this.activateSource(cleanSymbol, preferredSource);
+    } else if (preferredSource === "mt5" && this.getActiveSource(cleanSymbol) !== "mt5") {
+      // Switch active source if subscriber explicitly prefers MT5
+      this.activateSource(cleanSymbol, preferredSource);
     }
 
     // Immediately send cached candle if available
@@ -243,7 +247,7 @@ export class MarketFeedHub {
 
     // 2. Explicit Gate preference -> Gate TradFi WS
     if (preferredSource === "gate") {
-      this.startGateTradFiWsSource(symbol);
+      this.startGateTradFiWsSource(symbol, true);
       return;
     }
 
@@ -344,7 +348,7 @@ export class MarketFeedHub {
   /**
    * Gate TradFi WebSocket Source for FX, Metals, and Indices (~250ms push updates).
    */
-  private startGateTradFiWsSource(symbol: string): void {
+  private startGateTradFiWsSource(symbol: string, isExplicit = false): void {
     this.stopSource(symbol);
 
     const wsClient = getGateTradFiWsClient();
@@ -364,10 +368,7 @@ export class MarketFeedHub {
         current.type === "gate-tradfi-ws" &&
         (!wsClient.connected || Date.now() - current.lastSuccessTimestamp > 15000)
       ) {
-        console.warn(
-          `[MarketFeedHub] Gate TradFi WS silent for >15s on ${symbol}, falling back to Tier 3 REST poller`
-        );
-        this.startGateFallbackSource(symbol);
+        this.startGateFallbackSource(symbol, isExplicit);
       }
     }, 5000);
 
@@ -382,6 +383,7 @@ export class MarketFeedHub {
         unsub();
       },
       lastSuccessTimestamp: Date.now(),
+      isExplicitGate: isExplicit,
     });
   }
 
@@ -390,7 +392,7 @@ export class MarketFeedHub {
    * Gate TradFi Paced Single-Flight Poller (Fallback when MT5 is offline).
    * Paced by Token Bucket to ensure <= 2 req/s total across the server.
    */
-  private startGateFallbackSource(symbol: string): void {
+  private startGateFallbackSource(symbol: string, isExplicit = false): void {
     this.stopSource(symbol);
 
     let isRunning = true;
@@ -434,6 +436,7 @@ export class MarketFeedHub {
         timer = null;
       },
       lastSuccessTimestamp: Date.now(),
+      isExplicitGate: isExplicit,
     });
   }
 
@@ -493,7 +496,8 @@ export class MarketFeedHub {
       for (const [sym, state] of this.activeSources.entries()) {
         if (
           (state.type === "gate-tradfi-ws" || state.type === "gate") &&
-          !isCryptoSymbol(sym)
+          !isCryptoSymbol(sym) &&
+          !state.isExplicitGate
         ) {
           fallbackSymbols.push(sym);
         }

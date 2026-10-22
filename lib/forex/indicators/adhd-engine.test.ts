@@ -216,7 +216,7 @@ describe("ADHD Pro Engine Unit Tests", () => {
     assert.equal(mtf.ema89Trend.isAbove, false, "Must be below EMA 89");
     assert.ok(mtf.bullCount <= 2, "Downtrend should have low bull count");
     assert.ok(
-      mtf.ratingText.includes("🔴 GIẢM") || mtf.ratingText.includes("🔴 SIÊU GIẢM"),
+      mtf.ratingText.includes("GIẢM") || mtf.ratingText.includes("SIÊU GIẢM"),
       `Pure MTF consensus should reflect downtrend: got ${mtf.ratingText}`
     );
   });

@@ -1597,7 +1597,7 @@ export function computeMtfDashboard(
       bullCount: 5,
       totalCount: 10,
       scorePct: 50,
-      ratingText: "⚪ PHÂN KỲ / SIDEWAY",
+      ratingText: "PHÂN KỲ / SIDEWAY",
       ratingColor: "#00E5FF",
       ratingBg: "#162E35",
       isHighConfluence: false,
@@ -1805,23 +1805,23 @@ export function computeMtfDashboard(
   let ratingBg = "";
 
   if (bullCount >= 8) {
-    ratingText = `🟢 SIÊU TĂNG (${scorePct}%)`;
+    ratingText = `SIÊU TĂNG (${scorePct}%)`;
     ratingBg = "#133816";
     ratingColor = "#00E676";
   } else if (bullCount >= 6) {
-    ratingText = `🟢 TĂNG (${scorePct}%)`;
+    ratingText = `TĂNG (${scorePct}%)`;
     ratingBg = "#065F46";
     ratingColor = "#34D399";
   } else if (bullCount <= 2) {
-    ratingText = `🔴 SIÊU GIẢM (${100 - scorePct}%)`;
+    ratingText = `SIÊU GIẢM (${100 - scorePct}%)`;
     ratingBg = "#4A0E0E";
     ratingColor = "#FF5252";
   } else if (bullCount <= 4) {
-    ratingText = `🔴 GIẢM (${100 - scorePct}%)`;
+    ratingText = `GIẢM (${100 - scorePct}%)`;
     ratingBg = "#7F1D1D";
     ratingColor = "#F87171";
   } else {
-    ratingText = "⚪ PHÂN KỲ / SIDEWAY";
+    ratingText = "PHÂN KỲ / SIDEWAY";
     ratingBg = "#162E35";
     ratingColor = "#00E5FF";
   }
