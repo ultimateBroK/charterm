@@ -387,8 +387,8 @@ export function BacktestDetailDialog({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="relative w-full max-w-2xl rounded-2xl border border-border/80 bg-background p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150 my-8 max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto">
+      <div className="relative w-full max-w-2xl rounded-2xl border border-border/80 bg-background p-5 shadow-[var(--glass-shadow-elevated)] animate-in fade-in zoom-in-95 duration-150 my-8 max-h-[90vh] flex flex-col">
         {/* HEADER */}
         <div className="flex items-center justify-between border-b border-border/40 pb-3.5">
           <div className="flex items-center gap-2.5">
@@ -993,7 +993,7 @@ function EntryDateTimePicker({
             <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-3 glass-elevated border-border/80 shadow-xl">
+        <PopoverContent align="start" className="w-auto p-3 glass-elevated border-border/80 shadow-[var(--glass-shadow-elevated)]">
           <Calendar
             mode="single"
             selected={parsedDate}

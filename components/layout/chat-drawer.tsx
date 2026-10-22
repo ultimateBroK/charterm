@@ -85,7 +85,7 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
 
       <SheetContent
         side="right"
-        className="w-full sm:max-w-xl md:max-w-2xl p-0 flex flex-col glass-elevated border-l border-border/40 shadow-2xl z-[100]"
+        className="w-full sm:max-w-xl md:max-w-2xl p-0 flex flex-col glass-elevated border-l border-border/40 shadow-[var(--glass-shadow-elevated)] z-[100]"
       >
         <SheetHeader className="sr-only">
           <SheetTitle>AI Copilot Workspace</SheetTitle>

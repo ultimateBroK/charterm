@@ -332,7 +332,7 @@ export function AiSignalCard({
           short: t.analyze.signalBuyShort,
           icon: TrendingUpIcon,
           badge:
-            "border-bull/40 bg-bull text-white shadow-[0_0_24px_-4px] shadow-bull/40",
+            "border-bull/40 bg-bull text-white shadow-[var(--glass-shadow)]",
           panel:
             "border-bull/35 bg-gradient-to-br from-bull/20 via-bull/5 to-transparent",
           accent: "text-bull",
@@ -344,7 +344,7 @@ export function AiSignalCard({
             short: t.analyze.signalSellShort,
             icon: TrendingDownIcon,
             badge:
-              "border-bear/40 bg-bear text-white shadow-[0_0_24px_-4px] shadow-bear/40",
+              "border-bear/40 bg-bear text-white shadow-[var(--glass-shadow)]",
             panel:
               "border-bear/35 bg-gradient-to-br from-bear/20 via-bear/5 to-transparent",
             accent: "text-bear",
@@ -355,7 +355,7 @@ export function AiSignalCard({
             short: t.analyze.signalWaitShort,
             icon: MinusIcon,
             badge:
-              "border-warn/40 bg-warn text-black/90 shadow-[0_0_24px_-4px] shadow-warn/30",
+              "border-warn/40 bg-warn text-black/90 shadow-[var(--glass-shadow)]",
             panel:
               "border-warn/30 bg-gradient-to-br from-warn/15 via-warn/5 to-transparent",
             accent: "text-warn",

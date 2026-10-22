@@ -323,7 +323,7 @@ export function BacktestPageComponent() {
             </Button>
 
             {isMenuOpen ? (
-              <div className="absolute right-0 top-11 z-50 min-w-[13rem] rounded-xl border border-border/80 bg-background p-1.5 shadow-xl animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-11 z-50 min-w-[13rem] rounded-xl border border-border/80 bg-background p-1.5 shadow-[var(--glass-shadow-elevated)] animate-in fade-in zoom-in-95 duration-100">
                 <button
                   type="button"
                   onClick={handleExportJSON}

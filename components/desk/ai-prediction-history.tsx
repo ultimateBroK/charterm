@@ -241,10 +241,10 @@ export function AiPredictionHistory({ currentSymbol, onRefreshTriggered }: Props
               <div
                 key={r.id}
                 className={cn(
-                  "relative flex flex-col justify-between rounded-2xl border p-4 transition-all duration-200 hover:shadow-lg",
-                  isBuy && "border-bull/35 bg-gradient-to-br from-bull/15 via-bull/5 to-background shadow-[0_0_20px_-6px] shadow-bull/20",
-                  isSell && "border-bear/35 bg-gradient-to-br from-bear/15 via-bear/5 to-background shadow-[0_0_20px_-6px] shadow-bear/20",
-                  isWait && "border-warn/35 bg-gradient-to-br from-warn/15 via-warn/5 to-background shadow-[0_0_20px_-6px] shadow-warn/20",
+                  "relative flex flex-col justify-between rounded-2xl border p-4 transition-all duration-200 hover:border-border",
+                  isBuy && "border-bull/35 bg-gradient-to-br from-bull/15 via-bull/5 to-background shadow-[var(--glass-shadow)]",
+                  isSell && "border-bear/35 bg-gradient-to-br from-bear/15 via-bear/5 to-background shadow-[var(--glass-shadow)]",
+                  isWait && "border-warn/35 bg-gradient-to-br from-warn/15 via-warn/5 to-background shadow-[var(--glass-shadow)]",
                 )}
               >
                 {/* CARD HEADER */}

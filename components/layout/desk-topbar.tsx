@@ -245,7 +245,7 @@ function DeskTopbarInner({
                   <HoverCardContent
                     align="start"
                     sideOffset={6}
-                    className="w-44 sm:w-48 rounded-xl glass-elevated border-border/40 text-foreground p-1 shadow-xl z-50 pointer-events-auto"
+                    className="w-44 sm:w-48 rounded-xl glass-elevated border-border/40 text-foreground p-1 shadow-[var(--glass-shadow-elevated)] z-50 pointer-events-auto"
                   >
                     {/* Clean Minimalist Header Title */}
                     <div className="px-2.5 py-1.5 border-b border-border/30 mb-0.5 select-none">

@@ -188,7 +188,7 @@ export function TimeframeBar({
         <PopoverContent
           align="start"
           sideOffset={6}
-          className="w-72 sm:w-80 p-3 rounded-xl border border-border/70 bg-popover/95 shadow-2xl backdrop-blur-xl z-50 text-xs"
+          className="w-72 sm:w-80 p-3 rounded-xl border border-border/70 bg-popover/95 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl z-50 text-xs"
         >
           {/* Pinned Section Header */}
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/40">

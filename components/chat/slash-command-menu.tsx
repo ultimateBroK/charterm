@@ -124,7 +124,7 @@ export function SlashCommandMenu({
       ref={menuRef}
       role="menu"
       aria-label="Slash Commands Menu"
-      className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-72 overflow-y-auto rounded-xl border border-border/80 bg-background/95 p-1.5 shadow-2xl backdrop-blur-md animate-in fade-in-0 slide-in-from-bottom-2 duration-150"
+      className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-72 overflow-y-auto rounded-xl border border-border/80 bg-background/95 p-1.5 shadow-[var(--glass-shadow-elevated)] backdrop-blur-md animate-in fade-in-0 slide-in-from-bottom-2 duration-150"
     >
       <div className="flex items-center justify-between px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
         <span>Gợi ý Slash Commands ({filtered.length})</span>

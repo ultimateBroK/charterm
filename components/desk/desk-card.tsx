@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { cn } from "@/lib/utils";
 
 export function DeskCard({
@@ -27,20 +28,22 @@ export function DeskCard({
    */
   variant?: "glass" | "elevated" | "solid";
 }) {
+  const liquidVariant = variant === "elevated" ? "elevated" : "card";
+
   return (
-    <section
+    <LiquidGlass
+      component="section"
+      variant={liquidVariant}
       className={cn(
         "flex flex-col overflow-hidden rounded-2xl",
-        variant === "glass" && "glass-surface",
-        variant === "elevated" && "glass-elevated",
-        variant === "solid" && "glass-solid",
+        variant === "solid" && "bg-card/90 dark:bg-card/80",
         className,
       )}
     >
       {(title || action) && (
         <header
           className={cn(
-            "flex flex-col gap-2 border-b glass-hairline sm:flex-row sm:items-center sm:justify-between sm:gap-3",
+            "flex flex-col gap-2 border-b border-border/25 dark:border-white/[0.06] sm:flex-row sm:items-center sm:justify-between sm:gap-3",
             flush ? "px-3 py-2 sm:px-3.5" : "px-3 py-2.5 sm:px-4 sm:py-3",
           )}
         >
@@ -71,6 +74,6 @@ export function DeskCard({
       >
         {children}
       </div>
-    </section>
+    </LiquidGlass>
   );
 }

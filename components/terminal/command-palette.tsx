@@ -187,7 +187,7 @@ export function CommandPalette({
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-background/80 backdrop-blur-md animate-in fade-in duration-150">
       <div
-        className="w-full max-w-xl rounded-2xl border border-border/60 bg-popover shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-xl rounded-2xl border border-border/60 bg-popover shadow-[var(--glass-shadow-elevated)] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}

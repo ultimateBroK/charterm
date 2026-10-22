@@ -60,11 +60,11 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "glass-elevated fixed z-50 flex flex-col gap-4 shadow-2xl transform-gpu transition-all duration-250 ease-in-out data-[state=closed]:animate-out data-[state=open]:animate-in",
+          "glass-elevated fixed z-50 flex flex-col gap-4 shadow-[var(--glass-shadow-elevated)] transform-gpu transition-all duration-250 ease-in-out data-[state=closed]:animate-out data-[state=open]:animate-in",
           side === "right" &&
-            "inset-y-0 right-0 m-2 h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-md rounded-2xl border border-border/20 shadow-2xl data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:w-full sm:max-w-md",
+            "inset-y-0 right-0 m-2 h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-md rounded-2xl border border-border/20 shadow-[var(--glass-shadow-elevated)] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:w-full sm:max-w-md",
           side === "left" &&
-            "inset-y-0 left-0 m-2 h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-xs rounded-2xl border border-border/20 shadow-2xl data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:w-72",
+            "inset-y-0 left-0 m-2 h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-xs rounded-2xl border border-border/20 shadow-[var(--glass-shadow-elevated)] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:w-72",
           side === "top" &&
             "inset-x-0 top-0 h-auto border-b max-md:border-none max-md:m-2 max-md:rounded-3xl data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
           side === "bottom" &&

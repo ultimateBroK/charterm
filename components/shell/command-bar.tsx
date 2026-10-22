@@ -16,8 +16,8 @@ import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { cn } from "@/lib/utils";
-
 const HUB_SUBTABS: Record<string, { id: string; href: string; label: string }[]> = {
   "/": [
     { id: "analyze", href: "/", label: "Biểu Đồ" },
@@ -119,9 +119,11 @@ export function CommandBar({
   };
 
   return (
-    <header
+    <LiquidGlass
+      component="header"
+      variant="hud"
       className={cn(
-        "liquid-glass-hud flex items-center gap-1.5 sm:gap-2 h-9 px-2 sm:px-2.5 rounded-lg shrink-0 select-none z-20 transition-all duration-300",
+        "flex items-center gap-1.5 sm:gap-2 h-9 px-2 sm:px-2.5 rounded-xl shrink-0 select-none z-20 transition-all duration-300",
         className
       )}
     >
@@ -156,7 +158,7 @@ export function CommandBar({
                 className={cn(
                   "px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors",
                   active
-                    ? "bg-primary/20 text-primary font-semibold border border-primary/30 shadow-xs"
+                    ? "bg-primary/15 text-primary font-semibold border border-primary/30"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 )}
               >
@@ -241,6 +243,6 @@ export function CommandBar({
           }
         />
       </div>
-    </header>
+    </LiquidGlass>
   );
 }

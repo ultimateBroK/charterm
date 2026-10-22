@@ -22,7 +22,7 @@ import type {
 } from "@/components/charts/trading-chart";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
-import { fillCandleGaps } from "@/lib/forex/candle-aggregator";
+import { fillCandleGaps, type LiveCandle } from "@/lib/forex/candle-aggregator";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 
 const LazyTradingChart = lazy(() =>
@@ -291,20 +291,50 @@ export function AnalyzePage() {
           ? Math.floor(liveCandle.time / 1000)
           : Math.floor(liveCandle.time);
       if (liveTime > lastHistoricalTime) {
-        buffer.set(liveTime, {
-          time: liveTime,
-          open: liveCandle.open,
-          high: liveCandle.high,
-          low: liveCandle.low,
-          close: liveCandle.close,
-        });
+        const existing = buffer.get(liveTime);
+        if (existing) {
+          buffer.set(liveTime, {
+            ...existing,
+            high: Math.max(existing.high, liveCandle.high, liveCandle.close),
+            low: Math.min(existing.low, liveCandle.low, liveCandle.close),
+            close: liveCandle.close,
+            volume: (existing.volume ?? 0) + (liveCandle.volume ?? 0),
+          });
+        } else {
+          buffer.set(liveTime, {
+            time: liveTime,
+            open: liveCandle.open,
+            high: liveCandle.high,
+            low: liveCandle.low,
+            close: liveCandle.close,
+            volume: liveCandle.volume,
+          });
+        }
       }
     }
 
     let combined = [...baseCandles];
+    if (liveCandle && combined.length > 0) {
+      const liveTime =
+        liveCandle.time > 1e11
+          ? Math.floor(liveCandle.time / 1000)
+          : Math.floor(liveCandle.time);
+      if (liveTime === lastHistoricalTime) {
+        const lastIdx = combined.length - 1;
+        const cur = combined[lastIdx]!;
+        combined[lastIdx] = {
+          ...cur,
+          high: Math.max(cur.high, liveCandle.high, liveCandle.close),
+          low: Math.min(cur.low, liveCandle.low, liveCandle.close),
+          close: liveCandle.close,
+          volume: (cur.volume ?? 0) + (liveCandle.volume ?? 0),
+        };
+      }
+    }
+
     const bufferedBars = (Array.from(buffer.values()) as TradingCandle[]).sort((a, b) => a.time - b.time);
     for (const bar of bufferedBars) {
-      combined = fillCandleGaps(combined, bar as any, timeframe);
+      combined = fillCandleGaps(combined, bar as unknown as LiveCandle, timeframe);
     }
     return combined;
   }, [baseCandles, liveCandle, timeframe]);
@@ -567,11 +597,7 @@ export function AnalyzePage() {
       {isFullscreen && mounted && series.data ? (
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex flex-col bg-background p-3.5 h-screen w-screen space-y-2 overflow-hidden shadow-2xl"
-            style={{
-              backgroundColor: "var(--background, #09090b)",
-              color: "var(--foreground, #f4f4f5)",
-            }}
+            className="fixed inset-0 z-[9999] flex flex-col bg-background text-foreground p-3.5 h-screen w-screen space-y-2 overflow-hidden"
           >
             {/* Fullscreen Header: Symbol, Timeframe, Live Price, Indicator Toggles & Exit Button */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2">

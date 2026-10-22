@@ -40,6 +40,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useI18n, fill } from "@/lib/i18n";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { cn } from "@/lib/utils";
 import type {
   Mt5AccountSummary,
@@ -848,13 +849,13 @@ export function FloatingConnectionHub() {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           className={cn(
-            "glass-elevated relative group h-12 w-12 rounded-full transition-all duration-200 flex items-center justify-center transform-gpu cursor-grab active:cursor-grabbing touch-none select-none shadow-xl",
+            "glass-elevated relative group h-12 w-12 rounded-full transition-all duration-200 flex items-center justify-center transform-gpu cursor-grab active:cursor-grabbing touch-none select-none shadow-[var(--glass-shadow-elevated)]",
             isOpen
               ? "rotate-90 text-foreground glass-accent-ring"
               : isMt5Live
-                ? "text-bull dark:text-bull glass-accent-ring hover:scale-105 shadow-bull/20"
+                ? "text-bull dark:text-bull glass-accent-ring hover:scale-105"
                 : isMt5Demo
-                  ? "text-warn dark:text-warn glass-accent-ring hover:scale-105 shadow-warn/20"
+                  ? "text-warn dark:text-warn glass-accent-ring hover:scale-105"
                   : "text-foreground hover:scale-105 hover:glass-accent-ring"
           )}
           title={isVi ? "Kéo để di chuyển vị trí | Bấm để Mở kết nối MT5 & Telegram" : "Drag to move | Click to Open MT5 & Telegram Hub"}
@@ -896,10 +897,11 @@ export function FloatingConnectionHub() {
       </div>
 
       {/* Spacious Liquid Glass Floating Drawer Panel */}
-      <div
+      <LiquidGlass
+        variant="elevated"
         style={getDrawerPlacement()}
         className={cn(
-          "glass-elevated fixed z-50 flex h-[680px] max-h-[calc(100dvh-5.5rem)] flex-col rounded-3xl p-0 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.18)] dark:shadow-2xl transform-gpu transition-all duration-300 ease-out md:w-[540px] overflow-hidden",
+          "fixed z-50 flex h-[680px] max-h-[calc(100dvh-5.5rem)] flex-col rounded-3xl p-0 transform-gpu transition-all duration-300 ease-out md:w-[540px] overflow-hidden",
           !btnPos && "right-3 left-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:left-auto md:right-6 md:bottom-20 origin-bottom-right",
           isOpen
             ? "translate-y-0 scale-100 opacity-100 pointer-events-auto"
@@ -2097,7 +2099,7 @@ export function FloatingConnectionHub() {
             <ExternalLinkIcon className="size-3" />
           </Link>
         </div>
-      </div>
+      </LiquidGlass>
     </>
   );
 }

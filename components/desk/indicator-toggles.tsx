@@ -10,6 +10,7 @@ import {
   TargetIcon,
   BoxesIcon,
   LayersIcon,
+  SlidersHorizontalIcon,
 } from "lucide-react";
 
 import {
@@ -36,42 +37,75 @@ export {
 
 export type IndicatorPreset = IndicatorPresetId | "custom";
 
-const ADHD_GROUPS: Array<{
-  id: "trend" | "vwap" | "levels";
+const INDICATOR_ITEMS: Array<{
+  key: IndicatorKey;
   label: string;
-  items: Array<{ key: IndicatorKey; label: string; desc?: string; color: string }>;
+  desc: string;
+  color: string;
 }> = [
   {
-    id: "trend",
-    label: "⚡ Xu Hướng & MTF",
-    items: [
-      { key: "mtf_dash", label: "Bảng Đồng Thuận Đa Khung MTF", desc: "Đo lường xu hướng 10 khung thời gian (Scalp/Intraday/Macro)", color: "#00E5FF" },
-      { key: "ema", label: "Đường EMA 89", desc: "Đường trung bình hàm mũ xu hướng dài hạn", color: "#FF0000" },
-    ],
+    key: "ob",
+    label: "SMC: Khối Lệnh (OB & BB)",
+    desc: "Order Blocks & Breakers kèm 50% MT",
+    color: "#059669",
   },
   {
-    id: "vwap",
-    label: "🌊 Dòng Tiền & VWAP",
-    items: [
-      { key: "vwap", label: "Anchored VWAP & StdDev Bands", desc: "VWAP neo ngày và 2 dải biên độ lệch chuẩn", color: "#2962FF" },
-    ],
+    key: "htf",
+    label: "HTF Key Levels",
+    desc: "Đỉnh/Đáy ngày, 2 ngày, tuần trước",
+    color: "#D97706",
   },
   {
-    id: "levels",
-    label: "🎯 Mốc Cản Lớn & Cấu Trúc",
-    items: [
-      { key: "htf", label: "HTF Key Levels (PDH/PDL, 2D, PWH/PWL)", desc: "Đỉnh/Đáy ngày hôm trước, 2 ngày trước, tuần trước", color: "#D97706" },
-      { key: "kz", label: "Phiên ICT Killzones", desc: "Vùng giờ mở cửa phiên Á, London, NY AM/PM", color: "#7E22CE" },
-      { key: "ob", label: "SMC: Khối Lệnh (OB & Breakers)", desc: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) kèm 50% MT", color: "#059669" },
-    ],
+    key: "kz",
+    label: "Phiên ICT Killzones",
+    desc: "Khung giờ mở cửa Á, London, NY",
+    color: "#7E22CE",
+  },
+  {
+    key: "ema",
+    label: "Đường EMA 89",
+    desc: "Đường trung bình hàm mũ xu hướng",
+    color: "#FF0000",
+  },
+  {
+    key: "mtf_dash",
+    label: "Bảng Đồng Thuận MTF",
+    desc: "Đo lường xu hướng đa khung thời gian",
+    color: "#00E5FF",
+  },
+  {
+    key: "vwap",
+    label: "Anchored VWAP & Bands",
+    desc: "VWAP neo ngày và 2 dải độ lệch chuẩn",
+    color: "#2962FF",
   },
 ];
+
+function renderPresetIcon(preset: IndicatorPreset, className = "size-3.5") {
+  switch (preset) {
+    case "trend_mtf":
+      return <TrendingUpIcon className={cn(className, "text-primary")} />;
+    case "vwap":
+      return <WavesIcon className={cn(className, "text-sky-400")} />;
+    case "key_levels":
+      return <TargetIcon className={cn(className, "text-amber-400")} />;
+    case "smc_blocks":
+      return <BoxesIcon className={cn(className, "text-emerald-400")} />;
+    case "clean":
+      return <SparklesIcon className={cn(className, "text-muted-foreground")} />;
+    case "full":
+      return <LayersIcon className={cn(className, "text-indigo-400")} />;
+    default:
+      return <SlidersHorizontalIcon className={cn(className, "text-primary")} />;
+  }
+}
 
 export function IndicatorToggles({
   value,
   onChange,
   labels,
   className,
+  compact = false,
 }: {
   value: IndicatorVisibility;
   onChange: (next: IndicatorVisibility) => void;
@@ -85,6 +119,7 @@ export function IndicatorToggles({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const [openDropdown, setOpenDropdown] = useState(false);
+  const [activeTab, setActiveTab] = useState<"templates" | "custom">("templates");
   const containerRef = useRef<HTMLDivElement>(null);
   const preset = detectPreset(value);
 
@@ -102,15 +137,15 @@ export function IndicatorToggles({
   };
 
   const presetList: IndicatorPresetId[] = [
-    "trend_mtf",
-    "vwap",
-    "key_levels",
     "smc_blocks",
+    "trend_mtf",
+    "key_levels",
+    "vwap",
     "clean",
     "full",
   ];
 
-  // Close dropdown on outside click
+  // Close dropdown on outside click or Escape key
   useEffect(() => {
     if (!openDropdown) return;
     function handleClickOutside(e: MouseEvent) {
@@ -121,163 +156,241 @@ export function IndicatorToggles({
         setOpenDropdown(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpenDropdown(false);
+      }
+    }
     document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [openDropdown]);
 
-  // Current active label for the dropdown button
+  // Current active label for the trigger button
   const currentButtonLabel = useMemo(() => {
     if (preset !== "custom") {
-      return ADHD_PRESETS_META[preset].label;
+      return compact ? ADHD_PRESETS_META[preset].shortLabel : ADHD_PRESETS_META[preset].label;
     }
-    return `Tùy biến (${activeCount})`;
-  }, [preset, activeCount]);
+    return isVi ? `Tùy biến (${activeCount})` : `Custom (${activeCount})`;
+  }, [preset, activeCount, compact, isVi]);
 
   return (
     <div
       ref={containerRef}
       className={cn("relative inline-block text-left select-none", className)}
       role="group"
-      aria-label={labels?.title ?? "ADHD Pro Templates"}
+      aria-label={labels?.title ?? "Chart Templates & Indicators"}
     >
-      {/* Template Dropdown Selector Button */}
+      {/* Template Trigger Button */}
       <button
         type="button"
         onClick={() => setOpenDropdown((v) => !v)}
         className={cn(
-          "inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold tracking-tight transition-all border backdrop-blur-md",
+          "inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold tracking-tight transition-all border backdrop-blur-md shadow-2xs",
           openDropdown
-            ? "bg-primary/20 text-primary border-primary/50 shadow-sm ring-1 ring-primary/30"
-            : preset === "trend_mtf"
-            ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/15"
-            : "bg-background/70 text-foreground border-border/60 hover:bg-muted/40"
+            ? "bg-primary/20 text-primary border-primary/50 ring-1 ring-primary/30"
+            : preset !== "custom" && preset !== "clean"
+              ? "bg-primary/10 text-primary border-primary/30 hover:bg-primary/15"
+              : "bg-background/80 text-foreground border-border/60 hover:bg-muted/40",
         )}
         aria-expanded={openDropdown}
-        title="Chọn Template hiển thị chỉ báo"
+        title={labels?.title ?? (isVi ? "Chọn Template biểu đồ" : "Select chart template")}
       >
-        {preset === "trend_mtf" ? (
-          <TrendingUpIcon className="size-3.5 text-primary" />
-        ) : preset === "vwap" ? (
-          <WavesIcon className="size-3.5 text-cyan-400" />
-        ) : preset === "key_levels" ? (
-          <TargetIcon className="size-3.5 text-amber-400" />
-        ) : preset === "smc_blocks" ? (
-          <BoxesIcon className="size-3.5 text-emerald-400" />
-        ) : preset === "clean" ? (
-          <SparklesIcon className="size-3.5 text-muted-foreground" />
-        ) : (
-          <LayersIcon className="size-3.5 text-primary" />
-        )}
-
-        <span>{currentButtonLabel}</span>
-
+        {renderPresetIcon(preset, "size-3.5 shrink-0")}
+        <span className="truncate max-w-[110px] sm:max-w-[140px] font-medium text-[11px] sm:text-xs">
+          {currentButtonLabel}
+        </span>
         <ChevronDownIcon
           className={cn(
-            "size-3.5 transition-transform text-muted-foreground ml-0.5",
-            openDropdown && "rotate-180 text-primary"
+            "size-3 text-muted-foreground transition-transform ml-0.5 shrink-0",
+            openDropdown && "rotate-180 text-primary",
           )}
         />
       </button>
 
-      {/* Dropdown Menu */}
+      {/* Compact Dropdown Popover */}
       {openDropdown ? (
-        <div className="glass-dropdown absolute top-full left-0 sm:left-auto sm:right-0 z-50 mt-1.5 flex min-w-[300px] max-w-[calc(100vw-2rem)] flex-col gap-2.5 rounded-2xl p-3 text-popover-foreground shadow-2xl animate-in fade-in-50 zoom-in-95 font-sans border border-border/70 bg-popover/95 backdrop-blur-xl">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-border/40 pb-2">
-            <span className="text-xs font-bold text-foreground">
-              {isVi ? "Chọn Template Biểu Đồ" : "Select Chart Template"}
-            </span>
-            <span className="text-[10px] font-mono text-muted-foreground/80">
-              {activeCount}/{INDICATOR_KEYS.length} {isVi ? "Bật" : "On"}
-            </span>
-          </div>
-
-          {/* List of Presets */}
-          <div className="flex flex-col gap-1">
-            {presetList.map((id) => {
-              const meta = ADHD_PRESETS_META[id];
-              const isSelected = preset === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => applyPreset(id)}
-                  className={cn(
-                    "flex items-center justify-between rounded-lg px-2.5 py-2 text-left transition-all border",
-                    isSelected
-                      ? "bg-primary/15 border-primary/40 text-foreground font-semibold shadow-xs"
-                      : "bg-muted/10 border-transparent text-muted-foreground hover:bg-muted/30 hover:text-foreground"
-                  )}
-                >
-                  <div className="flex flex-col gap-0.5">
-                    <span className={cn("text-xs leading-none", isSelected ? "text-primary font-bold" : "text-foreground font-medium")}>
-                      {meta.label}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground/80 leading-tight">
-                      {meta.desc}
-                    </span>
-                  </div>
-                  {isSelected && (
-                    <div className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground ml-2">
-                      <CheckIcon className="size-2.5 stroke-[3]" />
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Divider */}
-          <div className="border-t border-border/40 pt-2">
-            <div className="text-[10.5px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">
-              {isVi ? "Tùy biến từng chỉ báo" : "Granular Indicators"}
+        <div className="absolute top-full left-0 sm:left-auto sm:right-0 z-50 mt-1.5 flex w-[300px] sm:w-[320px] max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded-xl p-2 text-popover-foreground shadow-[var(--glass-shadow-elevated)] animate-in fade-in-50 zoom-in-95 font-sans border border-border/70 bg-popover/95 backdrop-blur-xl">
+          {/* Segmented Header Tabs */}
+          <div className="flex items-center justify-between border-b border-border/40 pb-1.5">
+            <div className="inline-flex rounded-lg bg-muted/40 p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setActiveTab("templates")}
+                className={cn(
+                  "flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-all",
+                  activeTab === "templates"
+                    ? "bg-background text-foreground font-semibold shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span>Templates</span>
+                <span className="text-[10px] opacity-75">({presetList.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("custom")}
+                className={cn(
+                  "flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-all",
+                  activeTab === "custom"
+                    ? "bg-background text-foreground font-semibold shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span>{isVi ? "Chỉ báo" : "Indicators"}</span>
+                <span className="text-[10px] opacity-75">
+                  ({activeCount}/{INDICATOR_KEYS.length})
+                </span>
+              </button>
             </div>
 
-            <div className="flex max-h-[200px] flex-col gap-1 overflow-y-auto pr-0.5">
-              {ADHD_GROUPS.map((group) => (
-                <div key={group.id} className="flex flex-col gap-1">
-                  {group.items.map((item) => {
-                    const active = Boolean(value[item.key]);
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => toggle(item.key)}
-                        className={cn(
-                          "flex items-center justify-between rounded-lg px-2 py-1 text-left text-xs transition-colors border",
-                          active
-                            ? "bg-primary/10 border-primary/20 text-foreground"
-                            : "bg-muted/10 border-transparent text-muted-foreground hover:bg-muted/20 hover:text-foreground"
-                        )}
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="size-2 rounded-full shrink-0"
-                            style={{ backgroundColor: item.color }}
-                          />
-                          <span className="text-[11px] font-medium leading-tight">
-                            {item.label}
+            <button
+              type="button"
+              onClick={() => onChange({ ...PRESETS.clean })}
+              title={isVi ? "Làm sạch biểu đồ (Nến trơn)" : "Reset to clean chart"}
+              className="text-[10.5px] font-medium text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded hover:bg-muted/40 transition-colors"
+            >
+              {isVi ? "Nến trơn" : "Clean"}
+            </button>
+          </div>
+
+          {/* Tab 1: Templates (2-Column Grid) */}
+          {activeTab === "templates" ? (
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-1.5">
+                {presetList.map((id) => {
+                  const meta = ADHD_PRESETS_META[id];
+                  const isSelected = preset === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => applyPreset(id)}
+                      className={cn(
+                        "group relative flex flex-col justify-between gap-1 rounded-lg border p-2 text-left transition-all",
+                        isSelected
+                          ? "border-primary/50 bg-primary/15 text-foreground shadow-2xs ring-1 ring-primary/30"
+                          : "border-border/40 bg-muted/20 text-muted-foreground hover:border-border/70 hover:bg-muted/40 hover:text-foreground",
+                      )}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="flex size-5 items-center justify-center rounded-md bg-background/70 shadow-2xs">
+                          {renderPresetIcon(id, "size-3")}
+                        </span>
+                        {isSelected && (
+                          <span className="flex size-3.5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                            <CheckIcon className="size-2.5 stroke-[3]" />
                           </span>
-                        </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
                         <div
                           className={cn(
-                            "flex size-3.5 shrink-0 items-center justify-center rounded border transition-colors ml-1.5",
-                            active
-                              ? "bg-primary border-primary text-primary-foreground"
-                              : "border-border/60 bg-background/50"
+                            "text-xs font-semibold leading-tight truncate",
+                            isSelected ? "text-primary" : "text-foreground",
                           )}
                         >
-                          {active && <CheckIcon className="size-2.5 stroke-[3]" />}
+                          {meta.shortLabel}
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+                        <div className="mt-0.5 line-clamp-1 text-[9.5px] text-muted-foreground/80 leading-tight">
+                          {meta.desc}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Quick helper line & switch to custom */}
+              <div className="flex items-center justify-between border-t border-border/30 pt-1.5 text-[10.5px]">
+                <span className="text-muted-foreground truncate max-w-[210px] leading-tight">
+                  {preset !== "custom"
+                    ? ADHD_PRESETS_META[preset].desc
+                    : isVi
+                      ? "Đang dùng tổ hợp tùy biến"
+                      : "Using custom combination"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("custom")}
+                  className="text-primary hover:underline font-semibold shrink-0"
+                >
+                  {isVi ? "Tùy biến" : "Custom"} &rarr;
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            /* Tab 2: Granular Indicators (Compact List with Modern Switches) */
+            <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1 max-h-[220px] overflow-y-auto pr-0.5">
+                {INDICATOR_ITEMS.map((item) => {
+                  const active = Boolean(value[item.key]);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => toggle(item.key)}
+                      className={cn(
+                        "flex items-center justify-between rounded-lg px-2 py-1.5 text-left transition-all border",
+                        active
+                          ? "bg-primary/10 border-primary/25 text-foreground"
+                          : "bg-muted/15 border-transparent text-muted-foreground hover:bg-muted/30 hover:text-foreground",
+                      )}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="size-2 rounded-full shrink-0 shadow-2xs"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-semibold leading-tight truncate">
+                            {item.label}
+                          </div>
+                          <div className="text-[9.5px] text-muted-foreground/80 leading-tight truncate">
+                            {item.desc}
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        className={cn(
+                          "relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ml-2",
+                          active ? "bg-primary" : "bg-muted-foreground/30",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "pointer-events-none inline-block size-3 rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+                            active ? "translate-x-3" : "translate-x-0",
+                          )}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Quick Actions Footer */}
+              <div className="flex items-center justify-between border-t border-border/30 pt-1.5 text-[10.5px]">
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...PRESETS.clean })}
+                  className="font-medium text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-muted/30"
+                >
+                  {isVi ? "Tắt hết" : "Clear all"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...PRESETS.full })}
+                  className="font-semibold text-primary hover:text-primary/80 transition-colors px-1.5 py-0.5 rounded hover:bg-primary/10"
+                >
+                  {isVi ? "Bật tất cả" : "Turn all on"}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : null}
     </div>

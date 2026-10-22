@@ -17,7 +17,7 @@ export function RailNav({ className }: RailNavProps) {
   return (
     <nav
       className={cn(
-        "flex flex-col items-center gap-1 w-11 sm:w-12 py-1.5 rounded-lg border border-border/70 bg-card/95 shrink-0 select-none z-20",
+        "glass-surface backdrop-blur-md flex flex-col items-center gap-1 w-11 sm:w-12 py-1.5 rounded-lg shrink-0 select-none z-20",
         className
       )}
     >
@@ -38,7 +38,7 @@ export function RailNav({ className }: RailNavProps) {
             className={cn(
               "relative flex flex-col items-center justify-center w-9 sm:w-10 h-8.5 sm:h-9 rounded-md text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-accent/60",
               isActive &&
-                "text-primary bg-primary/10 border border-primary/30 shadow-xs ring-1 ring-primary/40"
+                "text-primary bg-primary/15 border border-primary/30 shadow-xs"
             )}
           >
             <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
@@ -64,7 +64,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
   return (
     <nav
       className={cn(
-        "md:hidden flex items-center justify-around h-10.5 w-full px-1 rounded-lg border border-border/80 bg-card/95 shrink-0 select-none z-20 shadow-md",
+        "glass-surface backdrop-blur-md md:hidden flex items-center justify-around h-10.5 w-full px-1 rounded-lg shrink-0 select-none z-20 shadow-[var(--glass-shadow)]",
         className
       )}
     >
@@ -82,7 +82,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
             title={`${hub.labelVi} (${hub.labelEn})`}
             className={cn(
               "relative flex flex-col items-center justify-center flex-1 h-9 rounded-md text-muted-foreground transition-all duration-200 hover:text-foreground",
-              isActive && "text-primary font-bold bg-primary/10"
+              isActive && "text-primary font-bold bg-primary/15 border border-primary/30"
             )}
           >
             <Icon className="w-4 h-4" />

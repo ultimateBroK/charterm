@@ -120,7 +120,7 @@ export function AddManualTradeDialog({
         className="fixed inset-0 bg-background/80 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-border/80 bg-card p-6 shadow-2xl glass-elevated">
+      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--glass-shadow-elevated)] glass-elevated">
         <div className="flex items-center justify-between border-b border-border/40 pb-3 mb-4">
           <div>
             <h3 className="text-base font-semibold text-foreground">

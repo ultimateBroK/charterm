@@ -440,7 +440,7 @@ function ProviderSection({
             </PopoverTrigger>
             <PopoverContent
               align="start"
-              className="glass-elevated z-50 max-h-80 sm:max-h-96 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-2xl p-1 shadow-lg"
+              className="glass-elevated z-50 max-h-80 sm:max-h-96 w-[var(--radix-popover-trigger-width)] overflow-y-auto rounded-2xl p-1 shadow-[var(--glass-shadow-elevated)]"
             >
               <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md px-2 py-1.5 mb-1 rounded-t-xl">
                 <div className="flex items-center gap-1.5 rounded-xl bg-muted/40 px-2 py-1">

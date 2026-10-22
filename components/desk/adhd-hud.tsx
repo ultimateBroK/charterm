@@ -108,7 +108,7 @@ export function AdhdMtfHud({
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute z-20 flex flex-col gap-2 rounded-xl border border-border/60 bg-background/90 p-2.5 shadow-xl backdrop-blur-md transition-all duration-200 select-none",
+        "pointer-events-auto absolute z-20 flex flex-col gap-2 rounded-xl border border-border/60 bg-background/90 p-2.5 shadow-[var(--glass-shadow-elevated)] backdrop-blur-md transition-all duration-200 select-none",
         dockLeft
           ? "left-3 top-2 sm:left-4"
           : "right-[72px] sm:right-[76px] top-2",
