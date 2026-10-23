@@ -9,6 +9,7 @@ import {
   AlertCircleIcon,
 } from "lucide-react";
 import type { Mt5Position } from "@/lib/mt5/types";
+import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -43,8 +44,12 @@ export function OpenPositionsTable({
     p.ticket.toString().includes(effectiveSearchTerm)
   );
   const sortedPositions = [...filteredPositions].sort((a, b) => {
-    const valA = a[sortField] ?? 0;
-    const valB = b[sortField] ?? 0;
+    let valA: string | number = a[sortField] ?? 0;
+    let valB: string | number = b[sortField] ?? 0;
+    if (sortField === "openTime") {
+      valA = a.openTime ? new Date(a.openTime.replace(/\./g, "-")).getTime() : 0;
+      valB = b.openTime ? new Date(b.openTime.replace(/\./g, "-")).getTime() : 0;
+    }
     if (valA < valB) return sortAsc ? -1 : 1;
     if (valA > valB) return sortAsc ? 1 : -1;
     return 0;
@@ -136,6 +141,14 @@ export function OpenPositionsTable({
                 <th className="py-1.5 px-2.5">{m.sl}</th>
                 <th className="py-1.5 px-2.5">{m.tp}</th>
                 <th
+                  className="py-1.5 px-2.5 cursor-pointer hover:text-foreground whitespace-nowrap"
+                  onClick={() => toggleSort("openTime")}
+                >
+                  <div className="flex items-center gap-1">
+                    {m.openTime} <ArrowUpDownIcon className="size-3" />
+                  </div>
+                </th>
+                <th
                   className="py-1.5 px-2.5 text-right cursor-pointer hover:text-foreground"
                   onClick={() => toggleSort("profit")}
                 >
@@ -149,7 +162,7 @@ export function OpenPositionsTable({
               {sortedPositions.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={10}
                     className="py-5 text-center text-xs text-muted-foreground"
                   >
                     {m.noPositions}
@@ -159,6 +172,8 @@ export function OpenPositionsTable({
                 sortedPositions.map((pos, idx) => {
                   const isBuy = pos.type === "BUY";
                   const isProfitablePos = pos.profit >= 0;
+                  const openTimeStr = pos.openTime ? formatToLocalDateTime(pos.openTime, false) : "—";
+                  const durationStr = pos.openTime ? formatTradeDuration(pos.openTime, new Date().toISOString(), locale === "vi") : "";
                   const uniqueKey = pos.ticket ? `t-${pos.ticket}-${idx}` : `pos-${idx}`;
                   return (
                     <tr
@@ -207,6 +222,19 @@ export function OpenPositionsTable({
                       </td>
                       <td className="py-1.5 px-2.5 font-mono text-bull/80 text-[11px]">
                         {pos.tp > 0 ? pos.tp : "—"}
+                      </td>
+                      <td className="py-1.5 px-2.5 font-mono text-muted-foreground text-[11px] whitespace-nowrap">
+                        <div className="flex flex-col leading-tight">
+                          <span>{openTimeStr}</span>
+                          {durationStr ? (
+                            <span
+                              className="text-[9.5px] text-muted-foreground/75 font-mono tracking-tight"
+                              title={locale === "vi" ? `Đã giữ lệnh ${durationStr}` : `Holding for ${durationStr}`}
+                            >
+                              ⏱️ {durationStr}
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="py-1.5 px-2.5 text-right font-mono font-bold text-[11px]">
                         <span
@@ -307,6 +335,14 @@ export function OpenPositionsTable({
               <th className="py-2.5 px-3">{m.sl}</th>
               <th className="py-2.5 px-3">{m.tp}</th>
               <th
+                className="py-2.5 px-3 cursor-pointer hover:text-foreground whitespace-nowrap"
+                onClick={() => toggleSort("openTime")}
+              >
+                <div className="flex items-center gap-1">
+                  {m.openTime} <ArrowUpDownIcon className="size-3" />
+                </div>
+              </th>
+              <th
                 className="py-2.5 px-3 text-right cursor-pointer hover:text-foreground"
                 onClick={() => toggleSort("profit")}
               >
@@ -320,7 +356,7 @@ export function OpenPositionsTable({
             {sortedPositions.length === 0 ? (
               <tr>
                 <td
-                  colSpan={9}
+                  colSpan={10}
                   className="py-8 text-center text-muted-foreground"
                 >
                   {m.noPositions}
@@ -330,6 +366,8 @@ export function OpenPositionsTable({
               sortedPositions.map((pos, idx) => {
                 const isBuy = pos.type === "BUY";
                 const isProfitablePos = pos.profit >= 0;
+                const openTimeStr = pos.openTime ? formatToLocalDateTime(pos.openTime, false) : "—";
+                const durationStr = pos.openTime ? formatTradeDuration(pos.openTime, new Date().toISOString(), locale === "vi") : "";
                 const uniqueKey = pos.ticket ? `ticket-${pos.ticket}-${idx}` : `pos-${idx}`;
                 return (
                   <tr
@@ -368,6 +406,19 @@ export function OpenPositionsTable({
                     </td>
                     <td className="py-3 px-3 font-mono text-bull/80">
                       {pos.tp > 0 ? pos.tp : "—"}
+                    </td>
+                    <td className="py-3 px-3 font-mono text-muted-foreground whitespace-nowrap">
+                      <div className="flex flex-col leading-tight">
+                        <span className="text-[11px] text-foreground/90">{openTimeStr}</span>
+                        {durationStr ? (
+                          <span
+                            className="text-[9.5px] text-muted-foreground/80 font-mono tracking-tight"
+                            title={locale === "vi" ? `Đã giữ lệnh ${durationStr}` : `Holding for ${durationStr}`}
+                          >
+                            ⏱️ {durationStr}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="py-3 px-3 text-right font-mono font-bold">
                       <span

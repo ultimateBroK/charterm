@@ -1,4 +1,6 @@
 import type { Mt5AccountSummary, Mt5HistoryTrade, Mt5Position } from "./types";
+import type { PropFirmResetInfo } from "./prop-firm-reset";
+export type { PropFirmResetInfo } from "./prop-firm-reset";
 
 export type RiskFirmId = "goat" | "ftmo" | "the5ers" | "e8" | "custom";
 export type RiskPhaseId = "phase1" | "phase2" | "phase3" | "funded";
@@ -115,6 +117,17 @@ export type RiskMetricDetail = {
   status: RiskStatusLevel;
 };
 
+export interface DailyRiskMetricDetail extends RiskMetricDetail {
+  startingCapital: number;
+  closedPnlToday: number;
+  floatingPnlToday: number;
+  todayPnl: number;
+  resetInfo: PropFirmResetInfo;
+  isSoftPause?: boolean;
+  softPauseExplanationVi?: string;
+  softPauseExplanationEn?: string;
+}
+
 export type TargetMetricDetail = {
   label: string;
   targetPercent: number;
@@ -159,7 +172,8 @@ export type RiskGuardCalculation = {
   currentEquity: number;
   currentBalance: number;
   todayPnl: number;
-  daily: RiskMetricDetail;
+  daily: DailyRiskMetricDetail;
+  resetInfo: PropFirmResetInfo;
   maxDrawdown: RiskMetricDetail;
   profitTarget: TargetMetricDetail;
   tradingDays: TradingDaysDetail;

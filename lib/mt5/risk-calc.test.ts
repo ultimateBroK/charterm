@@ -409,4 +409,167 @@ describe("calculateRiskGuard with Prop Firm Presets & Product Rules", () => {
     expect(ftmoRes.tradingDays.currentDays).toBe(2); // 2 trading days regardless of profit
     expect(ftmoRes.tradingDays.daysRemaining).toBe(2);
   });
+
+  describe("Prop Firm Daily Reset & Playbook 2026 Engine Rules", () => {
+    const baseAcc: Mt5AccountSummary = {
+      login: 111222,
+      broker: "FTMO",
+      server: "FTMO-Demo",
+      name: "Playbook Tester",
+      currency: "USD",
+      balance: 105000,
+      equity: 105000,
+      margin: 0,
+      freeMargin: 105000,
+      marginLevel: 0,
+      floatingProfit: 0,
+      leverage: 100,
+      isLive: false,
+      initialBalance: 100000,
+      lastUpdated: new Date().toISOString(),
+    };
+
+    it("calculates FTMO daily loss as fixed dollar amount from initial balance ($5,000)", () => {
+      // Account started at 100K, now balance is 105K.
+      // For FTMO: 5% of initial 100K = $5,000.
+      // Daily breach level = 105,000 - 5,000 = $100,000.
+      const res = calculateRiskGuard(baseAcc, [], [], {
+        firm: "ftmo",
+        modelId: "ftmo_normal",
+        maxDailyLossPercent: 5.0,
+      });
+
+      expect(res.accountStartingCapital).toBe(100000);
+      expect(res.daily.startingCapital).toBe(105000);
+      expect(res.daily.limitAmount).toBe(5000);
+      expect(res.daily.breachThresholdLevel).toBe(100000);
+      expect(res.daily.bufferRemaining).toBe(5000);
+      expect(res.resetInfo.firmId).toBe("ftmo");
+    });
+
+    it("calculates Goat daily loss from day starting capital (e.g. 5% of $105,000 = $5,250)", () => {
+      const goatAcc: Mt5AccountSummary = { ...baseAcc, broker: "Goat Funded Trader" };
+      const res = calculateRiskGuard(goatAcc, [], [], {
+        firm: "goat",
+        modelId: "goat_2step_standard",
+        maxDailyLossPercent: 5.0,
+      });
+
+      expect(res.daily.startingCapital).toBe(105000);
+      expect(res.daily.limitAmount).toBe(5250);
+      expect(res.daily.breachThresholdLevel).toBe(99750);
+      expect(res.daily.bufferRemaining).toBe(5250);
+      expect(res.resetInfo.firmId).toBe("goat");
+    });
+
+    it("correctly derives dailyStart and todayPnl when closed trades exist today", () => {
+      // Mock now at 2026-10-16 12:00 UTC (during trading day)
+      const mockNow = new Date("2026-10-16T12:00:00Z");
+      // Last reset for FTMO was 2026-10-15 22:00 UTC (00:00 CEST)
+      const history: Mt5HistoryTrade[] = [
+        // Yesterday trade (before last reset): should NOT affect today's closed PnL
+        {
+          ticket: 10,
+          symbol: "EURUSD",
+          type: "BUY",
+          profit: 500,
+          closeTime: "2026-10-15T15:00:00.000Z",
+        },
+        // Today trade 1: -$200
+        {
+          ticket: 11,
+          symbol: "XAUUSD",
+          type: "SELL",
+          profit: -200,
+          swap: 0,
+          commission: 0,
+          closeTime: "2026-10-16T08:00:00.000Z",
+        },
+        // Today trade 2: -$100
+        {
+          ticket: 12,
+          symbol: "GBPUSD",
+          type: "BUY",
+          profit: -100,
+          swap: 0,
+          commission: 0,
+          closeTime: "2026-10-16T10:00:00.000Z",
+        },
+      ];
+
+      // Current balance has already deducted the -$300 loss: balance = 99,700
+      // Open position is currently +$100 floating profit: equity = 99,800
+      const activeAcc: Mt5AccountSummary = {
+        ...baseAcc,
+        balance: 99700,
+        equity: 99800,
+        floatingProfit: 100,
+      };
+
+      const res = calculateRiskGuard(
+        activeAcc,
+        history,
+        [{ ticket: 99, symbol: "XAUUSD", type: "BUY", volume: 0.1, openPrice: 2600, currentPrice: 2610, profit: 100 }],
+        { firm: "ftmo", modelId: "ftmo_normal", maxDailyLossPercent: 5.0 },
+        "vi",
+        mockNow
+      );
+
+      // Closed today: -300
+      expect(res.daily.closedPnlToday).toBe(-300);
+      // Floating today: +100
+      expect(res.daily.floatingPnlToday).toBe(100);
+      // Derived starting balance: 99,700 - (-300) = 100,000
+      expect(res.daily.startingCapital).toBe(100000);
+      // Today PnL = currentEquity (99,800) - dailyStart (100,000) = -200
+      expect(res.todayPnl).toBe(-200);
+      expect(res.daily.todayPnl).toBe(-200);
+      // Daily breach level = 100,000 - 5,000 = 95,000
+      expect(res.daily.breachThresholdLevel).toBe(95000);
+      // Remaining buffer = 99,800 - 95,000 = 4,800
+      expect(res.daily.bufferRemaining).toBe(4800);
+    });
+
+    it("respects Goat Playbook rule: max(balance, equity) at 17:00 EST reset", () => {
+      // At 17:00 EST yesterday, balance was 100,000 but equity was 102,000
+      const goatAcc: Mt5AccountSummary = {
+        ...baseAcc,
+        balance: 100000,
+        equity: 101000,
+        dailyStartingEquity: 102000, // higher than balance
+      };
+
+      const res = calculateRiskGuard(goatAcc, [], [], {
+        firm: "goat",
+        modelId: "goat_2step_standard",
+        maxDailyLossPercent: 5.0,
+      });
+
+      // Daily start should take 102,000 (higher of balance and equity)
+      expect(res.daily.startingCapital).toBe(102000);
+      expect(res.daily.limitAmount).toBe(5100); // 5% of 102,000
+      expect(res.daily.breachThresholdLevel).toBe(96900); // 102,000 - 5,100
+    });
+
+    it("flags Soft Breach / Daily Pause for E8 Signature and The5ers Hyper Growth", () => {
+      const e8Sig = calculateRiskGuard(baseAcc, [], [], {
+        firm: "e8",
+        modelId: "e8_signature",
+      });
+      expect(e8Sig.daily.isSoftPause).toBe(true);
+      expect(e8Sig.daily.softPauseExplanationVi).toContain("Daily Pause");
+
+      const the5ersHG = calculateRiskGuard(baseAcc, [], [], {
+        firm: "the5ers",
+        modelId: "the5ers_hyper_growth",
+      });
+      expect(the5ersHG.daily.isSoftPause).toBe(true);
+
+      const ftmoNormal = calculateRiskGuard(baseAcc, [], [], {
+        firm: "ftmo",
+        modelId: "ftmo_normal",
+      });
+      expect(ftmoNormal.daily.isSoftPause).toBe(false);
+    });
+  });
 });

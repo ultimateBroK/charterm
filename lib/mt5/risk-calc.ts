@@ -18,6 +18,15 @@ import {
   DEFAULT_RISK_GUARD_CONFIG,
   getDefaultModelIdForFirm,
 } from "./risk-calc-constants";
+import {
+  getPropFirmResetTimes,
+  getTradingDayKey,
+  calculateClosedPnlSinceReset,
+  PROP_FIRM_RESET_CONFIGS,
+  type PropFirmResetInfo,
+} from "./prop-firm-reset";
+
+export * from "./prop-firm-reset";
 
 export * from "./risk-calc-constants";
 export function calculateAccountAgeFromTrades(
@@ -326,7 +335,8 @@ export function calculateRiskGuard(
   history: Mt5HistoryTrade[] = [],
   positions: Mt5Position[] = [],
   customConfig?: Partial<RiskGuardConfig>,
-  locale: "vi" | "en" = "vi"
+  locale: "vi" | "en" = "vi",
+  now: Date = new Date()
 ): RiskGuardCalculation {
   const autoDet = autoDetectPropFirm(account);
 
@@ -419,17 +429,59 @@ export function calculateRiskGuard(
   const currentEquity = Number(account.equity) || 0;
   const currentBalance = Number(account.balance) || 0;
 
-  // 1. Starting equity for the current day
-  const dailyStart =
-    account.dailyStartingEquity && account.dailyStartingEquity > 0
-      ? account.dailyStartingEquity
-      : currentBalance;
+  // 1. Calculate prop firm reset times & closed PnL since last reset
+  const resetInfo = getPropFirmResetTimes(baseConfig.firm, selectedModel, now);
+  const lastResetMs = new Date(resetInfo.lastResetTime).getTime();
 
-  // 2. Today's P&L (Floating + Closed today)
+  const closedToday = calculateClosedPnlSinceReset(history, lastResetMs);
+  const closedPnlToday = closedToday.closedPnl;
+  const floatingPnlToday = Number(account.floatingProfit) || (currentEquity - currentBalance);
+
+  // Derived starting balance: current balance minus closed profits/losses since reset
+  const derivedStartingBalance = currentBalance - closedPnlToday;
+
+  // Starting equity/balance for current trading day
+  let dailyStart: number;
+  if (baseConfig.firm === "goat") {
+    // Goat: Playbook 1.2 — higher of balance and equity at 17:00 EST
+    const candidateEquity =
+      account.dailyStartingEquity && account.dailyStartingEquity > 0
+        ? account.dailyStartingEquity
+        : derivedStartingBalance;
+    dailyStart = Math.max(derivedStartingBalance, candidateEquity);
+  } else if (
+    baseConfig.firm === "ftmo" ||
+    baseConfig.firm === "the5ers" ||
+    baseConfig.firm === "e8"
+  ) {
+    // FTMO / The5ers / E8: starting balance at midnight reset
+    dailyStart =
+      closedToday.tradesCount === 0 && account.dailyStartingEquity && account.dailyStartingEquity > 0
+        ? account.dailyStartingEquity
+        : derivedStartingBalance;
+  } else {
+    dailyStart =
+      account.dailyStartingEquity && account.dailyStartingEquity > 0
+        ? account.dailyStartingEquity
+        : derivedStartingBalance;
+  }
+
+  // 2. Today's total P&L (Floating + Closed today)
   const todayPnl = currentEquity - dailyStart;
 
   // 3. Daily Drawdown calculations
-  const maxDailyLossAmount = dailyStart * (baseConfig.maxDailyLossPercent / 100);
+  // For FTMO, The5ers, E8: daily loss is a fixed amount derived from initial capital
+  // For Goat / Custom: daily loss is a percentage derived from day starting capital
+  let maxDailyLossAmount: number;
+  if (
+    baseConfig.firm === "ftmo" ||
+    baseConfig.firm === "the5ers" ||
+    baseConfig.firm === "e8"
+  ) {
+    maxDailyLossAmount = initialCap * (baseConfig.maxDailyLossPercent / 100);
+  } else {
+    maxDailyLossAmount = dailyStart * (baseConfig.maxDailyLossPercent / 100);
+  }
   const dailyBreachLevel = dailyStart - maxDailyLossAmount;
   const dailyBufferRemaining = Math.max(0, currentEquity - dailyBreachLevel);
   const dailyBufferPercent =
@@ -440,6 +492,17 @@ export function calculateRiskGuard(
   const remainingDailyR = dailyBufferRemaining / oneR;
   const dailyStatus = getStatusLevel(currentEquity - dailyBreachLevel, maxDailyLossAmount);
 
+  // Soft Breach / Daily Pause detection (E8 Signature 2% or The5ers Hyper Growth 3%)
+  const isSoftPause =
+    selectedModel?.drawdownType === "daily_pause" ||
+    selectedModelId === "e8_signature" ||
+    selectedModelId === "the5ers_hyper_growth";
+  const softPauseExplanationVi = isSoftPause
+    ? "Chạm Daily Pause: Chỉ tạm dừng giao dịch đến 00:00 giờ server, không mất tài khoản."
+    : undefined;
+  const softPauseExplanationEn = isSoftPause
+    ? "Daily Pause: Trading paused until 00:00 server time; account remains active."
+    : undefined;
   // 4. Max Drawdown calculations (from Initial Balance)
   const maxTotalLossAmount = initialCap * (baseConfig.maxTotalLossPercent / 100);
   const maxBreachLevel = initialCap - maxTotalLossAmount;
@@ -486,7 +549,7 @@ export function calculateRiskGuard(
   const dailyNetPnlByDate = new Map<string, { netPnl: number; count: number }>();
   for (const t of history) {
     if (t.closeTime) {
-      const dateStr = t.closeTime.slice(0, 10);
+      const dateStr = getTradingDayKey(t.closeTime, baseConfig.firm, selectedModel);
       if (dateStr) {
         const net = (Number(t.profit) || 0) + (Number(t.swap) || 0) + (Number(t.commission) || 0);
         const existing = dailyNetPnlByDate.get(dateStr) || { netPnl: 0, count: 0 };
@@ -513,8 +576,8 @@ export function calculateRiskGuard(
     }
     // Include today if there are open positions and today isn't already counted
     if (positions.length > 0) {
-      const todayStr = new Date().toISOString().slice(0, 10);
-      if (!qualifyingDates.includes(todayStr)) {
+      const todayStr = getTradingDayKey(now, baseConfig.firm, selectedModel);
+      if (todayStr && !qualifyingDates.includes(todayStr)) {
         qualifyingDates.push(todayStr);
       }
     }
@@ -591,7 +654,16 @@ export function calculateRiskGuard(
       bufferPercent: dailyBufferPercent,
       remainingInR: remainingDailyR,
       status: dailyStatus,
+      startingCapital: dailyStart,
+      closedPnlToday,
+      floatingPnlToday,
+      todayPnl,
+      resetInfo,
+      isSoftPause,
+      softPauseExplanationVi,
+      softPauseExplanationEn,
     },
+    resetInfo,
     maxDrawdown: {
       label: "Khoảng đệm lỗ tối đa (Max DD)",
       limitPercent: baseConfig.maxTotalLossPercent,

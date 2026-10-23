@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRiskGuardConfig } from "@/hooks/use-risk-guard-config";
 import {
   ShieldCheckIcon,
   ShieldAlertIcon,
@@ -72,8 +72,6 @@ import {
 } from "@/components/ui/popover";
 import { formatCurrency } from "@/lib/mt5/format";
 
-const STORAGE_KEY = "chat-lab:risk-guard-config-v2";
-
 interface RiskGuardCardProps {
   account: Mt5AccountSummary;
   history?: Mt5HistoryTrade[];
@@ -101,66 +99,19 @@ export function RiskGuardCard({
   // Auto-detect prop firm and phase from account server & broker
   const autoDet = useMemo(() => autoDetectPropFirm(account), [account]);
 
-  // Load config from localStorage or fallback to auto-detected preset
-  const [config, setConfig] = useState<RiskGuardConfig>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          return { ...DEFAULT_RISK_GUARD_CONFIG, ...parsed };
-        }
-      } catch (e) {}
-    }
-    const detectedPreset = autoDet.isAutoDetected ? RISK_GUARD_PRESETS[autoDet.presetId] : DEFAULT_RISK_GUARD_CONFIG;
-    return detectedPreset || DEFAULT_RISK_GUARD_CONFIG;
-  });
+  const {
+    config,
+    setConfig,
+    isManualOverride,
+    setIsManualOverride,
+    dbStatus,
+    saveConfig,
+    resetToAutoDetect,
+  } = useRiskGuardConfig(account);
 
-  // Track if user manually overrode the preset
-  const [isManualOverride, setIsManualOverride] = useState(false);
-  const [dbStatus, setDbStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [isTargetPopoverOpen, setIsTargetPopoverOpen] = useState(false);
   const [customTargetAmountInput, setCustomTargetAmountInput] = useState<string>("");
   const [customTargetPercentInput, setCustomTargetPercentInput] = useState<string>("");
-
-  // Load config from SQLite DB via /api/mt5/risk-guard on mount or when account login changes
-  useEffect(() => {
-    let isCancelled = false;
-    async function loadDbConfig() {
-      if (!account?.login) return;
-      try {
-        const res = await fetch(`/api/mt5/risk-guard?login=${encodeURIComponent(account.login)}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data?.ok && data?.config && !isCancelled) {
-          setConfig((prev) => ({
-            ...prev,
-            ...data.config,
-          }));
-          setIsManualOverride(true);
-        }
-      } catch (e) {
-        console.error("Failed to load risk guard config from DB:", e);
-      }
-    }
-    loadDbConfig();
-    return () => {
-      isCancelled = true;
-    };
-  }, [account?.login]);
-
-  // Auto-sync when account changes if not manually overridden
-  useEffect(() => {
-    if (!isManualOverride && autoDet.isAutoDetected) {
-      const preset = RISK_GUARD_PRESETS[autoDet.presetId];
-      if (preset && preset.preset !== config.preset) {
-        setConfig((prev) => ({
-          ...preset,
-          activeAssetClass: prev.activeAssetClass || preset.activeAssetClass,
-        }));
-      }
-    }
-  }, [autoDet, isManualOverride, config.preset]);
 
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [tempConfig, setTempConfig] = useState<RiskGuardConfig>(config);
@@ -188,50 +139,8 @@ export function RiskGuardCard({
     }
   }, [isTargetPopoverOpen, config, account.initialBalance, account.balance]);
 
-  // Persist config to localStorage AND SQLite Database
-  const queryClient = useQueryClient();
-
-  const saveConfigMutation = useMutation({
-    mutationFn: async (newConfig: RiskGuardConfig) => {
-      const res = await fetch("/api/mt5/risk-guard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          login: account?.login,
-          ...newConfig,
-        }),
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      return res.json();
-    },
-    onMutate: () => {
-      setDbStatus("saving");
-    },
-    onSuccess: () => {
-      setDbStatus("saved");
-      setTimeout(() => setDbStatus("idle"), 3000);
-      if (account?.login) {
-        queryClient.invalidateQueries({
-          queryKey: [`/api/mt5/risk-guard?login=${encodeURIComponent(account.login)}`],
-        });
-      }
-    },
-    onError: (e) => {
-      console.error("Failed to save risk guard config to DB:", e);
-      setDbStatus("error");
-    },
-  });
-
   const handleSaveConfig = async (newConfig: RiskGuardConfig) => {
-    setConfig(newConfig);
-    setIsManualOverride(true);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newConfig));
-    } catch (e) {}
-
-    await saveConfigMutation.mutateAsync(newConfig).catch(() => {});
+    await saveConfig(newConfig);
     setIsConfigOpen(false);
   };
 
@@ -349,11 +258,7 @@ export function RiskGuardCard({
   };
 
   const handleResetToAutoDetect = () => {
-    setIsManualOverride(false);
-    if (autoDet.isAutoDetected) {
-      const preset = RISK_GUARD_PRESETS[autoDet.presetId] || DEFAULT_RISK_GUARD_CONFIG;
-      handleSaveConfig(preset);
-    }
+    resetToAutoDetect();
   };
 
   // Calculate metrics
@@ -361,6 +266,21 @@ export function RiskGuardCard({
     () => calculateRiskGuard(account, history, positions, config, isVi ? "vi" : "en"),
     [account, history, positions, config, isVi]
   );
+  const [resetTicker, setResetTicker] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setResetTicker((t) => t + 1), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const liveCountdown = useMemo(() => {
+    if (!risk?.resetInfo?.nextResetTime) return risk?.resetInfo?.countdownFormatted || "";
+    const nextMs = new Date(risk.resetInfo.nextResetTime).getTime();
+    const diffMs = Math.max(0, nextMs - Date.now());
+    const totalMinutes = Math.floor(diffMs / 60000);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${hours}h ${minutes}m`;
+  }, [risk?.resetInfo?.nextResetTime, risk?.resetInfo?.countdownFormatted, resetTicker]);
 
   const theme = risk.brandTheme;
   const effectiveAccentColor = isDark ? theme.accentColor : (theme.accentColorLight || theme.accentColor);
@@ -913,12 +833,20 @@ export function RiskGuardCard({
                 <span className="text-muted-foreground dark:text-zinc-400 block text-[10px] uppercase font-bold tracking-wider">
                   {isVi ? "Giờ Reset ngày" : "Daily Reset"}
                 </span>
-                <span className="text-foreground dark:text-zinc-100 font-semibold font-mono text-xs truncate block">
-                  {getModelResetTime(risk.selectedModel, isVi ? "vi" : "en")}
+                <span
+                  className="text-foreground dark:text-zinc-100 font-semibold font-mono text-xs truncate block"
+                  title={`${risk.resetInfo?.ruleExplanationVi || ""} (${risk.resetInfo?.isDstActive ? (isVi ? "Đang áp dụng giờ mùa hè DST" : "Daylight Saving active") : (isVi ? "Giờ mùa đông tiêu chuẩn" : "Standard winter time")})`}
+                >
+                  {risk.resetInfo?.resetTimeFormatted || getModelResetTime(risk.selectedModel, isVi ? "vi" : "en")}
+                  {liveCountdown ? ` · ${isVi ? `Còn ${liveCountdown}` : `${liveCountdown} left`}` : ""}
+                </span>
+                <span className="text-[10px] text-muted-foreground dark:text-zinc-400 font-mono block truncate">
+                  {risk.resetInfo?.isDstActive
+                    ? (isVi ? "Giờ mùa hè (DST)" : "Daylight Saving (DST)")
+                    : (isVi ? "Giờ mùa đông tiêu chuẩn" : "Standard winter time")}
                 </span>
               </div>
             </div>
-
             {/* News Rule */}
             <div className="flex items-start gap-2.5 p-2 rounded-lg bg-card/60 dark:bg-white/[0.03] border border-border/80 dark:border-white/10 hover:border-border dark:hover:border-white/20 transition-all shadow-2xs">
               <div className="size-6 rounded-md bg-amber-400/15 text-amber-500 dark:text-amber-400 ring-1 ring-amber-400/30 flex items-center justify-center shrink-0 mt-0.5">
@@ -1060,8 +988,43 @@ export function RiskGuardCard({
               </span>
             </div>
           </div>
+          {/* Live countdown & prop firm formula bar */}
+          <div className="mt-2 flex items-center justify-between px-2 py-1 rounded bg-muted/40 dark:bg-white/[0.04] border border-border/40 text-[10px] font-mono">
+            <span className="flex items-center gap-1.5 text-muted-foreground dark:text-zinc-400">
+              <ClockIcon className="size-3 shrink-0 text-warn" />
+              <span>
+                {isVi ? "Reset sau" : "Reset in"}{" "}
+                <strong className="text-foreground dark:text-white font-bold">{liveCountdown || risk.resetInfo?.countdownFormatted}</strong>
+              </span>
+            </span>
+            <span className="text-muted-foreground text-[9.5px]">
+              {risk.resetInfo?.resetTimeLocalFormatted}
+            </span>
+          </div>
 
-          <div className="mt-3 space-y-1.5">
+          {/* Prop Firm Base Mode Pill */}
+          <div
+            className="mt-1 px-2 py-0.5 rounded bg-muted/20 border border-border/20 text-[9.5px] font-mono text-muted-foreground truncate"
+            title={risk.resetInfo?.ruleExplanationVi}
+          >
+            {risk.config.firm === "goat" && (isVi ? "Mốc: max(Balance, Equity) lúc 17:00 EST" : "Base: max(Balance, Equity) @ 17:00 EST")}
+            {risk.config.firm === "ftmo" && (isVi ? `Mốc: Balance 00:00 CE(S)T − 5% vốn gốc` : `Base: 00:00 CE(S)T Balance − 5% initial`)}
+            {risk.config.firm === "the5ers" && (isVi ? `Mốc: Midnight Balance 00:00 EET − ${risk.daily.limitPercent}%` : `Base: Midnight Balance − ${risk.daily.limitPercent}%`)}
+            {risk.config.firm === "e8" && (isVi ? `Mốc: Balance 00:00 server − ${risk.daily.limitPercent}%` : `Base: 00:00 server Balance − ${risk.daily.limitPercent}%`)}
+            {risk.config.firm === "custom" && (isVi ? "Mốc: Balance đầu ngày chu kỳ 17:00 NY" : "Base: Day start @ 17:00 NY")}
+          </div>
+
+          {/* Daily Pause soft breach banner */}
+          {risk.daily.isSoftPause && (
+            <div
+              className="mt-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[9.5px] font-mono font-semibold truncate"
+              title={risk.daily.softPauseExplanationVi}
+            >
+              {isVi ? "Daily Pause (Soft: Tạm dừng giao dịch trong ngày)" : "Daily Pause (Soft: Resumes after reset)"}
+            </div>
+          )}
+
+          <div className="mt-2.5 space-y-1.5">
             <div className="w-full bg-muted dark:bg-white/10 rounded-full h-1.5 overflow-hidden">
               <div
                 className={cn(
@@ -1075,13 +1038,33 @@ export function RiskGuardCard({
             </div>
             <div className="flex items-center justify-between text-[10px] text-muted-foreground dark:text-zinc-400 font-mono">
               <span>
+                {isVi ? "Đầu ngày:" : "Day start:"}{" "}
+                <strong className="text-foreground dark:text-white font-bold">
+                  {formatCurrency(risk.daily.startingCapital)}
+                </strong>
+              </span>
+              <span>
                 {isVi ? "Ngưỡng rớt:" : "Breach at:"}{" "}
                 <strong className="text-foreground dark:text-white font-bold">
                   {formatCurrency(risk.daily.breachThresholdLevel)}
                 </strong>
               </span>
+            </div>
+            <div className="flex items-center justify-between text-[9.5px] text-muted-foreground dark:text-zinc-400 font-mono pt-1 border-t border-border/20">
+              <span title={isVi ? "Đã chốt kể từ giờ reset" : "Realized since reset"}>
+                {isVi ? "Chốt:" : "Clsd:"}{" "}
+                <strong className={cn(risk.daily.closedPnlToday >= 0 ? "text-bull" : "text-bear", "font-bold font-mono")}>
+                  {formatCurrency(risk.daily.closedPnlToday, { showSign: true })}
+                </strong>
+              </span>
+              <span title={isVi ? "Thả nổi các lệnh đang mở" : "Floating of open trades"}>
+                {isVi ? "Nổi:" : "Flt:"}{" "}
+                <strong className={cn(risk.daily.floatingPnlToday >= 0 ? "text-bull" : "text-bear", "font-bold font-mono")}>
+                  {formatCurrency(risk.daily.floatingPnlToday, { showSign: true })}
+                </strong>
+              </span>
               <span>
-                {isVi ? "Hôm nay:" : "Today:"}{" "}
+                {isVi ? "Tổng:" : "Total:"}{" "}
                 <strong
                   className={cn(
                     risk.todayPnl >= 0 ? "text-bull" : "text-bear",
@@ -1090,7 +1073,7 @@ export function RiskGuardCard({
                 >
                   {formatCurrency(risk.todayPnl, { showSign: true })}
                 </strong>
-                <span className="text-muted-foreground dark:text-zinc-400 font-mono ml-1">
+                <span className="text-muted-foreground dark:text-zinc-400 font-mono ml-0.5">
                   / {formatCurrency(-risk.daily.limitAmount)}
                 </span>
               </span>

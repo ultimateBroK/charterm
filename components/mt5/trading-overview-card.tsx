@@ -961,7 +961,7 @@ export function TradingOverviewCard({
     return positions.map((p, idx) => {
       const pnl = (p.profit || 0) + (p.swap || 0) + (p.commission || 0);
       const openDate = p.openTime
-        ? new Date(p.openTime).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" })
+        ? `${new Date(p.openTime).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" })} ${new Date(p.openTime).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })}`
         : "N/A";
       return {
         id: p.ticket ? String(p.ticket) : `pos-${idx}`,
