@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -150,6 +150,13 @@ export function ChartSettingsDialog({
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const activePreset = detectPreset(indicators);
+  const [activeTab, setActiveTab] = useState<"feed" | "indicators" | "overlays">(defaultTab);
+
+  useEffect(() => {
+    if (open && defaultTab) {
+      setActiveTab(defaultTab);
+    }
+  }, [open, defaultTab]);
 
   const presetList: IndicatorPresetId[] = [
     "smc_blocks",
@@ -213,7 +220,11 @@ export function ChartSettingsDialog({
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue={defaultTab} className="w-full">
+        <Tabs
+          value={activeTab}
+          onValueChange={(val) => setActiveTab(val as "feed" | "indicators" | "overlays")}
+          className="w-full"
+        >
           <div className="px-5 pt-3 border-b border-border/40 bg-muted/10">
             <TabsList variant="line" className="w-full justify-start gap-4 h-10 p-0">
               <TabsTrigger
