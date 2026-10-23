@@ -127,3 +127,10 @@ export interface CandleBufferLayout {
   timeToIndexMap: Map<number, number>;
   times: Float64Array;
 }
+
+export { CandleAnimator } from "./candle-animator";
+export type {
+  CandleTickDirection,
+  CandlePulseState,
+  CandleAnimatorOptions,
+} from "./candle-animator";

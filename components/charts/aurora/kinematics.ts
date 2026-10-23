@@ -11,6 +11,7 @@ export interface KinematicsCallbacks {
   onViewportChange: (viewport: ViewportState, effectiveDpr: number) => void;
   onCrosshairMove?: (screenX: number | null, screenY: number | null) => void;
   onPrefetchNeeded?: (projectedLogicalIndex: number) => void;
+  onFrameStep?: (now: number) => boolean;
 }
 
 export class GestureKinematicsController {
@@ -339,6 +340,14 @@ export class GestureKinematicsController {
     let needsRender = this.needsRender;
     this.needsRender = false;
 
+    // Frame step callback (e.g. smooth candle animation interpolation)
+    if (this.callbacks.onFrameStep) {
+      const frameNeedsRender = this.callbacks.onFrameStep(now);
+      if (frameNeedsRender) {
+        this.updateTargetPriceRange();
+        needsRender = true;
+      }
+    }
     // 0. Apply accumulated drag delta from pointer events
     if (this.dragDeltaBars !== 0) {
       this.logicalRange.from += this.dragDeltaBars;
