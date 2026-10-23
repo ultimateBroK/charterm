@@ -26,6 +26,7 @@ import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { BoxPrimitive } from "./box-primitive";
+import { CandleAnimator } from "./aurora/candle-animator";
 const LazyAuroraChart = lazy(() =>
   import("./aurora-chart").then((m) => ({ default: m.AuroraChart }))
 );
@@ -583,7 +584,8 @@ function LightweightTradingChart({
   const [ready, setReady] = useState(false);
   const boxPrimitiveRef = useRef<BoxPrimitive | null>(null);
   const markersPluginRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
-
+  const animatorRef = useRef<CandleAnimator>(new CandleAnimator());
+  const animatorRafRef = useRef<number | null>(null);
   const candlesRef = useRef(candles);
   candlesRef.current = candles;
 
@@ -869,6 +871,10 @@ function LightweightTradingChart({
     setReady(true);
 
     return () => {
+      if (animatorRafRef.current !== null) {
+        cancelAnimationFrame(animatorRafRef.current);
+        animatorRafRef.current = null;
+      }
       if (resizeRafId !== null) {
         cancelAnimationFrame(resizeRafId);
       }
@@ -977,19 +983,53 @@ function LightweightTradingChart({
 
     try {
       if (isSameBarUpdate) {
-        // Only last bar changed — update in O(1) without resetting viewport
-        series.update(lastBar);
-      } else if (isAppendedBarsUpdate) {
-        // One or more bars appended (new candle or gap fillers) — update sequentially to avoid resetting viewport
-        for (let i = Math.max(0, prevCount - 1); i < deduped.length; i++) {
-          series.update(deduped[i]!);
+        // Smoothly animate the active candle on live ticks
+        animatorRef.current.updateTarget(lastBar as unknown as TradingCandle);
+
+        if (animatorRafRef.current === null) {
+          const loop = (now: number) => {
+            const updated = animatorRef.current.step(now);
+            if (updated) {
+              const current = animatorRef.current.getCurrent();
+              try {
+                series.update(current as unknown as NormalizedCandle);
+              } catch {
+                /* ignore */
+              }
+            }
+            if (animatorRef.current.isCurrentlyAnimating()) {
+              animatorRafRef.current = requestAnimationFrame(loop);
+            } else {
+              animatorRafRef.current = null;
+            }
+          };
+          animatorRafRef.current = requestAnimationFrame(loop);
         }
       } else {
-        series.setData(deduped);
+        if (animatorRafRef.current !== null) {
+          cancelAnimationFrame(animatorRafRef.current);
+          animatorRafRef.current = null;
+        }
+        if (isAppendedBarsUpdate) {
+          // One or more bars appended (new candle or gap fillers) — update sequentially to avoid resetting viewport
+          for (let i = Math.max(0, prevCount - 1); i < deduped.length; i++) {
+            series.update(deduped[i]!);
+          }
+          animatorRef.current.updateTarget(lastBar as unknown as TradingCandle, true);
+        } else {
+          series.setData(deduped);
+          if (deduped.length > 0) {
+            animatorRef.current.updateTarget(lastBar as unknown as TradingCandle, true);
+          } else {
+            animatorRef.current.reset();
+          }
+        }
       }
     } catch {
-      // Out-of-order timestamp or bar mismatch rejection in lightweight-charts:
-      // Fall back safely to setData to preserve continuous streaming without halting
+      if (animatorRafRef.current !== null) {
+        cancelAnimationFrame(animatorRafRef.current);
+        animatorRafRef.current = null;
+      }
       try {
         series.setData(deduped);
       } catch {

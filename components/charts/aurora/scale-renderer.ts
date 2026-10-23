@@ -14,6 +14,7 @@ import type {
   PriceRange,
   TradingLevel,
   ViewportState,
+  CandlePulseState,
 } from "./types";
 
 export function formatPrice(price: number, decimals: number): string {
@@ -124,6 +125,7 @@ export class ScaleRenderer {
     crosshairPrice: number | null,
     levels?: TradingLevel[],
     countdown?: string,
+    pulse?: CandlePulseState,
   ): void {
     const { width, height, priceScaleWidth, plotWidth, plotHeight } =
       viewport.dimensions;
@@ -274,11 +276,27 @@ export class ScaleRenderer {
         const badgeColor = isLastBull ? theme.bull : theme.bear;
         const text = formatPrice(lastPrice, decimals);
 
-        ctx.fillStyle = badgeColor;
-        ctx.beginPath();
-        safeRoundRect(ctx, plotWidth + 2, y - 9, priceScaleWidth - 4, 18, 3);
-        ctx.fill();
-
+        if (pulse && pulse.intensity > 0) {
+          ctx.save();
+          const haloColor =
+            pulse.direction === "up"
+              ? theme.bull
+              : pulse.direction === "down"
+                ? theme.bear
+                : badgeColor;
+          ctx.shadowColor = haloColor;
+          ctx.shadowBlur = Math.round(8 * pulse.intensity);
+          ctx.fillStyle = badgeColor;
+          ctx.beginPath();
+          safeRoundRect(ctx, plotWidth + 2, y - 9, priceScaleWidth - 4, 18, 3);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = badgeColor;
+          ctx.beginPath();
+          safeRoundRect(ctx, plotWidth + 2, y - 9, priceScaleWidth - 4, 18, 3);
+          ctx.fill();
+        }
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 10px sans-serif";
         ctx.fillText(text, plotWidth + 6, y + 4);

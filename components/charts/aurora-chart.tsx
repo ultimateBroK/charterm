@@ -17,6 +17,7 @@ import { CandleDataBuffer } from "./aurora/data-buffer";
 import { AuroraGLPipeline } from "./aurora/gl-pipeline";
 import { HUDController, type HoverData } from "./aurora/hud-controller";
 import { GestureKinematicsController } from "./aurora/kinematics";
+import { CandleAnimator } from "./aurora/candle-animator";
 import {
   renderBands,
   renderBoxes,
@@ -153,7 +154,7 @@ export function AuroraChart({
   const scaleRendererRef = useRef<ScaleRenderer>(new ScaleRenderer());
   const hudControllerRef = useRef<HUDController | null>(null);
   const kinematicsRef = useRef<GestureKinematicsController | null>(null);
-
+  const candleAnimatorRef = useRef<CandleAnimator>(new CandleAnimator());
   // Viewport dimensions & state
   const viewportRef = useRef<ViewportState | null>(null);
   const effectiveDprRef = useRef<number>(1);
@@ -369,9 +370,8 @@ export function AuroraChart({
           isLastBull,
           layout.count - 1,
           totalPlotH,
+          candleAnimatorRef.current.getPulse(),
         );
-
-        // Levels
         renderLevels(ctx, levels, vp, theme, totalPlotH);
 
         // Markers
@@ -409,6 +409,7 @@ export function AuroraChart({
           crosshairPrice,
           levels,
           countdown,
+          candleAnimatorRef.current.getPulse(),
         );
 
         scaleRendererRef.current.renderTimeScale(
@@ -610,15 +611,12 @@ export function AuroraChart({
       buffer.getTime(buffer.count - 1) === lastBarTime;
 
     if (isSameBarUpdate && lastBar) {
-      buffer.updateLastCandle(lastBar);
-      const lastIdx = buffer.count - 1;
-      if (glPipelineRef.current) {
-        glPipelineRef.current.updateLastCandle(buffer.data, lastIdx);
+      if (!kinematicsRef.current) {
+        buffer.updateLastCandle(lastBar);
+        drawFrame();
+        return;
       }
-      if (kinematicsRef.current) {
-        kinematicsRef.current.setCandleData(buffer.data, buffer.count, 8);
-      }
-      drawFrame();
+      candleAnimatorRef.current.updateTarget(lastBar);
       return;
     }
 
@@ -634,6 +632,9 @@ export function AuroraChart({
     if (isAppendedBarsUpdate) {
       for (let i = prevCount; i < candles.length; i++) {
         buffer.appendCandle(candles[i]!);
+      }
+      if (lastBar) {
+        candleAnimatorRef.current.updateTarget(lastBar, true);
       }
       const layout = buffer.getLayout();
       if (glPipelineRef.current) {
@@ -690,7 +691,11 @@ export function AuroraChart({
     }
 
     buffer.setCandles(deduped);
-
+    if (deduped.length > 0) {
+      candleAnimatorRef.current.updateTarget(deduped[deduped.length - 1]!, true);
+    } else {
+      candleAnimatorRef.current.reset();
+    }
     const layout = buffer.getLayout();
     if (glPipelineRef.current) {
       glPipelineRef.current.uploadCandles(layout.buffer, layout.count);
@@ -816,6 +821,22 @@ export function AuroraChart({
             layout.times,
           );
           drawHudOnlyRef.current();
+        },
+        onFrameStep: (now) => {
+          const animator = candleAnimatorRef.current;
+          const updated = animator.step(now);
+          if (!updated) return false;
+
+          const buffer = bufferRef.current;
+          if (buffer.count === 0) return false;
+
+          const current = animator.getCurrent();
+          buffer.updateLastCandle(current);
+          const lastIdx = buffer.count - 1;
+          if (glPipelineRef.current) {
+            glPipelineRef.current.updateLastCandle(buffer.data, lastIdx);
+          }
+          return true;
         },
       },
       {

@@ -20,6 +20,7 @@ import type {
   TradingPolyline,
   TradingSegment,
   ViewportState,
+  CandlePulseState,
 } from "./types";
 export interface PrimitiveRenderOptions {
   ctx: CanvasRenderingContext2D;
@@ -929,6 +930,7 @@ export function renderLivePriceLine(
   isLastBull: boolean,
   lastCandleLogicalIndex: number,
   mainPlotHeight: number,
+  pulse?: CandlePulseState,
 ): void {
   if (lastPrice === null || !Number.isFinite(lastPrice)) return;
   const { plotWidth } = viewport.dimensions;
@@ -945,9 +947,25 @@ export function renderLivePriceLine(
 
   const snappedY = snap(y);
   ctx.save();
-  ctx.strokeStyle = isLastBull ? theme.bull : theme.bear;
-  ctx.lineWidth = 1;
+  const hasPulse = pulse !== undefined && pulse.intensity > 0;
+  const lineColor =
+    hasPulse && pulse.direction !== "neutral"
+      ? pulse.direction === "up"
+        ? theme.bull
+        : theme.bear
+      : isLastBull
+        ? theme.bull
+        : theme.bear;
+
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = hasPulse ? 1 + pulse.intensity * 0.75 : 1;
   ctx.setLineDash([3, 3]);
+
+  if (hasPulse) {
+    ctx.shadowColor = lineColor;
+    ctx.shadowBlur = Math.round(4 * pulse.intensity);
+  }
+
   ctx.beginPath();
   ctx.moveTo(snap(xStart), snappedY);
   ctx.lineTo(plotWidth, snappedY);
