@@ -15,10 +15,10 @@ import {
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 
 export type TimeframeItem = {
   id: string;
@@ -136,7 +136,15 @@ function TimeframeBarImpl({
 
   return (
     <div className={cn("inline-flex items-center gap-0.5 select-none", className)}>
-      <Popover open={open} onOpenChange={setOpen}>
+      <HoverCard
+        open={open}
+        onOpenChange={(next) => {
+          if (!next && isEditing) return;
+          setOpen(next);
+        }}
+        openDelay={80}
+        closeDelay={180}
+      >
         {/* Pinned pill row + Dropdown trigger */}
         <div className="flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-md border border-border/40 shrink-0">
           {/* Pinned buttons */}
@@ -184,14 +192,15 @@ function TimeframeBarImpl({
             </button>
           )}
           {/* Menu Trigger Button with Arrow */}
-          <PopoverTrigger asChild>
+          <HoverCardTrigger asChild>
             <button
               type="button"
+              onClick={() => setOpen((prev) => !prev)}
               className={cn(
                 "flex items-center justify-center size-5 rounded text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer ml-0.5",
                 open && "bg-muted text-foreground"
               )}
-              title="Mở menu danh sách khung thời gian khác"
+              title={isVi ? "Khung thời gian khác (Rê chuột hoặc click)" : "More timeframes (Hover or click)"}
               aria-label="Timeframe menu"
             >
               {open ? (
@@ -200,14 +209,14 @@ function TimeframeBarImpl({
                 <ChevronDownIcon className="size-3 text-muted-foreground" />
               )}
             </button>
-          </PopoverTrigger>
+          </HoverCardTrigger>
         </div>
 
-        {/* Dropdown Menu Popover Content */}
-        <PopoverContent
+        {/* Dropdown Menu HoverCard Content */}
+        <HoverCardContent
           align="start"
           sideOffset={6}
-          className="w-72 sm:w-80 p-3 rounded-xl border border-border/70 bg-popover/95 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl z-50 text-xs"
+          className="w-72 sm:w-80 p-3 rounded-xl border border-border/70 bg-popover/95 shadow-[var(--glass-shadow-elevated)] backdrop-blur-xl z-50 text-xs pointer-events-auto"
         >
           {/* Pinned Section Header */}
           <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/40">
@@ -329,8 +338,8 @@ function TimeframeBarImpl({
               );
             })}
           </div>
-        </PopoverContent>
-      </Popover>
+        </HoverCardContent>
+      </HoverCard>
     </div>
   );
 }
