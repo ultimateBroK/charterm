@@ -42,7 +42,7 @@ export function StatusBar({
   return (
     <footer
       className={cn(
-        "glass-surface backdrop-blur-md flex items-center gap-1.5 sm:gap-3 h-6 px-2.5 rounded-md shrink-0 select-none text-[10px] text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
+        "glass-surface backdrop-blur-md flex items-center gap-1.5 sm:gap-3 h-6 px-2.5 rounded-md shrink-0 select-none text-[11px] text-muted-foreground z-20 whitespace-nowrap overflow-hidden",
         className
       )}
     >

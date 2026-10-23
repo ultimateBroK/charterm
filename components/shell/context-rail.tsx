@@ -20,6 +20,16 @@ import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarEvent, DeskCalendarResponse, DeskSessionResponse } from "@/lib/desk";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
+import {
+  DEFAULT_RISK_GUARD_CONFIG,
+  PROP_FIRM_MODELS,
+  type RiskGuardConfig,
+  type RiskPhaseId,
+} from "@/lib/mt5/risk-calc";
+import {
+  saveRiskGuardConfigToServer,
+  saveRiskGuardConfigToStorage,
+} from "@/lib/mt5/risk-guard-storage";
 import { ChallengeMeters } from "./challenge-meters";
 import {
   FOREX_SESSIONS,
@@ -41,19 +51,21 @@ import {
 export type ContextRailProps = {
   className?: string;
   risk?: RiskGuardCalculation | null;
+  symbol?: string;
+  timeframe?: string;
   onCollapse?: () => void;
 };
-
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. ACCOUNT & CAPITAL COCKPIT
 // ─────────────────────────────────────────────────────────────────────────────
 
 type AccountCockpitCardProps = {
   account: Mt5AccountSummary | null;
+  risk?: RiskGuardCalculation | null;
   defaultCollapsed?: boolean;
 };
 
-function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpitCardProps) {
+function AccountCockpitCard({ account, risk, defaultCollapsed = false }: AccountCockpitCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
@@ -101,10 +113,104 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
 
   const brokerName = account?.broker || account?.server || "Goat Funded Ltd.";
 
+  // Prop Firm Phase & Model Recognition
+  const currentPhase: RiskPhaseId = (risk?.config?.phase as RiskPhaseId) || "phase1";
+  const isFunded = currentPhase === "funded";
+
+  const phaseMeta = (() => {
+    switch (currentPhase) {
+      case "phase1":
+        return {
+          label: isVi ? "Phase 1 · Đánh giá" : "Phase 1 · Evaluation",
+          shortLabel: "P1",
+          badgeClass: "text-sky-400 bg-sky-500/15 border-sky-500/30",
+        };
+      case "phase2":
+        return {
+          label: isVi ? "Phase 2 · Xác minh" : "Phase 2 · Verification",
+          shortLabel: "P2",
+          badgeClass: "text-amber-400 bg-amber-500/15 border-amber-500/30",
+        };
+      case "phase3":
+        return {
+          label: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
+          shortLabel: "P3",
+          badgeClass: "text-indigo-400 bg-indigo-500/15 border-indigo-500/30",
+        };
+      case "funded":
+      default:
+        return {
+          label: isVi ? "Funded · Tài khoản thật" : "Funded · Live",
+          shortLabel: "LIVE",
+          badgeClass: "text-emerald-400 bg-emerald-500/15 border-emerald-500/30",
+        };
+    }
+  })();
+
+  const firmName =
+    risk?.brandTheme?.firmName ||
+    (risk?.config?.firm ? risk.config.firm.toUpperCase() : "GOAT FUNDED");
+
+  const modelDisplayName =
+    risk?.selectedModel
+      ? (isVi ? risk.selectedModel.nameVi : risk.selectedModel.name)
+      : (risk?.config?.presetName || (isVi ? "2-Step Evaluation" : "2-Step Evaluation"));
+
+  const handleSwitchPhase = useCallback((targetPhase: RiskPhaseId) => {
+    const currentConfig = risk?.config || DEFAULT_RISK_GUARD_CONFIG;
+    const activeModel =
+      (currentConfig.modelId && PROP_FIRM_MODELS[currentConfig.modelId]) ||
+      PROP_FIRM_MODELS["goat_2step_goat"];
+
+    let targetPct = 0;
+    if (targetPhase === "phase1") {
+      targetPct = activeModel ? activeModel.profitTargetPhase1Percent : 10;
+    } else if (targetPhase === "phase2") {
+      targetPct = activeModel ? (activeModel.profitTargetPhase2Percent ?? activeModel.profitTargetPhase1Percent) : 5;
+    } else if (targetPhase === "phase3") {
+      targetPct = activeModel ? (activeModel.profitTargetPhase3Percent ?? activeModel.profitTargetPhase1Percent) : 5;
+    } else {
+      targetPct = 0;
+    }
+
+    const phaseLabel =
+      targetPhase === "phase1"
+        ? "Phase 1"
+        : targetPhase === "phase2"
+        ? "Phase 2"
+        : targetPhase === "phase3"
+        ? "Phase 3"
+        : "Funded";
+
+    const updatedConfig: RiskGuardConfig = {
+      ...currentConfig,
+      phase: targetPhase,
+      profitTargetPercent: targetPct,
+      presetName: `${activeModel?.name || currentConfig.firm} · ${phaseLabel}`,
+      customProfitTargetAmount: null,
+      customProfitTargetPercent: null,
+    };
+
+    saveRiskGuardConfigToStorage(updatedConfig, account?.login);
+    saveRiskGuardConfigToServer(updatedConfig, account?.login).catch(() => {});
+  }, [risk?.config, account?.login]);
+
+  const totalSteps = risk?.selectedModel?.totalSteps ?? 2;
+  const availablePhases: { id: RiskPhaseId; label: string; tooltip: string }[] = [
+    { id: "phase1", label: "P1", tooltip: isVi ? "Phase 1 · Đánh giá (Evaluation)" : "Phase 1 · Evaluation" },
+    ...(totalSteps >= 2
+      ? [{ id: "phase2" as RiskPhaseId, label: "P2", tooltip: isVi ? "Phase 2 · Xác minh (Verification)" : "Phase 2 · Verification" }]
+      : []),
+    ...(totalSteps >= 3 || currentPhase === "phase3"
+      ? [{ id: "phase3" as RiskPhaseId, label: "P3", tooltip: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3" }]
+      : []),
+    { id: "funded", label: "Funded", tooltip: isVi ? "Funded · Tài khoản thật (Live / Cấp vốn)" : "Funded · Live Account" },
+  ];
+
   return (
     <LiquidGlass variant="card" className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200">
       {/* Header — clean title on left, status on right */}
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <WalletIcon className="w-3.5 h-3.5 text-primary shrink-0" />
           <span className="tracking-wider whitespace-nowrap">{isVi ? "Tài Khoản" : "Account"}</span>
@@ -112,7 +218,7 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
 
         <div className="flex items-center gap-1.5 shrink-0">
           <div
-            className="flex items-center gap-1 text-[9px] font-mono text-emerald-400"
+            className="flex items-center gap-1 text-[10px] font-mono text-emerald-400"
             title="MT5 WebSocket/Polling Active"
           >
             <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -136,12 +242,12 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
 
       {/* Hero Metric: Equity & Floating PnL Pill */}
       <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between text-[9px]">
+        <div className="flex items-center justify-between text-[10px]">
           <span className="uppercase font-semibold text-muted-foreground tracking-wider whitespace-nowrap">
             {isVi ? "Vốn thực (Equity)" : "Equity"}
           </span>
           <span
-            className="font-mono text-muted-foreground/75 truncate max-w-[110px]"
+            className="font-mono text-muted-foreground/75 truncate max-w-[160px]"
             title={brokerName}
           >
             {brokerName}
@@ -155,7 +261,7 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
 
           <div
             className={cn(
-              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold tabular-nums border shrink-0 whitespace-nowrap",
+              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-mono font-bold tabular-nums border shrink-0 whitespace-nowrap",
               floating > 0
                 ? "text-bull bg-bull/15 border-bull/30"
                 : floating < 0
@@ -169,9 +275,67 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
                 ? `+${fmtCurrency(floating)}`
                 : `-${fmtCurrency(floating)}`}
             </span>
-            <span className="text-[8.5px] opacity-80">
+            <span className="text-[9.5px] opacity-80">
               ({floatingPct >= 0 ? `+${floatingPct.toFixed(1)}%` : `${floatingPct.toFixed(1)}%`})
             </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Prop Firm Phase & Model Recognition Strip with Quick Switcher */}
+      <div className="flex flex-col gap-1.5 p-2 rounded-lg bg-muted/20 border border-border/30">
+        <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="font-semibold text-foreground text-[10.5px] truncate" title={`${firmName} · ${modelDisplayName}`}>
+              {firmName}
+            </span>
+            <span
+              className={cn(
+                "font-mono font-bold px-1.5 py-0.5 rounded text-[9.5px] border leading-none tracking-tight whitespace-nowrap shrink-0",
+                phaseMeta.badgeClass
+              )}
+            >
+              {phaseMeta.label}
+            </span>
+          </div>
+          <span className="text-[9.5px] font-mono text-muted-foreground/90 shrink-0">
+            {isFunded
+              ? (isVi ? "Tài khoản Live" : "Live Account")
+              : (isVi ? `Mục tiêu: ${risk?.profitTarget?.targetPercent ?? 8}%` : `Target: ${risk?.profitTarget?.targetPercent ?? 8}%`)}
+          </span>
+        </div>
+
+        {/* Phase Quick Switch Buttons */}
+        <div className="flex items-center justify-between gap-1 pt-1 border-t border-border/25">
+          <span className="text-[9.5px] uppercase font-bold text-muted-foreground tracking-wider shrink-0">
+            {isVi ? "Chuyển Phase:" : "Phase:"}
+          </span>
+          <div className="flex items-center gap-1">
+            {availablePhases.map((p) => {
+              const isActive = currentPhase === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => handleSwitchPhase(p.id)}
+                  title={p.tooltip}
+                  className={cn(
+                    "px-2 py-0.5 rounded text-[9.5px] font-mono font-bold border transition-all cursor-pointer whitespace-nowrap",
+                    isActive
+                      ? p.id === "phase1"
+                        ? "bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-xs"
+                        : p.id === "phase2"
+                        ? "bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-xs"
+                        : p.id === "phase3"
+                        ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/50 shadow-xs"
+                        : "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-xs"
+                      : "bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 border-border/30"
+                  )}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -179,32 +343,32 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
       {!isCollapsed && (
         <div className="flex flex-col gap-2 pt-1 border-t border-border/40 animate-in fade-in-50 duration-200">
           {/* Secondary Metrics: 2x2 Clean Grid */}
-          <div className="grid grid-cols-2 gap-1.5 text-[9.5px]">
+          <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Số dư (Balance)" : "Balance"}</span>
-              <span className="font-mono font-semibold tabular-nums text-foreground truncate">
+              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">{isVi ? "Số dư (Balance)" : "Balance"}</span>
+              <span className="font-mono font-semibold tabular-nums text-[11px] text-foreground truncate">
                 {fmtCurrency(balance)}
               </span>
             </div>
 
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Ký quỹ đã dùng" : "Used Margin"}</span>
-              <span className="font-mono font-semibold tabular-nums text-foreground truncate">
+              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">{isVi ? "Ký quỹ đã dùng" : "Used Margin"}</span>
+              <span className="font-mono font-semibold tabular-nums text-[11px] text-foreground truncate">
                 {fmtCurrency(margin)}
               </span>
             </div>
 
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Ký quỹ khả dụng" : "Free Margin"}</span>
-              <span className="font-mono font-semibold tabular-nums text-foreground truncate">
+              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">{isVi ? "Ký quỹ khả dụng" : "Free Margin"}</span>
+              <span className="font-mono font-semibold tabular-nums text-[11px] text-foreground truncate">
                 {fmtCurrency(freeMargin)}
               </span>
             </div>
             <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
-              <span className="text-muted-foreground text-[8.5px] whitespace-nowrap">{isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}</span>
+              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">{isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}</span>
               <span
                 className={cn(
-                  "font-mono font-semibold tabular-nums truncate",
+                  "font-mono font-semibold tabular-nums text-[11px] truncate",
                   margin === 0
                     ? "text-bull"
                     : marginLevel > 300
@@ -221,7 +385,7 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
 
           {/* Micro-meter: Margin Utilization */}
           <div className="flex flex-col gap-1.5 pt-1">
-            <div className="flex items-center justify-between text-[9px]">
+            <div className="flex items-center justify-between text-[10px]">
               <span className="text-muted-foreground font-medium whitespace-nowrap">{isVi ? "Sử dụng ký quỹ:" : "Margin Utilization:"}</span>
               <div className="flex items-center gap-1.5 font-mono tabular-nums shrink-0 whitespace-nowrap">
                 <span className="font-semibold text-foreground">
@@ -229,7 +393,7 @@ function AccountCockpitCard({ account, defaultCollapsed = false }: AccountCockpi
                 </span>
                 <span
                   className={cn(
-                    "text-[8.5px] font-medium",
+                    "text-[9.5px] font-medium",
                     marginUtilPct < 30
                       ? "text-bull"
                       : marginUtilPct < 70
@@ -402,7 +566,7 @@ function SessionCockpitCard({
   return (
     <LiquidGlass variant="card" className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200">
       {/* Header — single line */}
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <ClockIcon className="w-3.5 h-3.5 text-primary shrink-0" />
           <span className="tracking-wider whitespace-nowrap">{isVi ? "Phiên Giao Dịch" : "Forex Sessions"}</span>
@@ -423,7 +587,7 @@ function SessionCockpitCard({
       </div>
 
       {/* Synchronized Clock & Market State Row */}
-      <div className="flex items-center justify-between text-[9.5px] font-mono px-0.5">
+      <div className="flex items-center justify-between text-[10.5px] font-mono px-0.5">
         <span className="text-muted-foreground/90 whitespace-nowrap tracking-tight">
           {clockPair}
         </span>
@@ -440,9 +604,9 @@ function SessionCockpitCard({
       {!isCollapsed && (
         <div className="flex flex-col gap-2 pt-0.5 animate-in fade-in-50 duration-200">
           {isClosed ? (
-            <div className="p-2 rounded-md bg-muted/20 border border-border/30 text-[10px] text-muted-foreground/90 leading-snug">
+            <div className="p-2 rounded-md bg-muted/20 border border-border/30 text-[11px] text-muted-foreground/90 leading-snug">
               <span>{closedReason || (isVi ? "Thị trường Forex tạm đóng cửa vào cuối tuần." : "Forex market is closed for the weekend.")}</span>
-              <div className="mt-1 text-[9.5px] font-mono text-primary font-medium">
+              <div className="mt-1 text-[10.5px] font-mono text-primary font-medium">
                 {isVi ? "Mở lại: 05:00 sáng Thứ Hai (VN · UTC+7)" : "Reopens: 05:00 Monday (VN · UTC+7)"}
               </div>
             </div>
@@ -463,7 +627,7 @@ function SessionCockpitCard({
                       )}
                       title={`${pill.name} (${pill.vnHours} VN)`}
                     >
-                      <div className="flex items-center justify-between text-[10px] font-bold">
+                      <div className="flex items-center justify-between text-[11px] font-bold">
                         <span>{pill.code}</span>
                         <span
                           className={cn(
@@ -474,7 +638,7 @@ function SessionCockpitCard({
                           )}
                         />
                       </div>
-                      <span className="text-[9px] font-mono mt-1 tabular-nums truncate font-medium">
+                      <span className="text-[10px] font-mono mt-1 tabular-nums truncate font-medium">
                         {active ? (isVi ? "Mở" : "Open") : pill.vnOpen}
                       </span>
                     </div>
@@ -483,7 +647,7 @@ function SessionCockpitCard({
               </div>
 
               {/* ICT Killzone Radar */}
-              <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-muted/20 border border-border/30 text-[9.5px]">
+              <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-muted/20 border border-border/30 text-[10.5px]">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-muted-foreground font-medium flex items-center gap-1.5 whitespace-nowrap">
                     <ZapIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -491,7 +655,7 @@ function SessionCockpitCard({
                   </span>
 
                   {activeKillzones.length > 0 ? (
-                    <span className="font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded text-[9px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
+                    <span className="font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded text-[10px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
                       <ZapIcon className="size-2.5 text-amber-300 shrink-0" />
                       <span>{activeKillzones.map((k) => k.label).join(", ")}</span>
                     </span>
@@ -510,13 +674,13 @@ function SessionCockpitCard({
                 </div>
 
                 {/* Overlap & Liquidity Peaks */}
-                <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-border/25 text-[9px]">
+                <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-border/25 text-[10px]">
                   <span className="text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
                     <FlameIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                     <span>{isVi ? "Trùng phiên:" : "Overlap:"}</span>
                   </span>
                   {isOverlapActive ? (
-                    <span className="font-mono font-bold text-bull bg-bull/15 border border-bull/30 px-1.5 py-0.5 rounded text-[8.5px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
+                    <span className="font-mono font-bold text-bull bg-bull/15 border border-bull/30 px-1.5 py-0.5 rounded text-[9.5px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
                       <FlameIcon className="size-2.5 text-bull shrink-0" />
                       <span>{isVi ? "Đang mở (Đỉnh vol)" : "Active (Peak vol)"}</span>
                     </span>
@@ -529,7 +693,7 @@ function SessionCockpitCard({
 
                 {/* Active Silver Bullet Window */}
                 {activeSb && (
-                  <div className="flex items-center justify-between pt-1 border-t border-border/25 text-[9px] text-primary font-mono">
+                  <div className="flex items-center justify-between pt-1 border-t border-border/25 text-[10px] text-primary font-mono">
                     <span className="flex items-center gap-1 font-semibold whitespace-nowrap">
                       <RadioIcon className="w-3 h-3 animate-spin shrink-0" />
                       <span>Silver Bullet:</span>
@@ -547,7 +711,7 @@ function SessionCockpitCard({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 3. ECONOMIC NEWS & PROP FIRM LOCKOUT RADAR
+// 4. ECONOMIC NEWS & PROP FIRM LOCKOUT RADAR
 // ─────────────────────────────────────────────────────────────────────────────
 
 type NewsRadarCardProps = {
@@ -640,7 +804,7 @@ function NewsRadarCard({
   return (
     <LiquidGlass variant="card" className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200">
       {/* Header — single line with title on left, red badge + chevron on right */}
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground uppercase font-semibold h-5">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase font-semibold h-5">
         <div className="flex items-center gap-1.5 min-w-0">
           <CalendarIcon className="w-3.5 h-3.5 text-warn shrink-0" />
           <span className="tracking-wider whitespace-nowrap">{headerTitle}</span>
@@ -648,7 +812,7 @@ function NewsRadarCard({
 
         <div className="flex items-center gap-1 shrink-0">
           {redCount > 0 && (
-            <span className="font-mono text-[8.5px] font-bold px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap">
+            <span className="font-mono text-[9.5px] font-bold px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 whitespace-nowrap">
               {isVi ? `${redCount} ĐỎ` : `${redCount} RED`}
             </span>
           )}
@@ -670,7 +834,7 @@ function NewsRadarCard({
 
       {/* Prop Firm Blackout Lockout Alert Banner */}
       {hasActiveLockout && (
-        <div className="p-1.5 rounded-md bg-rose-500/15 border border-rose-500/40 text-rose-300 flex items-center gap-1.5 font-mono text-[9px] font-bold animate-pulse whitespace-nowrap">
+        <div className="p-1.5 rounded-md bg-rose-500/15 border border-rose-500/40 text-rose-300 flex items-center gap-1.5 font-mono text-[10px] font-bold animate-pulse whitespace-nowrap">
           <AlertTriangleIcon className="w-3.5 h-3.5 text-rose-400 shrink-0" />
           <span>{isVi ? "KHÓA LỆNH: Cấm trade quanh tin đỏ (±2m)!" : "LOCKOUT: No trading around red news (±2m)!"}</span>
         </div>
@@ -711,7 +875,7 @@ function NewsRadarCard({
                       <div className="flex items-center gap-1 min-w-0">
                         <span
                           className={cn(
-                            "text-[8.5px] font-mono font-bold px-1 py-0.2 rounded shrink-0 whitespace-nowrap",
+                            "text-[9.5px] font-mono font-bold px-1 py-0.2 rounded shrink-0 whitespace-nowrap",
                             isHigh
                               ? "bg-rose-500/20 text-rose-400 border border-rose-500/35"
                               : "bg-amber-500/15 text-amber-400 border border-amber-500/35"
@@ -719,18 +883,18 @@ function NewsRadarCard({
                         >
                           {ev.currency}
                         </span>
-                        <span className="text-[10px] text-foreground font-medium truncate max-w-[145px]">
+                        <span className="text-[11px] text-foreground font-medium truncate max-w-[145px]">
                           {ev.title}
                         </span>
                       </div>
 
-                      <span className="font-mono tabular-nums text-[9px] text-foreground font-semibold shrink-0 whitespace-nowrap">
+                      <span className="font-mono tabular-nums text-[10px] text-foreground font-semibold shrink-0 whitespace-nowrap">
                         {timeOnly}
                       </span>
                     </div>
 
                     {/* Bottom Row: Forecast details and countdown */}
-                    <div className="flex items-center justify-between text-[8.5px] font-mono text-muted-foreground pt-0.5">
+                    <div className="flex items-center justify-between text-[9.5px] font-mono text-muted-foreground pt-0.5">
                       <span className="truncate max-w-[145px]">
                         {ev.actual ? (
                           <span className="truncate">
@@ -766,7 +930,7 @@ function NewsRadarCard({
               })}
             </div>
           ) : (
-            <div className="py-2.5 px-2 rounded-md bg-muted/15 border border-border/25 flex items-center justify-center gap-1.5 text-center text-[9.5px] text-muted-foreground font-mono">
+            <div className="py-2.5 px-2 rounded-md bg-muted/15 border border-border/25 flex items-center justify-center gap-1.5 text-center text-[10.5px] text-muted-foreground font-mono">
               <ShieldCheckIcon className="w-3.5 h-3.5 text-bull" />
               <span>
                 {isVi
@@ -784,7 +948,7 @@ function NewsRadarCard({
           <Link
             to="/macro"
             search={{ tab: "calendar" }}
-            className="flex items-center justify-center gap-1 text-[9px] font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border/25 transition-colors"
+            className="flex items-center justify-center gap-1 text-[10px] font-mono text-primary/80 hover:text-primary hover:underline pt-1 border-t border-border/25 transition-colors"
           >
             <span>{isVi ? "Xem lịch kinh tế đầy đủ →" : "View full economic calendar →"}</span>
             <ExternalLinkIcon className="w-2.5 h-2.5 shrink-0" />
@@ -799,7 +963,10 @@ function NewsRadarCard({
 // 4. MAIN CONTEXT RAIL CONTAINER
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function ContextRail({ className, risk, onCollapse }: ContextRailProps) {
+export function ContextRail({ className, risk, symbol, timeframe, onCollapse }: ContextRailProps) {
+  const currentSymbol = symbol || "XAUUSD";
+  const currentTimeframe = timeframe || "m15";
+
   const { locale } = useI18n();
   const isVi = locale === "vi";
   // Live clock state updated every 10 seconds for real-time count down
@@ -935,7 +1102,7 @@ export function ContextRail({ className, risk, onCollapse }: ContextRailProps) {
     >
       {/* 1. Fixed Pinned Cockpit Header with Collapse Button */}
       <div className="flex items-center justify-between h-9 px-3 border-b border-border/40 shrink-0 bg-card/40 backdrop-blur-md">
-        <div className="flex items-center gap-1.5 text-foreground font-mono font-bold text-[11px] uppercase tracking-wider">
+        <div className="flex items-center gap-1.5 text-foreground font-mono font-bold text-[12px] uppercase tracking-wider">
           <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
           <span>{isVi ? "Thanh Ngữ Cảnh" : "Trading Cockpit"}</span>
         </div>
@@ -959,7 +1126,7 @@ export function ContextRail({ className, risk, onCollapse }: ContextRailProps) {
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 flex flex-col gap-2 pb-3 overscroll-contain touch-pan-y scrollbar-thin [scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/35 hover:[&::-webkit-scrollbar-thumb]:bg-primary/80 active:[&::-webkit-scrollbar-thumb]:bg-primary [&::-webkit-scrollbar-thumb]:rounded-full"
       >
         {/* 1. Account & Capital Cockpit */}
-        <AccountCockpitCard account={account} />
+        <AccountCockpitCard account={account} risk={risk ?? null} />
 
         {/* 2. Challenge & Drawdown Radar (Khiên Ngày & Khiên Tổng) */}
         <ChallengeMeters risk={risk ?? null} />
@@ -967,7 +1134,7 @@ export function ContextRail({ className, risk, onCollapse }: ContextRailProps) {
         {/* 3. Session & ICT Killzone Cockpit (4-Pill Matrix & Countdown) */}
         <SessionCockpitCard sessionData={sessionData} now={now} />
 
-        {/* 4. Upcoming Economic News & Prop Firm Lockout Radar */}
+        {/* 5. Upcoming Economic News & Prop Firm Lockout Radar */}
         <NewsRadarCard
           events={events}
           highImpactCount={highImpactCount}

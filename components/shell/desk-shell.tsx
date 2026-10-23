@@ -43,7 +43,6 @@ export function DeskShell({
   const pathname = location.pathname || "/";
   const searchParams = new URLSearchParams(location.searchStr);
   const isTerminal = pathname === "/";
-
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -184,7 +183,7 @@ export function DeskShell({
           <motion.aside
             key="terminal-sidebar-container"
             initial={false}
-            animate={{ width: isSidebarCollapsed ? 34 : (is2xl ? 330 : 305) }}
+            animate={{ width: isSidebarCollapsed ? 34 : (is2xl ? 362 : 338) }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="hidden lg:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative will-change-[width] transform-gpu"
             data-expanded={!isSidebarCollapsed}
@@ -213,11 +212,42 @@ export function DeskShell({
 
                 {/* Middle Vertical Text Label */}
                 <div className="flex flex-col items-center gap-2 my-auto">
-                  <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[9.5px] font-mono font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
+                  <span className="[writing-mode:vertical-rl] rotate-180 tracking-widest text-[10px] font-mono font-bold uppercase text-muted-foreground group-hover:text-foreground transition-colors whitespace-nowrap">
                     {isVi ? "THÁCH THỨC QUỸ · COCKPIT" : "TRADING COCKPIT"}
                   </span>
+                  {risk?.config?.phase ? (
+                    <span
+                      className={cn(
+                        "[writing-mode:vertical-rl] rotate-180 text-[9px] font-mono font-bold px-1 py-0.5 rounded border leading-none tracking-tight whitespace-nowrap",
+                        risk.config.phase === "phase1"
+                          ? "text-sky-400 bg-sky-500/15 border-sky-500/30"
+                          : risk.config.phase === "phase2"
+                          ? "text-amber-400 bg-amber-500/15 border-amber-500/30"
+                          : risk.config.phase === "phase3"
+                          ? "text-indigo-400 bg-indigo-500/15 border-indigo-500/30"
+                          : "text-emerald-400 bg-emerald-500/15 border-emerald-500/30"
+                      )}
+                      title={
+                        risk.config.phase === "phase1"
+                          ? "Phase 1"
+                          : risk.config.phase === "phase2"
+                          ? "Phase 2"
+                          : risk.config.phase === "phase3"
+                          ? "Phase 3"
+                          : (isVi ? "Tài khoản thật (Funded)" : "Funded Live")
+                      }
+                    >
+                      {risk.config.phase === "phase1"
+                        ? "P1"
+                        : risk.config.phase === "phase2"
+                        ? "P2"
+                        : risk.config.phase === "phase3"
+                        ? "P3"
+                        : "LIVE"}
+                    </span>
+                  ) : null}
                   {risk?.accountAgeDays ? (
-                    <span className="[writing-mode:vertical-rl] rotate-180 text-[8.5px] font-mono font-bold text-primary whitespace-nowrap">
+                    <span className="[writing-mode:vertical-rl] rotate-180 text-[9.5px] font-mono font-bold text-primary whitespace-nowrap">
                       {isVi ? `${risk.accountAgeDays}N` : `${risk.accountAgeDays}D`}
                     </span>
                   ) : null}
@@ -239,7 +269,12 @@ export function DeskShell({
                 transition={{ duration: 0.18 }}
                 className="w-full h-full max-h-full min-h-0 flex flex-col shrink-0"
               >
-                <ContextRail risk={risk} onCollapse={toggleSidebar} />
+                <ContextRail
+                  risk={risk}
+                  symbol={currentSymbol}
+                  timeframe={currentTimeframe}
+                  onCollapse={toggleSidebar}
+                />
               </motion.div>
             )}
           </motion.aside>

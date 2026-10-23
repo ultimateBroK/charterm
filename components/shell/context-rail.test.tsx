@@ -136,4 +136,20 @@ describe("ContextRail Visual & Collapse Verification", () => {
       });
     }
   });
+
+  it("renders Prop firm phase badge and quick switcher buttons in AccountCockpitCard", () => {
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <ContextRail risk={mockRisk} />
+      </QueryClientProvider>
+    );
+
+    // Phase label badge in Account card
+    expect(html).toContain("Phase 1 · Đánh giá");
+    // Quick switcher label and phase buttons
+    expect(html).toContain("Chuyển Phase:");
+    expect(html).toContain(">P1</button>");
+    expect(html).toContain(">P2</button>");
+    expect(html).toContain(">Funded</button>");
+  });
 });

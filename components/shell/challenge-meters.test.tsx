@@ -148,4 +148,76 @@ describe("ChallengeMeters Cockpit Tri-Gauge", () => {
     expect(html).toContain("ngày");
     expect(html).toContain("15/10/2026");
   });
+
+  it("renders Phase 1 model badge and target properly", () => {
+    const riskP1 = calculateRiskGuard(mockSafeAccount, [], [], RISK_GUARD_PRESETS.ftmo_p1);
+    const rawHtml = renderToString(<ChallengeMeters risk={riskP1} />);
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("P1");
+    expect(html).toContain("Phase 1");
+    expect(html).toContain("Target: <strong class=\"text-foreground\">10%</strong>");
+    expect(html).toContain("Mục Tiêu");
+    expect(html).toContain("$1,000");
+  });
+
+  it("renders Phase 2 model badge and target properly", () => {
+    const riskP2 = calculateRiskGuard(mockSafeAccount, [], [], RISK_GUARD_PRESETS.ftmo_p2);
+    const rawHtml = renderToString(<ChallengeMeters risk={riskP2} />);
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("P2");
+    expect(html).toContain("Phase 2");
+    expect(html).toContain("Target: <strong class=\"text-foreground\">5%</strong>");
+    expect(html).toContain("Mục Tiêu");
+    expect(html).toContain("$500");
+  });
+
+  it("renders Funded state properly with Live badge and no target $0/$0", () => {
+    const riskFunded = calculateRiskGuard(mockSafeAccount, [], [], RISK_GUARD_PRESETS.goat_funded);
+    const html = renderToString(<ChallengeMeters risk={riskFunded} />);
+
+    expect(html).toContain("LIVE");
+    expect(html).toContain("Tài khoản thật");
+    expect(html).toContain("Không áp target");
+    expect(html).toContain("Lợi Nhuận Ròng");
+    expect(html).toContain("Lợi nhuận:");
+    expect(html).toContain("Trạng thái:");
+    expect(html).not.toContain("/ $0");
+    expect(html).not.toContain("Thiếu:");
+  });
+
+  it("renders reset countdown badge and closed/floating PnL breakdown", () => {
+    const risk = calculateRiskGuard(mockSafeAccount, [], [], RISK_GUARD_PRESETS.goat_p1);
+    const rawHtml = renderToString(<ChallengeMeters risk={risk} />);
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("Reset");
+    expect(html).toContain("VN");
+    expect(html).toContain("Chốt:");
+    expect(html).toContain("Nổi:");
+  });
+
+  it("renders Daily Pause soft breach badge instead of hard lock when isSoftPause is true", () => {
+    const softRisk = calculateRiskGuard(
+      {
+        ...mockSafeAccount,
+        initialBalance: 100000,
+        balance: 100000,
+        equity: 97800,
+        floatingProfit: -2200,
+      },
+      [],
+      [],
+      {
+        firm: "e8",
+        modelId: "e8_signature",
+      }
+    );
+    const rawHtml = renderToString(<ChallengeMeters risk={softRisk} />);
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
+
+    expect(html).toContain("TẠM DỪNG NGÀY (Mở lại sau reset)");
+    expect(html).not.toContain("KHÓA: Chạm giới hạn lỗ ngày");
+  });
 });

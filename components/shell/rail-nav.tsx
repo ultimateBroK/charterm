@@ -52,7 +52,7 @@ export function RailNav({ className }: RailNavProps) {
               />
             )}
             <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5 relative z-10" />
-            <span className="text-[7.5px] sm:text-[8px] font-medium tracking-tight mt-0.5 leading-none relative z-10">
+            <span className="text-[8.5px] sm:text-[9px] font-medium tracking-tight mt-0.5 leading-none relative z-10">
               {isVi ? hub.labelVi : hub.labelEn}
             </span>
 
@@ -105,7 +105,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
               />
             )}
             <Icon className="w-4 h-4 relative z-10" />
-            <span className="text-[9px] tracking-tight mt-0.5 leading-none relative z-10">
+            <span className="text-[10px] tracking-tight mt-0.5 leading-none relative z-10">
               {isVi ? hub.labelVi : hub.labelEn}
             </span>
             {hub.badge && (
@@ -131,7 +131,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
             )}
           />
         </div>
-        <span className="text-[9px] tracking-tight mt-0.5 leading-none">
+        <span className="text-[10px] tracking-tight mt-0.5 leading-none">
           {isVi ? "Cài đặt" : "Settings"}
         </span>
       </button>
