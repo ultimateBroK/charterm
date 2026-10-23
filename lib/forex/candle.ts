@@ -16,9 +16,15 @@ export type CandleDatum = {
   isUp: boolean;
 };
 
-/** Normalize ms timestamps → unix seconds */
+/** Normalize timestamps (microseconds, milliseconds, or seconds) → unix seconds */
 export function toUnixSeconds(timestamp: number): number {
-  return timestamp > 1e12 ? Math.floor(timestamp / 1000) : Math.floor(timestamp);
+  if (timestamp > 1e14) {
+    return Math.floor(timestamp / 1_000_000);
+  }
+  if (timestamp > 1e11) {
+    return Math.floor(timestamp / 1000);
+  }
+  return Math.floor(timestamp);
 }
 
 export function barsToCandleData(

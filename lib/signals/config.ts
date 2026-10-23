@@ -7,6 +7,8 @@ export type AutoSignalConfig = {
   scanIntervalMinutes: number;
   /** Skip dispatch ±N minutes around a high-impact event for the pair's currencies */
   newsWindowMinutes?: number;
+  /** Only dispatch when Pure Price Action 2026 Playbook Grade A setup (>= 7/9) triggers */
+  playbookOnly?: boolean;
 };
 
 export const AVAILABLE_AUTO_SIGNAL_PAIRS = [

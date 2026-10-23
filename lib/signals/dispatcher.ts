@@ -1,5 +1,6 @@
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
+import type { OhlcBar } from "@/lib/forex/analyze";
 import {
   computePivotPoints,
   computeSupportResistance,
@@ -28,7 +29,7 @@ import { renderPositionChartPng } from "@/lib/telegram/chart-renderer";
 import { computeSmcTradePlan } from "./trade-plan";
 export { computeSmcTradePlan };
 import { evaluateJevSignal, type JevDecisionResult } from "@/lib/signals/jev-bridge";
-
+import { generatePriceActionSignal } from "@/lib/signals/price-action-engine";
 export type SignalDispatchResult = {
   symbol: string;
   timeframe: string;
@@ -192,6 +193,7 @@ export async function dispatchSignalForSymbol(
           ? "h4"
           : "d1";
     let mtf: DeskSmcResponse["mtf"] | undefined;
+    let rawHtfBars: OhlcBar[] | undefined = undefined;
     if (htf !== tf) {
       const htfLb = htf === "d1" ? 60 : htf === "h4" ? 30 : 21;
       const htfSeries = await fetchForexSeries({
@@ -200,8 +202,9 @@ export async function dispatchSignalForSymbol(
         lookbackDays: htfLb,
       });
       if (!("error" in htfSeries)) {
+        rawHtfBars = analysisBarsOf(htfSeries);
         const m = analyzeMtfStructure({
-          htfBars: analysisBarsOf(htfSeries),
+          htfBars: rawHtfBars,
           ltfBars: bars,
           htfTimeframe: htf,
           ltfTimeframe: tf,
@@ -368,6 +371,34 @@ export async function dispatchSignalForSymbol(
         jev: jevResult,
       };
     }
+    // Evaluate Pure Price Action Playbook Engine
+    const paSignal = generatePriceActionSignal({
+      symbol: cleanSym,
+      ltfBars: bars,
+      htfBars: rawHtfBars,
+      timeframe: tf,
+      htfTimeframe: htf,
+      accountBalance: 10_000,
+      riskPercent: 0.5,
+      executionModel: "confirmation",
+      calendarEvents: events,
+      now: Date.now(),
+      decimals,
+    });
+
+    if (autoConfig.playbookOnly && !paSignal.executable) {
+      return {
+        symbol: cleanSym,
+        timeframe: tf,
+        score,
+        stance: "wait",
+        tierLabel: "PLAYBOOK_GATEKEEPER",
+        dispatched: false,
+        reason: isVi
+          ? `Playbook Gatekeeper (Mục 9.2) từ chối: ${paSignal.scorecard.actionVi}`
+          : `Playbook Gatekeeper (Section 9.2) rejected: ${paSignal.scorecard.actionEn}`,
+      };
+    }
 
     // Formulate SMC Anchored Entry, TP, SL levels with high Risk:Reward Ratio
     const isBuy = tierInfo.signal === "buy";
@@ -421,8 +452,14 @@ export async function dispatchSignalForSymbol(
       const paText = pa.patterns.map((p) => (isVi ? p.nameVi || p.name : p.name)).join(", ");
       htmlMsg += `• <b>Price Action:</b> ${paText}\n`;
     }
-    htmlMsg += `• <b>${isVi ? "Cấu trúc & Dòng tiền" : "SMC Order Flow"}:</b> ${summaryText}\n\n`;
-
+    htmlMsg += `• <b>${isVi ? "Cấu trúc & Dòng tiền" : "SMC Order Flow"}:</b> ${summaryText}\n`;
+    if (paSignal.executable) {
+      htmlMsg += `• <b>${isVi ? "Setup Playbook 2026" : "Playbook Setup"}:</b> <code>${isVi ? paSignal.setupNameVi : paSignal.setupNameEn}</code>\n`;
+      htmlMsg += `• <b>${isVi ? "Thang điểm A+ (9 tiêu chí)" : "A+ Scorecard"}:</b> Grade ${paSignal.scorecard.grade} (${paSignal.scorecard.totalScore}/9)\n`;
+      htmlMsg += `• <b>${isVi ? "Khối lượng chuẩn (0.5% rủi ro)" : "Position Size (0.5% risk)"}:</b> <code>${paSignal.lotSize} lot / $10,000</code>\n`;
+      htmlMsg += `• <b>${isVi ? "Điểm Invalidation" : "Invalidation"}:</b> <code>${isVi ? paSignal.invalidationVi : paSignal.invalidation}</code>\n`;
+    }
+    htmlMsg += `\n`;
     htmlMsg += `⚠️ <i>${isVi ? "Tín hiệu phục vụ tham khảo giao dịch. Hãy tuân thủ quản lý vốn 0.25% - 0.5% tài khoản (tối đa 1%)." : "Educational signal only. Maintain 0.25% - 0.5% risk management (max 1%)."}</i>`;
 
     const dispatchedMessageIds: Record<string, number> = {};

@@ -178,6 +178,42 @@ describe("fetchGateKlines", () => {
     const bars = await fetchGateKlines("ETHUSD", "h1");
     assert.deepEqual(bars, []);
   });
+  it("supports range queries for TradFi and omits limit to prevent 400 error", async () => {
+    let requestedUrl = "";
+    stubFetch((url) => {
+      requestedUrl = url;
+      return jsonResponse(
+        tradfiKlines([
+          { t: 1700000000, o: "1950", h: "1960", l: "1940", c: "1955" },
+        ]),
+      );
+    });
+    const bars = await fetchGateKlines("XAUUSD", "h1", {
+      beginTimeSec: 1699900000,
+      endTimeSec: 1700000000,
+    });
+    assert.equal(bars.length, 1);
+    assert.match(requestedUrl, /begin_time=1699900000/);
+    assert.match(requestedUrl, /end_time=1700000000/);
+    assert.doesNotMatch(requestedUrl, /limit=/);
+  });
+
+  it("supports range queries for Spot crypto pairs with from and to", async () => {
+    let requestedUrl = "";
+    stubFetch((url) => {
+      requestedUrl = url;
+      return jsonResponse([
+        ["1700000000", "100", "36000", "36500", "35800", "36100", "10", "false"],
+      ]);
+    });
+    const bars = await fetchGateKlines("BTCUSD", "h1", {
+      beginTimeSec: 1699900000,
+      endTimeSec: 1700000000,
+    });
+    assert.equal(bars.length, 1);
+    assert.match(requestedUrl, /from=1699900000/);
+    assert.match(requestedUrl, /to=1700000000/);
+  });
 });
 
 describe("fetchGateTicker", () => {

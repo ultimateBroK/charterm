@@ -114,76 +114,137 @@ type GateKlineResponse = {
 
 const inFlightRequests = new Map<string, Promise<OhlcBar[]>>();
 
+export type FetchGateKlineOptions = {
+  limit?: number;
+  beginTimeSec?: number;
+  endTimeSec?: number;
+};
+
 /**
  * Fetch klines from Gate TradFi API.
  * For crypto pairs (BTCUSD, ETHUSD), use the spot API automatically.
  * Includes single-flight deduplication to prevent concurrent API rate-limiting.
+ * Supports range queries via beginTimeSec and endTimeSec.
  */
 export async function fetchGateKlines(
   symbol: string,
   timeframe: ForexTimeframe,
-  limit: number = 200,
+  options?: FetchGateKlineOptions | number,
 ): Promise<OhlcBar[]> {
+  const opts: FetchGateKlineOptions =
+    typeof options === "number"
+      ? { limit: options }
+      : (options ?? { limit: 200 });
+
   const route = routeGateSymbol(symbol);
   if (!route) return [];
 
-  const flightKey = `${route.gateSymbol}:${timeframe}:${route.type}`;
+  const flightKey = `${route.gateSymbol}:${timeframe}:${route.type}:${opts.limit ?? ""}:${opts.beginTimeSec ?? ""}:${opts.endTimeSec ?? ""}`;
   const existing = inFlightRequests.get(flightKey);
   if (existing) return existing;
 
   const promise = (async () => {
     try {
+      const hasRange =
+        opts.beginTimeSec !== undefined &&
+        opts.endTimeSec !== undefined &&
+        Number.isFinite(opts.beginTimeSec) &&
+        Number.isFinite(opts.endTimeSec);
+
       if (timeframe === "m3") {
-        const m1Bars = await fetchGateKlines(symbol, "m1", limit * 3);
+        const m1Bars = await fetchGateKlines(
+          symbol,
+          "m1",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 3 },
+        );
         return aggregateOhlcBars(m1Bars, 3 * 60 * 1000);
       }
       if (timeframe === "m45") {
-        const m15Bars = await fetchGateKlines(symbol, "m15", limit * 3);
+        const m15Bars = await fetchGateKlines(
+          symbol,
+          "m15",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 3 },
+        );
         return aggregateOhlcBars(m15Bars, 45 * 60 * 1000);
       }
       if (timeframe === "h2") {
-        const h1Bars = await fetchGateKlines(symbol, "h1", limit * 2);
+        const h1Bars = await fetchGateKlines(
+          symbol,
+          "h1",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 2 },
+        );
         return aggregateOhlcBars(h1Bars, 2 * 60 * 60 * 1000);
       }
       if (timeframe === "h3") {
-        const h1Bars = await fetchGateKlines(symbol, "h1", limit * 3);
+        const h1Bars = await fetchGateKlines(
+          symbol,
+          "h1",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 3 },
+        );
         return aggregateOhlcBars(h1Bars, 3 * 60 * 60 * 1000);
       }
       if (timeframe === "h8") {
-        const h4Bars = await fetchGateKlines(symbol, "h4", limit * 2);
+        const h4Bars = await fetchGateKlines(
+          symbol,
+          "h4",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 2 },
+        );
         return aggregateOhlcBars(h4Bars, 8 * 60 * 60 * 1000);
       }
       if (timeframe === "h12") {
-        const h4Bars = await fetchGateKlines(symbol, "h4", limit * 3);
+        const h4Bars = await fetchGateKlines(
+          symbol,
+          "h4",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 3 },
+        );
         return aggregateOhlcBars(h4Bars, 12 * 60 * 60 * 1000);
       }
       if (timeframe === "w1") {
-        const d1Bars = await fetchGateKlines(symbol, "d1", limit * 7);
+        const d1Bars = await fetchGateKlines(
+          symbol,
+          "d1",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 7 },
+        );
         return aggregateOhlcBars(d1Bars, 7 * 24 * 60 * 60 * 1000);
       }
       if (timeframe === "mn") {
-        const d1Bars = await fetchGateKlines(symbol, "d1", limit * 30);
+        const d1Bars = await fetchGateKlines(
+          symbol,
+          "d1",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 30 },
+        );
         return aggregateOhlcBars(d1Bars, 30 * 24 * 60 * 60 * 1000);
       }
 
       if (route.type === "spot") {
-        return await fetchGateSpotKlines(route.gateSymbol, timeframe, limit);
+        return await fetchGateSpotKlines(route.gateSymbol, timeframe, opts);
       }
 
       const interval = gateInterval(timeframe);
-      const fetchLimit = Math.min(Math.max(limit, 100), 500);
-      const url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&limit=${fetchLimit}`;
+      let url: string;
+      if (hasRange) {
+        // Omit limit when begin_time and end_time are passed to avoid 400 INVALID_ARGUMENT
+        // and to receive all bars in the time window
+        url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&begin_time=${Math.floor(opts.beginTimeSec!)}&end_time=${Math.floor(opts.endTimeSec!)}`;
+      } else {
+        const fetchLimit = Math.min(Math.max(opts.limit ?? 200, 100), 500);
+        url = `${GATE_BASE}/tradfi/symbols/${route.gateSymbol}/klines?kline_type=${interval}&limit=${fetchLimit}`;
+      }
 
+      const timeoutMs = hasRange ? 15000 : 2500;
       let res = await fetch(url, {
         headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(2500),
+        signal: AbortSignal.timeout(timeoutMs),
       }).catch(() => null);
 
       if (!res || !res.ok) {
-        await new Promise((r) => setTimeout(r, 100));
+        const delayMs = res?.status === 429 ? 400 : 120;
+        const { promise, resolve } = Promise.withResolvers<void>();
+        setTimeout(resolve, delayMs);
+        await promise;
         res = await fetch(url, {
           headers: { Accept: "application/json" },
-          signal: AbortSignal.timeout(2500),
+          signal: AbortSignal.timeout(timeoutMs),
         }).catch(() => null);
       }
 
@@ -191,10 +252,13 @@ export async function fetchGateKlines(
 
       let json = (await res.json().catch(() => null)) as GateKlineResponse | null;
       if (!json || json.label || !json.data?.list || json.data.list.length === 0) {
-        await new Promise((r) => setTimeout(r, 100));
+        const delayMs = json?.label === "TOO_MANY_REQUESTS" ? 400 : 120;
+        const { promise, resolve } = Promise.withResolvers<void>();
+        setTimeout(resolve, delayMs);
+        await promise;
         const retryRes = await fetch(url, {
           headers: { Accept: "application/json" },
-          signal: AbortSignal.timeout(2500),
+          signal: AbortSignal.timeout(timeoutMs),
         }).catch(() => null);
         if (retryRes && retryRes.ok) {
           json = (await retryRes.json().catch(() => null)) as GateKlineResponse | null;
@@ -242,22 +306,43 @@ type GateSpotCandle = [
 async function fetchGateSpotKlines(
   pair: string,
   timeframe: ForexTimeframe,
-  limit: number = 200,
+  options?: FetchGateKlineOptions | number,
 ): Promise<OhlcBar[]> {
+  const opts: FetchGateKlineOptions =
+    typeof options === "number"
+      ? { limit: options }
+      : (options ?? { limit: 200 });
+
+  const hasRange =
+    opts.beginTimeSec !== undefined &&
+    opts.endTimeSec !== undefined &&
+    Number.isFinite(opts.beginTimeSec) &&
+    Number.isFinite(opts.endTimeSec);
+
   if (timeframe === "h2") {
-    const h1Bars = await fetchGateSpotKlines(pair, "h1", limit * 2);
+    const h1Bars = await fetchGateSpotKlines(
+      pair,
+      "h1",
+      hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 2 },
+    );
     return aggregateOhlcBars(h1Bars, 2 * 60 * 60 * 1000);
   }
   const interval = gateInterval(timeframe);
-  const url = `${GATE_BASE}/spot/candlesticks?currency_pair=${pair}&interval=${interval}&limit=${Math.min(limit, 500)}`;
+  let url: string;
+  if (hasRange) {
+    url = `${GATE_BASE}/spot/candlesticks?currency_pair=${pair}&interval=${interval}&from=${Math.floor(opts.beginTimeSec!)}&to=${Math.floor(opts.endTimeSec!)}`;
+  } else {
+    url = `${GATE_BASE}/spot/candlesticks?currency_pair=${pair}&interval=${interval}&limit=${Math.min(opts.limit ?? 200, 1000)}`;
+  }
 
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
-  });
+    signal: AbortSignal.timeout(hasRange ? 15000 : 4000),
+  }).catch(() => null);
 
-  if (!res.ok) return [];
+  if (!res || !res.ok) return [];
 
-  const data = (await res.json()) as GateSpotCandle[];
+  const data = (await res.json().catch(() => null)) as GateSpotCandle[] | null;
 
   if (!Array.isArray(data)) return [];
 

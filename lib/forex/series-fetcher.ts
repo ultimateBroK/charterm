@@ -22,6 +22,10 @@ import { fetchGateKlines, fetchGateTicker } from "./gate";
 import { fetchMt5Klines } from "@/lib/mt5/market-stream";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
 import { isCryptoSymbol } from "./gate-ws";
+import {
+  saveCandlesBatch,
+  queryHistoricalCandles,
+} from "./candle-storage";
 
 export type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 export { fetchGateKlines } from "./gate";
@@ -112,6 +116,7 @@ export type FetchForexSeriesOptions = {
   bypassCache?: boolean;
   maxChartBars?: number;
   source?: ForexDataSource;
+  beforeTs?: number;
 };
 
 // ── Main Fetch ────────────────────────────────────────────
@@ -144,16 +149,36 @@ export async function fetchForexSeries(
     w1: 1 / 7,
     mn: 1 / 30,
   };
+
+  const SECONDS_PER_BAR: Record<ForexTimeframe, number> = {
+    m1: 60,
+    m3: 180,
+    m5: 300,
+    m15: 900,
+    m30: 1800,
+    m45: 2700,
+    h1: 3600,
+    h2: 7200,
+    h3: 10800,
+    h4: 14400,
+    h8: 28800,
+    h12: 43200,
+    d1: 86400,
+    w1: 604800,
+    mn: 2592000,
+  };
+
   const calculatedBars = opts.lookbackDays
     ? Math.ceil(opts.lookbackDays * (barsPerDay[tf] ?? 24))
     : 500;
-  const mcb = opts.maxChartBars ?? Math.min(500, Math.max(120, calculatedBars));
+  const mcb = opts.maxChartBars ?? Math.min(3000, Math.max(120, calculatedBars));
+
   // 1. Try MT5 Primary for non-crypto symbols when MT5 is connected or requested
   const shouldTryMt5 =
     !isCryptoSymbol(symbol) &&
     (opts.source === "mt5" || (isMt5Connected() && opts.source !== "gate"));
   if (shouldTryMt5) {
-    const mt5Key = `mt5:${symbol}:${tf}:${mcb}`;
+    const mt5Key = `mt5:${symbol}:${tf}:${mcb}:${opts.beforeTs ?? "latest"}`;
     if (!opts.bypassCache) {
       const hit = cacheGet<ForexSeriesResult>(mt5Key);
       if (hit) return { ...hit, cached: true, source: "mt5" };
@@ -162,6 +187,7 @@ export async function fetchForexSeries(
     try {
       const bars = await fetchMt5Klines(symbol, tf, mcb);
       if (bars.length > 0) {
+        saveCandlesBatch(symbol, tf, bars);
         const meta = FOREX_PAIRS[symbol];
         const result = buildSeriesResultFromBars({
           symbol,
@@ -182,22 +208,97 @@ export async function fetchForexSeries(
     } catch {}
   }
 
-
   if (!GATE_PAIRS.has(symbol)) {
     return {
       error: `${symbol} is not available on Gate TradFi. Supported Gate pairs: ${[...GATE_PAIRS].join(", ")}.`,
     };
   }
 
-  // Cache hit
-  const cKey = gateCacheKey(symbol, tf, mcb);
+  // Memory Cache check
+  const cKey = `gate:${symbol}:${tf}:mcb${mcb}:${opts.beforeTs ?? "latest"}:v4`;
   if (!opts.bypassCache) {
     const hit = cacheGet<ForexSeriesResult>(cKey);
     if (hit) return { ...hit, cached: true, source: "gate" };
   }
 
   try {
-    const bars = await fetchGateKlines(symbol, tf, mcb);
+    let bars: OhlcBar[] = [];
+
+    if (opts.beforeTs) {
+      // Historical pagination (infinite scroll back)
+      bars = queryHistoricalCandles({
+        symbol,
+        timeframe: tf,
+        beforeTs: opts.beforeTs,
+        limit: mcb,
+      });
+
+      // If local DB doesn't have enough history before beforeTs, backfill from Gate
+      if (bars.length < mcb) {
+        const endTimeSec = Math.floor(opts.beforeTs / 1000);
+        const spanMultiplier =
+          tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
+        const spanSec = (SECONDS_PER_BAR[tf] ?? 3600) * mcb * spanMultiplier;
+        const beginTimeSec = Math.max(0, endTimeSec - Math.ceil(spanSec));
+
+        const fetched = await fetchGateKlines(symbol, tf, {
+          beginTimeSec,
+          endTimeSec,
+        });
+
+        if (fetched.length > 0) {
+          saveCandlesBatch(symbol, tf, fetched);
+          bars = queryHistoricalCandles({
+            symbol,
+            timeframe: tf,
+            beforeTs: opts.beforeTs,
+            limit: mcb,
+          });
+        }
+      }
+    } else {
+      // Recent / live series query
+      // 1. Fetch recent live bars to keep current price & head up-to-date
+      try {
+        const liveBars = await fetchGateKlines(symbol, tf, Math.min(mcb, 300));
+        if (liveBars.length > 0) {
+          saveCandlesBatch(symbol, tf, liveBars);
+        }
+      } catch {
+        // Fall back to stored candles if network error occurs
+      }
+
+      // 2. Query SQLite for full requested depth
+      bars = queryHistoricalCandles({
+        symbol,
+        timeframe: tf,
+        limit: mcb,
+      });
+
+      // 3. If SQLite still has fewer bars than requested mcb (e.g. unseeded deep history), fetch deep range
+      if (bars.length < mcb) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const spanMultiplier =
+          tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
+        const spanSec = (SECONDS_PER_BAR[tf] ?? 3600) * mcb * spanMultiplier;
+        const beginTimeSec = Math.max(0, nowSec - Math.ceil(spanSec));
+
+        const deepBars = await fetchGateKlines(symbol, tf, {
+          beginTimeSec,
+          endTimeSec: nowSec,
+        });
+
+        if (deepBars.length > 0) {
+          saveCandlesBatch(symbol, tf, deepBars);
+          bars = queryHistoricalCandles({
+            symbol,
+            timeframe: tf,
+            limit: mcb,
+          });
+        }
+      }
+    }
+
     if (bars.length === 0) {
       return { error: `No data for ${symbol} (${tf}).` };
     }

@@ -17,6 +17,8 @@
  * - < 5 pts: Grade C -> Loại bỏ hoàn toàn (Đóng chart)
  */
 
+import { isNewsSuppressed, currenciesForPair, type NewsEventLite } from "@/lib/signals/news-window";
+
 export type ZoneFreshness = "untested" | "tested_once" | "tested_multiple";
 
 export type PriceActionScorecardInput = {
@@ -197,7 +199,7 @@ export function scorePriceActionSetup(
 
   // 7. Tỉ lệ R:R >= 2 tính đến vùng đối ứng gần nhất (Max 1)
   const rr = input.riskRewardRatio ?? 0;
-  const rrMet = rr >= 2.0;
+  const rrMet = rr >= 1.95; // Hysteresis band for 2.0R to avoid float rounding flicker
   items.push({
     id: "risk_reward",
     name: "Risk:Reward Ratio (≥ 2.0R)",
@@ -249,6 +251,9 @@ export function scorePriceActionSetup(
 export function derivePriceActionScorecard(
   input: {
     last: number;
+    symbol?: string;
+    hasHighImpactNewsSoon?: boolean;
+    calendarEvents?: NewsEventLite[];
     priceAction?: {
       structure?: { bias: "bullish" | "bearish" | "neutral" };
       patterns?: Array<{ id: string; name?: string }>;
@@ -307,6 +312,13 @@ export function derivePriceActionScorecard(
     Boolean(input.sessions?.activeKillzones && input.sessions.activeKillzones.length > 0) ||
     Boolean(input.sessions?.silverBulletActive);
 
+  const hasHighImpactNewsSoon =
+    input.hasHighImpactNewsSoon !== undefined
+      ? input.hasHighImpactNewsSoon
+      : input.calendarEvents && input.symbol
+        ? isNewsSuppressed(input.calendarEvents, currenciesForPair(input.symbol), Date.now(), 30).suppressed
+        : false;
+
   const baseResult = scorePriceActionSetup({
     direction: signal,
     htfBias,
@@ -314,7 +326,7 @@ export function derivePriceActionScorecard(
     candle: input.priceAction?.lastCandle,
     hasLiquiditySweepOrDol: hasSweep || hasDol,
     isInKillzone,
-    hasHighImpactNewsSoon: false,
+    hasHighImpactNewsSoon,
     riskRewardRatio: riskRewardRatio ?? 2.2,
   });
 
