@@ -42,7 +42,9 @@ docs/trading-guide/
 ├── prop-firm-playbook-2026.md       # 📕 Bản đồ 4 quỹ prop firm: sản phẩm, luật, drawdown, sizing
 ├── prop-firm-playbook-2026.html     #   bản đọc một-file (font nhúng, mở offline)
 ├── price-action-playbook-2026.md    # 📗 Cẩm nang Price Action: nến, cấu trúc, vùng giá, chờ lệnh
-└── price-action-playbook-2026.html  #   bản đọc một-file, sinh từ file .md cùng tên
+├── price-action-playbook-2026.html  #   bản đọc một-file, sinh từ file .md cùng tên
+├── vest-markets-guide-2026.md       # 📘 Toàn tập Vest Markets: perp, cross margin, funding, Vest Capital
+└── vest-markets-guide-2026.html     #   bản đọc một-file, sinh từ file .md bằng scripts/build_vest_guide_page.py
 ```
 
 ---
@@ -68,6 +70,7 @@ docs/trading-guide/
 ### 4. Chuyên đề & Playbook Giao dịch
 - **[Cẩm nang Price Action 2026](./trading-guide/price-action-playbook-2026.md)** — 14 chương: giải phẫu cây nến, cấu trúc thị trường (BOS/CHoCH/MSS), vùng giá & thanh khoản (FVG/OB/BSL/SSL), killzone theo giờ Việt Nam, bộ 6 setup cốt lõi, ba cách vào lệnh, stop & sizing XAUUSD theo bảng số, chương kiên nhẫn canh lệnh (checklist A+ 9 điểm, luật nhịp giao dịch, chỉ số đo sự kiên nhẫn), SOP trước–trong–sau phiên, ví dụ XAUUSD có số cụ thể, nhật ký & kiểm chứng. Bản đọc trực quan (animation, sơ đồ nến, thanh thời gian killzone): **[price-action-playbook-2026.html](./trading-guide/price-action-playbook-2026.html)** — sinh tự động từ file `.md` bằng `scripts/build_price_action_page.py`.
 - **[Bản đồ 4 Quỹ Prop Firm 2026](./trading-guide/prop-firm-playbook-2026.md)** — So sánh sản phẩm, luật drawdown, consistency rule và giá của 4 quỹ, kèm công thức sizing và bản đọc HTML.
+- **[Cẩm nang Vest Markets 2026](./trading-guide/vest-markets-guide-2026.md)** — 15 chương + 3 phụ lục dựng từ 24 trang docs chính thức và 63 câu FAQ: mô hình cross margin, đòn bẩy từng thị trường, công thức funding có ví dụ số, hai con đường Vest Capital (bảng giá 12 tổ hợp + 4 size Instant), cơ chế MDD static / DLL reset 20:00 ET, claim → withdraw 2 bước, luật chơi, và chương rủi ro nêu rõ phần "mọi tài khoản là mô phỏng" trong Prop ToS cùng lịch sử sự cố giá. Bản đọc trực quan (gantt giờ giao dịch, thước hai sàn rủi ro, 2 máy tính DLL/size, FAQ lọc theo nhóm): **[vest-markets-guide-2026.html](./trading-guide/vest-markets-guide-2026.html)** — sinh tự động từ file `.md` bằng `scripts/build_vest_guide_page.py`.
 
 
 
