@@ -489,27 +489,121 @@ export function TerminalCanvas({
     };
   }, [triggerSeriesRefetch]);
 
+  // Infinite history prepend state
+  const [prependedCandles, setPrependedCandles] = useState<TradingCandle[]>([]);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+
+  // Reset prepended candles on symbol, timeframe, or source change
+  useEffect(() => {
+    setPrependedCandles([]);
+  }, [symbol, timeframe, dataSource]);
+
+  const handleLoadOlderCandles = useCallback(
+    async (earliestTimeSec: number) => {
+      if (isLoadingOlder) return;
+      setIsLoadingOlder(true);
+      try {
+        const beforeTs =
+          earliestTimeSec > 1e11 ? earliestTimeSec : earliestTimeSec * 1000;
+        const res = await fetch(
+          `/api/desk/series?symbol=${symbol}&tf=${timeframe}&beforeTs=${beforeTs}&limit=500&source=${dataSource}`,
+        );
+        if (!res.ok) return;
+        const json: unknown = await res.json();
+        let incomingRaw: unknown[] | undefined;
+        if (json && typeof json === "object" && "candle" in json) {
+          const candle = json.candle;
+          if (
+            candle &&
+            typeof candle === "object" &&
+            "data" in candle &&
+            Array.isArray(candle.data)
+          ) {
+            incomingRaw = candle.data;
+          }
+        }
+        if (incomingRaw && incomingRaw.length > 0) {
+          const incoming: TradingCandle[] = [];
+          for (const d of incomingRaw) {
+            if (
+              d &&
+              typeof d === "object" &&
+              "time" in d &&
+              typeof d.time === "number" &&
+              Number.isFinite(d.time) &&
+              d.time > 0 &&
+              "open" in d &&
+              typeof d.open === "number" &&
+              Number.isFinite(d.open) &&
+              "high" in d &&
+              typeof d.high === "number" &&
+              Number.isFinite(d.high) &&
+              "low" in d &&
+              typeof d.low === "number" &&
+              Number.isFinite(d.low) &&
+              "close" in d &&
+              typeof d.close === "number" &&
+              Number.isFinite(d.close)
+            ) {
+              const timeSec =
+                d.time > 1e11 ? Math.floor(d.time / 1000) : Math.floor(d.time);
+              incoming.push({
+                time: timeSec,
+                open: d.open,
+                high: d.high,
+                low: d.low,
+                close: d.close,
+              });
+            }
+          }
+
+          if (incoming.length > 0) {
+            setPrependedCandles((prev) => {
+              const existingTimes = new Set(prev.map((c) => c.time));
+              const fresh = incoming.filter((c) => !existingTimes.has(c.time));
+              return [...fresh, ...prev].sort((a, b) => a.time - b.time);
+            });
+          }
+        }
+      } catch {
+        // Silent catch for background history pagination
+      } finally {
+        setIsLoadingOlder(false);
+      }
+    },
+    [symbol, timeframe, dataSource, isLoadingOlder],
+  );
+
   const baseCandles = useMemo((): TradingCandle[] => {
-    return (seriesData?.candle?.data ?? [])
-      .filter(
-        (d) =>
-          d != null &&
-          typeof d.time === "number" &&
-          Number.isFinite(d.time) &&
-          typeof d.open === "number" &&
-          typeof d.high === "number" &&
-          typeof d.low === "number" &&
-          typeof d.close === "number"
-      )
-      .map((d) => ({
-        time: d.time as number,
-        open: d.open,
-        high: d.high,
-        low: d.low,
-        close: d.close,
-      }))
-      .sort((a, b) => a.time - b.time);
-  }, [seriesData?.candle?.data]);
+    const seriesCandles = seriesData?.candle?.data;
+    if (!seriesCandles && prependedCandles.length === 0) return [];
+
+    const rawList = [...prependedCandles, ...(seriesCandles || [])];
+    const map = new Map<number, TradingCandle>();
+    for (const d of rawList) {
+      if (
+        d != null &&
+        typeof d.time === "number" &&
+        Number.isFinite(d.time) &&
+        d.time > 0 &&
+        typeof d.open === "number" &&
+        Number.isFinite(d.open) &&
+        typeof d.close === "number" &&
+        Number.isFinite(d.close)
+      ) {
+        const timeSec =
+          d.time > 1e11 ? Math.floor(d.time / 1000) : Math.floor(d.time);
+        map.set(timeSec, {
+          time: timeSec,
+          open: d.open,
+          high: d.high,
+          low: d.low,
+          close: d.close,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.time - b.time);
+  }, [seriesData?.candle?.data, prependedCandles]);
 
   const liveStreamBufferRef = useRef<Map<number, TradingCandle>>(new Map());
 
@@ -829,7 +923,7 @@ export function TerminalCanvas({
             isTogglingMaximize && "transition-[flex-grow,flex-basis,flex] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]"
           )}
         >
-          {/* Header Bar với 4 Chip Liquid Glass & Timeframe Selector */}
+          {/* Header Bar: Symbol, Timeframe & Controls */}
           <div className="flex items-center justify-between px-2 sm:px-2.5 py-1 min-h-[34px] border-b border-border/50 shrink-0 bg-background/50">
             <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-0.5">
               {/* Interactive Symbol Quick Selector Popover */}
@@ -998,11 +1092,11 @@ export function TerminalCanvas({
               <div
                 className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
                 title={isVi ? "Thời gian còn lại của nến hiện tại" : "Current candle countdown"}
+                suppressHydrationWarning
               >
                 <ClockIcon className="size-3 text-primary animate-pulse shrink-0" />
-                <span className="tabular-nums">{countdownStr}</span>
+                <span className="tabular-nums" suppressHydrationWarning>{countdownStr}</span>
               </div>
-
               {/* Unified Chart Settings Button (Icon-Only Square size-7) */}
               <button
                 type="button"
@@ -1233,6 +1327,8 @@ export function TerminalCanvas({
                   visibleBars={140}
                   className="h-full w-full"
                   countdown={countdownStr}
+                  onLoadOlderCandles={handleLoadOlderCandles}
+                  isLoadingOlder={isLoadingOlder}
                 />
                 <AdhdPerformanceHud
                   adhd={seriesData?.indicators?.adhd}

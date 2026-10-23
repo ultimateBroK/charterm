@@ -23,7 +23,8 @@ export function formatPrice(price: number, decimals: number): string {
 
 export function formatTime(timestampSec: number, spanSeconds: number): string {
   if (!Number.isFinite(timestampSec) || timestampSec <= 0) return "";
-  const d = new Date(timestampSec * 1000);
+  const sec = timestampSec > 1e11 ? Math.floor(timestampSec / 1000) : timestampSec;
+  const d = new Date(sec * 1000);
 
   const yyyy = d.getFullYear();
   const mm = String(d.getMonth() + 1).padStart(2, "0");

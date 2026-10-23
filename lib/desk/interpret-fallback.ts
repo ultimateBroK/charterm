@@ -205,15 +205,18 @@ export function buildFallbackSignal(
 
   let fallbackStatus: "in_zone" | "pending" | "extended" | "invalidated" = "pending";
   let executionAdvice: string | undefined;
+  let eMin: number | undefined;
+  let eMax: number | undefined;
+  let t1Num = NaN;
+  let slNum = NaN;
 
   if (entryZone) {
     const matches = entryZone.match(/\d+(\.\d+)?/g);
     if (matches && matches.length >= 2) {
-      const eMin = Math.min(Number(matches[0]), Number(matches[1]));
-      const eMax = Math.max(Number(matches[0]), Number(matches[1]));
-      const t1Num = parseFloat(targets[0]?.match(/\d+(\.\d+)?/)?.[0] || "");
-      const slNum = invalidation ? parseFloat(invalidation.match(/\d+(\.\d+)?/)?.[0] || "") : NaN;
-
+      eMin = Math.min(Number(matches[0]), Number(matches[1]));
+      eMax = Math.max(Number(matches[0]), Number(matches[1]));
+      t1Num = parseFloat(targets[0]?.match(/\d+(\.\d+)?/)?.[0] || "");
+      slNum = invalidation ? parseFloat(invalidation.match(/\d+(\.\d+)?/)?.[0] || "") : NaN;
       if (!isNaN(slNum) && ((signal === "buy" && last <= slNum) || (signal === "sell" && last >= slNum))) {
         fallbackStatus = "invalidated";
         executionAdvice = isVi
@@ -286,7 +289,18 @@ export function buildFallbackSignal(
     fetchedAt: new Date().toISOString(),
     model: "heuristic-fallback",
     tierInfo: signal === "wait" ? resolveSignalTier(50) : resolveSignalTier(pre.score),
-    priceActionScorecard: derivePriceActionScorecard(input, signal),
+    priceActionScorecard: derivePriceActionScorecard(
+      input,
+      signal,
+      eMin !== undefined && eMax !== undefined && !isNaN(slNum) && !isNaN(t1Num) && Math.abs((eMin + eMax) / 2 - slNum) > 0
+        ? Number((Math.abs(t1Num - (eMin + eMax) / 2) / Math.abs((eMin + eMax) / 2 - slNum)).toFixed(2))
+        : undefined,
+      {
+        entryPrice: eMin !== undefined && eMax !== undefined ? (eMin + eMax) / 2 : undefined,
+        stopLoss: !isNaN(slNum) ? slNum : undefined,
+        takeProfit: !isNaN(t1Num) ? t1Num : undefined,
+      },
+    ),
     preScore: {
       score: pre.score,
       bull: pre.bull,

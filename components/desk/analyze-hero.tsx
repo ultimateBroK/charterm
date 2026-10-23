@@ -60,13 +60,17 @@ export function AnalyzeHero({
   const isVi = locale === "vi";
   const up = changePct >= 0;
 
-  const pa = useMemo(() => {
-    if (candleData && candleData.length > 0) {
-      return analyzePriceAction(candleData);
-    }
-    return null;
+  const confirmedCandles = useMemo(() => {
+    if (!candleData || candleData.length === 0) return [];
+    return candleData.length > 1 ? candleData.slice(0, -1) : candleData;
   }, [candleData]);
 
+  const pa = useMemo(() => {
+    if (confirmedCandles.length > 0) {
+      return analyzePriceAction(confirmedCandles);
+    }
+    return null;
+  }, [confirmedCandles]);
   const scorecard = useMemo(() => {
     const signal = trend === "up" ? "buy" : trend === "down" ? "sell" : "wait";
     return derivePriceActionScorecard(
@@ -179,6 +183,7 @@ export function AnalyzeHero({
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
             <FlameIcon className="size-3 text-info" /> {isVi ? "Giải Phẫu Nến" : "Candle Anatomy"}
+            <span className="text-[8.5px] font-normal text-muted-foreground/60 lowercase">({isVi ? "nến đóng" : "confirmed"})</span>
           </span>
           <span
             className={cn(
@@ -233,6 +238,7 @@ export function AnalyzeHero({
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 text-primary">
             <ShieldCheckIcon className="size-3" /> {isVi ? "Bộ Lọc Vào Lệnh A+" : "A+ Scorecard"}
+            <span className="text-[8.5px] font-normal text-muted-foreground/60 lowercase">({isVi ? "nến đóng" : "confirmed"})</span>
           </span>
           <span
             className={cn(

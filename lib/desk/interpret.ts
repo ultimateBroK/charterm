@@ -137,6 +137,33 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
           targets: [],
         };
 
+    let rrRatio: number | undefined = undefined;
+    let entryNum: number | undefined = undefined;
+    let slNum: number | undefined = undefined;
+    let tpNum: number | undefined = undefined;
+
+    if (tradePlan) {
+      if (typeof tradePlan.entryZone === "string") {
+        const m = tradePlan.entryZone.match(/\d+(?:\.\d+)?/g);
+        if (m && m.length >= 1) entryNum = Number(m[0]);
+      }
+      if (typeof tradePlan.invalidation === "string") {
+        const m = tradePlan.invalidation.match(/\d+(?:\.\d+)?/g);
+        if (m && m.length >= 1) slNum = Number(m[0]);
+      }
+      if (tradePlan.targets && tradePlan.targets.length > 0) {
+        const m = String(tradePlan.targets[0]).match(/\d+(?:\.\d+)?/g);
+        if (m && m.length >= 1) tpNum = Number(m[0]);
+      }
+      if (entryNum !== undefined && slNum !== undefined && tpNum !== undefined) {
+        const risk = Math.abs(entryNum - slNum);
+        const reward = Math.abs(tpNum - entryNum);
+        if (risk > 0) {
+          rrRatio = Number((reward / risk).toFixed(2));
+        }
+      }
+    }
+
     return {
       ...object,
       signal: finalSignal,
@@ -149,7 +176,11 @@ Educational / heuristic ONLY — not investment advice, no profit guarantees.`;
       fetchedAt: new Date().toISOString(),
       model: process.env.DEEPSEEK_MODEL ?? "deepseek-flash",
       tierInfo: finalTierInfo,
-      priceActionScorecard: derivePriceActionScorecard(input, finalSignal),
+      priceActionScorecard: derivePriceActionScorecard(input, finalSignal, rrRatio, {
+        entryPrice: entryNum,
+        stopLoss: slNum,
+        takeProfit: tpNum,
+      }),
       preScore: {
         score: pre.score,
         bull: pre.bull,

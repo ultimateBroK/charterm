@@ -46,7 +46,7 @@ async function validate(
 // ── canned Gate klines (mimics tradfi/spot klines endpoint) ──────
 
 function makeGateKlines(count = 500, base = 2000, stepSec = 3600) {
-  const now = Math.floor(Date.now() / 3600) * 3600;
+  const now = Math.floor(Date.now() / 1000 / 3600) * 3600;
   const list = Array.from({ length: count }, (_, i) => {
     const t = now - (count - 1 - i) * stepSec;
     const drift = i * 0.4;

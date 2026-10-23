@@ -274,6 +274,10 @@ export type TradingChartProps = {
   engine?: "aurora" | "lightweight";
   /** Live candle close countdown string e.g. "00:42" or "03:15" */
   countdown?: string;
+  /** Callback fired when user scrolls near the earliest candle history (prepend trigger) */
+  onLoadOlderCandles?: (earliestTimeSec: number) => Promise<void> | void;
+  /** Whether chart is currently loading older historical candles */
+  isLoadingOlder?: boolean;
 };
 
 type HoverInfo = {

@@ -171,6 +171,8 @@ export async function buildDeskSeries(options?: {
   symbol?: ForexSymbol | string;
   timeframe?: ForexTimeframe | string;
   lookbackDays?: number;
+  beforeTs?: number;
+  limit?: number;
   bypassCache?: boolean;
   source?: ForexDataSource;
 }): Promise<DeskSeriesResponse> {
@@ -189,7 +191,7 @@ export async function buildDeskSeries(options?: {
 
   // Response-level cache (parity with smc/correlation builders): every 60s
   // client poll otherwise recomputes the full indicator pack from scratch.
-  const cKey = `desk_series_v5:${symbol}:${timeframe}:${lookbackDays}:${options?.source ?? "default"}`;
+  const cKey = `desk_series_v6:${symbol}:${timeframe}:${lookbackDays}:${options?.source ?? "default"}:${options?.beforeTs ?? "latest"}:${options?.limit ?? DESK_ANALYZE_MAX_BARS}`;
   if (!options?.bypassCache) {
     const cached = cacheGet<DeskSeriesResponse>(cKey);
     if (cached) return cached;
@@ -208,7 +210,8 @@ export async function buildDeskSeries(options?: {
       timeframe,
       lookbackDays,
       bypassCache: options?.bypassCache,
-      maxChartBars: DESK_ANALYZE_MAX_BARS,
+      maxChartBars: options?.limit ?? DESK_ANALYZE_MAX_BARS,
+      beforeTs: options?.beforeTs,
       source: options?.source,
     });
     if (timeframe !== "d1") {
@@ -248,15 +251,19 @@ export async function buildDeskSeries(options?: {
       });
     }
   } else {
-    [series, d1Series, h4Series, h1Series, m5Series] = await Promise.all([
-      fetchForexSeries({
-        symbol,
-        timeframe,
-        lookbackDays,
-        bypassCache: options?.bypassCache,
-        maxChartBars: DESK_ANALYZE_MAX_BARS,
-        source: options?.source,
-      }),
+    // 1. Fetch primary chart series first to guarantee full depth and avoid 429 rate limit contention
+    series = await fetchForexSeries({
+      symbol,
+      timeframe,
+      lookbackDays,
+      bypassCache: options?.bypassCache,
+      maxChartBars: options?.limit ?? DESK_ANALYZE_MAX_BARS,
+      beforeTs: options?.beforeTs,
+      source: options?.source,
+    });
+
+    // 2. Fetch multi-timeframe indicator series (D1, H4, H1, M5)
+    [d1Series, h4Series, h1Series, m5Series] = await Promise.all([
       timeframe !== "d1"
         ? fetchForexSeries({
             symbol,
@@ -295,7 +302,6 @@ export async function buildDeskSeries(options?: {
         : Promise.resolve(null),
     ]);
   }
-
   if ("error" in series) {
     throw new Error(series.error);
   }

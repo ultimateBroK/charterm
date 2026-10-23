@@ -12,6 +12,8 @@ export async function GET(req: Request) {
       timeframe: opts.timeframe,
       source: opts.source,
       lookbackDays: opts.lookbackDays,
+      beforeTs: opts.beforeTs,
+      limit: opts.limit,
       bypassCache: opts.bypassCache,
     });
 

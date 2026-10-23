@@ -18,6 +18,10 @@ const routeModules: Record<string, () => Promise<any>> = {
   "/api/desk/cache": () => import("@/app/api/desk/cache/route"),
   "/api/desk/watchdog": () => import("@/app/api/desk/watchdog/route"),
   "/api/desk/smc-quant": () => import("@/app/api/desk/smc-quant/route"),
+  "/api/desk/price-action-signal": () =>
+    import("@/app/api/desk/price-action-signal/route"),
+  "/api/desk/price-action-backtest": () =>
+    import("@/app/api/desk/price-action-backtest/route"),
   "/api/mt5/account": () => import("@/app/api/mt5/account/route"),
   "/api/mt5/webhook": () => import("@/app/api/mt5/webhook/route"),
   "/api/mt5/config": () => import("@/app/api/mt5/config/route"),

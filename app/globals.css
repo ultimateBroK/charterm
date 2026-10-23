@@ -318,6 +318,7 @@
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
     font-family: var(--font-sans);
+    font-size: 110%; /* Tăng 10% kích thước phông chữ gốc toàn bộ UI */
   }
   body {
     @apply bg-background text-foreground antialiased;

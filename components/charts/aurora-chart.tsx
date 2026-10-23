@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RotateCcwIcon } from "lucide-react";
+import { Loader2Icon, RotateCcwIcon } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import type {
@@ -38,7 +38,7 @@ import {
 import { getAuroraTheme } from "./aurora/theme";
 import type { PaneLayout, ViewportState } from "./aurora/types";
 
-function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
+export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
   const data = (candles || [])
     .filter(
       (c) =>
@@ -55,6 +55,10 @@ function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
         typeof c.close === "number" &&
         Number.isFinite(c.close),
     )
+    .map((c) => {
+      const time = c.time > 1e11 ? Math.floor(c.time / 1000) : Math.floor(c.time);
+      return time === c.time ? c : { ...c, time };
+    })
     .sort((a, b) => a.time - b.time);
 
   const deduped: TradingCandle[] = [];
@@ -89,6 +93,8 @@ export function AuroraChart({
   priceScale,
   showScaleReset = true,
   countdown,
+  onLoadOlderCandles,
+  isLoadingOlder = false,
 }: TradingChartProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme !== "light";
@@ -164,6 +170,11 @@ export function AuroraChart({
   extraRightBarsRef.current = resolvedExtraRightBars;
   const prevCountRef = useRef<number>(0);
   const prevFirstBarTimeRef = useRef<number | null>(null);
+  const onLoadOlderCandlesRef = useRef(onLoadOlderCandles);
+  onLoadOlderCandlesRef.current = onLoadOlderCandles;
+  const isLoadingOlderRef = useRef(isLoadingOlder);
+  isLoadingOlderRef.current = isLoadingOlder;
+  const lastLoadOlderRequestTimeRef = useRef<number>(0);
 
   // Layout calculations
   const priceScaleWidth = 65;
@@ -650,9 +661,26 @@ export function AuroraChart({
       return;
     }
 
-    // 3. Dataset change / initial load / large history load
+    // 3. Dataset change / initial load / large history load / prepended bars
     const deduped = normalizeCandles(candles);
+    const prevLastTime = buffer.count > 0 ? buffer.getLayout().times[buffer.count - 1] : null;
+    const currentLastTime = deduped.length > 0 ? deduped[deduped.length - 1]!.time : null;
+
+    // Detect if this is prepended older history:
+    // candles got longer, firstBarTime moved to the past, but latest candle timestamp is essentially identical
+    const isPrependedBarsUpdate =
+      hasInitializedRangeRef.current &&
+      prevCount > 0 &&
+      deduped.length > prevCount &&
+      firstBarTime !== null &&
+      prevFirstBarTimeRef.current !== null &&
+      firstBarTime < prevFirstBarTimeRef.current &&
+      prevLastTime !== null &&
+      currentLastTime !== null &&
+      Math.abs(currentLastTime - prevLastTime) < 300;
+
     const isDatasetChange =
+      !isPrependedBarsUpdate &&
       prevFirstBarTimeRef.current !== null &&
       firstBarTime !== null &&
       prevFirstBarTimeRef.current !== firstBarTime;
@@ -671,7 +699,18 @@ export function AuroraChart({
     if (kinematicsRef.current) {
       kinematicsRef.current.setCandleData(layout.buffer, layout.count, 8);
 
-      if (!hasInitializedRangeRef.current && layout.count > 0) {
+      if (isPrependedBarsUpdate) {
+        // Shift camera range by +delta to seamlessly retain visual viewport position
+        const currentRange = kinematicsRef.current.getLogicalRange();
+        const delta = layout.count - prevCount;
+        kinematicsRef.current.setRange(
+          {
+            from: currentRange.from + delta,
+            to: currentRange.to + delta,
+          },
+          true,
+        );
+      } else if (!hasInitializedRangeRef.current && layout.count > 0) {
         const from = Math.max(0, layout.count - visibleBarsRef.current);
         const to = layout.count + (extraRightBarsRef.current ?? 12);
         kinematicsRef.current.setRange({ from, to }, true);
@@ -749,6 +788,21 @@ export function AuroraChart({
           viewportRef.current = vp;
           effectiveDprRef.current = effectiveDpr;
           drawFrameRef.current();
+
+          // Infinite history scroll trigger: when user pans close to earliest candle (left edge)
+          if (
+            vp.logicalRange.from < 25 &&
+            onLoadOlderCandlesRef.current &&
+            !isLoadingOlderRef.current &&
+            Date.now() - lastLoadOlderRequestTimeRef.current > 1500
+          ) {
+            const layout = bufferRef.current.getLayout();
+            if (layout.count > 0) {
+              const earliestSec = layout.times[0]!;
+              lastLoadOlderRequestTimeRef.current = Date.now();
+              onLoadOlderCandlesRef.current(earliestSec);
+            }
+          }
         },
         onCrosshairMove: (screenX, screenY) => {
           if (!hudControllerRef.current || !viewportRef.current) return;
@@ -938,6 +992,12 @@ export function AuroraChart({
         <span ref={legendTitleRef} className="font-mono text-[11px] text-muted-foreground">
           Aurora Institutional Engine (WebGL2 SDF)
         </span>
+        {isLoadingOlder ? (
+          <span className="inline-flex items-center gap-1 text-[11px] text-amber-500 font-medium font-mono animate-pulse">
+            <Loader2Icon className="size-3 animate-spin" />
+            <span>Đang tải nến lịch sử…</span>
+          </span>
+        ) : null}
         <div ref={legendOhlcContainerRef} className="hidden items-center gap-2 font-mono text-[11px]">
           <span ref={legendTimeRef} className="text-muted-foreground mr-1" />
           <span>

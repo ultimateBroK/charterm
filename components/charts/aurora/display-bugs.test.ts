@@ -11,6 +11,8 @@ import {
   timeToLogical,
 } from "./spatial-math";
 import type { AuroraTheme, TradingBox, TradingLine, ViewportState } from "./types";
+import { formatTime } from "./scale-renderer";
+import { normalizeCandles } from "../aurora-chart";
 
 describe("Aurora Chart Display Bugs & Edge Cases", () => {
   it("prevents scale blowout on zero price difference (Forex pips)", () => {
@@ -488,6 +490,46 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       expect(lastOffset).toBe(32);
       // Byte length: 8 floats * 4 bytes = 32 bytes
       expect(lastBytesLength).toBe(32);
+    });
+
+    it("formatTime defensively auto-detects and normalizes millisecond timestamps", () => {
+      // 2026-10-24 00:00:00 UTC = 1792790400 seconds = 1792790400000 milliseconds
+      const sec2026 = 1792790400;
+      const ms2026 = 1792790400000;
+      const largeSpan = 86400 * 180; // > 90 days span shows YYYY-MM-DD
+
+      const formattedSec = formatTime(sec2026, largeSpan);
+      const formattedMs = formatTime(ms2026, largeSpan);
+
+      expect(formattedSec.startsWith("2026-")).toBe(true);
+      expect(formattedMs.startsWith("2026-")).toBe(true);
+      expect(formattedMs).toBe(formattedSec);
+      expect(formattedMs).not.toContain("58780");
+    });
+
+    it("normalizeCandles converts millisecond timestamps to seconds", () => {
+      const candles = [
+        {
+          time: 1792790400000, // ms
+          open: 4000,
+          high: 4010,
+          low: 3990,
+          close: 4005,
+        },
+        {
+          time: 1792794000, // s
+          open: 4005,
+          high: 4015,
+          low: 4000,
+          close: 4010,
+        },
+      ];
+
+      const normalized = normalizeCandles(candles);
+      expect(normalized.length).toBe(2);
+      expect(normalized[0]!.time).toBe(1792790400); // Converted from ms to s
+      expect(normalized[1]!.time).toBe(1792794000); // Left in s
+      expect(normalized[0]!.time).toBeLessThan(normalized[1]!.time);
     });
   });
 });

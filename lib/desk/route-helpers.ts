@@ -7,6 +7,8 @@ export type DeskRequestOptions = {
   symbol: string;
   timeframe: string;
   lookbackDays?: number;
+  beforeTs?: number;
+  limit?: number;
   source: ForexDataSource;
   bypassCache: boolean;
   headers: Record<string, string>;
@@ -35,6 +37,20 @@ export function parseDeskRequestOptions(
       ? lookbackNum
       : undefined;
 
+  const beforeRaw =
+    url.searchParams.get("beforeTs") || url.searchParams.get("before");
+  const beforeNum = beforeRaw ? Number(beforeRaw) : undefined;
+  const beforeTs =
+    beforeNum && Number.isFinite(beforeNum) && beforeNum > 0
+      ? beforeNum
+      : undefined;
+
+  const limitRaw = url.searchParams.get("limit");
+  const limitNum = limitRaw ? Number(limitRaw) : undefined;
+  const limit =
+    limitNum && Number.isFinite(limitNum) && limitNum > 0
+      ? Math.min(limitNum, 5000)
+      : undefined;
   const bypassCache =
     url.searchParams.get("bypassCache") === "true" ||
     req.headers.get("cache-control")?.includes("no-cache") ||
@@ -55,6 +71,8 @@ export function parseDeskRequestOptions(
     symbol,
     timeframe,
     lookbackDays,
+    beforeTs,
+    limit,
     source,
     bypassCache,
     headers,

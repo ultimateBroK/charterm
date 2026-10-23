@@ -223,34 +223,113 @@ export function AnalyzePage() {
   const { countdownStr } = useCandleCountdown(timeframe);
   const livePrice = liveCandle?.close ?? series.data?.snapshot.last;
 
-  // Base candles: the heavy filter/map runs ONLY when series data changes.
+  // Infinite history prepend state
+  const [prependedCandles, setPrependedCandles] = useState<TradingCandle[]>([]);
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
+
+  // Reset prepended candles on symbol or timeframe change
+  useEffect(() => {
+    setPrependedCandles([]);
+  }, [symbol, timeframe]);
+
+  const handleLoadOlderCandles = useCallback(
+    async (earliestTimeSec: number) => {
+      if (isLoadingOlder) return;
+      setIsLoadingOlder(true);
+      try {
+        const beforeTs =
+          earliestTimeSec > 1e11 ? earliestTimeSec : earliestTimeSec * 1000;
+        const res = await fetch(
+          `/api/desk/series?symbol=${symbol}&tf=${timeframe}&beforeTs=${beforeTs}&limit=500&source=${dataSource}`,
+        );
+        if (!res.ok) return;
+        const json: unknown = await res.json();
+        let incomingRaw: unknown[] | undefined;
+        if (json && typeof json === "object" && "candle" in json) {
+          const candle = json.candle;
+          if (candle && typeof candle === "object" && "data" in candle && Array.isArray(candle.data)) {
+            incomingRaw = candle.data;
+          }
+        }
+        if (incomingRaw && incomingRaw.length > 0) {
+          const incoming: TradingCandle[] = [];
+          for (const d of incomingRaw) {
+            if (
+              d &&
+              typeof d === "object" &&
+              "time" in d &&
+              typeof d.time === "number" &&
+              Number.isFinite(d.time) &&
+              d.time > 0 &&
+              "open" in d &&
+              typeof d.open === "number" &&
+              Number.isFinite(d.open) &&
+              "high" in d &&
+              typeof d.high === "number" &&
+              Number.isFinite(d.high) &&
+              "low" in d &&
+              typeof d.low === "number" &&
+              Number.isFinite(d.low) &&
+              "close" in d &&
+              typeof d.close === "number" &&
+              Number.isFinite(d.close)
+            ) {
+              incoming.push({
+                time: d.time,
+                open: d.open,
+                high: d.high,
+                low: d.low,
+                close: d.close,
+              });
+            }
+          }
+
+          if (incoming.length > 0) {
+            setPrependedCandles((prev) => {
+              const existingTimes = new Set(prev.map((c) => c.time));
+              const fresh = incoming.filter((c) => !existingTimes.has(c.time));
+              return [...fresh, ...prev].sort((a, b) => a.time - b.time);
+            });
+          }
+        }
+      } catch {
+        // Silent catch for background history pagination
+      } finally {
+        setIsLoadingOlder(false);
+      }
+    },
+    [symbol, timeframe, dataSource, isLoadingOlder],
+  );
+
+  // Base candles: merges prepended historical candles with primary series data
   const baseCandles = useMemo((): TradingCandle[] => {
-    if (!series.data?.candle?.data) return [];
-    return series.data.candle.data
-      .filter(
-        (d) =>
-          d != null &&
-          typeof d.time === "number" &&
-          Number.isFinite(d.time) &&
-          d.time > 0 &&
-          typeof d.open === "number" &&
-          Number.isFinite(d.open) &&
-          typeof d.high === "number" &&
-          Number.isFinite(d.high) &&
-          typeof d.low === "number" &&
-          Number.isFinite(d.low) &&
-          typeof d.close === "number" &&
-          Number.isFinite(d.close),
-      )
-      .map((d) => ({
-        time: d.time as number,
-        open: d.open,
-        high: d.high,
-        low: d.low,
-        close: d.close,
-      }))
-      .sort((a, b) => a.time - b.time);
-  }, [series.data?.candle?.data]);
+    const seriesCandles = series.data?.candle?.data;
+    if (!seriesCandles && prependedCandles.length === 0) return [];
+
+    const rawList = [...prependedCandles, ...(seriesCandles || [])];
+    const map = new Map<number, TradingCandle>();
+    for (const d of rawList) {
+      if (
+        d != null &&
+        typeof d.time === "number" &&
+        Number.isFinite(d.time) &&
+        d.time > 0 &&
+        typeof d.open === "number" &&
+        Number.isFinite(d.open) &&
+        typeof d.close === "number" &&
+        Number.isFinite(d.close)
+      ) {
+        map.set(d.time, {
+          time: d.time,
+          open: d.open,
+          high: d.high,
+          low: d.low,
+          close: d.close,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.time - b.time);
+  }, [series.data?.candle?.data, prependedCandles]);
 
   const liveStreamBufferRef = useRef<Map<number, TradingCandle>>(new Map());
 
@@ -571,6 +650,8 @@ export function AnalyzePage() {
                 visibleBars={140}
                 className="max-w-full"
                 countdown={countdownStr}
+                onLoadOlderCandles={handleLoadOlderCandles}
+                isLoadingOlder={isLoadingOlder}
               />
               <AdhdPerformanceHud
                 adhd={series.data?.indicators?.adhd}
@@ -682,6 +763,8 @@ export function AnalyzePage() {
                 visibleBars={160}
                 className="max-w-full"
                 countdown={countdownStr}
+                onLoadOlderCandles={handleLoadOlderCandles}
+                isLoadingOlder={isLoadingOlder}
               />
               <AdhdPerformanceHud
                 adhd={series.data?.indicators?.adhd}

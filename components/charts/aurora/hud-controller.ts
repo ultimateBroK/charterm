@@ -155,11 +155,13 @@ export class HUDController {
       const changePct = open !== 0 ? (change / open) * 100 : 0;
       const changeStr = `${change >= 0 ? "+" : ""}${change.toFixed(this.decimals)} (${change >= 0 ? "+" : ""}${changePct.toFixed(2)}%)`;
 
-      const d = new Date((candleTime ?? 0) * 1000);
+      const rawTime = candleTime ?? 0;
+      const sec = rawTime > 1e11 ? Math.floor(rawTime / 1000) : rawTime;
+      const d = new Date(sec * 1000);
       const timeStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
       this.hoverData = {
         timeStr,
-        timeSec: candleTime ?? 0,
+        timeSec: sec,
         open: open.toFixed(this.decimals),
         high: high.toFixed(this.decimals),
         low: low.toFixed(this.decimals),
