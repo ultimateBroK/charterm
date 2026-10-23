@@ -14,7 +14,6 @@ import { OpenPositionsTable } from "@/components/mt5/open-positions-table";
 const HistoryTradesTable = lazy(() =>
   import("@/components/mt5/history-trades-table").then((m) => ({ default: m.HistoryTradesTable }))
 );
-import { analyzePriceAction } from "@/lib/forex/price-action";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type {
   DeskSeriesIndicators,
@@ -51,6 +50,7 @@ import {
   type TradeOverlayConfig,
 } from "@/lib/desk/trade-overlays";
 import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
+import { ChartTemplateButton } from "@/components/desk/chart-template-button";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
@@ -81,6 +81,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import { cn } from "@/lib/utils";
 import {
   type IndicatorVisibility,
@@ -696,69 +701,6 @@ export function TerminalCanvas({
     decimals,
     locale,
   ]);
-  // Phân tích Price Action trực tiếp từ chuỗi nến hiện tại
-  const priceActionAnalysis = useMemo(() => {
-    if (indicatorCandles && indicatorCandles.length >= 5) {
-      return analyzePriceAction(indicatorCandles, decimals);
-    }
-    return null;
-  }, [indicatorCandles, decimals]);
-
-  const trend = seriesData?.snapshot?.trend;
-  const bias = trend === "up" ? "bullish" : trend === "down" ? "bearish" : "neutral";
-  const atr = seriesData?.indicators?.atr?.value;
-
-  // 1. Structure & Bias Chip (Mục 3.2 Playbook)
-  const structureBias = useMemo(() => {
-    const lastStruct = smcData?.structure?.[smcData.structure.length - 1];
-    if (lastStruct) {
-      if (lastStruct.direction === "bull") return { text: "HH-HL BULLISH", type: "bull" as const };
-      if (lastStruct.direction === "bear") return { text: "LH-LL BEARISH", type: "bear" as const };
-    }
-    if (bias === "bullish") return { text: "HH-HL BULLISH", type: "bull" as const };
-    if (bias === "bearish") return { text: "LH-LL BEARISH", type: "bear" as const };
-    return { text: "RANGE / EQ", type: "neutral" as const };
-  }, [smcData, bias]);
-
-  // 2. Nearest Liquidity Chip (Mục 4.4 Playbook)
-  const nearestLiquidity = useMemo(() => {
-    if (smcData?.drawOnLiquidity?.bsl) {
-      const bsl = smcData.drawOnLiquidity.bsl;
-      return `BSL ${bsl.level.toFixed(decimals)} ${isVi ? "Chưa Lấy" : "Untaken"}`;
-    }
-    if (smcData?.drawOnLiquidity?.ssl) {
-      const ssl = smcData.drawOnLiquidity.ssl;
-      return `SSL ${ssl.level.toFixed(decimals)} ${isVi ? "Chưa Lấy" : "Untaken"}`;
-    }
-    if (smcData?.liquidity && smcData.liquidity.length > 0) {
-      const l = smcData.liquidity[0];
-      const type = l.side === "buy_side" ? "BSL" : "SSL";
-      return `${type} ${l.level.toFixed(decimals)} ${l.swept ? (isVi ? "Quét" : "Swept") : (isVi ? "Chưa Lấy" : "Untaken")}`;
-    }
-    return isVi ? "Thanh khoản: Chờ xác nhận" : "Liquidity: Awaiting confirmation";
-  }, [smcData, decimals, isVi]);
-
-  // 3. ATR Volatility Chip (Mục 2.3 Playbook: Nén / Bình thường / Displacement)
-  const atrVolatility = useMemo(() => {
-    if (!atr || indicatorCandles.length === 0) return { label: "ATR: —", rel: 1, type: "normal" as const };
-    const lastBar = indicatorCandles[indicatorCandles.length - 1];
-    const range = Math.abs(lastBar.high - lastBar.low);
-    const rel = range / atr;
-    if (rel < 0.5) return { label: isVi ? `Nén (<0.5 ATR: ${rel.toFixed(2)}x)` : `Compression (<0.5 ATR: ${rel.toFixed(2)}x)`, rel, type: "compressed" as const };
-    if (rel > 1.2) return { label: isVi ? `Displacement (>1.2 ATR: ${rel.toFixed(2)}x)` : `Displacement (>1.2 ATR: ${rel.toFixed(2)}x)`, rel, type: "displacement" as const };
-    return { label: isVi ? `Bình thường (${rel.toFixed(2)}x ATR)` : `Normal (${rel.toFixed(2)}x ATR)`, rel, type: "normal" as const };
-  }, [atr, indicatorCandles, isVi]);
-
-  // 4. Killzone & Silver Bullet Chip
-  const sessionBadge = useMemo(() => {
-    const isSb = sessionData?.silverBullets?.some((sb: { active: boolean }) => sb.active);
-    if (isSb) return { text: "Silver Bullet", active: true, isSb: true };
-    const activeKz = sessionData?.killzones?.[0]?.label;
-    if (activeKz) return { text: `Killzone: ${activeKz}`, active: true, isSb: false };
-    if (sessionData?.isClosed) return { text: isVi ? "Thị trường đóng" : "Market Closed", active: false, isSb: false };
-    return { text: isVi ? "Giữa phiên ICT" : "Mid ICT Session", active: false, isSb: false };
-  }, [sessionData, isVi]);
-
   // 5. SMC Boxes (Clean Active FVG & OB) for TradingChart
   const chartLines = useMemo(() => {
     return buildCleanLines({
@@ -992,19 +934,20 @@ export function TerminalCanvas({
                 </PopoverContent>
               </Popover>
 
-              {/* Timeframe Dropdown Popover for Mobile/Tablet (< sm) */}
-              <Popover open={tfPopoverOpen} onOpenChange={setTfPopoverOpen}>
-                <PopoverTrigger asChild>
+              {/* Timeframe Dropdown Hover Menu for Mobile/Tablet (< sm) */}
+              <HoverCard open={tfPopoverOpen} onOpenChange={setTfPopoverOpen} openDelay={80} closeDelay={180}>
+                <HoverCardTrigger asChild>
                   <button
                     type="button"
+                    onClick={() => setTfPopoverOpen((prev) => !prev)}
                     className="sm:hidden inline-flex items-center gap-1 py-0.5 px-1.5 h-7 rounded-md border border-border/60 bg-muted/40 text-[10.5px] font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
-                    title={isVi ? "Đổi khung thời gian" : "Change timeframe"}
+                    title={isVi ? "Đổi khung thời gian (Rê chuột hoặc click)" : "Change timeframe (Hover or click)"}
                   >
                     <span className="text-foreground font-semibold uppercase">{timeframe}</span>
                     <ChevronDownIcon className="size-3 text-muted-foreground" />
                   </button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-48 p-2 rounded-xl glass-elevated z-50">
+                </HoverCardTrigger>
+                <HoverCardContent align="start" sideOffset={6} className="w-48 p-2 rounded-xl glass-elevated z-50 pointer-events-auto">
                   <div className="pb-1.5 px-1 border-b border-border/60 mb-1.5 text-[11px] font-semibold text-muted-foreground">
                     {isVi ? "Khung thời gian (SMC)" : "Timeframes (SMC)"}
                   </div>
@@ -1028,68 +971,12 @@ export function TerminalCanvas({
                       </button>
                     ))}
                   </div>
-                </PopoverContent>
-              </Popover>
+                </HoverCardContent>
+              </HoverCard>
 
-              {/* 4 Chip Kính Lỏng Thế Hệ Mới */}
-              <div className="flex items-center gap-1.5 ml-1">
-                {/* 1. Cấu trúc & Bias */}
-                <span
-                  className={cn(
-                    "text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0 transition-all font-mono",
-                    structureBias.type === "bull"
-                      ? "text-bull border-bull/40 bg-bull/10"
-                      : structureBias.type === "bear"
-                        ? "text-bear border-bear/40 bg-bear/10"
-                        : "text-muted-foreground border-border/50 bg-muted/40"
-                  )}
-                  title={isVi ? "Cấu trúc & Bias theo mục 3.2 Playbook" : "Structure & Bias (Playbook 3.2)"}
-                >
-                  {structureBias.text}
-                </span>
-
-                {/* 2. Thanh khoản gần nhất */}
-                <span
-                  className="hidden md:inline-flex text-[10px] font-mono px-2 py-0.5 rounded-full border border-border/50 bg-muted/30 text-foreground font-medium shrink-0"
-                  title={isVi ? "Thanh khoản mục tiêu theo mục 4.4 Playbook" : "Target Liquidity (Playbook 4.4)"}
-                >
-                  {nearestLiquidity}
-                </span>
-
-                {/* 3. ATR Volatility */}
-                <span
-                  className={cn(
-                    "hidden sm:inline-flex text-[10px] font-mono px-2 py-0.5 rounded-full border shrink-0",
-                    atrVolatility.type === "displacement"
-                      ? "text-primary border-primary/40 bg-primary/10 font-bold"
-                      : atrVolatility.type === "compressed"
-                        ? "text-amber-900 dark:text-amber-300 border-amber-500/40 bg-amber-500/15 dark:bg-amber-500/20 font-bold"
-                        : "text-muted-foreground border-border/50 bg-muted/30"
-                  )}
-                  title={isVi ? "Biến động ATR(14) theo mục 2.3 Playbook" : "ATR(14) Volatility (Playbook 2.3)"}
-                >
-                  {atrVolatility.label}
-                </span>
-
-                {/* 4. Killzone & Silver Bullet */}
-                <span
-                  className={cn(
-                    "hidden lg:inline-flex text-[10px] px-2 py-0.5 rounded-full border shrink-0 font-mono items-center gap-1",
-                    sessionBadge.isSb
-                      ? "border-primary/50 bg-primary/15 text-primary font-bold"
-                      : sessionBadge.active
-                        ? "border-primary/35 bg-primary/10 text-primary font-medium"
-                        : "border-border/50 bg-muted/30 text-muted-foreground"
-                  )}
-                  title={isVi ? "Trạng thái phiên giao dịch và Silver Bullet theo mục 5 Playbook" : "Session & Silver Bullet status (Playbook 5)"}
-                >
-                  {sessionBadge.active && <span className="size-1.5 rounded-full bg-primary animate-pulse" />}
-                  {sessionBadge.text}
-                </span>
-              </div>
             </div>
 
-            {/* Chart Toolbar Controls: Timeframe, Countdown, Unified Settings & Maximize */}
+            {/* Chart Toolbar Controls: Timeframe, Template, Countdown, Settings & Maximize */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <div className="hidden sm:flex items-center shrink-0">
                 <TimeframeBar
@@ -1097,6 +984,16 @@ export function TerminalCanvas({
                   onTimeframeChange={handleTimeframeChange}
                 />
               </div>
+
+              {/* Quick Chart Template Switcher Button */}
+              <ChartTemplateButton
+                indicators={indicators}
+                onIndicatorsChange={handleIndicatorsChange}
+                onOpenAdvancedSettings={() => {
+                  setChartSettingsTab("indicators");
+                  setChartSettingsOpen(true);
+                }}
+              />
 
               <div
                 className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
@@ -1106,31 +1003,29 @@ export function TerminalCanvas({
                 <span className="tabular-nums">{countdownStr}</span>
               </div>
 
-              {/* Unified Chart Settings Button */}
+              {/* Unified Chart Settings Button (Icon-Only Square size-7) */}
               <button
                 type="button"
-                onClick={() => setChartSettingsOpen(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground hover:bg-muted/70 hover:border-primary/40 transition-colors cursor-pointer shrink-0"
+                onClick={() => {
+                  setChartSettingsTab("feed");
+                  setChartSettingsOpen(true);
+                }}
+                className="relative inline-flex items-center justify-center size-7 rounded-md border border-border/60 bg-muted/40 text-foreground hover:bg-muted/70 hover:border-primary/40 hover:text-primary transition-colors cursor-pointer shrink-0 active:scale-95"
                 title={
                   isVi
                     ? `Cài đặt biểu đồ (Nguồn: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Làm mới: ${autoRefreshSec}s)`
                     : `Chart Settings (Feed: ${dataSource === "gate" ? "Gate TradFi WS 250ms" : "MT5 Stream"}${brokerDeltaStr ? `, ΔMT5: ${brokerDeltaStr}` : ""}; Refresh: ${autoRefreshSec}s)`
                 }
+                aria-label={isVi ? "Cài đặt biểu đồ" : "Chart Settings"}
               >
                 <SlidersHorizontalIcon className="size-3.5 text-primary shrink-0" />
-                <span className="font-semibold">{isVi ? "Cài đặt" : "Settings"}</span>
                 <span
                   className={cn(
-                    "size-1.5 rounded-full shrink-0",
-                    isLiveConnected ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground/60"
+                    "absolute top-1 right-1 size-1.5 rounded-full ring-1 ring-background shrink-0",
+                    isLiveConnected ? "bg-emerald-400 animate-pulse" : "bg-muted-foreground/50"
                   )}
                   title={dataSource === "gate" ? "Gate TradFi WS (~250ms)" : "MT5 Stream (~600ms)"}
                 />
-                {dataSource === "gate" && brokerDeltaStr && (
-                  <span className="text-[10px] font-mono font-bold text-emerald-400">
-                    {brokerDeltaStr}
-                  </span>
-                )}
               </button>
 
               {/* Maximize / Restore Chart Button with Spring Motion */}
