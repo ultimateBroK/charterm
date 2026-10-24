@@ -5,6 +5,8 @@
  * Crypto (BTC, ETH) trades 24/7 — holiday detection only applies to
  * traditional forex/metals/indices.
  */
+import { isSymbolMarketClosed } from "./market-schedule";
+
 
 /** Major forex market holidays (US + UK bank holidays) — date-only (UTC) */
 const FOREX_HOLIDAYS: ReadonlySet<string> = new Set([
@@ -139,16 +141,24 @@ export function isForexHoliday(date: Date = new Date()): boolean {
   return FOREX_HOLIDAYS.has(dateKey(date));
 }
 
-/** True if market is closed — weekend OR holiday */
-export function isMarketClosed(date: Date = new Date()): boolean {
+/** True if market is closed — weekend OR holiday (symbol-aware if provided) */
+export function isMarketClosed(date: Date = new Date(), symbol?: string): boolean {
+  if (symbol) {
+    return isSymbolMarketClosed(symbol, date).isClosed;
+  }
   return isWeekend(date) || isForexHoliday(date);
 }
 
-/** Human-readable reason if market is closed, or null */
+/** Human-readable reason if market is closed, or null (symbol-aware if provided) */
 export function marketClosedReason(
   date: Date = new Date(),
   locale: "vi" | "en" = "vi",
+  symbol?: string,
 ): string | null {
+  if (symbol) {
+    const res = isSymbolMarketClosed(symbol, date);
+    return locale === "en" ? res.localeReason.en : res.localeReason.vi;
+  }
   const d = dateKey(date);
   const isEn = locale === "en";
   if (isForexHoliday(date)) {
@@ -198,7 +208,7 @@ export interface MarketStatusInfo {
 /**
  * Returns comprehensive day-of-week, weekend, holiday, and market status information.
  */
-export function getMarketStatusInfo(now: Date = new Date()): MarketStatusInfo {
+export function getMarketStatusInfo(now: Date = new Date(), symbol?: string): MarketStatusInfo {
   const parts7 = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Ho_Chi_Minh",
     weekday: "short",
@@ -232,19 +242,27 @@ export function getMarketStatusInfo(now: Date = new Date()): MarketStatusInfo {
   const nyMin = parseInt(nyParts.find((p) => p.type === "minute")?.value || "0", 10);
   const nyMinutes = nyHour * 60 + nyMin;
 
-  // Determine DST for exact reopen/close UTC+7 times
-  // Summer DST (March-Oct): 17:00 NY = 21:00 UTC = 04:00 AM UTC+7 next day
-  // Winter DST (Oct-March): 17:00 NY = 22:00 UTC = 05:00 AM UTC+7 next day
   const isFriAfterClose = nyWeekday === "Fri" && nyMinutes >= 17 * 60;
   const isSat = nyWeekday === "Sat";
   const isSunBeforeOpen = nyWeekday === "Sun" && nyMinutes < 17 * 60;
-  const weekendClosed = isFriAfterClose || isSat || isSunBeforeOpen;
-
+  const rawWeekendClosed = isFriAfterClose || isSat || isSunBeforeOpen;
   const key = dateKey(now);
-  const holidayClosed = isForexHoliday(now);
+  const rawHolidayClosed = isForexHoliday(now);
   const holidayInfo = HOLIDAY_NAMES[key] || null;
   const holidayName = holidayInfo ? `${holidayInfo.vi} (${holidayInfo.en})` : null;
-  const marketClosed = weekendClosed || holidayClosed;
+
+  let weekendClosed = rawWeekendClosed;
+  let holidayClosed = rawHolidayClosed;
+  let marketClosed = weekendClosed || holidayClosed;
+  let symBreak = false;
+
+  if (symbol) {
+    const symStatus = isSymbolMarketClosed(symbol, now);
+    weekendClosed = symStatus.status === "weekend_closed";
+    holidayClosed = symStatus.status === "holiday_closed";
+    symBreak = symStatus.status === "daily_break";
+    marketClosed = symStatus.isClosed;
+  }
 
   // Friday closing soon check: Friday before 17:00 NY
   const isFridayClosingSoon = nyWeekday === "Fri" && nyMinutes < 17 * 60;
@@ -265,13 +283,16 @@ export function getMarketStatusInfo(now: Date = new Date()): MarketStatusInfo {
   let statusLabel = "🟢 ĐANG MỞ CỬA GIAO DỊCH BÌNH THƯỜNG";
   let reason: string | null = null;
 
-  if (holidayClosed) {
+  if (symBreak) {
+    reason = "Đang trong giờ nghỉ bảo trì kỹ thuật hàng ngày";
+    statusLabel = "🟡 ĐANG NGHỈ BẢO TRÌ KỸ THUẬT";
+  } else if (holidayClosed) {
     reason = `Nghỉ Lễ (${holidayName || key})`;
     statusLabel = `🔴 ĐANG NGHỈ LỄ (${holidayName || key})`;
   } else if (weekendClosed) {
     reason = "Đang nghỉ cuối tuần (Thị trường đóng cửa)";
     statusLabel = "🔴 ĐANG NGHỈ CUỐI TUẦN (Thị trường đóng cửa)";
-  } else if (isFridayClosingSoon) {
+  } else if (isFridayClosingSoon && !symbol?.toUpperCase().includes("BTC") && !symbol?.toUpperCase().includes("ETH")) {
     statusLabel = `🟡 SẮP ĐÓNG CỬA TUẦN (Còn ~${closingHoursLeft} tiếng ${closingMinsLeft} phút - Đóng cửa lúc ${closingTimeStr})`;
   }
 

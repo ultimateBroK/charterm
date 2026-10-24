@@ -110,3 +110,19 @@ describe("getMarketStatusInfo", () => {
   });
 });
 
+describe("symbol-aware overloads", () => {
+  it("treats Crypto (BTCUSD) as open on Saturday while traditional markets are closed", () => {
+    assert.equal(isMarketClosed(SATURDAY, "BTCUSD"), false);
+    assert.equal(marketClosedReason(SATURDAY, "vi", "BTCUSD"), null);
+    assert.equal(isMarketClosed(SATURDAY, "XAUUSD"), true);
+    assert.ok(marketClosedReason(SATURDAY, "vi", "XAUUSD") != null);
+  });
+
+  it("returns open status in getMarketStatusInfo for BTCUSD on weekends", () => {
+    const info = getMarketStatusInfo(SATURDAY, "BTCUSD");
+    assert.equal(info.isMarketClosed, false);
+    assert.equal(info.isWeekendClosed, false);
+    assert.match(info.statusLabel, /MỞ CỬA GIAO DỊCH BÌNH THƯỜNG/);
+  });
+});
+

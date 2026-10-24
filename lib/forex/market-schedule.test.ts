@@ -1,0 +1,243 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  getSymbolProfile,
+  isSymbolMarketClosed,
+  getSymbolMarketStatus,
+  getSymbolWeeklySchedule,
+  getSymbolUpcomingHolidays,
+  getSymbolMarketBreakBoxes,
+} from "./market-schedule";
+
+describe("Symbol Market Schedule Engine", () => {
+  describe("getSymbolProfile", () => {
+    it("classifies crypto pairs as continuous 24/7/365", () => {
+      const btc = getSymbolProfile("BTCUSD");
+      assert.equal(btc.assetClass, "crypto");
+      assert.equal(btc.timezone, "UTC");
+
+      const eth = getSymbolProfile("ethusd");
+      assert.equal(eth.assetClass, "crypto");
+    });
+
+    it("classifies gold and silver under CME 23/5", () => {
+      const xau = getSymbolProfile("XAUUSD");
+      assert.equal(xau.assetClass, "metals");
+      assert.equal(xau.timezone, "America/New_York");
+      assert.match(xau.exchange, /CME/);
+
+      const xag = getSymbolProfile("xagusd");
+      assert.equal(xag.assetClass, "metals");
+    });
+
+    it("classifies major forex pairs under Interbank 24/5", () => {
+      const eurusd = getSymbolProfile("EURUSD");
+      assert.equal(eurusd.assetClass, "forex");
+      assert.equal(eurusd.timezone, "America/New_York");
+
+      const usdjpy = getSymbolProfile("USDJPY");
+      assert.equal(usdjpy.assetClass, "forex");
+    });
+
+    it("classifies European indices (GER40, UK100) with their native exchanges", () => {
+      const dax = getSymbolProfile("GER40");
+      assert.equal(dax.assetClass, "indices_eu");
+      assert.equal(dax.timezone, "Europe/Berlin");
+
+      const ftse = getSymbolProfile("UK100");
+      assert.equal(ftse.assetClass, "indices_eu");
+      assert.equal(ftse.timezone, "Europe/London");
+    });
+  });
+
+  describe("isSymbolMarketClosed", () => {
+    // A Saturday: 2026-03-21 12:00 UTC
+    const saturday = new Date("2026-03-21T12:00:00Z");
+    // A Sunday afternoon (15:00 UTC = 11:00 AM NY)
+    const sundayMorningNY = new Date("2026-03-22T15:00:00Z");
+    // Wednesday 17:30 NY time: During EDT (UTC-4), 17:30 EDT = 21:30 UTC
+    // 2026-03-18 is Wednesday. 21:30 UTC is 17:30 EDT.
+    const wednesday1730NY = new Date("2026-03-18T21:30:00Z");
+    // Wednesday 14:00 NY time (18:00 UTC): Normal trading session
+    const wednesday1400NY = new Date("2026-03-18T18:00:00Z");
+
+    it("keeps Crypto (BTCUSD, ETHUSD) open on Saturday, Sunday, and holidays", () => {
+      const btcSat = isSymbolMarketClosed("BTCUSD", saturday);
+      assert.equal(btcSat.isClosed, false);
+      assert.equal(btcSat.status, "open");
+
+      const ethSun = isSymbolMarketClosed("ETHUSD", sundayMorningNY);
+      assert.equal(ethSun.isClosed, false);
+      assert.equal(ethSun.status, "open");
+
+      // Good Friday 2026-04-03
+      const btcHoliday = isSymbolMarketClosed("BTCUSD", new Date("2026-04-03T15:00:00Z"));
+      assert.equal(btcHoliday.isClosed, false);
+      assert.equal(btcHoliday.status, "open");
+    });
+
+    it("closes Metals (XAUUSD) during weekend", () => {
+      const xauSat = isSymbolMarketClosed("XAUUSD", saturday);
+      assert.equal(xauSat.isClosed, true);
+      assert.equal(xauSat.status, "weekend_closed");
+      assert.ok(xauSat.reason?.includes("Thứ Bảy") || xauSat.reason?.includes("nghỉ cuối tuần"));
+
+      const xauSun = isSymbolMarketClosed("XAUUSD", sundayMorningNY);
+      assert.equal(xauSun.isClosed, true);
+      assert.equal(xauSun.status, "weekend_closed");
+    });
+
+    it("triggers Metals (XAUUSD) daily maintenance break at 17:30 NY Mon-Thu", () => {
+      const xauBreak = isSymbolMarketClosed("XAUUSD", wednesday1730NY);
+      assert.equal(xauBreak.isClosed, true);
+      assert.equal(xauBreak.status, "daily_break");
+      assert.match(xauBreak.reason ?? "", /bảo trì/i);
+
+      // Normal trading time on Wednesday
+      const xauOpen = isSymbolMarketClosed("XAUUSD", wednesday1400NY);
+      assert.equal(xauOpen.isClosed, false);
+      assert.equal(xauOpen.status, "open");
+    });
+
+    it("keeps Forex (EURUSD) open at 17:30 NY (no daily break for forex)", () => {
+      const eurusdWed = isSymbolMarketClosed("EURUSD", wednesday1730NY);
+      assert.equal(eurusdWed.isClosed, false);
+      assert.equal(eurusdWed.status, "open");
+
+      const eurusdSat = isSymbolMarketClosed("EURUSD", saturday);
+      assert.equal(eurusdSat.isClosed, true);
+      assert.equal(eurusdSat.status, "weekend_closed");
+    });
+
+    it("handles CME holidays for Metals (Good Friday 2026-04-03)", () => {
+      const goodFriday = new Date("2026-04-03T15:00:00Z");
+      const xauHol = isSymbolMarketClosed("XAUUSD", goodFriday);
+      assert.equal(xauHol.isClosed, true);
+      assert.equal(xauHol.status, "holiday_closed");
+      assert.match(xauHol.reason ?? "", /Thứ Sáu Tốt Lành|Good Friday/i);
+    });
+  });
+
+  describe("getSymbolMarketStatus", () => {
+    it("returns comprehensive status and countdown detail", () => {
+      const saturday = new Date("2026-03-21T12:00:00Z");
+      const status = getSymbolMarketStatus("XAUUSD", saturday, "vi");
+      assert.equal(status.isClosed, true);
+      assert.equal(status.status, "weekend_closed");
+      assert.ok(status.countdown != null);
+      assert.equal(status.countdown.type, "reopen");
+      assert.match(status.countdown.formattedVi, /Mở cửa trở lại sau/);
+    });
+
+    it("returns null countdown for continuous crypto", () => {
+      const saturday = new Date("2026-03-21T12:00:00Z");
+      const status = getSymbolMarketStatus("BTCUSD", saturday, "en");
+      assert.equal(status.isClosed, false);
+      assert.equal(status.status, "open");
+      assert.equal(status.countdown, null);
+    });
+  });
+
+  describe("getSymbolWeeklySchedule", () => {
+    it("generates 7 days where every day sums exactly to 1440 minutes", () => {
+      const timezones = ["utc7", "utc", "exchange"] as const;
+      const symbols = ["XAUUSD", "BTCUSD", "EURUSD", "GER40"];
+
+      for (const sym of symbols) {
+        for (const tz of timezones) {
+          const days = getSymbolWeeklySchedule(sym, tz);
+          assert.equal(days.length, 7, `Expected 7 days for ${sym} in ${tz}`);
+
+          for (const day of days) {
+            let totalMin = 0;
+            for (const seg of day.segments) {
+              assert.ok(seg.endMin > seg.startMin, `Segment bounds invalid: ${seg.startMin} - ${seg.endMin}`);
+              totalMin += seg.endMin - seg.startMin;
+            }
+            assert.equal(
+              totalMin,
+              1440,
+              `Total minutes on ${day.dayNameEn} for ${sym} in ${tz} should equal 1440, got ${totalMin}`,
+            );
+          }
+        }
+      }
+    });
+
+    it("verifies Crypto (BTCUSD) has 100% open segments across all 7 days", () => {
+      const days = getSymbolWeeklySchedule("BTCUSD", "utc7");
+      for (const day of days) {
+        assert.equal(day.segments.length, 1);
+        assert.equal(day.segments[0].status, "open");
+        assert.equal(day.segments[0].startMin, 0);
+        assert.equal(day.segments[0].endMin, 1440);
+      }
+    });
+
+    it("verifies Metals (XAUUSD) has daily_break and weekend_closed segments", () => {
+      const days = getSymbolWeeklySchedule("XAUUSD", "exchange");
+      // On Monday in NY (exchange), there should be daily_break
+      const monday = days.find((d) => d.dayOfWeek === 1);
+      assert.ok(monday != null);
+      const hasBreak = monday.segments.some((s) => s.status === "daily_break");
+      assert.ok(hasBreak, "Monday should contain daily_break for XAUUSD in NY time");
+
+      // Saturday in NY is all weekend_closed
+      const saturday = days.find((d) => d.dayOfWeek === 6);
+      assert.ok(saturday != null);
+      assert.equal(saturday.segments.length, 1);
+      assert.equal(saturday.segments[0].status, "weekend_closed");
+    });
+  });
+
+  describe("getSymbolUpcomingHolidays", () => {
+    it("returns upcoming holidays sorted by date for CME", () => {
+      const ref = new Date("2026-03-01T00:00:00Z");
+      const holidays = getSymbolUpcomingHolidays("XAUUSD", 5, ref);
+      assert.ok(holidays.length > 0);
+      assert.equal(holidays[0].date, "2026-04-03"); // Good Friday
+      assert.equal(holidays[0].nameVi, "Thứ Sáu Tốt Lành");
+      assert.ok(holidays[0].daysAway > 0);
+    });
+
+    it("returns empty array for Crypto", () => {
+      const holidays = getSymbolUpcomingHolidays("BTCUSD");
+      assert.deepEqual(holidays, []);
+    });
+  });
+
+  describe("getSymbolMarketBreakBoxes", () => {
+    it("returns non-empty weekend break boxes for XAUUSD across a 10-day span", () => {
+      // 2026-03-16 (Mon) to 2026-03-26 (Thu)
+      const startSec = Math.floor(new Date("2026-03-16T00:00:00Z").getTime() / 1000);
+      const endSec = Math.floor(new Date("2026-03-26T00:00:00Z").getTime() / 1000);
+
+      const boxes = getSymbolMarketBreakBoxes({
+        symbol: "XAUUSD",
+        startTimeSec: startSec,
+        endTimeSec: endSec,
+        locale: "vi",
+      });
+
+      assert.ok(boxes.length > 0);
+      const weekendBox = boxes.find((b) => b.sessionTag === "Weekend Break");
+      assert.ok(weekendBox != null);
+      assert.equal(weekendBox.kind, "session");
+      assert.equal(weekendBox.label, "Nghỉ Cuối Tuần");
+    });
+
+    it("returns empty array for Crypto (BTCUSD)", () => {
+      const startSec = Math.floor(new Date("2026-03-16T00:00:00Z").getTime() / 1000);
+      const endSec = Math.floor(new Date("2026-03-26T00:00:00Z").getTime() / 1000);
+
+      const boxes = getSymbolMarketBreakBoxes({
+        symbol: "BTCUSD",
+        startTimeSec: startSec,
+        endTimeSec: endSec,
+      });
+
+      assert.deepEqual(boxes, []);
+    });
+  });
+});
