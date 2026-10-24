@@ -17,7 +17,8 @@ export type IndicatorKey =
   | "vwap"
   | "ob"
   | "htf"
-  | "kz";
+  | "kz"
+  | "breaks";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
@@ -36,6 +37,7 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "ob",
   "htf",
   "kz",
+  "breaks",
 ];
 
 function allOn(): IndicatorVisibility {
@@ -59,6 +61,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ob: false,
     htf: false,
     kz: false,
+    breaks: true,
   },
   /** 2. VWAP & Bands */
   vwap: {
@@ -68,6 +71,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ob: false,
     htf: false,
     kz: false,
+    breaks: true,
   },
   /** 3. Key Levels & Phiên */
   key_levels: {
@@ -77,6 +81,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ob: false,
     htf: true,
     kz: true,
+    breaks: true,
   },
   /** 4. SMC Cấu Trúc Khối Lệnh */
   smc_blocks: {
@@ -86,6 +91,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     ob: true,
     htf: false,
     kz: false,
+    breaks: true,
   },
   /** 5. Nến Trơn */
   clean: allOff(),
@@ -98,8 +104,8 @@ export const DEFAULT_INDICATORS: IndicatorVisibility = {
   ...PRESETS.smc_blocks,
 };
 
-/** Bump to v20-smc-blocks to cleanly migrate all browsers */
-export const IND_PREF_KEY = "desk:analyze:indicators:v20-smc-blocks";
+/** Bump to v22-market-breaks-on to cleanly migrate all browsers */
+export const IND_PREF_KEY = "desk:analyze:indicators:v22-market-breaks-on";
 export const ADHD_PRESETS_META: Record<
   IndicatorPresetId,
   {

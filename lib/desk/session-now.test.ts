@@ -39,4 +39,15 @@ describe("buildSessionNow", () => {
     assert.equal(typeof res.nowUtc, "string");
     assert.ok(res.minuteOfDay >= 0 && res.minuteOfDay < 1440);
   });
+
+  it("supports symbol parameter to evaluate closed status per asset", () => {
+    const sat = new Date("2026-03-21T12:00:00.000Z");
+    const btc = buildSessionNow(sat, "BTCUSD");
+    assert.equal(btc.isClosed, false);
+    assert.equal(btc.closedReason, null);
+
+    const xau = buildSessionNow(sat, "XAUUSD");
+    assert.equal(xau.isClosed, true);
+    assert.ok(xau.closedReason != null);
+  });
 });

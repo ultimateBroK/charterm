@@ -10,6 +10,8 @@ import type {
 } from "@/components/charts/trading-chart";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import type { DeskAdhdIndicators } from "@/lib/desk/types";
+import { getSymbolMarketBreakBoxes, isSymbolMarketClosed } from "@/lib/forex/market-schedule";
+
 
 // =============================================================================
 // 1. CLEAN LEVELS BUILDER
@@ -80,6 +82,8 @@ export type CleanBoxesOptions = {
   indicators: IndicatorVisibility;
   candles?: TradingCandle[];
   currentPrice?: number;
+  symbol?: string;
+  locale?: "vi" | "en";
 };
 
 /**
@@ -232,6 +236,82 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         kind: "session",
         sessionTag: kz.name,
       });
+    }
+  }
+
+  // 4. Market Weekend & Holiday Break Overlays
+  if (indicators.breaks && options.symbol && candles && candles.length > 0) {
+    const firstCandle = candles[0];
+    const lastCandle = candles[candles.length - 1];
+    if (firstCandle && lastCandle) {
+      let minPrice = Infinity;
+      let maxPrice = -Infinity;
+      for (const c of candles) {
+        if (c.high > maxPrice) maxPrice = c.high;
+        if (c.low < minPrice) minPrice = c.low;
+      }
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const effectiveEndSec = Math.max(lastCandle.time, nowSec);
+
+      const breakBoxes = getSymbolMarketBreakBoxes({
+        symbol: options.symbol,
+        startTimeSec: firstCandle.time,
+        endTimeSec: effectiveEndSec,
+        minPrice,
+        maxPrice,
+        locale: options.locale ?? "vi",
+      });
+      for (const b of breakBoxes) {
+        boxes.push(b as TradingBox);
+      }
+
+      // Live Active Market Closure (if closed right now)
+      const liveStatus = isSymbolMarketClosed(options.symbol, Date.now());
+      if (liveStatus.isClosed) {
+        const isHoliday = liveStatus.status === "holiday_closed";
+        const isDaily = liveStatus.status === "daily_break";
+        const tag = isHoliday ? "Holiday Break" : isDaily ? "Daily Break" : "Weekend Break";
+        const label =
+          options.locale === "en"
+            ? isHoliday
+              ? "Market Closed (Holiday Halt)"
+              : isDaily
+                ? "Market Closed (Daily Maintenance)"
+                : "Market Closed (Weekend Break)"
+            : isHoliday
+              ? "Thị Trường Đóng Cửa (Nghỉ Lễ Sàn)"
+              : isDaily
+                ? "Thị Trường Đóng Cửa (Bảo Trì Giữa Ngày)"
+                : "Thị Trường Đóng Cửa (Nghỉ Cuối Tuần)";
+
+        boxes.push({
+          id: `market-break-live-${lastCandle.time}`,
+          startTime: lastCandle.time,
+          endTime: effectiveEndSec + 7200,
+          extendRight: true,
+          top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
+          bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
+          color: isHoliday
+            ? "rgba(168, 85, 247, 0.12)"
+            : isDaily
+              ? "rgba(245, 158, 11, 0.12)"
+              : "rgba(244, 63, 94, 0.12)",
+          borderColor: isHoliday
+            ? "rgba(168, 85, 247, 0.6)"
+            : isDaily
+              ? "rgba(245, 158, 11, 0.6)"
+              : "rgba(244, 63, 94, 0.6)",
+          borderWidth: 1.5,
+          borderStyle: "dashed",
+          dashed: true,
+          kind: "session",
+          sessionTag: tag,
+          label,
+          labelColor: isHoliday ? "#A855F7" : isDaily ? "#F59E0B" : "#F43F5E",
+          labelAlign: "top-center",
+        });
+      }
     }
   }
 

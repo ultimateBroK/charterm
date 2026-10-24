@@ -150,6 +150,33 @@ describe("ADHD Chart Cleaner Suite", () => {
       assert.ok(kz);
       assert.ok(kz.label?.includes("London"));
     });
+
+    it("renders market break boxes when breaks indicator is enabled with symbol", () => {
+      const friSec = Math.floor(new Date("2026-03-20T12:00:00Z").getTime() / 1000);
+      const monSec = Math.floor(new Date("2026-03-23T12:00:00Z").getTime() / 1000);
+      const weekendCandles: TradingCandle[] = [
+        { time: friSec, open: 2150, high: 2160, low: 2140, close: 2155 },
+        { time: monSec, open: 2155, high: 2165, low: 2150, close: 2160 },
+      ];
+
+      const boxes = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: weekendCandles,
+        symbol: "XAUUSD",
+      });
+      const breakBox = boxes.find((b) => b.sessionTag === "Weekend Break");
+      assert.ok(breakBox != null);
+      assert.equal(breakBox.kind, "session");
+
+      const btcBoxes = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: weekendCandles,
+        symbol: "BTCUSD",
+      });
+      assert.equal(btcBoxes.length, 0);
+    });
   });
 
   describe("buildCleanSegments", () => {

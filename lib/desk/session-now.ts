@@ -13,9 +13,9 @@ import type { DeskSessionResponse } from "./types";
 
 import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
 
-export function buildSessionNow(at: Date = new Date()): DeskSessionResponse {
-  const closed = isMarketClosed(at);
-  const reason = marketClosedReason(at);
+export function buildSessionNow(at: Date = new Date(), symbol?: string): DeskSessionResponse {
+  const closed = isMarketClosed(at, symbol);
+  const reason = marketClosedReason(at, "vi", symbol);
   const sessions = activeWindows(at, FOREX_SESSIONS).map((w) => ({
     id: w.id,
     label: w.label,
@@ -43,6 +43,7 @@ export function buildSessionNow(at: Date = new Date()): DeskSessionResponse {
     minuteOfDay: utcMinuteOfDay(at),
     isClosed: closed,
     closedReason: reason,
+    symbol,
     sessions,
     killzones,
     silverBullets,

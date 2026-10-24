@@ -103,6 +103,7 @@ export type DeskSessionResponse = {
   minuteOfDay: number;
   isClosed: boolean;
   closedReason: string | null;
+  symbol?: string;
   sessions: DeskActiveWindow[];
   killzones: DeskActiveWindow[];
   silverBullets: Array<{
