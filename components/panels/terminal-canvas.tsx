@@ -75,7 +75,10 @@ import {
   SlidersHorizontalIcon,
   TimerIcon,
   XIcon,
+  MoonIcon,
 } from "lucide-react";
+import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
+import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import {
   Popover,
   PopoverContent,
@@ -821,8 +824,10 @@ export function TerminalCanvas({
       candles: indicatorCandles,
       indicators,
       currentPrice,
+      symbol,
+      locale,
     });
-  }, [seriesData?.indicators?.adhd, indicators, currentPrice, indicatorCandles]);
+  }, [seriesData?.indicators?.adhd, indicators, currentPrice, indicatorCandles, symbol, locale]);
 
   // 6. Clean Levels: Dealing Range Equilibrium (50% EQ), S/R, Liquidity (BSL/SSL), Pivot P
   const chartLevels: TradingLevel[] = useMemo(() => {
@@ -1028,6 +1033,13 @@ export function TerminalCanvas({
                 </PopoverContent>
               </Popover>
 
+              {/* Interactive Symbol Market Status Badge & Schedule Popover */}
+              <ChartMarketStatusBadge
+                symbol={symbol}
+                indicators={indicators}
+                onIndicatorsChange={handleIndicatorsChange}
+              />
+
               {/* Timeframe Dropdown Hover Menu for Mobile/Tablet (< sm) */}
               <HoverCard open={tfPopoverOpen} onOpenChange={setTfPopoverOpen} openDelay={80} closeDelay={180}>
                 <HoverCardTrigger asChild>
@@ -1089,14 +1101,24 @@ export function TerminalCanvas({
                 }}
               />
 
-              <div
-                className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
-                title={isVi ? "Thời gian còn lại của nến hiện tại" : "Current candle countdown"}
-                suppressHydrationWarning
-              >
-                <ClockIcon className="size-3 text-primary animate-pulse shrink-0" />
-                <span className="tabular-nums" suppressHydrationWarning>{countdownStr}</span>
-              </div>
+              {isSymbolMarketClosed(symbol).isClosed ? (
+                <div
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-rose-500/40 bg-rose-500/15 font-mono text-xs text-rose-400 font-semibold shrink-0 cursor-default"
+                  title={isSymbolMarketClosed(symbol).reason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                >
+                  <MoonIcon className="size-3 text-rose-400 shrink-0" />
+                  <span>{isVi ? "Đóng cửa" : "Closed"}</span>
+                </div>
+              ) : (
+                <div
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
+                  title={isVi ? "Thời gian còn lại của nến hiện tại" : "Current candle countdown"}
+                  suppressHydrationWarning
+                >
+                  <ClockIcon className="size-3 text-primary animate-pulse shrink-0" />
+                  <span className="tabular-nums" suppressHydrationWarning>{countdownStr}</span>
+                </div>
+              )}
               {/* Unified Chart Settings Button (Icon-Only Square size-7) */}
               <button
                 type="button"

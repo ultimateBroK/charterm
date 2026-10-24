@@ -231,7 +231,7 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
         const coord = timeScale.timeToCoordinate(b.endTime as UTCTimestamp);
         if (coord != null) xEnd = (coord as number) + halfBar;
       }
-      if (xEnd == null) xEnd = maxPlotX;
+      if (b.extendRight || xEnd == null) xEnd = maxPlotX;
 
       if (xEnd < x) {
         const temp = x;
@@ -239,18 +239,31 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
         xEnd = temp;
       }
 
-      const boxW = xEnd - x;
+      const isBreak = Boolean(
+        b.sessionTag?.includes("Break") ||
+        b.sessionTag?.includes("Nghỉ") ||
+        b.sessionTag?.includes("Halt") ||
+        b.id?.startsWith("market-break"),
+      );
+
+      if (isBreak && !b.extendRight && xEnd - x < 28) {
+        const mid = (x + xEnd) / 2;
+        x = mid - 14;
+        xEnd = mid + 14;
+      }
+
+      const boxW = Math.max(2, xEnd - x);
       if (boxW <= 0 || xEnd < 0 || x > maxPlotX) continue;
 
       ctx.save();
       // Translucent session backdrop
-      ctx.fillStyle = b.color || "rgba(56, 189, 248, 0.04)";
+      ctx.fillStyle = b.color || (isBreak ? "rgba(244, 63, 94, 0.12)" : "rgba(56, 189, 248, 0.04)");
       ctx.fillRect(x, 0, boxW, mainPaneHeight);
 
       // Vertical session boundary dividers
-      ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.25)";
-      ctx.lineWidth = b.borderWidth || 1;
-      const dash = b.borderStyle === "dashed" ? [4, 3] : b.borderStyle === "dotted" ? [2, 2] : [];
+      ctx.strokeStyle = b.borderColor || (isBreak ? "rgba(244, 63, 94, 0.5)" : "rgba(148, 163, 184, 0.25)");
+      ctx.lineWidth = b.borderWidth || (isBreak ? 1.5 : 1);
+      const dash = b.borderStyle === "dashed" || isBreak ? [4, 3] : b.borderStyle === "dotted" ? [2, 2] : [];
       ctx.setLineDash(dash);
 
       ctx.beginPath();
@@ -266,24 +279,28 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
       if (sessionLabel) {
         const visibleLeft = Math.max(0, x);
         const visibleRight = Math.min(maxPlotX, xEnd);
-        if (visibleRight - visibleLeft > 36) {
+        if (visibleRight - visibleLeft > 36 || isBreak) {
           ctx.font = "600 9px ui-monospace, SFMono-Regular, Menlo, monospace";
           const tw = ctx.measureText(sessionLabel).width;
-          const chipX = visibleLeft + 6;
+          const chipW = tw + 12;
+          const chipX = isBreak && !b.extendRight
+            ? Math.max(6, Math.min(maxPlotX - chipW - 6, (x + xEnd) / 2 - chipW / 2))
+            : isBreak && b.extendRight
+              ? Math.max(x + 8, Math.min(maxPlotX - chipW - 12, x + 16))
+              : visibleLeft + 6;
           const chipY = 6;
-          const chipW = tw + 10;
           const chipH = 16;
 
-          ctx.fillStyle = b.labelBgColor || "rgba(15, 23, 42, 0.85)";
+          ctx.fillStyle = b.labelBgColor || (isBreak ? "rgba(225, 29, 72, 0.92)" : "rgba(15, 23, 42, 0.85)");
           drawRoundedRect(ctx, chipX, chipY, chipW, chipH, 3);
           ctx.fill();
 
-          ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.45)";
+          ctx.strokeStyle = b.borderColor || (isBreak ? "rgba(244, 63, 94, 0.7)" : "rgba(148, 163, 184, 0.45)");
           ctx.lineWidth = 1;
           ctx.stroke();
 
-          ctx.fillStyle = b.labelColor || "#f8fafc";
-          ctx.fillText(sessionLabel, chipX + 5, chipY + 11.5);
+          ctx.fillStyle = b.labelColor || "#ffffff";
+          ctx.fillText(sessionLabel, chipX + 6, chipY + 11.5);
         }
       }
       ctx.restore();
