@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
@@ -20,11 +20,20 @@ import { PageHeader } from "./page-header";
 
 const TIMEFRAMES = ["m5", "m15", "h1", "h2", "h4", "d1"] as const;
 
-export function CorrelationPage() {
+export function CorrelationPage({
+  showHeader = false,
+  refreshKey,
+}: {
+  showHeader?: boolean;
+  refreshKey?: number;
+} = {}) {
   const { t, locale } = useI18n();
-  const [picked, setPicked] = useState<string[]>(
-    DEFAULT_WATCHLIST.slice(0, 4),
-  );
+  const [picked, setPicked] = useState<string[]>(() => [
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "XAUUSD",
+  ]);
   const [timeframe, setTimeframe] = useState<string>("h1");
 
   const symbolsParam = picked.join(",");
@@ -35,6 +44,11 @@ export function CorrelationPage() {
 
   const { data, error, loading, refetch } =
     useDeskFetch<DeskCorrelationResponse>(url);
+  useEffect(() => {
+    if (refreshKey !== undefined && refreshKey > 0) {
+      void refetch();
+    }
+  }, [refreshKey, refetch]);
 
   const toggle = (s: string) => {
     setPicked((prev) => {
@@ -48,7 +62,8 @@ export function CorrelationPage() {
 
   return (
     <div className="flex flex-col gap-2 sm:gap-2.5">
-      <PageHeader
+      {showHeader ? (
+        <PageHeader
         title={t.correlation.title}
         description={t.correlation.description}
         actions={
@@ -105,7 +120,8 @@ export function CorrelationPage() {
             </Button>
           </>
         }
-      />
+        />
+      ) : null}
 
       {/* Basket picker */}
       <DeskCard
@@ -113,12 +129,38 @@ export function CorrelationPage() {
         title={t.correlation.symbolsTitle}
         description={t.correlation.symbolsDesc}
         action={
-          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="tabular-nums text-foreground/80">
-              {fill(t.correlation.selectedCount, { n: picked.length })}
-            </span>
-            <span className="opacity-40">·</span>
-            <span>{t.correlation.maxPairs}</span>
+          <div className="flex items-center gap-2.5">
+            <div
+              className="glass-chip flex rounded-lg p-0.5"
+              role="group"
+              aria-label={t.common.timeframe}
+            >
+              {TIMEFRAMES.map((tf) => {
+                const active = timeframe === tf;
+                return (
+                  <button
+                    key={tf}
+                    type="button"
+                    onClick={() => setTimeframe(tf)}
+                    className={cn(
+                      "rounded-md px-2 py-1 font-mono text-[11px] font-semibold uppercase touch-manipulation transition-colors",
+                      active
+                        ? "bg-primary-soft text-primary shadow-sm"
+                        : "text-muted-foreground hover:text-foreground/80",
+                    )}
+                  >
+                    {tf}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <span className="tabular-nums font-mono text-foreground/85">
+                {fill(t.correlation.selectedCount, { n: picked.length })}
+              </span>
+              <span className="opacity-40">·</span>
+              <span>{t.correlation.maxPairs}</span>
+            </div>
           </div>
         }
       >

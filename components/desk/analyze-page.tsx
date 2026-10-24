@@ -74,6 +74,7 @@ import { TimeframeBar } from "./timeframe-bar";
 import { AdhdPerformanceHud } from "./adhd-hud";
 import { PageHeader } from "./page-header";
 import { PairPicker } from "./pair-picker";
+import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
 
 const PREF_KEY = "desk:analyze";
 const LAB_SETTINGS_KEY = "chat-lab:settings";
@@ -489,6 +490,8 @@ export function AnalyzePage() {
       candles: candleData,
       indicators,
       currentPrice,
+      symbol,
+      locale,
     });
 
     const segments = buildCleanSegments({
@@ -542,6 +545,11 @@ export function AnalyzePage() {
                 setTimeframe(tf);
                 syncUrl(symbol, tf);
               }}
+            />
+            <ChartMarketStatusBadge
+              symbol={symbol}
+              indicators={indicators}
+              onIndicatorsChange={setIndicators}
             />
             <Button
               variant="outline"
@@ -600,6 +608,11 @@ export function AnalyzePage() {
             variant="solid"
             action={
               <div className="flex flex-wrap items-center gap-1.5 justify-end">
+                <ChartMarketStatusBadge
+                  symbol={symbol}
+                  indicators={indicators}
+                  onIndicatorsChange={setIndicators}
+                />
                 <TimeframeBar
                   timeframe={timeframe}
                   onTimeframeChange={handleTimeframeChange}

@@ -9,6 +9,7 @@ import {
   SlidersHorizontalIcon,
   ClockIcon,
   ActivityIcon,
+  CalendarOffIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { IndicatorPresetId, IndicatorKey } from "@/lib/desk/indicator-profiles";
@@ -48,6 +49,8 @@ export function renderIndicatorIcon(key: IndicatorKey | string, className = "siz
       return <ActivityIcon className={className} />;
     case "vwap":
       return <WavesIcon className={className} />;
+    case "breaks":
+      return <CalendarOffIcon className={className} />;
     default:
       return <LayersIcon className={className} />;
   }

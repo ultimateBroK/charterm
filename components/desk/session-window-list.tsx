@@ -33,6 +33,8 @@ function WindowRow({
   progress,
   remaining,
   accent,
+  targetAssets,
+  statusLabel,
 }: {
   label: string;
   rangeUtc: string;
@@ -43,8 +45,11 @@ function WindowRow({
   progress?: number | null;
   remaining?: number | null;
   accent: "emerald" | "amber" | "violet";
+  targetAssets?: string;
+  statusLabel?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isVi = locale === "vi";
   const bar =
     accent === "emerald"
       ? "bg-primary"
@@ -80,13 +85,17 @@ function WindowRow({
             {active ? (
               <span
                 className={cn(
-                  "rounded px-1.5 py-px text-[9px] font-semibold tracking-wide uppercase",
-                  accent === "emerald" && "bg-primary-soft text-primary",
-                  accent === "amber" && "bg-warn/15 text-warn",
-                  accent === "violet" && "bg-info/20 text-info dark:text-info",
+                  "rounded px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase font-mono",
+                  accent === "emerald" && "border border-primary/30 bg-primary-soft text-primary",
+                  accent === "amber" && "border border-warn/30 bg-warn/15 text-warn",
+                  accent === "violet" && "border border-info/30 bg-info/20 text-info",
                 )}
               >
-                live
+                LIVE
+              </span>
+            ) : statusLabel ? (
+              <span className="rounded border border-border/40 bg-muted/20 px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground uppercase">
+                {statusLabel}
               </span>
             ) : null}
           </div>
@@ -102,22 +111,39 @@ function WindowRow({
           </div>
         </div>
         {active && remaining != null ? (
-          <span className="shrink-0 text-[10px] font-medium text-muted-foreground">
+          <span className="shrink-0 font-mono text-[10px] font-semibold text-muted-foreground">
             {formatDuration(remaining)} {t.overview.remaining}
           </span>
         ) : null}
       </div>
+      {targetAssets ? (
+        <div className="mt-1.5 flex items-center gap-1.5 text-[10px]">
+          <span className="text-muted-foreground font-medium">{isVi ? "Tài sản:" : "Targets:"}</span>
+          <span className="rounded border border-info/20 bg-info/10 px-1.5 py-0.2 font-mono text-[9px] font-bold text-info">
+            {targetAssets}
+          </span>
+        </div>
+      ) : null}
       {active && progress != null ? (
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
-          <div
-            className={cn("h-full rounded-full transition-[width]", bar)}
-            style={{ width: `${Math.round(progress * 100)}%` }}
-          />
+        <div className="mt-2 space-y-1">
+          <div className="flex items-center justify-between font-mono text-[9px] text-muted-foreground">
+            <span>{Math.round(progress * 100)}% {isVi ? "đã qua" : "elapsed"}</span>
+            {remaining != null && (
+              <span>{isVi ? `còn ${formatDuration(remaining)}` : `${formatDuration(remaining)} left`}</span>
+            )}
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full border border-border/30 bg-muted/50">
+            <div
+              className={cn("h-full rounded-full transition-[width]", bar)}
+              style={{ width: `${Math.round(progress * 100)}%` }}
+            />
+          </div>
         </div>
       ) : null}
     </div>
   );
 }
+
 
 import { isMarketClosed } from "@/lib/forex/holiday-utils";
 
@@ -165,6 +191,15 @@ function SessionWindowListImpl({
         const progress = windowProgress(mWin, w);
         const remaining = windowRemainingMin(mWin, w);
 
+        let statusLabel: string | undefined;
+        if (!active && !isClosed) {
+          if (mWin < w.startMin) {
+            statusLabel = "Upcoming";
+          } else if (mWin >= w.endMin) {
+            statusLabel = "Passed";
+          }
+        }
+
         return (
           <WindowRow
             key={w.id}
@@ -177,6 +212,7 @@ function SessionWindowListImpl({
             progress={progress}
             remaining={remaining}
             accent={accent}
+            statusLabel={statusLabel}
           />
         );
       })}
@@ -207,7 +243,11 @@ function SilverBulletListImpl({
   };
 
   const isClosed = isMarketClosed(dateObj);
-
+  const SB_TARGETS: Record<string, string> = {
+    london_sb: "EURUSD · GBPUSD · XAUUSD",
+    ny_am_sb: "US30 · NAS100 · XAUUSD · Majors",
+    ny_pm_sb: "NAS100 · US30 · EURUSD",
+  };
   return (
     <div className={cn("space-y-1.5", className)}>
       {windows.map((w) => {
@@ -239,6 +279,7 @@ function SilverBulletListImpl({
             progress={progress}
             remaining={remaining}
             accent="violet"
+            targetAssets={SB_TARGETS[w.id]}
           />
         );
       })}

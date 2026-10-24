@@ -52,6 +52,7 @@ describe("ChartTemplateButton Component", () => {
           ob: false,
           htf: false,
           kz: true,
+          breaks: false,
         }}
         onIndicatorsChange={() => {}}
       />

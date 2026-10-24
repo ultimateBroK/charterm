@@ -29,13 +29,26 @@ import {
   SessionWindowList,
   SilverBulletList,
 } from "./session-window-list";
+import { MarketScheduleChart } from "@/components/charts/market-schedule-chart";
 
-export function SessionsPage() {
+
+export function SessionsPage({
+  showHeader = false,
+  refreshKey,
+}: {
+  showHeader?: boolean;
+  refreshKey?: number;
+} = {}) {
   const { t, locale } = useI18n();
+  const [focusSymbol, setFocusSymbol] = useState<string>(DEFAULT_FOCUS_SYMBOL);
   const { data, error, loading, refetch } =
-    useDeskFetch<DeskSessionResponse>("/api/desk/session");
+    useDeskFetch<DeskSessionResponse>(`/api/desk/session?symbol=${encodeURIComponent(focusSymbol)}`);
 
-  // null until mount — same clock pattern as DualClock / SessionHero.
+  useEffect(() => {
+    if (refreshKey !== undefined && refreshKey > 0) {
+      void refetch();
+    }
+  }, [refreshKey, refetch]);
   // Everything on this page (timeline, window lists, silver bullet) is
   // minute-granular, so we tick every second but only re-render when the
   // UTC minute flips — avoiding 60x redundant whole-page re-renders.
@@ -56,41 +69,43 @@ export function SessionsPage() {
 
   const minuteOfDay = utcMinuteOfDay(now ?? 0);
 
-  const closedReason = now != null ? marketClosedReason(new Date(now), locale) : null;
+  const closedReason = now != null ? marketClosedReason(new Date(now), locale, focusSymbol) : null;
 
   return (
     <div className="flex flex-col space-y-2">
-      <PageHeader
-        title={t.sessions.title}
-        description={t.sessions.description}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8"
-              onClick={refetch}
-              disabled={loading}
-            >
-              <RefreshCwIcon
-                className={cn("size-3.5", loading && "animate-spin")}
-              />
-              {t.common.refresh}
-            </Button>
-            <Button asChild size="sm" variant="secondary" className="h-8">
-              <Link
-                to="/chat"
-                search={{
-                  q: `${DEFAULT_FOCUS_SYMBOL} m15: forex_session includeSilverBullet`,
-                }}
+      {showHeader ? (
+        <PageHeader
+          title={t.sessions.title}
+          description={t.sessions.description}
+          actions={
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8"
+                onClick={refetch}
+                disabled={loading}
               >
-                <MessageSquareIcon className="size-3.5" />
-                <span className="hidden sm:inline">{t.common.chat} OHLC</span>
-              </Link>
-            </Button>
-          </>
-        }
-      />
+                <RefreshCwIcon
+                  className={cn("size-3.5", loading && "animate-spin")}
+                />
+                {t.common.refresh}
+              </Button>
+              <Button asChild size="sm" variant="secondary" className="h-8">
+                <Link
+                  to="/chat"
+                  search={{
+                    q: `${focusSymbol} m15: forex_session includeSilverBullet`,
+                  }}
+                >
+                  <MessageSquareIcon className="size-3.5" />
+                  <span className="hidden sm:inline">{t.common.chat} OHLC</span>
+                </Link>
+              </Button>
+            </>
+          }
+        />
+      ) : null}
 
       {closedReason ? (
         <div className="rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3">
@@ -103,7 +118,7 @@ export function SessionsPage() {
               variant="outline"
               className="ml-auto shrink-0 border-warn/40 text-[10px] text-warn"
             >
-              {t.sessions.marketClosed}
+              {focusSymbol} · {t.sessions.marketClosed}
             </Badge>
           </div>
         </div>
@@ -121,6 +136,10 @@ export function SessionsPage() {
         <div className="space-y-3">
           <SessionHero />
 
+          <MarketScheduleChart
+            initialSymbol={focusSymbol}
+            onSymbolChange={setFocusSymbol}
+          />
           <DeskCard
             flush
             title={t.sessions.dayMapTitle}

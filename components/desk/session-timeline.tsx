@@ -14,13 +14,13 @@ import { LABEL_UTC, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
 const SESSION_COLORS: Record<string, string> = {
-  sydney: "bg-info/55",
-  tokyo: "bg-info/50",
-  london: "bg-warn/50",
-  new_york: "bg-primary/55",
+  sydney: "bg-info/35 border border-info/40 text-info",
+  tokyo: "bg-warn/35 border border-warn/40 text-warn",
+  london: "bg-primary/40 border border-primary/50 text-primary",
+  new_york: "bg-bull/40 border border-bull/50 text-bull",
 };
 
-const KZ_COLOR = "bg-bear/45";
+const KZ_COLOR = "bg-bear/35 border border-bear/50 text-bear";
 
 /** Labels under map — every 3 hours + end of day */
 const MAJOR_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24] as const;
@@ -165,8 +165,7 @@ function Track({
           <span className="text-muted-foreground">{LABEL_UTC}</span>
         </span>
       </div>
-
-      <div className="relative h-9 rounded-lg border border-border/60 bg-muted/40 dark:bg-black/55">
+      <div className="relative h-9 rounded-lg border border-border/50 bg-card/50 backdrop-blur-xs">
         {MINOR_HOURS.map((h) => {
           if (h === 0 || h === 24) return null;
           const major = h % 3 === 0;
@@ -186,9 +185,9 @@ function Track({
           windowSegmentsOnUtcMap(w).map((seg, i) => (
             <div
               key={`${w.id}-${i}`}
-              title={w.label}
+              title={`${w.label} (${pad2(Math.floor(w.startMin / 60))}:${pad2(w.startMin % 60)} - ${pad2(Math.floor(w.endMin / 60))}:${pad2(w.endMin % 60)} UTC)`}
               className={cn(
-                "absolute top-1.5 bottom-1.5 rounded-sm transition-all",
+                "absolute top-1.5 bottom-1.5 rounded-sm transition-all flex items-center justify-center px-1 overflow-hidden",
                 kind === "session"
                   ? (SESSION_COLORS[w.id] ?? "bg-primary/40")
                   : KZ_COLOR,
@@ -198,18 +197,25 @@ function Track({
                 left: `${seg.leftPct}%`,
                 width: `${Math.max(seg.widthPct, 0.4)}%`,
               }}
-            />
+            >
+              <span className="truncate text-[9px] font-mono font-bold uppercase select-none opacity-80">
+                {w.label.replace(" Killzone", "").replace(" Session", "")}
+              </span>
+            </div>
           )),
         )}
 
+        {/* Precision Now Needle */}
         <div
-          className="absolute inset-y-0 z-10 w-0.5 bg-foreground shadow-[0_0_10px_var(--glow-primary)]"
-          style={{ left: `calc(${nowPct}% - 1px)` }}
+          className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-primary shadow-[0_0_8px_var(--glow-primary)]"
+          style={{ left: `calc(${nowPct}% - 0.5px)` }}
         />
         <div
-          className="absolute -top-0.5 z-10 size-2 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-background"
+          className="pointer-events-none absolute -top-2 z-20 -translate-x-1/2 rounded-md border border-primary/50 bg-primary px-1 py-0.5 text-[8px] font-mono font-bold leading-none text-primary-foreground shadow-xs"
           style={{ left: `${nowPct}%` }}
-        />
+        >
+          {pad2(nowH)}:{pad2(nowM)}
+        </div>
       </div>
     </div>
   );
@@ -245,7 +251,7 @@ export function SessionTimeline({
       {/* One shared hour ruler under both bars */}
       <HourAxis />
 
-      <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-white/[0.04] pt-2">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border/40 pt-2">
         {FOREX_SESSIONS.map((s) => (
           <span
             key={s.id}

@@ -27,7 +27,13 @@ import {
 import { EmptyState } from "./empty-state";
 import { PageHeader } from "./page-header";
 
-export function CalendarPage() {
+export function CalendarPage({
+  showHeader = false,
+  refreshKey,
+}: {
+  showHeader?: boolean;
+  refreshKey?: number;
+} = {}) {
   const { t, locale } = useI18n();
   const [scope, setScope] = useState<DeskCalendarScope>("today");
   const [source, setSource] = useState<"forexfactory" | "fxempire">(() => {
@@ -52,6 +58,11 @@ export function CalendarPage() {
     const id = setInterval(() => setNowMs(Date.now()), 30_000);
     return () => clearInterval(id);
   }, []);
+  useEffect(() => {
+    if (refreshKey !== undefined && refreshKey > 0) {
+      void refetch();
+    }
+  }, [refreshKey, refetch]);
 
   const scopes: { id: DeskCalendarScope; label: string }[] = [
     { id: "today", label: t.calendar.today },
@@ -130,6 +141,26 @@ export function CalendarPage() {
       source: nextSource,
     });
   };
+  const isHighOnly = impacts.size === 1 && impacts.has("high");
+  const handleFilterHighOnly = () => {
+    if (isHighOnly) {
+      const next = new Set<ImpactLevel>(["medium", "high"]);
+      setImpacts(next);
+      saveCalendarFilterState({
+        impacts: Array.from(next),
+        currencies: Array.from(ccySelected),
+        source,
+      });
+    } else {
+      const next = new Set<ImpactLevel>(["high"]);
+      setImpacts(next);
+      saveCalendarFilterState({
+        impacts: Array.from(next),
+        currencies: Array.from(ccySelected),
+        source,
+      });
+    }
+  };
 
   // Scroll next event into view when scope changes / data loads
   useEffect(() => {
@@ -144,7 +175,8 @@ export function CalendarPage() {
 
   return (
     <div className="flex flex-col gap-2 sm:gap-2.5">
-      <PageHeader
+      {showHeader ? (
+        <PageHeader
         title={t.calendar.title}
         description={t.calendar.description}
         actions={
@@ -205,7 +237,8 @@ export function CalendarPage() {
             </Button>
           </>
         }
-      />
+        />
+      ) : null}
 
       {error ? (
         <EmptyState title={t.calendar.error} description={localizeError(error, locale)} />
@@ -227,6 +260,8 @@ export function CalendarPage() {
             to={data.to}
             cached={data.cached}
             source={data.source ?? source}
+            onFilterHighOnly={handleFilterHighOnly}
+            isHighOnly={isHighOnly}
           />
 
           <div
@@ -235,6 +270,9 @@ export function CalendarPage() {
             )}
           >
             <CalendarFilterBar
+              scope={scope}
+              onSelectScope={setScope}
+              scopes={scopes}
               source={source}
               onSelectSource={handleSelectSource}
               impacts={impacts}

@@ -127,6 +127,14 @@ const INDICATOR_DETAILS: Array<{
     descEn: "Daily anchored VWAP with standard deviation volatility bands",
     color: "#3B82F6",
   },
+  {
+    key: "breaks",
+    labelVi: "Vùng Nghỉ Thị Trường (Cuối tuần / Lễ)",
+    labelEn: "Market Breaks & Closures",
+    descVi: "Tô sáng các vùng đóng cửa cuối tuần và ngày nghỉ lễ của sàn",
+    descEn: "Highlight weekend closure gaps and exchange holiday halts",
+    color: "#F43F5E",
+  },
 ];
 
 export function ChartSettingsDialog({

@@ -1,6 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  AlertCircleIcon,
+  CheckCircle2Icon,
+  ClockIcon,
+  FlameIcon,
+  GlobeIcon,
+  SparklesIcon,
+  TargetIcon,
+  ZapIcon,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
 import {
   FOREX_SESSIONS,
   ICT_KILLZONES,
@@ -10,6 +22,7 @@ import {
 } from "@/lib/forex/sessions/definitions";
 import {
   activeSilverBullets,
+  nyMinuteOfDay,
   SILVER_BULLET_WINDOWS,
 } from "@/lib/forex/sessions/silver-bullet";
 import {
@@ -20,16 +33,14 @@ import { marketClosedReason } from "@/lib/forex/holiday-utils";
 import { useI18n } from "@/lib/i18n";
 import { formatTimePair, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
-import {
-  ClockIcon,
-  GlobeIcon,
-  ZapIcon,
-  TargetIcon,
-  AlertCircleIcon,
-} from "lucide-react";
+
+/** 13:00 - 16:00 UTC = London & New York Interbank Overlap */
+const OVERLAP_START_UTC_MIN = 13 * 60; // 780m
+const OVERLAP_END_UTC_MIN = 16 * 60; // 960m
 
 /**
- * Executive Summary Cards Banner for /sessions page.
+ * Master Session Cockpit Banner
+ * Precision 3-block terminal layout: Realtime Clock & Status, ICT Killzone & Silver Bullet, London-NY Overlap.
  */
 export function SessionHero({ className }: { className?: string }) {
   const { t, locale } = useI18n();
@@ -49,147 +60,326 @@ export function SessionHero({ className }: { className?: string }) {
   const closed = now != null ? marketClosedReason(new Date(now), locale) : null;
   const isClosedBool = Boolean(closed);
 
-  const sessions =
-    now != null && !isClosedBool ? FOREX_SESSIONS.filter((w) => isInWindow(minute, w)) : [];
-  const killzones =
-    now != null && !isClosedBool
-      ? ICT_KILLZONES.filter((w) =>
-          isInWindow(windowMinuteOfDay(new Date(now), w), w),
-        )
-      : [];
+  // Active Sessions
+  const activeSessions = useMemo(() => {
+    if (now == null || isClosedBool) return [];
+    return FOREX_SESSIONS.filter((w) => isInWindow(minute, w));
+  }, [now, isClosedBool, minute]);
 
-  const primary = sessions[0] ?? null;
-  const remaining =
-    primary != null ? windowRemainingMin(minute, primary) : null;
-  const sbActive = now != null && !isClosedBool ? activeSilverBullets(now) : [];
-  const sbIdle =
-    now != null
-      ? SILVER_BULLET_WINDOWS.filter((w) => !sbActive.some((a) => a.id === w.id))
-      : SILVER_BULLET_WINDOWS;
+  const primarySession = activeSessions[0] ?? null;
+  const primaryRemaining =
+    primarySession != null ? windowRemainingMin(minute, primarySession) : null;
+
+  // Active Killzones
+  const activeKillzones = useMemo(() => {
+    if (now == null || isClosedBool) return [];
+    return ICT_KILLZONES.filter((w) =>
+      isInWindow(windowMinuteOfDay(new Date(now), w), w),
+    );
+  }, [now, isClosedBool]);
+
+  // Killzone Textbook Behavioral Guidance
+  const kzGuidance = useMemo(() => {
+    if (activeKillzones.length === 0) {
+      return isVi
+        ? "Ngoài khung giờ thuật toán ICT — Hạn chế vào lệnh đuổi, biên độ sideway."
+        : "Outside algorithmic ICT windows — Lower liquidity, risk of choppy price action.";
+    }
+    const currentKz = activeKillzones[0];
+    switch (currentKz.id) {
+      case "london_open":
+        return isVi
+          ? "Judas Swing mở phiên: Bẫy thanh khoản và thiết lập Đỉnh/Đáy ngày (High/Low of Day)."
+          : "Judas Swing open: Liquidity hunt & establishing High/Low of the Day.";
+      case "ny_am":
+        return isVi
+          ? "Sóng mở rộng tổ chức (Institutional Expansion) bám sát xu hướng chính sau tin tức 08:30 ET."
+          : "Institutional expansion phase following daily trend after 08:30 ET news release.";
+      case "london_close":
+        return isVi
+          ? "Chốt lời liên ngân hàng: Tiềm năng đảo chiều nhịp hồi (Counter-trend reversal)."
+          : "Interbank profit taking & potential intraday counter-trend reversal.";
+      case "ny_pm":
+        return isVi
+          ? "Tái cân bằng dòng tiền cuối ngày (Daily rebalance), thu hẹp spread trước đóng cửa."
+          : "End-of-day portfolio rebalance and range completion before cash close.";
+      case "asia":
+        return isVi
+          ? "Tích lũy biên độ Á (Asian Range Consolidation), tạo thanh khoản 2 đầu cho phiên Âu."
+          : "Asian range consolidation, establishing liquidity pool for London sweep.";
+      default:
+        return isVi
+          ? "Khung giờ thanh khoản trọng điểm theo phương pháp ICT Smart Money."
+          : "High probability liquidity window under ICT Smart Money concepts.";
+    }
+  }, [activeKillzones, isVi]);
+
+  // Silver Bullet Math
+  const activeSb = useMemo(() => {
+    if (now == null || isClosedBool) return [];
+    return activeSilverBullets(now);
+  }, [now, isClosedBool]);
+
+  const sbCountdown = useMemo(() => {
+    if (now == null) return null;
+    const nyMin = nyMinuteOfDay(now);
+    // If one is active
+    if (activeSb.length > 0) {
+      const current = activeSb[0];
+      const left = current.endMinEt - nyMin;
+      return {
+        status: "active" as const,
+        label: current.label.replace(" Silver Bullet", " SB"),
+        min: left,
+      };
+    }
+    // Find next upcoming SB today
+    const upcoming = SILVER_BULLET_WINDOWS.find((w) => w.startMinEt > nyMin);
+    if (upcoming) {
+      return {
+        status: "upcoming" as const,
+        label: upcoming.label.replace(" Silver Bullet", " SB"),
+        min: upcoming.startMinEt - nyMin,
+      };
+    }
+    // Next is London SB tomorrow
+    const firstTomorrow = SILVER_BULLET_WINDOWS[0];
+    const left = 24 * 60 - nyMin + firstTomorrow.startMinEt;
+    return {
+      status: "upcoming" as const,
+      label: firstTomorrow.label.replace(" Silver Bullet", " SB"),
+      min: left,
+    };
+  }, [now, activeSb]);
+
+  // London-New York Overlap Calculation (13:00 - 16:00 UTC)
+  const overlapInfo = useMemo(() => {
+    if (isClosedBool) {
+      return {
+        isActive: false,
+        label: isVi ? "Nghỉ cuối tuần" : "Weekend Closed",
+        sub: isVi ? "Mở lại 20:00 Th2 (UTC+7)" : "Reopens Mon 13:00 UTC",
+      };
+    }
+    const isLive = minute >= OVERLAP_START_UTC_MIN && minute < OVERLAP_END_UTC_MIN;
+    if (isLive) {
+      const remaining = OVERLAP_END_UTC_MIN - minute;
+      return {
+        isActive: true,
+        label: isVi ? `Đang diễn ra · Còn ${formatDuration(remaining)}` : `Active · ${formatDuration(remaining)} left`,
+        sub: isVi ? "70% khối lượng giao dịch thế giới" : "70% of global daily FX volume",
+      };
+    }
+    if (minute < OVERLAP_START_UTC_MIN) {
+      const startsIn = OVERLAP_START_UTC_MIN - minute;
+      return {
+        isActive: false,
+        label: isVi ? `Bắt đầu sau ${formatDuration(startsIn)}` : `Starts in ${formatDuration(startsIn)}`,
+        sub: isVi ? "Khung giờ 20:00 - 23:00 UTC+7" : "13:00 - 16:00 UTC window",
+      };
+    }
+    const startsIn = 24 * 60 - minute + OVERLAP_START_UTC_MIN;
+    return {
+      isActive: false,
+      label: isVi ? `Bắt đầu sau ${formatDuration(startsIn)}` : `Starts in ${formatDuration(startsIn)}`,
+      sub: isVi ? "Hẹn gặp 20:00 ngày mai" : "Tomorrow at 13:00 UTC",
+    };
+  }, [isClosedBool, minute, isVi]);
 
   return (
-    <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4", className)}>
-      {/* Card 1: Clock & Timezone */}
-      <div className="glass-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/[0.12] via-primary/[0.03] to-transparent p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <ClockIcon className="size-3 text-primary" /> Realtime Clock
-          </span>
-          <span className="font-mono text-[10px] uppercase font-bold text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded-md">
-            {LABEL_UTC7}
-          </span>
+    <div
+      className={cn(
+        "grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-12",
+        className,
+      )}
+    >
+      {/* Block A: Realtime Clock & Market Status (4 cols on lg) */}
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/60 p-4 shadow-sm backdrop-blur-md sm:p-5 lg:col-span-4">
+        <div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <ClockIcon className="size-3.5 text-primary" />
+              <span>{isVi ? "Thời Gian Thực & Thị Trường" : "Realtime Market Clock"}</span>
+            </div>
+            <Badge
+              variant="outline"
+              className={cn(
+                "font-mono text-[10px] font-bold uppercase",
+                isClosedBool
+                  ? "border-warn/40 bg-warn/10 text-warn"
+                  : "border-bull/40 bg-bull/10 text-bull",
+              )}
+            >
+              {isClosedBool
+                ? isVi
+                  ? "Nghỉ Cuối Tuần"
+                  : "Weekend Closed"
+                : isVi
+                  ? "Đang Mở Cửa"
+                  : "Market Open"}
+            </Badge>
+          </div>
+
+          <div className="mt-3 flex items-baseline justify-between">
+            <div>
+              <span className="font-mono text-3xl font-black tracking-tight text-foreground tabular-nums sm:text-4xl">
+                {pair.utc7}
+              </span>
+              <span className="ml-2 font-mono text-xs font-bold text-primary">
+                {LABEL_UTC7}
+              </span>
+            </div>
+            <div className="text-right">
+              <span className="font-mono text-sm font-semibold text-muted-foreground tabular-nums">
+                {pair.utc}
+              </span>
+              <span className="ml-1 font-mono text-[10px] text-muted-foreground/70">
+                UTC
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="mt-2.5 flex items-baseline gap-2">
-          <span className="text-2xl font-black font-mono tracking-tight text-primary tabular-nums">
-            {pair.utc7}
-          </span>
-        </div>
-        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
-          UTC: {pair.utc}
+
+        <div className="mt-4 border-t border-border/30 pt-3">
+          <div className="flex items-center justify-between text-[11px]">
+            <span className="text-muted-foreground flex items-center gap-1">
+              <GlobeIcon className="size-3 text-muted-foreground" />
+              {isVi ? "Phiên liên ngân hàng:" : "Active interbank:"}
+            </span>
+            <span className="font-semibold text-foreground">
+              {isClosedBool
+                ? isVi
+                  ? "Nghỉ giao dịch"
+                  : "Market paused"
+                : activeSessions.length > 0
+                  ? activeSessions.map((s) => s.label).join(" · ")
+                  : isVi
+                    ? "Khung giao phiên tĩnh"
+                    : "Inter-session quiet"}
+            </span>
+          </div>
+
+          <div className="mt-1 text-[11px] font-mono text-muted-foreground/80">
+            {isClosedBool
+              ? isVi
+                ? "Mở cửa lại lúc 04:00 Thứ 2 (UTC+7)"
+                : "Reopens Mon 04:00 UTC+7"
+              : primaryRemaining != null
+                ? isVi
+                  ? `Đóng cửa phiên chính sau: ${formatDuration(primaryRemaining)}`
+                  : `Primary session closes in: ${formatDuration(primaryRemaining)}`
+                : isVi
+                  ? "Thanh khoản liên ngân hàng ở mức cơ sở"
+                  : "Base liquidity baseline"}
+          </div>
         </div>
       </div>
 
-      {/* Card 2: Active Market Sessions */}
-      <div
-        className={cn(
-          "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
-          closed
-            ? "bg-gradient-to-br from-warn/[0.08] via-background/40 to-transparent"
-            : sessions.length
-              ? "bg-gradient-to-br from-bull/[0.12] via-bull/[0.03] to-transparent"
-              : "bg-muted/10",
-        )}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <GlobeIcon className="size-3 text-bull" /> {t.sessions.sessionLabel}
-          </span>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase border",
-              closed
-                ? "bg-warn/10 text-warn border-warn/20"
-                : sessions.length
-                  ? "bg-bull/10 text-bull border-bull/20"
-                  : "bg-muted text-muted-foreground border-border/40",
-            )}
-          >
-            {closed ? t.sessions.marketClosed : sessions.length ? (isVi ? `${sessions.length} Đang mở` : `${sessions.length} Open`) : t.common.quiet}
-          </span>
+      {/* Block B: ICT Smart Money & Killzone (5 cols on lg) */}
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/60 p-4 shadow-sm backdrop-blur-md sm:p-5 lg:col-span-5">
+        <div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <ZapIcon className="size-3.5 text-warn" />
+              <span>{isVi ? "ICT Killzone & Silver Bullet" : "ICT Killzone & Silver Bullet"}</span>
+            </div>
+            <Badge
+              variant="outline"
+              className={cn(
+                "font-mono text-[10px] font-bold uppercase",
+                activeKillzones.length > 0
+                  ? "border-warn/40 bg-warn/10 text-warn"
+                  : "border-border/50 bg-muted/20 text-muted-foreground",
+              )}
+            >
+              {activeKillzones.length > 0
+                ? activeKillzones[0].label.replace(" Killzone", "")
+                : isVi
+                  ? "Ngoài KZ"
+                  : "Idle KZ"}
+            </Badge>
+          </div>
+
+          <div className="mt-2.5">
+            <h2 className="text-lg font-black tracking-tight text-foreground sm:text-xl">
+              {activeKillzones.length > 0
+                ? activeKillzones.map((k) => k.label).join(" + ")
+                : isVi
+                  ? "Ngoài Khung Giờ Killzone"
+                  : "Outside Algorithmic Killzone"}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {kzGuidance}
+            </p>
+          </div>
         </div>
-        <div className="mt-2.5 flex items-baseline gap-1.5">
-          <span className="text-xl font-black text-foreground truncate max-w-[200px]">
-            {closed
-              ? t.sessions.marketClosed
-              : sessions.length
-                ? sessions.map((s) => s.label).join(" · ")
-                : t.common.quiet}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-3 text-[11px]">
+          <div className="flex items-center gap-1.5 font-mono">
+            <TargetIcon className="size-3 text-info" />
+            <span className="font-semibold text-info">
+              {sbCountdown?.label ?? "Silver Bullet"}
+            </span>
+            <span className="text-muted-foreground">
+              {sbCountdown?.status === "active"
+                ? isVi
+                  ? `(Còn ${sbCountdown.min}m)`
+                  : `(${sbCountdown.min}m left)`
+                : sbCountdown?.min != null
+                  ? isVi
+                    ? `(Sau ${sbCountdown.min}m)`
+                    : `(in ${sbCountdown.min}m)`
+                  : ""}
+            </span>
+          </div>
+          <span className="font-mono text-[10px] text-muted-foreground/75">
+            {isVi ? "America/New_York (AIO)" : "America/New_York ET"}
           </span>
-        </div>
-        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
-          {closed
-            ? (isVi ? "Mở cửa lại Th2 (04:00 UTC+7)" : "Reopens Mon 04:00 UTC+7")
-            : remaining != null
-              ? (isVi ? `Còn lại: ${formatDuration(remaining)}` : `Closes in: ${formatDuration(remaining)}`)
-              : (isVi ? "Khung giờ thị trường lắng đọng" : "Market Quiet Window")}
         </div>
       </div>
 
-      {/* Card 3: Active ICT Killzone */}
-      <div
-        className={cn(
-          "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
-          killzones.length > 0
-            ? "bg-gradient-to-br from-warn/[0.14] via-warn/[0.04] to-transparent"
-            : "bg-gradient-to-br from-warn/[0.04] via-background/40 to-transparent",
-        )}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-warn flex items-center gap-1">
-            <ZapIcon className="size-3" /> {t.sessions.killzoneLabel}
-          </span>
-          <span className="text-[10px] font-bold text-warn bg-warn/10 border border-warn/20 font-mono uppercase px-2 py-0.5 rounded-md">
-            {killzones.length ? "Active KZ" : "No KZ"}
-          </span>
-        </div>
-        <div className="mt-2.5 flex items-baseline gap-1.5">
-          <span className="text-xl font-black text-warn dark:text-warn truncate max-w-[200px]">
-            {killzones.length
-              ? killzones.map((k) => k.label.replace(" Killzone", "")).join(" · ")
-              : t.common.none}
-          </span>
-        </div>
-        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
-          {killzones.length ? (isVi ? "Cửa sổ biến động cao" : "High volatility window") : (isVi ? "Không có killzone mở" : "No active killzone")}
-        </div>
-      </div>
+      {/* Block C: London - New York Overlap (3 cols on lg) */}
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/60 p-4 shadow-sm backdrop-blur-md sm:p-5 lg:col-span-3">
+        <div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <FlameIcon
+                className={cn(
+                  "size-3.5",
+                  overlapInfo.isActive ? "text-bull animate-pulse" : "text-muted-foreground",
+                )}
+              />
+              <span>{isVi ? "Giao Thoa London - NY" : "London - NY Overlap"}</span>
+            </div>
+            <Badge
+              variant="outline"
+              className={cn(
+                "font-mono text-[9px] font-bold uppercase",
+                overlapInfo.isActive
+                  ? "border-bull/40 bg-bull/10 text-bull"
+                  : "border-border/40 bg-muted/15 text-muted-foreground",
+              )}
+            >
+              {overlapInfo.isActive ? "70% VOL" : "13-16 UTC"}
+            </Badge>
+          </div>
 
-      {/* Card 4: ICT Silver Bullet */}
-      <div
-        className={cn(
-          "glass-surface relative overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:glass-accent-ring flex flex-col justify-between",
-          sbActive.length > 0
-            ? "bg-gradient-to-br from-info/[0.16] via-info/[0.05] to-transparent"
-            : "bg-gradient-to-br from-info/[0.05] via-background/40 to-transparent",
-        )}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-info flex items-center gap-1">
-            <TargetIcon className="size-3" /> Silver Bullet
-          </span>
-          <span className="text-[10px] font-bold text-info bg-info/10 border border-info/20 font-mono uppercase px-2 py-0.5 rounded-md">
-            {sbActive.length ? "Active 60m" : "Idle"}
-          </span>
+          <div className="mt-2.5">
+            <div className="font-mono text-base font-black text-foreground sm:text-lg">
+              {overlapInfo.label}
+            </div>
+            <div className="mt-1 text-xs text-muted-foreground">
+              {overlapInfo.sub}
+            </div>
+          </div>
         </div>
-        <div className="mt-2.5 flex items-baseline gap-1.5">
-          <span className="text-xl font-black text-info dark:text-info truncate max-w-[200px]">
-            {sbActive.length
-              ? sbActive.map((w) => w.label.replace(" Silver Bullet", "")).join(" · ")
-              : sbIdle[0]?.label.replace(" Silver Bullet", "") ?? "—"}
-          </span>
-        </div>
-        <div className="text-[11px] font-mono text-muted-foreground opacity-80 mt-1.5">
-          {sbActive.length ? (isVi ? "Cửa sổ Silver Bullet đang diễn ra" : "Silver Bullet window active") : (isVi ? "Phiên Silver Bullet tiếp theo" : "Next Silver Bullet window")}
+
+        <div className="mt-4 border-t border-border/30 pt-3">
+          <p className="text-[11px] leading-tight text-muted-foreground/85">
+            {isVi
+              ? "Vùng thanh khoản cao nhất 24h, spread tiệm cận 0 pip."
+              : "Peak liquidity window, highest volatility & tightest spreads."}
+          </p>
         </div>
       </div>
     </div>
