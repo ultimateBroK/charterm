@@ -6,7 +6,6 @@ import {
   BotIcon,
   ShieldCheckIcon,
   LayersIcon,
-  TerminalIcon,
   RadioIcon,
   CpuIcon,
   HistoryIcon,
@@ -26,7 +25,7 @@ import { TradingCalendarCard } from "@/components/mt5/trading-calendar-card";
 import { RiskGuardCard } from "@/components/mt5/risk-guard-card";
 import { TelegramConfigPanel } from "@/components/mt5/telegram-config-panel";
 import { McpConfigPanel } from "@/components/mt5/mcp-config-panel";
-import { CachyOSGuideCard } from "@/components/mt5/cachyos-guide-card";
+import { RiskGuardSummaryBar } from "@/components/mt5/risk-guard-summary-bar";
 import { TradingOverviewCard } from "@/components/mt5/trading-overview-card";
 import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { MOCK_DEMO_ACCOUNT, MOCK_DEMO_POSITIONS, MOCK_DEMO_HISTORY } from "@/lib/mt5/mock-data";
@@ -56,14 +55,14 @@ export function Mt5Dashboard() {
   const [positions, setPositions] = useState<Mt5Position[]>(MOCK_DEMO_POSITIONS);
   const [history, setHistory] = useState<Mt5HistoryTrade[]>(MOCK_DEMO_HISTORY);
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"overview" | "rules" | "positions" | "history" | "calendar" | "integrations" | "guide">(() => {
+  type DashboardTab = "overview" | "positions" | "history" | "rules" | "calendar" | "integrations";
+  const [activeTab, setActiveTab] = useState<DashboardTab>(() => {
     const sub = searchParams?.get("subtab") || searchParams?.get("tab");
-    if (sub === "rules") return "rules";
-    if (sub === "calendar") return "calendar";
     if (sub === "positions") return "positions";
     if (sub === "history") return "history";
+    if (sub === "rules") return "rules";
+    if (sub === "calendar") return "calendar";
     if (sub === "integrations") return "integrations";
-    if (sub === "guide") return "guide";
     return "overview";
   });
   const [source, setSource] = useState<string>("demo");
@@ -163,12 +162,11 @@ export function Mt5Dashboard() {
         <div className="flex flex-wrap items-center gap-1">
           {[
             { id: "overview", label: locale === "vi" ? "Tổng quan" : "Overview", icon: BarChart3Icon },
-            { id: "rules", label: locale === "vi" ? "Luật quỹ" : "Rules", icon: ShieldCheckIcon },
             { id: "positions", label: locale === "vi" ? "Vị thế mở" : "Positions", count: positions.length, isLive: positions.length > 0, icon: LayersIcon },
             { id: "history", label: locale === "vi" ? "Lịch sử" : "History", count: history.length, icon: HistoryIcon },
-            { id: "calendar", label: m.tabCalendar || (locale === "vi" ? "Calendar" : "Calendar"), icon: CalendarIcon },
+            { id: "rules", label: locale === "vi" ? "Luật quỹ" : "Rules", icon: ShieldCheckIcon },
+            { id: "calendar", label: m.tabCalendar || "Calendar", icon: CalendarIcon },
             { id: "integrations", label: m.tabIntegrations || "Telegram & Bot", icon: CpuIcon },
-            { id: "guide", label: m.tabGuide || (locale === "vi" ? "Hướng dẫn" : "Guide"), icon: TerminalIcon },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -279,8 +277,13 @@ export function Mt5Dashboard() {
 
       {activeTab === "overview" && (
         <div className="space-y-4">
-          <RiskGuardCard account={account} history={history} positions={positions} />
-          <TradingOverviewCard account={account} positions={positions} history={history} />
+          <RiskGuardSummaryBar
+            account={account}
+            history={history}
+            positions={positions}
+            onNavigateToRules={() => setActiveTab("rules")}
+          />
+          <TradingOverviewCard account={account} positions={positions} history={history} onNavigateTab={setActiveTab} />
         </div>
       )}
 
@@ -308,8 +311,6 @@ export function Mt5Dashboard() {
           <McpConfigPanel />
         </div>
       )}
-
-      {activeTab === "guide" && <CachyOSGuideCard />}
     </div>
   );
 }
