@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   CalendarIcon,
@@ -14,9 +14,23 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SessionsPage } from "@/components/desk/sessions-page";
-import { CalendarPage } from "@/components/desk/calendar-page";
-import { CorrelationPage } from "@/components/desk/correlation-page";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const SessionsPage = lazy(() =>
+  import("@/components/desk/sessions-page").then((m) => ({
+    default: m.SessionsPage,
+  }))
+);
+const CalendarPage = lazy(() =>
+  import("@/components/desk/calendar-page").then((m) => ({
+    default: m.CalendarPage,
+  }))
+);
+const CorrelationPage = lazy(() =>
+  import("@/components/desk/correlation-page").then((m) => ({
+    default: m.CorrelationPage,
+  }))
+);
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskCalendarResponse } from "@/lib/desk";
 import { marketClosedReason } from "@/lib/forex/holiday-utils";
@@ -332,15 +346,17 @@ export function MacroIntelligencePage() {
 
       {/* Tab Panes */}
       <main className="w-full">
-        {activeTab === "sessions" && (
-          <SessionsPage showHeader={false} refreshKey={refreshKey} />
-        )}
-        {activeTab === "calendar" && (
-          <CalendarPage showHeader={false} refreshKey={refreshKey} />
-        )}
-        {activeTab === "correlation" && (
-          <CorrelationPage showHeader={false} refreshKey={refreshKey} />
-        )}
+        <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+          {activeTab === "sessions" && (
+            <SessionsPage showHeader={false} refreshKey={refreshKey} />
+          )}
+          {activeTab === "calendar" && (
+            <CalendarPage showHeader={false} refreshKey={refreshKey} />
+          )}
+          {activeTab === "correlation" && (
+            <CorrelationPage showHeader={false} refreshKey={refreshKey} />
+          )}
+        </Suspense>
       </main>
     </div>
   );

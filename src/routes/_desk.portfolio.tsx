@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Suspense } from "react";
-import { PortfolioQuantPage } from "@/components/portfolio/portfolio-quant-page";
+import { lazy, Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const PortfolioQuantPage = lazy(() =>
+  import("@/components/portfolio/portfolio-quant-page").then((m) => ({
+    default: m.PortfolioQuantPage,
+  }))
+);
 
 export const Route = createFileRoute("/_desk/portfolio")({
   component: PortfolioRoute,

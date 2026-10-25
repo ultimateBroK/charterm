@@ -1,10 +1,27 @@
 import { createFileRoute, useLocation } from "@tanstack/react-router";
-import { Suspense } from "react";
-import { UnifiedTerminalPage } from "@/components/terminal/unified-terminal-page";
-import { TerminalCanvas } from "@/components/panels/terminal-canvas";
-import { OverviewPage } from "@/components/desk/overview-page";
-import { WatchlistPage } from "@/components/desk/watchlist-page";
+import { lazy, Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const UnifiedTerminalPage = lazy(() =>
+  import("@/components/terminal/unified-terminal-page").then((m) => ({
+    default: m.UnifiedTerminalPage,
+  }))
+);
+const TerminalCanvas = lazy(() =>
+  import("@/components/panels/terminal-canvas").then((m) => ({
+    default: m.TerminalCanvas,
+  }))
+);
+const OverviewPage = lazy(() =>
+  import("@/components/desk/overview-page").then((m) => ({
+    default: m.OverviewPage,
+  }))
+);
+const WatchlistPage = lazy(() =>
+  import("@/components/desk/watchlist-page").then((m) => ({
+    default: m.WatchlistPage,
+  }))
+);
 
 const DESK_V2_ENABLED =
   process.env.NEXT_PUBLIC_DESK_V2 === "1" ||

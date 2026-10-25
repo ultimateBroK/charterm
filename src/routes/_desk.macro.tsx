@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Suspense } from "react";
-import { MacroIntelligencePage } from "@/components/macro/macro-intelligence-page";
+import { lazy, Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const MacroIntelligencePage = lazy(() =>
+  import("@/components/macro/macro-intelligence-page").then((m) => ({
+    default: m.MacroIntelligencePage,
+  }))
+);
 
 export const Route = createFileRoute("/_desk/macro")({
   component: MacroRoute,
