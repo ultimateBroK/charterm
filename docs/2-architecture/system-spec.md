@@ -1,111 +1,174 @@
 # Đặc tả Kiến trúc & Giao diện Hệ thống
 
-Tài liệu kỹ thuật tổng quan về kiến trúc phần mềm, design system, tokens giao diện và quy chuẩn an toàn của **Chart Lab — Research Desk**.
+Tài liệu kỹ thuật tổng quan về kiến trúc phần mềm, động cơ đồ họa biểu đồ, hạ tầng streaming dữ liệu, lịch thị trường và design tokens của **Chart Lab — Research Desk**.
 
 ---
 
 ## 1. Tổng quan Kiến trúc Đa Tầng
 
-Dự án áp dụng mô hình phân tách giữa **Research Desk Lean** (REST API trực tiếp không qua LLM), **AI Chat Assistant** (Generative UI + 17 Tools), **MT5 Bridge / Live Ticks** và **Telegram Bot Automation**:
+Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rspack) + React 19 + TypeScript 5.9 + Bun runtime**, áp dụng mô hình phân tách độc lập giữa **Desk REST APIs** (phục vụ dữ liệu tài chính không qua LLM), **Dual Charting Engine** (WebGL2 & Canvas), **Hạ tầng Streaming Đa Tầng** (`MarketFeedHub` + SSE), **MT5 Native MCP Bridge** và **AI Copilot Workspace** (Assistant-UI + Generative Tool-UI + 16 Tools):
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ Browser Client (DashboardShell · DualClock UTC/UTC+7 · Liquid Glass Tokens) │
-│ ├─ Desk Pages (4 hub): Terminal(/) · Macro(/macro) · Portfolio(/portfolio) │
-│ │              Knowledge(/knowledge) + Academy · Blog · Zen · Chat(/chat)   │
-│ │   GET /api/desk/*   → lib/desk → lib/forex                                │
-│ │   POST /api/mt5/*   → MT5 Webhook & Account Tracker                       │
-│ │   POST /api/desk/interpret → AI Educational Signal                         │
-│ └─ /chat  ChatWorkspace · AssistantRuntime · Generative Tool-UI             │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ POST /api/chat
-┌──────────────────────────────────────▼──────────────────────────────────────┐
-│ Next.js Route Handler (app/api/chat/route.ts)                               │
-│ Provider Router: DeepSeek (mặc định) | LM Studio (local)                    │
-│ Message Sanitizer (text-only) + MT5 DST Time Offset                         │
-│                                                                             │
-│ 16 AI Tools Suite:                                                          │
-│ ├─ Market & TA: analyze_forex, compare_forex, forex_correlation            │
-│ ├─ Timing & ICT: forex_session, forex_smc, forex_full, economic_calendar    │
-│ ├─ News & Intelligence: forex_web_analysis, show_plan, forex_interpret      │
-│ └─ Risk & Journal: calculate_position_size, evaluate_plan, get_risk_exposure│
-│                    get_trade_analytics, export_trade_journal, trade_memory  │
-└──────────────────┬───────────────────────┬───────────────────┬──────────────┘
-                   │                       │                   │
-            Gate / Dukascopy         Forex Factory       Telegram Bot
-            Live Ticks Engine       Web Portals         MT5 EA Webhook
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ Browser Client (Responsive Workstation · AMOLED Obsidian Tokens · Dual Clock UTC/UTC+7) │
+│ ├─ Core Hubs (4): Terminal (/) · Macro (/macro) · Portfolio (/portfolio) · Chat (/chat) │
+│ │   GET /api/desk/*     → lib/desk → lib/forex                                          │
+│ │   SSE /api/desk/candle-stream → useCandleStream (rAF micro-batching)                  │
+│ │   POST /api/mt5/*     → MT5 MCP Client & Risk Guard Storage                           │
+│ │   POST /api/telegram/* → Telegram Alerting & Sharp Chart Rendering                    │
+│ └─ Dual Charting: AuroraChart (WebGL2 GPU) ⇄ TradingChart (Lightweight Charts 5)        │
+└────────────────────────────────────────────┬────────────────────────────────────────────┘
+                                             │ POST /api/chat
+┌────────────────────────────────────────────▼────────────────────────────────────────────┐
+│ TanStack Start API Route Multiplexer (src/routes/api.$.ts → app/api/chat/route.ts)      │
+│ Provider Router: DeepSeek (deepseek-chat / deepseek-reasoner) | LM Studio (local)       │
+│ Message Sanitizer + Dynamic Context Injection + MT5 DST Time Offset                     │
+│                                                                                         │
+│ 16 AI Tools Suite (lib/tools/*.ts):                                                     │
+│ ├─ Market & TA: analyze_forex, compare_forex, forex_correlation, forex_interpret        │
+│ ├─ Timing & ICT: forex_session, forex_smc, forex_full, economic_calendar                │
+│ ├─ News & Planning: forex_web_analysis, show_plan, evaluate_plan                        │
+│ └─ Risk & Memory: calculate_position_size, get_risk_exposure, get_trade_analytics,       │
+│                   export_trade_journal, trade_memory                                    │
+└──────────────────────┬─────────────────────────────┬───────────────────┬────────────────┘
+                       │                             │                   │
+         MarketFeedHub 3-Tier Streaming       Forex Factory / FXEmpire  MT5 Native MCP
+     (MT5 MCP ➔ Gate WS ➔ Gate REST)          Web Portals Ingestion     (JSON-RPC :22345)
 ```
 
 ---
 
 ## 2. Phân lớp Thành phần (Architectural Layers)
 
-| Lớp (Layer) | Thư mục / File | Trách nhiệm chính |
-|-------------|----------------|-------------------|
-| **Desk UI** | `app/(desk)/*`, `components/desk/*` | 4 hub chuẩn (Terminal `/`, Macro `/macro`, Portfolio `/portfolio`, Knowledge `/knowledge`) + Academy, Blog, Zen; URL cũ redirect 308 về hub |
-| **Blog & Visualizers**| `app/(desk)/blog/*`, `components/blog/*`, `lib/blog/*` | Không gian bài viết, mục lục động (TOC), thanh tiến trình đọc, biểu đồ Evil Charts |
-| **Content Pipeline** | `scripts/scrape_article.py`, `data/articles/*` | Tự động cào Substack, tối ưu hóa ảnh PNG transparent & cấu trúc Markdown |
-| **Desk REST APIs** | `app/api/desk/*` | 15+ REST endpoints phục vụ dữ liệu trực tiếp cho Desk (`no-store` cache) |
-| **MT5 APIs** | `app/api/mt5/*` | Nhận webhook từ EA MT5, lưu trữ trạng thái tài khoản & danh sách vị thế |
-| **Telegram Suite** | `app/api/telegram/*`, `lib/telegram/*` | Dispatch tín hiệu, snapshot tài khoản, tạo chart và gửi báo cáo Telegram |
-| **Chat Route** | `app/api/chat/route.ts` | Provider router (DeepSeek/LM Studio), System Prompt v2, đăng ký 17 Zod tools và streamText |
-| **Tools Contract**| `lib/tools/*.ts` | Định nghĩa Zod input/output schema và phương thức `execute` (16 tools AI) |
-| **Forex Domain** | `lib/forex/*` | Tính toán chỉ báo (ATR, Fib, S/R), SMC, Sessions, News, Data feeds |
-| **Generative UI** | `toolkit/forex.tsx`, `components/tool-ui/*` | Map kết quả tool call thành các React Widgets tương tác trực quan |
-| **Wellness Engine**| `components/wellness/*`, `components/zen/*` | Focus timer (Pomodoro), bộ phát soundscapes và bài tập thở 4-7-8 |
-| **PWA & Offline** | `components/pwa-register.tsx`, `app/offline` | Service Worker đăng ký PWA và hỗ trợ giao diện offline |
-| **Database** | `lib/db/schema.ts`, `lib/db/sqlite.ts` | Drizzle ORM + `node:sqlite` persistence |
+| Lớp (Layer) | Thư mục / File chính | Trách nhiệm kỹ thuật |
+|:------------|:---------------------|:---------------------|
+| **Core Routes** | `src/routes/*` | Cấu hình định tuyến TanStack Router: 4 Hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.chat*.tsx`), API Splat (`api.$.ts`) và Bảng chuyển hướng vĩnh viễn (`$.tsx`). |
+| **Terminal Workstation** | `components/terminal/*`, `components/desk/*` | Bàn làm việc hợp nhất gồm Biểu đồ, Thanh công cụ `TimeframeBar`, Bảng giá trượt `WatchlistSidebar`, `CommandPalette` (Ctrl+K), `AdhdPerformanceHud` và `DeskCard`. |
+| **Dual Chart Engine** | `components/charts/aurora/*`, `components/charts/trading-chart.tsx` | Động cơ WebGL2 GPU instanced shader (`AuroraChart`) song song với Canvas plugin primitives (`Lightweight Charts 5`). |
+| **Market Schedule** | `lib/forex/market-schedule.ts` | Lịch giao dịch theo từng lớp tài sản (Forex, Metals, Crypto, Indices), tính toán ngắt cuối tuần 3 chế độ và countdown đếm ngược. |
+| **Streaming Hub** | `lib/forex/market-feed-hub.ts`, `lib/forex/gate-tradfi-ws.ts` | Server singleton điều phối luồng dữ liệu 3 tầng (MT5 MCP <5ms ➔ Gate TradFi WS ➔ Gate REST token-bucket). |
+| **Desk REST & SSE** | `app/api/desk/*` | Các API dữ liệu tài chính, nến lịch sử, SMC quant, lịch kinh tế và SSE candle stream (`/api/desk/candle-stream`). |
+| **MT5 MCP & Guard** | `lib/mt5/mcp-client.ts`, `lib/mt5/prop-firm-reset.ts` | JSON-RPC HTTP Client kết nối MT5 Native MCP (cổng 22345–22350), tự động dò cổng, và engine tính toán drawdown reset quỹ prop firm. |
+| **Telegram Suite** | `app/api/telegram/*`, `lib/telegram/*` | Điều hướng tín hiệu phân tích, báo cáo snapshot tài khoản, và vẽ biểu đồ PNG qua thư viện Sharp. |
+| **Chat & AI Tools** | `app/api/chat/*`, `lib/tools/*`, `lib/ai/*` | StreamText AI SDK v7, đăng ký 16 Zod Tools, prompt router và bộ nhớ giao dịch `trade_memory`. |
+| **Dual Database** | `lib/db/*`, `lib/forex/candle-storage.ts` | 2 cơ sở dữ liệu SQLite độc lập: `data/chat-lab.sqlite` (Drizzle ORM) và `data/market-history.sqlite` (Dedicated WAL DB). |
 
 ---
 
-## 3. Design System & Design Tokens
+## 3. Đặc tả Động cơ Biểu đồ Kép (Dual Charting Engine)
 
-### Dual-Theme Palette (`app/globals.css`)
-Sử dụng các tokens màu sắc tối ưu độ tương phản thay vì Tailwind emerald/red mặc định:
+Hệ thống tích hợp hai động cơ biểu đồ phục vụ hai mục đích chuyên biệt:
 
-| Mode | Canvas Background | Primary Accent | Bull/Bear Color |
-|------|-------------------|----------------|-----------------|
-| **Dark** | AMOLED Black `#000000` | Soft Mint `oklch(0.78 0.13 168)` | Brighter Bull / Bear |
-| **Light** | Cool Paper `#f8fafc` | Deep Teal `oklch(0.4 0.1 170)` | Darker Bull / Bear |
+### 3.1. AuroraChart WebGL2 GPU Engine (`components/charts/aurora/`)
+Động cơ đồ họa hiệu năng cao viết bằng WebGL2 thuần túy, tối ưu hóa để hiển thị hàng trăm ngàn nến với tần số quét 60–120 FPS:
+- **GPU Instanced Rendering:** Render toàn bộ thân nến (body), bấc nến (wick) và cột khối lượng (volume) chỉ trong một lệnh gọi vẽ duy nhất `gl.drawArraysInstanced()`, loại bỏ hoàn toàn chi phí CPU overhead.
+- **Signed Distance Fields (SDF):** Shader sử dụng hàm khoảng cách có hướng `sdRoundedBox` trong fragment shader để bo góc nến mượt mà và khử răng cưa (anti-aliasing) dưới 1 pixel:
+  ```glsl
+  float sdRoundedBox(vec2 p, vec2 b, vec4 r) {
+    r.xy = (p.x > 0.0) ? r.xy : r.zw;
+    r.x  = (p.y > 0.0) ? r.x  : r.y;
+    vec2 q = abs(p) - b + r.x;
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r.x;
+  }
+  ```
+- **Uniform Offsets & Frustum Culling:** Biến đổi tọa độ thời gian và giá thông qua các ma trận đồng nhất `uClipScale` và `uXTranslate`. Thuật toán culling tự động loại bỏ các nến nằm ngoài khung nhìn (viewport) trước khi nạp vào buffer.
+- **Precision Floating-Point Safeguard:** WebGL thông thường chỉ hỗ trợ số thực 24-bit (`highp float`), dễ gây méo tọa độ khi xử lý epoch timestamps millisecond (> $1.7 \times 10^{12}$). AuroraChart giải quyết bằng cách lưu mốc thời gian trong mảng `Float64Array` (`CandleDataBuffer.times`) và truyền vào shader dưới dạng tọa độ tương đối so với gốc viewport $T_0$.
+- **Zero-Allocation Candle Animator (`candle-animator.ts`):** Hoạt họa nến mới hình thành bằng hàm suy giảm hàm mũ (exponential decay) không cấp phát bộ nhớ rác (zero GC):
+  $$\alpha = 1.0 - \exp(-k \cdot \Delta t)$$
+  với hệ số tốc độ $k = 26.0$ và hệ số tiêu tán dao động (dissipation) $3.5$, giúp nến co giãn mượt mà theo từng tick giá mà không giật cục.
 
-*Utility classes:* `text-bull`, `text-bear`, `text-warn`, `text-info`, `bg-primary-soft`.
-
-### Liquid Glass Surface System
-Hệ thống hiệu ứng kính thủy tinh mờ (`backdrop-filter`) phân cấp:
-
-| Class | Mục đích sử dụng |
-|-------|------------------|
-| `glass-surface` | Thẻ nội dung tiêu chuẩn (`DeskCard`) |
-| `glass-elevated` | Sheets, Composer, Hero cards, AI Signal card & Modal |
-| `glass-nav` | Sidebar, Topbar, Mobile Bottom Nav, Sticky Headers |
-| `glass-inset` | Các vùng lồng bên trong một card |
-| `glass-chip` | Pills, Segmented controls, Select inputs |
-| `glass-solid` | Nền canvas của biểu đồ nến (tối ưu khả năng đọc nến) |
+### 3.2. Lightweight Charts 5 Engine (`components/charts/trading-chart.tsx`)
+Thư viện biểu đồ chuẩn công nghiệp phục vụ phân tích kỹ thuật sâu với hệ thống plugin mở rộng:
+- **Custom Primitives (`components/charts/box-primitive.ts`):** Hiện thực interface `ISeriesPrimitive` để vẽ trực tiếp các khối vùng giá (Fair Value Gap, Order Block, Retracement Boxes) lên canvas 2D.
+- **Thứ tự Phân tầng Hiển thị (Layered Z-Index):**
+  1. *Layer 1 (Đáy):* Bands & Volatility Clouds (Keltner Channels, Bollinger Bands).
+  2. *Layer 2:* Khối vùng phiên giao dịch (Asian, London, New York Session Boxes).
+  3. *Layer 3:* Vùng SMC & Fibonacci (FVG, Order Blocks, OTE Retracement Boxes, Daily/Weekly Auto Pivots).
+  4. *Layer 4:* Đường cấu trúc Swing & Zigzag Polylines (BOS, CHoCH, Market Structure Shifts).
+  5. *Layer 5 (Đỉnh):* Mũi tên tín hiệu lệnh, điểm vào lệnh (Entry/SL/TP Markers) và nhãn giá hiện tại.
+- **Cập nhật Nến $O(1)$:** Khi nhận tick giá thời gian thực từ SSE stream, biểu đồ chỉ gọi `series.update(lastBar)` thay vì nạp lại toàn bộ mảng dữ liệu, giữ CPU client dưới 2% khi nhận dữ liệu tần số cao.
 
 ---
 
-## 4. Multi-Platform Responsive Layout
+## 4. Lịch Thị Trường & Động Cơ Ngắt Cuối Tuần 3 Chế Độ (`lib/forex/market-schedule.ts`)
 
-- **Desktop (≥1024px):** Navigation rail bên trái, biểu đồ Analyze mở rộng full-width, bảng dữ liệu mật độ cao.
-- **Tablet (768px - 1023px):** Navigation rail thu gọn thành icon.
-- **Mobile (<768px):** Bottom Navigation bar, Hamburger menu full-screen, tối ưu diện tích chạm (≥44px), hiển thị safe-area padding.
-- **Loaders:** Hiệu ứng Dot-matrix animations 5x5 (`loading`, `thinking`, `radar`, `scan`, `stream`, `pulse`).
+Khác với các nền tảng thông thường coi thị trường hoạt động 24/7 hoặc fix cứng giờ Forex, hệ thống xây dựng mô hình lịch giao dịch chuyên biệt theo từng lớp tài sản:
+
+### 4.1. Phân loại Lớp Tài sản (Asset Classes)
+- **`crypto` (BTCUSD, ETHUSD):** Giao dịch liên tục 24/7/365, không nghỉ ngày, không nghỉ cuối tuần, không ngày lễ.
+- **`metals` (XAUUSD, XAGUSD):** Sàn CME/COMEX 23/5. Mở cửa Chủ Nhật 18:00 New York, đóng cửa Thứ Sáu 17:00 New York. Nghỉ bảo trì kỹ thuật hàng ngày 17:00–18:00 New York.
+- **`forex` (EURUSD, GBPUSD, USDJPY...):** Thị trường liên ngân hàng 24/5. Mở cửa Chủ Nhật 17:00 New York, đóng cửa Thứ Sáu 17:00 New York.
+- **`commodities` & `indices_us` (US30, NAS100, SPX500, USOIL):** Sàn CME Globex 23/5 kèm quãng nghỉ hàng ngày 17:00–18:00 New York.
+- **`indices_eu` & `indices_asia`:** Khung giờ sàn sở tại (GER40 02:15–22:00 CET, UK100 01:00–21:00 London, JPN225 CME schedule).
+
+### 4.2. Động cơ Ngắt Cuối Tuần 3 Chế Độ (3-Mode Weekend Break Engine)
+Để giải quyết bài toán biểu đồ bị đứt gãy hoặc nến ảo cuối tuần, hệ thống cung cấp 3 chế độ trực quan:
+1. **Historical Separator (Đường chia lịch sử):**
+   - Xác định khoảng cách giữa nến đóng cửa Thứ Sáu và nến mở cửa đầu tiên của tuần kế tiếp (Thứ Hai / Chủ Nhật tối).
+   - Vẽ một đường nét đứt thanh lịch tại tọa độ trung trực:
+     $$X_{\text{sep}} = \frac{x_{\text{left}} + x_{\text{right}}}{2}$$
+   - Đính kèm một chip nhỏ hiển thị độ lớn chênh lệch giá (Gap pip difference).
+2. **Live Active Halt Projection (Chiếu vùng dừng giao dịch trực tiếp):**
+   - Khi phát hiện thị trường đang trong trạng thái đóng cửa (`weekend_closed` hoặc `daily_break`), hệ thống tự động chiếu một dải màu bóng mờ từ cây nến cuối cùng kéo dài đến sát mép phải của canvas.
+   - Hiển thị nhãn trạng thái thị trường (`ChartMarketStatusBadge`) và đồng hồ đếm ngược chính xác thời gian mở cửa trở lại theo giờ Việt Nam (UTC+7).
+3. **Timeframe Adaptation (Thích ứng theo khung thời gian):**
+   - Khung thời gian nhỏ (**M1 – H4**): Kích hoạt đầy đủ đường chia, chip chênh lệch và vùng chiếu dừng nến.
+   - Khung thời gian ngày (**D1**): Tự động ẩn vùng chiếu, chỉ giữ lại đường phân cách tuần mỏng nhẹ.
+   - Khung tuần & tháng (**W1, MN1**) và nhóm tài sản **Crypto**: Ẩn hoàn toàn toàn bộ thành phần ngắt cuối tuần để giữ biểu đồ sạch và chính xác.
 
 ---
 
-## 5. Quy chuẩn Chống Lỗi Hydration Mismatch (Hydration Safety Standard)
+## 5. Hạ Tầng Dữ Liệu Đa Tầng & Streaming Thời Gian Thực
 
-Để xử lý dứt điểm và ngăn ngừa lỗi **Hydration Mismatch** trong Next.js App Router (React 19):
+### 5.1. Mô hình 3 Tầng Dữ liệu (`MarketFeedHub`)
+Server singleton `lib/forex/market-feed-hub.ts` tự động quản trị và định tuyến nguồn cấp nến:
+- **Tier 1 (Ưu tiên cao nhất — MT5 Local MCP):** Kết nối trực tiếp vào máy chủ MCP của MT5 chạy trên máy nội bộ qua giao thức JSON-RPC HTTP (<5ms latency, không giới hạn rate limit). Đồng bộ lịch sử nến khi chuyển nến phút mới. Nếu mất kết nối 3 lần liên tiếp hoặc quá 15 giây không có dữ liệu, hệ thống tự động failover sang Tier 2.
+- **Tier 2 (Primary FX/CFD — Gate TradFi WebSocket):** Kết nối WebSocket bảo mật `wss://fx-ws.gateio.ws/v4/ws/tradfi`, lắng nghe kênh `tradfi.candlesticks`. Gate đẩy gói tin nến mỗi 250ms kèm cờ xác nhận đóng nến `w: true`. Duy trì kết nối bằng cơ chế heartbeat ping định kỳ 20 giây.
+- **Tier 3 (Fallback & Backfills — Gate TradFi REST):** Gọi endpoint `/api/v4/tradfi/symbols/{symbol}/klines` khi WebSocket gián đoạn. Tích hợp bộ điều tiết **Token Bucket Rate Limiter** khắt khe đảm bảo không vượt quá $2$ request/giây, ngăn chặn hoàn toàn nguy cơ bị khóa IP.
 
-1. **Tuyệt đối không đọc Client Storage/Globals đồng bộ trong JSX**: Không gọi `localStorage`, `window`, `document`, `loadLabSettings()` hay `readDataSource()` trực tiếp trong câu lệnh JSX trong quá trình render.
-2. **Khởi tạo State an toàn với SSR**:
-   - Sử dụng state mặc định đồng nhất với Server (`DEFAULT_LAB_SETTINGS`, `DEFAULT_INDICATORS`).
-   - Đọc dữ liệu từ `localStorage` hoặc Client APIs trong `useEffect` sau khi mount.
-3. **Sử dụng Hook `useIsMounted()`**:
-   - Sử dụng hook [hooks/use-mounted.ts](file:///home/ultimatebrok/Projects/chat-test/hooks/use-mounted.ts) khi cần render thành phần phụ thuộc thông tin Client/Trình duyệt:
+### 5.2. Endpoint SSE Streaming `/api/desk/candle-stream`
+- Phục vụ luồng dữ liệu thời gian thực theo chuẩn `text/event-stream` cho trình duyệt.
+- Tự động kiểm tra trạng thái mở cửa thị trường (`isSymbolMarketClosed`) để tạm dừng đẩy nến rác khi thị trường đóng.
+- Tự động gửi frame keepalive định kỳ mỗi 15 giây (`: ping <timestamp>`) để chống ngắt kết nối bởi các reverse proxy hoặc firewall mạng.
+- **Client Hook `useCandleStream`:**
+  - Sử dụng hàng đợi vi mô `pendingQueueRef` rút tuần tự trong vòng lặp `requestAnimationFrame`, đảm bảo không bao giờ block luồng render chính của React.
+  - Tự động kích hoạt cơ chế vá khoảng trống thời gian (**Gap Healing**) khi người dùng chuyển tab và quay lại (`visibilitychange`) hoặc phát hiện chênh lệch mốc thời gian nến.
+
+---
+
+## 6. Design System & Design Tokens (AMOLED Obsidian)
+
+### 6.1. AMOLED Obsidian Palette
+Hệ thống sử dụng bảng màu tối ưu độ tương phản cho trading chuyên nghiệp:
+
+| Token | Dark Mode (AMOLED Obsidian) | Light Mode (Cool Paper) | Mục đích sử dụng |
+|:------|:----------------------------|:------------------------|:-----------------|
+| `--background` | `oklch(0.08 0.005 240)` (#000000) | `oklch(0.98 0.005 240)` (#f8fafc) | Nền chính của ứng dụng |
+| `--surface` | `oklch(0.12 0.008 240)` | `oklch(0.95 0.005 240)` | Thẻ chứa nội dung và panels |
+| `--primary` | `oklch(0.78 0.14 168)` (Mint) | `oklch(0.40 0.12 170)` (Teal) | Điểm nhấn chính và nút tương tác |
+| `--bull` | `oklch(0.75 0.16 150)` (Emerald) | `oklch(0.55 0.18 150)` | Nến tăng, lệnh Buy, Take Profit |
+| `--bear` | `oklch(0.68 0.20 25)` (Crimson) | `oklch(0.52 0.22 25)` | Nến giảm, lệnh Sell, Stop Loss |
+
+### 6.2. Phân cấp Bề mặt Kính mờ (Liquid Glass Hierarchy)
+- `glass-surface`: Thẻ nội dung tiêu chuẩn (`DeskCard`), độ mờ 12px.
+- `glass-elevated`: Hộp thoại Modal, AI Signal Card, Sheet trượt và Command Palette.
+- `glass-nav`: Thanh Topbar, Sidebar bảng giá và Mobile Navigation.
+- `glass-solid`: Nền đồ họa biểu đồ nến, duy trì độ tối tuyệt đối để đọc rõ bấc nến.
+
+---
+
+## 7. Quy chuẩn Chống Lỗi Hydration Mismatch
+
+Dưới nền tảng TanStack Start (SSR) và React 19:
+1. **Không đọc Storage trong giai đoạn Render:** Tuyệt đối không gọi `localStorage`, `sessionStorage`, `window` hoặc `document` trực tiếp trong thân hàm component hoặc câu lệnh JSX.
+2. **Khởi tạo State an toàn:** Luôn sử dụng state mặc định đồng nhất giữa Server và Client, sau đó cập nhật dữ liệu từ cache trình duyệt trong `useEffect`.
+3. **Hook bảo vệ `useIsMounted()`:** Đối với các thành phần phụ thuộc hoàn toàn vào môi trường Client (như WebGL Canvas hoặc Audio Context), bọc bằng hook `useIsMounted()` và trả về Skeleton fallback trước khi mount hoàn tất:
    ```tsx
    import { useIsMounted } from "@/hooks/use-mounted";
 
-   const isMounted = useIsMounted();
-   if (!isMounted) return <FallbackSkeleton />;
+   export function Visualizer() {
+     const isMounted = useIsMounted();
+     if (!isMounted) return <Skeleton className="h-[460px] w-full" />;
+     return <AuroraCanvas />;
+   }
    ```

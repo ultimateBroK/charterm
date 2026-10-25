@@ -1,113 +1,158 @@
 # Quy trình Phối hợp Tools (Forex Workflows)
 
-Tài liệu hướng dẫn phối hợp các công cụ phân tích (Pipelines A–J), mẫu câu trả lời chuẩn và các anti-patterns cần tránh trong quá trình vận hành AI Chat & Automation.
+Tài liệu hướng dẫn phối hợp các công cụ phân tích (Pipelines A–K), kiểm thử MT5 MCP, tự động hóa Telegram, mẫu câu trả lời chuẩn và các anti-patterns cần tránh trong quá trình vận hành hệ thống.
 
 ---
 
-## 1. Các Chuỗi Pipeline Phối hợp Tool (Pipelines A–J)
+## 1. Các Chuỗi Pipeline Phối hợp Tool (Pipelines A–K)
 
 ### Pipeline A — Nhìn nhanh tổng quan (Quick Overview)
 ```
-analyze_forex(intent=overview, chartStyle=candle)
-∥ economic_calendar(scope=next_24h)   # tùy chọn
+analyze_forex(intent="overview", chartStyle="candle")
+  ∥ economic_calendar(scope="next_24h")   # Tùy chọn kiểm tra tin sắp tới
 ```
 
-### Pipeline B — Vùng cản & Pivot (S/R + Fib)
+### Pipeline B — Vùng cản & Pivot Tự Động (S/R + Fib)
 ```
-analyze_forex(intent=strategy, modules=[atr, pivot_fib, sr], chartStyle=candle)
+analyze_forex(intent="strategy", modules=["atr", "pivot_fib", "sr"], chartStyle="candle")
 ```
-- `pivot_fib` = Fibonacci Auto TF (≤15m Daily, intraday Weekly, D1 Monthly).
-- `sr` = Pattern hỗ trợ/kháng cự AIO.
-- `atr` = ATR14 đo nén (<0.5 ATR) / displacement (>1.2 ATR) và đệm stop loss theo biến động.
+- `pivot_fib` = Fibonacci Auto TF (≤M15 Daily, Intraday M30/H1/H4 Weekly, D1 Monthly).
+- `sr` = Pattern hỗ trợ/kháng cự nén và bứt phá.
+- `atr` = ATR14 đo nén (<0.5 ATR) / displacement (>1.2 ATR) và làm đệm đặt Stop Loss theo biến động thực tế.
 
-### Pipeline C — Phân tích ICT / Silver Bullet (Ưu tiên cho SMC)
+### Pipeline C — Phân tích One-Shot ICT / Silver Bullet (SMC & Timing)
 ```
-forex_full(symbol, timeframe=m5|m15, htfTimeframe?, calendarScope=next_24h)
-# Hoặc chạy song song:
+forex_full(symbol, timeframe="m15", htfTimeframe="h1", calendarScope="next_24h")
+# Hoặc chạy song song đa module:
 forex_smc ∥ forex_session ∥ economic_calendar
 ```
-Kết hợp bản đồ HTF + LTF + Khung giờ Killzone New York + Lịch tin tức 24h.
+Kết hợp đồng thời: Cấu trúc Swing HTF/LTF + Fair Value Gap + Order Block + Khung giờ Killzone New York + Cửa sổ Silver Bullet + Lịch tin tức 24h.
 
-### Pipeline D — Kiểm tra Tin tức Kinh tế (News Only)
+### Pipeline D — Kiểm tra Tin tức Kinh tế (News & Impact)
 ```
-economic_calendar(scope=today|tomorrow|next_24h|upcoming_high, symbol|currencies)
+economic_calendar(scope="upcoming_high", currencies=["USD", "EUR"])
 ```
 
 ### Pipeline E / F — So sánh Sức mạnh & Tương quan Basket
 ```
-forex_correlation(symbols[2–6]) ∧ compare_forex(symbols[2–4])
-➞ Sau đó gọi deep-dive analyze_forex / forex_smc cho cặp dẫn dắt
+forex_correlation(symbols=["XAUUSD", "EURUSD", "GBPUSD", "USDJPY"])
+  ∧ compare_forex(symbols=["EURUSD", "GBPUSD"])
+  ➔ Sau đó gọi deep-dive analyze_forex / forex_smc cho cặp dẫn dắt (Leader)
 ```
 
-### Pipeline G — Tin tức Web + Đối chiếu TA
+### Pipeline G — Tin tức Web & Đối chiếu Kỹ thuật
 ```
-forex_web_analysis(partition=all|hot_news) ∥ analyze_forex(intent=overview)
-# Hoặc:
-forex_web_analysis(partition=analysis, category=technical) ∥ forex_smc
+forex_web_analysis(partition="all", keyword="Gold") ∥ analyze_forex(symbol="XAUUSD")
 ```
 
 ### Pipeline H — Quản trị Rủi ro & Vào Lệnh (Risk Management & Sizing)
 ```
-forex_smc(symbol, timeframe=m15)
-  ➔ calculate_position_size(accountBalance, riskPercentage, entry, sl, symbol)
-  ➔ evaluate_plan(symbol, direction, entry, sl, tp, timeframe)
+forex_smc(symbol="XAUUSD", timeframe="m15")
+  ➔ calculate_position_size(accountBalance=10000, riskPercentage=1.0, entry=2650, sl=2642, symbol="XAUUSD")
+  ➔ evaluate_plan(symbol="XAUUSD", direction="BUY", entry=2650, sl=2642, tp=2670, timeframe="m15")
 ```
-Quy trình tính toán kích thước vị thế chuẩn xác, đảm bảo tỷ lệ RR ≥ 1:2 trước khi xác nhận kế hoạch.
+Quy trình tính toán khối lượng lot chuẩn xác theo % vốn tài khoản MT5, kiểm duyệt tỷ lệ R:R $\ge$ 1:2 trước khi xác nhận kế hoạch.
 
 ### Pipeline I — Tự động Phát Tín hiệu Telegram (Telegram Signal Dispatch)
 ```
-forex_full(symbol=XAUUSD, timeframe=m15)
-  ➔ evaluate_plan(verdict=APPROVED)
+forex_full(symbol="XAUUSD", timeframe="m15")
+  ➔ evaluate_plan(verdict="APPROVED")
   ➔ POST /api/telegram/dispatch-signal
 ```
-Tự động hóa luồng phân tích, kiểm duyệt điều kiện an toàn và đẩy thông báo trực tiếp về kênh Telegram của trader.
+Tự động hóa luồng phân tích, kiểm duyệt điều kiện an toàn và đẩy thông báo HTML định dạng chuẩn về kênh Telegram của trader.
 
-### Pipeline J — Tổng kết Hiệu suất & Xuất Nhật ký (Journal & Exposure Review)
+### Pipeline J — Tổng kết Hiệu suất & Nhật ký AI (Journal & Memory)
 ```
-get_risk_exposure() ∥ get_trade_analytics()
-  ➔ export_trade_journal(period=week, format=markdown)
+get_risk_exposure() ∥ get_trade_analytics(timeRange="month")
+  ➔ export_trade_journal(period="week", format="markdown")
+  ➔ trade_memory(action="record", lesson="...")
 ```
-Đo lường rủi ro danh mục mở, đánh giá thống kê lệnh đã đóng và xuất báo cáo nhật ký hoàn chỉnh.
+Đo lường rủi ro danh mục mở, đánh giá thống kê hiệu suất lệnh đã đóng và lưu trữ bài học kinh nghiệm vào cơ sở dữ liệu SQLite cho bộ nhớ AI.
 
-### Pipeline K — Quy trình Cào & Xuất bản Bài viết Nghiên cứu (Substack Ingestion & Interactive Publishing)
+### Pipeline K — Xuất Bản & Tạo Cẩm Nang Trading Playbooks Offline
 ```
-pixi run python scripts/scrape_article.py <Substack-URL>
-  ➔ Tải & làm phẳng nền trắng ảnh PNG transparent (public/images/blog/<slug>/)
-  ➔ Tạo bài viết Markdown chuẩn hóa (data/articles/<slug>.md)
-  ➔ Khai báo metadata & taxonomy (lib/blog/posts-data.ts)
-  ➔ Nhúng biểu đồ Evil Charts / Interactive Visualizers (components/blog/diagrams/evil-charts/*)
+python scripts/build_price_action_page.py  # Tạo docs/trading-guide/price-action-playbook-2026.html
+python scripts/build_vest_guide_page.py    # Tạo docs/trading-guide/vest-markets-guide-2026.html
 ```
-Quy trình tự động hóa tiếp nhận và xuất bản các bài viết khảo cứu vĩ mô, cấu trúc thể chế tài chính từ Substack/VietTalk sang định dạng trực quan hóa sinh động.
+Tự động đọc các file Markdown chuyên sâu trong `docs/trading-guide/`, nhúng toàn bộ CSS, font chữ và các interactive visualizers thành một file HTML độc lập mở xem offline mọi lúc mọi nơi.
 
 ---
 
-## 2. Mẫu Cấu trúc Câu Trả lời Tiêu chuẩn (Top-Down Multi-Timeframe)
+## 2. Quy Trình Vận Hành & Kiểm Thử Hệ Thống (Operations & Testing)
 
-Mọi phản hồi phân tích từ AI cần tuân thủ cấu trúc 4 phần với nhãn khung thời gian rõ ràng:
+### 2.1. Kiểm Tra Kết Nối MT5 Native MCP (Ports 22345–22350)
+1. Mở phần mềm MetaTrader 5 trên máy tính. Đảm bảo tính năng Native MCP Server đã bật (hoặc chạy EA cầu nối).
+2. Kiểm tra log khởi động của Research Desk (`bun dev`):
+   ```
+   [MT5 MCP] Attempting handshake on port 22345... Connected!
+   [MT5 MCP] Session established. Tick streaming active.
+   ```
+3. Truy cập `/portfolio`, kiểm tra thẻ trạng thái kết nối MT5 hiển thị màu xanh (Connected).
+4. Kiểm tra endpoint kiểm tra độ lệch giá:
+   ```bash
+   curl http://localhost:3000/api/desk/mt5-drift?symbol=XAUUSD
+   ```
 
-1. **Bối cảnh & Xu hướng HTF `[H1]`:** Xác định cấu trúc chính, Primary Bias `[H1]`, các mốc cản lớn và vùng FVG/OB khung lớn.
-2. **Khu vực Quan tâm MTF `[M15]`:** Cấu trúc nội bộ, vùng POI tiềm năng, trạng thái phiên Killzone NY / Silver Bullet.
-3. **Kế hoạch Vào lệnh & Quản trị Rủi ro LTF `[M5]`:** Tín hiệu xác nhận (CHOCH/MSS), điểm Entry, Stop Loss, Take Profit, tỷ lệ RR (≥ 1:2) và kích thước lot size khuyến nghị.
-4. **Cảnh báo Tin tức & Tuyên bố Miễn trừ (Educational Disclaimer):** Lịch tin tức high-impact sắp tới và tuyên bố mang tính nghiên cứu/học tập.
+### 2.2. Kiểm Tra & Đồng Bộ Telegram Notification Suite
+1. Kiểm tra cấu hình bot token trong `.env.local`:
+   ```bash
+   curl -X POST http://localhost:3000/api/telegram/test
+   ```
+2. Thử nghiệm sinh ảnh biểu đồ nến và gửi qua bot:
+   ```bash
+   curl -X POST http://localhost:3000/api/telegram/test-chart
+   ```
+3. Thử nghiệm gửi báo cáo tổng quan tài khoản kèm biểu đồ tăng trưởng vốn:
+   ```bash
+   curl -X POST http://localhost:3000/api/telegram/send-account-growth
+   ```
+
+### 2.3. Bộ Lệnh Kiểm Thử Toàn Diện
+Trước khi triển khai hoặc sau khi chỉnh sửa mã nguồn, bắt buộc chạy các lệnh kiểm thử:
+```bash
+# 1. Kiểm tra cú pháp & tính tương thích TypeScript toàn bộ dự án
+bun run typecheck
+
+# 2. Chạy test suite chuyên biệt cho domain Forex (SMC, Indicators, Schedule, Risk)
+bun run test:forex
+
+# 3. Chạy unit tests hệ thống dưới Bun test runner
+bun run test:bun
+
+# 4. Kiểm tra kết nối data feed Gate TradFi
+bun run test:gate
+```
 
 ---
 
-## 3. Anti-Patterns Cần Tránh
+## 3. Mẫu Cấu Trúc Phản Hồi Tiêu Chuẩn (Top-Down Multi-Timeframe)
 
-| Hành vi sai | Cách xử lý đúng |
-|-------------|------------------|
-| Tìm FVG / Order Block qua `analyze_forex` | Sử dụng `forex_smc` hoặc `forex_full` |
-| Tìm Silver Bullet bằng module `session` mỏng | Sử dụng `forex_session` (mặc định **m15**) |
-| Giả định Killzone theo giờ UTC cố định | Killzone **phải** tính theo **America/New_York** (DST-aware) |
-| Bịa đặt chỉ số ngoài `modelBrief` | Chỉ trích dẫn số liệu thực tế thu được từ Tool |
-| Báo điểm vào lệnh không có Stop Loss | Bắt buộc có SL cụ thể và tỷ lệ RR tối thiểu 1:2 |
-| Gọi `show_plan` nhiều lần trong 1 luồng | `show_plan` chỉ gọi **1 lần** ở đầu câu hỏi phức hợp |
-| Tìm nguồn web ngoài danh mục cho phép | Báo rõ phạm vi giới hạn của tool `forex_web_analysis` |
+Mọi nhận định phân tích từ AI Chat cần tuân thủ cấu trúc 4 tầng với nhãn khung thời gian rõ ràng:
+
+1. **Bối cảnh & Xu hướng Khung Lớn `[H1]` (HTF Context):** Xác định Bias chính (`Bullish` / `Bearish` / `Ranging`), cấu trúc Swing chính, Major S/R, HTF FVG/OB và bãi thanh khoản mục tiêu (`BSL` / `SSL`).
+2. **Khu vực Quan tâm Khung Trung `[M15]` (MTF Setup):** Cấu trúc nội bộ (Internal Structure), các vùng POI tiềm năng, trạng thái phiên Killzone New York và cửa sổ Silver Bullet.
+3. **Kế hoạch Kích hoạt & Quản trị Rủi ro Khung Nhỏ `[M5]` (LTF Execution):** Tín hiệu xác nhận (CHOCH/MSS kèm displacement), điểm Entry Limit, mức Stop Loss cụ thể, Take Profit (theo HTF POI), tỷ lệ Risk:Reward ($\ge$ 1:2) và khối lượng lot size khuyến nghị.
+4. **Cảnh báo Lịch Tin & Tuyên bố Miễn trừ (Risk & Disclaimer):** Khung giờ tin tức High Impact sắp diễn ra và lưu ý phân tích chỉ mang tính học tập/nghiên cứu.
 
 ---
 
-## 4. Giới hạn Vận hành (Runtime Limits)
+## 4. Anti-Patterns Cần Tránh
 
-- **AI SDK:** `stepCountIs(10)`, `maxDuration=90s`.
-- **OHLC Cap:** Cửa sổ m5 bị giới hạn tối đa ~7 ngày trên server.
-- **Calendar Feed:** Chủ yếu lấy tin tức trong tuần hiện tại.
+| Hành vi sai | Cách xử lý chuẩn xác |
+|:------------|:---------------------|
+| Dùng `analyze_forex` để tìm FVG hoặc Order Block | Sử dụng `forex_smc` hoặc `forex_full`. |
+| Tìm Silver Bullet bằng module `session` thông thường | Sử dụng `forex_session` (mặc định khung **M15**). |
+| Giả định khung giờ Killzone theo giờ UTC cố định | Killzone **phải** tính theo **America/New_York** có tính đến giờ mùa hè/mùa đông (DST-aware). |
+| Tự suy diễn mốc giá ngoài dữ liệu trả về từ tools | Chỉ trích dẫn số liệu thực tế thu được từ 16 Tools. |
+| Báo điểm vào lệnh không có mức Stop Loss cụ thể | Bắt buộc có SL rõ ràng và tỷ lệ R:R tối thiểu đạt 1:2. |
+| Gọi `show_plan` nhiều lần trong một phiên hội thoại | `show_plan` chỉ được gọi **duy nhất 1 lần** ở đầu chuỗi câu hỏi phức hợp. |
+| Giao dịch ngay trước thềm tin tức High Impact | Cảnh báo trader đứng ngoài thị trường 15 phút trước và sau tin đỏ. |
+
+---
+
+## 5. Giới Hạn Vận Hành Hệ Thống (Runtime Limits)
+
+- **AI SDK Multi-Step:** Tối đa 10 bước (`MAX_TOOL_STEPS = 10`), timeout `maxDuration = 90s`.
+- **Dữ liệu Nến M5:** Cửa sổ dữ liệu M5 giới hạn tối đa ~7 ngày trên server để tối ưu bộ nhớ.
+- **Tốc độ Truy vấn Gate REST:** Giới hạn qua Token Bucket Rate Limiter $\le 2$ requests/giây.
+- **Giới hạn Lịch Kinh tế:** Cache dữ liệu 30 phút để tránh spam API Forex Factory.

@@ -1,70 +1,75 @@
 # Thư viện Prompt & Hướng dẫn Hỏi Chat AI
 
-Tài liệu tổng hợp công thức đặt câu hỏi, các mẫu prompt chuẩn cho từng tình huống phân tích Forex, quản trị vốn và đánh giá kế hoạch giao dịch.
+Tài liệu tổng hợp công thức đặt câu hỏi, các mẫu prompt chuẩn cho từng tình huống phân tích Forex, quản trị vốn, kiểm soát tài khoản quỹ và đánh giá kế hoạch giao dịch với **16 AI Tools**.
 
 ---
 
 ## 1. Công thức 4 Mảnh (Đặt câu hỏi chuẩn)
 
-Để trợ lý AI trả lời đúng ý và gọi đúng tool phân tích, câu hỏi nên chứa đủ **4 mảnh thông tin**:
+Để trợ lý AI hiểu chính xác ngữ cảnh và kích hoạt đúng công cụ phân tích (Tool Calling), câu hỏi của trader nên chứa tối thiểu **4 mảnh thông tin cốt lõi**:
 
-| Mảnh | Ý nghĩa | Ví dụ |
-|------|---------|-------|
-| **1. Cặp tài sản (Symbol)** | Cặp tiền hoặc hàng hóa cần phân tích | `XAUUSD` (vàng), `EURUSD`, `GBPUSD`... |
-| **2. Khung thời gian (Timeframe)** | Zoom camera phân tích | `m15`, `h1`, `h4`, `d1` |
-| **3. Mục đích (Intent)** | Kiểu phân tích mong muốn | Overview / TA / ICT SMC / Risk Sizing / Evaluate Plan / Journal |
-| **4. Khoảng thời gian (Window)** | Phạm vi nến / ngày lấy dữ liệu | 24h tới / 7 ngày gần đây / từ 13/7 |
+| Mảnh | Ý nghĩa | Ví dụ thực tế |
+|:-----|:--------|:--------------|
+| **1. Cặp tài sản (Symbol)** | Cặp tiền tệ, kim loại, dầu hoặc chỉ số | `XAUUSD` (Vàng), `EURUSD`, `GBPUSD`, `US30`, `BTCUSD`... |
+| **2. Khung thời gian (Timeframe)** | Zoom camera phân tích kỹ thuật | `m5`, `m15`, `h1`, `h4`, `d1` |
+| **3. Mục đích (Intent)** | Kiểu phân tích hoặc tác vụ mong muốn | SMC, Fib Auto Pivots, Top-Down TA, Risk Sizing, Evaluate Plan, Journal, Trade Memory |
+| **4. Khoảng thời gian (Window)** | Phạm vi nến / ngày lấy dữ liệu | 24h tới, 7 ngày gần đây, tuần này, phiên London/NY hôm nay |
 
 **Ví dụ mẫu câu chuẩn:**
-> *"Phân tích **vàng XAUUSD khung H1**, 14 ngày gần đây, kiểu **chiến lược TA** (Fib pivot + S/R + ATR), vẽ nến."*
+> *"Phân tích **XAUUSD khung M15**, dữ liệu 7 ngày gần đây, kiểu **chiến lược SMC** (FVG, Order Block, OTE và Silver Bullet NY), gắn nhãn top-down `[H1]` `[M15]` `[M5]`."*
 
 ---
 
-## 2. Thư viện Prompt Copy-Paste Theo Tình Huống
+## 2. Thư viện Prompt Copy-Paste Theo Tình Huống (16 Tools)
 
-### 2.1. Nhìn nhanh thị trường (Quick Overview)
-- `Overview XAUUSD H1 7 ngày gần đây, tóm tắt trend và mức thay đổi giá.`
-- `EURUSD m15 hiện tại thế nào, tóm tắt nhanh giá last và xu hướng.`
+### 2.1. Nhìn nhanh thị trường & Xu hướng (`analyze_forex`)
+- `Overview XAUUSD H1 7 ngày gần đây, tóm tắt bias chính và các mốc EMA 21/34/89.`
+- `EURUSD M15 hiện tại thế nào, tóm tắt nhanh giá nến đóng cửa gần nhất, ATR14 và vùng cản Pattern S/R.`
+- `Phân tích kỹ thuật GBPUSD H1 14 ngày: bật các modules atr, pivot_fib, sr và vẽ nến trực quan.`
 
-### 2.2. Vùng cản & Pivot (Fib Auto + Pattern S/R)
-- `Phân tích XAUUSD h1 14 ngày: modules atr+pivot_fib+sr; chart nến.`
-- `GBPUSD h1: Fibonacci pivot Auto + vùng hỗ trợ/kháng cự pattern + độ biến động ATR14.`
+### 2.2. Phân tích SMC & Thời gian Phiên (`forex_smc`, `forex_session`, `forex_full`)
+- `Full ICT XAUUSD M15: chạy song song SMC, Killzones New York và tin tức 24h tới.`
+- `XAUUSD M5: Quét các vùng FVG, Order Block chưa khai thác và kiểm tra Silver Bullet NY AM hôm nay.`
+- `GBPUSD H1 kèm HTF H4: phân tích thanh khoản BSL/SSL, vùng Premium/Discount và điểm đón OTE (61.8%–78.6%).`
+- `Kiểm tra các phiên giao dịch hôm nay: Khi nào bắt đầu NY AM Killzone và NY PM Silver Bullet theo giờ Việt Nam?`
 
-### 2.3. Phân tích Chuẩn ICT / Silver Bullet (SMC & Timing)
-- `Full ICT XAUUSD m15: Silver Bullet + multi-TF h1 + tin 24h.`
-- `XAUUSD m5: Silver Bullet NY AM range hôm nay và các vùng FVG/Order Block quan trọng.`
-- `GBPUSD h1 + htfTimeframe h4: liquidity, premium/discount, order block, multi-TF confluence.`
+### 2.3. Quản trị Vốn & Tính Kích thước Vị thế (`calculate_position_size`)
+- `Tính lot size XAUUSD: Vốn tài khoản MT5 là 10,000 USD, chấp nhận rủi ro 1.0%, Entry Buy tại 2650.50, Stop Loss tại 2642.00.`
+- `Tôi muốn Sell EURUSD tại 1.0850, SL 1.0880 với tài khoản 50,000 USD quỹ FTMO, rủi ro 0.5%. Hãy tính khối lượng lot và giá trị mỗi pip?`
 
-### 2.4. Quản trị Vốn & Tính Lot Size (`calculate_position_size`)
-- `Tính lot size XAUUSD: Vốn 10,000 USD, chấp nhận rủi ro 1.5%, Entry 2380.50, Stop Loss 2374.00.`
-- `Tôi muốn vào lệnh Buy EURUSD tại 1.0850, SL 1.0820 với tài khoản 5000 USD, rủi ro 1%. Tính lot size giúp tôi?`
+### 2.4. Đánh giá Kế hoạch Giao dịch (`evaluate_plan`, `show_plan`)
+- `Đánh giá kế hoạch này trước khi vào lệnh: Buy XAUUSD M15 tại 2645 (vùng Bullish FVG), SL 2638, TP 2665. Tính tỷ lệ Risk:Reward và chấm điểm khả thi.`
+- `Tôi định Sell GBPUSD H1 tại 1.3020 (retest Bearish Order Block), SL 1.3060, TP 1.2900. Đánh giá hợp lưu cấu trúc và các tin tức kinh tế có thể ảnh hưởng.`
+- `Hiển thị kế hoạch phân tích Top-Down XAUUSD từ H4 đến M5 trước khi thực hiện các bước.`
 
-### 2.5. Đánh giá Kế hoạch Giao dịch (`evaluate_plan`)
-- `Đánh giá kế hoạch này: Buy XAUUSD M15 tại 2385 (vùng FVG), SL 2378, TP 2405. Đánh giá tính khả thi và RR.`
-- `Kế hoạch Sell GBPUSD H1: Entry 1.2950, SL 1.3000, TP 1.2800. Đánh giá hợp lưu xu hướng và cấu trúc SMC.`
+### 2.5. Giám sát Rủi ro MT5 & Phân tích Hiệu suất (`get_risk_exposure`, `get_trade_analytics`)
+- `Đo lường tổng mức độ rủi ro của toàn bộ các lệnh đang mở trên MT5 và kiểm tra tương quan danh mục.`
+- `Tài khoản của tôi có nguy cơ chạm mức Daily Drawdown hôm nay không? Kiểm tra theo luật quỹ Goat Funded Trader.`
+- `Thống kê hiệu suất giao dịch cá nhân tháng này: tỷ lệ Win rate, Profit factor, mức thua lỗ trung bình và phân bố lợi nhuận theo phiên.`
 
-### 2.6. Quản lý Rủi ro Danh mục & Xuất Nhật ký (`get_risk_exposure`, `export_trade_journal`)
-- `Đo lường mức độ rủi ro hiện tại của tài khoản MT5 và các lệnh đang mở.`
-- `Xuất nhật ký giao dịch tuần này của tôi ra định dạng Markdown bảng tổng hợp.`
+### 2.6. Nhật ký & Bộ nhớ Trải nghiệm AI (`export_trade_journal`, `trade_memory`)
+- `Xuất nhật ký giao dịch tuần này ra định dạng bảng Markdown kèm các chỉ số PnL và R:R.`
+- `Ghi nhớ bài học này vào bộ nhớ AI: Lệnh Buy XAUUSD ngày hôm nay bị SL vì vào lệnh trước tin CPI lúc 19:30, bài học là không bao giờ trade trong vòng 15 phút trước tin đỏ.`
+- `Truy xuất các bài học giao dịch trước đây về pattern London Close Reversal của cặp GBPUSD.`
 
-### 2.7. Tra cứu Lịch Tin & Tin tức Kinh tế (`economic_calendar`, `forex_web_analysis`)
-- `Lịch kinh tế upcoming high impact USD (scope upcoming_high).`
-- `24h tới có tin tức high impact nào ảnh hưởng đến XAUUSD không?`
-- `Tin tức vàng hôm nay: phân tích kỹ thuật và hot news từ các portal lớn.`
+### 2.7. Lịch Kinh tế & Tin tức Thị trường (`economic_calendar`, `forex_web_analysis`)
+- `Lịch kinh tế hôm nay: lọc các tin tức High Impact ảnh hưởng trực tiếp đến đồng USD (scope: upcoming_high).`
+- `24h tới có bài phát biểu nào của Fed hoặc dữ liệu Non-Farm Payrolls không?`
+- `Cào và phân tích tin tức chuyên gia mới nhất về Vàng từ các portal tài chính lớn.`
 
-### 2.8. So sánh Cặp tiền & Correlation (Tương quan)
-- `Correlation XAUUSD, EURUSD, GBPUSD, DXY h1 30 ngày.`
-- `So sánh XAUUSD, EURUSD, GBPUSD 14 ngày gần đây khung H1.`
+### 2.8. Tương quan & So sánh Cặp tiền (`forex_correlation`, `compare_forex`)
+- `Tính ma trận tương quan Pearson giữa XAUUSD, EURUSD, GBPUSD, USDJPY khung H1 30 ngày gần đây.`
+- `So sánh tương quan giá chuẩn hóa base 100 giữa EURUSD và GBPUSD trong 14 ngày qua để tìm kiếm phân kỳ SMT.`
 
 ---
 
-## 3. Quy tắc Đọc Phản hồi Từ AI
+## 3. Checklist Đọc Phản Hồi Từ AI
 
-Khi AI trả lời, hãy kiểm tra theo checklist 6 bước:
+Trước khi ra quyết định giao dịch theo khuyến nghị của AI, trader cần kiểm tra 6 tiêu chí:
 
-1. **Context:** Đã đúng cặp tiền + Timeframe + khoảng ngày yêu cầu chưa?
-2. **Top-Down Confluence:** Có sự đồng thuận đa khung thời gian `[H1]` ➔ `[M15]` ➔ `[M5]` không?
-3. **Risk & Sizing:** Tỷ lệ Risk:Reward có tối thiểu 1:2 và khối lượng lot có đúng tỷ lệ vốn không?
-4. **News & Timing:** Có tin tức high-impact hoặc phiên Killzone NY / Silver Bullet nào sắp diễn ra không?
-5. **Levels & UI Card:** Các mốc giá phân tích có khớp với thông số hiển thị trên thẻ Generative UI card không?
-6. **Disclaimer:** Phân tích mang tính tham khảo và học tập, không phải lời khuyên đầu tư.
+1. **Gắn nhãn Đa khung thời gian:** Nhận định có đủ các mốc `[H1]` (Bias & HTF POI), `[M15]` (Internal Structure), `[M5]` (Confirmation Entry) không?
+2. **Tỷ lệ Risk:Reward tối thiểu:** Kế hoạch có đạt tỷ lệ R:R $\ge$ 1:2 không? (Tuyệt đối không vào lệnh khi R:R < 1:1.5).
+3. **Quản trị Rủi ro Quỹ:** Khối lượng lot đã được tính đúng theo % vốn (thường 0.5% – 1.0%) và không đe dọa hạn mức Max Daily Loss chưa?
+4. **Khoảng thời gian & Tin tức:** Thời điểm vào lệnh có nằm trong khung giờ Killzone hoặc Silver Bullet không? Có bị trùng giờ ra tin tức High Impact đỏ không?
+5. **Đồng bộ Thẻ Generative UI:** Các thông số điểm vào lệnh, SL, TP trong bài viết có khớp với các thẻ tương tác hiển thị trên màn hình không?
+6. **Kỷ luật Bản thân:** Bạn đã kiểm tra Checklist A+ 9 điểm trên ADHD Performance HUD chưa?

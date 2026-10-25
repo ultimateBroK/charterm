@@ -15,8 +15,7 @@
 
 </div>
 
-**Research Desk** chuyên sâu cá nhân: Overview / Watchlist / Analyze / Backtest / Correlation / Calendar / Sessions / Forecast / MT5 / Academy / Blog / Zen + **AI Chat** (assistant-ui + Generative tool-ui + **DeepSeek / LM Studio** — thinking **ON**, `reasoningEffort: max`).
-
+**Research Desk** chuyên sâu cá nhân: 4 Hubs cốt lõi (Terminal `/`, Macro & Intelligence `/macro`, Portfolio & Quant `/portfolio`, AI Copilot `/chat`) + **AI Chat** (assistant-ui + Generative tool-ui + **DeepSeek / LM Studio** — thinking **ON**, `reasoningEffort: max`).
 ---
 
 ## ⚡ Tech Stack
@@ -27,11 +26,11 @@
 | **Package Manager** | **Bun** (JS/TS) + **Pixi** (Python scripts) |
 | **Chat UI & Gen UI** | `@assistant-ui/react` + `@assistant-ui/react-ai-sdk` + AI SDK **v7** + `@tool-ui/*` |
 | **AI Providers** | DeepSeek (`deepseek-flash`, mặc định) + LM Studio (Local LLM, OpenAI-compatible) |
-| **Charts & Flows** | Lightweight Charts 5, EvilCharts (Recharts 3), `@xyflow/react` 12 (Mermaid diagram), Mermaid 11 |
-| **Database** | Drizzle ORM + `node:sqlite` (SQLite persistence) |
-| **Data Feeds** | Gate TradFi / Dukascopy (Forex OHLC), Forex Factory / FXEmpire (Calendar) |
-| **MT5 & Automation** | MT5 Webhooks, Live Ticks Bridge, Telegram Bot (`grammy`) Notification Suite |
-| **Styling & Effects** | Tailwind CSS 4 + Liquid Glass tokens + Framer Motion + OGL WebGL |
+| **Charts & Rendering** | WebGL2 AuroraChart (Instanced GPU rendering & smooth decay), Lightweight Charts 5, EvilCharts (Recharts 3), `@xyflow/react` 12 |
+| **Database** | Dual SQLite Architecture: Drizzle ORM (`data/chat-lab.sqlite`) + Dedicated WAL Candle DB (`data/market-history.sqlite`) |
+| **Data Feeds & Streaming** | 3-Tier Multi-Feed (MT5 Local MCP <5ms → Gate TradFi WS → Gate REST token-bucket), SSE candle stream (`/api/desk/candle-stream`), Dukascopy, Forex Factory / FXEmpire |
+| **MT5 & Automation** | MT5 Native MCP Client (ports 22345–22350, JSON-RPC HTTP), Prop Firm Reset Guard (Goat, FTMO, The5ers, E8), MT5 Webhooks, Telegram Bot Suite (`grammy` + Sharp charts) |
+| **Styling & Design** | Tailwind CSS 4 + AMOLED Obsidian tokens + Framer Motion + WebGL2 shaders |
 
 ---
 
@@ -57,77 +56,74 @@ cp .env.example .env.local
 bun dev
 ```
 
-Mở trình duyệt tại [http://localhost:3000](http://localhost:3000) để vào **Overview Desk**.  
+Mở trình duyệt tại [http://localhost:3000](http://localhost:3000) để vào **Trading Terminal**.  
 Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 
 ---
 
-## 🧭 Danh mục 5 Không Gian Cốt Lõi (Hubs)
+## 🧭 Danh mục 4 Không Gian Cốt Lõi (Hubs)
 
 | Đường dẫn | Tên phân hệ (Hub) | Mô tả & Thành phần tích hợp |
 |:----------|:-------------------|:----------------------------|
-| `/` | **Trading Terminal** | **Bàn Giao Dịch Hợp Nhất:** Biểu đồ TradingChart (Clean/Trend/SMC), Fullscreen, Bảng giá Watchlist, Dự báo Forecast, Phân tích SMC/Levels & AI Signals. *(Gộp: Overview, Watchlist, Analyze, Forecast)* |
-| `/macro` | **Macro & Intelligence** | **Vĩ Mô & Thời Gian:** Đồng hồ phiên UTC/ICT Killzones, Silver Bullet windows, Lịch kinh tế tài chính & Ma trận tương quan Pearson đa cặp tiền. *(Gộp: Sessions, Calendar, Correlation)* |
-| `/portfolio` | **Portfolio & Quant** | **Tài Khoản & Lab Chiến Lược:** Cầu nối MT5 Live (bảng lệnh mở, lịch sử, webhook, Telegram alerts) + Phòng lab kiểm thử chiến lược Backtest định lượng. *(Gộp: MT5 Live, Backtest)* |
-| `/knowledge` | **Knowledge Hub** | **Thư Viện Tri Thức:** Khóa học Trading Academy (8 chương, SMC/ICT) + Báo cáo nghiên cứu khảo cứu Vĩ mô (Blog) & Biểu đồ tương tác Evil Charts. *(Gộp: Academy, Blog)* |
-| `/chat` | **AI Copilot Workspace** | Trợ lý phân tích thông minh toàn màn hình, hỗ trợ 17 tools chuyên sâu. |
-| *Global* | **Zen Popover** | Bộ phát âm thanh thư giãn Zen Soundscape & bài tập thở trên Topbar. |
+| `/` | **Trading Terminal** | **Bàn Giao Dịch Hợp Nhất:** Biểu đồ kép AuroraChart WebGL2 & Lightweight Charts 5 (Clean/Trend/SMC, Fib Auto Pivots, Pattern S/R), Bảng giá Watchlist trượt (`/?tab=watchlist`), Tổng quan thị trường (`/?tab=overview`), Thẻ tín hiệu giáo dục AI (`ai-signal-card`) và ADHD Performance HUD. |
+| `/macro` | **Macro & Intelligence** | **Tình Báo Vĩ Mô & Phiên:** Phiên giao dịch ICT (`/macro`, NY Killzones DST-aware, Silver Bullet, Precision Macros, Đồng hồ kép UTC/UTC+7), Lịch kinh tế tài chính (`/macro?tab=calendar`) & Ma trận tương quan Pearson log-returns (`/macro?tab=correlation`). |
+| `/portfolio` | **Portfolio & Quant** | **Tài Khoản & Lab Chiến Lược:** Giám sát MT5 Live (`/portfolio`: Summary cards, Open positions, History trades, Risk Guard với prop firm rules, Telegram config, MCP config) + Nhật ký giao dịch & kiểm thử (`/portfolio?tab=backtest`: SMC tags, bộ lọc kết quả, xuất CSV/Markdown, Trade Chart Review Dialog). |
+| `/chat` & `/chat/$threadId` | **AI Copilot Workspace** | Trợ lý phân tích thông minh toàn màn hình hoặc drawer trượt (`@assistant-ui/react`), DeepSeek / LM Studio, tích hợp 16 server tools và bộ nhớ giao dịch `trade_memory`. |
+| *Bàn làm việc* | **ADHD HUD & Risk Guard** | Thanh chỉ số kỷ luật hiển thị trực tiếp trên Canvas, kiểm soát nhịp độ vào lệnh, đếm ngược nến và cảnh báo vi phạm drawdown quỹ. |
 
-> ℹ️ *Các URL cũ (`/analyze`, `/forecast`, `/overview`, `/watchlist`, `/terminal`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/blog`) được redirect 308 vĩnh viễn về 4 hub chuẩn — query string được giữ nguyên (ví dụ `/analyze?symbol=XAUUSD` → `/?symbol=XAUUSD`).*
-
+> ℹ️ *Toàn bộ các URL cũ (`/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`, `/zen`) được tự động chuyển hướng vĩnh viễn (308 Redirect) về hub chuẩn tương ứng theo `src/routes/$.tsx`.*
 ---
 
-## 🛠️ Danh mục 17 AI Tools (`lib/tools/`)
+## 🛠️ Danh mục 16 AI Tools (`lib/tools/`)
 
 | # | Tool | UI Component | Chức năng & Nguồn dữ liệu |
 |---|:-----|:-------------|:--------------------------|
-| 1 | `analyze_forex` | Candle + Snapshot + Levels | Truy vấn OHLC, EMA 21/34/89, Fib Auto Pivots, Cản S/R AIO |
-| 2 | `compare_forex` | Normalized Chart | So sánh tương quan giá chuẩn hóa base 100 giữa 2–4 cặp tiền |
-| 3 | `economic_calendar` | Calendar Panel | Lịch tin Forex Factory / FXEmpire (scopes: today/tomorrow/next_24h/upcoming_high) |
-| 4 | `forex_session` | Session Panel | Phiên giao dịch UTC, ICT Killzones (NY) & Silver Bullet windows |
+| 1 | `analyze_forex` | Candle + Snapshot + Levels | Truy vấn OHLC, EMA 21/34/89, Fib Auto Pivots, Cản Pattern S/R |
+| 2 | `compare_forex` | Normalized Chart | So sánh tương quan giá chuẩn hóa base 100 giữa 2–4 cặp tiền theo timestamp chung |
+| 3 | `economic_calendar` | Calendar Panel | Lịch tin Forex Factory / FXEmpire (scopes: week, today, tomorrow, next_24h, upcoming_high) |
+| 4 | `forex_session` | Session Panel | Phiên giao dịch UTC, ICT Killzones (America/New_York) & Silver Bullet windows |
 | 5 | `forex_smc` | SMC Panel | Nhận diện FVG, Order Block, BOS/CHOCH, Liquidity, Premium/Discount + OTE |
-| 6 | `forex_full` | SMC + Session + Calendar | Phân tích One-shot ICT toàn diện chạy song song đa module |
+| 6 | `forex_full` | SMC + Session + Calendar | Phân tích One-shot ICT toàn diện chạy song song đa module (SMC ∥ Session ∥ Calendar) |
 | 7 | `forex_correlation` | Correlation Matrix | Ma trận tương quan Pearson log-returns căn chỉnh timestamp |
-| 8 | `forex_web_analysis` | News Card | Cào & phân tích 13 cổng tin tức chuyên gia + 7 kênh hot news thị trường |
-| 9 | `calculate_position_size` | Position Size Card | Tính toán khối lượng vào lệnh (lot size) theo mức chịu rủi ro vốn (%) |
-| 10 | `evaluate_plan` | Plan Evaluator Card | Đánh giá tính khả thi, điểm vào lệnh, RR và rủi ro của kế hoạch trading |
-| 11 | `export_trade_journal` | Journal Card | Trích xuất nhật ký giao dịch và lịch sử lệnh ra định dạng Markdown/JSON |
-| 12 | `forex_forecast` | Forecast Card | Dự báo kịch bản biến động giá theo phân kỳ và cấu trúc thị trường |
+| 8 | `forex_interpret` | Interpretation Card | Diễn giải tín hiệu AI đa lớp (Desk Score 0–100, confluence, regime) với fallback deterministic |
+| 9 | `forex_web_analysis` | News Card | Cào & phân tích 13 cổng tin tức chuyên gia + 7 kênh hot news thị trường |
+| 10 | `show_plan` | Plan Card | Hiển thị luồng thực thi kế hoạch trước khi chạy các tác vụ phức hợp |
+| 11 | `evaluate_plan` | Plan Evaluator Card | Đánh giá tính khả thi, điểm vào lệnh, tỷ lệ RR (≥ 1:2) và rủi ro của kế hoạch trading |
+| 12 | `calculate_position_size` | Position Size Card | Tính toán khối lượng vào lệnh (lot size) chuẩn theo % rủi ro tài khoản MT5 |
 | 13 | `get_risk_exposure` | Risk Exposure Card | Đo lường và cảnh báo tổng mức độ rủi ro của toàn bộ vị thế đang mở |
-| 14 | `get_trade_analytics` | Analytics Card | Báo cáo phân tích chuyên sâu hiệu suất giao dịch và hành vi giao dịch |
-| 15 | `show_plan` | Plan Card | Hiển thị luồng thực thi kế hoạch trước khi chạy các tác vụ phức hợp |
-| 16 | `forex_interpret` | Interpretation Card | Diễn giải tín hiệu AI đa lớp (Desk Score 0-100, confluence, regime) với fallback deterministic |
-| 17 | `trade_memory` | Trade Memory Card | Nhật ký giao dịch cho bộ nhớ AI: pattern, session, kết quả & bài học rút ra |
-
+| 14 | `get_trade_analytics` | Analytics Card | Báo cáo phân tích chuyên sâu hiệu suất giao dịch và hành vi cá nhân |
+| 15 | `export_trade_journal` | Journal Card | Trích xuất nhật ký giao dịch và lịch sử lệnh ra định dạng Markdown/JSON |
+| 16 | `trade_memory` | Trade Memory Card | Đọc/ghi kinh nghiệm và bài học giao dịch vào SQLite cho bộ nhớ AI (`trade_memories`) |
 ---
 
-## 🤖 Telegram Bot Automation & MT5 Webhooks
+## 🤖 MT5 Native MCP & Telegram Suite
 
-Hệ thống cung cấp sẵn bộ API webhook và tự động hóa với Telegram:
+Hệ thống cung cấp sẵn bộ kết nối trực tiếp MetaTrader 5 và tự động hóa với Telegram:
+- **MT5 Native MCP Client (`lib/mt5/mcp-client.ts`):** Giao thức JSON-RPC qua HTTP kết nối trực tiếp vào máy chủ MCP của MT5 trên dải cổng 22345–22350, tự động dò tìm cổng (`mcp-detector.ts`) và chạy ngầm 24/7.
+- **Prop Firm Reset & Risk Guard (`lib/mt5/prop-firm-reset.ts`):** Quản lý quy tắc reset hàng ngày cho Goat Funded Trader (17:00 EST), FTMO (00:00 CE(S)T), The 5%ers (00:00 EET), E8 Markets; phát hiện cảnh báo tạm dừng Soft Pause và vi phạm Hard Breach.
 - **MT5 Webhook (`/api/mt5/webhook`):** Tiếp nhận dữ liệu vị thế, balance, equity trực tiếp từ MetaTrader 5 EA.
 - **Telegram Dispatch Signal (`/api/telegram/dispatch-signal`):** Gửi tín hiệu phân tích kèm biểu đồ và mốc giá SL/TP lên kênh Telegram.
-- **Telegram Snapshot & Growth (`/api/telegram/send-account-growth`):** Gửi báo cáo toàn diện tài khoản MT5 (Snapshot) kết hợp ảnh biểu đồ tăng trưởng vốn (Growth Chart) định kỳ.
+- **Telegram Snapshot & Growth (`/api/telegram/send-account-growth`):** Gửi báo cáo toàn diện tài khoản MT5 kết hợp ảnh biểu đồ tăng trưởng vốn (sinh qua Sharp).
 
 👉 *Chi tiết xem tại:* [Hướng dẫn MT5 & Telegram](./docs/1-user-guide/mt5-telegram.md).
 
 ---
 
-## 🌿 Zen Garden & Trading Wellness
+## 🛡️ Kỷ Luật Giao Dịch & Trading Wellness
 
-Giao diện `/zen` hỗ trợ quản trị cảm xúc và tâm lý trader:
-- **Focus Timer:** Đồng hồ Pomodoro tập trung phân tích, hạn chế over-trading.
-- **Soundscape:** 6 âm thanh tự nhiên chất lượng cao (mưa rào, sóng biển, rừng thông, quán cà phê...).
-- **4-7-8 Breathing:** Bài tập hít thở khoa học giúp ổn định nhịp tim và giữ kỷ luật giao dịch.
+Không gian kiểm soát tâm lý và quản trị cảm xúc trader được tích hợp trực tiếp trên Bàn làm việc (Terminal):
+- **ADHD Performance HUD (`components/desk/adhd-hud.tsx`):** Đồng hồ nhịp độ hiển thị trực tiếp trên Canvas, kiểm soát tần suất vào lệnh, cảnh báo overtrading và duy trì kỷ luật.
+- **Risk Guard Protection:** Tự động cảnh báo dừng mềm khi chạm ngưỡng rủi ro ngày, bảo vệ an toàn tài khoản quỹ.
+- **Trading Playbooks 2026:** Thư viện cẩm nang giao dịch chuyên sâu tại `docs/trading-guide/` (Checklist A+ 9 điểm, luật nhịp giao dịch, bản đồ 4 quỹ prop firm và cẩm nang Vest Markets).
 
-👉 *Chi tiết xem tại:* [Hướng dẫn Zen Garden & Wellness](./docs/1-user-guide/zen-wellness.md).
-
+👉 *Chi tiết xem tại:* [Hướng dẫn Tâm lý Giao dịch & ADHD HUD](./docs/1-user-guide/zen-wellness.md).
 ---
 
 ## 📜 Các Lệnh Scripts Thường Dùng
 
 ### Phát triển & Kiểm thử (Bun)
 ```bash
-bun dev              # Chạy dev server Next.js
+bun dev              # Chạy dev server TanStack Start (Rsbuild)
 bun run build        # Build production bundle
 bun run typecheck    # Kiểm tra TypeScript toàn bộ dự án
 bun run test         # Chạy toàn bộ unit & integration tests
@@ -139,19 +135,18 @@ bun run db:studio    # Mở Drizzle Studio trực quan trên web
 bun run seed:forex   # Nạp dữ liệu lịch sử nến mẫu
 ```
 
-### Đóng gói & Branding
+### Đóng gói & Playbook Generators
 ```bash
 bun run package:brand  # Xem danh sách 6 logo/brand presets có sẵn
 bun run package:check  # Kiểm tra chuẩn hóa code, model & brand hygiene
 bun run package:dist   # Build gói phân phối production + metadata
+python scripts/build_price_action_page.py # Tạo bản đọc offline HTML Price Action Playbook
+python scripts/build_vest_guide_page.py   # Tạo bản đọc offline HTML Vest Markets Guide
 ```
 
 ### Python Scripts & Pipelines (Pixi Environment)
 ```bash
 pixi run fetch-news    # Chạy script cào tin tức thị trường tự động (scripts/fetch_forex_news.py)
-pixi run scrape        # Chạy script cào & xử lý bài viết Substack (scripts/scrape_article.py)
-# Hoặc truyền URL trực tiếp:
-pixi run python scripts/scrape_article.py https://viettalk.substack.com/p/<slug>
 ```
 
 ### Docker Container
@@ -166,18 +161,16 @@ docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 
 | Phân loại | Tài liệu | Nội dung tóm tắt |
 |:----------|:---------|:-----------------|
-| **Tổng quan** | [docs/README.md](./docs/README.md) | Sơ đồ và cây thư mục toàn bộ tài liệu |
-| **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết từng trang Desk & Khảo Cứu Blog |
-| **Người dùng** | [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) | Cấu hình MT5 Webhook & Telegram Bot Alerts |
-| **Người dùng** | [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) | Hướng dẫn quản trị tâm lý giao dịch & Zen Garden |
-| **Người dùng** | [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) | Công thức đặt câu hỏi & kho prompt mẫu |
-| **Người dùng** | [docs/1-user-guide/concepts.md](./docs/1-user-guide/concepts.md) | Giải thích các thuật ngữ ICT, Killzone, OTE, Fib |
-| **Kiến trúc** | [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) | Phân tầng kiến trúc, Content Pipeline & Hydration rules |
-| **Kiến trúc** | [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) | Zod Schema 17 AI tools & 20+ REST APIs |
-| **Kiến trúc** | [docs/2-architecture/database.md](./docs/2-architecture/database.md) | Chi tiết Drizzle ORM SQLite & Key-Value persistence |
-| **Vận hành** | [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) | Các chuỗi tác vụ A–K & Anti-patterns |
-| **Vận hành** | [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) | 6 Brand presets, Pixi tasks & Packaging |
-
----
+| **Tổng quan** | [docs/README.md](./docs/README.md) | Sơ đồ và cây thư mục toàn bộ tài liệu dự án |
+| **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết 4 Hubs (`/`, `/macro`, `/portfolio`, `/chat`) & Trading Playbooks |
+| **Người dùng** | [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) | Cấu hình MT5 Native MCP (ports 22345–22350), Risk Guard & Telegram Suite |
+| **Người dùng** | [docs/1-user-guide/zen-wellness.md](./docs/1-user-guide/zen-wellness.md) | Quản trị tâm lý giao dịch, ADHD Performance HUD & Kỷ luật vốn |
+| **Người dùng** | [docs/1-user-guide/prompts.md](./docs/1-user-guide/prompts.md) | Công thức đặt câu hỏi & kho prompt mẫu cho 16 AI tools |
+| **Người dùng** | [docs/1-user-guide/concepts.md](./docs/1-user-guide/concepts.md) | Giải thích thuật ngữ ICT, Lịch thị trường (Market Schedule), 3 chế độ ngắt cuối tuần |
+| **Kiến trúc** | [docs/2-architecture/system-spec.md](./docs/2-architecture/system-spec.md) | Kiến trúc WebGL2 AuroraChart, Lightweight Charts 5, Multi-tier streaming & Market Schedule |
+| **Kiến trúc** | [docs/2-architecture/tools-api.md](./docs/2-architecture/tools-api.md) | Zod Schema 16 AI tools, 25+ REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*` |
+| **Kiến trúc** | [docs/2-architecture/database.md](./docs/2-architecture/database.md) | Dual SQLite DBs: Drizzle ORM (`chat-lab.sqlite`) + Dedicated WAL Candle DB (`market-history.sqlite`) |
+| **Vận hành** | [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) | Các chuỗi tác vụ AI tools, kiểm thử MT5 MCP, Telegram alerting & Anti-patterns |
+| **Vận hành** | [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) | Brand presets, Pixi tasks, Playbook HTML offline builds & Docker |
 
 > ⚠️ **Tuyên bố miễn trừ trách nhiệm:** Toàn bộ công cụ và thông tin phân tích được sinh ra chỉ nhằm mục đích nghiên cứu, học tập và hỗ trợ góc nhìn kỹ thuật cá nhân. Đây hoàn toàn **không phải lời khuyên đầu tư tài chính**.

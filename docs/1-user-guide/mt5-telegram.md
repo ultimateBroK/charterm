@@ -1,107 +1,107 @@
-# Hướng dẫn MT5 Webhook & Telegram Bot Suite
+# Hướng dẫn MT5 Native MCP, Risk Guard & Telegram Suite
 
-Tài liệu hướng dẫn chi tiết cách kết nối tài khoản **MetaTrader 5 (MT5)** và tích hợp hệ thống thông báo, phát tín hiệu tự động qua **Telegram Bot**.
-
----
-
-## 1. Tổng quan Luồng Kết nối MT5 & Telegram
-
-```
-┌─────────────────┐       HTTP Webhook (JSON)       ┌───────────────────────────────┐
-│ MetaTrader 5 EA ├────────────────────────────────►│ Research Desk Backend (Next.js)│
-│ (MQL5 Script)   │                                 │ app/api/mt5/webhook           │
-└─────────────────┘                                 └──────────────┬────────────────┘
-                                                                   │
-                                            Dispatch Signal /      │
-                                            Account Snapshot Chart │
-                                                                   ▼
-                                                    ┌───────────────────────────────┐
-                                                    │ Telegram Bot (grammy)         │
-                                                    │ @YourForexAlertsBot           │
-                                                    └───────────────────────────────┘
-```
+Tài liệu hướng dẫn chi tiết cách kết nối tài khoản **MetaTrader 5 (MT5)** qua giao thức Native MCP Server, thiết lập hệ thống quản trị rủi ro quỹ **Prop Firm Reset Guard**, và cấu hình tự động hóa thông báo, phát tín hiệu qua **Telegram Bot**.
 
 ---
 
-## 2. Kết nối MetaTrader 5 qua Webhook
+## 1. Tổng quan Kiến trúc MT5 & Telegram
 
-### 2.1 Cấu hình Webhook Endpoint
-Endpoint nhận dữ liệu lệnh MT5:
 ```
-POST http://your-domain-or-ip:3000/api/mt5/webhook
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ MetaTrader 5 Terminal (Desktop Local)                                                   │
+│ ├─ Built-in Native MCP Server (JSON-RPC HTTP · Candidate Ports: 22345 – 22350)          │
+│ └─ MetaTrader MarketData MCP (Official Feed via mtMarketDataKey)                        │
+└────────────────────────────────────────────┬────────────────────────────────────────────┘
+                                             │ JSON-RPC 2.0 (<5ms Latency)
+                                             ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ Research Desk Server (TanStack Start · Bun Runtime)                                     │
+│ ├─ MT5 MCP Client & Auto-Detector (mcp-detector.ts · Background Worker 24/7)            │
+│ ├─ Prop Firm Reset Guard (Goat 17:00 EST · FTMO 00:00 CEST · The5ers · E8)              │
+│ ├─ Trade Chart Renderer (Sharp PNG Candle Chart Generation)                             │
+│ └─ Webhook Fallback (/api/mt5/webhook)                                                  │
+└────────────────────────────────────────────┬────────────────────────────────────────────┘
+                                             │ HTTP REST
+                                             ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ Telegram Notification Suite (grammy Bot Engine)                                         │
+│ ├─ Signal Dispatcher: Gửi tín hiệu Trade kèm mốc SL/TP, R:R và ảnh nến                  │
+│ ├─ Account Growth & Snapshot: Báo cáo số dư, Equity, Drawdown & Biểu đồ tăng trưởng vốn  │
+│ └─ Position Charts: Tự động chụp và gửi ảnh chart từng lệnh đang mở                     │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
-
-Header bắt buộc (nếu có cấu hình secret):
-```http
-Content-Type: application/json
-```
-
-### 2.2 Payload định dạng chuẩn gửi từ MT5
-Khi tài khoản có biến động (mở lệnh, đóng lệnh, cập nhật balance/equity), EA trên MT5 gửi payload:
-
-```json
-{
-  "account": {
-    "accountNumber": "12345678",
-    "broker": "ICMarkets-Live",
-    "balance": 10540.50,
-    "equity": 10820.20,
-    "margin": 450.00,
-    "freeMargin": 10370.20,
-    "marginLevel": 2404.49,
-    "currency": "USD"
-  },
-  "positions": [
-    {
-      "ticket": 98765432,
-      "symbol": "XAUUSD",
-      "type": "BUY",
-      "volume": 0.25,
-      "openPrice": 2382.40,
-      "currentPrice": 2386.90,
-      "sl": 2376.00,
-      "tp": 2400.00,
-      "profit": 112.50,
-      "openTime": "2026-08-14T14:30:00Z"
-    }
-  ]
-}
-```
-
-### 2.3 Xem dữ liệu trên MT5 Live Dashboard (`/mt5`)
-- Mở trang `/mt5` để xem bảng giám sát trực quan:
-  - Thông số tổng quan: Balance, Equity, Float PnL, Margin Level.
-  - Bảng Open Positions với lãi/lỗ thời gian thực.
-  - Lịch sử tài khoản và biểu đồ tăng trưởng vốn.
 
 ---
 
-## 3. Cấu hình Telegram Bot Suite
+## 2. Kết nối MT5 Native MCP Client (Cổng 22345–22350)
 
-### 3.1 Thiết lập Biến Môi trường
+### 2.1. Cơ chế Tự động Dò Cổng (Auto-Detection)
+Khác với phương pháp webhook thụ động cũ, hệ thống tích hợp **MT5 Native MCP Client** (`lib/mt5/mcp-client.ts`) giao tiếp trực tiếp với tiến trình MetaTrader 5 trên máy nội bộ:
+- **Dải cổng ứng viên:** `22345`, `22346`, `22347`, `22348`, `22349`, `22350`.
+- **Bộ dò cổng thông minh (`lib/mt5/mcp-detector.ts`):** Tự động gửi frame JSON-RPC kiểm tra và bắt tay với cổng đang mở của MT5 terminal.
+- **Cache phiên làm việc (`mcpSessionCache`):** Duy trì `sessionId` để tránh việc khởi tạo lại phiên trên mỗi tick giá, giảm tải CPU xuống dưới 1%.
+- **Official MarketData Key:** Hỗ trợ cấu hình `mtMarketDataKey` (dạng `mq-...`) để truy vấn trực tiếp nến lịch sử từ máy chủ chính thức của MetaQuotes khi sàn không hỗ trợ đủ symbol.
+
+### 2.2. Thiết lập Cấu hình Môi trường
 Thêm vào file `.env.local`:
-
 ```bash
-# Telegram Bot Configuration
-TELEGRAM_BOT_TOKEN="1234567890:ABCdefGhIJKlmNoPQRstuVWXyz"
-TELEGRAM_CHAT_ID="-1001234567890"  # ID của group hoặc channel hoặc cá nhân
+# MT5 Native MCP Configuration
+MT5_MCP_ENDPOINT="http://127.0.0.1:22345/mcp"
+MT5_MCP_API_KEY=""              # Khóa API nếu MT5 terminal yêu cầu bảo mật
+MT5_MARKET_DATA_KEY="mq-..."    # Tùy chọn: Khóa MetaTrader MarketData chính thức
 ```
 
-### 3.2 Các API Endpoints Tự động hóa Telegram
+### 2.3. Quản lý trên Giao diện Portfolio (`/portfolio`)
+Vào hub **Portfolio & Quant** (`/portfolio`), chọn phần **Cấu hình MT5 / MCP**:
+- Kiểm tra trạng thái kết nối thời gian thực (Connected / Disconnected).
+- Bật/tắt chế độ tự động quét cổng.
+- Thiết lập portKeys riêng biệt nếu bạn mở nhiều terminal MT5 trên cùng một máy tính.
 
-| Endpoint | Method | Chức năng |
-|----------|--------|-----------|
-| `/api/telegram/test` | `GET`/`POST` | Kiểm tra kết nối bot Telegram |
-| `/api/telegram/dispatch-signal` | `POST` | Phát thẻ tín hiệu phân tích giao dịch (kèm mốc Entry, SL, TP, RR) |
-| `/api/telegram/send-positions` | `POST` | Gửi danh sách các lệnh đang mở (Open Positions) |
-| `/api/telegram/send-account-growth` | `POST` | Gửi báo cáo toàn diện & biểu đồ tăng trưởng vốn (Snapshot & Growth Report kèm PNG Chart) |
-| `/api/telegram/send-account-snapshot` | `POST` | Alias đồng bộ cho báo cáo toàn diện & biểu đồ tăng trưởng |
-| `/api/telegram/test-chart` | `GET`/`POST` | Kiểm tra tính năng tạo ảnh chart và gửi qua Telegram |
+---
 
-### 3.3 Ví dụ Gửi Tín hiệu Giao dịch (`dispatch-signal`)
+## 3. Hệ Thống Quản Trị Quỹ Prop Firm Reset Guard (`lib/mt5/prop-firm-reset.ts`)
 
-Gửi request bằng `curl` hoặc từ script automation:
+Đối với trader thi quỹ cấp vốn (Prop Firm), việc vi phạm quy tắc Daily Drawdown là nguyên nhân số một dẫn đến mất tài khoản. Hệ thống cung cấp động cơ tính toán drawdown theo thời gian thực sát với từng quỹ:
 
+### 3.1. Quy tắc Reset của 4 Quỹ Phổ Biến
+| Quỹ Prop Firm | Múi giờ Reset | Giờ Reset | Phương thức tính Chuẩn ngày (Base Capital) |
+|:--------------|:--------------|:----------|:-------------------------------------------|
+| **Goat Funded Trader** | `America/New_York` | 17:00 EST/EDT | Giá trị cao hơn giữa Balance và Equity lúc 17:00 EST. Ngưỡng DD trừ cố định từ điểm xuất phát ngày. |
+| **FTMO** | `Europe/Prague` | 00:00 CE(S)T | Balance lúc nửa đêm Prague trừ đi % vốn gốc ban đầu (Fixed dollar cap). |
+| **The 5%ers** | `Europe/Athens` | 00:00 EET | Midnight Balance lúc 00:00 giờ server trừ đi % vốn ban đầu. |
+| **E8 Markets** | `Europe/Athens` | 00:00 EET | Midnight Balance lúc 00:00 giờ server UTC+3/UTC+2 trừ đi % vốn ban đầu. |
+
+### 3.2. Phân cấp Cảnh báo Kỷ luật
+- **Soft Pause (Cảnh báo Dừng Mềm):** Kích hoạt khi mức lỗ trong ngày chạm 70% hạn mức Daily Drawdown. Khuyến cáo đóng các lệnh rủi ro cao và ngưng vào lệnh mới cho đến chu kỳ reset tiếp theo.
+- **Hard Breach (Cảnh báo Nguy cơ Trượt Quỹ):** Kích hoạt khi tài khoản chạm ngưỡng 95% drawdown hoặc tổng drawdown vi phạm quy định sàn.
+- **PnL Ngày Đã Chốt:** Tự động tổng hợp lợi nhuận/thua lỗ từ danh sách lệnh đóng (`closedTrades`) có thời gian đóng sau mốc reset ngày gần nhất.
+
+---
+
+## 4. Cấu hình Telegram Bot Suite
+
+### 4.1. Thiết lập Biến Môi trường
+Thêm vào file `.env.local`:
+```bash
+# Telegram Alerting Suite
+TELEGRAM_BOT_TOKEN="1234567890:ABCdefGhIJKlmNoPQRstuVWXyz"
+TELEGRAM_CHAT_ID="-1001234567890"  # ID của group, channel hoặc cá nhân
+```
+
+### 4.2. Danh mục Toàn Bộ REST APIs Telegram (`app/api/telegram/*`)
+
+| Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
+|:---------|:-------|:----------------|:-------------------|
+| `/api/telegram/test` | `GET`/`POST` | — | Kiểm tra kết nối bot Telegram và token xác thực. |
+| `/api/telegram/dispatch-signal` | `POST` | `{ symbol, type, entry, sl, tp, riskReward, reasoning }` | Bắn thẻ tín hiệu phân tích định dạng HTML chuẩn lên kênh Telegram. |
+| `/api/telegram/send-positions` | `POST` | — | Gửi danh sách các vị thế đang mở kèm lãi/lỗ thời gian thực. |
+| `/api/telegram/send-direct-positions` | `POST` | — | Gửi danh sách lệnh mở dạng tin nhắn văn bản thuần túy (không đính kèm biểu đồ). |
+| `/api/telegram/send-position-charts` | `POST` | — | Tự động sinh ảnh biểu đồ kỹ thuật (Sharp) cho từng lệnh đang mở và gửi về Telegram. |
+| `/api/telegram/send-account-growth` | `POST` | — | Báo cáo toàn diện tài khoản kèm ảnh biểu đồ tăng trưởng vốn (Growth Chart) định kỳ. |
+| `/api/telegram/send-account-snapshot` | `POST` | — | Đồng bộ dữ liệu tài khoản và gửi snapshot nhanh về Telegram. |
+| `/api/telegram/test-chart` | `GET`/`POST` | — | Test chức năng vẽ biểu đồ nến máy chủ bằng Sharp và gửi qua bot. |
+
+### 4.3. Ví dụ Gửi Tín hiệu Giao dịch Tự động (`dispatch-signal`)
 ```bash
 curl -X POST http://localhost:3000/api/telegram/dispatch-signal \
   -H "Content-Type: application/json" \
@@ -109,12 +109,11 @@ curl -X POST http://localhost:3000/api/telegram/dispatch-signal \
     "symbol": "XAUUSD",
     "timeframe": "M15",
     "type": "BUY_LIMIT",
-    "entry": 2385.00,
-    "sl": 2378.00,
-    "tp": 2405.00,
-    "riskReward": "1:2.85",
-    "reasoning": "HTF H1 Bullish Confluence + M15 NY AM Silver Bullet FVG Rejection."
+    "entry": 2650.00,
+    "sl": 2642.00,
+    "tp": 2670.00,
+    "riskReward": "1:2.5",
+    "reasoning": "HTF H1 Bullish Trend + M15 NY AM Silver Bullet FVG Rejection."
   }'
 ```
-
-Tin nhắn nhận được trên Telegram sẽ có format markdown đẹp mắt kèm icon trực quan và cảnh báo quản trị vốn.
+Tin nhắn Telegram trả về sẽ có giao diện trực quan, rõ ràng từng mức giá, tỷ lệ R:R và cảnh báo quản trị rủi ro vốn.

@@ -1,60 +1,81 @@
-# Zen Garden & Trading Wellness Guide
+# Kỷ Luật Giao Dịch, ADHD Performance HUD & Trading Wellness
 
-Tài liệu hướng dẫn sử dụng không gian **Zen Garden (`/zen`)** và các công cụ chăm sóc sức khỏe tinh thần, hỗ trợ kiểm soát tâm lý giao dịch (Trading Psychology) và giữ vững kỷ luật bản thân.
+Tài liệu hướng dẫn thực hành kỷ luật giao dịch, kiểm soát tâm lý (Trading Psychology) và sử dụng các công cụ hỗ trợ sức khỏe tinh thần được tích hợp trực tiếp trên Bàn làm việc (Terminal).
+
+> ℹ️ *Lưu ý: Đường dẫn cũ `/zen` đã được chuyển hướng vĩnh viễn (308 Redirect) về Bàn làm việc `/`. Toàn bộ công cụ kỷ luật và thư giãn hiện được tích hợp trực tiếp trên Terminal và thanh Topbar.*
 
 ---
 
-## 1. Tầm quan trọng của Tâm lý Giao dịch
+## 1. Tầm Quan Trọng của Kỷ Luật Giao Dịch
 
 > *"Thị trường tài chính là một cỗ máy chuyển tiền từ những kẻ thiếu kiên nhẫn sang những người kiên nhẫn."* — Warren Buffett
 
-Những sai lầm phổ biến nhất trong trading:
-- **FOMO (Fear Of Missing Out):** Nhảy vào lệnh khi giá đã chạy xa.
-- **Revenge Trading:** Cố gắng vào lệnh gỡ gạc ngay sau khi vừa dính Stop Loss.
-- **Over-trading:** Giao dịch liên tục vì cảm giác buồn chán hoặc kích động.
-
-Phân hệ **Zen Garden** được thiết kế nhằm giúp bạn cắt đứt trạng thái cảm xúc tiêu cực, đưa tâm trí về trạng thái cân bằng và tập trung tối đa trước khi đưa ra quyết định vào lệnh.
+Ba cái bẫy tâm lý nguy hiểm nhất của trader cá nhân:
+1. **FOMO (Fear Of Missing Out):** Nhảy vào lệnh khi cây nến đã bứt phá xa khỏi vùng hỗ trợ/kháng cự.
+2. **Revenge Trading (Giao dịch trả thù):** Tăng khối lượng và vào lệnh vội vã ngay sau khi dính Stop Loss để cố gắng gỡ gạc.
+3. **Overtrading (Giao dịch quá độ):** Mở lệnh liên tục do kích thích thần kinh hoặc cảm giác bồn chồn khi ngồi nhìn biểu đồ mà không có lệnh.
 
 ---
 
-## 2. Các Tính năng Cốt lõi trên `/zen`
+## 2. Bảng Chỉ Số Kỷ Luật ADHD Performance HUD (`components/desk/adhd-hud.tsx`)
+
+Nằm ngay trên thanh công cụ của Bàn làm việc Terminal (`/`), **ADHD Performance HUD** là công cụ trực quan theo dõi hành vi giao dịch cá nhân:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      ZEN GARDEN DESK                        │
-│ ┌──────────────────┐ ┌──────────────────┐ ┌───────────────┐ │
-│ │   Focus Timer    │ │    Soundscape    │ │ 4-7-8 Breathing│ │
-│ │ (Pomodoro 25/5m) │ │ (Ambient Audio)  │ │  (Animation)  │ │
-│ └──────────────────┘ └──────────────────┘ └───────────────┘ │
-└─────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ ADHD PERFORMANCE HUD                                                                    │
+│ [⏱️ Nhịp vào lệnh: 45 phút] [🔥 Trạng thái: Kỷ luật] [🛡️ Risk Guard: An toàn (0.8% DD)] │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 2.1 Đồng hồ Tập trung (Focus Timer / Pomodoro)
-- **Cơ chế:** 25 phút phân tích tập trung cao độ + 5 phút nghỉ ngơi thả lỏng mắt.
-- **Mục đích:** Giới hạn thời gian nhìn biểu đồ liên tục, chống mỏi mắt và ngăn chặn việc "nhìn ra tín hiệu ảo" khi dán mắt vào chart quá lâu.
+### 2.1. Kiểm Soát Nhịp Độ Vào Lệnh (Pacing Control)
+- **Đồng hồ đếm thời gian từ lệnh gần nhất:** Bắt buộc trader phải duy trì một khoảng nghỉ tối thiểu (cooldown period) giữa hai quyết định giao dịch.
+- **Cảnh báo Overtrading:** Khi phát hiện có từ 3 lệnh mở trong vòng 30 phút mà không có sự thay đổi về khung thời gian hoặc cấu trúc HTF, HUD sẽ chuyển sang trạng thái cảnh báo màu hổ phách (Amber Warning).
 
-### 2.2 Không gian Âm thanh Tự nhiên (Soundscapes)
-Hệ thống tích hợp bộ phát âm thanh chất lượng cao không nén:
-- 🌧️ **Mưa rào mùa hạ (Summer Rain):** Giảm tiếng ồn xung quanh, tăng sóng não Alpha giúp tập trung.
-- 🌊 **Sóng biển vỗ bờ (Ocean Waves):** Làm dịu căng thẳng và giảm nhịp tim khi thị trường biến động mạnh.
-- 🌲 **Rừng thông gió lộng (Pine Forest):** Cảm giác tĩnh tại và mở rộng không gian suy nghĩ.
-- ☕ **Góc quán Cà phê (Cafe Ambience):** Âm thanh nền nhẹ nhàng kích thích sự sáng tạo và nghiên cứu.
-- 🌙 **Đêm trắng tĩnh mịch (Night Calm):** Hỗ trợ theo dõi phiên New York muộn mà không bị căng thẳng thần kinh.
+### 2.2. Checklist Canh Lệnh A+ 9 Điểm
+Trước khi click chuột vào lệnh, trader được nhắc nhở đối chiếu 9 tiêu chí kiên nhẫn (trích từ *Cẩm nang Price Action 2026*):
+1. Khung lớn `[H1]` có rõ xu hướng và bãi thanh khoản mục tiêu (DOL) không?
+2. Giá đã chạm vùng cản then chốt (Key Level / POI) chưa?
+3. Có hiện tượng quét thanh khoản (Liquidity Sweep) không?
+4. Đã xuất hiện nến phá vỡ cấu trúc có xung lực mạnh (Displacement) chưa?
+5. Có để lại khoảng trống giá (Fair Value Gap - FVG) không?
+6. Điểm vào lệnh có nằm trong vùng chiết khấu OTE (61.8% – 78.6%) không?
+7. Thời điểm hiện tại có thuộc khung giờ Killzone hoặc Silver Bullet không?
+8. Có tin tức kinh tế High Impact nào sắp phát hành trong 15 phút tới không?
+9. Tỷ lệ Risk:Reward có tối thiểu đạt 1:2 và khối lượng lot có đúng % rủi ro cho phép không?
 
-### 2.3 Bài tập Thở Khoa học 4-7-8 (Breathing Exercise)
-Khi vừa trải qua một lệnh thua lỗ hoặc chuẩn bị vào một lệnh quan trọng:
+---
+
+## 3. Hệ Thống Bảo Vệ Vốn Risk Guard Protection
+
+Tích hợp với động cơ quản trị quỹ `lib/mt5/prop-firm-reset.ts`:
+- **Soft Pause Indicator:** Khi tổng mức lỗ trong ngày chạm 70% hạn mức Daily Drawdown của quỹ (Goat, FTMO, The 5%ers, E8), HUD sẽ hiển thị biểu tượng dừng mềm, khuyến cáo ngừng giao dịch và khóa các nút vào lệnh nhanh.
+- **Hard Breach Shield:** Ngăn chặn tuyệt đối các hành vi nhồi lệnh quá đà đe dọa trực tiếp đến tính an toàn của tài khoản.
+
+---
+
+## 4. Công Cụ Thư Giãn Tinh Thần trên Topbar (Zen Popover)
+
+Trader có thể kích hoạt các công cụ tĩnh tâm bất kỳ lúc nào ngay trên thanh Topbar mà không làm gián đoạn việc theo dõi nến:
+
+### 4.1. Không Gian Âm Thanh Tự Nhiên (Soundscapes)
+Bộ phát âm thanh chất lượng cao giúp ổn định sóng não và giảm căng thẳng thần kinh:
+- 🌧️ **Mưa rào mùa hạ (Summer Rain):** Giảm tiếng ồn xung quanh, kích hoạt sóng não Alpha giúp tập trung sâu.
+- 🌊 **Sóng biển vỗ bờ (Ocean Waves):** Làm dịu nhịp tim khi thị trường trải qua các cây nến giật mạnh.
+- 🌲 **Rừng thông gió lộng (Pine Forest):** Mang lại cảm giác khoáng đạt, tĩnh tại.
+- ☕ **Góc quán cà phê (Cafe Ambience):** Âm thanh nền nhẹ nhàng kích thích sự tập trung phân tích.
+- 🌙 **Đêm trắng tĩnh mịch (Night Calm):** Hỗ trợ theo dõi phiên New York muộn mà không bị căng thẳng.
+
+### 4.2. Bài Tập Thở Khoa Học 4-7-8 (Breathing Exercise)
+Khi vừa trải qua một lệnh thua lỗ hoặc chuẩn bị đưa ra một quyết định giao dịch lớn:
 1. **Hít vào nhẹ nhàng bằng mũi** trong **4 giây**.
 2. **Giữ hơi thở** trong lồng ngực trong **7 giây**.
 3. **Thở ra từ từ bằng miệng** trong **8 giây**.
 
-Giao diện đồ họa hiển thị vòng tròn co giãn nhịp nhàng giúp bạn theo sát nhịp thở, kích hoạt hệ thần kinh phó giao cảm (Parasympathetic Nervous System) để giải phóng cortisol và lấy lại sự bình tĩnh trong vòng 2 phút.
+Hiệu ứng vòng tròn co giãn trên giao diện hướng dẫn người dùng theo đúng nhịp thở, kích hoạt hệ thần kinh phó giao cảm (Parasympathetic Nervous System) để hạ nồng độ cortisol và lấy lại sự tỉnh táo trong vòng 2 phút.
 
 ---
 
-## 3. Quy trình Thực hành Trước và Sau Phiên Giao dịch
-
-| Thời điểm | Thao tác khuyến nghị trên `/zen` |
-|-----------|----------------------------------|
-| **Trước phiên (Pre-session)** | Bật Soundscape êm dịu ➔ Thực hiện 3 chu kỳ thở 4-7-8 ➔ Bật Focus Timer 25 phút để nghiên cứu H1/M15 Top-down. |
-| **Trong phiên (In-session)** | Nếu nhận thấy bản thân có dấu hiệu nôn nóng muốn vào lệnh đuổi giá, tạm rời màn hình chart sang `/zen` trong 5 phút. |
-| **Sau phiên (Post-session)** | Kết thúc phiên giao dịch, thực hiện đánh giá nhật ký và tắt biểu đồ để nghỉ ngơi. |
+## 5. Tài Liệu Tham Khảo Kỷ Luật Giao Dịch
+- **[Cẩm nang Price Action 2026](../trading-guide/price-action-playbook-2026.md):** Đọc kỹ Chương 8 về *Tâm lý & Kỷ luật Kiên nhẫn Canh Lệnh*.
+- **[Bản đồ 4 Quỹ Prop Firm 2026](../trading-guide/prop-firm-playbook-2026.md):** Xem bảng tính giới hạn Drawdown và công thức Sizing lệnh an toàn.
