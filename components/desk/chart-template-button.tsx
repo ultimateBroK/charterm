@@ -35,6 +35,7 @@ const PRESET_ORDER: IndicatorPresetId[] = [
   "trend_mtf",
   "key_levels",
   "vwap",
+  "pivots",
   "clean",
   "full",
 ];

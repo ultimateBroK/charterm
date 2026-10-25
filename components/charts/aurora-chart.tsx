@@ -375,7 +375,7 @@ export function AuroraChart({
         renderLevels(ctx, levels, vp, theme, totalPlotH);
 
         // Markers
-        renderMarkers(ctx, markers, vp, layout.times, totalPlotH, buffer);
+        renderMarkers(ctx, markers, vp, layout.times, totalPlotH, buffer, theme);
 
         // Sub-panes (RSI, ATR, Histograms)
         renderSubPanes(ctx, panes, paneLayouts, vp, layout.times, theme);
@@ -1044,7 +1044,9 @@ export function AuroraChart({
       {/* Bottom Indicator & Pane Pills (z-5) */}
       {(() => {
         const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));
-        const pivotSegs = lines.filter((l) => l.key.startsWith("pp-")).length;
+        const pivotSegs =
+          lines.filter((l) => l.key.startsWith("pp-")).length +
+          segments.filter((s) => s.id.startsWith("pp-")).length;
         const bbOn = lines.some((l) => l.key.startsWith("bb-"));
         const paneLabels = Array.from(
           new Set(panes.map((p) => p.label ?? p.id.toUpperCase())),

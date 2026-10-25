@@ -135,6 +135,14 @@ const INDICATOR_DETAILS: Array<{
     descEn: "Highlight weekend closure gaps and exchange holiday halts",
     color: "#F43F5E",
   },
+  {
+    key: "pp",
+    labelVi: "Điểm Xoay Pivot MTF (Fibonacci)",
+    labelEn: "Pivot Points MTF (Fibonacci)",
+    descVi: "Điểm xoay P, R1-R5, S1-S5 đa khung thời gian theo phiên D1/W1/M1",
+    descEn: "Multi-timeframe Fibonacci pivot points (P, R1-R5, S1-S5) across D1/W1/M1 sessions",
+    color: "#FB8C00",
+  },
 ];
 
 export function ChartSettingsDialog({
@@ -171,6 +179,7 @@ export function ChartSettingsDialog({
     "trend_mtf",
     "key_levels",
     "vwap",
+    "pivots",
     "clean",
     "full",
   ];

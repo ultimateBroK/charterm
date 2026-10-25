@@ -101,7 +101,7 @@ export function ChartMarketStatusBadge({
           {status.status === "open" ? (
             <>
               <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{profile.assetClass === "crypto" ? "24/7 Mở" : "23/5 Mở"}</span>
+              <span>{profile.assetClass === "crypto" ? (isVi ? "24/7 Mở" : "24/7 Open") : (isVi ? "23/5 Mở" : "23/5 Open")}</span>
             </>
           ) : status.status === "weekend_closed" ? (
             <>
@@ -207,7 +207,7 @@ export function ChartMarketStatusBadge({
         <div className="space-y-1.5 pt-1">
           <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
             <span>{isVi ? "Lịch tuần (Giờ VN - UTC+7)" : "Weekly Schedule (VN Time - UTC+7)"}</span>
-            <span className="font-mono text-[9px] font-normal">{profile.scheduleSummaryVi}</span>
+            <span className="font-mono text-[9px] font-normal">{isVi ? profile.scheduleSummaryVi : profile.scheduleSummaryEn}</span>
           </div>
 
           <div className="space-y-1">

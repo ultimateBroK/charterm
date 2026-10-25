@@ -280,12 +280,41 @@ export function renderBoxes(
             ctx.setLineDash([]);
 
             // Floating HUD Card tại vùng tương lai
-            const title = b.label || "🔴 THỊ TRƯỜNG ĐÓNG CỬA · NGHỈ CUỐI TUẦN";
-            const reopenStr = b.reopenTimeStr
-              ? (b.reopenTimeStr.startsWith("Mở lại") || b.reopenTimeStr.startsWith("Reopen")
-                ? b.reopenTimeStr
-                : `Mở lại: ${b.reopenTimeStr}`)
+            const isEn =
+              b.locale === "en" ||
+              (typeof b.label === "string" &&
+                (b.label.includes("Market Closed") ||
+                  b.label.includes("Holiday Halt") ||
+                  b.label.includes("Daily Maintenance") ||
+                  b.label.includes("Weekend Break")));
+            const defaultTitle = isEn
+              ? "🔴 MARKET CLOSED · WEEKEND BREAK"
+              : "🔴 THỊ TRƯỜNG ĐÓNG CỬA · NGHỈ CUỐI TUẦN";
+            const title = b.label || defaultTitle;
+
+            const reopenPrefix = isEn ? "Reopens" : "Mở lại";
+            const defaultReopenStr = isEn
+              ? "Reopens: 05:00 Monday (UTC+7)"
               : "Mở lại: 05:00 Thứ Hai (VN · UTC+7)";
+
+            let reopenStr = defaultReopenStr;
+            if (b.reopenTimeStr) {
+              if (
+                b.reopenTimeStr.startsWith("Mở lại") ||
+                b.reopenTimeStr.startsWith("Reopens") ||
+                b.reopenTimeStr.startsWith("Reopen")
+              ) {
+                if (isEn && b.reopenTimeStr.startsWith("Mở lại")) {
+                  reopenStr = b.reopenTimeStr.replace(/^Mở lại:\s*/, "Reopens: ");
+                } else if (!isEn && (b.reopenTimeStr.startsWith("Reopens") || b.reopenTimeStr.startsWith("Reopen"))) {
+                  reopenStr = b.reopenTimeStr.replace(/^Reopens?:\s*/, "Mở lại: ");
+                } else {
+                  reopenStr = b.reopenTimeStr;
+                }
+              } else {
+                reopenStr = `${reopenPrefix}: ${b.reopenTimeStr}`;
+              }
+            }
             const subTitle = `⏳ ${reopenStr}`;
 
             ctx.font = "bold 10px ui-monospace, SFMono-Regular, monospace";
@@ -1119,6 +1148,7 @@ export function renderMarkers(
   times: Float64Array,
   mainPlotHeight: number,
   buffer?: CandleDataBuffer | null,
+  theme?: AuroraTheme,
 ): void {
   if (!markers || markers.length === 0) return;
   const { plotWidth } = viewport.dimensions;
@@ -1151,9 +1181,10 @@ export function renderMarkers(
       else if (m.position === "belowBar") y = mainPlotHeight - 20;
     }
 
+    const isDark = theme ? theme.isDark : true;
     ctx.save();
     ctx.fillStyle = m.color;
-    ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = isDark ? "rgba(0, 0, 0, 0.85)" : "rgba(255, 255, 255, 0.95)";
     ctx.lineWidth = 1;
 
     if (m.shape === "arrowUp") {
@@ -1192,8 +1223,8 @@ export function renderMarkers(
       const textY = m.position === "aboveBar" ? y - 14 : y + 14;
 
       // Draw pill background
-      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-      ctx.strokeStyle = colorToRgba(m.color, 0.5);
+      ctx.fillStyle = isDark ? "rgba(10, 14, 23, 0.92)" : "rgba(255, 255, 255, 0.96)";
+      ctx.strokeStyle = colorToRgba(m.color, isDark ? 0.6 : 0.8);
       ctx.lineWidth = 1;
       ctx.beginPath();
       safeRoundRect(ctx, x - textWidth / 2 - 4, textY - textHeight / 2, textWidth + 8, textHeight, 3);

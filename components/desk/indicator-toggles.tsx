@@ -112,6 +112,16 @@ const INDICATOR_ITEMS: Array<{
     descEn: "Weekly separator line, price gap & live halt projection",
     color: "#F43F5E",
   },
+  {
+    key: "pp",
+    label: "Điểm Xoay Pivot MTF",
+    desc: "Fibonacci Pivots (P, R1-R5, S1-S5) theo D1/W1/M1",
+    labelVi: "Điểm Xoay Pivot MTF",
+    labelEn: "Pivot Points MTF",
+    descVi: "Fibonacci Pivots (P, R1-R5, S1-S5) theo D1/W1/M1",
+    descEn: "Multi-timeframe Fibonacci pivots (P, R1-R5, S1-S5)",
+    color: "#FB8C00",
+  },
 ];
 
 
@@ -156,6 +166,7 @@ export function IndicatorToggles({
     "trend_mtf",
     "key_levels",
     "vwap",
+    "pivots",
     "clean",
     "full",
   ];

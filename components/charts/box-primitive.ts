@@ -325,12 +325,41 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
           ctx.setLineDash([]);
 
           // Floating HUD Card tại vùng tương lai
-          const title = b.label || "🔴 THỊ TRƯỜNG ĐÓNG CỬA · NGHỈ CUỐI TUẦN";
-          const reopenStr = b.reopenTimeStr
-            ? (b.reopenTimeStr.startsWith("Mở lại") || b.reopenTimeStr.startsWith("Reopen")
-              ? b.reopenTimeStr
-              : `Mở lại: ${b.reopenTimeStr}`)
+          const isEn =
+            b.locale === "en" ||
+            (typeof b.label === "string" &&
+              (b.label.includes("Market Closed") ||
+                b.label.includes("Holiday Halt") ||
+                b.label.includes("Daily Maintenance") ||
+                b.label.includes("Weekend Break")));
+          const defaultTitle = isEn
+            ? "🔴 MARKET CLOSED · WEEKEND BREAK"
+            : "🔴 THỊ TRƯỜNG ĐÓNG CỬA · NGHỈ CUỐI TUẦN";
+          const title = b.label || defaultTitle;
+
+          const reopenPrefix = isEn ? "Reopens" : "Mở lại";
+          const defaultReopenStr = isEn
+            ? "Reopens: 05:00 Monday (UTC+7)"
             : "Mở lại: 05:00 Thứ Hai (VN · UTC+7)";
+
+          let reopenStr = defaultReopenStr;
+          if (b.reopenTimeStr) {
+            if (
+              b.reopenTimeStr.startsWith("Mở lại") ||
+              b.reopenTimeStr.startsWith("Reopens") ||
+              b.reopenTimeStr.startsWith("Reopen")
+            ) {
+              if (isEn && b.reopenTimeStr.startsWith("Mở lại")) {
+                reopenStr = b.reopenTimeStr.replace(/^Mở lại:\s*/, "Reopens: ");
+              } else if (!isEn && (b.reopenTimeStr.startsWith("Reopens") || b.reopenTimeStr.startsWith("Reopen"))) {
+                reopenStr = b.reopenTimeStr.replace(/^Reopens?:\s*/, "Mở lại: ");
+              } else {
+                reopenStr = b.reopenTimeStr;
+              }
+            } else {
+              reopenStr = `${reopenPrefix}: ${b.reopenTimeStr}`;
+            }
+          }
           const subTitle = `⏳ ${reopenStr}`;
 
           ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, monospace";

@@ -41,6 +41,16 @@ describe("ChartTemplateButton Component", () => {
     );
     expect(cleanHtml).toContain("Nến Trơn");
   });
+  it("updates label when preset is pivots", () => {
+    const pivotsHtml = renderToString(
+      <ChartTemplateButton
+        indicators={PRESETS.pivots}
+        onIndicatorsChange={() => {}}
+      />
+    );
+    expect(pivotsHtml).toContain("Pivot Points");
+  });
+
 
   it("shows custom label when indicators do not match any preset", () => {
     const customHtml = renderToString(
@@ -53,6 +63,7 @@ describe("ChartTemplateButton Component", () => {
           htf: false,
           kz: true,
           breaks: false,
+          pp: false,
         }}
         onIndicatorsChange={() => {}}
       />

@@ -163,6 +163,8 @@ export type TradingBox = {
   gapText?: string;
   /** Next reopen time string for HUD card (e.g. "05:00 Thứ Hai") */
   reopenTimeStr?: string;
+  /** Language setting for HUD card formatting */
+  locale?: "vi" | "en";
   /** Session/Killzone label tag (for kind === 'session') */
   sessionTag?: string;
   /** Risk/Reward long/short position tool overlay */
@@ -703,7 +705,7 @@ const LightweightTradingChart = memo(function LightweightTradingChart({
         entireTextOnly: priceScale?.entireTextOnly ?? DEFAULT_PRICE_SCALE_CONFIG.entireTextOnly,
       },
       localization: {
-        locale: typeof navigator !== "undefined" ? navigator.language : "vi-VN",
+        locale: isVi ? "vi-VN" : "en-US",
         dateFormat: "yyyy-MM-dd",
         timeFormatter: (time: number) => {
           const d = new Date(time * 1000);
@@ -1562,7 +1564,9 @@ const LightweightTradingChart = memo(function LightweightTradingChart({
 
       {(() => {
         const legendLines = lines.filter((l) => !l.key.startsWith("pp-") && !l.key.startsWith("bb-"));
-        const pivotSegs = lines.filter((l) => l.key.startsWith("pp-")).length;
+        const pivotSegs =
+          lines.filter((l) => l.key.startsWith("pp-")).length +
+          segments.filter((s) => s.id.startsWith("pp-")).length;
         const bbOn = lines.some((l) => l.key.startsWith("bb-"));
         const paneLabels = Array.from(
           new Set(panes.map((p) => p.label ?? p.id.toUpperCase())),

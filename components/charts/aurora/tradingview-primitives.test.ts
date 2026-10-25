@@ -266,6 +266,30 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(paths.some((p) => p.fromY === 0 && p.toY === 474)).toBe(true);
   });
 
+  it("renderBoxes renders live weekend halt in English with Reopens prefix and no Vietnamese", () => {
+    const { ctx, texts, paths } = createMockCtx();
+    const liveHaltBoxEn: TradingBox = {
+      id: "market-break-live-en",
+      top: 200,
+      bottom: 100,
+      startBarIndex: 5,
+      extendRight: true,
+      isLiveHalt: true,
+      kind: "session",
+      subKind: "live_halt",
+      sessionTag: "Weekend Break",
+      label: "Market Closed (Weekend Break)",
+      reopenTimeStr: "2026-10-26 05:02 (UTC+7)",
+      locale: "en",
+    };
+
+    renderBoxes(ctx, [liveHaltBoxEn], baseViewport, times, 474);
+
+    expect(texts.some((t) => t.text.includes("Market Closed (Weekend Break)"))).toBe(true);
+    expect(texts.some((t) => t.text.includes("Reopens: 2026-10-26 05:02 (UTC+7)"))).toBe(true);
+    expect(texts.some((t) => t.text.includes("Mở lại"))).toBe(false);
+  });
+
   it("renderBoxes renders riskReward position tool with R:R pill", () => {
     const { ctx, texts, fills } = createMockCtx();
     const rrBox: TradingBox[] = [

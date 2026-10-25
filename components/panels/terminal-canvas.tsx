@@ -55,6 +55,7 @@ import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
+import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { fillCandleGaps, normalizeTimeframe, TIMEFRAME_MS, type LiveCandle } from "@/lib/forex/candle-aggregator";
@@ -187,6 +188,8 @@ export function TerminalCanvas({
 }: TerminalCanvasProps) {
   const { locale, t } = useI18n();
   const isVi = locale === "vi";
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme !== "light";
   const m = t.mt5Monitor;
   const location = useLocation();
   const navigate = useNavigate();
@@ -805,6 +808,7 @@ export function TerminalCanvas({
       config: tradeOverlayConfig,
       decimals,
       isVi: locale === "vi",
+      isDark,
     });
   }, [
     positions,
@@ -814,6 +818,7 @@ export function TerminalCanvas({
     tradeOverlayConfig,
     decimals,
     locale,
+    isDark,
   ]);
   // 5. SMC Boxes (Clean Active FVG & OB) for TradingChart
   const chartLines = useMemo(() => {
@@ -1185,7 +1190,7 @@ export function TerminalCanvas({
           {/* Chart Canvas */}
           <div className="flex-1 w-full min-h-0 relative p-0 sm:p-0.5">
             {/* On-Chart Position HUD Overlay (Top-10 Left-3 để không đè lên OHLC legend tại Top-2) */}
-            {currentSymbolPositions.length > 0 && (
+            {tradeOverlayConfig.showPositionHud && currentSymbolPositions.length > 0 && (
               <div className="absolute top-10 left-3 z-20 pointer-events-auto flex flex-col gap-1 max-w-[calc(100%-1.5rem)] sm:max-w-md animate-in fade-in-50 duration-200">
                 {currentSymbolPositions.length === 1 ? (() => {
                   const pos = currentSymbolPositions[0];

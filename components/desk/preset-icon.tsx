@@ -10,6 +10,7 @@ import {
   ClockIcon,
   ActivityIcon,
   CalendarOffIcon,
+  CrosshairIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { IndicatorPresetId, IndicatorKey } from "@/lib/desk/indicator-profiles";
@@ -28,6 +29,8 @@ export function renderPresetIcon(preset: IndicatorPreset | string, className = "
       return <WavesIcon className={cn(className, "text-sky-400")} />;
     case "clean":
       return <SparklesIcon className={cn(className, "text-muted-foreground")} />;
+    case "pivots":
+      return <CrosshairIcon className={cn(className, "text-orange-400")} />;
     case "full":
       return <LayersIcon className={cn(className, "text-indigo-400")} />;
     default:
@@ -51,6 +54,8 @@ export function renderIndicatorIcon(key: IndicatorKey | string, className = "siz
       return <WavesIcon className={className} />;
     case "breaks":
       return <CalendarOffIcon className={className} />;
+    case "pp":
+      return <CrosshairIcon className={className} />;
     default:
       return <LayersIcon className={className} />;
   }
