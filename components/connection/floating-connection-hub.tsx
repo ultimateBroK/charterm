@@ -27,7 +27,6 @@ import {
   CheckSquareIcon,
   SquareIcon,
   SlidersHorizontalIcon,
-  DownloadIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   SparklesIcon,
@@ -1471,15 +1470,6 @@ export function FloatingConnectionHub() {
                   <span>{m.title}</span>
                   <ExternalLinkIcon className="size-3" />
                 </Link>
-
-                <a
-                  href="/downloads/MT5_Prop_Monitor_ReadOnly.mq5"
-                  download="MT5_Prop_Monitor_ReadOnly.mq5"
-                  className="glass-chip h-9.5 px-2.5 rounded-xl text-foreground text-xs flex items-center justify-center transition-all shadow-2xs hover:glass-accent-ring"
-                  title={isVi ? "Tải script EA MT5 Monitor" : "Download MT5 EA Script"}
-                >
-                  <DownloadIcon className="size-3.5" />
-                </a>
               </div>
             </div>
           )}
