@@ -80,53 +80,57 @@ function isBenignNetworkError(err: unknown, seen = new Set<unknown>()): boolean 
   return false;
 }
 
-// Intercept unhandled client reset/abort errors directly on Node HTTP/net prototypes
-// so that abortIncoming() in node:_http_server never throws an unhandled 'error' event.
-const origIncomingEmit = http.IncomingMessage.prototype.emit;
-http.IncomingMessage.prototype.emit = function (this: http.IncomingMessage, type: string, ...args: unknown[]) {
-  if (type === "error" && isBenignNetworkError(args[0]) && this.listenerCount("error") === 0) {
-    return false;
-  }
-  try {
-    return origIncomingEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
-  } catch (thrown) {
-    if (isBenignNetworkError(thrown) || isBenignNetworkError(args[0])) {
+// Intercept client reset/abort errors directly on Node HTTP/net prototypes
+// so that abortIncoming() in node:_http_server never throws or emits an error for cancelled streams.
+const RSBUILD_PATCH_KEY = Symbol.for("chart_lab.rsbuild_network_patches_applied");
+if (!(globalThis as any)[RSBUILD_PATCH_KEY]) {
+  (globalThis as any)[RSBUILD_PATCH_KEY] = true;
+
+  const origIncomingEmit = http.IncomingMessage.prototype.emit;
+  http.IncomingMessage.prototype.emit = function (this: http.IncomingMessage, type: string, ...args: unknown[]) {
+    if (type === "error" && isBenignNetworkError(args[0])) {
       return false;
     }
-    throw thrown;
-  }
-};
+    try {
+      return origIncomingEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+    } catch (thrown) {
+      if (isBenignNetworkError(thrown) || isBenignNetworkError(args[0])) {
+        return false;
+      }
+      throw thrown;
+    }
+  };
 
-const origResponseEmit = http.ServerResponse.prototype.emit;
-http.ServerResponse.prototype.emit = function (this: http.ServerResponse, type: string, ...args: unknown[]) {
-  if (type === "error" && isBenignNetworkError(args[0]) && this.listenerCount("error") === 0) {
-    return false;
-  }
-  try {
-    return origResponseEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
-  } catch (thrown) {
-    if (isBenignNetworkError(thrown) || isBenignNetworkError(args[0])) {
+  const origResponseEmit = http.ServerResponse.prototype.emit;
+  http.ServerResponse.prototype.emit = function (this: http.ServerResponse, type: string, ...args: unknown[]) {
+    if (type === "error" && isBenignNetworkError(args[0])) {
       return false;
     }
-    throw thrown;
-  }
-};
+    try {
+      return origResponseEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+    } catch (thrown) {
+      if (isBenignNetworkError(thrown) || isBenignNetworkError(args[0])) {
+        return false;
+      }
+      throw thrown;
+    }
+  };
 
-const origSocketEmit = net.Socket.prototype.emit;
-net.Socket.prototype.emit = function (this: net.Socket, type: string, ...args: unknown[]) {
-  if (type === "error" && isBenignNetworkError(args[0]) && this.listenerCount("error") === 0) {
-    return false;
-  }
-  try {
-    return origSocketEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
-  } catch (thrown) {
-    if (isBenignNetworkError(thrown) || isBenignNetworkError(args[0])) {
+  const origSocketEmit = net.Socket.prototype.emit;
+  net.Socket.prototype.emit = function (this: net.Socket, type: string, ...args: unknown[]) {
+    if (type === "error" && isBenignNetworkError(args[0])) {
       return false;
     }
-    throw thrown;
-  }
-};
-
+    try {
+      return origSocketEmit.apply(this, [type, ...args] as [string, ...unknown[]]);
+    } catch (thrown) {
+      if (isBenignNetworkError(thrown) || isBenignNetworkError(args[0])) {
+        return false;
+      }
+      throw thrown;
+    }
+  };
+}
 process.on("uncaughtException", (err: unknown) => {
   if (isBenignNetworkError(err)) return;
   console.error("[UncaughtException]", err);
@@ -173,12 +177,6 @@ export default defineConfig({
       libAssistant: {
         name: "lib-assistant",
         test: /[\\/]node_modules[\\/](@assistant-ui|@ai-sdk|streamdown|sugar-high)[\\/]/,
-        priority: 20,
-        chunks: "all",
-      },
-      libKatex: {
-        name: "lib-katex",
-        test: /[\\/]node_modules[\\/]katex[\\/]/,
         priority: 20,
         chunks: "all",
       },

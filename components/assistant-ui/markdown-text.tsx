@@ -1,7 +1,5 @@
 "use client";
 
-import "@assistant-ui/react-markdown/styles/dot.css";
-
 import { AuiProvider, useAui } from "@assistant-ui/react";
 import {
   type CodeHeaderProps,

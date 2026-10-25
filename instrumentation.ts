@@ -62,73 +62,77 @@ export async function register() {
       console.error("[instrumentation unhandledRejection]", reason);
     });
 
-    // Dynamically patch Node HTTP & net prototypes in Node.js runtime
-    Promise.all([import("node:http"), import("node:net")])
-      .then(([httpMod, netMod]) => {
-        const http = httpMod.default || httpMod;
-        const net = netMod.default || netMod;
+    const INSTRUMENTATION_PATCH_KEY = Symbol.for("chart_lab.instrumentation_network_patches_applied");
+    if (!(globalThis as any)[INSTRUMENTATION_PATCH_KEY]) {
+      (globalThis as any)[INSTRUMENTATION_PATCH_KEY] = true;
+      // Dynamically patch Node HTTP & net prototypes in Node.js runtime
+      Promise.all([import("node:http"), import("node:net")])
+        .then(([httpMod, netMod]) => {
+          const http = httpMod.default || httpMod;
+          const net = netMod.default || netMod;
 
-        if (http?.IncomingMessage?.prototype?.emit) {
-          const orig = http.IncomingMessage.prototype.emit;
-          http.IncomingMessage.prototype.emit = function (
-            type: string,
-            ...args: unknown[]
-          ) {
-            if (type === "error" && isBenign(args[0]) && this.listenerCount("error") === 0) {
-              return false;
-            }
-            try {
-              return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
-            } catch (thrown) {
-              if (isBenign(thrown) || isBenign(args[0])) {
+          if (http?.IncomingMessage?.prototype?.emit) {
+            const orig = http.IncomingMessage.prototype.emit;
+            http.IncomingMessage.prototype.emit = function (
+              type: string,
+              ...args: unknown[]
+            ) {
+              if (type === "error" && isBenign(args[0])) {
                 return false;
               }
-              throw thrown;
-            }
-          };
-        }
+              try {
+                return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+              } catch (thrown) {
+                if (isBenign(thrown) || isBenign(args[0])) {
+                  return false;
+                }
+                throw thrown;
+              }
+            };
+          }
 
-        if (http?.ServerResponse?.prototype?.emit) {
-          const orig = http.ServerResponse.prototype.emit;
-          http.ServerResponse.prototype.emit = function (
-            type: string,
-            ...args: unknown[]
-          ) {
-            if (type === "error" && isBenign(args[0]) && this.listenerCount("error") === 0) {
-              return false;
-            }
-            try {
-              return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
-            } catch (thrown) {
-              if (isBenign(thrown) || isBenign(args[0])) {
+          if (http?.ServerResponse?.prototype?.emit) {
+            const orig = http.ServerResponse.prototype.emit;
+            http.ServerResponse.prototype.emit = function (
+              type: string,
+              ...args: unknown[]
+            ) {
+              if (type === "error" && isBenign(args[0])) {
                 return false;
               }
-              throw thrown;
-            }
-          };
-        }
+              try {
+                return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+              } catch (thrown) {
+                if (isBenign(thrown) || isBenign(args[0])) {
+                  return false;
+                }
+                throw thrown;
+              }
+            };
+          }
 
-        if (net?.Socket?.prototype?.emit) {
-          const orig = net.Socket.prototype.emit;
-          net.Socket.prototype.emit = function (
-            type: string,
-            ...args: unknown[]
-          ) {
-            if (type === "error" && isBenign(args[0]) && this.listenerCount("error") === 0) {
-              return false;
-            }
-            try {
-              return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
-            } catch (thrown) {
-              if (isBenign(thrown) || isBenign(args[0])) {
+          if (net?.Socket?.prototype?.emit) {
+            const orig = net.Socket.prototype.emit;
+            net.Socket.prototype.emit = function (
+              type: string,
+              ...args: unknown[]
+            ) {
+              if (type === "error" && isBenign(args[0])) {
                 return false;
               }
-              throw thrown;
-            }
-          };
-        }
-      })
-      .catch(() => {});
+              try {
+                return orig.apply(this, [type, ...args] as [string, ...unknown[]]);
+              } catch (thrown) {
+                if (isBenign(thrown) || isBenign(args[0])) {
+                  return false;
+                }
+                throw thrown;
+              }
+            };
+          }
+        })
+        .catch(() => {});
+    }
   }
   try {
     const [{ loadRuntimeMcpConfig }, { ensureMt5BackgroundWorkerStarted }] =

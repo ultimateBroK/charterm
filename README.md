@@ -23,7 +23,7 @@
 
 | Tầng | Công nghệ / Thư viện chính |
 |:-----|:---------------------------|
-| **Framework** | Next.js 16 (App Router) + React 19 + TypeScript 5.9 |
+| **Framework** | TanStack Start (Rsbuild / Rspack) + React 19 + TypeScript 5.9 |
 | **Package Manager** | **Bun** (JS/TS) + **Pixi** (Python scripts) |
 | **Chat UI & Gen UI** | `@assistant-ui/react` + `@assistant-ui/react-ai-sdk` + AI SDK **v7** + `@tool-ui/*` |
 | **AI Providers** | DeepSeek (`deepseek-flash`, mặc định) + LM Studio (Local LLM, OpenAI-compatible) |
