@@ -6,8 +6,8 @@ import { useI18n } from "@/lib/i18n";
 const Mt5Dashboard = lazy(() =>
   import("@/components/mt5/mt5-dashboard").then((m) => ({ default: m.Mt5Dashboard }))
 );
-const BacktestPageComponent = lazy(() =>
-  import("@/components/desk/backtest-page").then((m) => ({ default: m.BacktestPageComponent }))
+const TradeJournalPage = lazy(() =>
+  import("@/components/desk/trade-journal-page").then((m) => ({ default: m.TradeJournalPage }))
 );
 export function PortfolioQuantPage() {
   const { locale } = useI18n();
@@ -16,9 +16,10 @@ export function PortfolioQuantPage() {
   const searchParams = new URLSearchParams(location.searchStr);
 
   // Legacy tab alias (quant) kept for old bookmarked ?tab= URLs
+  // Tab alias support (backtest, quant, journal) kept for URLs
   const mainTab = (() => {
     const tabParam = searchParams ? searchParams.get("tab") : null;
-    if (tabParam === "backtest" || tabParam === "quant") return "backtest";
+    if (tabParam === "backtest" || tabParam === "quant" || tabParam === "journal") return "journal";
     return "mt5";
   })();
 
@@ -32,7 +33,7 @@ export function PortfolioQuantPage() {
         }
       >
         {mainTab === "mt5" && <Mt5Dashboard />}
-        {mainTab === "backtest" && <BacktestPageComponent />}
+        {mainTab === "journal" && <TradeJournalPage />}
       </Suspense>
     </div>
   );

@@ -8,9 +8,9 @@ import {
   Maximize2Icon,
   Minimize2Icon,
   MessageSquareIcon,
+  MoonIcon,
   RefreshCwIcon,
 } from "lucide-react";
-
 
 import type {
   TradingBox,
@@ -221,7 +221,7 @@ export function AnalyzePage() {
 
   // Subscribe to real-time O(1) multi-source candle stream (MT5 -> Gate WS -> Gate TradFi)
   const { liveCandle, isConnected: isLiveConnected, source: liveSource } = useCandleStream(symbol, timeframe, dataSource);
-  const { countdownStr } = useCandleCountdown(timeframe);
+  const { countdownStr, isClosed: isMarketClosed, reason: marketClosedReason } = useCandleCountdown(timeframe, symbol);
   const livePrice = liveCandle?.close ?? series.data?.snapshot.last;
 
   // Infinite history prepend state
@@ -359,6 +359,14 @@ export function AnalyzePage() {
 
     // Evict buffered candles that are already part of baseCandles
     const buffer = liveStreamBufferRef.current;
+
+    // When market is closed (weekend, holiday, maintenance), halt live bar accumulation
+    // and wipe any synthetic/buffered bars beyond the last historical candle
+    if (isMarketClosed) {
+      buffer.clear();
+      return baseCandles;
+    }
+
     for (const time of buffer.keys()) {
       if (time <= lastHistoricalTime) {
         buffer.delete(time);
@@ -432,7 +440,7 @@ export function AnalyzePage() {
       combined = fillCandleGaps(combined, bar as unknown as LiveCandle, timeframe);
     }
     return combined;
-  }, [baseCandles, liveCandle, timeframe]);
+  }, [baseCandles, liveCandle, timeframe, isMarketClosed]);
 
   // Derived indicators & overlays on closed candles
   const atrOverlay = useMemo(() => {
@@ -492,6 +500,7 @@ export function AnalyzePage() {
       currentPrice,
       symbol,
       locale,
+      timeframe,
     });
 
     const segments = buildCleanSegments({
@@ -723,13 +732,23 @@ export function AnalyzePage() {
                   timeframe={timeframe}
                   onTimeframeChange={handleTimeframeChange}
                 />
-                <div
-                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
-                  title="Thời gian còn lại của nến hiện tại"
-                >
-                  <ClockIcon className="size-3 text-primary animate-pulse shrink-0" />
-                  <span className="tabular-nums">{countdownStr}</span>
-                </div>
+                {isMarketClosed ? (
+                  <div
+                    className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-rose-500/30 bg-rose-500/10 font-mono text-xs text-rose-400 font-semibold shrink-0 cursor-default select-none"
+                    title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is currently closed")}
+                  >
+                    <MoonIcon className="size-3 text-rose-400 shrink-0" />
+                    <span>{isVi ? "Đóng cửa" : "Closed"}</span>
+                  </div>
+                ) : (
+                  <div
+                    className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
+                    title={isVi ? "Thời gian còn lại của nến hiện tại" : "Current candle countdown"}
+                  >
+                    <ClockIcon className="size-3 text-primary animate-pulse shrink-0" />
+                    <span className="tabular-nums">{countdownStr}</span>
+                  </div>
+                )}
                 <IndicatorToggles
                   value={indicators}
                   onChange={setIndicators}

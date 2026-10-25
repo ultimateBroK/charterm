@@ -40,7 +40,7 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   ],
   "/portfolio": [
     { id: "mt5", href: "/portfolio", labelVi: "MT5 Live", labelEn: "MT5 Live" },
-    { id: "backtest", href: "/portfolio?tab=backtest", labelVi: "Nhật Ký & Quỹ", labelEn: "Journal & Rules" },
+    { id: "backtest", href: "/portfolio?tab=backtest", labelVi: "Nhật Ký Giao Dịch", labelEn: "Trade Journal" },
   ],
   "/chat": [
     { id: "chat", href: "/chat", labelVi: "AI Copilot", labelEn: "AI Copilot" },

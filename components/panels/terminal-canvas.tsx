@@ -78,7 +78,6 @@ import {
   MoonIcon,
 } from "lucide-react";
 import { ChartMarketStatusBadge } from "@/components/charts/chart-market-status-badge";
-import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import {
   Popover,
   PopoverContent,
@@ -468,7 +467,7 @@ export function TerminalCanvas({
     isConnected: isLiveConnected,
     source: liveSource,
   } = useCandleStream(symbol, timeframe, dataSource);
-  const { countdownStr } = useCandleCountdown(timeframe);
+  const { countdownStr, isClosed: isMarketClosed, reason: marketClosedReason } = useCandleCountdown(timeframe, symbol);
 
   const lastRefetchRef = useRef<number>(0);
   const triggerSeriesRefetch = useCallback(() => {
@@ -639,6 +638,14 @@ export function TerminalCanvas({
 
     // Evict buffered candles that are already part of baseCandles
     const buffer = liveStreamBufferRef.current;
+
+    // When market is closed (weekend, holiday, maintenance), halt live bar accumulation
+    // and wipe any synthetic/buffered bars beyond the last historical candle
+    if (isMarketClosed) {
+      buffer.clear();
+      return baseCandles;
+    }
+
     for (const time of buffer.keys()) {
       if (time <= lastHistoricalTime) {
         buffer.delete(time);
@@ -715,11 +722,11 @@ export function TerminalCanvas({
       combined = fillCandleGaps(combined, bar as unknown as LiveCandle, timeframe);
     }
     return combined;
-  }, [baseCandles, liveCandle, liveBatch, timeframe]);
+  }, [baseCandles, liveCandle, liveBatch, timeframe, isMarketClosed]);
 
   // Candle stream gap auto-healing: if live candle is > 2 steps ahead of historical series
   useEffect(() => {
-    if (!liveCandle || !baseCandles.length) return;
+    if (isMarketClosed || !liveCandle || !baseCandles.length) return;
     const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
     const lastHistTime =
       lastHistoricalBar.time > 1e11
@@ -826,8 +833,9 @@ export function TerminalCanvas({
       currentPrice,
       symbol,
       locale,
+      timeframe,
     });
-  }, [seriesData?.indicators?.adhd, indicators, currentPrice, indicatorCandles, symbol, locale]);
+  }, [seriesData?.indicators?.adhd, indicators, currentPrice, indicatorCandles, symbol, locale, timeframe]);
 
   // 6. Clean Levels: Dealing Range Equilibrium (50% EQ), S/R, Liquidity (BSL/SSL), Pivot P
   const chartLevels: TradingLevel[] = useMemo(() => {
@@ -1101,10 +1109,10 @@ export function TerminalCanvas({
                 }}
               />
 
-              {isSymbolMarketClosed(symbol).isClosed ? (
+              {isMarketClosed ? (
                 <div
                   className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-rose-500/40 bg-rose-500/15 font-mono text-xs text-rose-400 font-semibold shrink-0 cursor-default"
-                  title={isSymbolMarketClosed(symbol).reason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
+                  title={marketClosedReason ?? (isVi ? "Thị trường hiện đang đóng cửa" : "Market is closed")}
                 >
                   <MoonIcon className="size-3 text-rose-400 shrink-0" />
                   <span>{isVi ? "Đóng cửa" : "Closed"}</span>

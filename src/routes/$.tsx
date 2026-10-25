@@ -11,6 +11,7 @@ const REDIRECTS: Record<string, string> = {
   "/correlation": "/macro?tab=correlation",
   "/mt5": "/portfolio",
   "/backtest": "/portfolio?tab=backtest",
+  "/journal": "/portfolio?tab=backtest",
   "/knowledge": "/",
   "/blog": "/",
   "/academy": "/",

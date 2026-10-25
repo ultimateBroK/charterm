@@ -708,6 +708,24 @@ export type Messages = {
     manageOptions: string;
     entryDateTime: string;
   };
+  journal: {
+    title: string;
+    subtitle: string;
+    chartTitle: string;
+    downloadPng: string;
+    copySvg: string;
+    setupTags: string;
+    executionGrade: string;
+    emotion: string;
+    reflections: string;
+    exportCsv: string;
+    exportMd: string;
+    netPnl: string;
+    winRate: string;
+    profitFactor: string;
+    totalPips: string;
+    floatingPositions: string;
+  };
   canvasUI: {
     paletteTitle: string;
     paletteBlocks: string;
