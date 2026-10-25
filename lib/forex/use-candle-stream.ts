@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LiveCandle } from "./candle-aggregator";
+import { isSymbolMarketClosed } from "./market-schedule";
 
 export type CandleStreamState = {
   liveCandle: LiveCandle | null;
@@ -100,7 +101,10 @@ export function useCandleStream(
               Number.isFinite(data.close) &&
               typeof data.time === "number"
             ) {
-              scheduleBatchUpdate(data as LiveCandle);
+              const candleTimeMs = data.time > 1e11 ? data.time : data.time * 1000;
+              if (!isSymbolMarketClosed(symbol, candleTimeMs).isClosed) {
+                scheduleBatchUpdate(data as LiveCandle);
+              }
             }
           } catch {}
         };

@@ -25,4 +25,36 @@ describe("use-candle-countdown", () => {
     expect(remH1).toBeGreaterThanOrEqual(0);
     expect(remH1).toBeLessThanOrEqual(3600);
   });
+
+  it("returns 0 for forex/metals symbols on weekends when market is closed", () => {
+    const saturday = new Date("2026-03-28T12:00:00Z");
+    const sunday = new Date("2026-03-29T12:00:00Z");
+
+    expect(getCandleRemainingSeconds("m1", "XAUUSD", saturday)).toBe(0);
+    expect(getCandleRemainingSeconds("m5", "EURUSD", saturday)).toBe(0);
+    expect(getCandleRemainingSeconds("h1", "XAUUSD", sunday)).toBe(0);
+    expect(getCandleRemainingSeconds("m15", "EURUSD", sunday)).toBe(0);
+  });
+
+  it("calculates remaining seconds for 24/7 crypto symbols on weekends", () => {
+    const saturday = new Date("2026-03-28T12:00:00Z");
+    const sunday = new Date("2026-03-29T12:00:00Z");
+
+    expect(getCandleRemainingSeconds("m1", "BTCUSD", saturday)).toBeGreaterThan(0);
+    expect(getCandleRemainingSeconds("m5", "BTCUSD", sunday)).toBeGreaterThan(0);
+    expect(getCandleRemainingSeconds("h1", "ETHUSD", saturday)).toBeGreaterThan(0);
+  });
+
+  it("preserves backward compatibility when symbol is not provided", () => {
+    const saturday = new Date("2026-03-28T12:00:00Z");
+    const rem = getCandleRemainingSeconds("m1", undefined, saturday);
+    expect(rem).toBeGreaterThanOrEqual(0);
+    expect(rem).toBeLessThanOrEqual(60);
+  });
+
+  it("calculates remaining seconds for forex/metals during open market hours", () => {
+    const wednesday = new Date("2026-03-25T14:00:00Z");
+    expect(getCandleRemainingSeconds("m1", "XAUUSD", wednesday)).toBeGreaterThan(0);
+    expect(getCandleRemainingSeconds("m5", "EURUSD", wednesday)).toBeGreaterThan(0);
+  });
 });

@@ -109,6 +109,20 @@ export interface MarketBreakBox {
   borderWidth?: number;
   dashed?: boolean;
   kind: "session";
+  /** Specialized session sub-kind */
+  subKind?: "weekend_separator" | "live_halt" | "daily_break" | "holiday_separator";
+  /** True if this is a vertical period separator rather than a filled wide box */
+  isSeparator?: boolean;
+  /** True if this is a live weekend/holiday halt projection extending into future space */
+  isLiveHalt?: boolean;
+  /** Calculated price gap between Friday close and Monday open (in points/pips) */
+  gapPips?: number;
+  /** Gap direction */
+  gapDirection?: "up" | "down" | "flat";
+  /** Formatted gap text (e.g. "+12.4 pips", "-35.0 pts") */
+  gapText?: string;
+  /** Next reopen time string for HUD card (e.g. "05:00 Thứ Hai") */
+  reopenTimeStr?: string;
   sessionTag: string;
   label?: string;
   labelColor?: string;
@@ -960,13 +974,31 @@ export function getSymbolMarketBreakBoxes(options: {
   minPrice?: number;
   maxPrice?: number;
   locale?: "vi" | "en";
+  timeframe?: string;
 }): MarketBreakBox[] {
-  const { symbol, startTimeSec, endTimeSec, locale = "vi" } = options;
+  const { symbol, startTimeSec, endTimeSec, locale = "vi", timeframe } = options;
   const profile = getSymbolProfile(symbol);
 
   // Crypto has zero market breaks
   if (profile.assetClass === "crypto") {
     return [];
+  }
+
+  // Weekly / Monthly macro timeframes do not show weekend breaks (bars already span weeks/months)
+  if (timeframe) {
+    const tf = timeframe.toLowerCase().trim();
+    if (
+      tf === "w1" ||
+      tf === "1w" ||
+      tf === "w" ||
+      tf === "mn" ||
+      tf === "mn1" ||
+      tf === "1mn" ||
+      tf === "1month" ||
+      tf === "month"
+    ) {
+      return [];
+    }
   }
 
   const boxes: MarketBreakBox[] = [];
@@ -1054,6 +1086,8 @@ function buildBreakBox(
     borderWidth: 1,
     dashed: true,
     kind: "session",
+    subKind: isHoliday ? "holiday_separator" : "weekend_separator",
+    isSeparator: true,
     sessionTag: tag,
     label,
     labelColor: isHoliday ? "#A855F7" : "#F43F5E",

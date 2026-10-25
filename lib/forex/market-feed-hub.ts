@@ -28,6 +28,7 @@ import {
 } from "@/lib/mt5/market-stream";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
 import { fetchGateTicker } from "./gate";
+import { isSymbolMarketClosed } from "./market-schedule";
 
 export type CandleSubscriber = (candle: LiveCandle) => void;
 
@@ -282,6 +283,12 @@ export class MarketFeedHub {
     const pollLoop = async () => {
       if (!isRunning) return;
 
+      if (isSymbolMarketClosed(symbol).isClosed) {
+        if (isRunning) {
+          timer = setTimeout(pollLoop, 5000);
+        }
+        return;
+      }
       try {
         const res = await fetchMt5LiveCandle(symbol, "M1");
         if (res && res.candle) {
@@ -362,6 +369,9 @@ export class MarketFeedHub {
 
     // Periodic watchdog: if TradFi WS is silent for > 15s, fall back to Tier 3 Gate REST Poller
     watchdogTimer = setInterval(() => {
+      if (isSymbolMarketClosed(symbol).isClosed) {
+        return;
+      }
       const current = this.activeSources.get(symbol);
       if (
         current &&
@@ -401,6 +411,12 @@ export class MarketFeedHub {
     const poller = async () => {
       if (!isRunning) return;
 
+      if (isSymbolMarketClosed(symbol).isClosed) {
+        if (isRunning) {
+          timer = setTimeout(poller, 5000);
+        }
+        return;
+      }
       try {
         await this.tokenBucket.acquire();
         if (!isRunning) return;
@@ -445,9 +461,12 @@ export class MarketFeedHub {
    */
   public handleIncomingM1Bar(symbol: string, bar: M1Bar): void {
     const cleanSymbol = symbol.trim().toUpperCase();
+    const barTimeMs = bar.time > 1e11 ? bar.time : bar.time * 1000;
+    if (isSymbolMarketClosed(cleanSymbol, barTimeMs).isClosed) {
+      return;
+    }
     const tfs = this.activeTimeframes.get(cleanSymbol);
     if (!tfs || tfs.size === 0) return;
-
     for (const tf of tfs.keys()) {
       const res = this.aggregator.processM1Bar(cleanSymbol, tf, bar);
       this.dispatchCandleUpdates(cleanSymbol, tf, res);
@@ -459,9 +478,11 @@ export class MarketFeedHub {
    */
   public handleIncomingTick(symbol: string, tick: LiveTick): void {
     const cleanSymbol = symbol.trim().toUpperCase();
+    if (isSymbolMarketClosed(cleanSymbol, tick.timestamp).isClosed) {
+      return;
+    }
     const tfs = this.activeTimeframes.get(cleanSymbol);
     if (!tfs || tfs.size === 0) return;
-
     for (const tf of tfs.keys()) {
       const res = this.aggregator.processTick(cleanSymbol, tf, tick);
       this.dispatchCandleUpdates(cleanSymbol, tf, res);

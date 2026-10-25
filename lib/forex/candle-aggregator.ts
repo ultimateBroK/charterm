@@ -4,6 +4,7 @@
  * (M1, M3, M5, M15, M30, H1, H4, D1, etc.) with exact time bucketing and O(1) lookups.
  */
 
+import { isSymbolMarketClosed } from "./market-schedule";
 export const TIMEFRAME_MS: Record<string, number> = {
   m1: 60_000,
   m3: 180_000,
@@ -362,6 +363,9 @@ export function fillCandleGaps(
     if (!liveCandle) return [];
     const liveTimeSec =
       liveCandle.time > 1e11 ? Math.floor(liveCandle.time / 1000) : Math.floor(liveCandle.time);
+    if (liveCandle.symbol && isSymbolMarketClosed(liveCandle.symbol, liveTimeSec * 1000).isClosed) {
+      return [];
+    }
     return [
       {
         time: liveTimeSec,
@@ -384,11 +388,15 @@ export function fillCandleGaps(
   const toSec = (t: number) => (t > 1e11 ? Math.floor(t / 1000) : Math.floor(t));
   const lastTimeSec = toSec(lastBar.time);
   const liveTimeSec = toSec(liveCandle.time);
-
   const canonTf = normalizeTimeframe(timeframe);
   const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
   const stepSec = Math.max(1, Math.floor(stepMs / 1000));
 
+  // If live candle falls in market closed hours (weekend, holiday, maintenance break),
+  // halt appending or synthesizing any candles into closed time
+  if (liveCandle.symbol && isSymbolMarketClosed(liveCandle.symbol, liveTimeSec * 1000).isClosed) {
+    return baseCandles;
+  }
   // Same candle bucket or tick within current candle: overlay live price and bounds
   if (liveTimeSec === lastTimeSec || (liveTimeSec <= lastTimeSec && lastTimeSec - liveTimeSec < stepSec)) {
     const updatedLast: TradingCandle = {
@@ -414,6 +422,10 @@ export function fillCandleGaps(
     if (gapBars > 1 && gapBars <= 3) {
       let currTime = lastTimeSec + stepSec;
       while (currTime < liveTimeSec) {
+        if (liveCandle.symbol && isSymbolMarketClosed(liveCandle.symbol, currTime * 1000).isClosed) {
+          currTime += stepSec;
+          continue;
+        }
         copy.push({
           time: currTime,
           open: lastBar.close,

@@ -102,7 +102,8 @@ describe("mt5 market-stream", () => {
   describe("fetchMt5LiveCandle", () => {
     it("fetches and extracts the latest live candle from get_chart_history", async () => {
       const originalFetch = globalThis.fetch;
-      const now = Date.now();
+      const openWeekday = new Date("2026-03-25T14:00:00Z");
+      const now = openWeekday.getTime();
       const bucketSec = Math.floor(now / 60000) * 60;
       const fakeBars = [
         {
@@ -140,7 +141,7 @@ describe("mt5 market-stream", () => {
       }) as any;
 
       try {
-        const res = await fetchMt5LiveCandle("XAUUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp" });
+        const res = await fetchMt5LiveCandle("XAUUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp", at: openWeekday });
         expect(res).not.toBeNull();
         expect(res?.symbol).toBe("XAUUSD");
         expect(res?.brokerSymbol).toBe("XAUUSD.x");
@@ -159,7 +160,8 @@ describe("mt5 market-stream", () => {
 
     it("optimizes RPC by only calling get_chart_history once within the same minute", async () => {
       const originalFetch = globalThis.fetch;
-      const now = Date.now();
+      const openWeekday = new Date("2026-03-25T14:00:00Z");
+      const now = openWeekday.getTime();
       const bucketSec = Math.floor(now / 60000) * 60;
       let chartHistoryCallCount = 0;
       let marketWatchCallCount = 0;
@@ -208,18 +210,18 @@ describe("mt5 market-stream", () => {
 
       try {
         // First poll: must call get_chart_history to initialize base bar
-        const res1 = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp" });
+        const res1 = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp", at: openWeekday });
         expect(res1).not.toBeNull();
         expect(chartHistoryCallCount).toBe(1);
 
         // Second poll (same minute): must NOT call get_chart_history again, only marketwatch
-        const res2 = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp" });
+        const res2 = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp", at: openWeekday });
         expect(res2).not.toBeNull();
         expect(chartHistoryCallCount).toBe(1); // Still 1!
         expect(marketWatchCallCount).toBeGreaterThanOrEqual(2);
 
         // Third poll (same minute): still skips get_chart_history
-        const res3 = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp" });
+        const res3 = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp", at: openWeekday });
         expect(res3).not.toBeNull();
         expect(chartHistoryCallCount).toBe(1); // Still 1!
       } finally {
@@ -234,12 +236,22 @@ describe("mt5 market-stream", () => {
       }) as any;
 
       try {
-        const res = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp" });
+        const openWeekday = new Date("2026-03-25T14:00:00Z");
+        const res = await fetchMt5LiveCandle("EURUSD", "M1", { endpoint: "http://127.0.0.1:22346/mcp", at: openWeekday });
         expect(res).toBeNull();
         expect(getMt5ConsecutiveFailures()).toBeGreaterThan(0);
       } finally {
         globalThis.fetch = originalFetch;
       }
+    });
+
+    it("returns null when market is closed (e.g. weekend for XAUUSD)", async () => {
+      const saturday = new Date("2026-03-28T12:00:00Z");
+      const res = await fetchMt5LiveCandle("XAUUSD", "M1", {
+        endpoint: "http://127.0.0.1:22346/mcp",
+        at: saturday,
+      });
+      expect(res).toBeNull();
     });
   });
 });

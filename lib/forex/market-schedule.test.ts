@@ -224,6 +224,8 @@ describe("Symbol Market Schedule Engine", () => {
       const weekendBox = boxes.find((b) => b.sessionTag === "Weekend Break");
       assert.ok(weekendBox != null);
       assert.equal(weekendBox.kind, "session");
+      assert.equal(weekendBox.subKind, "weekend_separator");
+      assert.equal(weekendBox.isSeparator, true);
       assert.equal(weekendBox.label, "Nghỉ Cuối Tuần");
     });
 
@@ -238,6 +240,41 @@ describe("Symbol Market Schedule Engine", () => {
       });
 
       assert.deepEqual(boxes, []);
+    });
+
+    it("returns empty array for macro timeframes (W1, MN1, w1, mn)", () => {
+      const startSec = Math.floor(new Date("2026-03-16T00:00:00Z").getTime() / 1000);
+      const endSec = Math.floor(new Date("2026-03-26T00:00:00Z").getTime() / 1000);
+
+      const w1Boxes = getSymbolMarketBreakBoxes({
+        symbol: "XAUUSD",
+        startTimeSec: startSec,
+        endTimeSec: endSec,
+        timeframe: "W1",
+      });
+      assert.deepEqual(w1Boxes, []);
+
+      const mnBoxes = getSymbolMarketBreakBoxes({
+        symbol: "XAUUSD",
+        startTimeSec: startSec,
+        endTimeSec: endSec,
+        timeframe: "mn",
+      });
+      assert.deepEqual(mnBoxes, []);
+    });
+
+    it("returns weekend break boxes for intraday timeframes (m5, h1)", () => {
+      const startSec = Math.floor(new Date("2026-03-16T00:00:00Z").getTime() / 1000);
+      const endSec = Math.floor(new Date("2026-03-26T00:00:00Z").getTime() / 1000);
+
+      const m5Boxes = getSymbolMarketBreakBoxes({
+        symbol: "XAUUSD",
+        startTimeSec: startSec,
+        endTimeSec: endSec,
+        timeframe: "m5",
+      });
+      assert.ok(m5Boxes.length > 0);
+      assert.equal(m5Boxes[0].subKind, "weekend_separator");
     });
   });
 });

@@ -9,6 +9,7 @@ import { loadRuntimeMcpConfig } from "./runtime-config";
 import { getActiveMt5Endpoint, isMt5Connected } from "./background-worker";
 import type { M1Bar } from "@/lib/forex/candle-aggregator";
 import type { OhlcBar } from "@/lib/forex/analyze";
+import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 
 export type Mt5LiveCandleResult = {
   symbol: string;
@@ -440,14 +441,17 @@ export async function fetchMt5Klines(
 export async function fetchMt5LiveCandle(
   symbol: string,
   period = "M1",
-  options?: { endpoint?: string; apiKey?: string; timeoutMs?: number }
+  options?: { endpoint?: string; apiKey?: string; timeoutMs?: number; at?: Date | number }
 ): Promise<Mt5LiveCandleResult | null> {
   const cleanSymbol = symbol.trim().toUpperCase();
+  const now = options?.at !== undefined
+    ? (typeof options.at === "number" ? options.at : options.at.getTime())
+    : Date.now();
+  if (isSymbolMarketClosed(cleanSymbol, now).isClosed) {
+    return null;
+  }
   const brokerSymbol = await resolveMt5BrokerSymbol(cleanSymbol, options);
-
-  const now = Date.now();
   const bucketSec = Math.floor(now / 60000) * 60;
-
   try {
     // 1. Fetch real-time live tick from Market Watch (< 1ms latency)
     let livePrice: number | null = null;

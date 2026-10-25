@@ -2,14 +2,30 @@
 
 import { useEffect, useState } from "react";
 import { normalizeTimeframe, TIMEFRAME_MS } from "./candle-aggregator";
+import { isSymbolMarketClosed, type MarketStatusKind } from "./market-schedule";
+
+export interface UseCandleCountdownResult {
+  remainingSec: number;
+  countdownStr: string;
+  isClosed: boolean;
+  marketStatus: MarketStatusKind;
+  reason?: string | null;
+}
 
 /**
  * Calculates remaining seconds until the active candle bucket closes.
  */
-export function getCandleRemainingSeconds(timeframe: string): number {
+export function getCandleRemainingSeconds(
+  timeframe: string,
+  symbol?: string,
+  at?: Date | number,
+): number {
+  if (symbol && isSymbolMarketClosed(symbol, at).isClosed) {
+    return 0;
+  }
   const canonTf = normalizeTimeframe(timeframe);
   const tfMs = TIMEFRAME_MS[canonTf] ?? 60_000;
-  const now = Date.now();
+  const now = at !== undefined ? (typeof at === "number" ? at : at.getTime()) : Date.now();
   const bucketEndMs = Math.floor(now / tfMs) * tfMs + tfMs;
   return Math.max(0, Math.floor((bucketEndMs - now) / 1000));
 }
@@ -29,18 +45,45 @@ export function formatCountdown(remainingSec: number): string {
   return `${mins}:${secs}`;
 }
 
+function computeCountdownState(timeframe: string, symbol?: string): UseCandleCountdownResult {
+  const now = new Date();
+  const market = symbol
+    ? isSymbolMarketClosed(symbol, now)
+    : { isClosed: false, status: "open" as const, reason: null };
+  if (market.isClosed) {
+    return {
+      remainingSec: 0,
+      countdownStr: "",
+      isClosed: true,
+      marketStatus: market.status,
+      reason: market.reason ?? null,
+    };
+  }
+  const remainingSec = getCandleRemainingSeconds(timeframe, symbol, now);
+  return {
+    remainingSec,
+    countdownStr: formatCountdown(remainingSec),
+    isClosed: false,
+    marketStatus: "open",
+    reason: null,
+  };
+}
+
 /**
  * Hook providing a 1-second ticking countdown string until current candle closes.
+ * Pauses and returns empty countdownStr when market is closed (weekend, holiday, maintenance).
  */
-export function useCandleCountdown(timeframe: string): {
-  remainingSec: number;
-  countdownStr: string;
-} {
-  const [remainingSec, setRemainingSec] = useState(() => getCandleRemainingSeconds(timeframe));
+export function useCandleCountdown(
+  timeframe: string,
+  symbol?: string,
+): UseCandleCountdownResult {
+  const [state, setState] = useState<UseCandleCountdownResult>(() =>
+    computeCountdownState(timeframe, symbol)
+  );
 
   useEffect(() => {
     const sync = () => {
-      setRemainingSec(getCandleRemainingSeconds(timeframe));
+      setState(computeCountdownState(timeframe, symbol));
     };
 
     sync();
@@ -72,10 +115,7 @@ export function useCandleCountdown(timeframe: string): {
         window.removeEventListener("focus", onFocus);
       }
     };
-  }, [timeframe]);
+  }, [timeframe, symbol]);
 
-  return {
-    remainingSec,
-    countdownStr: formatCountdown(remainingSec),
-  };
+  return state;
 }

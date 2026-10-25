@@ -1,5 +1,6 @@
 import { getMarketFeedHub } from "@/lib/forex/market-feed-hub";
 import { normalizeTimeframe, type LiveCandle } from "@/lib/forex/candle-aggregator";
+import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,7 +56,10 @@ export async function GET(req: Request) {
         symbol,
         timeframe,
         (candle: LiveCandle) => {
-          safeEnqueue(`data: ${JSON.stringify(candle)}\n\n`);
+          const candleTimeMs = candle.time > 1e11 ? candle.time : candle.time * 1000;
+          if (!isSymbolMarketClosed(symbol, candleTimeMs).isClosed) {
+            safeEnqueue(`data: ${JSON.stringify(candle)}\n\n`);
+          }
         },
         preferredSource
       );

@@ -46,4 +46,27 @@ describe("GET /api/desk/candle-stream", () => {
     // Abort client connection and verify cleanup
     abortController.abort();
   });
+
+  it("drops bars arriving during closed market hours for forex symbols", () => {
+    const hub = getMarketFeedHub();
+    let received = false;
+    const unsub = hub.subscribe("XAUUSD", "m1", () => {
+      received = true;
+    });
+
+    const saturdaySec = Math.floor(new Date("2026-03-28T12:00:00Z").getTime() / 1000);
+    hub.handleIncomingM1Bar("XAUUSD", {
+      time: saturdaySec,
+      open: 2600,
+      high: 2605,
+      low: 2595,
+      close: 2602,
+      volume: 10,
+      source: "gate",
+    });
+
+    expect(received).toBe(false);
+    expect(hub.getAggregator().getCandle("XAUUSD", "m1")).toBeNull();
+    unsub();
+  });
 });

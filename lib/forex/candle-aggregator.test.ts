@@ -462,5 +462,49 @@ describe("candle-aggregator", () => {
       expect(last.close).toBe(1.22);
       expect(last.volume).toBe(30); // 20 + 10
     });
+
+    it("refuses to append live candle when it falls in market closed hours for forex/metals", () => {
+      const saturdaySec = Math.floor(new Date("2026-03-28T12:00:00Z").getTime() / 1000);
+      const liveWeekend: LiveCandle = {
+        symbol: "XAUUSD",
+        timeframe: "m1",
+        time: saturdaySec,
+        open: 2600,
+        high: 2605,
+        low: 2595,
+        close: 2602,
+        volume: 15,
+        isClosed: false,
+        timestamp: saturdaySec * 1000,
+        source: "gate",
+      };
+
+      const res = fillCandleGaps(sampleBaseCandles, liveWeekend, "m1");
+      expect(res).toBe(sampleBaseCandles);
+      expect(res.length).toBe(3);
+    });
+
+    it("allows appending live candle for 24/7 crypto symbols on weekends", () => {
+      const saturdaySec = Math.floor(new Date("2026-03-28T12:00:00Z").getTime() / 1000);
+      const liveCrypto: LiveCandle = {
+        symbol: "BTCUSD",
+        timeframe: "m1",
+        time: saturdaySec,
+        open: 85000,
+        high: 85500,
+        low: 84900,
+        close: 85200,
+        volume: 50,
+        isClosed: false,
+        timestamp: saturdaySec * 1000,
+        source: "gate-ws",
+      };
+
+      const res = fillCandleGaps(sampleBaseCandles, liveCrypto, "m1");
+      expect(res.length).toBe(4);
+      const last = res[3]!;
+      expect(last.time).toBe(saturdaySec);
+      expect(last.close).toBe(85200);
+    });
   });
 });
