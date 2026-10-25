@@ -3,7 +3,46 @@
  * compression (<0.5) vs displacement (>1.2) and sizes the stop-loss buffer;
  * it is never a direction signal.
  */
-import { ATR } from "trading-signals";
+class WilderAtrCalculator {
+  private readonly period: number;
+  private prevClose: number | null = null;
+  private prevAtr: number | null = null;
+  private count = 0;
+  private initialTrSum = 0;
+
+  constructor(period: number) {
+    this.period = period;
+  }
+
+  add(bar: { high: number; low: number; close: number }): number | null {
+    let tr: number;
+    if (this.prevClose == null) {
+      tr = bar.high - bar.low;
+    } else {
+      tr = Math.max(
+        bar.high - bar.low,
+        Math.abs(bar.high - this.prevClose),
+        Math.abs(bar.low - this.prevClose),
+      );
+    }
+    this.prevClose = bar.close;
+    this.count++;
+
+    if (this.count < this.period) {
+      this.initialTrSum += tr;
+      return null;
+    }
+
+    if (this.count === this.period) {
+      this.initialTrSum += tr;
+      this.prevAtr = this.initialTrSum / this.period;
+      return this.prevAtr;
+    }
+
+    this.prevAtr = (this.prevAtr! * (this.period - 1) + tr) / this.period;
+    return this.prevAtr;
+  }
+}
 
 import type { OhlcBar } from "../analyze";
 
@@ -34,7 +73,7 @@ export function computeAtrPack(
   const seriesStep = options?.seriesStep ?? 1;
 
   const n = bars.length;
-  const ind = new ATR(period);
+  const ind = new WilderAtrCalculator(period);
   const raw: Array<number | null> = [];
   for (const b of bars) {
     const r = ind.add({ high: b.high, low: b.low, close: b.close });
