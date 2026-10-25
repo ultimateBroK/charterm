@@ -201,7 +201,8 @@ export async function fetchForexSeries(
         });
 
         if (!("error" in result)) {
-          cacheSet(mt5Key, result, 10_000); // 10s TTL for MT5
+          const mt5Ttl = opts.beforeTs ? 24 * 3600 * 1000 : 10_000;
+          cacheSet(mt5Key, result, mt5Ttl);
           return result;
         }
       }
@@ -316,7 +317,8 @@ export async function fetchForexSeries(
     });
 
     if ("error" in result) return result;
-    cacheSet(cKey, result, gateTtl(tf));
+    const ttl = opts.beforeTs ? 24 * 3600 * 1000 : gateTtl(tf);
+    cacheSet(cKey, result, ttl);
     return result;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
