@@ -132,9 +132,15 @@ describe("computePivotPoints fibonacci (prior_day)", () => {
     assert.equal(p!.method, "fibonacci");
     assert.ok(p!.r1 > p!.pivot);
     assert.ok(p!.s1 < p!.pivot);
+    assert.ok(p!.r2 > p!.r1);
     assert.ok(p!.r3 > p!.r2);
+    assert.ok(p!.r4! > p!.r3);
+    assert.ok(p!.r5! > p!.r4!);
+    assert.ok(p!.s2 < p!.s1);
+    assert.ok(p!.s3 < p!.s2);
+    assert.ok(p!.s4! < p!.s3);
+    assert.ok(p!.s5! < p!.s4!);
   });
-
   it("uses prior completed day HLC (not current day)", () => {
     const bars: OhlcBar[] = [];
     for (let h = 0; h < 24; h++) {
@@ -165,6 +171,14 @@ describe("computePivotPoints fibonacci (prior_day)", () => {
     assert.equal(p!.pivot, 105);
     assert.equal(p!.r1, 108.82);
     assert.equal(p!.s1, 101.18);
+    assert.equal(p!.r2, 111.18);
+    assert.equal(p!.s2, 98.82);
+    assert.equal(p!.r3, 115);
+    assert.equal(p!.s3, 95);
+    assert.equal(p!.r4, 121.18);
+    assert.equal(p!.s4, 88.82);
+    assert.equal(p!.r5, 131.18);
+    assert.equal(p!.s5, 78.82);
     assert.equal(p!.basis.high, 110);
     assert.equal(p!.basis.low, 100);
   });

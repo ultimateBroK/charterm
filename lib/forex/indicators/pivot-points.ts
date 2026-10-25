@@ -200,9 +200,13 @@ function fibLevels(
     r1: round(p + 0.382 * range),
     r2: round(p + 0.618 * range),
     r3: round(p + 1.0 * range),
+    r4: round(p + 1.618 * range),
+    r5: round(p + 2.618 * range),
     s1: round(p - 0.382 * range),
     s2: round(p - 0.618 * range),
     s3: round(p - 1.0 * range),
+    s4: round(p - 1.618 * range),
+    s5: round(p - 2.618 * range),
   };
 }
 
@@ -413,7 +417,11 @@ export const PIVOT_FIB_COLORS = {
   R1: "rgba(0, 119, 255, 0.85)",
   R2: "rgba(0, 119, 255, 0.75)",
   R3: "rgba(0, 119, 255, 0.65)",
+  R4: "rgba(0, 119, 255, 0.55)",
+  R5: "rgba(0, 119, 255, 0.45)",
   S1: "rgba(255, 17, 0, 0.85)",
   S2: "rgba(255, 17, 0, 0.75)",
   S3: "rgba(255, 17, 0, 0.65)",
+  S4: "rgba(255, 17, 0, 0.55)",
+  S5: "rgba(255, 17, 0, 0.45)",
 } as const;
