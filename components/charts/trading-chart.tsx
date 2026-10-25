@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, lazy, Suspense } from "react";
+import { useCallback, useEffect, useRef, useState, lazy, Suspense, memo } from "react";
 import {
   CandlestickSeries,
   ColorType,
@@ -466,7 +466,7 @@ function normalizePanePoints(data: TradingPaneSeries["data"]) {
  * Overlay updates (price lines / levels / sub-panes) must NOT
  * remount the chart or reset the visible range.
  */
-function LightweightTradingChart({
+const LightweightTradingChart = memo(function LightweightTradingChart({
   candles,
   lines = [],
   levels = [],
@@ -611,10 +611,10 @@ function LightweightTradingChart({
     boxRafIdRef.current = requestAnimationFrame(() => {
       boxRafIdRef.current = null;
       if (boxPrimitiveRef.current) {
-        boxPrimitiveRef.current.updateData(boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars);
+        boxPrimitiveRef.current.updateData(boxes, segments, polylines, bands, candlesRef.current, mainPaneHeight, extraRightBars);
       }
     });
-  }, [boxes, segments, polylines, bands, candles, mainPaneHeight, extraRightBars]);
+  }, [boxes, segments, polylines, bands, mainPaneHeight, extraRightBars]);
 
   const scheduleUpdateOverlaysRef = useRef<() => void>(scheduleUpdateOverlays);
   useEffect(() => {
@@ -1070,7 +1070,9 @@ function LightweightTradingChart({
         /* ignore */
       }
     }
-    scheduleUpdateOverlaysRef.current();
+    if (!isSameBarUpdate) {
+      scheduleUpdateOverlaysRef.current();
+    }
   }, [candles, ready, visibleBars, extraRightBars, priceScale?.autoScale, priceScale?.scaleMargins]);
 
   // Dynamically apply price scale options (mode, margins, autoScale)
@@ -1618,9 +1620,9 @@ function LightweightTradingChart({
       })()}
     </div>
   );
-}
+});
 
-export function TradingChart(props: TradingChartProps) {
+export const TradingChart = memo(function TradingChart(props: TradingChartProps) {
   // Defaults to institutional Aurora Engine (WebGL2 + Kinematics) unless explicitly opted out with engine="lightweight"
   const useAurora = props.engine !== "lightweight";
 
@@ -1639,4 +1641,4 @@ export function TradingChart(props: TradingChartProps) {
   }
 
   return <LightweightTradingChart {...props} />;
-}
+});

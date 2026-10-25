@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
+import { useMemo, useState, useEffect, useRef, useCallback, lazy, Suspense, memo } from "react";
 import { motion } from "motion/react";
 import { SPRING_SNAPPY } from "@/lib/motion";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -53,7 +53,8 @@ import { ChartSettingsDialog } from "@/components/desk/chart-settings-dialog";
 import { ChartTemplateButton } from "@/components/desk/chart-template-button";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
-import { useCandleCountdown } from "@/lib/forex/use-candle-countdown";
+import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
+import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
 import { useI18n } from "@/lib/i18n";
 import { useMt5AutoRefresh } from "@/lib/mt5/use-mt5-auto-refresh";
 import { fillCandleGaps, normalizeTimeframe, TIMEFRAME_MS, type LiveCandle } from "@/lib/forex/candle-aggregator";
@@ -103,7 +104,7 @@ const LazyTradingChart = lazy(() =>
   })),
 );
 
-function TradingChart(props: React.ComponentProps<typeof LazyTradingChart>) {
+const TradingChart = memo(function TradingChart(props: React.ComponentProps<typeof LazyTradingChart>) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
   return (
@@ -117,7 +118,7 @@ function TradingChart(props: React.ComponentProps<typeof LazyTradingChart>) {
       <LazyTradingChart {...props} />
     </Suspense>
   );
-}
+});
 
 type BottomTab = "positions" | "history";
 
@@ -467,7 +468,16 @@ export function TerminalCanvas({
     isConnected: isLiveConnected,
     source: liveSource,
   } = useCandleStream(symbol, timeframe, dataSource);
-  const { countdownStr, isClosed: isMarketClosed, reason: marketClosedReason } = useCandleCountdown(timeframe, symbol);
+  const [marketStatus, setMarketStatus] = useState(() => isSymbolMarketClosed(symbol));
+  useEffect(() => {
+    setMarketStatus(isSymbolMarketClosed(symbol));
+    const interval = setInterval(() => {
+      setMarketStatus(isSymbolMarketClosed(symbol));
+    }, 30_000);
+    return () => clearInterval(interval);
+  }, [symbol]);
+  const isMarketClosed = marketStatus.isClosed;
+  const marketClosedReason = marketStatus.reason;
 
   const lastRefetchRef = useRef<number>(0);
   const triggerSeriesRefetch = useCallback(() => {
@@ -830,22 +840,20 @@ export function TerminalCanvas({
       adhd: seriesData?.indicators?.adhd,
       candles: indicatorCandles,
       indicators,
-      currentPrice,
       symbol,
       locale,
       timeframe,
     });
-  }, [seriesData?.indicators?.adhd, indicators, currentPrice, indicatorCandles, symbol, locale, timeframe]);
+  }, [seriesData?.indicators?.adhd, indicators, indicatorCandles, symbol, locale, timeframe]);
 
   // 6. Clean Levels: Dealing Range Equilibrium (50% EQ), S/R, Liquidity (BSL/SSL), Pivot P
   const chartLevels: TradingLevel[] = useMemo(() => {
     return buildCleanLevels({
       adhd: seriesData?.indicators?.adhd,
       pivot: seriesData?.indicators?.pivot,
-      currentPrice,
       indicators,
     });
-  }, [seriesData?.indicators, indicators, currentPrice, indicatorCandles]);
+  }, [seriesData?.indicators?.adhd, seriesData?.indicators?.pivot, indicators]);
 
   // 7. Clean Structure Event Markers (MSS / BOS / CHoCH)
   const chartMarkers: TradingMarker[] = useMemo(() => {
@@ -1118,14 +1126,7 @@ export function TerminalCanvas({
                   <span>{isVi ? "Đóng cửa" : "Closed"}</span>
                 </div>
               ) : (
-                <div
-                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 h-7 rounded-md border border-border/60 bg-muted/40 font-mono text-xs text-foreground font-semibold shrink-0 cursor-default"
-                  title={isVi ? "Thời gian còn lại của nến hiện tại" : "Current candle countdown"}
-                  suppressHydrationWarning
-                >
-                  <ClockIcon className="size-3 text-primary animate-pulse shrink-0" />
-                  <span className="tabular-nums" suppressHydrationWarning>{countdownStr}</span>
-                </div>
+                <CandleCountdownBadge timeframe={timeframe} symbol={symbol} isVi={isVi} />
               )}
               {/* Unified Chart Settings Button (Icon-Only Square size-7) */}
               <button
@@ -1356,7 +1357,6 @@ export function TerminalCanvas({
                   decimals={decimals}
                   visibleBars={140}
                   className="h-full w-full"
-                  countdown={countdownStr}
                   onLoadOlderCandles={handleLoadOlderCandles}
                   isLoadingOlder={isLoadingOlder}
                 />
