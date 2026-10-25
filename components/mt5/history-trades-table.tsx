@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, memo } from "react";
 import {
   ArrowUpDownIcon,
   SearchIcon,
@@ -33,7 +33,7 @@ type HistoryTradesTableProps = {
 
 type SortableHistoryField = keyof Mt5HistoryTrade;
 
-export function HistoryTradesTable({
+export const HistoryTradesTable = memo(function HistoryTradesTable({
   history,
   account,
   variant = "card",
@@ -53,36 +53,61 @@ export function HistoryTradesTable({
   const [sortAsc, setSortAsc] = useState(false);
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
 
-  const filteredHistory = history.filter(
-    (h) =>
-      h.symbol.toLowerCase().includes(effectiveSearchTerm.toLowerCase()) ||
-      h.ticket.toString().includes(effectiveSearchTerm)
-  );
-  const sortedHistory = [...filteredHistory].sort((a, b) => {
-    let valA: any;
-    let valB: any;
+  const filteredHistory = useMemo(() => {
+    const term = effectiveSearchTerm.toLowerCase();
+    if (!term) return history;
+    return history.filter(
+      (h) =>
+        h.symbol.toLowerCase().includes(term) ||
+        h.ticket.toString().includes(effectiveSearchTerm)
+    );
+  }, [history, effectiveSearchTerm]);
 
+  const sortedHistory = useMemo(() => {
     if (sortField === "closeTime" || sortField === "openTime") {
-      valA = new Date(a[sortField] || 0).getTime();
-      valB = new Date(b[sortField] || 0).getTime();
-    } else {
-      valA = a[sortField as keyof Mt5HistoryTrade] ?? 0;
-      valB = b[sortField as keyof Mt5HistoryTrade] ?? 0;
+      const timeMap = new Map<Mt5HistoryTrade, number>();
+      for (const h of filteredHistory) {
+        const raw = h[sortField];
+        timeMap.set(h, raw ? new Date(typeof raw === "string" ? raw.replace(/\./g, "-") : raw).getTime() : 0);
+      }
+      return [...filteredHistory].sort((a, b) => {
+        const valA = timeMap.get(a) ?? 0;
+        const valB = timeMap.get(b) ?? 0;
+        if (valA < valB) return sortAsc ? -1 : 1;
+        if (valA > valB) return sortAsc ? 1 : -1;
+        return 0;
+      });
     }
 
-    if (valA < valB) return sortAsc ? -1 : 1;
-    if (valA > valB) return sortAsc ? 1 : -1;
-    return 0;
-  });
+    return [...filteredHistory].sort((a, b) => {
+      const valA = (a[sortField] ?? 0) as string | number;
+      const valB = (b[sortField] ?? 0) as string | number;
+      if (valA < valB) return sortAsc ? -1 : 1;
+      if (valA > valB) return sortAsc ? 1 : -1;
+      return 0;
+    });
+  }, [filteredHistory, sortField, sortAsc]);
 
-  const totalTrades = history.length;
-  const winningTrades = history.filter((h) => h.profit >= 0);
-  const winRate = totalTrades > 0 ? (winningTrades.length / totalTrades) * 100 : 0;
-  const totalProfit = history.reduce((acc, h) => acc + h.profit + h.swap + h.commission, 0);
-
-  const baseBalance = account?.initialBalance || (account ? account.balance - totalProfit : 0);
-  const validBase = baseBalance > 0 ? baseBalance : (account?.balance || 10000);
-  const totalProfitPct = (totalProfit / validBase) * 100;
+  const { totalTrades, winRate, totalProfit, totalProfitPct, validBase } = useMemo(() => {
+    const total = history.length;
+    let wins = 0;
+    let profit = 0;
+    for (const h of history) {
+      if (h.profit >= 0) wins++;
+      profit += h.profit + h.swap + h.commission;
+    }
+    const rate = total > 0 ? (wins / total) * 100 : 0;
+    const baseBalance = account?.initialBalance || (account ? account.balance - profit : 0);
+    const base = baseBalance > 0 ? baseBalance : (account?.balance || 10000);
+    const pct = (profit / base) * 100;
+    return {
+      totalTrades: total,
+      winRate: rate,
+      totalProfit: profit,
+      totalProfitPct: pct,
+      validBase: base,
+    };
+  }, [history, account]);
 
   const toggleSort = (field: SortableHistoryField) => {
     if (sortField === field) {
@@ -684,4 +709,4 @@ export function HistoryTradesTable({
       </div>
     </div>
   );
-}
+});

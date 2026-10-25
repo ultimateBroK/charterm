@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, memo } from "react";
 import {
   ArrowUpDownIcon,
   SearchIcon,
@@ -22,7 +22,7 @@ type OpenPositionsTableProps = {
   hideToolbar?: boolean;
 };
 
-export function OpenPositionsTable({
+export const OpenPositionsTable = memo(function OpenPositionsTable({
   positions,
   variant = "card",
   className,
@@ -39,26 +39,40 @@ export function OpenPositionsTable({
   const [sortField, setSortField] = useState<keyof Mt5Position>("profit");
   const [sortAsc, setSortAsc] = useState(false);
 
-  const filteredPositions = positions.filter((p) =>
-    p.symbol.toLowerCase().includes(effectiveSearchTerm.toLowerCase()) ||
-    p.ticket.toString().includes(effectiveSearchTerm)
-  );
-  const sortedPositions = [...filteredPositions].sort((a, b) => {
-    let valA: string | number = a[sortField] ?? 0;
-    let valB: string | number = b[sortField] ?? 0;
-    if (sortField === "openTime") {
-      valA = a.openTime ? new Date(a.openTime.replace(/\./g, "-")).getTime() : 0;
-      valB = b.openTime ? new Date(b.openTime.replace(/\./g, "-")).getTime() : 0;
+  const filteredPositions = useMemo(() => {
+    const term = effectiveSearchTerm.toLowerCase();
+    if (!term) return positions;
+    return positions.filter(
+      (p) =>
+        p.symbol.toLowerCase().includes(term) ||
+        p.ticket.toString().includes(effectiveSearchTerm)
+    );
+  }, [positions, effectiveSearchTerm]);
+
+  const sortedPositions = useMemo(() => {
+    return [...filteredPositions].sort((a, b) => {
+      let valA: string | number = a[sortField] ?? 0;
+      let valB: string | number = b[sortField] ?? 0;
+      if (sortField === "openTime") {
+        valA = a.openTime ? new Date(a.openTime.replace(/\./g, "-")).getTime() : 0;
+        valB = b.openTime ? new Date(b.openTime.replace(/\./g, "-")).getTime() : 0;
+      }
+      if (valA < valB) return sortAsc ? -1 : 1;
+      if (valA > valB) return sortAsc ? 1 : -1;
+      return 0;
+    });
+  }, [filteredPositions, sortField, sortAsc]);
+
+  const { totalVolume, totalProfit } = useMemo(() => {
+    let vol = 0;
+    let prof = 0;
+    for (const p of positions) {
+      vol += p.volume;
+      prof += p.profit;
     }
-    if (valA < valB) return sortAsc ? -1 : 1;
-    if (valA > valB) return sortAsc ? 1 : -1;
-    return 0;
-  });
-
-  const totalVolume = positions.reduce((acc, p) => acc + p.volume, 0);
-  const totalProfit = positions.reduce((acc, p) => acc + p.profit, 0);
+    return { totalVolume: vol, totalProfit: prof };
+  }, [positions]);
   const isTotalProfitable = totalProfit >= 0;
-
   const toggleSort = (field: keyof Mt5Position) => {
     if (sortField === field) {
       setSortAsc(!sortAsc);
@@ -438,4 +452,4 @@ export function OpenPositionsTable({
       </div>
     </div>
   );
-}
+});
