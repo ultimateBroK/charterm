@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-} from "@/components/reui/dropdown-menu";
+} from "@/components/ui/dropdown-menu";
 
 const TIMEFRAMES: ForexTimeframe[] = ["m5", "m15", "m30", "h1", "h2", "h4", "d1"];
 

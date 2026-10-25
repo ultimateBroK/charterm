@@ -35,7 +35,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-import { Alert, AlertTitle } from "@/components/reui/alert";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { DeskCard } from "./desk-card";
 import {
   getCachedSignal,

@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback, lazy, Suspense, memo } from "react";
 import { motion } from "motion/react";
-import { SPRING_SNAPPY } from "@/lib/motion";
+import { ARC_SPRING, SPRING_SNAPPY } from "@/lib/motion";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ResizableHandle,
@@ -1412,12 +1412,21 @@ export function TerminalCanvas({
                 type="button"
                 onClick={() => setActiveBottomTab("positions")}
                 className={cn(
-                  "flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
+                  "relative isolate flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer",
                   activeBottomTab === "positions"
-                    ? "liquid-glass-chip bg-primary/15 text-primary border-primary/40 shadow-xs"
+                    ? "text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
               >
+                {activeBottomTab === "positions" && (
+                  <motion.span
+                    layoutId="terminal-dock-tab-highlight"
+                    initial={false}
+                    transition={ARC_SPRING.morph}
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border border-primary/40 bg-primary/15 shadow-xs"
+                  />
+                )}
                 <LayersIcon className="size-3.5" />
                 <span className="hidden sm:inline">{isVi ? `Vị Thế Đang Mở (${positions.length})` : `Open Positions (${positions.length})`}</span>
                 <span className="sm:hidden">{isVi ? `Vị Thế (${positions.length})` : `Positions (${positions.length})`}</span>
@@ -1428,12 +1437,21 @@ export function TerminalCanvas({
                 type="button"
                 onClick={() => setActiveBottomTab("history")}
                 className={cn(
-                  "flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer",
+                  "relative isolate flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold [transition-property:color,background-color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] shrink-0 whitespace-nowrap cursor-pointer",
                   activeBottomTab === "history"
-                    ? "liquid-glass-chip bg-primary/15 text-primary border-primary/40 shadow-xs"
+                    ? "text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
               >
+                {activeBottomTab === "history" && (
+                  <motion.span
+                    layoutId="terminal-dock-tab-highlight"
+                    initial={false}
+                    transition={ARC_SPRING.morph}
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border border-primary/40 bg-primary/15 shadow-xs"
+                  />
+                )}
                 <HistoryIcon className="size-3.5" />
                 <span className="hidden sm:inline">{isVi ? `Lịch Sử Vị Thế (${history.length})` : `Trade History (${history.length})`}</span>
                 <span className="sm:hidden">{isVi ? `Lịch Sử (${history.length})` : `History (${history.length})`}</span>

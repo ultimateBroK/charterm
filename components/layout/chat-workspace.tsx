@@ -10,7 +10,7 @@ import {
   useAuiState,
 } from "@assistant-ui/react";
 import { AssistantChatTransport } from "@assistant-ui/react-ai-sdk";
-import { BrainCircuitIcon, PanelLeftIcon, PlusIcon, SparklesIcon } from "lucide-react";
+import { BrainCircuitIcon, HistoryIcon, PanelLeftIcon, PlusIcon, SparklesIcon, XIcon } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 
@@ -24,6 +24,11 @@ import {
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Sheet,
   SheetContent,
@@ -158,6 +163,56 @@ const ThreadRail: FC<ThreadRailProps> = ({ collapsed }) => {
   );
 };
 
+const DrawerThreadPopover: FC = () => {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const mainThreadId = useAuiState((s) => s.threads.mainThreadId);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [mainThreadId]);
+
+  const handleListClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (
+      target.closest('[data-slot="aui_thread-list-item-trigger"]') ||
+      target.closest('[data-slot="aui_thread-list-new"]') ||
+      target.closest('[data-slot="aui_thread-list-item"]')
+    ) {
+      if (!target.closest('[data-slot="aui_thread-list-item-more"]')) {
+        setOpen(false);
+      }
+    }
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <HistoryIcon className="size-3.5 text-muted-foreground" />
+          <span>{t.chat.threads}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        side="bottom"
+        className="w-72 p-0 border border-border/40 shadow-xl overflow-hidden glass-elevated z-[110]"
+      >
+        <div className="flex h-9 items-center justify-between border-b border-border/30 px-3 text-xs font-semibold text-foreground">
+          <span>{t.chat.threads}</span>
+        </div>
+        <div className="max-h-[320px] overflow-y-auto p-2" onClick={handleListClick}>
+          <ThreadList />
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 const MobileThreadSheet: FC<{ forceVisible?: boolean }> = ({ forceVisible }) => {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -284,11 +339,13 @@ function ChatInner({
   onSettingsChange,
   embedInDesk,
   initialThreadId,
+  prefilledPrompt,
 }: {
   settings: LabSettings;
   onSettingsChange: (next: LabSettings) => void;
   embedInDesk?: boolean;
   initialThreadId?: string;
+  prefilledPrompt?: string;
 }) {
   const { t, locale } = useI18n();
   const [railCollapsed, setRailCollapsed] = useState<boolean>(() => {
@@ -305,7 +362,24 @@ function ChatInner({
     [location.searchStr],
   );
   const q = searchParams.get("q");
+  const [dynamicPrompt, setDynamicPrompt] = useState<string | undefined>(prefilledPrompt);
 
+  useEffect(() => {
+    if (prefilledPrompt) setDynamicPrompt(prefilledPrompt);
+  }, [prefilledPrompt]);
+
+  useEffect(() => {
+    const handleCopilotOpen = (e: Event) => {
+      const customEvent = e as CustomEvent<{ query?: string }>;
+      if (customEvent.detail?.query) {
+        setDynamicPrompt(customEvent.detail.query);
+      }
+    };
+    window.addEventListener("chat-lab:open-copilot", handleCopilotOpen);
+    return () => window.removeEventListener("chat-lab:open-copilot", handleCopilotOpen);
+  }, []);
+
+  const effectivePrompt = dynamicPrompt || q;
   const isCollapsed = railCollapsed;
 
 
@@ -356,23 +430,35 @@ function ChatInner({
             ? "Phân tích tương quan giữa XAUUSD với EURUSD, GBPUSD, USDJPY khung H1 trong 30 ngày gần nhất."
             : "Analyze correlation between XAUUSD, EURUSD, GBPUSD, and USDJPY on H1 over the past 30 days.",
       },
-      ...(q
+      ...(effectivePrompt
         ? [
             {
               title: t.chat.fromDesk,
               label: "Prefill",
-              prompt: q,
+              prompt: effectivePrompt,
             },
           ]
         : []),
     ]),
   });
 
+  useEffect(() => {
+    const handleNewThread = () => {
+      aui.threads.switchToNewThread();
+    };
+    window.addEventListener("chat-lab:new-thread", handleNewThread);
+    return () => window.removeEventListener("chat-lab:new-thread", handleNewThread);
+  }, [aui]);
+
   // The drawer has no desk topbar to portal into, so it carries its own header.
   const embeddedHeader = embedInDesk ? (
-    <div className="flex shrink-0 items-center gap-1.5 border-b border-border/30 px-2 py-1.5">
-      <MobileThreadSheet forceVisible />
-      <div className="ml-auto flex min-w-0 items-center gap-1.5">
+    <div className="flex shrink-0 items-center justify-between border-b border-border/25 px-2.5 py-1.5 bg-card/10">
+      <div className="flex items-center gap-1.5 min-w-0">
+        <DrawerThreadPopover />
+        <span className="text-muted-foreground/40 font-mono text-xs select-none">/</span>
+        <ThreadTitle />
+      </div>
+      <div className="flex items-center gap-1">
         <TooltipIconButton
           variant="ghost"
           size="icon"
@@ -384,7 +470,6 @@ function ChatInner({
             <span className="sr-only">{t.chat.newChat}</span>
           </ThreadListNew>
         </TooltipIconButton>
-        <ThreadTitle />
       </div>
     </div>
   ) : null;
@@ -394,13 +479,23 @@ function ChatInner({
       {embedInDesk ? null : <ThreadRail collapsed={isCollapsed} />}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {embeddedHeader}
-        {q ? (
-          <div className="m-2 mb-0 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-1.5 text-xs text-primary">
-            <span className="font-medium text-primary">{t.chat.fromDesk} · </span>
-            <span className="line-clamp-2 text-muted-foreground sm:line-clamp-1">{q}</span>
-            <span className="mt-0.5 block text-[10px] text-muted-foreground">
-              {t.chat.fromDeskHint}
-            </span>
+        {effectivePrompt ? (
+          <div className="m-2 mb-0 shrink-0 rounded-lg border border-primary/25 bg-primary-soft px-3 py-1.5 text-xs text-primary flex items-start justify-between gap-2">
+            <div>
+              <span className="font-medium text-primary">{t.chat.fromDesk} · </span>
+              <span className="line-clamp-2 text-muted-foreground sm:line-clamp-1">{effectivePrompt}</span>
+              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                {t.chat.fromDeskHint}
+              </span>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="size-5 shrink-0 text-muted-foreground hover:text-foreground"
+              onClick={() => setDynamicPrompt(undefined)}
+            >
+              <XIcon className="size-3" />
+            </Button>
           </div>
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent">
@@ -455,7 +550,14 @@ function ChatInner({
           {topbarTrailingContent}
         </ChatTopbarPortal>
       )}
-      <div className="relative h-full w-full overflow-hidden rounded-xl border border-border/30 bg-card/20 shadow-xs flex flex-col">
+      <div
+        className={cn(
+          "relative h-full w-full overflow-hidden flex flex-col",
+          embedInDesk
+            ? "border-0 bg-transparent rounded-none shadow-none"
+            : "rounded-xl border border-border/30 bg-card/20 shadow-xs"
+        )}
+      >
         {content}
       </div>
     </AuiProvider>
@@ -491,9 +593,11 @@ function ChatTopbarPortal({ children }: { children: React.ReactNode }) {
 export function ChatWorkspace({
   embedInDesk,
   initialThreadId,
+  prefilledPrompt,
 }: {
   embedInDesk?: boolean;
   initialThreadId?: string;
+  prefilledPrompt?: string;
 }) {
   // Lazy initializer: reads localStorage synchronously on first client render.
   // This avoids the DEFAULT → stored settings cascade that would recreate
@@ -600,6 +704,7 @@ export function ChatWorkspace({
           onSettingsChange={onSettingsChange}
           embedInDesk={embedInDesk}
           initialThreadId={initialThreadId}
+          prefilledPrompt={prefilledPrompt}
         />
       </AssistantRuntimeProvider>
     </I18nProvider>

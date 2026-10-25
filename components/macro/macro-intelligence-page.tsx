@@ -11,11 +11,9 @@ import {
   SparklesIcon,
   ZapIcon,
 } from "lucide-react";
-
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-
+import { openCopilotDrawer } from "@/components/layout/chat-drawer";
 const SessionsPage = lazy(() =>
   import("@/components/desk/sessions-page").then((m) => ({
     default: m.SessionsPage,
@@ -178,40 +176,32 @@ export function MacroIntelligencePage() {
 
   return (
     <div className="flex flex-col space-y-3 pb-6">
-      {/* Macro Hub Master Header */}
-      <header className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 bg-card/65 p-3.5 shadow-sm backdrop-blur-md sm:p-4">
-        <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
-          {/* Left: Branding & Subtitle */}
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/10 text-primary shadow-xs">
-              <SparklesIcon className="size-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-black tracking-tight text-foreground sm:text-lg">
-                  {isVi ? "Vĩ Mô & Phiên Thị Trường" : "Macro & Market Intelligence"}
-                </h1>
-                <Badge
-                  variant="outline"
-                  className="hidden border-primary/30 bg-primary/5 font-mono text-[9px] font-bold text-primary sm:inline-flex"
-                >
-                  MACRO HUB
-                </Badge>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                {isVi
-                  ? "Phiên liên ngân hàng · ICT Killzones · Lịch kinh tế · Tương quan Pearson"
-                  : "Interbank Sessions · ICT Killzones · Economic Calendar · Pearson Correlation"}
-              </p>
-            </div>
+      {/* Macro HUD Strip (36px ultra-compact) */}
+      <header className="glass-surface flex h-9 shrink-0 items-center justify-between gap-2 rounded-xl border border-border/40 bg-card/65 px-2.5 shadow-xs backdrop-blur-md">
+        {/* Left: Branding & Active View / Mobile Navigation */}
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="flex size-5 items-center justify-center rounded-md border border-primary/30 bg-primary/10 text-primary">
+              <SparklesIcon className="size-3" />
+            </span>
+            <span className="hidden font-mono text-[11px] font-bold uppercase tracking-wider text-primary sm:inline-block">
+              MACRO
+            </span>
+            <span className="hidden text-muted-foreground/40 font-mono text-xs sm:inline-block">/</span>
+            <span className="hidden font-medium text-xs text-foreground sm:inline-block">
+              {activeTab === "sessions"
+                ? isVi ? "Phiên & Killzones" : "ICT Sessions"
+                : activeTab === "calendar"
+                  ? isVi ? "Lịch Kinh Tế" : "Economic Calendar"
+                  : isVi ? "Tương Quan Pearson" : "Correlation Matrix"}
+            </span>
           </div>
 
-          {/* Center: Segmented Navigation Switcher */}
-          {/* Mobile-only Segmented Navigation Switcher (Desktop uses persistent CommandBar subtabs above) */}
+          {/* Mobile-only compact pill switcher */}
           <nav
             role="tablist"
             aria-label={isVi ? "Điều hướng Vĩ Mô" : "Macro Navigation"}
-            className="flex md:hidden w-full items-center justify-start gap-1 overflow-x-auto rounded-xl border border-border/40 bg-muted/20 p-1"
+            className="flex sm:hidden items-center gap-1 overflow-x-auto"
           >
             <button
               type="button"
@@ -219,128 +209,126 @@ export function MacroIntelligencePage() {
               aria-selected={activeTab === "sessions"}
               onClick={() => handleSelectTab("sessions")}
               className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold touch-manipulation transition-all sm:text-xs",
+                "flex h-6 items-center gap-1 rounded-md px-2 text-[10px] font-semibold transition-colors",
                 activeTab === "sessions"
-                  ? "border border-primary/30 bg-primary-soft text-primary shadow-xs"
-                  : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                  ? "border border-primary/30 bg-primary/15 text-primary"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <ClockIcon className="size-3.5" />
-              <span>{isVi ? "Phiên & Killzones" : "Sessions & Killzones"}</span>
+              <ClockIcon className="size-3" />
+              <span>{isVi ? "Phiên" : "Sessions"}</span>
             </button>
-
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "calendar"}
               onClick={() => handleSelectTab("calendar")}
               className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold touch-manipulation transition-all sm:text-xs",
+                "flex h-6 items-center gap-1 rounded-md px-2 text-[10px] font-semibold transition-colors",
                 activeTab === "calendar"
-                  ? "border border-primary/30 bg-primary-soft text-primary shadow-xs"
-                  : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                  ? "border border-primary/30 bg-primary/15 text-primary"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <CalendarIcon className="size-3.5" />
-              <span>{isVi ? "Lịch Kinh Tế" : "Economic Calendar"}</span>
+              <CalendarIcon className="size-3" />
+              <span>{isVi ? "Tin tức" : "Calendar"}</span>
             </button>
-
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "correlation"}
               onClick={() => handleSelectTab("correlation")}
               className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold touch-manipulation transition-all sm:text-xs",
+                "flex h-6 items-center gap-1 rounded-md px-2 text-[10px] font-semibold transition-colors",
                 activeTab === "correlation"
-                  ? "border border-primary/30 bg-primary-soft text-primary shadow-xs"
-                  : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+                  ? "border border-primary/30 bg-primary/15 text-primary"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <GitCompareArrowsIcon className="size-3.5" />
-              <span>{isVi ? "Ma Trận Tương Quan" : "Correlation Matrix"}</span>
+              <GitCompareArrowsIcon className="size-3" />
+              <span>{isVi ? "Tương quan" : "Corr"}</span>
             </button>
           </nav>
+        </div>
 
-          {/* Right: Macro Pulse HUD & Quick Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-2 sm:justify-end sm:border-0 sm:pt-0">
-            {/* Live Session / KZ indicator */}
-            <div
+        {/* Right: Live Session KZ Pill + Next Red News Pill + Refresh + AI Copilot Trigger */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Live Session / KZ Indicator */}
+          <div
+            className={cn(
+              "flex h-6 items-center gap-1.5 rounded-md border px-2 font-mono text-[10px] font-medium transition-colors",
+              pulseStatus.variant === "bull"
+                ? "border-bull/30 bg-bull/10 text-bull"
+                : pulseStatus.variant === "warn"
+                  ? "border-warn/30 bg-warn/10 text-warn"
+                  : "border-border/40 bg-muted/20 text-muted-foreground",
+            )}
+            title={pulseStatus.detail}
+          >
+            <span
               className={cn(
-                "flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-medium",
+                "size-1.5 rounded-full shrink-0",
                 pulseStatus.variant === "bull"
-                  ? "border-bull/30 bg-bull/10 text-bull"
+                  ? "bg-bull animate-pulse"
                   : pulseStatus.variant === "warn"
-                    ? "border-warn/30 bg-warn/10 text-warn"
-                    : "border-border/40 bg-muted/20 text-muted-foreground",
+                    ? "bg-warn"
+                    : "bg-muted-foreground/60",
               )}
-              title={pulseStatus.detail}
-            >
-              <span
-                className={cn(
-                  "size-1.5 rounded-full",
-                  pulseStatus.variant === "bull"
-                    ? "bg-bull animate-pulse"
-                    : pulseStatus.variant === "warn"
-                      ? "bg-warn"
-                      : "bg-muted-foreground/60",
-                )}
-              />
-              <span className="font-semibold">{pulseStatus.label}</span>
-            </div>
-
-            {/* Next Red News pill */}
-            <div
-              className={cn(
-                "hidden items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[11px] md:flex",
-                nextRedNews
-                  ? nextRedNews.diffMin <= 15
-                    ? "border-bear/40 bg-bear/15 text-bear animate-pulse"
-                    : "border-warn/30 bg-warn/10 text-warn"
-                  : "border-border/40 bg-muted/15 text-muted-foreground",
-              )}
-            >
-              <ZapIcon className="size-3 shrink-0" />
-              <span>
-                {nextRedNews
-                  ? nextRedNews.diffMin <= 0
-                    ? `${nextRedNews.currency} ${nextRedNews.title.slice(0, 16)} (${isVi ? "đang ra" : "live"})`
-                    : `${nextRedNews.currency} ${nextRedNews.title.slice(0, 16)} (${nextRedNews.diffMin}m)`
-                  : isVi
-                    ? "Lịch tin 24h ổn định"
-                    : "Tier-1 Calm 24h"}
-              </span>
-            </div>
-
-            {/* Actions: Refresh & AI Copilot */}
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                className="h-8 gap-1.5 border-border/50 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-                title={t.common.refresh}
-              >
-                <RefreshCwIcon
-                  className={cn("size-3.5", isRefreshing && "animate-spin")}
-                />
-                <span className="hidden sm:inline">{t.common.refresh}</span>
-              </Button>
-
-              <Button
-                asChild
-                size="sm"
-                variant="secondary"
-                className="h-8 gap-1.5 border border-primary/20 bg-primary/10 px-2.5 text-xs text-primary hover:bg-primary/20"
-              >
-                <Link to="/chat" search={{ q: chatQuery }}>
-                  <MessageSquareIcon className="size-3.5" />
-                  <span>{isVi ? "Hỏi AI" : "AI Copilot"}</span>
-                </Link>
-              </Button>
-            </div>
+            />
+            <span className="font-semibold truncate max-w-[120px] sm:max-w-none">
+              {pulseStatus.label}
+            </span>
           </div>
+
+          {/* Next Red News Pill */}
+          <div
+            className={cn(
+              "hidden items-center gap-1 rounded-md border px-2 h-6 font-mono text-[10px] md:flex transition-colors",
+              nextRedNews
+                ? nextRedNews.diffMin <= 15
+                  ? "border-bear/40 bg-bear/15 text-bear animate-pulse"
+                  : "border-warn/30 bg-warn/10 text-warn"
+                : "border-border/40 bg-muted/15 text-muted-foreground",
+            )}
+            title={nextRedNews ? `${nextRedNews.currency} - ${nextRedNews.title}` : undefined}
+          >
+            <ZapIcon className="size-2.5 shrink-0" />
+            <span>
+              {nextRedNews
+                ? nextRedNews.diffMin <= 0
+                  ? `${nextRedNews.currency} ${nextRedNews.title.slice(0, 14)} (${isVi ? "đang ra" : "live"})`
+                  : `${nextRedNews.currency} ${nextRedNews.title.slice(0, 14)} (${nextRedNews.diffMin}m)`
+                : isVi
+                  ? "Tier-1 Calm 24h"
+                  : "Tier-1 Calm 24h"}
+            </span>
+          </div>
+
+          {/* Quick Actions: Refresh + AI Copilot Drawer */}
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="size-6 rounded-md text-muted-foreground hover:text-foreground"
+            title={t.common.refresh}
+          >
+            <RefreshCwIcon
+              className={cn("size-3", isRefreshing && "animate-spin")}
+            />
+            <span className="sr-only">{t.common.refresh}</span>
+          </Button>
+
+          <Button
+            size="xs"
+            variant="secondary"
+            onClick={() => openCopilotDrawer(chatQuery)}
+            className="h-6 gap-1 border border-primary/25 bg-primary/10 px-2 text-[11px] font-medium text-primary hover:bg-primary/20 hover:text-primary transition-colors cursor-pointer"
+            title={isVi ? "Mở Trợ lý AI phân tích" : "Open AI Copilot analysis"}
+          >
+            <MessageSquareIcon className="size-3 shrink-0" />
+            <span>{isVi ? "Hỏi AI" : "AI Copilot"}</span>
+          </Button>
         </div>
       </header>
 

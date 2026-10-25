@@ -30,6 +30,7 @@ import { useI18n } from "@/lib/i18n";
 import { formatEventTimeShortPair, LABEL_UTC7 } from "@/lib/time/display";
 import { cn } from "@/lib/utils";
 
+import { AnimatedCounter } from "@/components/ui/animated-counter";
 import { isMarketClosed, marketClosedReason } from "@/lib/forex/holiday-utils";
 
 /** Sub-tile 1: Live Session Status */
@@ -258,8 +259,12 @@ const TopMoverKpiTile = memo(function TopMoverKpiTile({
           ) : (
             <ArrowDownRightIcon className="size-3" />
           )}
-          {topMover.changePct >= 0 ? "+" : ""}
-          {topMover.changePct.toFixed(2)}%
+          <AnimatedCounter
+            value={topMover.changePct}
+            decimals={2}
+            signDisplay="exceptZero"
+            suffix="%"
+          />
         </span>
       </div>
 
@@ -273,10 +278,11 @@ const TopMoverKpiTile = memo(function TopMoverKpiTile({
           </p>
         </div>
         <span className="font-mono text-xs font-semibold tabular-nums text-foreground/90">
-          {topMover.last.toLocaleString(undefined, {
-            minimumFractionDigits: Math.min(topMover.decimals, 2),
-            maximumFractionDigits: topMover.decimals,
-          })}
+          <AnimatedCounter
+            value={topMover.last}
+            minDecimals={Math.min(topMover.decimals, 2)}
+            maxDecimals={topMover.decimals}
+          />
         </span>
       </div>
     </Link>

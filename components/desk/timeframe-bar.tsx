@@ -19,6 +19,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import { IconMorph } from "@/components/ui/icon-morph";
 
 export type TimeframeItem = {
   id: string;
@@ -323,11 +324,12 @@ function TimeframeBarImpl({
                                   : "text-muted-foreground/50 opacity-0 group-hover:opacity-100 hover:text-foreground"
                               )}
                             >
-                              {isPinned ? (
-                                <PinIcon className="size-2.5 fill-current" />
-                              ) : (
-                                <PinIcon className="size-2.5" />
-                              )}
+                              <IconMorph
+                                active={isPinned}
+                                iconOn={<PinIcon className="size-2.5 fill-current" />}
+                                iconOff={<PinIcon className="size-2.5" />}
+                                className="size-4"
+                              />
                             </span>
                           </button>
                         </div>
