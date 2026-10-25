@@ -34,6 +34,50 @@ export const TRANSITION_SMOOTH: Transition = {
   ease: EASE_APPLE,
 };
 
+// 1b. Arc motion tokens (kuratlielia/arc-library — "calm motion")
+// Motion should explain cause and effect; springs never overshoot (bounce 0).
+export const ARC_EASE = {
+  enter: [0.16, 1, 0.3, 1],
+  exit: [0.7, 0, 0.84, 0],
+  standard: [0.22, 1, 0.36, 1],
+  inOut: [0.65, 0, 0.35, 1],
+} as const;
+
+export const ARC_DURATION = {
+  instant: 0.12,
+  fast: 0.16,
+  exit: 0.18,
+  standard: 0.24,
+  considered: 0.48,
+} as const;
+
+export const ARC_SPRING = {
+  /** Toolbar chrome and quick layout responses */
+  responsive: { type: "spring", stiffness: 520, damping: 44, mass: 1 } satisfies Transition,
+  /** Larger surface shifts that still feel light */
+  gentle: { type: "spring", stiffness: 340, damping: 34, mass: 1 } satisfies Transition,
+  /** Presses, toggles, thumbs, small indicators */
+  snappy: { type: "spring", visualDuration: 0.26, bounce: 0 } satisfies Transition,
+  /** Panels, height changes, layout shifts — critically damped */
+  smooth: { type: "spring", visualDuration: 0.4, bounce: 0 } satisfies Transition,
+  /** Shape morphs and shared-layout highlights (gliding selection pill) */
+  morph: { type: "spring", visualDuration: 0.42, bounce: 0 } satisfies Transition,
+} satisfies Record<string, Transition>;
+
+export const ARC_STAGGER = {
+  char: 0.016,
+  word: 0.04,
+  line: 0.08,
+  item: 0.035,
+} as const;
+
+/** Keep blur small and brief (px radii) */
+export const ARC_BLUR = {
+  subtle: 2,
+  soft: 4,
+  text: 8,
+} as const;
+
 // 2. Animation Variants
 export const modalBackdropVariants: Variants = {
   hidden: { opacity: 0 },
@@ -161,5 +205,8 @@ export function useMotionSafe() {
     springSnappy: shouldReduceMotion ? { duration: 0.1 } : SPRING_SNAPPY,
     springGentle: shouldReduceMotion ? { duration: 0.15 } : SPRING_GENTLE,
     springBouncy: shouldReduceMotion ? { duration: 0.15 } : SPRING_BOUNCY,
+    arcSnappy: shouldReduceMotion ? { duration: 0.1 } : ARC_SPRING.snappy,
+    arcSmooth: shouldReduceMotion ? { duration: 0.15 } : ARC_SPRING.smooth,
+    arcMorph: shouldReduceMotion ? { duration: 0 } : ARC_SPRING.morph,
   };
 }

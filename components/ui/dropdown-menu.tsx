@@ -58,7 +58,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[10rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl glass-dropdown p-1.5 text-popover-foreground transition-all duration-200 ease-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[10rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl glass-dropdown p-1.5 text-popover-foreground transition-all data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-[180ms] data-[state=closed]:ease-[var(--ease-exit)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-[240ms] data-[state=open]:ease-[var(--ease-standard)]",
           className
         )}
         {...props}
@@ -90,7 +90,7 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-medium outline-hidden transition-all duration-150 ease-out active:scale-[0.98] focus:bg-primary/15 focus:text-primary hover:bg-primary/10 hover:text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[inset]:pl-8 data-[state=open]:bg-primary/15 data-[state=open]:text-primary data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!",
+        "relative flex cursor-pointer select-none items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-medium outline-hidden transition-[color,background-color,border-color,transform] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-standard)] active:scale-[0.98] focus:bg-primary/15 focus:text-primary hover:bg-primary/10 hover:text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-45 data-[inset]:pl-8 data-[state=open]:bg-primary/15 data-[state=open]:text-primary data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground data-[variant=destructive]:*:[svg]:text-destructive!",
         className
       )}
       {...props}
@@ -246,11 +246,49 @@ function DropdownMenuSubContent({
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
       className={cn(
-        "z-50 min-w-[11rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-xl glass-dropdown p-1.5 text-popover-foreground duration-150 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+        "z-50 min-w-[11rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-xl glass-dropdown p-1.5 text-popover-foreground data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-[180ms] data-[state=closed]:ease-[var(--ease-exit)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-[240ms] data-[state=open]:ease-[var(--ease-standard)]",
         className
       )}
       {...props}
     />
+  )
+}
+
+function DropdownMenuHeader({
+  className,
+  title,
+  subtitle,
+  avatar,
+  badge,
+  children,
+  ...props
+}: React.ComponentProps<"div"> & {
+  title?: React.ReactNode
+  subtitle?: React.ReactNode
+  avatar?: React.ReactNode
+  badge?: React.ReactNode
+}) {
+  return (
+    <div
+      data-slot="dropdown-menu-header"
+      className={cn(
+        "flex items-center gap-3 px-2.5 py-2 text-xs border-b border-border/50 mb-1 -mx-1.5 -mt-1.5 rounded-t-xl bg-muted/40",
+        className
+      )}
+      {...props}
+    >
+      {avatar && <div className="shrink-0">{avatar}</div>}
+      <div className="flex-1 min-w-0">
+        {title && <div className="font-semibold text-foreground truncate">{title}</div>}
+        {subtitle && (
+          <div className="text-muted-foreground/80 truncate text-[11px] font-normal">
+            {subtitle}
+          </div>
+        )}
+        {children}
+      </div>
+      {badge && <div className="shrink-0">{badge}</div>}
+    </div>
   )
 }
 
@@ -270,5 +308,6 @@ export {
   DropdownMenuSub,
   DropdownMenuSubTrigger,
   DropdownMenuSubContent,
+  DropdownMenuHeader,
 }
 

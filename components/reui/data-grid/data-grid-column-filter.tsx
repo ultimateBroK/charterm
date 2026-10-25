@@ -2,7 +2,7 @@
 "use no memo"
 
 import { useMemo, useState } from "react"
-import { Badge } from "@/components/reui/badge"
+import { Badge } from "@/components/ui/badge"
 import { type Column, type RowData } from "@tanstack/react-table"
 import { type StockFeatures } from "@/components/reui/data-grid/data-grid"
 import { cn } from "@/lib/utils"

@@ -2,7 +2,6 @@
 @import "@fontsource-variable/geist-mono";
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "tw-shimmer";
 
 /* Tailwind v4 source scan paths for components, app, and node_modules */
 @source "../components/**/*.{ts,tsx}";
@@ -97,7 +96,20 @@
  * brand accent. Hairline borders over shadows. Tabular numerals everywhere.
  */
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
+  --radius-card: 1.125rem;
+
+  /* Arc interaction tokens — calm, quiet, keyboard-only focus */
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out-arc: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 160ms;
+  --duration-exit: 180ms;
+  --duration-standard: 240ms;
+  --shadow-resting:
+    0 1px 2px oklch(0.2 0.02 240 / 0.06),
+    0 4px 12px oklch(0.2 0.02 240 / 0.05);
+
   /* Chat column + embedded tool panels (thread can override) */
   --thread-max-width: 56rem;
 
@@ -204,6 +216,12 @@
   /* Pure AMOLED 0-nits System (#000000) + Layered Obsidian Glass + Electric Mint Emerald (#00e699) */
   --background: oklch(0 0 0);
   --foreground: oklch(0.96 0.004 250);
+
+  /* Arc interaction tokens — grounded shadow tuned for 0-nits black */
+  --shadow-resting:
+    0 1px 2px oklch(0 0 0 / 0.6),
+    0 4px 12px oklch(0 0 0 / 0.35);
+
   --card: oklch(0.06 0.005 250 / 0.82);
   --card-foreground: oklch(0.96 0.004 250);
   --popover: oklch(0.09 0.008 250 / 0.96);
@@ -791,3 +809,21 @@
   }
 }
 
+
+/* ── Assistant UI Streaming Dot Indicator ── */
+@keyframes aui-pulse {
+  50% { opacity: 0.5; }
+}
+:where(.aui-md[data-status="running"]):empty::after,
+:where(.aui-md[data-status="running"]) > :where(:not(ol):not(ul):not(pre)):last-child::after,
+:where(.aui-md[data-status="running"]) > pre:last-child code::after,
+:where(.aui-md[data-status="running"]) > :where(:is(ol, ul):last-child) > :where(li:last-child:not(:has(* > li)))::after,
+:where(.aui-md[data-status="running"]) > :where(:is(ol, ul):last-child) > :where(li:last-child) > :where(:is(ol, ul):last-child) > :where(li:last-child:not(:has(* > li)))::after,
+:where(.aui-md[data-status="running"]) > :where(:is(ol, ul):last-child) > :where(li:last-child) > :where(:is(ol, ul):last-child) > :where(li:last-child) > :where(:is(ol, ul):last-child) > :where(li:last-child)::after {
+  animation: aui-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --aui-content: "\25cf";
+  content: var(--aui-content);
+  margin-left: 0.25rem;
+  margin-right: 0.25rem;
+}
