@@ -56,10 +56,6 @@ export function RailNav({ className }: RailNavProps) {
               {isVi ? hub.labelVi : hub.labelEn}
             </span>
 
-            {/* Hub Badge if available */}
-            {hub.badge && (
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-primary z-20" />
-            )}
           </Link>
         );
       })}
@@ -108,9 +104,6 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
             <span className="text-[10px] tracking-tight mt-0.5 leading-none relative z-10">
               {isVi ? hub.labelVi : hub.labelEn}
             </span>
-            {hub.badge && (
-              <span className="absolute top-1.5 right-1/4 w-1.5 h-1.5 rounded-full bg-primary z-20" />
-            )}
           </Link>
         );
       })}

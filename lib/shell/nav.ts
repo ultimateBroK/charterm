@@ -34,8 +34,6 @@ export const SHELL_HUBS: ShellHubItem[] = [
     labelVi: "Portfolio",
     labelEn: "Portfolio",
     icon: WalletIcon,
-    badge: "LIVE",
-    badgeType: "live",
   },
   {
     key: "ai",
@@ -43,7 +41,5 @@ export const SHELL_HUBS: ShellHubItem[] = [
     labelVi: "AI",
     labelEn: "AI",
     icon: BotIcon,
-    badge: "AI",
-    badgeType: "ai",
   },
 ];

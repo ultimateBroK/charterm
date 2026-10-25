@@ -226,7 +226,6 @@ export type Messages = {
     tabIntegrations: string;
     tabMcp: string;
     tabTelegram: string;
-    tabGuide: string;
     balanceEquity: string;
     initialBalance: string;
     floatingPnl: string;
@@ -292,17 +291,6 @@ export type Messages = {
     mcpErrorMsg: string;
     mcpErrorDetails: string;
     mcpConnectionError: string;
-    guideTitle: string;
-    guideSub: string;
-    guideStep1Title: string;
-    guideStep1Desc: string;
-    guideStep1Btn: string;
-    guideStep2Title: string;
-    guideStep2Desc1: string;
-    guideStep2Desc2: string;
-    guideStep3Title: string;
-    guideStep3Desc1: string;
-    guideStep3Desc2: string;
     tgHeaderTitle: string;
     tgHeaderDesc: string;
     tgBotTokenLabel: string;
