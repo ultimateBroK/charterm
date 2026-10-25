@@ -290,3 +290,62 @@ describe("findEntryBarIndex & parseMt5OpenTimeToUtcMs", () => {
   });
 });
 
+describe("buildPositionChartSvg with closed positions and execution trail", () => {
+  const baseTs = Date.parse("2026-08-15T08:00:00Z");
+  const barInterval = 30 * 60 * 1000;
+  const bars: OhlcBar[] = Array.from({ length: 30 }, (_, i) => ({
+    timestamp: baseTs + i * barInterval,
+    open: 2600 + i * 2,
+    high: 2605 + i * 2,
+    low: 2598 + i * 2,
+    close: 2602 + i * 2,
+  }));
+
+  it("renders exit marker and execution trail when isClosed is true", () => {
+    const svg = buildPositionChartSvg({
+      bars,
+      symbol: "XAUUSD",
+      position: {
+        type: "BUY",
+        openPrice: 2610,
+        currentPrice: 2640,
+        openTime: new Date(baseTs + 5 * barInterval).toISOString(),
+        closeTime: new Date(baseTs + 20 * barInterval).toISOString(),
+        sl: 2595,
+        tp: 2650,
+        profit: 300,
+        isClosed: true,
+      },
+      timeframeLabel: "M30",
+    });
+
+    assert.ok(svg.includes("VỊ THẾ ĐÃ ĐÓNG"), "should display closed position title");
+    assert.ok(svg.includes("stroke-dasharray=\"6 4\""), "should render dashed execution trail");
+    assert.ok(svg.includes("✕"), "should render exit icon ✕");
+    assert.ok(svg.includes("#00c896"), "profitable trade should use emerald color");
+    assert.ok(svg.includes("P/L +300.00"), "should render profit amount in header");
+  });
+
+  it("renders loss trail with rose color when profit is negative", () => {
+    const svg = buildPositionChartSvg({
+      bars,
+      symbol: "XAUUSD",
+      position: {
+        type: "BUY",
+        openPrice: 2630,
+        currentPrice: 2605,
+        openTime: new Date(baseTs + 5 * barInterval).toISOString(),
+        closeTime: new Date(baseTs + 15 * barInterval).toISOString(),
+        sl: 2600,
+        tp: 2660,
+        profit: -250,
+        isClosed: true,
+      },
+      timeframeLabel: "M30",
+    });
+
+    assert.ok(svg.includes("#f43f5e"), "loss trade should use rose color for execution trail");
+    assert.ok(svg.includes("P/L -250.00"), "should render negative profit in header");
+  });
+});
+

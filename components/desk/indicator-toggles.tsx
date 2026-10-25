@@ -102,6 +102,16 @@ const INDICATOR_ITEMS: Array<{
     descEn: "Daily anchored VWAP with std dev bands",
     color: "#2962FF",
   },
+  {
+    key: "breaks",
+    label: "Vùng Nghỉ Sàn (Cuối tuần / Lễ)",
+    desc: "Đường phân cách tuần, gap giá & vùng đóng cửa",
+    labelVi: "Vùng Nghỉ Sàn (Cuối tuần / Lễ)",
+    labelEn: "Market Breaks (Weekend & Holidays)",
+    descVi: "Đường phân cách tuần, gap giá & vùng đóng cửa",
+    descEn: "Weekly separator line, price gap & live halt projection",
+    color: "#F43F5E",
+  },
 ];
 
 

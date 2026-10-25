@@ -10,8 +10,13 @@ import type {
 } from "@/components/charts/trading-chart";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import type { DeskAdhdIndicators } from "@/lib/desk/types";
-import { getSymbolMarketBreakBoxes, isSymbolMarketClosed } from "@/lib/forex/market-schedule";
-
+import {
+  getSymbolMarketBreakBoxes,
+  getSymbolMarketStatus,
+  getSymbolProfile,
+  isSymbolMarketClosed,
+} from "@/lib/forex/market-schedule";
+import { getPipSize } from "@/lib/forex/instruments";
 
 // =============================================================================
 // 1. CLEAN LEVELS BUILDER
@@ -84,7 +89,65 @@ export type CleanBoxesOptions = {
   currentPrice?: number;
   symbol?: string;
   locale?: "vi" | "en";
+  timeframe?: string;
 };
+
+export function formatWeekendGap(
+  deltaPrice: number,
+  symbol: string,
+  locale: "vi" | "en" = "vi",
+): {
+  gapPips: number;
+  gapDirection: "up" | "down" | "flat";
+  gapText: string;
+} {
+  const pipSize = getPipSize(symbol);
+  const gapPips = Math.round((deltaPrice / pipSize) * 10) / 10;
+  const isGold = symbol.toUpperCase().includes("XAU") || symbol.toUpperCase().includes("GOLD");
+  const unit = isGold ? "pts" : "pips";
+  const absG = Math.abs(gapPips);
+
+  // Threshold: at least 3 points for Gold, 1.0 pip for Forex, 1.0 for others
+  const minThreshold = isGold ? 3.0 : 1.0;
+  if (absG < minThreshold) {
+    return {
+      gapPips: 0,
+      gapDirection: "flat",
+      gapText: locale === "vi" ? "Tuần Mới" : "New Week",
+    };
+  }
+
+  const sign = gapPips > 0 ? "+" : "";
+  const direction: "up" | "down" = gapPips > 0 ? "up" : "down";
+  const gapText = `Gap ${sign}${gapPips} ${unit}`;
+
+  return {
+    gapPips,
+    gapDirection: direction,
+    gapText,
+  };
+}
+
+function isMacroTimeframe(timeframe?: string): boolean {
+  if (!timeframe) return false;
+  const tf = timeframe.toLowerCase().trim();
+  return (
+    tf === "w1" ||
+    tf === "1w" ||
+    tf === "w" ||
+    tf === "mn" ||
+    tf === "mn1" ||
+    tf === "1mn" ||
+    tf === "1month" ||
+    tf === "month"
+  );
+}
+
+function isDailyTimeframe(timeframe?: string): boolean {
+  if (!timeframe) return false;
+  const tf = timeframe.toLowerCase().trim();
+  return tf === "d1" || tf === "1d" || tf === "d" || tf === "day";
+}
 
 /**
  * Builds ADHD Pro boxes according to indicator.pine:
@@ -241,76 +304,139 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
 
   // 4. Market Weekend & Holiday Break Overlays
   if (indicators.breaks && options.symbol && candles && candles.length > 0) {
-    const firstCandle = candles[0];
-    const lastCandle = candles[candles.length - 1];
-    if (firstCandle && lastCandle) {
-      let minPrice = Infinity;
-      let maxPrice = -Infinity;
-      for (const c of candles) {
-        if (c.high > maxPrice) maxPrice = c.high;
-        if (c.low < minPrice) minPrice = c.low;
-      }
+    const profile = getSymbolProfile(options.symbol);
+    const isCrypto = profile.assetClass === "crypto";
+    const isMacro = isMacroTimeframe(options.timeframe);
+    const isDaily = isDailyTimeframe(options.timeframe);
 
-      const nowSec = Math.floor(Date.now() / 1000);
-      const effectiveEndSec = Math.max(lastCandle.time, nowSec);
+    if (!isCrypto && !isMacro) {
+      const firstCandle = candles[0];
+      const lastCandle = candles[candles.length - 1];
+      if (firstCandle && lastCandle) {
+        let minPrice = Infinity;
+        let maxPrice = -Infinity;
+        for (const c of candles) {
+          if (c.high > maxPrice) maxPrice = c.high;
+          if (c.low < minPrice) minPrice = c.low;
+        }
 
-      const breakBoxes = getSymbolMarketBreakBoxes({
-        symbol: options.symbol,
-        startTimeSec: firstCandle.time,
-        endTimeSec: effectiveEndSec,
-        minPrice,
-        maxPrice,
-        locale: options.locale ?? "vi",
-      });
-      for (const b of breakBoxes) {
-        boxes.push(b as TradingBox);
-      }
+        const nowSec = Math.floor(Date.now() / 1000);
+        const effectiveEndSec = Math.max(lastCandle.time, nowSec);
 
-      // Live Active Market Closure (if closed right now)
-      const liveStatus = isSymbolMarketClosed(options.symbol, Date.now());
-      if (liveStatus.isClosed) {
-        const isHoliday = liveStatus.status === "holiday_closed";
-        const isDaily = liveStatus.status === "daily_break";
-        const tag = isHoliday ? "Holiday Break" : isDaily ? "Daily Break" : "Weekend Break";
-        const label =
-          options.locale === "en"
-            ? isHoliday
-              ? "Market Closed (Holiday Halt)"
-              : isDaily
-                ? "Market Closed (Daily Maintenance)"
-                : "Market Closed (Weekend Break)"
-            : isHoliday
-              ? "Thị Trường Đóng Cửa (Nghỉ Lễ Sàn)"
-              : isDaily
-                ? "Thị Trường Đóng Cửa (Bảo Trì Giữa Ngày)"
-                : "Thị Trường Đóng Cửa (Nghỉ Cuối Tuần)";
+        // A. Historical Weekend / Holiday Breaks between adjacent candles
+        for (let i = 0; i < candles.length - 1; i++) {
+          const cPrev = candles[i]!;
+          const cNext = candles[i + 1]!;
+          // Midpoint sampling between consecutive candles
+          const midSec = Math.floor((cPrev.time + cNext.time) / 2);
+          const closedStatus = isSymbolMarketClosed(options.symbol, midSec * 1000);
 
-        boxes.push({
-          id: `market-break-live-${lastCandle.time}`,
-          startTime: lastCandle.time,
-          endTime: effectiveEndSec + 7200,
-          extendRight: true,
-          top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
-          bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
-          color: isHoliday
-            ? "rgba(168, 85, 247, 0.12)"
-            : isDaily
-              ? "rgba(245, 158, 11, 0.12)"
-              : "rgba(244, 63, 94, 0.12)",
-          borderColor: isHoliday
-            ? "rgba(168, 85, 247, 0.6)"
-            : isDaily
-              ? "rgba(245, 158, 11, 0.6)"
-              : "rgba(244, 63, 94, 0.6)",
-          borderWidth: 1.5,
-          borderStyle: "dashed",
-          dashed: true,
-          kind: "session",
-          sessionTag: tag,
-          label,
-          labelColor: isHoliday ? "#A855F7" : isDaily ? "#F59E0B" : "#F43F5E",
-          labelAlign: "top-center",
-        });
+          if (
+            closedStatus.status === "weekend_closed" ||
+            closedStatus.status === "holiday_closed"
+          ) {
+            const isHoliday = closedStatus.status === "holiday_closed";
+            const tag = isHoliday ? "Holiday Break" : "Weekend Break";
+            const deltaPrice = cNext.open - cPrev.close;
+            const gap = formatWeekendGap(deltaPrice, options.symbol, options.locale);
+
+            const label =
+              options.locale === "en"
+                ? isHoliday
+                  ? "Holiday Break"
+                  : gap.gapDirection !== "flat" && !isDaily
+                    ? `New Week · ${gap.gapText}`
+                    : "New Week"
+                : isHoliday
+                  ? "Nghỉ Lễ Sàn"
+                  : gap.gapDirection !== "flat" && !isDaily
+                    ? `Tuần Mới · ${gap.gapText}`
+                    : "Tuần Mới";
+
+            boxes.push({
+              id: `market-break-${options.symbol}-${cPrev.time}`,
+              startBarIndex: i,
+              endBarIndex: i + 1,
+              startTime: cPrev.time,
+              endTime: cNext.time,
+              top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
+              bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
+              color: isHoliday ? "rgba(168, 85, 247, 0.04)" : "rgba(244, 63, 94, 0.04)",
+              borderColor: isHoliday ? "rgba(168, 85, 247, 0.35)" : "rgba(244, 63, 94, 0.35)",
+              borderWidth: 1,
+              dashed: true,
+              kind: "session",
+              subKind: isHoliday ? "holiday_separator" : "weekend_separator",
+              isSeparator: true,
+              sessionTag: tag,
+              gapPips: gap.gapPips,
+              gapDirection: gap.gapDirection,
+              gapText: isDaily ? undefined : gap.gapText,
+              label,
+              labelColor: isHoliday ? "#A855F7" : "#F43F5E",
+              labelAlign: "top-center",
+            });
+          }
+        }
+
+        // B. Live Active Market Closure (if closed right now)
+        const marketStatus = getSymbolMarketStatus(
+          options.symbol,
+          Date.now(),
+          options.locale ?? "vi",
+        );
+        if (marketStatus.isClosed) {
+          const isHoliday = marketStatus.status === "holiday_closed";
+          const isDailyHalt = marketStatus.status === "daily_break";
+          const tag = isHoliday ? "Holiday Break" : isDailyHalt ? "Daily Break" : "Weekend Break";
+          const label =
+            options.locale === "en"
+              ? isHoliday
+                ? "Market Closed (Holiday Halt)"
+                : isDailyHalt
+                  ? "Market Closed (Daily Maintenance)"
+                  : "Market Closed (Weekend Break)"
+              : isHoliday
+                ? "Thị Trường Đóng Cửa (Nghỉ Lễ Sàn)"
+                : isDailyHalt
+                  ? "Thị Trường Đóng Cửa (Bảo Trì Giữa Ngày)"
+                  : "Thị Trường Đóng Cửa (Nghỉ Cuối Tuần)";
+
+          const reopenTimeStr =
+            marketStatus.countdown?.timeVN ??
+            (options.locale === "en" ? "05:00 Monday (UTC+7)" : "05:00 Thứ Hai (VN · UTC+7)");
+
+          boxes.push({
+            id: `market-break-live-${lastCandle.time}`,
+            startTime: lastCandle.time,
+            endTime: effectiveEndSec + 7200,
+            startBarIndex: candles.length - 1,
+            extendRight: true,
+            isLiveHalt: true,
+            top: maxPrice > minPrice ? maxPrice * 1.05 : 1000000,
+            bottom: maxPrice > minPrice ? Math.max(0.0001, minPrice * 0.95) : 0.0001,
+            color: isHoliday
+              ? "rgba(168, 85, 247, 0.08)"
+              : isDailyHalt
+                ? "rgba(245, 158, 11, 0.08)"
+                : "rgba(244, 63, 94, 0.08)",
+            borderColor: isHoliday
+              ? "rgba(168, 85, 247, 0.6)"
+              : isDailyHalt
+                ? "rgba(245, 158, 11, 0.6)"
+                : "rgba(244, 63, 94, 0.6)",
+            borderWidth: 1.5,
+            borderStyle: "dashed",
+            dashed: true,
+            kind: "session",
+            subKind: "live_halt",
+            sessionTag: tag,
+            label,
+            labelColor: isHoliday ? "#A855F7" : isDailyHalt ? "#F59E0B" : "#F43F5E",
+            labelAlign: "top-center",
+            reopenTimeStr,
+          });
+        }
       }
     }
   }

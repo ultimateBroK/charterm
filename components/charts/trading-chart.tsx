@@ -149,6 +149,20 @@ export type TradingBox = {
   glassStyle?: boolean;
   /** Semantic kind for price action */
   kind?: "fvg" | "ob" | "breaker" | "dealing_range" | "session" | "risk_reward" | "custom";
+  /** Specialized session sub-kind (weekend break separator, live halt projection, etc.) */
+  subKind?: "weekend_separator" | "live_halt" | "daily_break" | "holiday_separator";
+  /** True if this is a vertical period separator rather than a filled wide box */
+  isSeparator?: boolean;
+  /** True if this is a live weekend/holiday halt projection extending into future space */
+  isLiveHalt?: boolean;
+  /** Calculated price gap between Friday close and Monday open (in points/pips) */
+  gapPips?: number;
+  /** Gap direction */
+  gapDirection?: "up" | "down" | "flat";
+  /** Formatted gap text (e.g. "+12.4 pips", "-35.0 pts") */
+  gapText?: string;
+  /** Next reopen time string for HUD card (e.g. "05:00 Thứ Hai") */
+  reopenTimeStr?: string;
   /** Session/Killzone label tag (for kind === 'session') */
   sessionTag?: string;
   /** Risk/Reward long/short position tool overlay */

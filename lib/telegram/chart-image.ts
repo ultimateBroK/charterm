@@ -14,6 +14,7 @@
  *   - NOW price   #eab308 (amber, solid)
  */
 import type { OhlcBar } from "@/lib/forex/analyze";
+export type { OhlcBar };
 
 export const CHART_WIDTH = 1600;
 export const CHART_HEIGHT = 900;
@@ -47,6 +48,7 @@ export type PositionChartLevels = {
   ticket?: number;
   profit?: number;
   openTime?: string;
+  closeTime?: string;
   isClosed?: boolean;
   comment?: string;
   positions?: PositionChartLevels[];
@@ -465,6 +467,48 @@ export function buildPositionChartSvg(
         parts.push(
           `<text x="${subEntryX.toFixed(1)}" y="${arrowY.toFixed(1)}" text-anchor="middle" font-family="${CHART_FONT}" font-size="24" font-weight="bold" fill="${arrowColor}">${arrowSymbol}</text>`
         );
+
+        // If position is closed, draw exit marker & execution trail
+        const isPosClosed = subPos.isClosed === true || position.isClosed === true;
+        const exitPrice = subPos.currentPrice ?? position.currentPrice;
+        if (isPosClosed && exitPrice !== undefined && exitPrice > 0) {
+          const exitTime = subPos.closeTime ?? position.closeTime;
+          let subExitIdx = n - 1;
+          if (exitTime) {
+            subExitIdx = findEntryBarIndex(bars, {
+              ...subPos,
+              openTime: exitTime,
+              openPrice: exitPrice,
+            });
+          }
+          const subExitX = xAt(subExitIdx);
+          const exitY = yAt(exitPrice);
+          const exitBar = bars[subExitIdx] ?? entryBar;
+          const exitBarLowY = yAt(exitBar.low);
+          const exitBarHighY = yAt(exitBar.high);
+
+          const profit = subPos.profit ?? position.profit ?? 0;
+          const isProfit = profit >= 0;
+          const trailColor = isProfit ? "#00c896" : "#f43f5e";
+
+          // 1. Execution trail connecting entry to exit
+          parts.push(
+            `<line x1="${subEntryX.toFixed(1)}" y1="${entryY.toFixed(1)}" x2="${subExitX.toFixed(1)}" y2="${exitY.toFixed(1)}" stroke="${trailColor}" stroke-width="2.5" stroke-dasharray="6 4" opacity="0.85"/>`
+          );
+
+          // 2. Exit point ring & dot
+          parts.push(`<circle cx="${subExitX.toFixed(1)}" cy="${exitY.toFixed(1)}" r="7" fill="${trailColor}" opacity="0.3"/>`);
+          parts.push(`<circle cx="${subExitX.toFixed(1)}" cy="${exitY.toFixed(1)}" r="4" fill="${trailColor}" stroke="#ffffff" stroke-width="1.5"/>`);
+
+          // 3. Exit marker icon
+          const exitArrowSymbol = "✕";
+          const exitLabelY = subIsBuy
+            ? Math.max(plotY0 + 20, exitBarHighY - 10)
+            : Math.min(plotY1 - 8, exitBarLowY + 24);
+          parts.push(
+            `<text x="${subExitX.toFixed(1)}" y="${exitLabelY.toFixed(1)}" text-anchor="middle" font-family="${CHART_FONT}" font-size="20" font-weight="bold" fill="${trailColor}">${exitArrowSymbol}</text>`
+          );
+        }
       }
     }
   }
@@ -529,11 +573,20 @@ export function buildPositionChartSvg(
     effectiveCurrentPrice <= range.max
   ) {
     const key = isClosed ? "CLOSE" : "NOW";
+    let startX = lastBarX;
+    if (isClosed && (position.closeTime || subPositions[0]?.closeTime)) {
+      const closeBarIdx = findEntryBarIndex(bars, {
+        ...position,
+        openTime: position.closeTime ?? subPositions[0]?.closeTime,
+        openPrice: effectiveCurrentPrice,
+      });
+      startX = xAt(closeBarIdx);
+    }
     levelDefs.push({
       key: key as any,
       price: effectiveCurrentPrice,
       color: CHART_COLORS.now,
-      startX: lastBarX,
+      startX,
     });
   }
 

@@ -168,6 +168,10 @@ describe("ADHD Chart Cleaner Suite", () => {
       const breakBox = boxes.find((b) => b.sessionTag === "Weekend Break");
       assert.ok(breakBox != null);
       assert.equal(breakBox.kind, "session");
+      assert.equal(breakBox.isSeparator, true);
+      assert.equal(breakBox.subKind, "weekend_separator");
+      assert.equal(breakBox.startBarIndex, 0);
+      assert.equal(breakBox.endBarIndex, 1);
 
       const btcBoxes = buildCleanBoxes({
         adhd: mockAdhdData,
@@ -176,6 +180,91 @@ describe("ADHD Chart Cleaner Suite", () => {
         symbol: "BTCUSD",
       });
       assert.equal(btcBoxes.length, 0);
+    });
+
+    it("calculates weekend gap for Gold and Forex pairs", () => {
+      const friSec = Math.floor(new Date("2026-03-20T12:00:00Z").getTime() / 1000);
+      const monSec = Math.floor(new Date("2026-03-23T12:00:00Z").getTime() / 1000);
+
+      // Gold: Close 2150 -> Open 2155 (+5.0 USD = +50 pts)
+      const goldCandles: TradingCandle[] = [
+        { time: friSec, open: 2145, high: 2155, low: 2140, close: 2150 },
+        { time: monSec, open: 2155, high: 2165, low: 2150, close: 2160 },
+      ];
+      const goldBoxes = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: goldCandles,
+        symbol: "XAUUSD",
+        timeframe: "m15",
+      });
+      const goldBox = goldBoxes.find((b) => b.sessionTag === "Weekend Break");
+      assert.ok(goldBox != null);
+      assert.equal(goldBox.gapPips, 50);
+      assert.equal(goldBox.gapDirection, "up");
+      assert.equal(goldBox.gapText, "Gap +50 pts");
+      assert.match(goldBox.label ?? "", /Gap \+50 pts/);
+
+      // EURUSD: Close 1.0800 -> Open 1.0825 (+25 pips)
+      const eurusdCandles: TradingCandle[] = [
+        { time: friSec, open: 1.0780, high: 1.0810, low: 1.0770, close: 1.0800 },
+        { time: monSec, open: 1.0825, high: 1.0850, low: 1.0820, close: 1.0840 },
+      ];
+      const eurusdBoxes = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: eurusdCandles,
+        symbol: "EURUSD",
+        timeframe: "h1",
+      });
+      const eurusdBox = eurusdBoxes.find((b) => b.sessionTag === "Weekend Break");
+      assert.ok(eurusdBox != null);
+      assert.equal(eurusdBox.gapPips, 25);
+      assert.equal(eurusdBox.gapDirection, "up");
+      assert.equal(eurusdBox.gapText, "Gap +25 pips");
+    });
+
+    it("respects timeframe awareness (omits on W1/MN1, cleans chip on D1)", () => {
+      const friSec = Math.floor(new Date("2026-03-20T12:00:00Z").getTime() / 1000);
+      const monSec = Math.floor(new Date("2026-03-23T12:00:00Z").getTime() / 1000);
+      const candles: TradingCandle[] = [
+        { time: friSec, open: 2145, high: 2155, low: 2140, close: 2150 },
+        { time: monSec, open: 2155, high: 2165, low: 2150, close: 2160 },
+      ];
+
+      // Macro timeframe W1: 0 break boxes
+      const w1Boxes = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles,
+        symbol: "XAUUSD",
+        timeframe: "W1",
+      });
+      assert.equal(w1Boxes.length, 0);
+
+      // Macro timeframe mn: 0 break boxes
+      const mnBoxes = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles,
+        symbol: "XAUUSD",
+        timeframe: "mn",
+      });
+      assert.equal(mnBoxes.length, 0);
+
+      // Daily timeframe D1: produces separator but without detailed gap chip text
+      const d1Boxes = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles,
+        symbol: "XAUUSD",
+        timeframe: "d1",
+      });
+      const d1Box = d1Boxes.find((b) => b.sessionTag === "Weekend Break");
+      assert.ok(d1Box != null);
+      assert.equal(d1Box.isSeparator, true);
+      assert.equal(d1Box.gapText, undefined);
+      assert.equal(d1Box.label, "Tuần Mới");
     });
   });
 

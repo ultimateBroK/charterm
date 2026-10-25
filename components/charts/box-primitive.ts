@@ -240,16 +240,133 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
       }
 
       const isBreak = Boolean(
+        b.isSeparator ||
+        b.isLiveHalt ||
+        b.subKind === "weekend_separator" ||
+        b.subKind === "live_halt" ||
+        b.subKind === "holiday_separator" ||
+        b.subKind === "daily_break" ||
         b.sessionTag?.includes("Break") ||
         b.sessionTag?.includes("Nghỉ") ||
         b.sessionTag?.includes("Halt") ||
         b.id?.startsWith("market-break"),
       );
 
-      if (isBreak && !b.extendRight && xEnd - x < 28) {
-        const mid = (x + xEnd) / 2;
-        x = mid - 14;
-        xEnd = mid + 14;
+      if (isBreak) {
+        if (!b.extendRight) {
+          // ==========================================
+          // Chế độ 1: Historical Weekly Separator (1 đường đứng nét đứt, không che nến)
+          // ==========================================
+          const xSep = (x + xEnd) / 2;
+          if (xSep < -50 || xSep > maxPlotX + 50) continue;
+
+          ctx.save();
+          // Vertical boundary line
+          ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.4)";
+          ctx.lineWidth = b.borderWidth || 1;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(xSep + 0.5, 0);
+          ctx.lineTo(xSep + 0.5, mainPaneHeight);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Top session chip
+          const sessionLabel = b.label || b.sessionTag;
+          if (sessionLabel) {
+            ctx.font = "600 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+            const tw = ctx.measureText(sessionLabel).width;
+            const chipW = tw + 14;
+            const chipH = 18;
+            const chipX = Math.max(6, Math.min(maxPlotX - chipW - 6, xSep - chipW / 2));
+            const chipY = 6;
+
+            ctx.fillStyle = b.labelBgColor || "rgba(15, 23, 42, 0.9)";
+            drawRoundedRect(ctx, chipX, chipY, chipW, chipH, 4);
+            ctx.fill();
+
+            ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.5)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = b.labelColor || "#F43F5E";
+            ctx.fillText(sessionLabel, chipX + 7, chipY + 12.5);
+          }
+          ctx.restore();
+          continue;
+        } else {
+          // ==========================================
+          // Chế độ 2: Live Weekend Active Halt Projection (Bắt đầu sau nến cuối cùng)
+          // ==========================================
+          let coordStart: number | null = null;
+          if (startLogical != null) {
+            const c = timeScale.logicalToCoordinate(startLogical as Logical);
+            if (c != null) coordStart = c as number;
+          }
+          const xLiveStart = coordStart != null ? coordStart + halfBar : Math.max(0, x + 2 * halfBar);
+          if (xLiveStart >= maxPlotX) continue;
+
+          ctx.save();
+          // Gradient tương lai mờ dần sang phải
+          const grad = ctx.createLinearGradient(xLiveStart, 0, maxPlotX, 0);
+          grad.addColorStop(0, "rgba(244, 63, 94, 0.08)");
+          grad.addColorStop(1, "rgba(244, 63, 94, 0.015)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(xLiveStart, 0, maxPlotX - xLiveStart, mainPaneHeight);
+
+          // Đường ranh giới đóng cửa tại xLiveStart
+          ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.6)";
+          ctx.lineWidth = b.borderWidth || 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(xLiveStart + 0.5, 0);
+          ctx.lineTo(xLiveStart + 0.5, mainPaneHeight);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Floating HUD Card tại vùng tương lai
+          const title = b.label || "🔴 THỊ TRƯỜNG ĐÓNG CỬA · NGHỈ CUỐI TUẦN";
+          const reopenStr = b.reopenTimeStr
+            ? (b.reopenTimeStr.startsWith("Mở lại") || b.reopenTimeStr.startsWith("Reopen")
+              ? b.reopenTimeStr
+              : `Mở lại: ${b.reopenTimeStr}`)
+            : "Mở lại: 05:00 Thứ Hai (VN · UTC+7)";
+          const subTitle = `⏳ ${reopenStr}`;
+
+          ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+          const tw1 = ctx.measureText(title).width;
+          ctx.font = "9px ui-monospace, SFMono-Regular, Menlo, monospace";
+          const tw2 = ctx.measureText(subTitle).width;
+          const hudW = Math.max(220, Math.max(tw1, tw2) + 24);
+          const hudH = 46;
+
+          const hudX = Math.min(
+            maxPlotX - hudW - 16,
+            Math.max(xLiveStart + 16, 16),
+          );
+          const hudY = 16;
+
+          ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+          drawRoundedRect(ctx, hudX, hudY, hudW, hudH, 6);
+          ctx.fill();
+
+          ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Line 1: Tiêu đề trạng thái
+          ctx.font = "bold 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.fillStyle = b.labelColor || "#F43F5E";
+          ctx.fillText(title, hudX + 12, hudY + 19);
+
+          // Line 2: Đếm ngược / thời gian mở lại
+          ctx.font = "9px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+          ctx.fillText(subTitle, hudX + 12, hudY + 36);
+
+          ctx.restore();
+          continue;
+        }
       }
 
       const boxW = Math.max(2, xEnd - x);
@@ -257,13 +374,13 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
 
       ctx.save();
       // Translucent session backdrop
-      ctx.fillStyle = b.color || (isBreak ? "rgba(244, 63, 94, 0.12)" : "rgba(56, 189, 248, 0.04)");
+      ctx.fillStyle = b.color || "rgba(56, 189, 248, 0.04)";
       ctx.fillRect(x, 0, boxW, mainPaneHeight);
 
       // Vertical session boundary dividers
-      ctx.strokeStyle = b.borderColor || (isBreak ? "rgba(244, 63, 94, 0.5)" : "rgba(148, 163, 184, 0.25)");
-      ctx.lineWidth = b.borderWidth || (isBreak ? 1.5 : 1);
-      const dash = b.borderStyle === "dashed" || isBreak ? [4, 3] : b.borderStyle === "dotted" ? [2, 2] : [];
+      ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.25)";
+      ctx.lineWidth = b.borderWidth || 1;
+      const dash = b.borderStyle === "dashed" ? [4, 3] : b.borderStyle === "dotted" ? [2, 2] : [];
       ctx.setLineDash(dash);
 
       ctx.beginPath();
@@ -279,23 +396,19 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
       if (sessionLabel) {
         const visibleLeft = Math.max(0, x);
         const visibleRight = Math.min(maxPlotX, xEnd);
-        if (visibleRight - visibleLeft > 36 || isBreak) {
+        if (visibleRight - visibleLeft > 36) {
           ctx.font = "600 9px ui-monospace, SFMono-Regular, Menlo, monospace";
           const tw = ctx.measureText(sessionLabel).width;
           const chipW = tw + 12;
-          const chipX = isBreak && !b.extendRight
-            ? Math.max(6, Math.min(maxPlotX - chipW - 6, (x + xEnd) / 2 - chipW / 2))
-            : isBreak && b.extendRight
-              ? Math.max(x + 8, Math.min(maxPlotX - chipW - 12, x + 16))
-              : visibleLeft + 6;
+          const chipX = visibleLeft + 6;
           const chipY = 6;
           const chipH = 16;
 
-          ctx.fillStyle = b.labelBgColor || (isBreak ? "rgba(225, 29, 72, 0.92)" : "rgba(15, 23, 42, 0.85)");
+          ctx.fillStyle = b.labelBgColor || "rgba(15, 23, 42, 0.85)";
           drawRoundedRect(ctx, chipX, chipY, chipW, chipH, 3);
           ctx.fill();
 
-          ctx.strokeStyle = b.borderColor || (isBreak ? "rgba(244, 63, 94, 0.7)" : "rgba(148, 163, 184, 0.45)");
+          ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.45)";
           ctx.lineWidth = 1;
           ctx.stroke();
 
@@ -305,7 +418,6 @@ class BoxPaneRenderer implements IPrimitivePaneRenderer {
       }
       ctx.restore();
     }
-
     // ==========================================
     // Lớp 3: Price Action Boxes & Fibonacci Bands
     // ==========================================

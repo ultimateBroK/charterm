@@ -92,7 +92,7 @@ describe("ScaleRenderer & HUDController", () => {
       lineWidth: 1,
       textAlign: "left",
       textBaseline: "alphabetic",
-    } as any;
+    } as unknown as CanvasRenderingContext2D;
 
     const mockTheme: AuroraTheme = {
       background: "#0b0e14",
@@ -140,5 +140,96 @@ describe("ScaleRenderer & HUDController", () => {
     expect(texts.some((t) => t.text === "02:45")).toBe(true);
     expect(texts.some((t) => t.text === "150.00")).toBe(true);
     expect(texts.some((t) => t.text === "140.00")).toBe(true);
+  });
+
+  it("ScaleRenderer does not render countdown pill when countdown is empty string or undefined", () => {
+    const renderer = new ScaleRenderer();
+    const texts: Array<{ text: string; x: number; y: number }> = [];
+    const ctx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      strokeRect: () => {},
+      fill: () => {},
+      fillRect: () => {},
+      rect: () => {},
+      roundRect: () => {},
+      fillText: (text: string, x: number, y: number) => {
+        texts.push({ text, x, y });
+      },
+      measureText: (text: string) => ({ width: text.length * 6 }),
+      font: "",
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      textAlign: "left",
+      textBaseline: "alphabetic",
+    } as unknown as CanvasRenderingContext2D;
+
+    const mockTheme: AuroraTheme = {
+      background: "#0b0e14",
+      scaleBackground: "#0d1117",
+      grid: "rgba(255, 255, 255, 0.05)",
+      border: "rgba(255, 255, 255, 0.1)",
+      scaleText: "#94a3b8",
+      crosshair: "#64748b",
+      badgeBg: "#1e293b",
+      badgeText: "#f8fafc",
+      bull: "#10b981",
+      bear: "#ef4444",
+      text: "#f8fafc",
+      subText: "#64748b",
+    };
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 100, max: 200 },
+      targetPriceRange: { min: 100, max: 200 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 735,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+
+    // Test with empty string "" (market closed state)
+    renderer.renderPriceScale(
+      ctx,
+      viewport,
+      mockTheme,
+      2,
+      150,
+      true,
+      140,
+      [],
+      "",
+    );
+
+    expect(texts.some((t) => t.text === "150.00")).toBe(true);
+    expect(texts.some((t) => t.text === "140.00")).toBe(true);
+    expect(texts.some((t) => t.text === "")).toBe(false);
+
+    // Test with undefined countdown
+    texts.length = 0;
+    renderer.renderPriceScale(
+      ctx,
+      viewport,
+      mockTheme,
+      2,
+      150,
+      true,
+      140,
+      [],
+      undefined,
+    );
+    expect(texts.some((t) => t.text === "150.00")).toBe(true);
   });
 });

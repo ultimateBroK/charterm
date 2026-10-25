@@ -214,6 +214,58 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(strokes.length).toBeGreaterThan(0);
   });
 
+  it("renderBoxes renders historical weekend break as a vertical separator without covering candles", () => {
+    const { ctx, texts, fills, paths } = createMockCtx();
+    const weekendBox: TradingBox = {
+      id: "market-break-xauusd-1",
+      top: 200,
+      bottom: 100,
+      startBarIndex: 4,
+      endBarIndex: 5,
+      kind: "session",
+      subKind: "weekend_separator",
+      isSeparator: true,
+      sessionTag: "Weekend Break",
+      label: "Tuần Mới · Gap +50 pts",
+      color: "rgba(244, 63, 94, 0.04)",
+    };
+
+    renderBoxes(ctx, [weekendBox], baseViewport, times, 474);
+
+    // Renders top chip badge
+    expect(texts.some((t) => t.text === "Tuần Mới · Gap +50 pts")).toBe(true);
+    // Does NOT render a full-height filled rectangle covering candles
+    const fullHeightFill = fills.find((f) => f.rect && f.rect.h === 474);
+    expect(fullHeightFill).toBeUndefined();
+    // Renders single vertical separator line across full height (474px)
+    expect(paths.some((p) => p.fromY === 0 && p.toY === 474)).toBe(true);
+  });
+
+  it("renderBoxes renders live weekend halt projection in future space with floating HUD card", () => {
+    const { ctx, texts, fills, paths } = createMockCtx();
+    const liveHaltBox: TradingBox = {
+      id: "market-break-live-1",
+      top: 200,
+      bottom: 100,
+      startBarIndex: 5,
+      extendRight: true,
+      isLiveHalt: true,
+      kind: "session",
+      subKind: "live_halt",
+      sessionTag: "Weekend Break",
+      label: "🔴 THỊ TRƯỜNG ĐÓNG CỬA · NGHỈ CUỐI TUẦN",
+      reopenTimeStr: "05:00 Thứ Hai (VN · UTC+7)",
+    };
+
+    renderBoxes(ctx, [liveHaltBox], baseViewport, times, 474);
+
+    // Floating HUD card rendered with status title and reopen time
+    expect(texts.some((t) => t.text.includes("THỊ TRƯỜNG ĐÓNG CỬA"))).toBe(true);
+    expect(texts.some((t) => t.text.includes("05:00 Thứ Hai"))).toBe(true);
+    // Boundary line at start
+    expect(paths.some((p) => p.fromY === 0 && p.toY === 474)).toBe(true);
+  });
+
   it("renderBoxes renders riskReward position tool with R:R pill", () => {
     const { ctx, texts, fills } = createMockCtx();
     const rrBox: TradingBox[] = [
