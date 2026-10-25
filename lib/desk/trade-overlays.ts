@@ -60,6 +60,7 @@ export type BuildTradeOverlaysParams = {
   config?: Partial<TradeOverlayConfig>;
   decimals?: number;
   isVi?: boolean;
+  isDark?: boolean;
 };
 
 function getStorage(): Storage | null {
@@ -385,12 +386,51 @@ export function buildTradeOverlays(
     config: partialConfig,
     decimals = 2,
     isVi = true,
+    isDark = true,
   } = params;
 
   const config: TradeOverlayConfig = {
     ...DEFAULT_TRADE_OVERLAY_CONFIG,
     ...partialConfig,
   };
+  // Theme-aware palette tuned for high contrast in dark/light modes
+  const buyEntryColor = isDark ? "#10b981" : "#059669";
+  const sellEntryColor = isDark ? "#f43f5e" : "#dc2626";
+  const slColor = isDark ? "#f43f5e" : "#dc2626";
+  const tpColor = isDark ? "#10b981" : "#059669";
+
+  const posRayBuyColor = isDark ? "rgba(16, 185, 129, 0.75)" : "rgba(5, 150, 105, 0.85)";
+  const posRaySellColor = isDark ? "rgba(244, 63, 94, 0.75)" : "rgba(220, 38, 38, 0.85)";
+  const posRayLabelBg = isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.96)";
+
+  const histBuyMarkerColor = isDark ? "#06b6d4" : "#0284c7";
+  const histSellMarkerColor = isDark ? "#ec4899" : "#be185d";
+
+  const histWinColor = isDark ? "#10b981" : "#059669";
+  const histLossColor = isDark ? "#f43f5e" : "#dc2626";
+  const histEvenColor = isDark ? "#f59e0b" : "#d97706";
+
+  const histWinLineColor = isDark
+    ? config.density === "detailed"
+      ? "rgba(16, 185, 129, 0.85)"
+      : "rgba(16, 185, 129, 0.6)"
+    : config.density === "detailed"
+      ? "rgba(5, 150, 105, 0.9)"
+      : "rgba(5, 150, 105, 0.75)";
+
+  const histLossLineColor = isDark
+    ? config.density === "detailed"
+      ? "rgba(244, 63, 94, 0.85)"
+      : "rgba(244, 63, 94, 0.6)"
+    : config.density === "detailed"
+      ? "rgba(220, 38, 38, 0.9)"
+      : "rgba(220, 38, 38, 0.75)";
+
+  const histWinLabelBg = isDark ? "rgba(6, 78, 59, 0.9)" : "rgba(240, 253, 244, 0.96)";
+  const histWinLabelColor = isDark ? "#10b981" : "#047857";
+  const histLossLabelBg = isDark ? "rgba(136, 19, 55, 0.9)" : "rgba(255, 241, 242, 0.96)";
+  const histLossLabelColor = isDark ? "#f43f5e" : "#b91c1c";
+
 
   const levels: TradingLevel[] = [];
   const markers: TradingMarker[] = [];
@@ -413,7 +453,8 @@ export function buildTradeOverlays(
   if (config.showPositions) {
     for (const pos of currentPositions) {
       const isBuy = pos.type === "BUY";
-      const entryColor = isBuy ? "#10b981" : "#f43f5e";
+      const entryColor = isBuy ? buyEntryColor : sellEntryColor;
+      const rayTextColor = isDark ? (isBuy ? "#10b981" : "#f43f5e") : (isBuy ? "#047857" : "#b91c1c");
       const profitFormatted =
         pos.profit >= 0
           ? `+$${pos.profit.toFixed(2)}`
@@ -445,7 +486,7 @@ export function buildTradeOverlays(
           levels.push({
             price: pos.sl,
             title: slTitle,
-            color: "#f43f5e",
+            color: slColor,
             dashed: true,
           });
         }
@@ -462,7 +503,7 @@ export function buildTradeOverlays(
           levels.push({
             price: pos.tp,
             title: tpTitle,
-            color: "#10b981",
+            color: tpColor,
             dashed: true,
           });
         }
@@ -501,15 +542,15 @@ export function buildTradeOverlays(
             y1: pos.openPrice,
             t2,
             y2: pos.openPrice,
-            color: isBuy ? "rgba(16, 185, 129, 0.75)" : "rgba(244, 63, 94, 0.75)",
+            color: isBuy ? posRayBuyColor : posRaySellColor,
             lineWidth: config.density === "sleek" ? 1.2 : 1.5,
             lineStyle: "dashed",
             endpoint: "circle",
             extend,
             label: config.density === "compact" ? undefined : rayLabel,
             labelPosition: "right",
-            labelBgColor: "rgba(15, 23, 42, 0.85)",
-            labelColor: entryColor,
+            labelBgColor: posRayLabelBg,
+            labelColor: rayTextColor,
             kind: "ray",
           });
         }
@@ -538,7 +579,7 @@ export function buildTradeOverlays(
         (h.profit + (h.swap || 0) + (h.commission || 0)).toFixed(2)
       );
       const isWin = netPnl >= 0;
-      const pnlColor = netPnl > 0 ? "#10b981" : netPnl < 0 ? "#f43f5e" : "#f59e0b";
+      const pnlColor = netPnl > 0 ? histWinColor : netPnl < 0 ? histLossColor : histEvenColor;
       const pnlText =
         netPnl >= 0
           ? `+$${netPnl.toFixed(2)}`
@@ -564,7 +605,7 @@ export function buildTradeOverlays(
         markers.push({
           time: entryMatch.candle.time,
           position: isBuy ? "belowBar" : "aboveBar",
-          color: isBuy ? "#06b6d4" : "#ec4899",
+          color: isBuy ? histBuyMarkerColor : histSellMarkerColor,
           shape: isBuy ? "arrowUp" : "arrowDown",
           text: config.density === "detailed" ? `${h.type} ${h.volume}L` : undefined,
           price: h.openPrice,
@@ -603,22 +644,15 @@ export function buildTradeOverlays(
           y1: h.openPrice,
           t2: exitCandleTime,
           y2: h.closePrice,
-          color:
-            config.density === "detailed"
-              ? isWin
-                ? "rgba(16, 185, 129, 0.85)"
-                : "rgba(244, 63, 94, 0.85)"
-              : isWin
-                ? "rgba(16, 185, 129, 0.6)"
-                : "rgba(244, 63, 94, 0.6)",
+          color: isWin ? histWinLineColor : histLossLineColor,
           lineWidth: config.density === "detailed" ? 1.5 : 1,
           lineStyle: "dashed",
           endpoint: "none",
           extend,
           label: segmentLabel,
           labelPosition: "right",
-          labelBgColor: isWin ? "rgba(6, 78, 59, 0.9)" : "rgba(136, 19, 55, 0.9)",
-          labelColor: isWin ? "#10b981" : "#f43f5e",
+          labelBgColor: isWin ? histWinLabelBg : histLossLabelBg,
+          labelColor: isWin ? histWinLabelColor : histLossLabelColor,
           kind: "custom",
         });
       }

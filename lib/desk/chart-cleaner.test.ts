@@ -95,24 +95,12 @@ const mockAdhdData: DeskAdhdIndicators = {
 
 describe("ADHD Chart Cleaner Suite", () => {
   describe("buildCleanLevels", () => {
-    it("returns empty levels for clean preset", () => {
-      const levels = buildCleanLevels({
-        adhd: mockAdhdData,
-        indicators: PRESETS.clean,
-      });
-      assert.equal(levels.length, 0);
-    });
-
-    it("generates HTF levels when key_levels preset is active", () => {
+    it("returns empty levels (HTF key levels are now right rays in buildCleanSegments)", () => {
       const levels = buildCleanLevels({
         adhd: mockAdhdData,
         indicators: PRESETS.key_levels,
       });
-      assert.ok(levels.length >= 6, `Expected at least 6 HTF levels, got ${levels.length}`);
-      
-      const pdh = levels.find((l) => l.title.startsWith("PDH"));
-      assert.ok(pdh);
-      assert.equal(pdh.price, 2175);
+      assert.equal(levels.length, 0);
     });
   });
 
@@ -266,16 +254,166 @@ describe("ADHD Chart Cleaner Suite", () => {
       assert.equal(d1Box.gapText, undefined);
       assert.equal(d1Box.label, "Tuần Mới");
     });
+
+    it("formats live halt box with localized label and reopen prefix based on locale setting", () => {
+      // Mock candles where last candle was Friday before market close
+      const candles: TradingCandle[] = [
+        { time: 1774000000, open: 2600, high: 2610, low: 2590, close: 2605 },
+      ];
+
+      const boxesVi = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles,
+        symbol: "XAUUSD",
+        timeframe: "m15",
+        locale: "vi",
+      });
+
+      const liveVi = boxesVi.find((b) => b.isLiveHalt);
+      if (liveVi) {
+        assert.equal(liveVi.locale, "vi");
+        assert.ok(liveVi.label?.includes("Thị Trường Đóng Cửa"));
+        assert.ok(liveVi.reopenTimeStr?.startsWith("Mở lại:"));
+      }
+
+      const boxesEn = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles,
+        symbol: "XAUUSD",
+        timeframe: "m15",
+        locale: "en",
+      });
+
+      const liveEn = boxesEn.find((b) => b.isLiveHalt);
+      if (liveEn) {
+        assert.equal(liveEn.locale, "en");
+        assert.ok(liveEn.label?.includes("Market Closed"));
+        assert.ok(liveEn.reopenTimeStr?.startsWith("Reopens:"));
+      }
+    });
   });
 
   describe("buildCleanSegments", () => {
-    it("returns empty segments when orderflow and pivot points are removed", () => {
+    it("returns empty segments for clean preset", () => {
+      const segments = buildCleanSegments({
+        adhd: mockAdhdData,
+        indicators: PRESETS.clean,
+        candles: sampleCandles,
+      });
+      assert.equal(segments.length, 0);
+    });
+
+    it("generates HTF Right Rays (not drawing across the whole chart) in key_levels preset", () => {
       const segments = buildCleanSegments({
         adhd: mockAdhdData,
         indicators: PRESETS.key_levels,
         candles: sampleCandles,
       });
-      assert.equal(segments.length, 0);
+      assert.ok(segments.length >= 6, `Expected at least 6 HTF ray segments, got ${segments.length}`);
+
+      const pdh = segments.find((s) => s.id === "htf-pdh");
+      assert.ok(pdh);
+      assert.equal(pdh!.y1, 2175);
+      assert.equal(pdh!.y2, 2175);
+      assert.equal(pdh!.extend, "right");
+      assert.equal(pdh!.kind, "ray");
+      assert.equal(pdh!.lineStyle, "dashed");
+      assert.equal(pdh!.color, "#D97706");
+      assert.ok(pdh!.label?.startsWith("PDH 2175"));
+      assert.equal(pdh!.labelPosition, "right");
+      assert.equal(pdh!.t1, sampleCandles[sampleCandles.length - 1]!.time);
+
+      const pwh = segments.find((s) => s.id === "htf-pwh");
+      assert.ok(pwh);
+      assert.equal(pwh!.y1, 2200);
+      assert.equal(pwh!.extend, "right");
+      assert.equal(pwh!.color, "#2563EB");
+    });
+    it("builds Fibonacci pivot segments when indicators.pp is true", () => {
+      const mockPivotData = {
+        history: [
+          {
+            periodKey: "2026-07-20",
+            startTs: 1784400000,
+            endTs: 1784486400,
+            levels: {
+              pivot: 2700,
+              r1: 2710,
+              r2: 2720,
+              r3: 2730,
+              r4: 2740,
+              r5: 2750,
+              s1: 2690,
+              s2: 2680,
+              s3: 2670,
+              s4: 2660,
+              s5: 2650,
+            },
+          },
+          {
+            periodKey: "2026-07-21",
+            startTs: 1784486400,
+            endTs: 1784572800,
+            levels: {
+              pivot: 2735.5,
+              r1: 2748.2,
+              r2: 2755.0,
+              r3: 2765.0,
+              r4: 2780.0,
+              r5: 2800.0,
+              s1: 2722.8,
+              s2: 2715.0,
+              s3: 2705.0,
+              s4: 2690.0,
+              s5: 2670.0,
+            },
+          },
+        ],
+      };
+
+      const segments = buildCleanSegments({
+        pivot: mockPivotData,
+        indicators: PRESETS.pivots,
+        candles: sampleCandles,
+        decimals: 2,
+      });
+
+      // 2 periods * 11 levels = 22 segments
+      assert.equal(segments.length, 22);
+
+      // Verify P line in active period
+      const activeP = segments.find((s) => s.id === "pp-2026-07-21-P");
+      assert.ok(activeP);
+      assert.equal(activeP!.y1, 2735.5);
+      assert.equal(activeP!.y2, 2735.5);
+      assert.equal(activeP!.color, "#FB8C00");
+      assert.equal(activeP!.label, "P 2735.50");
+      assert.equal(activeP!.labelPosition, "right");
+      assert.equal(activeP!.labelBgColor, "rgba(19, 23, 34, 0.88)");
+
+      // Verify R1-R5 colors
+      const activeR1 = segments.find((s) => s.id === "pp-2026-07-21-R1");
+      assert.ok(activeR1);
+      assert.equal(activeR1!.color, "#0077FF");
+      assert.equal(activeR1!.label, "R1 2748.20");
+
+      const activeR5 = segments.find((s) => s.id === "pp-2026-07-21-R5");
+      assert.ok(activeR5);
+      assert.equal(activeR5!.color, "#0077FF");
+      assert.equal(activeR5!.label, "R5 2800.00");
+
+      // Verify S1-S5 colors
+      const activeS1 = segments.find((s) => s.id === "pp-2026-07-21-S1");
+      assert.ok(activeS1);
+      assert.equal(activeS1!.color, "#FF1100");
+      assert.equal(activeS1!.label, "S1 2722.80");
+
+      const activeS5 = segments.find((s) => s.id === "pp-2026-07-21-S5");
+      assert.ok(activeS5);
+      assert.equal(activeS5!.color, "#FF1100");
+      assert.equal(activeS5!.label, "S5 2670.00");
     });
   });
 

@@ -43,24 +43,25 @@ afterEach(() => {
 });
 
 describe("ADHD Pro indicator presets & constants", () => {
-  it("defines ADHD indicators list and default preset without of and pp", () => {
+  it("defines ADHD indicators list and default preset with pp", () => {
     assert.ok(INDICATOR_KEYS.includes("mtf_dash"));
     assert.ok(INDICATOR_KEYS.includes("ema"));
     assert.ok(INDICATOR_KEYS.includes("vwap"));
     assert.ok(INDICATOR_KEYS.includes("htf"));
     assert.ok(INDICATOR_KEYS.includes("kz"));
     assert.ok(INDICATOR_KEYS.includes("ob"));
+    assert.ok(INDICATOR_KEYS.includes("breaks"));
+    assert.ok(INDICATOR_KEYS.includes("pp"));
     assert.ok(!INDICATOR_KEYS.includes("of" as any));
-    assert.ok(!INDICATOR_KEYS.includes("pp" as any));
     assert.ok(!INDICATOR_KEYS.includes("signals" as any));
 
     assert.equal(DEFAULT_INDICATORS.ob, true);
     assert.equal(DEFAULT_INDICATORS.mtf_dash, false);
     assert.equal(DEFAULT_INDICATORS.ema, false);
     assert.equal(DEFAULT_INDICATORS.vwap, false);
+    assert.equal(DEFAULT_INDICATORS.pp, false);
 
-    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v20-smc-blocks");
-
+    assert.equal(IND_PREF_KEY, "desk:analyze:indicators:v23-pivot-points");
     for (const id of Object.keys(PRESETS) as (keyof typeof PRESETS)[]) {
       for (const k of INDICATOR_KEYS) {
         assert.equal(typeof PRESETS[id][k], "boolean");
@@ -90,6 +91,18 @@ describe("ADHD Pro indicator presets & constants", () => {
     assert.equal(p.ema, false);
     assert.equal(p.mtf_dash, false);
   });
+  it("pivots preset isolates pp and breaks", () => {
+    const p = PRESETS.pivots;
+    assert.equal(p.pp, true);
+    assert.equal(p.breaks, true);
+    assert.equal(p.ema, false);
+    assert.equal(p.mtf_dash, false);
+    assert.equal(p.vwap, false);
+    assert.equal(p.ob, false);
+    assert.equal(p.htf, false);
+    assert.equal(p.kz, false);
+  });
+
 
   it("clean preset turns off all indicators", () => {
     const p = PRESETS.clean;
@@ -126,6 +139,7 @@ describe("detectPreset", () => {
     assert.equal(detectPreset(PRESETS.vwap), "vwap");
     assert.equal(detectPreset(PRESETS.key_levels), "key_levels");
     assert.equal(detectPreset(PRESETS.smc_blocks), "smc_blocks");
+    assert.equal(detectPreset(PRESETS.pivots), "pivots");
     assert.equal(detectPreset(PRESETS.clean), "clean");
     assert.equal(detectPreset(PRESETS.full), "full");
   });

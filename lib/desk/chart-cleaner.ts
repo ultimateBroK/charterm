@@ -17,6 +17,7 @@ import {
   isSymbolMarketClosed,
 } from "@/lib/forex/market-schedule";
 import { getPipSize } from "@/lib/forex/instruments";
+import { toUnixSeconds } from "@/lib/forex/candle";
 
 // =============================================================================
 // 1. CLEAN LEVELS BUILDER
@@ -43,39 +44,9 @@ export type CleanLevelsOptions = {
  * - Multi-Timeframe Pivots: P (#FB8C00), R1-R5 (#0077FF), S1-S5 (#FF1100)
  * - ProTrade Risk/Reward Lines: Entry, SL, TP1, TP2, TP3
  */
-export function buildCleanLevels(options: CleanLevelsOptions): TradingLevel[] {
-  const { adhd, pivot, indicators } = options;
-  const levels: TradingLevel[] = [];
-
-  if (Object.values(indicators).every((v) => !v)) {
-    return [];
-  }
-
-  // 1. HTF Key Levels (PDH/PDL, 2D H/L, PWH/PWL)
-  if (indicators.htf && adhd?.htf) {
-    const { pdh, pdl, d2High, d2Low, pwh, pwl } = adhd.htf;
-    if (pdh != null && Number.isFinite(pdh)) {
-      levels.push({ price: pdh, title: `PDH ${pdh}`, color: "#D97706", dashed: true });
-    }
-    if (pdl != null && Number.isFinite(pdl)) {
-      levels.push({ price: pdl, title: `PDL ${pdl}`, color: "#D97706", dashed: true });
-    }
-    if (d2High != null && Number.isFinite(d2High)) {
-      levels.push({ price: d2High, title: `2D High ${d2High}`, color: "#7E22CE", dashed: true });
-    }
-    if (d2Low != null && Number.isFinite(d2Low)) {
-      levels.push({ price: d2Low, title: `2D Low ${d2Low}`, color: "#7E22CE", dashed: true });
-    }
-    if (pwh != null && Number.isFinite(pwh)) {
-      levels.push({ price: pwh, title: `PWH ${pwh}`, color: "#2563EB", dashed: true });
-    }
-    if (pwl != null && Number.isFinite(pwl)) {
-      levels.push({ price: pwl, title: `PWL ${pwl}`, color: "#2563EB", dashed: true });
-    }
-  }
-
-  // Order Flow & Pivot Points removed
-  return levels;
+export function buildCleanLevels(_options: CleanLevelsOptions): TradingLevel[] {
+  // HTF Key Levels are rendered as Right Ray segments in buildCleanSegments (no full-screen horizontal lines)
+  return [];
 }
 
 // =============================================================================
@@ -375,6 +346,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
               label,
               labelColor: isHoliday ? "#A855F7" : "#F43F5E",
               labelAlign: "top-center",
+              locale: options.locale ?? "vi",
             });
           }
         }
@@ -402,10 +374,11 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
                   ? "Thị Trường Đóng Cửa (Bảo Trì Giữa Ngày)"
                   : "Thị Trường Đóng Cửa (Nghỉ Cuối Tuần)";
 
-          const reopenTimeStr =
-            marketStatus.countdown?.timeVN ??
-            (options.locale === "en" ? "05:00 Monday (UTC+7)" : "05:00 Thứ Hai (VN · UTC+7)");
-
+          const isEn = options.locale === "en";
+          const reopenPrefix = isEn ? "Reopens" : "Mở lại";
+          const fallbackReopen = isEn ? "05:00 Monday (UTC+7)" : "05:00 Thứ Hai (VN · UTC+7)";
+          const timeTarget = marketStatus.countdown?.timeVN ?? fallbackReopen;
+          const reopenTimeStr = `${reopenPrefix}: ${timeTarget}`;
           boxes.push({
             id: `market-break-live-${lastCandle.time}`,
             startTime: lastCandle.time,
@@ -435,6 +408,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
             labelColor: isHoliday ? "#A855F7" : isDailyHalt ? "#F59E0B" : "#F43F5E",
             labelAlign: "top-center",
             reopenTimeStr,
+            locale: options.locale ?? "vi",
           });
         }
       }
@@ -567,6 +541,10 @@ export type CleanSegmentsOptions = {
         s1: number;
         s2: number;
         s3: number;
+        r4?: number;
+        s4?: number;
+        r5?: number;
+        s5?: number;
       };
     }>;
     current?: Record<string, number>;
@@ -577,12 +555,65 @@ export type CleanSegmentsOptions = {
     s2?: number;
     r3?: number;
     s3?: number;
+    r4?: number;
+    s4?: number;
+    r5?: number;
+    s5?: number;
+    basis?: {
+      periodKey?: string;
+      high?: number;
+      low?: number;
+      close?: number;
+    };
   } | null;
   indicators?: IndicatorVisibility;
   candles?: TradingCandle[];
+  decimals?: number;
+  symbol?: string;
+  timeframe?: string;
   structureEvents?: unknown;
   liquidity?: unknown;
 };
+
+const PIVOT_LEVELS_SPEC: Array<{
+  key: string;
+  name: string;
+  color: string;
+  getter: (lv: {
+    pivot?: number;
+    r1?: number;
+    s1?: number;
+    r2?: number;
+    s2?: number;
+    r3?: number;
+    s3?: number;
+    r4?: number;
+    s4?: number;
+    r5?: number;
+    s5?: number;
+  }) => number | undefined;
+}> = [
+  { key: "P", name: "P", color: "#FB8C00", getter: (l) => l.pivot },
+  { key: "R1", name: "R1", color: "#0077FF", getter: (l) => l.r1 },
+  { key: "S1", name: "S1", color: "#FF1100", getter: (l) => l.s1 },
+  { key: "R2", name: "R2", color: "#0077FF", getter: (l) => l.r2 },
+  { key: "S2", name: "S2", color: "#FF1100", getter: (l) => l.s2 },
+  { key: "R3", name: "R3", color: "#0077FF", getter: (l) => l.r3 },
+  { key: "S3", name: "S3", color: "#FF1100", getter: (l) => l.s3 },
+  { key: "R4", name: "R4", color: "#0077FF", getter: (l) => l.r4 },
+  { key: "S4", name: "S4", color: "#FF1100", getter: (l) => l.s4 },
+  { key: "R5", name: "R5", color: "#0077FF", getter: (l) => l.r5 },
+  { key: "S5", name: "S5", color: "#FF1100", getter: (l) => l.s5 },
+];
+
+function formatPivotPrice(val: number, forcedDecimals?: number): string {
+  if (typeof forcedDecimals === "number") {
+    return val.toFixed(forcedDecimals);
+  }
+  if (val >= 1000) return val.toFixed(2);
+  if (val >= 10) return val.toFixed(3);
+  return val.toFixed(5);
+}
 
 export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegment[] {
   if (!options || !options.indicators) return [];
@@ -593,10 +624,128 @@ export function buildCleanSegments(options?: CleanSegmentsOptions): TradingSegme
     return [];
   }
 
-  const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
-  const currentChartTime = lastCandle ? lastCandle.time : Math.floor(Date.now() / 1000);
+  // Pivot Points MTF Fibonacci Segments (Pine Script ADHD Pro Section 7)
+  if (indicators.pp && pivot) {
+    const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
+    const firstCandle = candles && candles.length > 0 ? candles[0] : undefined;
+    const candleStep =
+      candles && candles.length >= 2
+        ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
+        : 300;
 
-  // Order Flow & Pivot Point segments removed
+    // Use pivot history (capped at max 3 periods as in Pine Script maxPivotsHistory = 3)
+    if (pivot.history && pivot.history.length > 0) {
+      const historyToRender = pivot.history.slice(-3);
+      for (let i = 0; i < historyToRender.length; i++) {
+        const h = historyToRender[i]!;
+        const isCurrent = i === historyToRender.length - 1;
+        const t1 = toUnixSeconds(h.startTs);
+        let t2 = isCurrent && lastCandle
+          ? Math.max(lastCandle.time + candleStep * 6, toUnixSeconds(h.endTs))
+          : toUnixSeconds(h.endTs);
+
+        if (t2 <= t1) {
+          t2 = t1 + (candleStep * 6 || 3600);
+        }
+
+        for (const spec of PIVOT_LEVELS_SPEC) {
+          const val = spec.getter(h.levels);
+          if (typeof val === "number" && !isNaN(val)) {
+            segments.push({
+              id: `pp-${h.periodKey}-${spec.key}`,
+              t1,
+              t2,
+              y1: val,
+              y2: val,
+              color: spec.color,
+              lineWidth: 1,
+              lineStyle: "solid",
+              label: `${spec.name} ${formatPivotPrice(val, options.decimals)}`,
+              labelPosition: "right",
+              labelColor: spec.color,
+              labelBgColor: "rgba(19, 23, 34, 0.88)",
+              kind: "custom",
+            });
+          }
+        }
+      }
+    } else if (typeof pivot.pivot === "number") {
+      // Fallback single period
+      const periodKey = pivot.basis?.periodKey ?? "current";
+      const t1 = firstCandle ? firstCandle.time : Math.floor(Date.now() / 1000) - 86400;
+      let t2 = lastCandle
+        ? Math.max(lastCandle.time + candleStep * 6, t1 + 86400)
+        : Math.floor(Date.now() / 1000) + 7200;
+
+      if (t2 <= t1) {
+        t2 = t1 + (candleStep * 6 || 3600);
+      }
+
+      for (const spec of PIVOT_LEVELS_SPEC) {
+        const val = spec.getter(pivot);
+        if (typeof val === "number" && !isNaN(val)) {
+          segments.push({
+            id: `pp-${periodKey}-${spec.key}`,
+            t1,
+            t2,
+            y1: val,
+            y2: val,
+            color: spec.color,
+            lineWidth: 1,
+            lineStyle: "solid",
+            label: `${spec.name} ${formatPivotPrice(val, options.decimals)}`,
+            labelPosition: "right",
+            labelColor: spec.color,
+            labelBgColor: "rgba(19, 23, 34, 0.88)",
+            kind: "custom",
+          });
+        }
+      }
+    }
+  }
+  // HTF Key Levels (PDH/PDL, 2D H/L, PWH/PWL) as Right Rays
+  if (indicators.htf && adhd?.htf) {
+    const { pdh, pdl, d2High, d2Low, pwh, pwl } = adhd.htf;
+    const lastCandle = candles && candles.length > 0 ? candles[candles.length - 1] : undefined;
+    const candleStep =
+      candles && candles.length >= 2
+        ? Math.max(60, candles[candles.length - 1]!.time - candles[candles.length - 2]!.time)
+        : 300;
+
+    const startTs = lastCandle ? lastCandle.time : Math.floor(Date.now() / 1000);
+    const endTs = startTs + candleStep * 6;
+
+    const htfItems: Array<{ key: string; name: string; val: number | undefined; color: string }> = [
+      { key: "pdh", name: "PDH", val: pdh, color: "#D97706" },
+      { key: "pdl", name: "PDL", val: pdl, color: "#D97706" },
+      { key: "d2High", name: "2D High", val: d2High, color: "#7E22CE" },
+      { key: "d2Low", name: "2D Low", val: d2Low, color: "#7E22CE" },
+      { key: "pwh", name: "PWH", val: pwh, color: "#2563EB" },
+      { key: "pwl", name: "PWL", val: pwl, color: "#2563EB" },
+    ];
+
+    for (const item of htfItems) {
+      if (item.val != null && Number.isFinite(item.val)) {
+        segments.push({
+          id: `htf-${item.key}`,
+          t1: startTs,
+          t2: endTs,
+          y1: item.val,
+          y2: item.val,
+          color: item.color,
+          lineWidth: 1,
+          lineStyle: "dashed",
+          extend: "right",
+          label: `${item.name} ${formatPivotPrice(item.val, options.decimals)}`,
+          labelPosition: "right",
+          labelColor: item.color,
+          labelBgColor: "rgba(19, 23, 34, 0.88)",
+          kind: "ray",
+        });
+      }
+    }
+  }
+
   return segments;
 }
 

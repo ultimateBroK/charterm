@@ -18,7 +18,8 @@ export type IndicatorKey =
   | "ob"
   | "htf"
   | "kz"
-  | "breaks";
+  | "breaks"
+  | "pp";
 
 export type IndicatorVisibility = Record<IndicatorKey, boolean>;
 
@@ -27,6 +28,7 @@ export type IndicatorPresetId =
   | "vwap"
   | "key_levels"
   | "smc_blocks"
+  | "pivots"
   | "clean"
   | "full";
 
@@ -38,6 +40,7 @@ export const INDICATOR_KEYS: IndicatorKey[] = [
   "htf",
   "kz",
   "breaks",
+  "pp",
 ];
 
 function allOn(): IndicatorVisibility {
@@ -62,6 +65,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     htf: false,
     kz: false,
     breaks: true,
+    pp: false,
   },
   /** 2. VWAP & Bands */
   vwap: {
@@ -72,6 +76,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     htf: false,
     kz: false,
     breaks: true,
+    pp: false,
   },
   /** 3. Key Levels & Phiên */
   key_levels: {
@@ -82,6 +87,7 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     htf: true,
     kz: true,
     breaks: true,
+    pp: false,
   },
   /** 4. SMC Cấu Trúc Khối Lệnh */
   smc_blocks: {
@@ -92,6 +98,18 @@ export const PRESETS: Record<IndicatorPresetId, IndicatorVisibility> = {
     htf: false,
     kz: false,
     breaks: true,
+    pp: false,
+  },
+  /** 5. Điểm Xoay Pivot MTF */
+  pivots: {
+    mtf_dash: false,
+    ema: false,
+    vwap: false,
+    ob: false,
+    htf: false,
+    kz: false,
+    breaks: true,
+    pp: true,
   },
   /** 5. Nến Trơn */
   clean: allOff(),
@@ -104,8 +122,8 @@ export const DEFAULT_INDICATORS: IndicatorVisibility = {
   ...PRESETS.smc_blocks,
 };
 
-/** Bump to v22-market-breaks-on to cleanly migrate all browsers */
-export const IND_PREF_KEY = "desk:analyze:indicators:v22-market-breaks-on";
+/** Bump to v23-pivot-points to cleanly migrate all browsers */
+export const IND_PREF_KEY = "desk:analyze:indicators:v23-pivot-points";
 export const ADHD_PRESETS_META: Record<
   IndicatorPresetId,
   {
@@ -169,6 +187,18 @@ export const ADHD_PRESETS_META: Record<
     descVi: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) kèm 50% Mean Threshold",
     descEn: "Order Blocks (+OB/-OB) & Breaker Blocks (+BB/-BB) with 50% Mean Threshold",
   },
+  pivots: {
+    label: "Điểm Xoay Pivot MTF",
+    shortLabel: "Pivot Points",
+    icon: "Target",
+    desc: "Điểm xoay Fibonacci đa khung thời gian (P, R1-R5, S1-S5) theo phiên D1/W1/M1",
+    labelVi: "Điểm Xoay Pivot MTF",
+    labelEn: "Pivot Points MTF",
+    shortLabelVi: "Pivot Points",
+    shortLabelEn: "Pivots",
+    descVi: "Điểm xoay Fibonacci đa khung thời gian (P, R1-R5, S1-S5) theo phiên D1/W1/M1",
+    descEn: "Multi-timeframe Fibonacci Pivot Points (P, R1-R5, S1-S5) across D1/W1/M1 sessions",
+  },
   clean: {
     label: "Nến Trơn",
     shortLabel: "Nến Trơn",
@@ -213,6 +243,7 @@ export function detectPreset(
     "vwap",
     "key_levels",
     "smc_blocks",
+    "pivots",
     "clean",
     "full",
   ] as const) {

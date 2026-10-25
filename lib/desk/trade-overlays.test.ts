@@ -563,3 +563,88 @@ describe("loadTradeOverlayPrefs and saveTradeOverlayPrefs", () => {
     expect(loaded).toEqual(DEFAULT_TRADE_OVERLAY_CONFIG);
   });
 });
+
+describe("buildTradeOverlays - Theme Awareness (Light & Dark)", () => {
+  const baseTime = 1710000000;
+  const mockCandles: TradingCandle[] = [
+    { time: baseTime, open: 2900, high: 2920, low: 2895, close: 2910 },
+    { time: baseTime + 60, open: 2910, high: 2925, low: 2905, close: 2918 },
+  ];
+  const positions: Mt5Position[] = [
+    {
+      ticket: 301,
+      symbol: "XAUUSD",
+      type: "BUY",
+      volume: 0.5,
+      openPrice: 2905.0,
+      openTime: baseTime + 60,
+      profit: 150.0,
+      sl: 2890.0,
+      tp: 2930.0,
+    },
+  ];
+  const history: Mt5HistoryTrade[] = [
+    {
+      ticket: 401,
+      symbol: "XAUUSD",
+      type: "BUY",
+      volume: 1.0,
+      openPrice: 2902.0,
+      closePrice: 2918.0,
+      openTime: baseTime,
+      closeTime: baseTime + 60,
+      profit: 200.0,
+    },
+  ];
+
+  it("adapts colors for light mode with high contrast", () => {
+    const res = buildTradeOverlays({
+      positions,
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      isDark: false,
+    });
+
+    // Open position ray in light mode has crisp white glass badge and deep green text
+    const posRay = res.segments.find((s) => s.id === "pos-ray-301");
+    expect(posRay).toBeDefined();
+    expect(posRay?.labelBgColor).toBe("rgba(255, 255, 255, 0.96)");
+    expect(posRay?.labelColor).toBe("#047857");
+    expect(posRay?.color).toBe("rgba(5, 150, 105, 0.85)");
+
+    // History segment in light mode has crisp light green tint badge and deep green text
+    const histSeg = res.segments.find((s) => s.id === "hist-seg-401");
+    expect(histSeg).toBeDefined();
+    expect(histSeg?.labelBgColor).toBe("rgba(240, 253, 244, 0.96)");
+    expect(histSeg?.labelColor).toBe("#047857");
+
+    // History entry marker is deep sky blue for high contrast against white
+    const histMarker = res.markers.find((m) => m.time === baseTime && m.shape === "arrowUp");
+    expect(histMarker).toBeDefined();
+    expect(histMarker?.color).toBe("#0284c7");
+
+    // Position entry marker is emerald for open position
+    const posMarker = res.markers.find((m) => m.time === baseTime + 60 && m.shape === "arrowUp");
+    expect(posMarker).toBeDefined();
+    expect(posMarker?.color).toBe("#059669");
+  });
+
+  it("preserves vibrant luminous colors for dark mode", () => {
+    const res = buildTradeOverlays({
+      positions,
+      history,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      isDark: true,
+    });
+
+    const posRay = res.segments.find((s) => s.id === "pos-ray-301");
+    expect(posRay?.labelBgColor).toBe("rgba(15, 23, 42, 0.85)");
+    expect(posRay?.labelColor).toBe("#10b981");
+
+    const histSeg = res.segments.find((s) => s.id === "hist-seg-401");
+    expect(histSeg?.labelBgColor).toBe("rgba(6, 78, 59, 0.9)");
+    expect(histSeg?.labelColor).toBe("#10b981");
+  });
+});
