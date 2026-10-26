@@ -42,11 +42,16 @@ function isBenignNetworkError(err: unknown, seen = new Set<unknown>()): boolean 
   if (typeof err === "string") {
     return (
       err === "aborted" ||
+      err.includes("aborted") ||
+      err.includes("The operation was aborted") ||
+      err.includes("premature close") ||
       err.includes("ECONNRESET") ||
       err.includes("EPIPE") ||
+      err.includes("ETIMEDOUT") ||
       err.includes("ERR_STREAM_PREMATURE_CLOSE") ||
+      err.includes("ERR_HTTP_REQUEST_TIMEOUT") ||
       err.includes("abortIncoming") ||
-      err.includes("aborted")
+      err.includes("socketOnClose")
     );
   }
   if (typeof err !== "object") return false;
@@ -57,18 +62,40 @@ function isBenignNetworkError(err: unknown, seen = new Set<unknown>()): boolean 
   const code = typeof e.code === "string" ? e.code : "";
   const name = typeof e.name === "string" ? e.name : "";
   const message = typeof e.message === "string" ? e.message : "";
+  const stack = typeof e.stack === "string" ? e.stack : "";
 
   if (
     code === "ECONNRESET" ||
     code === "EPIPE" ||
+    code === "ETIMEDOUT" ||
     code === "ERR_STREAM_PREMATURE_CLOSE" ||
-    name === "AbortError" ||
+    code === "ERR_HTTP_REQUEST_TIMEOUT" ||
+    name === "AbortError"
+  ) {
+    return true;
+  }
+
+  if (
     message === "aborted" ||
-    message.includes("abortIncoming") ||
     message.includes("aborted") ||
+    message.includes("The operation was aborted") ||
+    message.includes("premature close") ||
     message.includes("ECONNRESET") ||
     message.includes("EPIPE") ||
-    message.includes("ERR_STREAM_PREMATURE_CLOSE")
+    message.includes("ETIMEDOUT") ||
+    message.includes("ERR_STREAM_PREMATURE_CLOSE") ||
+    message.includes("ERR_HTTP_REQUEST_TIMEOUT") ||
+    message.includes("abortIncoming") ||
+    message.includes("socketOnClose")
+  ) {
+    return true;
+  }
+
+  if (
+    stack.includes("abortIncoming") ||
+    stack.includes("socketOnClose") ||
+    stack.includes("ECONNRESET") ||
+    stack.includes("ERR_STREAM_PREMATURE_CLOSE")
   ) {
     return true;
   }
@@ -80,11 +107,68 @@ function isBenignNetworkError(err: unknown, seen = new Set<unknown>()): boolean 
   return false;
 }
 
-// Intercept client reset/abort errors directly on Node HTTP/net prototypes
-// so that abortIncoming() in node:_http_server never throws or emits an error for cancelled streams.
+// Intercept client reset/abort errors directly on Node HTTP/net prototypes and console/stderr
+// so that abortIncoming() in node:_http_server and Connect/TanStack Start handlers never leak noisy errors.
 const RSBUILD_PATCH_KEY = Symbol.for("chart_lab.rsbuild_network_patches_applied");
-if (!(globalThis as any)[RSBUILD_PATCH_KEY]) {
-  (globalThis as any)[RSBUILD_PATCH_KEY] = true;
+type GlobalWithPatch = typeof globalThis & { [RSBUILD_PATCH_KEY]?: boolean };
+const globalPatchStore = globalThis as GlobalWithPatch;
+
+if (!globalPatchStore[RSBUILD_PATCH_KEY]) {
+  globalPatchStore[RSBUILD_PATCH_KEY] = true;
+
+  // Annotate aborted requests with 499 (Client Closed Request) so TanStack Start
+  // resolveErrorStatus recognizes it as client abort and skips console.error(error)
+  if (http?.IncomingMessage?.prototype?.destroy) {
+    const origIncomingDestroy = http.IncomingMessage.prototype.destroy;
+    http.IncomingMessage.prototype.destroy = function (this: http.IncomingMessage, error?: Error) {
+      if (error && isBenignNetworkError(error)) {
+        try {
+          const decorated = error as Error & { status?: number; statusCode?: number };
+          decorated.status = 499;
+          decorated.statusCode = 499;
+        } catch {}
+      }
+      return origIncomingDestroy.call(this, error);
+    };
+  }
+
+  // Intercept console.error and console.warn to suppress benign socket abort noise
+  const origConsoleError = console.error;
+  console.error = function (...args: unknown[]) {
+    if (args.some((arg) => isBenignNetworkError(arg))) {
+      return;
+    }
+    return origConsoleError.apply(this, args);
+  };
+
+  const origConsoleWarn = console.warn;
+  console.warn = function (...args: unknown[]) {
+    if (args.some((arg) => isBenignNetworkError(arg))) {
+      return;
+    }
+    return origConsoleWarn.apply(this, args);
+  };
+
+  // Contingency guard: intercept raw process.stderr.write from Connect finalhandler or low-level loggers
+  if (typeof process !== "undefined" && process.stderr && typeof process.stderr.write === "function") {
+    const origStderrWrite = process.stderr.write.bind(process.stderr);
+    process.stderr.write = function (
+      chunk: Uint8Array | string,
+      encodingOrCb?: BufferEncoding | ((err?: Error | null) => void),
+      cb?: (err?: Error | null) => void
+    ): boolean {
+      const str = typeof chunk === "string" ? chunk : chunk?.toString?.();
+      if (typeof str === "string" && isBenignNetworkError(str)) {
+        const callback = typeof encodingOrCb === "function" ? encodingOrCb : cb;
+        if (callback) callback();
+        return true;
+      }
+      if (typeof encodingOrCb === "function") {
+        return origStderrWrite(chunk, encodingOrCb);
+      }
+      return origStderrWrite(chunk, encodingOrCb, cb);
+    };
+  }
 
   const origIncomingEmit = http.IncomingMessage.prototype.emit;
   http.IncomingMessage.prototype.emit = function (this: http.IncomingMessage, type: string, ...args: unknown[]) {
@@ -130,16 +214,17 @@ if (!(globalThis as any)[RSBUILD_PATCH_KEY]) {
       throw thrown;
     }
   };
-}
-process.on("uncaughtException", (err: unknown) => {
-  if (isBenignNetworkError(err)) return;
-  console.error("[UncaughtException]", err);
-});
 
-process.on("unhandledRejection", (reason: unknown) => {
-  if (isBenignNetworkError(reason)) return;
-  console.error("[UnhandledRejection]", reason);
-});
+  process.on("uncaughtException", (err: unknown) => {
+    if (isBenignNetworkError(err)) return;
+    console.error("[UncaughtException]", err);
+  });
+
+  process.on("unhandledRejection", (reason: unknown) => {
+    if (isBenignNetworkError(reason)) return;
+    console.error("[UnhandledRejection]", reason);
+  });
+}
 
 
 const { parsed: envFile } = loadEnv({ prefixes: ["NEXT_PUBLIC_"] });
@@ -164,7 +249,7 @@ export default defineConfig({
     cacheGroups: {
       libCharts: {
         name: "lib-charts",
-        test: /[\\/]node_modules[\\/](lightweight-charts|recharts|d3-[^\\/]+)[\\/]/,
+        test: /[\\/]node_modules[\\/](recharts|d3-[^\\/]+)[\\/]/,
         priority: 20,
         chunks: "all",
       },
@@ -207,6 +292,11 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 3000,
     setup: ({ server }) => {
+      // Boot 24/7 MT5 background worker immediately on server setup
+      import("./instrumentation.js")
+        .then(({ register }) => register?.())
+        .catch(() => {});
+
       // Attach early middleware to silence aborted/reset streams on incoming requests & responses
       server.middlewares.use((req, res, next) => {
         req.on("error", (err: unknown) => {

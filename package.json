@@ -21,9 +21,9 @@
     "seed:forex": "bun run scripts/seed-forex-history.mts",
     "test:gate": "bun run test:forex",
     "test:forex": "bun run tsx --test --test-concurrency=1 lib/forex/instruments.test.ts lib/forex/indicators/indicators.test.ts lib/forex/sessions/sessions.test.ts lib/forex/sessions/silver-bullet.test.ts lib/forex/smc/smc.test.ts lib/forex/smc/phase-f.test.ts lib/forex/correlation.test.ts lib/forex/calendar/calendar.test.ts lib/forex/news-analysis.test.ts lib/forex/position-evaluator.test.ts lib/desk/api-integration.test.ts",
-    "test": "bun run tsx --test --test-concurrency=1 \"lib/**/*.test.ts\"",
+    "test": "bun test",
     "test:bun": "bun test lib/mt5/risk-calc.test.ts lib/mt5/calendar-calc.test.ts lib/desk/interpret-confluence.test.ts lib/forex/smc/python-smc-bridge.test.ts",
-    "test:all": "bun run test",
+    "test:all": "bun test",
     "test:coverage": "bun run tsx --test --test-concurrency=1 --experimental-test-coverage --test-coverage-exclude=\"**/*.test.ts\" --test-coverage-lines=0.8 --test-coverage-branches=0.8 --test-coverage-functions=0.8 \"lib/**/*.test.ts\""
   },
   "dependencies": {
@@ -53,7 +53,6 @@
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
     "grammy": "^1.45.1",
-    "lightweight-charts": "^5.2.0",
     "lucide-react": "^1.31.0",
     "motion": "^12.43.0",
     "ogl": "^1.0.11",
@@ -72,8 +71,7 @@
     "sugar-high": "^2.0.0",
     "tailwind-merge": "^3.6.0",
     "vaso": "^1.0.2",
-    "zod": "^3.25.76",
-    "zustand": "^5.0.14"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@rsbuild/core": "^2.2.14",
