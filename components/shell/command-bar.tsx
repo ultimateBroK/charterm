@@ -29,9 +29,7 @@ export type SubtabItem = {
 
 export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   "/": [
-    { id: "analyze", href: "/", labelVi: "Biểu Đồ & SMC", labelEn: "Chart & SMC" },
-    { id: "overview", href: "/?tab=overview", labelVi: "Tổng Quan", labelEn: "Market Overview" },
-    { id: "watchlist", href: "/?tab=watchlist", labelVi: "Watchlist", labelEn: "Watchlist" },
+    { id: "terminal", href: "/", labelVi: "Terminal", labelEn: "Terminal" },
   ],
   "/macro": [
     { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions" },
@@ -113,10 +111,7 @@ export function CommandBar({
   const activeSubtabs = HUB_SUBTABS[currentHubInfo.rootHref] || [];
 
   const isSubtabActive = (tabItem: { id: string; href: string }) => {
-    if (pathname === "/") {
-      if (tabItem.id === "analyze") return !currentTab || currentTab === "analyze";
-      return currentTab === tabItem.id;
-    }
+    if (pathname === "/") return true;
     if (pathname === "/macro") {
       if (tabItem.id === "sessions") return !currentTab || currentTab === "sessions";
       return currentTab === tabItem.id;
