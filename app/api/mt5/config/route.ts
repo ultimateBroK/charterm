@@ -7,7 +7,14 @@ import { loadRuntimeMcpConfig, clearRuntimeMcpConfigCache } from "@/lib/mt5/runt
 import type { TelegramNotificationConfig } from "@/lib/mt5/types";
 
 
-const CONFIG_PATH = path.join(process.cwd(), ".data", "mt5-server-config.json");
+function getConfigPath(): string {
+  const preferred = path.join(process.cwd(), "data", "mt5", "mt5-server-config.json");
+  if (existsSync(preferred)) return preferred;
+  const legacy = path.join(process.cwd(), ".data", "mt5-server-config.json");
+  if (existsSync(legacy)) return legacy;
+  return preferred;
+}
+const CONFIG_PATH = getConfigPath();
 
 const Mt5ConfigBodySchema = z.object({
   mcpEndpoint: z.string().url().optional(),

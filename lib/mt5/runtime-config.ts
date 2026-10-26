@@ -3,7 +3,14 @@ import path from "node:path";
 import { DEFAULT_MT5_MCP_CONFIG, type Mt5McpConfig } from "./mcp-client";
 import type { TelegramNotificationConfig } from "./types";
 
-const RUNTIME_CONFIG_PATH = path.join(process.cwd(), ".data", "mt5-server-config.json");
+function getRuntimeConfigPath(): string {
+  const preferred = path.join(process.cwd(), "data", "mt5", "mt5-server-config.json");
+  if (existsSync(preferred)) return preferred;
+  const legacy = path.join(process.cwd(), ".data", "mt5-server-config.json");
+  if (existsSync(legacy)) return legacy;
+  return preferred;
+}
+const RUNTIME_CONFIG_PATH = getRuntimeConfigPath();
 
 let cached: Mt5McpConfig | null = null;
 

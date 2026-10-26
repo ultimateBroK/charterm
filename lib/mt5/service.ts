@@ -26,7 +26,14 @@ import { loadRuntimeMcpConfig } from "./runtime-config";
 // Disk persistence for Telegram ticket -> messageId map so it survives
 // server restarts / shutdowns.
 // ---------------------------------------------------------------------------
-const TICKET_MESSAGES_PATH = path.join(process.cwd(), ".data", "mt5-ticket-messages.json");
+function getTicketMessagesPath(): string {
+  const preferred = path.join(process.cwd(), "data", "mt5", "mt5-ticket-messages.json");
+  if (existsSync(preferred)) return preferred;
+  const legacy = path.join(process.cwd(), ".data", "mt5-ticket-messages.json");
+  if (existsSync(legacy)) return legacy;
+  return preferred;
+}
+const TICKET_MESSAGES_PATH = getTicketMessagesPath();
 
 function loadPersistedTicketMessageMap(): Map<number, Map<string, number>> {
   const map = new Map<number, Map<string, number>>();

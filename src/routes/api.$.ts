@@ -57,11 +57,16 @@ function isBenignApiAbort(err: unknown, seen = new Set<unknown>()): boolean {
   if (typeof err === "string") {
     return (
       err === "aborted" ||
+      err.includes("aborted") ||
+      err.includes("The operation was aborted") ||
+      err.includes("premature close") ||
       err.includes("ECONNRESET") ||
       err.includes("EPIPE") ||
+      err.includes("ETIMEDOUT") ||
       err.includes("ERR_STREAM_PREMATURE_CLOSE") ||
+      err.includes("ERR_HTTP_REQUEST_TIMEOUT") ||
       err.includes("abortIncoming") ||
-      err.includes("aborted")
+      err.includes("socketOnClose")
     );
   }
   if (typeof err !== "object") return false;
@@ -72,18 +77,40 @@ function isBenignApiAbort(err: unknown, seen = new Set<unknown>()): boolean {
   const code = typeof e.code === "string" ? e.code : "";
   const name = typeof e.name === "string" ? e.name : "";
   const message = typeof e.message === "string" ? e.message : "";
+  const stack = typeof e.stack === "string" ? e.stack : "";
 
   if (
     code === "ECONNRESET" ||
     code === "EPIPE" ||
+    code === "ETIMEDOUT" ||
     code === "ERR_STREAM_PREMATURE_CLOSE" ||
-    name === "AbortError" ||
+    code === "ERR_HTTP_REQUEST_TIMEOUT" ||
+    name === "AbortError"
+  ) {
+    return true;
+  }
+
+  if (
     message === "aborted" ||
-    message.includes("abortIncoming") ||
     message.includes("aborted") ||
+    message.includes("The operation was aborted") ||
+    message.includes("premature close") ||
     message.includes("ECONNRESET") ||
     message.includes("EPIPE") ||
-    message.includes("ERR_STREAM_PREMATURE_CLOSE")
+    message.includes("ETIMEDOUT") ||
+    message.includes("ERR_STREAM_PREMATURE_CLOSE") ||
+    message.includes("ERR_HTTP_REQUEST_TIMEOUT") ||
+    message.includes("abortIncoming") ||
+    message.includes("socketOnClose")
+  ) {
+    return true;
+  }
+
+  if (
+    stack.includes("abortIncoming") ||
+    stack.includes("socketOnClose") ||
+    stack.includes("ECONNRESET") ||
+    stack.includes("ERR_STREAM_PREMATURE_CLOSE")
   ) {
     return true;
   }
