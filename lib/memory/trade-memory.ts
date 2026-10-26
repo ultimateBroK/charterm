@@ -9,7 +9,7 @@ import { getDb } from "@/lib/db/sqlite";
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
 import { resolveForexSymbol, getPipSize } from "@/lib/forex/instruments";
-
+import { evaluateTradeAgainstCandles } from "@/lib/trading/execution/candle-trade-evaluator";
 export type TradeMemoryStatus = "PENDING" | "TP_HIT" | "SL_HIT" | "CANCELLED" | "EXPIRED";
 
 export type TradeMemoryRecord = {
@@ -280,41 +280,31 @@ export async function evaluatePendingTrades(): Promise<{ evaluatedCount: number;
       let outcomeReason = "";
       let lesson = "";
 
-      for (const c of candles) {
-        if (trade.direction === "BUY") {
-          if (c.low <= trade.stopLoss) {
-            newStatus = "SL_HIT";
-            pnlPips = -riskPips;
-            pnlRr = -1.0;
-            outcomeReason = `Dính Stop Loss tại ${trade.stopLoss.toFixed(2)} (Rủi ro -${riskPips.toFixed(1)} pips).`;
-            lesson = `Lệnh Buy ${trade.symbol} bị quét SL: Cần chờ tín hiệu ChoCH M5 rõ ràng và kiểm tra cản đối diện H4 trước khi kích hoạt.`;
-            break;
-          } else if (c.high >= trade.takeProfit) {
-            newStatus = "TP_HIT";
-            pnlPips = rewardPips;
-            pnlRr = riskRewardRatio;
-            outcomeReason = `Chạm Take Profit tại ${trade.takeProfit.toFixed(2)} (+${rewardPips.toFixed(1)} pips, R:R 1:${riskRewardRatio}).`;
-            lesson = `Lệnh Buy ${trade.symbol} đạt trọn mục tiêu: Setup thuận sóng H4 và quét thanh khoản phiên diễn biến rất chính xác.`;
-            break;
-          }
-        } else {
-          // SELL
-          if (c.high >= trade.stopLoss) {
-            newStatus = "SL_HIT";
-            pnlPips = -riskPips;
-            pnlRr = -1.0;
-            outcomeReason = `Dính Stop Loss tại ${trade.stopLoss.toFixed(2)} (Rủi ro -${riskPips.toFixed(1)} pips).`;
-            lesson = `Lệnh Sell ${trade.symbol} bị quét SL: Lưu ý nới SL tối thiểu khi giao dịch vào các khung giờ biến động mạnh phiên Mỹ.`;
-            break;
-          } else if (c.low <= trade.takeProfit) {
-            newStatus = "TP_HIT";
-            pnlPips = rewardPips;
-            pnlRr = riskRewardRatio;
-            outcomeReason = `Chạm Take Profit tại ${trade.takeProfit.toFixed(2)} (+${rewardPips.toFixed(1)} pips, R:R 1:${riskRewardRatio}).`;
-            lesson = `Lệnh Sell ${trade.symbol} đạt mục tiêu TP hoàn hảo theo mẫu hình SMC.`;
-            break;
-          }
-        }
+      const evalResult = evaluateTradeAgainstCandles({
+        type: trade.direction.toLowerCase() as "buy" | "sell",
+        bars: candles,
+        entryPrice: trade.entryPrice,
+        sl: trade.stopLoss,
+        tp: trade.takeProfit,
+        symbol: trade.symbol,
+      });
+
+      if (evalResult?.status === "SL_HIT") {
+        newStatus = "SL_HIT";
+        pnlPips = -riskPips;
+        pnlRr = -1.0;
+        outcomeReason = `Dính Stop Loss tại ${trade.stopLoss.toFixed(2)} (Rủi ro -${riskPips.toFixed(1)} pips).`;
+        lesson = trade.direction === "BUY"
+          ? `Lệnh Buy ${trade.symbol} bị quét SL: Cần chờ tín hiệu ChoCH M5 rõ ràng và kiểm tra cản đối diện H4 trước khi kích hoạt.`
+          : `Lệnh Sell ${trade.symbol} bị quét SL: Lưu ý nới SL tối thiểu khi giao dịch vào các khung giờ biến động mạnh phiên Mỹ.`;
+      } else if (evalResult?.status === "TP_HIT") {
+        newStatus = "TP_HIT";
+        pnlPips = rewardPips;
+        pnlRr = riskRewardRatio;
+        outcomeReason = `Chạm Take Profit tại ${trade.takeProfit.toFixed(2)} (+${rewardPips.toFixed(1)} pips, R:R 1:${riskRewardRatio}).`;
+        lesson = trade.direction === "BUY"
+          ? `Lệnh Buy ${trade.symbol} đạt trọn mục tiêu: Setup thuận sóng H4 và quét thanh khoản phiên diễn biến rất chính xác.`
+          : `Lệnh Sell ${trade.symbol} đạt mục tiêu TP hoàn hảo theo mẫu hình SMC.`;
       }
 
       if (newStatus !== "PENDING") {

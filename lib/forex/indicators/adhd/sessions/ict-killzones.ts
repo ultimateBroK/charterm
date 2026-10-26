@@ -1,0 +1,85 @@
+import type { AdhdBar } from "../types";
+import { getBarTime } from "../types";
+
+export type IctKillzone = {
+  name: "Asia" | "London" | "NY AM" | "NY PM";
+  startTime: number;
+  endTime: number;
+  high: number;
+  low: number;
+  range: number;
+};
+
+/**
+ * Port of ICT Killzone Sessions Engine (indicator.pine lines 806-866)
+ * Asia (20:00 - 00:00 NY), London (02:00 - 05:00 NY), NY AM (08:30 - 11:00 NY), NY PM (13:30 - 16:00 NY)
+ */
+export function computeIctKillzones(candles: AdhdBar[]): IctKillzone[] {
+  const n = candles.length;
+  if (n === 0) return [];
+
+  const sessions: IctKillzone[] = [];
+  let curKz: IctKillzone | null = null;
+
+  for (let i = 0; i < n; i++) {
+    const c = candles[i]!;
+    const t = getBarTime(c);
+    const d = new Date(t * 1000);
+
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: false,
+    });
+    const parts = formatter.formatToParts(d);
+    const hour = parseInt(parts.find((p) => p.type === "hour")?.value ?? "0", 10);
+    const minute = parseInt(parts.find((p) => p.type === "minute")?.value ?? "0", 10);
+    const totalMin = hour * 60 + minute;
+
+    let activeName: IctKillzone["name"] | null = null;
+    // Asia: 20:00 - 00:00 (1200 to 1440 min)
+    if (totalMin >= 20 * 60 || totalMin < 0) {
+      activeName = "Asia";
+    }
+    // London: 02:00 - 05:00 (120 to 300 min)
+    else if (totalMin >= 2 * 60 && totalMin < 5 * 60) {
+      activeName = "London";
+    }
+    // NY AM: 08:30 - 11:00 (510 to 660 min)
+    else if (totalMin >= 8 * 60 + 30 && totalMin < 11 * 60) {
+      activeName = "NY AM";
+    }
+    // NY PM: 13:30 - 16:00 (810 to 960 min)
+    else if (totalMin >= 13 * 60 + 30 && totalMin < 16 * 60) {
+      activeName = "NY PM";
+    }
+
+    if (activeName) {
+      if (!curKz || curKz.name !== activeName || t - curKz.endTime > 3600 * 6) {
+        if (curKz) sessions.push(curKz);
+        curKz = {
+          name: activeName,
+          startTime: t,
+          endTime: t,
+          high: c.high,
+          low: c.low,
+          range: Number((c.high - c.low).toFixed(5)),
+        };
+      } else {
+        curKz.endTime = t;
+        curKz.high = Math.max(curKz.high, c.high);
+        curKz.low = Math.min(curKz.low, c.low);
+        curKz.range = Number((curKz.high - curKz.low).toFixed(5));
+      }
+    } else {
+      if (curKz) {
+        sessions.push(curKz);
+        curKz = null;
+      }
+    }
+  }
+
+  if (curKz) sessions.push(curKz);
+  return sessions.slice(-10); // Keep most recent 10 sessions
+}

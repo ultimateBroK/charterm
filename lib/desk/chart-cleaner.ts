@@ -16,7 +16,7 @@ import {
   getSymbolProfile,
   isSymbolMarketClosed,
 } from "@/lib/forex/market-schedule";
-import { getPipSize } from "@/lib/forex/instruments";
+import { getPipMetrics } from "@/lib/common/formatting";
 import { toUnixSeconds } from "@/lib/forex/candle";
 
 // 1. Clean levels builder
@@ -68,10 +68,8 @@ export function formatWeekendGap(
   gapDirection: "up" | "down" | "flat";
   gapText: string;
 } {
-  const pipSize = getPipSize(symbol);
+  const { pipSize, isGold, unit } = getPipMetrics(symbol);
   const gapPips = Math.round((deltaPrice / pipSize) * 10) / 10;
-  const isGold = symbol.toUpperCase().includes("XAU") || symbol.toUpperCase().includes("GOLD");
-  const unit = isGold ? "pts" : "pips";
   const absG = Math.abs(gapPips);
 
   // Threshold: at least 3 points for Gold, 1.0 pip for Forex, 1.0 for others
