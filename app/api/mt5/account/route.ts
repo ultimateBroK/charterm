@@ -12,17 +12,14 @@ import {
   getMt5DetectedEndpoints,
   getActiveMt5Endpoint,
 } from "@/lib/mt5/background-worker";
+import { createApiHandler } from "@/lib/api/handler";
 
-export async function GET(req: Request) {
-  try {
+export const GET = createApiHandler({
+  handler: async (_input, req) => {
     const { searchParams } = new URL(req.url);
-    // Priority: client query param (UI/localStorage) → runtime config file
-    // (.data/mt5-server-config.json) → hardcoded default.
     const runtimeConfig = loadRuntimeMcpConfig();
     const mcpEndpoint =
       searchParams.get("mcpEndpoint") || runtimeConfig.endpoint || DEFAULT_MT5_MCP_CONFIG.endpoint;
-    // API key arrives via header (never in the URL/logs); falls back to runtime
-    // config file, then the hardcoded default.
     const rawApiKey = req.headers.get("x-mcp-api-key")?.trim();
     const isTelegramToken =
       Boolean(rawApiKey && /^\d{8,11}:[A-Za-z0-9_-]{35,}$/.test(rawApiKey));
@@ -35,7 +32,6 @@ export async function GET(req: Request) {
     const autoRefreshParam = searchParams.get("autoRefreshSec");
     const autoRefreshSec = autoRefreshParam !== null ? parseFloat(autoRefreshParam) : undefined;
 
-    // Ensure the single server-side background worker is running with configured auto-refresh interval
     await ensureMt5BackgroundWorkerStarted(mcpEndpoint, apiKey, telegramConfigHeader, autoRefreshSec);
 
     const workerResult = getLatestMt5Result();
@@ -52,7 +48,6 @@ export async function GET(req: Request) {
       });
     }
 
-    // Fallback: return whatever is in service memory (may be mock data on cold start)
     const summary = getMt5AccountSummary();
     const positions = getMt5Positions();
     const history = getMt5History();
@@ -68,10 +63,5 @@ export async function GET(req: Request) {
       positions,
       history,
     });
-  } catch (error: any) {
-    return Response.json(
-      { success: false, error: error?.message || "Failed to fetch MT5 status" },
-      { status: 500 }
-    );
-  }
-}
+  },
+});

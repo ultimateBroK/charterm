@@ -1,9 +1,9 @@
 import { buildDeskCalendar, parseCalendarScope } from "@/lib/desk";
-import { apiError } from "@/lib/api/response";
 import { normalizeImpact, type CalendarImpact } from "@/lib/forex/calendar";
+import { createApiHandler } from "@/lib/api/handler";
 
-export async function GET(req: Request) {
-  try {
+export const GET = createApiHandler({
+  handler: async (_input, req) => {
     const url = new URL(req.url);
     const scope = parseCalendarScope(url.searchParams.get("scope"));
     const currenciesRaw = url.searchParams.get("currencies");
@@ -58,8 +58,5 @@ export async function GET(req: Request) {
           : "private, max-age=60",
       },
     });
-  } catch (err: any) {
-    const message = err instanceof Error ? err.message : "Calendar failed";
-    return apiError(message, "UPSTREAM", 502);
-  }
-}
+  },
+});

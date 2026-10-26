@@ -1,8 +1,8 @@
 import { buildSessionNow } from "@/lib/desk";
+import { createApiHandler } from "@/lib/api/handler";
 
-
-export async function GET(req: Request) {
-  try {
+export const GET = createApiHandler({
+  handler: async (_input, req) => {
     const url = new URL(req.url);
     const symbol = url.searchParams.get("symbol") ?? undefined;
     const data = buildSessionNow(new Date(), symbol);
@@ -11,11 +11,5 @@ export async function GET(req: Request) {
         "Cache-Control": "private, max-age=15",
       },
     });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Session failed";
-    return Response.json(
-      { error: message, code: "UPSTREAM" },
-      { status: 502 },
-    );
-  }
-}
+  },
+});
