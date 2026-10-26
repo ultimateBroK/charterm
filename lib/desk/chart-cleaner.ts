@@ -19,9 +19,7 @@ import {
 import { getPipSize } from "@/lib/forex/instruments";
 import { toUnixSeconds } from "@/lib/forex/candle";
 
-// =============================================================================
-// 1. CLEAN LEVELS BUILDER
-// =============================================================================
+// 1. Clean levels builder
 
 export type CleanLevelsOptions = {
   adhd?: DeskAdhdIndicators;
@@ -49,9 +47,7 @@ export function buildCleanLevels(_options: CleanLevelsOptions): TradingLevel[] {
   return [];
 }
 
-// =============================================================================
-// 2. CLEAN BOXES BUILDER
-// =============================================================================
+// 2. Clean boxes builder
 
 export type CleanBoxesOptions = {
   adhd?: DeskAdhdIndicators;
@@ -418,9 +414,7 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
   return boxes;
 }
 
-// =============================================================================
-// 3. CLEAN MARKERS BUILDER
-// =============================================================================
+// 3. Clean markers builder
 
 export type CleanMarkersOptions = {
   adhd?: DeskAdhdIndicators;
@@ -446,9 +440,7 @@ export function buildCleanMarkers(options: CleanMarkersOptions): TradingMarker[]
   return markers;
 }
 
-// =============================================================================
-// 4. CLEAN LINES BUILDER
-// =============================================================================
+// 4. Clean lines builder
 
 export type CleanLinesOptions = {
   adhd?: DeskAdhdIndicators;

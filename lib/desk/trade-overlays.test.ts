@@ -10,6 +10,7 @@ import {
   TRADE_OVERLAY_PREF_KEY,
   normalizeMt5Symbol,
   isMatchingSymbol,
+  detectBrokerOffsetHours,
 } from "./trade-overlays";
 import type { TradingCandle } from "@/components/charts/trading-chart";
 import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
@@ -505,6 +506,132 @@ describe("buildTradeOverlays - Closed History Trades", () => {
 
     expect(res.segments.length).toBe(2);
     expect(res.segments[0].label).toBeUndefined();
+  });
+
+  it("does not jump old closed trade to the current candle when closeTime is outside visible chart range", () => {
+    // Trade closed before the visible chart range (e.g. 1 hour before baseTime)
+    const oldClosedTrade: Mt5HistoryTrade[] = [
+      {
+        ticket: 46275603,
+        symbol: "XAUUSD",
+        type: "SELL",
+        volume: 0.04,
+        openPrice: 2850.0,
+        closePrice: 2860.0,
+        profit: -40.0,
+        swap: 0,
+        commission: 0,
+        // Open at baseTime - 7200, Close at baseTime - 3600 (both before chart)
+        openTime: new Date((baseTime - 7200) * 1000).toISOString(),
+        closeTime: new Date((baseTime - 3600) * 1000).toISOString(),
+      },
+    ];
+
+    const res = buildTradeOverlays({
+      history: oldClosedTrade,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+    });
+
+    // Must be completely omitted — NOT clamped to lastCandle!
+    expect(res.markers.length).toBe(0);
+    expect(res.segments.length).toBe(0);
+  });
+
+  it("does not clamp future closed trade to lastCandle if after chart range", () => {
+    // Trade with closeTime after the latest candle on chart
+    const futureClosedTrade: Mt5HistoryTrade[] = [
+      {
+        ticket: 46275604,
+        symbol: "XAUUSD",
+        type: "BUY",
+        volume: 0.1,
+        openPrice: 2905.0,
+        closePrice: 2925.0,
+        profit: 200.0,
+        openTime: new Date((baseTime + 300) * 1000).toISOString(),
+        // Close at baseTime + 5000 (after mockCandles which ends at baseTime + 1200)
+        closeTime: new Date((baseTime + 5000) * 1000).toISOString(),
+      },
+    ];
+
+    const res = buildTradeOverlays({
+      history: futureClosedTrade,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+    });
+
+    // When closeTime is after chart, it must NOT pin the exit to lastCandle
+    expect(res.segments.length).toBe(0);
+    expect(res.markers.length).toBe(0);
+  });
+
+  it("enforces consistent broker server timezone offset for both openTime and closeTime", () => {
+    // Naive MT5 broker date strings (e.g. UTC+3 broker time)
+    // Open: 15:05 MT5 = 12:05 UTC (candle 1: baseTime + 300)
+    // Close: 15:15 MT5 = 12:15 UTC (candle 3: baseTime + 900)
+    const brokerTrade: Mt5HistoryTrade[] = [
+      {
+        ticket: 46275605,
+        symbol: "XAUUSD",
+        type: "BUY",
+        volume: 0.05,
+        openPrice: 2910.0,
+        closePrice: 2922.0,
+        profit: 60.0,
+        openTime: "2025.02.26 15:05:00",
+        closeTime: "2025.02.26 15:15:00",
+      },
+    ];
+
+    const res = buildTradeOverlays({
+      history: brokerTrade,
+      symbol: "XAUUSD",
+      candles: mockCandles,
+    });
+
+    expect(res.segments.length).toBe(1);
+    const seg = res.segments[0];
+    // Both openTime and closeTime MUST use the same broker offset (+3h)
+    expect(seg.t1).toBe(baseTime + 300);
+    expect(seg.t2).toBe(baseTime + 900);
+    expect(seg.t1).toBeLessThanOrEqual(seg.t2);
+  });
+
+  it("detectBrokerOffsetHours avoids candidate offsets that cause future timestamp violations", () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    // A recent position opened 10 minutes ago in UTC+3 (so broker string is now + 3h)
+    const nowD = new Date((nowSec + 3 * 3600 - 600) * 1000);
+    const y = nowD.getUTCFullYear();
+    const m = String(nowD.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(nowD.getUTCDate()).padStart(2, "0");
+    const hh = String(nowD.getUTCHours()).padStart(2, "0");
+    const mm = String(nowD.getUTCMinutes()).padStart(2, "0");
+    const ss = String(nowD.getUTCSeconds()).padStart(2, "0");
+    const brokerTimeStr = `${y}-${m}-${d}T${hh}:${mm}:${ss}`;
+
+    const liveCandles: TradingCandle[] = [
+      { time: nowSec - 1800, open: 4000, high: 4010, low: 3995, close: 4005 },
+      { time: nowSec - 600, open: 4005, high: 4020, low: 4000, close: 4010 },
+      { time: nowSec, open: 4010, high: 4015, low: 4005, close: 4012 },
+    ];
+
+    const pos: Mt5Position[] = [
+      {
+        ticket: 101,
+        symbol: "XAUUSD",
+        type: "BUY",
+        volume: 0.1,
+        openPrice: 4005.0,
+        currentPrice: 4012.0,
+        profit: 70,
+        openTime: brokerTimeStr,
+      },
+    ];
+
+    const offset = detectBrokerOffsetHours(pos, [], liveCandles);
+    // Must be +3 (broker offset), and NOT 0, -5, or 7 which would project the trade into the future
+    expect(offset).toBe(3);
   });
 });
 describe("loadTradeOverlayPrefs and saveTradeOverlayPrefs", () => {

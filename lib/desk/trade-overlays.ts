@@ -148,6 +148,107 @@ export function saveTradeOverlayPrefs(prefs: Partial<TradeOverlayConfig>): void 
   }
 }
 
+
+/**
+ * Detect the MT5 broker server timezone offset (in hours) relative to UTC.
+ * MT5 brokers use a single consistent server timezone across all positions and history
+ * (most commonly UTC+3 for EEST summer, UTC+2 for EET winter, UTC+1 for prop firms, UTC+0 for Tickmill/UK).
+ *
+ * This function evaluates candidate offsets against all available trades and candles
+ * to find the single global offset that best explains the trade execution timestamps.
+ */
+export function detectBrokerOffsetHours(
+  positions: Mt5Position[] = [],
+  history: Mt5HistoryTrade[] = [],
+  candles: TradingCandle[] = []
+): number {
+  const candidateOffsets = [3, 2, 1, 0, -5, 7];
+
+  if (!candles || candles.length === 0) {
+    return 3; // Standard MT5 broker fallback (UTC+3 EEST)
+  }
+
+  const allTrades = [...positions, ...history];
+  if (allTrades.length === 0) {
+    return 3;
+  }
+
+  const minCandleSec = candles[0].time;
+  const maxCandleSec = candles[candles.length - 1].time;
+  const candleSpan = candles.length >= 2 ? Math.max(1, candles[1].time - candles[0].time) : 60;
+  const chartEndSec = maxCandleSec + candleSpan;
+  const nowUtcSec = Math.floor(Date.now() / 1000);
+
+  let bestOffset = 3;
+  let highestScore = -Infinity;
+
+  for (const offH of candidateOffsets) {
+    let score = 0;
+    let futureViolations = 0;
+
+    for (const t of allTrades) {
+      const items: Array<[string | undefined, number | undefined]> = [
+        [t.openTime, t.openPrice],
+      ];
+      if ("closeTime" in t && t.closeTime) {
+        items.push([t.closeTime, (t as Mt5HistoryTrade).closePrice]);
+      }
+
+      for (const [timeStr, price] of items) {
+        if (!timeStr) continue;
+        const trimmed = String(timeStr).trim();
+
+        // If string already has explicit Z or offset, broker offset doesn't apply
+        if (trimmed.includes("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed)) {
+          continue;
+        }
+
+        const match = trimmed.match(
+          /^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/
+        );
+        if (!match) continue;
+
+        const [, y, m, d, hh, mm, ss] = match.map(Number);
+        const naiveUtcSec = Math.floor(Date.UTC(y, m - 1, d, hh, mm, ss) / 1000);
+        const tradeUtcSec = naiveUtcSec - offH * 3600;
+
+        // Disqualify / heavily penalize offsets that place trades in the future
+        if (tradeUtcSec > nowUtcSec + 60 || tradeUtcSec > chartEndSec + 120) {
+          futureViolations++;
+          continue;
+        }
+
+        // Check if trade timestamp falls within the available candles
+        if (tradeUtcSec >= minCandleSec && tradeUtcSec <= chartEndSec) {
+          const cand = candles.find((c, idx) => {
+            const next = idx < candles.length - 1 ? candles[idx + 1].time : c.time + candleSpan;
+            return tradeUtcSec >= c.time && tradeUtcSec < next;
+          });
+
+          if (cand) {
+            // Price match inside candle range with 0.5 pts tolerance for spread/slippage
+            if (price !== undefined && price > 0 && price >= cand.low - 0.5 && price <= cand.high + 0.5) {
+              score += 10;
+            } else {
+              score += 1;
+            }
+          }
+        }
+      }
+    }
+
+    if (futureViolations > 0) {
+      score -= futureViolations * 100;
+    }
+
+    if (score > highestScore) {
+      highestScore = score;
+      bestOffset = offH;
+    }
+  }
+
+  return bestOffset;
+}
 /**
  * Parse MT5 timestamp string or numeric timestamp into UTC milliseconds.
  * Supports:
@@ -159,7 +260,8 @@ export function saveTradeOverlayPrefs(prefs: Partial<TradeOverlayConfig>): void 
 export function parseMt5TimeToUtcMs(
   timeStr: string | number | undefined | null,
   candles?: TradingCandle[],
-  targetPrice?: number
+  targetPrice?: number,
+  brokerOffsetHours?: number
 ): number | null {
   if (timeStr == null || timeStr === "") return null;
 
@@ -190,24 +292,26 @@ export function parseMt5TimeToUtcMs(
     const [, y, m, d, hh, mm, ss] = match.map((v) => parseInt(v, 10));
     const naiveUtc = Date.UTC(y, m - 1, d, hh, mm, ss);
 
+    // If explicit broker offset is provided, use it directly to guarantee consistency
+    if (typeof brokerOffsetHours === "number") {
+      return naiveUtc - brokerOffsetHours * 3600 * 1000;
+    }
+
     if (candles && candles.length > 0) {
       const minCandleSec = candles[0].time;
       const maxCandleSec = candles[candles.length - 1].time + 3600;
+      const nowUtcSec = Math.floor(Date.now() / 1000);
 
       // Candidate broker offsets in hours:
-      // +3: MT5 EEST (Summer) / Broker Server Time (ICMarkets, Exness, RoboForex, XM)
-      // +2: MT5 EET (Winter)
-      //  0: UTC
-      // +7: ICT (Vietnam / Local)
-      // +1: CET (Central European)
-      // -5: EST (New York)
-      const candidateOffsets = [3, 2, 0, 7, 1, -5];
+      const candidateOffsets = [3, 2, 1, 0, -5, 7];
 
-      // Pass 1: If targetPrice is provided, look for the candidate offset whose candle encloses targetPrice
+      // Pass 1: If targetPrice is provided, look for candidate offset enclosing targetPrice without future violation
       if (targetPrice !== undefined && targetPrice > 0) {
         for (const offH of candidateOffsets) {
           const candUtcMs = naiveUtc - offH * 3600 * 1000;
           const candUtcSec = Math.floor(candUtcMs / 1000);
+
+          if (candUtcSec > nowUtcSec + 60) continue; // Must not be in the future!
 
           if (candUtcSec >= minCandleSec - 1800 && candUtcSec <= maxCandleSec) {
             const cand = candles.find((c, idx) => {
@@ -217,17 +321,18 @@ export function parseMt5TimeToUtcMs(
                   : c.time + 3600;
               return candUtcSec >= c.time && candUtcSec < nextTime;
             });
-            if (cand && targetPrice >= cand.low && targetPrice <= cand.high) {
+            if (cand && targetPrice >= cand.low - 0.5 && targetPrice <= cand.high + 0.5) {
               return candUtcMs;
             }
           }
         }
       }
 
-      // Pass 2: Pick candidate offset falling cleanly within candles boundary
+      // Pass 2: Pick candidate offset falling cleanly within candles boundary without producing future time
       for (const offH of candidateOffsets) {
         const candUtcMs = naiveUtc - offH * 3600 * 1000;
         const candUtcSec = Math.floor(candUtcMs / 1000);
+        if (candUtcSec > nowUtcSec + 60) continue;
         if (candUtcSec >= minCandleSec && candUtcSec <= maxCandleSec) {
           return candUtcMs;
         }
@@ -256,11 +361,12 @@ export type MatchingCandleResult = {
 export function findMatchingCandle(
   timeStr: string | number | undefined | null,
   candles: TradingCandle[],
-  targetPrice?: number
+  targetPrice?: number,
+  brokerOffsetHours?: number
 ): MatchingCandleResult | null {
   if (!candles || candles.length === 0) return null;
 
-  const utcMs = parseMt5TimeToUtcMs(timeStr, candles, targetPrice);
+  const utcMs = parseMt5TimeToUtcMs(timeStr, candles, targetPrice, brokerOffsetHours);
   if (utcMs === null) return null;
 
   const targetSec = Math.floor(utcMs / 1000);
@@ -276,11 +382,22 @@ export function findMatchingCandle(
     };
   }
 
+  const candleSpan = n >= 2 ? Math.max(1, candles[1].time - candles[0].time) : 60;
+  const lastCandleEndSec = lastCandle.time + candleSpan;
+
+  if (targetSec >= lastCandleEndSec) {
+    return {
+      candle: lastCandle,
+      index: n - 1,
+      isAfterChart: true,
+    };
+  }
+
   if (targetSec >= lastCandle.time) {
     return {
       candle: lastCandle,
       index: n - 1,
-      isAfterChart: targetSec > lastCandle.time,
+      isAfterChart: false,
     };
   }
 
@@ -311,9 +428,10 @@ export function findMatchingCandle(
 export function findMatchingCandleTime(
   timeStr: string | number | undefined | null,
   candles: TradingCandle[],
-  targetPrice?: number
+  targetPrice?: number,
+  brokerOffsetHours?: number
 ): number | null {
-  const match = findMatchingCandle(timeStr, candles, targetPrice);
+  const match = findMatchingCandle(timeStr, candles, targetPrice, brokerOffsetHours);
   return match ? match.candle.time : null;
 }
 const SYMBOL_ALIASES: Record<string, string> = {
@@ -447,9 +565,11 @@ export function buildTradeOverlays(
   const hasCandles = candles.length > 0;
   const lastCandle = hasCandles ? candles[candles.length - 1] : null;
 
-  // ==========================================
-  // 1. OPEN POSITIONS OVERLAY
-  // ==========================================
+  // Single consistent broker server timezone offset across all trades in the session
+  const brokerOffsetHours = hasCandles
+    ? detectBrokerOffsetHours(currentPositions, currentHistory, candles)
+    : 3;
+  // 1. Open positions overlay
   if (config.showPositions) {
     for (const pos of currentPositions) {
       const isBuy = pos.type === "BUY";
@@ -511,7 +631,7 @@ export function buildTradeOverlays(
 
       // 1.2 Entry Marker & Running Ray Segment
       if (hasCandles && lastCandle) {
-        const entryMatch = findMatchingCandle(pos.openTime, candles, pos.openPrice);
+        const entryMatch = findMatchingCandle(pos.openTime, candles, pos.openPrice, brokerOffsetHours);
 
         // Marker on candle
         if (entryMatch && !entryMatch.isBeforeChart) {
@@ -558,14 +678,12 @@ export function buildTradeOverlays(
     }
   }
 
-  // ==========================================
-  // 2. CLOSED HISTORY TRADES OVERLAY
-  // ==========================================
+  // 2. Closed history trades overlay
   if (config.showHistory && hasCandles) {
-    // Sort trades newest first by closeTime
+    // Sort trades newest first by closeTime using consistent broker offset
     const sortedHistory = [...currentHistory].sort((a, b) => {
-      const tsA = parseMt5TimeToUtcMs(a.closeTime) || 0;
-      const tsB = parseMt5TimeToUtcMs(b.closeTime) || 0;
+      const tsA = parseMt5TimeToUtcMs(a.closeTime, candles, a.closePrice, brokerOffsetHours) || 0;
+      const tsB = parseMt5TimeToUtcMs(b.closeTime, candles, b.closePrice, brokerOffsetHours) || 0;
       return tsB - tsA;
     });
 
@@ -586,20 +704,25 @@ export function buildTradeOverlays(
           : `-$${Math.abs(netPnl).toFixed(2)}`;
       const isBuy = h.type === "BUY";
 
-      // Match exit candle
-      const exitMatch = findMatchingCandle(h.closeTime, candles, h.closePrice);
-      if (!exitMatch || exitMatch.isBeforeChart) {
-        // Closed before the visible chart range, omit to maintain clean performance
+      // Match exit candle using consistent broker offset
+      const exitMatch = findMatchingCandle(h.closeTime, candles, h.closePrice, brokerOffsetHours);
+      if (!exitMatch || exitMatch.isBeforeChart || exitMatch.isAfterChart) {
+        // Closed outside visible chart range (either before chart start or after chart end)
+        // Omit to maintain clean performance and prevent clamping exit to live candle
         continue;
       }
 
       const exitCandleTime = exitMatch.candle.time;
 
-      // Match entry candle
+      // Match entry candle using consistent broker offset
       const entryMatch = h.openTime
-        ? findMatchingCandle(h.openTime, candles, h.openPrice)
+        ? findMatchingCandle(h.openTime, candles, h.openPrice, brokerOffsetHours)
         : null;
 
+      // Invariant: exit must not be earlier than entry on chart
+      if (entryMatch && !entryMatch.isBeforeChart && exitCandleTime < entryMatch.candle.time) {
+        continue;
+      }
       // 2.1 Entry Marker (if within chart boundaries)
       if (entryMatch && !entryMatch.isBeforeChart) {
         markers.push({
@@ -626,6 +749,11 @@ export function buildTradeOverlays(
         const isEntryBefore = !entryMatch || entryMatch.isBeforeChart;
         const t1 = isEntryBefore ? candles[0].time : entryMatch.candle.time;
         const extend = isEntryBefore ? "left" : "none";
+
+        // Segment must never point backwards
+        if (!isEntryBefore && exitCandleTime < t1) {
+          continue;
+        }
 
         let segmentLabel: string | undefined = undefined;
         if (config.showHistoryPnlLabel) {

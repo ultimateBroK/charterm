@@ -67,7 +67,7 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
     if (!available.includes(factor.id)) available.push(factor.id);
   };
 
-  // --- Price Action ---
+  // Price action
   const pa =
     input.priceAction ??
     (input.bars ? analyzePriceAction(input.bars, decimals) : null);
@@ -114,7 +114,7 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
     }
   } else missing.push("Price Action");
 
-  // --- Price trend ---
+  // Price trend
   if (input.trend) {
     available.push("Trend");
     if (input.trend === "up") {
@@ -141,7 +141,7 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
     }
   } else missing.push("Trend");
 
-  // --- Key S/R & Pivot Location ---
+  // Key S/R & Pivot location
   if (ind?.pivot) {
     const p = ind.pivot.pivot;
     if (last > p) {
@@ -360,7 +360,7 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
     }
   } else missing.push("MTF");
 
-  // --- Session / killzone timing ---
+  // Session & killzone timing
   if (input.sessions) {
     const kz = input.sessions.activeKillzones ?? [];
     if (kz.length > 0) {
@@ -393,7 +393,7 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
     }
   }
 
-  // --- POI rejection trigger ---
+  // POI rejection trigger
   let poiRejections: PoiRejection[] = [];
   const atrVal = ind.atr?.value ?? null;
   if (input.bars && atrVal != null && atrVal > 0) {
@@ -443,7 +443,7 @@ export function scoreMarketConfluence(input: InterpretInput): ConfluenceScore {
     }
   }
 
-  // --- Structure-based market regime (Playbook Section 3.2) ---
+  // Market regime (Playbook Section 3.2)
   let regime: "trending" | "ranging" | "mixed" = "mixed";
   const htf = smc.mtf?.htfBias?.toLowerCase() ?? "";
   const ltf = smc.mtf?.ltfBias?.toLowerCase() ?? "";
