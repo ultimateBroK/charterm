@@ -10,6 +10,7 @@ import { getActiveMt5Endpoint, isMt5Connected } from "./background-worker";
 import type { M1Bar } from "@/lib/forex/candle-aggregator";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
+import { mcpSessionCache, callMcpTool } from "./mcp-transport";
 
 export type Mt5LiveCandleResult = {
   symbol: string;
@@ -30,7 +31,6 @@ export type Mt5ChartHistoryBar = {
 };
 
 // Module-level caches
-const mcpSessionCache = new Map<string, string>();
 const brokerSymbolCache = new Map<string, string>();
 let consecutiveFailures = 0;
 let lastFailureTime = 0;
@@ -97,108 +97,16 @@ export async function callMt5Tool<T = any>(
   const { endpoint, apiKey } = resolveMt5EndpointConfig(options?.endpoint, options?.apiKey);
   const timeoutMs = options?.timeoutMs ?? 3000;
 
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    Accept: "application/json, text/event-stream",
-  };
-  if (apiKey) {
-    headers["Authorization"] = `Bearer ${apiKey}`;
-  }
-
-  const cachedSessionId = mcpSessionCache.get(endpoint);
-  if (cachedSessionId) {
-    headers["Mcp-Session-Id"] = cachedSessionId;
-  }
-
-  const executeCall = async (reqHeaders: Record<string, string>): Promise<T> => {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: reqHeaders,
-      signal: AbortSignal.timeout(timeoutMs),
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: Math.floor(Math.random() * 1_000_000),
-        method: "tools/call",
-        params: { name: toolName, arguments: args },
-      }),
-    });
-
-    if (!res.ok) {
-      throw new Error(`MCP tool ${toolName} HTTP ${res.status}: ${res.statusText}`);
-    }
-
-    const data = await res.json();
-    if (data.error) {
-      throw new Error(data.error.message || `MCP tool ${toolName} returned error`);
-    }
-
-    const textContent = data.result?.content?.[0]?.text;
-    if (typeof textContent === "string") {
-      try {
-        return JSON.parse(textContent) as T;
-      } catch {
-        return textContent as unknown as T;
-      }
-    }
-
-    return (data.result ?? data) as T;
-  };
-
   try {
-    if (!cachedSessionId) {
-      // Perform handshake
-      const initRes = await fetch(endpoint, {
-        method: "POST",
-        headers,
-        signal: AbortSignal.timeout(timeoutMs),
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "initialize",
-          params: {
-            protocolVersion: "2025-06-18",
-            capabilities: {},
-            clientInfo: { name: "chat-lab-mt5-stream", version: "1.0.0" },
-          },
-        }),
-      });
-
-      if (!initRes.ok) {
-        throw new Error(`MT5 MCP initialize failed HTTP ${initRes.status}`);
-      }
-
-      const newSessionId = initRes.headers.get("Mcp-Session-Id");
-      if (newSessionId) {
-        headers["Mcp-Session-Id"] = newSessionId;
-        mcpSessionCache.set(endpoint, newSessionId);
-      }
-
-      // Initialized notification
-      await fetch(endpoint, {
-        method: "POST",
-        headers,
-        signal: AbortSignal.timeout(Math.min(timeoutMs, 2000)),
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          method: "notifications/initialized",
-        }),
-      }).catch(() => {});
-    }
-
-    const result = await executeCall(headers);
+    const result = await callMcpTool<T>(toolName, args, {
+      endpoint,
+      apiKey,
+      timeoutMs,
+      clientName: "chat-lab-mt5-stream",
+    });
     consecutiveFailures = 0;
     return result;
   } catch (err: any) {
-    const isTimeout =
-      err?.name === "AbortError" ||
-      err?.name === "TimeoutError" ||
-      err?.code === 20 ||
-      (typeof err?.message === "string" && err.message.toLowerCase().includes("timeout"));
-
-    // Only clear cached session ID on explicit session or auth failures, not on timeouts
-    if (!isTimeout) {
-      mcpSessionCache.delete(endpoint);
-    }
     consecutiveFailures++;
     lastFailureTime = Date.now();
     throw err;

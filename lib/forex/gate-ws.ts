@@ -5,6 +5,7 @@
  */
 
 import type { M1Bar } from "./candle-aggregator";
+import { BaseReconnectingWebSocket } from "@/lib/streaming/base-reconnecting-ws";
 
 export const GATE_WS_URL = "wss://api.gateio.ws/ws/v4/";
 
@@ -68,27 +69,13 @@ export function isCryptoSymbol(symbol: string): boolean {
   );
 }
 
-export class GateSpotWsClient {
-  private ws: WebSocket | null = null;
-  private isConnected = false;
-  private isConnecting = false;
-  private shouldReconnect = true;
-  private reconnectAttempts = 0;
-  private reconnectTimer: NodeJS.Timeout | null = null;
-  private pingInterval: NodeJS.Timeout | null = null;
-  private idleDisconnectTimer: NodeJS.Timeout | null = null;
-
-  // Track subscriptions and listeners: gatePair -> Set of callbacks
-  private listeners = new Map<string, Set<GateWsCandleCallback>>();
-
-  constructor(private readonly url: string = GATE_WS_URL) {}
-
-  public get connected(): boolean {
-    return this.isConnected;
-  }
-
-  public get activeSubscriptions(): string[] {
-    return Array.from(this.listeners.keys());
+export class GateSpotWsClient extends BaseReconnectingWebSocket<GateWsCandleCallback> {
+  constructor(url: string = GATE_WS_URL) {
+    super(url, undefined, {
+      pingIntervalMs: 20_000,
+      idleDisconnectDelayMs: 15_000,
+      logTag: "[Gate WS]",
+    });
   }
 
   /**
@@ -118,7 +105,7 @@ export class GateSpotWsClient {
   }
 
   /**
-   * Unsubscribe a specific callback.
+   * Unsubscribe a specific callback or all callbacks for a symbol.
    */
   public unsubscribe(pairOrSymbol: string, callback?: GateWsCandleCallback): void {
     const pair = toGateSpotPair(pairOrSymbol);
@@ -145,109 +132,18 @@ export class GateSpotWsClient {
     }
   }
 
-  private scheduleIdleDisconnect(): void {
-    clearTimeout(this.idleDisconnectTimer!);
-    this.idleDisconnectTimer = setTimeout(() => {
-      if (this.listeners.size === 0) {
-        this.disconnect();
-      }
-    }, 15000);
-  }
-
-  public connect(): void {
-    if (this.ws && (this.isConnected || this.isConnecting)) {
-      return;
-    }
-
-    clearTimeout(this.idleDisconnectTimer!);
-    this.idleDisconnectTimer = null;
-
-    this.isConnecting = true;
-    this.shouldReconnect = true;
-
-    try {
-      this.ws = new WebSocket(this.url);
-
-      this.ws.onopen = () => {
-        this.isConnected = true;
-        this.isConnecting = false;
-        this.reconnectAttempts = 0;
-        this.startHeartbeat();
-
-        // Resubscribe all active pairs
-        for (const pair of this.listeners.keys()) {
-          this.sendSubscription(pair, "subscribe");
-        }
-      };
-
-      this.ws.onmessage = (event) => {
-        this.handleMessage(event.data);
-      };
-
-      this.ws.onerror = (err) => {
-        console.error("[Gate WS] WebSocket error", err);
-      };
-
-      this.ws.onclose = () => {
-        this.cleanupConnection();
-        if (this.shouldReconnect && this.listeners.size > 0) {
-          this.scheduleReconnect();
-        }
-      };
-    } catch (err) {
-      this.cleanupConnection();
-      if (this.shouldReconnect && this.listeners.size > 0) {
-        this.scheduleReconnect();
-      }
+  protected onConnected(): void {
+    // Resubscribe all active pairs
+    for (const pair of this.listeners.keys()) {
+      this.sendSubscription(pair, "subscribe");
     }
   }
 
-  public disconnect(): void {
-    this.shouldReconnect = false;
-    clearTimeout(this.reconnectTimer!);
-    this.reconnectTimer = null;
-    this.cleanupConnection();
-    if (this.ws) {
-      try {
-        this.ws.close();
-      } catch {}
-      this.ws = null;
-    }
-  }
-
-  private cleanupConnection(): void {
-    this.isConnected = false;
-    this.isConnecting = false;
-    clearInterval(this.pingInterval!);
-    this.pingInterval = null;
-  }
-
-  private scheduleReconnect(): void {
-    if (this.reconnectTimer) return;
-    this.reconnectAttempts++;
-    const delay = Math.min(1000 * Math.pow(1.5, this.reconnectAttempts - 1), 30000);
-    this.reconnectTimer = setTimeout(() => {
-      this.reconnectTimer = null;
-      if (this.shouldReconnect && this.listeners.size > 0) {
-        this.connect();
-      }
-    }, delay);
-  }
-
-  private startHeartbeat(): void {
-    clearInterval(this.pingInterval!);
-    this.pingInterval = setInterval(() => {
-      if (this.ws && this.isConnected) {
-        try {
-          this.ws.send(
-            JSON.stringify({
-              time: Math.floor(Date.now() / 1000),
-              channel: "spot.ping",
-            })
-          );
-        } catch {}
-      }
-    }, 20000);
+  protected createPingMessage(): string {
+    return JSON.stringify({
+      time: Math.floor(Date.now() / 1000),
+      channel: "spot.ping",
+    });
   }
 
   private sendSubscription(pair: string, event: "subscribe" | "unsubscribe"): void {
@@ -259,14 +155,14 @@ export class GateSpotWsClient {
           channel: "spot.candlesticks",
           event,
           payload: ["1m", pair],
-        })
+        }),
       );
     } catch (err) {
       console.error(`[Gate WS] Failed to ${event} ${pair}`, err);
     }
   }
 
-  public handleMessage(data: any): void {
+  protected parseAndDispatch(data: any): void {
     try {
       const msg = typeof data === "string" ? JSON.parse(data) : JSON.parse(data.toString());
       if (msg.channel !== "spot.candlesticks" || (msg.event !== "update" && msg.event !== "all")) {

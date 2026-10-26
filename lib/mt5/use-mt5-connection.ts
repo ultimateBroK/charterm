@@ -9,54 +9,76 @@ export type Mt5ConnectionStatus = {
   account: Mt5AccountSummary | null;
 };
 
+// Unified module-level state & listener registry to deduplicate polling across components
+let globalStatus: Mt5ConnectionStatus = {
+  isConnected: false,
+  pingMs: undefined,
+  account: null,
+};
+
+const listeners = new Set<(s: Mt5ConnectionStatus) => void>();
+let pollTimer: NodeJS.Timeout | null = null;
+let subscriberCount = 0;
+
+function notify() {
+  for (const listener of listeners) {
+    listener(globalStatus);
+  }
+}
+
+async function fetchAccountStatus() {
+  const start = performance.now();
+  try {
+    const res = await fetch("/api/mt5/account");
+    const elapsed = Math.round(performance.now() - start);
+
+    if (res.ok) {
+      const data = await res.json();
+      globalStatus = {
+        isConnected: data.connected !== false,
+        pingMs: elapsed,
+        account: data.account ?? null,
+      };
+    } else {
+      globalStatus = {
+        isConnected: false,
+        pingMs: undefined,
+        account: null,
+      };
+    }
+  } catch {
+    globalStatus = {
+      isConnected: false,
+      pingMs: undefined,
+      account: null,
+    };
+  }
+  notify();
+}
+
+/**
+ * Unified MT5 connection status hook.
+ * Shared across StatusBar, ContextRail, and Header without spawning duplicate setIntervals.
+ */
 export function useMt5Connection(): Mt5ConnectionStatus {
-  const [status, setStatus] = useState<Mt5ConnectionStatus>({
-    isConnected: false,
-    pingMs: undefined,
-    account: null,
-  });
+  const [status, setStatus] = useState<Mt5ConnectionStatus>(globalStatus);
 
   useEffect(() => {
-    let cancelled = false;
+    listeners.add(setStatus);
+    subscriberCount++;
 
-    async function checkConnection() {
-      const start = performance.now();
-      try {
-        const res = await fetch("/api/mt5/account");
-        const elapsed = Math.round(performance.now() - start);
-
-        if (!cancelled) {
-          if (res.ok) {
-            const data = await res.json();
-            setStatus({
-              isConnected: data.connected !== false,
-              pingMs: elapsed,
-              account: data.account ?? null,
-            });
-          } else {
-            setStatus({
-              isConnected: false,
-              pingMs: undefined,
-              account: null,
-            });
-          }
-        }
-      } catch {
-        if (!cancelled) {
-          setStatus({
-            isConnected: false,
-            pingMs: undefined,
-            account: null,
-          });
-        }
-      }
+    if (subscriberCount === 1) {
+      fetchAccountStatus();
+      pollTimer = setInterval(fetchAccountStatus, 10_000);
     }
 
-    checkConnection();
-    const interval = setInterval(checkConnection, 10000);
     return () => {
-      cancelled = true;
-      clearInterval(interval);
+      listeners.delete(setStatus);
+      subscriberCount--;
+      if (subscriberCount === 0 && pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
     };
   }, []);
 

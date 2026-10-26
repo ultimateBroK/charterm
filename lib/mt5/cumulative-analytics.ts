@@ -1,0 +1,433 @@
+export interface CumulativePoint {
+  date: string;
+  fullDate?: string;
+  ts?: number;
+  pnl?: number;
+  cumulativePnl: number;
+  isPeak?: boolean;
+  isTrough?: boolean;
+  [key: string]: unknown;
+}
+export interface EnrichedCumulativePoint extends CumulativePoint {
+  ma7: number;
+  ema10: number;
+  ema20: number;
+  ma30: number;
+  bollingerUpper: number;
+  bollingerLower: number;
+  linReg: number;
+  stdDevUpper: number;
+  stdDevLower: number;
+  stdDevPlus2: number;
+  stdDevPlus1: number;
+  stdDevMean: number;
+  stdDevMinus1: number;
+  stdDevMinus2: number;
+  drawdown: number;
+  rollingSharpe: number;
+  pnlPos: number;
+  pnlNeg: number;
+  dayPnlPos: number;
+  dayPnlNeg: number;
+}
+
+export interface MonthDivider {
+  date: string;
+  label: string;
+}
+
+export interface RegimeSegment {
+  startDate: string;
+  endDate: string;
+  regime: "Uptrend" | "Downtrend" | "Sideways";
+}
+
+export interface StdDevBands {
+  plus2: number;
+  plus1: number;
+  mean: number;
+  minus1: number;
+  minus2: number;
+}
+
+export interface CumulativeAnalyticsResult {
+  points: EnrichedCumulativePoint[];
+  monthDividers: MonthDivider[];
+  regimeSegments: RegimeSegment[];
+  stdDevBands: StdDevBands;
+  regime: "Bullish" | "Bearish" | "Neutral";
+  avgSharpe: number;
+  latestSharpe: number;
+  currentDrawdown: number;
+}
+
+export function calculateCumulativeAnalytics(
+  rawPoints: CumulativePoint[] = [],
+  cumXAxisDays: "trades" | "trading" | "weekdays" | "calendar" = "trades",
+): CumulativeAnalyticsResult {
+  if (!rawPoints || rawPoints.length === 0) {
+    return {
+      points: [],
+      monthDividers: [],
+      regimeSegments: [],
+      stdDevBands: { plus2: 0, plus1: 0, mean: 0, minus1: 0, minus2: 0 },
+      regime: "Neutral",
+      avgSharpe: 0,
+      latestSharpe: 0,
+      currentDrawdown: 0,
+    };
+  }
+
+  let points = rawPoints.map((p) => ({ ...p }));
+
+  // Expand points for Weekdays / Calendar if selected
+  if (cumXAxisDays === "weekdays" || cumXAxisDays === "calendar") {
+    const dateMap = new Map(rawPoints.map((p) => [p.fullDate || p.date, p]));
+    const firstTs =
+      rawPoints[0].ts ||
+      (rawPoints[0].fullDate
+        ? new Date(rawPoints[0].fullDate).getTime()
+        : new Date(rawPoints[0].date).getTime());
+    const lastTs =
+      rawPoints[rawPoints.length - 1].ts ||
+      (rawPoints[rawPoints.length - 1].fullDate
+        ? new Date(rawPoints[rawPoints.length - 1].fullDate!).getTime()
+        : new Date(rawPoints[rawPoints.length - 1].date).getTime());
+
+    if (!isNaN(firstTs) && !isNaN(lastTs) && firstTs > 0 && lastTs > 0) {
+      const firstDate = new Date(firstTs);
+      const lastDate = new Date(lastTs);
+      const filledPoints: CumulativePoint[] = [];
+
+      let curr = new Date(firstDate);
+      let lastCumulative = rawPoints[0].cumulativePnl;
+
+      while (curr <= lastDate) {
+        const dateStr = curr.toISOString().split("T")[0];
+        const dayOfWeek = curr.getUTCDay(); // 0: Sun, 6: Sat
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+        const shouldInclude = cumXAxisDays === "calendar" || !isWeekend;
+
+        if (shouldInclude) {
+          const existing = dateMap.get(dateStr);
+          if (existing) {
+            lastCumulative = existing.cumulativePnl;
+            filledPoints.push({
+              ...existing,
+              isPeak: !!existing.isPeak,
+              isTrough: !!existing.isTrough,
+            });
+          } else {
+            const day = String(curr.getUTCDate()).padStart(2, "0");
+            const month = String(curr.getUTCMonth() + 1).padStart(2, "0");
+            filledPoints.push({
+              date: `${day}/${month}`,
+              fullDate: dateStr,
+              ts: curr.getTime(),
+              pnl: 0,
+              cumulativePnl: lastCumulative,
+              isPeak: false,
+              isTrough: false,
+            });
+          }
+        }
+        curr.setUTCDate(curr.getUTCDate() + 1);
+      }
+      if (filledPoints.length > 0) {
+        points = filledPoints;
+      }
+    }
+  }
+
+  const n = points.length;
+  const cumulVals = points.map((p) => p.cumulativePnl);
+  const pnlVals = points.map((p) => p.pnl || 0);
+
+  // Linear Regression fit
+  let sumX = 0,
+    sumY = 0,
+    sumXY = 0,
+    sumX2 = 0;
+  for (let i = 0; i < n; i++) {
+    sumX += i;
+    sumY += cumulVals[i];
+    sumXY += i * cumulVals[i];
+    sumX2 += i * i;
+  }
+  const denom = n * sumX2 - sumX * sumX;
+  const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 0;
+  const intercept = n > 0 ? (sumY - slope * sumX) / n : 0;
+
+  // Standard Deviation of Cumulative P&L
+  const meanY = n > 0 ? sumY / n : 0;
+  const varianceY =
+    n > 0
+      ? cumulVals.reduce((acc, v) => acc + Math.pow(v - meanY, 2), 0) / n
+      : 0;
+  const stdDevY = Math.sqrt(varianceY);
+
+  // Exponential Moving Average multipliers
+  const k10 = 2 / (10 + 1);
+  const k20 = 2 / (20 + 1);
+  let prevEma10 = cumulVals[0] || 0;
+  let prevEma20 = cumulVals[0] || 0;
+
+  // Rolling Sharpe Ratio (30d lookback, annualized)
+  const rawSharpes: number[] = points.map((_, idx) => {
+    const sharpeLookback = Math.max(0, idx - 29);
+    const pnlSlice = pnlVals.slice(sharpeLookback, idx + 1);
+    const avgPnl = pnlSlice.reduce((a, b) => a + b, 0) / pnlSlice.length;
+    const sampleDivisor = pnlSlice.length > 1 ? pnlSlice.length - 1 : 1;
+    const pnlVar =
+      pnlSlice.reduce((acc, v) => acc + Math.pow(v - avgPnl, 2), 0) /
+      sampleDivisor;
+    const pnlStd = Math.sqrt(pnlVar);
+
+    const s =
+      pnlStd > 0.01
+        ? (avgPnl / pnlStd) * Math.sqrt(252)
+        : avgPnl >= 0
+          ? 1.0
+          : -1.0;
+    return Math.max(-3.5, Math.min(3.5, s));
+  });
+
+  const smoothedSharpes = rawSharpes.map((_, idx) => {
+    const start = Math.max(0, idx - 1);
+    const end = Math.min(rawSharpes.length - 1, idx + 1);
+    const slice = rawSharpes.slice(start, end + 1);
+    return slice.reduce((a, b) => a + b, 0) / slice.length;
+  });
+
+  let runningPeak = -Infinity;
+  const monthDividers: MonthDivider[] = [];
+
+  const enrichedPoints: EnrichedCumulativePoint[] = points.map((p, idx) => {
+    const val = p.cumulativePnl;
+
+    // MA 7
+    const ma7Slice = cumulVals.slice(Math.max(0, idx - 6), idx + 1);
+    const ma7 = ma7Slice.reduce((a, b) => a + b, 0) / ma7Slice.length;
+
+    // EMA 10 & 20
+    const ema10 = idx === 0 ? val : val * k10 + prevEma10 * (1 - k10);
+    prevEma10 = ema10;
+
+    const ema20 = idx === 0 ? val : val * k20 + prevEma20 * (1 - k20);
+    prevEma20 = ema20;
+
+    // MA 30
+    const ma30Slice = cumulVals.slice(Math.max(0, idx - 29), idx + 1);
+    const ma30 = ma30Slice.reduce((a, b) => a + b, 0) / ma30Slice.length;
+
+    // Bollinger Bands (20 period)
+    const bbSlice = cumulVals.slice(Math.max(0, idx - 19), idx + 1);
+    const bbSma = bbSlice.reduce((a, b) => a + b, 0) / bbSlice.length;
+    const bbVar =
+      bbSlice.reduce((acc, v) => acc + Math.pow(v - bbSma, 2), 0) /
+      bbSlice.length;
+    const bbStd = Math.sqrt(bbVar);
+    const bollingerUpper = bbSma + 2 * bbStd;
+    const bollingerLower = bbSma - 2 * bbStd;
+
+    // Linear Regression line
+    const linReg = slope * idx + intercept;
+
+    // Std-Dev Bands
+    const stdDevUpper = meanY + 1 * stdDevY;
+    const stdDevLower = meanY - 1 * stdDevY;
+    const stdDevPlus2 = meanY + 2 * stdDevY;
+    const stdDevPlus1 = meanY + 1 * stdDevY;
+    const stdDevMean = meanY;
+    const stdDevMinus1 = meanY - 1 * stdDevY;
+    const stdDevMinus2 = meanY - 2 * stdDevY;
+
+    // Drawdown
+    if (val > runningPeak) runningPeak = val;
+    const drawdown = val - runningPeak;
+
+    // Rolling Sharpe
+    const rollingSharpe = smoothedSharpes[idx];
+
+    // Month dividers
+    if (idx > 0) {
+      const prevM = points[idx - 1].date.substring(0, 7);
+      const currM = p.date.substring(0, 7);
+      if (prevM !== currM) {
+        const mDate = new Date(p.date);
+        const mLabel = mDate.toLocaleString("en-US", { month: "short" });
+        monthDividers.push({ date: p.date, label: mLabel });
+      }
+    }
+
+    const dayPnl = p.pnl || 0;
+    const dayPnlPos = dayPnl > 0 ? Math.max(50, Math.min(130, dayPnl * 2)) : 0;
+    const dayPnlNeg =
+      dayPnl < 0 ? -Math.max(50, Math.min(130, Math.abs(dayPnl * 2))) : 0;
+
+    return {
+      ...p,
+      ma7,
+      ema10,
+      ema20,
+      ma30,
+      bollingerUpper,
+      bollingerLower,
+      linReg,
+      stdDevUpper,
+      stdDevLower,
+      stdDevPlus2,
+      stdDevPlus1,
+      stdDevMean,
+      stdDevMinus1,
+      stdDevMinus2,
+      drawdown,
+      rollingSharpe,
+      pnlPos: val >= 0 ? val : 0,
+      pnlNeg: val < 0 ? val : 0,
+      dayPnlPos,
+      dayPnlNeg,
+    };
+  });
+
+  // Regime segments
+  const window = Math.min(5, Math.max(2, Math.floor(enrichedPoints.length / 5)));
+  const pointRegimes: { date: string; regime: "Uptrend" | "Downtrend" | "Sideways" }[] = [];
+
+  for (let i = 0; i < enrichedPoints.length; i++) {
+    const startIdx = Math.max(0, i - window + 1);
+    const pnlStart = enrichedPoints[startIdx].cumulativePnl;
+    const pnlEnd = enrichedPoints[i].cumulativePnl;
+    const diff = pnlEnd - pnlStart;
+
+    const windowSlice = enrichedPoints
+      .slice(startIdx, i + 1)
+      .map((p) => p.cumulativePnl);
+    const minVal = Math.min(...windowSlice);
+    const maxVal = Math.max(...windowSlice);
+    const range = maxVal - minVal;
+
+    let r: "Uptrend" | "Downtrend" | "Sideways" = "Sideways";
+    if (diff > 50 && range > 60) {
+      r = "Uptrend";
+    } else if (diff < -50 && range > 60) {
+      r = "Downtrend";
+    } else {
+      r = "Sideways";
+    }
+    pointRegimes.push({ date: enrichedPoints[i].date, regime: r });
+  }
+
+  const regimeSegments: RegimeSegment[] = [];
+  let currentSeg: RegimeSegment | null = null;
+
+  for (const item of pointRegimes) {
+    if (!currentSeg) {
+      currentSeg = {
+        startDate: item.date,
+        endDate: item.date,
+        regime: item.regime,
+      };
+    } else if (currentSeg.regime === item.regime) {
+      currentSeg.endDate = item.date;
+    } else {
+      regimeSegments.push(currentSeg);
+      currentSeg = {
+        startDate: item.date,
+        endDate: item.date,
+        regime: item.regime,
+      };
+    }
+  }
+  if (currentSeg) {
+    regimeSegments.push(currentSeg);
+  }
+
+  const lastPoint = enrichedPoints[enrichedPoints.length - 1];
+  const regime = lastPoint
+    ? lastPoint.ma7 >= lastPoint.ma30
+      ? "Bullish"
+      : "Bearish"
+    : "Neutral";
+
+  const avgSharpe =
+    enrichedPoints.length > 0
+      ? enrichedPoints.reduce((acc, p) => acc + p.rollingSharpe, 0) /
+        enrichedPoints.length
+      : 0;
+
+  const currentDrawdown = lastPoint ? lastPoint.drawdown : 0;
+  const stdDevBands: StdDevBands = {
+    plus2: meanY + 2 * stdDevY,
+    plus1: meanY + 1 * stdDevY,
+    mean: meanY,
+    minus1: meanY - 1 * stdDevY,
+    minus2: meanY - 2 * stdDevY,
+  };
+
+  const latestSharpe =
+    enrichedPoints.length > 0
+      ? enrichedPoints[enrichedPoints.length - 1].rollingSharpe
+      : 0;
+
+  return {
+    points: enrichedPoints,
+    monthDividers,
+    regimeSegments,
+    stdDevBands,
+    regime,
+    avgSharpe,
+    latestSharpe,
+    currentDrawdown,
+  };
+}
+
+export function calculateCumulativeYAxis(
+  points: Array<{ cumulativePnl: number }> = [],
+): {
+  cumYDomain: [number, number];
+  cumYTicks?: number[];
+  zeroOffsetPercent: number;
+} {
+  if (!points || points.length === 0) {
+    return {
+      cumYDomain: [-400, 600],
+      cumYTicks: undefined,
+      zeroOffsetPercent: 60,
+    };
+  }
+
+  const vals = points.map((p) => p.cumulativePnl);
+  let minVal = Math.min(...vals);
+  let maxVal = Math.max(...vals);
+
+  if (minVal === maxVal) {
+    minVal -= 100;
+    maxVal += 100;
+  }
+
+  const diff = maxVal - minVal;
+  const step = diff > 350 ? 100 : diff > 150 ? 50 : 25;
+  const floorMin = Math.floor((minVal - step * 0.2) / step) * step;
+  const ceilMax = Math.ceil((maxVal + step * 0.2) / step) * step;
+
+  const ticks: number[] = [];
+  for (let v = floorMin; v <= ceilMax; v += step) {
+    ticks.push(v);
+  }
+
+  let zeroPerc = 50;
+  if (ceilMax <= 0) {
+    zeroPerc = 0;
+  } else if (floorMin >= 0) {
+    zeroPerc = 100;
+  } else {
+    zeroPerc = ((ceilMax - 0) / (ceilMax - floorMin)) * 100;
+  }
+
+  return {
+    cumYDomain: [floorMin, ceilMax],
+    cumYTicks: ticks,
+    zeroOffsetPercent: zeroPerc,
+  };
+}

@@ -4,6 +4,7 @@ import type {
   Mt5HistoryTrade,
   TelegramNotificationConfig,
 } from "./types";
+import { mcpSessionCache, performMcpHandshake } from "./mcp-transport";
 
 export type Mt5McpConfig = {
   endpoint: string; // e.g. http://127.0.0.1:22346/mcp
@@ -49,8 +50,6 @@ type JsonRpcResponse<T = any> = {
   };
 };
 
-// Session cache: endpoint -> sessionId to avoid re-initializing MCP on every poll tick
-const mcpSessionCache = new Map<string, string>();
 
 async function sendMcpToolCalls(
   cleanEndpoint: string,
@@ -98,52 +97,6 @@ async function sendMcpToolCalls(
   return { accountRes, posRes, historyRes };
 }
 
-async function performMcpHandshake(
-  cleanEndpoint: string,
-  headers: Record<string, string>,
-  timeoutMs: number
-): Promise<string | null> {
-  const signal = AbortSignal.timeout(timeoutMs);
-
-  const initRes = await fetch(cleanEndpoint, {
-    method: "POST",
-    headers,
-    signal,
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "initialize",
-      params: {
-        protocolVersion: "2025-06-18",
-        capabilities: {},
-        clientInfo: { name: "chat-lab-mt5", version: "1.0.0" },
-      },
-    }),
-  });
-
-  if (!initRes.ok) {
-    throw new Error(`MT5 MCP server error HTTP ${initRes.status}: ${initRes.statusText}`);
-  }
-
-  const sessionId = initRes.headers.get("Mcp-Session-Id");
-  if (sessionId) {
-    headers["Mcp-Session-Id"] = sessionId;
-    mcpSessionCache.set(cleanEndpoint, sessionId);
-  }
-
-  // Send initialized notification and WAIT for it
-  await fetch(cleanEndpoint, {
-    method: "POST",
-    headers,
-    signal: AbortSignal.timeout(Math.min(timeoutMs, 3000)),
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      method: "notifications/initialized",
-    }),
-  }).catch(() => {});
-
-  return sessionId;
-}
 
 /**
  * Communicates with MetaTrader 5 native internal MCP server via JSON-RPC protocol over HTTP.
