@@ -187,7 +187,5 @@ export type RiskGuardCalculation = {
   activeProductRule: ProductRiskRule;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FIRM BRAND THEMES (AMOLED DEEP BLACK + SIGNATURE NEON ACCENT)
-// ─────────────────────────────────────────────────────────────────────────────
+// Firm brand themes (AMOLED deep black + signature neon accent)
 

@@ -1,14 +1,19 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { DEFAULT_MT5_MCP_CONFIG, type Mt5McpConfig } from "./mcp-client";
 import type { TelegramNotificationConfig } from "./types";
 
 function getRuntimeConfigPath(): string {
-  const preferred = path.join(process.cwd(), "data", "mt5", "mt5-server-config.json");
-  if (existsSync(preferred)) return preferred;
+  const canonical = path.join(process.cwd(), "data", "mt5", "mt5-server-config.json");
   const legacy = path.join(process.cwd(), ".data", "mt5-server-config.json");
-  if (existsSync(legacy)) return legacy;
-  return preferred;
+  if (!existsSync(canonical) && existsSync(legacy)) {
+    try {
+      const dir = path.dirname(canonical);
+      if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+      writeFileSync(canonical, readFileSync(legacy, "utf-8"), "utf-8");
+    } catch {}
+  }
+  return canonical;
 }
 const RUNTIME_CONFIG_PATH = getRuntimeConfigPath();
 

@@ -73,9 +73,7 @@ export const FIRM_BRAND_THEMES: Record<RiskFirmId, FirmBrandTheme> = {
   },
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PRODUCT-SPECIFIC TRADING RULES
-// ─────────────────────────────────────────────────────────────────────────────
+// Product-specific trading rules
 
 export const PRODUCT_RISK_RULES: Record<RiskAssetCategory, ProductRiskRule> = {
   forex: {
@@ -128,12 +126,10 @@ export const PRODUCT_RISK_RULES: Record<RiskAssetCategory, ProductRiskRule> = {
   },
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// OFFICIAL PROP FIRM ACCOUNT MODELS (OCTOBER 2026 PLAYBOOK)
-// ─────────────────────────────────────────────────────────────────────────────
+// Official prop firm account models (October 2026 Playbook)
 
 export const PROP_FIRM_MODELS: Record<string, PropFirmAccountModel> = {
-  // ── GOAT FUNDED TRADER ──
+  // Goat Funded Trader
   goat_2step_goat: {
     id: "goat_2step_goat",
     firmId: "goat",
@@ -237,7 +233,7 @@ export const PROP_FIRM_MODELS: Record<string, PropFirmAccountModel> = {
     descriptionVi: "Vào thẳng tài khoản chia lợi nhuận, không target, Max loss 6% trailing",
   },
 
-  // ── FTMO ──
+  // FTMO
   ftmo_normal: {
     id: "ftmo_normal",
     firmId: "ftmo",
@@ -317,7 +313,7 @@ export const PROP_FIRM_MODELS: Record<string, PropFirmAccountModel> = {
     descriptionVi: "Vào thẳng tài khoản chia lãi 90%, Max loss 10% trailing realtime khi chốt lệnh",
   },
 
-  // ── THE 5%ERS ──
+  // The 5%ers
   the5ers_high_stakes: {
     id: "the5ers_high_stakes",
     firmId: "the5ers",
@@ -401,7 +397,7 @@ export const PROP_FIRM_MODELS: Record<string, PropFirmAccountModel> = {
     descriptionVi: "Chương trình 3 bước: 6% mỗi bước, Max loss 5% static",
   },
 
-  // ── E8 MARKETS (SimFi 2026) ──
+  // E8 Markets (SimFi 2026)
   e8_one: {
     id: "e8_one",
     firmId: "e8",
@@ -500,9 +496,7 @@ export function getDefaultModelIdForFirm(firmId: RiskFirmId): string {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PRESETS FOR GOAT FUNDED TRADER, FTMO, THE5ERS, E8 MARKETS
-// ─────────────────────────────────────────────────────────────────────────────
+// Presets for Goat Funded Trader, FTMO, The5ers, E8 Markets
 
 export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
   // FTMO
@@ -699,7 +693,5 @@ export const RISK_GUARD_PRESETS: Record<RiskPresetId, RiskGuardConfig> = {
 
 export const DEFAULT_RISK_GUARD_CONFIG: RiskGuardConfig = RISK_GUARD_PRESETS.ftmo_p1;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// AUTOMATIC FIRM & PHASE DETECTION
-// ─────────────────────────────────────────────────────────────────────────────
+// Automatic firm & phase detection
 

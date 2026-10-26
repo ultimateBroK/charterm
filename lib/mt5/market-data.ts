@@ -43,10 +43,8 @@ export type MtMarketDataBar = {
   volume: number;
 };
 
-// ---------------------------------------------------------------------------
 // SSE frame parsing (the server answers every POST with one or more
 // `event: message` / `data: {json}` frames).
-// ---------------------------------------------------------------------------
 export function parseMtSseFrames(chunk: string | Uint8Array): unknown[] {
   const text =
     typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf-8");

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import type {
   Mt5AccountSummary,
@@ -22,31 +22,68 @@ import {
 import { renderPositionChartPng, clearChartRendererCache } from "@/lib/telegram/chart-renderer";
 import { loadRuntimeMcpConfig } from "./runtime-config";
 
-// ---------------------------------------------------------------------------
 // Disk persistence for Telegram ticket -> messageId map so it survives
 // server restarts / shutdowns.
-// ---------------------------------------------------------------------------
-function getTicketMessagesPath(): string {
-  const preferred = path.join(process.cwd(), "data", "mt5", "mt5-ticket-messages.json");
-  if (existsSync(preferred)) return preferred;
-  const legacy = path.join(process.cwd(), ".data", "mt5-ticket-messages.json");
-  if (existsSync(legacy)) return legacy;
-  return preferred;
+export function getTicketMessagesPath(): string {
+  return path.join(process.cwd(), "data", "mt5", "mt5-ticket-messages.json");
 }
 const TICKET_MESSAGES_PATH = getTicketMessagesPath();
 
-function loadPersistedTicketMessageMap(): Map<number, Map<string, number>> {
+export function loadPersistedTicketMessageMap(): Map<number, Map<string, number>> {
   const map = new Map<number, Map<string, number>>();
+  const canonicalPath = getTicketMessagesPath();
+  const legacyPath = path.join(process.cwd(), ".data", "mt5-ticket-messages.json");
+
   try {
-    if (existsSync(TICKET_MESSAGES_PATH)) {
-      const raw = JSON.parse(readFileSync(TICKET_MESSAGES_PATH, "utf-8")) as Record<string, Record<string, number>>;
-      for (const [ticketStr, chatMapObj] of Object.entries(raw)) {
-        const ticket = Number(ticketStr);
-        const chatMap = new Map<string, number>();
-        for (const [cId, msgId] of Object.entries(chatMapObj)) {
-          chatMap.set(cId, Number(msgId));
-        }
-        map.set(ticket, chatMap);
+    let legacyObj: Record<string, Record<string, number>> = {};
+    if (existsSync(legacyPath)) {
+      try {
+        legacyObj = JSON.parse(readFileSync(legacyPath, "utf-8")) as Record<string, Record<string, number>>;
+      } catch (err) {
+        console.error("[MT5 Service] Failed to read legacy ticket messages:", err);
+      }
+    }
+
+    let canonicalObj: Record<string, Record<string, number>> = {};
+    if (existsSync(canonicalPath)) {
+      try {
+        canonicalObj = JSON.parse(readFileSync(canonicalPath, "utf-8")) as Record<string, Record<string, number>>;
+      } catch (err) {
+        console.error("[MT5 Service] Failed to read canonical ticket messages:", err);
+      }
+    }
+
+    // Merge: canonical takes precedence, but any ticket/chat from legacy is merged in
+    const mergedObj: Record<string, Record<string, number>> = { ...legacyObj };
+    for (const [ticketStr, chatMap] of Object.entries(canonicalObj)) {
+      mergedObj[ticketStr] = {
+        ...(mergedObj[ticketStr] || {}),
+        ...chatMap,
+      };
+    }
+
+    // Convert to map
+    for (const [ticketStr, chatMapObj] of Object.entries(mergedObj)) {
+      const ticket = Number(ticketStr);
+      if (Number.isNaN(ticket)) continue;
+      const chatMap = new Map<string, number>();
+      for (const [cId, msgId] of Object.entries(chatMapObj)) {
+        chatMap.set(cId, Number(msgId));
+      }
+      map.set(ticket, chatMap);
+    }
+
+    // If legacy file existed, migrate to canonical and remove legacy to eliminate split-brain
+    if (existsSync(legacyPath)) {
+      const dir = path.dirname(canonicalPath);
+      if (!existsSync(dir)) {
+        mkdirSync(dir, { recursive: true });
+      }
+      writeFileSync(canonicalPath, JSON.stringify(mergedObj, null, 2), "utf-8");
+      try {
+        unlinkSync(legacyPath);
+      } catch {
+        writeFileSync(legacyPath, "{}", "utf-8");
       }
     }
   } catch (err) {
@@ -55,7 +92,7 @@ function loadPersistedTicketMessageMap(): Map<number, Map<string, number>> {
   return map;
 }
 
-function savePersistedTicketMessageMap(map: Map<number, Map<string, number>>): void {
+export function savePersistedTicketMessageMap(map: Map<number, Map<string, number>>): void {
   try {
     const dir = path.dirname(TICKET_MESSAGES_PATH);
     if (!existsSync(dir)) {
@@ -71,11 +108,9 @@ function savePersistedTicketMessageMap(map: Map<number, Map<string, number>>): v
   }
 }
 
-// ---------------------------------------------------------------------------
 // Anchor ALL mutable state to globalThis so it survives Next.js HMR reloads.
 // Module-level let/const are reset on every hot-reload, which was the root
 // cause of duplicate Telegram notifications.
-// ---------------------------------------------------------------------------
 declare global {
   var __mt5_service_state:
     | {
@@ -251,6 +286,16 @@ export async function processMt5WebhookPayload(
   svcState.isNotifying = true;
 
   try {
+    // Re-read and merge the persisted ticket ledger from disk on every cycle
+    const diskTicketMap = loadPersistedTicketMessageMap();
+    for (const [ticket, chatMap] of diskTicketMap.entries()) {
+      svcState.notifiedOpeningTickets.add(ticket);
+      svcState.chartSentTickets.add(ticket);
+      if (!svcState.ticketMessageIdMap.has(ticket)) {
+        svcState.ticketMessageIdMap.set(ticket, chatMap);
+      }
+    }
+
 
   // Update in-memory cache
   svcState.currentAccount = {
@@ -348,7 +393,7 @@ export async function processMt5WebhookPayload(
   let closedNotified = 0;
   let slTpModifiedNotified = 0;
   let marginCallNotified = false;
-
+  const newlyNotifiedTicketsInThisCycle = new Set<number>();
   const targetChatIds = telegramConfig ? getTelegramChatIds(telegramConfig) : [];
   const isTelegramActive = Boolean(
     telegramConfig &&
@@ -425,16 +470,19 @@ export async function processMt5WebhookPayload(
           continue;
         }
 
+        // Optimistically pre-reserve ticket immediately to close the in-flight network/render window
+        svcState.notifiedOpeningTickets.add(posTicket);
+
         if (openedNotified > 0) await sleep(1100); // Rate-limit guard
         const msg = formatTradeOpenedMessage(telegramConfig, pos);
 
-        let sentPhoto = false;
+        let sentSuccess = false;
 
         // First attempt: try sending photo with caption if chart feature is enabled and TP & SL are present
         if (telegramConfig.showPositionChart !== false && hasBothTpSl) {
           const chartRes = await maybeSendPositionChart(telegramConfig, botToken, targetChatIds, pos, false);
           if (chartRes.success) {
-            sentPhoto = true;
+            sentSuccess = true;
             if (!svcState.ticketMessageIdMap.has(posTicket)) {
               svcState.ticketMessageIdMap.set(posTicket, new Map());
             }
@@ -443,16 +491,17 @@ export async function processMt5WebhookPayload(
               ticketMap.set(cId, msgId);
             });
             savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
-            svcState.notifiedOpeningTickets.add(posTicket);
+            newlyNotifiedTicketsInThisCycle.add(posTicket);
             openedNotified++;
           }
         }
 
         // Fallback: send text-only message if photo was not sent (chart disabled, missing TP/SL, no market data, or photo error)
-        if (!sentPhoto) {
+        if (!sentSuccess) {
           const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg);
 
           if (res.success) {
+            sentSuccess = true;
             if (!svcState.ticketMessageIdMap.has(posTicket)) {
               svcState.ticketMessageIdMap.set(posTicket, new Map());
             }
@@ -461,9 +510,14 @@ export async function processMt5WebhookPayload(
               ticketMap.set(cId, msgId);
             });
             savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
-            svcState.notifiedOpeningTickets.add(posTicket);
+            newlyNotifiedTicketsInThisCycle.add(posTicket);
             openedNotified++;
           }
+        }
+
+        // If neither chart nor text fallback succeeded, release optimistic reservation
+        if (!sentSuccess) {
+          svcState.notifiedOpeningTickets.delete(posTicket);
         }
       }
     }
@@ -605,8 +659,19 @@ export async function processMt5WebhookPayload(
     const prevMap = new Map(previousPositions.map((p) => [Number(p.ticket), p]));
     for (const pos of svcState.currentPositions) {
       const posTicket = Number(pos.ticket);
+
+      // Skip tickets newly announced in Section 1 during this cycle
+      if (newlyNotifiedTicketsInThisCycle.has(posTicket)) {
+        continue;
+      }
+
       const oldPos = prevMap.get(posTicket);
       if (oldPos) {
+        // Guard against initial zero-level assignment for trades not yet announced in a prior cycle
+        if (oldPos.sl === 0 && oldPos.tp === 0 && !svcState.notifiedOpeningTickets.has(posTicket)) {
+          continue;
+        }
+
         const slChanged =
           telegramConfig.notifySlModifications &&
           Math.abs((oldPos.sl || 0) - (pos.sl || 0)) > 0.00001;
@@ -680,8 +745,18 @@ export async function processMt5WebhookPayload(
 
             let sendSuccess = false;
 
+            const modMsg = formatSlTpModifiedMessage(
+              telegramConfig,
+              posTicket,
+              pos.symbol,
+              oldPos.sl,
+              pos.sl,
+              oldPos.tp,
+              pos.tp
+            );
+
             if (newPng) {
-              const photoRes = await sendTelegramPhotoToAll(botToken, targetChatIds, newPng, updatedMsg);
+              const photoRes = await sendTelegramPhotoToAll(botToken, targetChatIds, newPng, modMsg);
               if (photoRes.success) {
                 sendSuccess = true;
                 if (!svcState.ticketMessageIdMap.has(posTicket)) {
@@ -695,15 +770,6 @@ export async function processMt5WebhookPayload(
             }
 
             if (!sendSuccess) {
-              const modMsg = formatSlTpModifiedMessage(
-                telegramConfig,
-                posTicket,
-                pos.symbol,
-                oldPos.sl,
-                pos.sl,
-                oldPos.tp,
-                pos.tp
-              );
               const sendRes = await sendTelegramMessageToAll(botToken, targetChatIds, modMsg);
               if (sendRes.success) {
                 sendSuccess = true;
