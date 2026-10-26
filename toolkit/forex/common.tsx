@@ -2,8 +2,8 @@
 
 import React from "react";
 import { CandlestickChart } from "@/components/charts/candlestick-chart";
-import { ForexSnapshot } from "@/components/forex/forex-snapshot";
-import { LevelsPanel } from "@/components/forex/levels-panel";
+import { ForexSnapshot } from "./panels/forex-snapshot";
+import { LevelsPanel } from "./panels/levels-panel";
 import { Chart } from "@/components/tool-ui/chart";
 import { safeParseSerializableChart } from "@/components/tool-ui/chart/schema";
 import { DotMatrixLoader } from "@/components/ui/dot-matrix-loader";

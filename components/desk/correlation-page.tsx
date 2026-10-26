@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MessageSquareIcon, RefreshCwIcon } from "lucide-react";
 
-import { CorrelationPanel } from "@/components/forex/correlation-panel";
+import { CorrelationPanel } from "@/components/desk/correlation-panel";
 import { DeskLoadingState } from "@/components/ui/dot-matrix-loader";
 import { Button } from "@/components/ui/button";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";

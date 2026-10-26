@@ -1,10 +1,10 @@
 "use client";
 
 import React, { memo } from "react";
-import { CalendarPanel } from "@/components/forex/calendar-panel";
-import { CorrelationPanel } from "@/components/forex/correlation-panel";
-import { SessionPanel } from "@/components/forex/session-panel";
-import { SmcPanel } from "@/components/forex/smc-panel";
+import { CalendarPanel } from "./panels/calendar-panel";
+import { CorrelationPanel } from "@/components/desk/correlation-panel";
+import { SessionPanel } from "./panels/session-panel";
+import { SmcPanel } from "./panels/smc-panel";
 import { LinkPreviewList } from "@/components/tool-ui/link-preview/link-preview";
 import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
 import { useI18n } from "@/lib/i18n";
