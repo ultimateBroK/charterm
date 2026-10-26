@@ -23,7 +23,7 @@ describe("defaults", () => {
     assert.equal(MAX_WATCHLIST, 8);
     assert.equal(DEFAULT_WATCHLIST_TF, "h1");
     assert.equal(DEFAULT_ANALYZE_TF, "h1");
-    assert.equal(DESK_ANALYZE_MAX_BARS, 1000);
+    assert.equal(DESK_ANALYZE_MAX_BARS, 2500);
   });
 
   it("has a lookback entry for every timeframe", () => {
@@ -67,14 +67,14 @@ describe("buildDeskSmc", () => {
 
   it("throws when the underlying series fetch fails", async () => {
     await assert.rejects(
-      buildDeskSmc({ symbol: "XAUUSD", timeframe: "h1", bypassCache: true }),
+      buildDeskSmc({ symbol: "USDCHF", timeframe: "h1", bypassCache: true }),
     );
   });
 
   it("throws with htf disabled ('none') when the fetch fails", async () => {
     await assert.rejects(
       buildDeskSmc({
-        symbol: "XAUUSD",
+        symbol: "USDCHF",
         timeframe: "h1",
         htfTimeframe: "none",
         bypassCache: true,

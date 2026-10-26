@@ -588,7 +588,7 @@ function ChatTopbarPortal({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Full chat tab: AI runtime + thread list + thread UI inside DashboardShell.
+ * Full chat tab: AI runtime + thread list + thread UI inside DeskShell.
  */
 export function ChatWorkspace({
   embedInDesk,

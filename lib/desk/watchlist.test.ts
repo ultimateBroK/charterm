@@ -103,7 +103,7 @@ describe("buildWatchlist", () => {
   it("emits an empty error row when the upstream returns no data", async () => {
     g.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     const res = await buildWatchlist({
-      symbols: ["XAUUSD"],
+      symbols: ["USDCHF"],
       timeframe: "h1",
       bypassCache: true,
     });

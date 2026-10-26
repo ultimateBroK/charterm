@@ -1,9 +1,9 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# Chat Lab (Trading Terminal) Developer & Agent Guidelines
 
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
+## Architecture Overview
+- **Framework**: TanStack Start + Rsbuild (React 19, TypeScript)
+- **Routing**: TanStack Router (`src/routes/`)
+- **State & Data**: TanStack Query, TanStack Table v9, TanStack Store
+- **Chart Engine**: Aurora Institutional Engine (Instanced WebGL2 SDF + Canvas 2D Fallback)
+- **Market Feeds**: MT5 Native Python MCP Direct & Gate TradFi WebSocket
+- **Styling**: Tailwind CSS v4, AMOLED pitch-black institutional theme

@@ -15,7 +15,6 @@ const REDIRECTS: Record<string, string> = {
   "/knowledge": "/",
   "/blog": "/",
   "/academy": "/",
-  "/zen": "/",
 };
 
 export const Route = createFileRoute("/$")({

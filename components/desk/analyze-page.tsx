@@ -447,7 +447,7 @@ export function AnalyzePage() {
     return series.data?.indicators?.atr?.overlay ?? [];
   }, [series.data?.indicators?.atr?.overlay]);
 
-  // Transform raw indicator data into lightweight-charts options
+  // Transform raw indicator data into chart options
   const chartModel = useMemo(() => {
     const candleData = candles;
     const currentPrice = candleData.length > 0 ? candleData[candleData.length - 1]!.close : undefined;

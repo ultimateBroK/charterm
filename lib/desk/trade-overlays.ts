@@ -659,7 +659,7 @@ export function buildTradeOverlays(
     }
   }
 
-  // Ensure all markers are sorted ascending by time for lightweight-charts compatibility
+  // Ensure all markers are sorted ascending by time for chart engine compatibility
   markers.sort((a, b) => a.time - b.time);
 
   return {

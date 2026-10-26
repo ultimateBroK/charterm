@@ -17,7 +17,11 @@ import { economicCalendarTool } from "@/lib/tools/economic-calendar";
 import { forexSessionTool } from "@/lib/tools/forex-session";
 import { forexWebAnalysisTool } from "@/lib/tools/forex-news-analysis";
 import { calculatePositionSizeTool } from "@/lib/tools/calculate-position-size";
-import { evaluateJuliaSignal } from "@/lib/signals/jev-bridge";
+import {
+  getCachedJuliaDecision,
+  triggerJuliaEvaluationBackground,
+  type JevDecisionResult,
+} from "@/lib/signals/jev-bridge";
 
 const PREFETCH_TIMEOUT_MS = 20_000;
 
@@ -35,6 +39,31 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   ]);
 }
 
+function formatJuliaBrief(juliaRes: JevDecisionResult): string {
+  const decisionTag = juliaRes.decision
+    ? "✅ APPROVED (Đạt điều kiện vào lệnh)"
+    : "❌ REJECTED (Chưa đủ điều kiện vào lệnh)";
+  const winProbPct =
+    juliaRes.winProbability !== null
+      ? `${(juliaRes.winProbability * 100).toFixed(1)}%`
+      : "N/A";
+  const quality =
+    juliaRes.qualityScore !== null ? `${juliaRes.qualityScore}/100` : "N/A";
+  const regimeConf =
+    juliaRes.regimeConfidence !== null
+      ? ` (Độ tin cậy: ${(juliaRes.regimeConfidence * 100).toFixed(0)}%)`
+      : "";
+
+  return (
+    `- Thẩm Định Quyết Định Julia 1 (Local Decision Model - 144.3M - Supersonic Labs):\n` +
+    `  * Trạng thái thẩm định: ${decisionTag}\n` +
+    `  * Xác suất thắng (Win Probability): ${winProbPct}\n` +
+    `  * Trạng thái thị trường (Regime): ${juliaRes.regime ?? "N/A"}${regimeConf}\n` +
+    `  * Điểm chất lượng Setup: ${quality}\n` +
+    `  * Engine: ${juliaRes.model ?? "Julia-1-144M-Local"} (Chạy trực tiếp trên máy)`
+  );
+}
+
 async function queryJuliaDecisionBrief(
   symbol: string,
   modelBrief: string,
@@ -48,44 +77,27 @@ async function queryJuliaDecisionBrief(
       userText.match(/(\d{2,6}(?:\.\d+)?)/);
     const lastPrice = priceMatch ? Number(priceMatch[1]) : 0;
 
-    const juliaRes = await withTimeout(
-      evaluateJuliaSignal({
-        symbol,
-        timeframe: "h1",
-        stance,
-        lastPrice,
-        smc: {
-          bias: isBullish ? "bullish" : "bearish",
-        },
-      }),
-      15_000,
-      "julia_decision",
-    );
+    const input = {
+      symbol,
+      timeframe: "h1",
+      stance,
+      lastPrice,
+      smc: {
+        bias: isBullish ? "bullish" : "bearish",
+      },
+    } as const;
 
-    if (juliaRes && juliaRes.available) {
-      const decisionTag = juliaRes.decision
-        ? "✅ APPROVED (Đạt điều kiện vào lệnh)"
-        : "❌ REJECTED (Chưa đủ điều kiện vào lệnh)";
-      const winProbPct =
-        juliaRes.winProbability !== null
-          ? `${(juliaRes.winProbability * 100).toFixed(1)}%`
-          : "N/A";
-      const quality =
-        juliaRes.qualityScore !== null ? `${juliaRes.qualityScore}/100` : "N/A";
-      const regimeConf =
-        juliaRes.regimeConfidence !== null
-          ? ` (Độ tin cậy: ${(juliaRes.regimeConfidence * 100).toFixed(0)}%)`
-          : "";
-
-      return (
-        `- Thẩm Định Quyết Định Julia 1 (Local Decision Model - 144.3M - Supersonic Labs):\n` +
-        `  * Trạng thái thẩm định: ${decisionTag}\n` +
-        `  * Xác suất thắng (Win Probability): ${winProbPct}\n` +
-        `  * Trạng thái thị trường (Regime): ${juliaRes.regime ?? "N/A"}${regimeConf}\n` +
-        `  * Điểm chất lượng Setup: ${quality}\n` +
-        `  * Engine: ${juliaRes.model ?? "Julia-1-144M-Local"} (Chạy trực tiếp trên máy)`
-      );
+    // Fast-path: return cached Julia evaluation immediately if available
+    const cached = getCachedJuliaDecision(input);
+    if (cached && cached.available) {
+      return formatJuliaBrief(cached);
     }
+
+    // Trigger non-blocking evaluation in background so subsequent requests have warm cache
+    triggerJuliaEvaluationBackground(input);
+
+    // Do NOT block chat streaming with cold-start Python spawn
+    return "";
   } catch (err) {
     console.warn("[chat-context] Julia evaluation skipped:", err);
   }

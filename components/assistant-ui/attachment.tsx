@@ -1,6 +1,6 @@
 "use client";
 
-import { type PropsWithChildren, useEffect, useState, type FC } from "react";
+import { type PropsWithChildren, useEffect, useRef, useState, type FC } from "react";
 import {
   XIcon,
   PlusIcon,
@@ -15,7 +15,24 @@ import {
   useAuiState,
   useAui,
 } from "@assistant-ui/react";
-import { useShallow } from "zustand/shallow";
+function useShallow<S, U extends Record<string, unknown>>(selector: (state: S) => U): (state: S) => U {
+  const prev = useRef<U | undefined>(undefined);
+  return (state: S): U => {
+    const next = selector(state);
+    if (prev.current) {
+      const prevKeys = Object.keys(prev.current);
+      const nextKeys = Object.keys(next);
+      if (
+        prevKeys.length === nextKeys.length &&
+        prevKeys.every((k) => prev.current![k] === next[k])
+      ) {
+        return prev.current;
+      }
+    }
+    prev.current = next;
+    return next;
+  };
+}
 import {
   Tooltip,
   TooltipContent,

@@ -145,6 +145,7 @@ describe("UI Language & Settings Synchronization", () => {
       ).toBe(true);
     } finally {
       globalThis.localStorage = originalLocalStorage;
+      globalThis.window = originalWindow;
     }
   });
 
