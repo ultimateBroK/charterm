@@ -56,10 +56,30 @@ describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
       delete process.env.DECISION_PROVIDER;
     }
   });
+  it("returns disabled fast when ENABLE_LOCAL_JULIA_INFERENCE is not set", async () => {
+    const originalEnable = process.env.ENABLE_LOCAL_JULIA_INFERENCE;
+    delete process.env.ENABLE_LOCAL_JULIA_INFERENCE;
+    try {
+      const result = await evaluateJuliaSignal({
+        symbol: "XAUUSD",
+        timeframe: "m15",
+        stance: "buy",
+        lastPrice: 2685.5,
+      });
+      assert.strictEqual(result.available, false);
+      assert.ok(result.reason?.includes("disabled"));
+    } finally {
+      if (originalEnable) {
+        process.env.ENABLE_LOCAL_JULIA_INFERENCE = originalEnable;
+      }
+    }
+  });
 
-  it("executes local Julia 1 decision model successfully without any API key", { timeout: 30000 }, async () => {
+  it("executes local Julia 1 decision model successfully without any API key when enabled", { timeout: 30000 }, async () => {
     const originalProvider = process.env.DECISION_PROVIDER;
+    const originalEnable = process.env.ENABLE_LOCAL_JULIA_INFERENCE;
     process.env.DECISION_PROVIDER = "julia";
+    process.env.ENABLE_LOCAL_JULIA_INFERENCE = "true";
 
     try {
       const result = await evaluateJuliaSignal(
@@ -80,6 +100,11 @@ describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
       assert.strictEqual(typeof result.qualityScore, "number");
       assert.strictEqual(result.model, "Julia-1-144M-Local");
     } finally {
+      if (originalEnable) {
+        process.env.ENABLE_LOCAL_JULIA_INFERENCE = originalEnable;
+      } else {
+        delete process.env.ENABLE_LOCAL_JULIA_INFERENCE;
+      }
       if (originalProvider) {
         process.env.DECISION_PROVIDER = originalProvider;
       } else {

@@ -5,7 +5,7 @@
 
 export type CandleDatum = {
   t: string;
-  /** Unix time in seconds (for interactive charts / lightweight-charts) */
+  /** Unix time in seconds (for interactive chart engine) */
   time?: number;
   /** Raw timestamp in ms */
   timestamp?: number;

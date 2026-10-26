@@ -32,10 +32,74 @@ export type JevMarketStateInput = {
   macroContext?: string;
 };
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+const DEFAULT_TIMEOUT_MS = 1_000;
+
+type CacheEntry = {
+  result: JevDecisionResult;
+  timestamp: number;
+};
+const juliaCache = new Map<string, CacheEntry>();
+const CACHE_TTL_MS = 120_000; // 2 minutes cache per state
+
+export function getJuliaCacheKey(input: JevMarketStateInput): string {
+  const roundedPrice = Math.round((input.lastPrice || 0) * 10) / 10;
+  return `${input.symbol}:${input.timeframe}:${input.stance}:${roundedPrice}`;
+}
+
+export function getCachedJuliaDecision(input: JevMarketStateInput): JevDecisionResult | null {
+  const key = getJuliaCacheKey(input);
+  const entry = juliaCache.get(key);
+  if (entry && Date.now() - entry.timestamp < CACHE_TTL_MS) {
+    return entry.result;
+  }
+  return null;
+}
+
+export function setCachedJuliaDecision(input: JevMarketStateInput, result: JevDecisionResult): void {
+  const key = getJuliaCacheKey(input);
+  juliaCache.set(key, { result, timestamp: Date.now() });
+}
+
+export function triggerJuliaEvaluationBackground(input: JevMarketStateInput): void {
+  const cached = getCachedJuliaDecision(input);
+  if (cached) return;
+  void evaluateJevSignal(input, 15_000).catch(() => {});
+}
+
+async function queryJuliaDaemon(
+  input: JevMarketStateInput,
+  daemonUrl: string,
+  timeoutMs: number,
+): Promise<JevDecisionResult | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, 2000));
+    const url = daemonUrl.endsWith("/") ? `${daemonUrl}evaluate` : `${daemonUrl}/evaluate`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const parsed = await res.json();
+    return {
+      available: true,
+      decision: typeof parsed.decision === "boolean" ? parsed.decision : null,
+      winProbability: typeof parsed.win_probability === "number" ? parsed.win_probability : null,
+      regime: parsed.regime ?? null,
+      regimeConfidence: typeof parsed.regime_confidence === "number" ? parsed.regime_confidence : null,
+      qualityScore: typeof parsed.quality_score === "number" ? parsed.quality_score : null,
+      model: parsed.model ?? "Julia-1-Daemon",
+    };
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Evaluates trade setup with Decision AI (Julia 1 Local or Jev TypeSafe AI) via Python subprocess.
+ * Evaluates trade setup with Decision AI (Julia 1 Local or Jev TypeSafe AI).
  * Defaults to local Julia 1 (no API key required).
  * If DECISION_PROVIDER='jev', uses TypeSafe AI Jev (requires TYPESAFE_API_KEY).
  */
@@ -43,7 +107,7 @@ export async function evaluateJevSignal(
   input: JevMarketStateInput,
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<JevDecisionResult> {
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && typeof (window as any).document !== "undefined") {
     return {
       available: false,
       decision: null,
@@ -53,6 +117,12 @@ export async function evaluateJevSignal(
       qualityScore: null,
       reason: "Browser environment",
     };
+  }
+
+  // Fast memory cache lookup
+  const cached = getCachedJuliaDecision(input);
+  if (cached) {
+    return cached;
   }
 
   const provider = (process.env.DECISION_PROVIDER || "julia").trim().toLowerCase();
@@ -71,25 +141,60 @@ export async function evaluateJevSignal(
         reason: "TYPESAFE_API_KEY is not configured",
       };
     }
-    return runPythonSubprocess("scripts/jev_meta_filter.py", input, timeoutMs, {
+    const res = await runPythonSubprocess("scripts/jev_meta_filter.py", input, timeoutMs, {
       TYPESAFE_API_KEY: apiKey,
     });
+    if (res.available) {
+      setCachedJuliaDecision(input, res);
+    }
+    return res;
   }
 
-  // 2. Default: Run local Julia 1 Decision Model
+  // 2. Local Julia daemon HTTP check if configured
+  const daemonUrl = process.env.JULIA_DAEMON_URL?.trim();
+  if (daemonUrl) {
+    const daemonRes = await queryJuliaDaemon(input, daemonUrl, timeoutMs);
+    if (daemonRes) {
+      setCachedJuliaDecision(input, daemonRes);
+      return daemonRes;
+    }
+  }
+
+  // 3. Default: Run local Julia 1 Decision Model via subprocess if enabled
+  const isJuliaEnabled = process.env.ENABLE_LOCAL_JULIA_INFERENCE === "true";
+  if (!isJuliaEnabled) {
+    return {
+      available: false,
+      decision: null,
+      winProbability: null,
+      regime: null,
+      regimeConfidence: null,
+      qualityScore: null,
+      reason: "Local Julia inference is disabled (set ENABLE_LOCAL_JULIA_INFERENCE=true to enable)",
+    };
+  }
+
   const localModelPath = path.join(process.cwd(), "models", "julia-1", "model.safetensors");
   const hasLocalJulia = fs.existsSync(localModelPath);
 
   if (hasLocalJulia) {
-    return runPythonSubprocess("scripts/julia_meta_filter.py", input, timeoutMs);
+    const res = await runPythonSubprocess("scripts/julia_meta_filter.py", input, timeoutMs);
+    if (res.available) {
+      setCachedJuliaDecision(input, res);
+    }
+    return res;
   }
 
-  // 3. Fallback to Jev if Julia model files are missing but Jev API key is present
+  // 4. Fallback to Jev if Julia model files are missing but Jev API key is present
   const apiKey = process.env.TYPESAFE_API_KEY?.trim();
   if (apiKey) {
-    return runPythonSubprocess("scripts/jev_meta_filter.py", input, timeoutMs, {
+    const res = await runPythonSubprocess("scripts/jev_meta_filter.py", input, timeoutMs, {
       TYPESAFE_API_KEY: apiKey,
     });
+    if (res.available) {
+      setCachedJuliaDecision(input, res);
+    }
+    return res;
   }
 
   return {

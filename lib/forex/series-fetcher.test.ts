@@ -24,11 +24,17 @@ function tradfiKlines(
   return new Response(JSON.stringify({ label: "", data: { list: items } }));
 }
 
-const SAMPLE = [
-  { t: 1_000, o: "1.10", h: "1.12", l: "1.09", c: "1.11" },
-  { t: 4_600, o: "1.11", h: "1.13", l: "1.10", c: "1.12" },
-  { t: 8_200, o: "1.12", h: "1.14", l: "1.11", c: "1.13" },
-];
+const nowSec = Math.floor(Date.now() / 1000);
+const SAMPLE = Array.from({ length: 150 }, (_, i) => {
+  const t = nowSec - (150 - i) * 3600;
+  return {
+    t,
+    o: (1.10 + (i % 10) * 0.001).toFixed(4),
+    h: (1.11 + (i % 10) * 0.001).toFixed(4),
+    l: (1.09 + (i % 10) * 0.001).toFixed(4),
+    c: (1.105 + (i % 10) * 0.001).toFixed(4),
+  };
+});
 
 describe("fetchForexSeries", () => {
   it("errors for an unsupported pair", async () => {

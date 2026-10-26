@@ -36,7 +36,7 @@ export type CandleSource = "mt5" | "gate" | "gate-ws" | "gate-tradfi-ws";
 export type LiveCandle = {
   symbol: string;
   timeframe: string;
-  time: number; // Unix seconds (for lightweight-charts)
+  time: number; // Unix seconds (UTC timestamp for chart engine)
   open: number;
   high: number;
   low: number;
