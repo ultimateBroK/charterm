@@ -124,8 +124,6 @@ const MODULES: string[] = [
   "./tools/show-plan",
   "./tools/forex-interpret",
   "./utils",
-  "./wellness/store",
-  "./wellness/types",
 ];
 
 for (const specifier of MODULES) {
