@@ -36,6 +36,15 @@ import {
   type TooltipRoundness,
   type TooltipVariant,
 } from "@/components/evilcharts/ui/recharts-tooltip";
+import {
+  RevealMask,
+  AnimatedDashedStroke,
+  BarGlowFilter,
+  LineGlowFilter,
+  useLoadingData,
+  LoadingBar,
+  LOADING_DATA_KEY,
+} from "@/components/evilcharts/core";
 import { ChartLegend, ChartLegendContent, type ChartLegendVariant } from "@/components/evilcharts/ui/recharts-legend";
 import { Brush, EvilBrush, useEvilBrush, type BrushProps, type EvilBrushRange } from "@/components/evilcharts/ui/recharts-brush";
 import { ChartDot, type DotVariant } from "@/components/evilcharts/ui/recharts-dot";
@@ -43,7 +52,6 @@ import { motion, useReducedMotion } from "motion/react";
 
 const STROKE_WIDTH = 2;
 const DEFAULT_BAR_RADIUS = 4;
-const LOADING_DATA_KEY = "loading";
 const LOADING_ANIMATION_DURATION = 2000; // in milliseconds
 const REVEAL_DURATION = 1; // intro wipe length, in seconds
 const REVEAL_EASE: [number, number, number, number] = [0, 0.7, 0.5, 1]; // intro easing
@@ -937,65 +945,6 @@ const SINGLE_REVEAL_ORIGIN: Record<Exclude<RevealAnimationType, "edges-in">, num
   "center-out": 0.5,
 };
 
-/**
- * Wipe mask driven by motion.dev, played once when a <Line /> mounts. The same
- * mask is applied to the line's stroke and its resting dots so both reveal in
- * lockstep, replacing Recharts' built-in animation.
- */
-const RevealMask = ({ id, type }: { id: string; type: RevealAnimationType }) => {
-  const reveal = {
-    initial: { scaleX: 0 },
-    animate: { scaleX: 1 },
-    transition: { duration: REVEAL_DURATION, ease: REVEAL_EASE },
-  };
-
-  return (
-    <mask
-      id={`${id}-reveal-mask`}
-      maskUnits="userSpaceOnUse"
-      maskContentUnits="userSpaceOnUse"
-      x="0"
-      y="0"
-      width="100%"
-      height="100%"
-    >
-      {type === "edges-in" ? (
-        <>
-          {/* left half wipes inward from the left edge toward the centre */}
-          <motion.rect
-            {...reveal}
-            x="0"
-            y="0"
-            width="50%"
-            height="100%"
-            fill="white"
-            style={{ originX: 0 }}
-          />
-          {/* right half wipes inward from the right edge toward the centre */}
-          <motion.rect
-            {...reveal}
-            x="50%"
-            y="0"
-            width="50%"
-            height="100%"
-            fill="white"
-            style={{ originX: 1 }}
-          />
-        </>
-      ) : (
-        <motion.rect
-          {...reveal}
-          x="0"
-          y="0"
-          width="100%"
-          height="100%"
-          fill="white"
-          style={{ originX: SINGLE_REVEAL_ORIGIN[type] }}
-        />
-      )}
-    </mask>
-  );
-};
 
 // Style definitions — one set per <Bar /> / <Line />, scoped to its unique id
 
@@ -1004,27 +953,6 @@ type StyleProps = {
   dataKey: string; // series key the colors belong to
 };
 
-// Animated dashed-stroke effect, rendered as a child of the Recharts Line
-const AnimatedDashedStroke = () => {
-  return (
-    <>
-      <animate
-        attributeName="stroke-dasharray"
-        values="5 5; 0 5; 5 5"
-        dur="1s"
-        repeatCount="indefinite"
-        keyTimes="0;0.5;1"
-      />
-      <animate
-        attributeName="stroke-dashoffset"
-        values="0; -10"
-        dur="1s"
-        repeatCount="indefinite"
-        keyTimes="0;1"
-      />
-    </>
-  );
-};
 
 /** Vertical top-to-bottom color gradient — the fill source for every bar variant. */
 const VerticalColorGradient = ({ id, dataKey, config }: StyleProps & { config: ChartConfig }) => {
@@ -1289,193 +1217,9 @@ const StrippedPattern = ({ id }: StyleProps) => {
   );
 };
 
-/** Soft outer-glow filter applied to a glowing bar. */
-const BarGlowFilter = ({ id }: { id: string }) => {
-  return (
-    <filter id={`${id}-glow`} x="-100%" y="-100%" width="300%" height="300%">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur" />
-      <feColorMatrix
-        in="blur"
-        type="matrix"
-        values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.5 0"
-        result="glow"
-      />
-      <feMerge>
-        <feMergeNode in="glow" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
-    </filter>
-  );
-};
-
-/** Soft outer-glow filter applied to a glowing line. */
-const LineGlowFilter = ({ id }: { id: string }) => {
-  return (
-    <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur" />
-      <feColorMatrix
-        in="blur"
-        type="matrix"
-        values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 2 0"
-        result="glow"
-      />
-      <feMerge>
-        <feMergeNode in="glow" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
-    </filter>
-  );
-};
 
 // Loading skeleton
 
-// Builds bell-curve eased gradient stops for the loading shimmer
-const generateEasedGradientStops = (
-  steps: number = 17,
-  minOpacity: number = 0.05,
-  maxOpacity: number = 0.9,
-) => {
-  return Array.from({ length: steps }, (_, i) => {
-    const t = i / (steps - 1); // 0 to 1
-    // Sine-based bell curve easing: peaks at center (t=0.5), smooth falloff at edges
-    const eased = Math.sin(t * Math.PI) ** 2;
-    const opacity = minOpacity + eased * (maxOpacity - minOpacity);
-    return { offset: `${(t * 100).toFixed(0)}%`, opacity: Number(opacity.toFixed(3)) };
-  });
-};
-
-/**
- * Hook to manage loading data with pixel-perfect shimmer synchronization.
- *
- * Uses motion.dev's onUpdate callback to ensure chart data is only regenerated
- * when the shimmer has completely exited the visible area. This eliminates
- * timing drift issues from setTimeout/setInterval.
- */
-export function useLoadingData(isLoading: boolean, loadingBars: number = 12) {
-  const [loadingDataKey, setLoadingDataKey] = useState(false);
-
-  // Callback fired by motion.dev when the shimmer exits the visible area
-  const onShimmerExit = useCallback(() => {
-    if (isLoading) {
-      setLoadingDataKey((prev) => !prev);
-    }
-  }, [isLoading]);
-
-  const loadingData = useMemo(
-    () => getLoadingData(loadingBars, 20, 80),
-    // loadingDataKey toggle triggers re-computation when the shimmer exits
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [loadingBars, loadingDataKey],
-  );
-
-  return { loadingData, onShimmerExit };
-}
-
-/**
- * The skeleton bar shown while the chart is loading. Rendered by the root in
- * place of the real bars and lines, paired with its own masked shimmer pattern.
- */
-const LoadingBar = ({
-  chartId,
-  barRadius,
-  onShimmerExit,
-}: {
-  chartId: string;
-  barRadius: number;
-  onShimmerExit: () => void;
-}) => {
-  return (
-    <>
-      <RechartsBar
-        dataKey={LOADING_DATA_KEY}
-        fill="currentColor"
-        fillOpacity={0.15}
-        radius={barRadius}
-        isAnimationActive={false}
-        legendType="none"
-        style={{ mask: `url(#${chartId}-loading-mask)` }}
-      />
-      <defs>
-        <LoadingPattern chartId={chartId} onShimmerExit={onShimmerExit} />
-      </defs>
-    </>
-  );
-};
-
-/**
- * Animated shimmer pattern for the loading skeleton.
- *
- * The visible chart area is normalized to 0-1, the shimmer gradient has width 1,
- * and the pattern is 3x wide so the shimmer has buffer on both sides. The motion
- * rect travels x from -1 to 2; onShimmerExit fires as it crosses x=1, letting the
- * data swap happen while the shimmer is off-screen for a smooth loop.
- */
-const LoadingPattern = ({
-  chartId,
-  onShimmerExit,
-}: {
-  chartId: string;
-  onShimmerExit: () => void;
-}) => {
-  const gradientStops = generateEasedGradientStops();
-
-  // 1 (left buffer) + 1 (visible) + 1 (right buffer)
-  const patternWidth = 3;
-  const startX = -1;
-  const endX = 2;
-
-  // Tracks the last x value to detect the exit threshold crossing
-  const lastXRef = useRef(startX);
-
-  return (
-    <>
-      <linearGradient id={`${chartId}-loading-gradient`} x1="0" y1="0" x2="1" y2="0">
-        {gradientStops.map(({ offset, opacity }) => (
-          <stop key={offset} offset={offset} stopColor="white" stopOpacity={opacity} />
-        ))}
-      </linearGradient>
-      <pattern
-        id={`${chartId}-loading-pattern`}
-        patternUnits="objectBoundingBox"
-        patternContentUnits="objectBoundingBox"
-        patternTransform="rotate(25)"
-        width={patternWidth}
-        height="1"
-        x="0"
-        y="0"
-      >
-        <motion.rect
-          y="0"
-          width="1"
-          height="1"
-          fill={`url(#${chartId}-loading-gradient)`}
-          initial={{ x: startX }}
-          animate={{ x: endX }}
-          transition={{
-            duration: LOADING_ANIMATION_DURATION / 1000,
-            ease: "linear",
-            repeat: Infinity,
-            repeatType: "loop",
-          }}
-          onUpdate={(latest) => {
-            const xValue = typeof latest.x === "number" ? latest.x : startX;
-            const lastX = lastXRef.current;
-
-            // Fire once per loop, when the shimmer fully exits the visible area
-            if (xValue >= 1 && lastX < 1) {
-              onShimmerExit();
-            }
-
-            lastXRef.current = xValue;
-          }}
-        />
-      </pattern>
-      <mask id={`${chartId}-loading-mask`} maskUnits="userSpaceOnUse">
-        <rect width="100%" height="100%" fill={`url(#${chartId}-loading-pattern)`} />
-      </mask>
-    </>
-  );
-};
 
 // Compound API: every part hangs off the root as a static member, so a consumer
 // writes <EvilComposedChart.Bar/>, <EvilComposedChart.Line/>, … from a single import

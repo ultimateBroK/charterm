@@ -54,6 +54,10 @@ import { ChartTemplateButton } from "@/components/desk/chart-template-button";
 import { TimeframeBar } from "@/components/desk/timeframe-bar";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
+import {
+  useTerminalStreamData,
+  useTerminalAnnotations,
+} from "./terminal-canvas/index";
 import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
@@ -358,18 +362,28 @@ export function TerminalCanvas({
     } catch {}
   }, []);
 
-  // Fetch candle series
+  const {
+    candles,
+    chartLoading,
+    refetchSeries,
+    seriesData,
+    liveCandle,
+    isLiveConnected,
+    liveSource,
+    isMarketClosed,
+    marketClosedReason,
+    handleLoadOlderCandles,
+    isLoadingOlder,
+  } = useTerminalStreamData({ symbol, timeframe, dataSource });
   const refreshIntervalMs =
-    timeframe === "m5"  ? 180_000
-    : timeframe === "m15" ? 300_000
-    : timeframe === "m30" ? 600_000
-    : 900_000;
-
-  const { data: seriesData, loading: chartLoading, refetch: refetchSeries } = useDeskFetch<DeskSeriesResponse>(
-    `/api/desk/series?symbol=${symbol}&timeframe=${timeframe}&source=${dataSource}`,
-    { refreshIntervalMs }
-  );
-
+    timeframe === "m5"
+      ? 180_000
+      : timeframe === "m15"
+        ? 300_000
+        : timeframe === "m30"
+          ? 600_000
+          : 900_000;
+  const decimals = seriesData?.snapshot?.decimals ?? 2;
   // Fetch SMC structure for the insight tab
   const { data: smcData, loading: smcLoading } = useDeskFetch<DeskSmcResponse>(
     `/api/desk/smc?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&source=${dataSource}`,
@@ -464,297 +478,6 @@ export function TerminalCanvas({
     if (sessionData?.isClosed) return isVi ? "Thị trường đóng" : "Market Closed";
     return isVi ? "Giờ giữa phiên" : "Between sessions";
   }, [sessionData, isVi]);
-  // Subscribe to real-time O(1) multi-source candle stream (Gate TradFi WS or MT5)
-  const {
-    liveCandle,
-    batch: liveBatch,
-    isConnected: isLiveConnected,
-    source: liveSource,
-  } = useCandleStream(symbol, timeframe, dataSource);
-  const [marketStatus, setMarketStatus] = useState(() => isSymbolMarketClosed(symbol));
-  useEffect(() => {
-    setMarketStatus(isSymbolMarketClosed(symbol));
-    const interval = setInterval(() => {
-      setMarketStatus(isSymbolMarketClosed(symbol));
-    }, 30_000);
-    return () => clearInterval(interval);
-  }, [symbol]);
-  const isMarketClosed = marketStatus.isClosed;
-  const marketClosedReason = marketStatus.reason;
-
-  const lastRefetchRef = useRef<number>(0);
-  const triggerSeriesRefetch = useCallback(() => {
-    const now = Date.now();
-    if (now - lastRefetchRef.current > 5_000) {
-      lastRefetchRef.current = now;
-      refetchSeries();
-    }
-  }, [refetchSeries]);
-
-  // Tab visibility reconciliation: heals candle gaps if browser tab was backgrounded or asleep
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        triggerSeriesRefetch();
-      }
-    };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [triggerSeriesRefetch]);
-
-  // Infinite history prepend state
-  const [prependedCandles, setPrependedCandles] = useState<TradingCandle[]>([]);
-  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
-
-  // Reset prepended candles on symbol, timeframe, or source change
-  useEffect(() => {
-    setPrependedCandles([]);
-  }, [symbol, timeframe, dataSource]);
-
-  const handleLoadOlderCandles = useCallback(
-    async (earliestTimeSec: number) => {
-      if (isLoadingOlder) return;
-      setIsLoadingOlder(true);
-      try {
-        const beforeTs =
-          earliestTimeSec > 1e11 ? earliestTimeSec : earliestTimeSec * 1000;
-        const res = await fetch(
-          `/api/desk/series?symbol=${symbol}&tf=${timeframe}&beforeTs=${beforeTs}&limit=500&source=${dataSource}`,
-        );
-        if (!res.ok) return;
-        const json: unknown = await res.json();
-        let incomingRaw: unknown[] | undefined;
-        if (json && typeof json === "object" && "candle" in json) {
-          const candle = json.candle;
-          if (
-            candle &&
-            typeof candle === "object" &&
-            "data" in candle &&
-            Array.isArray(candle.data)
-          ) {
-            incomingRaw = candle.data;
-          }
-        }
-        if (incomingRaw && incomingRaw.length > 0) {
-          const incoming: TradingCandle[] = [];
-          for (const d of incomingRaw) {
-            if (
-              d &&
-              typeof d === "object" &&
-              "time" in d &&
-              typeof d.time === "number" &&
-              Number.isFinite(d.time) &&
-              d.time > 0 &&
-              "open" in d &&
-              typeof d.open === "number" &&
-              Number.isFinite(d.open) &&
-              "high" in d &&
-              typeof d.high === "number" &&
-              Number.isFinite(d.high) &&
-              "low" in d &&
-              typeof d.low === "number" &&
-              Number.isFinite(d.low) &&
-              "close" in d &&
-              typeof d.close === "number" &&
-              Number.isFinite(d.close)
-            ) {
-              const timeSec =
-                d.time > 1e11 ? Math.floor(d.time / 1000) : Math.floor(d.time);
-              incoming.push({
-                time: timeSec,
-                open: d.open,
-                high: d.high,
-                low: d.low,
-                close: d.close,
-              });
-            }
-          }
-
-          if (incoming.length > 0) {
-            setPrependedCandles((prev) => {
-              const existingTimes = new Set(prev.map((c) => c.time));
-              const fresh = incoming.filter((c) => !existingTimes.has(c.time));
-              return [...fresh, ...prev].sort((a, b) => a.time - b.time);
-            });
-          }
-        }
-      } catch {
-        // Silent catch for background history pagination
-      } finally {
-        setIsLoadingOlder(false);
-      }
-    },
-    [symbol, timeframe, dataSource, isLoadingOlder],
-  );
-
-  const baseCandles = useMemo((): TradingCandle[] => {
-    const seriesCandles = seriesData?.candle?.data;
-    if (!seriesCandles && prependedCandles.length === 0) return [];
-
-    const rawList = [...prependedCandles, ...(seriesCandles || [])];
-    const map = new Map<number, TradingCandle>();
-    for (const d of rawList) {
-      if (
-        d != null &&
-        typeof d.time === "number" &&
-        Number.isFinite(d.time) &&
-        d.time > 0 &&
-        typeof d.open === "number" &&
-        Number.isFinite(d.open) &&
-        typeof d.close === "number" &&
-        Number.isFinite(d.close)
-      ) {
-        const timeSec =
-          d.time > 1e11 ? Math.floor(d.time / 1000) : Math.floor(d.time);
-        map.set(timeSec, {
-          time: timeSec,
-          open: d.open,
-          high: d.high,
-          low: d.low,
-          close: d.close,
-        });
-      }
-    }
-    return Array.from(map.values()).sort((a, b) => a.time - b.time);
-  }, [seriesData?.candle?.data, prependedCandles]);
-
-  const liveStreamBufferRef = useRef<Map<number, TradingCandle>>(new Map());
-
-  // Reset live buffer when symbol, timeframe, or dataSource changes to prevent cross-contamination
-  useEffect(() => {
-    liveStreamBufferRef.current.clear();
-  }, [symbol, timeframe, dataSource]);
-  // Fast live candle update with stream buffering & gap-filling for continuous streaming
-  const candles = useMemo((): TradingCandle[] => {
-    if (!baseCandles.length) {
-      if (liveCandle) {
-        return [
-          {
-            time: liveCandle.time,
-            open: liveCandle.open,
-            high: liveCandle.high,
-            low: liveCandle.low,
-            close: liveCandle.close,
-          },
-        ];
-      }
-      return [];
-    }
-
-    const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
-    const lastHistoricalTime =
-      lastHistoricalBar.time > 1e11
-        ? Math.floor(lastHistoricalBar.time / 1000)
-        : Math.floor(lastHistoricalBar.time);
-
-    // Evict buffered candles that are already part of baseCandles
-    const buffer = liveStreamBufferRef.current;
-
-    // When market is closed (weekend, holiday, maintenance), halt live bar accumulation
-    // and wipe any synthetic/buffered bars beyond the last historical candle
-    if (isMarketClosed) {
-      buffer.clear();
-      return baseCandles;
-    }
-
-    for (const time of buffer.keys()) {
-      if (time <= lastHistoricalTime) {
-        buffer.delete(time);
-      }
-    }
-
-    // Process all incoming candles in sequence (preserving bar close transitions T0 before T1)
-    const incoming = liveBatch && liveBatch.length > 0 ? liveBatch : liveCandle ? [liveCandle] : [];
-    for (const candle of incoming) {
-      const liveTime =
-        candle.time > 1e11
-          ? Math.floor(candle.time / 1000)
-          : Math.floor(candle.time);
-      if (liveTime > lastHistoricalTime) {
-        // Any earlier buffered bars prior to current live bucket are finalized
-        for (const [t, b] of buffer.entries()) {
-          if (t < liveTime) {
-            (b as any).isClosed = true;
-          }
-        }
-
-        const existing = buffer.get(liveTime);
-        const isClosed = (existing as any)?.isClosed || Boolean(candle.isClosed);
-        if (existing) {
-          buffer.set(liveTime, {
-            time: liveTime,
-            open: existing.open,
-            high: (existing as any).isClosed
-              ? existing.high
-              : Math.max(existing.high, candle.high, candle.close),
-            low: (existing as any).isClosed
-              ? existing.low
-              : Math.min(existing.low, candle.low, candle.close),
-            close: (existing as any).isClosed ? existing.close : candle.close,
-            volume: Math.max(existing.volume ?? 0, candle.volume ?? 0),
-            ...(isClosed ? { isClosed: true } : {}),
-          });
-        } else {
-          buffer.set(liveTime, {
-            time: liveTime,
-            open: candle.open,
-            high: candle.high,
-            low: candle.low,
-            close: candle.close,
-            volume: candle.volume,
-            ...(isClosed ? { isClosed: true } : {}),
-          });
-        }
-      }
-    }
-
-    let combined = [...baseCandles];
-    if (incoming.length > 0 && combined.length > 0) {
-      const lastIncoming = incoming[incoming.length - 1]!;
-      const liveTime =
-        lastIncoming.time > 1e11
-          ? Math.floor(lastIncoming.time / 1000)
-          : Math.floor(lastIncoming.time);
-      if (liveTime === lastHistoricalTime) {
-        const lastIdx = combined.length - 1;
-        const cur = combined[lastIdx]!;
-        combined[lastIdx] = {
-          ...cur,
-          high: Math.max(cur.high, lastIncoming.high, lastIncoming.close),
-          low: Math.min(cur.low, lastIncoming.low, lastIncoming.close),
-          close: lastIncoming.close,
-          volume: Math.max(cur.volume ?? 0, lastIncoming.volume ?? 0),
-        };
-      }
-    }
-
-    const bufferedBars = (Array.from(buffer.values()) as TradingCandle[]).sort((a, b) => a.time - b.time);
-    for (const bar of bufferedBars) {
-      combined = fillCandleGaps(combined, bar as unknown as LiveCandle, timeframe);
-    }
-    return combined;
-  }, [baseCandles, liveCandle, liveBatch, timeframe, isMarketClosed]);
-
-  // Candle stream gap auto-healing: if live candle is > 2 steps ahead of historical series
-  useEffect(() => {
-    if (isMarketClosed || !liveCandle || !baseCandles.length) return;
-    const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
-    const lastHistTime =
-      lastHistoricalBar.time > 1e11
-        ? Math.floor(lastHistoricalBar.time / 1000)
-        : Math.floor(lastHistoricalBar.time);
-    const liveTime =
-      liveCandle.time > 1e11
-        ? Math.floor(liveCandle.time / 1000)
-        : Math.floor(liveCandle.time);
-    const stepSec = Math.floor((TIMEFRAME_MS[normalizeTimeframe(timeframe)] ?? 60_000) / 1000);
-
-    if (liveTime > lastHistTime + 2 * stepSec) {
-      triggerSeriesRefetch();
-    }
-  }, [liveCandle, baseCandles, timeframe, triggerSeriesRefetch]);
 
   // Broker Basis Delta computation (Gate TradFi vs MT5 Broker Quotes)
   const mt5LivePrice = currentSymbolPositions[0]?.currentPrice ?? mt5PriceData?.price ?? null;
@@ -777,154 +500,34 @@ export function TerminalCanvas({
     return `${sign}${abs.toFixed(4)}`;
   }, [brokerDelta, chartLastPrice]);
   // Stable indicator candles: only advance on bar close, new bar bucket, or throttled to >= 1000ms
-  const [indicatorCandles, setIndicatorCandles] = useState<TradingCandle[]>(candles);
-  const lastIndicatorTimeRef = useRef<number>(0);
-  const lastIndicatorUpdateRef = useRef<number>(0);
-
-  useEffect(() => {
-    if (!candles.length) {
-      if (indicatorCandles.length) setIndicatorCandles([]);
-      return;
-    }
-    const lastBar = candles[candles.length - 1]!;
-    const now = Date.now();
-    const barTimeChanged = lastBar.time !== lastIndicatorTimeRef.current;
-    const isThrottleExpired = now - lastIndicatorUpdateRef.current >= 1000;
-
-    if (barTimeChanged || isThrottleExpired || liveCandle?.isClosed) {
-      lastIndicatorTimeRef.current = lastBar.time;
-      lastIndicatorUpdateRef.current = now;
-      setIndicatorCandles(candles);
-    }
-  }, [candles, liveCandle?.isClosed, indicatorCandles.length]);
-  const decimals = seriesData?.snapshot?.decimals ?? 2;
-  // Lớp phủ vị thế mở (Levels, Markers, Ray segments) và lịch sử lệnh cũ (Markers, Segments, PnL)
-  const tradeOverlays = useMemo(() => {
-    return buildTradeOverlays({
-      positions,
-      history,
-      symbol,
-      candles: indicatorCandles,
-      config: tradeOverlayConfig,
-      decimals,
-      isVi: locale === "vi",
-      isDark,
-    });
-  }, [
+  const {
+    indicatorCandles,
+    currentPrice,
+    chartLines,
+    chartBoxes,
+    chartLevels,
+    chartMarkers,
+    chartSegments,
+    chartPolylines,
+    chartBands,
+    tradeOverlays,
+    combinedLevels,
+    combinedMarkers,
+    combinedSegments,
+  } = useTerminalAnnotations({
+    candles,
+    liveCandle,
+    seriesData,
+    smcData,
     positions,
     history,
     symbol,
-    indicatorCandles,
+    timeframe,
+    indicators,
     tradeOverlayConfig,
-    decimals,
     locale,
     isDark,
-  ]);
-  // 5. SMC Boxes (Clean Active FVG & OB) for TradingChart
-  const chartLines = useMemo(() => {
-    return buildCleanLines({
-      adhd: seriesData?.indicators?.adhd,
-      indicators,
-      candles: indicatorCandles,
-    });
-  }, [seriesData?.indicators?.adhd, indicators, indicatorCandles]);
-
-  // Giá thị trường hiện tại dùng chung cho SMC Boxes, Levels và Position HUD
-  const currentPrice = useMemo(() => {
-    return (
-      smcData?.last ??
-      seriesData?.snapshot?.last ??
-      (indicatorCandles.length > 0 ? indicatorCandles[indicatorCandles.length - 1]?.close : 0) ??
-      0
-    );
-  }, [smcData?.last, seriesData?.snapshot?.last, indicatorCandles]);
-
-  // 5. SMC Boxes (Clean Active FVG & OB) for TradingChart
-  const chartBoxes: TradingBox[] = useMemo(() => {
-    return buildCleanBoxes({
-      adhd: seriesData?.indicators?.adhd,
-      candles: indicatorCandles,
-      indicators,
-      symbol,
-      locale,
-      timeframe,
-    });
-  }, [seriesData?.indicators?.adhd, indicators, indicatorCandles, symbol, locale, timeframe]);
-
-  // 6. Clean Levels: Dealing Range Equilibrium (50% EQ), S/R, Liquidity (BSL/SSL), Pivot P
-  const chartLevels: TradingLevel[] = useMemo(() => {
-    return buildCleanLevels({
-      adhd: seriesData?.indicators?.adhd,
-      pivot: seriesData?.indicators?.pivot,
-      indicators,
-    });
-  }, [seriesData?.indicators?.adhd, seriesData?.indicators?.pivot, indicators]);
-
-  // 7. Clean Structure Event Markers (MSS / BOS / CHoCH)
-  const chartMarkers: TradingMarker[] = useMemo(() => {
-    return buildCleanMarkers({
-      adhd: seriesData?.indicators?.adhd,
-      indicators,
-      candleData: indicatorCandles,
-    });
-  }, [seriesData?.indicators?.adhd, indicators, indicatorCandles]);
-  // 8. TradingView-Style Segments (BOS / CHoCH / MSS / Liquidity)
-  const chartSegments: TradingSegment[] = useMemo(() => {
-    return buildCleanSegments({
-      adhd: seriesData?.indicators?.adhd,
-      pivot: seriesData?.indicators?.pivot,
-      indicators,
-      candles: indicatorCandles,
-    });
-  }, [seriesData?.indicators?.adhd, seriesData?.indicators?.pivot, indicators, indicatorCandles]);
-
-  // 9. Zigzag Swing Polyline (HH / HL / LH / LL)
-  const chartPolylines: TradingPolyline[] = useMemo(() => {
-    return buildCleanPolylines({
-      swings: smcData?.swings,
-      indicators,
-      candles: indicatorCandles,
-    });
-  }, [smcData?.swings, indicators, indicatorCandles]);
-
-  // 10. Bollinger Bands / Indicator Clouds
-  const chartBands: TradingBand[] = useMemo(() => {
-    const rawIndicators = seriesData?.indicators as
-      | (DeskSeriesIndicators & {
-          bb?: {
-            upper?: Array<{ time: number; value: number }>;
-            lower?: Array<{ time: number; value: number }>;
-          };
-        })
-      | undefined;
-    const bb = rawIndicators?.bb;
-    if (!bb || !bb.upper || !bb.lower) return [];
-    return buildCleanBands({
-      lines: [
-        { key: "bb-upper", data: bb.upper },
-        { key: "bb-lower", data: bb.lower },
-      ],
-      indicators,
-    });
-  }, [seriesData?.indicators, indicators]);
-
-  // Gộp các mức SMC/Pivot cùng các đường vị thế thực tế
-  const combinedLevels = useMemo(() => {
-    return [...chartLevels, ...tradeOverlays.levels];
-  }, [chartLevels, tradeOverlays.levels]);
-
-  // Gộp structure markers cùng trade markers (được sắp xếp theo thời gian)
-  const combinedMarkers = useMemo(() => {
-    return [...chartMarkers, ...tradeOverlays.markers].sort(
-      (a, b) => a.time - b.time
-    );
-  }, [chartMarkers, tradeOverlays.markers]);
-
-  // Gộp structure segments cùng trade segments (rays & entry->exit lines)
-  const combinedSegments = useMemo(() => {
-    return [...chartSegments, ...tradeOverlays.segments];
-  }, [chartSegments, tradeOverlays.segments]);
-
+  });
 
   return (
     <div

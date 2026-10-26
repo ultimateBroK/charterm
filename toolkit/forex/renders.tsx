@@ -10,92 +10,35 @@ import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ChartFromResult, ErrorCard, LoadingRow } from "./common";
+import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
 
-export const ForexAnalyzeRender = memo(function ForexAnalyzeRender({
-  result,
-  status,
-  args,
-}: {
-  result?: unknown;
-  status?: { type: string };
-  args?: { symbol?: string; timeframe?: string; fromDate?: string };
-}) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  const isRunning = status?.type === "running" || result == null;
-  const resObj = typeof result === "object" && result !== null ? (result as { symbol?: string; timeframe?: string }) : null;
-  const tfStr = resObj?.timeframe ?? args?.timeframe;
-  const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
-  const title = isVi
-    ? `Biểu đồ & Phân tích kỹ thuật ${resObj?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex"}${tfLabel}`
-    : `Chart & Technical Analysis ${resObj?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex"}${tfLabel}`;
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Phân tích kỹ thuật" : "Technical Analysis"} status="running">
-        <LoadingRow label={isVi ? "Đang lấy dữ liệu nến & chỉ báo kỹ thuật…" : "Fetching candlestick & indicator data…"} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  return (
-    <CollapsibleToolWrapper title={title} badge={isVi ? "Phân tích kỹ thuật" : "Technical Analysis"} status="complete">
-      <ChartFromResult result={result} />
-    </CollapsibleToolWrapper>
-  );
+export const ForexAnalyzeRender = createToolRenderer<
+  { symbol?: string; timeframe?: string },
+  { symbol?: string; timeframe?: string; fromDate?: string }
+>({
+  title: ({ isVi, data, args }) => {
+    const tfStr = data?.timeframe ?? args?.timeframe;
+    const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
+    const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex";
+    return isVi
+      ? `Biểu đồ & Phân tích kỹ thuật ${sym}${tfLabel}`
+      : `Chart & Technical Analysis ${sym}${tfLabel}`;
+  },
+  badge: ({ isVi }) => (isVi ? "Phân tích kỹ thuật" : "Technical Analysis"),
+  loadingMessage: ({ isVi }) =>
+    isVi
+      ? "Đang lấy dữ liệu nến & chỉ báo kỹ thuật…"
+      : "Fetching candlestick & indicator data…",
+  render: ({ data }) => <ChartFromResult result={data} />,
 });
 
-export const ForexCompareRender = memo(function ForexCompareRender({
-  result,
-  status,
-}: {
-  result?: unknown;
-  status?: { type: string };
-}) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  const isRunning = status?.type === "running" || result == null;
-  const title = isVi ? "So sánh tương quan giá các cặp Forex" : "Forex Price Correlation Comparison";
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "So sánh" : "Compare"} status="running">
-        <LoadingRow label={isVi ? "Đang so sánh các cặp forex…" : "Comparing forex pairs…"} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  return (
-    <CollapsibleToolWrapper title={title} badge={isVi ? "So sánh" : "Compare"} status="complete">
-      <ChartFromResult result={result} />
-    </CollapsibleToolWrapper>
-  );
+export const ForexCompareRender = createToolRenderer({
+  title: ({ isVi }) =>
+    isVi ? "So sánh tương quan giá các cặp Forex" : "Forex Price Correlation Comparison",
+  badge: ({ isVi }) => (isVi ? "So sánh" : "Compare"),
+  loadingMessage: ({ isVi }) =>
+    isVi ? "Đang so sánh các cặp forex…" : "Comparing forex pairs…",
+  render: ({ data }) => <ChartFromResult result={data} />,
 });
 
 export const EconomicCalendarRender = memo(function EconomicCalendarRender({

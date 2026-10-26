@@ -1,6 +1,14 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  createContext,
+  useContext,
+  type ReactNode,
+} from "react";
 import { useLocation } from "@tanstack/react-router";
 
 import { I18nProvider, isLocale, type Locale } from "@/lib/i18n";
@@ -11,6 +19,21 @@ import {
   saveLabSettings,
   type LabSettings,
 } from "@/lib/lab-settings";
+
+export interface DeskContextValue {
+  settings: LabSettings;
+  onSettingsChange: (next: LabSettings) => void;
+  activeSymbol: string;
+  setActiveSymbol: (sym: string) => void;
+  activeTimeframe: string;
+  setActiveTimeframe: (tf: string) => void;
+}
+
+const DeskContext = createContext<DeskContextValue | null>(null);
+
+export function useDeskContext(): DeskContextValue | null {
+  return useContext(DeskContext);
+}
 
 import { useTradeJournalAutoSync } from "@/lib/desk/auto-sync-service";
 import { Mt5AutoConnect } from "@/components/mt5/mt5-auto-connect";
@@ -42,6 +65,8 @@ export function DeskProviders({ children }: { children: ReactNode }) {
 
   const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
   const [ready, setReady] = useState(false);
+  const [activeSymbol, setActiveSymbol] = useState("XAUUSD");
+  const [activeTimeframe, setActiveTimeframe] = useState("m15");
 
   useEffect(() => {
     const local = loadLabSettings();
@@ -96,9 +121,20 @@ export function DeskProviders({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <TradeJournalAutoTracker />
         </Suspense>
-        <DeskShell settings={DEFAULT_LAB_SETTINGS} onSettingsChange={onSettingsChange}>
-          {children}
-        </DeskShell>
+        <DeskContext.Provider
+          value={{
+            settings: DEFAULT_LAB_SETTINGS,
+            onSettingsChange,
+            activeSymbol,
+            setActiveSymbol,
+            activeTimeframe,
+            setActiveTimeframe,
+          }}
+        >
+          <DeskShell settings={DEFAULT_LAB_SETTINGS} onSettingsChange={onSettingsChange}>
+            {children}
+          </DeskShell>
+        </DeskContext.Provider>
       </I18nProvider>
     );
   }
@@ -114,9 +150,20 @@ export function DeskProviders({ children }: { children: ReactNode }) {
         <TradeJournalAutoTracker />
       </Suspense>
       <Mt5AutoConnect />
-      <DeskShell settings={settings} onSettingsChange={onSettingsChange}>
-        {children}
-      </DeskShell>
+      <DeskContext.Provider
+        value={{
+          settings,
+          onSettingsChange,
+          activeSymbol,
+          setActiveSymbol,
+          activeTimeframe,
+          setActiveTimeframe,
+        }}
+      >
+        <DeskShell settings={settings} onSettingsChange={onSettingsChange}>
+          {children}
+        </DeskShell>
+      </DeskContext.Provider>
     </I18nProvider>
   );
 }

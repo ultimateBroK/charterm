@@ -23,6 +23,7 @@ import {
   getLoadingData,
   LoadingIndicator,
 } from "@/components/evilcharts/ui/recharts-chart";
+import { useLoadingData, generateEasedGradientStops } from "@/components/evilcharts/core";
 import {
   Area as RechartsArea,
   AreaChart as RechartsAreaChart,
@@ -949,49 +950,6 @@ const UnselectedPattern = ({ id, dataKey }: StyleProps) => {
 };
 
 // Loading skeleton
-
-// Builds bell-curve eased gradient stops for the loading shimmer
-const generateEasedGradientStops = (
-  steps: number = 17,
-  minOpacity: number = 0.05,
-  maxOpacity: number = 0.9,
-) => {
-  return Array.from({ length: steps }, (_, i) => {
-    const t = i / (steps - 1); // 0 to 1
-    // Sine-based bell curve easing: peaks at center (t=0.5), smooth falloff at edges
-    const eased = Math.sin(t * Math.PI) ** 2;
-    const opacity = minOpacity + eased * (maxOpacity - minOpacity);
-    return { offset: `${(t * 100).toFixed(0)}%`, opacity: Number(opacity.toFixed(3)) };
-  });
-};
-
-/**
- * Hook to manage loading data with pixel-perfect shimmer synchronization.
- *
- * Uses motion.dev's onUpdate callback to ensure chart data is only regenerated
- * when the shimmer has completely exited the visible area. This eliminates
- * timing drift issues from setTimeout/setInterval.
- */
-export function useLoadingData(isLoading: boolean, loadingPoints: number = 14) {
-  const [loadingDataKey, setLoadingDataKey] = useState(false);
-
-  // Callback fired by motion.dev when the shimmer exits the visible area
-  const onShimmerExit = useCallback(() => {
-    if (isLoading) {
-      setLoadingDataKey((prev) => !prev);
-    }
-  }, [isLoading]);
-
-  const loadingData = useMemo(
-    () => getLoadingData(loadingPoints),
-    // loadingDataKey toggle triggers re-computation when the shimmer exits
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [loadingPoints, loadingDataKey],
-  );
-
-  return { loadingData, onShimmerExit };
-}
-
 /**
  * The skeleton area shown while the chart is loading. Rendered by the root in
  * place of the real areas, paired with its own masked shimmer pattern.

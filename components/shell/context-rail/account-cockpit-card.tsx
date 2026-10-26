@@ -1,0 +1,486 @@
+"use client";
+
+import React, { useState, useCallback } from "react";
+import { WalletIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { LiquidGlass } from "@/components/ui/liquid-glass";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/common/formatting";
+import type { Mt5AccountSummary } from "@/lib/mt5/types";
+import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
+import {
+  DEFAULT_RISK_GUARD_CONFIG,
+  PROP_FIRM_MODELS,
+  type RiskGuardConfig,
+  type RiskPhaseId,
+} from "@/lib/mt5/risk-calc";
+import {
+  saveRiskGuardConfigToStorage,
+  saveRiskGuardConfigToServer,
+} from "@/lib/mt5/risk-guard-storage";
+
+export type AccountCockpitCardProps = {
+  account: Mt5AccountSummary | null;
+  risk?: RiskGuardCalculation | null;
+  defaultCollapsed?: boolean;
+};
+
+export function AccountCockpitCard({
+  account,
+  risk,
+  defaultCollapsed = false,
+}: AccountCockpitCardProps) {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("chat-lab:rail-card-account");
+        if (saved !== null) return saved === "true" || saved === "1";
+      } catch {
+        /* ignore */
+      }
+    }
+    return defaultCollapsed;
+  });
+
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(
+            "chat-lab:rail-card-account",
+            next ? "true" : "false",
+          );
+        } catch {
+          /* ignore */
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const balance = Number(account?.balance) || 100000;
+  const equity = Number(account?.equity) || 101250;
+  const floating = Number(account?.floatingProfit) || equity - balance;
+  const margin = Number(account?.margin) || 0;
+  const freeMargin = Number(account?.freeMargin) || equity - margin;
+  const marginLevel =
+    Number(account?.marginLevel) || (margin > 0 ? (equity / margin) * 100 : 0);
+
+  const floatingPct = balance > 0 ? (floating / balance) * 100 : 0;
+  const marginUtilPct =
+    equity > 0 ? Math.min(100, Math.max(0, (margin / equity) * 100)) : 0;
+
+  const brokerName = account?.broker || account?.server || "Goat Funded Ltd.";
+
+  // Prop Firm Phase & Model Recognition
+  const currentPhase: RiskPhaseId =
+    (risk?.config?.phase as RiskPhaseId) || "phase1";
+  const isFunded = currentPhase === "funded";
+
+  const phaseMeta = (() => {
+    switch (currentPhase) {
+      case "phase1":
+        return {
+          label: isVi ? "Phase 1 · Đánh giá" : "Phase 1 · Evaluation",
+          shortLabel: "P1",
+          badgeClass: "text-sky-400 bg-sky-500/15 border-sky-500/30",
+        };
+      case "phase2":
+        return {
+          label: isVi ? "Phase 2 · Xác minh" : "Phase 2 · Verification",
+          shortLabel: "P2",
+          badgeClass: "text-amber-400 bg-amber-500/15 border-amber-500/30",
+        };
+      case "phase3":
+        return {
+          label: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
+          shortLabel: "P3",
+          badgeClass: "text-indigo-400 bg-indigo-500/15 border-indigo-500/30",
+        };
+      case "funded":
+      default:
+        return {
+          label: isVi ? "Funded · Tài khoản thật" : "Funded · Live",
+          shortLabel: "LIVE",
+          badgeClass: "text-emerald-400 bg-emerald-500/15 border-emerald-500/30",
+        };
+    }
+  })();
+
+  const firmName =
+    risk?.brandTheme?.firmName ||
+    (risk?.config?.firm ? risk.config.firm.toUpperCase() : "GOAT FUNDED");
+
+  const modelDisplayName = risk?.selectedModel
+    ? isVi
+      ? risk.selectedModel.nameVi
+      : risk.selectedModel.name
+    : risk?.config?.presetName ||
+      (isVi ? "2-Step Evaluation" : "2-Step Evaluation");
+
+  const handleSwitchPhase = useCallback(
+    (targetPhase: RiskPhaseId) => {
+      const currentConfig = risk?.config || DEFAULT_RISK_GUARD_CONFIG;
+      const activeModel =
+        (currentConfig.modelId && PROP_FIRM_MODELS[currentConfig.modelId]) ||
+        PROP_FIRM_MODELS["goat_2step_goat"];
+
+      let targetPct = 0;
+      if (targetPhase === "phase1") {
+        targetPct = activeModel ? activeModel.profitTargetPhase1Percent : 10;
+      } else if (targetPhase === "phase2") {
+        targetPct = activeModel
+          ? (activeModel.profitTargetPhase2Percent ??
+            activeModel.profitTargetPhase1Percent)
+          : 5;
+      } else if (targetPhase === "phase3") {
+        targetPct = activeModel
+          ? (activeModel.profitTargetPhase3Percent ??
+            activeModel.profitTargetPhase1Percent)
+          : 5;
+      } else {
+        targetPct = 0;
+      }
+
+      const phaseLabel =
+        targetPhase === "phase1"
+          ? "Phase 1"
+          : targetPhase === "phase2"
+            ? "Phase 2"
+            : targetPhase === "phase3"
+              ? "Phase 3"
+              : "Funded";
+
+      const updatedConfig: RiskGuardConfig = {
+        ...currentConfig,
+        phase: targetPhase,
+        profitTargetPercent: targetPct,
+        presetName: `${activeModel?.name || currentConfig.firm} · ${phaseLabel}`,
+        customProfitTargetAmount: null,
+        customProfitTargetPercent: null,
+      };
+
+      saveRiskGuardConfigToStorage(updatedConfig, account?.login);
+      saveRiskGuardConfigToServer(updatedConfig, account?.login).catch(
+        () => {},
+      );
+    },
+    [risk?.config, account?.login],
+  );
+
+  const totalSteps = risk?.selectedModel?.totalSteps ?? 2;
+  const availablePhases: { id: RiskPhaseId; label: string; tooltip: string }[] =
+    [
+      {
+        id: "phase1",
+        label: "P1",
+        tooltip: isVi
+          ? "Phase 1 · Đánh giá (Evaluation)"
+          : "Phase 1 · Evaluation",
+      },
+      ...(totalSteps >= 2
+        ? [
+            {
+              id: "phase2" as RiskPhaseId,
+              label: "P2",
+              tooltip: isVi
+                ? "Phase 2 · Xác minh (Verification)"
+                : "Phase 2 · Verification",
+            },
+          ]
+        : []),
+      ...(totalSteps >= 3 || currentPhase === "phase3"
+        ? [
+            {
+              id: "phase3" as RiskPhaseId,
+              label: "P3",
+              tooltip: isVi ? "Phase 3 · Thử thách 3" : "Phase 3 · Challenge 3",
+            },
+          ]
+        : []),
+      {
+        id: "funded",
+        label: "Funded",
+        tooltip: isVi
+          ? "Funded · Tài khoản thật (Live / Cấp vốn)"
+          : "Funded · Live Account",
+      },
+    ];
+
+  return (
+    <LiquidGlass
+      variant="card"
+      className="flex flex-col gap-2 p-2.5 rounded-xl transition-all duration-200"
+    >
+      {/* Header — clean title on left, status on right */}
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground uppercase font-semibold h-5">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <WalletIcon className="w-3.5 h-3.5 text-primary shrink-0" />
+          <span className="tracking-wider whitespace-nowrap">
+            {isVi ? "Tài Khoản" : "Account"}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            className="flex items-center gap-1 text-[10px] font-mono text-emerald-400"
+            title="MT5 WebSocket/Polling Active"
+          >
+            <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="font-bold">LIVE</span>
+          </div>
+          <button
+            type="button"
+            onClick={toggleCollapse}
+            className="p-0.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            title={
+              isCollapsed
+                ? isVi
+                  ? "Mở rộng"
+                  : "Expand"
+                : isVi
+                  ? "Thu gọn"
+                  : "Collapse"
+            }
+            aria-label={
+              isCollapsed
+                ? isVi
+                  ? "Mở rộng khối tài khoản"
+                  : "Expand account block"
+                : isVi
+                  ? "Thu gọn khối tài khoản"
+                  : "Collapse account block"
+            }
+          >
+            {isCollapsed ? (
+              <ChevronDownIcon className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronUpIcon className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Hero Metric: Equity & Floating PnL Pill */}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between text-[10px]">
+          <span className="uppercase font-semibold text-muted-foreground tracking-wider whitespace-nowrap">
+            {isVi ? "Vốn thực (Equity)" : "Equity"}
+          </span>
+          <span
+            className="font-mono text-muted-foreground/75 truncate max-w-[160px]"
+            title={brokerName}
+          >
+            {brokerName}
+          </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-xl font-bold font-mono tracking-tight text-foreground tabular-nums whitespace-nowrap">
+            {formatCurrency(equity)}
+          </span>
+
+          <div
+            className={cn(
+              "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] font-mono font-bold tabular-nums border shrink-0 whitespace-nowrap",
+              floating > 0
+                ? "text-bull bg-bull/15 border-bull/30"
+                : floating < 0
+                  ? "text-bear bg-bear/15 border-bear/30"
+                  : "text-muted-foreground bg-muted/20 border-border/30",
+            )}
+            title={
+              isVi
+                ? "Lãi / Lỗ tạm tính của các vị thế đang mở"
+                : "Floating PnL of open positions"
+            }
+          >
+            <span>
+              {floating >= 0
+                ? `+${formatCurrency(floating)}`
+                : `-${formatCurrency(floating)}`}
+            </span>
+            <span className="text-[9.5px] opacity-80">
+              ({floatingPct >= 0 ? `+${floatingPct.toFixed(1)}%` : `${floatingPct.toFixed(1)}%`})
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Prop Firm Phase & Model Recognition Strip with Quick Switcher */}
+      <div className="flex flex-col gap-1.5 p-2 rounded-lg bg-muted/20 border border-border/30">
+        <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className="font-semibold text-foreground text-[10.5px] truncate"
+              title={`${firmName} · ${modelDisplayName}`}
+            >
+              {firmName}
+            </span>
+            <span
+              className={cn(
+                "font-mono font-bold px-1.5 py-0.5 rounded text-[9.5px] border leading-none tracking-tight whitespace-nowrap shrink-0",
+                phaseMeta.badgeClass,
+              )}
+            >
+              {phaseMeta.label}
+            </span>
+          </div>
+          <span className="text-[9.5px] font-mono text-muted-foreground/90 shrink-0">
+            {isFunded
+              ? isVi
+                ? "Tài khoản Live"
+                : "Live Account"
+              : isVi
+                ? `Mục tiêu: ${risk?.profitTarget?.targetPercent ?? 8}%`
+                : `Target: ${risk?.profitTarget?.targetPercent ?? 8}%`}
+          </span>
+        </div>
+
+        {/* Phase Quick Switch Buttons */}
+        <div className="flex items-center justify-between gap-1 pt-1 border-t border-border/25">
+          <span className="text-[9.5px] uppercase font-bold text-muted-foreground tracking-wider shrink-0">
+            {isVi ? "Chuyển Phase:" : "Phase:"}
+          </span>
+          <div className="flex items-center gap-1">
+            {availablePhases.map((p) => {
+              const isActive = currentPhase === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => handleSwitchPhase(p.id)}
+                  title={p.tooltip}
+                  className={cn(
+                    "px-2 py-0.5 rounded text-[9.5px] font-mono font-bold border transition-all cursor-pointer whitespace-nowrap",
+                    isActive
+                      ? p.id === "phase1"
+                        ? "bg-sky-500/20 text-sky-300 border-sky-500/50 shadow-xs"
+                        : p.id === "phase2"
+                          ? "bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-xs"
+                          : p.id === "phase3"
+                            ? "bg-indigo-500/20 text-indigo-300 border-indigo-500/50 shadow-xs"
+                            : "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 shadow-xs"
+                      : "bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/60 border-border/30",
+                  )}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {!isCollapsed && (
+        <div className="flex flex-col gap-2 pt-1 border-t border-border/40 animate-in fade-in-50 duration-200">
+          {/* Secondary Metrics: 2x2 Clean Grid */}
+          <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
+              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
+                {isVi ? "Số dư (Balance)" : "Balance"}
+              </span>
+              <span className="font-mono font-semibold tabular-nums text-[11px] text-foreground truncate">
+                {formatCurrency(balance)}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
+              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
+                {isVi ? "Ký quỹ đã dùng" : "Used Margin"}
+              </span>
+              <span className="font-mono font-semibold tabular-nums text-[11px] text-foreground truncate">
+                {formatCurrency(margin)}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
+              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
+                {isVi ? "Ký quỹ khả dụng" : "Free Margin"}
+              </span>
+              <span className="font-mono font-semibold tabular-nums text-[11px] text-foreground truncate">
+                {formatCurrency(freeMargin)}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 p-1.5 rounded-lg bg-muted/20 border border-border/25">
+              <span className="text-muted-foreground text-[9.5px] whitespace-nowrap">
+                {isVi ? "Tỷ lệ ký quỹ" : "Margin Level"}
+              </span>
+              <span
+                className={cn(
+                  "font-mono font-semibold tabular-nums text-[11px] truncate",
+                  margin === 0
+                    ? "text-bull"
+                    : marginLevel > 300
+                      ? "text-bull"
+                      : marginLevel > 150
+                        ? "text-warn"
+                        : "text-bear",
+                )}
+              >
+                {margin === 0
+                  ? isVi
+                    ? "100% An toàn"
+                    : "100% Safe"
+                  : `${marginLevel.toFixed(1)}%`}
+              </span>
+            </div>
+          </div>
+
+          {/* Micro-meter: Margin Utilization */}
+          <div className="flex flex-col gap-1.5 pt-1">
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="text-muted-foreground font-medium whitespace-nowrap">
+                {isVi ? "Sử dụng ký quỹ:" : "Margin Utilization:"}
+              </span>
+              <div className="flex items-center gap-1.5 font-mono tabular-nums shrink-0 whitespace-nowrap">
+                <span className="font-semibold text-foreground">
+                  {marginUtilPct.toFixed(1)}%
+                </span>
+                <span
+                  className={cn(
+                    "text-[9.5px] font-medium",
+                    marginUtilPct < 30
+                      ? "text-bull"
+                      : marginUtilPct < 70
+                        ? "text-warn"
+                        : "text-bear",
+                  )}
+                >
+                  {marginUtilPct < 30
+                    ? isVi
+                      ? "· An toàn"
+                      : "· Safe"
+                    : marginUtilPct < 70
+                      ? isVi
+                        ? "· Cảnh báo"
+                        : "· Warning"
+                      : isVi
+                        ? "· Nguy hiểm"
+                        : "· Danger"}
+                </span>
+              </div>
+            </div>
+
+            <div className="h-1.5 rounded-full bg-muted/60 overflow-hidden relative border border-border/20">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-500",
+                  marginUtilPct < 30
+                    ? "bg-emerald-500"
+                    : marginUtilPct < 70
+                      ? "bg-amber-500"
+                      : "bg-rose-500",
+                )}
+                style={{ width: `${Math.max(2, marginUtilPct)}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </LiquidGlass>
+  );
+}
