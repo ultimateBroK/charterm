@@ -6,11 +6,9 @@ import type {
 } from "@/lib/mt5/types";
 import type { TradingOverviewData } from "@/lib/mt5/analytics";
 
-// ---------------------------------------------------------------------------
 // Telegram Animated Custom Emoji IDs (built-in sticker set, no Fragment needed)
 // These are standard Telegram animated emoji sticker IDs that work for all bots.
 // Fallback Unicode emoji is displayed when animated version cannot render.
-// ---------------------------------------------------------------------------
 export const ANIMATED_EMOJI = {
   rocket:       "5368324170671202286", // 🚀
   fire:         "5422761451985630452", // 🔥
@@ -32,9 +30,7 @@ export const ANIMATED_EMOJI = {
   bank:         "5471952986970267163", // 🏦
 } as const;
 
-// ---------------------------------------------------------------------------
 // HTML escape — replaces MarkdownV2 escaping since we use parse_mode: "HTML"
-// ---------------------------------------------------------------------------
 export function escapeHtml(text: string | number): string {
   const str = String(text);
   return str
@@ -44,10 +40,8 @@ export function escapeHtml(text: string | number): string {
     .replace(/"/g, "&quot;");
 }
 
-// ---------------------------------------------------------------------------
 // tgEmoji — wraps a fallback emoji in <tg-emoji> for animated rendering.
 // If no emojiId is provided, just returns the fallback.
-// ---------------------------------------------------------------------------
 export function tgEmoji(fallback: string, emojiId?: string): string {
   if (!emojiId) return fallback;
   return `<tg-emoji emoji-id="${emojiId}">${fallback}</tg-emoji>`;
@@ -867,7 +861,7 @@ export function formatAccountSnapshotMessage(
   lines.push(`🕒 <i>${escapeHtml(now)}</i>`);
   lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
 
-  // === ACCOUNT METRICS ===
+  // Account metrics
   lines.push(`<b>📋 ${escapeHtml(isVi ? "THÔNG TIN TÀI KHOẢN" : "ACCOUNT INFO")}</b>`);
   lines.push(`• <b>${isVi ? "Tài khoản" : "Account"}:</b> <code>#${escapeHtml(account.login)}</code>${account.name ? ` (${escapeHtml(account.name)})` : ""}`);
   lines.push(`• <b>Broker / Server:</b> <code>${escapeHtml(account.broker || "—")} / ${escapeHtml(account.server || "—")}</code>`);
@@ -889,7 +883,7 @@ export function formatAccountSnapshotMessage(
   }
   lines.push("");
 
-  // === OPEN POSITIONS ===
+  // Open positions
   lines.push(`<b>📂 ${escapeHtml(isVi ? `VỊ THẾ ĐANG MỞ (${positions.length})` : `OPEN POSITIONS (${positions.length})`)}</b>`);
 
   if (positions.length === 0) {
@@ -908,7 +902,7 @@ export function formatAccountSnapshotMessage(
     });
   }
 
-  // === RECENT HISTORY (last 5) ===
+  // Recent history (last 5)
   const recentHistory = [...history].slice(-5).reverse();
   if (recentHistory.length > 0) {
     lines.push("");
@@ -986,7 +980,7 @@ export function formatAccountSnapshotGrowthMessage(
   }
   lines.push("");
 
-  // === BALANCE & EQUITY ===
+  // Balance & equity
   lines.push(
     `<b>💰 ${escapeHtml(
       isVi ? "SỐ DƯ & QUYỀN SỞ HỮU" : "BALANCE & EQUITY"
@@ -1017,7 +1011,7 @@ export function formatAccountSnapshotGrowthMessage(
   );
   lines.push("");
 
-  // === PERFORMANCE METRICS ===
+  // Performance metrics
   lines.push(
     `<b>🎯 ${escapeHtml(
       isVi ? "HIỆU SUẤT GIAO DỊCH" : "PERFORMANCE METRICS"
@@ -1038,7 +1032,7 @@ export function formatAccountSnapshotGrowthMessage(
     )}</code> | <b>${isVi ? "Tổng" : "Total"}:</b> <code>${totalTrades}</code>`
   );
 
-  // === OPEN POSITIONS (All positions rendered) ===
+  // Open positions (all positions rendered)
   lines.push("");
   lines.push(
     `<b>📂 ${escapeHtml(
@@ -1071,7 +1065,7 @@ export function formatAccountSnapshotGrowthMessage(
     });
   }
 
-  // === RECENT HISTORY (Fixed to last 5 trades) ===
+  // Recent history (fixed to last 5 trades)
   const recentHistory = [...history].slice(-5).reverse();
   if (recentHistory.length > 0) {
     lines.push("");

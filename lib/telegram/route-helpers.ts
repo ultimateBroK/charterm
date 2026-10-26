@@ -36,6 +36,10 @@ export function resolveTelegramRouteParams(
     chatIds = [targetChatId.trim()];
   }
 
+  chatIds = Array.from(
+    new Set(chatIds.map((c) => String(c).trim()).filter((c) => c.length > 0))
+  );
+
   if (!config || !config.botToken || chatIds.length === 0) {
     const isVi = config?.language === "vi";
     return {

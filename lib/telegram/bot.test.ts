@@ -14,6 +14,8 @@ import {
   formatAccountSnapshotMessage,
   formatPositionStatusChartMessage,
   formatGroupedPositionStatusChartMessage,
+  sendTelegramMessageToAll,
+  sendTelegramPhotoToAll,
 } from "./bot";
 import { buildPositionChartSvg } from "./chart-image";
 import { DEFAULT_TELEGRAM_CONFIG } from "@/lib/mt5/types";
@@ -783,5 +785,58 @@ describe("Telegram Bot Formatters", () => {
 
   it("DEFAULT_TELEGRAM_CONFIG enables replyToThread by default", () => {
     assert.strictEqual(DEFAULT_TELEGRAM_CONFIG.replyToThread, true);
+  });
+
+  it("sendTelegramMessageToAll deduplicates chatIds and dispatches exactly once per unique chat", async () => {
+    const originalFetch = globalThis.__telegram_fetch;
+    let callCount = 0;
+    try {
+      globalThis.__telegram_fetch = (async (_url: any, _init: any) => {
+        callCount++;
+        return new Response(JSON.stringify({ ok: true, result: { message_id: 101 } }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }) as any;
+
+      const res = await sendTelegramMessageToAll(
+        "123456:mock-token",
+        ["-1003743019919", "-1003743019919", " -1003743019919 "],
+        "Test message"
+      );
+      assert.strictEqual(res.success, true);
+      assert.strictEqual(callCount, 1, "Must only call Telegram API once for duplicate chat IDs");
+      assert.strictEqual(res.messageIdMap.size, 1);
+      assert.strictEqual(res.messageIdMap.get("-1003743019919"), 101);
+    } finally {
+      globalThis.__telegram_fetch = originalFetch;
+    }
+  });
+
+  it("sendTelegramPhotoToAll deduplicates chatIds and dispatches exactly once per unique chat", async () => {
+    const originalFetch = globalThis.__telegram_fetch;
+    let callCount = 0;
+    try {
+      globalThis.__telegram_fetch = (async (_url: any, _init: any) => {
+        callCount++;
+        return new Response(JSON.stringify({ ok: true, result: { message_id: 102 } }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }) as any;
+
+      const res = await sendTelegramPhotoToAll(
+        "123456:mock-token",
+        ["-1003743019919", "-1003743019919"],
+        Buffer.from("dummy-png"),
+        "Test caption"
+      );
+      assert.strictEqual(res.success, true);
+      assert.strictEqual(callCount, 1, "Must only call Telegram API once for duplicate chat IDs");
+      assert.strictEqual(res.messageIdMap.size, 1);
+      assert.strictEqual(res.messageIdMap.get("-1003743019919"), 102);
+    } finally {
+      globalThis.__telegram_fetch = originalFetch;
+    }
   });
 });

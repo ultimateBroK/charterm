@@ -1,5 +1,18 @@
 import { Bot, InputFile } from "grammy";
 
+declare global {
+  var __telegram_fetch: typeof fetch | undefined;
+}
+
+function createBot(token: string): Bot {
+  return new Bot(
+    token,
+    globalThis.__telegram_fetch
+      ? { client: { fetch: globalThis.__telegram_fetch } }
+      : undefined
+  );
+}
+
 // Re-export all client-safe formatting utilities for backward compatibility on server routes
 export * from "./formatters";
 
@@ -36,7 +49,7 @@ export async function sendTelegramMessage(
     : undefined;
 
   try {
-    const bot = new Bot(botToken);
+    const bot = createBot(botToken);
     const res = await bot.api.sendMessage(chatId, text, {
       parse_mode: "HTML",
       reply_parameters: replyParams,
@@ -46,7 +59,7 @@ export async function sendTelegramMessage(
   } catch (err: any) {
     // Fallback attempt: strip HTML tags and retry as plain text
     try {
-      const bot = new Bot(botToken);
+      const bot = createBot(botToken);
       const plainText = text.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
       const res = await bot.api.sendMessage(chatId, plainText, {
         reply_parameters: replyParams,
@@ -56,7 +69,7 @@ export async function sendTelegramMessage(
     } catch (fallbackErr: any) {
       if (replyParams) {
         try {
-          const bot = new Bot(botToken);
+          const bot = createBot(botToken);
           const res = await bot.api.sendMessage(chatId, text, { parse_mode: "HTML" });
           return { success: true, messageId: res.message_id };
         } catch {}
@@ -84,7 +97,11 @@ export async function sendTelegramMessageToAll(
   messageIdMap: Map<string, number>;
   errors?: string[];
 }> {
-  if (!botToken || !chatIds || chatIds.length === 0) {
+  const sanitizedChatIds = Array.from(
+    new Set(chatIds?.map((c) => String(c).trim()).filter((c) => c.length > 0) || [])
+  );
+
+  if (!botToken || sanitizedChatIds.length === 0) {
     return {
       success: false,
       messageIdMap: new Map(),
@@ -96,8 +113,8 @@ export async function sendTelegramMessageToAll(
   const errors: string[] = [];
   let atLeastOneSuccess = false;
 
-  for (let i = 0; i < chatIds.length; i++) {
-    const chatId = chatIds[i];
+  for (let i = 0; i < sanitizedChatIds.length; i++) {
+    const chatId = sanitizedChatIds[i];
     if (i > 0) {
       await new Promise((r) => setTimeout(r, 1100));
     }
@@ -156,7 +173,7 @@ export async function sendTelegramPhoto(
     : undefined;
 
   try {
-    const bot = new Bot(botToken);
+    const bot = createBot(botToken);
     const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
       caption: photoCaption,
       parse_mode: "HTML",
@@ -180,7 +197,7 @@ export async function sendTelegramPhoto(
   } catch (err: any) {
     // Fallback: resend without HTML caption if parsing failed
     try {
-      const bot = new Bot(botToken);
+      const bot = createBot(botToken);
       const plainCaption = photoCaption
         ? photoCaption
             .replace(/<[^>]*>/g, "")
@@ -215,7 +232,7 @@ export async function sendTelegramPhoto(
     } catch (fallbackErr: any) {
       if (replyParams) {
         try {
-          const bot = new Bot(botToken);
+          const bot = createBot(botToken);
           const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
             caption: photoCaption,
             parse_mode: "HTML",
@@ -247,7 +264,11 @@ export async function sendTelegramPhotoToAll(
   messageIdMap: Map<string, number>;
   errors?: string[];
 }> {
-  if (!botToken || !chatIds || chatIds.length === 0) {
+  const sanitizedChatIds = Array.from(
+    new Set(chatIds?.map((c) => String(c).trim()).filter((c) => c.length > 0) || [])
+  );
+
+  if (!botToken || sanitizedChatIds.length === 0) {
     return {
       success: false,
       messageIdMap: new Map(),
@@ -259,8 +280,8 @@ export async function sendTelegramPhotoToAll(
   const errors: string[] = [];
   let atLeastOneSuccess = false;
 
-  for (let i = 0; i < chatIds.length; i++) {
-    const chatId = chatIds[i];
+  for (let i = 0; i < sanitizedChatIds.length; i++) {
+    const chatId = sanitizedChatIds[i];
     if (i > 0) {
       await new Promise((r) => setTimeout(r, 1100));
     }
@@ -303,7 +324,7 @@ export async function editTelegramMessage(
   }
 
   try {
-    const bot = new Bot(botToken);
+    const bot = createBot(botToken);
     try {
       await bot.api.editMessageText(chatId, messageId, text, { parse_mode: "HTML" });
       return { success: true };
@@ -335,7 +356,7 @@ export async function editTelegramMessage(
 
     // Only fallback if HTML parsing failed — strip tags and retry
     try {
-      const bot = new Bot(botToken);
+      const bot = createBot(botToken);
       const plainText = text
         .replace(/<[^>]*>/g, "")
         .replace(/&amp;/g, "&")
@@ -376,7 +397,7 @@ export async function editTelegramPhotoMedia(
   }
 
   try {
-    const bot = new Bot(botToken);
+    const bot = createBot(botToken);
     await bot.api.editMessageMedia(
       chatId,
       messageId,
@@ -399,7 +420,7 @@ export async function editTelegramPhotoMedia(
 
     // Fallback: retry without HTML parsing if caption formatting failed
     try {
-      const bot = new Bot(botToken);
+      const bot = createBot(botToken);
       const plainCaption = caption
         ? caption
             .replace(/<[^>]*>/g, "")
