@@ -1,0 +1,132 @@
+import {
+  getPipSize,
+  getPipMultiplier,
+  calculatePipDifference,
+} from "@/lib/forex/instruments";
+
+export type FormatCurrencyOptions = {
+  showSign?: boolean;
+  decimals?: number;
+  roundWhole?: boolean;
+  currencySymbol?: string;
+  useGrouping?: boolean;
+};
+
+/**
+ * Universal Currency Formatter for MT5 PnL, Balances, and Risk Calculations.
+ */
+export function formatCurrency(
+  val: number | null | undefined,
+  options?: FormatCurrencyOptions,
+): string {
+  if (val == null || isNaN(val) || !isFinite(val)) return "$0.00";
+  const isNegative = val < 0;
+  const absVal = Math.abs(val);
+  const symbol = options?.currencySymbol ?? "$";
+  const useGrouping = options?.useGrouping ?? true;
+
+  if (options?.roundWhole) {
+    const formatted = useGrouping
+      ? Math.round(absVal).toLocaleString("en-US")
+      : String(Math.round(absVal));
+    if (isNegative) return `-${symbol}${formatted}`;
+    if (options?.showSign && val > 0) return `+${symbol}${formatted}`;
+    return `${symbol}${formatted}`;
+  }
+
+  const decimals = options?.decimals ?? 2;
+  const formatted = useGrouping
+    ? absVal.toLocaleString("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      })
+    : absVal.toFixed(decimals);
+
+  if (isNegative) return `-${symbol}${formatted}`;
+  if (options?.showSign && val > 0) return `+${symbol}${formatted}`;
+  return `${symbol}${formatted}`;
+}
+
+export interface PipMetrics {
+  pipSize: number;
+  pipMultiplier: number;
+  isGold: boolean;
+  unit: "pts" | "pips";
+}
+
+/**
+ * Extract pip metrics for any symbol (Gold, JPY, Indices, FX).
+ */
+export function getPipMetrics(symbol: string): PipMetrics {
+  const clean = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
+  const isGold = clean.includes("XAU") || clean.includes("GOLD");
+  const pipSize = getPipSize(symbol);
+  const pipMultiplier = getPipMultiplier(symbol);
+  const unit = isGold ? "pts" : "pips";
+  return { pipSize, pipMultiplier, isGold, unit };
+}
+
+/**
+ * Format pip or price difference with appropriate unit label.
+ */
+export function formatPip(
+  delta: number,
+  symbol: string,
+  options?: { decimals?: number; includeUnit?: boolean; showSign?: boolean },
+): string {
+  const metrics = getPipMetrics(symbol);
+  const rawPips = delta * metrics.pipMultiplier;
+  const decimals = options?.decimals ?? 1;
+  const absVal = Math.abs(rawPips);
+  const formattedVal = absVal.toFixed(decimals);
+  const sign = rawPips < 0 ? "-" : options?.showSign && rawPips > 0 ? "+" : "";
+  const unitSuffix = options?.includeUnit ? ` ${metrics.unit}` : "";
+  return `${sign}${formattedVal}${unitSuffix}`;
+}
+
+/**
+ * Format duration in minutes or milliseconds to human string like "2h 15m" or "45m".
+ */
+export function formatDuration(
+  duration: number,
+  unit: "m" | "ms" = "m",
+): string {
+  if (duration == null || isNaN(duration) || duration <= 0) return "0m";
+  const totalMins = unit === "ms" ? Math.round(duration / 60000) : Math.round(duration);
+  if (totalMins < 60) return `${totalMins}m`;
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+/**
+ * Format percentage value.
+ */
+export function formatPercentage(
+  val: number | null | undefined,
+  options?: { decimals?: number; showSign?: boolean; includePercent?: boolean },
+): string {
+  if (val == null || isNaN(val) || !isFinite(val)) return "0.00%";
+  const decimals = options?.decimals ?? 2;
+  const isNegative = val < 0;
+  const absVal = Math.abs(val);
+  const formatted = absVal.toFixed(decimals);
+  const percentSign = options?.includePercent !== false ? "%" : "";
+  if (isNegative) return `-${formatted}${percentSign}`;
+  if (options?.showSign && val > 0) return `+${formatted}${percentSign}`;
+  return `${formatted}${percentSign}`;
+}
+
+// Re-export time formatters for centralized formatting import
+export {
+  formatTimePair,
+  formatDateTimePair,
+  formatEventTimePair,
+  formatEventTimeShortPair,
+  formatTimePairLine,
+  formatInZone,
+  TZ_UTC,
+  TZ_UTC7,
+  LABEL_UTC,
+  LABEL_UTC7,
+} from "@/lib/time/display";
