@@ -62,9 +62,7 @@ interface TradingOverviewCardProps {
   source?: string;
   onNavigateTab?: (tab: "overview" | "positions" | "history" | "rules" | "calendar" | "integrations") => void;
 }
-// ─────────────────────────────────────────────────────────────────────────────
 // Theme-aware chart palettes (light / dark) — synced with the desk design tokens
-// ─────────────────────────────────────────────────────────────────────────────
 
 const EMERALD = { light: ["#03624c"], dark: ["#00df81"] }; // primary / profit (Pinterest Bangladesh Green / Caribbean Green)
 const ROSE = { light: ["#e11d48"], dark: ["#f43f5e"] }; // loss
@@ -925,9 +923,7 @@ export function TradingOverviewCard({
 
   return (
     <div className="space-y-4 text-foreground font-sans selection:bg-bull/20">
-      {/* ───────────────────────────────────────────────────────────────────────────
-          SECTION 1: TOP 4 COMPACT KPI BENTO TILES
-         ─────────────────────────────────────────────────────────────────────────── */}
+      {/* Section 1: Top 4 compact KPI bento tiles */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
         {/* Card 1: Net P&L */}
         <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
@@ -1120,9 +1116,7 @@ export function TradingOverviewCard({
         </div>
       </div>
 
-      {/* ───────────────────────────────────────────────────────────────────────────
-          SECTION 2: COMPACT WEEKLY DISTRIBUTION & SESSION MATRIX ROW
-         ─────────────────────────────────────────────────────────────────────────── */}
+      {/* Section 2: Compact weekly distribution & session matrix row */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5">
         {/* Weekly Trade Distribution */}
         <div className="xl:col-span-7 glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between">
@@ -1236,9 +1230,7 @@ export function TradingOverviewCard({
         </div>
       </div>
 
-      {/* ───────────────────────────────────────────────────────────────────────────
-          SECTION 3: DAILY NET CUMULATIVE P&L
-         ─────────────────────────────────────────────────────────────────────────── */}
+      {/* Section 3: Daily net cumulative P&L */}
       <div className={cn(CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 relative z-10">
           <div className="flex items-center gap-2">
@@ -2013,9 +2005,7 @@ export function TradingOverviewCard({
       </div>
 
 
-      {/* ───────────────────────────────────────────────────────────────────────────
-          SECTION 5: NET DAILY P&L
-         ─────────────────────────────────────────────────────────────────────────── */}
+      {/* Section 4: Net daily P&L */}
       <div className={cn(CARD, "relative overflow-hidden z-30 before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
         <div className="flex items-center justify-between mb-6 relative z-10">
           <div className="flex items-center gap-2 text-base font-bold text-foreground">
@@ -2280,9 +2270,7 @@ export function TradingOverviewCard({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-bull/[0.08] blur-3xl pointer-events-none" />
       </div>
 
-      {/* ───────────────────────────────────────────────────────────────────────────
-          SECTION 5: INSTITUTIONAL PERFORMANCE & EXPECTANCY BENTO MATRIX
-         ─────────────────────────────────────────────────────────────────────────── */}
+      {/* Section 5: Institutional performance & expectancy bento matrix */}
       <div className={cn(CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 relative z-10">
           <div className="flex items-center gap-2.5">
@@ -2520,9 +2508,7 @@ export function TradingOverviewCard({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-48 rounded-full bg-primary/[0.08] blur-3xl pointer-events-none" />
       </div>
 
-      {/* ───────────────────────────────────────────────────────────────────────────
-          SECTION 7: LONG/SHORT TRADES & RECENT TRADES
-         ─────────────────────────────────────────────────────────────────────────── */}
+      {/* Section 6: Long/short trades & recent trades */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Long/Short Card */}
         <div className={cn("lg:col-span-8", CARD, "relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-[1px] before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent")}>

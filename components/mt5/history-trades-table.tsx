@@ -429,9 +429,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
           </div>
         </div>
 
-        {/* ========================================================================= */}
-        {/* MODE 1: REDESIGNED CARD-TABLE VIEW (Stunning on BOTH portrait & landscape)  */}
-        {/* ========================================================================= */}
+        {/* Responsive card view */}
         {viewMode === "cards" ? (
           <div className="space-y-3">
             {sortedHistory.length === 0 ? (
@@ -557,9 +555,7 @@ export const HistoryTradesTable = memo(function HistoryTradesTable({
             )}
           </div>
         ) : (
-          /* ========================================================================= */
-          /* MODE 2: CLASSIC RESPONSIVE TABLE VIEW (Switchable anytime)                */
-          /* ========================================================================= */
+          /* Table view */
           <div className="overflow-x-auto rounded-xl border border-border/30 bg-card/20">
             <table className="w-full text-left text-xs whitespace-nowrap min-w-[880px]">
               <thead>

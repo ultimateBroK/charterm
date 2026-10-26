@@ -114,9 +114,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
 
   return (
     <div className="space-y-4">
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          TOP ROW: 8 KPI BENTO CARDS (SYNCHRONIZED WITH ACCOUNT SUMMARY CARDS)
-      ───────────────────────────────────────────────────────────────────────────── */}
+      {/* Top row: 8 KPI bento cards */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {/* Card 1: Best Month */}
         <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
@@ -407,9 +405,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          MAIN CALENDAR CONTAINER (TRUE AMOLED BLACK + LIQUID GLASS)
-      ───────────────────────────────────────────────────────────────────────────── */}
+      {/* Main calendar container */}
       <div className="glass-surface border border-border/40 relative overflow-hidden rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
         {/* Calendar Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
@@ -719,9 +715,7 @@ export function TradingCalendarCard({ account, history }: TradingCalendarCardPro
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          DAY TRADE DETAILS INSPECTION DIALOG (FIXED OVERLAP & CLEAN AMOLED LAYOUT)
-      ───────────────────────────────────────────────────────────────────────────── */}
+      {/* Day trade details inspection dialog */}
       {inspectedDay && (
         <Dialog open={Boolean(inspectedDay)} onOpenChange={() => setInspectedDay(null)}>
           <DialogContent className="max-w-md sm:max-w-lg p-5 sm:p-6">

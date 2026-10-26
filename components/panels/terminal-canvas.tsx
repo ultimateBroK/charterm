@@ -626,7 +626,7 @@ export function TerminalCanvas({
   useEffect(() => {
     liveStreamBufferRef.current.clear();
   }, [symbol, timeframe, dataSource]);
-  // Fast live candle update with stream buffering & gap-filling for seamless streaming
+  // Fast live candle update with stream buffering & gap-filling for continuous streaming
   const candles = useMemo((): TradingCandle[] => {
     if (!baseCandles.length) {
       if (liveCandle) {

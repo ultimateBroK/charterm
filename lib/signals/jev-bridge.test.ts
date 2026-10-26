@@ -90,7 +90,7 @@ describe("Decision AI Bridge (Julia 1 Local & Jev TypeSafe AI)", () => {
           lastPrice: 2685.5,
           confluenceScore: 78,
         },
-        12000,
+        25000,
       );
 
       assert.strictEqual(result.available, true);

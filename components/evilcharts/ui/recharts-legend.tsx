@@ -96,10 +96,8 @@ function ChartLegendContent({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Legend indicator — each variant gets its own branch so future variants
 // can diverge freely in markup & style.
-// ---------------------------------------------------------------------------
 
 function LegendIndicator({
   variant,
@@ -148,9 +146,7 @@ function LegendIndicator({
   }
 }
 
-// ---------------------------------------------------------------------------
 // Style helpers
-// ---------------------------------------------------------------------------
 
 /** Solid fill / gradient background for filled variants. */
 function getLegendFillStyle(dataKey: string, colorsCount: number): React.CSSProperties {

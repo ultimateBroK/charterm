@@ -390,9 +390,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     recentStructures.some((s) => s.direction === "bear" && (s.type === "choch" || s.type === "mss" || s.type === "bos")) ||
     (hasHighSweep && sweepWindow.slice(-5).some((b) => (b.high - b.low) >= atr * 1.0 && b.close < b.open));
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // SETUP 6.6: SMC "A" SEQUENCE (Sweep -> MSS -> FVG/OB)
-  // ──────────────────────────────────────────────────────────────────────────
+  // Setup 6.6: SMC "A" Sequence (Sweep -> MSS -> FVG/OB)
   if (hasLowSweep && (hasBullMss || ltfPa.lastCandle.isDisplacement) && (activeBullFvgs.length > 0 || activeBullObs.length > 0)) {
     const fvg = activeBullFvgs[0];
     const ob = activeBullObs[0];
@@ -479,9 +477,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     });
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // SETUP 6.3: LIQUIDITY SWEEP REVERSAL
-  // ──────────────────────────────────────────────────────────────────────────
+  // Setup 6.3: Liquidity sweep reversal
   const isPinbarBull = ltfPa.patterns.some((p) => p.id === "pinbar_bull");
   const isPinbarBear = ltfPa.patterns.some((p) => p.id === "pinbar_bear");
   const upperShadow = signalCandle.high - Math.max(signalCandle.open, signalCandle.close);
@@ -572,9 +568,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     });
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // SETUP 6.1: TREND PULLBACK (Bread & Butter)
-  // ──────────────────────────────────────────────────────────────────────────
+  // Setup 6.1: Trend pullback (bread & butter)
   const isDiscount = ltfSmc.premiumDiscount ? ltfSmc.premiumDiscount.zone === "discount" : signalCandle.close < (recentHigh + recentLow) / 2;
   const isPremium = ltfSmc.premiumDiscount ? ltfSmc.premiumDiscount.zone === "premium" : signalCandle.close > (recentHigh + recentLow) / 2;
   const isBullCandle = signalCandle.close > signalCandle.open && (ltfPa.lastCandle.closeThird === "top_third" || ltfPa.lastCandle.relativeAtr >= 0.8);
@@ -662,9 +656,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     });
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // SETUP 6.5: FALSE BREAKOUT (Trap)
-  // ──────────────────────────────────────────────────────────────────────────
+  // Setup 6.5: False breakout (trap)
   const isFailedBreakLow = prevBar.low < recentLow && signalCandle.close > recentLow && signalCandle.close > signalCandle.open;
   const isFailedBreakHigh = prevBar.high > recentHigh && signalCandle.close < recentHigh && signalCandle.close < signalCandle.open;
 
@@ -742,9 +734,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     });
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // SETUP 6.2: BREAKOUT + RETEST
-  // ──────────────────────────────────────────────────────────────────────────
+  // Setup 6.2: Breakout + retest
   const isDisplacementBar = ltfPa.lastCandle.isDisplacement || (signalCandle.high - signalCandle.low) > atr * 1.2;
   if (isDisplacementBar && signalCandle.close > recentHigh) {
     const brokenLevel = recentHigh;
@@ -820,9 +810,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     });
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // SETUP 6.4: RANGE FADE
-  // ──────────────────────────────────────────────────────────────────────────
+  // Setup 6.4: Range fade
   if (htfBias === "neutral") {
     const rangeHeight = Math.abs(recentHigh - recentLow);
     const nearLow = Math.abs(signalCandle.close - recentLow) < rangeHeight * 0.15;
@@ -900,9 +888,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     }
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // 6. Candidate Evaluation through 9-Point Scorecard (Section 9.2 Gatekeeper)
-  // ──────────────────────────────────────────────────────────────────────────
+  // 6. Candidate evaluation through 9-point scorecard (Section 9.2 Gatekeeper)
   if (candidates.length === 0) {
     return emptySignal(
       "Không phát hiện mẫu hình đạt chuẩn trong 6 setup cốt lõi (Mục 6 Playbook) — Kiên nhẫn chờ",
@@ -995,9 +981,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     return emptySignal("Không chọn được setup phù hợp", "Unable to select a valid setup", htfBias);
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // 7. Calculate Position Size (Section 8.5)
-  // ──────────────────────────────────────────────────────────────────────────
+  // 7. Calculate position size (Section 8.5)
   const slDist = Math.abs(bestCandidate.entryPrice - bestCandidate.stopLoss);
   const tpDist = Math.abs(bestCandidate.takeProfit1 - bestCandidate.entryPrice);
   const actualRr = slDist > 0 ? Number((tpDist / slDist).toFixed(2)) : 0;
@@ -1011,9 +995,7 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     lotSize = Number(Math.max(0.01, Math.round(lotSize * 1000) / 1000).toFixed(3));
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // 8. Gatekeeper & Real-Time Execution Status Evaluation (Section 7.1, 8.2, 9.2)
-  // ──────────────────────────────────────────────────────────────────────────
+  // 8. Gatekeeper & real-time execution status evaluation (Section 7.1, 8.2, 9.2)
   const isAQualified =
     bestScorecard.grade === "A" &&
     bestScorecard.totalScore >= 7 &&

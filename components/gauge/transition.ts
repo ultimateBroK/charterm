@@ -50,7 +50,7 @@ export const resolveTransition = (
   return transition === true ? DEFAULT_TRANSITION : transition
 }
 
-/* ---------- spring ---------- */
+// Spring physics
 
 export type SpringPhysics = { stiffness: number; damping: number; mass: number }
 
@@ -110,7 +110,7 @@ export const stepSpring = (
     : { state: { value, velocity }, done }
 }
 
-/* ---------- tween ---------- */
+// Tween curves
 
 const namedCurves: Record<
   Exclude<

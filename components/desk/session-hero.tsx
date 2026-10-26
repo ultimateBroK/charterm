@@ -82,8 +82,8 @@ export function SessionHero({ className }: { className?: string }) {
   const kzGuidance = useMemo(() => {
     if (activeKillzones.length === 0) {
       return isVi
-        ? "Ngoài khung giờ thuật toán ICT — Hạn chế vào lệnh đuổi, biên độ sideway."
-        : "Outside algorithmic ICT windows — Lower liquidity, risk of choppy price action.";
+        ? "Ngoài khung giờ thuật toán ICT: hạn chế vào lệnh đuổi, biên độ sideway."
+        : "Outside algorithmic ICT windows: lower liquidity, risk of choppy price action.";
     }
     const currentKz = activeKillzones[0];
     switch (currentKz.id) {

@@ -207,9 +207,7 @@ export function renderBoxes(
 
       if (isBreak) {
         if (!b.extendRight) {
-          // ==========================================
-          // Chế độ 1: Historical Weekly Separator (1 đường đứng nét đứt, không che nến)
-          // ==========================================
+          // Chế độ 1: Historical Weekly Separator
           const xSep = snap((xLeft + xRight) / 2);
           if (xSep < -50 || xSep > plotWidth + 50) continue;
 
@@ -250,9 +248,7 @@ export function renderBoxes(
           ctx.restore();
           continue;
         } else {
-          // ==========================================
-          // Chế độ 2: Live Weekend Active Halt Projection (Bắt đầu sau nến cuối cùng)
-          // ==========================================
+          // Chế độ 2: Live Weekend Active Halt Projection
           const barSpacing = plotWidth / Math.max(1, viewport.logicalRange.to - viewport.logicalRange.from);
           const halfBar = barSpacing / 2;
           const xLiveStart = Math.max(0, xLeft + halfBar);

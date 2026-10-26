@@ -38,7 +38,6 @@ import { ChartLegend, ChartLegendContent, type ChartLegendVariant } from "@/comp
 import { ChartBackground, type BackgroundVariant } from "@/components/evilcharts/ui/recharts-background";
 import { ChartDot, type DotVariant } from "@/components/evilcharts/ui/recharts-dot";
 
-// Constants
 const STROKE_WIDTH = 1;
 const DEFAULT_FILL_OPACITY = 0.3;
 const LOADING_POINTS = 6;
@@ -47,9 +46,7 @@ const LOADING_RADAR_DATA_KEY = "value";
 
 type RadarVariant = "filled" | "lines";
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Shared context
-// ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Shared state for every part of the chart. Lifted into <EvilRadarChart /> so that
@@ -79,9 +76,7 @@ function useRadarChart() {
   return context;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Root container
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Validates that every config key also exists on the data row type
 type ValidateConfigKeys<TData, TConfig> = {
@@ -167,9 +162,7 @@ export function EvilRadarChart<
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Composible parts
-// ─────────────────────────────────────────────────────────────────────────────
+// Composable parts
 
 type RadarProps = {
   dataKey: string; // series key — must exist on the data and config
@@ -398,9 +391,7 @@ function Legend({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Dot helpers
-// ─────────────────────────────────────────────────────────────────────────────
 
 type RadarDotProp = ComponentProps<typeof RechartsRadar>["dot"];
 type RadarActiveDotProp = ComponentProps<typeof RechartsRadar>["activeDot"];
@@ -434,9 +425,7 @@ const resolveDots = (
   return { dot, activeDot };
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Style definitions — one set per <Radar />, scoped to its unique id
-// ─────────────────────────────────────────────────────────────────────────────
 
 type StyleProps = {
   id: string; // unique id of the owning <Radar />
@@ -541,9 +530,7 @@ const GlowFilter = ({ id, dataKey }: Pick<StyleProps, "id" | "dataKey">) => {
   );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Loading skeleton
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Builds a fresh set of randomized loading points for the skeleton radar
 const generateLoadingData = (points: number) => {

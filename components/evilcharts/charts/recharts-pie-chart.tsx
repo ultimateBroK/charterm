@@ -37,7 +37,6 @@ import { ChartLegend, ChartLegendContent, type ChartLegendVariant } from "@/comp
 import { ChartBackground, type BackgroundVariant } from "@/components/evilcharts/ui/recharts-background";
 import { motion } from "motion/react";
 
-// Constants
 const LOADING_SECTORS = 5;
 const LOADING_ANIMATION_DURATION = 2000; // full loading cycle duration in milliseconds
 const DEFAULT_INNER_RADIUS = 0;
@@ -51,9 +50,7 @@ const EMPTY_GLOWING_SECTORS: string[] = [];
 
 type LabelListProps = ComponentProps<typeof RechartsLabelList>;
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Shared context
-// ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Shared state for every part of the chart. Lifted into <EvilPieChart /> so that
@@ -85,9 +82,7 @@ function usePieChart() {
   return context;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Root container
-// ─────────────────────────────────────────────────────────────────────────────
 
 type EvilPieChartProps<TData extends Record<string, unknown>> = {
   config: ChartConfig; // sector colors + labels
@@ -166,9 +161,7 @@ export function EvilPieChart<TData extends Record<string, unknown>>({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Composible parts
-// ─────────────────────────────────────────────────────────────────────────────
+// Composable parts
 
 type PieProps = {
   variant?: PieVariant; // fill style for the pie's sectors
@@ -370,9 +363,7 @@ function Background({ variant = "dots" }: BackgroundProps) {
   return <ChartBackground variant={variant} />;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Label helper
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Pulls a <Label /> out of a pie's children into a Recharts LabelList element
 const resolveLabel = (children: ReactNode, valueKey: string): ReactNode => {
@@ -399,9 +390,7 @@ const resolveLabel = (children: ReactNode, valueKey: string): ReactNode => {
   return label;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Style definitions — one set per <Pie />, scoped to its unique id
-// ─────────────────────────────────────────────────────────────────────────────
 
 type PieVariant = "gradient";
 
@@ -492,9 +481,7 @@ const GlowFilter = ({
   );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Loading skeleton
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Equal-sized sectors used to render the circular pulsing loading skeleton
 const LOADING_PIE_DATA = Array.from({ length: LOADING_SECTORS }, (_, i) => ({
@@ -528,9 +515,7 @@ const AnimatedLoadingSector = (props: ComponentProps<typeof Sector> & { index?: 
   );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Static parts attached to the root
-// ─────────────────────────────────────────────────────────────────────────────
 
 EvilPieChart.Pie = Pie;
 EvilPieChart.Label = Label;

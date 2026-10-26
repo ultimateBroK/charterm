@@ -56,9 +56,7 @@ export function getVnWeekKey(tsSec: number): string {
   return `${tmp.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
-// =============================================================================
-// 1. HELPERS & MATH FILTERS
-// =============================================================================
+// 1. Helpers & math filters
 
 /**
  * John Ehlers 2-Pole SuperSmoother Filter (indicator.pine lines 212-226)
@@ -151,9 +149,7 @@ export function computeLowest(values: number[], len: number): number[] {
   return res;
 }
 
-// =============================================================================
-// 2. TREND SIGNALS PRO ENGINE & TRAILING STOP
-// =============================================================================
+// 2. Trend signals pro engine & trailing stop
 
 export type TwinTrendOptions = {
   atrLen?: number;
@@ -313,9 +309,7 @@ export function computeTwinTrendVolatility(
   };
 }
 
-// =============================================================================
-// 3. RISK/REWARD TRADE EXECUTION & PROJECTION SIMULATION
-// =============================================================================
+// 3. Risk/reward trade execution & projection simulation
 
 export type ProTradeOptions = {
   slCalcMode?: "atr_trail" | "swing_hl" | "atr_mult";
@@ -827,9 +821,7 @@ export function simulateProTradePlan(
   };
 }
 
-// =============================================================================
-// 4. ANCHORED VWAP & STDDEV BANDS
-// =============================================================================
+// 4. Anchored VWAP & stddev bands
 
 export type VwapResult = {
   vwap: Array<{ time: number; value: number }>;
@@ -894,9 +886,7 @@ export function computeAnchoredVwap(
   return { vwap: vwapOut, upperBand: upperOut, lowerBand: lowerOut };
 }
 
-// =============================================================================
-// 5. EXPONENTIAL MOVING AVERAGES (EMA 21 / 34 / 89)
-// =============================================================================
+// 5. Exponential moving averages (EMA 21 / 34 / 89)
 
 export type EmaPackResult = {
   ema89: Array<{ time: number; value: number }>;
@@ -939,9 +929,7 @@ export function computeEmaPack(candles: AdhdBar[]): EmaPackResult {
   };
 }
 
-// =============================================================================
-// 6. ORDER FLOW ENGINE (POC, VAH, VAL, vPOC)
-// =============================================================================
+// 6. Order flow engine (POC, VAH, VAL, vPOC)
 
 export type OrderFlowSession = {
   dateKey: string;
@@ -1134,9 +1122,7 @@ export function computeOrderFlowSession(
   return { currentSession, historySessions, vpocs };
 }
 
-// =============================================================================
-// 7. SMC: ORDER BLOCKS (OB) & BREAKER BLOCKS (BB)
-// =============================================================================
+// 7. SMC: order blocks (OB) & breaker blocks (BB)
 
 export type SmcBlock = {
   top: number;
@@ -1346,9 +1332,7 @@ export function computeSmcOrderBlocks(
   return { bullObs, bearObs, bullBbs, bearBbs };
 }
 
-// =============================================================================
-// 8. HIGHER TIMEFRAME (HTF) LEVELS ENGINE
-// =============================================================================
+// 8. Higher timeframe (HTF) levels engine
 
 export type HtfLevels = {
   pdh?: number;
@@ -1413,9 +1397,7 @@ export function computeHtfLevels(candles: AdhdBar[]): HtfLevels {
   };
 }
 
-// =============================================================================
-// 9. ICT KILLZONES SESSIONS
-// =============================================================================
+// 9. ICT killzones sessions
 
 export type IctKillzone = {
   name: "Asia" | "London" | "NY AM" | "NY PM";
@@ -1502,9 +1484,7 @@ export function computeIctKillzones(candles: AdhdBar[]): IctKillzone[] {
   return sessions.slice(-10); // Keep most recent 10 sessions
 }
 
-// =============================================================================
-// 10. MULTI-TIMEFRAME TREND CONFLUENCE DASHBOARD
-// =============================================================================
+// 10. Multi-timeframe trend confluence dashboard
 
 export type MtfTimeframeStatus = {
   tf: string;

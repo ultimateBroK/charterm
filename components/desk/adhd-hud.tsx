@@ -205,7 +205,7 @@ function AdhdMtfHudImpl({
                     type="button"
                     disabled={!onSelectTimeframe}
                     onClick={() => onSelectTimeframe?.(targetTf)}
-                    title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? ` — Bấm để chuyển biểu đồ sang ${targetTf.toUpperCase()}` : ` — Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
+                    title={`${t.name}: ${t.isBull ? (isVi ? "Tăng (+Bullish)" : "Bullish") : (isVi ? "Giảm (-Bearish)" : "Bearish")}${isActive ? (isVi ? " (Đang xem)" : " (Viewing)") : onSelectTimeframe ? (isVi ? `: Bấm để chuyển biểu đồ sang ${targetTf.toUpperCase()}` : `: Click to switch to ${targetTf.toUpperCase()}`) : ""}`}
                     className={cn(
                       "flex flex-col items-center justify-center rounded py-1 px-0.5 text-[9px] font-mono font-bold leading-tight border transition-all select-none",
                       onSelectTimeframe

@@ -6,7 +6,7 @@
  * 3. Gate TradFi Paced Single-Flight Poller (Fallback, <= 2 req/s token bucket)
  *
  * Implements reference-counted symbol subscriptions, in-memory live candle aggregation,
- * automatic seamless failover and failback, and fan-out Pub/Sub event bus.
+ * automatic failover and failback, and fan-out Pub/Sub event bus.
  */
 
 import { EventEmitter } from "node:events";

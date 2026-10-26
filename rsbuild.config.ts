@@ -291,10 +291,6 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 3000,
     setup: ({ server }) => {
-      // Boot 24/7 MT5 background worker immediately on server setup
-      import("./instrumentation.js")
-        .then(({ register }) => register?.())
-        .catch(() => {});
 
       // Attach early middleware to silence aborted/reset streams on incoming requests & responses
       server.middlewares.use((req, res, next) => {

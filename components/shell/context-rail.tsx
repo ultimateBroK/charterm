@@ -55,9 +55,7 @@ export type ContextRailProps = {
   timeframe?: string;
   onCollapse?: () => void;
 };
-// ─────────────────────────────────────────────────────────────────────────────
-// 1. ACCOUNT & CAPITAL COCKPIT
-// ─────────────────────────────────────────────────────────────────────────────
+// 1. Account & capital cockpit
 
 type AccountCockpitCardProps = {
   account: Mt5AccountSummary | null;
@@ -430,9 +428,7 @@ function AccountCockpitCard({ account, risk, defaultCollapsed = false }: Account
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 2. SESSION & ICT KILLZONES COCKPIT
-// ─────────────────────────────────────────────────────────────────────────────
+// 2. Session cockpit
 
 type SessionCockpitCardProps = {
   sessionData?: DeskSessionResponse | null;
@@ -710,9 +706,7 @@ function SessionCockpitCard({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 4. ECONOMIC NEWS & PROP FIRM LOCKOUT RADAR
-// ─────────────────────────────────────────────────────────────────────────────
+// 3. News radar
 
 type NewsRadarCardProps = {
   events: DeskCalendarEvent[];
@@ -959,9 +953,7 @@ function NewsRadarCard({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// 4. MAIN CONTEXT RAIL CONTAINER
-// ─────────────────────────────────────────────────────────────────────────────
+// 4. Main rail container
 
 export function ContextRail({ className, risk, symbol, timeframe, onCollapse }: ContextRailProps) {
   const currentSymbol = symbol || "XAUUSD";

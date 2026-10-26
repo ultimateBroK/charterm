@@ -178,7 +178,7 @@ export function DeskShell({
           {children}
         </main>
 
-        {/* Right Terminal Sidebar — exclusively on Terminal page with seamless width glide */}
+        {/* Right Terminal Sidebar — exclusively on Terminal page with smooth width transition */}
         {isTerminal && (
           <motion.aside
             key="terminal-sidebar-container"

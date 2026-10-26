@@ -41,7 +41,6 @@ import { ChartBackground, type BackgroundVariant } from "@/components/evilcharts
 import { RectRadius } from "recharts/types/shape/Rectangle";
 import { motion, useReducedMotion } from "motion/react";
 
-// Constants
 const DEFAULT_BAR_RADIUS = 2;
 const LOADING_BAR_DATA_KEY = "loading";
 const LOADING_ANIMATION_DURATION = 2000; // in milliseconds
@@ -65,9 +64,7 @@ type BarLayout = "vertical" | "horizontal";
  */
 type BarAnimationType = "none" | "left-to-right" | "right-to-left" | "center-out" | "edges-in";
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Shared context
-// ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Shared state for every part of the chart. Lifted into <EvilBarChart /> so that
@@ -101,9 +98,7 @@ function useBarChart() {
   return context;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Root container
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Validates that every config key also exists on the data row type
 type ValidateConfigKeys<TData, TConfig> = {
@@ -289,9 +284,7 @@ export function EvilBarChart<
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Composible parts
-// ─────────────────────────────────────────────────────────────────────────────
+// Composable parts
 
 type BarProps = {
   dataKey: string; // series key — must exist on the data and config
@@ -555,9 +548,7 @@ function Legend({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Custom bar shape
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Raw geometry Recharts hands to a custom bar shape
 type BarShapeProps = {
@@ -763,9 +754,7 @@ const getBarGrowAnimation = (
     : { initial: { scaleY: from }, animate: { scaleY: 1 }, transition, style: { originY: 1 } };
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Selection + fill helpers
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Resolves the SVG paint reference for a bar's fill based on its variant
 const getVariantFill = (variant: BarVariant, id: string, dataKey: string): string => {
@@ -812,9 +801,7 @@ const getBarOpacity = ({
   return clickOpacity;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Style definitions — one set per <Bar />, scoped to its unique id
-// ─────────────────────────────────────────────────────────────────────────────
 
 type StyleProps = {
   id: string; // unique id of the owning <Bar />
@@ -1145,9 +1132,7 @@ const GlowFilter = ({ id, dataKey }: StyleProps) => {
   );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Loading skeleton
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Builds bell-curve eased gradient stops for the loading shimmer
 const generateEasedGradientStops = (
@@ -1220,7 +1205,7 @@ const LoadingBar = ({ chartId, onShimmerExit }: { chartId: string; onShimmerExit
  * The visible chart area is normalized to 0-1, the shimmer gradient has width 1,
  * and the pattern is 3x wide so the shimmer has buffer on both sides. The motion
  * rect travels x from -1 to 2; onShimmerExit fires as it crosses x=1, letting the
- * data swap happen while the shimmer is off-screen for a seamless loop.
+ * data swap happen while the shimmer is off-screen for a smooth loop.
  */
 const LoadingBarPattern = ({
   chartId,

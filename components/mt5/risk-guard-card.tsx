@@ -367,9 +367,7 @@ export function RiskGuardCard({
         style={{ background: effectiveAccentColor }}
       />
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          1. HEADER ROW: Firm Brand Badge, Auto-detect Status, Controls
-         ───────────────────────────────────────────────────────────────────────────── */}
+      {/* 1. Header row: firm brand badge, auto-detect status, controls */}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-border/80 dark:border-white/[0.08]">
         {/* Left: Brand Identity & Auto-detect Pill */}
         <div className="flex flex-wrap items-center gap-2.5">
@@ -793,9 +791,7 @@ export function RiskGuardCard({
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          PLAYBOOK 2026 RULES RIBBON (Reset Time, Drawdown Type, News, Holding Time)
-         ───────────────────────────────────────────────────────────────────────────── */}
+      {/* Playbook 2026 rules ribbon */}
       {risk.selectedModel && (
         <div className="relative z-10 mt-3 p-2.5 sm:p-3 rounded-xl bg-muted/40 dark:bg-white/[0.02] border border-border/80 dark:border-white/10 text-xs font-sans shadow-2xs dark:shadow-md transition-all duration-300">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
@@ -880,9 +876,7 @@ export function RiskGuardCard({
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          2. PRODUCT-SPECIFIC CONFIG BAR (Forex, Metals, Indices, Crypto)
-         ───────────────────────────────────────────────────────────────────────────── */}
+      {/* 2. Product-specific config bar */}
       <div className="relative z-10 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2.5">
         {/* Product selector buttons */}
         <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-muted/50 dark:bg-white/[0.03] border border-border/80 dark:border-white/10 shadow-inner">
@@ -939,9 +933,7 @@ export function RiskGuardCard({
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          3. METRICS 4-COLUMN BENTO GRID
-         ───────────────────────────────────────────────────────────────────────────── */}
+      {/* 3. Metrics 4-column bento grid */}
       <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-3">
         {/* Card 1: Khoảng đệm lỗ ngày (Daily Drawdown) */}
         <div className="rounded-xl p-3.5 flex flex-col justify-between border border-border/80 dark:border-white/10 bg-card/60 dark:bg-white/[0.03] hover:border-border dark:hover:border-white/20 transition-all shadow-2xs dark:shadow-md relative overflow-hidden group">
@@ -1491,9 +1483,7 @@ export function RiskGuardCard({
         </div>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────────────────────
-          4. PRODUCT RULES DRAWER / EXPANDED SECTION (Shown in full focus view)
-         ───────────────────────────────────────────────────────────────────────────── */}
+      {/* 4. Product rules drawer / expanded section */}
       {isFullView && (
         <div className="relative z-10 mt-5 pt-4 border-t border-border/80 dark:border-white/10 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           <div className="rounded-xl p-3.5 bg-card/60 dark:bg-white/[0.03] border border-border/80 dark:border-white/10 space-y-2 shadow-2xs dark:shadow-md">

@@ -180,7 +180,7 @@ export function SlashCommandMenu({
                       </span>
                     </div>
                     <span className="text-[11px] text-muted-foreground line-clamp-1">
-                      {cmd.label} — {cmd.description}
+                      {cmd.label} · {cmd.description}
                     </span>
                   </div>
                 </button>

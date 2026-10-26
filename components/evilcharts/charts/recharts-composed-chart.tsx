@@ -41,7 +41,6 @@ import { Brush, EvilBrush, useEvilBrush, type BrushProps, type EvilBrushRange } 
 import { ChartDot, type DotVariant } from "@/components/evilcharts/ui/recharts-dot";
 import { motion, useReducedMotion } from "motion/react";
 
-// Constants
 const STROKE_WIDTH = 2;
 const DEFAULT_BAR_RADIUS = 4;
 const LOADING_DATA_KEY = "loading";
@@ -68,9 +67,7 @@ type BarVariant = "default" | "hatched" | "duotone" | "duotone-reverse" | "gradi
 type ComposedAnimationType = "none" | "left-to-right" | "right-to-left" | "center-out" | "edges-in";
 type RevealAnimationType = Exclude<ComposedAnimationType, "none">;
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Shared context
-// ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Shared state for every part of the chart. Lifted into <EvilComposedChart /> so
@@ -105,9 +102,7 @@ function useComposedChart() {
   return context;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Root container
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Validates that every config key also exists on the data row type
 type ValidateConfigKeys<TData, TConfig> = {
@@ -280,9 +275,7 @@ export function EvilComposedChart<
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Composible parts
-// ─────────────────────────────────────────────────────────────────────────────
+// Composable parts
 
 type BarProps = {
   dataKey: string; // series key — must exist on the data and config
@@ -660,9 +653,7 @@ function Legend({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Selection + dot helpers
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Returns stroke/dot opacity for a line — dims a series only when another is selected
 const getOpacity = (selectedDataKey: string | null, dataKey: string) => {
@@ -744,9 +735,7 @@ const resolveDots = (
   return { dot, activeDot };
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Custom bar shape
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Props Recharts passes to a bar's custom shape renderer
 type BarShapeProps = {
@@ -1008,9 +997,7 @@ const RevealMask = ({ id, type }: { id: string; type: RevealAnimationType }) => 
   );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Style definitions — one set per <Bar /> / <Line />, scoped to its unique id
-// ─────────────────────────────────────────────────────────────────────────────
 
 type StyleProps = {
   id: string; // unique id of the owning series
@@ -1340,9 +1327,7 @@ const LineGlowFilter = ({ id }: { id: string }) => {
   );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Loading skeleton
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Builds bell-curve eased gradient stops for the loading shimmer
 const generateEasedGradientStops = (
@@ -1423,7 +1408,7 @@ const LoadingBar = ({
  * The visible chart area is normalized to 0-1, the shimmer gradient has width 1,
  * and the pattern is 3x wide so the shimmer has buffer on both sides. The motion
  * rect travels x from -1 to 2; onShimmerExit fires as it crosses x=1, letting the
- * data swap happen while the shimmer is off-screen for a seamless loop.
+ * data swap happen while the shimmer is off-screen for a smooth loop.
  */
 const LoadingPattern = ({
   chartId,

@@ -9,7 +9,15 @@ import {
   ZapIcon,
 } from "lucide-react";
 import type { DeskCalendarScope } from "@/lib/desk/calendar";
-import type { CalendarEventRow } from "@/components/forex/calendar-panel";
+export type CalendarEventRow = {
+  title: string;
+  currency: string;
+  at: string;
+  impact: "high" | "medium" | "low" | "holiday" | "unknown";
+  forecast?: string;
+  previous?: string;
+  actual?: string;
+};
 import { fill, useI18n, type Messages } from "@/lib/i18n";
 import {
   formatEventTimePair,

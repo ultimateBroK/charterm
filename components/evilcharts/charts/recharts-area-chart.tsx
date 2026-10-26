@@ -51,7 +51,6 @@ import {
 import { ChartDot, type DotVariant } from "@/components/evilcharts/ui/recharts-dot";
 import { motion, useReducedMotion } from "motion/react";
 
-// Constants
 const STROKE_WIDTH = 0.8; // default series stroke — <Area strokeWidth> overrides it
 const LOADING_AREA_DATA_KEY = "loading";
 const LOADING_ANIMATION_DURATION = 2000; // in milliseconds
@@ -78,9 +77,7 @@ type StackType = "default" | "expanded" | "stacked";
 type AreaAnimationType = "none" | "left-to-right" | "right-to-left" | "center-out" | "edges-in";
 type RevealAnimationType = Exclude<AreaAnimationType, "none">;
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Shared context
-// ─────────────────────────────────────────────────────────────────────────────
 
 /**
  * Shared state for every part of the chart. Lifted into <EvilAreaChart /> so that
@@ -113,9 +110,7 @@ function useAreaChart() {
   return context;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Root container
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Validates that every config key also exists on the data row type
 type ValidateConfigKeys<TData, TConfig> = {
@@ -277,9 +272,7 @@ export function EvilAreaChart<
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Composible parts
-// ─────────────────────────────────────────────────────────────────────────────
+// Composable parts
 
 type AreaProps = {
   dataKey: string; // series key — must exist on the data and config
@@ -548,9 +541,7 @@ function Legend({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Selection + dot helpers
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Returns fill/stroke/dot opacity — dims a series only when another is selected
 const getOpacity = (selectedDataKey: string | null, dataKey: string) => {
@@ -612,9 +603,7 @@ const resolveDots = (
   return { dot, activeDot };
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Style definitions — one set per <Area />, scoped to its unique id
-// ─────────────────────────────────────────────────────────────────────────────
 
 type StyleProps = {
   id: string; // unique id of the owning <Area />
@@ -959,9 +948,7 @@ const UnselectedPattern = ({ id, dataKey }: StyleProps) => {
   );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Loading skeleton
-// ─────────────────────────────────────────────────────────────────────────────
 
 // Builds bell-curve eased gradient stops for the loading shimmer
 const generateEasedGradientStops = (
@@ -1047,7 +1034,7 @@ const LoadingArea = ({
  * The visible chart area is normalized to 0-1, the shimmer gradient has width 1,
  * and the pattern is 3x wide so the shimmer has buffer on both sides. The motion
  * rect travels x from -1 to 2; onShimmerExit fires as it crosses x=1, letting the
- * data swap happen while the shimmer is off-screen for a seamless loop.
+ * data swap happen while the shimmer is off-screen for a smooth loop.
  */
 const LoadingPattern = ({
   chartId,
