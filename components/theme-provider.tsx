@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Store } from "@tanstack/store";
-import { useStore } from "@tanstack/react-store";
+import { Store, useStore } from "@tanstack/react-store";
 
 export type Theme = "light" | "dark" | "system";
 
