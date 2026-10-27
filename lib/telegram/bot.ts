@@ -34,6 +34,16 @@ export type SendTelegramAllOptions = {
  * Uses HTML parse_mode to support animated <tg-emoji> tags.
  * Supports replying to a previous message via options.replyToMessageId.
  */
+function isTelegramEntityParseError(err: any): boolean {
+  const msg = String(err?.description || err?.message || "").toLowerCase();
+  return msg.includes("can't parse entities") || msg.includes("failed to parse entities") || msg.includes("entity");
+}
+
+/**
+ * Sends a raw message to Telegram using grammY Bot SDK.
+ * Uses HTML parse_mode to support animated <tg-emoji> tags.
+ * Supports replying to a previous message via options.replyToMessageId.
+ */
 export async function sendTelegramMessage(
   botToken: string,
   chatId: string,
@@ -57,28 +67,27 @@ export async function sendTelegramMessage(
     });
     return { success: true, messageId: res.message_id };
   } catch (err: any) {
-    // Fallback attempt: strip HTML tags and retry as plain text
-    try {
-      const bot = createBot(botToken);
-      const plainText = text.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
-      const res = await bot.api.sendMessage(chatId, plainText, {
-        reply_parameters: replyParams,
-        message_thread_id: options?.messageThreadId,
-      });
-      return { success: true, messageId: res.message_id };
-    } catch (fallbackErr: any) {
-      if (replyParams) {
-        try {
-          const bot = createBot(botToken);
-          const res = await bot.api.sendMessage(chatId, text, { parse_mode: "HTML" });
-          return { success: true, messageId: res.message_id };
-        } catch {}
+    // Fallback attempt ONLY if Telegram failed specifically due to HTML entity formatting
+    if (isTelegramEntityParseError(err)) {
+      try {
+        const bot = createBot(botToken);
+        const plainText = text.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+        const res = await bot.api.sendMessage(chatId, plainText, {
+          reply_parameters: replyParams,
+          message_thread_id: options?.messageThreadId,
+        });
+        return { success: true, messageId: res.message_id };
+      } catch (fallbackErr: any) {
+        return {
+          success: false,
+          error: fallbackErr?.message || err?.message || "Telegram API call failed",
+        };
       }
-      return {
-        success: false,
-        error: err?.message || fallbackErr?.message || "Telegram API call failed",
-      };
     }
+    return {
+      success: false,
+      error: err?.message || "Telegram API call failed",
+    };
   }
 }
 
@@ -159,13 +168,10 @@ export async function sendTelegramPhoto(
   }
 
   // Telegram photo caption maximum limit is 1024 characters.
-  // If caption <= 1024: send directly on photo.
-  // If caption > 1024: send photo with title header only, and send full details (up to 4096 chars) as a separate message right below.
-  const isTooLong = Boolean(caption && caption.length > 1024);
+  // Truncate cleanly if needed to keep as exactly ONE message; NEVER dispatch duplicate follow-up text.
   let photoCaption: string | undefined = caption;
-  if (isTooLong && caption) {
-    const firstLineEnd = caption.indexOf("\n");
-    photoCaption = firstLineEnd > 0 ? caption.slice(0, firstLineEnd) : undefined;
+  if (photoCaption && photoCaption.length > 1024) {
+    photoCaption = photoCaption.slice(0, 1020) + "...";
   }
 
   const replyParams = options?.replyToMessageId
@@ -181,70 +187,39 @@ export async function sendTelegramPhoto(
       message_thread_id: options?.messageThreadId,
     });
 
-    // If separated into photo + text message because length > 1024
-    if (isTooLong && caption) {
-      try {
-        await bot.api.sendMessage(chatId, caption, {
-          parse_mode: "HTML",
-          reply_parameters: { message_id: res.message_id, allow_sending_without_reply: true },
-        });
-      } catch (msgErr: any) {
-        console.warn("[Telegram] Followup detailed message send failed:", msgErr?.message);
-      }
-    }
-
     return { success: true, messageId: res.message_id };
   } catch (err: any) {
-    // Fallback: resend without HTML caption if parsing failed
-    try {
-      const bot = createBot(botToken);
-      const plainCaption = photoCaption
-        ? photoCaption
-            .replace(/<[^>]*>/g, "")
-            .replace(/&amp;/g, "&")
-            .replace(/&lt;/g, "<")
-            .replace(/&gt;/g, ">")
-            .replace(/&quot;/g, '"')
-        : undefined;
-      const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
-        caption: plainCaption ? plainCaption.slice(0, 1024) : undefined,
-        reply_parameters: replyParams,
-        message_thread_id: options?.messageThreadId,
-      });
+    // Fallback: ONLY retry without HTML parse_mode if failure was specifically an HTML entity parse error
+    if (isTelegramEntityParseError(err)) {
+      try {
+        const bot = createBot(botToken);
+        const plainCaption = photoCaption
+          ? photoCaption
+              .replace(/<[^>]*>/g, "")
+              .replace(/&amp;/g, "&")
+              .replace(/&lt;/g, "<")
+              .replace(/&gt;/g, ">")
+              .replace(/&quot;/g, '"')
+          : undefined;
+        const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
+          caption: plainCaption ? plainCaption.slice(0, 1024) : undefined,
+          reply_parameters: replyParams,
+          message_thread_id: options?.messageThreadId,
+        });
 
-      if (isTooLong && caption) {
-        try {
-          const plainText = caption
-            .replace(/<[^>]*>/g, "")
-            .replace(/&amp;/g, "&")
-            .replace(/&lt;/g, "<")
-            .replace(/&gt;/g, ">")
-            .replace(/&quot;/g, '"');
-          await bot.api.sendMessage(chatId, plainText, {
-            reply_parameters: { message_id: res.message_id, allow_sending_without_reply: true },
-          });
-        } catch {
-          // ignore
-        }
+        return { success: true, messageId: res.message_id };
+      } catch (fallbackErr: any) {
+        return {
+          success: false,
+          error: fallbackErr?.message || err?.message || "Telegram sendPhoto failed",
+        };
       }
-
-      return { success: true, messageId: res.message_id };
-    } catch (fallbackErr: any) {
-      if (replyParams) {
-        try {
-          const bot = createBot(botToken);
-          const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
-            caption: photoCaption,
-            parse_mode: "HTML",
-          });
-          return { success: true, messageId: res.message_id };
-        } catch {}
-      }
-      return {
-        success: false,
-        error: err?.message || fallbackErr?.message || "Telegram sendPhoto failed",
-      };
     }
+
+    return {
+      success: false,
+      error: err?.message || "Telegram sendPhoto failed",
+    };
   }
 }
 
