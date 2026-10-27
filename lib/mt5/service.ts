@@ -27,6 +27,9 @@ import { loadRuntimeMcpConfig } from "./runtime-config";
 export function getTicketMessagesPath(): string {
   return path.join(process.cwd(), "data", "mt5", "mt5-ticket-messages.json");
 }
+export function getNotificationStatePath(): string {
+  return path.join(process.cwd(), "data", "mt5", "mt5-notification-state.json");
+}
 const TICKET_MESSAGES_PATH = getTicketMessagesPath();
 
 export function loadPersistedTicketMessageMap(): Map<number, Map<string, number>> {
@@ -92,6 +95,57 @@ export function loadPersistedTicketMessageMap(): Map<number, Map<string, number>
   return map;
 }
 
+export function loadPersistedNotificationLedger(): {
+  ticketMap: Map<number, Map<string, number>>;
+  notifiedOpeningTickets: Set<number>;
+  notifiedClosedTickets: Set<number>;
+  notifiedSlMap: Map<number, number>;
+  notifiedTpMap: Map<number, number>;
+} {
+  const ticketMap = loadPersistedTicketMessageMap();
+  const notifiedOpening = new Set<number>();
+  const notifiedClosed = new Set<number>();
+  const slMap = new Map<number, number>();
+  const tpMap = new Map<number, number>();
+
+  for (const ticket of ticketMap.keys()) {
+    notifiedOpening.add(ticket);
+  }
+
+  const statePath = getNotificationStatePath();
+  if (existsSync(statePath)) {
+    try {
+      const data = JSON.parse(readFileSync(statePath, "utf-8"));
+      if (Array.isArray(data.notifiedOpeningTickets)) {
+        for (const t of data.notifiedOpeningTickets) notifiedOpening.add(Number(t));
+      }
+      if (Array.isArray(data.notifiedClosedTickets)) {
+        for (const t of data.notifiedClosedTickets) notifiedClosed.add(Number(t));
+      }
+      if (data.notifiedSlMap && typeof data.notifiedSlMap === "object") {
+        for (const [k, v] of Object.entries(data.notifiedSlMap)) {
+          slMap.set(Number(k), Number(v));
+        }
+      }
+      if (data.notifiedTpMap && typeof data.notifiedTpMap === "object") {
+        for (const [k, v] of Object.entries(data.notifiedTpMap)) {
+          tpMap.set(Number(k), Number(v));
+        }
+      }
+    } catch (e) {
+      console.error("[MT5 Service] Failed to read notification state ledger:", e);
+    }
+  }
+
+  return {
+    ticketMap,
+    notifiedOpeningTickets: notifiedOpening,
+    notifiedClosedTickets: notifiedClosed,
+    notifiedSlMap: slMap,
+    notifiedTpMap: tpMap,
+  };
+}
+
 export function savePersistedTicketMessageMap(map: Map<number, Map<string, number>>): void {
   try {
     const dir = path.dirname(TICKET_MESSAGES_PATH);
@@ -103,6 +157,22 @@ export function savePersistedTicketMessageMap(map: Map<number, Map<string, numbe
       obj[String(ticket)] = Object.fromEntries(chatMap.entries());
     }
     writeFileSync(TICKET_MESSAGES_PATH, JSON.stringify(obj, null, 2), "utf-8");
+
+    if (globalThis.__mt5_service_state) {
+      const statePath = getNotificationStatePath();
+      const activeTickets = new Set(map.keys());
+      const stateObj = {
+        notifiedOpeningTickets: Array.from(activeTickets),
+        notifiedClosedTickets: Array.from(globalThis.__mt5_service_state.notifiedClosedTickets),
+        notifiedSlMap: Object.fromEntries(
+          Array.from(globalThis.__mt5_service_state.notifiedSlMap.entries()).filter(([t]) => activeTickets.has(t))
+        ),
+        notifiedTpMap: Object.fromEntries(
+          Array.from(globalThis.__mt5_service_state.notifiedTpMap.entries()).filter(([t]) => activeTickets.has(t))
+        ),
+      };
+      writeFileSync(statePath, JSON.stringify(stateObj, null, 2), "utf-8");
+    }
   } catch (err) {
     console.error("[MT5 Service] Failed to save persisted ticket message map:", err);
   }
@@ -124,16 +194,16 @@ declare global {
         notifiedOpeningTickets: Set<number>;
         notifiedClosedTickets: Set<number>;
         chartSentTickets: Set<number>; // tickets whose position chart photo was already pushed
+        notifiedSlMap: Map<number, number>; // ticket -> last confirmed SL
+        notifiedTpMap: Map<number, number>; // ticket -> last confirmed TP
         isNotifying: boolean; // cross-path notification mutex: prevents background worker + webhook from double-sending
       }
     | undefined;
 }
 
-const persistedTicketMap = loadPersistedTicketMessageMap();
-const initialNotifiedTickets = new Set<number>();
+const initialLedger = loadPersistedNotificationLedger();
 const initialChartSentTickets = new Set<number>();
-for (const ticket of persistedTicketMap.keys()) {
-  initialNotifiedTickets.add(ticket);
+for (const ticket of initialLedger.ticketMap.keys()) {
   initialChartSentTickets.add(ticket);
 }
 
@@ -145,17 +215,35 @@ if (!globalThis.__mt5_service_state) {
     lastMarginWarningSentTime: 0,
     hasInitializedSync: false,
     hasInitializedTelegramSync: false,
-    ticketMessageIdMap: persistedTicketMap,
-    notifiedOpeningTickets: initialNotifiedTickets,
-    notifiedClosedTickets: new Set<number>(),
+    ticketMessageIdMap: initialLedger.ticketMap,
+    notifiedOpeningTickets: initialLedger.notifiedOpeningTickets,
+    notifiedClosedTickets: initialLedger.notifiedClosedTickets,
     chartSentTickets: initialChartSentTickets,
+    notifiedSlMap: initialLedger.notifiedSlMap,
+    notifiedTpMap: initialLedger.notifiedTpMap,
     isNotifying: false,
   };
 } else {
   // If state already exists in globalThis (e.g. after HMR/cache reload), ensure any newly loaded persisted tickets are retained
-  for (const ticket of persistedTicketMap.keys()) {
+  for (const ticket of initialLedger.ticketMap.keys()) {
     globalThis.__mt5_service_state.notifiedOpeningTickets.add(ticket);
     globalThis.__mt5_service_state.chartSentTickets.add(ticket);
+  }
+  for (const ticket of initialLedger.notifiedOpeningTickets) {
+    globalThis.__mt5_service_state.notifiedOpeningTickets.add(ticket);
+  }
+  for (const ticket of initialLedger.notifiedClosedTickets) {
+    globalThis.__mt5_service_state.notifiedClosedTickets.add(ticket);
+  }
+  for (const [ticket, sl] of initialLedger.notifiedSlMap) {
+    if (!globalThis.__mt5_service_state.notifiedSlMap.has(ticket)) {
+      globalThis.__mt5_service_state.notifiedSlMap.set(ticket, sl);
+    }
+  }
+  for (const [ticket, tp] of initialLedger.notifiedTpMap) {
+    if (!globalThis.__mt5_service_state.notifiedTpMap.has(ticket)) {
+      globalThis.__mt5_service_state.notifiedTpMap.set(ticket, tp);
+    }
   }
 }
 
@@ -273,7 +361,6 @@ export async function processMt5WebhookPayload(
     console.log('[MT5 Service] processMt5WebhookPayload: notification mutex held by another caller — skipping duplicate notification');
     // Still apply state updates synchronously, but skip sending Telegram messages.
     svcState.currentAccount = { ...payload.account, lastUpdated: new Date().toISOString() };
-    svcState.currentPositions = payload.positions || [];
     if (payload.history && payload.history.length > 0) svcState.currentHistory = payload.history;
     return {
       success: true,
@@ -286,13 +373,29 @@ export async function processMt5WebhookPayload(
   svcState.isNotifying = true;
 
   try {
-    // Re-read and merge the persisted ticket ledger from disk on every cycle
-    const diskTicketMap = loadPersistedTicketMessageMap();
-    for (const [ticket, chatMap] of diskTicketMap.entries()) {
+    // Re-read and merge the persisted notification ledger from disk on every cycle
+    const diskLedger = loadPersistedNotificationLedger();
+    for (const [ticket, chatMap] of diskLedger.ticketMap.entries()) {
       svcState.notifiedOpeningTickets.add(ticket);
       svcState.chartSentTickets.add(ticket);
       if (!svcState.ticketMessageIdMap.has(ticket)) {
         svcState.ticketMessageIdMap.set(ticket, chatMap);
+      }
+    }
+    for (const ticket of diskLedger.notifiedOpeningTickets) {
+      svcState.notifiedOpeningTickets.add(ticket);
+    }
+    for (const ticket of diskLedger.notifiedClosedTickets) {
+      svcState.notifiedClosedTickets.add(ticket);
+    }
+    for (const [ticket, sl] of diskLedger.notifiedSlMap.entries()) {
+      if (!svcState.notifiedSlMap.has(ticket)) {
+        svcState.notifiedSlMap.set(ticket, sl);
+      }
+    }
+    for (const [ticket, tp] of diskLedger.notifiedTpMap.entries()) {
+      if (!svcState.notifiedTpMap.has(ticket)) {
+        svcState.notifiedTpMap.set(ticket, tp);
       }
     }
 
@@ -409,6 +512,8 @@ export async function processMt5WebhookPayload(
       const t = Number(p.ticket);
       svcState.notifiedOpeningTickets.add(t);
       svcState.chartSentTickets.add(t);
+      if (p.sl > 0) svcState.notifiedSlMap.set(t, p.sl);
+      if (p.tp > 0) svcState.notifiedTpMap.set(t, p.tp);
     });
     if (svcState.currentHistory.length > 0) {
       svcState.currentHistory.forEach((h) => {
@@ -438,6 +543,8 @@ export async function processMt5WebhookPayload(
       const t = Number(p.ticket);
       svcState.notifiedOpeningTickets.add(t);
       svcState.chartSentTickets.add(t);
+      if (p.sl > 0) svcState.notifiedSlMap.set(t, p.sl);
+      if (p.tp > 0) svcState.notifiedTpMap.set(t, p.tp);
     });
     if (svcState.currentHistory.length > 0) {
       svcState.currentHistory.forEach((h) => {
@@ -472,6 +579,8 @@ export async function processMt5WebhookPayload(
 
         // Optimistically pre-reserve ticket immediately to close the in-flight network/render window
         svcState.notifiedOpeningTickets.add(posTicket);
+        if (pos.sl > 0) svcState.notifiedSlMap.set(posTicket, pos.sl);
+        if (pos.tp > 0) svcState.notifiedTpMap.set(posTicket, pos.tp);
 
         if (openedNotified > 0) await sleep(1100); // Rate-limit guard
         const msg = formatTradeOpenedMessage(telegramConfig, pos);
@@ -518,6 +627,8 @@ export async function processMt5WebhookPayload(
         // If neither chart nor text fallback succeeded, release optimistic reservation
         if (!sentSuccess) {
           svcState.notifiedOpeningTickets.delete(posTicket);
+          svcState.notifiedSlMap.delete(posTicket);
+          svcState.notifiedTpMap.delete(posTicket);
         }
       }
     }
@@ -571,6 +682,9 @@ export async function processMt5WebhookPayload(
         );
         continue;
       }
+
+      // Optimistically pre-reserve closed ticket immediately
+      svcState.notifiedClosedTickets.add(ticket);
 
       const prevPos = previousPositions.find((p) => Number(p.ticket) === ticket);
       // Enrich history trade with TP/SL from open position if history deal lacks them (MT5 history deals often have sl=0, tp=0)
@@ -626,8 +740,9 @@ export async function processMt5WebhookPayload(
             const photoRes = await sendTelegramPhotoToAll(botToken, targetChatIds, png, msg, sendOpts);
             if (photoRes.success) {
               sentPhoto = true;
-              svcState.notifiedClosedTickets.add(ticket);
               svcState.chartSentTickets.delete(ticket);
+              svcState.notifiedSlMap.delete(ticket);
+              svcState.notifiedTpMap.delete(ticket);
               closedNotified++;
               svcState.ticketMessageIdMap.delete(ticket);
               savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
@@ -640,23 +755,29 @@ export async function processMt5WebhookPayload(
       }
 
       // Fallback: send text notification if photo was not sent
+      let sentText = false;
       if (!sentPhoto) {
         const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg, sendOpts);
         if (res.success) {
-          svcState.notifiedClosedTickets.add(ticket);
+          sentText = true;
           svcState.chartSentTickets.delete(ticket);
+          svcState.notifiedSlMap.delete(ticket);
+          svcState.notifiedTpMap.delete(ticket);
           closedNotified++;
           svcState.ticketMessageIdMap.delete(ticket);
           savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
           clearChartRendererCache();
         }
       }
+
+      if (!sentPhoto && !sentText) {
+        svcState.notifiedClosedTickets.delete(ticket);
+      }
     }
   }
 
   // 3. Check SL / TP Modifications & Edit Existing Telegram Message In-Place
   if ((telegramConfig.notifySlModifications || telegramConfig.notifyTpModifications) && previousPositions.length > 0) {
-    const prevMap = new Map(previousPositions.map((p) => [Number(p.ticket), p]));
     for (const pos of svcState.currentPositions) {
       const posTicket = Number(pos.ticket);
 
@@ -665,120 +786,115 @@ export async function processMt5WebhookPayload(
         continue;
       }
 
-      const oldPos = prevMap.get(posTicket);
-      if (oldPos) {
-        // Guard against initial zero-level assignment for trades not yet announced in a prior cycle
-        if (oldPos.sl === 0 && oldPos.tp === 0 && !svcState.notifiedOpeningTickets.has(posTicket)) {
-          continue;
+      const lastSl = svcState.notifiedSlMap.get(posTicket);
+      const lastTp = svcState.notifiedTpMap.get(posTicket);
+
+      // If SL or TP were never tracked/announced before (e.g. trade just acquired initial SL/TP outside Section 1),
+      // record current values and skip modification alert. Initial assignment is not a modification!
+      if (typeof lastSl === "undefined" || lastSl === 0) {
+        if (pos.sl > 0) svcState.notifiedSlMap.set(posTicket, pos.sl);
+      }
+      if (typeof lastTp === "undefined" || lastTp === 0) {
+        if (pos.tp > 0) svcState.notifiedTpMap.set(posTicket, pos.tp);
+      }
+
+      const slChanged =
+        Boolean(telegramConfig.notifySlModifications) &&
+        typeof lastSl === "number" &&
+        lastSl > 0 &&
+        pos.sl > 0 &&
+        Math.abs(lastSl - pos.sl) > 0.00001;
+
+      const tpChanged =
+        Boolean(telegramConfig.notifyTpModifications) &&
+        typeof lastTp === "number" &&
+        lastTp > 0 &&
+        pos.tp > 0 &&
+        Math.abs(lastTp - pos.tp) > 0.00001;
+
+      if (slChanged || tpChanged) {
+        const ticketMap = svcState.ticketMessageIdMap.get(posTicket);
+        const editInPlaceConfig = telegramConfig.editMessageOnSlTpChange !== false;
+        const showChart = telegramConfig.showPositionChart !== false;
+
+        let editedInPlace = false;
+        const updatedMsg = formatTradeOpenedMessage(telegramConfig, pos);
+
+        // Render updated chart photo with new TP/SL levels ONLY for in-place edit
+        let newPng: Buffer | null = null;
+        if (showChart && pos.sl > 0 && pos.tp > 0) {
+          try {
+            const runtime = loadRuntimeMcpConfig();
+            newPng = await renderPositionChartPng(
+              pos.symbol,
+              {
+                type: pos.type,
+                openPrice: pos.openPrice,
+                sl: pos.sl,
+                tp: pos.tp,
+                currentPrice: pos.currentPrice,
+                volume: pos.volume,
+                ticket: posTicket,
+                openTime: pos.openTime,
+              },
+              {
+                language: telegramConfig.language === "vi" ? "vi" : "en",
+                mtMarketDataKey: runtime.mtMarketDataKey,
+                bypassCache: true,
+              }
+            );
+          } catch (err) {
+            console.error(`[MT5 Service] Error rendering updated chart for #${posTicket}:`, err);
+          }
         }
 
-        const slChanged =
-          telegramConfig.notifySlModifications &&
-          Math.abs((oldPos.sl || 0) - (pos.sl || 0)) > 0.00001;
-        const tpChanged =
-          telegramConfig.notifyTpModifications &&
-          Math.abs((oldPos.tp || 0) - (pos.tp || 0)) > 0.00001;
+        if (editInPlaceConfig && ticketMap && ticketMap.size > 0) {
+          // Edit original trade opened message directly in place with new photo & caption!
+          for (const [cId, messageId] of ticketMap.entries()) {
+            if (!targetChatIds.includes(cId)) continue; // Skip channels that are currently unchecked/disabled!
+            if (slTpModifiedNotified > 0) await sleep(1100);
 
-        if (slChanged || tpChanged) {
-          const ticketMap = svcState.ticketMessageIdMap.get(posTicket);
-          const editInPlaceConfig = telegramConfig.editMessageOnSlTpChange !== false;
-          const showChart = telegramConfig.showPositionChart !== false;
-
-          let editedInPlace = false;
-          const updatedMsg = formatTradeOpenedMessage(telegramConfig, pos);
-
-          // Render updated chart photo with new TP/SL levels
-          let newPng: Buffer | null = null;
-          if (showChart && pos.sl > 0 && pos.tp > 0) {
-            try {
-              const runtime = loadRuntimeMcpConfig();
-              newPng = await renderPositionChartPng(
-                pos.symbol,
-                {
-                  type: pos.type,
-                  openPrice: pos.openPrice,
-                  sl: pos.sl,
-                  tp: pos.tp,
-                  currentPrice: pos.currentPrice,
-                  volume: pos.volume,
-                  ticket: posTicket,
-                  openTime: pos.openTime,
-                },
-                {
-                  language: telegramConfig.language === "vi" ? "vi" : "en",
-                  mtMarketDataKey: runtime.mtMarketDataKey,
-                  bypassCache: true,
-                }
-              );
-            } catch (err) {
-              console.error(`[MT5 Service] Error rendering updated chart for #${posTicket}:`, err);
-            }
-          }
-
-          if (editInPlaceConfig && ticketMap && ticketMap.size > 0) {
-            // Edit original trade opened message directly in place with new photo & caption!
-            for (const [cId, messageId] of ticketMap.entries()) {
-              if (!targetChatIds.includes(cId)) continue; // Skip channels that are currently unchecked/disabled!
-              if (slTpModifiedNotified > 0) await sleep(1100);
-
-              let editRes;
-              if (newPng) {
-                editRes = await editTelegramPhotoMedia(botToken, cId, messageId, newPng, updatedMsg);
-              } else {
-                editRes = await editTelegramMessage(botToken, cId, messageId, updatedMsg);
-              }
-
-              if (editRes.success) {
-                editedInPlace = true;
-                svcState.chartSentTickets.add(posTicket);
-              }
-            }
-            if (editedInPlace) {
-              slTpModifiedNotified++;
-            }
-          }
-
-          // Fallback: If edit in-place is disabled OR original messageId is missing (e.g. server restarted):
-          // Send updated photo message (or fallback text message detailing the SL/TP change)!
-          if (!editedInPlace) {
-            if (slTpModifiedNotified > 0 || openedNotified > 0) await sleep(1100);
-
-            let sendSuccess = false;
-
-            const modMsg = formatSlTpModifiedMessage(
-              telegramConfig,
-              posTicket,
-              pos.symbol,
-              oldPos.sl,
-              pos.sl,
-              oldPos.tp,
-              pos.tp
-            );
-
+            let editRes;
             if (newPng) {
-              const photoRes = await sendTelegramPhotoToAll(botToken, targetChatIds, newPng, modMsg);
-              if (photoRes.success) {
-                sendSuccess = true;
-                if (!svcState.ticketMessageIdMap.has(posTicket)) {
-                  svcState.ticketMessageIdMap.set(posTicket, new Map());
-                }
-                const ticketMap = svcState.ticketMessageIdMap.get(posTicket)!;
-                photoRes.messageIdMap?.forEach((msgId, cId) => ticketMap.set(cId, msgId));
-                savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
-                svcState.chartSentTickets.add(posTicket);
-              }
+              editRes = await editTelegramPhotoMedia(botToken, cId, messageId, newPng, updatedMsg);
+            } else {
+              editRes = await editTelegramMessage(botToken, cId, messageId, updatedMsg);
             }
 
-            if (!sendSuccess) {
-              const sendRes = await sendTelegramMessageToAll(botToken, targetChatIds, modMsg);
-              if (sendRes.success) {
-                sendSuccess = true;
-              }
+            if (editRes.success) {
+              editedInPlace = true;
+              svcState.chartSentTickets.add(posTicket);
             }
+          }
+          if (editedInPlace) {
+            svcState.notifiedSlMap.set(posTicket, pos.sl);
+            svcState.notifiedTpMap.set(posTicket, pos.tp);
+            savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
+            slTpModifiedNotified++;
+          }
+        }
 
-            if (sendSuccess) {
-              slTpModifiedNotified++;
-            }
+        // Fallback: If edit in-place is disabled OR original messageId is missing:
+        // Dispatch concise text-only notification detailing the change. NEVER push duplicate chart photos!
+        if (!editedInPlace) {
+          if (slTpModifiedNotified > 0 || openedNotified > 0) await sleep(1100);
+
+          const modMsg = formatSlTpModifiedMessage(
+            telegramConfig,
+            posTicket,
+            pos.symbol,
+            lastSl ?? 0,
+            pos.sl,
+            lastTp ?? 0,
+            pos.tp
+          );
+
+          const sendRes = await sendTelegramMessageToAll(botToken, targetChatIds, modMsg);
+          if (sendRes.success) {
+            svcState.notifiedSlMap.set(posTicket, pos.sl);
+            svcState.notifiedTpMap.set(posTicket, pos.tp);
+            savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
+            slTpModifiedNotified++;
           }
         }
       }

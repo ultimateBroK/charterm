@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it, beforeEach, afterEach } from "node:test";
+import { existsSync, unlinkSync } from "node:fs";
 import {
   getMt5AccountSummary,
   getMt5Positions,
@@ -7,13 +8,14 @@ import {
   processMt5WebhookPayload,
   MOCK_DEMO_ACCOUNT,
   getTicketMessagesPath,
+  getNotificationStatePath,
   loadPersistedTicketMessageMap,
   savePersistedTicketMessageMap,
 } from "./service";
 import type { Mt5WebhookPayload } from "./types";
 
 
-const TEST_TICKETS = [99101, 99202, 88801, 77701, 55501, 44401];
+const TEST_TICKETS = [99101, 99202, 99303, 88801, 77701, 55501, 44401];
 
 function cleanupTestTicketsFromDisk() {
   const map = loadPersistedTicketMessageMap();
@@ -26,6 +28,12 @@ function cleanupTestTicketsFromDisk() {
   }
   if (changed) {
     savePersistedTicketMessageMap(map);
+  }
+  const statePath = getNotificationStatePath();
+  if (existsSync(statePath)) {
+    try {
+      unlinkSync(statePath);
+    } catch {}
   }
 }
 describe("MT5 Service State & Webhook Processor", () => {
@@ -40,6 +48,8 @@ describe("MT5 Service State & Webhook Processor", () => {
       globalThis.__mt5_service_state.notifiedOpeningTickets.clear();
       globalThis.__mt5_service_state.notifiedClosedTickets.clear();
       globalThis.__mt5_service_state.chartSentTickets.clear();
+      globalThis.__mt5_service_state.notifiedSlMap.clear();
+      globalThis.__mt5_service_state.notifiedTpMap.clear();
       globalThis.__mt5_service_state.ticketMessageIdMap.clear();
       globalThis.__mt5_service_state.isNotifying = false;
     }
@@ -541,6 +551,221 @@ describe("MT5 Service State & Webhook Processor", () => {
       // Clean up test ticket from disk
       existingMap.delete(testTicket);
       savePersistedTicketMessageMap(existingMap);
+    }
+  });
+
+  it("prevents duplicate notification on subsequent ticks after zero-to-valid SL/TP transition", async () => {
+    const originalFetch = globalThis.__telegram_fetch;
+    let messageCount = 0;
+    const testTicket = 99202;
+
+    try {
+      globalThis.__telegram_fetch = (async (_url: any, _init: any) => {
+        messageCount++;
+        return new Response(JSON.stringify({ ok: true, result: { message_id: 500 + messageCount } }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }) as any;
+
+      const tgConfig = {
+        enabled: true,
+        botToken: "123456:mock-token",
+        chatIds: ["-1003743019919"],
+        notifyTradeOpening: true,
+        notifySlModifications: true,
+        notifyTpModifications: true,
+        requireBothTpSlToNotify: true,
+        showPositionChart: false,
+      } as any;
+
+      // Baseline sync
+      await processMt5WebhookPayload(
+        {
+          account: { login: 12345678, balance: 10000, equity: 10000 } as any,
+          positions: [],
+          history: [],
+        },
+        tgConfig
+      );
+
+      // Tick 1: Trade opened with sl=0, tp=0 (skipped due to requireBothTpSlToNotify)
+      const res1 = await processMt5WebhookPayload(
+        {
+          account: { login: 12345678, balance: 10000, equity: 10000 } as any,
+          positions: [
+            {
+              ticket: testTicket,
+              symbol: "XAUUSD.x",
+              type: "SELL",
+              volume: 0.04,
+              openPrice: 5300.0,
+              currentPrice: 5301.0,
+              sl: 0,
+              tp: 0,
+              profit: -4,
+              openTime: new Date().toISOString(),
+            },
+          ],
+          history: [],
+        },
+        tgConfig
+      );
+      assert.equal(res1.openedTradesNotified, 0, "Tick 1: sl=0, tp=0 skipped");
+      assert.equal(messageCount, 0, "No telegram message on tick 1");
+
+      // Tick 2: User sets SL=5337.8, TP=5275.0 (dispatches opened trade message)
+      const res2 = await processMt5WebhookPayload(
+        {
+          account: { login: 12345678, balance: 10000, equity: 10000 } as any,
+          positions: [
+            {
+              ticket: testTicket,
+              symbol: "XAUUSD.x",
+              type: "SELL",
+              volume: 0.04,
+              openPrice: 5300.0,
+              currentPrice: 5301.0,
+              sl: 5337.8,
+              tp: 5275.0,
+              profit: -4,
+              openTime: new Date().toISOString(),
+            },
+          ],
+          history: [],
+        },
+        tgConfig
+      );
+      assert.equal(res2.openedTradesNotified, 1, "Tick 2: Dispatches 1 opened trade notification");
+      assert.equal(res2.slTpModifiedNotified, 0, "Tick 2: Section 3 must NOT trigger in same cycle");
+      assert.equal(messageCount, 1, "Exactly 1 Telegram message dispatched so far");
+
+      // Tick 3: 1 second later, next payload arrives with the exact same position
+      const res3 = await processMt5WebhookPayload(
+        {
+          account: { login: 12345678, balance: 10000, equity: 10000 } as any,
+          positions: [
+            {
+              ticket: testTicket,
+              symbol: "XAUUSD.x",
+              type: "SELL",
+              volume: 0.04,
+              openPrice: 5300.0,
+              currentPrice: 5300.5,
+              sl: 5337.8,
+              tp: 5275.0,
+              profit: 2,
+              openTime: new Date().toISOString(),
+            },
+          ],
+          history: [],
+        },
+        tgConfig
+      );
+      assert.equal(res3.openedTradesNotified, 0, "Tick 3: Must NOT re-notify opening");
+      assert.equal(res3.slTpModifiedNotified, 0, "Tick 3: Must NOT trigger SL/TP modification alert");
+      assert.equal(messageCount, 1, "Still exactly 1 Telegram message total (NO duplicate message 587)");
+    } finally {
+      globalThis.__telegram_fetch = originalFetch;
+    }
+  });
+
+  it("dispatches text message only when in-place edit is not available during SL/TP modification", async () => {
+    const originalFetch = globalThis.__telegram_fetch;
+    const sentUrls: string[] = [];
+    const testTicket = 99303;
+
+    try {
+      globalThis.__telegram_fetch = (async (url: any, _init: any) => {
+        sentUrls.push(String(url));
+        return new Response(JSON.stringify({ ok: true, result: { message_id: 600 + sentUrls.length } }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }) as any;
+
+      const tgConfig = {
+        enabled: true,
+        botToken: "123456:mock-token",
+        chatIds: ["-1003743019919"],
+        notifyTradeOpening: true,
+        notifySlModifications: true,
+        notifyTpModifications: true,
+        editMessageOnSlTpChange: false, // In-place edit disabled -> tests fallback path
+        showPositionChart: true,
+      } as any;
+
+      // Baseline sync
+      await processMt5WebhookPayload(
+        {
+          account: { login: 12345678, balance: 10000, equity: 10000 } as any,
+          positions: [],
+          history: [],
+        },
+        tgConfig
+      );
+
+      // Open trade with SL/TP
+      await processMt5WebhookPayload(
+        {
+          account: { login: 12345678, balance: 10000, equity: 10000 } as any,
+          positions: [
+            {
+              ticket: testTicket,
+              symbol: "XAUUSD.x",
+              type: "BUY",
+              volume: 0.1,
+              openPrice: 2000.0,
+              currentPrice: 2001.0,
+              sl: 1990.0,
+              tp: 2020.0,
+              profit: 10,
+              openTime: new Date().toISOString(),
+            },
+          ],
+          history: [],
+        },
+        tgConfig
+      );
+
+      // Clear URLs from opening trade
+      sentUrls.length = 0;
+
+      // Genuine modification: Move SL from 1990.0 to 1995.0
+      const res = await processMt5WebhookPayload(
+        {
+          account: { login: 12345678, balance: 10000, equity: 10000 } as any,
+          positions: [
+            {
+              ticket: testTicket,
+              symbol: "XAUUSD.x",
+              type: "BUY",
+              volume: 0.1,
+              openPrice: 2000.0,
+              currentPrice: 2002.0,
+              sl: 1995.0,
+              tp: 2020.0,
+              profit: 20,
+              openTime: new Date().toISOString(),
+            },
+          ],
+          history: [],
+        },
+        tgConfig
+      );
+
+      assert.equal(res.slTpModifiedNotified, 1, "Exactly 1 SL modification notified");
+      assert.equal(sentUrls.length, 1, "Exactly 1 message dispatched");
+      assert.ok(
+        sentUrls[0].includes("sendMessage"),
+        `Fallback must call sendMessage, never sendPhoto. Called: ${sentUrls[0]}`
+      );
+      assert.ok(
+        !sentUrls[0].includes("sendPhoto"),
+        "Fallback must NEVER call sendPhoto for SL modification"
+      );
+    } finally {
+      globalThis.__telegram_fetch = originalFetch;
     }
   });
 });
