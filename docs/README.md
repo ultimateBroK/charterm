@@ -26,7 +26,7 @@ docs/
 │   └── concepts.md            # Giải thích thuật ngữ Forex, ICT, Lịch thị trường & 3 chế độ ngắt cuối tuần
 │
 ├── 2-architecture/            # 🏗️ Dành cho Developer & Contributor
-│   ├── system-spec.md         # Đặc tả kiến trúc WebGL2 AuroraChart, Lightweight Charts 5, Streaming & Market Schedule
+│   ├── system-spec.md         # Đặc tả kiến trúc AuroraChart WebGL2 (Canvas 2D fallback), Streaming & Market Schedule
 │   ├── tools-api.md           # Hợp đồng 16 AI tools, REST Desk APIs, MT5 Native MCP & Telegram Suite
 │   └── database.md            # Kiến trúc Dual SQLite: Drizzle ORM (chat-lab) + WAL Dedicated Candle DB
 │
@@ -58,7 +58,7 @@ docs/trading-guide/
 - **[Thuật ngữ & Khái niệm Forex/ICT](./1-user-guide/concepts.md)** — Giải thích các khái niệm SMC (PD, FVG, OB, Liquidity), Lịch thị trường (Market Schedule), 3 chế độ ngắt cuối tuần (Weekend Breaks), phiên CME và nguyên lý vùng giá (Pattern S/R, Fib Pivot).
 
 ### 2. Kiến trúc & Kỹ thuật (Architecture)
-- **[Đặc tả Kiến trúc & Giao diện](./2-architecture/system-spec.md)** — Phân tầng TanStack Start (Rsbuild) + React 19, Động cơ biểu đồ kép (AuroraChart WebGL2 GPU shader & Lightweight Charts 5), Hạ tầng streaming đa tầng (`MarketFeedHub` + SSE), Symbol Market Schedule và AMOLED Obsidian design tokens.
+- **[Đặc tả Kiến trúc & Giao diện](./2-architecture/system-spec.md)** — Phân tầng TanStack Start (Rsbuild) + React 19, Động cơ biểu đồ Aurora Institutional (WebGL2 GPU shader & Canvas 2D fallback), Hạ tầng streaming đa tầng (`MarketFeedHub` + SSE), Symbol Market Schedule và AMOLED Obsidian design tokens.
 - **[Hợp đồng Tools & Desk REST APIs](./2-architecture/tools-api.md)** — Zod Schema của 16 AI tools (`analyze_forex`, `forex_smc`, `calculate_position_size`, `evaluate_plan`, `trade_memory`...), 25+ REST APIs `/api/desk/*`, `/api/mt5/*`, `/api/telegram/*` và System Prompt rules.
 - **[Quản lý Database & Kiến trúc Dual SQLite](./2-architecture/database.md)** — Cấu trúc 2 cơ sở dữ liệu SQLite độc lập: Main App DB (`data/chat-lab.sqlite` qua Drizzle ORM) và Dedicated Candle DB (`data/market-history.sqlite` chế độ WAL) cùng các lệnh seed/clean.
 

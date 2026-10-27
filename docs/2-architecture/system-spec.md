@@ -16,7 +16,7 @@ Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rsp
 │ │   SSE /api/desk/candle-stream → useCandleStream (rAF micro-batching)                  │
 │ │   POST /api/mt5/*     → MT5 MCP Client & Risk Guard Storage                           │
 │ │   POST /api/telegram/* → Telegram Alerting & Sharp Chart Rendering                    │
-│ └─ Dual Charting: AuroraChart (WebGL2 GPU) ⇄ TradingChart (Lightweight Charts 5)        │
+│ └─ Charting: Aurora Institutional Engine (Instanced WebGL2 SDF + Canvas 2D Fallback)       │
 └────────────────────────────────────────────┬────────────────────────────────────────────┘
                                              │ POST /api/chat
 ┌────────────────────────────────────────────▼────────────────────────────────────────────┐
@@ -44,7 +44,7 @@ Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rsp
 |:------------|:---------------------|:---------------------|
 | **Core Routes** | `src/routes/*` | Cấu hình định tuyến TanStack Router: 4 Hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx`, `_desk.chat*.tsx`), API Splat (`api.$.ts`) và Bảng chuyển hướng vĩnh viễn (`$.tsx`). |
 | **Terminal Workstation** | `components/terminal/*`, `components/desk/*` | Bàn làm việc hợp nhất gồm Biểu đồ, Thanh công cụ `TimeframeBar`, Bảng giá trượt `WatchlistSidebar`, `CommandPalette` (Ctrl+K), `AdhdPerformanceHud` và `DeskCard`. |
-| **Dual Chart Engine** | `components/charts/aurora/*`, `components/charts/trading-chart.tsx` | Động cơ WebGL2 GPU instanced shader (`AuroraChart`) song song với Canvas plugin primitives (`Lightweight Charts 5`). |
+| **Aurora Institutional Chart Engine** | `components/charts/aurora/*` | Động cơ WebGL2 GPU instanced shader (`AuroraChart`) với chế độ Canvas 2D fallback chuẩn cho các lớp chỉ báo và nến. |
 | **Market Schedule** | `lib/forex/market-schedule.ts` | Lịch giao dịch theo từng lớp tài sản (Forex, Metals, Crypto, Indices), tính toán ngắt cuối tuần 3 chế độ và countdown đếm ngược. |
 | **Streaming Hub** | `lib/forex/market-feed-hub.ts`, `lib/forex/gate-tradfi-ws.ts` | Server singleton điều phối luồng dữ liệu 3 tầng (MT5 MCP <5ms ➔ Gate TradFi WS ➔ Gate REST token-bucket). |
 | **Desk REST & SSE** | `app/api/desk/*` | Các API dữ liệu tài chính, nến lịch sử, SMC quant, lịch kinh tế và SSE candle stream (`/api/desk/candle-stream`). |

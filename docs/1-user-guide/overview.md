@@ -48,10 +48,9 @@ Toàn bộ các đường dẫn URL cũ trước đây được tự động đi
 
 Mặc định khi mở Terminal là cặp tài sản **XAUUSD · M15**.
 
-### 3.1. Động cơ Biểu đồ Kép (Dual Charting Engine)
-- **AuroraChart WebGL2 (`components/charts/aurora/`):** Động cơ render nến và volume bằng GPU instanced rendering siêu tốc, hỗ trợ hoạt họa nến mượt mà với suy giảm hàm mũ (`alpha = 1.0 - Math.exp(-k * dt)`), bộ đệm `Float64Array` chống biến dạng số học, và hiển thị vùng nghỉ thị trường (Weekend Break).
-- **Lightweight Charts 5 (`components/charts/trading-chart.tsx`):** Thư viện biểu đồ chuẩn phân tích kỹ thuật, phân tầng hiển thị đa lớp (Bands ➔ Sessions ➔ SMC Boxes & Fibs ➔ Zigzag Polylines ➔ Arrows) và cập nhật nến $O(1)$ qua SSE.
-
+### 3.1. Động cơ Biểu đồ Aurora Institutional (WebGL2 GPU Engine)
+- **AuroraChart WebGL2 (`components/charts/aurora/`):** Động cơ đồ họa tổ chức kết xuất nến và volume bằng GPU instanced rendering siêu tốc, hỗ trợ hoạt họa nến mượt mà với suy giảm hàm mũ (`alpha = 1.0 - Math.exp(-k * dt)`), bộ đệm `Float64Array` chống biến dạng số học, hiển thị vùng nghỉ thị trường (Weekend Break) và tích hợp các lớp chỉ báo kỹ thuật/SMC.
+- **Canvas 2D Fallback:** Tự động chuyển đổi mượt mà sang chế độ kết xuất Canvas 2D chuẩn trên các môi trường hoặc thiết bị không hỗ trợ phần cứng WebGL2.
 ### 3.2. Thanh công cụ & Phím tắt nhanh
 - **Ẩn/Hiện Bảng Giá:** Nút toggle ở góc trái thanh điều khiển Terminal cho phép mở/đóng thanh trượt `WatchlistSidebar` để tối đa hóa không gian biểu đồ.
 - **Command Palette (`Ctrl+K` hoặc `Cmd+K`):** Mở hộp tìm kiếm nhanh để chuyển đổi tức thì cặp tiền (Forex, Vàng, Dầu, Chỉ số, Crypto) và khung thời gian (M1 đến MN1) mà không cần dùng chuột.
