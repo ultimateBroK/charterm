@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, uniqueIndex, index } from "drizzle-orm/sqlite-core";
 
 export const kv = sqliteTable("kv", {
   key: text("key").primaryKey(),
@@ -25,4 +25,54 @@ export const tradeMemories = sqliteTable("trade_memories", {
   createdAt: text("created_at").notNull(),
   evaluatedAt: text("evaluated_at"),
 });
+
+export const tradingSignals = sqliteTable(
+  "trading_signals",
+  {
+    id: text("id").primaryKey(), // UUID format: "sig_<timestamp>_<rand>"
+    symbol: text("symbol").notNull(), // "XAUUSD", "EURUSD", etc.
+    timeframe: text("timeframe").notNull(), // "m15", "m5", "h1"
+    htfTimeframe: text("htf_timeframe").notNull().default("h4"),
+    stance: text("stance").notNull(), // "buy" | "sell"
+    setup: text("setup").notNull(), // "smc_a_sequence" | "trend_pullback" | "breakout_retest" | "liquidity_sweep_reversal" | "range_fade" | "false_breakout"
+    setupNameVi: text("setup_name_vi").notNull(),
+    executionModel: text("execution_model").notNull(), // "confirmation" | "retest" | "limit_ce"
+    confirmedBarTime: integer("confirmed_bar_time").notNull(), // Timestamp ms of confirmed bar (No-Repaint anchor)
+    entryPrice: real("entry_price").notNull(),
+    entryMin: real("entry_min").notNull(),
+    entryMax: real("entry_max").notNull(),
+    stopLoss: real("stop_loss").notNull(),
+    takeProfit1: real("take_profit_1").notNull(),
+    takeProfit2: real("take_profit_2").notNull(),
+    rrRatio: real("rr_ratio").notNull(),
+    lotSize: real("lot_size").notNull(),
+    riskUsd: real("risk_usd").notNull(),
+    riskPercent: real("risk_percent").notNull(),
+    scoreTotal: integer("score_total").notNull(),
+    scoreGrade: text("score_grade").notNull(), // "A" | "B" | "C"
+    scorecardJson: text("scorecard_json").notNull(), // JSON detail for 9 criteria
+    status: text("status").notNull().default("PENDING"), // "PENDING" | "ACTIVE" | "TP1_HIT" | "TP2_HIT" | "SL_HIT" | "EXPIRED" | "CANCELLED"
+    currentPrice: real("current_price"),
+    hitPrice: real("hit_price"),
+    hitTime: text("hit_time"),
+    pnlPips: real("pnl_pips"),
+    realizedRr: real("realized_rr"),
+    maxFavorablePips: real("max_favorable_pips"),
+    maxAdversePips: real("max_adverse_pips"),
+    dispatchedToTelegram: integer("dispatched_to_telegram", { mode: "boolean" }).notNull().default(false),
+    dispatchedToMt5: integer("dispatched_to_mt5", { mode: "boolean" }).notNull().default(false),
+    mt5Ticket: integer("mt5_ticket"),
+    notesVi: text("notes_vi"), // JSON string array
+    createdAt: text("created_at").notNull(),
+    evaluatedAt: text("evaluated_at"),
+  },
+  (table) => [
+    uniqueIndex("trading_signals_symbol_tf_bar_idx").on(
+      table.symbol,
+      table.timeframe,
+      table.confirmedBarTime,
+    ),
+    index("trading_signals_status_idx").on(table.status),
+  ],
+);
 

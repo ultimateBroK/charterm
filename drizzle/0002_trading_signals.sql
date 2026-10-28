@@ -1,0 +1,42 @@
+CREATE TABLE `trading_signals` (
+	`id` text PRIMARY KEY NOT NULL,
+	`symbol` text NOT NULL,
+	`timeframe` text NOT NULL,
+	`htf_timeframe` text DEFAULT 'h4' NOT NULL,
+	`stance` text NOT NULL,
+	`setup` text NOT NULL,
+	`setup_name_vi` text NOT NULL,
+	`execution_model` text NOT NULL,
+	`confirmed_bar_time` integer NOT NULL,
+	`entry_price` real NOT NULL,
+	`entry_min` real NOT NULL,
+	`entry_max` real NOT NULL,
+	`stop_loss` real NOT NULL,
+	`take_profit_1` real NOT NULL,
+	`take_profit_2` real NOT NULL,
+	`rr_ratio` real NOT NULL,
+	`lot_size` real NOT NULL,
+	`risk_usd` real NOT NULL,
+	`risk_percent` real NOT NULL,
+	`score_total` integer NOT NULL,
+	`score_grade` text NOT NULL,
+	`scorecard_json` text NOT NULL,
+	`status` text DEFAULT 'PENDING' NOT NULL,
+	`current_price` real,
+	`hit_price` real,
+	`hit_time` text,
+	`pnl_pips` real,
+	`realized_rr` real,
+	`max_favorable_pips` real,
+	`max_adverse_pips` real,
+	`dispatched_to_telegram` integer DEFAULT false NOT NULL,
+	`dispatched_to_mt5` integer DEFAULT false NOT NULL,
+	`mt5_ticket` integer,
+	`notes_vi` text,
+	`created_at` text NOT NULL,
+	`evaluated_at` text
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `trading_signals_symbol_tf_bar_idx` ON `trading_signals` (`symbol`,`timeframe`,`confirmed_bar_time`);
+--> statement-breakpoint
+CREATE INDEX `trading_signals_status_idx` ON `trading_signals` (`status`);

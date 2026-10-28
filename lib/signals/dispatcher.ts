@@ -101,7 +101,7 @@ export async function dispatchSignalForSymbol(
     };
   }
 
-  const validChatIds = targetChatIds.map((c) => c.trim()).filter((c) => c.length > 0);
+  const validChatIds = [...new Set(targetChatIds.map((c) => c.trim()).filter((c) => c.length > 0))];
   if (validChatIds.length === 0) {
     return {
       symbol: cleanSym,
@@ -466,6 +466,16 @@ export async function dispatchSignalForSymbol(
     let atLeastOneSent = false;
 
     // Render chart PNG if enabled
+    // Optimistic reservation: write cache entry BEFORE the async chart render +
+    // send loop so that a concurrent call for the same symbol arriving during
+    // the ~200-500 ms async window sees the entry and bails out (TOCTOU fix).
+    // Rolled back below if zero messages are successfully delivered.
+    DISPATCH_CACHE.set(cacheKey, {
+      stance: tierInfo.signal,
+      score,
+      dispatchedAt: Date.now(),
+    });
+
     let chartPng: Buffer | null = null;
     if (autoConfig.sendChart !== false) {
       try {
@@ -505,12 +515,9 @@ export async function dispatchSignalForSymbol(
       }
     }
 
-    if (atLeastOneSent) {
-      DISPATCH_CACHE.set(cacheKey, {
-        stance: tierInfo.signal,
-        score,
-        dispatchedAt: Date.now(),
-      });
+    if (!atLeastOneSent) {
+      // Roll back the optimistic reservation so a future retry can try again.
+      DISPATCH_CACHE.delete(cacheKey);
     }
 
     return {

@@ -2,6 +2,8 @@ import {
   getPipSize,
   getPipMultiplier,
   calculatePipDifference,
+  FOREX_PAIRS,
+  resolveForexSymbol,
 } from "@/lib/forex/instruments";
 
 export type FormatCurrencyOptions = {
@@ -82,6 +84,38 @@ export function formatPip(
   const sign = rawPips < 0 ? "-" : options?.showSign && rawPips > 0 ? "+" : "";
   const unitSuffix = options?.includeUnit ? ` ${metrics.unit}` : "";
   return `${sign}${formattedVal}${unitSuffix}`;
+}
+
+/**
+ * Format symbol price with exact forex/commodity decimals (pipette-aware).
+ * E.g. EURUSD -> 5 decimals, USDJPY -> 3 decimals, XAUUSD -> 2 decimals.
+ */
+export function formatSymbolPrice(
+  price: number | null | undefined,
+  symbol: string,
+  fallbackDecimals?: number,
+): string {
+  if (price == null || isNaN(price) || !isFinite(price)) return "--";
+
+  const resolved = resolveForexSymbol(symbol);
+  let decimals: number;
+
+  if (resolved && FOREX_PAIRS[resolved]?.decimals != null) {
+    decimals = FOREX_PAIRS[resolved].decimals;
+  } else if (fallbackDecimals != null) {
+    decimals = fallbackDecimals;
+  } else {
+    const clean = (symbol || "").toUpperCase().replace(/[\s/_-]+/g, "");
+    if (price > 500) {
+      decimals = 2;
+    } else if (clean.includes("JPY")) {
+      decimals = 3;
+    } else {
+      decimals = 5;
+    }
+  }
+
+  return price.toFixed(decimals);
 }
 
 /**
