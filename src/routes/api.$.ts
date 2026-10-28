@@ -22,6 +22,14 @@ const routeModules: Record<string, () => Promise<any>> = {
     import("@/app/api/desk/price-action-signal/route"),
   "/api/desk/price-action-backtest": () =>
     import("@/app/api/desk/price-action-backtest/route"),
+  "/api/desk/signals/live": () =>
+    import("@/app/api/desk/signals/live/route"),
+  "/api/desk/signals/history": () =>
+    import("@/app/api/desk/signals/history/route"),
+  "/api/desk/signals/dispatch": () =>
+    import("@/app/api/desk/signals/dispatch/route"),
+  "/api/desk/signals/reconcile": () =>
+    import("@/app/api/desk/signals/reconcile/route"),
   "/api/mt5/account": () => import("@/app/api/mt5/account/route"),
   "/api/mt5/price": () => import("@/app/api/mt5/price/route"),
   "/api/mt5/webhook": () => import("@/app/api/mt5/webhook/route"),
@@ -45,10 +53,11 @@ const routeModules: Record<string, () => Promise<any>> = {
     import("@/app/api/telegram/send-account-growth/route"),
 };
 
-let workerBooted = false;
+const SERVER_WORKER_BOOTED = Symbol.for("chart_lab.server_worker_booted");
+
 function ensureServerWorker() {
-  if (workerBooted || typeof window !== "undefined") return;
-  workerBooted = true;
+  if ((globalThis as Record<string | symbol, unknown>)[SERVER_WORKER_BOOTED] || typeof window !== "undefined") return;
+  (globalThis as Record<string | symbol, unknown>)[SERVER_WORKER_BOOTED] = true;
   import("@/instrumentation")
     .then(({ register }) => register?.())
     .catch((err) => console.error("[API Router] MT5 worker boot error:", err));
