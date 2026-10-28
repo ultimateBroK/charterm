@@ -19,8 +19,10 @@ export const DEFAULT_ANALYZE_SYMBOL: ForexSymbol = DEFAULT_FOCUS_SYMBOL;
 /** Lookback days for desk sparklines / light analyze */
 export const DESK_LOOKBACK_DAYS: Record<ForexTimeframe, number> = {
   m1: 7,
+  m2: 8,
   m3: 10,
   m5: 14,
+  m10: 20,
   m15: 30,
   m30: 45,
   m45: 60,
@@ -41,8 +43,10 @@ export const DESK_LOOKBACK_DAYS: Record<ForexTimeframe, number> = {
  */
 export const DESK_ANALYZE_LOOKBACK: Record<ForexTimeframe, number> = {
   m1: 14,
+  m2: 16,
   m3: 21,
   m5: 30,
+  m10: 45,
   m15: 60,
   m30: 90,
   m45: 90,

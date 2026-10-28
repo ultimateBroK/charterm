@@ -4,8 +4,10 @@ import type { ForexSymbol } from "./instruments";
 
 export type ForexTimeframe =
   | "m1"
+  | "m2"
   | "m3"
   | "m5"
+  | "m10"
   | "m15"
   | "m30"
   | "m45"

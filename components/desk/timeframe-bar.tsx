@@ -31,12 +31,13 @@ export type TimeframeItem = {
 export const ALL_TIMEFRAMES: TimeframeItem[] = [
   // Minutes
   { id: "m1", label: "1m", title: "1 phút", category: "minute" },
+  { id: "m2", label: "2m", title: "2 phút", category: "minute" },
   { id: "m3", label: "3m", title: "3 phút", category: "minute" },
   { id: "m5", label: "5m", title: "5 phút", category: "minute" },
+  { id: "m10", label: "10m", title: "10 phút", category: "minute" },
   { id: "m15", label: "15m", title: "15 phút", category: "minute" },
   { id: "m30", label: "30m", title: "30 phút", category: "minute" },
   { id: "m45", label: "45m", title: "45 phút", category: "minute" },
-  // Hours
   { id: "h1", label: "1H", title: "1 giờ", category: "hour" },
   { id: "h2", label: "2H", title: "2 giờ", category: "hour" },
   { id: "h3", label: "3H", title: "3 giờ", category: "hour" },

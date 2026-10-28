@@ -64,8 +64,7 @@ export function getCandleDb(customPath?: string): DatabaseSync {
       AND abs((min(open, close) - low) - 1.5) < 0.0001;
 
     DELETE FROM historical_candles
-    WHERE symbol = 'XAUUSD' AND close < 3000;
-
+    WHERE symbol = 'XAUUSD' AND (close < 300 OR close > 20000);
     DELETE FROM historical_candles
     WHERE symbol = 'EURUSD' AND close > 50;
   `);

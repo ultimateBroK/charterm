@@ -7,8 +7,10 @@
 import { isSymbolMarketClosed } from "./market-schedule";
 export const TIMEFRAME_MS: Record<string, number> = {
   m1: 60_000,
+  m2: 120_000,
   m3: 180_000,
   m5: 300_000,
+  m10: 600_000,
   m15: 900_000,
   m30: 1_800_000,
   m45: 2_700_000,

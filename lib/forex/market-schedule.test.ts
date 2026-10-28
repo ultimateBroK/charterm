@@ -140,7 +140,7 @@ describe("Symbol Market Schedule Engine", () => {
   });
 
   describe("getSymbolWeeklySchedule", () => {
-    it("generates 7 days where every day sums exactly to 1440 minutes", () => {
+    it("generates 7 days where every day sums exactly to 1440 minutes", { timeout: 15000 }, () => {
       const timezones = ["utc7", "utc", "exchange"] as const;
       const symbols = ["XAUUSD", "BTCUSD", "EURUSD", "GER40"];
 

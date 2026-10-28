@@ -23,6 +23,11 @@ describe("candle-aggregator", () => {
       expect(normalizeTimeframe("M1")).toBe("m1");
       expect(normalizeTimeframe("H1")).toBe("h1");
       expect(normalizeTimeframe("m5")).toBe("m5");
+      expect(normalizeTimeframe("2m")).toBe("m2");
+      expect(normalizeTimeframe("3m")).toBe("m3");
+      expect(normalizeTimeframe("10m")).toBe("m10");
+      expect(normalizeTimeframe("M2")).toBe("m2");
+      expect(normalizeTimeframe("M10")).toBe("m10");
     });
 
     it("calculates correct bucket times for M1 and M5", () => {
@@ -42,6 +47,18 @@ describe("candle-aggregator", () => {
       // H1 bucket should be 12:00:00
       expect(h1Bucket.bucketMs).toBe(Date.UTC(2026, 3, 20, 12, 0, 0));
       expect(h1Bucket.bucketSec).toBe(h1Bucket.bucketMs / 1000);
+
+      // M2 bucket for 12:34:56 should be 12:34:00 (since 34 is even)
+      const m2Bucket = getBucketTimes(ts, "m2");
+      expect(m2Bucket.bucketMs).toBe(Date.UTC(2026, 3, 20, 12, 34, 0));
+
+      // M3 bucket for 12:34:56 should be 12:33:00 (floor(34/3)*3 = 33)
+      const m3Bucket = getBucketTimes(ts, "m3");
+      expect(m3Bucket.bucketMs).toBe(Date.UTC(2026, 3, 20, 12, 33, 0));
+
+      // M10 bucket for 12:34:56 should be 12:30:00 (floor(34/10)*10 = 30)
+      const m10Bucket = getBucketTimes(ts, "m10");
+      expect(m10Bucket.bucketMs).toBe(Date.UTC(2026, 3, 20, 12, 30, 0));
     });
   });
 

@@ -150,7 +150,14 @@ export async function fetchGateKlines(
         opts.endTimeSec !== undefined &&
         Number.isFinite(opts.beginTimeSec) &&
         Number.isFinite(opts.endTimeSec);
-
+      if (timeframe === "m2") {
+        const m1Bars = await fetchGateKlines(
+          symbol,
+          "m1",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 2 },
+        );
+        return aggregateOhlcBars(m1Bars, 2 * 60 * 1000);
+      }
       if (timeframe === "m3") {
         const m1Bars = await fetchGateKlines(
           symbol,
@@ -158,6 +165,14 @@ export async function fetchGateKlines(
           hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 3 },
         );
         return aggregateOhlcBars(m1Bars, 3 * 60 * 1000);
+      }
+      if (timeframe === "m10") {
+        const m5Bars = await fetchGateKlines(
+          symbol,
+          "m5",
+          hasRange ? opts : { ...opts, limit: (opts.limit ?? 200) * 2 },
+        );
+        return aggregateOhlcBars(m5Bars, 10 * 60 * 1000);
       }
       if (timeframe === "m45") {
         const m15Bars = await fetchGateKlines(
