@@ -14,6 +14,7 @@ smc-backtest = "python scripts/smc_backtester.py"
 [dependencies]
 python = ">=3.13,<3.14"
 pytorch-cpu = ">=2.13.0,<3"
+pyarrow = ">=25.0.0,<26"
 
 [pypi-dependencies]
 scrapling = { version = ">=0.4.11, <0.5", extras = ["all"] }
