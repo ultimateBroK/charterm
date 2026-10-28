@@ -1,7 +1,46 @@
+import crypto from "node:crypto";
 import { Bot, InputFile } from "grammy";
 
 declare global {
   var __telegram_fetch: typeof fetch | undefined;
+  var __telegram_recent_dispatches:
+    | Map<string, { messageId: number; timestamp: number }>
+    | undefined;
+}
+
+if (!globalThis.__telegram_recent_dispatches) {
+  globalThis.__telegram_recent_dispatches = new Map();
+}
+
+function getRecentDispatch(key: string): { messageId: number } | null {
+  const map = globalThis.__telegram_recent_dispatches;
+  if (!map) return null;
+  const entry = map.get(key);
+  if (!entry) return null;
+  const now = Date.now();
+  if (now - entry.timestamp > 20_000) {
+    map.delete(key);
+    return null;
+  }
+  return entry;
+}
+
+function recordRecentDispatch(key: string, messageId: number): void {
+  if (!globalThis.__telegram_recent_dispatches) {
+    globalThis.__telegram_recent_dispatches = new Map();
+  }
+  const map = globalThis.__telegram_recent_dispatches;
+  map.set(key, { messageId, timestamp: Date.now() });
+
+  // Prune entries older than 60s if map size exceeds 200
+  if (map.size > 200) {
+    const now = Date.now();
+    for (const [k, v] of map.entries()) {
+      if (now - v.timestamp > 60_000) {
+        map.delete(k);
+      }
+    }
+  }
 }
 
 function createBot(token: string): Bot {
@@ -23,20 +62,41 @@ export * from "./formatters";
 export type SendTelegramOptions = {
   replyToMessageId?: number;
   messageThreadId?: number;
+  ticket?: number;
 };
 
 export type SendTelegramAllOptions = {
   replyToMessageMap?: Map<string, number> | Record<string, number>;
+  ticket?: number;
 };
-
 /**
  * Sends a raw message to Telegram using grammY Bot SDK.
  * Uses HTML parse_mode to support animated <tg-emoji> tags.
  * Supports replying to a previous message via options.replyToMessageId.
  */
-function isTelegramEntityParseError(err: any): boolean {
-  const msg = String(err?.description || err?.message || "").toLowerCase();
-  return msg.includes("can't parse entities") || msg.includes("failed to parse entities") || msg.includes("entity");
+function isTelegramEntityParseError(err: unknown): boolean {
+  if (err && typeof err === "object") {
+    const e = err as Record<string, unknown>;
+    const msg = String(e.description || e.message || "").toLowerCase();
+    return msg.includes("can't parse entities") || msg.includes("failed to parse entities") || msg.includes("entity");
+  }
+  return false;
+}
+
+function isTelegramReplyError(err: unknown): boolean {
+  if (err && typeof err === "object") {
+    const e = err as Record<string, unknown>;
+    const msg = String(e.description || e.message || "").toLowerCase();
+    return (
+      msg.includes("message to be replied not found") ||
+      msg.includes("replied message not found") ||
+      msg.includes("message not found") ||
+      msg.includes("thread not found") ||
+      msg.includes("reply_parameters") ||
+      msg.includes("reply to message")
+    );
+  }
+  return false;
 }
 
 /**
@@ -49,9 +109,18 @@ export async function sendTelegramMessage(
   chatId: string,
   text: string,
   options?: SendTelegramOptions
-): Promise<{ success: boolean; messageId?: number; error?: string }> {
+): Promise<{ success: boolean; messageId?: number; error?: string; duplicateSuppressed?: boolean }> {
   if (!botToken || !chatId) {
     return { success: false, error: "Bot token or Chat ID missing" };
+  }
+
+  const textHash = crypto.createHash("sha256").update(text).digest("hex").slice(0, 16);
+  const ticketPrefix = options?.ticket ? `${options.ticket}:` : "";
+  const dedupKey = `sendMessage:${chatId}:${ticketPrefix}${textHash}`;
+  const cached = getRecentDispatch(dedupKey);
+  if (cached) {
+    console.warn(`[Telegram Bot] Duplicate message suppressed for ${dedupKey} (messageId=${cached.messageId})`);
+    return { success: true, messageId: cached.messageId, duplicateSuppressed: true };
   }
 
   const replyParams = options?.replyToMessageId
@@ -65,9 +134,42 @@ export async function sendTelegramMessage(
       reply_parameters: replyParams,
       message_thread_id: options?.messageThreadId,
     });
+    recordRecentDispatch(dedupKey, res.message_id);
     return { success: true, messageId: res.message_id };
-  } catch (err: any) {
-    // Fallback attempt ONLY if Telegram failed specifically due to HTML entity formatting
+  } catch (err: unknown) {
+    // 1. If failed due to reply_parameters or thread, retry immediately without reply_parameters
+    if (replyParams && isTelegramReplyError(err)) {
+      try {
+        console.warn(`[Telegram Bot] Reply failed (${err instanceof Error ? err.message : String(err)}). Retrying without reply_parameters.`);
+        const bot = createBot(botToken);
+        const res = await bot.api.sendMessage(chatId, text, {
+          parse_mode: "HTML",
+        });
+        recordRecentDispatch(dedupKey, res.message_id);
+        return { success: true, messageId: res.message_id };
+      } catch (retryErr: unknown) {
+        if (isTelegramEntityParseError(retryErr)) {
+          try {
+            const bot = createBot(botToken);
+            const plainText = text.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+            const res = await bot.api.sendMessage(chatId, plainText);
+            recordRecentDispatch(dedupKey, res.message_id);
+            return { success: true, messageId: res.message_id };
+          } catch (retryFallbackErr: unknown) {
+            return {
+              success: false,
+              error: retryFallbackErr instanceof Error ? retryFallbackErr.message : "Telegram API call failed",
+            };
+          }
+        }
+        return {
+          success: false,
+          error: retryErr instanceof Error ? retryErr.message : "Telegram API call failed",
+        };
+      }
+    }
+
+    // 2. Fallback attempt ONLY if Telegram failed specifically due to HTML entity formatting
     if (isTelegramEntityParseError(err)) {
       try {
         const bot = createBot(botToken);
@@ -76,17 +178,34 @@ export async function sendTelegramMessage(
           reply_parameters: replyParams,
           message_thread_id: options?.messageThreadId,
         });
+        recordRecentDispatch(dedupKey, res.message_id);
         return { success: true, messageId: res.message_id };
-      } catch (fallbackErr: any) {
+      } catch (fallbackErr: unknown) {
+        if (replyParams && isTelegramReplyError(fallbackErr)) {
+          try {
+            const bot = createBot(botToken);
+            const plainText = text.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+            const res = await bot.api.sendMessage(chatId, plainText);
+            recordRecentDispatch(dedupKey, res.message_id);
+            return { success: true, messageId: res.message_id };
+          } catch (retryErr2: unknown) {
+            return {
+              success: false,
+              error: retryErr2 instanceof Error ? retryErr2.message : "Telegram API call failed",
+            };
+          }
+        }
+        const fbMsg = fallbackErr instanceof Error ? fallbackErr.message : "Telegram API call failed";
+        const origMsg = err instanceof Error ? err.message : "Telegram API call failed";
         return {
           success: false,
-          error: fallbackErr?.message || err?.message || "Telegram API call failed",
+          error: fbMsg || origMsg,
         };
       }
     }
     return {
       success: false,
-      error: err?.message || "Telegram API call failed",
+      error: err instanceof Error ? err.message : "Telegram API call failed",
     };
   }
 }
@@ -133,6 +252,7 @@ export async function sendTelegramMessageToAll(
 
     const res = await sendTelegramMessage(botToken, chatId, text, {
       replyToMessageId: replyMsgId,
+      ticket: options?.ticket,
     });
     if (res.success) {
       atLeastOneSuccess = true;
@@ -162,7 +282,7 @@ export async function sendTelegramPhoto(
   photo: Buffer | Uint8Array,
   caption?: string,
   options?: SendTelegramOptions
-): Promise<{ success: boolean; messageId?: number; error?: string }> {
+): Promise<{ success: boolean; messageId?: number; error?: string; duplicateSuppressed?: boolean }> {
   if (!botToken || !chatId) {
     return { success: false, error: "Bot token or Chat ID missing" };
   }
@@ -172,6 +292,15 @@ export async function sendTelegramPhoto(
   let photoCaption: string | undefined = caption;
   if (photoCaption && photoCaption.length > 1024) {
     photoCaption = photoCaption.slice(0, 1020) + "...";
+  }
+
+  const captionHash = crypto.createHash("sha256").update(photoCaption || "").digest("hex").slice(0, 16);
+  const ticketPrefix = options?.ticket ? `${options.ticket}:` : "";
+  const dedupKey = `sendPhoto:${chatId}:${ticketPrefix}${captionHash}`;
+  const cached = getRecentDispatch(dedupKey);
+  if (cached) {
+    console.warn(`[Telegram Bot] Duplicate photo suppressed for ${dedupKey} (messageId=${cached.messageId})`);
+    return { success: true, messageId: cached.messageId, duplicateSuppressed: true };
   }
 
   const replyParams = options?.replyToMessageId
@@ -187,9 +316,52 @@ export async function sendTelegramPhoto(
       message_thread_id: options?.messageThreadId,
     });
 
+    recordRecentDispatch(dedupKey, res.message_id);
     return { success: true, messageId: res.message_id };
-  } catch (err: any) {
-    // Fallback: ONLY retry without HTML parse_mode if failure was specifically an HTML entity parse error
+  } catch (err: unknown) {
+    // 1. If failed due to reply_parameters or thread, retry immediately without reply_parameters
+    if (replyParams && isTelegramReplyError(err)) {
+      try {
+        console.warn(`[Telegram Bot] sendPhoto reply failed (${err instanceof Error ? err.message : String(err)}). Retrying without reply_parameters.`);
+        const bot = createBot(botToken);
+        const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
+          caption: photoCaption,
+          parse_mode: "HTML",
+        });
+        recordRecentDispatch(dedupKey, res.message_id);
+        return { success: true, messageId: res.message_id };
+      } catch (retryErr: unknown) {
+        if (isTelegramEntityParseError(retryErr)) {
+          try {
+            const bot = createBot(botToken);
+            const plainCaption = photoCaption
+              ? photoCaption
+                  .replace(/<[^>]*>/g, "")
+                  .replace(/&amp;/g, "&")
+                  .replace(/&lt;/g, "<")
+                  .replace(/&gt;/g, ">")
+                  .replace(/&quot;/g, '"')
+              : undefined;
+            const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
+              caption: plainCaption ? plainCaption.slice(0, 1024) : undefined,
+            });
+            recordRecentDispatch(dedupKey, res.message_id);
+            return { success: true, messageId: res.message_id };
+          } catch (retryFallbackErr: unknown) {
+            return {
+              success: false,
+              error: retryFallbackErr instanceof Error ? retryFallbackErr.message : "Telegram sendPhoto failed",
+            };
+          }
+        }
+        return {
+          success: false,
+          error: retryErr instanceof Error ? retryErr.message : "Telegram sendPhoto failed",
+        };
+      }
+    }
+
+    // 2. Fallback: ONLY retry without HTML parse_mode if failure was specifically an HTML entity parse error
     if (isTelegramEntityParseError(err)) {
       try {
         const bot = createBot(botToken);
@@ -206,19 +378,44 @@ export async function sendTelegramPhoto(
           reply_parameters: replyParams,
           message_thread_id: options?.messageThreadId,
         });
-
+        recordRecentDispatch(dedupKey, res.message_id);
         return { success: true, messageId: res.message_id };
-      } catch (fallbackErr: any) {
+      } catch (fallbackErr: unknown) {
+        if (replyParams && isTelegramReplyError(fallbackErr)) {
+          try {
+            const bot = createBot(botToken);
+            const plainCaption = photoCaption
+              ? photoCaption
+                  .replace(/<[^>]*>/g, "")
+                  .replace(/&amp;/g, "&")
+                  .replace(/&lt;/g, "<")
+                  .replace(/&gt;/g, ">")
+                  .replace(/&quot;/g, '"')
+              : undefined;
+            const res = await bot.api.sendPhoto(chatId, new InputFile(photo, "chart.png"), {
+              caption: plainCaption ? plainCaption.slice(0, 1024) : undefined,
+            });
+            recordRecentDispatch(dedupKey, res.message_id);
+            return { success: true, messageId: res.message_id };
+          } catch (retryErr2: unknown) {
+            return {
+              success: false,
+              error: retryErr2 instanceof Error ? retryErr2.message : "Telegram sendPhoto failed",
+            };
+          }
+        }
+        const fbMsg = fallbackErr instanceof Error ? fallbackErr.message : "Telegram sendPhoto failed";
+        const origMsg = err instanceof Error ? err.message : "Telegram sendPhoto failed";
         return {
           success: false,
-          error: fallbackErr?.message || err?.message || "Telegram sendPhoto failed",
+          error: fbMsg || origMsg,
         };
       }
     }
 
     return {
       success: false,
-      error: err?.message || "Telegram sendPhoto failed",
+      error: err instanceof Error ? err.message : "Telegram sendPhoto failed",
     };
   }
 }
@@ -266,6 +463,7 @@ export async function sendTelegramPhotoToAll(
 
     const res = await sendTelegramPhoto(botToken, chatId, photo, caption, {
       replyToMessageId: replyMsgId,
+      ticket: options?.ticket,
     });
     if (res.success) {
       atLeastOneSuccess = true;

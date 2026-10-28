@@ -75,7 +75,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           : parsed.chatId ? [parsed.chatId] : [""];
 
         const validIds = parsedChatIds.map((c: string) => c.trim()).filter((c: string) => c.length > 0);
-        const activeIds = Array.isArray(parsed.activeChatIds)
+        const activeIds = Array.isArray(parsed.activeChatIds) && parsed.activeChatIds.length > 0
           ? parsed.activeChatIds
           : validIds;
 
@@ -191,7 +191,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
 
   useEffect(() => {
     if (validChatIds.length > 0 && !initializedSelected) {
-      const activeIds = Array.isArray(config.activeChatIds)
+      const activeIds = Array.isArray(config.activeChatIds) && config.activeChatIds.length > 0
         ? config.activeChatIds
         : validChatIds;
       setSelectedChannels(activeIds);

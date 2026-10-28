@@ -12,7 +12,8 @@ import {
   loadPersistedTicketMessageMap,
   savePersistedTicketMessageMap,
 } from "./service";
-import type { Mt5WebhookPayload } from "./types";
+import { ensureMt5BackgroundWorkerStarted, scheduleNextAdaptiveTick } from "./background-worker";
+import type { Mt5WebhookPayload, TelegramNotificationConfig } from "./types";
 
 
 const TEST_TICKETS = [99101, 99202, 99303, 88801, 77701, 55501, 44401];
@@ -51,7 +52,8 @@ describe("MT5 Service State & Webhook Processor", () => {
       globalThis.__mt5_service_state.notifiedSlMap.clear();
       globalThis.__mt5_service_state.notifiedTpMap.clear();
       globalThis.__mt5_service_state.ticketMessageIdMap.clear();
-      globalThis.__mt5_service_state.isNotifying = false;
+      globalThis.__mt5_service_state.inFlightNotifications?.clear();
+      globalThis.__mt5_service_state.notifyingPromise = null;
     }
     cleanupTestTicketsFromDisk();
   });
@@ -141,60 +143,82 @@ describe("MT5 Service State & Webhook Processor", () => {
     assert.equal(activeHistory[0].ticket, 88801);
   });
 
-  it("does not send false notifications for pre-existing positions when Telegram is activated after unconfigured sync", async () => {
-    const payload: Mt5WebhookPayload = {
-      account: {
-        login: 12345678,
-        name: "Real Trading Account",
-        server: "MetaQuotes-Demo",
-        currency: "USD",
-        leverage: 100,
-        balance: 10000.0,
-        equity: 10000.0,
-        margin: 0,
-        freeMargin: 10000.0,
-        marginLevel: 0,
-        openPositionsCount: 1,
-        floatingProfit: 50.0,
-        isLiveConnected: true,
-      },
-      positions: [
-        {
-          ticket: 77701,
-          symbol: "XAUUSD.x",
-          type: "BUY",
-          volume: 0.1,
-          openPrice: 2400.0,
-          currentPrice: 2405.0,
-          sl: 2390.0,
-          tp: 2420.0,
-          profit: 50.0,
-          swap: 0,
-          openTime: new Date().toISOString(),
+  it("does not swallow positions when Telegram is activated after unconfigured sync, and alerts positions with valid TP/SL", async () => {
+    const originalFetch = globalThis.__telegram_fetch;
+    let messageCount = 0;
+    try {
+      globalThis.__telegram_fetch = (async (_url: RequestInfo | URL, _init?: RequestInit) => {
+        messageCount++;
+        return new Response(JSON.stringify({ ok: true, result: { message_id: 100 + messageCount } }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }) as typeof fetch;
+
+      const payload: Mt5WebhookPayload = {
+        account: {
+          login: 12345678,
+          name: "Real Trading Account",
+          server: "MetaQuotes-Demo",
+          currency: "USD",
+          leverage: 100,
+          balance: 10000.0,
+          equity: 10000.0,
+          margin: 0,
+          freeMargin: 10000.0,
+          marginLevel: 0,
+          openPositionsCount: 1,
+          floatingProfit: 50.0,
+          isLiveConnected: true,
         },
-      ],
-      history: [],
-    };
+        positions: [
+          {
+            ticket: 77701,
+            symbol: "XAUUSD.x",
+            type: "BUY",
+            volume: 0.1,
+            openPrice: 2400.0,
+            currentPrice: 2405.0,
+            sl: 2390.0,
+            tp: 2420.0,
+            profit: 50.0,
+            swap: 0,
+            openTime: new Date().toISOString(),
+          },
+        ],
+        history: [],
+      };
 
-    // 1. Initial unconfigured sync (server startup without telegramConfig)
-    const res1 = await processMt5WebhookPayload(payload, undefined);
-    assert.equal(res1.openedTradesNotified, 0);
+      // 1. Initial unconfigured sync (server startup without telegramConfig)
+      const res1 = await processMt5WebhookPayload(payload, undefined);
+      assert.equal(res1.openedTradesNotified, 0);
+      // Position 77701 must NOT be swallowed into notifiedOpeningTickets while Telegram is unconfigured!
+      assert.equal(globalThis.__mt5_service_state?.notifiedOpeningTickets.has(77701), false);
 
-    // 2. Client passes telegramConfig for the first time
-    const fakeTgConfig = {
-      enabled: true,
-      botToken: "mock-token",
-      chatIds: ["-100123456789"],
-      notifyTradeOpening: true,
-      notifyTradeClosing: true,
-    } as any;
+      // 2. Client passes telegramConfig for the first time
+      const fakeTgConfig: TelegramNotificationConfig = {
+        enabled: true,
+        botToken: "mock-token",
+        chatIds: ["-100123456789"],
+        notifyTradeOpening: true,
+        notifyTradeClosing: true,
+        requireBothTpSlToNotify: true,
+        showPositionChart: false,
+      };
 
-    const res2 = await processMt5WebhookPayload(payload, fakeTgConfig);
-    // Pre-existing position 77701 must NOT trigger a push notification!
-    assert.equal(res2.openedTradesNotified, 0);
+      const res2 = await processMt5WebhookPayload(payload, fakeTgConfig);
+      // Position 77701 has both TP & SL -> must be notified immediately when Telegram is active!
+      assert.equal(res2.openedTradesNotified, 1);
+      assert.equal(messageCount, 1);
+      assert.ok(globalThis.__mt5_service_state?.notifiedOpeningTickets.has(77701));
 
-    // Verify ticket 77701 is marked as notified
-    assert.ok(globalThis.__mt5_service_state?.notifiedOpeningTickets.has(77701));
+      // 3. Subsequent cycle with same payload -> must not duplicate alert
+      const res3 = await processMt5WebhookPayload(payload, fakeTgConfig);
+      assert.equal(res3.openedTradesNotified, 0);
+      assert.equal(messageCount, 1);
+    } finally {
+      globalThis.__telegram_fetch = originalFetch;
+    }
   });
 
   it("does not suppress tickets in ticketMessageIdMap on initial sync", async () => {
@@ -767,5 +791,129 @@ describe("MT5 Service State & Webhook Processor", () => {
     } finally {
       globalThis.__telegram_fetch = originalFetch;
     }
+  });
+  it("prevents duplicate alerts when multiple parallel callers evaluate the same trade opening concurrently", async () => {
+    const originalFetch = globalThis.__telegram_fetch;
+    const sentDispatches: Array<{ url: string; body?: string }> = [];
+    const testTicket = 88801;
+
+    try {
+      globalThis.__telegram_recent_dispatches?.clear();
+      globalThis.__telegram_fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        sentDispatches.push({ url, body: init?.body ? String(init.body) : undefined });
+        return new Response(
+          JSON.stringify({ ok: true, result: { message_id: 888000 + sentDispatches.length } }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      };
+
+      const tgConfig = {
+        enabled: true,
+        botToken: "123456:mock-token",
+        chatIds: ["-1003743019919"],
+        notifyTradeOpening: true,
+        notifyTradeClosing: true,
+        notifySlModifications: true,
+        notifyTpModifications: true,
+        showPositionChart: false,
+      } as unknown as TelegramNotificationConfig;
+
+      const mockAccount = {
+        login: 12345678,
+        broker: "Demo",
+        server: "Demo-Server",
+        currency: "USD",
+        balance: 10000,
+        equity: 10000,
+        margin: 0,
+        freeMargin: 10000,
+        marginLevel: 0,
+        floatingProfit: 0,
+        leverage: 100,
+        isLive: false,
+        lastUpdated: new Date().toISOString(),
+      };
+
+      // Baseline sync to establish connection
+      await processMt5WebhookPayload(
+        {
+          account: mockAccount,
+          positions: [],
+          history: [],
+        },
+        tgConfig
+      );
+
+      // 5 concurrent calls arriving at the exact same millisecond with the newly opened position
+      const concurrentPayload: Mt5WebhookPayload = {
+        account: mockAccount,
+        positions: [
+          {
+            ticket: testTicket,
+            symbol: "XAUUSD.x",
+            type: "BUY",
+            volume: 0.1,
+            openPrice: 2400.0,
+            currentPrice: 2401.0,
+            sl: 2390.0,
+            tp: 2420.0,
+            profit: 10,
+            swap: 0,
+            commission: 0,
+            openTime: new Date().toISOString(),
+          },
+        ],
+        history: [],
+      };
+
+      const results = await Promise.all([
+        processMt5WebhookPayload(concurrentPayload, tgConfig),
+        processMt5WebhookPayload(concurrentPayload, tgConfig),
+        processMt5WebhookPayload(concurrentPayload, tgConfig),
+        processMt5WebhookPayload(concurrentPayload, tgConfig),
+        processMt5WebhookPayload(concurrentPayload, tgConfig),
+      ]);
+
+      const totalOpenedNotified = results.reduce((sum, r) => sum + r.openedTradesNotified, 0);
+      assert.equal(totalOpenedNotified, 1, "Exactly 1 call reports openedTradesNotified = 1");
+      assert.equal(sentDispatches.length, 1, "Exactly 1 Telegram HTTP call made across all 5 concurrent calls");
+    } finally {
+      globalThis.__telegram_fetch = originalFetch;
+    }
+  });
+
+  it("does not spawn duplicate timers or leak when ensureMt5BackgroundWorkerStarted is called rapidly", async () => {
+
+    const workerState = globalThis.__mt5_background_worker;
+    assert.ok(workerState, "workerState exists");
+
+    // Clear any existing timer
+    if (workerState.intervalId) {
+      clearTimeout(workerState.intervalId);
+      workerState.intervalId = undefined;
+    }
+    workerState.started = true;
+    workerState.isTickScheduled = false;
+    workerState.pendingReschedule = false;
+    workerState.telegramConfigStr = "{}";
+
+    // Simulate worker actively processing a tick
+    workerState.isProcessing = true;
+
+    // Directly calling scheduleNextAdaptiveTick while processing must defer reschedule without timer
+    scheduleNextAdaptiveTick();
+    assert.equal(workerState.intervalId, undefined, "No timer leaked while isProcessing is true");
+    assert.equal(workerState.pendingReschedule, true, "pendingReschedule flag set to true");
+
+    // Calling ensureMt5BackgroundWorkerStarted with new config while processing must also keep timer clear
+    const newTgStr = JSON.stringify({ enabled: true, botToken: "456:def", chatIds: ["999"] });
+    await ensureMt5BackgroundWorkerStarted(workerState.endpoint, workerState.apiKey, newTgStr, 1.0);
+    assert.equal(workerState.intervalId, undefined, "No timer leaked after ensureMt5BackgroundWorkerStarted");
+    assert.equal(workerState.pendingReschedule, true, "pendingReschedule remains true");
+
+    // Clean up
+    workerState.isProcessing = false;
+    workerState.pendingReschedule = false;
   });
 });

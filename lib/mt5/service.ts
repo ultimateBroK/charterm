@@ -163,12 +163,12 @@ export function savePersistedTicketMessageMap(map: Map<number, Map<string, numbe
       const activeTickets = new Set(map.keys());
       const stateObj = {
         notifiedOpeningTickets: Array.from(activeTickets),
-        notifiedClosedTickets: Array.from(globalThis.__mt5_service_state.notifiedClosedTickets),
+        notifiedClosedTickets: Array.from(globalThis.__mt5_service_state.notifiedClosedTickets ?? []),
         notifiedSlMap: Object.fromEntries(
-          Array.from(globalThis.__mt5_service_state.notifiedSlMap.entries()).filter(([t]) => activeTickets.has(t))
+          Array.from(globalThis.__mt5_service_state.notifiedSlMap?.entries?.() ?? []).filter(([t]) => activeTickets.has(t))
         ),
         notifiedTpMap: Object.fromEntries(
-          Array.from(globalThis.__mt5_service_state.notifiedTpMap.entries()).filter(([t]) => activeTickets.has(t))
+          Array.from(globalThis.__mt5_service_state.notifiedTpMap?.entries?.() ?? []).filter(([t]) => activeTickets.has(t))
         ),
       };
       writeFileSync(statePath, JSON.stringify(stateObj, null, 2), "utf-8");
@@ -196,7 +196,8 @@ declare global {
         chartSentTickets: Set<number>; // tickets whose position chart photo was already pushed
         notifiedSlMap: Map<number, number>; // ticket -> last confirmed SL
         notifiedTpMap: Map<number, number>; // ticket -> last confirmed TP
-        isNotifying: boolean; // cross-path notification mutex: prevents background worker + webhook from double-sending
+        notifyingPromise?: Promise<void> | null; // Promise-queue mutex: serialises concurrent processMt5WebhookPayload callers
+        inFlightNotifications?: Map<string, number>; // ticket:action -> timestamp (atomic cross-tick lockout)
       }
     | undefined;
 }
@@ -221,10 +222,37 @@ if (!globalThis.__mt5_service_state) {
     chartSentTickets: initialChartSentTickets,
     notifiedSlMap: initialLedger.notifiedSlMap,
     notifiedTpMap: initialLedger.notifiedTpMap,
-    isNotifying: false,
+    notifyingPromise: null,
+    inFlightNotifications: new Map<string, number>(),
   };
 } else {
-  // If state already exists in globalThis (e.g. after HMR/cache reload), ensure any newly loaded persisted tickets are retained
+  // If state already exists in globalThis (e.g. after HMR/cache reload), ensure all collections exist
+  if (!globalThis.__mt5_service_state.ticketMessageIdMap) {
+    globalThis.__mt5_service_state.ticketMessageIdMap = initialLedger.ticketMap;
+  }
+  if (!globalThis.__mt5_service_state.notifiedOpeningTickets) {
+    globalThis.__mt5_service_state.notifiedOpeningTickets = new Set();
+  }
+  if (!globalThis.__mt5_service_state.notifiedClosedTickets) {
+    globalThis.__mt5_service_state.notifiedClosedTickets = new Set();
+  }
+  if (!globalThis.__mt5_service_state.chartSentTickets) {
+    globalThis.__mt5_service_state.chartSentTickets = new Set();
+  }
+  if (!globalThis.__mt5_service_state.notifiedSlMap) {
+    globalThis.__mt5_service_state.notifiedSlMap = new Map();
+  }
+  if (!globalThis.__mt5_service_state.notifiedTpMap) {
+    globalThis.__mt5_service_state.notifiedTpMap = new Map();
+  }
+  if (!globalThis.__mt5_service_state.inFlightNotifications) {
+    globalThis.__mt5_service_state.inFlightNotifications = new Map();
+  }
+  if (globalThis.__mt5_service_state.notifyingPromise === undefined) {
+    globalThis.__mt5_service_state.notifyingPromise = null;
+  }
+
+  // Merge newly loaded persisted tickets
   for (const ticket of initialLedger.ticketMap.keys()) {
     globalThis.__mt5_service_state.notifiedOpeningTickets.add(ticket);
     globalThis.__mt5_service_state.chartSentTickets.add(ticket);
@@ -246,9 +274,31 @@ if (!globalThis.__mt5_service_state) {
     }
   }
 }
-
 // Convenient shorthand alias — always points to the globalThis singleton
 const svcState = globalThis.__mt5_service_state;
+function isNotificationInFlight(ticket: number, action: "open" | "close"): boolean {
+  if (!svcState.inFlightNotifications) {
+    svcState.inFlightNotifications = new Map();
+  }
+  const key = `${ticket}:${action}`;
+  const timestamp = svcState.inFlightNotifications.get(key);
+  if (!timestamp) return false;
+  const now = Date.now();
+  if (now - timestamp < 30_000) {
+    return true; // Still locked within 30s window
+  }
+  svcState.inFlightNotifications.delete(key);
+  return false;
+}
+
+function markNotificationInFlight(ticket: number, action: "open" | "close"): void {
+  if (!svcState.inFlightNotifications) {
+    svcState.inFlightNotifications = new Map();
+  }
+  const key = `${ticket}:${action}`;
+  svcState.inFlightNotifications.set(key, Date.now());
+}
+
 
 import {
   MOCK_DEMO_ACCOUNT,
@@ -351,27 +401,18 @@ export async function processMt5WebhookPayload(
   slTpModifiedNotified: number;
   marginCallNotified: boolean;
 }> {
+  // Promise-queue mutex: serialises concurrent callers (background worker +
+  // webhook route both call this function). Unlike a boolean flag, a Promise
+  // chain prevents the TOCTOU window where two macrotask callbacks both enter
+  // before either sets the guard. The second caller awaits the first to finish,
+  // then runs with up-to-date dedup sets (notifiedOpeningTickets etc.) already
+  // mutated by the first caller — guaranteeing no duplicate Telegram sends.
+  const prev = svcState.notifyingPromise ?? Promise.resolve();
+  const { promise, resolve: resolveNotifying } = Promise.withResolvers<void>();
+  svcState.notifyingPromise = promise;
+  await prev;
+
   const previousPositions = svcState.currentPositions;
-
-  // Cross-path duplicate-notification guard. The background worker polls every
-  // 500 ms; the MT5 EA webhook fires concurrently. Both call this function and
-  // would both see the same un-notified tickets before either await completes.
-  // isNotifying serialises notification evaluation across all callers.
-  if (svcState.isNotifying) {
-    console.log('[MT5 Service] processMt5WebhookPayload: notification mutex held by another caller — skipping duplicate notification');
-    // Still apply state updates synchronously, but skip sending Telegram messages.
-    svcState.currentAccount = { ...payload.account, lastUpdated: new Date().toISOString() };
-    if (payload.history && payload.history.length > 0) svcState.currentHistory = payload.history;
-    return {
-      success: true,
-      openedTradesNotified: 0,
-      closedTradesNotified: 0,
-      slTpModifiedNotified: 0,
-      marginCallNotified: false,
-    };
-  }
-  svcState.isNotifying = true;
-
   try {
     // Re-read and merge the persisted notification ledger from disk on every cycle
     const diskLedger = loadPersistedNotificationLedger();
@@ -451,24 +492,37 @@ export async function processMt5WebhookPayload(
 
     try {
       const runtime = loadRuntimeMcpConfig();
-      const png = await renderPositionChartPng(
-        pos.symbol,
-        {
-          type: pos.type,
-          openPrice: pos.openPrice,
-          sl: pos.sl,
-          tp: pos.tp,
-          currentPrice: pos.currentPrice,
-          volume: pos.volume,
-          ticket: pos.ticket,
-          openTime: pos.openTime,
-        },
-        {
-          language: config.language === "vi" ? "vi" : "en",
-          mtMarketDataKey: runtime.mtMarketDataKey,
-          bypassCache: true,
-        }
-      );
+      const { promise: timeoutPromise, resolve: resolveTimeout } = Promise.withResolvers<null>();
+      const timerId = setTimeout(() => {
+        console.warn(
+          `[MT5 Service] Chart render timed out (>2500ms) for #${pos.ticket} — skipping chart image`
+        );
+        resolveTimeout(null);
+      }, 2500);
+
+      const png = await Promise.race([
+        renderPositionChartPng(
+          pos.symbol,
+          {
+            type: pos.type,
+            openPrice: pos.openPrice,
+            sl: pos.sl,
+            tp: pos.tp,
+            currentPrice: pos.currentPrice,
+            volume: pos.volume,
+            ticket: pos.ticket,
+            openTime: pos.openTime,
+          },
+          {
+            language: config.language === "vi" ? "vi" : "en",
+            mtMarketDataKey: runtime.mtMarketDataKey,
+            bypassCache: true,
+          }
+        ),
+        timeoutPromise,
+      ]).finally(() => {
+        clearTimeout(timerId);
+      });
       if (!png) {
         console.warn(
           `[MT5 Service] No price data for ${pos.symbol} — skipping chart image for #${pos.ticket}`
@@ -476,7 +530,7 @@ export async function processMt5WebhookPayload(
         return { success: false };
       }
       const caption = formatTradeOpenedMessage(config, pos);
-      const res = await sendTelegramPhotoToAll(botToken, chatIds, png, caption);
+      const res = await sendTelegramPhotoToAll(botToken, chatIds, png, caption, { ticket: pos.ticket });
       if (res.success) {
         svcState.chartSentTickets.add(pos.ticket);
         return { success: true, messageIdMap: res.messageIdMap };
@@ -507,13 +561,15 @@ export async function processMt5WebhookPayload(
 
   if (!telegramConfig || !isTelegramActive) {
     svcState.hasInitializedSync = true;
-    // Seed pre-existing positions and history into notified sets so they are not spammed when Telegram is later activated
+    // Only mark positions as notified if they are already tracked in the disk ledger
     svcState.currentPositions.forEach((p) => {
       const t = Number(p.ticket);
-      svcState.notifiedOpeningTickets.add(t);
-      svcState.chartSentTickets.add(t);
-      if (p.sl > 0) svcState.notifiedSlMap.set(t, p.sl);
-      if (p.tp > 0) svcState.notifiedTpMap.set(t, p.tp);
+      if (diskLedger.ticketMap.has(t) || svcState.ticketMessageIdMap.has(t)) {
+        svcState.notifiedOpeningTickets.add(t);
+        svcState.chartSentTickets.add(t);
+        if (p.sl > 0) svcState.notifiedSlMap.set(t, p.sl);
+        if (p.tp > 0) svcState.notifiedTpMap.set(t, p.tp);
+      }
     });
     if (svcState.currentHistory.length > 0) {
       svcState.currentHistory.forEach((h) => {
@@ -534,17 +590,18 @@ export async function processMt5WebhookPayload(
 
   const { botToken } = telegramConfig;
 
-  // If this is the initial Telegram sync, set baseline state without alerting pre-existing positions or old untracked history
+  // If this is the initial Telegram sync, set baseline state without alerting pre-existing old untracked history
   if (!svcState.hasInitializedTelegramSync || !svcState.hasInitializedSync) {
     svcState.hasInitializedTelegramSync = true;
     svcState.hasInitializedSync = true;
     svcState.currentPositions.forEach((p) => {
-      // Seed pre-existing positions as notified so we don't spam on startup or after cache reset
       const t = Number(p.ticket);
-      svcState.notifiedOpeningTickets.add(t);
-      svcState.chartSentTickets.add(t);
-      if (p.sl > 0) svcState.notifiedSlMap.set(t, p.sl);
-      if (p.tp > 0) svcState.notifiedTpMap.set(t, p.tp);
+      if (diskLedger.ticketMap.has(t) || svcState.ticketMessageIdMap.has(t)) {
+        svcState.notifiedOpeningTickets.add(t);
+        svcState.chartSentTickets.add(t);
+        if (p.sl > 0) svcState.notifiedSlMap.set(t, p.sl);
+        if (p.tp > 0) svcState.notifiedTpMap.set(t, p.tp);
+      }
     });
     if (svcState.currentHistory.length > 0) {
       svcState.currentHistory.forEach((h) => {
@@ -555,13 +612,7 @@ export async function processMt5WebhookPayload(
         }
       });
     }
-    return {
-      success: true,
-      openedTradesNotified: 0,
-      closedTradesNotified: 0,
-      slTpModifiedNotified: 0,
-      marginCallNotified: false,
-    };
+    // Do NOT return early: allow positions with complete TP/SL to proceed to opening notifications
   }
 
   // 1. Check Trade Opening Notifications
@@ -569,6 +620,10 @@ export async function processMt5WebhookPayload(
     for (const pos of svcState.currentPositions) {
       const posTicket = Number(pos.ticket);
       if (!svcState.notifiedOpeningTickets.has(posTicket)) {
+        if (isNotificationInFlight(posTicket, "open")) {
+          continue;
+        }
+
         const hasBothTpSl = pos.sl > 0 && pos.tp > 0;
         const requireBoth = telegramConfig.requireBothTpSlToNotify !== false;
 
@@ -578,10 +633,10 @@ export async function processMt5WebhookPayload(
         }
 
         // Optimistically pre-reserve ticket immediately to close the in-flight network/render window
+        markNotificationInFlight(posTicket, "open");
         svcState.notifiedOpeningTickets.add(posTicket);
         if (pos.sl > 0) svcState.notifiedSlMap.set(posTicket, pos.sl);
         if (pos.tp > 0) svcState.notifiedTpMap.set(posTicket, pos.tp);
-
         if (openedNotified > 0) await sleep(1100); // Rate-limit guard
         const msg = formatTradeOpenedMessage(telegramConfig, pos);
 
@@ -602,12 +657,13 @@ export async function processMt5WebhookPayload(
             savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
             newlyNotifiedTicketsInThisCycle.add(posTicket);
             openedNotified++;
+            svcState.inFlightNotifications?.delete(`${posTicket}:open`);
           }
         }
 
         // Fallback: send text-only message if photo was not sent (chart disabled, missing TP/SL, no market data, or photo error)
         if (!sentSuccess) {
-          const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg);
+          const res = await sendTelegramMessageToAll(botToken, targetChatIds, msg, { ticket: posTicket });
 
           if (res.success) {
             sentSuccess = true;
@@ -621,6 +677,7 @@ export async function processMt5WebhookPayload(
             savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
             newlyNotifiedTicketsInThisCycle.add(posTicket);
             openedNotified++;
+            svcState.inFlightNotifications?.delete(`${posTicket}:open`);
           }
         }
 
@@ -629,6 +686,7 @@ export async function processMt5WebhookPayload(
           svcState.notifiedOpeningTickets.delete(posTicket);
           svcState.notifiedSlMap.delete(posTicket);
           svcState.notifiedTpMap.delete(posTicket);
+          svcState.inFlightNotifications?.delete(`${posTicket}:open`);
         }
       }
     }
@@ -656,6 +714,9 @@ export async function processMt5WebhookPayload(
     }
 
     for (const ticket of candidateTickets) {
+      if (isNotificationInFlight(ticket, "close")) {
+        continue;
+      }
       // CRITICAL: ALWAYS require a confirmed history record before sending close notification.
       // This is the only authoritative proof that MT5 actually closed the trade.
       // If no historyMatch exists → the position disappeared due to a transient API glitch
@@ -684,6 +745,7 @@ export async function processMt5WebhookPayload(
       }
 
       // Optimistically pre-reserve closed ticket immediately
+      markNotificationInFlight(ticket, "close");
       svcState.notifiedClosedTickets.add(ticket);
 
       const prevPos = previousPositions.find((p) => Number(p.ticket) === ticket);
@@ -702,39 +764,54 @@ export async function processMt5WebhookPayload(
 
       // Support replying to opening trade message if recorded in ticketMessageIdMap
       const ticketMap = svcState.ticketMessageIdMap.get(ticket);
-      const sendOpts =
-        telegramConfig.replyToThread !== false && ticketMap && ticketMap.size > 0
+      const sendOpts = {
+        ...(telegramConfig.replyToThread !== false && ticketMap && ticketMap.size > 0
           ? { replyToMessageMap: ticketMap }
-          : undefined;
+          : {}),
+        ticket,
+      };
 
       let sentPhoto = false;
       if (telegramConfig.showPositionChart !== false) {
         try {
           const runtime = loadRuntimeMcpConfig();
-          const png = await renderPositionChartPng(
-            historyMatch.symbol,
-            {
-              type: historyMatch.type,
-              openPrice: historyMatch.openPrice,
-              sl: slVal,
-              tp: tpVal,
-              currentPrice: historyMatch.closePrice,
-              volume: historyMatch.volume,
-              ticket: historyMatch.ticket,
-              openTime: historyMatch.openTime,
-              profit: historyMatch.profit,
-              isClosed: true,
-            },
-            {
-              language: telegramConfig.language === "vi" ? "vi" : "en",
-              mtMarketDataKey: runtime.mtMarketDataKey,
-              sourceNote:
-                telegramConfig.language === "vi"
-                  ? "Ảnh chốt lệnh · Nguồn Gate / MT5 MCP"
-                  : "Closed Trade Chart · Source Gate / MT5 MCP",
-              bypassCache: true,
-            }
-          );
+          const { promise: timeoutPromise, resolve: resolveTimeout } = Promise.withResolvers<null>();
+          const timerId = setTimeout(() => {
+            console.warn(
+              `[MT5 Service] Closed chart render timed out (>2500ms) for #${ticket} — skipping chart image`
+            );
+            resolveTimeout(null);
+          }, 2500);
+
+          const png = await Promise.race([
+            renderPositionChartPng(
+              historyMatch.symbol,
+              {
+                type: historyMatch.type,
+                openPrice: historyMatch.openPrice,
+                sl: slVal,
+                tp: tpVal,
+                currentPrice: historyMatch.closePrice,
+                volume: historyMatch.volume,
+                ticket: historyMatch.ticket,
+                openTime: historyMatch.openTime,
+                profit: historyMatch.profit,
+                isClosed: true,
+              },
+              {
+                language: telegramConfig.language === "vi" ? "vi" : "en",
+                mtMarketDataKey: runtime.mtMarketDataKey,
+                sourceNote:
+                  telegramConfig.language === "vi"
+                    ? "Ảnh chốt lệnh · Nguồn Gate / MT5 MCP"
+                    : "Closed Trade Chart · Source Gate / MT5 MCP",
+                bypassCache: true,
+              }
+            ),
+            timeoutPromise,
+          ]).finally(() => {
+            clearTimeout(timerId);
+          });
 
           if (png) {
             const photoRes = await sendTelegramPhotoToAll(botToken, targetChatIds, png, msg, sendOpts);
@@ -747,6 +824,7 @@ export async function processMt5WebhookPayload(
               svcState.ticketMessageIdMap.delete(ticket);
               savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
               clearChartRendererCache();
+              svcState.inFlightNotifications?.delete(`${ticket}:close`);
             }
           }
         } catch (err) {
@@ -767,11 +845,12 @@ export async function processMt5WebhookPayload(
           svcState.ticketMessageIdMap.delete(ticket);
           savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
           clearChartRendererCache();
+          svcState.inFlightNotifications?.delete(`${ticket}:close`);
         }
       }
-
       if (!sentPhoto && !sentText) {
         svcState.notifiedClosedTickets.delete(ticket);
+        svcState.inFlightNotifications?.delete(`${ticket}:close`);
       }
     }
   }
@@ -825,29 +904,41 @@ export async function processMt5WebhookPayload(
         if (showChart && pos.sl > 0 && pos.tp > 0) {
           try {
             const runtime = loadRuntimeMcpConfig();
-            newPng = await renderPositionChartPng(
-              pos.symbol,
-              {
-                type: pos.type,
-                openPrice: pos.openPrice,
-                sl: pos.sl,
-                tp: pos.tp,
-                currentPrice: pos.currentPrice,
-                volume: pos.volume,
-                ticket: posTicket,
-                openTime: pos.openTime,
-              },
-              {
-                language: telegramConfig.language === "vi" ? "vi" : "en",
-                mtMarketDataKey: runtime.mtMarketDataKey,
-                bypassCache: true,
-              }
-            );
+            const { promise: timeoutPromise, resolve: resolveTimeout } = Promise.withResolvers<null>();
+            const timerId = setTimeout(() => {
+              console.warn(
+                `[MT5 Service] Modified chart render timed out (>2500ms) for #${posTicket} — skipping chart image`
+              );
+              resolveTimeout(null);
+            }, 2500);
+
+            newPng = await Promise.race([
+              renderPositionChartPng(
+                pos.symbol,
+                {
+                  type: pos.type,
+                  openPrice: pos.openPrice,
+                  sl: pos.sl,
+                  tp: pos.tp,
+                  currentPrice: pos.currentPrice,
+                  volume: pos.volume,
+                  ticket: posTicket,
+                  openTime: pos.openTime,
+                },
+                {
+                  language: telegramConfig.language === "vi" ? "vi" : "en",
+                  mtMarketDataKey: runtime.mtMarketDataKey,
+                  bypassCache: true,
+                }
+              ),
+              timeoutPromise,
+            ]).finally(() => {
+              clearTimeout(timerId);
+            });
           } catch (err) {
             console.error(`[MT5 Service] Error rendering updated chart for #${posTicket}:`, err);
           }
         }
-
         if (editInPlaceConfig && ticketMap && ticketMap.size > 0) {
           // Edit original trade opened message directly in place with new photo & caption!
           for (const [cId, messageId] of ticketMap.entries()) {
@@ -889,7 +980,7 @@ export async function processMt5WebhookPayload(
             pos.tp
           );
 
-          const sendRes = await sendTelegramMessageToAll(botToken, targetChatIds, modMsg);
+          const sendRes = await sendTelegramMessageToAll(botToken, targetChatIds, modMsg, { ticket: posTicket });
           if (sendRes.success) {
             svcState.notifiedSlMap.set(posTicket, pos.sl);
             svcState.notifiedTpMap.set(posTicket, pos.tp);
@@ -922,6 +1013,6 @@ export async function processMt5WebhookPayload(
     marginCallNotified: marginCallNotified,
   };
   } finally {
-    svcState.isNotifying = false;
+    resolveNotifying();
   }
 }

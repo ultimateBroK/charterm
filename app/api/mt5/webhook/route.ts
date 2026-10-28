@@ -2,7 +2,7 @@ import { z } from "zod";
 import { processMt5WebhookPayload } from "@/lib/mt5/service";
 import { verifyWebhookSecret, unauthorizedResponse } from "@/lib/auth/api-guard";
 import { validateBody } from "@/lib/api/validate";
-import type { Mt5WebhookPayload, TelegramNotificationConfig } from "@/lib/mt5/types";
+import type { Mt5WebhookPayload } from "@/lib/mt5/types";
 
 const Mt5WebhookPayloadSchema = z.object({
   account: z.object({
@@ -38,18 +38,10 @@ export async function POST(req: Request) {
   const payload = validation.data as Mt5WebhookPayload;
 
   try {
-    // Optional Telegram config passed in headers or body
-    let telegramConfig: TelegramNotificationConfig | undefined = undefined;
-    const configHeader = req.headers.get("x-telegram-config");
-    if (configHeader) {
-      try {
-        telegramConfig = JSON.parse(configHeader);
-      } catch (e) {
-        // ignore parse error
-      }
-    }
-
-    const result = await processMt5WebhookPayload(payload, telegramConfig);
+    // Webhook is a data-inject endpoint only. Telegram notifications are the
+    // background worker's exclusive responsibility — passing telegramConfig here
+    // would race with the worker's own send path (Bug B). Always pass undefined.
+    const result = await processMt5WebhookPayload(payload, undefined);
 
     return Response.json({
       ok: true,

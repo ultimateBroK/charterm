@@ -31,6 +31,8 @@ declare global {
     consecutiveFailures: number;
     lastDetectTimestamp: number;
     autoRefreshSec: number;
+    pendingReschedule?: boolean;
+    isTickScheduled?: boolean;
   } | undefined;
 }
 
@@ -49,11 +51,40 @@ if (!globalThis.__mt5_background_worker) {
     consecutiveFailures: 0,
     lastDetectTimestamp: 0,
     autoRefreshSec: 0.5,
+    pendingReschedule: false,
+    isTickScheduled: false,
   };
   console.log(
     `[MT5 Worker] initialized with endpoint=${globalThis.__mt5_background_worker.endpoint}`
   );
 }
+function isDeepEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a == null || b == null || typeof a !== "object" || typeof b !== "object") return false;
+  const objA = a as Record<string, unknown>;
+  const objB = b as Record<string, unknown>;
+  const keysA = Object.keys(objA);
+  const keysB = Object.keys(objB);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(objB, key)) return false;
+    if (!isDeepEqual(objA[key], objB[key])) return false;
+  }
+  return true;
+}
+
+function isTelegramConfigDifferent(newStr?: string, oldStr?: string): boolean {
+  if (!newStr) return false;
+  if (newStr === oldStr) return false;
+  try {
+    const newObj = JSON.parse(newStr);
+    const oldObj = oldStr ? JSON.parse(oldStr) : undefined;
+    return !isDeepEqual(newObj, oldObj);
+  } catch {
+    return newStr !== oldStr;
+  }
+}
+
 
 const workerState = globalThis.__mt5_background_worker;
 
@@ -106,6 +137,13 @@ export async function pollMt5Once(
     if (endpoint) workerState.endpoint = endpoint;
     if (apiKey) workerState.apiKey = apiKey;
     if (telegramConfigStr) workerState.telegramConfigStr = telegramConfigStr;
+
+    if (!workerState.telegramConfigStr) {
+      const runtimeConfig = loadRuntimeMcpConfig();
+      if (runtimeConfig.telegramConfig) {
+        workerState.telegramConfigStr = JSON.stringify(runtimeConfig.telegramConfig);
+      }
+    }
 
     let telegramConfig: TelegramNotificationConfig | undefined = undefined;
     if (workerState.telegramConfigStr) {
@@ -214,6 +252,10 @@ export async function pollMt5Once(
     }
   } finally {
     workerState.isProcessing = false;
+    if (workerState.started && (workerState.pendingReschedule || workerState.autoRefreshSec > 0)) {
+      workerState.pendingReschedule = false;
+      scheduleNextAdaptiveTick();
+    }
   }
 
   return workerState.latestResult;
@@ -228,9 +270,15 @@ export async function pollMt5Once(
  */
 export function scheduleNextAdaptiveTick() {
   if (workerState.intervalId) {
-    clearTimeout(workerState.intervalId as any);
-    clearInterval(workerState.intervalId as any);
+    clearTimeout(workerState.intervalId);
     workerState.intervalId = undefined;
+  }
+  workerState.isTickScheduled = false;
+
+  // If worker is currently processing, defer rescheduling until finally block
+  if (workerState.isProcessing) {
+    workerState.pendingReschedule = true;
+    return;
   }
 
   // If autoRefreshSec is 0 (OFF), do NOT set an automatic background timer.
@@ -246,10 +294,12 @@ export function scheduleNextAdaptiveTick() {
   // Active trades -> exact configured interval (e.g. 500ms, 1s, 2s); Idle -> min 3s or baseMs; Offline -> 10s backoff
   const nextDelayMs = isOffline ? 10000 : activePositionsCount > 0 ? baseMs : Math.max(baseMs, 3000);
 
+  workerState.isTickScheduled = true;
   workerState.intervalId = setTimeout(async () => {
+    workerState.intervalId = undefined;
+    workerState.isTickScheduled = false;
     await pollMt5Once();
-    scheduleNextAdaptiveTick();
-  }, nextDelayMs) as any;
+  }, nextDelayMs);
 }
 
 /**
@@ -285,12 +335,12 @@ export function ensureMt5BackgroundWorkerStarted(
   const apiKeyChanged = Boolean(
     safeCleanApiKey !== undefined && safeCleanApiKey !== workerState.apiKey
   );
-  const telegramChanged = Boolean(cleanTelegramConfigStr && cleanTelegramConfigStr !== workerState.telegramConfigStr);
+  const telegramChanged = isTelegramConfigDifferent(cleanTelegramConfigStr, workerState.telegramConfigStr);
   const refreshChanged = typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec) && autoRefreshSec !== workerState.autoRefreshSec;
 
   if (cleanEndpoint && !shouldSkipDefaultEndpointOverride) workerState.endpoint = cleanEndpoint;
   if (safeCleanApiKey !== undefined) workerState.apiKey = safeCleanApiKey;
-  if (cleanTelegramConfigStr) workerState.telegramConfigStr = cleanTelegramConfigStr;
+  if (cleanTelegramConfigStr && telegramChanged) workerState.telegramConfigStr = cleanTelegramConfigStr;
   if (typeof autoRefreshSec === "number" && !isNaN(autoRefreshSec)) {
     if (autoRefreshSec !== workerState.autoRefreshSec) {
       console.log(`[MT5 Worker] Updated autoRefreshSec: ${workerState.autoRefreshSec}s -> ${autoRefreshSec}s`);
@@ -302,13 +352,17 @@ export function ensureMt5BackgroundWorkerStarted(
     workerState.started = true;
     // Run initial poll tick with detection, then schedule adaptive ticks
     return pollMt5Once(undefined, undefined, undefined, true).then(() => {
-      scheduleNextAdaptiveTick();
+      if (!workerState.isTickScheduled && !workerState.isProcessing) {
+        scheduleNextAdaptiveTick();
+      }
     });
   }
 
   if (endpointChanged || apiKeyChanged) {
     return pollMt5Once(undefined, undefined, undefined, true).then(() => {
-      scheduleNextAdaptiveTick();
+      if (!workerState.isTickScheduled && !workerState.isProcessing) {
+        scheduleNextAdaptiveTick();
+      }
     });
   }
 

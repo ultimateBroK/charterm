@@ -14,6 +14,8 @@ import {
   formatAccountSnapshotMessage,
   formatPositionStatusChartMessage,
   formatGroupedPositionStatusChartMessage,
+  sendTelegramMessage,
+  sendTelegramPhoto,
   sendTelegramMessageToAll,
   sendTelegramPhotoToAll,
 } from "./bot";
@@ -835,6 +837,145 @@ describe("Telegram Bot Formatters", () => {
       assert.strictEqual(callCount, 1, "Must only call Telegram API once for duplicate chat IDs");
       assert.strictEqual(res.messageIdMap.size, 1);
       assert.strictEqual(res.messageIdMap.get("-1003743019919"), 102);
+    } finally {
+      globalThis.__telegram_fetch = originalFetch;
+    }
+  });
+
+  it("getTelegramChatIds falls back to chatIds when activeChatIds is empty", () => {
+    const configEmptyActive: TelegramNotificationConfig = {
+      ...DEFAULT_TELEGRAM_CONFIG,
+      chatIds: ["-1002473335464", "-1003818162040", "-1003743019919"],
+      activeChatIds: [],
+    };
+    const resolvedIds = getTelegramChatIds(configEmptyActive);
+    assert.strictEqual(resolvedIds.length, 3);
+    assert.deepStrictEqual(resolvedIds, ["-1002473335464", "-1003818162040", "-1003743019919"]);
+
+    const configSelectedActive: TelegramNotificationConfig = {
+      ...DEFAULT_TELEGRAM_CONFIG,
+      chatIds: ["-1002473335464", "-1003818162040", "-1003743019919"],
+      activeChatIds: ["-1003743019919"],
+    };
+    const resolvedSelective = getTelegramChatIds(configSelectedActive);
+    assert.strictEqual(resolvedSelective.length, 1);
+    assert.deepStrictEqual(resolvedSelective, ["-1003743019919"]);
+  });
+
+  it("sendTelegramMessage retries without reply_parameters when reply message is not found", async () => {
+    const originalFetch = globalThis.__telegram_fetch;
+    let attempts = 0;
+    const sentBodies: string[] = [];
+    try {
+      globalThis.__telegram_fetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+        attempts++;
+        const bodyStr = typeof init?.body === "string" ? init.body : "";
+        sentBodies.push(bodyStr);
+
+        if (attempts === 1) {
+          // First attempt: simulate Telegram returning message to be replied not found
+          return new Response(
+            JSON.stringify({
+              ok: false,
+              error_code: 400,
+              description: "Bad Request: message to be replied not found",
+            }),
+            { status: 400, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        // Second attempt: retry without reply_parameters succeeds
+        return new Response(
+          JSON.stringify({ ok: true, result: { message_id: 888 } }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }) as typeof fetch;
+
+      const res = await sendTelegramMessage(
+        "123456:mock-token",
+        "-1003743019919",
+        "Test trade closed notification with reply",
+        { replyToMessageId: 777, ticket: 12345 }
+      );
+
+      assert.strictEqual(res.success, true);
+      assert.strictEqual(res.messageId, 888);
+      assert.strictEqual(attempts, 2, "Must retry once when reply message is not found");
+      // First body had reply_parameters, second body omitted it
+      assert.ok(sentBodies[0]?.includes("reply_parameters"));
+      assert.ok(!sentBodies[1]?.includes("reply_parameters"));
+    } finally {
+      globalThis.__telegram_fetch = originalFetch;
+    }
+  });
+
+  it("sendTelegramPhoto retries without reply_parameters when reply message is not found", async () => {
+    const originalFetch = globalThis.__telegram_fetch;
+    let attempts = 0;
+    try {
+      globalThis.__telegram_fetch = (async (_url: RequestInfo | URL, _init?: RequestInit) => {
+        attempts++;
+        if (attempts === 1) {
+          return new Response(
+            JSON.stringify({
+              ok: false,
+              error_code: 400,
+              description: "Bad Request: replied message not found",
+            }),
+            { status: 400, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(
+          JSON.stringify({ ok: true, result: { message_id: 999 } }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }) as typeof fetch;
+
+      const res = await sendTelegramPhoto(
+        "123456:mock-token",
+        "-1003743019919",
+        Buffer.from("dummy-png-data"),
+        "Test photo caption",
+        { replyToMessageId: 666, ticket: 54321 }
+      );
+
+      assert.strictEqual(res.success, true);
+      assert.strictEqual(res.messageId, 999);
+      assert.strictEqual(attempts, 2, "Must retry sendPhoto without reply_parameters");
+    } finally {
+      globalThis.__telegram_fetch = originalFetch;
+    }
+  });
+
+  it("sendTelegramMessage dedup differentiates between different tickets with same text", async () => {
+    const originalFetch = globalThis.__telegram_fetch;
+    let callCount = 0;
+    try {
+      globalThis.__telegram_fetch = (async (_url: RequestInfo | URL, _init?: RequestInit) => {
+        callCount++;
+        return new Response(
+          JSON.stringify({ ok: true, result: { message_id: 500 + callCount } }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }) as typeof fetch;
+
+      const text = "Same trade text for multiple tickets";
+
+      // Ticket 11111
+      const res1 = await sendTelegramMessage("123456:mock-token", "-1003743019919", text, { ticket: 11111 });
+      assert.strictEqual(res1.success, true);
+      assert.strictEqual(res1.duplicateSuppressed, undefined);
+
+      // Ticket 22222 with exact same text must NOT be suppressed because ticket is different
+      const res2 = await sendTelegramMessage("123456:mock-token", "-1003743019919", text, { ticket: 22222 });
+      assert.strictEqual(res2.success, true);
+      assert.strictEqual(res2.duplicateSuppressed, undefined);
+      assert.strictEqual(callCount, 2, "Both distinct tickets must be sent to Telegram");
+
+      // Ticket 11111 repeated immediately -> MUST be suppressed
+      const res3 = await sendTelegramMessage("123456:mock-token", "-1003743019919", text, { ticket: 11111 });
+      assert.strictEqual(res3.success, true);
+      assert.strictEqual(res3.duplicateSuppressed, true);
+      assert.strictEqual(callCount, 2, "Duplicate dispatch for same ticket was suppressed");
     } finally {
       globalThis.__telegram_fetch = originalFetch;
     }

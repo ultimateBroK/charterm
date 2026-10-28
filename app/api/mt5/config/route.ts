@@ -138,6 +138,10 @@ export async function POST(req: Request) {
     // Invalidate in-memory cache
     clearRuntimeMcpConfigCache();
 
+    // Synchronize directly with active background worker
+    if (globalThis.__mt5_background_worker && body.telegramConfig) {
+      globalThis.__mt5_background_worker.telegramConfigStr = JSON.stringify(body.telegramConfig);
+    }
     return Response.json({ ok: true, saved: true });
   } catch (error: any) {
     return Response.json(

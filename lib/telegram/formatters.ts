@@ -162,14 +162,16 @@ export function formatTradeDuration(openTimeStr?: string, closeTimeStr?: string,
 export function getTelegramChatIds(config: TelegramNotificationConfig): string[] {
   const set = new Set<string>();
 
-  // If activeChatIds is defined, ONLY include channels that are active/checked
+  // If activeChatIds is defined and non-empty, ONLY include channels that are active/checked
   if (Array.isArray(config.activeChatIds)) {
     for (const cid of config.activeChatIds) {
       if (typeof cid === "string" && cid.trim().length > 0) {
         set.add(cid.trim());
       }
     }
-    return Array.from(set);
+    if (set.size > 0) {
+      return Array.from(set);
+    }
   }
 
   if (Array.isArray(config.chatIds)) {
