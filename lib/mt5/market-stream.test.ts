@@ -20,12 +20,13 @@ describe("mt5 market-stream", () => {
   describe("parseMt5BarTime", () => {
     it("handles seconds timestamp", () => {
       expect(parseMt5BarTime(1700000000)).toBe(1700000000);
+      expect(parseMt5BarTime(1700000000, 7200)).toBe(1700000000 - 7200);
     });
 
     it("handles milliseconds timestamp", () => {
       expect(parseMt5BarTime(1700000000000)).toBe(1700000000);
+      expect(parseMt5BarTime(1700000000000, 7200)).toBe(1700000000 - 7200);
     });
-
     it("handles ISO strings", () => {
       const iso = "2026-04-20T12:00:00.000Z";
       const expected = Math.floor(new Date(iso).getTime() / 1000);

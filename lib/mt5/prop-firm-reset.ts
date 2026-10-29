@@ -2,9 +2,9 @@ import type { Mt5HistoryTrade } from "./types";
 import type { RiskFirmId, PropFirmAccountModel } from "./risk-calc-types";
 
 export type PropFirmResetBaseMode =
-  | "higher_of_balance_equity"      // Goat: max(balance, equity) at 17:00 EST
+  | "higher_of_balance_equity"      // Goat & The5ers: max(balance, equity) at reset
   | "starting_balance_minus_fixed_cap" // FTMO & E8: starting balance minus % of initial capital
-  | "midnight_balance_minus_fixed_cap"; // The5ers: midnight balance minus % of initial capital
+  | "midnight_balance_minus_fixed_cap"; // Legacy
 
 export type PropFirmResetConfig = {
   firmId: RiskFirmId;
@@ -44,9 +44,9 @@ export const PROP_FIRM_RESET_CONFIGS: Record<RiskFirmId, PropFirmResetConfig> = 
     timezone: "Europe/Athens",
     resetHour: 0,
     resetMinute: 0,
-    baseMode: "midnight_balance_minus_fixed_cap",
-    ruleExplanationVi: "The5ers: Midnight Balance lúc 00:00 giờ server EET trừ đi % vốn gốc ban đầu.",
-    ruleExplanationEn: "The5ers: Midnight balance at 00:00 server EET minus fixed cap from initial capital.",
+    baseMode: "higher_of_balance_equity",
+    ruleExplanationVi: "The5ers: Lấy giá trị cao hơn giữa Balance và Equity lúc 00:00 server EET. Ngưỡng DD trừ 5% (hoặc 4%) từ điểm xuất phát ngày.",
+    ruleExplanationEn: "The5ers: Higher of Balance and Equity at 00:00 server EET. Daily DD is subtracted from day starting capital.",
   },
   e8: {
     firmId: "e8",
@@ -199,7 +199,12 @@ export function isDst(date: Date, timeZone: string): boolean {
 }
 
 /**
- * Parse any trade timestamp (string, number, or Date) into a valid Date object.
+ * Parse any trade timestamp (string, number, or Date) into a valid UTC Date object.
+ *
+ * MT5 broker server time runs on standard MetaQuotes Forex time (EET/EEST = America/New_York + 7h)
+ * and returns datetime strings without timezone info (e.g. "2026-10-28T23:00:06" or "2026.10.28 23:00:06").
+ * For bare local datetime strings, subtracting 7 hours yields the exact local datetime in America/New_York,
+ * which is then converted into exact UTC milliseconds via zonedDateTimeToUtcMs.
  */
 export function parseTradeDate(tradeTime?: string | number | Date | null): Date | null {
   if (tradeTime == null) return null;
@@ -226,7 +231,20 @@ export function parseTradeDate(tradeTime?: string | number | Date | null): Date 
   const match = trimmed.match(/^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/);
   if (match) {
     const [, y, m, d, hh, mm, ss] = match;
-    return new Date(Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss));
+    // MT5 broker server time runs on standard MetaQuotes Forex time (EET/EEST = America/New_York + 7h).
+    // Subtracting 7 hours yields the exact local date/time in America/New_York.
+    const rawServerMs = Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss);
+    const nyDate = new Date(rawServerMs - 7 * 3600 * 1000);
+    const nyMs = zonedDateTimeToUtcMs(
+      nyDate.getUTCFullYear(),
+      nyDate.getUTCMonth() + 1,
+      nyDate.getUTCDate(),
+      nyDate.getUTCHours(),
+      nyDate.getUTCMinutes(),
+      nyDate.getUTCSeconds(),
+      "America/New_York"
+    );
+    return new Date(nyMs);
   }
 
   const d = new Date(trimmed);

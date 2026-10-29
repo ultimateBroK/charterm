@@ -1,8 +1,10 @@
 import { describe, it, expect } from "../test-compat";
 import {
+  PROP_FIRM_RESET_CONFIGS,
   getPropFirmResetTimes,
   getTradingDayKey,
   calculateClosedPnlSinceReset,
+  parseTradeDate,
   isDst,
   getZonedParts,
   zonedDateTimeToUtcMs,
@@ -10,6 +12,55 @@ import {
 import type { Mt5HistoryTrade } from "./types";
 
 describe("prop-firm-reset", () => {
+  describe("PROP_FIRM_RESET_CONFIGS", () => {
+    it("configures The5ers with higher_of_balance_equity base mode", () => {
+      expect(PROP_FIRM_RESET_CONFIGS.the5ers.baseMode).toBe("higher_of_balance_equity");
+      expect(PROP_FIRM_RESET_CONFIGS.the5ers.timezone).toBe("Europe/Athens");
+      expect(PROP_FIRM_RESET_CONFIGS.the5ers.resetHour).toBe(0);
+    });
+
+    it("configures Goat with higher_of_balance_equity base mode", () => {
+      expect(PROP_FIRM_RESET_CONFIGS.goat.baseMode).toBe("higher_of_balance_equity");
+    });
+
+    it("configures FTMO and E8 with starting_balance_minus_fixed_cap base mode", () => {
+      expect(PROP_FIRM_RESET_CONFIGS.ftmo.baseMode).toBe("starting_balance_minus_fixed_cap");
+      expect(PROP_FIRM_RESET_CONFIGS.e8.baseMode).toBe("starting_balance_minus_fixed_cap");
+    });
+  });
+  describe("parseTradeDate", () => {
+    it("correctly converts bare MT5 server time string to UTC", () => {
+      // Trade at 23:00:06 server time on 2026-10-28 (Summer EDT, NY - 7h)
+      // Server 23:00:06 -> NY 16:00:06 EDT -> UTC 20:00:06
+      const d = parseTradeDate("2026-10-28T23:00:06");
+      expect(d !== null).toBe(true);
+      expect(d?.toISOString()).toBe("2026-10-28T20:00:06.000Z");
+
+      // Goat reset is at 17:00 EDT (21:00 UTC)
+      const goatResetMs = new Date("2026-10-28T21:00:00.000Z").getTime();
+      // Trade closed at 20:00:06 UTC, so it was BEFORE reset
+      expect(d!.getTime() >= goatResetMs).toBe(false);
+    });
+
+    it("correctly identifies trade closed after reset in MT5 server time", () => {
+      // Trade at 00:30:00 server time on 2026-10-29
+      // Server 00:30:00 -> NY 17:30:00 EDT -> UTC 21:30:00
+      const d = parseTradeDate("2026-10-29T00:30:00");
+      expect(d !== null).toBe(true);
+      expect(d?.toISOString()).toBe("2026-10-28T21:30:00.000Z");
+
+      const goatResetMs = new Date("2026-10-28T21:00:00.000Z").getTime();
+      expect(d!.getTime() >= goatResetMs).toBe(true);
+    });
+
+    it("preserves explicit UTC ISO strings with Z", () => {
+      const d = parseTradeDate("2026-10-28T23:00:06.000Z");
+      expect(d !== null).toBe(true);
+      expect(d?.toISOString()).toBe("2026-10-28T23:00:06.000Z");
+    });
+  });
+
+
   describe("DST detection", () => {
     it("detects summer EDT and winter EST for New York", () => {
       const summerDate = new Date("2026-07-15T12:00:00Z");

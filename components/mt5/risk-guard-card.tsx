@@ -999,10 +999,14 @@ export function RiskGuardCard({
             className="mt-1 px-2 py-0.5 rounded bg-muted/20 border border-border/20 text-[9.5px] font-mono text-muted-foreground truncate"
             title={risk.resetInfo?.ruleExplanationVi}
           >
-            {risk.config.firm === "goat" && (isVi ? "Mốc: max(Balance, Equity) lúc 17:00 EST" : "Base: max(Balance, Equity) @ 17:00 EST")}
+            {risk.config.firm === "goat" && (
+              risk.config.modelId === "goat_1dollar"
+                ? (isVi ? "Mốc: 3% vốn ban đầu ($30 cố định)" : "Base: 3% initial ($30 static)")
+                : (isVi ? "Mốc: max(Balance, Equity) lúc 17:00 EST" : "Base: max(Balance, Equity) @ 17:00 EST")
+            )}
             {risk.config.firm === "ftmo" && (isVi ? `Mốc: Balance 00:00 CE(S)T − 5% vốn gốc` : `Base: 00:00 CE(S)T Balance − 5% initial`)}
-            {risk.config.firm === "the5ers" && (isVi ? `Mốc: Midnight Balance 00:00 EET − ${risk.daily.limitPercent}%` : `Base: Midnight Balance − ${risk.daily.limitPercent}%`)}
-            {risk.config.firm === "e8" && (isVi ? `Mốc: Balance 00:00 server − ${risk.daily.limitPercent}%` : `Base: 00:00 server Balance − ${risk.daily.limitPercent}%`)}
+            {risk.config.firm === "the5ers" && (isVi ? `Mốc: max(Balance, Equity) 00:00 EET` : `Base: max(Balance, Equity) @ 00:00 EET`)}
+            {risk.config.firm === "e8" && (isVi ? `Mốc: Balance 00:00 server − ${risk.daily.limitPercent}% vốn gốc` : `Base: 00:00 server Balance − ${risk.daily.limitPercent}% initial`)}
             {risk.config.firm === "custom" && (isVi ? "Mốc: Balance đầu ngày chu kỳ 17:00 NY" : "Base: Day start @ 17:00 NY")}
           </div>
 

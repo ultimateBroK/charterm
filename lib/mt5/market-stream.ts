@@ -250,7 +250,8 @@ export async function getMt5TradeServerOffsetSec(options?: {
  */
 export function parseMt5BarTime(timeVal: string | number, serverOffsetSec = 0): number {
   if (typeof timeVal === "number") {
-    return timeVal > 1e11 ? Math.floor(timeVal / 1000) : Math.floor(timeVal);
+    const sec = timeVal > 1e11 ? Math.floor(timeVal / 1000) : Math.floor(timeVal);
+    return sec - serverOffsetSec;
   }
   if (typeof timeVal === "string") {
     const isoLike = timeVal.replace(" ", "T").replace(/Z$/, "") + "Z";

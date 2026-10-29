@@ -1,4 +1,6 @@
 import type { Mt5HistoryTrade, Mt5AccountSummary } from "./types";
+import { parseTradeDate } from "./prop-firm-reset";
+export { parseTradeDate };
 
 export type DayTradeData = {
   dateKey: string; // YYYY-MM-DD
@@ -83,33 +85,6 @@ export function getTradePnl(trade: Mt5HistoryTrade): number {
   return (trade.profit || 0) + (trade.swap || 0) + (trade.commission || 0);
 }
 
-export function parseTradeDate(dateStr?: string | number): Date | null {
-  if (!dateStr) return null;
-  if (typeof dateStr === "number") {
-    return new Date(dateStr < 1e11 ? dateStr * 1000 : dateStr);
-  }
-  const trimmed = String(dateStr).trim();
-  if (!trimmed) return null;
-
-  if (/^\d{9,13}$/.test(trimmed)) {
-    const val = Number(trimmed);
-    return new Date(val < 1e11 ? val * 1000 : val);
-  }
-
-  if (trimmed.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed)) {
-    const d = new Date(trimmed);
-    return isNaN(d.getTime()) ? null : d;
-  }
-
-  const match = trimmed.match(/^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/);
-  if (match) {
-    const [, y, m, d, hh, mm, ss] = match;
-    return new Date(Date.UTC(+y, +m - 1, +d, +hh, +mm, +ss));
-  }
-
-  const d = new Date(trimmed);
-  return isNaN(d.getTime()) ? null : d;
-}
 
 export function toDateKey(date: Date): string {
   const y = date.getUTCFullYear();

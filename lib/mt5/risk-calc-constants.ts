@@ -232,6 +232,26 @@ export const PROP_FIRM_MODELS: Record<string, PropFirmAccountModel> = {
     consistencyRuleVi: "Không áp dụng",
     descriptionVi: "Vào thẳng tài khoản chia lợi nhuận, không target, Max loss 6% trailing",
   },
+  goat_1dollar: {
+    id: "goat_1dollar",
+    firmId: "goat",
+    name: "Goat 1$ Model",
+    nameVi: "Goat 1$ Model (Gói $1.000)",
+    totalSteps: 0,
+    maxDailyLossPercent: 3.0,
+    maxTotalLossPercent: 6.0,
+    profitTargetPhase1Percent: 0,
+    drawdownType: "trailing_eod",
+    drawdownTypeNameVi: "Trailing theo equity cuối ngày (6%)",
+    minTradingDays: 3,
+    minTradingDaysType: "profitable_days",
+    minDailyProfitPercent: 0.5,
+    resetTimeGmt: "17:00 EST (05:00 VN)",
+    newsRuleVi: "Cap lãi 1%/lệnh quanh tin đỏ ±5p",
+    minHoldingTimeVi: "Tối thiểu 1 phút",
+    consistencyRuleVi: "Consistency 15%",
+    descriptionVi: "Model Goat $1: Sàn ngày là khoản $ cố định 3% vốn gốc ($30 trên tài khoản $1.000)",
+  },
 
   // FTMO
   ftmo_normal: {

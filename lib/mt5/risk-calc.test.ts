@@ -551,6 +551,195 @@ describe("calculateRiskGuard with Prop Firm Presets & Product Rules", () => {
       expect(res.daily.breachThresholdLevel).toBe(96900); // 102,000 - 5,100
     });
 
+    it("calculates The5ers daily loss from higher of balance and equity at 00:00 EET reset (positive floating)", () => {
+      // Balance 105,000, Equity 110,000 at midnight reset
+      const the5ersAcc: Mt5AccountSummary = {
+        ...baseAcc,
+        broker: "The 5%ers",
+        balance: 105000,
+        equity: 110000,
+        dailyStartingEquity: 110000,
+      };
+
+      const res = calculateRiskGuard(the5ersAcc, [], [], {
+        firm: "the5ers",
+        modelId: "the5ers_high_stakes_classic",
+        maxDailyLossPercent: 5.0,
+      });
+
+      // dailyStart should be 110,000 (max of balance 105k and equity 110k)
+      expect(res.daily.startingCapital).toBe(110000);
+      // maxDailyLossAmount should be 5% of 110,000 = 5,500
+      expect(res.daily.limitAmount).toBe(5500);
+      // dailyBreachLevel should be 110,000 - 5,500 = 104,500
+      expect(res.daily.breachThresholdLevel).toBe(104500);
+      // dailyBufferRemaining should be 110,000 - 104,500 = 5,500
+      expect(res.daily.bufferRemaining).toBe(5500);
+    });
+
+    it("calculates The5ers daily loss when holding floating loss overnight (balance higher than equity)", () => {
+      // Balance 105,000, Equity 104,000 at midnight reset
+      const the5ersAcc: Mt5AccountSummary = {
+        ...baseAcc,
+        broker: "The 5%ers",
+        balance: 105000,
+        equity: 104000,
+        dailyStartingEquity: 104000,
+      };
+
+      const res = calculateRiskGuard(the5ersAcc, [], [], {
+        firm: "the5ers",
+        modelId: "the5ers_high_stakes_classic",
+        maxDailyLossPercent: 5.0,
+      });
+
+      // dailyStart should be 105,000 (higher of balance 105k and equity 104k)
+      expect(res.daily.startingCapital).toBe(105000);
+      // maxDailyLossAmount = 5% of 105,000 = 5,250
+      expect(res.daily.limitAmount).toBe(5250);
+      // dailyBreachLevel = 105,000 - 5,250 = 99,750
+      expect(res.daily.breachThresholdLevel).toBe(99750);
+      // dailyBufferRemaining = 104,000 - 99,750 = 4,250
+      expect(res.daily.bufferRemaining).toBe(4250);
+    });
+
+    it("calculates Goat 1$ Model daily loss as static 3% of initial capital ($30 on $1,000)", () => {
+      const goat1DollarAcc: Mt5AccountSummary = {
+        ...baseAcc,
+        broker: "Goat Funded Trader",
+        initialBalance: 1000,
+        balance: 1040,
+        equity: 1040,
+        dailyStartingEquity: 1040,
+      };
+
+      const res = calculateRiskGuard(goat1DollarAcc, [], [], {
+        firm: "goat",
+        modelId: "goat_1dollar",
+        maxDailyLossPercent: 3.0,
+      });
+
+      // dailyStart is 1,040
+      expect(res.daily.startingCapital).toBe(1040);
+      // limitAmount is static $30 (3% of initial 1,000, NOT 3% of 1,040 = 31.2)
+      expect(res.daily.limitAmount).toBe(30);
+      // dailyBreachLevel = 1,040 - 30 = 1,010
+      expect(res.daily.breachThresholdLevel).toBe(1010);
+      expect(res.daily.bufferRemaining).toBe(30);
+    });
+
+    it("calculates E8 daily loss as fixed dollar amount from initial capital (e.g. 4% of $100,000 = $4,000)", () => {
+      const e8Acc: Mt5AccountSummary = {
+        ...baseAcc,
+        broker: "E8 Markets",
+        initialBalance: 100000,
+        balance: 102500,
+        equity: 102500,
+      };
+
+      const res = calculateRiskGuard(e8Acc, [], [], {
+        firm: "e8",
+        modelId: "e8_one",
+        maxDailyLossPercent: 4.0,
+      });
+
+      // dailyStart is 102,500
+      expect(res.daily.startingCapital).toBe(102500);
+      // limitAmount is 4% of initial 100,000 = $4,000
+      expect(res.daily.limitAmount).toBe(4000);
+      // dailyBreachLevel = 102,500 - 4,000 = 98,500
+      expect(res.daily.breachThresholdLevel).toBe(98500);
+      expect(res.daily.bufferRemaining).toBe(4000);
+    });
+
+    it("FTMO rule: overnight floating profit does NOT pull up the daily floor", () => {
+      // At 00:00 CE(S)T, balance was 105,000, but open trade had +2,000 floating (equity 107,000)
+      const ftmoAcc: Mt5AccountSummary = {
+        ...baseAcc,
+        broker: "FTMO",
+        balance: 105000,
+        equity: 107000,
+        floatingProfit: 2000,
+        dailyStartingEquity: 107000, // starting equity was 107k
+      };
+
+      const res = calculateRiskGuard(ftmoAcc, [], [], {
+        firm: "ftmo",
+        modelId: "ftmo_normal",
+        maxDailyLossPercent: 5.0,
+      });
+
+      // FTMO daily start MUST be balance (105,000), not equity (107,000)
+      expect(res.daily.startingCapital).toBe(105000);
+      expect(res.daily.limitAmount).toBe(5000); // 5% of initial 100,000
+      expect(res.daily.breachThresholdLevel).toBe(100000); // 105,000 - 5,000 = 100,000 (NOT 102,000)
+      // Buffer remaining from equity: 107,000 - 100,000 = 7,000
+      expect(res.daily.bufferRemaining).toBe(7000);
+    });
+
+    it("The5ers Bootcamp: evaluation has no daily limit, funded has 3% daily limit and 4% max loss", () => {
+      const evalRes = calculateRiskGuard(baseAcc, [], [], {
+        firm: "the5ers",
+        modelId: "the5ers_bootcamp",
+        phase: "phase1",
+      });
+      // Eval phase: no daily loss limit
+      expect(evalRes.config.maxDailyLossPercent).toBe(0);
+      expect(evalRes.config.maxTotalLossPercent).toBe(5.0);
+
+      const fundedRes = calculateRiskGuard(baseAcc, [], [], {
+        firm: "the5ers",
+        modelId: "the5ers_bootcamp",
+        phase: "funded",
+      });
+      // Funded phase: 3% daily pause, 4% max loss
+      expect(fundedRes.config.maxDailyLossPercent).toBe(3.0);
+      expect(fundedRes.config.maxTotalLossPercent).toBe(4.0);
+    });
+
+    it("E8 One Dynamic Trailing: floor moves up with closed profits and locks at initial capital", () => {
+      // Case 1: Initial state ($100k capital, $100k balance)
+      const res1 = calculateRiskGuard(
+        { ...baseAcc, balance: 100000, equity: 100000, initialBalance: 100000 },
+        [],
+        [],
+        { firm: "e8", modelId: "e8_one" }
+      );
+      // 6% max loss on 100k = floor 94,000
+      expect(res1.maxDrawdown.breachThresholdLevel).toBe(94000);
+
+      // Case 2: In profit ($103,000 closed balance)
+      const res2 = calculateRiskGuard(
+        { ...baseAcc, balance: 103000, equity: 103000, initialBalance: 100000 },
+        [],
+        [],
+        { firm: "e8", modelId: "e8_one" }
+      );
+      // Dynamic floor: 103,000 - 6,000 = 97,000
+      expect(res2.maxDrawdown.breachThresholdLevel).toBe(97000);
+
+      // Case 3: High profit ($108,000 closed balance) -> locks at initial capital ($100,000)
+      const res3 = calculateRiskGuard(
+        { ...baseAcc, balance: 108000, equity: 108000, initialBalance: 100000 },
+        [],
+        [],
+        { firm: "e8", modelId: "e8_one" }
+      );
+      // Dynamic floor: 108,000 - 6,000 = 102,000, but locked at initialCap (100,000)
+      expect(res3.maxDrawdown.breachThresholdLevel).toBe(100000);
+    });
+
+    it("FTMO 1-Step: trailing EOD floor moves up with profit and does NOT lock at initial capital", () => {
+      const res = calculateRiskGuard(
+        { ...baseAcc, balance: 115000, equity: 115000, initialBalance: 100000 },
+        [],
+        [],
+        { firm: "ftmo", modelId: "ftmo_1step" }
+      );
+      // 10% on 100k = $10,000. Floor at 115,000 EOD balance: 115,000 - 10,000 = 105,000 (no lock)
+      expect(res.maxDrawdown.breachThresholdLevel).toBe(105000);
+    });
+
     it("flags Soft Breach / Daily Pause for E8 Signature and The5ers Hyper Growth", () => {
       const e8Sig = calculateRiskGuard(baseAcc, [], [], {
         firm: "e8",

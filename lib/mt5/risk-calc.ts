@@ -363,10 +363,18 @@ export function calculateRiskGuard(
   // Derive model rules from selected prop firm model
   if (selectedModel) {
     if (customConfig?.maxDailyLossPercent === undefined) {
-      baseConfig.maxDailyLossPercent = selectedModel.maxDailyLossPercent;
+      if (selectedModelId === "the5ers_bootcamp" && baseConfig.phase !== "funded") {
+        baseConfig.maxDailyLossPercent = 0; // Bootcamp evaluation has no daily loss limit
+      } else {
+        baseConfig.maxDailyLossPercent = selectedModel.maxDailyLossPercent;
+      }
     }
     if (customConfig?.maxTotalLossPercent === undefined) {
-      baseConfig.maxTotalLossPercent = selectedModel.maxTotalLossPercent;
+      if (selectedModelId === "the5ers_bootcamp" && baseConfig.phase === "funded") {
+        baseConfig.maxTotalLossPercent = 4.0; // Bootcamp funded max loss is 4%
+      } else {
+        baseConfig.maxTotalLossPercent = selectedModel.maxTotalLossPercent;
+      }
     }
     if (customConfig?.drawdownType === undefined) {
       baseConfig.drawdownType = selectedModel.drawdownType;
@@ -442,23 +450,16 @@ export function calculateRiskGuard(
 
   // Starting equity/balance for current trading day
   let dailyStart: number;
-  if (baseConfig.firm === "goat") {
-    // Goat: Playbook 1.2 — higher of balance and equity at 17:00 EST
+  if (baseConfig.firm === "goat" || baseConfig.firm === "the5ers") {
+    // Goat (17:00 New York) & The5ers (00:00 EET): higher of balance and equity at reset
     const candidateEquity =
       account.dailyStartingEquity && account.dailyStartingEquity > 0
         ? account.dailyStartingEquity
         : derivedStartingBalance;
     dailyStart = Math.max(derivedStartingBalance, candidateEquity);
-  } else if (
-    baseConfig.firm === "ftmo" ||
-    baseConfig.firm === "the5ers" ||
-    baseConfig.firm === "e8"
-  ) {
-    // FTMO / The5ers / E8: starting balance at midnight reset
-    dailyStart =
-      closedToday.tradesCount === 0 && account.dailyStartingEquity && account.dailyStartingEquity > 0
-        ? account.dailyStartingEquity
-        : derivedStartingBalance;
+  } else if (baseConfig.firm === "ftmo" || baseConfig.firm === "e8") {
+    // FTMO (00:00 CE(S)T) & E8 (00:00 server): starting balance at midnight reset (floating profit cannot raise floor)
+    dailyStart = derivedStartingBalance;
   } else {
     dailyStart =
       account.dailyStartingEquity && account.dailyStartingEquity > 0
@@ -470,13 +471,13 @@ export function calculateRiskGuard(
   const todayPnl = currentEquity - dailyStart;
 
   // 3. Daily Drawdown calculations
-  // For FTMO, The5ers, E8: daily loss is a fixed amount derived from initial capital
-  // For Goat / Custom: daily loss is a percentage derived from day starting capital
+  // Fixed Dollar Cap from Initial Capital: FTMO, E8, Goat 1$ Model (initialCap * %)
+  // Relative Day-Start Capital: Goat (standard), The5ers, Custom (dailyStart * %)
   let maxDailyLossAmount: number;
   if (
     baseConfig.firm === "ftmo" ||
-    baseConfig.firm === "the5ers" ||
-    baseConfig.firm === "e8"
+    baseConfig.firm === "e8" ||
+    selectedModelId === "goat_1dollar"
   ) {
     maxDailyLossAmount = initialCap * (baseConfig.maxDailyLossPercent / 100);
   } else {
@@ -503,9 +504,67 @@ export function calculateRiskGuard(
   const softPauseExplanationEn = isSoftPause
     ? "Daily Pause: Trading paused until 00:00 server time; account remains active."
     : undefined;
-  // 4. Max Drawdown calculations (from Initial Balance)
+  // 4. Max Drawdown calculations (from Initial Balance or Dynamic Trailing)
   const maxTotalLossAmount = initialCap * (baseConfig.maxTotalLossPercent / 100);
-  const maxBreachLevel = initialCap - maxTotalLossAmount;
+  let maxBreachLevel: number;
+
+  const drawdownType = baseConfig.drawdownType || selectedModel?.drawdownType || "static";
+
+  if (drawdownType === "trailing_closed_balance") {
+    // E8 One: Sàn tổng = highest closed balance - X%, khoá vĩnh viễn ở vốn ban đầu
+    let highestClosedBalance = Math.max(initialCap, currentBalance);
+    let runningBal = initialCap;
+    for (const t of history) {
+      const pnl = (Number(t.profit) || 0) + (Number(t.swap) || 0) + (Number(t.commission) || 0);
+      runningBal += pnl;
+      if (runningBal > highestClosedBalance) {
+        highestClosedBalance = runningBal;
+      }
+    }
+    const dynamicFloor = highestClosedBalance - maxTotalLossAmount;
+    maxBreachLevel = Math.min(initialCap, dynamicFloor);
+  } else if (drawdownType === "trailing_equity") {
+    // Goat Blitz, Goat Instant, FTMO Instant: Trailing theo đỉnh equity / balance cao nhất
+    let highestWaterMark = Math.max(initialCap, currentEquity, currentBalance);
+    let runningBal = initialCap;
+    for (const t of history) {
+      const pnl = (Number(t.profit) || 0) + (Number(t.swap) || 0) + (Number(t.commission) || 0);
+      runningBal += pnl;
+      if (runningBal > highestWaterMark) {
+        highestWaterMark = runningBal;
+      }
+    }
+    const dynamicFloor = highestWaterMark - maxTotalLossAmount;
+    if (selectedModelId === "goat_instant_hero") {
+      maxBreachLevel = Math.min(initialCap, dynamicFloor);
+    } else {
+      maxBreachLevel = dynamicFloor;
+    }
+  } else if (drawdownType === "trailing_eod") {
+    // FTMO 1-Step, E8 Signature, Goat 1$: Trailing theo cuối ngày (EOD)
+    let highestEodBalance = initialCap;
+    let runningBalance = initialCap;
+    for (const t of history) {
+      const pnl = (Number(t.profit) || 0) + (Number(t.swap) || 0) + (Number(t.commission) || 0);
+      runningBalance += pnl;
+      if (runningBalance > highestEodBalance) {
+        highestEodBalance = runningBalance;
+      }
+    }
+    if (derivedStartingBalance > highestEodBalance) {
+      highestEodBalance = derivedStartingBalance;
+    }
+    const dynamicFloor = highestEodBalance - maxTotalLossAmount;
+    if (baseConfig.firm === "e8") {
+      maxBreachLevel = Math.min(initialCap, dynamicFloor);
+    } else {
+      maxBreachLevel = dynamicFloor;
+    }
+  } else {
+    // "static" (Goat 2-Step, FTMO 2-Step, The5ers High Stakes, E8 Pro)
+    maxBreachLevel = initialCap - maxTotalLossAmount;
+  }
+
   const maxBufferRemaining = Math.max(0, currentEquity - maxBreachLevel);
   const maxBufferPercent =
     maxTotalLossAmount > 0

@@ -495,10 +495,10 @@ export async function processMt5WebhookPayload(
       const { promise: timeoutPromise, resolve: resolveTimeout } = Promise.withResolvers<null>();
       const timerId = setTimeout(() => {
         console.warn(
-          `[MT5 Service] Chart render timed out (>2500ms) for #${pos.ticket} — skipping chart image`
+          `[MT5 Service] Chart render timed out (>6000ms) for #${pos.ticket} — skipping chart image`
         );
         resolveTimeout(null);
-      }, 2500);
+      }, 6000);
 
       const png = await Promise.race([
         renderPositionChartPng(
@@ -778,10 +778,10 @@ export async function processMt5WebhookPayload(
           const { promise: timeoutPromise, resolve: resolveTimeout } = Promise.withResolvers<null>();
           const timerId = setTimeout(() => {
             console.warn(
-              `[MT5 Service] Closed chart render timed out (>2500ms) for #${ticket} — skipping chart image`
+              `[MT5 Service] Closed chart render timed out (>6000ms) for #${ticket} — skipping chart image`
             );
             resolveTimeout(null);
-          }, 2500);
+          }, 6000);
 
           const png = await Promise.race([
             renderPositionChartPng(
@@ -795,6 +795,7 @@ export async function processMt5WebhookPayload(
                 volume: historyMatch.volume,
                 ticket: historyMatch.ticket,
                 openTime: historyMatch.openTime,
+                closeTime: historyMatch.closeTime,
                 profit: historyMatch.profit,
                 isClosed: true,
               },
@@ -825,6 +826,11 @@ export async function processMt5WebhookPayload(
               savePersistedTicketMessageMap(svcState.ticketMessageIdMap);
               clearChartRendererCache();
               svcState.inFlightNotifications?.delete(`${ticket}:close`);
+            } else {
+              console.warn(
+                `[MT5 Service] Closed chart photo send failed for #${ticket}:`,
+                photoRes.errors?.join("; ")
+              );
             }
           }
         } catch (err) {
@@ -907,10 +913,10 @@ export async function processMt5WebhookPayload(
             const { promise: timeoutPromise, resolve: resolveTimeout } = Promise.withResolvers<null>();
             const timerId = setTimeout(() => {
               console.warn(
-                `[MT5 Service] Modified chart render timed out (>2500ms) for #${posTicket} — skipping chart image`
+                `[MT5 Service] Modified chart render timed out (>6000ms) for #${posTicket} — skipping chart image`
               );
               resolveTimeout(null);
-            }, 2500);
+            }, 6000);
 
             newPng = await Promise.race([
               renderPositionChartPng(

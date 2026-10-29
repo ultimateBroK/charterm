@@ -170,6 +170,7 @@ export function useTerminalStreamData({
     const seriesCandles = seriesData?.candle?.data;
     if (!seriesCandles && prependedCandles.length === 0) return [];
 
+    const nowSec = Math.floor(Date.now() / 1000) + 60;
     const rawList = [...prependedCandles, ...(seriesCandles || [])];
     const map = new Map<number, TradingCandle>();
     for (const d of rawList) {
@@ -185,6 +186,9 @@ export function useTerminalStreamData({
       ) {
         const timeSec =
           d.time > 1e11 ? Math.floor(d.time / 1000) : Math.floor(d.time);
+        if (timeSec > nowSec) {
+          continue;
+        }
         map.set(timeSec, {
           time: timeSec,
           open: d.open,
@@ -244,11 +248,13 @@ export function useTerminalStreamData({
         : liveCandle
           ? [liveCandle]
           : [];
+    const nowSec = Math.floor(Date.now() / 1000) + 60;
     for (const candle of incoming) {
       const liveTime =
         candle.time > 1e11
           ? Math.floor(candle.time / 1000)
           : Math.floor(candle.time);
+      if (liveTime > nowSec) continue;
       if (liveTime > lastHistoricalTime) {
         for (const [t, b] of buffer.entries()) {
           if (t < liveTime) {
