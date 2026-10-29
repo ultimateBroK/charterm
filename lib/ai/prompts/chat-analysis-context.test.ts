@@ -32,4 +32,21 @@ describe("buildChatAnalysisContext", () => {
     });
     assert.equal(res, "");
   });
+
+  it("returns empty string immediately when supportsTools is true (prevents dual-execution & latency)", async () => {
+    const start = performance.now();
+    const res = await buildChatAnalysisContext({
+      userText: "/plan XAUUSD",
+      supportsTools: true,
+    });
+    const duration = performance.now() - start;
+    assert.equal(res, "");
+    assert.ok(duration < 50, `Expected instant return (<50ms), got ${duration}ms`);
+
+    const resNews = await buildChatAnalysisContext({
+      userText: "/plan-news EURUSD",
+      supportsTools: true,
+    });
+    assert.equal(resNews, "");
+  });
 });

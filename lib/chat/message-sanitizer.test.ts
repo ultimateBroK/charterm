@@ -1,0 +1,136 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import type { UIMessage } from "ai";
+import { sanitizeMessagesForTextProviders } from "./message-sanitizer";
+
+describe("sanitizeMessagesForTextProviders", () => {
+  it("preserves tool calls and tool results for deepseek provider in multi-turn conversations", async () => {
+    const multiTurnMessages = [
+      {
+        id: "msg-1",
+        role: "user",
+        parts: [{ type: "text", text: "/plan XAUUSD" }],
+      },
+      {
+        id: "msg-2",
+        role: "assistant",
+        parts: [
+          { type: "text", text: "Tôi đang phân tích XAUUSD..." },
+          {
+            type: "tool-call",
+            toolCallId: "call-123",
+            toolName: "forex_full",
+            args: { symbol: "XAUUSD" },
+          },
+        ],
+      },
+      {
+        id: "msg-3",
+        role: "tool",
+        parts: [
+          {
+            type: "tool-result",
+            toolCallId: "call-123",
+            toolName: "forex_full",
+            result: { modelBrief: "H4 Bullish BOS, M15 FVG tại 2650" },
+          },
+        ],
+      },
+      {
+        id: "msg-4",
+        role: "assistant",
+        parts: [{ type: "text", text: "Kế hoạch: Chờ hồi về FVG 2650 mua lên." }],
+      },
+      {
+        id: "msg-5",
+        role: "user",
+        parts: [{ type: "text", text: "Nếu thủng 2640 thì sao?" }],
+      },
+    ] as unknown as UIMessage[];
+
+    const result = await sanitizeMessagesForTextProviders(
+      multiTurnMessages,
+      "deepseek",
+      "deepseek-chat",
+    );
+
+    // DeepSeek MUST retain all 5 messages including tool-call and tool-result
+    assert.equal(result.length, 5);
+    assert.equal(result[1]?.role, "assistant");
+    const assistant = result[1] as unknown as { parts: Array<{ type: string }> };
+    assert.equal(assistant.parts.length, 2);
+    assert.equal(assistant.parts[1]?.type, "tool-call");
+
+    assert.equal(result[2]?.role, "tool");
+    const toolMsg = result[2] as unknown as { parts: Array<{ type: string }> };
+    assert.equal(toolMsg.parts[0]?.type, "tool-result");
+  });
+
+  it("strips image parts for non-vision deepseek models while retaining text", async () => {
+    const messagesWithImage = [
+      {
+        id: "msg-1",
+        role: "user",
+        parts: [
+          { type: "text", text: "Xem hình này giúp tôi" },
+          { type: "image", image: "https://example.com/chart.png" },
+        ],
+      },
+    ] as unknown as UIMessage[];
+
+    const result = await sanitizeMessagesForTextProviders(
+      messagesWithImage,
+      "deepseek",
+      "deepseek-chat",
+    );
+
+    assert.equal(result.length, 1);
+    const userMsg = result[0] as unknown as { parts: Array<{ type: string; text?: string }> };
+    assert.equal(userMsg.parts.length, 1);
+    assert.equal(userMsg.parts[0]?.type, "text");
+    assert.equal(userMsg.parts[0]?.text, "Xem hình này giúp tôi");
+  });
+
+  it("flattens to text-only user/assistant for lmstudio provider (local models without tool support)", async () => {
+    const messages = [
+      {
+        id: "msg-1",
+        role: "user",
+        parts: [{ type: "text", text: "Phân tích EURUSD" }],
+      },
+      {
+        id: "msg-2",
+        role: "assistant",
+        parts: [
+          { type: "text", text: "Đang gọi tool..." },
+          {
+            type: "tool-call",
+            toolCallId: "call-999",
+            toolName: "forex_smc",
+            args: {},
+          },
+        ],
+      },
+      {
+        id: "msg-3",
+        role: "tool",
+        parts: [{ type: "tool-result", toolCallId: "call-999", result: {} }],
+      },
+    ] as unknown as UIMessage[];
+
+    const result = await sanitizeMessagesForTextProviders(
+      messages,
+      "lmstudio",
+      "qwen2.5-7b",
+    );
+
+    // LM Studio should drop role: "tool" and strip tool-call part from assistant
+    assert.equal(result.length, 2);
+    assert.equal(result[0]?.role, "user");
+    assert.equal(result[1]?.role, "assistant");
+    const assistant = result[1] as unknown as { parts: Array<{ type: string; text?: string }> };
+    assert.equal(assistant.parts.length, 1);
+    assert.equal(assistant.parts[0]?.type, "text");
+    assert.equal(assistant.parts[0]?.text, "Đang gọi tool...");
+  });
+});

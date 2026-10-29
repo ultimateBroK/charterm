@@ -138,6 +138,13 @@ export async function buildChatAnalysisContext({
 }: ChatAnalysisContextOptions): Promise<string> {
   if (!userText || typeof userText !== "string") return "";
 
+  // Với model hỗ trợ tool calling chuẩn (DeepSeek, OpenAI, Anthropic, v.v.):
+  // KHÔNG chạy ngầm prefetch trước stream làm tăng TTFT (10-20s) và gây dual-execution.
+  // Model sẽ tự quyết định gọi tool phù hợp trong quá trình stream.
+  if (supportsTools) {
+    return "";
+  }
+
   const trimmed = userText.trim();
   if (isStandaloneSlashCommand(trimmed)) {
     // Standalone commands (e.g. /plan without symbol) request usage help
@@ -156,14 +163,14 @@ export async function buildChatAnalysisContext({
   const isWeb = slash?.id === "web";
 
   const shouldPrefetch =
-    !supportsTools ||
     isPlanNews ||
     isPlan ||
     isSmc ||
     isLot ||
     isNews ||
     isSession ||
-    isWeb;
+    isWeb ||
+    Boolean(detectedSymbol);
 
   if (!shouldPrefetch) return "";
 
