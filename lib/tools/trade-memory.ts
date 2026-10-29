@@ -129,4 +129,51 @@ export const tradeMemoryTool = tool({
       profile,
     };
   },
+  toModelOutput: ({ output }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output ?? "No data") };
+    }
+    if ("error" in output && typeof output.error === "string") {
+      return {
+        type: "text",
+        value: `Lỗi bộ nhớ giao dịch: ${output.error}`,
+      };
+    }
+    const kind = "kind" in output && typeof output.kind === "string" ? output.kind : "";
+    const symbol = "symbol" in output && typeof output.symbol === "string" ? output.symbol : "";
+
+    if (kind === "trade_memory_saved") {
+      const msg = "message" in output && typeof output.message === "string" ? output.message : `Đã lưu bài học cho ${symbol}.`;
+      return { type: "text", value: msg };
+    }
+    if (kind === "pattern_probabilities" && "patterns" in output && Array.isArray(output.patterns)) {
+      const top = output.patterns
+        .slice(0, 3)
+        .map((p) => {
+          if (p && typeof p === "object" && "pattern" in p && "winRate" in p) {
+            return `${String(p.pattern)}: ${String(p.winRate)}%`;
+          }
+          return "";
+        })
+        .filter(Boolean)
+        .join(", ");
+      return {
+        type: "text",
+        value: `Xác suất mẫu hình ${symbol}: ${top || "Chưa có đủ mẫu dữ liệu"}.`,
+      };
+    }
+    if (kind === "trade_memory_evaluated") {
+      const count = "evaluatedCount" in output && typeof output.evaluatedCount === "number" ? output.evaluatedCount : 0;
+      return {
+        type: "text",
+        value: `Đã đối soát ${count} bài học giao dịch cho ${symbol}.`,
+      };
+    }
+    const total = "totalMemories" in output && typeof output.totalMemories === "number" ? output.totalMemories : 0;
+    const wr = "winRate" in output && typeof output.winRate === "number" ? `Winrate ${output.winRate}%` : "Chưa có winrate";
+    return {
+      type: "text",
+      value: `Bộ nhớ ${symbol}: ${total} bài học (${wr}). Chi tiết thẻ bài học hiển thị bên dưới.`,
+    };
+  },
 });

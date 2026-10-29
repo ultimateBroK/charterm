@@ -161,4 +161,28 @@ export const calculatePositionSizeTool = tool({
       summaryVi,
     };
   },
+  toModelOutput: ({ output }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output ?? "No data") };
+    }
+    if ("error" in output && typeof output.error === "string") {
+      return {
+        type: "text",
+        value: `Lỗi tính khối lượng: ${output.error}`,
+      };
+    }
+    if ("summaryVi" in output && typeof output.summaryVi === "string") {
+      return {
+        type: "text",
+        value: output.summaryVi,
+      };
+    }
+    const direction = "direction" in output && typeof output.direction === "string" ? output.direction : "";
+    const symbol = "symbol" in output && typeof output.symbol === "string" ? output.symbol : "";
+    const lot = "recommendedLot" in output && typeof output.recommendedLot === "number" ? output.recommendedLot : 0.01;
+    return {
+      type: "text",
+      value: `Đề xuất: ${direction} ${symbol} khối lượng ${lot} Lot.`,
+    };
+  },
 });

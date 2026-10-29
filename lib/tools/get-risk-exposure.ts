@@ -153,4 +153,27 @@ export const getRiskExposureTool = tool({
       return { error: `Lỗi khi đánh giá Risk Exposure: ${e?.message || e}` };
     }
   },
+  toModelOutput: ({ output }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output ?? "No data") };
+    }
+    if ("error" in output && typeof output.error === "string") {
+      return {
+        type: "text",
+        value: `Lỗi đánh giá Risk Exposure: ${output.error}`,
+      };
+    }
+    if ("summaryVi" in output && typeof output.summaryVi === "string") {
+      return {
+        type: "text",
+        value: output.summaryVi,
+      };
+    }
+    const riskLevel = "riskLevel" in output && typeof output.riskLevel === "string" ? output.riskLevel : "UNKNOWN";
+    const totalLots = "totalOpenLots" in output && typeof output.totalOpenLots === "number" ? output.totalOpenLots : 0;
+    return {
+      type: "text",
+      value: `Trạng thái rủi ro: ${riskLevel}, tổng khối lượng mở: ${totalLots} Lot.`,
+    };
+  },
 });

@@ -111,4 +111,25 @@ export const evaluatePlanTool = tool({
         : "Không thể đánh giá vị thế.",
     };
   },
+  toModelOutput: ({ output }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output ?? "No data") };
+    }
+    if ("error" in output && typeof output.error === "string") {
+      return {
+        type: "text",
+        value: `Lỗi đánh giá kế hoạch: ${output.error}`,
+      };
+    }
+    if ("summaryVi" in output && typeof output.summaryVi === "string") {
+      return {
+        type: "text",
+        value: output.summaryVi,
+      };
+    }
+    return {
+      type: "text",
+      value: "Đã hoàn thành đánh giá vị thế giao dịch.",
+    };
+  },
 });

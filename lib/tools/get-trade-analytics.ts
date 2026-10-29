@@ -212,4 +212,28 @@ export const getTradeAnalyticsTool = tool({
       return { error: `Lỗi khi phân tích hiệu suất giao dịch: ${e?.message || e}` };
     }
   },
+  toModelOutput: ({ output }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output ?? "No data") };
+    }
+    if ("error" in output && typeof output.error === "string") {
+      return {
+        type: "text",
+        value: `Lỗi phân tích hiệu suất: ${output.error}`,
+      };
+    }
+    if ("summaryVi" in output && typeof output.summaryVi === "string") {
+      return {
+        type: "text",
+        value: output.summaryVi,
+      };
+    }
+    const winRate = "winRate" in output && typeof output.winRate === "number" ? output.winRate : 0;
+    const netProfit = "netProfit" in output && typeof output.netProfit === "number" ? output.netProfit : 0;
+    const pf = "profitFactor" in output && typeof output.profitFactor === "number" ? output.profitFactor : 0;
+    return {
+      type: "text",
+      value: `Hiệu suất: Winrate ${winRate}%, Net PnL $${netProfit}, Profit Factor ${pf}.`,
+    };
+  },
 });

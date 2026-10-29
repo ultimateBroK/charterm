@@ -133,4 +133,22 @@ export const exportTradeJournalTool = tool({
       return { error: `Lỗi khi xuất nhật ký giao dịch: ${e?.message || e}` };
     }
   },
+  toModelOutput: ({ output }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output ?? "No data") };
+    }
+    if ("error" in output && typeof output.error === "string") {
+      return {
+        type: "text",
+        value: `Lỗi xuất nhật ký: ${output.error}`,
+      };
+    }
+    const total = "totalTrades" in output && typeof output.totalTrades === "number" ? output.totalTrades : 0;
+    const pnl = "totalPnl" in output && typeof output.totalPnl === "number" ? output.totalPnl : 0;
+    const wr = "winRate" in output && typeof output.winRate === "number" ? output.winRate : 0;
+    return {
+      type: "text",
+      value: `Đã xuất nhật ký giao dịch: ${total} lệnh, Winrate ${wr}%, Net PnL $${pnl}. Chi tiết nhật ký đầy đủ hiển thị trong thẻ UI bên dưới.`,
+    };
+  },
 });
