@@ -367,7 +367,7 @@ export class MarketFeedHub {
       if (current) current.lastSuccessTimestamp = Date.now();
     });
 
-    // Periodic watchdog: if TradFi WS is silent for > 15s, fall back to Tier 3 Gate REST Poller
+    // Periodic watchdog: if TradFi WS is silent for > 10s, fall back to Tier 3 Gate REST Poller
     watchdogTimer = setInterval(() => {
       if (isSymbolMarketClosed(symbol).isClosed) {
         return;
@@ -376,7 +376,7 @@ export class MarketFeedHub {
       if (
         current &&
         current.type === "gate-tradfi-ws" &&
-        (!wsClient.connected || Date.now() - current.lastSuccessTimestamp > 15000)
+        (!wsClient.connected || Date.now() - current.lastSuccessTimestamp > 10000)
       ) {
         this.startGateFallbackSource(symbol, isExplicit);
       }

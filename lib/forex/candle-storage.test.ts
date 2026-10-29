@@ -185,12 +185,13 @@ describe("Candle Storage (SQLite)", () => {
     assert.equal(queried[2]!.timestamp, 1700007200000);
   });
 
-  it("rejects out-of-bounds timestamps (< 946684800000 or > 4102444800000)", () => {
+  it("rejects out-of-bounds timestamps (< 946684800000 or future > Date.now() + 60s)", () => {
+    const now = Date.now();
     const bars: OhlcBar[] = [
       // Year 1970 (1000s = 1000000ms < 946684800000)
       { timestamp: 1000, open: 2000, high: 2010, low: 1990, close: 2005 },
-      // Far future year > 2100 (> 4102444800000)
-      { timestamp: 5000000000000, open: 2000, high: 2010, low: 1990, close: 2005 },
+      // Future timestamp > Date.now() + 60s
+      { timestamp: now + 3600_000, open: 2000, high: 2010, low: 1990, close: 2005 },
     ];
 
     const inserted = saveCandlesBatch("XAUUSD", "h1", bars, db);
@@ -217,14 +218,15 @@ describe("Candle Storage (SQLite)", () => {
     assert.equal(queried[0]!.timestamp, baseTs + 3000);
   });
 
-  it("queryHistoricalCandles strictly filters within valid epoch bounds", () => {
+  it("queryHistoricalCandles strictly filters out future and out-of-range candles", () => {
     // Manually insert corrupt rows via raw SQL bypassing validation
+    const futureTs = Date.now() + 7200_000;
     db.exec(`
       INSERT INTO historical_candles (symbol, timeframe, timestamp, open, high, low, close, volume)
       VALUES
         ('XAUUSD', 'h1', 100000, 2000, 2010, 1990, 2005, 10),
         ('XAUUSD', 'h1', 1700000000000, 2000, 2010, 1990, 2005, 10),
-        ('XAUUSD', 'h1', 9999999999999, 2000, 2010, 1990, 2005, 10);
+        ('XAUUSD', 'h1', ${futureTs}, 2000, 2010, 1990, 2005, 10);
     `);
 
     const queried = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "h1" }, db);

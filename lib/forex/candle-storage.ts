@@ -57,7 +57,7 @@ export function getCandleDb(customPath?: string): DatabaseSync {
   // Startup database sanitization: purge corrupted mock artifacts & out-of-range timestamps
   db.exec(`
     DELETE FROM historical_candles
-    WHERE timestamp > 4102444800000 OR timestamp < 946684800000;
+    WHERE timestamp > (unixepoch() * 1000) + 60000 OR timestamp < 946684800000;
 
     DELETE FROM historical_candles
     WHERE abs((high - max(open, close)) - 1.5) < 0.0001
@@ -153,8 +153,9 @@ export function saveCandlesBatch(
         ts = Math.floor(ts);
       }
 
-      // Epoch validation: require years 2000 to 2100 in milliseconds
-      if (ts < 946684800000 || ts > 4102444800000) {
+      // Epoch validation: require year 2000 up to Date.now() + 60s in milliseconds
+      const maxAllowedTs = Date.now() + 60_000;
+      if (ts < 946684800000 || ts > maxAllowedTs) {
         continue;
       }
 
@@ -208,23 +209,25 @@ export function queryHistoricalCandles(
   const upperLimit = options.beforeTs ?? options.toTs;
   const lowerLimit = options.fromTs;
 
+  const nowTolerance = Date.now() + 60_000;
+  const effectiveUpperLimit =
+    upperLimit !== undefined && Number.isFinite(upperLimit)
+      ? Math.min(upperLimit, nowTolerance)
+      : nowTolerance;
+
   // Build query:
   // If limit is specified and we want latest bars up to upperLimit, query inner DESC then wrap ASC.
   let sql: string;
-  const params: (string | number)[] = [sym, tf];
+  const params: (string | number)[] = [sym, tf, Math.floor(effectiveUpperLimit)];
 
   let whereClause =
-    "WHERE symbol = ? AND timeframe = ? AND timestamp >= 946684800000 AND timestamp <= 4102444800000";
+    "WHERE symbol = ? AND timeframe = ? AND timestamp >= 946684800000 AND timestamp <= ?";
   if (lowerLimit !== undefined && Number.isFinite(lowerLimit)) {
     whereClause += " AND timestamp >= ?";
     params.push(Math.floor(lowerLimit));
   }
-  if (upperLimit !== undefined && Number.isFinite(upperLimit)) {
-    if (options.beforeTs !== undefined) {
-      whereClause += " AND timestamp < ?";
-    } else {
-      whereClause += " AND timestamp <= ?";
-    }
+  if (upperLimit !== undefined && Number.isFinite(upperLimit) && options.beforeTs !== undefined) {
+    whereClause += " AND timestamp < ?";
     params.push(Math.floor(upperLimit));
   }
 
@@ -286,6 +289,7 @@ export function getCandleBounds(
   dbInstance?: DatabaseSync,
 ): CandleBounds | null {
   const db = dbInstance ?? getCandleDb();
+  const maxTs = Date.now() + 60_000;
   const stmt = db.prepare(`
     SELECT
       MIN(timestamp) as earliestTs,
@@ -293,10 +297,10 @@ export function getCandleBounds(
       COUNT(*) as count
     FROM historical_candles
     WHERE symbol = ? AND timeframe = ?
-      AND timestamp >= 946684800000 AND timestamp <= 4102444800000
+      AND timestamp >= 946684800000 AND timestamp <= ?
   `);
 
-  const row = stmt.get(symbol.toUpperCase(), timeframe.toLowerCase()) as {
+  const row = stmt.get(symbol.toUpperCase(), timeframe.toLowerCase(), maxTs) as {
     earliestTs: number | null;
     latestTs: number | null;
     count: number;

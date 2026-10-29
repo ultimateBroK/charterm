@@ -7,8 +7,8 @@
 import type { M1Bar } from "./candle-aggregator";
 import { BaseReconnectingWebSocket } from "@/lib/streaming/base-reconnecting-ws";
 
-export const GATE_TRADFI_WS_PRIMARY_URL = "wss://api.gateio.ws/ws/v4/";
-export const GATE_TRADFI_WS_FALLBACK_URL = "wss://fx-ws.gateio.ws/v4/ws";
+export const GATE_TRADFI_WS_PRIMARY_URL = "wss://fx-ws.gateio.ws/v4/ws/tradfi";
+export const GATE_TRADFI_WS_FALLBACK_URL = "wss://fx-ws.gateio.ws/v4/ws/tradfi";
 
 export type GateTradFiCandleResult = {
   t: string | number; // Unix timestamp in seconds
