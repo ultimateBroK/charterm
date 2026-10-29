@@ -2,6 +2,7 @@
 
 import React, { memo } from "react";
 import { CalendarPanel } from "./panels/calendar-panel";
+import { InterpretPanel } from "./panels/interpret-panel";
 import { CorrelationPanel } from "@/components/desk/correlation-panel";
 import { SessionPanel } from "./panels/session-panel";
 import { SmcPanel } from "./panels/smc-panel";
@@ -41,46 +42,80 @@ export const ForexCompareRender = createToolRenderer({
   render: ({ data }) => <ChartFromResult result={data} />,
 });
 
-export const EconomicCalendarRender = memo(function EconomicCalendarRender({
-  result,
-  status,
-}: {
-  result?: unknown;
-  status?: { type: string };
-}) {
-  const isRunning = status?.type === "running" || result == null;
-  const title = "Lịch kinh tế (Forex Factory)";
-
-  if (isRunning) {
+export const ForexInterpretRender = createToolRenderer<
+  {
+    symbol?: string;
+    timeframe?: string;
+    last?: number;
+    score?: number;
+    signal?: "buy" | "sell" | "wait";
+    confidence?: "low" | "medium" | "high";
+    tierLabel?: string;
+    regime?: "trending" | "ranging" | "mixed";
+    familyAlignment?: {
+      alignedBull: number;
+      alignedBear: number;
+      nets?: Record<string, number>;
+    };
+    factors?: Array<{
+      id: string;
+      side: "bull" | "bear" | "neutral";
+      weight: number;
+      family: string;
+      detail: string;
+    }>;
+    poiRejections?: string[];
+    available?: string[];
+    missing?: string[];
+    modelBrief?: string;
+    disclaimer?: string;
+  },
+  { symbol?: string; timeframe?: string; lookbackDays?: number }
+>({
+  title: ({ isVi, data, args }) => {
+    const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "Forex";
+    const tf = data?.timeframe?.toUpperCase() ?? args?.timeframe?.toUpperCase();
+    const tfLabel = tf ? ` (${tf})` : "";
+    return isVi
+      ? `Đánh giá Đa lớp & Confluence ${sym}${tfLabel}`
+      : `Multi-layer Confluence & Scorecard ${sym}${tfLabel}`;
+  },
+  badge: ({ isVi, data }) => {
+    if (!data?.signal) return isVi ? "Confluence" : "Confluence";
+    const sig = data.signal.toUpperCase();
+    return data.score != null ? `${sig} · ${data.score}/100` : sig;
+  },
+  loadingMessage: ({ isVi }) =>
+    isVi
+      ? "Đang đánh giá hợp lưu đa lớp (Scorecard, SMC, Regime)…"
+      : "Evaluating multi-layer confluence (Scorecard, SMC, Regime)…",
+  render: ({ data }) => {
+    if (!data.signal || data.score == null) return null;
     return (
-      <CollapsibleToolWrapper title={title} badge="Lịch kinh tế" status="running">
-        <LoadingRow label="Đang tải lịch kinh tế (Forex Factory)…" />
-      </CollapsibleToolWrapper>
+      <InterpretPanel
+        symbol={data.symbol || "FOREX"}
+        timeframe={data.timeframe || "M15"}
+        last={data.last ?? 0}
+        score={data.score}
+        signal={data.signal}
+        confidence={data.confidence || "medium"}
+        tierLabel={data.tierLabel || "Confluence"}
+        regime={data.regime || "mixed"}
+        familyAlignment={data.familyAlignment}
+        factors={data.factors}
+        poiRejections={data.poiRejections}
+        available={data.available}
+        missing={data.missing}
+        modelBrief={data.modelBrief}
+        disclaimer={data.disclaimer}
+      />
     );
-  }
+  },
+});
 
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result !== "object" ||
-    result === null ||
-    (result as { kind?: string }).kind !== "economic_calendar"
-  ) {
-    return null;
-  }
-
-  const r = result as {
+export const EconomicCalendarRender = createToolRenderer<
+  {
+    kind?: string;
     events: Array<{
       title: string;
       currency: string;
@@ -94,70 +129,33 @@ export const EconomicCalendarRender = memo(function EconomicCalendarRender({
     to?: string;
     highImpactCount?: number;
     cached?: boolean;
-  };
-
-  return (
-    <CollapsibleToolWrapper
-      title={title}
-      badge={`${r.events?.length ?? 0} sự kiện`}
-      status="complete"
-    >
-      <div className="my-1">
-        <CalendarPanel
-          variant="compact"
-          events={r.events}
-          from={r.from}
-          to={r.to}
-          highImpactCount={r.highImpactCount}
-          cached={r.cached}
-        />
-      </div>
-    </CollapsibleToolWrapper>
-  );
+  },
+  { scope?: string; currency?: string }
+>({
+  title: ({ isVi }) => (isVi ? "Lịch kinh tế (Forex Factory)" : "Economic Calendar (Forex Factory)"),
+  badge: ({ isVi, data }) => {
+    const count = data?.events?.length ?? 0;
+    return isVi ? `${count} sự kiện` : `${count} events`;
+  },
+  loadingMessage: ({ isVi }) =>
+    isVi ? "Đang tải lịch kinh tế (Forex Factory)…" : "Loading economic calendar (Forex Factory)…",
+  render: ({ data }) => (
+    <div className="my-1">
+      <CalendarPanel
+        variant="compact"
+        events={data.events}
+        from={data.from}
+        to={data.to}
+        highImpactCount={data.highImpactCount}
+        cached={data.cached}
+      />
+    </div>
+  ),
 });
 
-export const ForexSessionRender = memo(function ForexSessionRender({
-  result,
-  status,
-  args,
-}: {
-  result?: unknown;
-  status?: { type: string };
-  args?: { symbol?: string };
-}) {
-  const isRunning = status?.type === "running" || result == null;
-  const title = `Phân tích Phiên & Silver Bullet ${args?.symbol?.toUpperCase() ?? ""}`;
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Phiên giao dịch" status="running">
-        <LoadingRow label="Đang phân tích phiên giao dịch…" />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result !== "object" ||
-    result === null ||
-    (result as { kind?: string }).kind !== "forex_session"
-  ) {
-    return null;
-  }
-
-  const r = result as {
+export const ForexSessionRender = createToolRenderer<
+  {
+    kind?: string;
     symbol: string;
     timeframe: string;
     dayKey: string;
@@ -201,62 +199,28 @@ export const ForexSessionRender = memo(function ForexSessionRender({
         bars: number;
       }>;
     };
-  };
-
-  return (
-    <CollapsibleToolWrapper title={title} badge="Phiên giao dịch" status="complete">
-      <div className="my-1">
-        <SessionPanel {...r} />
-      </div>
-    </CollapsibleToolWrapper>
-  );
+  },
+  { symbol?: string }
+>({
+  title: ({ isVi, data, args }) => {
+    const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "";
+    return isVi
+      ? `Phân tích Phiên & Silver Bullet ${sym}`
+      : `Trading Sessions & Silver Bullet ${sym}`;
+  },
+  badge: ({ isVi }) => (isVi ? "Phiên giao dịch" : "Sessions"),
+  loadingMessage: ({ isVi }) =>
+    isVi ? "Đang phân tích phiên giao dịch…" : "Analyzing trading sessions…",
+  render: ({ data }) => (
+    <div className="my-1">
+      <SessionPanel {...data} />
+    </div>
+  ),
 });
 
-export const ForexSmcRender = memo(function ForexSmcRender({
-  result,
-  status,
-  args,
-}: {
-  result?: unknown;
-  status?: { type: string };
-  args?: { symbol?: string; timeframe?: string };
-}) {
-  const isRunning = status?.type === "running" || result == null;
-  const resObj = typeof result === "object" && result !== null ? (result as { symbol?: string; timeframe?: string }) : null;
-  const tfStr = resObj?.timeframe ?? args?.timeframe;
-  const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
-  const title = `Cấu trúc thị trường SMC ${resObj?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? ""}${tfLabel}`;
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="SMC" status="running">
-        <LoadingRow label="Đang phân tích cấu trúc SMC…" />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result !== "object" ||
-    result === null ||
-    (result as { kind?: string }).kind !== "forex_smc"
-  ) {
-    return null;
-  }
-
-  const r = result as {
+export const ForexSmcRender = createToolRenderer<
+  {
+    kind?: string;
     symbol: string;
     timeframe: string;
     last: number;
@@ -299,57 +263,30 @@ export const ForexSmcRender = memo(function ForexSmcRender({
       confluence: string;
     };
     nearestLevels: { support?: number; resistance?: number };
-  };
-
-  return (
-    <CollapsibleToolWrapper title={title} badge="SMC" status="complete">
-      <div className="my-1">
-        <SmcPanel {...r} />
-      </div>
-    </CollapsibleToolWrapper>
-  );
+  },
+  { symbol?: string; timeframe?: string }
+>({
+  title: ({ isVi, data, args }) => {
+    const sym = data?.symbol?.toUpperCase() ?? args?.symbol?.toUpperCase() ?? "";
+    const tfStr = data?.timeframe ?? args?.timeframe;
+    const tfLabel = tfStr ? ` (${tfStr.toUpperCase()})` : "";
+    return isVi
+      ? `Cấu trúc thị trường SMC ${sym}${tfLabel}`
+      : `SMC Market Structure ${sym}${tfLabel}`;
+  },
+  badge: ({ isVi }) => "SMC",
+  loadingMessage: ({ isVi }) =>
+    isVi ? "Đang phân tích cấu trúc SMC…" : "Analyzing SMC market structure…",
+  render: ({ data }) => (
+    <div className="my-1">
+      <SmcPanel {...data} />
+    </div>
+  ),
 });
 
-export const ForexCorrelationRender = memo(function ForexCorrelationRender({
-  result,
-  status,
-}: {
-  result?: unknown;
-  status?: { type: string };
-}) {
-  const isRunning = status?.type === "running" || result == null;
-  const title = "Ma trận tương quan Pearson";
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Tương quan" status="running">
-        <LoadingRow label="Đang tính ma trận tương quan…" />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result !== "object" ||
-    result === null ||
-    (result as { kind?: string }).kind !== "forex_correlation"
-  ) {
-    return null;
-  }
-
-  const r = result as {
+export const ForexCorrelationRender = createToolRenderer<
+  {
+    kind?: string;
     symbols: string[];
     matrix: Array<Array<number | null>>;
     pairs: Array<{
@@ -361,15 +298,18 @@ export const ForexCorrelationRender = memo(function ForexCorrelationRender({
     timeframe: string;
     from?: string;
     to?: string;
-  };
-
-  return (
-    <CollapsibleToolWrapper title={title} badge="Tương quan" status="complete">
-      <div className="my-1">
-        <CorrelationPanel {...r} />
-      </div>
-    </CollapsibleToolWrapper>
-  );
+  },
+  { symbols?: string[]; timeframe?: string }
+>({
+  title: ({ isVi }) => (isVi ? "Ma trận tương quan Pearson" : "Pearson Correlation Matrix"),
+  badge: ({ isVi }) => (isVi ? "Tương quan" : "Correlation"),
+  loadingMessage: ({ isVi }) =>
+    isVi ? "Đang tính ma trận tương quan…" : "Calculating correlation matrix…",
+  render: ({ data }) => (
+    <div className="my-1">
+      <CorrelationPanel {...data} />
+    </div>
+  ),
 });
 
 export const ForexFullRender = memo(function ForexFullRender({
@@ -582,46 +522,9 @@ export const ForexFullRender = memo(function ForexFullRender({
   );
 });
 
-export const ForexWebAnalysisRender = memo(function ForexWebAnalysisRender({
-  result,
-  status,
-}: {
-  result?: unknown;
-  status: { type: string };
-}) {
-  const isRunning = status.type === "running" || result == null;
-  const title = "Tin tức & Phân tích Forex từ Web";
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Tin tức Web" status="running">
-        <LoadingRow label="Đang cào & tổng hợp phân tích tin tức web..." />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge="Lỗi" status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result !== "object" ||
-    result === null ||
-    (result as { kind?: string }).kind !== "forex_web_analysis"
-  ) {
-    return null;
-  }
-
-  const r = result as {
+export const ForexWebAnalysisRender = createToolRenderer<
+  {
+    kind?: string;
     fetchedAt?: string;
     totalArticles?: number;
     articles?: Array<{
@@ -634,34 +537,36 @@ export const ForexWebAnalysisRender = memo(function ForexWebAnalysisRender({
       snippet?: string;
       fetchedAt?: string;
     }>;
-  };
+  },
+  { query?: string; symbol?: string }
+>({
+  title: ({ isVi }) => (isVi ? "Tin tức & Phân tích Forex từ Web" : "Forex Web News & Analysis"),
+  badge: ({ isVi, data }) => {
+    const total = data?.totalArticles ?? (Array.isArray(data?.articles) ? data.articles.length : 0);
+    return isVi ? `${total} bài báo` : `${total} articles`;
+  },
+  loadingMessage: ({ isVi }) =>
+    isVi ? "Đang cào & tổng hợp phân tích tin tức web…" : "Aggregating web news & analysis…",
+  render: ({ data, isVi }) => {
+    const articles = Array.isArray(data.articles) ? data.articles : [];
+    const totalCount = data.totalArticles ?? articles.length;
 
-  const articles = Array.isArray(r.articles) ? r.articles : [];
-  const totalCount = r.totalArticles ?? articles.length;
+    const listData = {
+      id: `link-preview-${articles.length}`,
+      title: isVi ? "Tin tức & Phân tích Forex từ Web" : "Forex Web News & Analysis",
+      totalCount,
+      articles: articles.map((a, i) => ({
+        id: `article-${i}-${a.sourceKey || "src"}`,
+        href: a.url || "#",
+        title: a.title || (isVi ? "Bài viết tin tức" : "News Article"),
+        description: a.snippet || "",
+        siteName: a.source || (isVi ? "Nguồn ngoài" : "External Source"),
+        symbol: a.symbol || "FOREX",
+        category: a.category || "fundamental",
+        publishedAt: a.fetchedAt,
+      })),
+    };
 
-  const listData = {
-    id: `link-preview-${Date.now()}`,
-    title: "Tin tức & Phân tích Forex từ Web",
-    totalCount,
-    articles: articles.map((a, i) => ({
-      id: `article-${i}-${a.sourceKey || "src"}`,
-      href: a.url || "#",
-      title: a.title || "Bài viết tin tức",
-      description: a.snippet || "",
-      siteName: a.source || "Nguồn ngoài",
-      symbol: a.symbol || "FOREX",
-      category: a.category || "fundamental",
-      publishedAt: a.fetchedAt,
-    })),
-  };
-
-  return (
-    <CollapsibleToolWrapper
-      title={title}
-      badge={`${totalCount} bài báo`}
-      status="complete"
-    >
-      <LinkPreviewList data={listData} />
-    </CollapsibleToolWrapper>
-  );
+    return <LinkPreviewList data={listData} />;
+  },
 });

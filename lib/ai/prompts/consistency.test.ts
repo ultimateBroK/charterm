@@ -24,9 +24,6 @@ function readRepo(rel: string): string {
   return readFileSync(`${REPO_ROOT}${rel}`, "utf8");
 }
 
-/** Tool-id demo phía client (render-only, không đăng ký server-side, không nằm trong TOOLS). */
-const DEMO_TOOL_IDS = new Set(["show_stats", "run_demo_command"]);
-
 describe("TOOLS registry (single source of truth)", () => {
   it("values are unique and snake_case", () => {
     const values = Object.values(TOOLS);
@@ -74,21 +71,15 @@ describe("client toolkit render keys", () => {
   const toolkitFiles = [
     "toolkit/forex.tsx",
     "toolkit/plan.tsx",
-    "toolkit/stats.tsx",
-    "toolkit/terminal.tsx",
   ];
 
-  it("every string-literal key is a registered tool id (or an allowlisted demo tool)", () => {
-    const valid = new Set([...Object.values(TOOLS), ...DEMO_TOOL_IDS]);
-    for (const file of toolkitFiles) {
-      const src = readRepo(file);
-      for (const m of src.matchAll(/^  ([a-z_]+): \{\n/gm)) {
-        const key = m[1]!;
-        assert.ok(
-          valid.has(key),
-          `${file}: toolkit key "${key}" is not in TOOLS registry (and not an allowlisted demo tool). Import TOOLS from @/lib/ai/prompts/constants instead of hardcoding.`,
-        );
-      }
+  it("every tool in TOOLS registry has a registered client UI renderer (2-way consistency)", () => {
+    const combinedSrc = toolkitFiles.map(readRepo).join("\n");
+    for (const [key, toolId] of Object.entries(TOOLS)) {
+      assert.ok(
+        combinedSrc.includes(`[TOOLS.${key}]:`),
+        `Missing client renderer: Tool "${key}" (id: "${toolId}") is in TOOLS registry but not registered in toolkit/ (toolkit/forex.tsx or toolkit/plan.tsx). Every backend tool must have a matching client UI renderer!`,
+      );
     }
   });
 
@@ -105,25 +96,18 @@ describe("client toolkit render keys", () => {
     }
   });
 
-  it("all 9 forex renders + show_plan use computed TOOLS keys", () => {
-    const forex = readRepo("toolkit/forex.tsx");
-    const plan = readRepo("toolkit/plan.tsx");
-    for (const key of [
-      "analyzeForex",
-      "compareForex",
-      "economicCalendar",
-      "forexSession",
-      "forexSmc",
-      "forexFull",
-      "forexCorrelation",
-      "forexWebAnalysis",
-    ]) {
-      assert.ok(
-        forex.includes(`[TOOLS.${key}]:`),
-        `toolkit/forex.tsx should use computed [TOOLS.${key}]`,
-      );
+  it("no unauthorized string-literal keys or legacy demo tools in client toolkit", () => {
+    const valid = new Set(Object.values(TOOLS));
+    for (const file of toolkitFiles) {
+      const src = readRepo(file);
+      for (const m of src.matchAll(/^  ([a-z_]+): \{\n/gm)) {
+        const key = m[1]!;
+        assert.ok(
+          valid.has(key),
+          `${file}: toolkit key "${key}" is not in TOOLS registry. All tools must use computed [TOOLS.x] keys.`,
+        );
+      }
     }
-    assert.ok(plan.includes("[TOOLS.showPlan]:"));
   });
 });
 

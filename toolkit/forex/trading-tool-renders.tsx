@@ -1,6 +1,6 @@
 "use client";
 
-import React, { memo } from "react";
+import React from "react";
 import {
   ShieldAlertIcon,
   ShieldCheckIcon,
@@ -12,49 +12,15 @@ import {
   ClockIcon,
   ActivityIcon,
 } from "lucide-react";
-import { CollapsibleToolWrapper } from "@/components/tool-ui/shared/collapsible-tool-wrapper";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { useI18n } from "@/lib/i18n";
-import { LoadingRow, ErrorCard } from "./common";
+import { createToolRenderer } from "@/components/tool-ui/shared/create-tool-renderer";
 
 /**
  * Render 1: Risk Exposure Card UI (get_risk_exposure)
  */
-export const RiskExposureRender = memo(function RiskExposureRender({
-  result,
-  status,
-}: {
-  result?: unknown;
-  status?: { type: string };
-}) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  const isRunning = status?.type === "running" || result == null;
-  const title = isVi ? "Đánh giá Rủi ro & Quản trị Vị thế" : "Risk Exposure & Margin Assessment";
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Risk Check" : "Risk Check"} status="running">
-        <LoadingRow label={isVi ? "Đang tính toán Margin Level & Drawdown…" : "Calculating Margin Level & Drawdown…"} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  const res = result as {
+export const RiskExposureRender = createToolRenderer<
+  {
     accountSummary?: {
       balance: number;
       equity: number;
@@ -90,16 +56,22 @@ export const RiskExposureRender = memo(function RiskExposureRender({
       openTime?: string;
     }>;
     warnings?: string[];
-  };
+  },
+  { symbolFilter?: string }
+>({
+  title: ({ isVi }) =>
+    isVi ? "Đánh giá Rủi ro & Quản trị Vị thế" : "Risk Exposure & Margin Assessment",
+  badge: ({ isVi }) => (isVi ? "Quản trị Rủi ro" : "Risk Management"),
+  loadingMessage: ({ isVi }) =>
+    isVi ? "Đang tính toán Margin Level & Drawdown…" : "Calculating Margin Level & Drawdown…",
+  render: ({ data: res, isVi }) => {
+    const riskLevel = res.riskLevel || "HEALTHY";
+    const acc = res.accountSummary;
+    const positions = res.positions || [];
+    const symbolBreakdown = res.symbolBreakdown || [];
+    const warnings = res.warnings || [];
 
-  const riskLevel = res.riskLevel || "HEALTHY";
-  const acc = res.accountSummary;
-  const positions = res.positions || [];
-  const symbolBreakdown = res.symbolBreakdown || [];
-  const warnings = res.warnings || [];
-
-  return (
-    <CollapsibleToolWrapper title={title} badge={isVi ? "Quản trị Rủi ro" : "Risk Management"} status="complete">
+    return (
       <div className="space-y-3 p-1">
         {/* Risk Status Banner */}
         <div
@@ -260,47 +232,15 @@ export const RiskExposureRender = memo(function RiskExposureRender({
           </div>
         )}
       </div>
-    </CollapsibleToolWrapper>
-  );
+    );
+  },
 });
 
 /**
  * Render 2: Position Size Calculator Card UI (calculate_position_size)
  */
-export const CalculatePositionSizeRender = memo(function CalculatePositionSizeRender({
-  result,
-  status,
-}: {
-  result?: unknown;
-  status?: { type: string };
-}) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  const isRunning = status?.type === "running" || result == null;
-  const title = isVi ? "Tính toán Khối lượng Lệnh (Lot Size Calculator)" : "Position Size & Risk Calculator";
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Lot Calculator" : "Lot Calculator"} status="running">
-        <LoadingRow label={isVi ? "Đang tính toán khối lượng lot tối ưu…" : "Calculating recommended position lot size…"} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  const res = result as {
+export const CalculatePositionSizeRender = createToolRenderer<
+  {
     symbol?: string;
     accountBalance?: number;
     riskPercent?: number;
@@ -309,10 +249,27 @@ export const CalculatePositionSizeRender = memo(function CalculatePositionSizeRe
     actualRiskUsd?: number;
     lossPerLot?: number;
     distancePips?: number;
-  };
-
-  return (
-    <CollapsibleToolWrapper title={title} badge={isVi ? "Quản lý Vốn" : "Position Sizing"} status="complete">
+  },
+  {
+    symbol?: string;
+    entryPrice?: number;
+    slPrice?: number;
+    riskPercent?: number;
+    riskAmountUsd?: number;
+    accountBalance?: number;
+  }
+>({
+  title: ({ isVi }) =>
+    isVi
+      ? "Tính toán Khối lượng Lệnh (Lot Size Calculator)"
+      : "Position Size & Risk Calculator",
+  badge: ({ isVi }) => (isVi ? "Quản lý Vốn" : "Position Sizing"),
+  loadingMessage: ({ isVi }) =>
+    isVi
+      ? "Đang tính toán khối lượng lot tối ưu…"
+      : "Calculating recommended position lot size…",
+  render: ({ data: res }) => {
+    return (
       <div className="space-y-3 p-1">
         {/* Recommended Lot Size Highlight Hero */}
         <div className="rounded-xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-transparent p-4 flex items-center justify-between shadow-xs">
@@ -353,47 +310,15 @@ export const CalculatePositionSizeRender = memo(function CalculatePositionSizeRe
           </div>
         </div>
       </div>
-    </CollapsibleToolWrapper>
-  );
+    );
+  },
 });
 
 /**
  * Render 3: Trade Analytics Card UI (get_trade_analytics)
  */
-export const TradeAnalyticsRender = memo(function TradeAnalyticsRender({
-  result,
-  status,
-}: {
-  result?: unknown;
-  status?: { type: string };
-}) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  const isRunning = status?.type === "running" || result == null;
-  const title = isVi ? "Thống kê Hiệu suất Giao dịch (Trade Analytics)" : "Performance & Trade Analytics";
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Analytics" : "Analytics"} status="running">
-        <LoadingRow label={isVi ? "Đang tính toán chỉ số Winrate & PnL…" : "Calculating Winrate & Performance stats…"} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  const res = result as {
+export const TradeAnalyticsRender = createToolRenderer<
+  {
     period?: string;
     totalTrades?: number;
     winRate?: number;
@@ -425,15 +350,25 @@ export const TradeAnalyticsRender = memo(function TradeAnalyticsRender({
       netProfit?: number;
       floatingProfit?: number;
     }>;
-  };
+  },
+  { period?: string; symbolFilter?: string }
+>({
+  title: ({ isVi }) =>
+    isVi
+      ? "Thống kê Hiệu suất Giao dịch (Trade Analytics)"
+      : "Performance & Trade Analytics",
+  badge: ({ isVi }) => (isVi ? "Thống kê Hiệu suất" : "Performance Analytics"),
+  loadingMessage: ({ isVi }) =>
+    isVi
+      ? "Đang tính toán chỉ số Winrate & PnL…"
+      : "Calculating Winrate & Performance stats…",
+  render: ({ data: res }) => {
+    const st = res.stats || (res as unknown as typeof res.stats);
+    const totalPnl = st?.totalPnl ?? st?.netProfit ?? res?.netProfit ?? res?.totalPnl ?? 0;
+    const isProfitable = totalPnl >= 0;
+    const winRate = st?.winRate ?? res?.winRate ?? 0;
 
-  const st = res.stats || (res as any);
-  const totalPnl = st?.totalPnl ?? st?.netProfit ?? res?.netProfit ?? res?.totalPnl ?? 0;
-  const isProfitable = totalPnl >= 0;
-  const winRate = st?.winRate ?? res?.winRate ?? 0;
-
-  return (
-    <CollapsibleToolWrapper title={title} badge={isVi ? "Thống kê Hiệu suất" : "Performance Analytics"} status="complete">
+    return (
       <div className="space-y-3 p-1">
         {/* PnL & Winrate Banner */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -442,7 +377,9 @@ export const TradeAnalyticsRender = memo(function TradeAnalyticsRender({
             <div className={cn("text-2xl font-black tabular-nums mt-1", isProfitable ? "text-emerald-400" : "text-rose-400")}>
               {isProfitable ? "+" : ""}${totalPnl.toFixed(2)}
             </div>
-            <div className="text-[10px] text-muted-foreground mt-1">Kỳ thống kê: {res.period || "All"}</div>
+            <div className="text-[10px] text-muted-foreground mt-1">
+              Đã chốt trên {st?.totalTrades ?? res?.totalTrades ?? 0} giao dịch
+            </div>
           </div>
 
           <div className="rounded-xl border border-border/60 bg-card/60 p-3 flex flex-col justify-between">
@@ -522,9 +459,9 @@ export const TradeAnalyticsRender = memo(function TradeAnalyticsRender({
                       <span className="font-bold text-foreground">{sb.symbol}</span>
                       <span className="text-[10px] text-muted-foreground ml-1.5">({tradeCount} lệnh · Win {winRatio})</span>
                     </div>
-                    <span className={cn("font-bold tabular-nums", isPos ? "text-emerald-400" : "text-rose-400")}>
+                    <div className={cn("font-semibold tabular-nums", isPos ? "text-emerald-400" : "text-rose-400")}>
                       {isPos ? "+" : ""}${pnl.toFixed(2)}
-                    </span>
+                    </div>
                   </div>
                 );
               })}
@@ -532,47 +469,15 @@ export const TradeAnalyticsRender = memo(function TradeAnalyticsRender({
           </div>
         )}
       </div>
-    </CollapsibleToolWrapper>
-  );
+    );
+  },
 });
 
 /**
  * Render 4: Export Trade Journal Card UI (export_trade_journal)
  */
-export const ExportTradeJournalRender = memo(function ExportTradeJournalRender({
-  result,
-  status,
-}: {
-  result?: unknown;
-  status?: { type: string };
-}) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  const isRunning = status?.type === "running" || result == null;
-  const title = isVi ? "Nhật ký Giao dịch Chi tiết (Trade Journal)" : "Trade Journal Export";
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Trade Journal" : "Trade Journal"} status="running">
-        <LoadingRow label={isVi ? "Đang truy xuất nhật ký lịch sử giao dịch…" : "Exporting trade journal entries…"} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  const res = result as {
+export const ExportTradeJournalRender = createToolRenderer<
+  {
     period?: string;
     totalTrades?: number;
     tradeCount?: number;
@@ -592,15 +497,25 @@ export const ExportTradeJournalRender = memo(function ExportTradeJournalRender({
       pips?: number;
       rMultiple?: number;
     }>;
-  };
+  },
+  { period?: string; title?: string }
+>({
+  title: ({ isVi }) =>
+    isVi
+      ? "Nhật ký Giao dịch Chi tiết (Trade Journal)"
+      : "Trade Journal Export",
+  badge: ({ isVi }) => (isVi ? "Nhật ký Giao dịch" : "Trade Journal"),
+  loadingMessage: ({ isVi }) =>
+    isVi
+      ? "Đang truy xuất nhật ký lịch sử giao dịch…"
+      : "Exporting trade journal entries…",
+  render: ({ data: res }) => {
+    const trades = res.trades || [];
+    const totalTrades = res.totalTrades ?? res.tradeCount ?? trades.length;
+    const totalPnl = res.totalPnl ?? res.totalNetProfit ?? 0;
+    const isProfitable = totalPnl >= 0;
 
-  const trades = res.trades || [];
-  const totalTrades = res.totalTrades ?? res.tradeCount ?? trades.length;
-  const totalPnl = res.totalPnl ?? res.totalNetProfit ?? 0;
-  const isProfitable = totalPnl >= 0;
-
-  return (
-    <CollapsibleToolWrapper title={title} badge={isVi ? "Nhật ký Giao dịch" : "Trade Journal"} status="complete">
+    return (
       <div className="space-y-3 p-1">
         {/* Header Summary */}
         <div className="flex items-center justify-between rounded-xl border border-border/60 bg-card/60 p-3">
@@ -666,47 +581,15 @@ export const ExportTradeJournalRender = memo(function ExportTradeJournalRender({
           </div>
         )}
       </div>
-    </CollapsibleToolWrapper>
-  );
+    );
+  },
 });
 
 /**
  * Render 5: Evaluate Plan Card UI (evaluate_plan)
  */
-export const EvaluatePlanRender = memo(function EvaluatePlanRender({
-  result,
-  status,
-}: {
-  result?: unknown;
-  status?: { type: string };
-}) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  const isRunning = status?.type === "running" || result == null;
-  const title = isVi ? "Đánh giá Kế hoạch Giao dịch (Plan Evaluator)" : "Trading Plan Evaluator";
-
-  if (isRunning) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Plan Check" : "Plan Check"} status="running">
-        <LoadingRow label={isVi ? "Đang tra cứu dữ liệu nến và đánh giá vị thế…" : "Evaluating trading plan on historical bars…"} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "error" in result &&
-    typeof (result as { error: unknown }).error === "string"
-  ) {
-    return (
-      <CollapsibleToolWrapper title={title} badge={isVi ? "Lỗi" : "Error"} status="error">
-        <ErrorCard message={(result as { error: string }).error} />
-      </CollapsibleToolWrapper>
-    );
-  }
-
-  const res = result as {
+export const EvaluatePlanRender = createToolRenderer<
+  {
     symbol?: string;
     timeframe?: string;
     evaluatedPosition?: {
@@ -734,29 +617,42 @@ export const EvaluatePlanRender = memo(function EvaluatePlanRender({
       summaryVi: string;
     } | null;
     summaryVi?: string;
-    // Fallback support if score is provided
     score?: number;
     isViable?: boolean;
-    evaluation?: {
-      trendAlignment?: string;
-      riskRewardRatio?: number;
-      newsRisk?: string;
-      recommendation?: string;
-    };
-  };
+  },
+  {
+    symbol?: string;
+    type?: "buy" | "sell";
+    entryPrice?: number;
+    tp?: number;
+    sl?: number;
+    timeframe?: string;
+  }
+>({
+  title: ({ isVi }) =>
+    isVi
+      ? "Đánh giá Kế hoạch Giao dịch (Plan Evaluator)"
+      : "Trading Plan Evaluator",
+  badge: ({ isVi, data }) => {
+    const status = data?.evaluatedPosition?.status;
+    return status ? `Plan: ${status}` : (isVi ? "Đánh giá Plan" : "Plan Evaluation");
+  },
+  loadingMessage: ({ isVi }) =>
+    isVi
+      ? "Đang tra cứu dữ liệu nến và đánh giá vị thế…"
+      : "Evaluating trading plan on historical bars…",
+  render: ({ data: res, isVi }) => {
+    const pos = res.evaluatedPosition;
+    const pa = res.priceAction;
+    const posStatus = pos?.status ?? (res.isViable === false ? "SL_HIT" : "OPEN");
+    const isTpHit = posStatus === "TP_HIT";
+    const isSlHit = posStatus === "SL_HIT";
+    const isOpen = posStatus === "OPEN";
 
-  const pos = res.evaluatedPosition;
-  const pa = res.priceAction;
-  const posStatus = pos?.status ?? (res.isViable === false ? "SL_HIT" : "OPEN");
-  const isTpHit = posStatus === "TP_HIT";
-  const isSlHit = posStatus === "SL_HIT";
-  const isOpen = posStatus === "OPEN";
+    const pipsGained = pos?.pipsGained;
+    const pipsFormatted = pipsGained != null ? `${pipsGained >= 0 ? "+" : ""}${pipsGained} pips` : null;
 
-  const pipsGained = pos?.pipsGained;
-  const pipsFormatted = pipsGained != null ? `${pipsGained >= 0 ? "+" : ""}${pipsGained} pips` : null;
-
-  return (
-    <CollapsibleToolWrapper title={title} badge={isVi ? "Đánh giá Plan" : "Plan Evaluation"} status="complete">
+    return (
       <div className="space-y-3 p-1">
         {/* Main Status Banner */}
         <div
@@ -886,6 +782,6 @@ export const EvaluatePlanRender = memo(function EvaluatePlanRender({
           </div>
         )}
       </div>
-    </CollapsibleToolWrapper>
-  );
+    );
+  },
 });
