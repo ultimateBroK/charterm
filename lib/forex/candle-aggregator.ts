@@ -93,7 +93,18 @@ export function normalizeTimeframe(tf: string): string {
 export function getBucketTimes(timestampMs: number, timeframe: string): { bucketMs: number; bucketSec: number } {
   const canonTf = normalizeTimeframe(timeframe);
   const tfMs = TIMEFRAME_MS[canonTf] ?? 60_000;
-  const bucketMs = Math.floor(timestampMs / tfMs) * tfMs;
+
+  let bucketMs: number;
+  if (canonTf === "h4") {
+    const sessionOffsetMs = 21 * 3600_000;
+    bucketMs = Math.floor((timestampMs - sessionOffsetMs) / 14_400_000) * 14_400_000 + sessionOffsetMs;
+  } else if (canonTf === "d1") {
+    const sessionOffsetMs = 21 * 3600_000;
+    bucketMs = Math.floor((timestampMs - sessionOffsetMs) / 86_400_000) * 86_400_000 + sessionOffsetMs;
+  } else {
+    bucketMs = Math.floor(timestampMs / tfMs) * tfMs;
+  }
+
   const bucketSec = Math.floor(bucketMs / 1000);
   return { bucketMs, bucketSec };
 }
@@ -399,8 +410,13 @@ export function fillCandleGaps(
   if (liveCandle.symbol && isSymbolMarketClosed(liveCandle.symbol, liveTimeSec * 1000).isClosed) {
     return baseCandles;
   }
-  // Same candle bucket or tick within current candle: overlay live price and bounds
-  if (liveTimeSec === lastTimeSec || (liveTimeSec <= lastTimeSec && lastTimeSec - liveTimeSec < stepSec)) {
+  const minThresholdSec = Math.floor(stepSec * 0.70);
+  // Same candle bucket or tick within current candle (or misaligned feed offset within threshold): overlay live price and bounds
+  if (
+    liveTimeSec === lastTimeSec ||
+    (liveTimeSec <= lastTimeSec && lastTimeSec - liveTimeSec < stepSec) ||
+    (liveTimeSec > lastTimeSec && liveTimeSec - lastTimeSec < minThresholdSec)
+  ) {
     const updatedLast: TradingCandle = {
       ...lastBar,
       time: lastBar.time,

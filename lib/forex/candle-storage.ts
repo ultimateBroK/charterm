@@ -3,6 +3,11 @@ import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import type { OhlcBar } from "./analyze";
+import { normalizeTimeframe, TIMEFRAME_MS } from "./candle-aggregator";
+
+export const TIMEFRAME_SECONDS: Record<string, number> = Object.fromEntries(
+  Object.entries(TIMEFRAME_MS).map(([k, v]) => [k, Math.floor(v / 1000)]),
+);
 
 let candleDb: DatabaseSync | null = null;
 let insertStmt: StatementSync | null = null;
@@ -20,6 +25,114 @@ function getDbPath(): string {
     mkdirSync(dir, { recursive: true });
   }
   return path.join(dir, "market-history.sqlite");
+}
+
+/**
+ * Scans SQLite historical_candles and purges overlapping duplicate twin bars
+ * caused by conflicting feed session alignments (e.g. Gate 17:00 NY vs MT5 UTC+2).
+ * For H4: preserves canonical 01:00, 05:00, 09:00, 13:00, 17:00, 21:00 UTC (hour % 4 === 1).
+ * For D1: preserves canonical 21:00 UTC (17:00 NY close).
+ * Returns the count of deleted duplicate bars.
+ */
+export function sanitizeOverlappingCandles(db: DatabaseSync): number {
+  const seriesStmt = db.prepare(`
+    SELECT DISTINCT symbol, timeframe FROM historical_candles
+  `);
+  const series = seriesStmt.all() as Array<{ symbol: string; timeframe: string }>;
+
+  const deleteStmt = db.prepare(`
+    DELETE FROM historical_candles WHERE symbol = ? AND timeframe = ? AND timestamp = ?
+  `);
+
+  let totalDeleted = 0;
+
+  for (const s of series) {
+    const sym = s.symbol.toUpperCase();
+    const tf = s.timeframe.toLowerCase();
+    const canonTf = normalizeTimeframe(tf);
+    const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
+    if (stepMs <= 60_000) continue;
+
+    const rowsStmt = db.prepare(`
+      SELECT timestamp, volume FROM historical_candles
+      WHERE symbol = ? AND timeframe = ?
+      ORDER BY timestamp ASC
+    `);
+    const rows = rowsStmt.all(sym, tf) as Array<{ timestamp: number; volume: number }>;
+    if (rows.length <= 1) continue;
+
+    const minStepMs = Math.floor(stepMs * 0.70);
+    const timestampsToDelete = new Set<number>();
+
+    let prev = rows[0]!;
+    for (let i = 1; i < rows.length; i++) {
+      const curr = rows[i]!;
+      if (curr.timestamp - prev.timestamp < minStepMs) {
+        let deleteTs: number;
+        if (canonTf === "h4") {
+          const prevCanonical = new Date(prev.timestamp).getUTCHours() % 4 === 1;
+          const currCanonical = new Date(curr.timestamp).getUTCHours() % 4 === 1;
+
+          if (prevCanonical && !currCanonical) {
+            deleteTs = curr.timestamp;
+          } else if (!prevCanonical && currCanonical) {
+            deleteTs = prev.timestamp;
+            prev = curr;
+          } else {
+            if ((curr.volume ?? 0) > (prev.volume ?? 0)) {
+              deleteTs = prev.timestamp;
+              prev = curr;
+            } else {
+              deleteTs = curr.timestamp;
+            }
+          }
+        } else if (canonTf === "d1") {
+          const prevCanonical = new Date(prev.timestamp).getUTCHours() === 21;
+          const currCanonical = new Date(curr.timestamp).getUTCHours() === 21;
+
+          if (prevCanonical && !currCanonical) {
+            deleteTs = curr.timestamp;
+          } else if (!prevCanonical && currCanonical) {
+            deleteTs = prev.timestamp;
+            prev = curr;
+          } else {
+            if ((curr.volume ?? 0) > (prev.volume ?? 0)) {
+              deleteTs = prev.timestamp;
+              prev = curr;
+            } else {
+              deleteTs = curr.timestamp;
+            }
+          }
+        } else {
+          if ((curr.volume ?? 0) > (prev.volume ?? 0)) {
+            deleteTs = prev.timestamp;
+            prev = curr;
+          } else {
+            deleteTs = curr.timestamp;
+          }
+        }
+        timestampsToDelete.add(deleteTs);
+      } else {
+        prev = curr;
+      }
+    }
+
+    if (timestampsToDelete.size > 0) {
+      db.exec("BEGIN TRANSACTION;");
+      try {
+        for (const ts of timestampsToDelete) {
+          deleteStmt.run(sym, tf, ts);
+          totalDeleted++;
+        }
+        db.exec("COMMIT;");
+      } catch (err) {
+        db.exec("ROLLBACK;");
+        throw err;
+      }
+    }
+  }
+
+  return totalDeleted;
 }
 
 /**
@@ -69,6 +182,7 @@ export function getCandleDb(customPath?: string): DatabaseSync {
     WHERE symbol = 'EURUSD' AND close > 50;
   `);
 
+  sanitizeOverlappingCandles(db);
   if (!customPath) {
     candleDb = db;
     insertStmt = db.prepare(`
@@ -128,50 +242,133 @@ export function saveCandlesBatch(
   let count = 0;
   const sym = symbol.toUpperCase();
   const tf = timeframe.toLowerCase();
+  const canonTf = normalizeTimeframe(tf);
+  const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
+  const minStepMs = Math.floor(stepMs * 0.70);
+
+  const deleteConflictStmt =
+    stepMs > 60_000
+      ? db.prepare(`
+          DELETE FROM historical_candles
+          WHERE symbol = ? AND timeframe = ?
+            AND timestamp >= ? AND timestamp <= ?
+            AND timestamp != ?
+        `)
+      : null;
+
+  // 1. Validate and normalize raw bars
+  const validBars: Array<{
+    ts: number;
+    open: number;
+    high: number;
+    low: number;
+    close: number;
+    vol: number;
+  }> = [];
+
+  const maxAllowedTs = Date.now() + 60_000;
+  for (const bar of bars) {
+    if (
+      !Number.isFinite(bar.timestamp) ||
+      !Number.isFinite(bar.open) ||
+      !Number.isFinite(bar.high) ||
+      !Number.isFinite(bar.low) ||
+      !Number.isFinite(bar.close)
+    ) {
+      continue;
+    }
+
+    let ts = bar.timestamp;
+    if (ts > 1e14) {
+      // Microseconds to milliseconds
+      ts = Math.floor(ts / 1000);
+    } else if (ts < 1e11) {
+      // Seconds to milliseconds
+      ts = Math.floor(ts * 1000);
+    } else {
+      ts = Math.floor(ts);
+    }
+
+    // Epoch validation: require year 2000 up to Date.now() + 60s in milliseconds
+    if (ts < 946684800000 || ts > maxAllowedTs) {
+      continue;
+    }
+
+    // Price sanity validation
+    if (
+      bar.open <= 0 ||
+      bar.high <= 0 ||
+      bar.low <= 0 ||
+      bar.close <= 0 ||
+      bar.high < bar.low
+    ) {
+      continue;
+    }
+
+    const vol = Number.isFinite(bar.volume) ? (bar.volume ?? 0) : 0;
+    validBars.push({
+      ts,
+      open: bar.open,
+      high: bar.high,
+      low: bar.low,
+      close: bar.close,
+      vol,
+    });
+  }
+
+  if (validBars.length === 0) return 0;
+
+  // 2. If stepMs > 60_000, sort and deduplicate internal overlapping bars within the batch
+  let barsToInsert = validBars;
+  if (stepMs > 60_000 && validBars.length > 1) {
+    validBars.sort((a, b) => a.ts - b.ts);
+    const cleaned: typeof validBars = [];
+    for (const b of validBars) {
+      if (cleaned.length === 0) {
+        cleaned.push(b);
+        continue;
+      }
+      const prev = cleaned[cleaned.length - 1]!;
+      if (b.ts - prev.ts >= minStepMs) {
+        cleaned.push(b);
+      } else {
+        let keepCurrent = false;
+        if (canonTf === "h4") {
+          const prevCanonical = new Date(prev.ts).getUTCHours() % 4 === 1;
+          const currCanonical = new Date(b.ts).getUTCHours() % 4 === 1;
+          if (!prevCanonical && currCanonical) keepCurrent = true;
+          else if (prevCanonical && !currCanonical) keepCurrent = false;
+          else keepCurrent = (b.vol ?? 0) > (prev.vol ?? 0);
+        } else if (canonTf === "d1") {
+          const prevCanonical = new Date(prev.ts).getUTCHours() === 21;
+          const currCanonical = new Date(b.ts).getUTCHours() === 21;
+          if (!prevCanonical && currCanonical) keepCurrent = true;
+          else if (prevCanonical && !currCanonical) keepCurrent = false;
+          else keepCurrent = (b.vol ?? 0) > (prev.vol ?? 0);
+        } else {
+          keepCurrent = (b.vol ?? 0) > (prev.vol ?? 0);
+        }
+        if (keepCurrent) {
+          cleaned[cleaned.length - 1] = b;
+        }
+      }
+    }
+    barsToInsert = cleaned;
+  }
 
   db.exec("BEGIN TRANSACTION;");
   try {
-    for (const bar of bars) {
-      if (
-        !Number.isFinite(bar.timestamp) ||
-        !Number.isFinite(bar.open) ||
-        !Number.isFinite(bar.high) ||
-        !Number.isFinite(bar.low) ||
-        !Number.isFinite(bar.close)
-      ) {
-        continue;
+    for (const bar of barsToInsert) {
+      if (deleteConflictStmt) {
+        deleteConflictStmt.run(
+          sym,
+          tf,
+          bar.ts - minStepMs,
+          bar.ts + minStepMs,
+          bar.ts,
+        );
       }
-
-      let ts = bar.timestamp;
-      if (ts > 1e14) {
-        // Microseconds to milliseconds
-        ts = Math.floor(ts / 1000);
-      } else if (ts < 1e11) {
-        // Seconds to milliseconds
-        ts = Math.floor(ts * 1000);
-      } else {
-        ts = Math.floor(ts);
-      }
-
-      // Epoch validation: require year 2000 up to Date.now() + 60s in milliseconds
-      const maxAllowedTs = Date.now() + 60_000;
-      if (ts < 946684800000 || ts > maxAllowedTs) {
-        continue;
-      }
-
-      // Price sanity validation
-      if (
-        bar.open <= 0 ||
-        bar.high <= 0 ||
-        bar.low <= 0 ||
-        bar.close <= 0 ||
-        bar.high < bar.low
-      ) {
-        continue;
-      }
-
-      const vol = Number.isFinite(bar.volume) ? (bar.volume ?? 0) : 0;
-      stmt.run(sym, tf, ts, bar.open, bar.high, bar.low, bar.close, vol);
+      stmt.run(sym, tf, bar.ts, bar.open, bar.high, bar.low, bar.close, bar.vol);
       count++;
     }
     db.exec("COMMIT;");
@@ -264,7 +461,53 @@ export function queryHistoricalCandles(
     volume: number;
   }>;
 
-  return rows.map((r) => ({
+  const canonTf = normalizeTimeframe(tf);
+  const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
+  if (stepMs <= 60_000 || rows.length <= 1) {
+    return rows.map((r) => ({
+      timestamp: r.timestamp,
+      open: r.open,
+      high: r.high,
+      low: r.low,
+      close: r.close,
+      volume: r.volume,
+    }));
+  }
+
+  const minStepMs = Math.floor(stepMs * 0.70);
+  const filteredRows: typeof rows = [];
+  for (const r of rows) {
+    if (filteredRows.length === 0) {
+      filteredRows.push(r);
+      continue;
+    }
+    const prev = filteredRows[filteredRows.length - 1]!;
+    if (r.timestamp - prev.timestamp >= minStepMs) {
+      filteredRows.push(r);
+    } else {
+      let keepCurrent = false;
+      if (canonTf === "h4") {
+        const prevCanonical = new Date(prev.timestamp).getUTCHours() % 4 === 1;
+        const currCanonical = new Date(r.timestamp).getUTCHours() % 4 === 1;
+        if (!prevCanonical && currCanonical) keepCurrent = true;
+        else if (prevCanonical && !currCanonical) keepCurrent = false;
+        else keepCurrent = (r.volume ?? 0) > (prev.volume ?? 0);
+      } else if (canonTf === "d1") {
+        const prevCanonical = new Date(prev.timestamp).getUTCHours() === 21;
+        const currCanonical = new Date(r.timestamp).getUTCHours() === 21;
+        if (!prevCanonical && currCanonical) keepCurrent = true;
+        else if (prevCanonical && !currCanonical) keepCurrent = false;
+        else keepCurrent = (r.volume ?? 0) > (prev.volume ?? 0);
+      } else {
+        keepCurrent = (r.volume ?? 0) > (prev.volume ?? 0);
+      }
+      if (keepCurrent) {
+        filteredRows[filteredRows.length - 1] = r;
+      }
+    }
+  }
+
+  return filteredRows.map((r) => ({
     timestamp: r.timestamp,
     open: r.open,
     high: r.high,

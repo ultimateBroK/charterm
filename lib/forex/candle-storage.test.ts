@@ -6,6 +6,7 @@ import {
   queryHistoricalCandles,
   getCandleBounds,
   getDatabaseStats,
+  sanitizeOverlappingCandles,
 } from "./candle-storage";
 import type { OhlcBar } from "./analyze";
 
@@ -37,10 +38,11 @@ describe("Candle Storage (SQLite)", () => {
 
   it("saves and retrieves batch candles in ascending chronological order", () => {
     const baseTs = 1700000000000;
+    const h1 = 3600_000;
     const bars: OhlcBar[] = [
-      { timestamp: baseTs + 3000, open: 10, high: 15, low: 9, close: 14, volume: 100 },
-      { timestamp: baseTs + 1000, open: 8, high: 11, low: 7, close: 9, volume: 50 },
-      { timestamp: baseTs + 2000, open: 9, high: 12, low: 8, close: 10, volume: 75 },
+      { timestamp: baseTs + 3 * h1, open: 10, high: 15, low: 9, close: 14, volume: 100 },
+      { timestamp: baseTs + 1 * h1, open: 8, high: 11, low: 7, close: 9, volume: 50 },
+      { timestamp: baseTs + 2 * h1, open: 9, high: 12, low: 8, close: 10, volume: 75 },
     ];
 
     const inserted = saveCandlesBatch("XAUUSD", "h1", bars, db);
@@ -48,9 +50,9 @@ describe("Candle Storage (SQLite)", () => {
 
     const queried = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "h1" }, db);
     assert.equal(queried.length, 3);
-    assert.equal(queried[0]!.timestamp, baseTs + 1000);
-    assert.equal(queried[1]!.timestamp, baseTs + 2000);
-    assert.equal(queried[2]!.timestamp, baseTs + 3000);
+    assert.equal(queried[0]!.timestamp, baseTs + 1 * h1);
+    assert.equal(queried[1]!.timestamp, baseTs + 2 * h1);
+    assert.equal(queried[2]!.timestamp, baseTs + 3 * h1);
     assert.equal(queried[0]!.open, 8);
     assert.equal(queried[2]!.close, 14);
   });
@@ -76,10 +78,11 @@ describe("Candle Storage (SQLite)", () => {
 
   it("filters with fromTs, toTs, beforeTs, and limit", () => {
     const baseTs = 1700000000000;
+    const h1 = 3600_000;
     const bars: OhlcBar[] = [];
     for (let i = 1; i <= 20; i++) {
       bars.push({
-        timestamp: baseTs + i * 1000,
+        timestamp: baseTs + i * h1,
         open: 100 + i,
         high: 105 + i,
         low: 95 + i,
@@ -88,38 +91,39 @@ describe("Candle Storage (SQLite)", () => {
     }
     saveCandlesBatch("XAUUSD", "h1", bars, db);
 
-    // Range filter [baseTs + 5000, baseTs + 10000]
+    // Range filter [baseTs + 5 * h1, baseTs + 10 * h1]
     const range = queryHistoricalCandles(
-      { symbol: "XAUUSD", timeframe: "h1", fromTs: baseTs + 5000, toTs: baseTs + 10000 },
+      { symbol: "XAUUSD", timeframe: "h1", fromTs: baseTs + 5 * h1, toTs: baseTs + 10 * h1 },
       db,
     );
     assert.equal(range.length, 6);
-    assert.equal(range[0]!.timestamp, baseTs + 5000);
-    assert.equal(range[range.length - 1]!.timestamp, baseTs + 10000);
+    assert.equal(range[0]!.timestamp, baseTs + 5 * h1);
+    assert.equal(range[range.length - 1]!.timestamp, baseTs + 10 * h1);
 
-    // beforeTs filter (< baseTs + 15000) with limit 3 (should return +12000, +13000, +14000)
+    // beforeTs filter (< baseTs + 15 * h1) with limit 3 (should return +12h, +13h, +14h)
     const beforeWithLimit = queryHistoricalCandles(
-      { symbol: "XAUUSD", timeframe: "h1", beforeTs: baseTs + 15000, limit: 3 },
+      { symbol: "XAUUSD", timeframe: "h1", beforeTs: baseTs + 15 * h1, limit: 3 },
       db,
     );
     assert.equal(beforeWithLimit.length, 3);
-    assert.equal(beforeWithLimit[0]!.timestamp, baseTs + 12000);
-    assert.equal(beforeWithLimit[1]!.timestamp, baseTs + 13000);
-    assert.equal(beforeWithLimit[2]!.timestamp, baseTs + 14000);
+    assert.equal(beforeWithLimit[0]!.timestamp, baseTs + 12 * h1);
+    assert.equal(beforeWithLimit[1]!.timestamp, baseTs + 13 * h1);
+    assert.equal(beforeWithLimit[2]!.timestamp, baseTs + 14 * h1);
   });
 
   it("calculates bounds and stats correctly", () => {
     const baseTs = 1700000000000;
+    const d1 = 86400_000;
     const bars: OhlcBar[] = [
-      { timestamp: baseTs + 1000, open: 1, high: 2, low: 0.5, close: 1.5 },
-      { timestamp: baseTs + 5000, open: 1.5, high: 2.5, low: 1.2, close: 2.0 },
+      { timestamp: baseTs + 1 * d1, open: 1, high: 2, low: 0.5, close: 1.5 },
+      { timestamp: baseTs + 5 * d1, open: 1.5, high: 2.5, low: 1.2, close: 2.0 },
     ];
     saveCandlesBatch("NAS100", "d1", bars, db);
 
     const bounds = getCandleBounds("NAS100", "d1", db);
     assert.ok(bounds);
-    assert.equal(bounds.earliestTs, baseTs + 1000);
-    assert.equal(bounds.latestTs, baseTs + 5000);
+    assert.equal(bounds.earliestTs, baseTs + 1 * d1);
+    assert.equal(bounds.latestTs, baseTs + 5 * d1);
     assert.equal(bounds.count, 2);
 
     const emptyBounds = getCandleBounds("UNKNOWN", "d1", db);
@@ -203,11 +207,12 @@ describe("Candle Storage (SQLite)", () => {
 
   it("rejects invalid prices (non-positive or high < low)", () => {
     const baseTs = 1700000000000;
+    const h1 = 3600_000;
     const bars: OhlcBar[] = [
       { timestamp: baseTs, open: -1, high: 10, low: 5, close: 8 },
-      { timestamp: baseTs + 1000, open: 10, high: 5, low: 10, close: 8 }, // high < low
-      { timestamp: baseTs + 2000, open: 10, high: 15, low: 0, close: 8 }, // low <= 0
-      { timestamp: baseTs + 3000, open: 10, high: 15, low: 8, close: 12 }, // valid
+      { timestamp: baseTs + 1 * h1, open: 10, high: 5, low: 10, close: 8 }, // high < low
+      { timestamp: baseTs + 2 * h1, open: 10, high: 15, low: 0, close: 8 }, // low <= 0
+      { timestamp: baseTs + 3 * h1, open: 10, high: 15, low: 8, close: 12 }, // valid
     ];
 
     const inserted = saveCandlesBatch("XAUUSD", "h1", bars, db);
@@ -215,7 +220,7 @@ describe("Candle Storage (SQLite)", () => {
 
     const queried = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "h1" }, db);
     assert.equal(queried.length, 1);
-    assert.equal(queried[0]!.timestamp, baseTs + 3000);
+    assert.equal(queried[0]!.timestamp, baseTs + 3 * h1);
   });
 
   it("queryHistoricalCandles strictly filters out future and out-of-range candles", () => {
@@ -232,5 +237,90 @@ describe("Candle Storage (SQLite)", () => {
     const queried = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "h1" }, db);
     assert.equal(queried.length, 1);
     assert.equal(queried[0]!.timestamp, 1700000000000);
+  });
+
+  it("multi-feed H4 overlap deduplication purges misaligned twin bars and retains canonical session bars", () => {
+    // Gate canonical H4 bars at 13:00, 17:00, 21:00 UTC (hour % 4 === 1)
+    const t13 = Date.UTC(2024, 0, 10, 13, 0, 0);
+    const t17 = Date.UTC(2024, 0, 10, 17, 0, 0);
+    const t21 = Date.UTC(2024, 0, 10, 21, 0, 0);
+
+    // Conflicting MT5 bars at 14:00, 18:00, 22:00 UTC (hour % 4 === 2)
+    const t14 = Date.UTC(2024, 0, 10, 14, 0, 0);
+    const t18 = Date.UTC(2024, 0, 10, 18, 0, 0);
+    const t22 = Date.UTC(2024, 0, 10, 22, 0, 0);
+
+    // Save Gate bars first
+    saveCandlesBatch(
+      "XAUUSD",
+      "h4",
+      [
+        { timestamp: t13, open: 2030, high: 2035, low: 2028, close: 2033, volume: 100 },
+        { timestamp: t17, open: 2033, high: 2040, low: 2031, close: 2038, volume: 150 },
+        { timestamp: t21, open: 2038, high: 2042, low: 2035, close: 2040, volume: 120 },
+      ],
+      db,
+    );
+
+    // Now insert raw conflicting MT5 bars into DB to simulate conflicting concurrent feeds
+    db.exec(`
+      INSERT INTO historical_candles (symbol, timeframe, timestamp, open, high, low, close, volume)
+      VALUES
+        ('XAUUSD', 'h4', ${t14}, 2032, 2036, 2029, 2034, 80),
+        ('XAUUSD', 'h4', ${t18}, 2035, 2039, 2032, 2037, 90),
+        ('XAUUSD', 'h4', ${t22}, 2039, 2043, 2036, 2041, 70);
+    `);
+
+    // Verify 6 rows exist before sanitization
+    const rawRows = db.prepare("SELECT COUNT(*) as c FROM historical_candles WHERE symbol = 'XAUUSD' AND timeframe = 'h4'").get() as { c: number };
+    assert.equal(rawRows.c, 6);
+
+    // Also verify queryHistoricalCandles filters them out even before DB sanitization
+    const filteredQuery = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "h4" }, db);
+    assert.equal(filteredQuery.length, 3);
+    assert.equal(filteredQuery[0]!.timestamp, t13);
+    assert.equal(filteredQuery[1]!.timestamp, t17);
+    assert.equal(filteredQuery[2]!.timestamp, t21);
+
+    // Run sanitizeOverlappingCandles
+    const purged = sanitizeOverlappingCandles(db);
+    assert.equal(purged, 3);
+
+    // Query sanitized candles from DB
+    const candles = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "h4" }, db);
+    assert.equal(candles.length, 3);
+    assert.equal(candles[0]!.timestamp, t13);
+    assert.equal(candles[1]!.timestamp, t17);
+    assert.equal(candles[2]!.timestamp, t21);
+
+    // Check no adjacent candles have delta < 14400s * 0.70
+    for (let i = 1; i < candles.length; i++) {
+      const deltaMs = candles[i]!.timestamp - candles[i - 1]!.timestamp;
+      assert.ok(deltaMs >= 14400_000 * 0.70, `Delta ${deltaMs}ms should be >= minStep`);
+    }
+  });
+  it("saveCandlesBatch batch ingestion guard deletes conflicting pre-existing intervals", () => {
+    const t13 = Date.UTC(2024, 0, 10, 13, 0, 0);
+    const t14 = Date.UTC(2024, 0, 10, 14, 0, 0);
+
+    // Pre-existing MT5 bar at 14:00
+    db.exec(`
+      INSERT INTO historical_candles (symbol, timeframe, timestamp, open, high, low, close, volume)
+      VALUES ('XAUUSD', 'h4', ${t14}, 2032, 2036, 2029, 2034, 80);
+    `);
+
+    // Incoming canonical Gate bar at 13:00
+    const inserted = saveCandlesBatch(
+      "XAUUSD",
+      "h4",
+      [{ timestamp: t13, open: 2030, high: 2035, low: 2028, close: 2033, volume: 100 }],
+      db,
+    );
+    assert.equal(inserted, 1);
+
+    // Check DB: the 14:00 bar must have been purged by the batch ingestion guard
+    const rows = db.prepare("SELECT timestamp FROM historical_candles WHERE symbol = 'XAUUSD' AND timeframe = 'h4'").all() as Array<{ timestamp: number }>;
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]!.timestamp, t13);
   });
 });

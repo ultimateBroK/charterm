@@ -3,10 +3,10 @@ import {
   formatPrice,
   type OhlcBar,
 } from "./analyze";
+import { normalizeTimeframe, TIMEFRAME_MS } from "./candle-aggregator";
 import type { ForexDataSource } from "./data-source";
 import { FOREX_PAIRS, type ForexSymbol } from "./instruments";
 import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
-
 /**
  * Shared OHLC → ForexSeriesResult packaging (chart sample + fullBars + analysis).
  */
@@ -37,13 +37,55 @@ export function buildSeriesResultFromBars(options: {
     return { error: `Dữ liệu ${symbol} rỗng sau khi chuẩn hoá OHLC.` };
   }
 
-  const analysisFull = analyzeBars(bars);
+  const canonTf = normalizeTimeframe(timeframe);
+  const expectedPeriodMs = TIMEFRAME_MS[canonTf] ?? 60_000;
+  const minStepMs = expectedPeriodMs * 0.70;
+
+  const sanitizedBars: OhlcBar[] = [];
+  for (const b of bars) {
+    if (sanitizedBars.length === 0) {
+      sanitizedBars.push(b);
+      continue;
+    }
+    const prev = sanitizedBars[sanitizedBars.length - 1]!;
+    if (b.timestamp - prev.timestamp >= minStepMs) {
+      sanitizedBars.push(b);
+    } else {
+      let keepCurrent = false;
+      if (canonTf === "h4") {
+        const prevCanonical = new Date(prev.timestamp).getUTCHours() % 4 === 1;
+        const currCanonical = new Date(b.timestamp).getUTCHours() % 4 === 1;
+        if (!prevCanonical && currCanonical) keepCurrent = true;
+        else if (prevCanonical && !currCanonical) keepCurrent = false;
+        else keepCurrent = (b.volume ?? 0) > (prev.volume ?? 0);
+      } else if (canonTf === "d1") {
+        const prevCanonical = new Date(prev.timestamp).getUTCHours() === 21;
+        const currCanonical = new Date(b.timestamp).getUTCHours() === 21;
+        if (!prevCanonical && currCanonical) keepCurrent = true;
+        else if (prevCanonical && !currCanonical) keepCurrent = false;
+        else keepCurrent = (b.volume ?? 0) > (prev.volume ?? 0);
+      } else {
+        keepCurrent = (b.volume ?? 0) > (prev.volume ?? 0);
+      }
+      if (keepCurrent) {
+        sanitizedBars[sanitizedBars.length - 1] = b;
+      }
+    }
+  }
+
+  if (sanitizedBars.length === 0) {
+    return { error: `Dữ liệu ${symbol} rỗng sau khi chuẩn hoá OHLC.` };
+  }
+
+  const analysisFull = analyzeBars(sanitizedBars);
   if (!analysisFull) {
     return { error: `Không phân tích được ${symbol}.` };
   }
 
   const sampled =
-    bars.length <= maxChartBars ? bars : bars.slice(bars.length - maxChartBars);
+    sanitizedBars.length <= maxChartBars
+      ? sanitizedBars
+      : sanitizedBars.slice(sanitizedBars.length - maxChartBars);
 
   const decimals = FOREX_PAIRS[symbol].decimals;
   const roundBar = (b: OhlcBar): OhlcBar => ({
@@ -62,8 +104,8 @@ export function buildSeriesResultFromBars(options: {
     from: fromIso,
     to: toIso,
     bars: sampled.map(roundBar),
-    fullBars: bars.map(roundBar),
-    analysisBars: bars.length,
+    fullBars: sanitizedBars.map(roundBar),
+    analysisBars: sanitizedBars.length,
     source,
     analysis: {
       ...analysisFull,

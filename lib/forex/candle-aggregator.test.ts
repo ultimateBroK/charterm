@@ -523,5 +523,70 @@ describe("candle-aggregator", () => {
       expect(last.time).toBe(saturdaySec);
       expect(last.close).toBe(85200);
     });
+
+    it("updates existing candle instead of creating duplicate bar when live candle is within stepSec * 0.70", () => {
+      const baseH4: TradingCandle[] = [
+        {
+          time: Math.floor(Date.UTC(2024, 0, 10, 17, 0, 0) / 1000),
+          open: 2030,
+          high: 2035,
+          low: 2028,
+          close: 2033,
+          volume: 50,
+        },
+      ];
+      // Incoming tick 1 hour later (18:00 UTC) on H4 (stepSec = 14400s)
+      const liveH4: LiveCandle = {
+        symbol: "XAUUSD",
+        timeframe: "h4",
+        time: Math.floor(Date.UTC(2024, 0, 10, 18, 0, 0) / 1000),
+        open: 2033,
+        high: 2038,
+        low: 2031,
+        close: 2036,
+        volume: 30,
+        isClosed: false,
+        timestamp: Date.UTC(2024, 0, 10, 18, 0, 0),
+        source: "mt5",
+      };
+
+      const res = fillCandleGaps(baseH4, liveH4, "h4");
+      // Must remain 1 candle, updated in-place, NOT 2 overlapping candles
+      expect(res.length).toBe(1);
+      expect(res[0]!.time).toBe(baseH4[0]!.time);
+      expect(res[0]!.high).toBe(2038);
+      expect(res[0]!.close).toBe(2036);
+      expect(res[0]!.volume).toBe(80);
+    });
+
+    it("aligns H4 and D1 buckets to New York session close (21:00 UTC)", () => {
+      // Wednesday 14:30 UTC
+      const ts = Date.UTC(2024, 0, 10, 14, 30, 0);
+      const h4Bucket = getBucketTimes(ts, "h4");
+      // Expected 13:00 UTC
+      expect(new Date(h4Bucket.bucketMs).getUTCHours()).toBe(13);
+
+      // Wednesday 22:15 UTC
+      const tsNight = Date.UTC(2024, 0, 10, 22, 15, 0);
+      const h4BucketNight = getBucketTimes(tsNight, "h4");
+      // Expected 21:00 UTC
+      expect(new Date(h4BucketNight.bucketMs).getUTCHours()).toBe(21);
+
+      // Wednesday 03:00 UTC
+      const tsMorning = Date.UTC(2024, 0, 10, 3, 0, 0);
+      const h4BucketMorning = getBucketTimes(tsMorning, "h4");
+      // Expected 01:00 UTC
+      expect(new Date(h4BucketMorning.bucketMs).getUTCHours()).toBe(1);
+
+      // D1 test: Wednesday 12:00 UTC belongs to Tuesday 21:00 UTC bucket
+      const d1Bucket = getBucketTimes(ts, "d1");
+      expect(new Date(d1Bucket.bucketMs).getUTCHours()).toBe(21);
+      expect(new Date(d1Bucket.bucketMs).getUTCDate()).toBe(9);
+
+      // Wednesday 21:30 UTC belongs to Wednesday 21:00 UTC bucket
+      const d1BucketNext = getBucketTimes(tsNight, "d1");
+      expect(new Date(d1BucketNext.bucketMs).getUTCHours()).toBe(21);
+      expect(new Date(d1BucketNext.bucketMs).getUTCDate()).toBe(10);
+    });
   });
 });
