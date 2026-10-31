@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, memo } from "react";
+import { useState, useMemo, useEffect, memo } from "react";
 import {
   ArrowUpDownIcon,
   SearchIcon,
@@ -9,7 +9,7 @@ import {
   AlertCircleIcon,
 } from "lucide-react";
 import type { Mt5Position } from "@/lib/mt5/types";
-import { formatToLocalDateTime, formatTradeDuration } from "@/lib/telegram/formatters";
+import { formatToLocalDateTime, formatTradeDuration, parseTimeToUtcMs } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +38,16 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   const effectiveSearchTerm = externalSearchTerm !== undefined ? externalSearchTerm : internalSearchTerm;
   const [sortField, setSortField] = useState<keyof Mt5Position>("profit");
   const [sortAsc, setSortAsc] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (positions.length === 0) return;
+    const interval = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [positions.length]);
+
 
   const filteredPositions = useMemo(() => {
     const term = effectiveSearchTerm.toLowerCase();
@@ -54,8 +64,8 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
       let valA: string | number = a[sortField] ?? 0;
       let valB: string | number = b[sortField] ?? 0;
       if (sortField === "openTime") {
-        valA = a.openTime ? new Date(a.openTime.replace(/\./g, "-")).getTime() : 0;
-        valB = b.openTime ? new Date(b.openTime.replace(/\./g, "-")).getTime() : 0;
+        valA = a.openTime ? parseTimeToUtcMs(a.openTime) : 0;
+        valB = b.openTime ? parseTimeToUtcMs(b.openTime) : 0;
       }
       if (valA < valB) return sortAsc ? -1 : 1;
       if (valA > valB) return sortAsc ? 1 : -1;
@@ -187,7 +197,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                   const isBuy = pos.type === "BUY";
                   const isProfitablePos = pos.profit >= 0;
                   const openTimeStr = pos.openTime ? formatToLocalDateTime(pos.openTime, false) : "—";
-                  const durationStr = pos.openTime ? formatTradeDuration(pos.openTime, new Date().toISOString(), locale === "vi") : "";
+                  const durationStr = pos.openTime ? formatTradeDuration(pos.openTime, new Date(nowMs).toISOString(), locale === "vi") : "";
                   const uniqueKey = pos.ticket ? `t-${pos.ticket}-${idx}` : `pos-${idx}`;
                   return (
                     <tr
@@ -381,7 +391,7 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
                 const isBuy = pos.type === "BUY";
                 const isProfitablePos = pos.profit >= 0;
                 const openTimeStr = pos.openTime ? formatToLocalDateTime(pos.openTime, false) : "—";
-                const durationStr = pos.openTime ? formatTradeDuration(pos.openTime, new Date().toISOString(), locale === "vi") : "";
+                const durationStr = pos.openTime ? formatTradeDuration(pos.openTime, new Date(nowMs).toISOString(), locale === "vi") : "";
                 const uniqueKey = pos.ticket ? `ticket-${pos.ticket}-${idx}` : `pos-${idx}`;
                 return (
                   <tr

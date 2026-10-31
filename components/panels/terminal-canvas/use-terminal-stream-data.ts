@@ -198,8 +198,37 @@ export function useTerminalStreamData({
         });
       }
     }
-    return Array.from(map.values()).sort((a, b) => a.time - b.time);
-  }, [seriesData?.candle?.data, prependedCandles]);
+    const sorted = Array.from(map.values()).sort((a, b) => a.time - b.time);
+    const canonTf = normalizeTimeframe(timeframe);
+    const stepSec = Math.floor((TIMEFRAME_MS[canonTf] ?? 60_000) / 1000);
+    const minThresholdSec = Math.floor(stepSec * 0.70);
+    const dedupedByStep: TradingCandle[] = [];
+    for (const c of sorted) {
+      if (dedupedByStep.length === 0) {
+        dedupedByStep.push(c);
+        continue;
+      }
+      const prev = dedupedByStep[dedupedByStep.length - 1]!;
+      if (c.time - prev.time >= minThresholdSec) {
+        dedupedByStep.push(c);
+      } else {
+        if (canonTf === "h4") {
+          const prevCanonical = new Date(prev.time * 1000).getUTCHours() % 4 === 1;
+          const currCanonical = new Date(c.time * 1000).getUTCHours() % 4 === 1;
+          if (!prevCanonical && currCanonical) {
+            dedupedByStep[dedupedByStep.length - 1] = c;
+          }
+        } else if (canonTf === "d1") {
+          const prevCanonical = new Date(prev.time * 1000).getUTCHours() === 21;
+          const currCanonical = new Date(c.time * 1000).getUTCHours() === 21;
+          if (!prevCanonical && currCanonical) {
+            dedupedByStep[dedupedByStep.length - 1] = c;
+          }
+        }
+      }
+    }
+    return dedupedByStep;
+  }, [seriesData?.candle?.data, prependedCandles, timeframe]);
 
   const liveStreamBufferRef = useRef<Map<number, TradingCandle>>(new Map());
 
