@@ -813,6 +813,7 @@ export function renderSegments(
   viewport: ViewportState,
   times: Float64Array,
   mainPlotHeight: number,
+  theme?: AuroraTheme,
 ): void {
   if (!segments || segments.length === 0) return;
   const { plotWidth } = viewport.dimensions;
@@ -890,8 +891,37 @@ export function renderSegments(
 
     // Label badge
     if (seg.label) {
+      let prefix = "";
+      let sep = "";
+      let suffix = "";
+      const bulletIdx = seg.label.indexOf(" • ");
+      const parenMatch = bulletIdx === -1 ? seg.label.match(/^(.*)\s(\([+-]?\$\d+(?:\.\d+)?\))$/) : null;
+
+      if (bulletIdx !== -1) {
+        prefix = seg.label.slice(0, bulletIdx);
+        sep = " • ";
+        suffix = seg.label.slice(bulletIdx + 3);
+      } else if (parenMatch && parenMatch[1] && parenMatch[2]) {
+        prefix = parenMatch[1];
+        sep = " ";
+        suffix = parenMatch[2];
+      }
+
       ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
-      const tw = ctx.measureText(seg.label).width;
+      let tw = 0;
+      let wPrefix = 0;
+      let wSep = 0;
+      let wSuffix = 0;
+
+      if (prefix && suffix) {
+        wPrefix = ctx.measureText(prefix).width;
+        wSep = ctx.measureText(sep).width;
+        wSuffix = ctx.measureText(suffix).width;
+        tw = wPrefix + wSep + wSuffix;
+      } else {
+        tw = ctx.measureText(seg.label).width;
+      }
+
       const bw = tw + 10;
       const bh = 16;
 
@@ -912,13 +942,27 @@ export function renderSegments(
       safeRoundRect(ctx, bx, by, bw, bh, 4);
       ctx.fill();
 
-      ctx.strokeStyle = seg.color;
+      ctx.strokeStyle = seg.labelBorderColor || seg.labelColor || seg.color;
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      ctx.fillStyle = seg.labelColor || seg.color;
       ctx.textBaseline = "middle";
-      ctx.fillText(seg.label, bx + 5, by + bh / 2 + 0.5);
+      const textY = by + bh / 2 + 0.5;
+
+      if (prefix && suffix) {
+        const isDark = theme ? theme.isDark : true;
+        ctx.fillStyle = isDark ? "#e2e8f0" : "#1e293b";
+        ctx.fillText(prefix, bx + 5, textY);
+
+        ctx.fillStyle = theme?.textMuted ?? "#64748b";
+        ctx.fillText(sep, bx + 5 + wPrefix, textY);
+
+        ctx.fillStyle = seg.labelColor || seg.color;
+        ctx.fillText(suffix, bx + 5 + wPrefix + wSep, textY);
+      } else {
+        ctx.fillStyle = seg.labelColor || seg.color;
+        ctx.fillText(seg.label, bx + 5, textY);
+      }
     }
     ctx.restore();
   }
@@ -1033,7 +1077,7 @@ export function renderLevels(
       const isPosition = /^(BUY|SELL|SL|TP)/i.test(lvl.title) || !lvl.dashed;
       visibleLabels.push({
         title: lvl.title,
-        color: lvl.color,
+        color: lvl.textColor || lvl.color,
         y: snappedY,
         isPosition,
       });

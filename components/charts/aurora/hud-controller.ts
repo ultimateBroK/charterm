@@ -37,6 +37,7 @@ export class HUDController {
   private hoverLogical: number | null = null;
   private hoverPrice: number | null = null;
   private hoverData: HoverData | null = null;
+  private syncedTime: number | null = null;
 
   private unsubscribeBus: (() => void) | null = null;
   private onHoverChange: ((hover: HoverData | null) => void) | null = null;
@@ -79,10 +80,10 @@ export class HUDController {
       if (evt.time == null) {
         this.crosshairX = null;
         this.hoverLogical = null;
-        (this as any)._syncedTime = null;
+        this.syncedTime = null;
       } else {
         // Will be mapped during render using times array
-        (this as any)._syncedTime = evt.time;
+        this.syncedTime = evt.time;
       }
     });
   }
@@ -133,18 +134,14 @@ export class HUDController {
 
     // Calculate logical and price
     const logical = screenXToLogical(screenX, viewport.logicalRange, plotWidth);
-    const nearestIdx = Math.max(0, Math.min(candleCount - 1, Math.round(logical)));
-    const candleTime = times[nearestIdx];
-
-    // Snap crosshair X to the center of the candle
-    const snappedScreenX = logicalToScreenX(nearestIdx, viewport.logicalRange, plotWidth);
-    this.crosshairX = snappedScreenX;
-    this.crosshairY = screenY;
-    this.hoverLogical = nearestIdx;
+    this.hoverLogical = logical;
     this.hoverPrice = screenYToPrice(screenY, viewport.priceRange, plotHeight);
 
-    if (candleCount > 0 && nearestIdx >= 0 && nearestIdx < candleCount) {
-      const offset = nearestIdx * 8;
+    const nearestIdx = Math.round(logical);
+
+    if (candleCount > 0 && nearestIdx >= 0) {
+      const displayIdx = Math.min(candleCount - 1, nearestIdx);
+      const offset = displayIdx * 8;
       const open = candleData[offset + 2]!;
       const high = candleData[offset + 3]!;
       const low = candleData[offset + 4]!;
@@ -154,6 +151,11 @@ export class HUDController {
       const change = close - open;
       const changePct = open !== 0 ? (change / open) * 100 : 0;
       const changeStr = `${change >= 0 ? "+" : ""}${change.toFixed(this.decimals)} (${change >= 0 ? "+" : ""}${changePct.toFixed(2)}%)`;
+
+      const candleTime =
+        displayIdx >= 0 && displayIdx < times.length
+          ? times[displayIdx]!
+          : logicalToTime(displayIdx, times);
 
       const rawTime = candleTime ?? 0;
       const sec = rawTime > 1e11 ? Math.floor(rawTime / 1000) : rawTime;
@@ -171,14 +173,22 @@ export class HUDController {
       };
 
       if (this.onHoverChange) this.onHoverChange(this.hoverData);
+    } else {
+      this.hoverData = null;
+      if (this.onHoverChange) this.onHoverChange(null);
+    }
 
-      if (this.syncCrosshair && candleTime != null) {
-        crosshairBus.emit({
-          sourcePaneId: this.paneId,
-          time: candleTime,
-          price: this.hoverPrice,
-        });
-      }
+    if (this.syncCrosshair && times.length > 0) {
+      const projectedTime =
+        nearestIdx >= 0 && nearestIdx < times.length
+          ? times[nearestIdx]!
+          : logicalToTime(nearestIdx, times);
+
+      crosshairBus.emit({
+        sourcePaneId: this.paneId,
+        time: projectedTime,
+        price: this.hoverPrice,
+      });
     }
   }
 
@@ -191,12 +201,10 @@ export class HUDController {
     const { plotWidth, plotHeight } = viewport.dimensions;
 
     // Handle external synced time from other panes
-    if (this.crosshairX == null && (this as any)._syncedTime != null) {
-      const syncedTime = (this as any)._syncedTime;
-      const logical = timeToLogical(syncedTime, times);
-      const snappedIdx = Math.max(0, Math.min(times.length - 1, Math.round(logical)));
-      this.crosshairX = logicalToScreenX(snappedIdx, viewport.logicalRange, plotWidth);
-      this.hoverLogical = snappedIdx;
+    if (this.crosshairX == null && this.syncedTime != null) {
+      const logical = timeToLogical(this.syncedTime, times);
+      this.crosshairX = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+      this.hoverLogical = logical;
     }
 
     if (this.crosshairX == null && this.crosshairY == null) return;
@@ -233,8 +241,24 @@ export class HUDController {
     return this.hoverLogical;
   }
 
+  public getCrosshairX(): number | null {
+    return this.crosshairX;
+  }
+
+  public getCrosshairY(): number | null {
+    return this.crosshairY;
+  }
+
   public getHoverData(): HoverData | null {
     return this.hoverData;
+  }
+
+  public get _syncedTime(): number | null {
+    return this.syncedTime;
+  }
+
+  public getSyncedTime(): number | null {
+    return this.syncedTime;
   }
 
   public destroy(): void {

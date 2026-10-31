@@ -19,6 +19,7 @@ export type TradingLevel = {
   title: string;
   color: string;
   dashed?: boolean;
+  textColor?: string;
 };
 
 export type TradingLine = {
@@ -159,6 +160,7 @@ export type TradingSegment = {
   labelPosition?: "left" | "center" | "right";
   labelColor?: string;
   labelBgColor?: string;
+  labelBorderColor?: string;
   kind?: "bos" | "choch" | "mss" | "trendline" | "liquidity" | "ray" | "vertical" | "custom";
 };
 

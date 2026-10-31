@@ -70,7 +70,36 @@ export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
       deduped.push(row);
     }
   }
-  return deduped;
+
+  if (deduped.length <= 1) return deduped;
+
+  const deltas: number[] = [];
+  for (let i = 1; i < Math.min(deduped.length, 50); i++) {
+    const d = deduped[i]!.time - deduped[i - 1]!.time;
+    if (d > 0) deltas.push(d);
+  }
+  deltas.sort((a, b) => a - b);
+  const medianStep = deltas.length > 0 ? deltas[Math.floor(deltas.length / 2)]! : 60;
+  const minStep = Math.max(30, Math.floor(medianStep * 0.70));
+
+  const filtered: TradingCandle[] = [];
+  for (const c of deduped) {
+    if (filtered.length === 0) {
+      filtered.push(c);
+      continue;
+    }
+    const prev = filtered[filtered.length - 1]!;
+    if (c.time - prev.time >= minStep) {
+      filtered.push(c);
+    } else {
+      const prevRange = prev.high - prev.low;
+      const currRange = c.high - c.low;
+      if (currRange > prevRange) {
+        filtered[filtered.length - 1] = c;
+      }
+    }
+  }
+  return filtered;
 }
 
 export function AuroraChart({
@@ -356,8 +385,7 @@ export function AuroraChart({
         renderPolylines(ctx, polylines, vp, layout.times, totalPlotH);
 
         // Segments (BOS, CHoCH, MSS displacement arrows, Liquidity rays)
-        renderSegments(ctx, segments, vp, layout.times, totalPlotH);
-
+        renderSegments(ctx, segments, vp, layout.times, totalPlotH, theme);
         // Live Price Line (dashed line connecting current candle to right price scale)
         const lastCandle = layout.count > 0 ? buffer.getCandle(layout.count - 1) : null;
         const lastPrice = lastCandle ? lastCandle.close : null;
@@ -398,7 +426,7 @@ export function AuroraChart({
         const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
         const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
         const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
-
+        const crosshairX = hudControllerRef.current?.getCrosshairX() ?? null;
         scaleRendererRef.current.renderPriceScale(
           ctx,
           vp,
@@ -418,6 +446,7 @@ export function AuroraChart({
           layout.times,
           theme,
           crosshairLogical,
+          crosshairX,
         );
 
         ctx.restore();
@@ -485,7 +514,7 @@ export function AuroraChart({
         const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
         const crosshairPrice = hudControllerRef.current.getHoverPrice();
         const crosshairLogical = hudControllerRef.current.getHoverLogical();
-
+        const crosshairX = hudControllerRef.current.getCrosshairX();
         scaleRendererRef.current.renderPriceScale(
           sCtx,
           vp,
@@ -504,6 +533,7 @@ export function AuroraChart({
           layout.times,
           currentTheme,
           crosshairLogical,
+          crosshairX,
         );
 
         sCtx.restore();
@@ -540,7 +570,7 @@ export function AuroraChart({
     const isLastBull = lastCandle ? lastCandle.close >= lastCandle.open : true;
     const crosshairPrice = hudControllerRef.current?.getHoverPrice() ?? null;
     const crosshairLogical = hudControllerRef.current?.getHoverLogical() ?? null;
-
+    const crosshairX = hudControllerRef.current?.getCrosshairX() ?? null;
     scaleRendererRef.current.renderPriceScale(
       sCtx,
       vp,
@@ -559,6 +589,7 @@ export function AuroraChart({
       layout.times,
       currentTheme,
       crosshairLogical,
+      crosshairX,
     );
 
     sCtx.restore();

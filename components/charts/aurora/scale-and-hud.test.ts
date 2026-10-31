@@ -232,4 +232,120 @@ describe("ScaleRenderer & HUDController", () => {
     );
     expect(texts.some((t) => t.text === "150.00")).toBe(true);
   });
+
+  it("HUDController allows free cursor movement into future blank space and displays latest candle OHLC", () => {
+    let capturedHover: any = null;
+    const hud = new HUDController("test-pane", true, 2, (h) => {
+      capturedHover = h;
+    });
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 10, max: 20 },
+      targetPriceRange: { min: 10, max: 20 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 700,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+
+    // 2 candles at logical 0 and 1
+    const candleData = new Float32Array([
+      0, 1700000000, 10.0, 15.0, 9.5, 12.0, 0, 1,
+      1, 1700000060, 12.0, 18.0, 11.5, 16.5, 0, 1,
+    ]);
+    const times = new Float64Array([1700000000, 1700000060]);
+
+    // Hover at screenX = 350 (logical 5, far beyond candle index 1 into future space)
+    hud.setPointerPosition(350, 200, viewport, candleData, 2, times);
+
+    // Crosshair follows mouse freely without snapping or clamping to candle 1
+    expect(hud.getCrosshairX()).toBe(350);
+    expect(hud.getCrosshairY()).toBe(200);
+    expect(hud.getHoverLogical()).toBe(5);
+
+    // OHLC legend remains informative, showing the latest live candle (index 1)
+    expect(capturedHover).not.toBeNull();
+    expect(capturedHover.close).toBe("16.50");
+
+    hud.destroy();
+  });
+
+  it("ScaleRenderer.renderTimeScale aligns time badge with crosshairX in future space", () => {
+    const renderer = new ScaleRenderer();
+    const texts: Array<{ text: string; x: number; y: number }> = [];
+    const ctx = {
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => {},
+      strokeRect: () => {},
+      fill: () => {},
+      fillRect: () => {},
+      rect: () => {},
+      roundRect: () => {},
+      fillText: (text: string, x: number, y: number) => {
+        texts.push({ text, x, y });
+      },
+      measureText: (text: string) => ({ width: text.length * 6 }),
+      font: "",
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 1,
+      textAlign: "center",
+      textBaseline: "alphabetic",
+    } as unknown as CanvasRenderingContext2D;
+
+    const mockTheme: AuroraTheme = {
+      background: "#0b0e14",
+      scaleBackground: "#0d1117",
+      grid: "rgba(255, 255, 255, 0.05)",
+      border: "rgba(255, 255, 255, 0.1)",
+      scaleText: "#94a3b8",
+      crosshair: "#64748b",
+      badgeBg: "#1e293b",
+      badgeText: "#f8fafc",
+      bull: "#10b981",
+      bear: "#ef4444",
+      text: "#f8fafc",
+      subText: "#64748b",
+    };
+
+    const viewport: ViewportState = {
+      logicalRange: { from: 0, to: 10 },
+      priceRange: { min: 100, max: 200 },
+      targetPriceRange: { min: 100, max: 200 },
+      dimensions: {
+        width: 800,
+        height: 500,
+        dpr: 1,
+        priceScaleWidth: 65,
+        timeScaleHeight: 26,
+        plotWidth: 700,
+        plotHeight: 474,
+      },
+      subPanes: [],
+    };
+
+    const times = new Float64Array([1700000000, 1700000060]);
+
+    // Render time scale with free crosshair cursor at screenX = 350 (logical 5)
+    renderer.renderTimeScale(ctx, viewport, times, mockTheme, 5, 350);
+
+    // Verify badge text was rendered for future projected time
+    expect(texts.length).toBeGreaterThan(0);
+    // Find crosshair badge text (at plotHeight + 15 = 489)
+    const badgeText = texts.find((t) => t.y === 489);
+    expect(badgeText).toBeDefined();
+    // Badge is centered around crosshairX (350)
+    expect(Math.abs(badgeText!.x - 350)).toBeLessThan(1);
+  });
 });

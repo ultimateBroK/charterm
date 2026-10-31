@@ -7,10 +7,11 @@ import { CandleDataBuffer } from "./data-buffer";
 import { AuroraGLPipeline } from "./gl-pipeline";
 import {
   calculateVisiblePriceRange,
+  getEstimatedBarStep,
+  logicalToTime,
   safeRoundRect,
   timeToLogical,
 } from "./spatial-math";
-import type { AuroraTheme, TradingBox, TradingLine, ViewportState } from "./types";
 import { formatTime } from "./scale-renderer";
 import { normalizeCandles } from "../aurora-chart";
 
@@ -530,6 +531,63 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
       expect(normalized[0]!.time).toBe(1792790400); // Converted from ms to s
       expect(normalized[1]!.time).toBe(1792794000); // Left in s
       expect(normalized[0]!.time).toBeLessThan(normalized[1]!.time);
+    });
+
+    it("normalizeCandles purges duplicate overlapping twin bars spaced less than 0.70 of median step", () => {
+      // A sequence of 4H bars (14400s) with conflicting 1H-offset twin bars
+      const baseSec = 1700000000;
+      const h4Sec = 14400;
+      const h1Sec = 3600;
+
+      const candles = [
+        { time: baseSec, open: 2000, high: 2010, low: 1990, close: 2005 },
+        { time: baseSec + h4Sec, open: 2005, high: 2015, low: 2000, close: 2012 },
+        // Conflicting twin bar 1 hour after bar 2 (diff = 3600s < 10080s)
+        { time: baseSec + h4Sec + h1Sec, open: 2007, high: 2011, low: 2004, close: 2009 },
+        { time: baseSec + 2 * h4Sec, open: 2012, high: 2020, low: 2008, close: 2018 },
+        { time: baseSec + 3 * h4Sec, open: 2018, high: 2025, low: 2015, close: 2022 },
+      ];
+
+      const normalized = normalizeCandles(candles);
+      // Must filter out the conflicting twin bar, retaining exactly 4 clean 4H bars
+      expect(normalized.length).toBe(4);
+      expect(normalized[0]!.time).toBe(baseSec);
+      expect(normalized[1]!.time).toBe(baseSec + h4Sec);
+      expect(normalized[2]!.time).toBe(baseSec + 2 * h4Sec);
+      expect(normalized[3]!.time).toBe(baseSec + 3 * h4Sec);
+    });
+
+    it("extrapolates future logical time indices with estimated median step without weekend gap corruption", () => {
+      // 20 4H bars (14400s step), with a 48-hour (172,800s) weekend gap in the middle
+      const h4Sec = 14400;
+      const times: number[] = [];
+      let curr = 1700000000;
+      for (let i = 0; i < 20; i++) {
+        times.push(curr);
+        if (i === 10) {
+          // Weekend gap (48 hours)
+          curr += 48 * 3600;
+        } else {
+          curr += h4Sec;
+        }
+      }
+
+      // Naive avgStep would be corrupted: (last - first) / 19 > 14400s
+      const naiveAvgStep = (times[times.length - 1]! - times[0]!) / (times.length - 1);
+      expect(naiveAvgStep).toBeGreaterThan(h4Sec);
+
+      // getEstimatedBarStep must accurately identify 14400s
+      const step = getEstimatedBarStep(times);
+      expect(step).toBe(h4Sec);
+
+      // Extrapolating 12 bars into the future margin
+      const lastIdx = times.length - 1;
+      const futureTime = logicalToTime(lastIdx + 12, times);
+      const expectedFutureTime = times[lastIdx]! + 12 * h4Sec;
+      expect(futureTime).toBe(expectedFutureTime);
+
+      // Verify future time delta is an exact multiple of 14400s (zero minute drift)
+      expect((futureTime - times[lastIdx]!) % h4Sec).toBe(0);
     });
   });
 });

@@ -352,6 +352,7 @@ export class ScaleRenderer {
     times: Float64Array,
     theme: AuroraTheme,
     crosshairLogical: number | null,
+    crosshairX?: number | null,
   ): void {
     const { width, height, timeScaleHeight, plotWidth, plotHeight } =
       viewport.dimensions;
@@ -394,7 +395,7 @@ export class ScaleRenderer {
     // Crosshair Time Badge
     if (crosshairLogical != null) {
       const snappedIdx = Math.round(crosshairLogical);
-      const x = logicalToScreenX(snappedIdx, viewport.logicalRange, plotWidth);
+      const x = crosshairX != null ? crosshairX : logicalToScreenX(snappedIdx, viewport.logicalRange, plotWidth);
       if (x >= 0 && x <= plotWidth) {
         const time = snappedIdx >= 0 && snappedIdx < times.length
           ? times[snappedIdx]!

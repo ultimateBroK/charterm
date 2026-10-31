@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   renderBands,
   renderBoxes,
+  renderLevels,
   renderLivePriceLine,
   renderPolylines,
   renderSegments,
@@ -11,6 +12,7 @@ import type {
   AuroraTheme,
   TradingBand,
   TradingBox,
+  TradingLevel,
   TradingPolyline,
   TradingSegment,
   ViewportState,
@@ -33,7 +35,7 @@ const baseViewport: ViewportState = {
 };
 
 function createMockCtx() {
-  const texts: Array<{ text: string; x: number; y: number }> = [];
+  const texts: Array<{ text: string; x: number; y: number; color?: unknown }> = [];
   const fills: Array<{ color: unknown; rect?: { x: number; y: number; w: number; h: number }; isPath?: boolean }> = [];
   const strokes: Array<{ color: unknown; rect?: { x: number; y: number; w: number; h: number }; isPath?: boolean }> = [];
   const paths: Array<{ fromX: number; fromY: number; toX: number; toY: number }> = [];
@@ -75,7 +77,7 @@ function createMockCtx() {
     arcTo: () => {},
     measureText: (text: string) => ({ width: text.length * 6 }),
     fillText: (text: string, x: number, y: number) => {
-      texts.push({ text, x, y });
+      texts.push({ text, x, y, color: currentFill });
     },
     setLineDash: (dash: number[]) => {
       currentDash = dash;
@@ -141,6 +143,68 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(texts.some((t) => t.text === "BOS ↑")).toBe(true);
     expect(texts.some((t) => t.text === "CHoCH")).toBe(true);
     expect(strokes.length).toBeGreaterThan(0);
+  });
+
+  it("renderSegments draws multi-color badges for position labels with bullet separator", () => {
+    const { ctx, texts, strokes } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const segments: TradingSegment[] = [
+      {
+        id: "pos-ray-501",
+        x1: 2,
+        y1: 150,
+        x2: 8,
+        y2: 150,
+        color: "rgba(244, 63, 94, 0.75)",
+        lineStyle: "dashed",
+        endpoint: "circle",
+        label: "SELL 0.04L • +$9.32",
+        labelPosition: "right",
+        labelBgColor: "rgba(6, 78, 59, 0.85)",
+        labelBorderColor: "rgba(16, 185, 129, 0.8)",
+        labelColor: "#10b981",
+      },
+    ];
+
+    renderSegments(ctx, segments, baseViewport, times, 474, theme);
+
+    // Order prefix in neutral color
+    const prefixText = texts.find((t) => t.text === "SELL 0.04L");
+    expect(prefixText).toBeDefined();
+    expect(prefixText?.color).toBe("#e2e8f0");
+
+    // Bullet separator in muted color
+    const sepText = texts.find((t) => t.text === " • ");
+    expect(sepText).toBeDefined();
+    expect(sepText?.color).toBe(theme.textMuted);
+
+    // Profit amount in vivid profit color
+    const pnlText = texts.find((t) => t.text === "+$9.32");
+    expect(pnlText).toBeDefined();
+    expect(pnlText?.color).toBe("#10b981");
+
+    // Badge border stroked with labelBorderColor
+    expect(strokes.some((s) => s.color === "rgba(16, 185, 129, 0.8)")).toBe(true);
+  });
+
+  it("renderLevels respects textColor property for level titles", () => {
+    const { ctx, texts } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const levels: TradingLevel[] = [
+      {
+        price: 150,
+        title: "SELL 0.04L (+$9.32)",
+        color: "#f43f5e",
+        textColor: "#10b981",
+        dashed: false,
+      },
+    ];
+
+    renderLevels(ctx, levels, baseViewport, theme, 474);
+
+    const levelText = texts.find((t) => t.text === "SELL 0.04L (+$9.32)");
+    expect(levelText).toBeDefined();
+    expect(levelText?.color).toBe("#10b981");
   });
 
   it("renderPolylines renders zigzag swings and labels HH/HL/LH/LL", () => {
