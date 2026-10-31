@@ -733,13 +733,13 @@ describe("buildTradeOverlays - Theme Awareness (Light & Dark)", () => {
       isDark: false,
     });
 
-    // Open position ray in light mode has crisp white glass badge and deep green text
+    // Open position ray in light mode has crisp profit-tinted badge and deep green text
     const posRay = res.segments.find((s) => s.id === "pos-ray-301");
     expect(posRay).toBeDefined();
-    expect(posRay?.labelBgColor).toBe("rgba(255, 255, 255, 0.96)");
+    expect(posRay?.labelBgColor).toBe("rgba(240, 253, 244, 0.95)");
+    expect(posRay?.labelBorderColor).toBe("rgba(5, 150, 105, 0.85)");
     expect(posRay?.labelColor).toBe("#047857");
     expect(posRay?.color).toBe("rgba(5, 150, 105, 0.85)");
-
     // History segment in light mode has crisp light green tint badge and deep green text
     const histSeg = res.segments.find((s) => s.id === "hist-seg-401");
     expect(histSeg).toBeDefined();
@@ -767,11 +767,84 @@ describe("buildTradeOverlays - Theme Awareness (Light & Dark)", () => {
     });
 
     const posRay = res.segments.find((s) => s.id === "pos-ray-301");
-    expect(posRay?.labelBgColor).toBe("rgba(15, 23, 42, 0.85)");
+    expect(posRay?.labelBgColor).toBe("rgba(6, 78, 59, 0.85)");
+    expect(posRay?.labelBorderColor).toBe("rgba(16, 185, 129, 0.8)");
     expect(posRay?.labelColor).toBe("#10b981");
-
     const histSeg = res.segments.find((s) => s.id === "hist-seg-401");
     expect(histSeg?.labelBgColor).toBe("rgba(6, 78, 59, 0.9)");
     expect(histSeg?.labelColor).toBe("#10b981");
+  });
+
+  it("renders positive profit as green and negative profit as red regardless of order type", () => {
+    const sellProfit: Mt5Position = {
+      ticket: 501,
+      symbol: "XAUUSD",
+      type: "SELL",
+      volume: 0.04,
+      openPrice: 2920.0,
+      openTime: baseTime + 60,
+      profit: 9.32,
+    };
+    const buyLoss: Mt5Position = {
+      ticket: 502,
+      symbol: "XAUUSD",
+      type: "BUY",
+      volume: 0.1,
+      openPrice: 2925.0,
+      openTime: baseTime + 60,
+      profit: -15.50,
+    };
+
+    // Dark mode
+    const resDark = buildTradeOverlays({
+      positions: [sellProfit, buyLoss],
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      isDark: true,
+      config: { entryStyle: "full" },
+    });
+
+    const sellRayDark = resDark.segments.find((s) => s.id === "pos-ray-501");
+    expect(sellRayDark?.labelColor).toBe("#10b981");
+    expect(sellRayDark?.labelBorderColor).toBe("rgba(16, 185, 129, 0.8)");
+    expect(sellRayDark?.labelBgColor).toBe("rgba(6, 78, 59, 0.85)");
+    // Line color itself preserves order direction
+    expect(sellRayDark?.color).toBe("rgba(244, 63, 94, 0.75)");
+
+    const buyRayDark = resDark.segments.find((s) => s.id === "pos-ray-502");
+    expect(buyRayDark?.labelColor).toBe("#f43f5e");
+    expect(buyRayDark?.labelBorderColor).toBe("rgba(244, 63, 94, 0.8)");
+    expect(buyRayDark?.labelBgColor).toBe("rgba(136, 19, 55, 0.85)");
+    expect(buyRayDark?.color).toBe("rgba(16, 185, 129, 0.75)");
+
+    // Full entry level textColor matches PnL
+    const sellLevelDark = resDark.levels.find((l) => l.title.includes("0.04L"));
+    expect(sellLevelDark?.textColor).toBe("#10b981");
+    const buyLevelDark = resDark.levels.find((l) => l.title.includes("0.1L"));
+    expect(buyLevelDark?.textColor).toBe("#f43f5e");
+
+    // Light mode
+    const resLight = buildTradeOverlays({
+      positions: [sellProfit, buyLoss],
+      symbol: "XAUUSD",
+      candles: mockCandles,
+      isDark: false,
+      config: { entryStyle: "full" },
+    });
+
+    const sellRayLight = resLight.segments.find((s) => s.id === "pos-ray-501");
+    expect(sellRayLight?.labelColor).toBe("#047857");
+    expect(sellRayLight?.labelBorderColor).toBe("rgba(5, 150, 105, 0.85)");
+    expect(sellRayLight?.labelBgColor).toBe("rgba(240, 253, 244, 0.95)");
+
+    const buyRayLight = resLight.segments.find((s) => s.id === "pos-ray-502");
+    expect(buyRayLight?.labelColor).toBe("#b91c1c");
+    expect(buyRayLight?.labelBorderColor).toBe("rgba(220, 38, 38, 0.85)");
+    expect(buyRayLight?.labelBgColor).toBe("rgba(255, 241, 242, 0.95)");
+
+    const sellLevelLight = resLight.levels.find((l) => l.title.includes("0.04L"));
+    expect(sellLevelLight?.textColor).toBe("#047857");
+    const buyLevelLight = resLight.levels.find((l) => l.title.includes("0.1L"));
+    expect(buyLevelLight?.textColor).toBe("#b91c1c");
   });
 });

@@ -519,7 +519,6 @@ export function buildTradeOverlays(
 
   const posRayBuyColor = isDark ? "rgba(16, 185, 129, 0.75)" : "rgba(5, 150, 105, 0.85)";
   const posRaySellColor = isDark ? "rgba(244, 63, 94, 0.75)" : "rgba(220, 38, 38, 0.85)";
-  const posRayLabelBg = isDark ? "rgba(15, 23, 42, 0.85)" : "rgba(255, 255, 255, 0.96)";
 
   const histBuyMarkerColor = isDark ? "#06b6d4" : "#0284c7";
   const histSellMarkerColor = isDark ? "#ec4899" : "#be185d";
@@ -574,7 +573,16 @@ export function buildTradeOverlays(
     for (const pos of currentPositions) {
       const isBuy = pos.type === "BUY";
       const entryColor = isBuy ? buyEntryColor : sellEntryColor;
-      const rayTextColor = isDark ? (isBuy ? "#10b981" : "#f43f5e") : (isBuy ? "#047857" : "#b91c1c");
+      const isProfit = pos.profit >= 0;
+      const posPnlColor = isProfit
+        ? (isDark ? "#10b981" : "#047857")
+        : (isDark ? "#f43f5e" : "#b91c1c");
+      const posPnlBorderColor = isProfit
+        ? (isDark ? "rgba(16, 185, 129, 0.8)" : "rgba(5, 150, 105, 0.85)")
+        : (isDark ? "rgba(244, 63, 94, 0.8)" : "rgba(220, 38, 38, 0.85)");
+      const posPnlBgColor = isProfit
+        ? (isDark ? "rgba(6, 78, 59, 0.85)" : "rgba(240, 253, 244, 0.95)")
+        : (isDark ? "rgba(136, 19, 55, 0.85)" : "rgba(255, 241, 242, 0.95)");
       const profitFormatted =
         pos.profit >= 0
           ? `+$${pos.profit.toFixed(2)}`
@@ -589,6 +597,7 @@ export function buildTradeOverlays(
               ? `${pos.type} #${pos.ticket} (${pos.volume}L) ${profitFormatted}`
               : `${pos.type} ${pos.volume}L (${profitFormatted})`,
           color: entryColor,
+          textColor: posPnlColor,
           dashed: false,
         });
       }
@@ -669,8 +678,9 @@ export function buildTradeOverlays(
             extend,
             label: config.density === "compact" ? undefined : rayLabel,
             labelPosition: "right",
-            labelBgColor: posRayLabelBg,
-            labelColor: rayTextColor,
+            labelBgColor: posPnlBgColor,
+            labelBorderColor: posPnlBorderColor,
+            labelColor: posPnlColor,
             kind: "ray",
           });
         }
