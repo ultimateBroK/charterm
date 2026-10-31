@@ -243,6 +243,17 @@ describe("Telegram Bot Formatters", () => {
     assert.strictEqual(duration, "00:14:20");
   });
 
+  it("calculates open position holding duration correctly by aligning broker time to UTC", () => {
+    // Open time from MT5: 14:57:35 broker time (UTC+3) -> 11:57:35 UTC (which is 18:57:35 Vietnam time UTC+7)
+    const openTimeBroker = "2026-10-30T14:57:35";
+    // Current time at 20:17:58 Vietnam time -> 13:17:58 UTC
+    const currentUtcTime = "2026-10-30T13:17:58.000Z";
+
+    const duration = formatTradeDuration(openTimeBroker, currentUtcTime, true);
+    // Exactly 1 hour, 20 minutes, 23 seconds (20:17:58 - 18:57:35)
+    assert.strictEqual(duration, "01:20:23");
+  });
+
   it("getTelegramChatIds respects activeChatIds and excludes disabled channels", () => {
     const config = {
       ...DEFAULT_TELEGRAM_CONFIG,

@@ -112,33 +112,65 @@ export function formatToLocalDateTime(timeInput?: string, includeTimezone = true
 }
 
 /**
- * Calculates trade holding duration between openTime and closeTime.
+ * Parses MT5 broker server time or ISO timestamp to UTC milliseconds.
+ * By default, broker server time is assumed to be UTC+3 (standard Forex broker server offset).
  */
-export function formatTradeDuration(openTimeStr?: string, closeTimeStr?: string, isVi = true): string {
-  if (!openTimeStr || !closeTimeStr) return "";
+export function parseTimeToUtcMs(
+  timeInput?: string | number | null,
+  serverOffsetHours = 3,
+): number {
+  if (timeInput == null || timeInput === "") return NaN;
+
+  if (typeof timeInput === "number") {
+    return timeInput > 1e11 ? timeInput : timeInput * 1000;
+  }
+
+  const trimmed = String(timeInput).trim();
+  if (!trimmed) return NaN;
+
+  // 1. Numeric epoch (seconds or ms as string)
+  if (/^\d{10,}$/.test(trimmed)) {
+    const num = parseInt(trimmed, 10);
+    return num > 1e11 ? num : num * 1000;
+  }
+
+  // 2. Explicit ISO with 'Z' or timezone offset (+HH:mm / -HH:mm)
+  if (trimmed.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(trimmed)) {
+    const parsed = Date.parse(trimmed);
+    return isNaN(parsed) ? NaN : parsed;
+  }
+
+  // 3. Broker server date string without timezone: "YYYY.MM.DD HH:mm:ss", "YYYY-MM-DD HH:mm:ss", or "YYYY-MM-DDTHH:mm:ss"
+  const match = trimmed.match(
+    /^(\d{4})[./-](\d{2})[./-](\d{2})[\sT](\d{2}):(\d{2}):(\d{2})/
+  );
+  if (match) {
+    const [, y, m, d, hh, mm, ss] = match.map((v) => parseInt(v, 10));
+    return Date.UTC(y, m - 1, d, hh, mm, ss) - serverOffsetHours * 3600 * 1000;
+  }
+
+  return new Date(trimmed).getTime();
+}
+
+/**
+ * Calculates trade holding duration between openTime and closeTime.
+ * Accurately aligns broker server time with UTC current time.
+ */
+export function formatTradeDuration(
+  openTimeStr?: string,
+  closeTimeStr?: string,
+  isVi = true,
+  serverOffsetHours = 3,
+): string {
+  if (!openTimeStr) return "";
+  const effectiveCloseStr = closeTimeStr || new Date().toISOString();
 
   try {
-    const parseTimeToMs = (str: string): number => {
-      const trimmed = str.trim();
-      if (/^\d{4}\.\d{2}\.\d{2}\s\d{2}:\d{2}:\d{2}$/.test(trimmed)) {
-        const parts = trimmed.split(/[\s.:]/);
-        return Date.UTC(
-          parseInt(parts[0], 10),
-          parseInt(parts[1], 10) - 1,
-          parseInt(parts[2], 10),
-          parseInt(parts[3], 10),
-          parseInt(parts[4], 10),
-          parseInt(parts[5], 10)
-        );
-      }
-      return new Date(trimmed).getTime();
-    };
+    const start = parseTimeToUtcMs(openTimeStr, serverOffsetHours);
+    const end = parseTimeToUtcMs(effectiveCloseStr, serverOffsetHours);
+    if (isNaN(start) || isNaN(end) || end < start - 10000) return "";
 
-    const start = parseTimeToMs(openTimeStr);
-    const end = parseTimeToMs(closeTimeStr);
-    if (isNaN(start) || isNaN(end) || end < start) return "";
-
-    const totalSeconds = Math.floor((end - start) / 1000);
+    const totalSeconds = Math.max(0, Math.floor((end - start) / 1000));
     const days = Math.floor(totalSeconds / 86400);
     const hours = Math.floor((totalSeconds % 86400) / 3600);
     const mins = Math.floor((totalSeconds % 3600) / 60);
@@ -150,7 +182,7 @@ export function formatTradeDuration(openTimeStr?: string, closeTimeStr?: string,
       return `${days}d ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
     }
     return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
-  } catch (e) {
+  } catch {
     return "";
   }
 }
