@@ -782,7 +782,7 @@ export function TradingOverviewCard({
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-slate-400" />
+                        <span className="size-2 rounded-full bg-muted-foreground" />
                         <span className="font-medium text-foreground">Monthly Dividers</span>
                       </div>
                       <Switch

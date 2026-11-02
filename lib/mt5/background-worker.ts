@@ -3,6 +3,7 @@ import { loadRuntimeMcpConfig } from "./runtime-config";
 import { processMt5WebhookPayload } from "./service";
 import { detectActiveMt5Mcp, parsePortFromEndpoint, type McpEndpointStatus } from "./mcp-detector";
 import type { TelegramNotificationConfig, Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "./types";
+import { getMt5TradeServerOffsetSec } from "./market-stream";
 
 type WorkerResult = {
   success: boolean;
@@ -13,6 +14,7 @@ type WorkerResult = {
   account: Mt5AccountSummary | null;
   positions: Mt5Position[];
   history: Mt5HistoryTrade[];
+  serverOffsetHours?: number;
   error?: string;
 };
 
@@ -208,6 +210,15 @@ export async function pollMt5Once(
         telegramConfig
       );
 
+      let serverOffsetHours: number | undefined;
+      try {
+        const offsetSec = await getMt5TradeServerOffsetSec({
+          endpoint: workerState.endpoint,
+          apiKey: workerState.apiKey,
+        });
+        serverOffsetHours = Math.round(offsetSec / 3600);
+      } catch {}
+
       const result: WorkerResult = {
         success: true,
         source: "mt5-mcp",
@@ -217,6 +228,7 @@ export async function pollMt5Once(
         account: mcpResult.account,
         positions: mcpResult.positions || [],
         history: mcpResult.history || [],
+        serverOffsetHours,
       };
 
       workerState.latestResult = result;

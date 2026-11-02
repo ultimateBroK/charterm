@@ -192,7 +192,7 @@ export const OverviewKpiBento: React.FC<OverviewKpiBentoProps> = ({ data }) => {
             />
             {(data.beCount ?? 0) > 0 && (
               <div
-                className="h-full bg-slate-400 transition-all duration-300"
+                className="h-full bg-muted-foreground/60 transition-all duration-300"
                 style={{
                   width: `${
                     (data.tradingActivity?.totalTrades ?? 0) > 0

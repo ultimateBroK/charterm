@@ -177,8 +177,8 @@ export function Mt5Dashboard() {
                 className={cn(
                   "flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all cursor-pointer select-none",
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                    ? "border border-primary/50 bg-primary/15 text-primary shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
+                    : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50"
                 )}
               >
                 <Icon className="size-4" />
@@ -188,7 +188,7 @@ export function Mt5Dashboard() {
                     className={cn(
                       "px-2 py-0.5 rounded-full text-[11px] font-mono",
                       isActive
-                        ? "bg-primary-foreground/20 text-primary-foreground font-bold"
+                        ? "bg-primary/25 text-primary font-bold border border-primary/40"
                         : tab.isLive
                         ? "bg-bull/20 text-bull font-bold"
                         : "bg-muted text-muted-foreground"

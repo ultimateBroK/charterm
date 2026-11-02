@@ -60,7 +60,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
   return (
     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
       {/* 1. Balance & Equity Compact Bento */}
-      <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
+      <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group shadow-[var(--glass-hairline-specular)]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
@@ -110,7 +110,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
       {/* 2. Floating & Realized P/L Compact Bento */}
       <div
         className={cn(
-          "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 transition-all duration-200 flex flex-col justify-between group",
+          "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 transition-all duration-200 flex flex-col justify-between group shadow-[var(--glass-hairline-specular)]",
           isProfitable
             ? "border-bull/40 bg-gradient-to-br from-bull/[0.1] to-transparent"
             : "border-bear/40 bg-gradient-to-br from-bear/[0.1] to-transparent"
@@ -174,7 +174,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
       </div>
 
       {/* 3. Free Margin & Utilization Compact Bento */}
-      <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-info/40 flex flex-col justify-between group">
+      <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 transition-all duration-200 hover:border-info/40 flex flex-col justify-between group shadow-[var(--glass-hairline-specular)]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="size-6 rounded-md bg-info/15 text-info flex items-center justify-center shrink-0">
@@ -213,7 +213,7 @@ export function AccountSummaryCards({ account, history = [], positions = [] }: A
       {/* 4. Margin Level & Health Status Compact Bento */}
       <div
         className={cn(
-          "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 transition-all duration-200 flex flex-col justify-between group",
+          "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 transition-all duration-200 flex flex-col justify-between group shadow-[var(--glass-hairline-specular)]",
           isMarginSafe && "border-bull/30 bg-gradient-to-br from-bull/[0.06] to-transparent",
           isMarginWarning && "border-warn/30 bg-gradient-to-br from-warn/[0.06] to-transparent",
           isMarginDanger && "border-bear/30 bg-gradient-to-br from-bear/[0.06] to-transparent"

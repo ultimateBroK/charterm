@@ -57,6 +57,7 @@ export const GET = createApiHandler({
       source: "cached",
       connected,
       error: workerResult?.error,
+      serverOffsetHours: workerResult?.serverOffsetHours,
       activeEndpoint,
       detectedEndpoints,
       account: summary,
