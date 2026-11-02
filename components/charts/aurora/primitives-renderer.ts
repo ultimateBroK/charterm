@@ -863,6 +863,10 @@ export function renderSegments(
       }
     }
 
+    // Frustum culling: skip segments entirely outside horizontal viewport
+    if (seg.extend !== "left" && seg.extend !== "both" && Math.max(x1, x2) < -30) continue;
+    if (seg.extend !== "right" && seg.extend !== "both" && Math.min(x1, x2) > plotWidth + 30) continue;
+
     ctx.save();
     ctx.strokeStyle = seg.color;
     ctx.lineWidth = seg.lineWidth || 1.5;
@@ -935,33 +939,54 @@ export function renderSegments(
         ly = y2;
       }
 
-      const bx = Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2));
-      const by = Math.min(mainPlotHeight - bh - 4, Math.max(4, ly - bh / 2));
-
-      ctx.fillStyle = seg.labelBgColor || "rgba(15, 23, 42, 0.9)";
-      safeRoundRect(ctx, bx, by, bw, bh, 4);
-      ctx.fill();
-
-      ctx.strokeStyle = seg.labelBorderColor || seg.labelColor || seg.color;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.textBaseline = "middle";
-      const textY = by + bh / 2 + 0.5;
-
-      if (prefix && suffix) {
-        const isDark = theme ? theme.isDark : true;
-        ctx.fillStyle = isDark ? "#e2e8f0" : "#1e293b";
-        ctx.fillText(prefix, bx + 5, textY);
-
-        ctx.fillStyle = theme?.textMuted ?? "#64748b";
-        ctx.fillText(sep, bx + 5 + wPrefix, textY);
-
-        ctx.fillStyle = seg.labelColor || seg.color;
-        ctx.fillText(suffix, bx + 5 + wPrefix + wSep, textY);
+      // Frustum culling & boundary checks for segment badges
+      let shouldDrawLabel = true;
+      if (seg.kind !== "ray") {
+        if (seg.labelPosition === "right" && (x2 < 0 || x2 > plotWidth + 20)) {
+          shouldDrawLabel = false;
+        } else if (seg.labelPosition === "left" && (x1 < -20 || x1 > plotWidth)) {
+          shouldDrawLabel = false;
+        } else if ((seg.labelPosition === "center" || !seg.labelPosition) && (lx < -bw / 2 || lx > plotWidth + bw / 2)) {
+          shouldDrawLabel = false;
+        } else if (ly < -bh || ly > mainPlotHeight + bh) {
+          shouldDrawLabel = false;
+        }
       } else {
-        ctx.fillStyle = seg.labelColor || seg.color;
-        ctx.fillText(seg.label, bx + 5, textY);
+        // Open position ray: keep badge pinned at right edge if ray crosses viewport
+        if (x1 >= plotWidth || x2 < 0) {
+          shouldDrawLabel = false;
+        }
+      }
+
+      if (shouldDrawLabel) {
+        const bx = Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2));
+        const by = Math.min(mainPlotHeight - bh - 4, Math.max(4, ly - bh / 2));
+
+        ctx.fillStyle = seg.labelBgColor || "rgba(15, 23, 42, 0.9)";
+        safeRoundRect(ctx, bx, by, bw, bh, 4);
+        ctx.fill();
+
+        ctx.strokeStyle = seg.labelBorderColor || seg.labelColor || seg.color;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.textBaseline = "middle";
+        const textY = by + bh / 2 + 0.5;
+
+        if (prefix && suffix) {
+          const isDark = theme ? theme.isDark : true;
+          ctx.fillStyle = isDark ? "#e2e8f0" : "#1e293b";
+          ctx.fillText(prefix, bx + 5, textY);
+
+          ctx.fillStyle = theme?.textMuted ?? "#64748b";
+          ctx.fillText(sep, bx + 5 + wPrefix, textY);
+
+          ctx.fillStyle = seg.labelColor || seg.color;
+          ctx.fillText(suffix, bx + 5 + wPrefix + wSep, textY);
+        } else {
+          ctx.fillStyle = seg.labelColor || seg.color;
+          ctx.fillText(seg.label, bx + 5, textY);
+        }
       }
     }
     ctx.restore();

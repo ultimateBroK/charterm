@@ -633,6 +633,135 @@ describe("buildTradeOverlays - Closed History Trades", () => {
     // Must be +3 (broker offset), and NOT 0, -5, or 7 which would project the trade into the future
     expect(offset).toBe(3);
   });
+
+  it("detectBrokerOffsetHours matches Gold with adaptive 3.0 pts price tolerance", () => {
+    const baseTimeSec = 1761825600; // Thursday 12:00 UTC
+    const candles: TradingCandle[] = [
+      {
+        time: baseTimeSec,
+        open: 2700,
+        high: 2705,
+        low: 2698,
+        close: 2702,
+      },
+      {
+        time: baseTimeSec + 900,
+        open: 2702,
+        high: 2708,
+        low: 2701,
+        close: 2706,
+      },
+    ];
+
+    // Trade in MT5 broker time at baseTimeSec + 2 hours (EET UTC+2)
+    // Open price is 2706.5 (1.5 pts higher than candle high of 2705, but within 3.0 pts tolerance)
+    const pos: Mt5Position[] = [
+      {
+        ticket: 8881,
+        symbol: "XAUUSD",
+        type: "BUY",
+        volume: 0.1,
+        openPrice: 2706.5,
+        currentPrice: 2710,
+        profit: 35,
+        openTime: new Date((baseTimeSec + 2 * 3600) * 1000).toISOString().replace("T", " ").replace("Z", ""),
+      },
+    ];
+
+    const detected = detectBrokerOffsetHours(pos, [], candles, "XAUUSD");
+    expect(detected).toBe(2);
+  });
+
+  it("buildTradeOverlays uses explicit brokerOffsetHours parameter without heuristic guessing", () => {
+    const baseTimeSec = 1761825600;
+    const candles: TradingCandle[] = [
+      {
+        time: baseTimeSec,
+        open: 2700,
+        high: 2705,
+        low: 2698,
+        close: 2702,
+      },
+    ];
+
+    const pos: Mt5Position[] = [
+      {
+        ticket: 9991,
+        symbol: "XAUUSD",
+        type: "BUY",
+        volume: 0.1,
+        openPrice: 2700,
+        currentPrice: 2710,
+        profit: 100,
+        openTime: new Date((baseTimeSec + 2 * 3600) * 1000).toISOString().replace("T", " ").replace("Z", ""),
+      },
+    ];
+
+    const result = buildTradeOverlays({
+      positions: pos,
+      symbol: "XAUUSD",
+      candles,
+      brokerOffsetHours: 2,
+    });
+
+    // Position segment should be placed at baseTimeSec (brokerTime - 2h = baseTimeSec)
+    const seg = result.segments.find((s) => s.id === "pos-ray-9991");
+    expect(seg).toBeDefined();
+    expect(seg?.t1).toBe(baseTimeSec);
+  });
+
+  it("buildTradeOverlays adaptively selects matching offset when preferredOffset misses candle price", () => {
+    const baseTimeSec = 1761825600;
+    // Candle at baseTimeSec has price 3965
+    // Candle at baseTimeSec + 3600 has price 3900
+    const candles: TradingCandle[] = [
+      {
+        time: baseTimeSec,
+        open: 3964,
+        high: 3967,
+        low: 3963,
+        close: 3965,
+      },
+      {
+        time: baseTimeSec + 3600,
+        open: 3900,
+        high: 3905,
+        low: 3895,
+        close: 3902,
+      },
+    ];
+
+    // Trade in MT5 recorded under UTC+3 (summer time):
+    // Broker time string: baseTimeSec + 3h
+    // If interpreted with preferredOffset=2 -> baseTimeSec + 1h (price 3900, MISMATCH for 3965)
+    // If interpreted with matchingOffset=3 -> baseTimeSec (price 3965, PERFECT MATCH)
+    const hist: Mt5HistoryTrade[] = [
+      {
+        ticket: 88771,
+        symbol: "XAUUSD",
+        type: "SELL",
+        volume: 0.1,
+        openPrice: 3965,
+        closePrice: 3900,
+        profit: 65,
+        openTime: new Date((baseTimeSec + 3 * 3600) * 1000).toISOString().replace("T", " ").replace("Z", ""),
+        closeTime: new Date((baseTimeSec + 3600 + 3 * 3600) * 1000).toISOString().replace("T", " ").replace("Z", ""),
+      },
+    ];
+
+    const result = buildTradeOverlays({
+      history: hist,
+      symbol: "XAUUSD",
+      candles,
+      brokerOffsetHours: 2, // Runtime server offset (winter hint)
+    });
+
+    const seg = result.segments.find((s) => s.id === "hist-seg-88771");
+    expect(seg).toBeDefined();
+    // Must snap to baseTimeSec (offset 3) where price was 3965, not baseTimeSec + 3600 (offset 2)
+    expect(seg?.t1).toBe(baseTimeSec);
+    expect(seg?.t2).toBe(baseTimeSec + 3600);
+  });
 });
 describe("loadTradeOverlayPrefs and saveTradeOverlayPrefs", () => {
   let storage: MemoryStorage;

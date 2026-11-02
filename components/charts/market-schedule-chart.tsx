@@ -624,8 +624,8 @@ function StatusBadge({ status, isVi }: { status: MarketStatusKind; isVi: boolean
       );
     case "off_hours":
       return (
-        <span className="flex items-center gap-1.5 rounded-full border border-slate-500/40 bg-slate-500/15 px-3 py-1 text-xs font-bold text-slate-300">
-          <span className="size-2 rounded-full bg-slate-400" />
+        <span className="flex items-center gap-1.5 rounded-full border border-border/50 bg-muted/40 px-3 py-1 text-xs font-bold text-muted-foreground">
+          <span className="size-2 rounded-full bg-muted-foreground" />
           {isVi ? "NGOÀI PHIÊN" : "OFF HOURS"}
         </span>
       );
@@ -664,10 +664,10 @@ function getSegmentStyle(status: MarketStatusKind) {
       };
     case "off_hours":
       return {
-        bg: "bg-slate-700/30 hover:bg-slate-700/40",
-        border: "border border-slate-600/40",
-        text: "text-slate-400",
-        dot: "bg-slate-500",
+        bg: "bg-muted/40 hover:bg-muted/60",
+        border: "border border-border/50",
+        text: "text-muted-foreground",
+        dot: "bg-muted-foreground",
       };
   }
 }

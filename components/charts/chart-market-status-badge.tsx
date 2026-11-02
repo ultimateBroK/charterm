@@ -85,7 +85,7 @@ export function ChartMarketStatusBadge({
                   ? "border-amber-500/40 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 shadow-[0_0_10px_rgba(245,158,11,0.25)] animate-pulse"
                   : status.status === "holiday_closed"
                     ? "border-purple-500/40 bg-purple-500/15 text-purple-400 hover:bg-purple-500/25 shadow-[0_0_10px_rgba(168,85,247,0.25)] animate-pulse"
-                    : "border-slate-500/40 bg-slate-500/15 text-slate-300 hover:bg-slate-500/25",
+                    : "border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/60",
             className,
           )}
           title={
@@ -120,7 +120,7 @@ export function ChartMarketStatusBadge({
             </>
           ) : (
             <>
-              <ClockIcon className="size-3 text-slate-400 shrink-0" />
+              <ClockIcon className="size-3 text-muted-foreground shrink-0" />
               <span>{isVi ? "Ngoài Phiên" : "Off-hours"}</span>
             </>
           )}
@@ -230,7 +230,7 @@ export function ChartMarketStatusBadge({
                             ? "bg-amber-500/35"
                             : seg.status === "holiday_closed"
                               ? "bg-purple-500/35"
-                              : "bg-slate-700/30";
+                              : "bg-muted/40";
 
                     return (
                       <div
@@ -318,8 +318,8 @@ function StatusBadgeMini({ status, isVi }: { status: MarketStatusKind; isVi: boo
       );
     case "off_hours":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-slate-500/40 bg-slate-500/15 px-2 py-0.5 text-[10px] font-bold text-slate-300">
-          <span className="size-1.5 rounded-full bg-slate-400" />
+        <span className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-muted/40 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-muted-foreground" />
           {isVi ? "NGOÀI PHIÊN" : "OFF HOURS"}
         </span>
       );

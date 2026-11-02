@@ -96,7 +96,7 @@ export const InterpretPanel = memo(function InterpretPanel({
   return (
     <div
       className={cn(
-        "flex w-full flex-col gap-3 rounded-xl border border-border/60 bg-zinc-950/60 p-3.5 text-xs text-foreground",
+        "glass-surface flex w-full flex-col gap-3 rounded-xl border border-border/40 shadow-[var(--glass-hairline-specular)] p-3.5 text-xs text-foreground",
         className,
       )}
     >

@@ -212,6 +212,35 @@ describe("ADHD Chart Cleaner Suite", () => {
       assert.equal(eurusdBox.gapText, "Gap +25 pips");
     });
 
+    it("does not create New Week break boxes between adjacent intraday candles during weekend hours", () => {
+      // Friday 2026-10-30: 10 consecutive 5M candles from 21:00 to 21:50 UTC (post-close DST overlap)
+      const t2100Sec = Math.floor(new Date("2026-10-30T21:00:00Z").getTime() / 1000);
+      const consecutiveCandles: TradingCandle[] = [];
+      for (let i = 0; i < 10; i++) {
+        consecutiveCandles.push({
+          time: t2100Sec + i * 300,
+          open: 2740 + i,
+          high: 2745 + i,
+          low: 2738 + i,
+          close: 2742 + i,
+        });
+      }
+
+      const boxes = buildCleanBoxes({
+        adhd: mockAdhdData,
+        indicators: { ...PRESETS.clean, breaks: true },
+        candles: consecutiveCandles,
+        symbol: "XAUUSD",
+        timeframe: "m5",
+      });
+
+      // None of the adjacent 5M candles should produce a historical "Weekend Break" or "New Week" box
+      const historicalBreakBoxes = boxes.filter(
+        (b) => !b.isLiveHalt && (b.sessionTag === "Weekend Break" || b.label?.includes("New Week") || b.label?.includes("Tuần Mới"))
+      );
+      assert.equal(historicalBreakBoxes.length, 0);
+    });
+
     it("respects timeframe awareness (omits on W1/MN1, cleans chip on D1)", () => {
       const friSec = Math.floor(new Date("2026-03-20T12:00:00Z").getTime() / 1000);
       const monSec = Math.floor(new Date("2026-03-23T12:00:00Z").getTime() / 1000);

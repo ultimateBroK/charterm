@@ -187,6 +187,89 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(strokes.some((s) => s.color === "rgba(16, 185, 129, 0.8)")).toBe(true);
   });
 
+  it("renderSegments suppresses labels for closed history segments outside the viewport (x2 < 0)", () => {
+    const { ctx, texts } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const segments: TradingSegment[] = [
+      {
+        id: "hist-seg-offscreen",
+        x1: -8,
+        y1: 150,
+        x2: -2,
+        y2: 155,
+        color: "rgba(16, 185, 129, 0.75)",
+        lineStyle: "dashed",
+        label: "WIN • +$50.00",
+        labelPosition: "right",
+        kind: "custom",
+      },
+    ];
+
+    renderSegments(ctx, segments, baseViewport, times, 474, theme);
+
+    // Off-screen history segment label must be completely suppressed, not clamped to bx = 4
+    expect(texts.some((t) => t.text.includes("WIN") || t.text.includes("+$50.00"))).toBe(false);
+  });
+
+  it("renderSegments keeps badge visible for open position ray crossing viewport even if x1 < 0", () => {
+    const { ctx, texts } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const segments: TradingSegment[] = [
+      {
+        id: "pos-ray-crossing",
+        x1: -5,
+        y1: 150,
+        x2: 5,
+        y2: 150,
+        color: "rgba(16, 185, 129, 0.75)",
+        lineStyle: "dashed",
+        endpoint: "circle",
+        extend: "right",
+        label: "BUY 0.10L • +$120.00",
+        labelPosition: "right",
+        kind: "ray",
+      },
+    ];
+
+    renderSegments(ctx, segments, baseViewport, times, 474, theme);
+
+    expect(texts.some((t) => t.text === "BUY 0.10L")).toBe(true);
+    expect(texts.some((t) => t.text === "+$120.00")).toBe(true);
+  });
+
+  it("renderSegments culls segments entirely outside horizontal viewport", () => {
+    const { ctx, texts, strokes } = createMockCtx();
+    const theme = getAuroraTheme(true);
+    const segments: TradingSegment[] = [
+      {
+        id: "seg-far-left",
+        x1: -20,
+        y1: 150,
+        x2: -15,
+        y2: 150,
+        color: "#ffffff",
+        label: "FAR LEFT",
+        extend: "none",
+      },
+      {
+        id: "seg-far-right",
+        x1: 25,
+        y1: 150,
+        x2: 30,
+        y2: 150,
+        color: "#ffffff",
+        label: "FAR RIGHT",
+        extend: "none",
+      },
+    ];
+
+    renderSegments(ctx, segments, baseViewport, times, 474, theme);
+
+    // Entirely culled segments should not stroke or draw text
+    expect(texts.length).toBe(0);
+    expect(strokes.length).toBe(0);
+  });
+
   it("renderLevels respects textColor property for level titles", () => {
     const { ctx, texts } = createMockCtx();
     const theme = getAuroraTheme(true);

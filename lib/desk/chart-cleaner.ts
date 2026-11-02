@@ -292,6 +292,10 @@ export function buildCleanBoxes(options: CleanBoxesOptions): TradingBox[] {
         for (let i = 0; i < candles.length - 1; i++) {
           const cPrev = candles[i]!;
           const cNext = candles[i + 1]!;
+          // Minimum gap of at least 12 hours required across genuine market session breaks
+          const deltaSec = cNext.time - cPrev.time;
+          if (deltaSec < 12 * 3600) continue;
+
           // Midpoint sampling between consecutive candles
           const midSec = Math.floor((cPrev.time + cNext.time) / 2);
           const closedStatus = isSymbolMarketClosed(options.symbol, midSec * 1000);

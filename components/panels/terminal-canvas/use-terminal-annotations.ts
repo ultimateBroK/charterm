@@ -39,6 +39,7 @@ export interface UseTerminalAnnotationsOptions {
   tradeOverlayConfig: TradeOverlayConfig;
   locale: string;
   isDark: boolean;
+  brokerOffsetHours?: number;
 }
 
 export function useTerminalAnnotations({
@@ -54,6 +55,7 @@ export function useTerminalAnnotations({
   tradeOverlayConfig,
   locale,
   isDark,
+  brokerOffsetHours,
 }: UseTerminalAnnotationsOptions) {
   // Stable indicator candles: only advance on bar close, new bar bucket, or throttled to >= 1000ms
   const [indicatorCandles, setIndicatorCandles] = useState<TradingCandle[]>(candles);
@@ -89,6 +91,7 @@ export function useTerminalAnnotations({
       decimals,
       isVi: locale === "vi",
       isDark,
+      brokerOffsetHours,
     });
   }, [
     positions,
@@ -99,8 +102,8 @@ export function useTerminalAnnotations({
     decimals,
     locale,
     isDark,
+    brokerOffsetHours,
   ]);
-
   const chartLines = useMemo(() => {
     return buildCleanLines({
       adhd: seriesData?.indicators?.adhd,

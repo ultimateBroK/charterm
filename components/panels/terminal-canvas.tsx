@@ -138,6 +138,7 @@ type Mt5AccountResponse = {
   positions?: Mt5Position[];
   history?: Mt5HistoryTrade[];
   connected?: boolean;
+  serverOffsetHours?: number;
 };
 
 const PANEL_IDS = ["chart", "bottom"];
@@ -499,6 +500,8 @@ export function TerminalCanvas({
     }
     return `${sign}${abs.toFixed(4)}`;
   }, [brokerDelta, chartLastPrice]);
+  const serverOffsetHours = mt5Data?.serverOffsetHours;
+
   // Stable indicator candles: only advance on bar close, new bar bucket, or throttled to >= 1000ms
   const {
     indicatorCandles,
@@ -527,6 +530,7 @@ export function TerminalCanvas({
     tradeOverlayConfig,
     locale,
     isDark,
+    brokerOffsetHours: serverOffsetHours,
   });
 
   return (
