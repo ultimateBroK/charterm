@@ -13,6 +13,7 @@ import {
 import { TradeChartReviewDialog } from "./trade-chart-review-dialog";
 import { calculatePipDifference } from "@/lib/forex/instruments";
 import { formatTradeDuration, formatToLocalDateTime } from "@/lib/telegram/formatters";
+import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import {
   BookOpenIcon,
@@ -35,7 +36,24 @@ import {
   FileSpreadsheetIcon,
   FileTextIcon,
   ChevronDownIcon,
+  TimerIcon,
+  CheckIcon,
 } from "lucide-react";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 type CategoryTab = "all" | "history" | "positions";
@@ -45,9 +63,9 @@ type DirectionFilter = "all" | "BUY" | "SELL";
 type ViewMode = "cards" | "table";
 
 export function TradeJournalPage() {
+  const { locale } = useI18n();
+  const isVi = locale === "vi";
   const { autoRefreshSec, setAutoRefreshSec, refreshIntervalMs } = useMt5AutoRefresh();
-
-  // MT5 state
   const [account, setAccount] = useState<Mt5AccountSummary | null>(null);
   const [positions, setPositions] = useState<Mt5Position[]>([]);
   const [history, setHistory] = useState<Mt5HistoryTrade[]>([]);
@@ -254,245 +272,274 @@ export function TradeJournalPage() {
   };
 
   const handleExportMd = () => {
-    exportJournalToMarkdown(history, journalEntries);
+    exportJournalToMarkdown(history, journalEntries, isVi);
     setExportMenuOpen(false);
   };
-
   return (
-    <div className="w-full text-foreground space-y-6">
+    <div className="w-full text-foreground space-y-4">
       {/* Top Header & MT5 Connectivity */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
-        <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500 dark:text-amber-400 shadow-xs">
-              <BookOpenIcon className="w-4 h-4" />
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              Nhật Ký Giao Dịch MT5
-            </h1>
-            <span
-              className={cn(
-                "px-2.5 py-0.5 rounded-full text-xs font-mono font-medium flex items-center gap-1.5",
-                connected
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30"
-              )}
-            >
+      <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 p-3.5 sm:p-4 shadow-[var(--glass-hairline-specular)] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center text-primary shadow-[var(--glass-hairline-specular)] shrink-0">
+            <BookOpenIcon className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2.5 mb-0.5 flex-wrap">
+              <h1 className="text-sm font-bold tracking-tight text-foreground uppercase tracking-wider">
+                {isVi ? "Nhật Ký Giao Dịch MT5" : "MT5 Trade Journal"}
+              </h1>
               <span
                 className={cn(
-                  "w-2 h-2 rounded-full",
-                  connected ? "bg-emerald-500 dark:bg-emerald-400 animate-ping" : "bg-amber-500 dark:bg-amber-400"
+                  "px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium flex items-center gap-1.5 border shadow-[var(--glass-hairline-specular)]",
+                  connected
+                    ? "bg-bull/15 text-bull border-bull/40 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bull)_35%,transparent)]"
+                    : "bg-warn/15 text-warn border-warn/40 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--warn)_35%,transparent)]"
                 )}
-              />
-              {connected
-                ? `MT5 Live (${account?.login || "Online"})`
-                : "Demo / Mock Fallback"}
-            </span>
+              >
+                <span
+                  className={cn(
+                    "w-1.5 h-1.5 rounded-full",
+                    connected ? "bg-bull animate-pulse" : "bg-warn"
+                  )}
+                />
+                {connected
+                  ? `MT5 Live (${account?.login || "Online"})`
+                  : (isVi ? "Tài khoản mẫu / Demo" : "Demo / Mock Fallback")}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {isVi
+                ? "Tổng hợp lệnh MT5 tự động kèm biểu đồ nến M30 captured, bóc tách thực thi & phản tư tâm lý."
+                : "Automated MT5 trade journal with captured M30 candlestick review, execution breakdown & psychological reflection."}
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Tổng hợp lệnh MT5 tự động kèm biểu đồ nến M30 captured, bóc tách thực thi & phản tư tâm lý.
-          </p>
         </div>
 
         {/* Action Toolbar */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Auto Refresh Interval Selector */}
-          <div className="flex items-center bg-card/70 border border-border/60 rounded-lg p-1 text-xs shadow-xs">
-            <span className="text-[11px] text-muted-foreground px-2 font-mono">Làm mới:</span>
-            {[
-              { sec: 0, label: "Tắt" },
-              { sec: 1, label: "1s" },
-              { sec: 5, label: "5s" },
-              { sec: 15, label: "15s" },
-            ].map((opt) => (
-              <button
-                key={opt.sec}
-                type="button"
-                onClick={() => setAutoRefreshSec(opt.sec)}
-                className={cn(
-                  "px-2 py-0.5 rounded text-xs transition-colors font-mono cursor-pointer",
-                  autoRefreshSec === opt.sec
-                    ? "bg-amber-500 text-black font-semibold shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
+          {/* Auto Refresh Interval Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5 text-xs font-mono gap-1.5 border-border/40 bg-muted/40 hover:bg-muted/70 rounded-lg cursor-pointer shadow-2xs text-foreground"
+                title={isVi ? "Chọn chu kỳ làm mới dữ liệu MT5" : "Select MT5 data refresh interval"}
               >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+                <TimerIcon className="size-3.5 text-primary" />
+                <span className="font-semibold">
+                  {autoRefreshSec === 0 ? (isVi ? "Tắt" : "Off") : `${autoRefreshSec}s`}
+                </span>
+                <ChevronDownIcon className="size-3 text-muted-foreground opacity-60 ml-0.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44 font-mono text-xs bg-popover border border-border/60 text-popover-foreground rounded-xl shadow-xl">
+              <DropdownMenuLabel className="font-sans text-[11px] text-muted-foreground font-semibold px-2 py-1.5">
+                {isVi ? "Tự động làm mới" : "Auto Refresh"}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {AUTO_REFRESH_OPTIONS.map((sec) => (
+                <DropdownMenuItem
+                  key={sec}
+                  onClick={() => setAutoRefreshSec(sec)}
+                  className={cn(
+                    "flex items-center justify-between px-2.5 py-1.5 cursor-pointer rounded-md text-xs",
+                    autoRefreshSec === sec && "font-bold text-primary bg-primary/10"
+                  )}
+                >
+                  <span>
+                    {sec === 0
+                      ? (isVi ? "Tắt (Thủ công)" : "Off (Manual)")
+                      : `${sec}s (${sec} ${isVi ? "giây" : "sec"})`}
+                  </span>
+                  {autoRefreshSec === sec && <CheckIcon className="size-3.5 text-primary" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <Button
+            variant="ghost"
             size="sm"
-            variant="outline"
             onClick={() => fetchData(true)}
             disabled={loading}
-            className="h-8 px-3 text-xs bg-card hover:bg-muted/60 border-border/60 text-foreground"
+            className="h-8 text-xs px-2.5 gap-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-lg cursor-pointer"
           >
-            <RefreshCwIcon className={cn("w-3.5 h-3.5 mr-1.5", loading && "animate-spin")} />
-            Làm mới
+            <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin text-primary")} />
+            <span className="font-medium">{isVi ? "Làm mới" : "Refresh"}</span>
           </Button>
 
           {/* Export Dropdown */}
-          <div className="relative">
-            <Button
-              size="sm"
-              onClick={() => setExportMenuOpen(!exportMenuOpen)}
-              className="h-8 px-3 text-xs bg-card border border-border/60 hover:bg-muted/60 text-foreground"
-            >
-              <DownloadIcon className="w-3.5 h-3.5 mr-1.5 text-amber-500 dark:text-amber-400" />
-              Xuất Nhật Ký
-              <ChevronDownIcon className="w-3 h-3 ml-1" />
-            </Button>
-
-            {exportMenuOpen && (
-              <div
-                className="absolute right-0 mt-1 w-44 rounded-lg bg-popover border border-border/60 shadow-xl py-1 z-30 text-popover-foreground"
-                onMouseLeave={() => setExportMenuOpen(false)}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5 text-xs gap-1.5 border-border/40 bg-muted/40 hover:bg-muted/70 rounded-lg cursor-pointer shadow-2xs text-foreground"
               >
-                <button
-                  type="button"
-                  onClick={handleExportCsv}
-                  className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-muted flex items-center gap-2 cursor-pointer"
-                >
-                  <FileSpreadsheetIcon className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
-                  Xuất file CSV (Excel)
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportMd}
-                  className="w-full text-left px-3 py-1.5 text-xs text-foreground hover:bg-muted flex items-center gap-2 cursor-pointer"
-                >
-                  <FileTextIcon className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400" />
-                  Xuất file Markdown
-                </button>
-              </div>
-            )}
-          </div>
+                <DownloadIcon className="size-3.5 text-amber-500 dark:text-amber-400" />
+                <span className="font-medium">{isVi ? "Xuất Nhật Ký" : "Export Journal"}</span>
+                <ChevronDownIcon className="size-3 text-muted-foreground opacity-60 ml-0.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48 text-xs bg-popover border border-border/60 text-popover-foreground rounded-xl shadow-xl py-1">
+              <DropdownMenuItem
+                onClick={handleExportCsv}
+                className="flex items-center gap-2 cursor-pointer px-3 py-1.5"
+              >
+                <FileSpreadsheetIcon className="size-3.5 text-emerald-400" />
+                <span>{isVi ? "Xuất file CSV (Excel)" : "Export CSV (Excel)"}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={handleExportMd}
+                className="flex items-center gap-2 cursor-pointer px-3 py-1.5"
+              >
+                <FileTextIcon className="size-3.5 text-cyan-400" />
+                <span>{isVi ? "Xuất file Markdown" : "Export Markdown"}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
-
       {/* KPI Performance Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
         {/* 1. Net Realized PnL */}
-        <div className="p-4 rounded-xl border border-border/60 bg-card/60 dark:bg-card/40 backdrop-blur-md shadow-xs relative overflow-hidden group hover:border-border transition-all">
+        <div
+          className={cn(
+            "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 flex flex-col justify-between group",
+            kpis.netPnl >= 0
+              ? "border-bull/40 bg-gradient-to-br from-bull/[0.1] to-transparent hover:border-bull/60"
+              : "border-bear/40 bg-gradient-to-br from-bear/[0.1] to-transparent hover:border-bear/60"
+          )}
+        >
           <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1 flex items-center justify-between">
-            <span>Lợi Nhuận Ròng</span>
+            <span>{isVi ? "Lợi Nhuận Ròng" : "Net Realized PnL"}</span>
             {kpis.netPnl >= 0 ? (
-              <TrendingUpIcon className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+              <div className="size-5 rounded bg-bull/15 text-bull flex items-center justify-center shrink-0">
+                <TrendingUpIcon className="w-3 h-3" />
+              </div>
             ) : (
-              <TrendingDownIcon className="w-4 h-4 text-rose-500 dark:text-rose-400" />
+              <div className="size-5 rounded bg-bear/15 text-bear flex items-center justify-center shrink-0">
+                <TrendingDownIcon className="w-3 h-3" />
+              </div>
             )}
           </div>
           <div
             className={cn(
-              "text-2xl font-bold font-mono tracking-tight",
-              kpis.netPnl >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+              "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
+              kpis.netPnl >= 0 ? "text-bull" : "text-bear"
             )}
           >
             {kpis.netPnl >= 0 ? "+" : ""}
             {kpis.netPnl.toFixed(2)} USD
           </div>
-          <div className="text-[11px] text-muted-foreground font-mono mt-1">
-            {kpis.winCount} thắng · {kpis.lossCount} thua
+          <div className="text-[11px] text-muted-foreground font-mono mt-2.5 border-t border-border/25 pt-2">
+            {isVi
+              ? `${kpis.winCount} thắng · ${kpis.lossCount} thua`
+              : `${kpis.winCount} W · ${kpis.lossCount} L`}
           </div>
         </div>
 
         {/* 2. Win Rate */}
-        <div className="p-4 rounded-xl border border-border/60 bg-card/60 dark:bg-card/40 backdrop-blur-md shadow-xs hover:border-border transition-all">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
-            Tỷ Lệ Thắng (Win Rate)
+            {isVi ? "Tỷ Lệ Thắng (Win Rate)" : "Win Rate"}
           </div>
-          <div className="text-2xl font-bold font-mono text-foreground">
+          <div className="text-2xl sm:text-3xl font-black font-mono text-foreground tabular-nums">
             {kpis.winRate.toFixed(1)}%
           </div>
           {/* Progress bar */}
-          <div className="w-full bg-muted h-1.5 rounded-full mt-2 overflow-hidden flex">
+          <div className="w-full bg-secondary/50 h-1.5 rounded-full mt-2 overflow-hidden flex border border-border/25">
             <div
-              className="bg-emerald-500 h-full transition-all duration-500"
+              className="bg-bull h-full transition-all duration-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]"
               style={{ width: `${kpis.winRate}%` }}
             />
             <div
-              className="bg-rose-500 h-full transition-all duration-500"
+              className="bg-bear h-full transition-all duration-500"
               style={{ width: `${100 - kpis.winRate}%` }}
             />
           </div>
-          <div className="text-[10px] text-muted-foreground font-mono mt-1">
-            Tổng {kpis.totalCount} lệnh đã đóng
+          <div className="text-[10px] text-muted-foreground font-mono mt-2.5 border-t border-border/25 pt-2">
+            {isVi
+              ? `Tổng ${kpis.totalCount} lệnh đã đóng`
+              : `Total ${kpis.totalCount} closed trades`}
           </div>
         </div>
 
         {/* 3. Profit Factor */}
-        <div className="p-4 rounded-xl border border-border/60 bg-card/60 dark:bg-card/40 backdrop-blur-md shadow-xs hover:border-border transition-all">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 hover:border-warn/40 flex flex-col justify-between group">
           <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
             Profit Factor (PF)
           </div>
-          <div className="text-2xl font-bold font-mono text-amber-500 dark:text-amber-400">
+          <div className="text-2xl sm:text-3xl font-black font-mono text-warn tabular-nums">
             {kpis.profitFactor.toFixed(2)}
           </div>
-          <div className="text-[11px] text-muted-foreground font-mono mt-1">
-            Tỉ số Lãi / Lỗ gộp
+          <div className="text-[11px] text-muted-foreground font-mono mt-2.5 border-t border-border/25 pt-2">
+            {isVi ? "Tỉ số Lãi / Lỗ gộp" : "Gross Win / Loss Ratio"}
           </div>
         </div>
 
         {/* 4. Total Pips */}
-        <div className="p-4 rounded-xl border border-border/60 bg-card/60 dark:bg-card/40 backdrop-blur-md shadow-xs hover:border-border transition-all">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
           <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
-            Tổng Pips Tích Lũy
+            {isVi ? "Tổng Pips Tích Lũy" : "Cumulative Pips"}
           </div>
           <div
             className={cn(
-              "text-2xl font-bold font-mono",
-              kpis.totalPips >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+              "text-2xl sm:text-3xl font-black font-mono tabular-nums",
+              kpis.totalPips >= 0 ? "text-bull" : "text-bear"
             )}
           >
             {kpis.totalPips >= 0 ? "+" : ""}
             {kpis.totalPips} pips
           </div>
-          <div className="text-[11px] text-muted-foreground font-mono mt-1">
+          <div className="text-[11px] text-muted-foreground font-mono mt-2.5 border-t border-border/25 pt-2">
             Max +{kpis.maxWin.toFixed(1)}$ · Min {kpis.maxLoss.toFixed(1)}$
           </div>
         </div>
 
         {/* 5. Floating Positions */}
-        <div className="p-4 rounded-xl border border-border/60 bg-card/60 dark:bg-card/40 backdrop-blur-md shadow-xs hover:border-border transition-all">
+        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 hover:border-info/40 flex flex-col justify-between group">
           <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1 flex items-center justify-between">
-            <span>Vị Thế Đang Chạy</span>
-            <span className="w-2 h-2 rounded-full bg-cyan-500 dark:bg-cyan-400 animate-pulse" />
+            <span>{isVi ? "Vị Thế Đang Chạy" : "Floating Positions"}</span>
+            <span className="w-2 h-2 rounded-full bg-info animate-pulse" />
           </div>
           <div
             className={cn(
-              "text-2xl font-bold font-mono",
-              kpis.floatingPnl >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+              "text-2xl sm:text-3xl font-black font-mono tabular-nums",
+              kpis.floatingPnl >= 0 ? "text-bull" : "text-bear"
             )}
           >
             {kpis.floatingPnl >= 0 ? "+" : ""}
             {kpis.floatingPnl.toFixed(2)} USD
           </div>
-          <div className="text-[11px] text-cyan-600 dark:text-cyan-400 font-mono mt-1">
-            {kpis.openCount} vị thế · {kpis.floatingVolume} lot
+          <div className="text-[11px] text-info font-mono mt-2.5 border-t border-border/25 pt-2">
+            {isVi
+              ? `${kpis.openCount} vị thế · ${kpis.floatingVolume} lot`
+              : `${kpis.openCount} open · ${kpis.floatingVolume} lot`}
           </div>
         </div>
       </div>
 
       {/* Multi-Criteria Filter Strip & View Switcher */}
-      <div className="p-4 rounded-xl border border-border/60 bg-card/40 dark:bg-card/25 backdrop-blur-md space-y-3.5 shadow-xs">
+      <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 p-3.5 sm:p-4 shadow-[var(--glass-hairline-specular)] transition-all space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Main Category Tabs */}
-          <div className="flex items-center gap-1 bg-muted/50 border border-border/60 rounded-lg p-1">
+          <div className="flex items-center gap-1 bg-muted/40 border border-border/40 rounded-lg p-0.5">
             {[
-              { id: "all", label: `Tất cả (${history.length + positions.length})` },
-              { id: "history", label: `Lịch sử đã đóng (${history.length})` },
-              { id: "positions", label: `Vị thế đang mở (${positions.length})` },
+              { id: "all", label: isVi ? `Tất cả (${history.length + positions.length})` : `All (${history.length + positions.length})` },
+              { id: "history", label: isVi ? `Lịch sử đã đóng (${history.length})` : `Closed Trades (${history.length})` },
+              { id: "positions", label: isVi ? `Vị thế đang mở (${positions.length})` : `Open Positions (${positions.length})` },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setCategoryTab(tab.id as CategoryTab)}
                 className={cn(
-                  "px-3 py-1 rounded text-xs font-medium transition-all cursor-pointer",
+                  "px-3 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer border",
                   categoryTab === tab.id
-                    ? "bg-card text-foreground shadow-xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary/15 text-primary border-primary/50 font-bold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
               >
                 {tab.label}
@@ -508,31 +555,35 @@ export function TradeJournalPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm ticket, cặp, ghi chú, tag..."
-                className="w-full h-8 pl-8 pr-3 text-xs bg-background border border-border/60 rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-amber-500/60"
+                placeholder={isVi ? "Tìm ticket, cặp, ghi chú, tag..." : "Search ticket, pair, notes, tags..."}
+                className="w-full h-8 pl-8 pr-3 text-xs bg-muted/40 border border-border/40 rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/50"
               />
             </div>
 
-            <div className="flex items-center bg-muted/50 border border-border/60 rounded-lg p-0.5">
+            <div className="flex items-center bg-muted/40 border border-border/40 rounded-lg p-0.5">
               <button
                 type="button"
                 onClick={() => setViewMode("cards")}
-                className={cn(
-                  "p-1.5 rounded transition-colors cursor-pointer",
-                  viewMode === "cards" ? "bg-card text-amber-500 dark:text-amber-400 shadow-xs" : "text-muted-foreground hover:text-foreground"
-                )}
-                title="Dạng thẻ (Cards View)"
+                  className={cn(
+                    "p-1.5 rounded-md transition-all cursor-pointer border",
+                    viewMode === "cards"
+                      ? "bg-primary/15 text-primary border-primary/50 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
+                      : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                  )}
+                title={isVi ? "Dạng thẻ (Cards View)" : "Cards View"}
               >
                 <LayoutGridIcon className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("table")}
-                className={cn(
-                  "p-1.5 rounded transition-colors cursor-pointer",
-                  viewMode === "table" ? "bg-card text-amber-500 dark:text-amber-400 shadow-xs" : "text-muted-foreground hover:text-foreground"
-                )}
-                title="Dạng bảng (Table View)"
+                  className={cn(
+                    "p-1.5 rounded-md transition-all cursor-pointer border",
+                    viewMode === "table"
+                      ? "bg-primary/15 text-primary border-primary/50 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
+                      : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                  )}
+                title={isVi ? "Dạng bảng (Table View)" : "Table View"}
               >
                 <TableIcon className="w-4 h-4" />
               </button>
@@ -543,22 +594,22 @@ export function TradeJournalPage() {
         {/* Secondary Filter Chips */}
         <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
           {/* Time Filter */}
-          <div className="flex items-center bg-muted/40 rounded border border-border/60 p-0.5">
+          <div className="flex items-center bg-muted/40 rounded-lg border border-border/40 p-0.5">
             {[
-              { id: "all", label: "Mọi lúc" },
-              { id: "today", label: "Hôm nay" },
-              { id: "7d", label: "7 ngày" },
-              { id: "month", label: "30 ngày" },
+              { id: "all", label: isVi ? "Mọi lúc" : "All time" },
+              { id: "today", label: isVi ? "Hôm nay" : "Today" },
+              { id: "7d", label: isVi ? "7 ngày" : "7 days" },
+              { id: "month", label: isVi ? "30 ngày" : "30 days" },
             ].map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setTimeFilter(t.id as TimeFilter)}
                 className={cn(
-                  "px-2 py-0.5 rounded text-[11px] cursor-pointer",
+                  "px-2.5 py-0.5 rounded-md text-[11px] cursor-pointer transition-all border",
                   timeFilter === t.id
-                    ? "bg-card text-foreground font-semibold shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary/15 text-primary border-primary/50 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
               >
                 {t.label}
@@ -567,21 +618,21 @@ export function TradeJournalPage() {
           </div>
 
           {/* Outcome Filter */}
-          <div className="flex items-center bg-muted/40 rounded border border-border/60 p-0.5">
+          <div className="flex items-center bg-muted/40 rounded-lg border border-border/40 p-0.5">
             {[
-              { id: "all", label: "Tất cả kết quả" },
-              { id: "win", label: "Lãi" },
-              { id: "loss", label: "Lỗ" },
+              { id: "all", label: isVi ? "Tất cả kết quả" : "All outcomes" },
+              { id: "win", label: isVi ? "Lãi" : "Winners" },
+              { id: "loss", label: isVi ? "Lỗ" : "Losers" },
             ].map((o) => (
               <button
                 key={o.id}
                 type="button"
                 onClick={() => setOutcomeFilter(o.id as OutcomeFilter)}
                 className={cn(
-                  "px-2 py-0.5 rounded text-[11px] cursor-pointer",
+                  "px-2.5 py-0.5 rounded-md text-[11px] cursor-pointer transition-all border",
                   outcomeFilter === o.id
-                    ? "bg-card text-foreground font-semibold shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary/15 text-primary border-primary/50 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
               >
                 {o.label}
@@ -590,7 +641,7 @@ export function TradeJournalPage() {
           </div>
 
           {/* Direction Filter */}
-          <div className="flex items-center bg-muted/40 rounded border border-border/60 p-0.5">
+          <div className="flex items-center bg-muted/40 rounded-lg border border-border/40 p-0.5">
             {[
               { id: "all", label: "BUY / SELL" },
               { id: "BUY", label: "BUY" },
@@ -601,10 +652,10 @@ export function TradeJournalPage() {
                 type="button"
                 onClick={() => setDirectionFilter(d.id as DirectionFilter)}
                 className={cn(
-                  "px-2 py-0.5 rounded text-[11px] cursor-pointer",
+                  "px-2.5 py-0.5 rounded-md text-[11px] cursor-pointer transition-all border",
                   directionFilter === d.id
-                    ? "bg-card text-foreground font-semibold shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-primary/15 text-primary border-primary/50 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 )}
               >
                 {d.label}
@@ -613,42 +664,50 @@ export function TradeJournalPage() {
           </div>
 
           {/* Symbol Selector */}
-          <select
-            value={symbolFilter}
-            onChange={(e) => setSymbolFilter(e.target.value)}
-            className="h-6 px-2 text-[11px] bg-background border border-border/60 rounded text-foreground focus:outline-none focus:border-amber-500/60"
-          >
-            <option value="all">Tất cả cặp ({availableSymbols.length})</option>
-            {availableSymbols.map((sym) => (
-              <option key={sym} value={sym}>
-                {sym}
-              </option>
-            ))}
-          </select>
+          <Select value={symbolFilter} onValueChange={setSymbolFilter}>
+            <SelectTrigger className="h-7.5 px-3 text-[11px] font-mono rounded-lg border border-border/40 bg-muted/40 hover:bg-muted/70 text-foreground w-auto min-w-[130px] gap-1.5 shadow-2xs">
+              <SelectValue placeholder={isVi ? "Chọn cặp" : "Select Pair"} />
+            </SelectTrigger>
+            <SelectContent align="start" className="bg-popover border border-border/60 text-popover-foreground rounded-xl shadow-xl font-mono text-xs max-h-[280px]">
+              <SelectItem value="all">
+                {isVi ? `Tất cả cặp (${availableSymbols.length})` : `All Pairs (${availableSymbols.length})`}
+              </SelectItem>
+              {availableSymbols.map((sym) => (
+                <SelectItem key={sym} value={sym}>
+                  {sym}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           {/* Tag Selector */}
-          <select
-            value={tagFilter}
-            onChange={(e) => setTagFilter(e.target.value)}
-            className="h-6 px-2 text-[11px] bg-background border border-border/60 rounded text-foreground focus:outline-none focus:border-amber-500/60"
-          >
-            <option value="all">Tất cả Setup Tags</option>
-            {COMMON_SMC_TAGS.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
-              </option>
-            ))}
-          </select>
+          <Select value={tagFilter} onValueChange={setTagFilter}>
+            <SelectTrigger className="h-7.5 px-3 text-[11px] font-mono rounded-lg border border-border/40 bg-muted/40 hover:bg-muted/70 text-foreground w-auto min-w-[150px] gap-1.5 shadow-2xs">
+              <SelectValue placeholder={isVi ? "Chọn Setup Tag" : "Select Setup Tag"} />
+            </SelectTrigger>
+            <SelectContent align="start" className="bg-popover border border-border/60 text-popover-foreground rounded-xl shadow-xl font-mono text-xs max-h-[300px]">
+              <SelectItem value="all">{isVi ? "Tất cả Setup Tags" : "All Setup Tags"}</SelectItem>
+              {COMMON_SMC_TAGS.map((tag) => (
+                <SelectItem key={tag} value={tag}>
+                  {tag}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
       {/* Trades List Section */}
       {filteredTrades.length === 0 ? (
-        <div className="p-12 text-center rounded-xl border border-dashed border-border/60 bg-card/20 space-y-3">
+        <div className="glass-surface p-12 text-center rounded-2xl border border-dashed border-border/40 space-y-3">
           <BookOpenIcon className="w-8 h-8 text-muted-foreground/60 mx-auto" />
-          <div className="text-sm font-medium text-foreground">Không tìm thấy lệnh nào phù hợp</div>
+          <div className="text-sm font-medium text-foreground">
+            {isVi ? "Không tìm thấy lệnh nào phù hợp" : "No matching trades found"}
+          </div>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            Thử thay đổi bộ lọc thời gian, cặp tiền hoặc kết nối MT5 terminal để nạp lịch sử giao dịch.
+            {isVi
+              ? "Thử thay đổi bộ lọc thời gian, cặp tiền hoặc kết nối MT5 terminal để nạp lịch sử giao dịch."
+              : "Try adjusting time or symbol filters, or connect MT5 terminal to load trade history."}
           </p>
         </div>
       ) : viewMode === "cards" ? (
@@ -669,7 +728,8 @@ export function TradeJournalPage() {
             const pips = calculatePipDifference(diff, trade.symbol);
             const duration = formatTradeDuration(
               trade.openTime,
-              isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined
+              isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined,
+              isVi
             );
 
             return (
@@ -677,7 +737,7 @@ export function TradeJournalPage() {
                 key={trade.ticket}
                 data-trade-card="true"
                 onClick={() => handleOpenTradeReview(trade)}
-                className="group relative rounded-xl border border-border/60 bg-card/60 dark:bg-card/35 hover:bg-card hover:border-primary/40 dark:hover:border-amber-500/40 transition-all p-4 cursor-pointer shadow-xs hover:shadow-md space-y-3"
+                className="glass-surface relative overflow-hidden rounded-xl border border-border/40 hover:border-primary/50 transition-all p-3.5 sm:p-4 cursor-pointer shadow-[var(--glass-hairline-specular)] hover:shadow-[0_0_16px_-4px_color-mix(in_oklab,var(--primary)_25%,transparent)] space-y-3 group"
               >
                 {/* Header line */}
                 <div className="flex items-center justify-between">
@@ -686,8 +746,8 @@ export function TradeJournalPage() {
                       className={cn(
                         "px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider font-mono",
                         trade.type === "BUY"
-                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-                          : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30"
+                          ? "bg-bull/15 text-bull border border-bull/30"
+                          : "bg-bear/15 text-bear border border-bear/30"
                       )}
                     >
                       {trade.type} {trade.volume} Lot
@@ -701,7 +761,7 @@ export function TradeJournalPage() {
                   <div
                     className={cn(
                       "text-base font-bold font-mono",
-                      isProfit ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                      isProfit ? "text-bull" : "text-bear"
                     )}
                   >
                     {isProfit ? "+" : ""}
@@ -710,7 +770,7 @@ export function TradeJournalPage() {
                 </div>
 
                 {/* Price Journey & Pips */}
-                <div className="flex items-center justify-between text-xs font-mono bg-muted/40 dark:bg-muted/20 p-2.5 rounded-lg border border-border/40">
+                <div className="flex items-center justify-between text-xs font-mono bg-muted/30 p-2.5 rounded-lg border border-border/25">
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground">{trade.openPrice}</span>
                     <ArrowRightIcon className="w-3 h-3 text-muted-foreground/60" />
@@ -721,7 +781,7 @@ export function TradeJournalPage() {
                     <span
                       className={cn(
                         "font-semibold",
-                        pips >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                        pips >= 0 ? "text-bull" : "text-bear"
                       )}
                     >
                       {pips > 0 ? "+" : ""}
@@ -734,14 +794,14 @@ export function TradeJournalPage() {
                 <div className="flex items-center justify-between text-[11px] pt-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {entry?.grade && (
-                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/30 font-mono text-[10px]">
+                      <span className="px-1.5 py-0.5 rounded bg-bull/15 text-bull font-bold border border-bull/30 font-mono text-[10px]">
                         Grade {entry.grade}
                       </span>
                     )}
                     {entry?.tags?.slice(0, 2).map((t) => (
                       <span
                         key={t}
-                        className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/20 font-mono text-[10px]"
+                        className="px-1.5 py-0.5 rounded bg-warn/15 text-warn border border-warn/30 font-mono text-[10px]"
                       >
                         {t}
                       </span>
@@ -758,13 +818,13 @@ export function TradeJournalPage() {
                 </div>
 
                 {/* Hover CTA: Captured M30 View */}
-                <div className="pt-2 border-t border-border/40 flex items-center justify-between">
-                  <span className="text-[11px] text-muted-foreground group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors flex items-center gap-1.5 font-medium">
+                <div className="pt-2 border-t border-border/25 flex items-center justify-between">
+                  <span className="text-[11px] text-muted-foreground group-hover:text-primary transition-colors flex items-center gap-1.5 font-medium">
                     <BarChart3Icon className="w-3.5 h-3.5" />
-                    Xem biểu đồ M30 & phản tư
+                    {isVi ? "Xem biểu đồ M30 & phản tư" : "Inspect M30 chart & reflections"}
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono border border-border/40">
-                    Khung M30
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground font-mono border border-border/30">
+                    {isVi ? "Khung M30" : "M30 Frame"}
                   </span>
                 </div>
               </div>
@@ -773,26 +833,26 @@ export function TradeJournalPage() {
         </div>
       ) : (
         /* TABLE VIEW */
-        <div className="rounded-xl border border-border/60 bg-card/40 overflow-hidden shadow-xs">
+        <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 shadow-xs transition-all duration-300 hover:border-border/80">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-muted/50 text-muted-foreground font-mono uppercase text-[10px] border-b border-border/60">
+              <thead className="bg-muted/40 text-muted-foreground font-mono uppercase text-[10px] border-b border-border/40">
                 <tr>
                   <th className="py-2.5 px-3">Ticket</th>
-                  <th className="py-2.5 px-3">Cặp</th>
-                  <th className="py-2.5 px-3">Loại</th>
+                  <th className="py-2.5 px-3">{isVi ? "Cặp" : "Symbol"}</th>
+                  <th className="py-2.5 px-3">{isVi ? "Loại" : "Type"}</th>
                   <th className="py-2.5 px-3">Lot</th>
-                  <th className="py-2.5 px-3">Giá Vào</th>
-                  <th className="py-2.5 px-3">Giá Thoát</th>
+                  <th className="py-2.5 px-3">{isVi ? "Giá Vào" : "Entry"}</th>
+                  <th className="py-2.5 px-3">{isVi ? "Giá Thoát" : "Exit"}</th>
                   <th className="py-2.5 px-3">Pips</th>
-                  <th className="py-2.5 px-3 text-right">P/L ($)</th>
-                  <th className="py-2.5 px-3">Thời Lượng</th>
+                  <th className="py-2.5 px-3 text-right">{isVi ? "Lãi/Lỗ ($)" : "P/L ($)"}</th>
+                  <th className="py-2.5 px-3">{isVi ? "Thời Lượng" : "Duration"}</th>
                   <th className="py-2.5 px-3">Grade</th>
                   <th className="py-2.5 px-3">Setup Tags</th>
-                  <th className="py-2.5 px-3 text-center">Biểu Đồ</th>
+                  <th className="py-2.5 px-3 text-center">{isVi ? "Biểu Đồ" : "Chart"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/40 font-mono">
+              <tbody className="divide-y divide-border/25 font-mono">
                 {filteredTrades.map((trade) => {
                   const entry = journalEntries[trade.ticket];
                   const isProfit = trade.profit >= 0;
@@ -807,15 +867,15 @@ export function TradeJournalPage() {
                   const pips = calculatePipDifference(diff, trade.symbol);
                   const duration = formatTradeDuration(
                     trade.openTime,
-                    isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined
+                    isClosed ? (trade as Mt5HistoryTrade).closeTime : undefined,
+                    isVi
                   );
-
                   return (
                     <tr
                       key={trade.ticket}
                       data-trade-row="true"
                       onClick={() => handleOpenTradeReview(trade)}
-                      className="hover:bg-muted/40 cursor-pointer transition-colors"
+                      className="hover:bg-muted/30 cursor-pointer transition-colors"
                     >
                       <td className="py-2.5 px-3 text-muted-foreground">#{trade.ticket}</td>
                       <td className="py-2.5 px-3 font-bold text-foreground">{trade.symbol}</td>
@@ -824,8 +884,8 @@ export function TradeJournalPage() {
                           className={cn(
                             "px-1.5 py-0.5 rounded text-[10px] font-bold",
                             trade.type === "BUY"
-                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                              : "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                              ? "bg-bull/15 text-bull border border-bull/30"
+                              : "bg-bear/15 text-bear border border-bear/30"
                           )}
                         >
                           {trade.type}
@@ -837,7 +897,7 @@ export function TradeJournalPage() {
                       <td
                         className={cn(
                           "py-2.5 px-3 font-semibold",
-                          pips >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                          pips >= 0 ? "text-bull" : "text-bear"
                         )}
                       >
                         {pips > 0 ? "+" : ""}
@@ -846,7 +906,7 @@ export function TradeJournalPage() {
                       <td
                         className={cn(
                           "py-2.5 px-3 text-right font-bold",
-                          isProfit ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                          isProfit ? "text-bull" : "text-bear"
                         )}
                       >
                         {isProfit ? "+" : ""}
@@ -855,7 +915,7 @@ export function TradeJournalPage() {
                       <td className="py-2.5 px-3 text-muted-foreground text-[11px]">{duration || "-"}</td>
                       <td className="py-2.5 px-3">
                         {entry?.grade ? (
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-bold border border-emerald-500/30 text-[10px]">
+                          <span className="px-1.5 py-0.5 rounded bg-bull/15 text-bull font-bold border border-bull/30 text-[10px]">
                             {entry.grade}
                           </span>
                         ) : (
@@ -864,7 +924,7 @@ export function TradeJournalPage() {
                       </td>
                       <td className="py-2.5 px-3">
                         {entry?.tags?.length ? (
-                          <span className="text-[10px] text-amber-600 dark:text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
+                          <span className="text-[10px] text-warn bg-warn/15 px-1.5 py-0.5 rounded border border-warn/30">
                             {entry.tags[0]}
                             {entry.tags.length > 1 ? ` +${entry.tags.length - 1}` : ""}
                           </span>

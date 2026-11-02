@@ -175,9 +175,9 @@ export function MacroIntelligencePage() {
   }, [activeTab]);
 
   return (
-    <div className="flex flex-col space-y-3 pb-6">
+    <div className="flex flex-col space-y-2 pb-2">
       {/* Macro HUD Strip (36px ultra-compact) */}
-      <header className="glass-surface flex h-9 shrink-0 items-center justify-between gap-2 rounded-xl border border-border/40 bg-card/65 px-2.5 shadow-xs backdrop-blur-md">
+      <header className="glass-surface flex h-9 shrink-0 items-center justify-between gap-2 rounded-xl border border-border/40 px-2.5 shadow-[var(--glass-hairline-specular)] backdrop-blur-md">
         {/* Left: Branding & Active View / Mobile Navigation */}
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 shrink-0">
@@ -197,11 +197,11 @@ export function MacroIntelligencePage() {
             </span>
           </div>
 
-          {/* Mobile-only compact pill switcher */}
+          {/* Segmented pill switcher */}
           <nav
             role="tablist"
             aria-label={isVi ? "Điều hướng Vĩ Mô" : "Macro Navigation"}
-            className="flex sm:hidden items-center gap-1 overflow-x-auto"
+            className="flex items-center gap-1 overflow-x-auto"
           >
             <button
               type="button"
@@ -209,14 +209,14 @@ export function MacroIntelligencePage() {
               aria-selected={activeTab === "sessions"}
               onClick={() => handleSelectTab("sessions")}
               className={cn(
-                "flex h-6 items-center gap-1 rounded-md px-2 text-[10px] font-semibold transition-colors",
+                "flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all cursor-pointer",
                 activeTab === "sessions"
-                  ? "border border-primary/30 bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "border border-primary/50 bg-primary/15 text-primary shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
+                  : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40",
               )}
             >
-              <ClockIcon className="size-3" />
-              <span>{isVi ? "Phiên" : "Sessions"}</span>
+              <ClockIcon className="size-3.5" />
+              <span>{isVi ? "Phiên ICT" : "Sessions"}</span>
             </button>
             <button
               type="button"
@@ -224,14 +224,14 @@ export function MacroIntelligencePage() {
               aria-selected={activeTab === "calendar"}
               onClick={() => handleSelectTab("calendar")}
               className={cn(
-                "flex h-6 items-center gap-1 rounded-md px-2 text-[10px] font-semibold transition-colors",
+                "flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all cursor-pointer",
                 activeTab === "calendar"
-                  ? "border border-primary/30 bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "border border-primary/50 bg-primary/15 text-primary shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
+                  : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40",
               )}
             >
-              <CalendarIcon className="size-3" />
-              <span>{isVi ? "Tin tức" : "Calendar"}</span>
+              <CalendarIcon className="size-3.5" />
+              <span>{isVi ? "Lịch Kinh Tế" : "Calendar"}</span>
             </button>
             <button
               type="button"
@@ -239,14 +239,14 @@ export function MacroIntelligencePage() {
               aria-selected={activeTab === "correlation"}
               onClick={() => handleSelectTab("correlation")}
               className={cn(
-                "flex h-6 items-center gap-1 rounded-md px-2 text-[10px] font-semibold transition-colors",
+                "flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all cursor-pointer",
                 activeTab === "correlation"
-                  ? "border border-primary/30 bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:text-foreground",
+                  ? "border border-primary/50 bg-primary/15 text-primary shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] font-bold"
+                  : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40",
               )}
             >
-              <GitCompareArrowsIcon className="size-3" />
-              <span>{isVi ? "Tương quan" : "Corr"}</span>
+              <GitCompareArrowsIcon className="size-3.5" />
+              <span>{isVi ? "Tương Quan" : "Correlation"}</span>
             </button>
           </nav>
         </div>
@@ -256,7 +256,7 @@ export function MacroIntelligencePage() {
           {/* Live Session / KZ Indicator */}
           <div
             className={cn(
-              "flex h-6 items-center gap-1.5 rounded-md border px-2 font-mono text-[10px] font-medium transition-colors",
+              "flex h-7 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[10.5px] font-medium transition-colors shadow-[var(--glass-hairline-specular)]",
               pulseStatus.variant === "bull"
                 ? "border-bull/30 bg-bull/10 text-bull"
                 : pulseStatus.variant === "warn"
@@ -283,7 +283,7 @@ export function MacroIntelligencePage() {
           {/* Next Red News Pill */}
           <div
             className={cn(
-              "hidden items-center gap-1 rounded-md border px-2 h-6 font-mono text-[10px] md:flex transition-colors",
+              "hidden items-center gap-1 rounded-lg border px-2.5 h-7 font-mono text-[10.5px] md:flex transition-colors shadow-[var(--glass-hairline-specular)]",
               nextRedNews
                 ? nextRedNews.diffMin <= 15
                   ? "border-bear/40 bg-bear/15 text-bear animate-pulse"

@@ -87,6 +87,7 @@ export function SessionHero({ className }: { className?: string }) {
     }
     const currentKz = activeKillzones[0];
     switch (currentKz.id) {
+      case "london_kz":
       case "london_open":
         return isVi
           ? "Judas Swing mở phiên: Bẫy thanh khoản và thiết lập Đỉnh/Đáy ngày (High/Low of Day)."
@@ -194,7 +195,7 @@ export function SessionHero({ className }: { className?: string }) {
       )}
     >
       {/* Block A: Realtime Clock & Market Status (4 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/60 p-4 shadow-sm backdrop-blur-md sm:p-5 lg:col-span-4">
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-4 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-5 lg:col-span-4">
         <div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -276,7 +277,7 @@ export function SessionHero({ className }: { className?: string }) {
       </div>
 
       {/* Block B: ICT Smart Money & Killzone (5 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/60 p-4 shadow-sm backdrop-blur-md sm:p-5 lg:col-span-5">
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-4 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-5 lg:col-span-5">
         <div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -339,7 +340,7 @@ export function SessionHero({ className }: { className?: string }) {
       </div>
 
       {/* Block C: London - New York Overlap (3 cols on lg) */}
-      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 bg-card/60 p-4 shadow-sm backdrop-blur-md sm:p-5 lg:col-span-3">
+      <div className="glass-surface flex flex-col justify-between rounded-2xl border border-border/40 p-4 shadow-[var(--glass-hairline-specular)] backdrop-blur-md sm:p-5 lg:col-span-3">
         <div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">

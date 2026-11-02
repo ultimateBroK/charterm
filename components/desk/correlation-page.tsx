@@ -145,7 +145,7 @@ export function CorrelationPage({
                     className={cn(
                       "rounded-md px-2 py-1 font-mono text-[11px] font-semibold uppercase touch-manipulation transition-colors",
                       active
-                        ? "bg-primary-soft text-primary shadow-sm"
+                        ? "border border-primary/50 bg-primary/15 text-primary font-bold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
                         : "text-muted-foreground hover:text-foreground/80",
                     )}
                   >
@@ -175,13 +175,12 @@ export function CorrelationPage({
                 disabled={atMax}
                 onClick={() => toggle(s)}
                 className={cn(
-                  "rounded-lg px-2.5 py-1.5 font-mono text-[12px] font-medium touch-manipulation transition-all",
-                  "min-h-9 sm:min-h-8",
+                  "rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium touch-manipulation transition-all h-7 sm:h-7.5 flex items-center justify-center cursor-pointer",
                   on
-                    ? "border border-primary/40 bg-primary-soft text-primary font-bold shadow-xs"
+                    ? "border border-primary/50 bg-primary/15 text-primary font-bold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
                     : atMax
-                      ? "cursor-not-allowed border border-border/30 text-muted-foreground/70 opacity-60"
-                      : "glass-surface text-muted-foreground hover:text-foreground hover:glass-accent-ring",
+                      ? "cursor-not-allowed border border-border/30 text-muted-foreground/60 opacity-50"
+                      : "glass-surface text-muted-foreground hover:text-foreground hover:border-primary/40",
                 )}
               >
                 {s}
@@ -194,8 +193,8 @@ export function CorrelationPage({
       {/* Matrix workspace */}
       <DeskCard
         flush
-        className="min-h-[min(70vh,560px)]"
-        bodyClassName="overflow-x-auto sm:p-5"
+        className="flex-1"
+        bodyClassName="p-2 sm:p-3 overflow-hidden"
       >
         {picked.length < 2 ? (
           <EmptyState

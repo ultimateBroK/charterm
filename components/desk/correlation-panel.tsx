@@ -145,7 +145,7 @@ export function CorrelationPanel({
       {/* 4 Quantitative Insight Metric Cards */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {/* Card 1: Top Positive Correlation */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-3 shadow-xs">
+        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bull/30 bg-bull/10 p-2.5 shadow-[var(--glass-hairline-specular)]">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider text-bull uppercase">
               <ArrowUpRightIcon className="size-3" />
@@ -155,23 +155,23 @@ export function CorrelationPanel({
               +r
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-black text-bull tabular-nums">
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="font-mono text-xl sm:text-2xl font-black text-bull tabular-nums">
               {topPos?.pearson != null ? `+${topPos.pearson.toFixed(2)}` : "—"}
             </span>
             <span className="truncate text-xs font-bold text-foreground">
               {topPos ? `${topPos.a} ↔ ${topPos.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="mt-1 text-[10px] font-mono text-muted-foreground">
+          <div className="mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
             {isVi
-              ? "Biến động cùng chiều mạnh — mua cả 2 làm tăng gấp đôi rủi ro"
-              : "Strong co-movement — buying both doubles exposure"}
+              ? "Biến động cùng chiều — mua cả 2 tăng gấp đôi rủi ro"
+              : "Strong co-movement — doubles directional risk"}
           </div>
         </div>
 
         {/* Card 2: Top Negative Correlation */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-3 shadow-xs">
+        <div className="glass-surface flex flex-col justify-between rounded-xl border border-bear/30 bg-bear/10 p-2.5 shadow-[var(--glass-hairline-specular)]">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider text-bear uppercase">
               <ArrowDownRightIcon className="size-3" />
@@ -181,23 +181,23 @@ export function CorrelationPanel({
               -r
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-black text-bear tabular-nums">
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="font-mono text-xl sm:text-2xl font-black text-bear tabular-nums">
               {topNeg?.pearson != null ? topNeg.pearson.toFixed(2) : "—"}
             </span>
             <span className="truncate text-xs font-bold text-foreground">
               {topNeg ? `${topNeg.a} ↔ ${topNeg.b}` : isVi ? "Không có" : "None"}
             </span>
           </div>
-          <div className="mt-1 text-[10px] font-mono text-muted-foreground">
+          <div className="mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
             {isVi
-              ? "Phòng hộ rủi ro tự nhiên — Mua A & Bán B là vị thế đồng pha"
-              : "Natural hedge — Long A & Short B aligns directional risk"}
+              ? "Phòng hộ tự nhiên — Mua A & Bán B là vị thế đồng pha"
+              : "Natural hedge — Long A & Short B aligns risk"}
           </div>
         </div>
 
         {/* Card 3: Average Matrix Coupling */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-border/40 bg-card/60 p-3 shadow-xs">
+        <div className="glass-surface flex flex-col justify-between rounded-xl border border-border/40 p-2.5 shadow-[var(--glass-hairline-specular)]">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
               {isVi ? "Mức Ghép Nối TB (|r|)" : "Mean Coupling (|r|)"}
@@ -219,8 +219,8 @@ export function CorrelationPanel({
                   : "Diversified"}
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-black text-foreground tabular-nums">
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="font-mono text-xl sm:text-2xl font-black text-foreground tabular-nums">
               {avgAbsR.toFixed(2)}
             </span>
             <span className="text-xs text-muted-foreground">
@@ -233,13 +233,13 @@ export function CorrelationPanel({
                   : "Good diversification"}
             </span>
           </div>
-          <div className="mt-1 text-[10px] font-mono text-muted-foreground">
-            {isVi ? "Hệ số tương quan tuyệt đối bình quân" : "Average absolute correlation"}
+          <div className="mt-0.5 text-[10px] font-mono text-muted-foreground">
+            {isVi ? "Tương quan tuyệt đối bình quân" : "Average absolute correlation"}
           </div>
         </div>
 
         {/* Card 4: Matrix Dimension & TF */}
-        <div className="glass-surface flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-3 shadow-xs">
+        <div className="glass-surface flex flex-col justify-between rounded-xl border border-primary/30 bg-primary/10 p-2.5 shadow-[var(--glass-hairline-specular)]">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold tracking-wider text-primary uppercase">
               {isVi ? "Mẫu Quan Sát" : "Sample Depth"}
@@ -248,15 +248,15 @@ export function CorrelationPanel({
               {timeframe}
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-black text-foreground tabular-nums">
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="font-mono text-xl sm:text-2xl font-black text-foreground tabular-nums">
               {n}×{n}
             </span>
             <span className="text-xs font-semibold text-muted-foreground">
               {pairs.length} {isVi ? "Cặp so sánh" : "Pair interactions"}
             </span>
           </div>
-          <div className="mt-1 text-[10px] font-mono text-muted-foreground">
+          <div className="mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
             {rangeLabel ?? (isVi ? "30 ngày lookback log-return" : "30 days lookback")}
           </div>
         </div>
@@ -292,14 +292,14 @@ export function CorrelationPanel({
       </div>
 
       {/* Heat Matrix */}
-      <div className={cn("overflow-x-auto", isDesk && "-mx-0.5")}>
+      <div className="overflow-x-auto p-1.5 sm:p-2 scrollbar-thin">
         <div
           className={cn(
-            "inline-grid gap-1.5",
-            isDesk ? "min-w-full gap-2 sm:gap-2.5" : "gap-1",
+            "inline-grid gap-1 sm:gap-1.5",
+            isDesk ? "min-w-full" : "gap-1",
           )}
           style={{
-            gridTemplateColumns: `minmax(${isDesk ? "4.5rem" : "3.25rem"}, auto) repeat(${n}, minmax(${isDesk ? "4.75rem" : "2.75rem"}, 1fr))`,
+            gridTemplateColumns: `minmax(${isDesk ? "4rem" : "3rem"}, auto) repeat(${n}, minmax(${isDesk ? "4rem" : "2.75rem"}, 1fr))`,
           }}
         >
           {/* Top-left corner */}
@@ -351,12 +351,14 @@ export function CorrelationPanel({
                         : `${row} ↔ ${col} · r=${v == null ? "N/A" : v.toFixed(3)}`
                     }
                     className={cn(
-                      "flex items-center justify-center rounded-xl font-mono tabular-nums transition-all",
+                      "flex items-center justify-center rounded-xl font-mono tabular-nums transition-all relative",
                       isDesk
-                        ? "min-h-[3.75rem] text-sm font-semibold sm:min-h-[4.25rem] sm:text-base"
-                        : "min-h-9 px-1 text-xs font-medium",
+                        ? "min-h-[2.25rem] sm:min-h-[2.5rem] text-xs sm:text-sm font-semibold"
+                        : "min-h-8 px-1 text-xs font-medium",
                       cellStyle(v, diagonal),
-                      isSelected && "ring-2 ring-primary ring-offset-1 ring-offset-background scale-[1.03]",
+                      isSelected
+                        ? "ring-2 ring-primary ring-offset-1 ring-offset-background shadow-[0_0_12px_rgba(0,230,153,0.5)] z-10 font-bold"
+                        : "hover:scale-[1.01] hover:z-10",
                     )}
                   >
                     {diagonal
@@ -374,15 +376,15 @@ export function CorrelationPanel({
 
       {/* Interactive Cell Inspector */}
       {selectedPair && (
-        <div className="glass-surface animate-in fade-in slide-in-from-top-1 duration-200 rounded-xl border border-primary/40 bg-card/75 p-3.5 shadow-sm sm:p-4">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="glass-surface animate-in fade-in slide-in-from-top-1 duration-200 rounded-xl border border-primary/40 p-2.5 sm:p-3 shadow-[var(--glass-hairline-specular)]">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
-                <ActivityIcon className="size-4.5" />
+              <div className="flex size-7.5 shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
+                <ActivityIcon className="size-4" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h4 className="font-mono text-sm font-black text-foreground sm:text-base">
+                  <h4 className="font-mono text-xs font-black text-foreground sm:text-sm">
                     {selectedPair.a} ↔ {selectedPair.b}
                   </h4>
                   <Badge
@@ -399,7 +401,7 @@ export function CorrelationPanel({
                     r = {selectedPair.r != null ? selectedPair.r.toFixed(3) : "N/A"}
                   </Badge>
                 </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
                   {selectedPair.r != null && selectedPair.r >= 0.7
                     ? isVi
                       ? "Tương quan thuận mạnh (r ≥ 0.7): Hai cặp cùng chiều. Mua cả hai sẽ làm tăng gấp đôi rủi ro vị thế."
@@ -419,10 +421,10 @@ export function CorrelationPanel({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 border-t border-border/30 pt-2 sm:border-0 sm:pt-0">
+            <div className="flex items-center gap-2 border-t border-border/30 pt-1.5 sm:border-0 sm:pt-0 shrink-0">
               {selectedPair.samples ? (
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {selectedPair.samples} {isVi ? "nến log-return" : "samples"}
+                <span className="font-mono text-[10.5px] text-muted-foreground">
+                  {selectedPair.samples} {isVi ? "mẫu" : "samples"}
                 </span>
               ) : null}
               <Link
@@ -430,7 +432,7 @@ export function CorrelationPanel({
                 search={{
                   q: `forex_correlation symbols ${selectedPair.a},${selectedPair.b} timeframe ${timeframe}`,
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary transition-all hover:bg-primary/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/15 px-2 py-1 text-xs font-semibold text-primary transition-all hover:bg-primary/25 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
               >
                 <MessageSquareIcon className="size-3" />
                 <span>{isVi ? "Phân tích AI" : "AI Analyze"}</span>
@@ -444,7 +446,7 @@ export function CorrelationPanel({
       <div
         className={cn(
           "flex flex-wrap items-center gap-3",
-          isDesk ? "mt-4" : "mt-2",
+          isDesk ? "mt-2" : "mt-1.5",
         )}
       >
         <div className="flex min-w-[12rem] flex-1 items-center gap-2 sm:min-w-[16rem] sm:max-w-sm">
@@ -470,15 +472,15 @@ export function CorrelationPanel({
 
       {/* Ranked pairs chips */}
       {ranked.length > 0 ? (
-        <div className={cn(isDesk ? "mt-4" : "mt-2.5")}>
+        <div className={cn(isDesk ? "mt-2" : "mt-1.5")}>
           <p
             className={cn(
-              "mb-2 font-mono text-[10px] font-bold tracking-wider text-muted-foreground uppercase",
+              "mb-1 font-mono text-[10px] font-bold tracking-wider text-muted-foreground uppercase",
             )}
           >
             {isVi ? "Cặp Tương Quan Nổi Bật Nhất" : "Ranked Correlation Pairs"}
           </p>
-          <div className="flex flex-wrap gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap gap-1 sm:gap-1.5">
             {ranked.map((p) => {
               const r = p.pearson!;
               const pos = r >= 0;
@@ -495,10 +497,10 @@ export function CorrelationPanel({
                     })
                   }
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 font-mono text-xs tabular-nums transition-all cursor-pointer",
+                    "inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 font-mono text-[11px] tabular-nums transition-all cursor-pointer shadow-[var(--glass-hairline-specular)]",
                     pos
-                      ? "border-bull/30 bg-bull/10 text-bull hover:bg-bull/20"
-                      : "border-bear/30 bg-bear/10 text-bear hover:bg-bear/20",
+                      ? "border-bull/30 bg-bull/10 text-bull hover:bg-bull/20 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bull)_30%,transparent)]"
+                      : "border-bear/30 bg-bear/10 text-bear hover:bg-bear/20 shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--bear)_30%,transparent)]",
                   )}
                 >
                   <span className="font-semibold text-foreground">
@@ -515,7 +517,7 @@ export function CorrelationPanel({
         </div>
       ) : null}
 
-      <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground/80">
+      <p className="mt-1.5 text-[10px] leading-relaxed text-muted-foreground/80">
         {t.correlation.footnote}
       </p>
     </div>

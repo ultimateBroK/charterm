@@ -203,9 +203,10 @@ export async function buildDeskSeries(options?: {
   let h4Series: ForexSeriesResult | { error: string } | null = null;
   let h1Series: ForexSeriesResult | { error: string } | null = null;
   let m5Series: ForexSeriesResult | { error: string } | null = null;
-  if (options?.source === "mt5") {
-    // Sequential execution for MT5 to prevent choking the single-threaded local RPC server
-    series = await fetchForexSeries({
+
+  // Concurrent execution: fetch primary chart series and multi-timeframe indicator series in parallel
+  const [primarySeries, d1, h4, h1, m5] = await Promise.all([
+    fetchForexSeries({
       symbol,
       timeframe,
       lookbackDays,
@@ -213,99 +214,50 @@ export async function buildDeskSeries(options?: {
       maxChartBars: options?.limit ?? DESK_ANALYZE_MAX_BARS,
       beforeTs: options?.beforeTs,
       source: options?.source,
-    });
-    if (!isPagination) {
-      if (timeframe !== "d1") {
-        d1Series = await fetchForexSeries({
+    }),
+    !isPagination && timeframe !== "d1"
+      ? fetchForexSeries({
           symbol,
           timeframe: "d1",
           lookbackDays: 60,
           bypassCache: options?.bypassCache,
           source: options?.source,
-        });
-      }
-      if (timeframe !== "h4") {
-        h4Series = await fetchForexSeries({
+        })
+      : Promise.resolve(null),
+    !isPagination && timeframe !== "h4"
+      ? fetchForexSeries({
           symbol,
           timeframe: "h4",
           lookbackDays: 30,
           bypassCache: options?.bypassCache,
           source: options?.source,
-        });
-      }
-      if (timeframe !== "h1") {
-        h1Series = await fetchForexSeries({
+        })
+      : Promise.resolve(null),
+    !isPagination && timeframe !== "h1"
+      ? fetchForexSeries({
           symbol,
           timeframe: "h1",
           lookbackDays: 14,
           bypassCache: options?.bypassCache,
           source: options?.source,
-        });
-      }
-      if (timeframe !== "m5") {
-        m5Series = await fetchForexSeries({
+        })
+      : Promise.resolve(null),
+    !isPagination && timeframe !== "m5"
+      ? fetchForexSeries({
           symbol,
           timeframe: "m5",
           lookbackDays: 3,
           bypassCache: options?.bypassCache,
           source: options?.source,
-        });
-      }
-    }
-  } else {
-    // 1. Fetch primary chart series first to guarantee full depth and avoid 429 rate limit contention
-    series = await fetchForexSeries({
-      symbol,
-      timeframe,
-      lookbackDays,
-      bypassCache: options?.bypassCache,
-      maxChartBars: options?.limit ?? DESK_ANALYZE_MAX_BARS,
-      beforeTs: options?.beforeTs,
-      source: options?.source,
-    });
+        })
+      : Promise.resolve(null),
+  ]);
 
-    // 2. Fetch multi-timeframe indicator series (D1, H4, H1, M5) only when not paginating history
-    if (!isPagination) {
-      [d1Series, h4Series, h1Series, m5Series] = await Promise.all([
-        timeframe !== "d1"
-          ? fetchForexSeries({
-              symbol,
-              timeframe: "d1",
-              lookbackDays: 60,
-              bypassCache: options?.bypassCache,
-              source: options?.source,
-            })
-          : Promise.resolve(null),
-        timeframe !== "h4"
-          ? fetchForexSeries({
-              symbol,
-              timeframe: "h4",
-              lookbackDays: 30,
-              bypassCache: options?.bypassCache,
-              source: options?.source,
-            })
-          : Promise.resolve(null),
-        timeframe !== "h1"
-          ? fetchForexSeries({
-              symbol,
-              timeframe: "h1",
-              lookbackDays: 14,
-              bypassCache: options?.bypassCache,
-              source: options?.source,
-            })
-          : Promise.resolve(null),
-        timeframe !== "m5"
-          ? fetchForexSeries({
-              symbol,
-              timeframe: "m5",
-              lookbackDays: 3,
-              bypassCache: options?.bypassCache,
-              source: options?.source,
-            })
-          : Promise.resolve(null),
-      ]);
-    }
-  }
+  series = primarySeries;
+  d1Series = d1;
+  h4Series = h4;
+  h1Series = h1;
+  m5Series = m5;
   if ("error" in series) {
     throw new Error(series.error);
   }

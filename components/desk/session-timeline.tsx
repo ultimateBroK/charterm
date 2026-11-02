@@ -6,7 +6,9 @@ import {
   type SessionWindow,
 } from "@/lib/forex/sessions/definitions";
 import {
+  minToHhMm,
   shiftMin,
+  toUtcClockWindow,
   windowSegmentsOnUtcMap,
 } from "@/lib/forex/sessions/window-math";
 import { useI18n } from "@/lib/i18n";
@@ -181,11 +183,17 @@ function Track({
           );
         })}
 
-        {windows.map((w) =>
-          windowSegmentsOnUtcMap(w).map((seg, i) => (
+        {windows.map((w) => {
+          const utcWin = toUtcClockWindow(w);
+          const tooltip =
+            w.tz === "America/New_York"
+              ? `${w.label} (${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} ET · ${minToHhMm(utcWin.startMin)}–${minToHhMm(utcWin.endMin)} UTC · ${minToHhMm(shiftMin(utcWin.startMin, 7))}–${minToHhMm(shiftMin(utcWin.endMin, 7))} UTC+7)`
+              : `${w.label} (${minToHhMm(w.startMin)}–${minToHhMm(w.endMin)} UTC · ${minToHhMm(shiftMin(w.startMin, 7))}–${minToHhMm(shiftMin(w.endMin, 7))} UTC+7)`;
+
+          return windowSegmentsOnUtcMap(w).map((seg, i) => (
             <div
               key={`${w.id}-${i}`}
-              title={`${w.label} (${pad2(Math.floor(w.startMin / 60))}:${pad2(w.startMin % 60)} - ${pad2(Math.floor(w.endMin / 60))}:${pad2(w.endMin % 60)} UTC)`}
+              title={tooltip}
               className={cn(
                 "absolute top-1.5 bottom-1.5 rounded-sm transition-all flex items-center justify-center px-1 overflow-hidden",
                 kind === "session"
@@ -202,8 +210,8 @@ function Track({
                 {w.label.replace(" Killzone", "").replace(" Session", "")}
               </span>
             </div>
-          )),
-        )}
+          ));
+        })}
 
         {/* Precision Now Needle */}
         <div
