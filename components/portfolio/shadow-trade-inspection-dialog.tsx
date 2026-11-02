@@ -33,6 +33,15 @@ import {
   Minimize2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/common/formatting";
+import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
+import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-strip";
+import {
+  DirectionBadge,
+  VolumeDisplay,
+  PnlDisplay,
+  PipDisplay,
+} from "@/components/trading/trading-atoms";
 
 export interface ShadowTradeInspectionDialogProps {
   trade: Mt5HistoryTrade | null;
@@ -259,8 +268,8 @@ export function ShadowTradeInspectionDialog({
       `# Phân Tích Chi Tiết Lệnh & Đối Soát Shadow Account`,
       `Lệnh: #${trade.ticket} ${trade.symbol} (${trade.type} ${trade.volume} Lot)`,
       `Thời gian: ${displayOpenTime ? formatDateString(displayOpenTime) : "N/A"} ➔ ${formatDateString(displayCloseTime)}`,
-      `- PnL Thực tế: ${formatMoney(comparison.actualPnl)} (Giá đóng: ${trade.closePrice.toFixed(decimals)}, Giữ: ${comparison.actualDurationMin}m, ${actualPips >= 0 ? "+" : ""}${actualPips.toFixed(1)} pips)`,
-      `- PnL Kỷ luật Shadow: ${formatMoney(effectiveShadowPnl)} (Mục tiêu: ${shadowTargetLabel}, Chuẩn: ${comparison.shadowDurationMin}m, ${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)} pips)`,
+      `- PnL Thực tế: ${formatCurrency(comparison.actualPnl)} (Giá đóng: ${trade.closePrice.toFixed(decimals)}, Giữ: ${comparison.actualDurationMin}m, ${actualPips >= 0 ? "+" : ""}${actualPips.toFixed(1)} pips)`,
+      `- PnL Kỷ luật Shadow: ${formatCurrency(effectiveShadowPnl)} (Mục tiêu: ${shadowTargetLabel}, Chuẩn: ${comparison.shadowDurationMin}m, ${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)} pips)`,
       `- Delta-PnL Chênh lệch: ${displayDeltaPnlStr} (${deltaPips >= 0 ? `+` : ""}${deltaPips.toFixed(1)} pips)`,
       `- Quy tắc áp dụng: ${ruleText}`,
       ``,
@@ -313,16 +322,8 @@ export function ShadowTradeInspectionDialog({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-mono text-muted-foreground">#{trade.ticket}</span>
               <span className="text-sm font-bold text-foreground font-mono tracking-tight">{trade.symbol}</span>
-              <span
-                className={cn(
-                  "px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase border",
-                  trade.type === "BUY"
-                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                    : "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                )}
-              >
-                {trade.type} {trade.volume} Lot
-              </span>
+              <DirectionBadge type={trade.type} size="xs" />
+              <VolumeDisplay volume={trade.volume} unit="Lot" size="xs" className="text-muted-foreground font-semibold" />
               <RuleViolatedBadge rule={effectiveRule} isVi={isVi} />
             </div>
           </div>
@@ -396,134 +397,61 @@ export function ShadowTradeInspectionDialog({
             "flex flex-col h-auto lg:h-full lg:min-h-0 gap-3 shrink-0 lg:shrink",
             isFullscreenChart ? "col-span-1 lg:col-span-1" : "lg:col-span-7 xl:col-span-8"
           )}>
-            {/* Top Bar: Replay Title + 4 Benchmark Price Chips */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <BarChart3 className="h-4 w-4 text-emerald-400" />
-                <span className="text-xs font-semibold text-foreground uppercase tracking-wider font-mono">
-                  {trade.symbol} M30 Candlestick Review
-                </span>
-                {chartMeta?.barSource && (
-                  <span
-                    className={cn(
-                      "px-2 py-0.5 rounded text-[10px] font-mono font-medium border",
-                      chartMeta.barSource === "gate"
-                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
-                        : chartMeta.barSource === "mt"
-                        ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
-                        : "bg-muted/50 text-muted-foreground border-border/50"
-                    )}
-                  >
-                    {chartMeta.barSource === "gate"
-                      ? "Gate TradFi M30 (Live Market Feed)"
-                      : chartMeta.barSource === "mt"
-                      ? "MT5 Server Feed (M30)"
-                      : isVi
-                      ? "Nến Tái Hiện Lịch Sử (M30)"
-                      : "Synthetic M30 Replay"}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {/* Chip 1: Entry */}
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-cyan-500/30 bg-cyan-500/10 text-[11px] font-mono text-cyan-300">
-                  <span className="h-2 w-2 rounded-full bg-cyan-400" />
-                  <span>Entry: <b className="text-cyan-100">{trade.openPrice.toFixed(decimals)}</b></span>
-                </div>
+            {/* 4 Benchmark Price Metrics */}
+            <MetricBadgeStrip
+              columns={4}
+              metrics={[
+                {
+                  id: "entry",
+                  label: "Entry",
+                  value: trade.openPrice.toFixed(decimals),
+                  tone: "cyan",
+                },
+                {
+                  id: "actual-exit",
+                  label: "Actual Exit",
+                  value: trade.closePrice.toFixed(decimals),
+                  subValue: `${actualPips >= 0 ? "+" : ""}${actualPips.toFixed(1)}p | ${formatCurrency(trade.profit)}`,
+                  tone: isWinner ? "bull" : "bear",
+                },
+                {
+                  id: "shadow-target",
+                  label: isProtective ? "Shadow (SL Hit)" : "Shadow Target",
+                  value: shadowTargetLabel,
+                  subValue: `${shadowPips >= 0 ? "+" : ""}${shadowPips.toFixed(1)}p | ${formatCurrency(effectiveShadowPnl)}`,
+                  tone: isProtective ? "bear" : "bull",
+                },
+                {
+                  id: "planned-sl",
+                  label: "Planned SL",
+                  value: trade.sl && trade.sl > 0 ? trade.sl.toFixed(decimals) : "None",
+                  subValue: trade.sl && trade.sl > 0 ? `${slPips.toFixed(1)}p` : undefined,
+                  tone: "muted",
+                },
+              ]}
+            />
 
-                {/* Chip 2: Actual Exit */}
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-rose-500/30 bg-rose-500/10 text-[11px] font-mono text-rose-300">
-                  <span className="h-2 w-2 rounded-full bg-rose-500" />
-                  <span>
-                    Actual Exit: <b className="text-rose-100">{trade.closePrice.toFixed(decimals)}</b>
-                    {" "}<span className="text-[10px] text-muted-foreground">({actualPips >= 0 ? "+" : ""}{actualPips.toFixed(1)}p | {formatMoney(trade.profit)})</span>
-                  </span>
-                </div>
-
-                {/* Chip 3: Shadow Target / Benchmark */}
-                <div className={cn(
-                  "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-mono",
-                  isProtective
-                    ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                )}>
-                  <span className={cn("h-2 w-2 rounded-full", isProtective ? "bg-rose-500" : "bg-emerald-400")} />
-                  <span>
-                    {isProtective ? "Shadow (SL Hit): " : "Shadow Target: "}
-                    <b className={isProtective ? "text-rose-100" : "text-emerald-100"}>{shadowTargetLabel}</b>
-                    {" "}<span className="text-[10px] text-muted-foreground">({shadowPips >= 0 ? "+" : ""}{shadowPips.toFixed(1)}p | {formatMoney(effectiveShadowPnl)})</span>
-                  </span>
-                </div>
-                {/* Chip 4: Planned SL */}
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border/60 bg-muted/40 text-[11px] font-mono text-muted-foreground">
-                  <span className="h-2 w-2 rounded-full bg-muted-foreground/60" />
-                  <span>
-                    SL: <b className="text-foreground">{trade.sl && trade.sl > 0 ? trade.sl.toFixed(decimals) : "None"}</b>
-                    {trade.sl && trade.sl > 0 && <span className="text-[10px] text-muted-foreground/70"> ({slPips.toFixed(1)}p)</span>}
-                  </span>
-                </div>
-
-                {/* Fullscreen / Maximize Toggle Button */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsFullscreenChart((prev) => !prev)}
-                  className="h-7 px-2.5 text-[11px] font-mono border-border/60 bg-muted/40 text-foreground hover:bg-emerald-500/15 hover:text-emerald-400 hover:border-emerald-500/40 transition-colors shadow-xs"
-                  title={isFullscreenChart ? (isVi ? "Thu nhỏ về 2 cột" : "Exit full frame") : (isVi ? "Mở rộng full khung biểu đồ" : "Maximize chart")}
-                >
-                  {isFullscreenChart ? <Minimize2 className="h-3 w-3 mr-1" /> : <Maximize2 className="h-3 w-3 mr-1" />}
-                  <span>{isFullscreenChart ? (isVi ? "Thu nhỏ" : "Split View") : (isVi ? "Full khung" : "Full Frame")}</span>
-                </Button>
-
-                {/* Reload Button */}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={fetchChart}
-                  className="h-7 px-2 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                >
-                  <RefreshCw className={cn("h-3 w-3 mr-1", loadingChart && "animate-spin")} />
-                  {isVi ? "Tải lại" : "Reload"}
-                </Button>
-              </div>
+            {/* Candlestick Canvas (SvgReplayViewer) */}
+            <div
+              className={cn(
+                "w-full shrink-0 lg:shrink transition-all duration-300",
+                isFullscreenChart
+                  ? "h-[540px] sm:h-[620px] lg:h-auto lg:flex-1 lg:min-h-[580px]"
+                  : "h-[360px] sm:h-[420px] lg:h-auto lg:flex-1 lg:min-h-[380px]",
+              )}
+            >
+              <SvgReplayViewer
+                svgContent={svgContent}
+                loading={loadingChart}
+                error={chartError}
+                onReload={fetchChart}
+                isFullscreen={isFullscreenChart}
+                onToggleFullscreen={() => setIsFullscreenChart((prev) => !prev)}
+                ticket={trade.ticket}
+                symbol={trade.symbol}
+                barSource={chartMeta?.barSource}
+              />
             </div>
-
-            {/* Candlestick Canvas (Native 16:9 Vector SVG Container) */}
-            <div className={cn(
-              "w-full rounded-2xl border border-border/40 bg-black relative flex items-center justify-center overflow-hidden shadow-inner shrink-0 lg:shrink transition-all duration-300",
-              isFullscreenChart
-                ? "h-[540px] sm:h-[620px] lg:h-auto lg:flex-1 lg:min-h-[580px]"
-                : "h-[360px] sm:h-[420px] lg:h-auto lg:flex-1 lg:min-h-[380px]"
-            )}>
-              {loadingChart && (
-                <div className="flex flex-col items-center gap-2 p-8 text-muted-foreground text-xs">
-                  <RefreshCw className="h-5 w-5 animate-spin text-emerald-400" />
-                  <span>{isVi ? "Đang kết xuất biểu đồ nến M30 và các mức giá đối soát..." : "Rendering M30 candlestick review..."}</span>
-                </div>
-              )}
-
-              {chartError && !loadingChart && (
-                <div className="flex flex-col items-center gap-2 p-8 text-muted-foreground text-xs text-center max-w-md">
-                  <AlertTriangle className="h-5 w-5 text-amber-400" />
-                  <span>{chartError}</span>
-                  <div className="w-full mt-2 p-3 rounded-lg bg-muted/40 border border-border/60 text-left font-mono text-[11px] space-y-1">
-                    <div className="text-foreground font-semibold">{isVi ? "Tóm tắt mức giá đối chiếu:" : "Price level summary:"}</div>
-                    <div className="flex justify-between"><span>Entry:</span> <span className="text-cyan-400">{trade.openPrice.toFixed(decimals)}</span></div>
-                    <div className="flex justify-between"><span>Actual Close:</span> <span className="text-rose-400">{trade.closePrice.toFixed(decimals)}</span></div>
-                    {trade.sl && <div className="flex justify-between"><span>Planned SL:</span> <span className="text-muted-foreground">{trade.sl.toFixed(decimals)}</span></div>}
-                    {trade.tp && <div className="flex justify-between"><span>Planned TP:</span> <span className="text-emerald-400">{trade.tp.toFixed(decimals)}</span></div>}
-                  </div>
-                </div>
-              )}
-
-              {svgContent && !loadingChart && (
-                <div
-                  className="w-full h-full flex items-center justify-center overflow-hidden [&_svg]:w-full [&_svg]:h-full [&_svg]:block"
-                  dangerouslySetInnerHTML={{ __html: svgContent }}
-                />
-              )}
-            </div>
-
             {/* Execution Delta Visualizer */}
             <div className="glass-surface rounded-2xl border border-border/40 p-3.5 sm:p-4 space-y-2.5 shrink-0 shadow-xs">
               <div className="flex items-center justify-between">
@@ -588,22 +516,22 @@ export function ShadowTradeInspectionDialog({
                 {isProtective && (
                   <span className="text-emerald-300 font-medium">
                     {isVi
-                      ? (counterfactual?.explanationVi || `Trader chốt lời tại ${trade.closePrice.toFixed(decimals)} trước khi thị trường đảo chiều cắn SL ${shadowTargetLabel}. Bạn đã giữ được ${formatMoney(trade.profit)} tiền lãi và cứu tài khoản khỏi khoản lỗ ${formatMoney(Math.abs(effectiveShadowPnl))} (Outperform Shadow +${formatMoney(effectiveDeltaPnl)}).`)
-                      : (counterfactual?.explanationEn || `Trader took profit at ${trade.closePrice.toFixed(decimals)} before market reversed and triggered SL at ${shadowTargetLabel}. Capital preserved with +${formatMoney(trade.profit)} profit, saving -$${formatMoney(Math.abs(effectiveShadowPnl))} loss (Outperformed Shadow by +${formatMoney(effectiveDeltaPnl)}).`)}
+                      ? (counterfactual?.explanationVi || `Trader chốt lời tại ${trade.closePrice.toFixed(decimals)} trước khi thị trường đảo chiều cắn SL ${shadowTargetLabel}. Bạn đã giữ được ${formatCurrency(trade.profit)} tiền lãi và cứu tài khoản khỏi khoản lỗ ${formatCurrency(Math.abs(effectiveShadowPnl))} (Outperform Shadow +${formatCurrency(effectiveDeltaPnl)}).`)
+                      : (counterfactual?.explanationEn || `Trader took profit at ${trade.closePrice.toFixed(decimals)} before market reversed and triggered SL at ${shadowTargetLabel}. Capital preserved with +${formatCurrency(trade.profit)} profit, saving -$${formatCurrency(Math.abs(effectiveShadowPnl))} loss (Outperformed Shadow by +${formatCurrency(effectiveDeltaPnl)}).`)}
                   </span>
                 )}
                 {!isProtective && comparison.ruleViolated === "EarlyExit" && (
                   <span>
                     {isVi
-                      ? `Trader đóng lệnh ở ${progressPercent.toFixed(1)}% biên độ, để rơi ${(100 - progressPercent).toFixed(1)}% lợi nhuận tiềm năng (+${deltaPips >= 0 ? deltaPips.toFixed(1) : "0.0"} pips / +${formatMoney(comparison.deltaPnl)}) do thoát non trước khi giá chạm mục tiêu thanh khoản.`
-                      : `Trader exited position at ${progressPercent.toFixed(1)}% of planned range, leaving ${(100 - progressPercent).toFixed(1)}% potential profit (+${deltaPips >= 0 ? deltaPips.toFixed(1) : "0.0"} pips / +${formatMoney(comparison.deltaPnl)}) on the table due to premature manual closure.`}
+                      ? `Trader đóng lệnh ở ${progressPercent.toFixed(1)}% biên độ, để rơi ${(100 - progressPercent).toFixed(1)}% lợi nhuận tiềm năng (+${deltaPips >= 0 ? deltaPips.toFixed(1) : "0.0"} pips / +${formatCurrency(comparison.deltaPnl)}) do thoát non trước khi giá chạm mục tiêu thanh khoản.`
+                      : `Trader exited position at ${progressPercent.toFixed(1)}% of planned range, leaving ${(100 - progressPercent).toFixed(1)}% potential profit (+${deltaPips >= 0 ? deltaPips.toFixed(1) : "0.0"} pips / +${formatCurrency(comparison.deltaPnl)}) on the table due to premature manual closure.`}
                   </span>
                 )}
                 {comparison.ruleViolated === "Revenge" && (
                   <span>
                     {isVi
-                      ? `Lệnh mở vội vã chỉ ít phút sau khi lệnh trước dính SL. Kỷ luật Shadow Benchmark loại bỏ lệnh này giúp bảo toàn ${formatMoney(Math.abs(comparison.actualPnl))} vốn rủi ro.`
-                      : `Impulsive re-entry initiated shortly following a stop loss. Disciplined shadow rule skipped this trade, preserving ${formatMoney(Math.abs(comparison.actualPnl))} in capital.`}
+                      ? `Lệnh mở vội vã chỉ ít phút sau khi lệnh trước dính SL. Kỷ luật Shadow Benchmark loại bỏ lệnh này giúp bảo toàn ${formatCurrency(Math.abs(comparison.actualPnl))} vốn rủi ro.`
+                      : `Impulsive re-entry initiated shortly following a stop loss. Disciplined shadow rule skipped this trade, preserving ${formatCurrency(Math.abs(comparison.actualPnl))} in capital.`}
                   </span>
                 )}
                 {comparison.ruleViolated === "Disposition" && (
@@ -653,7 +581,7 @@ export function ShadowTradeInspectionDialog({
                     </div>
                     <div className="col-span-7 flex items-center justify-between">
                       <span className={cn("font-bold tabular-nums", isWinner ? "text-emerald-400" : "text-rose-400")}>
-                        {formatMoney(comparison.actualPnl)}
+                        {formatCurrency(comparison.actualPnl)}
                       </span>
                       <span className="text-foreground/90 tabular-nums font-semibold">
                         {trade.closePrice.toFixed(decimals)}
@@ -676,7 +604,7 @@ export function ShadowTradeInspectionDialog({
                     </div>
                     <div className="col-span-7 flex items-center justify-between">
                       <span className={cn("font-bold tabular-nums", isProtective ? "text-rose-400" : "text-emerald-400")}>
-                        {formatMoney(effectiveShadowPnl)}
+                        {formatCurrency(effectiveShadowPnl)}
                       </span>
                       <span className={cn("tabular-nums font-semibold", isProtective ? "text-rose-300" : "text-emerald-400")}>
                         {shadowTargetLabel}
@@ -991,14 +919,6 @@ export function formatDateString(str?: string | null): string {
     return str;
   }
 }
-
-function formatMoney(amount: number): string {
-  if (amount < 0) {
-    return `-$${Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  }
-  return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
 export function computeDialogDeltaPresentation(params: {
   isProtective: boolean;
   isRevenge: boolean;
@@ -1018,7 +938,7 @@ export function computeDialogDeltaPresentation(params: {
     return {
       deltaTone: "emerald",
       deltaBadgeLabel: isVi ? "Bảo toàn:" : "Saved:",
-      displayDeltaPnlStr: `+${formatMoney(Math.abs(effectiveDeltaPnl))}`,
+      displayDeltaPnlStr: `+${formatCurrency(Math.abs(effectiveDeltaPnl))}`,
       row3Title: isVi ? "3. Lợi thế tạo ra (Alpha)" : "3. Trader Alpha (Saved)",
       row3StatusLabel: isVi ? "Bảo toàn (Thắng)" : "Saved",
     };
@@ -1029,7 +949,7 @@ export function computeDialogDeltaPresentation(params: {
       return {
         deltaTone: "emerald",
         deltaBadgeLabel: isVi ? "Bảo toàn:" : "Saved:",
-        displayDeltaPnlStr: `+${formatMoney(effectiveDeltaPnl)}`,
+        displayDeltaPnlStr: `+${formatCurrency(effectiveDeltaPnl)}`,
         row3Title: isVi ? "3. Tiết kiệm do bỏ lệnh" : "3. Saved via Discipline",
         row3StatusLabel: isVi ? "Bảo toàn" : "Saved",
       };
@@ -1037,7 +957,7 @@ export function computeDialogDeltaPresentation(params: {
       return {
         deltaTone: "rose",
         deltaBadgeLabel: isVi ? "Bỏ lệnh kỷ luật:" : "Skipped Lucky Win:",
-        displayDeltaPnlStr: formatMoney(effectiveDeltaPnl),
+        displayDeltaPnlStr: formatCurrency(effectiveDeltaPnl),
         row3Title: isVi ? "3. Delta-PnL (Kỷ luật)" : "3. Delta-PnL (Discipline)",
         row3StatusLabel: isVi ? "Bỏ qua" : "Skipped",
       };
@@ -1057,7 +977,7 @@ export function computeDialogDeltaPresentation(params: {
       return {
         deltaTone: "rose",
         deltaBadgeLabel: isVi ? "Bỏ lỡ:" : "Missed:",
-        displayDeltaPnlStr: formatMoney(effectiveDeltaPnl),
+        displayDeltaPnlStr: formatCurrency(effectiveDeltaPnl),
         row3Title: isVi ? "3. Lợi nhuận bỏ lỡ (Leak)" : "3. Missed Profit (Leak)",
         row3StatusLabel: isVi ? "Bỏ lỡ" : "Leak",
       };
@@ -1066,7 +986,7 @@ export function computeDialogDeltaPresentation(params: {
       return {
         deltaTone: "emerald",
         deltaBadgeLabel: isVi ? "Tiềm năng:" : "Potential:",
-        displayDeltaPnlStr: `+${formatMoney(effectiveDeltaPnl)}`,
+        displayDeltaPnlStr: `+${formatCurrency(effectiveDeltaPnl)}`,
         row3Title: isVi ? "3. Tiềm năng đạt TP" : "3. Potential Target Delta",
         row3StatusLabel: isVi ? "Tiềm năng" : "Potential",
       };
@@ -1077,7 +997,7 @@ export function computeDialogDeltaPresentation(params: {
     return {
       deltaTone: "emerald",
       deltaBadgeLabel: isVi ? "Bảo toàn SL:" : "Hard SL Saved:",
-      displayDeltaPnlStr: `+${formatMoney(Math.abs(effectiveDeltaPnl))}`,
+      displayDeltaPnlStr: `+${formatCurrency(Math.abs(effectiveDeltaPnl))}`,
       row3Title: isVi ? "3. Tiết kiệm nếu cắt tại SL" : "3. Preserved via Hard SL",
       row3StatusLabel: isVi ? "Bảo toàn" : "Preserved",
     };
@@ -1087,7 +1007,7 @@ export function computeDialogDeltaPresentation(params: {
     return {
       deltaTone: "emerald",
       deltaBadgeLabel: "Delta-PnL:",
-      displayDeltaPnlStr: `+${formatMoney(effectiveDeltaPnl)}`,
+      displayDeltaPnlStr: `+${formatCurrency(effectiveDeltaPnl)}`,
       row3Title: "3. Delta-PnL",
       row3StatusLabel: isVi ? "Lợi thế" : "Surplus",
     };
@@ -1095,7 +1015,7 @@ export function computeDialogDeltaPresentation(params: {
     return {
       deltaTone: "rose",
       deltaBadgeLabel: isVi ? "Bỏ lỡ:" : "Delta-PnL:",
-      displayDeltaPnlStr: formatMoney(effectiveDeltaPnl),
+      displayDeltaPnlStr: formatCurrency(effectiveDeltaPnl),
       row3Title: "3. Delta-PnL",
       row3StatusLabel: isVi ? "Bỏ lỡ" : "Leak",
     };

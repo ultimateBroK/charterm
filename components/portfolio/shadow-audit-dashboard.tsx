@@ -38,7 +38,13 @@ import {
   BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
+import { formatCurrency } from "@/lib/common/formatting";
+import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
+import {
+  DirectionBadge,
+  PnlDisplay,
+  VolumeDisplay,
+} from "@/components/trading/trading-atoms";
 type DataSourceMode = "live" | "demo";
 type ViolationFilter = "all" | "violations-only" | "EarlyExit" | "Revenge" | "FOMO" | "Disposition" | "Anchoring" | "ProtectiveExit";
 
@@ -275,7 +281,7 @@ export function ShadowAuditDashboard() {
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-bull tabular-nums">
-              +{formatMoney(report.summary.deltaTotalPnl)}
+              +{formatCurrency(report.summary.deltaTotalPnl)}
             </span>
           </div>
           <div className="mt-2.5 border-t border-border/30 pt-2">
@@ -301,20 +307,20 @@ export function ShadowAuditDashboard() {
             <div>
               <div className="text-[10px] text-muted-foreground uppercase">{isVi ? "Thực tế" : "Actual"}</div>
               <span className={cn("font-bold text-base sm:text-lg tabular-nums", report.summary.actualTotalPnl >= 0 ? "text-bull" : "text-bear")}>
-                {formatMoney(report.summary.actualTotalPnl)}
+                {formatCurrency(report.summary.actualTotalPnl)}
               </span>
             </div>
             <div className="text-muted-foreground/60 font-bold">➔</div>
             <div>
               <div className="text-[10px] text-muted-foreground uppercase">{isVi ? "Kỷ luật Shadow" : "Shadow"}</div>
               <span className="font-bold text-base sm:text-lg text-bull tabular-nums">
-                {formatMoney(report.summary.shadowTotalPnl)}
+                {formatCurrency(report.summary.shadowTotalPnl)}
               </span>
             </div>
           </div>
           <div className="mt-2.5 border-t border-border/30 pt-2">
             <p className="text-[11px] text-muted-foreground font-mono">
-              {isVi ? `Chênh lệch: +${formatMoney(report.summary.deltaTotalPnl)}` : `Spread: +${formatMoney(report.summary.deltaTotalPnl)}`}
+              {isVi ? `Chênh lệch: +${formatCurrency(report.summary.deltaTotalPnl)}` : `Spread: +${formatCurrency(report.summary.deltaTotalPnl)}`}
             </p>
           </div>
         </div>
@@ -586,142 +592,122 @@ export function ShadowAuditDashboard() {
         </div>
 
         {/* Table content */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border/40 bg-muted/40 text-muted-foreground font-mono text-[11px]">
-                <th className="py-2.5 px-3">{isVi ? "Lệnh / Cặp" : "Ticket / Symbol"}</th>
-                <th className="py-2.5 px-3">{isVi ? "Thời Gian Giữ" : "Holding Duration"}</th>
-                <th className="py-2.5 px-3 text-right">{isVi ? "PnL Thực Tế" : "Actual PnL"}</th>
-                <th className="py-2.5 px-3 text-right">{isVi ? "PnL Shadow" : "Shadow PnL"}</th>
-                <th className="py-2.5 px-3 text-right font-bold text-bull">Delta-PnL</th>
-                <th className="py-2.5 px-3">{isVi ? "Đánh Giá Kỷ Luật" : "Discipline Verdict"}</th>
-                <th className="py-2.5 px-3 text-right">{isVi ? "Thao Tác" : "Action"}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/25 font-mono">
-              {filteredComparisons.map((c) => {
-                const isWinner = c.actualPnl > 0;
-                const isPositiveDelta = c.deltaPnl > 0;
-
-                return (
-                  <tr
-                    key={c.ticket}
-                    onClick={() => handleRowClick(c.ticket)}
-                    title={isVi ? `Bấm để mở cockpit đối soát chi tiết lệnh #${c.ticket}` : `Click to open widescreen audit cockpit for ticket #${c.ticket}`}
-                    className="hover:bg-muted/30 cursor-pointer transition-colors group"
-                  >
-                    {/* Ticket & Symbol */}
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground">#{c.ticket}</span>
-                        <span className="font-bold text-foreground">{c.symbol}</span>
-                        <span
-                          className={cn(
-                            "px-1 py-0.2 rounded text-[10px]",
-                            c.type === "BUY"
-                              ? "bg-bull/15 text-bull border border-bull/30"
-                              : "bg-bear/15 text-bear border border-bear/30"
-                          )}
-                        >
-                          {c.type} {c.volume}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* Holding Times */}
-                    <td className="py-2.5 px-3 whitespace-nowrap text-muted-foreground">
-                      <span>{c.actualDurationMin}m</span>
-                      {c.shadowDurationMin !== c.actualDurationMin && (
-                        <span className="text-muted-foreground/60 ml-1">➔ {c.shadowDurationMin}m</span>
-                      )}
-                    </td>
-
-                    {/* Actual PnL */}
-                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                      <span className={cn("font-medium", isWinner ? "text-bull" : "text-bear")}>
-                        {formatMoney(c.actualPnl)}
-                      </span>
-                    </td>
-
-                    {/* Shadow PnL */}
-                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                      <span className={cn("font-medium", c.shadowPnl >= 0 ? "text-bull" : "text-bear")}>
-                        {formatMoney(c.shadowPnl)}
-                      </span>
-                    </td>
-
-                    {/* Delta-PnL */}
-                    <td className="py-2.5 px-3 text-right whitespace-nowrap font-bold">
-                      <span className={isPositiveDelta ? "text-bull" : c.deltaPnl < 0 ? "text-bear" : "text-muted-foreground"}>
-                        {isPositiveDelta ? `+${formatMoney(c.deltaPnl)}` : formatMoney(c.deltaPnl)}
-                      </span>
-                    </td>
-
-                    {/* Verdict & Rule */}
-                    <td className="py-2.5 px-3">
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-1.5">
-                          {c.ruleViolated ? (
-                            <span
-                              className={cn(
-                                "px-1.5 py-0.5 rounded text-[10px] uppercase font-bold",
-                                c.ruleViolated === "ProtectiveExit"
-                                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                                  : c.ruleViolated === "Revenge"
-                                  ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                                  : c.ruleViolated === "EarlyExit"
-                                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                                  : c.ruleViolated === "FOMO"
-                                  ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
-                                  : "bg-purple-500/20 text-purple-300 border border-purple-500/30"
-                              )}
-                            >
-                              {c.ruleViolated === "ProtectiveExit"
-                                ? (isVi ? "BẢO TOÀN" : "PROTECTIVE")
-                                : c.ruleViolated}
-                            </span>
-                          ) : (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                              {isVi ? "KỶ LUẬT" : "DISCIPLINED"}
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[11px] font-sans text-muted-foreground line-clamp-1">
-                          {isVi ? c.reasonVi : c.reasonEn}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* Action inspect button */}
-                    <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRowClick(c.ticket);
-                        }}
-                        title={isVi ? "Mở cockpit biểu đồ đối soát M30" : "Open widescreen M30 audit cockpit"}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono bg-muted/40 border border-border/40 text-foreground hover:bg-primary/20 hover:text-primary hover:border-primary/40 transition-all shadow-xs"
+        <TradingTable
+          variant="surface"
+          data={filteredComparisons}
+          rowKey={(c) => String(c.ticket)}
+          onRowClick={(c) => handleRowClick(c.ticket)}
+          emptyText={isVi ? "Không tìm thấy lệnh nào phù hợp với bộ lọc." : "No trades found matching this filter."}
+          columns={[
+            {
+              id: "ticket",
+              header: isVi ? "Lệnh / Cặp" : "Ticket / Symbol",
+              accessorKey: "ticket",
+              sortable: true,
+              cell: (c) => (
+                <div className="flex items-center gap-2 whitespace-nowrap">
+                  <span className="text-muted-foreground">#{c.ticket}</span>
+                  <span className="font-bold text-foreground">{c.symbol}</span>
+                  <DirectionBadge type={c.type} size="xs" />
+                  <VolumeDisplay volume={c.volume} unit="none" size="xs" />
+                </div>
+              ),
+            },
+            {
+              id: "duration",
+              header: isVi ? "Thời Gian Giữ" : "Holding Duration",
+              cell: (c) => (
+                <div className="whitespace-nowrap text-muted-foreground font-mono">
+                  <span>{c.actualDurationMin}m</span>
+                  {c.shadowDurationMin !== c.actualDurationMin && (
+                    <span className="text-muted-foreground/60 ml-1">➔ {c.shadowDurationMin}m</span>
+                  )}
+                </div>
+              ),
+            },
+            {
+              id: "actualPnl",
+              header: isVi ? "PnL Thực Tế" : "Actual PnL",
+              accessorKey: "actualPnl",
+              sortable: true,
+              align: "right",
+              cell: (c) => <PnlDisplay value={c.actualPnl} size="xs" />,
+            },
+            {
+              id: "shadowPnl",
+              header: isVi ? "PnL Shadow" : "Shadow PnL",
+              accessorKey: "shadowPnl",
+              sortable: true,
+              align: "right",
+              cell: (c) => <PnlDisplay value={c.shadowPnl} size="xs" />,
+            },
+            {
+              id: "deltaPnl",
+              header: "Delta-PnL",
+              accessorKey: "deltaPnl",
+              sortable: true,
+              headerClassName: "font-bold text-bull",
+              align: "right",
+              cell: (c) => <PnlDisplay value={c.deltaPnl} showSign size="xs" className="font-bold" />,
+            },
+            {
+              id: "verdict",
+              header: isVi ? "Đánh Giá Kỷ Luật" : "Discipline Verdict",
+              cell: (c) => (
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-1.5">
+                    {c.ruleViolated ? (
+                      <span
+                        className={cn(
+                          "px-1.5 py-0.5 rounded text-[10px] uppercase font-bold",
+                          c.ruleViolated === "ProtectiveExit"
+                            ? "bg-bull/20 text-bull border border-bull/40"
+                            : c.ruleViolated === "Revenge"
+                              ? "bg-bear/20 text-bear border border-bear/30"
+                              : c.ruleViolated === "EarlyExit"
+                                ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                                : c.ruleViolated === "FOMO"
+                                  ? "bg-primary/20 text-primary border border-primary/30"
+                                  : "bg-purple-500/20 text-purple-300 border border-purple-500/30",
+                        )}
                       >
-                        <BarChart3 className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
-                        <span>{isVi ? "Xem biểu đồ" : "Inspect"}</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {filteredComparisons.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-muted-foreground">
-                    {isVi ? "Không tìm thấy lệnh nào phù hợp với bộ lọc." : "No trades found matching this filter."}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                        {c.ruleViolated === "ProtectiveExit"
+                          ? (isVi ? "BẢO TOÀN" : "PROTECTIVE")
+                          : c.ruleViolated}
+                      </span>
+                    ) : (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold bg-bull/20 text-bull border border-bull/30">
+                        {isVi ? "KỶ LUẬT" : "DISCIPLINED"}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-sans text-muted-foreground line-clamp-1">
+                    {isVi ? c.reasonVi : c.reasonEn}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              id: "action",
+              header: isVi ? "Thao Tác" : "Action",
+              align: "right",
+              cell: (c) => (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRowClick(c.ticket);
+                  }}
+                  title={isVi ? "Mở cockpit biểu đồ đối soát M30" : "Open widescreen M30 audit cockpit"}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono bg-muted/40 border border-border/40 text-foreground hover:bg-primary/20 hover:text-primary hover:border-primary/40 transition-all shadow-xs"
+                >
+                  <BarChart3 className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                  <span>{isVi ? "Xem biểu đồ" : "Inspect"}</span>
+                </button>
+              ),
+            },
+          ]}
+        />
       </div>
 
       {/* ── Individual Trade Shadow Inspection Dialog ── */}
@@ -739,7 +725,7 @@ export function ShadowAuditDashboard() {
 function SeverityBadge({ severity, isVi }: { severity: "low" | "moderate" | "severe"; isVi: boolean }) {
   if (severity === "severe") {
     return (
-      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 uppercase">
+      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-bear/20 text-bear border border-bear/30 uppercase">
         {isVi ? "Báo Động" : "Severe"}
       </span>
     );
@@ -752,12 +738,8 @@ function SeverityBadge({ severity, isVi }: { severity: "low" | "moderate" | "sev
     );
   }
   return (
-    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase">
+    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-bull/20 text-bull border border-bull/30 uppercase">
       {isVi ? "Tốt" : "Healthy"}
     </span>
   );
-}
-
-function formatMoney(amount: number): string {
-  return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
