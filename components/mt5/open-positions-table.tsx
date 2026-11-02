@@ -1,17 +1,17 @@
 "use client";
 
 import { useState, useMemo, useEffect, memo } from "react";
-import {
-  ArrowUpDownIcon,
-  SearchIcon,
-  LayersIcon,
-  CheckCircle2Icon,
-  AlertCircleIcon,
-} from "lucide-react";
+import { SearchIcon, LayersIcon } from "lucide-react";
 import type { Mt5Position } from "@/lib/mt5/types";
 import { formatToLocalDateTime, formatTradeDuration, parseTimeToUtcMs } from "@/lib/telegram/formatters";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
+import {
+  DirectionBadge,
+  PnlDisplay,
+  VolumeDisplay,
+} from "@/components/trading/trading-atoms";
 
 type OpenPositionsTableProps = {
   positions: Mt5Position[];
@@ -30,7 +30,6 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
   searchTerm: externalSearchTerm,
   hideToolbar = false,
 }: OpenPositionsTableProps) {
-
   const { locale, t } = useI18n();
   const m = t.mt5Monitor;
 
@@ -48,14 +47,13 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     return () => clearInterval(interval);
   }, [positions.length]);
 
-
   const filteredPositions = useMemo(() => {
     const term = effectiveSearchTerm.toLowerCase();
     if (!term) return positions;
     return positions.filter(
       (p) =>
         p.symbol.toLowerCase().includes(term) ||
-        p.ticket.toString().includes(effectiveSearchTerm)
+        p.ticket.toString().includes(effectiveSearchTerm),
     );
   }, [positions, effectiveSearchTerm]);
 
@@ -82,20 +80,151 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
     }
     return { totalVolume: vol, totalProfit: prof };
   }, [positions]);
-  const isTotalProfitable = totalProfit >= 0;
-  const toggleSort = (field: keyof Mt5Position) => {
-    if (sortField === field) {
-      setSortAsc(!sortAsc);
-    } else {
-      setSortField(field);
-      setSortAsc(false);
-    }
-  };
+
+  const columns = useMemo<ColumnDef<Mt5Position>[]>(() => {
+    const isTerminal = variant === "terminal";
+
+    return [
+      {
+        id: "ticket",
+        header: m.ticket,
+        accessorKey: "ticket",
+        sortable: true,
+        cell: (pos) => (
+          <span className="font-mono text-muted-foreground text-[11px]">
+            #{pos.ticket}
+          </span>
+        ),
+      },
+      {
+        id: "symbol",
+        header: m.symbol,
+        accessorKey: "symbol",
+        sortable: true,
+        cell: (pos) =>
+          onSelectSymbol ? (
+            <button
+              type="button"
+              onClick={() => onSelectSymbol(pos.symbol)}
+              className="font-bold text-foreground hover:text-primary hover:underline transition-colors"
+            >
+              {pos.symbol}
+            </button>
+          ) : (
+            <span className="font-bold text-foreground">{pos.symbol}</span>
+          ),
+      },
+      {
+        id: "type",
+        header: m.type,
+        accessorKey: "type",
+        sortable: true,
+        cell: (pos) => <DirectionBadge type={pos.type} size="xs" />,
+      },
+      {
+        id: "volume",
+        header: m.volume,
+        accessorKey: "volume",
+        sortable: true,
+        cell: (pos) => (
+          <VolumeDisplay
+            volume={pos.volume}
+            unit={isTerminal ? "L" : "Lot"}
+            size="xs"
+            className="font-semibold"
+          />
+        ),
+      },
+      {
+        id: "openPrice",
+        header: m.openPrice,
+        accessorKey: "openPrice",
+        cell: (pos) => (
+          <span className="font-mono text-muted-foreground text-[11px]">
+            {pos.openPrice}
+          </span>
+        ),
+      },
+      {
+        id: "currentPrice",
+        header: m.currentPrice,
+        accessorKey: "currentPrice",
+        cell: (pos) => (
+          <span className="font-mono font-semibold text-foreground text-[11px]">
+            {pos.currentPrice}
+          </span>
+        ),
+      },
+      {
+        id: "sl",
+        header: m.sl,
+        accessorKey: "sl",
+        cell: (pos) => (
+          <span className="font-mono text-bear/80 text-[11px]">
+            {pos.sl > 0 ? pos.sl : "—"}
+          </span>
+        ),
+      },
+      {
+        id: "tp",
+        header: m.tp,
+        accessorKey: "tp",
+        cell: (pos) => (
+          <span className="font-mono text-bull/80 text-[11px]">
+            {pos.tp > 0 ? pos.tp : "—"}
+          </span>
+        ),
+      },
+      {
+        id: "openTime",
+        header: m.openTime,
+        accessorKey: "openTime",
+        sortable: true,
+        headerClassName: "whitespace-nowrap",
+        cell: (pos) => {
+          const openTimeStr = pos.openTime
+            ? formatToLocalDateTime(pos.openTime, false)
+            : "—";
+          const durationStr = pos.openTime
+            ? formatTradeDuration(
+                pos.openTime,
+                new Date(nowMs).toISOString(),
+                locale === "vi",
+              )
+            : "";
+          return (
+            <div className="flex flex-col leading-tight whitespace-nowrap">
+              <span className="text-[11px] text-foreground/90">{openTimeStr}</span>
+              {durationStr ? (
+                <span
+                  className="text-[9.5px] text-muted-foreground/80 font-mono tracking-tight"
+                  title={
+                    locale === "vi"
+                      ? `Đã giữ lệnh ${durationStr}`
+                      : `Holding for ${durationStr}`
+                  }
+                >
+                  ⏱️ {durationStr}
+                </span>
+              ) : null}
+            </div>
+          );
+        },
+      },
+      {
+        id: "profit",
+        header: m.floatingPnl,
+        accessorKey: "profit",
+        sortable: true,
+        align: "right",
+        cell: (pos) => <PnlDisplay value={pos.profit} size="xs" />,
+      },
+    ];
+  }, [m, onSelectSymbol, variant, nowMs, locale]);
 
   if (variant === "terminal") {
     return (
       <div className={cn("flex flex-col h-full min-h-0 w-full bg-transparent select-none", className)}>
-        {/* Compact Dock Toolbar (hidden when dock header is unified) */}
         {!hideToolbar && (
           <div className="h-8.5 shrink-0 px-3 border-b border-border/40 bg-card/25 flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 sm:gap-3 text-[11px] text-muted-foreground">
@@ -108,20 +237,11 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
               <span className="text-border/80">|</span>
               <span>
                 {m.totalLots}:{" "}
-                <span className="font-semibold text-foreground font-mono">
-                  {totalVolume.toFixed(2)}L
-                </span>
+                <VolumeDisplay volume={totalVolume} unit="L" size="xs" className="font-semibold text-foreground" />
               </span>
               <span className="text-border/80">|</span>
-              <div
-                className={cn(
-                  "px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1",
-                  isTotalProfitable
-                    ? "bg-bull/15 text-bull border border-bull/20"
-                    : "bg-bear/15 text-bear border border-bear/20"
-                )}
-              >
-                <span>{isTotalProfitable ? "+" : ""}${totalProfit.toFixed(2)}</span>
+              <div className="px-2 py-0.5 rounded-md text-[11px] font-bold font-mono flex items-center gap-1 bg-card/60 border border-border/40">
+                <PnlDisplay value={totalProfit} size="xs" showIcon={false} />
               </div>
             </div>
 
@@ -137,144 +257,15 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             </div>
           </div>
         )}
-        {/* Scrollable table container with sticky header */}
         <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-xs border-b border-border/50 text-[10.5px] uppercase tracking-wider font-semibold text-muted-foreground">
-              <tr>
-                <th className="py-1.5 px-2.5">{m.ticket}</th>
-                <th
-                  className="py-1.5 px-2.5 cursor-pointer hover:text-foreground"
-                  onClick={() => toggleSort("symbol")}
-                >
-                  <div className="flex items-center gap-1">
-                    {m.symbol} <ArrowUpDownIcon className="size-3" />
-                  </div>
-                </th>
-                <th className="py-1.5 px-2.5">{m.type}</th>
-                <th
-                  className="py-1.5 px-2.5 cursor-pointer hover:text-foreground"
-                  onClick={() => toggleSort("volume")}
-                >
-                  <div className="flex items-center gap-1">
-                    {m.volume} <ArrowUpDownIcon className="size-3" />
-                  </div>
-                </th>
-                <th className="py-1.5 px-2.5">{m.openPrice}</th>
-                <th className="py-1.5 px-2.5">{m.currentPrice}</th>
-                <th className="py-1.5 px-2.5">{m.sl}</th>
-                <th className="py-1.5 px-2.5">{m.tp}</th>
-                <th
-                  className="py-1.5 px-2.5 cursor-pointer hover:text-foreground whitespace-nowrap"
-                  onClick={() => toggleSort("openTime")}
-                >
-                  <div className="flex items-center gap-1">
-                    {m.openTime} <ArrowUpDownIcon className="size-3" />
-                  </div>
-                </th>
-                <th
-                  className="py-1.5 px-2.5 text-right cursor-pointer hover:text-foreground"
-                  onClick={() => toggleSort("profit")}
-                >
-                  <div className="flex items-center justify-end gap-1">
-                    {m.floatingPnl} <ArrowUpDownIcon className="size-3" />
-                  </div>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/20 font-medium">
-              {sortedPositions.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={10}
-                    className="py-5 text-center text-xs text-muted-foreground"
-                  >
-                    {m.noPositions}
-                  </td>
-                </tr>
-              ) : (
-                sortedPositions.map((pos, idx) => {
-                  const isBuy = pos.type === "BUY";
-                  const isProfitablePos = pos.profit >= 0;
-                  const openTimeStr = pos.openTime ? formatToLocalDateTime(pos.openTime, false) : "—";
-                  const durationStr = pos.openTime ? formatTradeDuration(pos.openTime, new Date(nowMs).toISOString(), locale === "vi") : "";
-                  const uniqueKey = pos.ticket ? `t-${pos.ticket}-${idx}` : `pos-${idx}`;
-                  return (
-                    <tr
-                      key={uniqueKey}
-                      className="hover:bg-muted/30 transition-colors duration-150"
-                    >
-                      <td className="py-1.5 px-2.5 font-mono text-muted-foreground text-[11px]">
-                        #{pos.ticket}
-                      </td>
-                      <td className="py-1.5 px-2.5 font-bold text-foreground">
-                        {onSelectSymbol ? (
-                          <button
-                            type="button"
-                            onClick={() => onSelectSymbol(pos.symbol)}
-                            className="font-bold text-foreground hover:text-primary hover:underline transition-colors"
-                          >
-                            {pos.symbol}
-                          </button>
-                        ) : (
-                          pos.symbol
-                        )}
-                      </td>
-                      <td className="py-1.5 px-2.5">
-                        <span
-                          className={cn(
-                            "px-1.5 py-0.5 rounded font-bold text-[10px] uppercase tracking-wider",
-                            isBuy
-                              ? "bg-bull/15 text-bull border border-bull/20"
-                              : "bg-bear/15 text-bear border border-bear/20"
-                          )}
-                        >
-                          {pos.type}
-                        </span>
-                      </td>
-                      <td className="py-1.5 px-2.5 font-mono font-semibold text-[11px]">
-                        {pos.volume}L
-                      </td>
-                      <td className="py-1.5 px-2.5 font-mono text-muted-foreground text-[11px]">
-                        {pos.openPrice}
-                      </td>
-                      <td className="py-1.5 px-2.5 font-mono font-semibold text-foreground text-[11px]">
-                        {pos.currentPrice}
-                      </td>
-                      <td className="py-1.5 px-2.5 font-mono text-bear/80 text-[11px]">
-                        {pos.sl > 0 ? pos.sl : "—"}
-                      </td>
-                      <td className="py-1.5 px-2.5 font-mono text-bull/80 text-[11px]">
-                        {pos.tp > 0 ? pos.tp : "—"}
-                      </td>
-                      <td className="py-1.5 px-2.5 font-mono text-muted-foreground text-[11px] whitespace-nowrap">
-                        <div className="flex flex-col leading-tight">
-                          <span>{openTimeStr}</span>
-                          {durationStr ? (
-                            <span
-                              className="text-[9.5px] text-muted-foreground/75 font-mono tracking-tight"
-                              title={locale === "vi" ? `Đã giữ lệnh ${durationStr}` : `Holding for ${durationStr}`}
-                            >
-                              ⏱️ {durationStr}
-                            </span>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td className="py-1.5 px-2.5 text-right font-mono font-bold text-[11px]">
-                        <span
-                          className={cn(
-                            isProfitablePos ? "text-bull" : "text-bear"
-                          )}
-                        >
-                          {isProfitablePos ? "+" : ""}${pos.profit.toFixed(2)}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+          <TradingTable
+            variant="terminal"
+            data={sortedPositions}
+            columns={columns}
+            rowKey={(p, idx) => (p.ticket ? `t-${p.ticket}-${idx}` : `pos-${idx}`)}
+            emptyText={m.noPositions}
+            containerClassName="border-0 rounded-none bg-transparent"
+          />
         </div>
       </div>
     );
@@ -282,7 +273,6 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
 
   return (
     <div className={cn("glass-surface rounded-2xl p-5 shadow-xs transition-all duration-300", className)}>
-      {/* Header & Controls */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b glass-hairline">
         <div className="flex items-center gap-2.5">
           <div className="glass-chip rounded-xl p-2 text-primary">
@@ -294,15 +284,12 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             </h3>
             <p className="text-xs text-muted-foreground">
               {positions.length} {locale === "vi" ? "vị thế" : "position(s)"} | {m.totalLots}:{" "}
-              <span className="font-semibold text-foreground font-mono">
-                {totalVolume.toFixed(2)} Lot
-              </span>
+              <VolumeDisplay volume={totalVolume} unit="Lot" size="xs" className="font-semibold text-foreground" />
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Search Bar */}
           <div className="relative">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <input
@@ -314,151 +301,21 @@ export const OpenPositionsTable = memo(function OpenPositionsTable({
             />
           </div>
 
-          {/* Floating Total PnL Badge */}
-          <div
-            className={cn(
-              "px-3 py-1.5 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip",
-              isTotalProfitable
-                ? "bg-bull/10 border-bull/25 text-bull"
-                : "bg-bear/10 border-bear/25 text-bear"
-            )}
-          >
+          <div className="px-3 py-1.5 rounded-xl border text-xs font-bold font-mono flex items-center gap-1.5 glass-chip bg-card/60 border-border/40">
             <span className="font-sans font-medium text-muted-foreground">{m.totalPnl}:</span>
-            <span>
-              {isTotalProfitable ? "+" : ""}${totalProfit.toFixed(2)}
-            </span>
+            <PnlDisplay value={totalProfit} size="xs" showIcon={false} />
           </div>
         </div>
       </div>
 
-      {/* Table Content */}
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b glass-hairline text-muted-foreground uppercase tracking-wider font-semibold">
-              <th className="py-2.5 px-3">{m.ticket}</th>
-              <th
-                className="py-2.5 px-3 cursor-pointer hover:text-foreground"
-                onClick={() => toggleSort("symbol")}
-              >
-                <div className="flex items-center gap-1">
-                  {m.symbol} <ArrowUpDownIcon className="size-3" />
-                </div>
-              </th>
-              <th className="py-2.5 px-3">{m.type}</th>
-              <th
-                className="py-2.5 px-3 cursor-pointer hover:text-foreground"
-                onClick={() => toggleSort("volume")}
-              >
-                <div className="flex items-center gap-1">
-                  {m.volume} <ArrowUpDownIcon className="size-3" />
-                </div>
-              </th>
-              <th className="py-2.5 px-3">{m.openPrice}</th>
-              <th className="py-2.5 px-3">{m.currentPrice}</th>
-              <th className="py-2.5 px-3">{m.sl}</th>
-              <th className="py-2.5 px-3">{m.tp}</th>
-              <th
-                className="py-2.5 px-3 cursor-pointer hover:text-foreground whitespace-nowrap"
-                onClick={() => toggleSort("openTime")}
-              >
-                <div className="flex items-center gap-1">
-                  {m.openTime} <ArrowUpDownIcon className="size-3" />
-                </div>
-              </th>
-              <th
-                className="py-2.5 px-3 text-right cursor-pointer hover:text-foreground"
-                onClick={() => toggleSort("profit")}
-              >
-                <div className="flex items-center justify-end gap-1">
-                  {m.floatingPnl} <ArrowUpDownIcon className="size-3" />
-                </div>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/20 font-medium">
-            {sortedPositions.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={10}
-                  className="py-8 text-center text-muted-foreground"
-                >
-                  {m.noPositions}
-                </td>
-              </tr>
-            ) : (
-              sortedPositions.map((pos, idx) => {
-                const isBuy = pos.type === "BUY";
-                const isProfitablePos = pos.profit >= 0;
-                const openTimeStr = pos.openTime ? formatToLocalDateTime(pos.openTime, false) : "—";
-                const durationStr = pos.openTime ? formatTradeDuration(pos.openTime, new Date(nowMs).toISOString(), locale === "vi") : "";
-                const uniqueKey = pos.ticket ? `ticket-${pos.ticket}-${idx}` : `pos-${idx}`;
-                return (
-                  <tr
-                    key={uniqueKey}
-                    className="hover:bg-muted/30 transition-colors duration-200"
-                  >
-                    <td className="py-3 px-3 font-mono text-muted-foreground">
-                      #{pos.ticket}
-                    </td>
-                    <td className="py-3 px-3 font-bold text-foreground">
-                      {pos.symbol}
-                    </td>
-                    <td className="py-3 px-3">
-                      <span
-                        className={cn(
-                          "px-2 py-0.5 rounded-md font-bold text-[10px] uppercase tracking-wider",
-                          isBuy
-                            ? "bg-bull/15 text-bull border border-bull/20"
-                            : "bg-bear/15 text-bear border border-bear/20"
-                        )}
-                      >
-                        {pos.type}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 font-mono font-semibold">
-                      {pos.volume} Lot
-                    </td>
-                    <td className="py-3 px-3 font-mono text-muted-foreground">
-                      {pos.openPrice}
-                    </td>
-                    <td className="py-3 px-3 font-mono font-semibold text-foreground">
-                      {pos.currentPrice}
-                    </td>
-                    <td className="py-3 px-3 font-mono text-bear/80">
-                      {pos.sl > 0 ? pos.sl : "—"}
-                    </td>
-                    <td className="py-3 px-3 font-mono text-bull/80">
-                      {pos.tp > 0 ? pos.tp : "—"}
-                    </td>
-                    <td className="py-3 px-3 font-mono text-muted-foreground whitespace-nowrap">
-                      <div className="flex flex-col leading-tight">
-                        <span className="text-[11px] text-foreground/90">{openTimeStr}</span>
-                        {durationStr ? (
-                          <span
-                            className="text-[9.5px] text-muted-foreground/80 font-mono tracking-tight"
-                            title={locale === "vi" ? `Đã giữ lệnh ${durationStr}` : `Holding for ${durationStr}`}
-                          >
-                            ⏱️ {durationStr}
-                          </span>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono font-bold">
-                      <span
-                        className={cn(
-                          isProfitablePos ? "text-bull" : "text-bear"
-                        )}
-                      >
-                        {isProfitablePos ? "+" : ""}${pos.profit.toFixed(2)}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+        <TradingTable
+          variant="surface"
+          data={sortedPositions}
+          columns={columns}
+          rowKey={(p, idx) => (p.ticket ? `ticket-${p.ticket}-${idx}` : `pos-${idx}`)}
+          emptyText={m.noPositions}
+        />
       </div>
     </div>
   );

@@ -33,6 +33,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { ConfigCard } from "@/components/ui/config-card";
 
 const STORAGE_KEY = "chat-lab:telegram-config";
 
@@ -401,68 +402,21 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
   };
 
   return (
-    <div className="glass-surface rounded-2xl p-5 shadow-xs transition-all duration-300">
-      {/* Header & Enable Toggle */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-4 border-b glass-hairline">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <div className="glass-chip rounded-xl p-2.5 text-info shrink-0 mt-0.5">
-            <BotIcon className="size-5" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-base font-semibold text-foreground flex flex-wrap items-center gap-2">
-              <span>{m.tgHeaderTitle}</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 glass-chip shrink-0">
-                100% Read-Only Safe
-              </span>
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {m.tgHeaderDesc}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-          <span className="text-xs font-semibold text-muted-foreground">
-            {m.tgEnableToggle}
-          </span>
-          <button
-            type="button"
-            onClick={() => updateConfig("enabled", !config.enabled)}
-            className={cn(
-              "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-              config.enabled ? "bg-info" : "bg-muted"
-            )}
-          >
-            <span
-              className={cn(
-                "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
-                config.enabled ? "translate-x-5" : "translate-x-0"
-              )}
-            />
-          </button>
-        </div>
-      </div>
-
-      {/* Status Message */}
-      {statusMessage && (
-        <div
-          className={cn(
-            "mt-4 p-3 rounded-xl border text-xs flex items-start gap-2.5 font-medium glass-surface",
-            statusMessage.type === "success"
-              ? "border-bull/30 text-bull bg-bull/10"
-              : "border-bear/30 text-bear bg-bear/10"
-          )}
-        >
-          {statusMessage.type === "success" ? (
-            <CheckCircle2Icon className="size-4 shrink-0 mt-0.5" />
-          ) : (
-            <AlertCircleIcon className="size-4 shrink-0 mt-0.5" />
-          )}
-          <div>
-            <p className="font-semibold">{statusMessage.text}</p>
-          </div>
-        </div>
-      )}
+    <ConfigCard
+      icon={BotIcon}
+      iconTone="info"
+      title={m.tgHeaderTitle}
+      badge={
+        <span className="text-[10px] px-2 py-0.5 rounded-full bg-bull/15 text-bull font-bold uppercase border border-bull/20 glass-chip shrink-0">
+          100% Read-Only Safe
+        </span>
+      }
+      description={m.tgHeaderDesc}
+      enabled={config.enabled}
+      onEnabledChange={(val) => updateConfig("enabled", val)}
+      toggleLabel={m.tgEnableToggle}
+      status={statusMessage}
+    >
 
       {/* Bot Credentials & Unified Channels List */}
       <div className="mt-4 space-y-4">
@@ -969,7 +923,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
           </div>
         </div>
       </div>
-    </div>
+    </ConfigCard>
   );
 }
 
