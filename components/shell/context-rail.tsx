@@ -167,7 +167,7 @@ export function ContextRail({
   return (
     <div
       className={cn(
-        "liquid-glass-panel relative flex flex-col w-full h-full max-h-full rounded-2xl overflow-hidden select-none z-20 shadow-[var(--glass-shadow-elevated)] border border-border/60",
+        "liquid-glass-panel relative flex flex-col w-full h-full max-h-full rounded-2xl overflow-hidden select-none z-20 shadow-[var(--glass-hairline-specular),var(--glass-shadow-elevated)] border border-border/60",
         className,
       )}
       aria-label="Tactical Trading Cockpit Sidebar"

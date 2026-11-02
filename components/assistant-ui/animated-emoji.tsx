@@ -18,9 +18,8 @@ export const EMOJI_ANIMATION_MAP: Record<string, string> = {
   "🤖": "anim-emoji-float",
 };
 
-// Regex chỉ bắt các emoji trọng điểm
-const EMOJI_REGEX = /(🟢|🔴|⚡|📈|📉|🎯|⚠️|🤖)/g;
-
+// Regex bắt các emoji trọng điểm và huy hiệu Grounding Verified [✓]
+const EMOJI_REGEX = /(\[✓\]|🟢|🔴|⚡|📈|📉|🎯|⚠️|🤖)/g;
 /**
  * Component hiển thị 1 emoji có animation
  */
@@ -55,6 +54,17 @@ export function enhanceTextWithAnimatedEmojis(text: string): React.ReactNode {
   const parts = text.split(EMOJI_REGEX);
 
   return parts.map((part, index) => {
+    if (part === "[✓]") {
+      return (
+        <span
+          key={`grounding-${index}`}
+          className="inline-flex items-center gap-0.5 px-1 py-0.2 mx-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 select-none align-middle cursor-help"
+          title="Financial Grounding Gate: Số liệu giá & rủi ro đã đối soát khớp dữ liệu MT5"
+        >
+          ✓
+        </span>
+      );
+    }
     if (EMOJI_ANIMATION_MAP[part]) {
       return <AnimatedEmoji key={`emoji-${index}`} emoji={part} />;
     }

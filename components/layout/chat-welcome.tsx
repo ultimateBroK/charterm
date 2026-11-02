@@ -60,7 +60,7 @@ export function ChatWelcome() {
             key={prompt}
             type="button"
             onClick={() => handleInsertPrompt(prompt)}
-            className="glass-chip text-muted-foreground hover:text-primary hover:border-primary/35 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer"
+            className="liquid-glass-chip text-muted-foreground hover:text-primary hover:border-primary/50 hover:bg-primary/10 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono font-medium transition-all cursor-pointer shadow-[var(--glass-hairline-specular)] hover:shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
           >
             <span className="text-primary font-bold select-none">&gt;</span>
             {prompt}

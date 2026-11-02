@@ -200,7 +200,7 @@ export function DeskShell({
                 onClick={toggleSidebar}
                 title={isVi ? "Mở rộng thanh ngữ cảnh giao dịch (Ctrl+B)" : "Expand Trading Cockpit (Ctrl+B)"}
                 aria-label={isVi ? "Mở rộng thanh ngữ cảnh" : "Expand Trading Cockpit"}
-                className="group relative flex flex-col items-center justify-between w-[34px] h-full rounded-2xl border border-border/60 bg-card/60 backdrop-blur-md shadow-xs hover:border-primary/50 hover:bg-muted/40 transition-colors cursor-pointer select-none py-2.5 shrink-0"
+                className="group relative flex flex-col items-center justify-between w-[34px] h-full rounded-2xl border border-border/60 bg-card/60 backdrop-blur-md shadow-[var(--glass-hairline-specular)] hover:border-primary/50 hover:bg-muted/40 transition-colors cursor-pointer select-none py-2.5 shrink-0"
               >
                 {/* Top Toggle Arrow */}
                 <div className="flex flex-col items-center gap-1.5 shrink-0">

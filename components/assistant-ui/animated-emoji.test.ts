@@ -33,6 +33,11 @@ describe("animated-emoji", () => {
     assert.ok(Array.isArray(result));
     assert.ok(result.length >= 3);
   });
+  it("renders grounding verified badge when [✓] is present", () => {
+    const result = enhanceTextWithAnimatedEmojis("Entry 2642.50 [✓] - Live Tick");
+    assert.ok(Array.isArray(result));
+    assert.ok(result.length >= 3);
+  });
 
   it("handles null / undefined children safely", () => {
     assert.equal(enhanceChildrenWithAnimatedEmojis(null), null);

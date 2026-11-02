@@ -39,6 +39,7 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   "/portfolio": [
     { id: "mt5", href: "/portfolio", labelVi: "MT5 Live", labelEn: "MT5 Live" },
     { id: "backtest", href: "/portfolio?tab=backtest", labelVi: "Nhật Ký Giao Dịch", labelEn: "Trade Journal" },
+    { id: "shadow", href: "/portfolio?tab=shadow", labelVi: "Shadow & Tâm Lý", labelEn: "Shadow & Biases" },
   ],
   "/chat": [
     { id: "chat", href: "/chat", labelVi: "AI Copilot", labelEn: "AI Copilot" },
@@ -161,7 +162,7 @@ export function CommandBar({
                 key={tab.id}
                 to={tab.href as any}
                 className={cn(
-                  "relative px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors",
+                  "relative px-2.5 py-0.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer",
                   active
                     ? "text-primary font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -170,7 +171,7 @@ export function CommandBar({
                 {active && (
                   <motion.span
                     layoutId="command-bar-subtab-active"
-                    className="absolute inset-0 bg-primary/15 border border-primary/30 rounded shadow-xs -z-0"
+                    className="absolute inset-0 bg-primary/15 border border-primary/50 rounded-md shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] -z-0"
                     transition={SPRING_SNAPPY}
                   />
                 )}

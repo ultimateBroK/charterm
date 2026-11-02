@@ -26,6 +26,29 @@ import {
 const LazyMermaidDiagram = lazy(() =>
   import("@/components/assistant-ui/mermaid-diagram").then((m) => ({ default: m.MermaidDiagram }))
 );
+import { parseTradingDeskDossier } from "@/lib/ai/prompts/swarm-committee";
+
+const LazyTradingDeskCommittee = lazy(() =>
+  import("@/components/chat/trading-desk-committee").then((m) => ({ default: m.TradingDeskCommittee }))
+);
+
+const TradingDeskCommitteeWrapper: FC<SyntaxHighlighterProps> = ({ code, components }) => {
+  const dossier = parseTradingDeskDossier(code);
+  if (!dossier) {
+    return <CustomSyntaxHighlighter language="json" code={code} components={components} />;
+  }
+  return (
+    <Suspense
+      fallback={
+        <div className="glass-surface h-28 rounded-xl border border-border/40 shadow-[var(--glass-hairline-specular)] animate-pulse flex items-center justify-center text-xs text-muted-foreground">
+          Đang tải Hội đồng Giao dịch Swarm...
+        </div>
+      }
+    >
+      <LazyTradingDeskCommittee dossier={dossier} />
+    </Suspense>
+  );
+};
 
 const MermaidDiagramWrapper: FC<SyntaxHighlighterProps> = (props) => (
   <Suspense
@@ -122,9 +145,16 @@ const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
   const { isCopied, copyToClipboard } = useCopyToClipboard();
   const label = resolveLanguageLabel(language);
 
-  // Hide the header bar entirely for mermaid & markdown (diagrams and markdown blocks render inline)
-  if (language === "mermaid" || language === "markdown" || language === "md") return null;
-
+  // Hide the header bar entirely for mermaid, markdown & trading desk committee
+  if (
+    language === "mermaid" ||
+    language === "markdown" ||
+    language === "md" ||
+    language === "trading-desk" ||
+    language === "tradingdesk" ||
+    language === "desk-swarm" ||
+    language === "committee"
+  ) return null;
   const onCopy = () => {
     if (!code || isCopied) return;
     copyToClipboard(code);
@@ -338,6 +368,10 @@ const MarkdownTextImpl = () => {
           mermaid: { SyntaxHighlighter: MermaidDiagramWrapper },
           markdown: { SyntaxHighlighter: MarkdownBlockRenderer },
           md: { SyntaxHighlighter: MarkdownBlockRenderer },
+          "trading-desk": { SyntaxHighlighter: TradingDeskCommitteeWrapper },
+          tradingdesk: { SyntaxHighlighter: TradingDeskCommitteeWrapper },
+          "desk-swarm": { SyntaxHighlighter: TradingDeskCommitteeWrapper },
+          committee: { SyntaxHighlighter: TradingDeskCommitteeWrapper },
         }}
         controls={false}
         caret="block"

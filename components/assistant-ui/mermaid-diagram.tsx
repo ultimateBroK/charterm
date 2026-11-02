@@ -262,7 +262,7 @@ const CustomMermaidEdge: FC<EdgeProps> = memo(
                 transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
                 pointerEvents: "all",
               }}
-              className="nodrag nopan bg-card/95 border-border text-card-foreground dark:text-zinc-200 rounded-lg border px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur-xs text-center whitespace-pre-line leading-tight max-w-[220px]"
+              className="nodrag nopan bg-card/95 border-border text-card-foreground rounded-lg border px-2.5 py-1 text-[11px] font-medium shadow-sm backdrop-blur-xs text-center whitespace-pre-line leading-tight max-w-[220px]"
             >
               {label}
             </div>

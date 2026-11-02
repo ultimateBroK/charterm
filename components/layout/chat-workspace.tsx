@@ -10,7 +10,7 @@ import {
   useAuiState,
 } from "@assistant-ui/react";
 import { AssistantChatTransport } from "@assistant-ui/react-ai-sdk";
-import { BrainCircuitIcon, HistoryIcon, PanelLeftIcon, PlusIcon, SparklesIcon, XIcon } from "lucide-react";
+import { BrainCircuitIcon, HistoryIcon, PanelLeftIcon, PlusIcon, SparklesIcon, XIcon, Users } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
 
@@ -356,6 +356,21 @@ function ChatInner({
       return false;
     }
   });
+  const [deskMode, setDeskMode] = useState<"solo" | "swarm">(() => {
+    if (typeof window === "undefined") return "solo";
+    try {
+      return (localStorage.getItem("chat-lab:desk-mode") as "solo" | "swarm") || "solo";
+    } catch {
+      return "solo";
+    }
+  });
+
+  const handleDeskModeChange = (mode: "solo" | "swarm") => {
+    setDeskMode(mode);
+    try {
+      localStorage.setItem("chat-lab:desk-mode", mode);
+    } catch {}
+  };
   const location = useLocation();
   const searchParams = useMemo(
     () => new URLSearchParams(location.searchStr),
@@ -538,6 +553,35 @@ function ChatInner({
           </ThreadListNew>
         </TooltipIconButton>
         <ThreadTitle />
+        <div className="flex items-center bg-muted/40 border border-border/40 rounded-lg p-0.5 ml-1.5 shrink-0 shadow-[var(--glass-hairline-specular)]">
+          <button
+            type="button"
+            onClick={() => handleDeskModeChange("solo")}
+            className={cn(
+              "px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors",
+              deskMode === "solo"
+                ? "bg-primary/15 text-primary border border-primary/40 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
+                : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            )}
+            title={locale === "vi" ? "Chế độ Solo 1-1" : "Solo Mode"}
+          >
+            Solo
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDeskModeChange("swarm")}
+            className={cn(
+              "px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors flex items-center gap-1",
+              deskMode === "swarm"
+                ? "bg-primary/15 text-primary border border-primary/40 font-semibold shadow-[0_0_8px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
+                : "border border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            )}
+            title={locale === "vi" ? "Hội đồng giao dịch đa tác nhân (HKUDS Swarm)" : "Trading Desk Swarm"}
+          >
+            <Users className="h-3 w-3" />
+            <span>Swarm</span>
+          </button>
+        </div>
       </div>
     </>
   );
@@ -555,7 +599,7 @@ function ChatInner({
           "relative h-full w-full overflow-hidden flex flex-col",
           embedInDesk
             ? "border-0 bg-transparent rounded-none shadow-none"
-            : "rounded-xl border border-border/30 bg-card/20 shadow-xs"
+            : "rounded-2xl border border-border/40 bg-card/20 shadow-[var(--glass-hairline-specular)]"
         )}
       >
         {content}
@@ -672,16 +716,19 @@ export function ChatWorkspace({
           return {
             "x-ai-provider": current.provider,
             "x-ai-model": current.modelId,
+            "x-desk-mode": typeof window !== "undefined" ? localStorage.getItem("chat-lab:desk-mode") || "solo" : "solo",
             ...(apiKey ? { "x-api-key": apiKey } : {}),
           };
         },
         body: () => {
           const current = loadLabSettings();
+          const deskMode = typeof window !== "undefined" ? localStorage.getItem("chat-lab:desk-mode") || "solo" : "solo";
           return {
             thinking: current.thinking,
             provider: current.provider,
             modelId: current.modelId,
             apiKey: current.apiKeys[current.provider] ?? "",
+            deskMode,
           };
         },
       }),

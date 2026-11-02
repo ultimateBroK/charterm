@@ -15,6 +15,7 @@
 @theme inline {
   --font-sans: "Geist Variable", "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: "Geist Serif", "Newsreader", "Charter", "Georgia", "Cambria", serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -608,14 +609,17 @@
     contain: paint;
   }
 
-  /* Data typography helpers */
-  .tnum {
+  /* Institutional terminal data typography helpers */
+  .tnum,
+  .tabular-nums,
+  .font-data,
+  .font-mono {
     font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "zero" 1;
   }
-  .font-data {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
+  .editorial-title {
+    font-family: var(--font-serif);
+    letter-spacing: -0.02em;
   }
   /* Blueprint grid — chart-paper heritage, whisper-quiet */
   .grid-blueprint {
