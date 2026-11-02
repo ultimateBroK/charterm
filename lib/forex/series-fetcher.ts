@@ -268,22 +268,24 @@ export async function fetchForexSeries(
     } else {
       // Recent / live series query
       // 1. Fetch recent live bars to keep current price & head up-to-date
+      let latestGateTs: number | undefined;
       try {
         const liveBars = await fetchGateKlines(symbol, tf, Math.min(mcb, 300));
         if (liveBars.length > 0) {
           saveCandlesBatch(symbol, tf, liveBars);
+          latestGateTs = liveBars[liveBars.length - 1]!.timestamp;
         }
       } catch {
         // Fall back to stored candles if network error occurs
       }
 
-      // 2. Query SQLite for full requested depth
+      // 2. Query SQLite for full requested depth up to latest Gate candle
       bars = queryHistoricalCandles({
         symbol,
         timeframe: tf,
         limit: mcb,
+        toTs: latestGateTs,
       });
-
       // 3. If SQLite still has fewer bars than requested mcb (e.g. unseeded deep history), fetch deep range
       if (bars.length < mcb) {
         const nowSec = Math.floor(Date.now() / 1000);
@@ -303,6 +305,7 @@ export async function fetchForexSeries(
             symbol,
             timeframe: tf,
             limit: mcb,
+            toTs: latestGateTs,
           });
         }
       }

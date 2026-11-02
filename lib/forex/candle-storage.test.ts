@@ -7,6 +7,7 @@ import {
   getCandleBounds,
   getDatabaseStats,
   sanitizeOverlappingCandles,
+  sanitizeClosedMarketCandles,
 } from "./candle-storage";
 import type { OhlcBar } from "./analyze";
 
@@ -142,23 +143,23 @@ describe("Candle Storage (SQLite)", () => {
     for (let i = 0; i < count; i++) {
       bars.push({
         timestamp: baseTime + i * 60000,
-        open: 2000 + Math.sin(i) * 10,
-        high: 2005 + Math.sin(i) * 10,
-        low: 1995 + Math.sin(i) * 10,
-        close: 2001 + Math.sin(i) * 10,
+        open: 50000 + Math.sin(i) * 100,
+        high: 50050 + Math.sin(i) * 100,
+        low: 49950 + Math.sin(i) * 100,
+        close: 50010 + Math.sin(i) * 100,
         volume: 10 + (i % 50),
       });
     }
 
     const startInsert = performance.now();
-    const inserted = saveCandlesBatch("XAUUSD", "m1", bars, db);
+    const inserted = saveCandlesBatch("BTCUSD", "m1", bars, db);
     const insertMs = performance.now() - startInsert;
     assert.equal(inserted, count);
 
     // Query 5,000 most recent candles
     const startQuery = performance.now();
     const result = queryHistoricalCandles(
-      { symbol: "XAUUSD", timeframe: "m1", limit: 5000 },
+      { symbol: "BTCUSD", timeframe: "m1", limit: 5000 },
       db,
     );
     const queryMs = performance.now() - startQuery;
@@ -170,13 +171,14 @@ describe("Candle Storage (SQLite)", () => {
   });
 
   it("normalizes microsecond and second timestamps to millisecond epoch", () => {
+    // Use open market hours (Tuesday 18:13, 19:13, 20:13 NY)
     const bars: OhlcBar[] = [
-      // Seconds (~1.7e9)
-      { timestamp: 1700000000, open: 2000, high: 2010, low: 1990, close: 2005 },
-      // Milliseconds (~1.7e12)
-      { timestamp: 1700003600000, open: 2005, high: 2015, low: 2000, close: 2010 },
-      // Microseconds (~1.7e15)
-      { timestamp: 1700007200000000, open: 2010, high: 2020, low: 2005, close: 2015 },
+      // Seconds (~1.7e9) -> 1700003600000 ms
+      { timestamp: 1700003600, open: 2000, high: 2010, low: 1990, close: 2005 },
+      // Milliseconds (~1.7e12) -> 1700007200000 ms
+      { timestamp: 1700007200000, open: 2005, high: 2015, low: 2000, close: 2010 },
+      // Microseconds (~1.7e15) -> 1700010800000 ms
+      { timestamp: 1700010800000000, open: 2010, high: 2020, low: 2005, close: 2015 },
     ];
 
     const inserted = saveCandlesBatch("XAUUSD", "h1", bars, db);
@@ -184,9 +186,9 @@ describe("Candle Storage (SQLite)", () => {
 
     const queried = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "h1" }, db);
     assert.equal(queried.length, 3);
-    assert.equal(queried[0]!.timestamp, 1700000000000);
-    assert.equal(queried[1]!.timestamp, 1700003600000);
-    assert.equal(queried[2]!.timestamp, 1700007200000);
+    assert.equal(queried[0]!.timestamp, 1700003600000);
+    assert.equal(queried[1]!.timestamp, 1700007200000);
+    assert.equal(queried[2]!.timestamp, 1700010800000);
   });
 
   it("rejects out-of-bounds timestamps (< 946684800000 or future > Date.now() + 60s)", () => {
@@ -322,5 +324,60 @@ describe("Candle Storage (SQLite)", () => {
     const rows = db.prepare("SELECT timestamp FROM historical_candles WHERE symbol = 'XAUUSD' AND timeframe = 'h4'").all() as Array<{ timestamp: number }>;
     assert.equal(rows.length, 1);
     assert.equal(rows[0]!.timestamp, t13);
+  });
+
+  it("sanitizeClosedMarketCandles purges XAUUSD candles during weekend closed hours", () => {
+    // Friday 2026-10-30:
+    // 20:45 UTC (open, 16:45 NY)
+    // 21:00 UTC (closed, 17:00 NY)
+    // 21:05 UTC (closed, 17:05 NY)
+    // 21:10 UTC (closed, 17:10 NY)
+    const t2045 = new Date("2026-10-30T20:45:00.000Z").getTime();
+    const t2100 = new Date("2026-10-30T21:00:00.000Z").getTime();
+    const t2105 = new Date("2026-10-30T21:05:00.000Z").getTime();
+    const t2110 = new Date("2026-10-30T21:10:00.000Z").getTime();
+
+    // Manually insert closed candles into historical_candles to simulate legacy / contaminated DB
+    const insertRaw = db.prepare(`
+      INSERT INTO historical_candles (symbol, timeframe, timestamp, open, high, low, close, volume)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insertRaw.run("XAUUSD", "m5", t2045, 2740, 2742, 2739, 2741, 10);
+    insertRaw.run("XAUUSD", "m5", t2100, 2741, 2743, 2740, 2742, 10);
+    insertRaw.run("XAUUSD", "m5", t2105, 2742, 2744, 2741, 2743, 10);
+    insertRaw.run("XAUUSD", "m5", t2110, 2743, 2745, 2742, 2744, 10);
+
+    const beforeCount = (
+      db.prepare("SELECT count(*) as c FROM historical_candles WHERE symbol = 'XAUUSD'").get() as any
+    ).c;
+    assert.equal(beforeCount, 4);
+
+    const deleted = sanitizeClosedMarketCandles(db);
+    assert.equal(deleted, 3); // 21:00, 21:05, 21:10 deleted
+
+    const afterRows = db
+      .prepare("SELECT timestamp FROM historical_candles WHERE symbol = 'XAUUSD' ORDER BY timestamp ASC")
+      .all() as any[];
+    assert.equal(afterRows.length, 1);
+    assert.equal(afterRows[0].timestamp, t2045);
+  });
+
+  it("saveCandlesBatch automatically drops candles during weekend closed market hours", () => {
+    const t2045 = new Date("2026-10-30T20:45:00.000Z").getTime();
+    const t2100 = new Date("2026-10-30T21:00:00.000Z").getTime();
+    const t2105 = new Date("2026-10-30T21:05:00.000Z").getTime();
+
+    const bars: OhlcBar[] = [
+      { timestamp: t2045, open: 2740, high: 2742, low: 2739, close: 2741, volume: 10 },
+      { timestamp: t2100, open: 2741, high: 2743, low: 2740, close: 2742, volume: 10 },
+      { timestamp: t2105, open: 2742, high: 2744, low: 2741, close: 2743, volume: 10 },
+    ];
+
+    const inserted = saveCandlesBatch("XAUUSD", "m5", bars, db);
+    assert.equal(inserted, 1); // Only t2045 is saved, t2100 & t2105 dropped
+
+    const queried = queryHistoricalCandles({ symbol: "XAUUSD", timeframe: "m5" }, db);
+    assert.equal(queried.length, 1);
+    assert.equal(queried[0]!.timestamp, t2045);
   });
 });

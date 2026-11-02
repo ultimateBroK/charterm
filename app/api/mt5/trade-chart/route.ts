@@ -8,6 +8,7 @@ import {
 import { fetchChartBars } from "@/lib/telegram/chart-renderer";
 import { getMt5History, getMt5Positions } from "@/lib/mt5/service";
 import type { ForexTimeframe } from "@/lib/forex/series-types";
+import { evaluateMarketCounterfactual } from "@/lib/desk/market-counterfactual";
 
 function computePips(
   symbol: string,
@@ -46,44 +47,67 @@ function synthesizeM30Bars(
   closeTs: number
 ): OhlcBar[] {
   const barInterval = 30 * 60 * 1000;
-  const tradeDurationMs = Math.max(barInterval, closeTs - openTs);
+  // Round candle timestamps to exact :00 and :30 boundaries
+  const alignedOpenTs = Math.floor(openTs / barInterval) * barInterval;
+  const alignedCloseTs = Math.floor(closeTs / barInterval) * barInterval;
+
+  const tradeDurationMs = Math.max(barInterval, alignedCloseTs - alignedOpenTs);
   const tradeBarsCount = Math.max(3, Math.min(60, Math.round(tradeDurationMs / barInterval)));
 
   const preBarsCount = 35;
-  const postBarsCount = 18;
+  const postBarsCount = 20;
   const totalBars = preBarsCount + tradeBarsCount + postBarsCount;
 
-  const startTs = openTs - preBarsCount * barInterval;
+  const startTs = alignedOpenTs - preBarsCount * barInterval;
   const priceDiff = closePrice - openPrice;
   const digits = openPrice < 20 ? 4 : 2;
-  const volatility = Math.max(openPrice * 0.0015, Math.abs(priceDiff) * 0.12);
+  const atr = Math.max(openPrice * 0.001, Math.abs(priceDiff) / Math.max(4, tradeBarsCount));
+
+  // Seeded deterministic pseudo-random generator (LCG) for reproducible candles per trade
+  let seed = Math.floor(openPrice * 100 + (openTs % 1000000) + closePrice * 10) >>> 0;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
 
   const bars: OhlcBar[] = [];
-  let currentPrice = openPrice - priceDiff * 0.25;
+  let currentPrice = openPrice - (rand() - 0.5) * atr * 2;
 
   for (let i = 0; i < totalBars; i++) {
     const ts = startTs + i * barInterval;
-    let targetPrice = openPrice;
+    let target = openPrice;
 
     if (i < preBarsCount) {
-      // Pre-trade context wandering around entry
+      // Pre-trade context: mean-reverting drift towards openPrice
       const progress = i / preBarsCount;
-      targetPrice = openPrice + Math.sin(i * 0.7) * volatility * 1.2 * (1 - progress);
+      const wander = (rand() - 0.5) * atr * 1.8;
+      target = openPrice * (1 - progress) + currentPrice * progress + wander;
     } else if (i < preBarsCount + tradeBarsCount) {
-      // In-trade progress from openPrice to closePrice
-      const progress = (i - preBarsCount) / tradeBarsCount;
-      targetPrice = openPrice + priceDiff * progress + Math.sin(i * 1.1) * volatility * 0.5;
+      // In-trade progress: geometric drift from openPrice to closePrice
+      const progress = (i - preBarsCount + 1) / tradeBarsCount;
+      const stepTarget = openPrice + priceDiff * progress;
+      const noise = (rand() - 0.5) * atr * 1.2;
+      target = stepTarget + noise;
     } else {
-      // Post-trade reaction after exit
-      const postProgress = (i - (preBarsCount + tradeBarsCount)) / postBarsCount;
-      targetPrice = closePrice + Math.cos(i * 0.6) * volatility * (1 - postProgress * 0.5);
+      // Post-trade reaction: continued organic movement
+      const wander = (rand() - 0.5) * atr * 1.5;
+      target = currentPrice + wander * 0.8;
     }
 
     const open = Number(currentPrice.toFixed(digits));
-    const noise = (Math.sin(i * 2.3) + Math.cos(i * 1.7)) * 0.5 * volatility;
-    const close = Number((targetPrice + noise).toFixed(digits));
-    const high = Number((Math.max(open, close) + Math.abs(Math.sin(i * 3.1)) * volatility * 0.8).toFixed(digits));
-    const low = Number((Math.min(open, close) - Math.abs(Math.cos(i * 2.7)) * volatility * 0.8).toFixed(digits));
+    const close = Number(target.toFixed(digits));
+    let high = Number((Math.max(open, close) + rand() * atr * 0.7).toFixed(digits));
+    let low = Number((Math.min(open, close) - rand() * atr * 0.7).toFixed(digits));
+
+    // Clamp entry & exit to guarantee exact price containment within candle body/wicks
+    if (i === preBarsCount) {
+      high = Math.max(high, openPrice);
+      low = Math.min(low, openPrice);
+    }
+    if (i === preBarsCount + tradeBarsCount - 1) {
+      high = Math.max(high, closePrice);
+      low = Math.min(low, closePrice);
+    }
 
     currentPrice = close;
     bars.push({
@@ -174,7 +198,7 @@ export async function GET(req: Request) {
     const isClosed = Boolean(closeTime !== undefined || (closePrice !== undefined && closePrice !== openPrice));
     const effectiveClosePrice = closePrice !== undefined && closePrice > 0 ? closePrice : openPrice;
 
-    // Resolve timestamps
+    // Resolve initial timestamps
     const now = Date.now();
     let openTs = openTime ? parseMt5OpenTimeToUtcMs(openTime) : null;
     let closeTs = closeTime ? parseMt5OpenTimeToUtcMs(closeTime) : null;
@@ -186,14 +210,33 @@ export async function GET(req: Request) {
       closeTs = openTs + 1.5 * 3600 * 1000; // 1.5 hours duration
     }
 
-    // Try fetching real M30 bars from Gate TradFi / MT
+    // Historical range query window: ~36h before entry to ~24h after exit
+    const approxUtcMs = openTs;
+    const approxCloseUtcMs = closeTs || openTs;
+    const beginTimeSec = Math.floor(approxUtcMs / 1000) - 36 * 3600;
+    const endTimeSec = Math.floor(approxCloseUtcMs / 1000) + 24 * 3600;
+
+    // Try fetching real M30 bars with historical range query first, falling back to live bars
     let bars: OhlcBar[] = [];
+    let barSourceType: "gate" | "mt" | "synthetic" = "synthetic";
     let barSourceNote = "Nguồn: Gate TradFi · M30";
 
     try {
-      const fetched = await fetchChartBars(symbol, undefined, "m30" as ForexTimeframe);
+      let fetched = await fetchChartBars(
+        symbol,
+        undefined,
+        "m30" as ForexTimeframe,
+        false,
+        { beginTimeSec, endTimeSec }
+      );
+
+      // If range query returned insufficient bars (e.g. recent live trade), try live bars
+      if (!fetched || !fetched.bars || fetched.bars.length < 15) {
+        fetched = await fetchChartBars(symbol, undefined, "m30" as ForexTimeframe);
+      }
       if (fetched && fetched.bars && fetched.bars.length >= 15) {
         bars = fetched.bars;
+        barSourceType = fetched.source === "gate" ? "gate" : "mt";
         barSourceNote = fetched.source === "gate"
           ? "Nguồn: Gate TradFi · Khung M30"
           : "Nguồn: MetaTrader MarketData MCP · Khung M30";
@@ -202,31 +245,46 @@ export async function GET(req: Request) {
       // fallback to synthesis
     }
 
-    // Filter or slice bars to encompass the trade range
-    if (bars.length >= 20) {
-      const minBarTs = bars[0]!.timestamp;
-      const maxBarTs = bars[bars.length - 1]!.timestamp;
+    // Align timestamps precisely with real candlestick bodies
+    if (bars.length >= 15) {
+      if (openTime) {
+        const alignedOpen = parseMt5OpenTimeToUtcMs(openTime, bars, openPrice);
+        if (alignedOpen) openTs = alignedOpen;
+      }
+      if (closeTime) {
+        const alignedClose = parseMt5OpenTimeToUtcMs(closeTime, bars, effectiveClosePrice);
+        if (alignedClose) closeTs = alignedClose;
+      }
+    }
 
-      // If trade happened within the fetched bars
-      if (openTs >= minBarTs && openTs <= maxBarTs) {
-        // Slice a bounded window: ~35 bars before open, ~20 bars after close (or end)
-        const barInterval = 30 * 60 * 1000;
+    const barInterval = 30 * 60 * 1000;
+
+    // Filter or slice bars to encompass the trade range
+    if (bars.length >= 15) {
+      const minBarTs = bars[0]!.timestamp;
+      const maxBarTs = bars[bars.length - 1]!.timestamp + barInterval;
+
+      // If trade happened within the fetched bars window
+      if (openTs >= minBarTs - barInterval && openTs <= maxBarTs + barInterval) {
+        // Slice a bounded window: ~35 bars before open, ~25 bars after close (or end)
         const windowStart = openTs - 35 * barInterval;
-        const windowEnd = isClosed && closeTs ? closeTs + 20 * barInterval : maxBarTs;
+        const windowEnd = isClosed && closeTs ? closeTs + 25 * barInterval : openTs + 35 * barInterval;
         const sliced = bars.filter((b) => b.timestamp >= windowStart && b.timestamp <= windowEnd);
-        if (sliced.length >= 20) {
+        if (sliced.length >= 15) {
           bars = sliced.slice(-110);
         } else {
-          bars = bars.slice(-100);
+          bars = bars.slice(-110);
         }
       } else {
-        // Trade is outside the available live bars (historical date): synthesize context around the trade prices!
+        // Trade is outside the available bars (exotic pair / deep offline): synthesize
         bars = synthesizeM30Bars(openPrice, effectiveClosePrice, openTs, closeTs || now);
+        barSourceType = "synthetic";
         barSourceNote = language === "vi" ? "Biểu đồ M30 Tái hiện Lịch sử Lệnh" : "M30 Historical Reconstructed Chart";
       }
     } else {
-      // No live bars available: synthesize
+      // No live or range bars available: synthesize
       bars = synthesizeM30Bars(openPrice, effectiveClosePrice, openTs, closeTs || now);
+      barSourceType = "synthetic";
       barSourceNote = language === "vi" ? "Biểu đồ M30 Tái hiện Lịch sử Lệnh" : "M30 Historical Reconstructed Chart";
     }
 
@@ -289,12 +347,40 @@ export async function GET(req: Request) {
       }
     }
 
+    const resolvedOpenTimeUtc = new Date(openTs).toISOString();
+    const resolvedCloseTimeUtc = closeTs ? new Date(closeTs).toISOString() : undefined;
+
+    // Evaluate real-market counterfactual: did price hit SL or TP first after exit?
+    const counterfactual = evaluateMarketCounterfactual(
+      {
+        ticket: ticket || 0,
+        symbol,
+        type,
+        volume,
+        openPrice,
+        closePrice: effectiveClosePrice,
+        sl,
+        tp,
+        profit: profit ?? 0,
+        swap: 0,
+        commission: 0,
+        openTime: resolvedOpenTimeUtc,
+        closeTime: resolvedCloseTimeUtc || resolvedOpenTimeUtc,
+      },
+      bars,
+      closeTs || undefined
+    );
+
     return Response.json({
       success: true,
       symbol,
       timeframe: "M30",
       ticket,
       svg,
+      barSource: barSourceType,
+      resolvedOpenTimeUtc,
+      resolvedCloseTimeUtc,
+      counterfactual,
       stats: {
         symbol,
         ticket,
@@ -308,8 +394,10 @@ export async function GET(req: Request) {
         pips,
         duration,
         rr,
-        openTime: new Date(openTs).toISOString(),
-        closeTime: closeTs ? new Date(closeTs).toISOString() : undefined,
+        openTime: resolvedOpenTimeUtc,
+        closeTime: resolvedCloseTimeUtc,
+        resolvedOpenTimeUtc,
+        resolvedCloseTimeUtc,
         isClosed,
       },
     });

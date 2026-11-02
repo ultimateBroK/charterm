@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
-
+import { afterEach, beforeEach, describe, it } from "node:test";
+import { cacheClearAll } from "./cache";
 import {
   fetchForexSeries,
   formatBarLabel,
@@ -11,6 +11,10 @@ const realFetch = globalThis.fetch;
 
 afterEach(() => {
   globalThis.fetch = realFetch;
+});
+
+beforeEach(() => {
+  cacheClearAll();
 });
 
 function stubFetch(handler: (url: string) => Response) {
@@ -25,8 +29,8 @@ function tradfiKlines(
 }
 
 const nowSec = Math.floor(Date.now() / 1000);
-const SAMPLE = Array.from({ length: 150 }, (_, i) => {
-  const t = nowSec - (150 - i) * 3600;
+const SAMPLE = Array.from({ length: 250 }, (_, i) => {
+  const t = nowSec - (250 - i) * 3600;
   return {
     t,
     o: (1.10 + (i % 10) * 0.001).toFixed(4),

@@ -76,4 +76,20 @@ describe("chart-renderer M30 timeframe", () => {
     assert.equal(png[2], 0x4e);
     assert.equal(png[3], 0x47);
   });
+
+  it("fetchChartBars supports historical range query for XAUUSD", async () => {
+    const oct28UtcMs = Date.parse("2026-10-28T09:16:12Z");
+    const beginTimeSec = Math.floor(oct28UtcMs / 1000) - 36 * 3600;
+    const endTimeSec = Math.floor(oct28UtcMs / 1000) + 24 * 3600;
+
+    const data = await fetchChartBars("XAUUSD", undefined, "m30", false, { beginTimeSec, endTimeSec });
+    assert.ok(data !== null, "fetchChartBars with range should return data");
+    assert.equal(data.source, "gate");
+    assert.ok(data.bars.length >= 20, "Should contain historical bars");
+    // Check that bars overlap the requested range
+    const firstBar = data.bars[0];
+    const lastBar = data.bars[data.bars.length - 1];
+    assert.ok(firstBar.timestamp <= oct28UtcMs, "First bar should be before or at open time");
+    assert.ok(lastBar.timestamp >= oct28UtcMs, "Last bar should be after open time");
+  });
 });

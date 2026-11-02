@@ -26,14 +26,21 @@ import {
   toOhlcBars,
   type MtMarketDataTimeframe,
 } from "@/lib/mt5/market-data";
+import { isMt5Connected } from "@/lib/mt5/background-worker";
+import { fetchMt5Klines } from "@/lib/mt5/market-stream";
 
 // Disable Sharp libvips memory/file cache so SVG rasters never get stale in RAM
 sharp.cache(false);
 
+export type ChartBarRange = {
+  beginTimeSec: number;
+  endTimeSec: number;
+};
+
 export type ChartBarSource = {
   bars: OhlcBar[];
   timeframe: string;
-  source: "gate" | "mt-marketdata";
+  source: "gate" | "mt-marketdata" | "mt";
 };
 
 const MIN_BARS = 30;
@@ -65,20 +72,28 @@ function pruneExpiredBarCache(now: number): void {
   }
 }
 
-/** Fetch OHLCV bars for a symbol, trying Gate timeframes (M30 first) then MT MarketData. */
+/** Fetch OHLCV bars for a symbol, trying Gate timeframes (M30 first) then MT MarketData. Supports historical range queries. */
 export async function fetchChartBars(
   symbol: string,
   mtMarketDataKey?: string,
   preferredTimeframe?: ForexTimeframe,
-  bypassCache = false
+  bypassCache = false,
+  range?: ChartBarRange
 ): Promise<ChartBarSource | null> {
   const now = Date.now();
   pruneExpiredBarCache(now);
 
   const tfKey = preferredTimeframe ?? "m30";
-  const cacheKey = `${symbol}:${tfKey}:${mtMarketDataKey ? "mt" : "gate"}`;
+  const rangeKey = range
+    ? `${Math.floor(range.beginTimeSec)}-${Math.floor(range.endTimeSec)}`
+    : "live";
+  const cacheKey = `${symbol}:${tfKey}:${mtMarketDataKey ? "mt" : "gate"}:${rangeKey}`;
   const hit = bypassCache ? null : barCache.get(cacheKey);
   if (hit) {
+    // If historical range query is provided, data is immutable; return immediately
+    if (range) {
+      return hit.data;
+    }
     const age = now - hit.ts;
     // If completely fresh (< 1 min), return instantly (0ms)
     if (age < BAR_CACHE_FRESH_MS) {
@@ -87,7 +102,7 @@ export async function fetchChartBars(
     // If within stale window (1-5 min), return cached data instantly and refresh in background
     if (age < BAR_CACHE_STALE_MS) {
       if (!inFlightFetches.has(cacheKey)) {
-        const bgPromise = fetchChartBarsUncached(symbol, mtMarketDataKey, preferredTimeframe)
+        const bgPromise = fetchChartBarsUncached(symbol, mtMarketDataKey, preferredTimeframe, range)
           .then((fresh) => {
             if (fresh) {
               barCache.set(cacheKey, { data: fresh, ts: Date.now() });
@@ -112,7 +127,7 @@ export async function fetchChartBars(
 
   const fetchPromise = (async () => {
     try {
-      const fresh = await fetchChartBarsUncached(symbol, mtMarketDataKey, preferredTimeframe);
+      const fresh = await fetchChartBarsUncached(symbol, mtMarketDataKey, preferredTimeframe, range);
       if (fresh) {
         barCache.set(cacheKey, { data: fresh, ts: Date.now() });
         if (barCache.size > 128) {
@@ -136,18 +151,52 @@ export async function fetchChartBars(
 async function fetchChartBarsUncached(
   symbol: string,
   mtMarketDataKey?: string,
-  preferredTimeframe?: ForexTimeframe
+  preferredTimeframe?: ForexTimeframe,
+  range?: ChartBarRange
 ): Promise<ChartBarSource | null> {
   // Normalize symbol (e.g. XAUUSD.x → XAUUSD, EURUSD.pro → EURUSD)
   const cleanSymbol = resolveForexSymbol(symbol) || symbol.toUpperCase().split(".")[0] || symbol;
 
   const targetTf: ForexTimeframe = preferredTimeframe || "m30";
 
-  // Fast-path: Try preferred timeframe first
+  const minBarsThreshold = range ? 10 : MIN_BARS;
+
+  // 1. If MT5 Terminal is connected, fetch direct broker candles
+  if (isMt5Connected()) {
+    try {
+      const mtBars = await fetchMt5Klines(cleanSymbol, targetTf.toUpperCase(), 500);
+      if (mtBars && mtBars.length >= minBarsThreshold) {
+        let matchingBars = mtBars;
+        if (range) {
+          const startMs = range.beginTimeSec * 1000;
+          const endMs = range.endTimeSec * 1000;
+          matchingBars = mtBars.filter((b) => b.timestamp >= startMs && b.timestamp <= endMs);
+        }
+        if (matchingBars.length >= minBarsThreshold) {
+          return {
+            bars: range ? matchingBars : matchingBars.slice(-MAX_BARS),
+            timeframe: targetTf.toUpperCase(),
+            source: "mt",
+          };
+        }
+      }
+    } catch {
+      // fallback to Gate TradFi
+    }
+  }
+
+  // 2. Fast-path: Try preferred timeframe from Gate TradFi
   try {
-    const bars = await fetchGateKlines(cleanSymbol, targetTf, 120);
-    if (bars.length >= MIN_BARS) {
-      return { bars: bars.slice(-MAX_BARS), timeframe: targetTf.toUpperCase(), source: "gate" };
+    const klineOpts = range
+      ? { beginTimeSec: range.beginTimeSec, endTimeSec: range.endTimeSec }
+      : 120;
+    const bars = await fetchGateKlines(cleanSymbol, targetTf, klineOpts);
+    if (bars.length >= minBarsThreshold) {
+      return {
+        bars: range ? bars : bars.slice(-MAX_BARS),
+        timeframe: targetTf.toUpperCase(),
+        source: "gate",
+      };
     }
   } catch {
     // continue to fallbacks
@@ -161,9 +210,16 @@ async function fetchChartBarsUncached(
   const fallbackResults = await Promise.all(
     fallbackTfs.map(async (tf) => {
       try {
-        const bars = await fetchGateKlines(cleanSymbol, tf, 120);
-        if (bars.length >= MIN_BARS) {
-          return { bars: bars.slice(-MAX_BARS), timeframe: tf.toUpperCase(), source: "gate" as const };
+        const klineOpts = range
+          ? { beginTimeSec: range.beginTimeSec, endTimeSec: range.endTimeSec }
+          : 120;
+        const bars = await fetchGateKlines(cleanSymbol, tf, klineOpts);
+        if (bars.length >= minBarsThreshold) {
+          return {
+            bars: range ? bars : bars.slice(-MAX_BARS),
+            timeframe: tf.toUpperCase(),
+            source: "gate" as const,
+          };
         }
       } catch {
         // ignore
@@ -176,10 +232,15 @@ async function fetchChartBarsUncached(
     if (res) return res;
   }
 
+  // 3. Official MetaTrader MarketData MCP
   if (mtMarketDataKey) {
     try {
-      const toIso = new Date().toISOString();
-      const fromIso = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+      const toIso = range
+        ? new Date(range.endTimeSec * 1000).toISOString()
+        : new Date().toISOString();
+      const fromIso = range
+        ? new Date(range.beginTimeSec * 1000).toISOString()
+        : new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
       const tf: MtMarketDataTimeframe = "1h";
       const raw = await fetchMtMarketDataKlines(
         mtMarketDataKey,
@@ -189,8 +250,12 @@ async function fetchChartBarsUncached(
         toIso
       );
       const bars = toOhlcBars(raw);
-      if (bars.length >= MIN_BARS) {
-        return { bars: bars.slice(-MAX_BARS), timeframe: "H1", source: "mt-marketdata" };
+      if (bars.length >= minBarsThreshold) {
+        return {
+          bars: range ? bars : bars.slice(-MAX_BARS),
+          timeframe: "H1",
+          source: "mt-marketdata",
+        };
       }
     } catch {
       // no bars available from MetaTrader MCP either
@@ -206,6 +271,7 @@ export type RenderPositionChartOptions = {
   sourceNote?: string;
   timeframe?: ForexTimeframe;
   bypassCache?: boolean;
+  range?: ChartBarRange;
 };
 
 /**
@@ -217,7 +283,7 @@ export async function renderPositionChartPng(
   position: PositionChartLevels,
   opts: RenderPositionChartOptions = {}
 ): Promise<Buffer | null> {
-  const data = await fetchChartBars(symbol, opts.mtMarketDataKey, opts.timeframe, opts.bypassCache);
+  const data = await fetchChartBars(symbol, opts.mtMarketDataKey, opts.timeframe, opts.bypassCache, opts.range);
   if (!data) return null;
 
   let pos = { ...position };

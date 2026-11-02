@@ -95,7 +95,8 @@ describe("market-feed-hub", () => {
       const updates: LiveCandle[] = [];
       const unsub = hub.subscribe("XAUUSD", "m1", (c) => updates.push(c));
 
-      const now = Date.now();
+      // Use a weekday timestamp (Wednesday 14:00 UTC) so market is open
+      const now = new Date("2026-10-14T14:00:00.000Z").getTime();
       hub.handleIncomingTick("XAUUSD", {
         symbol: "XAUUSD",
         price: 2400.5,
@@ -121,7 +122,7 @@ describe("market-feed-hub", () => {
 
       // Simulate incoming M1 bar from Gate TradFi WS
       hub.handleIncomingM1Bar("XAUUSD", {
-        time: Math.floor(Date.now() / 1000),
+        time: Math.floor(new Date("2026-10-14T14:00:00.000Z").getTime() / 1000),
         open: 4080.0,
         high: 4085.0,
         low: 4079.0,
