@@ -66,6 +66,7 @@ export async function POST(req: Request) {
     provider?: ProviderId;
     modelId?: string;
     apiKey?: string;
+    deskMode?: "solo" | "swarm";
   };
 
   try {
@@ -200,10 +201,14 @@ export async function POST(req: Request) {
   // LM Studio local models generally do not support OpenAI tool calling schemas
   const supportsTools = provider !== "lmstudio";
 
+  const isSwarmMode =
+    body.deskMode === "swarm" ||
+    req.headers.get("x-desk-mode") === "swarm";
+
   const systemWithDate = await buildChatSystemPrompt(
     lastUserText,
     supportsTools,
-    system,
+    isSwarmMode ? `${system || ""}\n[Mode: desk-swarm]` : system,
   );
 
   const cleanedMessages = await sanitizeMessagesForTextProviders(

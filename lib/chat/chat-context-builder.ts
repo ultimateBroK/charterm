@@ -7,6 +7,7 @@ import { buildSessionNow } from "@/lib/desk/session-now";
 import { getSymbolMemoryBrief, detectSymbolFromText } from "@/lib/memory/trade-memory";
 import { getPatternStatsBrief } from "@/lib/memory/pattern-engine";
 import { getAssetProfileBrief } from "@/lib/memory/asset-profiles";
+import { SWARM_COMMITTEE_SYSTEM_PROMPT } from "@/lib/ai/prompts/swarm-committee";
 
 export async function buildChatSystemPrompt(
   lastUserText: string,
@@ -35,6 +36,10 @@ export async function buildChatSystemPrompt(
     assetProfileBrief,
     clientSystem,
   });
+  const isSwarmRequested =
+    /\b(swarm|hội đồng|committee|desk\s*swarm|4\s*chuyên viên|4\s*agent)\b/i.test(lastUserText) ||
+    Boolean(clientSystem && /swarm/i.test(clientSystem));
+  const swarmPrompt = isSwarmRequested ? `\n\n${SWARM_COMMITTEE_SYSTEM_PROMPT}` : "";
 
-  return `${SYSTEM_PROMPT}\n\n${dynamicContext}${chatAnalysisText ? `\n\n${chatAnalysisText}` : ""}`;
+  return `${SYSTEM_PROMPT}\n\n${dynamicContext}${chatAnalysisText ? `\n\n${chatAnalysisText}` : ""}${swarmPrompt}`;
 }
