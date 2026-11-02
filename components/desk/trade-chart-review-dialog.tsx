@@ -39,6 +39,13 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { formatTradeDuration } from "@/lib/telegram/formatters";
 import { cn } from "@/lib/utils";
+import { SvgReplayViewer } from "@/components/trading/dialogs/svg-replay-viewer";
+import { MetricBadgeStrip } from "@/components/trading/dialogs/metric-badge-strip";
+import {
+  DirectionBadge,
+  VolumeDisplay,
+  PnlDisplay,
+} from "@/components/trading/trading-atoms";
 
 export const SMC_TAG_CATEGORIES = [
   {
@@ -344,16 +351,8 @@ export function TradeChartReviewDialog({
       >
         <DialogHeader className="p-3.5 sm:p-4 pb-2 sm:pb-2.5 border-b border-border/60 shrink-0 flex flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className={cn(
-                "px-2.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider shrink-0",
-                trade.type === "BUY"
-                  ? "bg-bull/15 text-bull border border-bull/30"
-                  : "bg-bear/15 text-bear border border-bear/30"
-              )}
-            >
-              {trade.type} {trade.volume} Lot
-            </div>
+            <DirectionBadge type={trade.type} size="sm" />
+            <VolumeDisplay volume={trade.volume} unit="Lot" size="sm" className="font-semibold text-muted-foreground" />
             <DialogTitle className="text-lg sm:text-xl font-bold tracking-tight text-foreground flex items-center gap-2 truncate">
               <span>{trade.symbol}</span>
               <span className="text-xs font-mono font-normal text-muted-foreground">#{trade.ticket}</span>
@@ -375,15 +374,7 @@ export function TradeChartReviewDialog({
               <div className="text-[10px] uppercase font-mono text-muted-foreground">
                 {isVi ? "Lợi nhuận ròng" : "Net Realized PnL"}
               </div>
-              <div
-                className={cn(
-                  "text-base sm:text-lg font-mono font-bold leading-tight",
-                  isProfit ? "text-bull" : "text-bear"
-                )}
-              >
-                {isProfit ? "+" : ""}
-                {trade.profit.toFixed(2)} USD
-              </div>
+              <PnlDisplay value={trade.profit} size="md" />
             </div>
             {saveStatus && (
               <span className="hidden sm:inline-flex text-xs font-medium text-bull items-center gap-1 bg-bull/10 px-2 py-1 rounded border border-bull/30">
@@ -433,96 +424,17 @@ export function TradeChartReviewDialog({
         <div className="flex-1 min-h-0 p-3 sm:p-4 overflow-hidden flex flex-col">
           {isFullscreenChart ? (
             /* Full Frame Chart View */
-            <div className="glass-surface relative rounded-2xl border border-border/40 overflow-hidden shadow-[var(--glass-hairline-specular)] h-full flex flex-col">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-border/40 bg-muted/40 shrink-0">
-                <div className="flex items-center gap-2">
-                  <BarChart3Icon className="w-4 h-4 text-primary" />
-                  <span className="text-xs font-semibold text-foreground uppercase tracking-wide">
-                    {isVi ? "Biểu Đồ Khung M30 (Captured View)" : "M30 Candlestick Review (Captured View)"}
-                  </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono border border-border/40">
-                    M30
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setIsFullscreenChart(false)}
-                    className="h-7 px-2.5 text-xs bg-muted/40 hover:bg-muted/70 border-border/60 text-foreground shadow-xs cursor-pointer"
-                  >
-                    <Minimize2Icon className="w-3 h-3 mr-1" />
-                    {isVi ? "Thu nhỏ" : "Exit Full Frame"}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={fetchChart}
-                    disabled={loading}
-                    className="h-7 px-2.5 text-xs border-border/60 hover:bg-muted text-foreground cursor-pointer"
-                  >
-                    <RefreshCwIcon className={cn("w-3 h-3 mr-1", loading && "animate-spin")} />
-                    {isVi ? "Tải lại" : "Reload"}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleCopySvg}
-                    disabled={!svgContent}
-                    className="h-7 px-2.5 text-xs border-border/60 hover:bg-muted text-foreground cursor-pointer"
-                  >
-                    {copied ? (
-                      <>
-                        <CheckIcon className="w-3 h-3 mr-1 text-bull" />
-                        <span className="text-bull">{isVi ? "Đã chép" : "Copied"}</span>
-                      </>
-                    ) : (
-                      <>
-                        <CopyIcon className="w-3 h-3 sm:mr-1" />
-                        {isVi ? "Sao chép SVG" : "Copy SVG"}
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    size="sm"
-                    onClick={handleDownloadPng}
-                    disabled={loading || downloading}
-                    className="h-7 px-3 text-xs bg-amber-500 hover:bg-amber-400 text-black font-semibold shadow-xs cursor-pointer"
-                  >
-                    <DownloadIcon className={cn("w-3 h-3 mr-1", downloading && "animate-bounce")} />
-                    {downloading ? (isVi ? "Đang xuất..." : "Exporting...") : (isVi ? "Tải PNG (1600x900)" : "Download PNG (1600x900)")}
-                  </Button>
-                </div>
-              </div>
-
-              <div className="w-full flex-1 min-h-0 flex items-center justify-center bg-black relative overflow-hidden select-none">
-                {loading && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-10 backdrop-blur-sm">
-                    <RefreshCwIcon className="w-8 h-8 animate-spin text-amber-400 mb-2" />
-                    <span className="text-xs font-mono text-muted-foreground">
-                      {isVi ? "Đang tạo biểu đồ M30 & định vị nến..." : "Generating M30 chart & locating candles..."}
-                    </span>
-                  </div>
-                )}
-
-                {error && !loading && (
-                  <div className="text-center p-6 space-y-2">
-                    <div className="text-rose-400 text-sm font-semibold">{error}</div>
-                    <Button size="sm" variant="outline" onClick={fetchChart} className="border-border/60 bg-muted/40 text-foreground cursor-pointer">
-                      {isVi ? "Thử lại" : "Retry"}
-                    </Button>
-                  </div>
-                )}
-
-                {svgContent && !loading && (
-                  <div
-                    className="w-full h-full flex items-center justify-center select-none [&>svg]:w-full [&>svg]:h-full [&>svg]:max-h-full [&>svg]:object-contain [&>svg]:block"
-                    dangerouslySetInnerHTML={{ __html: svgContent }}
-                  />
-                )}
-              </div>
-            </div>
+            <SvgReplayViewer
+              svgContent={svgContent}
+              loading={loading}
+              error={error}
+              onReload={fetchChart}
+              isFullscreen={true}
+              onToggleFullscreen={() => setIsFullscreenChart(false)}
+              ticket={trade.ticket}
+              symbol={trade.symbol}
+              onDownloadPng={handleDownloadPng}
+            />
           ) : (
             /* Split Workstation Layout on Desktop (lg:) / Tabbed on Mobile */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 h-full min-h-0">
@@ -534,152 +446,60 @@ export function TradeChartReviewDialog({
                 )}
               >
                 {/* Chart Box */}
-                <div className="glass-surface relative rounded-2xl border border-border/40 overflow-hidden shadow-[var(--glass-hairline-specular)] flex-1 min-h-[260px] flex flex-col">
-                  {/* Toolbar */}
-                  <div className="flex items-center justify-between gap-2 px-3.5 py-1.5 border-b border-border/40 bg-muted/40 shrink-0">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <BarChart3Icon className="w-4 h-4 text-primary shrink-0" />
-                      <span className="text-xs font-semibold text-foreground uppercase tracking-wide truncate">
-                        {isVi ? "Biểu Đồ M30 (Captured View)" : "M30 Candlestick Review"}
-                      </span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono border border-border/40 shrink-0">
-                        M30
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setIsFullscreenChart(true)}
-                        className="h-6 px-2 text-[11px] bg-muted/40 hover:bg-muted/70 border-border/60 text-foreground shadow-xs cursor-pointer"
-                        title={isVi ? "Toàn khung hình" : "Fullscreen"}
-                      >
-                        <Maximize2Icon className="w-3 h-3 sm:mr-1" />
-                        <span className="hidden sm:inline">{isVi ? "Toàn khung" : "Full Frame"}</span>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={fetchChart}
-                        disabled={loading}
-                        className="h-6 px-2 text-[11px] border-border/60 hover:bg-muted text-foreground cursor-pointer"
-                        title={isVi ? "Tải lại biểu đồ" : "Reload chart"}
-                      >
-                        <RefreshCwIcon className={cn("w-3 h-3 sm:mr-1", loading && "animate-spin")} />
-                        <span className="hidden sm:inline">{isVi ? "Tải lại" : "Reload"}</span>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={handleCopySvg}
-                        disabled={!svgContent}
-                        className="h-6 px-2 text-[11px] border-border/60 hover:bg-muted text-foreground cursor-pointer"
-                        title={isVi ? "Sao chép mã SVG" : "Copy SVG code"}
-                      >
-                        {copied ? (
-                          <>
-                            <CheckIcon className="w-3 h-3 text-bull sm:mr-1" />
-                            <span className="hidden sm:inline text-bull">{isVi ? "Đã chép" : "Copied"}</span>
-                          </>
-                        ) : (
-                          <>
-                            <CopyIcon className="w-3 h-3 sm:mr-1" />
-                            <span className="hidden sm:inline">SVG</span>
-                          </>
-                        )}
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={handleDownloadPng}
-                        disabled={loading || downloading}
-                        className="h-6 px-2.5 text-[11px] bg-amber-500 hover:bg-amber-400 text-black font-semibold shadow-xs cursor-pointer"
-                      >
-                        <DownloadIcon className={cn("w-3 h-3 mr-1", downloading && "animate-bounce")} />
-                        <span>{downloading ? (isVi ? "Đang xuất..." : "Exporting...") : "PNG"}</span>
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* SVG Render Container */}
-                  <div className="w-full flex-1 min-h-0 flex items-center justify-center bg-black relative overflow-hidden select-none">
-                    {loading && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-10 backdrop-blur-sm">
-                        <RefreshCwIcon className="w-8 h-8 animate-spin text-amber-400 mb-2" />
-                        <span className="text-xs font-mono text-muted-foreground">
-                          {isVi ? "Đang tạo biểu đồ M30 & định vị nến..." : "Generating M30 chart & locating candles..."}
-                        </span>
-                      </div>
-                    )}
-
-                    {error && !loading && (
-                      <div className="text-center p-6 space-y-2">
-                        <div className="text-rose-400 text-sm font-semibold">{error}</div>
-                        <Button size="sm" variant="outline" onClick={fetchChart} className="border-border/60 bg-muted/40 text-foreground cursor-pointer">
-                          {isVi ? "Thử lại" : "Retry"}
-                        </Button>
-                      </div>
-                    )}
-
-                    {svgContent && !loading && (
-                      <div
-                        className="w-full h-full flex items-center justify-center select-none [&>svg]:w-full [&>svg]:h-full [&>svg]:max-h-full [&>svg]:object-contain [&>svg]:block"
-                        dangerouslySetInnerHTML={{ __html: svgContent }}
-                      />
-                    )}
-                  </div>
+                <div className="flex-1 min-h-[260px] flex flex-col">
+                  <SvgReplayViewer
+                    svgContent={svgContent}
+                    loading={loading}
+                    error={error}
+                    onReload={fetchChart}
+                    isFullscreen={false}
+                    onToggleFullscreen={() => setIsFullscreenChart(true)}
+                    ticket={trade.ticket}
+                    symbol={trade.symbol}
+                    onDownloadPng={handleDownloadPng}
+                  />
                 </div>
 
                 {/* Trade Execution Metrics: Compact single row of 6 cards */}
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 shrink-0">
-                  <div className="glass-surface px-2.5 py-1.5 rounded-xl border border-border/40 shadow-[var(--glass-hairline-specular)]">
-                    <span className="text-[9px] text-muted-foreground uppercase font-mono block truncate">
-                      {isVi ? "Giá Vào (Entry)" : "Entry Price"}
-                    </span>
-                    <span className="text-xs sm:text-sm font-mono font-bold text-foreground block truncate">{trade.openPrice}</span>
-                  </div>
-                  <div className="glass-surface px-2.5 py-1.5 rounded-xl border border-border/40 shadow-[var(--glass-hairline-specular)]">
-                    <span className="text-[9px] text-muted-foreground uppercase font-mono block truncate">
-                      {isClosed ? (isVi ? "Giá Thoát" : "Exit Price") : (isVi ? "Giá Hiện Tại" : "Current Price")}
-                    </span>
-                    <span className="text-xs sm:text-sm font-mono font-bold text-foreground block truncate">
-                      {currentOrClosePrice ?? "-"}
-                    </span>
-                  </div>
-                  <div className="glass-surface px-2.5 py-1.5 rounded-xl border border-border/40 shadow-[var(--glass-hairline-specular)]">
-                    <span className="text-[9px] text-muted-foreground uppercase font-mono block truncate">Stop Loss (SL)</span>
-                    <span className="text-xs sm:text-sm font-mono font-semibold text-bear block truncate">
-                      {trade.sl && trade.sl > 0 ? trade.sl : (isVi ? "Không đặt" : "None")}
-                    </span>
-                  </div>
-                  <div className="glass-surface px-2.5 py-1.5 rounded-xl border border-border/40 shadow-[var(--glass-hairline-specular)]">
-                    <span className="text-[9px] text-muted-foreground uppercase font-mono block truncate">Take Profit (TP)</span>
-                    <span className="text-xs sm:text-sm font-mono font-semibold text-bull block truncate">
-                      {trade.tp && trade.tp > 0 ? trade.tp : (isVi ? "Không đặt" : "None")}
-                    </span>
-                  </div>
-                  <div className="glass-surface px-2.5 py-1.5 rounded-xl border border-border/40 shadow-[var(--glass-hairline-specular)]">
-                    <span className="text-[9px] text-muted-foreground uppercase font-mono block truncate">
-                      {isVi ? "Pips Đạt Được" : "Pips Captured"}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-xs sm:text-sm font-mono font-bold block truncate",
-                        stats?.pips >= 0 ? "text-bull" : "text-bear"
-                      )}
-                    >
-                      {stats?.pips !== undefined ? `${stats.pips > 0 ? "+" : ""}${stats.pips} pips` : "-"}
-                    </span>
-                  </div>
-                  <div className="glass-surface px-2.5 py-1.5 rounded-xl border border-border/40 shadow-[var(--glass-hairline-specular)]">
-                    <span className="text-[9px] text-muted-foreground uppercase font-mono block truncate">
-                      {isVi ? "Thời Lượng Giữ" : "Holding Duration"}
-                    </span>
-                    <span className="text-xs sm:text-sm font-mono font-medium text-foreground block truncate">
-                      {durationStr}
-                    </span>
-                  </div>
-                </div>
+                <MetricBadgeStrip
+                  columns={6}
+                  className="sm:grid-cols-6 shrink-0"
+                  metrics={[
+                    {
+                      id: "entry",
+                      label: isVi ? "Giá Vào (Entry)" : "Entry Price",
+                      value: trade.openPrice,
+                    },
+                    {
+                      id: "exit",
+                      label: isClosed ? (isVi ? "Giá Thoát" : "Exit Price") : (isVi ? "Giá Hiện Tại" : "Current Price"),
+                      value: currentOrClosePrice ?? "-",
+                    },
+                    {
+                      id: "sl",
+                      label: "Stop Loss (SL)",
+                      value: trade.sl && trade.sl > 0 ? trade.sl : (isVi ? "Không đặt" : "None"),
+                      tone: "bear",
+                    },
+                    {
+                      id: "tp",
+                      label: "Take Profit (TP)",
+                      value: trade.tp && trade.tp > 0 ? trade.tp : (isVi ? "Không đặt" : "None"),
+                      tone: "bull",
+                    },
+                    {
+                      id: "pips",
+                      label: isVi ? "Pips Đạt Được" : "Pips Captured",
+                      value: stats?.pips !== undefined ? `${stats.pips > 0 ? "+" : ""}${stats.pips} pips` : "-",
+                      tone: stats?.pips >= 0 ? "bull" : "bear",
+                    },
+                    {
+                      id: "duration",
+                      label: isVi ? "Thời Lượng Giữ" : "Holding Duration",
+                      value: durationStr,
+                    },
+                  ]}
+                />
               </div>
 
               {/* Right Column: Trade Journal & Reflection Form */}

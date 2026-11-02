@@ -55,6 +55,14 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { BentoStatCard } from "@/components/ui/bento-stat-card";
+import { ProgressMeter } from "@/components/ui/progress-meter";
+import {
+  DirectionBadge,
+  PnlDisplay,
+  VolumeDisplay,
+  PipDisplay,
+} from "@/components/trading/trading-atoms";
 
 type CategoryTab = "all" | "history" | "positions";
 type TimeFilter = "all" | "today" | "7d" | "month";
@@ -404,121 +412,79 @@ export function TradeJournalPage() {
       {/* KPI Performance Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
         {/* 1. Net Realized PnL */}
-        <div
-          className={cn(
-            "glass-surface relative overflow-hidden rounded-xl border p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 flex flex-col justify-between group",
-            kpis.netPnl >= 0
-              ? "border-bull/40 bg-gradient-to-br from-bull/[0.1] to-transparent hover:border-bull/60"
-              : "border-bear/40 bg-gradient-to-br from-bear/[0.1] to-transparent hover:border-bear/60"
-          )}
-        >
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1 flex items-center justify-between">
-            <span>{isVi ? "Lợi Nhuận Ròng" : "Net Realized PnL"}</span>
-            {kpis.netPnl >= 0 ? (
-              <div className="size-5 rounded bg-bull/15 text-bull flex items-center justify-center shrink-0">
-                <TrendingUpIcon className="w-3 h-3" />
-              </div>
-            ) : (
-              <div className="size-5 rounded bg-bear/15 text-bear flex items-center justify-center shrink-0">
-                <TrendingDownIcon className="w-3 h-3" />
-              </div>
-            )}
-          </div>
-          <div
-            className={cn(
-              "text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums",
-              kpis.netPnl >= 0 ? "text-bull" : "text-bear"
-            )}
-          >
-            {kpis.netPnl >= 0 ? "+" : ""}
-            {kpis.netPnl.toFixed(2)} USD
-          </div>
-          <div className="text-[11px] text-muted-foreground font-mono mt-2.5 border-t border-border/25 pt-2">
-            {isVi
-              ? `${kpis.winCount} thắng · ${kpis.lossCount} thua`
-              : `${kpis.winCount} W · ${kpis.lossCount} L`}
-          </div>
-        </div>
+        <BentoStatCard
+          title={isVi ? "Lợi Nhuận Ròng" : "Net Realized PnL"}
+          icon={kpis.netPnl >= 0 ? TrendingUpIcon : TrendingDownIcon}
+          tone={kpis.netPnl >= 0 ? "bull" : "bear"}
+          value={<PnlDisplay value={kpis.netPnl} size="xl" currency="$" />}
+          footer={
+            <span>
+              {isVi
+                ? `${kpis.winCount} thắng · ${kpis.lossCount} thua`
+                : `${kpis.winCount} W · ${kpis.lossCount} L`}
+            </span>
+          }
+        />
 
         {/* 2. Win Rate */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
-            {isVi ? "Tỷ Lệ Thắng (Win Rate)" : "Win Rate"}
-          </div>
-          <div className="text-2xl sm:text-3xl font-black font-mono text-foreground tabular-nums">
-            {kpis.winRate.toFixed(1)}%
-          </div>
-          {/* Progress bar */}
-          <div className="w-full bg-secondary/50 h-1.5 rounded-full mt-2 overflow-hidden flex border border-border/25">
-            <div
-              className="bg-bull h-full transition-all duration-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]"
-              style={{ width: `${kpis.winRate}%` }}
+        <BentoStatCard
+          title={isVi ? "Tỷ Lệ Thắng (Win Rate)" : "Win Rate"}
+          tone="primary"
+          value={`${kpis.winRate.toFixed(1)}%`}
+          progress={
+            <ProgressMeter
+              segments={[
+                { value: kpis.winRate, tone: "bull", label: "Wins" },
+                { value: 100 - kpis.winRate, tone: "bear", label: "Losses" },
+              ]}
+              showGlow
             />
-            <div
-              className="bg-bear h-full transition-all duration-500"
-              style={{ width: `${100 - kpis.winRate}%` }}
-            />
-          </div>
-          <div className="text-[10px] text-muted-foreground font-mono mt-2.5 border-t border-border/25 pt-2">
-            {isVi
-              ? `Tổng ${kpis.totalCount} lệnh đã đóng`
-              : `Total ${kpis.totalCount} closed trades`}
-          </div>
-        </div>
+          }
+          footer={
+            <span>
+              {isVi
+                ? `Tổng ${kpis.totalCount} lệnh đã đóng`
+                : `Total ${kpis.totalCount} closed trades`}
+            </span>
+          }
+        />
 
         {/* 3. Profit Factor */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 hover:border-warn/40 flex flex-col justify-between group">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
-            Profit Factor (PF)
-          </div>
-          <div className="text-2xl sm:text-3xl font-black font-mono text-warn tabular-nums">
-            {kpis.profitFactor.toFixed(2)}
-          </div>
-          <div className="text-[11px] text-muted-foreground font-mono mt-2.5 border-t border-border/25 pt-2">
-            {isVi ? "Tỉ số Lãi / Lỗ gộp" : "Gross Win / Loss Ratio"}
-          </div>
-        </div>
+        <BentoStatCard
+          title="Profit Factor (PF)"
+          tone="warn"
+          value={<span className="text-warn">{kpis.profitFactor.toFixed(2)}</span>}
+          footer={
+            <span>{isVi ? "Tỉ số Lãi / Lỗ gộp" : "Gross Win / Loss Ratio"}</span>
+          }
+        />
 
         {/* 4. Total Pips */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 hover:border-primary/40 flex flex-col justify-between group">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
-            {isVi ? "Tổng Pips Tích Lũy" : "Cumulative Pips"}
-          </div>
-          <div
-            className={cn(
-              "text-2xl sm:text-3xl font-black font-mono tabular-nums",
-              kpis.totalPips >= 0 ? "text-bull" : "text-bear"
-            )}
-          >
-            {kpis.totalPips >= 0 ? "+" : ""}
-            {kpis.totalPips} pips
-          </div>
-          <div className="text-[11px] text-muted-foreground font-mono mt-2.5 border-t border-border/25 pt-2">
-            Max +{kpis.maxWin.toFixed(1)}$ · Min {kpis.maxLoss.toFixed(1)}$
-          </div>
-        </div>
+        <BentoStatCard
+          title={isVi ? "Tổng Pips Tích Lũy" : "Cumulative Pips"}
+          tone={kpis.totalPips >= 0 ? "bull" : "bear"}
+          value={<PipDisplay pips={kpis.totalPips} size="lg" className="text-2xl sm:text-3xl font-black" />}
+          footer={
+            <span>
+              Max +{kpis.maxWin.toFixed(1)}$ · Min {kpis.maxLoss.toFixed(1)}$
+            </span>
+          }
+        />
 
         {/* 5. Floating Positions */}
-        <div className="glass-surface relative overflow-hidden rounded-xl border border-border/40 p-3 sm:p-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-200 hover:border-info/40 flex flex-col justify-between group">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-1 flex items-center justify-between">
-            <span>{isVi ? "Vị Thế Đang Chạy" : "Floating Positions"}</span>
-            <span className="w-2 h-2 rounded-full bg-info animate-pulse" />
-          </div>
-          <div
-            className={cn(
-              "text-2xl sm:text-3xl font-black font-mono tabular-nums",
-              kpis.floatingPnl >= 0 ? "text-bull" : "text-bear"
-            )}
-          >
-            {kpis.floatingPnl >= 0 ? "+" : ""}
-            {kpis.floatingPnl.toFixed(2)} USD
-          </div>
-          <div className="text-[11px] text-info font-mono mt-2.5 border-t border-border/25 pt-2">
-            {isVi
-              ? `${kpis.openCount} vị thế · ${kpis.floatingVolume} lot`
-              : `${kpis.openCount} open · ${kpis.floatingVolume} lot`}
-          </div>
-        </div>
+        <BentoStatCard
+          title={isVi ? "Vị Thế Đang Chạy" : "Floating Positions"}
+          tone="info"
+          badge={<span className="size-2 rounded-full bg-info animate-pulse shrink-0" />}
+          value={<PnlDisplay value={kpis.floatingPnl} size="xl" currency="$" />}
+          footer={
+            <span className="text-info">
+              {isVi
+                ? `${kpis.openCount} vị thế · ${kpis.floatingVolume} lot`
+                : `${kpis.openCount} open · ${kpis.floatingVolume} lot`}
+            </span>
+          }
+        />
       </div>
 
       {/* Multi-Criteria Filter Strip & View Switcher */}

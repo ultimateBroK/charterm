@@ -20,7 +20,8 @@ import { Card } from "@/components/ui/card";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { cn } from "@/lib/utils";
 import type { TradingSignalRecord } from "@/lib/signals/reconciler";
-
+import { TradingTable, type ColumnDef } from "@/components/trading/trading-table";
+import { DirectionBadge, PipDisplay } from "@/components/trading/trading-atoms";
 type Metrics = {
   totalSignals: number;
   activeSignals: number;
@@ -231,164 +232,170 @@ export function AuditJournalView({
       </div>
 
       {/* Immutable Ledger Table */}
-      <Card className="rounded-xl border border-border/30 overflow-hidden bg-card/60">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr className="border-b border-border/30 bg-muted/30 text-muted-foreground font-semibold">
-                <th className="py-2.5 px-3">Thời Điểm Nến Chốt</th>
-                <th className="py-2.5 px-3">Cặp / Khung</th>
-                <th className="py-2.5 px-3">Mẫu Hình (Setup)</th>
-                <th className="py-2.5 px-3">Scorecard</th>
-                <th className="py-2.5 px-3">Kế Hoạch (Entry / SL / TP)</th>
-                <th className="py-2.5 px-3">Trạng Thái</th>
-                <th className="py-2.5 px-3 text-right">Kết Quả Thực Tế</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/20 font-mono">
-              {filteredSignals.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-8 text-muted-foreground font-sans">
-                    Chưa có bản ghi tín hiệu nào phù hợp trong Sổ Đối Chiếu. Hãy quét và phát tín hiệu từ Radar Trực Tiếp!
-                  </td>
-                </tr>
-              ) : (
-                filteredSignals.map((s) => {
-                  const isBuy = s.stance.toLowerCase() === "buy";
-                  const isTp = s.status === "TP1_HIT" || s.status === "TP2_HIT";
-                  const isSl = s.status === "SL_HIT";
-                  const isActive = s.status === "ACTIVE";
-                  const isPending = s.status === "PENDING";
-                  const dateStr = new Date(s.confirmedBarTime).toLocaleString("vi-VN", {
-                    month: "2-digit",
-                    day: "2-digit",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
+      <Card className="rounded-xl border border-border/30 overflow-hidden bg-card/60 p-0">
+        <TradingTable
+          variant="surface"
+          data={filteredSignals}
+          rowKey={(s) => s.id}
+          emptyText="Chưa có bản ghi tín hiệu nào phù hợp trong Sổ Đối Chiếu. Hãy quét và phát tín hiệu từ Radar Trực Tiếp!"
+          columns={[
+            {
+              id: "time",
+              header: "Thời Điểm Nến Chốt",
+              accessorKey: "confirmedBarTime",
+              sortable: true,
+              cell: (s) => {
+                const dateStr = new Date(s.confirmedBarTime).toLocaleString("vi-VN", {
+                  month: "2-digit",
+                  day: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                });
+                return (
+                  <div className="whitespace-nowrap">
+                    <div className="font-semibold text-foreground">{dateStr}</div>
+                    <div className="text-[10px] text-muted-foreground font-sans truncate max-w-[120px]" title={s.id}>
+                      {s.id}
+                    </div>
+                  </div>
+                );
+              },
+            },
+            {
+              id: "symbol",
+              header: "Cặp / Khung",
+              accessorKey: "symbol",
+              sortable: true,
+              cell: (s) => (
+                <div className="whitespace-nowrap">
+                  <div className="flex items-center gap-1.5 font-bold text-foreground">
+                    {s.symbol}
+                    <DirectionBadge type={s.stance} size="xs" />
+                  </div>
+                  <div className="text-[10px] text-muted-foreground uppercase">
+                    {s.timeframe} (HTF {s.htfTimeframe})
+                  </div>
+                </div>
+              ),
+            },
+            {
+              id: "setup",
+              header: "Mẫu Hình (Setup)",
+              cell: (s) => (
+                <div className="font-sans">
+                  <div className="font-medium text-foreground line-clamp-1 max-w-[200px]" title={s.setupNameVi}>
+                    {s.setupNameVi}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">
+                    Model: {s.executionModel}
+                  </div>
+                </div>
+              ),
+            },
+            {
+              id: "scorecard",
+              header: "Scorecard",
+              accessorKey: "scoreTotal",
+              sortable: true,
+              cell: (s) => (
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                  <Badge
+                    className={cn(
+                      "text-[10px] font-bold px-1.5 py-0",
+                      s.scoreGrade === "A"
+                        ? "bg-bull text-black"
+                        : "bg-amber-500 text-black",
+                    )}
+                  >
+                    Grade {s.scoreGrade}
+                  </Badge>
+                  <span className="text-xs font-bold text-foreground">
+                    {s.scoreTotal}/9
+                  </span>
+                </div>
+              ),
+            },
+            {
+              id: "plan",
+              header: "Kế Hoạch (Entry / SL / TP)",
+              cell: (s) => (
+                <div className="whitespace-nowrap text-[11px]">
+                  <div>E: <span className="font-bold text-foreground">{s.entryPrice}</span></div>
+                  <div className="text-muted-foreground">
+                    SL: <span className="text-bear">{s.stopLoss}</span> | TP: <span className="text-bull">{s.takeProfit1}</span>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              id: "status",
+              header: "Trạng Thái",
+              accessorKey: "status",
+              sortable: true,
+              cell: (s) => {
+                const isTp = s.status === "TP1_HIT" || s.status === "TP2_HIT";
+                const isSl = s.status === "SL_HIT";
+                const isActive = s.status === "ACTIVE";
+                const isPending = s.status === "PENDING";
 
+                return (
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "text-[10px] font-bold whitespace-nowrap",
+                      isTp && "border-bull/60 text-bull bg-bull/10",
+                      isSl && "border-bear/60 text-bear bg-bear/10",
+                      isActive && "border-primary/60 text-primary bg-primary/10 animate-pulse",
+                      isPending && "border-amber-500/60 text-amber-400 bg-amber-500/10",
+                      s.status === "EXPIRED" && "border-muted text-muted-foreground",
+                    )}
+                  >
+                    {s.status}
+                  </Badge>
+                );
+              },
+            },
+            {
+              id: "outcome",
+              header: "Kết Quả Thực Tế",
+              align: "right",
+              cell: (s) => {
+                const isTp = s.status === "TP1_HIT" || s.status === "TP2_HIT";
+                const isSl = s.status === "SL_HIT";
+                const isActive = s.status === "ACTIVE";
+                const isPending = s.status === "PENDING";
+
+                if (isTp || isSl) {
                   return (
-                    <tr
-                      key={s.id}
-                      className="hover:bg-muted/20 transition-colors"
-                    >
-                      {/* Column 1: Time */}
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="font-semibold text-foreground">{dateStr}</div>
-                        <div className="text-[10px] text-muted-foreground font-sans truncate max-w-[120px]" title={s.id}>
-                          {s.id}
-                        </div>
-                      </td>
-
-                      {/* Column 2: Symbol & Direction */}
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 font-bold text-foreground">
-                          {s.symbol}
-                          <Badge
-                            className={cn(
-                              "text-[9px] px-1 py-0",
-                              isBuy ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"
-                            )}
-                          >
-                            {s.stance.toUpperCase()}
-                          </Badge>
-                        </div>
-                        <div className="text-[10px] text-muted-foreground uppercase">
-                          {s.timeframe} (HTF {s.htfTimeframe})
-                        </div>
-                      </td>
-
-                      {/* Column 3: Setup */}
-                      <td className="py-2.5 px-3 font-sans">
-                        <div className="font-medium text-foreground line-clamp-1 max-w-[200px]" title={s.setupNameVi}>
-                          {s.setupNameVi}
-                        </div>
-                        <div className="text-[10px] text-muted-foreground">
-                          Model: {s.executionModel}
-                        </div>
-                      </td>
-
-                      {/* Column 4: Scorecard */}
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <div className="flex items-center gap-1">
-                          <Badge
-                            className={cn(
-                              "text-[10px] font-bold px-1.5 py-0",
-                              s.scoreGrade === "A"
-                                ? "bg-emerald-500 text-black"
-                                : "bg-amber-500 text-black"
-                            )}
-                          >
-                            Grade {s.scoreGrade}
-                          </Badge>
-                          <span className="text-xs font-bold text-foreground">
-                            {s.scoreTotal}/9
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Column 5: Plan */}
-                      <td className="py-2.5 px-3 whitespace-nowrap text-[11px]">
-                        <div>E: <span className="font-bold text-foreground">{s.entryPrice}</span></div>
-                        <div className="text-muted-foreground">
-                          SL: <span className="text-rose-400">{s.stopLoss}</span> | TP: <span className="text-emerald-400">{s.takeProfit1}</span>
-                        </div>
-                      </td>
-
-                      {/* Column 6: Status */}
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "text-[10px] font-bold",
-                            isTp && "border-emerald-500/60 text-emerald-400 bg-emerald-500/10",
-                            isSl && "border-rose-500/60 text-rose-400 bg-rose-500/10",
-                            isActive && "border-cyan-500/60 text-cyan-400 bg-cyan-500/10 animate-pulse",
-                            isPending && "border-amber-500/60 text-amber-400 bg-amber-500/10",
-                            s.status === "EXPIRED" && "border-muted text-muted-foreground"
-                          )}
-                        >
-                          {s.status}
-                        </Badge>
-                      </td>
-
-                      {/* Column 7: Outcome */}
-                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                        {isTp || isSl ? (
-                          <div>
-                            <div
-                              className={cn(
-                                "text-sm font-bold",
-                                isTp ? "text-emerald-400" : "text-rose-400"
-                              )}
-                            >
-                              {(s.pnlPips ?? 0) >= 0 ? `+${s.pnlPips}` : s.pnlPips} pips
-                            </div>
-                            <div className="text-[10px] text-muted-foreground">
-                              R:R 1:{s.realizedRr ?? 0} | MAE: {s.maxAdversePips ?? 0}p
-                            </div>
-                          </div>
-                        ) : isActive ? (
-                          <div>
-                            <div className="text-xs font-bold text-cyan-400">
-                              {(s.pnlPips ?? 0) >= 0 ? `+${s.pnlPips}` : s.pnlPips} pips (floating)
-                            </div>
-                            <div className="text-[10px] text-muted-foreground">
-                              Giá hiện tại: {s.currentPrice}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-muted-foreground font-sans">
-                            {isPending ? "Chờ chạm Entry" : "Hết hạn"}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
+                    <div className="whitespace-nowrap text-right">
+                      <PipDisplay pips={s.pnlPips} size="xs" className="text-sm font-bold" />
+                      <div className="text-[10px] text-muted-foreground">
+                        R:R 1:{s.realizedRr ?? 0} | MAE: {s.maxAdversePips ?? 0}p
+                      </div>
+                    </div>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                }
+                if (isActive) {
+                  return (
+                    <div className="whitespace-nowrap text-right">
+                      <div className="text-xs font-bold text-primary">
+                        {(s.pnlPips ?? 0) >= 0 ? `+${s.pnlPips}` : s.pnlPips} pips (floating)
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        Giá hiện tại: {s.currentPrice}
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <span className="text-[11px] text-muted-foreground font-sans whitespace-nowrap">
+                    {isPending ? "Chờ chạm Entry" : "Hết hạn"}
+                  </span>
+                );
+              },
+            },
+          ]}
+        />
       </Card>
     </div>
   );
