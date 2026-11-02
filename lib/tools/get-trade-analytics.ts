@@ -208,29 +208,31 @@ export const getTradeAnalyticsTool = tool({
         symbolBreakdown,
         summaryVi,
       };
-    } catch (e: any) {
-      return { error: `Lỗi khi phân tích hiệu suất giao dịch: ${e?.message || e}` };
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      return { error: `Lỗi khi phân tích hiệu suất giao dịch: ${msg}` };
     }
   },
-  toModelOutput: ({ output }) => {
+  toModelOutput: ({ output }: { output: unknown }) => {
     if (!output || typeof output !== "object") {
       return { type: "text", value: String(output ?? "No data") };
     }
-    if ("error" in output && typeof output.error === "string") {
+    const rec = output as Record<string, unknown>;
+    if (typeof rec.error === "string") {
       return {
         type: "text",
-        value: `Lỗi phân tích hiệu suất: ${output.error}`,
+        value: `Lỗi phân tích hiệu suất: ${rec.error}`,
       };
     }
-    if ("summaryVi" in output && typeof output.summaryVi === "string") {
+    if (typeof rec.summaryVi === "string") {
       return {
         type: "text",
-        value: output.summaryVi,
+        value: rec.summaryVi,
       };
     }
-    const winRate = "winRate" in output && typeof output.winRate === "number" ? output.winRate : 0;
-    const netProfit = "netProfit" in output && typeof output.netProfit === "number" ? output.netProfit : 0;
-    const pf = "profitFactor" in output && typeof output.profitFactor === "number" ? output.profitFactor : 0;
+    const winRate = typeof rec.winRate === "number" ? rec.winRate : 0;
+    const netProfit = typeof rec.netProfit === "number" ? rec.netProfit : 0;
+    const pf = typeof rec.profitFactor === "number" ? rec.profitFactor : 0;
     return {
       type: "text",
       value: `Hiệu suất: Winrate ${winRate}%, Net PnL $${netProfit}, Profit Factor ${pf}.`,

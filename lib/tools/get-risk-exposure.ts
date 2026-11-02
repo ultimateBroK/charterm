@@ -149,28 +149,30 @@ export const getRiskExposureTool = tool({
         warnings,
         summaryVi,
       };
-    } catch (e: any) {
-      return { error: `Lỗi khi đánh giá Risk Exposure: ${e?.message || e}` };
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      return { error: `Lỗi khi đánh giá Risk Exposure: ${msg}` };
     }
   },
-  toModelOutput: ({ output }) => {
+  toModelOutput: ({ output }: { output: unknown }) => {
     if (!output || typeof output !== "object") {
       return { type: "text", value: String(output ?? "No data") };
     }
-    if ("error" in output && typeof output.error === "string") {
+    const rec = output as Record<string, unknown>;
+    if (typeof rec.error === "string") {
       return {
         type: "text",
-        value: `Lỗi đánh giá Risk Exposure: ${output.error}`,
+        value: `Lỗi đánh giá Risk Exposure: ${rec.error}`,
       };
     }
-    if ("summaryVi" in output && typeof output.summaryVi === "string") {
+    if (typeof rec.summaryVi === "string") {
       return {
         type: "text",
-        value: output.summaryVi,
+        value: rec.summaryVi,
       };
     }
-    const riskLevel = "riskLevel" in output && typeof output.riskLevel === "string" ? output.riskLevel : "UNKNOWN";
-    const totalLots = "totalOpenLots" in output && typeof output.totalOpenLots === "number" ? output.totalOpenLots : 0;
+    const riskLevel = typeof rec.riskLevel === "string" ? rec.riskLevel : "UNKNOWN";
+    const totalLots = typeof rec.totalOpenLots === "number" ? rec.totalOpenLots : 0;
     return {
       type: "text",
       value: `Trạng thái rủi ro: ${riskLevel}, tổng khối lượng mở: ${totalLots} Lot.`,
