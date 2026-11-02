@@ -9,6 +9,9 @@ const Mt5Dashboard = lazy(() =>
 const TradeJournalPage = lazy(() =>
   import("@/components/desk/trade-journal-page").then((m) => ({ default: m.TradeJournalPage }))
 );
+const ShadowAuditDashboard = lazy(() =>
+  import("@/components/portfolio/shadow-audit-dashboard").then((m) => ({ default: m.ShadowAuditDashboard }))
+);
 export function PortfolioQuantPage() {
   const { locale } = useI18n();
   const isVi = locale === "vi";
@@ -19,6 +22,7 @@ export function PortfolioQuantPage() {
   // Tab alias support (backtest, quant, journal) kept for URLs
   const mainTab = (() => {
     const tabParam = searchParams ? searchParams.get("tab") : null;
+    if (tabParam === "shadow") return "shadow";
     if (tabParam === "backtest" || tabParam === "quant" || tabParam === "journal") return "journal";
     return "mt5";
   })();
@@ -34,6 +38,7 @@ export function PortfolioQuantPage() {
       >
         {mainTab === "mt5" && <Mt5Dashboard />}
         {mainTab === "journal" && <TradeJournalPage />}
+        {mainTab === "shadow" && <ShadowAuditDashboard />}
       </Suspense>
     </div>
   );

@@ -1,0 +1,765 @@
+import type { Mt5HistoryTrade } from "@/lib/mt5/types";
+import type { TradeJournalEntry } from "./trade-journal-storage";
+import type { MarketCounterfactualOutcome } from "./market-counterfactual";
+export type BiasSeverity = "low" | "moderate" | "severe";
+
+export type BiasMetricItem = {
+  score: number; // 0 - 100
+  severity: BiasSeverity;
+  labelVi: string;
+  labelEn: string;
+  detailVi: string;
+  detailEn: string;
+};
+
+export type BiasMetrics = {
+  disposition: BiasMetricItem & {
+    ratio: number;
+    avgWinDurationMin: number;
+    avgLossDurationMin: number;
+  };
+  revenge: BiasMetricItem & {
+    incidentCount: number;
+    lotEscalationCount: number;
+  };
+  fomo: BiasMetricItem & {
+    fomoTradeCount: number;
+  };
+  anchoring: BiasMetricItem & {
+    anchoredTradeCount: number;
+  };
+  overallDisciplineScore: number; // 0 - 100
+};
+
+export type ShadowTradeComparison = {
+  ticket: number;
+  symbol: string;
+  type: "BUY" | "SELL";
+  volume: number;
+  openTime: string;
+  closeTime: string;
+  actualPnl: number;
+  shadowPnl: number;
+  deltaPnl: number; // shadowPnl - actualPnl
+  actualDurationMin: number;
+  shadowDurationMin: number;
+  ruleViolated: "Revenge" | "EarlyExit" | "Disposition" | "FOMO" | "Anchoring" | "ProtectiveExit" | null;
+  reasonVi: string;
+  reasonEn: string;
+};
+
+export type CoachRecommendation = {
+  id: string;
+  titleVi: string;
+  titleEn: string;
+  descVi: string;
+  descEn: string;
+  severity: "info" | "warning" | "danger";
+};
+
+export type BehavioralAuditReport = {
+  biasMetrics: BiasMetrics;
+  comparisons: ShadowTradeComparison[];
+  summary: {
+    actualTotalPnl: number;
+    shadowTotalPnl: number;
+    deltaTotalPnl: number; // Amount left on the table or saved
+    totalTrades: number;
+    violationCount: number;
+    disciplineRate: number; // 0 - 100%
+  };
+  recommendations: CoachRecommendation[];
+};
+
+/**
+ * Robust date parser supporting ISO strings, MT5 formats, and timestamps
+ */
+export function parseDateMs(dateStr: string | number | undefined): number {
+  if (!dateStr) return 0;
+  if (typeof dateStr === "number") {
+    return dateStr < 1e11 ? dateStr * 1000 : dateStr;
+  }
+  const trimmed = String(dateStr).trim();
+  if (!trimmed) return 0;
+  if (/^\d{9,13}$/.test(trimmed)) {
+    const val = Number(trimmed);
+    return val < 1e11 ? val * 1000 : val;
+  }
+  const parsed = new Date(trimmed).getTime();
+  return isNaN(parsed) ? 0 : parsed;
+}
+
+export function getNetTradePnl(trade: Mt5HistoryTrade): number {
+  return (trade.profit || 0) + (trade.swap || 0) + (trade.commission || 0);
+}
+
+/**
+ * Computes trade duration in minutes
+ */
+export function getTradeDurationMinutes(trade: Mt5HistoryTrade): number {
+  const openMs = parseDateMs(trade.openTime);
+  const closeMs = parseDateMs(trade.closeTime);
+  if (!openMs || !closeMs || closeMs <= openMs) {
+    return 1; // Minimum 1 minute fallback
+  }
+  return Math.max(1, Math.round((closeMs - openMs) / 60000));
+}
+
+/**
+ * Main Behavioral Bias Engine & Shadow Account Simulator
+ */
+export function analyzeBehavioralBiases(
+  trades: Mt5HistoryTrade[] = [],
+  journalEntries: Record<number, TradeJournalEntry> = {},
+  counterfactualMap: Record<number, MarketCounterfactualOutcome> = {}
+): BehavioralAuditReport {
+  if (!trades || trades.length === 0) {
+    return createEmptyReport();
+  }
+
+  // Sort trades chronologically by openTime (fallback closeTime)
+  const sortedTrades = [...trades].sort((a, b) => {
+    const aTime = parseDateMs(a.openTime || a.closeTime);
+    const bTime = parseDateMs(b.openTime || b.closeTime);
+    return aTime - bTime;
+  });
+
+  // Partition into winners, losers, breakevens
+  const winDurations: number[] = [];
+  const lossDurations: number[] = [];
+  let totalWinPnl = 0;
+  let totalLossPnl = 0;
+
+  for (const t of sortedTrades) {
+    const pnl = getNetTradePnl(t);
+    const dur = getTradeDurationMinutes(t);
+    if (pnl > 0.01) {
+      winDurations.push(dur);
+      totalWinPnl += pnl;
+    } else if (pnl < -0.01) {
+      lossDurations.push(dur);
+      totalLossPnl += pnl;
+    }
+  }
+
+  const avgWinDurationMin = winDurations.length > 0
+    ? Math.round(winDurations.reduce((a, b) => a + b, 0) / winDurations.length)
+    : 30;
+  const avgLossDurationMin = lossDurations.length > 0
+    ? Math.round(lossDurations.reduce((a, b) => a + b, 0) / lossDurations.length)
+    : 30;
+
+  // 1. Disposition Effect: Ratio of avg loss duration to avg win duration
+  const dispositionRatio = avgWinDurationMin > 0
+    ? Number((avgLossDurationMin / avgWinDurationMin).toFixed(2))
+    : 1.0;
+
+  let dispositionSeverity: BiasSeverity = "low";
+  let dispositionScore = 15;
+  if (dispositionRatio > 2.0) {
+    dispositionSeverity = "severe";
+    dispositionScore = Math.min(100, Math.round(dispositionRatio * 35));
+  } else if (dispositionRatio > 1.25) {
+    dispositionSeverity = "moderate";
+    dispositionScore = Math.min(65, Math.round(dispositionRatio * 30));
+  } else {
+    dispositionScore = Math.max(5, Math.round(dispositionRatio * 15));
+  }
+
+  // 2. Overtrading & Revenge Trading Detection (within 15 mins of a loss, or lot escalation)
+  let revengeIncidentCount = 0;
+  let lotEscalationCount = 0;
+  const revengeTickets = new Set<number>();
+
+  for (let i = 0; i < sortedTrades.length; i++) {
+    const current = sortedTrades[i];
+    const journal = journalEntries[current.ticket];
+    const explicitRevenge = journal?.emotion === "Revenge";
+
+    let timeRevenge = false;
+    let lotScaled = false;
+
+    // Check against the most recently closed losing trade prior to current open time
+    const currOpenMs = parseDateMs(current.openTime || current.closeTime);
+    let mostRecentLossTrade: Mt5HistoryTrade | null = null;
+    let mostRecentLossCloseMs = 0;
+
+    for (let j = 0; j < sortedTrades.length; j++) {
+      const prev = sortedTrades[j];
+      if (prev.ticket === current.ticket) continue;
+      const prevCloseMs = parseDateMs(prev.closeTime);
+      if (prevCloseMs > 0 && currOpenMs >= prevCloseMs) {
+        const prevPnl = getNetTradePnl(prev);
+        if (prevPnl < -0.01) {
+          if (prevCloseMs > mostRecentLossCloseMs) {
+            mostRecentLossCloseMs = prevCloseMs;
+            mostRecentLossTrade = prev;
+          }
+        }
+      }
+    }
+
+    if (mostRecentLossTrade && mostRecentLossCloseMs > 0) {
+      const diffMinutes = (currOpenMs - mostRecentLossCloseMs) / 60000;
+      if (diffMinutes <= 15) {
+        timeRevenge = true;
+        if (current.volume >= Number((mostRecentLossTrade.volume * 1.25).toFixed(2))) {
+          lotScaled = true;
+          lotEscalationCount++;
+        }
+      }
+    }
+
+    if (explicitRevenge || timeRevenge) {
+      revengeIncidentCount++;
+      revengeTickets.add(current.ticket);
+    }
+  }
+
+  const revengeRate = sortedTrades.length > 0 ? revengeIncidentCount / sortedTrades.length : 0;
+  const revengeScore = Math.min(100, Math.round(revengeRate * 180 + lotEscalationCount * 15));
+  const revengeSeverity: BiasSeverity = revengeScore > 50 ? "severe" : revengeScore > 25 ? "moderate" : "low";
+
+  // 3. FOMO / Chasing Momentum Detection
+  let fomoTradeCount = 0;
+  const fomoTickets = new Set<number>();
+
+  for (const t of sortedTrades) {
+    const journal = journalEntries[t.ticket];
+    const explicitFomo = journal?.emotion === "FOMO" || journal?.emotion === "Chased";
+    const dur = getTradeDurationMinutes(t);
+    const pnl = getNetTradePnl(t);
+    
+    // Quick panic loss under 3 minutes with negative PnL or tagged
+    const panicScalp = dur <= 3 && pnl < -10 && (!t.sl || !t.tp);
+
+    if (explicitFomo || panicScalp) {
+      fomoTradeCount++;
+      fomoTickets.add(t.ticket);
+    }
+  }
+
+  const fomoRate = sortedTrades.length > 0 ? fomoTradeCount / sortedTrades.length : 0;
+  const fomoScore = Math.min(100, Math.round(fomoRate * 150));
+  const fomoSeverity: BiasSeverity = fomoScore > 50 ? "severe" : fomoScore > 20 ? "moderate" : "low";
+
+  // 4. Anchoring / Invalidation Bias (holding losers way too long)
+  let anchoredTradeCount = 0;
+  const anchoringTickets = new Set<number>();
+
+  for (const t of sortedTrades) {
+    const dur = getTradeDurationMinutes(t);
+    const pnl = getNetTradePnl(t);
+    const journal = journalEntries[t.ticket];
+    // Holding a losing trade > 2.5x the average win duration without TP/SL hit
+    const excessiveHolding = pnl < -10 && dur > Math.max(60, avgWinDurationMin * 2.5);
+    const notesAnchor = journal?.notes?.toLowerCase().includes("gồng") || journal?.notes?.toLowerCase().includes("hy vọng");
+
+    if (excessiveHolding || notesAnchor) {
+      anchoredTradeCount++;
+      anchoringTickets.add(t.ticket);
+    }
+  }
+
+  const anchoringRate = sortedTrades.length > 0 ? anchoredTradeCount / sortedTrades.length : 0;
+  const anchoringScore = Math.min(100, Math.round(anchoringRate * 160));
+  const anchoringSeverity: BiasSeverity = anchoringScore > 50 ? "severe" : anchoringScore > 20 ? "moderate" : "low";
+
+  // Overall Discipline Score (100 is best)
+  const penalty = (dispositionScore * 0.3) + (revengeScore * 0.3) + (fomoScore * 0.2) + (anchoringScore * 0.2);
+  const overallDisciplineScore = Math.max(0, Math.min(100, Math.round(100 - penalty)));
+
+  // 5. Shadow Account Simulation & Trade Comparisons
+  const comparisons: ShadowTradeComparison[] = [];
+  let actualTotalPnl = 0;
+  let shadowTotalPnl = 0;
+  let totalViolations = 0;
+
+  for (const t of sortedTrades) {
+    const actualPnl = Number(getNetTradePnl(t).toFixed(2));
+    const dur = getTradeDurationMinutes(t);
+    const journal = journalEntries[t.ticket];
+    const isRevenge = revengeTickets.has(t.ticket);
+    const isFomo = fomoTickets.has(t.ticket);
+    const isAnchored = anchoringTickets.has(t.ticket);
+    const isEarlyExit = journal?.emotion === "EarlyExit" || (actualPnl > 0 && t.tp && t.tp > 0 && isSignificantlyBeforeTp(t));
+    const cf = counterfactualMap[t.ticket];
+
+    let shadowPnl = actualPnl;
+    let shadowDurationMin = dur;
+    let ruleViolated: ShadowTradeComparison["ruleViolated"] = null;
+    let reasonVi = "Giao dịch tuân thủ đúng kế hoạch và kỷ luật đề ra.";
+    let reasonEn = "Trade adhered strictly to discipline and execution rules.";
+    // 1. Entry Violations Take Precedence:
+    // If a trade violates entry rules (Revenge / FOMO), it should never have been opened.
+    // Market counterfactual post-exit replay cannot absolve an undisciplined entry.
+    if (isRevenge) {
+      ruleViolated = "Revenge";
+      totalViolations++;
+      // Disciplined rule: Cooldown 15m; trade should not have been opened.
+      // If actual lost money, shadow avoided the trade (saved loss).
+      // If actual won, shadow didn't rely on bad habits (0).
+      shadowPnl = 0;
+      shadowDurationMin = 0;
+      reasonVi = actualPnl < 0
+        ? `Tránh được lệnh Revenge lỗ ${formatMoney(Math.abs(actualPnl))} nhờ quy tắc cooldown 15 phút sau lệnh dính SL.`
+        : "Quy tắc kỷ luật yêu cầu ngưng giao dịch 15 phút sau lệnh thua để tránh thói quen đánh bạc.";
+      reasonEn = actualPnl < 0
+        ? `Avoided revenge loss of ${formatMoney(Math.abs(actualPnl))} via strict 15-minute cooldown.`
+        : "Disciplined trading skips emotional re-entries following a loss.";
+    } else if (isFomo) {
+      ruleViolated = "FOMO";
+      totalViolations++;
+      if (actualPnl < 0) {
+        shadowPnl = 0;
+        shadowDurationMin = 0;
+        reasonVi = `Lệnh FOMO đuổi giá. Tránh vào lệnh vội vã giúp tiết kiệm khoản lỗ ${formatMoney(Math.abs(actualPnl))}.`;
+        reasonEn = `Chased momentum entry. Avoiding FOMO would save ${formatMoney(Math.abs(actualPnl))}.`;
+      } else {
+        reasonVi = "Lệnh có yếu tố FOMO đuổi giá nhưng may mắn chốt lời.";
+        reasonEn = "Trade had FOMO characteristics but closed positively.";
+      }
+    } else if (cf) {
+      // 2. Post-exit market counterfactual ground truth for validly entered trades
+      shadowPnl = cf.shadowPnl;
+      if (cf.verdict === "ProtectiveExit") {
+        ruleViolated = "ProtectiveExit";
+        // Protective exit preserved capital, not an indiscipline violation
+        reasonVi = cf.explanationVi;
+        reasonEn = cf.explanationEn;
+      } else if (cf.verdict === "EarlyExit") {
+        ruleViolated = "EarlyExit";
+        totalViolations++;
+        reasonVi = cf.explanationVi;
+        reasonEn = cf.explanationEn;
+      } else if (cf.verdict === "Disciplined") {
+        ruleViolated = null;
+        reasonVi = cf.explanationVi;
+        reasonEn = cf.explanationEn;
+      }
+    } else if (isEarlyExit && actualPnl > 0) {
+      ruleViolated = "EarlyExit";
+      totalViolations++;
+      // Disciplined rule: Let winner run to predetermined target (TP / Liquidity Pool)
+      // Estimate realistic target PnL capped to avoid naive multipliers
+      const estimatedFullPnl = calculateTargetPnl(t, actualPnl);
+      shadowPnl = Number(Math.max(actualPnl, estimatedFullPnl).toFixed(2));
+      shadowDurationMin = Math.round(dur * 1.5);
+      const diff = shadowPnl - actualPnl;
+      reasonVi = `Chốt non sớm. Nếu giữ lệnh đến vùng thanh khoản mục tiêu (TP), lợi nhuận tiềm năng tăng thêm +${formatMoney(diff)}.`;
+      reasonEn = `Early exit. Holding to target liquidity pool (TP) would yield an additional +${formatMoney(diff)}.`;
+    } else if (isAnchored && actualPnl < 0) {
+      ruleViolated = "Anchoring";
+      totalViolations++;
+      // Disciplined rule: Cut loss immediately at predefined 1R stop loss level
+      const cappedLoss = calculatePredefinedSlLoss(t, actualPnl);
+      shadowPnl = Number(cappedLoss.toFixed(2));
+      shadowDurationMin = avgWinDurationMin;
+      const diff = shadowPnl - actualPnl;
+      reasonVi = `Gồng lỗ quá đà vượt quá ngưỡng chịu đựng. Cắt dứt khoát tại SL giúp tiết kiệm +${formatMoney(diff)}.`;
+      reasonEn = `Excessive hold on invalidation. Hard stop at SL would preserve +${formatMoney(diff)}.`;
+    } else if (dispositionRatio > 2.0 && actualPnl < 0 && dur > avgWinDurationMin * 1.8) {
+      ruleViolated = "Disposition";
+      totalViolations++;
+      const cappedLoss = calculatePredefinedSlLoss(t, actualPnl);
+      shadowPnl = Number(cappedLoss.toFixed(2));
+      const saved = shadowPnl - actualPnl;
+      reasonVi = `Gồng lỗ dài hạn (${dur} phút vs trung bình thắng ${avgWinDurationMin} phút). Cắt sớm tiết kiệm ${formatMoney(saved)}.`;
+      reasonEn = `Holding loser for ${dur}m vs avg win of ${avgWinDurationMin}m. Timely cut saves ${formatMoney(saved)}.`;
+    }
+
+    actualTotalPnl += actualPnl;
+    shadowTotalPnl += shadowPnl;
+
+    comparisons.push({
+      ticket: t.ticket,
+      symbol: t.symbol,
+      type: t.type,
+      volume: t.volume,
+      openTime: t.openTime || t.closeTime,
+      closeTime: t.closeTime,
+      actualPnl,
+      shadowPnl,
+      deltaPnl: Number((shadowPnl - actualPnl).toFixed(2)),
+      actualDurationMin: dur,
+      shadowDurationMin,
+      ruleViolated,
+      reasonVi,
+      reasonEn,
+    });
+  }
+
+  const deltaTotalPnl = Number((shadowTotalPnl - actualTotalPnl).toFixed(2));
+  const disciplineRate = sortedTrades.length > 0
+    ? Math.round(((sortedTrades.length - totalViolations) / sortedTrades.length) * 100)
+    : 100;
+
+  // Generate actionable AI behavioral coach recommendations
+  const recommendations = generateCoachRecommendations({
+    dispositionRatio,
+    dispositionSeverity,
+    revengeIncidentCount,
+    lotEscalationCount,
+    fomoTradeCount,
+    anchoredTradeCount,
+    avgWinDurationMin,
+    avgLossDurationMin,
+    deltaTotalPnl,
+  });
+
+  return {
+    biasMetrics: {
+      disposition: {
+        ratio: dispositionRatio,
+        avgWinDurationMin,
+        avgLossDurationMin,
+        score: dispositionScore,
+        severity: dispositionSeverity,
+        labelVi: "Chỉ số Gồng Lỗ / Chốt Lời (Disposition)",
+        labelEn: "Disposition Effect Index",
+        detailVi: `Bạn gồng lệnh lỗ trung bình ${avgLossDurationMin} phút, trong khi chỉ gồng lệnh thắng ${avgWinDurationMin} phút (Tỷ số: ${dispositionRatio}x).`,
+        detailEn: `Average loss hold time is ${avgLossDurationMin}m vs win hold time of ${avgWinDurationMin}m (Ratio: ${dispositionRatio}x).`,
+      },
+      revenge: {
+        incidentCount: revengeIncidentCount,
+        lotEscalationCount,
+        score: revengeScore,
+        severity: revengeSeverity,
+        labelVi: "Chỉ số Đánh Phục Thù (Revenge Trading)",
+        labelEn: "Revenge Trading Metric",
+        detailVi: `Đã phát hiện ${revengeIncidentCount} lệnh vào trong vòng 15 phút sau khi dính SL (${lotEscalationCount} lần nhồi lot).`,
+        detailEn: `Detected ${revengeIncidentCount} trades within 15 minutes post-SL (${lotEscalationCount} lot escalations).`,
+      },
+      fomo: {
+        fomoTradeCount,
+        score: fomoScore,
+        severity: fomoSeverity,
+        labelVi: "Chỉ số Đu Đỉnh / Đu Đáy (FOMO Score)",
+        labelEn: "Momentum Chasing (FOMO)",
+        detailVi: `Có ${fomoTradeCount} lệnh mang đặc tính vào vội hoặc đuổi giá khi nến đã rời xa vùng thanh khoản tối ưu (POI).`,
+        detailEn: `${fomoTradeCount} trades executed prematurely or chased away from optimum POI.`,
+      },
+      anchoring: {
+        anchoredTradeCount,
+        score: anchoringScore,
+        severity: anchoringSeverity,
+        labelVi: "Chỉ số Neo Giá & Bác Bỏ Cấu Trúc (Anchoring)",
+        labelEn: "Anchoring / Invalidation Bias",
+        detailVi: `Có ${anchoredTradeCount} lệnh bị gồng quá mức dù cấu trúc thị trường đã thay đổi sang xu hướng ngược lại.`,
+        detailEn: `${anchoredTradeCount} trades held stubbornly after structure invalidation.`,
+      },
+      overallDisciplineScore,
+    },
+    comparisons,
+    summary: {
+      actualTotalPnl: Number(actualTotalPnl.toFixed(2)),
+      shadowTotalPnl: Number(shadowTotalPnl.toFixed(2)),
+      deltaTotalPnl,
+      totalTrades: sortedTrades.length,
+      violationCount: totalViolations,
+      disciplineRate,
+    },
+    recommendations,
+  };
+}
+
+/**
+ * Checks if trade closed significantly before target TP
+ */
+function isSignificantlyBeforeTp(trade: Mt5HistoryTrade): boolean {
+  if (!trade.tp || !trade.openPrice || !trade.closePrice) return false;
+  if (trade.type === "BUY") {
+    const totalTarget = trade.tp - trade.openPrice;
+    const actualGained = trade.closePrice - trade.openPrice;
+    return totalTarget > 0 && actualGained > 0 && (actualGained / totalTarget) < 0.65;
+  } else {
+    const totalTarget = trade.openPrice - trade.tp;
+    const actualGained = trade.openPrice - trade.closePrice;
+    return totalTarget > 0 && actualGained > 0 && (actualGained / totalTarget) < 0.65;
+  }
+}
+
+/**
+ * Calculates theoretical profit if trade hit predetermined TP or 2:1 RR target
+ */
+function calculateTargetPnl(trade: Mt5HistoryTrade, actualPnl: number): number {
+  if (trade.tp && trade.openPrice && trade.closePrice) {
+    const distTarget = Math.abs(trade.tp - trade.openPrice);
+    const distActual = Math.abs(trade.closePrice - trade.openPrice);
+    if (distActual > 0 && distTarget > distActual) {
+      // Cap multiplier at max 2.0x to avoid astronomical ungrounded projections
+      const mult = Math.min(2.0, distTarget / distActual);
+      return actualPnl * mult;
+    }
+  }
+  // Default conservative 1.5x multiplier for early exits
+  return actualPnl * 1.5;
+}
+/**
+ * Calculates stop-loss capped loss for trades that had runaway losses
+ */
+function calculatePredefinedSlLoss(trade: Mt5HistoryTrade, actualLoss: number): number {
+  if (trade.sl && trade.openPrice && trade.closePrice) {
+    const plannedSlDist = Math.abs(trade.sl - trade.openPrice);
+    const actualLossDist = Math.abs(trade.closePrice - trade.openPrice);
+    if (actualLossDist > plannedSlDist && plannedSlDist > 0) {
+      const ratio = plannedSlDist / actualLossDist;
+      return actualLoss * ratio;
+    }
+  }
+  // Standard discipline rule caps runaway loss to -1.5x average win or -50% of runaway
+  return actualLoss * 0.55;
+}
+
+function formatMoney(amount: number): string {
+  if (amount < 0) {
+    return `-$${Math.abs(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  return `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function generateCoachRecommendations(params: {
+  dispositionRatio: number;
+  dispositionSeverity: BiasSeverity;
+  revengeIncidentCount: number;
+  lotEscalationCount: number;
+  fomoTradeCount: number;
+  anchoredTradeCount: number;
+  avgWinDurationMin: number;
+  avgLossDurationMin: number;
+  deltaTotalPnl: number;
+}): CoachRecommendation[] {
+  const recs: CoachRecommendation[] = [];
+
+  if (params.revengeIncidentCount > 0) {
+    recs.push({
+      id: "rec-revenge-cooldown",
+      titleVi: "Bật Chế Độ Cooldown 15 Phút Sau Lệnh Dính SL",
+      titleEn: "Enable 15-Minute Cooldown After Stop Loss",
+      descVi: `Bạn đã thực hiện ${params.revengeIncidentCount} lệnh vội vã sau khi lỗ. Hãy quy định rời khỏi bàn máy tính tối thiểu 15 phút sau bất kỳ lệnh SL nào để thanh lọc dopamine.`,
+      descEn: `Detected ${params.revengeIncidentCount} rushed re-entries post-SL. Step away from charts for at least 15 minutes after a loss to reset emotional state.`,
+      severity: params.revengeIncidentCount >= 2 ? "danger" : "warning",
+    });
+  }
+
+  if (params.dispositionRatio > 1.5) {
+    recs.push({
+      id: "rec-disposition-tp",
+      titleVi: "Quy Tắc: Cắt Lỗ Cứng & Dời SL Hòa Vốn Thay Vì Chốt Non",
+      titleEn: "Hard Stop Loss & Breakeven Runner Rules",
+      descVi: `Thời gian gồng lỗ (${params.avgLossDurationMin}m) gấp ${params.dispositionRatio} lần gồng lãi (${params.avgWinDurationMin}m). Đề xuất chỉ chốt một nửa tại TP1 và dời SL về hòa vốn để phần còn lại chạy đến vùng thanh khoản tiếp theo.`,
+      descEn: `Average loss duration (${params.avgLossDurationMin}m) is ${params.dispositionRatio}x average win (${params.avgWinDurationMin}m). Take partials at TP1 and move SL to breakeven instead of closing early.`,
+      severity: params.dispositionSeverity === "severe" ? "danger" : "warning",
+    });
+  }
+
+  if (params.fomoTradeCount > 0) {
+    recs.push({
+      id: "rec-fomo-limit-only",
+      titleVi: "Chỉ Đặt Lệnh Limit Tại Vùng Order Block / FVG",
+      titleEn: "Use Limit Orders Only at Key POIs",
+      descVi: "Tuyệt đối không dùng Market Execution đuổi theo các cây nến mở rộng (Expansion). Hãy chờ giá hồi (Retracement) về vùng chiết khấu Discount trước khi giải ngân.",
+      descEn: "Never chase impulsive expansion candles with Market orders. Wait patiently for retracements into discount POIs.",
+      severity: "info",
+    });
+  }
+
+  if (params.deltaTotalPnl > 0) {
+    recs.push({
+      id: "rec-delta-pnl-summary",
+      titleVi: `Khoản Lợi Nhuận Bỏ Lỡ Do Tâm Lý: +${formatMoney(params.deltaTotalPnl)}`,
+      titleEn: `PnL Left on the Table Due to Emotional Leaks: +${formatMoney(params.deltaTotalPnl)}`,
+      descVi: `Nếu bạn tuân thủ tuyệt đối quy tắc kỷ luật SMC và không vi phạm 4 thiên vị tâm lý trên, tài khoản của bạn sẽ có thêm +${formatMoney(params.deltaTotalPnl)}.`,
+      descEn: `Adhering strictly to SMC discipline without the 4 behavioral biases would have yielded an extra +${formatMoney(params.deltaTotalPnl)}.`,
+      severity: params.deltaTotalPnl > 500 ? "warning" : "info",
+    });
+  }
+
+  // Fallback healthy recommendation if trader has strong discipline
+  if (recs.length === 0) {
+    recs.push({
+      id: "rec-good-discipline",
+      titleVi: "Kỷ Luật Giao Dịch Đạt Chuẩn Tổ Chức",
+      titleEn: "Institutional-Grade Trade Discipline",
+      descVi: "Dữ liệu cho thấy bạn duy trì tỷ số gồng lãi tốt và không có dấu hiệu phục thù. Hãy tiếp tục duy trì quy trình kiểm soát rủi ro hiện tại.",
+      descEn: "Your metrics show disciplined holding times and zero revenge behavior. Continue maintaining your risk parameters.",
+      severity: "info",
+    });
+  }
+
+  return recs;
+}
+
+/**
+ * Creates empty fallback report when no trades exist
+ */
+function createEmptyReport(): BehavioralAuditReport {
+  return {
+    biasMetrics: {
+      disposition: {
+        ratio: 1.0,
+        avgWinDurationMin: 0,
+        avgLossDurationMin: 0,
+        score: 0,
+        severity: "low",
+        labelVi: "Chỉ số Gồng Lỗ / Chốt Lời",
+        labelEn: "Disposition Effect Index",
+        detailVi: "Chưa đủ dữ liệu lịch sử lệnh để phân tích.",
+        detailEn: "Insufficient trade history to compute metric.",
+      },
+      revenge: {
+        incidentCount: 0,
+        lotEscalationCount: 0,
+        score: 0,
+        severity: "low",
+        labelVi: "Chỉ số Đánh Phục Thù",
+        labelEn: "Revenge Trading Metric",
+        detailVi: "Không có lệnh nào vi phạm thời gian hồi tâm lý.",
+        detailEn: "No post-loss rushed executions detected.",
+      },
+      fomo: {
+        fomoTradeCount: 0,
+        score: 0,
+        severity: "low",
+        labelVi: "Chỉ số Đu Đỉnh / Đu Đáy (FOMO)",
+        labelEn: "Momentum Chasing (FOMO)",
+        detailVi: "Chưa ghi nhận lệnh đuổi giá.",
+        detailEn: "No FOMO entries detected.",
+      },
+      anchoring: {
+        anchoredTradeCount: 0,
+        score: 0,
+        severity: "low",
+        labelVi: "Chỉ số Neo Giá & Bác Bỏ Cấu Trúc",
+        labelEn: "Anchoring / Invalidation Bias",
+        detailVi: "Chưa ghi nhận lệnh gồng quá mức.",
+        detailEn: "No stubborn invalidation holds detected.",
+      },
+      overallDisciplineScore: 100,
+    },
+    comparisons: [],
+    summary: {
+      actualTotalPnl: 0,
+      shadowTotalPnl: 0,
+      deltaTotalPnl: 0,
+      totalTrades: 0,
+      violationCount: 0,
+      disciplineRate: 100,
+    },
+    recommendations: [
+      {
+        id: "rec-empty",
+        titleVi: "Chờ Dữ Liệu Giao Dịch",
+        titleEn: "Awaiting Trade History",
+        descVi: "Hãy kết nối tài khoản MT5 hoặc nhập nhật ký giao dịch để hệ thống kích hoạt Shadow Account và đo lường thiên vị tâm lý.",
+        descEn: "Connect your MT5 account or log journal entries to enable the Shadow Account simulator.",
+        severity: "info",
+      },
+    ],
+  };
+}
+
+/**
+ * High-quality sample dataset for demo and offline exploration (matching Vibe-Trading methodology)
+ */
+export const SAMPLE_BEHAVIORAL_TRADES: Mt5HistoryTrade[] = [
+  {
+    ticket: 881001,
+    symbol: "XAUUSD",
+    type: "BUY",
+    volume: 0.5,
+    openPrice: 2640.5,
+    closePrice: 2644.5,
+    sl: 2635.0,
+    tp: 2658.0,
+    profit: 200.0,
+    swap: 0,
+    commission: -4.5,
+    openTime: "2026-10-15T13:30:00.000Z",
+    closeTime: "2026-10-15T13:55:00.000Z", // 25 mins win, exited way before TP 2658
+    comment: "NY Open FVG Long",
+  },
+  {
+    ticket: 881002,
+    symbol: "XAUUSD",
+    type: "BUY",
+    volume: 0.5,
+    openPrice: 2650.0,
+    closePrice: 2638.0,
+    sl: 2644.0,
+    tp: 2665.0,
+    profit: -600.0,
+    swap: 0,
+    commission: -4.5,
+    openTime: "2026-10-15T14:10:00.000Z",
+    closeTime: "2026-10-15T16:20:00.000Z", // 130 mins hold! Held past SL 2644 down to 2638
+    comment: "Chasing breakout",
+  },
+  {
+    ticket: 881003,
+    symbol: "XAUUSD",
+    type: "SELL",
+    volume: 1.0, // Lot scaled 2x after loss!
+    openPrice: 2636.0,
+    closePrice: 2632.0,
+    sl: 2642.0,
+    tp: 2620.0,
+    profit: -400.0, // Chopped out
+    swap: 0,
+    commission: -9.0,
+    openTime: "2026-10-15T16:24:00.000Z", // Entered only 4 mins after losing ticket 881002!
+    closeTime: "2026-10-15T16:35:00.000Z",
+    comment: "Revenge short",
+  },
+  {
+    ticket: 881004,
+    symbol: "EURUSD",
+    type: "SELL",
+    volume: 0.8,
+    openPrice: 1.0880,
+    closePrice: 1.0820,
+    sl: 1.0910,
+    tp: 1.0820,
+    profit: 480.0,
+    swap: 0,
+    commission: -7.0,
+    openTime: "2026-10-16T08:00:00.000Z",
+    closeTime: "2026-10-16T10:30:00.000Z",
+    comment: "London KZ OB Sweep",
+  },
+];
+
+export const SAMPLE_BEHAVIORAL_JOURNAL: Record<number, TradeJournalEntry> = {
+  881001: {
+    ticket: 881001,
+    tags: ["FVG (Fair Value Gap)", "New York Killzone"],
+    grade: "B",
+    emotion: "EarlyExit",
+    notes: "Chốt non khi thấy nến M5 giật ngược dù cấu trúc H1 vẫn Bullish.",
+    updatedAt: "2026-10-15T14:00:00.000Z",
+  },
+  881002: {
+    ticket: 881002,
+    tags: ["Breakout"],
+    grade: "D",
+    emotion: "FOMO",
+    notes: "Đu đỉnh khi giá đã chạy xa vùng discount. Khi giá dính SL không chịu cắt mà tháo SL gồng tiếp.",
+    updatedAt: "2026-10-15T16:30:00.000Z",
+  },
+  881003: {
+    ticket: 881003,
+    tags: ["News Volatility"],
+    grade: "D",
+    emotion: "Revenge",
+    notes: "Cay cú lệnh trước nên nhồi x2 lot đánh ngược chiều ngay lập tức.",
+    updatedAt: "2026-10-15T16:40:00.000Z",
+  },
+  881004: {
+    ticket: 881004,
+    tags: ["Order Block (OB)", "London Killzone"],
+    grade: "A+",
+    emotion: "Disciplined",
+    notes: "Kỷ luật chuẩn bài London sweep. Chạm đủ TP 1.0820.",
+    updatedAt: "2026-10-16T11:00:00.000Z",
+  },
+};
