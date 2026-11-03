@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useLocation } from "@tanstack/react-router";
 
-import { I18nProvider, isLocale, type Locale } from "@/lib/i18n";
+import { I18nProvider, isLocale, persistLocale, type Locale } from "@/lib/i18n";
 import {
   DEFAULT_LAB_SETTINGS,
   fetchServerDataSource,
@@ -57,22 +57,47 @@ function TradeJournalAutoTracker() {
  * so we render pass-through to avoid a double-shell. The (desk) layout
  * still stays mounted across navigations — that's the key perf win.
  */
-export function DeskProviders({ children }: { children: ReactNode }) {
+export function DeskProviders({
+  children,
+  initialLocale,
+}: {
+  children: ReactNode;
+  initialLocale?: Locale;
+}) {
   const location = useLocation();
   const pathname = location.pathname || "/";
   const isChatRoute = pathname.startsWith("/chat");
   const fullViewportMode = isChatRoute;
 
-  const [settings, setSettings] = useState<LabSettings>(DEFAULT_LAB_SETTINGS);
-  const [ready, setReady] = useState(false);
+  const [settings, setSettings] = useState<LabSettings>(() => ({
+    ...DEFAULT_LAB_SETTINGS,
+    locale:
+      initialLocale && isLocale(initialLocale)
+        ? initialLocale
+        : DEFAULT_LAB_SETTINGS.locale,
+  }));
   const [activeSymbol, setActiveSymbol] = useState("XAUUSD");
   const [activeTimeframe, setActiveTimeframe] = useState("m15");
 
   useEffect(() => {
+    // Client-side hydration sync: load full client settings from localStorage/navigator
     const local = loadLabSettings();
-    setSettings(local);
-    setReady(true);
-    // Server prefs are authoritative for market data provider
+    setSettings((prev) => {
+      if (
+        prev.locale === local.locale &&
+        prev.dataSource === local.dataSource &&
+        prev.thinking === local.thinking &&
+        prev.provider === local.provider &&
+        prev.modelId === local.modelId
+      ) {
+        return prev;
+      }
+      return { ...prev, ...local };
+    });
+    persistLocale(local.locale);
+  }, []);
+  useEffect(() => {
+    // Sync with server prefs for market data provider
     void fetchServerDataSource().then((dataSource) => {
       setSettings((prev) => {
         if (prev.dataSource === dataSource) return prev;
@@ -113,31 +138,6 @@ export function DeskProviders({ children }: { children: ReactNode }) {
     setSettings(next);
     saveLabSettings(next);
   }, []);
-
-  // Avoid flashing wrong locale before hydration
-  if (!ready) {
-    return (
-      <I18nProvider locale={DEFAULT_LAB_SETTINGS.locale}>
-        <Suspense fallback={null}>
-          <TradeJournalAutoTracker />
-        </Suspense>
-        <DeskContext.Provider
-          value={{
-            settings: DEFAULT_LAB_SETTINGS,
-            onSettingsChange,
-            activeSymbol,
-            setActiveSymbol,
-            activeTimeframe,
-            setActiveTimeframe,
-          }}
-        >
-          <DeskShell settings={DEFAULT_LAB_SETTINGS} onSettingsChange={onSettingsChange}>
-            {children}
-          </DeskShell>
-        </DeskContext.Provider>
-      </I18nProvider>
-    );
-  }
 
   return (
     <I18nProvider

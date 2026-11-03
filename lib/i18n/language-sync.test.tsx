@@ -10,11 +10,20 @@ import {
   saveLabSettings,
   type LabSettings,
 } from "@/lib/lab-settings";
-import { I18nProvider, LOCALE_STORAGE_KEY } from "@/lib/i18n";
+import { I18nProvider, LOCALE_STORAGE_KEY, persistLocale } from "@/lib/i18n";
 import { ChallengeMeters } from "@/components/shell/challenge-meters";
 import { StatusBar } from "@/components/shell/status-bar";
 import { calculateRiskGuard, RISK_GUARD_PRESETS } from "@/lib/mt5/risk-calc";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
+import {
+  createRouter,
+  createMemoryHistory,
+  createRootRoute,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { DeskProviders } from "@/components/layout/desk-providers";
 
 const mockSafeAccount: Mt5AccountSummary = {
   login: 123456,
@@ -215,5 +224,87 @@ describe("UI Language & Settings Synchronization", () => {
     expect(viHtml).toContain("0,5% / lệnh");
     expect(viHtml).toContain("Max 2,0R");
     expect(viHtml).toContain("MT5 Chưa Kết Nối");
+  });
+
+  it("DeskProviders renders English headers during SSR when initialLocale='en'", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const root = createRootRoute({
+      component: () => (
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <DeskProviders initialLocale="en">
+              <div id="desk-test">test</div>
+            </DeskProviders>
+          </TooltipProvider>
+        </QueryClientProvider>
+      ),
+    });
+    const router = createRouter({
+      routeTree: root,
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    await router.load();
+    const html = renderToString(<RouterProvider router={router} />);
+    expect(html).toContain("desk-test");
+    expect(html).toContain("Open Command Palette");
+  });
+
+  it("DeskProviders renders Vietnamese headers during SSR when initialLocale='vi'", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const root = createRootRoute({
+      component: () => (
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <DeskProviders initialLocale="vi">
+              <div id="desk-test">test</div>
+            </DeskProviders>
+          </TooltipProvider>
+        </QueryClientProvider>
+      ),
+    });
+    const router = createRouter({
+      routeTree: root,
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
+    await router.load();
+    const html = renderToString(<RouterProvider router={router} />);
+    expect(html).toContain("desk-test");
+    expect(html).toContain("Mở bảng lệnh");
+  });
+
+  it("persistLocale and saveLabSettings write cookie when document is available", () => {
+    let cookieVal = "";
+    const origDoc = globalThis.document;
+    const origWin = globalThis.window;
+    try {
+      globalThis.document = {
+        get cookie() {
+          return cookieVal;
+        },
+        set cookie(v: string) {
+          cookieVal = v;
+        },
+      } as unknown as Document;
+      globalThis.window = {
+        dispatchEvent: () => true,
+        localStorage: {
+          setItem: () => {},
+          getItem: () => null,
+          removeItem: () => {},
+        },
+      } as unknown as Window & typeof globalThis;
+      persistLocale("en");
+      expect(cookieVal).toContain(`${LOCALE_STORAGE_KEY}=en`);
+
+      saveLabSettings({ ...DEFAULT_LAB_SETTINGS, locale: "vi" });
+      expect(cookieVal).toContain(`${LOCALE_STORAGE_KEY}=vi`);
+    } finally {
+      globalThis.document = origDoc;
+      globalThis.window = origWin;
+    }
   });
 });

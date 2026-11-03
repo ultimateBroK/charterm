@@ -25,6 +25,16 @@ export function detectLocale(): Locale {
   } catch {
     /* ignore */
   }
+  if (typeof document !== "undefined") {
+    try {
+      const match = document.cookie.match(
+        new RegExp(`(?:^|; )${LOCALE_STORAGE_KEY.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")}=([^;]*)`),
+      );
+      if (match && isLocale(match[1])) return match[1];
+    } catch {
+      /* ignore */
+    }
+  }
   try {
     const nav = navigator.language?.toLowerCase() ?? "";
     if (nav.startsWith("vi")) return "vi";
@@ -36,6 +46,13 @@ export function detectLocale(): Locale {
 }
 
 export function persistLocale(locale: Locale) {
+  if (typeof document !== "undefined") {
+    try {
+      document.cookie = `${LOCALE_STORAGE_KEY}=${locale}; path=/; max-age=31536000; SameSite=Lax`;
+    } catch {
+      /* ignore */
+    }
+  }
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(LOCALE_STORAGE_KEY, locale);

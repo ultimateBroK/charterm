@@ -5,6 +5,7 @@ import {
 } from "@/lib/forex/data-source";
 import {
   DEFAULT_LOCALE,
+  LOCALE_STORAGE_KEY,
   detectLocale,
   isLocale,
   persistLocale,
@@ -83,6 +84,13 @@ export function loadLabSettings(): LabSettings {
 }
 
 export function saveLabSettings(settings: LabSettings) {
+  if (typeof document !== "undefined") {
+    try {
+      document.cookie = `${LOCALE_STORAGE_KEY}=${settings.locale}; path=/; max-age=31536000; SameSite=Lax`;
+    } catch {
+      /* ignore */
+    }
+  }
   if (typeof window === "undefined") return;
   try {
     if (settings.apiKeys && typeof settings.apiKeys === "object") {
