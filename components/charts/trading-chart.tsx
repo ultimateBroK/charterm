@@ -190,6 +190,22 @@ export type TradingBand = {
   kind?: "bb" | "cloud" | "channel" | "custom";
 };
 
+export type TimelineMark = {
+  id: string;
+  time: number; // Unix timestamp in seconds or ms
+  group?: "news" | "trade" | "prop_reset" | "killzone" | "custom";
+  glyph?: {
+    shape?: "circle" | "square" | "pin" | "diamond";
+    color: string;
+    textColor?: string;
+    label?: string;
+  };
+  title: string;
+  tooltip?: string;
+  detail?: string;
+  data?: Record<string, unknown>;
+};
+
 export type TradingPriceScaleMode = "normal" | "logarithmic" | "percentage" | "indexedTo100";
 
 export type TradingPriceScaleConfig = {
@@ -231,6 +247,20 @@ export type TradingChartProps = {
   segments?: TradingSegment[];
   polylines?: TradingPolyline[];
   bands?: TradingBand[];
+  /** Vela-style timeline marks lane above time axis (economic news, MT5 trade executions, session resets) */
+  marks?: TimelineMark[];
+  /** Click handler for timeline marks */
+  /** Fired when user clicks inside the chart plot area (used for interactive drawing tools) */
+  onPointerClick?: (coords: {
+    time: number;
+    price: number;
+    logical: number;
+    screenX: number;
+    screenY: number;
+    shiftKey: boolean;
+    ctrlKey: boolean;
+  }) => void;
+  onMarkClick?: (mark: TimelineMark) => void;
   /** Sub-panes under the main price chart (volatility, e.g. ATR) */
   panes?: TradingPane[];
   height?: number;

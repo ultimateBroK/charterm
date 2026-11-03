@@ -10,6 +10,7 @@ import type {
   TradingPriceScaleConfig,
   TradingPriceScaleMode,
   TradingSegment,
+  TimelineMark,
 } from "../trading-chart";
 
 export type {
@@ -24,6 +25,7 @@ export type {
   TradingPriceScaleConfig,
   TradingPriceScaleMode,
   TradingSegment,
+  TimelineMark,
 };
 
 export interface LogicalRange {

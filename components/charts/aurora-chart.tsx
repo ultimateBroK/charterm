@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2Icon, RotateCcwIcon } from "lucide-react";
+import { Loader2Icon, RotateCcwIcon, XIcon, CalendarIcon, ArrowUpRightIcon, ArrowDownRightIcon } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import type {
@@ -12,11 +12,13 @@ import type {
   TradingLine,
   TradingMarker,
   TradingPane,
+  TimelineMark,
 } from "./trading-chart";
 import { CandleDataBuffer } from "./aurora/data-buffer";
 import { AuroraGLPipeline } from "./aurora/gl-pipeline";
 import { HUDController, type HoverData } from "./aurora/hud-controller";
 import { GestureKinematicsController } from "./aurora/kinematics";
+import { logicalToTime, screenXToLogical, screenYToPrice } from "./aurora/spatial-math";
 import { CandleAnimator } from "./aurora/candle-animator";
 import {
   renderBands,
@@ -30,6 +32,8 @@ import {
   renderPolylines,
   renderSegments,
   renderSubPanes,
+  renderTimelineMarks,
+  type RenderedTimelineMarkHit,
 } from "./aurora/primitives-renderer";
 import {
   generatePriceTicks,
@@ -131,6 +135,9 @@ export function AuroraChart({
   polylines = [],
   bands = [],
   panes = [],
+  marks = [],
+  onMarkClick,
+  onPointerClick,
   height = 460,
   decimals = 2,
   className,
@@ -159,6 +166,19 @@ export function AuroraChart({
   const primitivesCtxRef = useRef<CanvasRenderingContext2D | null>(null);
   const scalesCtxRef = useRef<CanvasRenderingContext2D | null>(null);
   const hudCtxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const timelineMarkHitsRef = useRef<RenderedTimelineMarkHit[]>([]);
+  const onMarkClickRef = useRef(onMarkClick);
+  onMarkClickRef.current = onMarkClick;
+  const onPointerClickRef = useRef(onPointerClick);
+  onPointerClickRef.current = onPointerClick;
+  const [hoveredMarkInfo, setHoveredMarkInfo] = useState<{
+    marks: TimelineMark[];
+    x: number;
+    y: number;
+  } | null>(null);
+  const hoveredMarkInfoRef = useRef(hoveredMarkInfo);
+  hoveredMarkInfoRef.current = hoveredMarkInfo;
+  const [selectedMarkModal, setSelectedMarkModal] = useState<TimelineMark | null>(null);
 
   const getBgCtx = () => {
     if (!bgCtxRef.current && backgroundCanvasRef.current) {
@@ -279,6 +299,7 @@ export function AuroraChart({
     lines,
     levels,
     markers,
+    marks,
     panes,
     theme,
     decimals,
@@ -294,6 +315,7 @@ export function AuroraChart({
     levels,
     markers,
     panes,
+    marks,
     theme,
     decimals,
     isWebGLSupported,
@@ -314,6 +336,7 @@ export function AuroraChart({
       levels,
       markers,
       panes,
+      marks,
       theme,
       decimals,
       isWebGLSupported,
@@ -424,6 +447,16 @@ export function AuroraChart({
         // Markers
         renderMarkers(ctx, markers, vp, layout.times, totalPlotH, buffer, theme);
 
+        // Timeline Marks Lane (Vela-style Economic News, MT5 executions, Prop resets)
+        timelineMarkHitsRef.current = renderTimelineMarks(
+          ctx,
+          marks,
+          vp,
+          layout.times,
+          totalPlotH,
+          theme,
+        );
+
         // Sub-panes (RSI, ATR, Histograms)
         renderSubPanes(ctx, panes, paneLayouts, vp, layout.times, theme);
 
@@ -492,7 +525,7 @@ export function AuroraChart({
   // Redraw primitives whenever visual props update without re-attaching kinematics
   useEffect(() => {
     drawFrame();
-  }, [boxes, lines, levels, markers, panes, theme, decimals, drawFrame]);
+  }, [boxes, lines, levels, markers, panes, marks, theme, decimals, drawFrame]);
 
   // Fast HUD-only redraw on mousemove (does NOT redraw WebGL or primitives)
   const drawHudOnly = useCallback(() => {
@@ -870,6 +903,29 @@ export function AuroraChart({
             layout.count,
             layout.times,
           );
+          // Hit test timeline marks lane
+          const hits = timelineMarkHitsRef.current;
+          if (hits.length > 0 && screenX != null && screenY != null) {
+            let foundHit: RenderedTimelineMarkHit | null = null;
+            for (let i = 0; i < hits.length; i++) {
+              const h = hits[i]!;
+              if (Math.hypot(screenX - h.x, screenY - h.y) <= h.radius + 6) {
+                foundHit = h;
+                break;
+              }
+            }
+            if (foundHit) {
+              setHoveredMarkInfo({
+                marks: foundHit.marks,
+                x: foundHit.x,
+                y: foundHit.y,
+              });
+            } else if (hoveredMarkInfoRef.current) {
+              setHoveredMarkInfo(null);
+            }
+          } else if (hoveredMarkInfoRef.current) {
+            setHoveredMarkInfo(null);
+          }
           drawHudOnlyRef.current();
         },
         onFrameStep: (now) => {
@@ -1008,10 +1064,48 @@ export function AuroraChart({
     const to = layout.count + (extraRightBars ?? 12);
     kinematicsRef.current.setRange({ from, to }, false); // Smooth animation
   }, [visibleBars, extraRightBars]);
+  // Handle click on chart elements (Timeline Marks, etc.)
+  // Handle click on chart elements (Timeline Marks, Drawing tool points, etc.)
+  const handleContainerClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (!containerRef.current || !viewportRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    // 1. Check timeline mark hits
+    const hits = timelineMarkHitsRef.current;
+    for (const h of hits) {
+      if (Math.hypot(clickX - h.x, clickY - h.y) <= h.radius + 6) {
+        const first = h.marks[0]!;
+        setSelectedMarkModal(first);
+        onMarkClickRef.current?.(first);
+        return;
+      }
+    }
+
+    // 2. Interactive user drawing click
+    if (onPointerClickRef.current) {
+      const vp = viewportRef.current;
+      const logical = screenXToLogical(clickX, vp.logicalRange, vp.dimensions.plotWidth);
+      const price = screenYToPrice(clickY, vp.priceRange, vp.dimensions.plotHeight);
+      const layout = bufferRef.current.getLayout();
+      const time = logicalToTime(logical, layout.times);
+      onPointerClickRef.current({
+        time,
+        price,
+        logical,
+        screenX: clickX,
+        screenY: clickY,
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey || e.metaKey,
+      });
+    }
+  }, []);
 
   return (
     <div
       ref={containerRef}
+      onClick={handleContainerClick}
       className={cn(
         "relative w-full select-none overflow-hidden rounded-lg font-sans",
         fitContainerHeight && "h-full flex flex-col min-h-0",
@@ -1152,6 +1246,103 @@ export function AuroraChart({
           </div>
         );
       })()}
+      {/* Floating Timeline Mark Hover Tooltip (z-15) */}
+      {hoveredMarkInfo && (
+        <div
+          className="pointer-events-none absolute z-[15] -translate-x-1/2 -translate-y-full pb-2 animate-in fade-in zoom-in-95 duration-150"
+          style={{
+            left: Math.max(120, Math.min((dimensionsRef.current.width || 400) - 120, hoveredMarkInfo.x)),
+            top: hoveredMarkInfo.y - 12,
+          }}
+        >
+          <div className="flex flex-col gap-1 rounded-md border border-border/80 bg-background/95 px-3 py-2 text-xs shadow-xl backdrop-blur-md">
+            {hoveredMarkInfo.marks.length === 1 ? (
+              <>
+                <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <span
+                    className="inline-block size-2 rounded-full"
+                    style={{ background: hoveredMarkInfo.marks[0]!.glyph?.color || "#38bdf8" }}
+                  />
+                  <span>{hoveredMarkInfo.marks[0]!.title}</span>
+                </div>
+                {hoveredMarkInfo.marks[0]!.tooltip && (
+                  <p className="text-[11px] text-muted-foreground max-w-[220px]">
+                    {hoveredMarkInfo.marks[0]!.tooltip}
+                  </p>
+                )}
+                <span className="text-[9px] text-primary/80 font-mono">Nhấn để xem chi tiết</span>
+              </>
+            ) : (
+              <>
+                <div className="font-semibold text-foreground text-[11px] border-b border-border/40 pb-1">
+                  {hoveredMarkInfo.marks.length} sự kiện tại mốc này
+                </div>
+                <div className="flex flex-col gap-1 max-h-[140px] overflow-y-auto pt-0.5">
+                  {hoveredMarkInfo.marks.map((m) => (
+                    <div key={m.id} className="flex items-center gap-1.5 text-[11px]">
+                      <span
+                        className="inline-block size-1.5 rounded-full shrink-0"
+                        style={{ background: m.glyph?.color || "#38bdf8" }}
+                      />
+                      <span className="truncate max-w-[200px] text-foreground">{m.title}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Floating Timeline Mark Modal Detail (z-25) */}
+      {selectedMarkModal && (
+        <div className="absolute inset-0 z-[25] flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div className="relative w-full max-w-sm rounded-xl border border-border/70 bg-background p-4 shadow-2xl animate-in zoom-in-95 duration-150">
+            <button
+              type="button"
+              onClick={() => setSelectedMarkModal(null)}
+              className="absolute right-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <XIcon className="size-4" />
+            </button>
+            <div className="flex items-center gap-2 mb-2">
+              <div
+                className="size-3 rounded-full"
+                style={{ background: selectedMarkModal.glyph?.color || "#38bdf8" }}
+              />
+              <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
+                {selectedMarkModal.group || "Event"}
+              </span>
+            </div>
+            <h3 className="text-sm font-bold text-foreground mb-1">{selectedMarkModal.title}</h3>
+            {selectedMarkModal.tooltip && (
+              <p className="text-xs text-muted-foreground mb-3">{selectedMarkModal.tooltip}</p>
+            )}
+            {selectedMarkModal.detail && (
+              <div className="rounded-lg bg-muted/30 p-2.5 text-xs text-foreground/90 font-mono mb-3 whitespace-pre-wrap">
+                {selectedMarkModal.detail}
+              </div>
+            )}
+            {selectedMarkModal.data && (
+              <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono bg-muted/20 rounded p-2 mb-3">
+                {Object.entries(selectedMarkModal.data).map(([k, v]) => (
+                  <div key={k} className="flex flex-col">
+                    <span className="text-muted-foreground capitalize text-[10px]">{k}</span>
+                    <span className="font-semibold">{String(v)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedMarkModal(null)}
+              className="w-full rounded-lg bg-primary py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Reset Scale Button (z-5) */}
       {showScaleReset && (

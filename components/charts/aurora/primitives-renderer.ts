@@ -20,6 +20,7 @@ import type {
   TradingPane,
   TradingPolyline,
   TradingSegment,
+  TimelineMark,
   ViewportState,
   CandlePulseState,
 } from "./types";
@@ -36,6 +37,7 @@ export interface PrimitiveRenderOptions {
   segments?: TradingSegment[];
   polylines?: TradingPolyline[];
   bands?: TradingBand[];
+  marks?: TimelineMark[];
   decimals?: number;
   priceTicks?: number[];
   timeTicks?: Array<{ logical: number; text: string }>;
@@ -1561,4 +1563,164 @@ export function renderFallbackCandles(
   }
 
   ctx.restore();
+}
+
+export interface RenderedTimelineMarkHit {
+  x: number;
+  y: number;
+  radius: number;
+  marks: TimelineMark[];
+}
+
+/**
+ * Vela-style Timeline Marks Lane renderer.
+ * Draws pinned glyphs (news, MT5 executions, prop resets) on a dedicated lane directly above the time axis,
+ * with auto-clustering when zoomed out.
+ */
+export function renderTimelineMarks(
+  ctx: CanvasRenderingContext2D,
+  marks: TimelineMark[],
+  viewport: ViewportState,
+  times: Float64Array,
+  mainPlotHeight: number,
+  theme: AuroraTheme,
+): RenderedTimelineMarkHit[] {
+  if (!marks || marks.length === 0) return [];
+  const { plotWidth } = viewport.dimensions;
+  const isDark = theme ? theme.isDark : true;
+
+  const laneH = 22;
+  const laneY = mainPlotHeight - laneH;
+  const markY = laneY + laneH / 2;
+
+  ctx.save();
+  // 1. Subtle timeline lane backdrop
+  ctx.fillStyle = isDark ? "rgba(15, 23, 42, 0.45)" : "rgba(241, 245, 249, 0.45)";
+  ctx.fillRect(0, laneY, plotWidth, laneH);
+
+  ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(148, 163, 184, 0.25)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, snap(laneY));
+  ctx.lineTo(plotWidth, snap(laneY));
+  ctx.stroke();
+
+  // 2. Map marks to screen X and filter visible
+  type PositionedMark = { mark: TimelineMark; x: number };
+  const visible: PositionedMark[] = [];
+  for (const m of marks) {
+    const timeSec = m.time > 1e11 ? Math.floor(m.time / 1000) : Math.floor(m.time);
+    const logical = timeToLogical(timeSec, times);
+    const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
+    if (x >= -24 && x <= plotWidth + 24) {
+      visible.push({ mark: m, x });
+    }
+  }
+
+  if (visible.length === 0) {
+    ctx.restore();
+    return [];
+  }
+
+  visible.sort((a, b) => a.x - b.x);
+
+  // 3. Cluster marks that are within 20px
+  type Cluster = { x: number; marks: TimelineMark[] };
+  const clusters: Cluster[] = [];
+  let curCluster: Cluster | null = null;
+  const clusterDist = 20;
+
+  for (const item of visible) {
+    if (!curCluster) {
+      curCluster = { x: item.x, marks: [item.mark] };
+    } else if (Math.abs(item.x - curCluster.x) < clusterDist) {
+      curCluster.marks.push(item.mark);
+      curCluster.x = (curCluster.x + item.x) / 2;
+    } else {
+      clusters.push(curCluster);
+      curCluster = { x: item.x, marks: [item.mark] };
+    }
+  }
+  if (curCluster) clusters.push(curCluster);
+
+  const hitAreas: RenderedTimelineMarkHit[] = [];
+
+  // 4. Render glyphs / badges
+  for (const cl of clusters) {
+    const x = snap(cl.x);
+    const count = cl.marks.length;
+
+    // Connector hairline
+    ctx.strokeStyle = isDark ? "rgba(148, 163, 184, 0.22)" : "rgba(148, 163, 184, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 2]);
+    ctx.beginPath();
+    ctx.moveTo(x, laneY);
+    ctx.lineTo(x, Math.max(0, laneY - 14));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (count > 1) {
+      const radius = 9;
+      ctx.fillStyle = isDark ? "rgba(30, 41, 59, 0.95)" : "rgba(226, 232, 240, 0.95)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, markY, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isDark ? "#ffffff" : "#0f172a";
+      ctx.font = "bold 9px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(count), x, markY);
+
+      hitAreas.push({ x, y: markY, radius, marks: cl.marks });
+    } else {
+      const m = cl.marks[0]!;
+      const glyph = m.glyph || { shape: "circle", color: "#3b82f6" };
+      const color = glyph.color || "#3b82f6";
+      const shape = glyph.shape || "circle";
+      const label = glyph.label || (
+        m.group === "news" ? "N" :
+        m.group === "trade" ? "T" :
+        m.group === "prop_reset" ? "R" :
+        m.group === "killzone" ? "K" : "•"
+      );
+
+      const radius = 8;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = isDark ? "rgba(0, 0, 0, 0.8)" : "rgba(255, 255, 255, 0.9)";
+      ctx.lineWidth = 1.2;
+
+      ctx.beginPath();
+      if (shape === "square") {
+        ctx.rect(x - radius, markY - radius, radius * 2, radius * 2);
+      } else if (shape === "diamond") {
+        ctx.moveTo(x, markY - radius);
+        ctx.lineTo(x + radius, markY);
+        ctx.lineTo(x, markY + radius);
+        ctx.lineTo(x - radius, markY);
+        ctx.closePath();
+      } else if (shape === "pin") {
+        ctx.arc(x, markY - 2, radius * 0.8, 0, Math.PI * 2);
+      } else {
+        ctx.arc(x, markY, radius, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = glyph.textColor || "#ffffff";
+      ctx.font = "bold 8.5px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x, shape === "pin" ? markY - 2 : markY);
+
+      hitAreas.push({ x, y: markY, radius, marks: [m] });
+    }
+  }
+
+  ctx.restore();
+  return hitAreas;
 }

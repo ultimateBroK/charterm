@@ -20,6 +20,7 @@ import type {
   DeskSeriesResponse,
   DeskSmcResponse,
   DeskSessionResponse,
+  DeskCalendarResponse,
 } from "@/lib/desk";
 import type { Mt5Position, Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
 import {
@@ -31,6 +32,7 @@ import {
   type TradingMarker,
   type TradingPolyline,
   type TradingSegment,
+  type TimelineMark,
 } from "@/components/charts/trading-chart";
 import {
   buildCleanBands,
@@ -59,6 +61,16 @@ import {
   useTerminalStreamData,
   useTerminalAnnotations,
 } from "./terminal-canvas/index";
+import { useBarReplay } from "./terminal-canvas/use-bar-replay";
+import { ReplayToolbar } from "./terminal-canvas/replay-toolbar";
+
+import {
+  type DrawingToolType,
+  type MagnetMode,
+  type UserDrawing,
+  convertDrawingsToPrimitives,
+  snapToCandleOHLC,
+} from "./terminal-canvas/drawing-tools";
 import { CandleCountdownBadge } from "@/components/desk/candle-countdown-badge";
 import { useTheme } from "@/components/theme-provider";
 import { useI18n } from "@/lib/i18n";
@@ -346,7 +358,7 @@ export function TerminalCanvas({
   }, []);
 
   const {
-    candles,
+    candles: streamCandles,
     chartLoading,
     refetchSeries,
     seriesData,
@@ -366,6 +378,91 @@ export function TerminalCanvas({
         : timeframe === "m30"
           ? 600_000
           : 900_000;
+  // Vela-style Bar Replay Engine
+  const barReplay = useBarReplay({
+    candles: streamCandles,
+    timeframe,
+  });
+  const candles = barReplay.isReplayActive ? barReplay.replayCandles : streamCandles;
+
+  // User Interactive Drawing State
+  const [activeDrawingTool, setActiveDrawingTool] = useState<DrawingToolType>("cursor");
+  const [magnetMode, setMagnetMode] = useState<MagnetMode>("off");
+  const [userDrawings, setUserDrawings] = useState<UserDrawing[]>([]);
+  const [drawingHistory, setDrawingHistory] = useState<UserDrawing[][]>([]);
+  const [pendingAnchor, setPendingAnchor] = useState<{ time: number; price: number } | null>(null);
+
+
+  const handleCycleMagnet = useCallback(() => {
+    setMagnetMode((prev) => (prev === "off" ? "weak" : prev === "weak" ? "strong" : "off"));
+  }, []);
+
+
+  const handleUndoDrawing = useCallback(() => {
+    if (drawingHistory.length === 0) return;
+    const prev = drawingHistory[drawingHistory.length - 1]!;
+    setDrawingHistory((h) => h.slice(0, -1));
+    setUserDrawings(prev);
+  }, [drawingHistory]);
+
+  const handleClearDrawings = useCallback(() => {
+    if (userDrawings.length === 0) return;
+    setDrawingHistory((h) => [...h, userDrawings]);
+    setUserDrawings([]);
+  }, [userDrawings]);
+
+  const handleChartPointerClick = useCallback(
+    (coords: {
+      time: number;
+      price: number;
+      logical: number;
+      screenX: number;
+      screenY: number;
+      shiftKey: boolean;
+      ctrlKey: boolean;
+    }) => {
+      if (activeDrawingTool === "cursor") return;
+      const snapped = snapToCandleOHLC(
+        coords.time,
+        coords.price,
+        candles,
+        magnetMode,
+        coords.ctrlKey
+      );
+
+      if (activeDrawingTool === "horizontal") {
+        const newDrawing: UserDrawing = {
+          id: `h-${Date.now()}`,
+          type: "horizontal",
+          t1: snapped.time,
+          p1: snapped.price,
+        };
+        setDrawingHistory((h) => [...h, userDrawings]);
+        setUserDrawings((prev) => [...prev, newDrawing]);
+        setActiveDrawingTool("cursor");
+        setPendingAnchor(null);
+        return;
+      }
+
+      if (!pendingAnchor) {
+        setPendingAnchor({ time: snapped.time, price: snapped.price });
+      } else {
+        const newDrawing: UserDrawing = {
+          id: `draw-${Date.now()}`,
+          type: activeDrawingTool,
+          t1: pendingAnchor.time,
+          p1: pendingAnchor.price,
+          t2: snapped.time,
+          p2: snapped.price,
+        };
+        setDrawingHistory((h) => [...h, userDrawings]);
+        setUserDrawings((prev) => [...prev, newDrawing]);
+        setActiveDrawingTool("cursor");
+        setPendingAnchor(null);
+      }
+    },
+    [activeDrawingTool, magnetMode, candles, pendingAnchor, userDrawings]
+  );
   const decimals = seriesData?.snapshot?.decimals ?? 2;
   // Fetch SMC structure for the insight tab
   const { data: smcData, loading: smcLoading } = useDeskFetch<DeskSmcResponse>(
@@ -377,6 +474,11 @@ export function TerminalCanvas({
   const { data: sessionData } = useDeskFetch<DeskSessionResponse>(
     "/api/desk/session",
     { refreshIntervalMs: 30_000 }
+  );
+  // Fetch economic calendar for timeline marks lane
+  const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
+    "/api/desk/calendar?scope=week&limit=40",
+    { refreshIntervalMs: 60_000 }
   );
 
   // Fetch MT5 live account + positions through the shared hook
@@ -408,6 +510,102 @@ export function TerminalCanvas({
   const currentSymbolHistory = useMemo(() => {
     return history.filter((h) => isMatchingSymbol(h.symbol, symbol));
   }, [history, symbol]);
+  // Vela-style Timeline Marks for Economic News, MT5 Closed Trades & Prop Reset
+  const timelineMarks = useMemo<TimelineMark[]>(() => {
+    const list: TimelineMark[] = [];
+
+    // 1. Economic News Events
+    if (calendarData?.events) {
+      const baseCcy = symbol.slice(0, 3).toUpperCase();
+      const quoteCcy = symbol.slice(3, 6).toUpperCase();
+
+      for (const ev of calendarData.events) {
+        const evCcy = ev.currency?.toUpperCase();
+        if (evCcy === baseCcy || evCcy === quoteCcy || evCcy === "USD") {
+          const evTime = Math.floor(new Date(ev.at).getTime() / 1000);
+          if (evTime > 0) {
+            const isHigh = ev.impact === "high";
+            const isMed = ev.impact === "medium";
+            list.push({
+              id: `news-${ev.title}-${evTime}`,
+              time: evTime,
+              group: "news",
+              glyph: {
+                shape: isHigh ? "circle" : "square",
+                color: isHigh ? "#ef4444" : isMed ? "#f59e0b" : "#3b82f6",
+                textColor: "#ffffff",
+                label: "N",
+              },
+              title: `[${ev.currency}] ${ev.title}`,
+              tooltip: `Độ ảnh hưởng: ${ev.impact.toUpperCase()}${ev.forecast ? ` | Dự báo: ${ev.forecast}` : ""}${ev.actual ? ` | Thực tế: ${ev.actual}` : ""}`,
+              detail: `Tiền tệ: ${ev.currency}\nThời gian: ${ev.at}\nTrước đó: ${ev.previous || "N/A"}\nDự báo: ${ev.forecast || "N/A"}\nThực tế: ${ev.actual || "Chưa công bố"}`,
+              data: {
+                currency: ev.currency,
+                impact: ev.impact,
+                forecast: ev.forecast || "-",
+                actual: ev.actual || "-",
+                previous: ev.previous || "-",
+              },
+            });
+          }
+        }
+      }
+    }
+
+    // 2. MT5 Closed Trades
+    for (const h of currentSymbolHistory) {
+      const tradeTime = h.closeTime
+        ? Math.floor(new Date(h.closeTime).getTime() / 1000)
+        : h.openTime
+          ? Math.floor(new Date(h.openTime).getTime() / 1000)
+          : 0;
+      if (tradeTime > 0) {
+        const isBuy = h.type === "BUY";
+        const profit = typeof h.profit === "number" ? h.profit : 0;
+        const isWin = profit >= 0;
+        list.push({
+          id: `trade-${h.ticket}`,
+          time: tradeTime,
+          group: "trade",
+          glyph: {
+            shape: "pin",
+            color: isWin ? "#10b981" : "#f43f5e",
+            textColor: "#ffffff",
+            label: isBuy ? "B" : "S",
+          },
+          title: `Lệnh #${h.ticket} (${h.type} ${h.volume} lot)`,
+          tooltip: `PnL: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$ | Giá vào: ${h.openPrice}`,
+          detail: `Mã vé: #${h.ticket}\nKhối lượng: ${h.volume} lots\nGiá mở: ${h.openPrice}\nGiá đóng: ${h.closePrice || "N/A"}\nLợi nhuận: ${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
+          data: {
+            ticket: h.ticket,
+            type: h.type,
+            volume: h.volume,
+            profit: `${profit >= 0 ? "+" : ""}${profit.toFixed(2)}$`,
+          },
+        });
+      }
+    }
+
+    // 3. Prop Firm Daily Reset Mark (00:00 UTC)
+    const now = new Date();
+    const utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0) / 1000;
+    list.push({
+      id: `prop-reset-${utcMidnight}`,
+      time: utcMidnight,
+      group: "prop_reset",
+      glyph: {
+        shape: "diamond",
+        color: "#a855f7",
+        textColor: "#ffffff",
+        label: "R",
+      },
+      title: "Mốc Reset Daily Drawdown (00:00 UTC)",
+      tooltip: "Thời điểm reset chỉ số lỗ tối đa ngày của quỹ Prop Firm và giãn spread qua đêm.",
+      detail: "Mốc 00:00 UTC: Broker tính phí Swap qua đêm (Rollover). Thận trọng giãn spread trong 15 phút đầu phiên.",
+    });
+
+    return list;
+  }, [calendarData, currentSymbolHistory, symbol]);
 
   const mt5Connected = Boolean(mt5Data?.connected);
   const { data: mt5PriceData } = useDeskFetch<{ connected: boolean; price: number | null }>(
@@ -515,10 +713,33 @@ export function TerminalCanvas({
     brokerOffsetHours: serverOffsetHours,
   });
 
+  // Convert user drawings to primitives
+  const drawingPrimitives = useMemo(() => {
+    return convertDrawingsToPrimitives(
+      userDrawings,
+      candles,
+      account?.balance ?? 10000,
+      1.0,
+      decimals
+    );
+  }, [userDrawings, candles, account?.balance, decimals]);
+
+  const allChartBoxes = useMemo(() => {
+    return [...chartBoxes, ...drawingPrimitives.boxes];
+  }, [chartBoxes, drawingPrimitives.boxes]);
+
+  const allChartSegments = useMemo(() => {
+    return [...combinedSegments, ...drawingPrimitives.segments];
+  }, [combinedSegments, drawingPrimitives.segments]);
+
+  const allChartLevels = useMemo(() => {
+    return [...combinedLevels, ...drawingPrimitives.levels];
+  }, [combinedLevels, drawingPrimitives.levels]);
+
   return (
     <div
       className={cn(
-        "liquid-glass-panel h-full w-full overflow-hidden flex flex-col rounded-lg",
+        "liquid-glass-panel h-full w-full overflow-hidden flex flex-col rounded-xl border border-border/40",
         className
       )}
     >
@@ -539,7 +760,7 @@ export function TerminalCanvas({
           )}
         >
           {/* Header Bar: Symbol, Timeframe & Controls */}
-          <div className="flex items-center justify-between px-2 sm:px-2.5 py-1 min-h-[34px] border-b border-border/50 shrink-0 bg-background/50">
+          <div className="flex items-center justify-between px-2 sm:px-2.5 py-0.5 min-h-[32px] border-b border-border/40 shrink-0 bg-card/20 backdrop-blur-xs">
             <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-0.5">
               {/* Interactive Symbol Quick Selector Popover */}
               <Popover
@@ -552,7 +773,7 @@ export function TerminalCanvas({
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 py-0.5 px-2 h-7 rounded-md border border-border/60 bg-muted/40 text-xs font-mono hover:bg-muted/70 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1.5 py-0.5 px-2 h-7 rounded-md border border-border/50 bg-muted/30 text-xs font-mono hover:bg-muted/60 hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary cursor-pointer shrink-0"
                     title="Đổi cặp giao dịch"
                   >
                     <CandlestickChartIcon className="size-3.5 text-primary shrink-0" />
@@ -746,6 +967,26 @@ export function TerminalCanvas({
                   title={dataSource === "gate" ? "Gate TradFi WS (~250ms)" : "MT5 Stream (~600ms)"}
                 />
               </button>
+
+              {/* Vela Bar Replay Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (barReplay.isReplayActive) barReplay.stopReplay();
+                  else barReplay.startReplay();
+                }}
+                className={cn(
+                  "relative inline-flex items-center justify-center size-7 rounded-md border transition-colors cursor-pointer shrink-0 active:scale-95",
+                  barReplay.isReplayActive
+                    ? "border-amber-500/50 bg-amber-500/20 text-amber-400 shadow-xs"
+                    : "border-border/60 bg-muted/40 text-foreground hover:bg-muted/70 hover:text-amber-400"
+                )}
+                title="Vela Bar Replay: Tua lại và chạy nến lịch sử không có Lookahead Bias (Backtest SMC & Tape Reading)"
+                aria-label="Bar Replay Mode"
+              >
+                <HistoryIcon className="size-3.5" />
+              </button>
+
 
               {/* Maximize / Restore Chart Button with Spring Motion */}
               <button
@@ -941,18 +1182,20 @@ export function TerminalCanvas({
                   key={`${symbol}-${timeframe}`}
                   candles={candles}
                   lines={chartLines}
-                  boxes={chartBoxes}
-                  segments={combinedSegments}
-                  polylines={chartPolylines}
+                  boxes={allChartBoxes}
+                  segments={allChartSegments}
+                  levels={allChartLevels}
                   bands={chartBands}
-                  levels={combinedLevels}
                   markers={combinedMarkers}
+                  marks={timelineMarks}
                   fitContainerHeight={true}
                   decimals={decimals}
                   visibleBars={140}
                   className="h-full w-full"
+                  extraRightBars={12}
                   onLoadOlderCandles={handleLoadOlderCandles}
                   isLoadingOlder={isLoadingOlder}
+                  onPointerClick={handleChartPointerClick}
                 />
                 <AdhdPerformanceHud
                   adhd={seriesData?.indicators?.adhd}
@@ -961,6 +1204,14 @@ export function TerminalCanvas({
                   onSelectTimeframe={handleTimeframeChange}
                   className="right-[72px] sm:right-[76px] top-3"
                 />
+
+                {/* Vela Replay Toolbar (Docked top-center) */}
+                {barReplay.isReplayActive && (
+                  <ReplayToolbar
+                    replay={barReplay}
+                    className="absolute top-11 left-1/2 -translate-x-1/2 z-30 pointer-events-auto"
+                  />
+                )}
               </>
             ) : (
               <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
@@ -998,7 +1249,7 @@ export function TerminalCanvas({
             className="flex flex-col h-full w-full min-h-0"
           >
           {/* Unified Pro Dock Header (32px h-8) */}
-          <div className="flex items-center justify-between px-2 sm:px-2.5 border-b border-border/50 shrink-0 h-8 bg-card/50 text-xs gap-2 select-none">
+          <div className="flex items-center justify-between px-2 sm:px-2.5 border-b border-border/40 shrink-0 h-8 bg-card/40 backdrop-blur-sm text-xs gap-2 select-none">
             {/* Left: Tab Switcher & Inline Metrics */}
             <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto scrollbar-none py-0.5">
               {/* Tab: Open Positions */}
@@ -1018,7 +1269,7 @@ export function TerminalCanvas({
                     initial={false}
                     transition={ARC_SPRING.morph}
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border border-primary/40 bg-primary/15 shadow-xs"
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border border-primary/30 bg-primary/12 shadow-xs"
                   />
                 )}
                 <LayersIcon className="size-3.5" />
@@ -1043,7 +1294,7 @@ export function TerminalCanvas({
                     initial={false}
                     transition={ARC_SPRING.morph}
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border border-primary/40 bg-primary/15 shadow-xs"
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] border border-primary/30 bg-primary/12 shadow-xs"
                   />
                 )}
                 <HistoryIcon className="size-3.5" />
@@ -1124,7 +1375,7 @@ export function TerminalCanvas({
                   placeholder={locale === "vi" ? "Lọc mã / ticket..." : "Search..."}
                   value={dockSearchTerm}
                   onChange={(e) => setDockSearchTerm(e.target.value)}
-                  className="w-28 sm:w-40 h-6 text-[11px] rounded border border-border/40 bg-background/60 pl-6 pr-5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
+                  className="w-28 sm:w-40 h-6.5 text-[11px] rounded-md border border-border/50 bg-muted/30 pl-6 pr-5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-colors"
                 />
                 {dockSearchTerm && (
                   <button
@@ -1142,7 +1393,7 @@ export function TerminalCanvas({
               <button
                 type="button"
                 onClick={toggleMaximizeChart}
-                className="inline-flex items-center justify-center size-6 rounded border border-border/40 bg-background/40 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-95"
+                className="inline-flex items-center justify-center size-6.5 rounded-md border border-border/50 bg-muted/30 hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-95"
                 title={isChartMaximized ? (locale === "vi" ? "Mở rộng bảng dưới (Ctrl+M)" : "Expand dock (Ctrl+M)") : (locale === "vi" ? "Thu gọn bảng dưới (Ctrl+M)" : "Collapse dock (Ctrl+M)")}
                 aria-label={isChartMaximized ? "Mở rộng bảng dưới" : "Thu gọn bảng dưới"}
               >

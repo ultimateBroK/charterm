@@ -1,0 +1,141 @@
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import type { TradingCandle } from "@/components/charts/trading-chart";
+
+export interface UseBarReplayOptions {
+  candles: TradingCandle[];
+  timeframe?: string;
+  defaultSpeed?: number; // In milliseconds per bar (e.g. 1000 = 1 sec/bar)
+}
+
+export interface UseBarReplayReturn {
+  isReplayActive: boolean;
+  isPlaying: boolean;
+  cursorIndex: number;
+  totalBars: number;
+  speedMs: number;
+  currentReplayCandle: TradingCandle | null;
+  replayCandles: TradingCandle[];
+  startReplay: (startIndex?: number) => void;
+  stopReplay: () => void;
+  stepForward: () => void;
+  stepBackward: () => void;
+  togglePlay: () => void;
+  setSpeedMs: (speedMs: number) => void;
+  jumpToIndex: (index: number) => void;
+}
+
+export function useBarReplay({
+  candles,
+  timeframe = "m15",
+  defaultSpeed = 1000,
+}: UseBarReplayOptions): UseBarReplayReturn {
+  const [isReplayActive, setIsReplayActive] = useState<boolean>(false);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [cursorIndex, setCursorIndex] = useState<number>(0);
+  const [speedMs, setSpeedMs] = useState<number>(defaultSpeed);
+
+  const totalBars = candles.length;
+  const timerRef = useRef<number | null>(null);
+
+  // Stop playback when reaching the end of available history
+  useEffect(() => {
+    if (!isReplayActive || !isPlaying) {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      return;
+    }
+
+    timerRef.current = window.setInterval(() => {
+      setCursorIndex((prev) => {
+        if (prev >= totalBars - 1) {
+          setIsPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, speedMs);
+
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [isReplayActive, isPlaying, speedMs, totalBars]);
+
+  // Start replay at specified index, or rewind ~60 bars back by default
+  const startReplay = useCallback(
+    (startIndex?: number) => {
+      if (totalBars === 0) return;
+      const initialIndex =
+        typeof startIndex === "number"
+          ? Math.max(1, Math.min(totalBars - 1, startIndex))
+          : Math.max(1, totalBars - 60);
+
+      setCursorIndex(initialIndex);
+      setIsReplayActive(true);
+      setIsPlaying(false);
+    },
+    [totalBars],
+  );
+
+  const stopReplay = useCallback(() => {
+    setIsPlaying(false);
+    setIsReplayActive(false);
+  }, []);
+
+  const stepForward = useCallback(() => {
+    setCursorIndex((prev) => Math.min(totalBars - 1, prev + 1));
+  }, [totalBars]);
+
+  const stepBackward = useCallback(() => {
+    setCursorIndex((prev) => Math.max(1, prev - 1));
+  }, []);
+
+  const togglePlay = useCallback(() => {
+    setIsPlaying((prev) => {
+      if (!prev && cursorIndex >= totalBars - 1) {
+        // Rewind slightly if at end
+        setCursorIndex(Math.max(1, totalBars - 30));
+      }
+      return !prev;
+    });
+  }, [cursorIndex, totalBars]);
+
+  const jumpToIndex = useCallback(
+    (index: number) => {
+      setCursorIndex(Math.max(1, Math.min(totalBars - 1, index)));
+    },
+    [totalBars],
+  );
+
+  // Visible sliced candles during replay
+  const replayCandles = useMemo(() => {
+    if (!isReplayActive) return candles;
+    return candles.slice(0, cursorIndex + 1);
+  }, [isReplayActive, candles, cursorIndex]);
+
+  const currentReplayCandle = useMemo(() => {
+    if (!isReplayActive || totalBars === 0) return null;
+    return candles[cursorIndex] ?? null;
+  }, [isReplayActive, candles, cursorIndex, totalBars]);
+
+  return {
+    isReplayActive,
+    isPlaying,
+    cursorIndex,
+    totalBars,
+    speedMs,
+    currentReplayCandle,
+    replayCandles,
+    startReplay,
+    stopReplay,
+    stepForward,
+    stepBackward,
+    togglePlay,
+    setSpeedMs,
+    jumpToIndex,
+  };
+}
