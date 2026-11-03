@@ -74,18 +74,22 @@ describe("legacy model helpers", () => {
 });
 
 describe("getReasoningEffort", () => {
-  it("normalizes a valid override (case-insensitive, trimmed)", () => {
+  it("normalizes and maps overrides per DeepSeek thinking mode spec", () => {
+    assert.equal(getReasoningEffort("minimal"), "low");
     assert.equal(getReasoningEffort("low"), "low");
+    assert.equal(getReasoningEffort("medium"), "high");
     assert.equal(getReasoningEffort("  HIGH  "), "high");
-    assert.equal(getReasoningEffort("xhigh"), "xhigh");
+    assert.equal(getReasoningEffort("xhigh"), "high");
+    assert.equal(getReasoningEffort("max"), "max");
+    assert.equal(getReasoningEffort("ultra"), "max");
   });
 
   it("falls back to the default for an invalid override", () => {
     assert.equal(getReasoningEffort("bogus"), DEFAULT_REASONING_EFFORT);
   });
 
-  it("returns a member of the effort set when no override is given", () => {
-    const valid: ReasoningEffort[] = ["low", "medium", "high", "xhigh", "max"];
+  it("returns a canonical effort when no override is given", () => {
+    const valid: ReasoningEffort[] = ["low", "high", "max"];
     assert.ok(valid.includes(getReasoningEffort()));
   });
 });
@@ -117,8 +121,12 @@ describe("getProviderOptions", () => {
     assert.ok(opts.deepseek.reasoningEffort);
   });
 
-  it("returns undefined for DeepSeek when thinking is disabled", () => {
-    assert.equal(getProviderOptions("deepseek", false), undefined);
+  it("returns disabled thinking options for DeepSeek when thinking is disabled", () => {
+    const opts = getProviderOptions("deepseek", false) as {
+      deepseek: { thinking: { type: string }; reasoningEffort?: string };
+    };
+    assert.equal(opts.deepseek.thinking.type, "disabled");
+    assert.equal(opts.deepseek.reasoningEffort, undefined);
   });
 });
 

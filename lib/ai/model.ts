@@ -58,17 +58,48 @@ export function getChatModel() {
   return deepSeek(DEEPSEEK_MODEL);
 }
 
-export type ReasoningEffort = "low" | "medium" | "high" | "xhigh" | "max";
+/**
+ * Canonical DeepSeek API reasoning effort values.
+ * Reference: https://api-docs.deepseek.com/guides/thinking_mode
+ */
+export type CanonicalReasoningEffort = "low" | "high" | "max";
 
-const EFFORT_VALUES = new Set<ReasoningEffort>([
-  "low", "medium", "high", "xhigh", "max",
-]);
+/**
+ * Extended effort inputs mapped per DeepSeek Thinking Mode documentation:
+ * - minimal -> low
+ * - low     -> low
+ * - medium  -> high
+ * - high    -> high
+ * - xhigh   -> high
+ * - max     -> max
+ * - ultra   -> max
+ */
+export type ReasoningEffort =
+  | CanonicalReasoningEffort
+  | "minimal"
+  | "medium"
+  | "xhigh"
+  | "ultra";
 
-export const DEFAULT_REASONING_EFFORT: ReasoningEffort = "medium";
+export const DEEPSEEK_REASONING_EFFORT_MAP: Record<string, CanonicalReasoningEffort> = {
+  minimal: "low",
+  low: "low",
+  medium: "high",
+  high: "high",
+  xhigh: "high",
+  max: "max",
+  ultra: "max",
+};
+
+/**
+ * Default reasoning effort according to DeepSeek documentation:
+ * "Thinking mode is enabled by default, with the default effort being high"
+ */
+export const DEFAULT_REASONING_EFFORT: CanonicalReasoningEffort = "high";
 
 export function getReasoningEffort(
   override?: string | null,
-): ReasoningEffort {
+): CanonicalReasoningEffort {
   const raw = (
     override ??
     process.env.DEEPSEEK_REASONING_EFFORT ??
@@ -76,10 +107,7 @@ export function getReasoningEffort(
   )
     .toLowerCase()
     .trim();
-  if (EFFORT_VALUES.has(raw as ReasoningEffort)) {
-    return raw as ReasoningEffort;
-  }
-  return DEFAULT_REASONING_EFFORT;
+  return DEEPSEEK_REASONING_EFFORT_MAP[raw] ?? DEFAULT_REASONING_EFFORT;
 }
 
 export function getDeepSeekProviderOptions(thinkingEnabled: boolean) {
@@ -104,18 +132,11 @@ export function getProviderOptions(
   thinkingEnabled: boolean,
 ): Record<string, unknown> | undefined {
   const provider = getProvider(providerId);
-  if (!provider?.supportsReasoning || !thinkingEnabled) return undefined;
-
-  const effort = getReasoningEffort();
+  if (!provider?.supportsReasoning) return undefined;
 
   // Only DeepSeek has dedicated @ai-sdk thinking support
   if (providerId === "deepseek") {
-    return {
-      deepseek: {
-        thinking: { type: "enabled" as const },
-        reasoningEffort: effort,
-      },
-    };
+    return getDeepSeekProviderOptions(thinkingEnabled);
   }
 
   return undefined;
