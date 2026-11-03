@@ -18,6 +18,7 @@
 /.output
 /dist-meta
 
+target/
 # misc
 .DS_Store
 *.pem
