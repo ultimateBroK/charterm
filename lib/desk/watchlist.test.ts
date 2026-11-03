@@ -46,12 +46,19 @@ describe("parseWatchlistSymbols", () => {
 
 describe("parseTimeframe", () => {
   it("passes through canonical timeframes", () => {
-    for (const tf of ["m1", "m5", "m15", "m30", "h1", "h2", "h4", "d1"]) {
+    const allTfs = [
+      "m1", "m2", "m3", "m5", "m10", "m15", "m30", "m45",
+      "h1", "h2", "h3", "h4", "h8", "h12",
+      "d1", "w1", "mn"
+    ];
+    for (const tf of allTfs) {
       assert.equal(parseTimeframe(tf), tf);
     }
   });
   it("normalizes human aliases", () => {
     assert.equal(parseTimeframe("1m"), "m1");
+    assert.equal(parseTimeframe("3m"), "m3");
+    assert.equal(parseTimeframe("3"), "m3");
     assert.equal(parseTimeframe("5m"), "m5");
     assert.equal(parseTimeframe("15"), "m15");
     assert.equal(parseTimeframe("30m"), "m30");
@@ -59,6 +66,8 @@ describe("parseTimeframe", () => {
     assert.equal(parseTimeframe("2"), "h2");
     assert.equal(parseTimeframe("4h"), "h4");
     assert.equal(parseTimeframe("1d"), "d1");
+    assert.equal(parseTimeframe("1w"), "w1");
+    assert.equal(parseTimeframe("1mo"), "mn");
   });
   it("uses the fallback for unknown / empty input", () => {
     assert.equal(parseTimeframe(undefined), "h1"); // DEFAULT_WATCHLIST_TF

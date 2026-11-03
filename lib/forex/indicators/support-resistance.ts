@@ -369,17 +369,26 @@ export function computeSupportResistance(
 export function defaultSwingLength(timeframe: string): number {
   switch (timeframe) {
     case "m1":
+    case "m2":
+    case "m3":
     case "m5":
       return 12;
+    case "m10":
     case "m15":
     case "m30":
+    case "m45":
       return 8;
     case "h1":
     case "h2":
+    case "h3":
       return 10;
     case "h4":
+    case "h8":
+    case "h12":
       return 8;
     case "d1":
+    case "w1":
+    case "mn":
       return 5;
     default:
       return 8;

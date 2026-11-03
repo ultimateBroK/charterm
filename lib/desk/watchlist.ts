@@ -1,4 +1,5 @@
 import { fetchForexSeries, type ForexTimeframe } from "@/lib/forex/series-fetcher";
+import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import type { ForexDataSource } from "@/lib/forex/data-source";
 import {
   FOREX_PAIRS,
@@ -86,31 +87,69 @@ export function parseWatchlistSymbols(
   return out.length > 0 ? out : [...DEFAULT_WATCHLIST];
 }
 
+const VALID_FOREX_TIMEFRAMES: Record<ForexTimeframe, true> = {
+  m1: true,
+  m2: true,
+  m3: true,
+  m5: true,
+  m10: true,
+  m15: true,
+  m30: true,
+  m45: true,
+  h1: true,
+  h2: true,
+  h3: true,
+  h4: true,
+  h8: true,
+  h12: true,
+  d1: true,
+  w1: true,
+  mn: true,
+};
+
 export function parseTimeframe(
   raw?: string | null,
   fallback: ForexTimeframe = DEFAULT_WATCHLIST_TF,
 ): ForexTimeframe {
   const v = (raw ?? "").toLowerCase().trim();
-  if (
-    v === "m1" ||
-    v === "m5" ||
-    v === "m15" ||
-    v === "m30" ||
-    v === "h1" ||
-    v === "h2" ||
-    v === "h4" ||
-    v === "d1"
-  ) {
-    return v;
+  if (!v) return fallback;
+
+  if (VALID_FOREX_TIMEFRAMES[v as ForexTimeframe]) {
+    return v as ForexTimeframe;
   }
+
+  // Common aliases & shorthand
   if (v === "1m") return "m1";
+  if (v === "2m") return "m2";
+  if (v === "3m" || v === "3") return "m3";
   if (v === "5m" || v === "5") return "m5";
+  if (v === "10m" || v === "10") return "m10";
   if (v === "15m" || v === "15") return "m15";
   if (v === "30m" || v === "30") return "m30";
+  if (v === "45m" || v === "45") return "m45";
   if (v === "1h" || v === "1") return "h1";
   if (v === "2h" || v === "2") return "h2";
+  if (v === "3h") return "h3";
   if (v === "4h" || v === "4") return "h4";
+  if (v === "8h" || v === "8") return "h8";
+  if (v === "12h" || v === "12") return "h12";
   if (v === "1d" || v === "d") return "d1";
+  if (v === "1w" || v === "w") return "w1";
+  if (
+    v === "1mo" ||
+    v === "1month" ||
+    v === "month" ||
+    v === "mn1" ||
+    v === "mo"
+  ) {
+    return "mn";
+  }
+
+  const normalized = normalizeTimeframe(v);
+  if (VALID_FOREX_TIMEFRAMES[normalized as ForexTimeframe]) {
+    return normalized as ForexTimeframe;
+  }
+
   return fallback;
 }
 

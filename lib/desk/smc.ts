@@ -128,13 +128,22 @@ export type DeskSmcResponse = {
 
 const HTF_DEFAULT: Partial<Record<ForexTimeframe, ForexTimeframe>> = {
   m1: "m15",
+  m2: "m15",
+  m3: "m15",
   m5: "h1",
+  m10: "h1",
   m15: "h1",
   m30: "h4",
+  m45: "h4",
   h1: "h4",
   h2: "h4",
+  h3: "h12",
   h4: "d1",
-  d1: "d1",
+  h8: "d1",
+  h12: "d1",
+  d1: "w1",
+  w1: "mn",
+  mn: "mn",
 };
 
 export async function buildDeskSmc(options?: {
