@@ -12,7 +12,7 @@ export type RiskGuardConfigChangedDetail = {
  * Đọc cấu hình Risk Guard đã lưu trong localStorage.
  */
 export function loadRiskGuardConfigFromStorage(): RiskGuardConfig | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
   try {
     const saved = localStorage.getItem(RISK_GUARD_STORAGE_KEY);
     if (saved) {
@@ -33,7 +33,7 @@ export function saveRiskGuardConfigToStorage(
   config: RiskGuardConfig,
   login?: string | number
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(RISK_GUARD_STORAGE_KEY, JSON.stringify(config));
   } catch (err) {

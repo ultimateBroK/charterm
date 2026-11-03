@@ -43,13 +43,24 @@ type BaseBarInfo = {
   volume: number;
 };
 
-const activeCandleCache = new Map<string, { bucketSec: number; open: number; high: number; low: number }>();
+type ActiveCandleInfo = {
+  bucketSec: number;
+  open: number;
+  high: number;
+  low: number;
+  lastClose: number;
+  lastResult: Mt5LiveCandleResult;
+};
+
+const activeCandleCache = new Map<string, ActiveCandleInfo>();
 const baseBarCache = new Map<string, { bucketSec: number; baseBar: BaseBarInfo | null; fetchedAt: number }>();
 
 export function clearActiveCandleCache(symbol?: string): void {
   if (!symbol) {
     activeCandleCache.clear();
     baseBarCache.clear();
+    cachedOffsetSec = 0;
+    lastOffsetCheckTime = 0;
     return;
   }
   const prefix = symbol.trim().toUpperCase();
@@ -213,6 +224,11 @@ export async function resolveMt5BrokerSymbol(
 let cachedOffsetSec = 0;
 let lastOffsetCheckTime = 0;
 
+export function resetMt5TradeServerOffset(): void {
+  cachedOffsetSec = 0;
+  lastOffsetCheckTime = 0;
+}
+
 /**
  * Determines the offset in seconds between MT5 broker trade server time and UTC.
  * Cached for 5 minutes to avoid redundant RPC roundtrips.
@@ -359,13 +375,19 @@ export async function fetchMt5LiveCandle(
   if (isSymbolMarketClosed(cleanSymbol, now).isClosed) {
     return null;
   }
-  const brokerSymbol = await resolveMt5BrokerSymbol(cleanSymbol, options);
+  const cleanBase = cleanSymbol.replace(/[^A-Z0-9]/g, "");
+  const cachedBroker = brokerSymbolCache.get(cleanBase);
+  const brokerSymbol = cachedBroker ?? (await resolveMt5BrokerSymbol(cleanSymbol, options));
   const bucketSec = Math.floor(now / 60000) * 60;
   try {
     // 1. Fetch real-time live tick from Market Watch (< 1ms latency)
     let livePrice: number | null = null;
     try {
-      const mwRaw = await callMt5Tool<any>("get_marketwatch_symbols", { symbol: brokerSymbol }, options);
+      const mwRaw = await callMt5Tool<any>(
+        "get_marketwatch_symbols",
+        { symbol: brokerSymbol },
+        options ? { ...options, timeoutMs: options.timeoutMs ?? 1500 } : { timeoutMs: 1500 }
+      );
       const symbolsList = Array.isArray(mwRaw) ? mwRaw : mwRaw?.symbols || [];
       const symInfo =
         symbolsList.find(
@@ -467,24 +489,50 @@ export async function fetchMt5LiveCandle(
       initialHigh = Math.max(initialHigh, livePrice);
       initialLow = Math.min(initialLow, livePrice);
     }
+    const volume = isCurrentBucket ? (baseBar?.volume ?? 1) : 1;
 
-    let active = activeCandleCache.get(cacheKey);
+    const active = activeCandleCache.get(cacheKey);
     if (!active || active.bucketSec !== bucketSec) {
-      active = {
+      const result: Mt5LiveCandleResult = {
+        symbol: cleanSymbol,
+        brokerSymbol,
+        price: closePrice,
+        candle: {
+          time: bucketSec,
+          open: initialOpen,
+          high: initialHigh,
+          low: initialLow,
+          close: closePrice,
+          volume,
+          source: "mt5",
+        },
+        source: "mt5",
+      };
+      activeCandleCache.set(cacheKey, {
         bucketSec,
         open: initialOpen,
         high: initialHigh,
         low: initialLow,
-      };
-      activeCandleCache.set(cacheKey, active);
-    } else {
-      active.high = Math.max(active.high, initialHigh);
-      active.low = Math.min(active.low, initialLow);
+        lastClose: closePrice,
+        lastResult: result,
+      });
+      return result;
     }
 
-    const volume = isCurrentBucket ? (baseBar?.volume ?? 1) : 1;
+    // Fast-path: if price & bounds are identical between micro-poll cycles (50ms), return cached result reference
+    if (
+      closePrice === active.lastClose &&
+      initialHigh <= active.high &&
+      initialLow >= active.low &&
+      active.lastResult
+    ) {
+      return active.lastResult;
+    }
 
-    return {
+    active.high = Math.max(active.high, initialHigh);
+    active.low = Math.min(active.low, initialLow);
+    active.lastClose = closePrice;
+    active.lastResult = {
       symbol: cleanSymbol,
       brokerSymbol,
       price: closePrice,
@@ -499,6 +547,7 @@ export async function fetchMt5LiveCandle(
       },
       source: "mt5",
     };
+    return active.lastResult;
   } catch (err) {
     return null;
   }

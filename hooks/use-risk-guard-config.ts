@@ -31,9 +31,6 @@ export function useRiskGuardConfig(account?: Mt5AccountSummary | null) {
   const [dbStatus, setDbStatus] = useState<DbSaveStatus>("idle");
 
   const [config, setConfig] = useState<RiskGuardConfig>(() => {
-    const fromStorage = loadRiskGuardConfigFromStorage();
-    if (fromStorage) return fromStorage;
-
     if (autoDet.isAutoDetected) {
       const detected = RISK_GUARD_PRESETS[autoDet.presetId];
       if (detected) return detected;
@@ -41,6 +38,12 @@ export function useRiskGuardConfig(account?: Mt5AccountSummary | null) {
     return DEFAULT_RISK_GUARD_CONFIG;
   });
 
+  useEffect(() => {
+    const fromStorage = loadRiskGuardConfigFromStorage();
+    if (fromStorage) {
+      setConfig(fromStorage);
+    }
+  }, []);
   // 1. Fetch saved config from SQLite database when account login is available
   useEffect(() => {
     let isCancelled = false;
