@@ -171,7 +171,7 @@ export function CommandBar({
                 {active && (
                   <motion.span
                     layoutId="command-bar-subtab-active"
-                    className="absolute inset-0 bg-primary/15 border border-primary/50 rounded-md shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--primary)_35%,transparent)] -z-0"
+                    className="absolute inset-0 bg-primary/12 border border-primary/30 rounded-md -z-0"
                     transition={SPRING_SNAPPY}
                   />
                 )}
@@ -190,7 +190,7 @@ export function CommandBar({
         {/* 1. Cảnh báo tin tức mạnh khẩn cấp (Hazard Banner) */}
         {upcomingHighImpact && (
           <div
-            className="hidden md:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md liquid-glass-hazard-banner text-[10px] font-mono font-semibold text-amber-950 dark:text-amber-300"
+            className="hidden md:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md border border-amber-500/25 bg-amber-500/10 text-[10px] font-mono font-medium text-amber-950 dark:text-amber-300"
             title={
               isVi
                 ? `Cảnh báo tin tức mạnh: ${upcomingHighImpact.event.title}. Quy tắc Playbook 8.7 & 9.2: Chặn vào lệnh trước/sau 15 phút.`
@@ -211,7 +211,7 @@ export function CommandBar({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="hidden sm:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md border border-border/70 bg-muted/40 text-[10px] h-6.5 font-mono text-muted-foreground hover:text-foreground hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer"
+          className="hidden sm:inline-flex items-center gap-1.5 py-0.5 px-2 rounded-md border border-border/60 bg-muted/30 text-[10.5px] h-6.5 font-mono text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary transition-colors cursor-pointer"
           title={isVi ? "Mở bảng lệnh (⌘K)" : "Open Command Palette (⌘K)"}
         >
           <span>⌘K</span>

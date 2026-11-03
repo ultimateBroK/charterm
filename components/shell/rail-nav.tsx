@@ -21,7 +21,7 @@ export function RailNav({ className }: RailNavProps) {
   return (
     <nav
       className={cn(
-        "glass-surface backdrop-blur-md flex flex-col items-center gap-1 w-11 sm:w-12 py-1.5 rounded-lg shrink-0 select-none z-20",
+        "glass-surface backdrop-blur-md flex flex-col items-center gap-1 w-11 sm:w-12 py-1.5 rounded-xl shrink-0 select-none z-20",
         className
       )}
     >
@@ -47,7 +47,7 @@ export function RailNav({ className }: RailNavProps) {
             {isActive && (
               <motion.span
                 layoutId="rail-nav-active-pill"
-                className="absolute inset-0 rounded-md bg-primary/15 border border-primary/30 shadow-xs -z-0"
+                className="absolute inset-0 rounded-md bg-primary/12 border border-primary/25 shadow-xs -z-0"
                 transition={SPRING_SNAPPY}
               />
             )}
@@ -72,7 +72,7 @@ export function MobileBottomNav({ onOpenSettings, className }: RailNavProps) {
   return (
     <nav
       className={cn(
-        "glass-surface backdrop-blur-md md:hidden flex items-center justify-around h-10.5 w-full px-1 rounded-lg shrink-0 select-none z-20 shadow-[var(--glass-shadow)]",
+        "glass-surface backdrop-blur-md md:hidden flex items-center justify-around h-10.5 w-full px-1 rounded-xl shrink-0 select-none z-20 shadow-[var(--glass-shadow)]",
         className
       )}
     >

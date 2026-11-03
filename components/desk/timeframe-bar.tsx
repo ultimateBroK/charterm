@@ -13,6 +13,7 @@ import {
   CheckIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { normalizeTimeframe } from "@/lib/forex/candle-aggregator";
 import { useI18n } from "@/lib/i18n";
 import {
   HoverCard,
@@ -51,6 +52,85 @@ export const ALL_TIMEFRAMES: TimeframeItem[] = [
 ];
 
 export const DEFAULT_PINNED_TIMEFRAMES = ["m1", "m5", "m15", "m30", "h1", "h4", "d1"];
+export const TIMEFRAME_ORDER_INDEX: Record<string, number> = Object.fromEntries(
+  ALL_TIMEFRAMES.map((tf, index) => [tf.id, index])
+);
+
+/**
+ * Chuẩn hóa alias dạng "1m", "5m", "1h", "M1", "H1", "1M" về ID gốc ("m1", "m5", "h1").
+ * Fallback mặc định là "h1".
+ */
+export function canonicalTimeframeId(tf?: string | null): string {
+  if (!tf || typeof tf !== "string") return "h1";
+  const clean = tf.trim().toLowerCase();
+  if (!clean) return "h1";
+
+  // Special cases for monthly / macro timeframes
+  if (clean === "mn" || clean === "mn1" || clean === "1mo" || clean === "1month" || clean === "month") {
+    return "mn";
+  }
+
+  // Direct match with known ids in ALL_TIMEFRAMES
+  if (clean in TIMEFRAME_ORDER_INDEX) {
+    return clean;
+  }
+
+  // Handle aliases like 1m -> m1, 15m -> m15, 1h -> h1, 1d -> d1, 1w -> w1
+  const normalized = normalizeTimeframe(clean);
+  if (normalized in TIMEFRAME_ORDER_INDEX) {
+    return normalized;
+  }
+
+  return normalized || "h1";
+}
+
+/**
+ * Sắp xếp mảng ID khung thời gian theo đúng thứ tự thời gian tăng dần từ ALL_TIMEFRAMES.
+ * Tự động chuẩn hóa canonical ID và loại bỏ trùng lặp.
+ */
+export function sortTimeframeIds(ids: string[]): string[] {
+  const normalized = Array.from(
+    new Set(ids.map((id) => canonicalTimeframeId(id)).filter(Boolean))
+  );
+
+  return normalized.sort((a, b) => {
+    const orderA = TIMEFRAME_ORDER_INDEX[a] ?? 999;
+    const orderB = TIMEFRAME_ORDER_INDEX[b] ?? 999;
+    if (orderA !== orderB) {
+      return orderA - orderB;
+    }
+    return a.localeCompare(b);
+  });
+}
+
+/**
+ * Sắp xếp mảng TimeframeItem theo đúng thứ tự thời gian tăng dần từ ALL_TIMEFRAMES.
+ * Các phần tử trùng canonical ID sẽ được giữ phần tử đầu tiên.
+ */
+export function sortTimeframeItems(items: TimeframeItem[]): TimeframeItem[] {
+  const seen = new Set<string>();
+  const uniqueItems: TimeframeItem[] = [];
+
+  for (const item of items) {
+    const canonId = canonicalTimeframeId(item.id);
+    if (!seen.has(canonId)) {
+      seen.add(canonId);
+      uniqueItems.push(item);
+    }
+  }
+
+  return uniqueItems.sort((a, b) => {
+    const canonA = canonicalTimeframeId(a.id);
+    const canonB = canonicalTimeframeId(b.id);
+    const orderA = TIMEFRAME_ORDER_INDEX[canonA] ?? 999;
+    const orderB = TIMEFRAME_ORDER_INDEX[canonB] ?? 999;
+    if (orderA !== orderB) {
+      return orderA - orderB;
+    }
+    return a.id.localeCompare(b.id);
+  });
+}
+
 const STORAGE_KEY = "trading_pinned_timeframes";
 
 export type TimeframeBarProps = {
@@ -70,27 +150,36 @@ function TimeframeBarImpl({
   const isVi = locale === "vi";
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [pinned, setPinned] = useState<string[]>(DEFAULT_PINNED_TIMEFRAMES);
+  const [pinned, setPinned] = useState<string[]>(() =>
+    sortTimeframeIds(DEFAULT_PINNED_TIMEFRAMES)
+  );
 
-  // Load pinned from localStorage on mount
+  // Load pinned from localStorage on mount & self-heal if unsorted or contains aliases
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setPinned(parsed);
+          const sorted = sortTimeframeIds(parsed);
+          setPinned(sorted);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
+          return;
         }
       }
+      const defaultSorted = sortTimeframeIds(DEFAULT_PINNED_TIMEFRAMES);
+      setPinned(defaultSorted);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultSorted));
     } catch {
       /* ignore */
     }
   }, []);
 
   const savePinned = (newPinned: string[]) => {
-    setPinned(newPinned);
+    const sorted = sortTimeframeIds(newPinned);
+    setPinned(sorted);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newPinned));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
     } catch {
       /* ignore */
     }
@@ -98,17 +187,18 @@ function TimeframeBarImpl({
 
   const togglePin = (tfId: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (pinned.includes(tfId)) {
+    const canonId = canonicalTimeframeId(tfId);
+    if (pinned.includes(canonId)) {
       if (pinned.length <= 1) return; // keep at least 1 pinned
-      savePinned(pinned.filter((id) => id !== tfId));
+      savePinned(pinned.filter((id) => id !== canonId));
     } else {
-      savePinned([...pinned, tfId]);
+      savePinned([...pinned, canonId]);
     }
   };
 
-  const curTf = (timeframe || "h1").toLowerCase();
+  const curCanonicalTf = canonicalTimeframeId(timeframe);
 
-  // The pinned items to show on the bar
+  // The pinned items to show on the bar (already sorted because pinned is kept sorted)
   const pinnedItems = useMemo(() => {
     return pinned
       .map((id) => ALL_TIMEFRAMES.find((t) => t.id === id))
@@ -116,16 +206,25 @@ function TimeframeBarImpl({
   }, [pinned]);
 
   // Check if current timeframe is among the pinned
-  const isCurPinned = pinned.includes(curTf);
+  const isCurPinned = pinned.includes(curCanonicalTf);
   const activeUnpinnedItem = useMemo(() => {
     if (isCurPinned) return null;
-    return ALL_TIMEFRAMES.find((t) => t.id === curTf) ?? {
-      id: curTf,
-      label: curTf.toUpperCase(),
-      title: curTf.toUpperCase(),
+    return ALL_TIMEFRAMES.find((t) => t.id === curCanonicalTf) ?? {
+      id: curCanonicalTf,
+      label: curCanonicalTf.toUpperCase(),
+      title: curCanonicalTf.toUpperCase(),
       category: "hour" as const,
     };
-  }, [isCurPinned, curTf]);
+  }, [isCurPinned, curCanonicalTf]);
+
+  // Merge pinned items with active unpinned item and sort in strict chronological order
+  const visibleBarItems = useMemo(() => {
+    const items = [...pinnedItems];
+    if (activeUnpinnedItem && !items.some((t) => t.id === activeUnpinnedItem.id)) {
+      items.push(activeUnpinnedItem);
+    }
+    return sortTimeframeItems(items);
+  }, [pinnedItems, activeUnpinnedItem]);
 
   const categories = useMemo(
     () => [
@@ -149,15 +248,20 @@ function TimeframeBarImpl({
       >
         {/* Pinned pill row + Dropdown trigger */}
         <div className="flex items-center gap-0.5 bg-muted/40 p-0.5 rounded-md border border-border/40 shrink-0">
-          {/* Pinned buttons */}
-          {pinnedItems.map((tf) => {
-            const isActive = curTf === tf.id.toLowerCase();
+          {/* Pinned and unpinned visible buttons sorted chronologically */}
+          {visibleBarItems.map((tf) => {
+            const isActive = curCanonicalTf === tf.id;
+            const isPinned = pinned.includes(tf.id);
+            const buttonTitle = isPinned
+              ? tf.title
+              : `${tf.title} (${isVi ? "Tạm thời" : "Temporary"})`;
+
             return (
               <button
                 key={tf.id}
                 type="button"
                 onClick={() => onTimeframeChange(tf.id)}
-                title={tf.title}
+                title={buttonTitle}
                 className={cn(
                   "relative px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase transition-colors cursor-pointer",
                   isActive
@@ -176,23 +280,6 @@ function TimeframeBarImpl({
               </button>
             );
           })}
-
-          {/* If active timeframe is not pinned, show it as active pill */}
-          {activeUnpinnedItem && (
-            <button
-              type="button"
-              onClick={() => onTimeframeChange(activeUnpinnedItem.id)}
-              title={activeUnpinnedItem.title}
-              className="relative px-1.5 py-0.5 rounded text-[10px] font-mono font-black uppercase transition-colors text-primary-foreground cursor-pointer"
-            >
-              <motion.span
-                layoutId="timeframe-pill-active"
-                className="absolute inset-0 bg-primary rounded shadow-xs -z-0"
-                transition={SPRING_SNAPPY}
-              />
-              <span className="relative z-10">{activeUnpinnedItem.label}</span>
-            </button>
-          )}
           {/* Menu Trigger Button with Arrow */}
           <HoverCardTrigger asChild>
             <button
@@ -243,7 +330,7 @@ function TimeframeBarImpl({
           {/* Pinned Items Grid */}
           <div className="grid grid-cols-4 gap-1 pb-3 mb-2 border-b border-border/30">
             {pinnedItems.map((tf) => {
-              const isActive = curTf === tf.id.toLowerCase();
+              const isActive = curCanonicalTf === tf.id;
               return (
                 <div key={tf.id} className="relative group">
                   <button
@@ -288,7 +375,7 @@ function TimeframeBarImpl({
                   </span>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">
                     {items.map((tf) => {
-                      const isActive = curTf === tf.id.toLowerCase();
+                      const isActive = curCanonicalTf === tf.id;
                       const isPinned = pinned.includes(tf.id);
                       return (
                         <div key={tf.id} className="relative group flex items-center">

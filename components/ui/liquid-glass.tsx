@@ -20,14 +20,14 @@ export const LIQUID_GLASS_PRESETS: Record<LiquidGlassVariant, LiquidGlassPresetC
     blur: 0.4,
     specular: false,
     dispersion: 0.1,
-    defaultClassName: "bg-card/50 dark:bg-card/30 text-card-foreground rounded-2xl border border-black/7 dark:border-white/[0.08] shadow-[var(--glass-shadow)] transition-all duration-300 [&>*:not([data-vaso]):not(svg)]:relative [&>*:not([data-vaso]):not(svg)]:z-[1]",
+    defaultClassName: "bg-card/50 dark:bg-card/30 text-card-foreground rounded-xl border border-black/6 dark:border-white/[0.07] shadow-[var(--glass-shadow)] transition-all duration-300 [&>*:not([data-vaso]):not(svg)]:relative [&>*:not([data-vaso]):not(svg)]:z-[1]",
   },
   hud: {
     depth: 0.1,
     blur: 0.35,
     specular: false,
     dispersion: 0.08,
-    defaultClassName: "bg-card/65 dark:bg-card/40 text-foreground rounded-2xl border border-black/7 dark:border-white/[0.08] shadow-[var(--glass-shadow)] transition-all duration-300 [&>*:not([data-vaso]):not(svg)]:relative [&>*:not([data-vaso]):not(svg)]:z-[1]",
+    defaultClassName: "bg-card/65 dark:bg-card/40 text-foreground rounded-xl border border-black/6 dark:border-white/[0.07] shadow-[var(--glass-shadow)] transition-all duration-300 [&>*:not([data-vaso]):not(svg)]:relative [&>*:not([data-vaso]):not(svg)]:z-[1]",
   },
   chip: {
     depth: 0.15,
@@ -41,7 +41,7 @@ export const LIQUID_GLASS_PRESETS: Record<LiquidGlassVariant, LiquidGlassPresetC
     blur: 0.8,
     specular: false,
     dispersion: 0.1,
-    defaultClassName: "bg-popover/85 dark:bg-popover/75 text-popover-foreground rounded-3xl border border-black/8 dark:border-white/[0.1] shadow-[var(--glass-shadow-elevated)] transition-all duration-300 [&>*:not([data-vaso]):not(svg)]:relative [&>*:not([data-vaso]):not(svg)]:z-[1]",
+    defaultClassName: "bg-popover/85 dark:bg-popover/75 text-popover-foreground rounded-2xl border border-black/7 dark:border-white/[0.09] shadow-[var(--glass-shadow-elevated)] transition-all duration-300 [&>*:not([data-vaso]):not(svg)]:relative [&>*:not([data-vaso]):not(svg)]:z-[1]",
   },
   subtle: {
     depth: 0.08,
