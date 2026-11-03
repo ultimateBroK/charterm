@@ -272,13 +272,18 @@ export class MarketFeedHub {
   }
 
   /**
-   * MT5 Primary Poller: ~600ms loop, 0 external calls, 0 rate limit.
+   * MT5 Primary Poller: Adaptive 50ms-120ms micro-tick loop, 0 external calls, 0 rate limit.
    */
   private startMt5Source(symbol: string): void {
     this.stopSource(symbol);
 
     let isRunning = true;
     let timer: NodeJS.Timeout | null = null;
+    let lastPrice: number | null = null;
+    let quietTicksCount = 0;
+
+    const POLL_ACTIVE_MS = 50;  // 50ms when market has ticks/price movement
+    const POLL_QUIET_MS = 120;  // 120ms when price is quiet to save CPU
 
     const pollLoop = async () => {
       if (!isRunning) return;
@@ -289,24 +294,38 @@ export class MarketFeedHub {
         }
         return;
       }
+
+      let currentInterval = POLL_ACTIVE_MS;
+
       try {
         const res = await fetchMt5LiveCandle(symbol, "M1");
         if (res && res.candle) {
+          if (lastPrice !== null && res.price === lastPrice) {
+            quietTicksCount++;
+            if (quietTicksCount > 4) {
+              currentInterval = POLL_QUIET_MS;
+            }
+          } else {
+            quietTicksCount = 0;
+            currentInterval = POLL_ACTIVE_MS;
+            lastPrice = res.price;
+          }
+
           this.handleIncomingM1Bar(symbol, res.candle);
           const currentSource = this.activeSources.get(symbol);
           if (currentSource) {
             currentSource.lastSuccessTimestamp = Date.now();
           }
         } else {
-          // Failover to Gate TradFi WS after 15s (~25 consecutive failures at 600ms)
-          if (getMt5ConsecutiveFailures() >= 25) {
-            console.warn(`[MarketFeedHub] MT5 failed >= 25 times (~15s) for ${symbol}, failing over to Gate TradFi WS`);
+          // Failover to Gate TradFi WS after 3 consecutive failures (~1s at micro-poll speed)
+          if (getMt5ConsecutiveFailures() >= 3) {
+            console.warn(`[MarketFeedHub] MT5 failed >= 3 times (~1s) for ${symbol}, failing over to Gate TradFi WS`);
             this.startGateTradFiWsSource(symbol);
             return;
           }
         }
       } catch (err) {
-        if (getMt5ConsecutiveFailures() >= 25) {
+        if (getMt5ConsecutiveFailures() >= 3) {
           console.warn(`[MarketFeedHub] MT5 error for ${symbol}, failing over to Gate TradFi WS`, err);
           this.startGateTradFiWsSource(symbol);
           return;
@@ -314,7 +333,7 @@ export class MarketFeedHub {
       }
 
       if (isRunning) {
-        timer = setTimeout(pollLoop, 600);
+        timer = setTimeout(pollLoop, currentInterval);
       }
     };
 

@@ -56,17 +56,7 @@ function buildIndicators(
 ): DeskSeriesIndicators {
   const full = analysisBarsOf(series);
   const atrPack = computeAtrPack(full, { decimals, seriesStep: 1 });
-  const atrBy = new Map(atrPack.series.map((r) => [r.index, r]));
-  const tsToFull = new Map(full.map((b, i) => [b.timestamp, i]));
-
-  // Align the ATR overlay to chart bars (may be sampled)
-  const atrOverlay: AtrOverlayPoint[] = series.bars.map((b) => {
-    const fi = tsToFull.get(b.timestamp);
-    if (fi == null) return {};
-    const atr = atrBy.get(fi);
-    return atr ? { atr: atr.value } : {};
-  });
-
+  const atrOverlay: AtrOverlayPoint[] = [];
   // Fibonacci + Auto pivot TF (Pine: ≤15m→D, other intraday→W, D→M)
   const pivot = computePivotPoints(full, {
     method: "fibonacci",
@@ -111,8 +101,14 @@ function buildIndicators(
   });
 
   const adhd: DeskAdhdIndicators = {
-    vwap,
-    ema,
+    vwap: {
+      vwap: vwap.vwap.slice(-1000),
+      upperBand: vwap.upperBand.slice(-1000),
+      lowerBand: vwap.lowerBand.slice(-1000),
+    },
+    ema: {
+      ema89: ema.ema89.slice(-1000),
+    },
     orderFlow,
     smc: smcBlocks,
     htf,

@@ -222,28 +222,33 @@ export function getCandleDb(customPath?: string): DatabaseSync {
       ON historical_candles(symbol, timeframe, timestamp DESC);
   `);
 
-  // Startup database sanitization: purge corrupted mock artifacts & out-of-range timestamps
-  db.exec(`
-    DELETE FROM historical_candles
-    WHERE timestamp > (unixepoch() * 1000) + 60000 OR timestamp < 946684800000;
+  // Schema version pragma: execute table-scanning startup sanitization only once per migration
+  const SCHEMA_VERSION = 2;
+  const userVerRow = db.prepare("PRAGMA user_version;").get() as { user_version: number } | undefined;
+  const currentVersion = userVerRow?.user_version ?? 0;
 
-    DELETE FROM historical_candles
-    WHERE abs((high - max(open, close)) - 1.5) < 0.0001
-      AND abs((min(open, close) - low) - 1.5) < 0.0001;
+  if (currentVersion < SCHEMA_VERSION) {
+    db.exec(`
+      DELETE FROM historical_candles
+      WHERE timestamp > (unixepoch() * 1000) + 60000 OR timestamp < 946684800000;
 
-    DELETE FROM historical_candles
-    WHERE symbol = 'XAUUSD' AND (close < 300 OR close > 20000);
-    DELETE FROM historical_candles
-    WHERE symbol = 'EURUSD' AND close > 50;
-  `);
+      DELETE FROM historical_candles
+      WHERE abs((high - max(open, close)) - 1.5) < 0.0001
+        AND abs((min(open, close) - low) - 1.5) < 0.0001;
 
-  if (!customPath && !hasSanitizedCandles) {
-    sanitizeOverlappingCandles(db);
-    sanitizeClosedMarketCandles(db);
-    hasSanitizedCandles = true;
-  } else if (customPath) {
-    sanitizeOverlappingCandles(db);
-    sanitizeClosedMarketCandles(db);
+      DELETE FROM historical_candles
+      WHERE symbol = 'XAUUSD' AND (close < 300 OR close > 20000);
+      DELETE FROM historical_candles
+      WHERE symbol = 'EURUSD' AND close > 50;
+
+      PRAGMA user_version = ${SCHEMA_VERSION};
+    `);
+
+    if (!customPath && !hasSanitizedCandles) {
+      sanitizeOverlappingCandles(db);
+      sanitizeClosedMarketCandles(db);
+      hasSanitizedCandles = true;
+    }
   }
   if (!customPath) {
     candleDb = db;
@@ -308,13 +313,12 @@ export function saveCandlesBatch(
   const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
   const minStepMs = Math.floor(stepMs * 0.70);
 
-  const deleteConflictStmt =
+  const deleteRangeStmt =
     stepMs > 60_000
       ? db.prepare(`
           DELETE FROM historical_candles
           WHERE symbol = ? AND timeframe = ?
             AND timestamp >= ? AND timestamp <= ?
-            AND timestamp != ?
         `)
       : null;
 
@@ -425,16 +429,13 @@ export function saveCandlesBatch(
 
   db.exec("BEGIN TRANSACTION;");
   try {
+    if (deleteRangeStmt && barsToInsert.length > 0) {
+      const minTs = barsToInsert[0]!.ts - minStepMs;
+      const maxTs = barsToInsert[barsToInsert.length - 1]!.ts + minStepMs;
+      deleteRangeStmt.run(sym, tf, minTs, maxTs);
+    }
+
     for (const bar of barsToInsert) {
-      if (deleteConflictStmt) {
-        deleteConflictStmt.run(
-          sym,
-          tf,
-          bar.ts - minStepMs,
-          bar.ts + minStepMs,
-          bar.ts,
-        );
-      }
       stmt.run(sym, tf, bar.ts, bar.open, bar.high, bar.low, bar.close, bar.vol);
       count++;
     }

@@ -37,16 +37,25 @@ export function toGateTradFiSymbol(symbol: string): string {
   return clean;
 }
 
+const fromGateTradFiSymbolCache = new Map<string, string>();
+
 /**
  * Extracts symbol from Gate TradFi name or pair string:
  * e.g. "1m_XAUUSD" -> "XAUUSD", "5m_EURUSD" -> "EURUSD", "XAUUSD" -> "XAUUSD"
  */
 export function fromGateTradFiSymbol(nameOrPair: string): string {
+  const cached = fromGateTradFiSymbolCache.get(nameOrPair);
+  if (cached !== undefined) return cached;
+
   const parts = nameOrPair.trim().toUpperCase().split("_");
+  let result = nameOrPair.trim().toUpperCase();
   if (parts.length >= 2 && /^\d+[mhd]$/i.test(parts[0]!)) {
-    return parts[1]!;
+    result = parts[1]!;
   }
-  return nameOrPair.trim().toUpperCase();
+  if (fromGateTradFiSymbolCache.size < 500) {
+    fromGateTradFiSymbolCache.set(nameOrPair, result);
+  }
+  return result;
 }
 
 /**
@@ -78,7 +87,7 @@ export class GateTradFiWsClient extends BaseReconnectingWebSocket<GateTradFiCand
     fallbackUrl: string = GATE_TRADFI_WS_FALLBACK_URL,
   ) {
     super(primaryUrl, fallbackUrl, {
-      pingIntervalMs: 20_000,
+      pingIntervalMs: 12_000,
       idleDisconnectDelayMs: 15_000,
       logTag: "[Gate TradFi WS]",
     });
@@ -207,36 +216,38 @@ export class GateTradFiWsClient extends BaseReconnectingWebSocket<GateTradFiCand
         ? rawResult
         : [rawResult];
 
-      for (const item of items) {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
         if (!item || !item.c) continue;
 
-        let pair = "";
-        if (item.n) {
-          pair = fromGateTradFiSymbol(item.n);
-        }
+        let pair = item.n ? fromGateTradFiSymbol(item.n) : "";
 
         if (!pair && this.listeners.size === 1) {
-          pair = Array.from(this.listeners.keys())[0]!;
+          pair = this.listeners.keys().next().value!;
         }
 
         const listeners = this.listeners.get(pair);
         if (!listeners || listeners.size === 0) continue;
 
-        const time = typeof item.t === "number" ? item.t : parseInt(String(item.t), 10);
-        const open = Number(item.o);
-        const high = Number(item.h);
-        const low = Number(item.l);
-        const close = Number(item.c);
-        const volume = Number(item.v ?? 0);
+        const time = typeof item.t === "number" ? item.t : Number(item.t);
+        const close = typeof item.c === "number" ? item.c : Number(item.c);
+        if (!Number.isFinite(close) || !Number.isFinite(time)) continue;
+
+        const rawOpen = typeof item.o === "number" ? item.o : Number(item.o);
+        const rawHigh = typeof item.h === "number" ? item.h : Number(item.h);
+        const rawLow = typeof item.l === "number" ? item.l : Number(item.l);
+        const volume = typeof item.v === "number" ? item.v : Number(item.v ?? 0);
         const isClosed = Boolean(item.w);
 
-        if (!Number.isFinite(close) || !Number.isFinite(time)) continue;
+        const open = Number.isFinite(rawOpen) ? rawOpen : close;
+        const high = Number.isFinite(rawHigh) ? Math.max(rawHigh, close) : close;
+        const low = Number.isFinite(rawLow) ? Math.min(rawLow, close) : close;
 
         const bar: M1Bar = {
           time,
-          open: Number.isFinite(open) ? open : close,
-          high: Number.isFinite(high) ? high : close,
-          low: Number.isFinite(low) ? low : close,
+          open,
+          high,
+          low,
           close,
           volume: Number.isFinite(volume) ? volume : 0,
           source: "gate-tradfi-ws",

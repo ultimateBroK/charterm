@@ -378,19 +378,29 @@ const SHORT_TO_ISO_DAY: Record<string, number> = {
   Sat: 6,
   Sun: 7,
 };
+const formattersByTz = new Map<string, Intl.DateTimeFormat>();
+
+function getTzFormatter(timeZone: string): Intl.DateTimeFormat {
+  let f = formattersByTz.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "short",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    formattersByTz.set(timeZone, f);
+  }
+  return f;
+}
 
 function parseTimeInTz(date: Date, timeZone: string): ParsedTzTime {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    weekday: "short",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
+  const formatter = getTzFormatter(timeZone);
 
   const parts = formatter.formatToParts(date);
   const map: Record<string, string> = {};

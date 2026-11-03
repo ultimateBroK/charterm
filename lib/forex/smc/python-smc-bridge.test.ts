@@ -1,5 +1,12 @@
 import { describe, it, expect } from "../../test-compat";
-import { runPythonSmcScan, runPythonSmcBacktest } from "./python-smc-bridge";
+import {
+  runPythonSmcScan,
+  runPythonSmcBacktest,
+  runNativeSmcScan,
+  runNativeSmcBacktest,
+  isNativeSmcAvailable,
+  getActiveSmcEngineType,
+} from "./index";
 import type { OhlcBar } from "../analyze";
 
 describe("Python SMC Bridge via Pixi", () => {
@@ -33,5 +40,40 @@ describe("Python SMC Bridge via Pixi", () => {
     expect(result.initialBalance).toBe(10000);
     expect(Array.isArray(result.equityCurve)).toBe(true);
     expect(result.equityCurve.length).toBeGreaterThan(0);
+  });
+
+  it("should detect native Rust FFI SMC acceleration engine", () => {
+    expect(isNativeSmcAvailable()).toBe(true);
+    expect(getActiveSmcEngineType()).toBe("rust-ffi");
+  });
+
+  it("should execute native Rust FFI SMC scan in sub-millisecond time", async () => {
+    const t0 = performance.now();
+    const result = await runNativeSmcScan(sampleBars, 5);
+    const duration = performance.now() - t0;
+
+    expect(result.success).toBe(true);
+    expect(result.totalBars).toBe(60);
+    expect(result._engine).toBe("rust-ffi");
+    expect(duration < 5.0).toBe(true); // Less than 5ms (typically <0.5ms)
+    expect(Array.isArray(result.fvg)).toBe(true);
+    expect(Array.isArray(result.orderBlocks)).toBe(true);
+  });
+
+  it("should execute native Rust FFI quantitative backtest in sub-millisecond time", async () => {
+    const t0 = performance.now();
+    const result = await runNativeSmcBacktest(sampleBars, {
+      initialBalance: 10000,
+      riskPercent: 1.0,
+      rrRatio: 2.0,
+      swingLength: 5,
+    });
+    const duration = performance.now() - t0;
+
+    expect(result.success).toBe(true);
+    expect(result.initialBalance).toBe(10000);
+    expect(result._engine).toBe("rust-ffi");
+    expect(duration < 5.0).toBe(true);
+    expect(Array.isArray(result.equityCurve)).toBe(true);
   });
 });

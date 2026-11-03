@@ -56,7 +56,6 @@ export function barsToCandleData(
     .map((b) => ({
       t: labelFn(b.timestamp),
       time: toUnixSeconds(b.timestamp),
-      timestamp: b.timestamp,
       open: b.open,
       high: b.high,
       low: b.low,

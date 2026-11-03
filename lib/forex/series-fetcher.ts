@@ -339,14 +339,19 @@ export async function fetchForexSeries(
 
 // ── Bar Label Formatting ──────────────────────────────────
 
+const PAD_2DIGITS = Array.from({ length: 100 }, (_, i) => (i < 10 ? `0${i}` : `${i}`));
+
 export function formatBarLabel(
   timestamp: number,
   timeframe: ForexTimeframe,
 ): string {
   const d = new Date(timestamp);
   if (timeframe === "d1") return d.toISOString().slice(5, 10);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  const m = PAD_2DIGITS[d.getUTCMonth() + 1] ?? "01";
+  const day = PAD_2DIGITS[d.getUTCDate()] ?? "01";
+  const h = PAD_2DIGITS[d.getUTCHours()] ?? "00";
+  const min = PAD_2DIGITS[d.getUTCMinutes()] ?? "00";
+  return `${m}-${day} ${h}:${min}`;
 }
 
 // ── Real-Time Spot Price ──────────────────────────────────

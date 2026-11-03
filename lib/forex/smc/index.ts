@@ -23,7 +23,16 @@ export { analyzeMtfStructure, type MtfStructureResult, type HtfBias } from "./mt
 export {
   runPythonSmcScan,
   runPythonSmcBacktest,
+  runRawPythonSmcScan,
+  runRawPythonSmcBacktest,
   type PythonSmcScanResult,
   type PythonSmcBacktestOptions,
   type PythonSmcBacktestResult,
 } from "./python-smc-bridge";
+export {
+  runNativeSmcScan,
+  runNativeSmcBacktest,
+  isNativeSmcAvailable,
+  getActiveSmcEngineType,
+  type SmcEngineType,
+} from "./native-smc-bridge";

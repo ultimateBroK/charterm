@@ -9,6 +9,45 @@ export type IctKillzone = {
   low: number;
   range: number;
 };
+const nyFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hour: "numeric",
+  minute: "numeric",
+  hour12: false,
+});
+
+let cachedEpochDay = -1;
+let cachedOffsetMin = -300; // EST default (-5 hours)
+
+function getNyTotalMinutes(tSec: number): number {
+  const epochDay = Math.floor(tSec / 86400);
+  if (epochDay !== cachedEpochDay) {
+    const d = new Date(tSec * 1000);
+    const parts = nyFormatter.formatToParts(d);
+    let h = 0;
+    let m = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i]!;
+      if (p.type === "hour") h = parseInt(p.value, 10);
+      else if (p.type === "minute") m = parseInt(p.value, 10);
+    }
+    if (h === 24) h = 0;
+    const nyMin = h * 60 + m;
+    const utcMin = Math.floor((tSec % 86400) / 60);
+    let diff = nyMin - utcMin;
+    if (diff < -720) diff += 1440;
+    if (diff > 720) diff -= 1440;
+    cachedOffsetMin = diff;
+    cachedEpochDay = epochDay;
+  }
+
+  const utcDaySec = tSec % 86400;
+  const utcTotalMin = Math.floor(utcDaySec / 60);
+  let nyTotalMin = utcTotalMin + cachedOffsetMin;
+  if (nyTotalMin < 0) nyTotalMin += 1440;
+  else if (nyTotalMin >= 1440) nyTotalMin -= 1440;
+  return nyTotalMin;
+}
 
 /**
  * Port of ICT Killzone Sessions Engine (indicator.pine lines 806-866)
@@ -24,19 +63,7 @@ export function computeIctKillzones(candles: AdhdBar[]): IctKillzone[] {
   for (let i = 0; i < n; i++) {
     const c = candles[i]!;
     const t = getBarTime(c);
-    const d = new Date(t * 1000);
-
-    const formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/New_York",
-      hour: "numeric",
-      minute: "numeric",
-      hour12: false,
-    });
-    const parts = formatter.formatToParts(d);
-    const hour = parseInt(parts.find((p) => p.type === "hour")?.value ?? "0", 10);
-    const minute = parseInt(parts.find((p) => p.type === "minute")?.value ?? "0", 10);
-    const totalMin = hour * 60 + minute;
-
+    const totalMin = getNyTotalMinutes(t);
     let activeName: IctKillzone["name"] | null = null;
     // Asia: 20:00 - 00:00 (1200 to 1440 min)
     if (totalMin >= 20 * 60 || totalMin < 0) {
