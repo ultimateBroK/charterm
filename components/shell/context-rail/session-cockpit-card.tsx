@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
 import {
   ClockIcon,
   ChevronDownIcon,
@@ -40,17 +40,16 @@ export function SessionCockpitCard({
 }: SessionCockpitCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("chat-lab:rail-card-session");
-        if (saved !== null) return saved === "true" || saved === "1";
-      } catch {
-        /* ignore */
-      }
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(defaultCollapsed);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("chat-lab:rail-card-session");
+      if (saved !== null) return setIsCollapsed(saved === "true" || saved === "1");
+    } catch {
+      /* ignore */
     }
-    return defaultCollapsed;
-  });
+  }, []);
 
   const toggleCollapse = useCallback(() => {
     setIsCollapsed((prev) => {

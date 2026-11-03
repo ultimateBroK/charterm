@@ -3,6 +3,7 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ContextRail } from "./context-rail";
+import { AccountCockpitCard } from "./context-rail/index";
 import { calculateRiskGuard, RISK_GUARD_PRESETS } from "@/lib/mt5/risk-calc";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 
@@ -82,59 +83,21 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain("Lịch Tin Tức Hôm Nay");
   });
 
-  it("restores collapse preference from localStorage in browser environment", () => {
-    const originalLocalStorage = globalThis.localStorage;
-    const originalWindow = "window" in globalThis ? globalThis.window : undefined;
-    const mockStorage: Record<string, string> = {
-      "chat-lab:rail-card-account": "true", // user explicitly collapsed account card
-    };
-    const mockStorageImpl: Storage = {
-      length: 1,
-      clear: () => {},
-      getItem: (k: string) => mockStorage[k] ?? null,
-      key: () => null,
-      removeItem: (k: string) => {
-        delete mockStorage[k];
-      },
-      setItem: (k: string, v: string) => {
-        mockStorage[k] = v;
-      },
-    };
-
-    Object.defineProperty(globalThis, "localStorage", {
-      value: mockStorageImpl,
-      configurable: true,
-      writable: true,
-    });
-    Object.defineProperty(globalThis, "window", {
-      value: globalThis,
-      configurable: true,
-      writable: true,
-    });
-
-    try {
-      const html = renderToString(
-        <QueryClientProvider client={queryClient}>
-          <ContextRail risk={mockRisk} />
-        </QueryClientProvider>
-      );
-      // Account card was collapsed via localStorage preference, so secondary balance grid is NOT rendered
-      expect(html).not.toContain("Số dư (Balance)");
-      expect(html).not.toContain("Ký quỹ đã dùng");
-      // Account title is still visible in header
-      expect(html).toContain("Tài Khoản");
-    } finally {
-      Object.defineProperty(globalThis, "localStorage", {
-        value: originalLocalStorage,
-        configurable: true,
-        writable: true,
-      });
-      Object.defineProperty(globalThis, "window", {
-        value: originalWindow,
-        configurable: true,
-        writable: true,
-      });
-    }
+  it("renders collapsed state when defaultCollapsed={true} in AccountCockpitCard", () => {
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <AccountCockpitCard
+          account={mockAccount}
+          risk={mockRisk}
+          defaultCollapsed={true}
+        />
+      </QueryClientProvider>
+    );
+    // Account card is collapsed via prop, so secondary balance grid is NOT rendered
+    expect(html).not.toContain("Số dư (Balance)");
+    expect(html).not.toContain("Ký quỹ đã dùng");
+    // Account title is still visible in header
+    expect(html).toContain("Tài Khoản");
   });
 
   it("renders Prop firm phase badge and quick switcher buttons in AccountCockpitCard", () => {

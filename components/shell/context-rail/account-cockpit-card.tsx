@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { WalletIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { LiquidGlass } from "@/components/ui/liquid-glass";
 import { useI18n } from "@/lib/i18n";
@@ -32,17 +32,16 @@ export function AccountCockpitCard({
 }: AccountCockpitCardProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("chat-lab:rail-card-account");
-        if (saved !== null) return saved === "true" || saved === "1";
-      } catch {
-        /* ignore */
-      }
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(defaultCollapsed);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("chat-lab:rail-card-account");
+      if (saved !== null) setIsCollapsed(saved === "true" || saved === "1");
+    } catch {
+      /* ignore */
     }
-    return defaultCollapsed;
-  });
+  }, []);
 
   const toggleCollapse = useCallback(() => {
     setIsCollapsed((prev) => {

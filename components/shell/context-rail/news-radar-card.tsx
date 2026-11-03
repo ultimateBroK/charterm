@@ -55,23 +55,20 @@ export function NewsRadarCard({
 
   const hasActiveLockout = events.some(isHighImpactLockout);
 
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
-    if (hasActiveLockout) return false;
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("chat-lab:rail-card-news");
-        if (saved !== null) return saved === "true" || saved === "1";
-      } catch {
-        /* ignore */
-      }
-    }
-    return defaultCollapsed;
-  });
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(
+    hasActiveLockout ? false : defaultCollapsed,
+  );
 
-  // Auto-expand if active blackout occurs
   useEffect(() => {
     if (hasActiveLockout) {
       setIsCollapsed(false);
+      return;
+    }
+    try {
+      const saved = localStorage.getItem("chat-lab:rail-card-news");
+      if (saved !== null) setIsCollapsed(saved === "true" || saved === "1");
+    } catch {
+      /* ignore */
     }
   }, [hasActiveLockout]);
 

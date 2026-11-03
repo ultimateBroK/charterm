@@ -43,16 +43,19 @@ export function DeskShell({
   const pathname = location.pathname || "/";
   const searchParams = new URLSearchParams(location.searchStr);
   const isTerminal = pathname === "/";
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
     try {
       const stored = localStorage.getItem(TERMINAL_SIDEBAR_COLLAPSED_KEY);
-      if (stored !== null) return stored === "1" || stored === "true";
+      if (stored !== null) {
+        setIsSidebarCollapsed(stored === "1" || stored === "true");
+      }
     } catch {
       /* ignore */
     }
-    return false;
-  });
+  }, []);
 
   const toggleSidebar = useCallback(() => {
     setIsSidebarCollapsed((prev) => {
@@ -80,10 +83,7 @@ export function DeskShell({
   }, [isTerminal, toggleSidebar]);
 
   // Responsive 2xl breakpoint tracker for smooth sidebar expansion without width desync
-  const [is2xl, setIs2xl] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return window.matchMedia("(min-width: 1536px)").matches;
-  });
+  const [is2xl, setIs2xl] = useState<boolean>(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -184,7 +184,7 @@ export function DeskShell({
             key="terminal-sidebar-container"
             initial={false}
             animate={{ width: isSidebarCollapsed ? 34 : (is2xl ? 362 : 338) }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            transition={mounted ? { duration: 0.22, ease: [0.16, 1, 0.3, 1] } : { duration: 0 }}
             className="hidden lg:flex h-full max-h-full min-h-0 shrink-0 overflow-hidden relative will-change-[width] transform-gpu"
             data-expanded={!isSidebarCollapsed}
           >

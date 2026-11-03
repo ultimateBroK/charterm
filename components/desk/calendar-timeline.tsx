@@ -77,13 +77,15 @@ export type CalendarFilterState = {
   source?: "forexfactory" | "fxempire";
 };
 
+export const DEFAULT_CALENDAR_FILTER_STATE: CalendarFilterState = {
+  impacts: ["medium", "high"],
+  currencies: ["USD", "EUR", "GBP", "JPY"],
+  source: "forexfactory",
+};
+
 export function loadCalendarFilterState(): CalendarFilterState {
   if (typeof window === "undefined") {
-    return {
-      impacts: ["medium", "high"],
-      currencies: ["USD", "EUR", "GBP", "JPY"],
-      source: "forexfactory",
-    };
+    return DEFAULT_CALENDAR_FILTER_STATE;
   }
   try {
     const raw = localStorage.getItem(CALENDAR_FILTER_STORAGE_KEY);

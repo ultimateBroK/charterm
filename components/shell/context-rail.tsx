@@ -9,6 +9,7 @@ import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
+  DEFAULT_CALENDAR_FILTER_STATE,
   loadCalendarFilterState,
   CALENDAR_FILTER_CHANGED_EVENT,
   type CalendarFilterState,
@@ -40,9 +41,13 @@ export function ContextRail({
   const isVi = locale === "vi";
   // Live clock state updated every 10 seconds for real-time countdown
   const [now, setNow] = useState<Date>(() => new Date());
-  const [filterState, setFilterState] = useState<CalendarFilterState>(() =>
-    loadCalendarFilterState(),
+  const [filterState, setFilterState] = useState<CalendarFilterState>(
+    DEFAULT_CALENDAR_FILTER_STATE,
   );
+
+  useEffect(() => {
+    setFilterState(loadCalendarFilterState());
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 10000);

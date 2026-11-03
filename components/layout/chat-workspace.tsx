@@ -348,22 +348,22 @@ function ChatInner({
   prefilledPrompt?: string;
 }) {
   const { t, locale } = useI18n();
-  const [railCollapsed, setRailCollapsed] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
+  const [railCollapsed, setRailCollapsed] = useState<boolean>(false);
+  const [deskMode, setDeskMode] = useState<"solo" | "swarm">("solo");
+
+  useEffect(() => {
     try {
-      return localStorage.getItem(THREAD_RAIL_KEY) === "1";
+      if (localStorage.getItem(THREAD_RAIL_KEY) === "1") {
+        setRailCollapsed(true);
+      }
+      const savedMode = localStorage.getItem("chat-lab:desk-mode");
+      if (savedMode === "solo" || savedMode === "swarm") {
+        setDeskMode(savedMode);
+      }
     } catch {
-      return false;
+      /* ignore */
     }
-  });
-  const [deskMode, setDeskMode] = useState<"solo" | "swarm">(() => {
-    if (typeof window === "undefined") return "solo";
-    try {
-      return (localStorage.getItem("chat-lab:desk-mode") as "solo" | "swarm") || "solo";
-    } catch {
-      return "solo";
-    }
-  });
+  }, []);
 
   const handleDeskModeChange = (mode: "solo" | "swarm") => {
     setDeskMode(mode);
@@ -643,17 +643,34 @@ export function ChatWorkspace({
   initialThreadId?: string;
   prefilledPrompt?: string;
 }) {
-  // Lazy initializer: reads localStorage synchronously on first client render.
-  // This avoids the DEFAULT → stored settings cascade that would recreate
-  // the transport useMemo and the entire AI runtime tree on every mount.
-  const [settings, setSettings] = useState<LabSettings>(() => {
-    if (typeof window === "undefined") return DEFAULT_LAB_SETTINGS;
+  const parentI18n = useI18n();
+  const [settings, setSettings] = useState<LabSettings>(() => ({
+    ...DEFAULT_LAB_SETTINGS,
+    locale:
+      parentI18n?.locale && isLocale(parentI18n.locale)
+        ? parentI18n.locale
+        : DEFAULT_LAB_SETTINGS.locale,
+  }));
+
+  useEffect(() => {
     try {
-      return loadLabSettings();
+      const local = loadLabSettings();
+      setSettings((prev) => {
+        if (
+          prev.locale === local.locale &&
+          prev.dataSource === local.dataSource &&
+          prev.thinking === local.thinking &&
+          prev.provider === local.provider &&
+          prev.modelId === local.modelId
+        ) {
+          return prev;
+        }
+        return { ...prev, ...local };
+      });
     } catch {
-      return DEFAULT_LAB_SETTINGS;
+      /* ignore */
     }
-  });
+  }, []);
 
   // fetchServerDataSource is async so we still need a useEffect for it,
   // but it only triggers a re-render when dataSource actually differs.
@@ -667,7 +684,6 @@ export function ChatWorkspace({
       });
     });
   }, []);
-  const parentI18n = useI18n();
   useEffect(() => {
     if (parentI18n?.locale && parentI18n.locale !== settings.locale) {
       setSettings((prev) => (prev.locale === parentI18n.locale ? prev : { ...prev, locale: parentI18n.locale }));
