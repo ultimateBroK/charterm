@@ -30,26 +30,48 @@ export function getEstimatedBarStep(times: Float64Array | number[]): number {
  * Binary search timestamp in sorted times array.
  * If timestamp is outside array bounds, extrapolates using estimated median step.
  */
-export function timeToLogical(time: number, times: Float64Array | number[]): number {
+export function timeToLogical(
+  time: number,
+  times: Float64Array | number[],
+  barStep?: number,
+): number {
   const n = times.length;
   if (n === 0) return 0;
   if (n === 1) return 0;
 
   const firstTime = times[0]!;
   const lastTime = times[n - 1]!;
-  const step = getEstimatedBarStep(times);
 
   if (time < firstTime) {
+    const step = barStep ?? getEstimatedBarStep(times);
     if (step <= 0) return 0;
     return (time - firstTime) / step;
   }
   if (time > lastTime) {
+    const step = barStep ?? getEstimatedBarStep(times);
     if (step <= 0) return n - 1;
     return (n - 1) + (time - lastTime) / step;
   }
 
+  if (time === firstTime) return 0;
+  if (time === lastTime) return n - 1;
+
+  // Fast uniform grid interpolation hint for O(1) expected time in financial bars
+  const totalSpan = lastTime - firstTime;
   let low = 0;
   let high = n - 1;
+  if (totalSpan > 0) {
+    const estIdx = Math.floor(((time - firstTime) / totalSpan) * (n - 1));
+    if (times[estIdx] === time) return estIdx;
+    // Narrow search window around estimated index
+    const candidateLow = Math.max(0, estIdx - 16);
+    const candidateHigh = Math.min(n - 1, estIdx + 16);
+    if (time >= times[candidateLow]! && time <= times[candidateHigh]!) {
+      low = candidateLow;
+      high = candidateHigh;
+    }
+  }
+
   while (low <= high) {
     const mid = (low + high) >> 1;
     const midTime = times[mid]!;
@@ -75,26 +97,30 @@ export function timeToLogical(time: number, times: Float64Array | number[]): num
  * Maps logical bar index to continuous timestamp.
  * Extrapolates out-of-bounds indices using estimated median step.
  */
-export function logicalToTime(logical: number, times: Float64Array | number[]): number {
+export function logicalToTime(
+  logical: number,
+  times: Float64Array | number[],
+  barStep?: number,
+): number {
   const n = times.length;
   if (n === 0) return 0;
   if (n === 1) return times[0]!;
 
   const firstTime = times[0]!;
   const lastTime = times[n - 1]!;
-  const step = getEstimatedBarStep(times);
-
   if (logical <= 0) {
+    const step = barStep ?? getEstimatedBarStep(times);
     return firstTime + logical * step;
   }
   if (logical >= n - 1) {
+    const step = barStep ?? getEstimatedBarStep(times);
     return lastTime + (logical - (n - 1)) * step;
   }
 
   const baseIndex = Math.floor(logical);
   const frac = logical - baseIndex;
   const t0 = times[baseIndex]!;
-  const t1 = times[baseIndex + 1] ?? (t0 + step);
+  const t1 = times[baseIndex + 1] ?? (t0 + (barStep ?? getEstimatedBarStep(times)));
   return t0 + frac * (t1 - t0);
 }
 

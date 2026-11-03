@@ -15,7 +15,6 @@ export class CandleDataBuffer {
   public times: Float64Array; // Float64 single source of truth for exact timestamps
   public count: number = 0;
   public capacity: number = 0;
-  public timeToIndex: Map<number, number> = new Map();
   public isDirty: boolean = true;
   public lastUpdatedIndex: number = -1;
 
@@ -29,7 +28,6 @@ export class CandleDataBuffer {
     const n = candles.length;
     this.ensureCapacity(n);
     this.count = n;
-    this.timeToIndex.clear();
 
     for (let i = 0; i < n; i++) {
       const c = candles[i]!;
@@ -46,7 +44,6 @@ export class CandleDataBuffer {
       this.data[offset + 7] = isUp;
 
       this.times[i] = c.time;
-      this.timeToIndex.set(c.time, i);
     }
 
     this.isDirty = true;
@@ -73,7 +70,6 @@ export class CandleDataBuffer {
     this.data[offset + 7] = isUp;
 
     this.times[lastIdx] = c.time;
-    this.timeToIndex.set(c.time, lastIdx);
     this.isDirty = true;
     this.lastUpdatedIndex = lastIdx;
   }
@@ -94,7 +90,6 @@ export class CandleDataBuffer {
     this.data[offset + 7] = isUp;
 
     this.times[idx] = c.time;
-    this.timeToIndex.set(c.time, idx);
     this.count++;
     this.isDirty = true;
     this.lastUpdatedIndex = idx;
@@ -143,7 +138,6 @@ export class CandleDataBuffer {
     return {
       count: this.count,
       buffer: this.data.subarray(0, this.count * CANDLE_STRIDE),
-      timeToIndexMap: this.timeToIndex,
       times: this.times.subarray(0, this.count),
     };
   }

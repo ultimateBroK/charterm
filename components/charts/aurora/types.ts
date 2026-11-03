@@ -124,7 +124,7 @@ export interface CandleBufferLayout {
   // Each candle: [index, time, open, high, low, close, volume, isUp] (8 floats = 32 bytes)
   buffer: Float32Array;
   // Lookups
-  timeToIndexMap: Map<number, number>;
+  timeToIndexMap?: Map<number, number>;
   times: Float64Array;
 }
 

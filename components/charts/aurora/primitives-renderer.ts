@@ -1,5 +1,6 @@
 import {
   logicalToScreenX,
+  logicalToTime,
   priceToScreenY,
   safeRoundRect,
   snap,
@@ -645,6 +646,46 @@ export function renderBoxes(
   ctx.restore();
 }
 /**
+ * Binary search index bounds in sorted time-series data for visible viewport frustum culling.
+ */
+function findTimeBounds(
+  data: Array<{ time: number; value: number }>,
+  fromTime: number,
+  toTime: number,
+): [number, number] {
+  const n = data.length;
+  if (n === 0) return [0, 0];
+
+  let low = 0;
+  let high = n - 1;
+  let startIdx = 0;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (data[mid]!.time < fromTime) {
+      low = mid + 1;
+    } else {
+      startIdx = mid;
+      high = mid - 1;
+    }
+  }
+
+  low = 0;
+  high = n - 1;
+  let endIdx = n - 1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (data[mid]!.time <= toTime) {
+      endIdx = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return [Math.max(0, startIdx - 2), Math.min(n - 1, endIdx + 2)];
+}
+
+/**
  * Renders Bands / Cloud fills between two data series (e.g. Bollinger Bands).
  */
 export function renderBands(
@@ -662,11 +703,19 @@ export function renderBands(
   ctx.rect(0, 0, plotWidth, mainPlotHeight);
   ctx.clip();
 
+  const fromTime = logicalToTime(viewport.logicalRange.from - 2, times);
+  const toTime = logicalToTime(viewport.logicalRange.to + 2, times);
+
   for (const band of bands) {
     if (!band.upperData?.length || !band.lowerData?.length) continue;
 
+    const [upperStart, upperEnd] = findTimeBounds(band.upperData, fromTime, toTime);
+    const [lowerStart, lowerEnd] = findTimeBounds(band.lowerData, fromTime, toTime);
+
     const upperPts: Array<{ x: number; y: number }> = [];
-    for (const pt of band.upperData) {
+    for (let i = upperStart; i <= upperEnd; i++) {
+      const pt = band.upperData[i];
+      if (!pt) continue;
       const logical = timeToLogical(pt.time, times);
       const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
       const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
@@ -674,13 +723,14 @@ export function renderBands(
     }
 
     const lowerPts: Array<{ x: number; y: number }> = [];
-    for (const pt of band.lowerData) {
+    for (let i = lowerStart; i <= lowerEnd; i++) {
+      const pt = band.lowerData[i];
+      if (!pt) continue;
       const logical = timeToLogical(pt.time, times);
       const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
       const y = priceToScreenY(pt.value, viewport.priceRange, mainPlotHeight);
       if (Number.isFinite(x) && Number.isFinite(y)) lowerPts.push({ x, y });
     }
-
     if (upperPts.length >= 2 && lowerPts.length >= 2) {
       ctx.save();
       ctx.fillStyle = band.color;
@@ -1013,8 +1063,14 @@ export function renderLines(
   ctx.rect(0, 0, plotWidth, mainPlotHeight);
   ctx.clip();
 
+  const fromTime = logicalToTime(viewport.logicalRange.from - 2, times);
+  const toTime = logicalToTime(viewport.logicalRange.to + 2, times);
+
   for (const line of lines) {
     if (!line.data || line.data.length < 2) continue;
+
+    const [startIdx, endIdx] = findTimeBounds(line.data, fromTime, toTime);
+    if (startIdx > endIdx) continue;
 
     ctx.save();
     ctx.strokeStyle = line.color;
@@ -1030,7 +1086,7 @@ export function renderLines(
     ctx.beginPath();
     let started = false;
 
-    for (let i = 0; i < line.data.length; i++) {
+    for (let i = startIdx; i <= endIdx; i++) {
       const pt = line.data[i];
       if (!pt || !Number.isFinite(pt.value) || !Number.isFinite(pt.time)) {
         started = false;

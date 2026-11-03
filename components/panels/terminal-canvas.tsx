@@ -22,14 +22,15 @@ import type {
   DeskSessionResponse,
 } from "@/lib/desk";
 import type { Mt5Position, Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
-import type {
-  TradingBand,
-  TradingBox,
-  TradingCandle,
-  TradingLevel,
-  TradingMarker,
-  TradingPolyline,
-  TradingSegment,
+import {
+  TradingChart,
+  type TradingBand,
+  type TradingBox,
+  type TradingCandle,
+  type TradingLevel,
+  type TradingMarker,
+  type TradingPolyline,
+  type TradingSegment,
 } from "@/components/charts/trading-chart";
 import {
   buildCleanBands,
@@ -103,27 +104,6 @@ import {
   loadIndicatorPrefs,
   saveIndicatorPrefs,
 } from "@/lib/desk/indicator-profiles";
-const LazyTradingChart = lazy(() =>
-  import("@/components/charts/trading-chart").then((m) => ({
-    default: m.TradingChart,
-  })),
-);
-
-const TradingChart = memo(function TradingChart(props: React.ComponentProps<typeof LazyTradingChart>) {
-  const { locale } = useI18n();
-  const isVi = locale === "vi";
-  return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center h-full w-full bg-card/20 rounded-xl text-muted-foreground text-xs">
-          {isVi ? "Đang tải biểu đồ kỹ thuật..." : "Loading technical chart..."}
-        </div>
-      }
-    >
-      <LazyTradingChart {...props} />
-    </Suspense>
-  );
-});
 
 type BottomTab = "positions" | "history";
 
@@ -339,19 +319,21 @@ export function TerminalCanvas({
   );
 
   // Data source preference: Gate TradFi (continuous sub-second WS) or MT5
-  const [dataSource, setDataSource] = useState<ForexDataSource>(() => {
-    if (typeof window === "undefined") return DEFAULT_FOREX_DATA_SOURCE;
+  const [dataSource, setDataSource] = useState<ForexDataSource>(
+    DEFAULT_FOREX_DATA_SOURCE,
+  );
+
+  useEffect(() => {
     try {
       const raw = localStorage.getItem("chat-lab:settings");
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed.dataSource === "gate" || parsed.dataSource === "mt5") {
-          return parsed.dataSource;
+          setDataSource(parsed.dataSource);
         }
       }
     } catch {}
-    return DEFAULT_FOREX_DATA_SOURCE;
-  });
+  }, []);
 
   const handleDataSourceChange = useCallback((nextSource: ForexDataSource) => {
     setDataSource(nextSource);

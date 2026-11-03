@@ -321,6 +321,31 @@ export function useTerminalStreamData({
         }
       }
     }
+    // Fast-path: When there are no new forward bars in buffer, avoid multi-pass allocations
+    if (buffer.size === 0) {
+      if (incoming.length > 0) {
+        const lastIncoming = incoming[incoming.length - 1]!;
+        const liveTime =
+          lastIncoming.time > 1e11
+            ? Math.floor(lastIncoming.time / 1000)
+            : Math.floor(lastIncoming.time);
+        if (liveTime === lastHistoricalTime) {
+          const lastIdx = baseCandles.length - 1;
+          const cur = baseCandles[lastIdx]!;
+          const updatedLast: TradingCandle = {
+            ...cur,
+            high: Math.max(cur.high, lastIncoming.high, lastIncoming.close),
+            low: Math.min(cur.low, lastIncoming.low, lastIncoming.close),
+            close: lastIncoming.close,
+            volume: Math.max(cur.volume ?? 0, lastIncoming.volume ?? 0),
+          };
+          const next = baseCandles.slice();
+          next[lastIdx] = updatedLast;
+          return next;
+        }
+      }
+      return baseCandles;
+    }
 
     let combined = [...baseCandles];
     if (incoming.length > 0 && combined.length > 0) {

@@ -40,35 +40,45 @@ import { getAuroraTheme } from "./aurora/theme";
 import type { PaneLayout, ViewportState } from "./aurora/types";
 
 export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
-  const data = (candles || [])
-    .filter(
-      (c) =>
-        c != null &&
-        typeof c.time === "number" &&
-        Number.isFinite(c.time) &&
-        c.time > 0 &&
-        typeof c.open === "number" &&
-        Number.isFinite(c.open) &&
-        typeof c.high === "number" &&
-        Number.isFinite(c.high) &&
-        typeof c.low === "number" &&
-        Number.isFinite(c.low) &&
-        typeof c.close === "number" &&
-        Number.isFinite(c.close),
-    )
-    .map((c) => {
-      const time = c.time > 1e11 ? Math.floor(c.time / 1000) : Math.floor(c.time);
-      return time === c.time ? c : { ...c, time };
-    })
-    .sort((a, b) => a.time - b.time);
+  if (!candles || candles.length === 0) return [];
+  const n = candles.length;
+  const valid: TradingCandle[] = [];
+  let isSorted = true;
+  let hasDuplicate = false;
+  let prevTime = -Infinity;
 
-  const deduped: TradingCandle[] = [];
-  for (const row of data) {
-    if (deduped.length && deduped[deduped.length - 1]!.time === row.time) {
-      deduped[deduped.length - 1] = row;
-    } else {
-      deduped.push(row);
+  for (let i = 0; i < n; i++) {
+    const c = candles[i];
+    if (!c || !(c.time > 0) || !Number.isFinite(c.close)) continue;
+    const time = c.time > 1e11 ? Math.floor(c.time / 1000) : Math.floor(c.time);
+    const item = time === c.time ? c : { ...c, time };
+    if (time <= prevTime) {
+      if (time === prevTime) hasDuplicate = true;
+      else isSorted = false;
     }
+    prevTime = time;
+    valid.push(item);
+  }
+
+  if (valid.length <= 1) return valid;
+
+  let deduped = valid;
+  if (!isSorted) {
+    valid.sort((a, b) => a.time - b.time);
+    hasDuplicate = true;
+  }
+
+  if (hasDuplicate) {
+    const d: TradingCandle[] = [];
+    for (let i = 0; i < valid.length; i++) {
+      const row = valid[i]!;
+      if (d.length > 0 && d[d.length - 1]!.time === row.time) {
+        d[d.length - 1] = row;
+      } else {
+        d.push(row);
+      }
+    }
+    deduped = d;
   }
 
   if (deduped.length <= 1) return deduped;
@@ -81,6 +91,15 @@ export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
   deltas.sort((a, b) => a - b);
   const medianStep = deltas.length > 0 ? deltas[Math.floor(deltas.length / 2)]! : 60;
   const minStep = Math.max(30, Math.floor(medianStep * 0.70));
+
+  let hasViolation = false;
+  for (let i = 1; i < deduped.length; i++) {
+    if (deduped[i]!.time - deduped[i - 1]!.time < minStep) {
+      hasViolation = true;
+      break;
+    }
+  }
+  if (!hasViolation) return deduped;
 
   const filtered: TradingCandle[] = [];
   for (const c of deduped) {
