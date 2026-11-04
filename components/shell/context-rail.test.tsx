@@ -115,4 +115,22 @@ describe("ContextRail Visual & Collapse Verification", () => {
     expect(html).toContain(">P2</button>");
     expect(html).toContain(">Funded</button>");
   });
+
+  it("formats negative floating PnL correctly without double minus (--$)", () => {
+    const negativeAccount: Mt5AccountSummary = {
+      ...mockAccount,
+      balance: 10000,
+      equity: 9975.16,
+      floatingProfit: -24.84,
+    };
+    const html = renderToString(
+      <QueryClientProvider client={queryClient}>
+        <AccountCockpitCard account={negativeAccount} risk={mockRisk} />
+      </QueryClientProvider>
+    );
+
+    expect(html).toContain("-$24.84");
+    expect(html).not.toContain("--$24.84");
+    expect(html).toContain("(-0.2%)");
+  });
 });

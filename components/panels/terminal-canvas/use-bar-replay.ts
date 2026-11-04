@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import type { TradingCandle } from "@/components/charts/trading-chart";
-
+import { sessionEventLog, type CommitteeVerdictEvent } from "@/lib/chat/event-log";
 export interface UseBarReplayOptions {
   candles: TradingCandle[];
   timeframe?: string;
+  symbol?: string;
   defaultSpeed?: number; // In milliseconds per bar (e.g. 1000 = 1 sec/bar)
+  events?: CommitteeVerdictEvent[];
 }
 
 export interface UseBarReplayReturn {
@@ -22,12 +24,21 @@ export interface UseBarReplayReturn {
   togglePlay: () => void;
   setSpeedMs: (speedMs: number) => void;
   jumpToIndex: (index: number) => void;
+  historicalVerdicts: CommitteeVerdictEvent[];
+  activeVerdictsAtCursor: CommitteeVerdictEvent[];
+  replayMarkers: Array<{
+    candleIndex: number;
+    time: number;
+    type: "BUY" | "SELL" | "WAIT";
+    verdict: CommitteeVerdictEvent;
+  }>;
 }
-
 export function useBarReplay({
   candles,
   timeframe = "m15",
+  symbol,
   defaultSpeed = 1000,
+  events,
 }: UseBarReplayOptions): UseBarReplayReturn {
   const [isReplayActive, setIsReplayActive] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -121,6 +132,59 @@ export function useBarReplay({
     if (!isReplayActive || totalBars === 0) return null;
     return candles[cursorIndex] ?? null;
   }, [isReplayActive, candles, cursorIndex, totalBars]);
+  const verdictsMap = useMemo(() => {
+    if (events) {
+      const map = new Map<number, CommitteeVerdictEvent[]>();
+      for (const e of events) {
+        if (typeof e.candleIndex === "number" && e.candleIndex >= 0 && e.candleIndex < totalBars) {
+          const list = map.get(e.candleIndex) || [];
+          list.push(e);
+          map.set(e.candleIndex, list);
+        }
+      }
+      return map;
+    }
+    return sessionEventLog.matchVerdictsToCandles(candles, symbol);
+  }, [candles, symbol, events, totalBars]);
+
+  const historicalVerdicts = useMemo(() => {
+    const list: CommitteeVerdictEvent[] = [];
+    for (const arr of verdictsMap.values()) {
+      list.push(...arr);
+    }
+    return list;
+  }, [verdictsMap]);
+
+  const activeVerdictsAtCursor = useMemo(() => {
+    if (!isReplayActive) return [];
+    return verdictsMap.get(cursorIndex) || [];
+  }, [isReplayActive, verdictsMap, cursorIndex]);
+
+  const replayMarkers = useMemo(() => {
+    if (!isReplayActive) return [];
+    const markers: Array<{
+      candleIndex: number;
+      time: number;
+      type: "BUY" | "SELL" | "WAIT";
+      verdict: CommitteeVerdictEvent;
+    }> = [];
+
+    for (let i = 0; i <= cursorIndex; i++) {
+      const vList = verdictsMap.get(i);
+      if (vList && vList.length > 0) {
+        for (const v of vList) {
+          const candle = candles[i];
+          markers.push({
+            candleIndex: i,
+            time: candle ? candle.time : v.timestamp,
+            type: v.verdict,
+            verdict: v,
+          });
+        }
+      }
+    }
+    return markers;
+  }, [isReplayActive, cursorIndex, verdictsMap, candles]);
 
   return {
     isReplayActive,
@@ -137,5 +201,8 @@ export function useBarReplay({
     togglePlay,
     setSpeedMs,
     jumpToIndex,
+    historicalVerdicts,
+    activeVerdictsAtCursor,
+    replayMarkers,
   };
 }

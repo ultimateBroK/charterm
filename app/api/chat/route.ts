@@ -18,7 +18,11 @@ import { getProvider, PROVIDERS, type ProviderId } from "@/lib/ai/providers";
 import { MAX_TOOL_STEPS, TOOLS } from "@/lib/ai/prompts";
 import { unwrapMarkdownStream } from "@/lib/ai/stream-unwrapper";
 import { verifyLanAccess } from "@/lib/auth/api-guard";
-import { buildChatSystemPrompt } from "@/lib/chat/chat-context-builder";
+import {
+  getImmutableSystemPrompt,
+  assembleDynamicRequestContext,
+  injectTrailingRequestContext,
+} from "@/lib/chat/chat-context-builder";
 import { sanitizeMessagesForTextProviders } from "@/lib/chat/message-sanitizer";
 
 import { analyzeForexTool } from "@/lib/tools/analyze-forex";
@@ -37,6 +41,7 @@ import { getRiskExposureTool } from "@/lib/tools/get-risk-exposure";
 import { getTradeAnalyticsTool } from "@/lib/tools/get-trade-analytics";
 import { exportTradeJournalTool } from "@/lib/tools/export-trade-journal";
 import { tradeMemoryTool } from "@/lib/tools/trade-memory";
+import { batchScanWorkflowTool } from "@/lib/tools/batch-scan-workflow";
 
 const SERVER_CHAT_TOOLS = {
   [TOOLS.analyzeForex]: analyzeForexTool,
@@ -55,6 +60,7 @@ const SERVER_CHAT_TOOLS = {
   [TOOLS.getTradeAnalytics]: getTradeAnalyticsTool,
   [TOOLS.exportTradeJournal]: exportTradeJournalTool,
   [TOOLS.tradeMemory]: tradeMemoryTool,
+  [TOOLS.batchScanWorkflow]: batchScanWorkflowTool,
 };
 
 export async function POST(req: Request) {
@@ -205,17 +211,29 @@ export async function POST(req: Request) {
     body.deskMode === "swarm" ||
     req.headers.get("x-desk-mode") === "swarm";
 
-  const systemWithDate = await buildChatSystemPrompt(
-    lastUserText,
-    supportsTools,
-    isSwarmMode ? `${system || ""}\n[Mode: desk-swarm]` : system,
-  );
+  const activeSymbol =
+    ((body as Record<string, unknown>).activeSymbol as string | undefined) ||
+    ((body as Record<string, unknown>).symbol as string | undefined) ||
+    req.headers.get("x-active-symbol") ||
+    req.headers.get("x-symbol") ||
+    undefined;
 
   const cleanedMessages = await sanitizeMessagesForTextProviders(
     normalizedMessages,
     provider,
     modelId,
   );
+
+  const immutableSystem = getImmutableSystemPrompt();
+  const trailingContext = await assembleDynamicRequestContext({
+    lastUserText,
+    supportsTools,
+    clientSystem: isSwarmMode ? `${system || ""}\n[Mode: desk-swarm]` : system,
+    deskMode: isSwarmMode ? "swarm" : "solo",
+    defaultSymbol: activeSymbol,
+  });
+  const baseMessages = cleanedMessages.length > 0 ? cleanedMessages : normalizedMessages;
+  const messagesWithContext = injectTrailingRequestContext(baseMessages, trailingContext);
 
   try {
     const envVarName = providerDef?.envKey;
@@ -255,8 +273,8 @@ export async function POST(req: Request) {
 
     const streamOpts: Parameters<typeof streamText>[0] = {
       model,
-      messages: await convertToModelMessages(cleanedMessages.length > 0 ? cleanedMessages : normalizedMessages),
-      system: systemWithDate,
+      messages: await convertToModelMessages(messagesWithContext),
+      system: immutableSystem,
       stopWhen: stepCountIs(MAX_TOOL_STEPS),
       ...(supportsTools
         ? {
@@ -270,6 +288,24 @@ export async function POST(req: Request) {
         console.error(
           `[chat] stream error provider=${provider} model=${modelId} thinking=${thinkingEnabled}`,
           error,
+        );
+      },
+      onFinish: ({ usage, providerMetadata }) => {
+        const deepseekMeta = (providerMetadata?.deepseek || {}) as Record<string, unknown>;
+        const promptCacheHitTokens =
+          typeof deepseekMeta.promptCacheHitTokens === "number"
+            ? deepseekMeta.promptCacheHitTokens
+            : typeof (usage as unknown as Record<string, unknown>)?.promptCacheHitTokens === "number"
+              ? (usage as unknown as Record<string, unknown>).promptCacheHitTokens
+              : 0;
+        const promptCacheMissTokens =
+          typeof deepseekMeta.promptCacheMissTokens === "number"
+            ? deepseekMeta.promptCacheMissTokens
+            : typeof (usage as unknown as Record<string, unknown>)?.promptCacheMissTokens === "number"
+              ? (usage as unknown as Record<string, unknown>).promptCacheMissTokens
+              : 0;
+        console.log(
+          `[chat] completed stream -> inputTokens=${usage?.inputTokens}, outputTokens=${usage?.outputTokens}, cacheHitTokens=${promptCacheHitTokens}, cacheMissTokens=${promptCacheMissTokens}`,
         );
       },
     };

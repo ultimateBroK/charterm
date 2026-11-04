@@ -62,7 +62,10 @@ export function AccountCockpitCard({
 
   const balance = Number(account?.balance) || 100000;
   const equity = Number(account?.equity) || 101250;
-  const floating = Number(account?.floatingProfit) || equity - balance;
+  const floating =
+    account?.floatingProfit != null && !isNaN(Number(account.floatingProfit))
+      ? Number(account.floatingProfit)
+      : equity - balance;
   const margin = Number(account?.margin) || 0;
   const freeMargin = Number(account?.freeMargin) || equity - margin;
   const marginLevel =
@@ -298,12 +301,10 @@ export function AccountCockpitCard({
             }
           >
             <span>
-              {floating >= 0
-                ? `+${formatCurrency(floating)}`
-                : `-${formatCurrency(floating)}`}
+              {formatCurrency(floating, { showSign: true })}
             </span>
             <span className="text-[9.5px] opacity-80">
-              ({floatingPct >= 0 ? `+${floatingPct.toFixed(1)}%` : `${floatingPct.toFixed(1)}%`})
+              {`(${Math.abs(floatingPct) < 0.05 ? "0.0%" : floatingPct > 0 ? `+${floatingPct.toFixed(1)}%` : `${floatingPct.toFixed(1)}%`})`}
             </span>
           </div>
         </div>

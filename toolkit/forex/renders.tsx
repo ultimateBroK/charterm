@@ -570,3 +570,125 @@ export const ForexWebAnalysisRender = createToolRenderer<
     return <LinkPreviewList data={listData} />;
   },
 });
+
+export const BatchScanWorkflowRender = createToolRenderer<
+  {
+    kind?: string;
+    scannedCount?: number;
+    qualifiedCount?: number;
+    durationMs?: number;
+    topSetups?: Array<{
+      symbol: string;
+      timeframe: string;
+      bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+      confluenceScore: number;
+      keyZone: string;
+      entryPrice: number;
+      stopLoss: number;
+      takeProfit: number;
+      riskReward: string;
+      activeKillzone: string | null;
+      notes: string;
+    }>;
+    discarded?: Array<{
+      symbol: string;
+      timeframe: string;
+      confluenceScore: number;
+      reason: string;
+    }>;
+  },
+  { targets?: Array<{ symbol: string; timeframe?: string }>; minConfluence?: number }
+>({
+  title: ({ isVi, data, args }) => {
+    const count = data?.scannedCount ?? args?.targets?.length ?? 0;
+    const qualified = data?.qualifiedCount ?? data?.topSetups?.length ?? 0;
+    return isVi
+      ? `Quét thị trường hàng loạt PTC (${qualified}/${count} setup đạt chuẩn)`
+      : `PTC Batch Market Scan (${qualified}/${count} qualified setups)`;
+  },
+  badge: ({ data }) => (data?.durationMs ? `⚡ PTC ${data.durationMs}ms` : "⚡ PTC Batch"),
+  loadingMessage: ({ isVi }) =>
+    isVi
+      ? "Đang quét song song SMC & Killzone trên nhiều cặp tiền…"
+      : "Executing parallel SMC & Killzone scans across pairs…",
+  render: ({ data, isVi }) => {
+    const setups = Array.isArray(data.topSetups) ? data.topSetups : [];
+    const discarded = Array.isArray(data.discarded) ? data.discarded : [];
+
+    return (
+      <div className="space-y-3 font-mono text-xs">
+        {setups.length > 0 ? (
+          <div className="overflow-x-auto rounded-xl border border-border/40 bg-card/60 p-2 shadow-sm">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-border/40 text-[10px] uppercase text-muted-foreground">
+                  <th className="p-2">{isVi ? "Cặp" : "Pair"}</th>
+                  <th className="p-2">TF</th>
+                  <th className="p-2">{isVi ? "Hướng" : "Bias"}</th>
+                  <th className="p-2">{isVi ? "Hội Tụ" : "Confluence"}</th>
+                  <th className="p-2">{isVi ? "Vùng Đón" : "Key POI"}</th>
+                  <th className="p-2">Entry</th>
+                  <th className="p-2">SL</th>
+                  <th className="p-2">TP</th>
+                  <th className="p-2">R:R</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/25">
+                {setups.map((s, idx) => {
+                  const isBull = s.bias === "BULLISH";
+                  const isBear = s.bias === "BEARISH";
+                  return (
+                    <tr key={`${s.symbol}-${idx}`} className="hover:bg-muted/20 transition-colors">
+                      <td className="p-2 font-bold text-foreground">{s.symbol}</td>
+                      <td className="p-2 text-muted-foreground">{s.timeframe.toUpperCase()}</td>
+                      <td className="p-2">
+                        <span
+                          className={cn(
+                            "px-1.5 py-0.5 rounded text-[10px] font-bold uppercase",
+                            isBull && "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
+                            isBear && "bg-rose-500/15 text-rose-400 border border-rose-500/30",
+                            !isBull && !isBear && "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {s.bias}
+                        </span>
+                      </td>
+                      <td className="p-2 font-bold text-cyan-400">{s.confluenceScore}%</td>
+                      <td className="p-2 text-muted-foreground truncate max-w-[140px]">{s.keyZone}</td>
+                      <td className="p-2 font-semibold text-foreground">{s.entryPrice.toFixed(5)}</td>
+                      <td className="p-2 text-rose-400">{s.stopLoss.toFixed(5)}</td>
+                      <td className="p-2 text-emerald-400">{s.takeProfit.toFixed(5)}</td>
+                      <td className="p-2 font-bold text-amber-300">{s.riskReward}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-border/40 bg-muted/20 p-4 text-center text-muted-foreground">
+            {isVi
+              ? "Không có cặp tiền nào vượt qua bộ lọc hội tụ trong phiên hiện tại."
+              : "No currency pairs satisfied the minimum confluence threshold."}
+          </div>
+        )}
+
+        {discarded.length > 0 && (
+          <div className="rounded-xl border border-border/30 bg-muted/10 p-2.5 space-y-1 text-[11px] text-muted-foreground">
+            <div className="font-semibold text-foreground text-[10px] uppercase">
+              {isVi ? "Các cặp bị loại bỏ:" : "Filtered Out:"}
+            </div>
+            {discarded.map((d, i) => (
+              <div key={i} className="flex items-center justify-between">
+                <span>
+                  <strong className="text-foreground">{d.symbol}</strong> ({d.timeframe.toUpperCase()}): {d.reason}
+                </span>
+                <span className="text-[10px] font-mono">{d.confluenceScore}%</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  },
+});

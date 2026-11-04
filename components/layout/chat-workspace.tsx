@@ -48,7 +48,7 @@ import { labToolkit } from "@/toolkit";
 
 import { ChatWelcome } from "./chat-welcome";
 import { SettingsSheet } from "./settings-sheet";
-
+import { useDeskContext } from "./desk-providers";
 const THREAD_RAIL_KEY = "chat-lab:thread-rail-collapsed";
 
 const ThreadTitle: FC = () => {
@@ -722,6 +722,8 @@ export function ChatWorkspace({
     saveLabSettings(next);
   };
 
+  const desk = useDeskContext();
+
   const transport = useMemo(
     () =>
       new AssistantChatTransport({
@@ -729,9 +731,11 @@ export function ChatWorkspace({
         headers: () => {
           const current = loadLabSettings();
           const apiKey = current.apiKeys[current.provider] ?? "";
+          const activeSym = desk?.activeSymbol || (typeof window !== "undefined" ? localStorage.getItem("terminal:symbol") || "XAUUSD" : "XAUUSD");
           return {
             "x-ai-provider": current.provider,
             "x-ai-model": current.modelId,
+            "x-active-symbol": activeSym,
             "x-desk-mode": typeof window !== "undefined" ? localStorage.getItem("chat-lab:desk-mode") || "solo" : "solo",
             ...(apiKey ? { "x-api-key": apiKey } : {}),
           };
@@ -739,16 +743,19 @@ export function ChatWorkspace({
         body: () => {
           const current = loadLabSettings();
           const deskMode = typeof window !== "undefined" ? localStorage.getItem("chat-lab:desk-mode") || "solo" : "solo";
+          const activeSym = desk?.activeSymbol || (typeof window !== "undefined" ? localStorage.getItem("terminal:symbol") || "XAUUSD" : "XAUUSD");
           return {
             thinking: current.thinking,
             provider: current.provider,
             modelId: current.modelId,
             apiKey: current.apiKeys[current.provider] ?? "",
             deskMode,
+            activeSymbol: activeSym,
+            activeTimeframe: desk?.activeTimeframe || "m15",
           };
         },
       }),
-    [],
+    [desk?.activeSymbol, desk?.activeTimeframe],
   );
 
   const runtime = useLabChatRuntime({ transport });

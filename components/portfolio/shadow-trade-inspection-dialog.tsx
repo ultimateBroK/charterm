@@ -517,7 +517,7 @@ export function ShadowTradeInspectionDialog({
                   <span className="text-emerald-300 font-medium">
                     {isVi
                       ? (counterfactual?.explanationVi || `Trader chốt lời tại ${trade.closePrice.toFixed(decimals)} trước khi thị trường đảo chiều cắn SL ${shadowTargetLabel}. Bạn đã giữ được ${formatCurrency(trade.profit)} tiền lãi và cứu tài khoản khỏi khoản lỗ ${formatCurrency(Math.abs(effectiveShadowPnl))} (Outperform Shadow +${formatCurrency(effectiveDeltaPnl)}).`)
-                      : (counterfactual?.explanationEn || `Trader took profit at ${trade.closePrice.toFixed(decimals)} before market reversed and triggered SL at ${shadowTargetLabel}. Capital preserved with +${formatCurrency(trade.profit)} profit, saving -$${formatCurrency(Math.abs(effectiveShadowPnl))} loss (Outperformed Shadow by +${formatCurrency(effectiveDeltaPnl)}).`)}
+                      : (counterfactual?.explanationEn || `Trader took profit at ${trade.closePrice.toFixed(decimals)} before market reversed and triggered SL at ${shadowTargetLabel}. Capital preserved with +${formatCurrency(trade.profit)} profit, saving ${formatCurrency(Math.abs(effectiveShadowPnl))} loss (Outperformed Shadow by +${formatCurrency(effectiveDeltaPnl)}).`)}
                   </span>
                 )}
                 {!isProtective && comparison.ruleViolated === "EarlyExit" && (

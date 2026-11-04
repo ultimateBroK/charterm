@@ -12,6 +12,7 @@ import {
   ForexSessionRender,
   ForexSmcRender,
   ForexWebAnalysisRender,
+  BatchScanWorkflowRender,
 } from "./forex/renders";
 import {
   RiskExposureRender,
@@ -97,5 +98,10 @@ export const forexToolkit: Toolkit = {
     type: "backend",
     display: "standalone",
     render: TradeMemoryRender,
+  },
+  [TOOLS.batchScanWorkflow]: {
+    type: "backend",
+    display: "standalone",
+    render: BatchScanWorkflowRender,
   },
 };

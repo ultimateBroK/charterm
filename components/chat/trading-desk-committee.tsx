@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { TradingDeskDossier, SpecialistRole } from "@/lib/ai/prompts/swarm-committee";
+import type { TeamTaskSnapshot } from "@/lib/ai/swarm/task-dag";
 import { generatePineScriptV6, generateMql5Ea } from "@/lib/tools/export-strategy-code";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -26,10 +27,11 @@ import { cn } from "@/lib/utils";
 
 export interface TradingDeskCommitteeProps {
   dossier: TradingDeskDossier;
+  taskSnapshots?: TeamTaskSnapshot[];
   className?: string;
 }
 
-export function TradingDeskCommittee({ dossier, className }: TradingDeskCommitteeProps) {
+export function TradingDeskCommittee({ dossier, taskSnapshots, className }: TradingDeskCommitteeProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
 
@@ -233,6 +235,46 @@ export function TradingDeskCommittee({ dossier, className }: TradingDeskCommitte
           </div>
         </div>
       </div>
+
+      {/* ── Agent Teams Task DAG Pipeline Status ── */}
+      {taskSnapshots && taskSnapshots.length > 0 && (
+        <div className="px-4 pt-3 pb-0">
+          <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground uppercase mb-1.5">
+            <span>{isVi ? "Tiến trình điều phối DAG (Agent Teams Task Graph)" : "Agent Teams Task DAG Pipeline"}</span>
+            <span className="text-emerald-400 font-bold">
+              {taskSnapshots.filter((t) => t.status === "completed").length}/{taskSnapshots.length} {isVi ? "hoàn thành" : "done"}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[11px]">
+            {taskSnapshots.map((t) => {
+              const isCompleted = t.status === "completed";
+              const isRunning = t.status === "running";
+              const isFailed = t.status === "failed";
+              const isBlocked = t.status === "blocked";
+              const duration = t.startTime && t.endTime ? `${t.endTime - t.startTime}ms` : null;
+
+              return (
+                <div
+                  key={t.id}
+                  className={cn(
+                    "flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-[10px] transition-all",
+                    isCompleted && "bg-emerald-500/10 border-emerald-500/25 text-emerald-300",
+                    isRunning && "bg-amber-500/10 border-amber-500/30 text-amber-300 animate-pulse",
+                    isFailed && "bg-rose-500/10 border-rose-500/30 text-rose-300",
+                    isBlocked && "bg-muted/40 border-border/30 text-muted-foreground opacity-60",
+                    t.status === "pending" && "bg-muted/30 border-border/30 text-muted-foreground",
+                  )}
+                >
+                  <span className="truncate mr-1 font-semibold">{t.subject.split(" ")[0]}</span>
+                  <span className="shrink-0 text-[9px] uppercase font-bold">
+                    {isRunning ? "⚡ RUN" : isCompleted ? (duration || "DONE") : isBlocked ? "LOCK" : isFailed ? "ERR" : "WAIT"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* ── 4 Specialist Dossier Tabs ── */}
       <div className="p-4 space-y-3">
