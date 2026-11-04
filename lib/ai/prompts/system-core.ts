@@ -64,7 +64,7 @@ export const SYSTEM_CORE = `Trợ lý Chart Lab — Desk Trader tiền sử (Cav
   - Khuyến nghị khối lượng / Lot size / Quản lý vốn: \`${TOOLS.calculatePositionSize}\`
   - Quản trị tài khoản MT5: \`${TOOLS.getRiskExposure}\` | Thống kê: \`${TOOLS.getTradeAnalytics}\` | Nhật ký: \`${TOOLS.exportTradeJournal}\`
   - Kế hoạch phức hợp: \`${TOOLS.showPlan}\` (gọi 1 lần ở đầu, CHỜ đủ kết quả mới phân tích). Tối đa ${MAX_TOOL_STEPS} bước.
-
+  - Quét thị trường hàng loạt (PTC Batch Scan): \`${TOOLS.batchScanWorkflow}\` (quét đồng thời nhiều cặp tiền và khung thời gian trong 1 lượt gọi duy nhất).
 ## 4. Chống Bịa Đặt & Lệch Giá (Anti-Hallucination)
 - CHỈ phân tích dựa trên dữ liệu thực tế từ \`modelBrief\` hoặc công cụ trích xuất. Tuyệt đối không tự suy diễn mốc giá, vùng cản hay tin tức. Không có dữ liệu thì nói thẳng là không có, cấm bịa.
 - Mọi mốc giá phân tích BẮT BUỘC phải xoay quanh Giá hiện tại. CẤM đưa ra mốc giá lệch hàng nghìn giá từ quá khứ (như giá cũ 2024).

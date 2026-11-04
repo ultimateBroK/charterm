@@ -21,6 +21,7 @@ export const TOOLS = {
   getTradeAnalytics: "get_trade_analytics",
   exportTradeJournal: "export_trade_journal",
   tradeMemory: "trade_memory",
+  batchScanWorkflow: "batch_scan_workflow",
 } as const;
 
 /** Giới hạn multi-step — dùng cho cả stopWhen(stepCountIs) và câu chữ trong prompt. */
