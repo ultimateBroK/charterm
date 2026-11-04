@@ -16,8 +16,10 @@ describe("Formatting Kernel", () => {
 
     it("formats negative values correctly", () => {
       expect(formatCurrency(-500)).toBe("-$500.00");
+      expect(formatCurrency(-24.84, { showSign: true })).toBe("-$24.84");
+      expect(formatCurrency(-0.0001)).toBe("$0.00");
+      expect(formatCurrency(-0.0001, { showSign: true })).toBe("$0.00");
     });
-
     it("handles roundWhole and custom currency symbols", () => {
       expect(formatCurrency(1500.8, { roundWhole: true })).toBe("$1,501");
       expect(formatCurrency(1500.8, { roundWhole: true, currencySymbol: "€" })).toBe("€1,501");

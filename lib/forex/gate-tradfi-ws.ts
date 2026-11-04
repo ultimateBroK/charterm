@@ -5,7 +5,7 @@
  */
 
 import type { M1Bar } from "./candle-aggregator";
-import { BaseReconnectingWebSocket } from "@/lib/streaming/base-reconnecting-ws";
+import { BaseReconnectingWebSocket, type BaseWsOptions } from "@/lib/streaming/base-reconnecting-ws";
 
 export const GATE_TRADFI_WS_PRIMARY_URL = "wss://fx-ws.gateio.ws/v4/ws/tradfi";
 export const GATE_TRADFI_WS_FALLBACK_URL = "wss://fx-ws.gateio.ws/v4/ws/tradfi";
@@ -85,11 +85,13 @@ export class GateTradFiWsClient extends BaseReconnectingWebSocket<GateTradFiCand
   constructor(
     primaryUrl: string = GATE_TRADFI_WS_PRIMARY_URL,
     fallbackUrl: string = GATE_TRADFI_WS_FALLBACK_URL,
+    options?: BaseWsOptions,
   ) {
     super(primaryUrl, fallbackUrl, {
       pingIntervalMs: 12_000,
       idleDisconnectDelayMs: 15_000,
       logTag: "[Gate TradFi WS]",
+      ...options,
     });
   }
 

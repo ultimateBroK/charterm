@@ -4,6 +4,7 @@ export interface BaseWsOptions {
   maxReconnectDelayMs?: number;
   reconnectBaseMs?: number;
   logTag?: string;
+  autoConnect?: boolean;
 }
 
 /**
@@ -32,6 +33,7 @@ export abstract class BaseReconnectingWebSocket<TCallback extends Function> {
   protected readonly maxReconnectDelayMs: number;
   protected readonly reconnectBaseMs: number;
   protected readonly logTag: string;
+  protected readonly autoConnect: boolean;
 
   constructor(
     protected readonly primaryUrl: string,
@@ -44,6 +46,7 @@ export abstract class BaseReconnectingWebSocket<TCallback extends Function> {
     this.maxReconnectDelayMs = options?.maxReconnectDelayMs ?? 30_000;
     this.reconnectBaseMs = options?.reconnectBaseMs ?? 1_000;
     this.logTag = options?.logTag ?? "[WebSocket]";
+    this.autoConnect = options?.autoConnect ?? true;
   }
 
   public get connected(): boolean {
@@ -58,6 +61,7 @@ export abstract class BaseReconnectingWebSocket<TCallback extends Function> {
    * Connect to WebSocket if not already connected or connecting.
    */
   public connect(): void {
+    if (!this.autoConnect) return;
     if (this.isConnected || this.isConnecting) return;
     if (typeof WebSocket === "undefined") return;
 
@@ -72,6 +76,7 @@ export abstract class BaseReconnectingWebSocket<TCallback extends Function> {
         this.isConnected = true;
         this.isConnecting = false;
         this.reconnectAttempts = 0;
+        console.info(`${this.logTag} Connected to ${this.currentUrl}`);
         this.startPing();
         this.onConnected();
       };
@@ -83,23 +88,47 @@ export abstract class BaseReconnectingWebSocket<TCallback extends Function> {
         }
       };
 
-      this.ws.onclose = () => {
+      this.ws.onclose = (event: CloseEvent) => {
         this.cleanupSocket();
         if (this.shouldReconnect && this.listeners.size > 0) {
-          this.scheduleReconnect();
+          const delay = this.scheduleReconnect();
+          console.info(
+            `${this.logTag} Disconnected (code: ${event.code || 1006}, reason: ${event.reason || "none"}). Reconnecting in ${Math.round(delay)}ms...`,
+          );
         }
       };
 
       this.ws.onerror = (err) => {
-        console.error(`${this.logTag} WebSocket error:`, err);
-        // Switch to fallback URL if available and at primary URL
-        if (this.fallbackUrl && this.currentUrl === this.primaryUrl) {
-          this.currentUrl = this.fallbackUrl;
-        } else if (this.fallbackUrl) {
-          this.currentUrl = this.primaryUrl;
+        let errDetail = "";
+        if (err && typeof err === "object") {
+          if ("message" in err && typeof err.message === "string" && err.message) {
+            errDetail = err.message;
+          } else if (
+            "error" in err &&
+            err.error &&
+            typeof err.error === "object" &&
+            "message" in err.error &&
+            typeof err.error.message === "string"
+          ) {
+            errDetail = err.error.message;
+          } else if ("code" in err && err.code) {
+            errDetail = String(err.code);
+          }
+        }
+        console.warn(
+          `${this.logTag} WebSocket connection issue${errDetail ? `: ${errDetail}` : ""} (will reconnect automatically)`,
+        );
+
+        // Switch to fallback URL if available, distinct from primary, and at primary URL
+        if (this.fallbackUrl && this.fallbackUrl !== this.primaryUrl) {
+          if (this.currentUrl === this.primaryUrl) {
+            this.currentUrl = this.fallbackUrl;
+          } else {
+            this.currentUrl = this.primaryUrl;
+          }
         }
       };
-    } catch (e) {
+    } catch {
       this.cleanupSocket();
       if (this.shouldReconnect && this.listeners.size > 0) {
         this.scheduleReconnect();
@@ -141,7 +170,7 @@ export abstract class BaseReconnectingWebSocket<TCallback extends Function> {
     }
   }
 
-  protected scheduleReconnect(): void {
+  protected scheduleReconnect(): number {
     this.cancelReconnect();
     const delay = Math.min(
       this.reconnectBaseMs * Math.pow(1.5, this.reconnectAttempts),
@@ -152,6 +181,7 @@ export abstract class BaseReconnectingWebSocket<TCallback extends Function> {
     this.reconnectTimer = setTimeout(() => {
       this.connect();
     }, delay);
+    return delay;
   }
 
   protected startPing(): void {

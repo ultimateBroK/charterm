@@ -22,17 +22,19 @@ export function formatCurrency(
   options?: FormatCurrencyOptions,
 ): string {
   if (val == null || isNaN(val) || !isFinite(val)) return "$0.00";
-  const isNegative = val < 0;
   const absVal = Math.abs(val);
   const symbol = options?.currencySymbol ?? "$";
   const useGrouping = options?.useGrouping ?? true;
 
   if (options?.roundWhole) {
+    const rounded = Math.round(absVal);
     const formatted = useGrouping
-      ? Math.round(absVal).toLocaleString("en-US")
-      : String(Math.round(absVal));
+      ? rounded.toLocaleString("en-US")
+      : String(rounded);
+    const isZero = rounded === 0;
+    const isNegative = val < 0 && !isZero;
     if (isNegative) return `-${symbol}${formatted}`;
-    if (options?.showSign && val > 0) return `+${symbol}${formatted}`;
+    if (options?.showSign && val > 0 && !isZero) return `+${symbol}${formatted}`;
     return `${symbol}${formatted}`;
   }
 
@@ -44,8 +46,11 @@ export function formatCurrency(
       })
     : absVal.toFixed(decimals);
 
+  const isZero = Number(formatted.replace(/,/g, "")) === 0;
+  const isNegative = val < 0 && !isZero;
+
   if (isNegative) return `-${symbol}${formatted}`;
-  if (options?.showSign && val > 0) return `+${symbol}${formatted}`;
+  if (options?.showSign && val > 0 && !isZero) return `+${symbol}${formatted}`;
   return `${symbol}${formatted}`;
 }
 

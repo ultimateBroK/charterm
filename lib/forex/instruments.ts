@@ -242,6 +242,26 @@ const ALIASES: Record<string, ForexSymbol> = {
   usdx: "USIDX",
   dollarindex: "USIDX",
   "usd/index": "USIDX",
+  // Vietnamese keywords & colloquial trading names
+  vàng: "XAUUSD",
+  vang: "XAUUSD",
+  "giá vàng": "XAUUSD",
+  "gia vang": "XAUUSD",
+  bạc: "XAGUSD",
+  bac: "XAGUSD",
+  "giá bạc": "XAGUSD",
+  "gia bac": "XAGUSD",
+  dầu: "XTIUSD",
+  dau: "XTIUSD",
+  "dầu thô": "XTIUSD",
+  "dau tho": "XTIUSD",
+  oil: "XTIUSD",
+  wti: "XTIUSD",
+  brent: "XBRUSD",
+  đô: "USIDX",
+  do: "USIDX",
+  "đồng đô": "USIDX",
+  "dong do": "USIDX",
 };
 
 export function resolveForexSymbol(input: string): ForexSymbol | null {

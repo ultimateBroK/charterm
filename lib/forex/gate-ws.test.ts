@@ -33,7 +33,7 @@ describe("gate-ws client", () => {
 
   describe("GateSpotWsClient message handling", () => {
     it("parses candlestick update message and triggers subscriber callback", () => {
-      const client = new GateSpotWsClient("ws://mock");
+      const client = new GateSpotWsClient("ws://mock", { autoConnect: false });
       const receivedBars: any[] = [];
 
       // Register subscriber without opening real network socket

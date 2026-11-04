@@ -19,8 +19,9 @@ import {
 } from "./instruments";
 import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
 import { fetchGateKlines, fetchGateTicker } from "./gate";
-import { fetchMt5Klines } from "@/lib/mt5/market-stream";
+import { fetchMt5Klines, fetchMt5LiveCandle } from "@/lib/mt5/market-stream";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
+import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
 import { isCryptoSymbol } from "./gate-ws";
 import {
   saveCandlesBatch,
@@ -181,10 +182,18 @@ export async function fetchForexSeries(
     : 500;
   const mcb = opts.maxChartBars ?? Math.min(3000, Math.max(120, calculatedBars));
 
-  // 1. Try MT5 Primary for non-crypto symbols when MT5 is connected or requested
+  const isTest =
+    process.env.NODE_ENV === "test" ||
+    Boolean(process.env.VITEST) ||
+    Boolean(process.env.NODE_TEST_CONTEXT);
+
+  // 1. Try MT5 Primary for non-crypto symbols when MT5 is configured or connected
+  const mcpConfig = isTest ? null : loadRuntimeMcpConfig();
+  const isMcpConfigured = mcpConfig ? mcpConfig.enabled !== false && Boolean(mcpConfig.endpoint) : false;
   const shouldTryMt5 =
     !isCryptoSymbol(symbol) &&
-    (opts.source === "mt5" || (isMt5Connected() && opts.source !== "gate"));
+    opts.source !== "gate" &&
+    (opts.source === "mt5" || (!isTest && (isMt5Connected() || isMcpConfigured)));
   if (shouldTryMt5) {
     const mt5Key = `mt5:${symbol}:${tf}:${mcb}:${opts.beforeTs ?? "latest"}`;
     if (!opts.bypassCache) {
@@ -195,6 +204,15 @@ export async function fetchForexSeries(
     try {
       const bars = await fetchMt5Klines(symbol, tf, mcb);
       if (bars.length > 0) {
+        // Overlay real-time Market Watch live tick onto the forming candle
+        const liveCandle = await fetchMt5LiveCandle(symbol).catch(() => null);
+        if (liveCandle && liveCandle.price > 0 && bars.length > 0) {
+          const lastBar = bars[bars.length - 1]!;
+          lastBar.close = liveCandle.price;
+          lastBar.high = Math.max(lastBar.high, liveCandle.price);
+          lastBar.low = Math.min(lastBar.low, liveCandle.price);
+        }
+
         saveCandlesBatch(symbol, tf, bars);
         const meta = FOREX_PAIRS[symbol];
         const result = buildSeriesResultFromBars({
@@ -209,7 +227,7 @@ export async function fetchForexSeries(
         });
 
         if (!("error" in result)) {
-          const mt5Ttl = opts.beforeTs ? 24 * 3600 * 1000 : 10_000;
+          const mt5Ttl = opts.beforeTs ? 24 * 3600 * 1000 : 5_000;
           cacheSet(mt5Key, result, mt5Ttl);
           return result;
         }

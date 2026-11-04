@@ -37,7 +37,7 @@ describe("Gate TradFi WS Client", () => {
 
   describe("GateTradFiWsClient message handling", () => {
     it("parses in-flight candlestick update (w: false) with source gate-tradfi-ws", () => {
-      const client = new GateTradFiWsClient("ws://mock");
+      const client = new GateTradFiWsClient("ws://mock", undefined, { autoConnect: false });
       const received: { bar: M1Bar; isClosed?: boolean }[] = [];
 
       client.subscribe("XAUUSD", (bar, isClosed) => {
@@ -81,7 +81,7 @@ describe("Gate TradFi WS Client", () => {
     });
 
     it("parses finalized candlestick (w: true) when window closes", () => {
-      const client = new GateTradFiWsClient("ws://mock");
+      const client = new GateTradFiWsClient("ws://mock", undefined, { autoConnect: false });
       const received: { bar: M1Bar; isClosed?: boolean }[] = [];
 
       client.subscribe("EURUSD", (bar, isClosed) => {
@@ -117,7 +117,7 @@ describe("Gate TradFi WS Client", () => {
     });
 
     it("safely ignores tradfi.pong heartbeat response", () => {
-      const client = new GateTradFiWsClient("ws://mock");
+      const client = new GateTradFiWsClient("ws://mock", undefined, { autoConnect: false });
       let called = false;
       client.subscribe("XAUUSD", () => {
         called = true;
@@ -136,7 +136,7 @@ describe("Gate TradFi WS Client", () => {
     });
 
     it("supports multi-subscriber fan-out and unsubscription", () => {
-      const client = new GateTradFiWsClient("ws://mock");
+      const client = new GateTradFiWsClient("ws://mock", undefined, { autoConnect: false });
       let countA = 0;
       let countB = 0;
 

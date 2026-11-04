@@ -5,7 +5,7 @@
  */
 
 import type { M1Bar } from "./candle-aggregator";
-import { BaseReconnectingWebSocket } from "@/lib/streaming/base-reconnecting-ws";
+import { BaseReconnectingWebSocket, type BaseWsOptions } from "@/lib/streaming/base-reconnecting-ws";
 
 export const GATE_WS_URL = "wss://api.gateio.ws/ws/v4/";
 
@@ -70,11 +70,12 @@ export function isCryptoSymbol(symbol: string): boolean {
 }
 
 export class GateSpotWsClient extends BaseReconnectingWebSocket<GateWsCandleCallback> {
-  constructor(url: string = GATE_WS_URL) {
+  constructor(url: string = GATE_WS_URL, options?: BaseWsOptions) {
     super(url, undefined, {
       pingIntervalMs: 20_000,
       idleDisconnectDelayMs: 15_000,
       logTag: "[Gate WS]",
+      ...options,
     });
   }
 
