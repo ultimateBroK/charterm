@@ -22,19 +22,57 @@ if (origResolveFilename && origLoad) {
     return origLoad.call(this, request, ...args);
   };
 }
-// Suppress DEP0040 punycode deprecation warning from transitive dependencies
-const origEmitWarning = process.emitWarning.bind(process);
-process.emitWarning = (warning: any, ...args: any[]) => {
-  if (
-    (typeof warning === "string" && warning.includes("punycode")) ||
-    (typeof warning === "object" &&
-      warning?.name === "DeprecationWarning" &&
-      warning?.message?.includes("punycode"))
-  ) {
-    return;
+// Suppress DEP0040 punycode, DEP0169 url.parse, and experimental warnings (SQLite, Node 26+ localStorage)
+if (
+  typeof window === "undefined" &&
+  typeof process !== "undefined" &&
+  !process.env.LOCALSTORAGE_FILE
+) {
+  try {
+    Object.defineProperty(globalThis, "localStorage", {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+  } catch {
+    // Ignore if already restricted
   }
-  return (origEmitWarning as any)(warning, ...args);
-};
+}
+
+if (typeof process !== "undefined" && typeof process.emitWarning === "function") {
+  const origEmitWarning = process.emitWarning.bind(process);
+  process.emitWarning = ((warning: string | Error, ...args: unknown[]) => {
+    let code: string | undefined;
+    if (typeof warning === "object" && warning !== null && "code" in warning) {
+      const codeVal = warning.code;
+      code = typeof codeVal === "string" ? codeVal : undefined;
+    } else if (typeof args[1] === "string" && args[1].startsWith("DEP")) {
+      code = args[1];
+    } else if (typeof args[0] === "string" && args[0].startsWith("DEP")) {
+      code = args[0];
+    }
+    const msg =
+      typeof warning === "string"
+        ? warning
+        : warning instanceof Error
+          ? warning.message
+          : "";
+
+    if (
+      code === "DEP0040" ||
+      code === "DEP0169" ||
+      code === "ERR_EXPERIMENTAL_LOCALSTORAGE" ||
+      msg.includes("punycode") ||
+      msg.includes("url.parse") ||
+      msg.includes("localStorage is not available") ||
+      msg.includes("--localstorage-file") ||
+      msg.includes("SQLite is an experimental feature")
+    ) {
+      return;
+    }
+    return (origEmitWarning as (w: unknown, ...a: unknown[]) => void)(warning, ...args);
+  }) as typeof process.emitWarning;
+}
 
 // Suppress benign client abort socket errors (ECONNRESET / aborted) when browser cancels streaming requests
 function isBenignNetworkError(err: unknown, seen = new Set<unknown>()): boolean {

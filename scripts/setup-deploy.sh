@@ -5,8 +5,8 @@
 # + 24/7 MT5/Telegram monitoring. The desktop app entry is installed by the user
 # via the Chrome PWA ("Install Chart Lab" from http://localhost:3000).
 #
-# Mode (CHAT_TEST_MODE): "dev" (default) runs `next dev` with HMR so code edits
-# reflect instantly; "prod" builds + runs `next start` (lighter, no hot reload).
+# Mode (CHAT_TEST_MODE): "dev" (default) runs `rsbuild dev` with HMR so code edits
+# reflect instantly; "prod" builds + runs `bun run start` (production server).
 #
 # Usage:
 #   bash scripts/setup-deploy.sh [PROJECT_DIR]          # dev mode (default)
@@ -39,13 +39,12 @@ else
   echo "==> Creating instrumentation.ts"
   cat > "$PROJECT/instrumentation.ts" <<'TS'
 /**
- * instrumentation.ts — runs once when the Next.js server boots (Node.js runtime).
+ * instrumentation.ts — runs once when the TanStack Start server boots (Node.js runtime).
  * Starts the MT5 background worker (MCP polling + Telegram alerts) at server
  * start so monitoring runs 24/7 even before any browser opens the app. Config
  * comes from .data/mt5-server-config.json (single source of truth).
  */
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
   try {
     const [{ loadRuntimeMcpConfig }, { ensureMt5BackgroundWorkerStarted }] =
       await Promise.all([
@@ -73,11 +72,11 @@ SERVICE="$SERVICE_DIR/chat-test.service"
 if [ "$MODE" = "prod" ]; then
   EXEC="$BUN run start"
   NODE_ENV_LINE="Environment=NODE_ENV=production"
-  DESC="Next.js production server (chat-test)"
+  DESC="TanStack Start production server (chat-test)"
 else
   EXEC="$BUN run dev"
-  NODE_ENV_LINE="# dev mode (HMR) — no NODE_ENV override; next dev sets development"
-  DESC="Next.js dev server (chat-test, HMR)"
+  NODE_ENV_LINE="# dev mode (HMR) — rsbuild dev sets development"
+  DESC="TanStack Start dev server (chat-test, HMR)"
 fi
 
 cat > "$SERVICE" <<EOF

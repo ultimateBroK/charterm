@@ -3,10 +3,9 @@
  * Product packaging helpers for personal (non-commercial) release hygiene.
  *
  * Usage:
- *   deno task package:check     # validate brand + model env readiness
- *   deno task package:dist      # production build + slim dist inventory
- *   deno task package:brand     # list brand presets to choose from
- *
+ *   bun run package:check     # validate brand + model env readiness
+ *   bun run package:dist      # production build + slim dist inventory
+ *   bun run package:brand     # list brand presets to choose from
  * Does not publish anywhere. Safe local-only packaging.
  */
 
@@ -92,13 +91,13 @@ function runCheck() {
     "lib/brand/presets.ts",
     "lib/desk/watchlist.ts",
     "components/brand/product-logo.tsx",
-    "components/layout/dashboard-shell.tsx",
+    "components/shell/desk-shell.tsx",
+    "components/shell/rail-nav.tsx",
     "app/api/chat/route.ts",
     "app/api/desk/watchlist/route.ts",
     "app/api/desk/smc/route.ts",
     "app/api/desk/correlation/route.ts",
     "app/api/desk/prefs/route.ts",
-    "components/layout/mobile-bottom-nav.tsx",
     "Dockerfile",
     "docs/3-operations/branding-packaging.md",
     "docs/2-architecture/system-spec.md",
