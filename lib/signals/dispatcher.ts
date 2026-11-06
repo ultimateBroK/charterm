@@ -56,9 +56,26 @@ const DUP_DISPATCH_TTL_MS = 15 * 60 * 1000;
 /** Calendar events for the news blackout check (fetchEconomicCalendar has its
  * own RAM+TTL cache; this just avoids re-awaiting it per symbol). */
 let calendarEventsCache: NewsEventLite[] | null = null;
+let calendarEventsCachedAt = 0;
+const CALENDAR_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+export function pruneDispatchCache(): void {
+  const now = Date.now();
+  for (const [key, entry] of DISPATCH_CACHE.entries()) {
+    if (now - entry.dispatchedAt >= DUP_DISPATCH_TTL_MS) {
+      DISPATCH_CACHE.delete(key);
+    }
+  }
+  if (DISPATCH_CACHE.size > 200) {
+    const oldestKey = DISPATCH_CACHE.keys().next().value;
+    if (oldestKey !== undefined) DISPATCH_CACHE.delete(oldestKey);
+  }
+}
 
 async function loadCalendarEvents(): Promise<NewsEventLite[]> {
-  if (calendarEventsCache) return calendarEventsCache;
+  if (calendarEventsCache && Date.now() - calendarEventsCachedAt < CALENDAR_CACHE_TTL_MS) {
+    return calendarEventsCache;
+  }
   try {
     const res = await fetchEconomicCalendar({ preferredSource: "forexfactory" });
     if (!("error" in res)) {
@@ -68,11 +85,15 @@ async function loadCalendarEvents(): Promise<NewsEventLite[]> {
         impact: e.impact,
         at: e.at,
       }));
+      calendarEventsCachedAt = Date.now();
     }
   } catch {
     /* fail-open: no calendar → no suppression */
   }
-  calendarEventsCache ??= [];
+  if (!calendarEventsCache) {
+    calendarEventsCache = [];
+    calendarEventsCachedAt = Date.now();
+  }
   return calendarEventsCache;
 }
 
@@ -289,6 +310,7 @@ export async function dispatchSignalForSymbol(
     const score = confluence.score;
 
     // Deduplication check
+    pruneDispatchCache();
     const cacheKey = `${cleanSym}:${tf}`;
     const cached = DISPATCH_CACHE.get(cacheKey);
     if (cached && cached.stance === tierInfo.signal && Date.now() - cached.dispatchedAt < DUP_DISPATCH_TTL_MS) {

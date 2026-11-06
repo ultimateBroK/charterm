@@ -40,7 +40,21 @@ type CacheEntry = {
 };
 const juliaCache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 120_000; // 2 minutes cache per state
+const MAX_JEV_CACHE = 100;
 
+export function pruneJuliaCache(): void {
+  const now = Date.now();
+  for (const [key, entry] of juliaCache.entries()) {
+    if (now - entry.timestamp >= CACHE_TTL_MS) {
+      juliaCache.delete(key);
+    }
+  }
+  while (juliaCache.size > MAX_JEV_CACHE) {
+    const oldestKey = juliaCache.keys().next().value;
+    if (oldestKey !== undefined) juliaCache.delete(oldestKey);
+    else break;
+  }
+}
 export function getJuliaCacheKey(input: JevMarketStateInput): string {
   const roundedPrice = Math.round((input.lastPrice || 0) * 10) / 10;
   return `${input.symbol}:${input.timeframe}:${input.stance}:${roundedPrice}`;
@@ -57,7 +71,9 @@ export function getCachedJuliaDecision(input: JevMarketStateInput): JevDecisionR
 
 export function setCachedJuliaDecision(input: JevMarketStateInput, result: JevDecisionResult): void {
   const key = getJuliaCacheKey(input);
+  juliaCache.delete(key);
   juliaCache.set(key, { result, timestamp: Date.now() });
+  pruneJuliaCache();
 }
 
 export function triggerJuliaEvaluationBackground(input: JevMarketStateInput): void {

@@ -279,20 +279,100 @@ export function parseMt5BarTime(timeVal: string | number, serverOffsetSec = 0): 
   return Math.floor(Date.now() / 1000);
 }
 
+/**
+ * Complete ENUM_TIMEFRAMES mapping for MetaTrader 5 (all 21 standard timeframes).
+ * Directly maps both canonical identifiers (m1, h1, mn), inverted forms (1m, 1h, 1w),
+ * and native MT5 uppercase names (M1, H1, MN1) without needing client aggregation.
+ */
 export const MT5_PERIOD_MAP: Record<string, string> = {
+  // Minute bars (11 standard MT5 timeframes)
   m1: "M1",
+  "1m": "M1",
+  m2: "M2",
+  "2m": "M2",
   m3: "M3",
+  "3m": "M3",
+  m4: "M4",
+  "4m": "M4",
   m5: "M5",
+  "5m": "M5",
+  m6: "M6",
+  "6m": "M6",
+  m10: "M10",
+  "10m": "M10",
+  m12: "M12",
+  "12m": "M12",
   m15: "M15",
+  "15m": "M15",
+  m20: "M20",
+  "20m": "M20",
   m30: "M30",
+  "30m": "M30",
+
+  // Hourly bars (7 standard MT5 timeframes)
   h1: "H1",
+  "1h": "H1",
   h2: "H2",
+  "2h": "H2",
+  h3: "H3",
+  "3h": "H3",
   h4: "H4",
+  "4h": "H4",
+  h6: "H6",
+  "6h": "H6",
   h8: "H8",
+  "8h": "H8",
+  h12: "H12",
+  "12h": "H12",
+
+  // Daily, Weekly, Monthly bars (3 standard MT5 timeframes)
   d1: "D1",
+  "1d": "D1",
   w1: "W1",
+  "1w": "W1",
   mn: "MN1",
+  mn1: "MN1",
+  "1mn": "MN1",
+  "1mo": "MN1",
+  month: "MN1",
 };
+
+/** All 21 standard ENUM_TIMEFRAMES native to MT5 broker terminals */
+export const MT5_NATIVE_PERIODS: Record<string, true> = {
+  M1: true,
+  M2: true,
+  M3: true,
+  M4: true,
+  M5: true,
+  M6: true,
+  M10: true,
+  M12: true,
+  M15: true,
+  M20: true,
+  M30: true,
+  H1: true,
+  H2: true,
+  H3: true,
+  H4: true,
+  H6: true,
+  H8: true,
+  H12: true,
+  D1: true,
+  W1: true,
+  MN1: true,
+};
+
+/**
+ * Normalizes any timeframe string into MT5 ENUM_TIMEFRAMES notation (e.g. "m5" -> "M5", "1h" -> "H1", "mn" -> "MN1").
+ * Returns native MT5 period string if supported, falling back to "M1".
+ */
+export function toMt5Period(timeframe: string): string {
+  if (!timeframe) return "M1";
+  const upper = timeframe.trim().toUpperCase();
+  if (upper in MT5_NATIVE_PERIODS) return upper;
+  const lower = timeframe.trim().toLowerCase();
+  return MT5_PERIOD_MAP[lower] ?? "M1";
+}
 
 /**
  * Fetches historical OHLCV bars directly from connected MT5 terminal.
@@ -306,7 +386,7 @@ export async function fetchMt5Klines(
 ): Promise<OhlcBar[]> {
   const cleanSymbol = symbol.trim().toUpperCase();
   const brokerSymbol = await resolveMt5BrokerSymbol(cleanSymbol, options);
-  const period = MT5_PERIOD_MAP[timeframe.toLowerCase()] || "M1";
+  const period = toMt5Period(timeframe);
 
   const now = Date.now();
   const fromIso = new Date(now - 60 * 24 * 3600 * 1000).toISOString();
@@ -369,6 +449,7 @@ export async function fetchMt5LiveCandle(
   options?: { endpoint?: string; apiKey?: string; timeoutMs?: number; at?: Date | number }
 ): Promise<Mt5LiveCandleResult | null> {
   const cleanSymbol = symbol.trim().toUpperCase();
+  const mt5Period = toMt5Period(period);
   const now = options?.at !== undefined
     ? (typeof options.at === "number" ? options.at : options.at.getTime())
     : Date.now();
@@ -408,7 +489,7 @@ export async function fetchMt5LiveCandle(
 
     // 2. Fetch history bars for OHLC bounds
     // 2. Fetch history bars for OHLC bounds — cached per minute to eliminate redundant RPC roundtrips
-    const cacheKey = `${cleanSymbol}:${period}`;
+    const cacheKey = `${cleanSymbol}:${mt5Period}`;
     const cachedBase = baseBarCache.get(cacheKey);
     let baseBar: BaseBarInfo | null = null;
 
@@ -429,7 +510,7 @@ export async function fetchMt5LiveCandle(
             "get_chart_history",
             {
               symbol: brokerSymbol,
-              period,
+              period: mt5Period,
               datetime_from: fromIso,
               datetime_to: toIso,
               limit: 2,

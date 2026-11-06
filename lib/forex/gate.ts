@@ -23,10 +23,12 @@ import { resolveForexSymbol } from "./instruments";
 const GATE_BASE = "https://api.gateio.ws/api/v4";
 
 /** Map our timeframe to Gate kline_type */
-function gateInterval(tf: ForexTimeframe): string {
+function gateInterval(tf: ForexTimeframe | string): string {
   switch (tf) {
     case "m1":
       return "1m";
+    case "m3":
+      return "3m";
     case "m5":
       return "5m";
     case "m15":
@@ -41,10 +43,53 @@ function gateInterval(tf: ForexTimeframe): string {
       return "4h";
     case "d1":
       return "1d";
+    case "w1":
+      return "7d";
+    case "mn":
+      return "30d";
     default:
       return "1h";
   }
 }
+
+/**
+ * Natively supported intervals on Gate TradFi REST API (/tradfi/symbols/{symbol}/klines):
+ * - 1m, 3m, 5m, 15m, 30m
+ * - 1h, 4h
+ * - 1d, 7d (weekly), 30d (monthly)
+ */
+export const GATE_TRADFI_NATIVE_TIMEFRAMES: Record<string, true> = {
+  m1: true,
+  m3: true,
+  m5: true,
+  m15: true,
+  m30: true,
+  h1: true,
+  h4: true,
+  d1: true,
+  w1: true,
+  mn: true,
+};
+
+/**
+ * Timeframes requiring client-side candle aggregation on Gate TradFi:
+ * - m2 (aggregated from m1)
+ * - m10 (aggregated from m5)
+ * - m45 (aggregated from m15)
+ * - h2 (aggregated from h1, since Gate TradFi returns 400 for 2h)
+ * - h3 (aggregated from h1)
+ * - h8 (aggregated from h4)
+ * - h12 (aggregated from h4)
+ */
+export const GATE_TRADFI_AGGREGATED_TIMEFRAMES: Record<string, string> = {
+  m2: "m1",
+  m10: "m5",
+  m45: "m15",
+  h2: "h1",
+  h3: "h1",
+  h8: "h4",
+  h12: "h4",
+};
 
 /** Map our symbol to Gate TradFi symbol.
  *  Gate uses standard forex notation: EURUSD, XAUUSD, NAS100, etc.

@@ -7,7 +7,7 @@ type CacheEntry<T> = {
   value: T;
 };
 
-const MAX_MEMORY_ENTRIES = 500;
+const MAX_MEMORY_ENTRIES = 64;
 const memory = new Map<string, CacheEntry<unknown>>();
 
 function isTestEnvironment(): boolean {
@@ -165,7 +165,34 @@ export async function cacheGetWithSwr<T>(
 }
 
 
+const MAX_LATEST_SERIES_ENTRIES = 32;
 const latestSeriesMap = new Map<string, CacheEntry<unknown>>();
+
+export function pruneExpiredMemoryCache(): number {
+  const now = Date.now();
+  let pruned = 0;
+  for (const [key, entry] of memory.entries()) {
+    const effectiveTtl = Math.min(entry.ttlMs ?? MAX_MARKET_DATA_TTL_MS, MAX_MARKET_DATA_TTL_MS);
+    if (now - entry.savedAt >= effectiveTtl) {
+      memory.delete(key);
+      pruned++;
+    }
+  }
+  for (const [key, entry] of latestSeriesMap.entries()) {
+    const effectiveTtl = Math.min(entry.ttlMs ?? MAX_MARKET_DATA_TTL_MS, MAX_MARKET_DATA_TTL_MS);
+    if (now - entry.savedAt >= effectiveTtl) {
+      latestSeriesMap.delete(key);
+    }
+  }
+  return pruned;
+}
+export function getMemoryCacheStats(): { memorySize: number; latestSeriesSize: number } {
+  return {
+    memorySize: memory.size,
+    latestSeriesSize: latestSeriesMap.size,
+  };
+}
+
 
 export function cacheFindLatest<T>(
   instrument: string,
@@ -190,7 +217,12 @@ export function cacheSet<T>(key: string, value: T, ttlMs: number) {
   if (parts.length >= 6 && parts[0] === "duka") {
     // parts: ["duka", instrument, timeframe, normFrom, normTo, priceType, ...]
     const mapKey = `${parts[1]}:${parts[2]}:${parts[5]}`;
+    latestSeriesMap.delete(mapKey);
     latestSeriesMap.set(mapKey, entry);
+    if (latestSeriesMap.size > MAX_LATEST_SERIES_ENTRIES) {
+      const oldest = latestSeriesMap.keys().next().value;
+      if (oldest !== undefined) latestSeriesMap.delete(oldest);
+    }
   }
 
   // Non-blocking async disk persistence
@@ -232,6 +264,7 @@ export function normalizeBucketTime(date: Date, timeframe: string): string {
 const MAX_DISK_ENTRIES = 200;
 
 export async function cleanupDiskCache(): Promise<{ removed: number }> {
+  pruneExpiredMemoryCache();
   const dir = cacheDir();
   let removed = 0;
   try {
@@ -316,6 +349,7 @@ export function ttlForTimeframe(timeframe: string): number {
 export function cacheClearAll(): { memoryCleared: number; diskCleared: number } {
   const memoryCleared = memory.size;
   memory.clear();
+  latestSeriesMap.clear();
 
   let diskCleared = 0;
   try {

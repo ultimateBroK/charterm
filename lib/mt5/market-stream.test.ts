@@ -8,6 +8,9 @@ import {
   resetMt5ConsecutiveFailures,
   getMt5ConsecutiveFailures,
   callMt5Tool,
+  toMt5Period,
+  MT5_PERIOD_MAP,
+  MT5_NATIVE_PERIODS,
 } from "./market-stream";
 
 describe("mt5 market-stream", () => {
@@ -37,6 +40,56 @@ describe("mt5 market-stream", () => {
       const dt = "2026-04-20 12:00:00";
       const expected = Math.floor(new Date("2026-04-20T12:00:00Z").getTime() / 1000);
       expect(parseMt5BarTime(dt)).toBe(expected);
+    });
+  });
+  describe("toMt5Period & MT5_PERIOD_MAP", () => {
+    it("maps all 21 native ENUM_TIMEFRAMES from canonical identifiers", () => {
+      const expectedMappings: Record<string, string> = {
+        m1: "M1",
+        m2: "M2",
+        m3: "M3",
+        m4: "M4",
+        m5: "M5",
+        m6: "M6",
+        m10: "M10",
+        m12: "M12",
+        m15: "M15",
+        m20: "M20",
+        m30: "M30",
+        h1: "H1",
+        h2: "H2",
+        h3: "H3",
+        h4: "H4",
+        h6: "H6",
+        h8: "H8",
+        h12: "H12",
+        d1: "D1",
+        w1: "W1",
+        mn: "MN1",
+      };
+
+      for (const [tf, period] of Object.entries(expectedMappings)) {
+        expect(toMt5Period(tf)).toBe(period);
+        expect(MT5_PERIOD_MAP[tf]).toBe(period);
+        expect(period in MT5_NATIVE_PERIODS).toBe(true);
+      }
+    });
+
+    it("supports direct uppercase MT5 notation and inverted formats", () => {
+      expect(toMt5Period("M1")).toBe("M1");
+      expect(toMt5Period("M15")).toBe("M15");
+      expect(toMt5Period("H4")).toBe("H4");
+      expect(toMt5Period("1m")).toBe("M1");
+      expect(toMt5Period("5m")).toBe("M5");
+      expect(toMt5Period("1h")).toBe("H1");
+      expect(toMt5Period("1d")).toBe("D1");
+      expect(toMt5Period("1w")).toBe("W1");
+      expect(toMt5Period("mn1")).toBe("MN1");
+    });
+
+    it("falls back to M1 for invalid or empty timeframes", () => {
+      expect(toMt5Period("")).toBe("M1");
+      expect(toMt5Period("unknown")).toBe("M1");
     });
   });
 

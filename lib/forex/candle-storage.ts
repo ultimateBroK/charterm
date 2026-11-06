@@ -202,7 +202,8 @@ export function getCandleDb(customPath?: string): DatabaseSync {
     PRAGMA journal_mode = WAL;
     PRAGMA synchronous = NORMAL;
     PRAGMA page_size = 4096;
-    PRAGMA cache_size = -16000;
+    PRAGMA cache_size = -8000;
+    PRAGMA journal_size_limit = 33554432;
   `);
 
   db.exec(`
@@ -276,6 +277,12 @@ export function closeCandleDb(): void {
     candleDb = null;
     insertStmt = null;
   }
+}
+export function checkpointCandleDb(): void {
+  if (!candleDb) return;
+  try {
+    candleDb.exec("PRAGMA wal_checkpoint(PASSIVE);");
+  } catch {}
 }
 
 /**

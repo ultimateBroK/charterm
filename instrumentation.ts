@@ -275,6 +275,7 @@ applyNetworkPatches();
 
 export async function register() {
   applyNetworkPatches();
+  startServerMaintenanceLoop();
   try {
     const [{ loadRuntimeMcpConfig }, { ensureMt5BackgroundWorkerStarted }] =
       await Promise.all([
@@ -288,4 +289,50 @@ export async function register() {
   } catch (e) {
     console.error("[instrumentation] failed to start MT5 background worker:", e);
   }
+}
+
+const MAINTENANCE_TIMER_KEY = Symbol.for("chart_lab.maintenance_timer_started");
+type GlobalWithMaintenance = typeof globalThis & { [MAINTENANCE_TIMER_KEY]?: boolean };
+
+function startServerMaintenanceLoop() {
+  const g = globalThis as GlobalWithMaintenance;
+  if (g[MAINTENANCE_TIMER_KEY]) return;
+  g[MAINTENANCE_TIMER_KEY] = true;
+
+  const runMaintenance = async () => {
+    try {
+      const [
+        { pruneExpiredMemoryCache },
+        { checkpointMainDb },
+        { checkpointCandleDb },
+        { pruneDispatchCache },
+        { pruneJuliaCache },
+      ] = await Promise.all([
+        import("./lib/forex/cache"),
+        import("./lib/db/sqlite"),
+        import("./lib/forex/candle-storage"),
+        import("./lib/signals/dispatcher"),
+        import("./lib/signals/jev-bridge"),
+      ]);
+
+      pruneExpiredMemoryCache();
+      checkpointMainDb();
+      checkpointCandleDb();
+      pruneDispatchCache();
+      pruneJuliaCache();
+
+      const bunObj = (globalThis as unknown as { Bun?: { gc?: (force: boolean) => void } }).Bun;
+      if (typeof bunObj?.gc === "function") {
+        bunObj.gc(true);
+      }
+    } catch (err) {
+      console.warn("[maintenance] scheduled memory cleanup error:", err);
+    }
+  };
+
+  const timer = setInterval(() => {
+    void runMaintenance();
+  }, 5 * 60 * 1000);
+
+  timer.unref?.();
 }

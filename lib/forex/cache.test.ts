@@ -11,6 +11,7 @@ import {
   normalizeBucketTime,
   cleanupDiskCache,
   ttlForTimeframe,
+  pruneExpiredMemoryCache,
 } from "./cache";
 
 // Unique prefix per run so disk artifacts never collide across test runs.
@@ -160,5 +161,16 @@ describe("cleanupDiskCache", () => {
     const r = await cleanupDiskCache();
     assert.equal(typeof r.removed, "number");
     assert.ok(r.removed >= 0);
+  });
+});
+
+describe("pruneExpiredMemoryCache", () => {
+  it("removes expired entries from memory and returns pruned count", () => {
+    cacheSet(key("prune-expired-1"), "val1", 0);
+    cacheSet(key("prune-expired-2"), "val2", 0);
+    cacheSet(key("prune-live"), "live", 60_000);
+    const pruned = pruneExpiredMemoryCache();
+    assert.ok(pruned >= 2);
+    assert.equal(cacheGet(key("prune-live")), "live");
   });
 });

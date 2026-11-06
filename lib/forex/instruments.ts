@@ -337,3 +337,41 @@ export function getPipMultiplier(symbol: string): number {
 export function calculatePipDifference(diff: number, symbol: string): number {
   return parseFloat((diff * getPipMultiplier(symbol)).toFixed(1));
 }
+
+/**
+ * Calculate loss in USD per 1.0 standard lot.
+ */
+export function calculateLossPerLot(
+  symbol: string,
+  entryPrice: number,
+  slPrice: number,
+): { lossPerLot: number; distancePips: number; unitLabel: string } {
+  const priceDiff = Math.abs(entryPrice - slPrice);
+  const cleanSymbol = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+  let lossPerLot = 0;
+  let distancePips = 0;
+  let unitLabel = "pips";
+
+  distancePips = calculatePipDifference(priceDiff, symbol);
+
+  if (cleanSymbol.includes("XAU") || cleanSymbol.includes("GOLD")) {
+    // Gold: 1 Lot = 100 Troy Oz. $1 movement = $100 per lot.
+    lossPerLot = priceDiff * 100;
+    unitLabel = "$" + priceDiff.toFixed(2) + " / " + distancePips + " pips";
+  } else if (cleanSymbol.includes("BTC") || cleanSymbol.includes("ETH")) {
+    lossPerLot = priceDiff;
+    unitLabel = "$" + priceDiff.toFixed(1) + " USD";
+  } else if (cleanSymbol.includes("JPY")) {
+    // JPY pairs: 1 Lot = 100,000 units. 1 pip = 0.01 JPY.
+    lossPerLot = (priceDiff / Math.max(entryPrice, 0.001)) * 100000;
+    unitLabel = distancePips + " pips";
+  } else {
+    // Standard Forex: 1 Lot = 100,000 units.
+    lossPerLot = priceDiff * 100000;
+    unitLabel = distancePips + " pips";
+  }
+  lossPerLot = parseFloat(lossPerLot.toFixed(2));
+
+  return { lossPerLot, distancePips, unitLabel };
+}

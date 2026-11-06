@@ -117,13 +117,36 @@ export type PriceActionBacktestOptions = {
   decimals?: number;
 };
 
+function getPointInTimeHtfBars(
+  htfBars: OhlcBar[] | undefined,
+  timestamp: number,
+  maxCount = 60
+): OhlcBar[] | undefined {
+  if (!htfBars || htfBars.length === 0) return undefined;
+  let low = 0;
+  let high = htfBars.length - 1;
+  let idx = -1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (htfBars[mid]!.timestamp <= timestamp) {
+      idx = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  if (idx < 0) return undefined;
+  const start = Math.max(0, idx - maxCount + 1);
+  return htfBars.slice(start, idx + 1);
+}
+
 export function runPriceActionBacktest(options: PriceActionBacktestOptions): PriceActionBacktestResult {
   const symbol = options.symbol.toUpperCase();
   const initialBalance = options.initialBalance ?? 10_000;
   const riskPercent = options.riskPercent ?? 0.5;
   const executionModel = options.executionModel ?? "confirmation";
   const minWindowSize = Math.max(15, options.minWindowSize ?? 20);
-  const maxTrades = options.maxTrades ?? 100;
+  const maxTrades = typeof options.maxTrades === "number" && options.maxTrades > 0 ? options.maxTrades : Infinity;
   const ltfBars = options.ltfBars;
 
   let currentBalance = initialBalance;
@@ -373,11 +396,13 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
 
     // 2. If NO active position, evaluate bar for new signals (Rolling window slice 0..i+1)
     if (!activePosition) {
-      const windowBars = ltfBars.slice(0, i + 1);
+      const windowStart = Math.max(0, i - 150);
+      const windowBars = ltfBars.slice(windowStart, i + 1);
+      const currentHtfBars = getPointInTimeHtfBars(options.htfBars, currBar.timestamp, 60);
       const signal = generatePriceActionSignal({
         symbol,
         ltfBars: windowBars,
-        htfBars: options.htfBars,
+        htfBars: currentHtfBars,
         timeframe: options.timeframe,
         htfTimeframe: options.htfTimeframe,
         accountBalance: currentBalance,

@@ -7,6 +7,8 @@ import {
   gateInterval,
   toGateSymbol,
   GATE_BASE,
+  GATE_TRADFI_NATIVE_TIMEFRAMES,
+  GATE_TRADFI_AGGREGATED_TIMEFRAMES,
 } from "./gate";
 import type { ForexTimeframe } from "./series-types";
 
@@ -37,8 +39,10 @@ function tradfiKlines(items: Array<{ t: number; o: string; h: string; l: string;
 }
 
 describe("gateInterval", () => {
-  it("maps every timeframe", () => {
+  it("maps every timeframe including native m1, m3, w1, mn", () => {
     const cases: Array<[ForexTimeframe, string]> = [
+      ["m1", "1m"],
+      ["m3", "3m"],
       ["m5", "5m"],
       ["m15", "15m"],
       ["m30", "30m"],
@@ -46,12 +50,24 @@ describe("gateInterval", () => {
       ["h2", "2h"],
       ["h4", "4h"],
       ["d1", "1d"],
+      ["w1", "7d"],
+      ["mn", "30d"],
     ];
     for (const [tf, expected] of cases) {
       assert.equal(gateInterval(tf), expected);
     }
   });
 
+  it("identifies Gate TradFi native vs aggregated timeframes", () => {
+    assert.equal("m1" in GATE_TRADFI_NATIVE_TIMEFRAMES, true);
+    assert.equal("m5" in GATE_TRADFI_NATIVE_TIMEFRAMES, true);
+    assert.equal("h1" in GATE_TRADFI_NATIVE_TIMEFRAMES, true);
+    assert.equal("d1" in GATE_TRADFI_NATIVE_TIMEFRAMES, true);
+
+    assert.equal(GATE_TRADFI_AGGREGATED_TIMEFRAMES["m2"], "m1");
+    assert.equal(GATE_TRADFI_AGGREGATED_TIMEFRAMES["h2"], "h1");
+    assert.equal(GATE_TRADFI_AGGREGATED_TIMEFRAMES["h8"], "h4");
+  });
   it("falls back to 1h for unknown timeframe", () => {
     assert.equal(gateInterval("weird" as ForexTimeframe), "1h");
   });

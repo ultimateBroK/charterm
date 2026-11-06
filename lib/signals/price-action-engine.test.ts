@@ -477,7 +477,14 @@ test("Price Action Engine: Real-Time executionStatus transitions (in_zone, pendi
   assert.equal(stoppedSig.executionStatus, "invalidated");
   assert.equal(stoppedSig.stance, "wait");
   assert.equal(stoppedSig.executable, false);
-
+  assert.ok(stoppedSig.outcome, "Outcome must be defined on invalidated signal");
+  assert.equal(stoppedSig.outcome?.status, "SL_HIT");
+  assert.equal(stoppedSig.outcome?.hitPrice, sl);
+  assert.equal(stoppedSig.outcome?.pnlR, -1.0);
+  assert.ok(typeof stoppedSig.outcome?.pips === "number" && stoppedSig.outcome.pips < 0);
+  assert.ok(stoppedSig.entryPrice > 0, "Original entryPrice must be preserved");
+  assert.equal(stoppedSig.stopLoss, sl, "Original stopLoss must be preserved");
+  assert.equal(stoppedSig.takeProfit1, tp1, "Original takeProfit1 must be preserved");
   // 4. In Profit: price touched or exceeded TP1
   const profitSig = generatePriceActionSignal({
     symbol: "XAUUSD",
@@ -489,7 +496,14 @@ test("Price Action Engine: Real-Time executionStatus transitions (in_zone, pendi
   assert.equal(profitSig.executionStatus, "in_profit");
   assert.equal(profitSig.stance, "wait");
   assert.equal(profitSig.executable, false);
-
+  assert.ok(profitSig.outcome, "Outcome must be defined on in_profit signal");
+  assert.equal(profitSig.outcome?.status, "TP1_HIT");
+  assert.equal(profitSig.outcome?.hitPrice, tp1);
+  assert.equal(profitSig.outcome?.pnlR, profitSig.rrRatio);
+  assert.ok(typeof profitSig.outcome?.pips === "number" && profitSig.outcome.pips > 0);
+  assert.ok(profitSig.entryPrice > 0, "Original entryPrice must be preserved");
+  assert.equal(profitSig.stopLoss, sl, "Original stopLoss must be preserved");
+  assert.equal(profitSig.takeProfit1, tp1, "Original takeProfit1 must be preserved");
   // 5. Chased: price ran > 65% toward TP1 past entryMax
   const chasedPrice = entryMax + tpDist * 0.7;
   const chasedSig = generatePriceActionSignal({

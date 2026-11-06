@@ -21,16 +21,16 @@
  */
 
 import { analyzePriceAction, type PriceActionAnalysis } from "@/lib/forex/price-action";
-import { analyzeSmc, type SmcAnalysisExtended } from "@/lib/forex/smc";
+import { analyzeSmc, type SmcAnalysisExtended } from "@/lib/forex/smc/run";
 import {
   scorePriceActionSetup,
   type PriceActionScorecardResult,
   type ZoneFreshness,
 } from "@/lib/forex/price-action-scorecard";
-import { calculateLossPerLot } from "@/lib/tools/calculate-position-size";
+import { calculateLossPerLot, FOREX_PAIRS } from "@/lib/forex/instruments";
+import { getPipMetrics } from "@/lib/common/formatting";
 import { isNewsSuppressed, currenciesForPair, type NewsEventLite } from "@/lib/signals/news-window";
 import { ICT_KILLZONES, isInSessionWindow } from "@/lib/forex/sessions";
-import { FOREX_PAIRS } from "@/lib/forex/instruments";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
 
@@ -58,6 +58,24 @@ export type PriceActionSetupType =
 
 export type ExecutionModel = "confirmation" | "retest" | "limit_ce";
 
+export type SignalOutcomeStatus =
+  | "TP1_HIT"
+  | "TP2_HIT"
+  | "SL_HIT"
+  | "ACTIVE"
+  | "PENDING"
+  | "CHASED"
+  | "EXPIRED";
+
+export type SignalOutcome = {
+  status: SignalOutcomeStatus;
+  direction?: "buy" | "sell";
+  hitPrice?: number;
+  hitTime?: number;
+  pnlR?: number;
+  pips?: number;
+  exitBarIndex?: number;
+};
 export type PriceActionSignal = {
   symbol: string;
   timeframe: string;
@@ -87,6 +105,7 @@ export type PriceActionSignal = {
   notesVi: string[];
   notesEn: string[];
   timestamp: number;
+  outcome?: SignalOutcome;
 };
 
 export type PriceActionEngineInput = {
@@ -607,6 +626,74 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     }
   }
 
+  const { pipMultiplier } = getPipMetrics(symbol);
+  let outcome: SignalOutcome | undefined = undefined;
+
+  if (isAQualified) {
+    const hitTime = rawLastBar ? rawLastBar.timestamp : now;
+    const exitBarIndex = rawBars.length - 1;
+
+    if (executionStatus === "in_profit") {
+      const pips = direction === "buy"
+        ? Number(((tp1 - entryPrice) * pipMultiplier).toFixed(1))
+        : Number(((entryPrice - tp1) * pipMultiplier).toFixed(1));
+      outcome = {
+        status: "TP1_HIT",
+        direction,
+        hitPrice: tp1,
+        hitTime,
+        pnlR: actualRr,
+        pips,
+        exitBarIndex,
+      };
+    } else if (executionStatus === "invalidated") {
+      const pips = direction === "buy"
+        ? Number(((stopLoss - entryPrice) * pipMultiplier).toFixed(1))
+        : Number(((entryPrice - stopLoss) * pipMultiplier).toFixed(1));
+      outcome = {
+        status: "SL_HIT",
+        direction,
+        hitPrice: stopLoss,
+        pnlR: -1.0,
+        pips,
+        exitBarIndex,
+      };
+    } else if (executionStatus === "chased") {
+      outcome = {
+        status: "CHASED",
+        direction,
+        hitTime,
+        exitBarIndex,
+      };
+    } else if (executionStatus === "expired") {
+      outcome = {
+        status: "EXPIRED",
+        direction,
+        hitTime,
+        pnlR: 0,
+        exitBarIndex,
+      };
+    } else if (executionStatus === "in_zone") {
+      const currentDeltaPips = direction === "buy"
+        ? Number(((currentPrice - entryPrice) * pipMultiplier).toFixed(1))
+        : Number(((entryPrice - currentPrice) * pipMultiplier).toFixed(1));
+      outcome = {
+        status: "ACTIVE",
+        direction,
+        hitPrice: currentPrice,
+        pnlR: slDist > 0 ? Number((((currentPrice - entryPrice) / slDist) * (direction === "buy" ? 1 : -1)).toFixed(2)) : 0,
+        pips: currentDeltaPips,
+        exitBarIndex,
+      };
+    } else if (executionStatus === "pending") {
+      outcome = {
+        status: "PENDING",
+        direction,
+        pnlR: 0,
+      };
+    }
+  }
+
   const setupMeta = SETUP_METADATA[bestCandidate.setup];
 
   return {
@@ -648,5 +735,6 @@ export function generatePriceActionSignal(input: PriceActionEngineInput): PriceA
     notesVi: bestCandidate.notesVi,
     notesEn: bestCandidate.notesEn,
     timestamp: now,
+    outcome,
   };
 }
