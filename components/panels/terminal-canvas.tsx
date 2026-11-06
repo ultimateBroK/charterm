@@ -1196,6 +1196,7 @@ export function TerminalCanvas({
                   onLoadOlderCandles={handleLoadOlderCandles}
                   isLoadingOlder={isLoadingOlder}
                   onPointerClick={handleChartPointerClick}
+                  isDark={isDark}
                 />
                 <AdhdPerformanceHud
                   adhd={seriesData?.indicators?.adhd}

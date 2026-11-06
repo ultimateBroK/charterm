@@ -1,0 +1,638 @@
+"use client";
+
+import { useMemo, useState, useEffect, useCallback } from "react";
+import type {
+  TradingCandle,
+  TradingLevel,
+  TradingMarker,
+  TradingBox,
+} from "@/components/charts/trading-chart";
+import {
+  generatePriceActionSignal,
+  type PriceActionSignal,
+  type ExecutionModel,
+  type PriceActionSetupType,
+  SETUP_METADATA,
+} from "@/lib/signals/price-action-engine";
+import { runPriceActionBacktest, type BacktestTrade } from "@/lib/signals/price-action-backtester";
+import type { OhlcBar } from "@/lib/forex/analyze";
+import type { NewsEventLite } from "@/lib/signals/news-window";
+import { useDeskFetch } from "@/hooks/use-desk-fetch";
+import type { DeskSeriesResponse, DeskCalendarResponse } from "@/lib/desk";
+
+const STORAGE_KEYS = {
+  ENABLED: "desk_chart_pa_strategy_enabled_v1",
+  EXECUTION_MODEL: "desk_chart_pa_execution_model_v1",
+  SHOW_HISTORICAL: "desk_chart_pa_show_historical_v1",
+  SETUP_FILTER: "desk_chart_pa_setup_filter_v1",
+} as const;
+
+export type UsePriceActionStrategyProps = {
+  symbol: string;
+  timeframe: string;
+  candles: TradingCandle[];
+  accountBalance?: number;
+  riskPercent?: number;
+  isEnabled?: boolean;
+  dataSource?: string;
+  decimals?: number;
+  livePrice?: number | null;
+  isLiveBarUnclosed?: boolean;
+};
+
+export type UsePriceActionStrategyReturn = {
+  isEnabled: boolean;
+  setIsEnabled: (enabled: boolean) => void;
+  toggleIsEnabled: () => void;
+  executionModel: ExecutionModel;
+  setExecutionModel: (model: ExecutionModel) => void;
+  showHistoricalSignals: boolean;
+  setShowHistoricalSignals: (show: boolean) => void;
+  toggleHistoricalSignals: () => void;
+  selectedSetupFilter: "all" | PriceActionSetupType;
+  setSelectedSetupFilter: (filter: "all" | PriceActionSetupType) => void;
+  signal: PriceActionSignal | null;
+  levels: TradingLevel[];
+  markers: TradingMarker[];
+  boxes: TradingBox[];
+  historicalTrades: BacktestTrade[];
+  candles: TradingCandle[];
+  htfTimeframe: string;
+  isCalculating: boolean;
+};
+
+function getHtfTimeframe(ltfTimeframe: string): string {
+  const tf = ltfTimeframe.toLowerCase();
+  if (tf === "m1" || tf === "m5" || tf === "m15" || tf === "m30") {
+    return "h4";
+  }
+  if (tf === "h1" || tf === "h4") {
+    return "d1";
+  }
+  return "w1";
+}
+
+function resolveDecimals(symbol: string, userDecimals?: number): number {
+  if (typeof userDecimals === "number" && !Number.isNaN(userDecimals)) return userDecimals;
+  const clean = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (clean.includes("XAU") || clean.includes("GOLD") || clean.includes("BTC") || clean.includes("ETH")) return 2;
+  if (clean.includes("JPY")) return 3;
+  return 5;
+}
+
+export function usePriceActionStrategy({
+  symbol,
+  timeframe,
+  candles,
+  accountBalance = 10_000,
+  riskPercent = 0.5,
+  isEnabled: controlledIsEnabled,
+  dataSource = "gate",
+  decimals: userDecimals,
+  livePrice,
+  isLiveBarUnclosed,
+}: UsePriceActionStrategyProps): UsePriceActionStrategyReturn {
+  // Strategy toggle state with localStorage fallback
+  const [internalIsEnabled, setInternalIsEnabled] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.ENABLED);
+      return saved !== null ? saved === "true" : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const isEnabled = controlledIsEnabled !== undefined ? controlledIsEnabled : internalIsEnabled;
+
+  const setIsEnabled = useCallback((nextVal: boolean) => {
+    setInternalIsEnabled(nextVal);
+    try {
+      localStorage.setItem(STORAGE_KEYS.ENABLED, String(nextVal));
+    } catch {}
+  }, []);
+
+  const toggleIsEnabled = useCallback(() => {
+    setIsEnabled(!isEnabled);
+  }, [isEnabled, setIsEnabled]);
+
+  // Execution model: confirmation | retest | limit_ce
+  const [executionModel, setExecutionModelState] = useState<ExecutionModel>(() => {
+    if (typeof window === "undefined") return "confirmation";
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.EXECUTION_MODEL);
+      if (saved === "retest" || saved === "limit_ce" || saved === "confirmation") {
+        return saved;
+      }
+    } catch {}
+    return "confirmation";
+  });
+
+  const setExecutionModel = useCallback((nextModel: ExecutionModel) => {
+    setExecutionModelState(nextModel);
+    try {
+      localStorage.setItem(STORAGE_KEYS.EXECUTION_MODEL, nextModel);
+    } catch {}
+  }, []);
+
+  // Show historical signal markers
+  const [showHistoricalSignals, setShowHistoricalSignalsState] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SHOW_HISTORICAL);
+      return saved !== null ? saved === "true" : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const setShowHistoricalSignals = useCallback((nextVal: boolean) => {
+    setShowHistoricalSignalsState(nextVal);
+    try {
+      localStorage.setItem(STORAGE_KEYS.SHOW_HISTORICAL, String(nextVal));
+    } catch {}
+  }, []);
+
+  const toggleHistoricalSignals = useCallback(() => {
+    setShowHistoricalSignals(!showHistoricalSignals);
+  }, [showHistoricalSignals, setShowHistoricalSignals]);
+
+  // Selected setup filter: all | 6.1..6.6
+  const [selectedSetupFilter, setSelectedSetupFilterState] = useState<"all" | PriceActionSetupType>(() => {
+    if (typeof window === "undefined") return "all";
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.SETUP_FILTER);
+      if (saved && (saved === "all" || saved in SETUP_METADATA)) {
+        return saved as "all" | PriceActionSetupType;
+      }
+    } catch {}
+    return "all";
+  });
+
+  const setSelectedSetupFilter = useCallback((nextFilter: "all" | PriceActionSetupType) => {
+    setSelectedSetupFilterState(nextFilter);
+    try {
+      localStorage.setItem(STORAGE_KEYS.SETUP_FILTER, nextFilter);
+    } catch {}
+  }, []);
+
+  const htfTimeframe = useMemo(() => getHtfTimeframe(timeframe), [timeframe]);
+  const decimals = useMemo(() => resolveDecimals(symbol, userDecimals), [symbol, userDecimals]);
+
+  // 1. Fetch HTF candle series for multi-timeframe structure
+  const { data: htfSeriesData, loading: htfLoading } = useDeskFetch<DeskSeriesResponse>(
+    isEnabled ? `/api/desk/series?symbol=${symbol}&timeframe=${htfTimeframe}&source=${dataSource}` : null,
+    { refreshIntervalMs: 120_000 }
+  );
+
+  // 2. Fetch High-impact Calendar events for News Blackout check
+  const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
+    isEnabled ? `/api/desk/calendar?scope=next_24h&minImpact=high` : null,
+    { refreshIntervalMs: 300_000 }
+  );
+
+  // Convert client candles to OhlcBar[]
+  const ltfBars = useMemo((): OhlcBar[] => {
+    if (!candles || candles.length === 0) return [];
+    return candles.map((c) => ({
+      timestamp: c.time > 1e11 ? c.time : c.time * 1000,
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+      volume: c.volume,
+    }));
+  }, [candles]);
+
+  const htfBars = useMemo((): OhlcBar[] | undefined => {
+    if (!htfSeriesData?.candle?.data || !Array.isArray(htfSeriesData.candle.data)) {
+      return undefined;
+    }
+    return htfSeriesData.candle.data.map((c) => ({
+      timestamp: c.timestamp ?? (c.time ? (c.time > 1e11 ? c.time : c.time * 1000) : Date.now()),
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+      volume: (c as { volume?: number }).volume,
+    }));
+  }, [htfSeriesData]);
+
+  const calendarEvents = useMemo((): NewsEventLite[] => {
+    if (!calendarData?.events || !Array.isArray(calendarData.events)) return [];
+    return calendarData.events.map((e) => ({
+      title: e.title,
+      currency: e.currency,
+      impact: e.impact,
+      at: e.at,
+    }));
+  }, [calendarData]);
+
+  // 3. Compute active Price Action Signal
+  const signal = useMemo((): PriceActionSignal | null => {
+    if (!isEnabled || ltfBars.length === 0) return null;
+
+    const currentPrice =
+      typeof livePrice === "number" && !Number.isNaN(livePrice)
+        ? livePrice
+        : ltfBars[ltfBars.length - 1]?.close;
+
+    return generatePriceActionSignal({
+      symbol,
+      ltfBars,
+      htfBars,
+      timeframe,
+      htfTimeframe,
+      accountBalance,
+      riskPercent,
+      executionModel,
+      calendarEvents,
+      now: Date.now(),
+      decimals,
+      livePrice: currentPrice,
+      isLiveBarUnclosed:
+        typeof isLiveBarUnclosed === "boolean"
+          ? isLiveBarUnclosed
+          : typeof livePrice === "number" && !Number.isNaN(livePrice),
+    });
+  }, [
+    isEnabled,
+    symbol,
+    ltfBars,
+    htfBars,
+    timeframe,
+    htfTimeframe,
+    accountBalance,
+    riskPercent,
+    executionModel,
+    calendarEvents,
+    decimals,
+    livePrice,
+    isLiveBarUnclosed,
+  ]);
+
+  // 4. Compute Historical signals via Backtester (last 150 bars)
+  const historicalTrades = useMemo(() => {
+    if (!isEnabled || !showHistoricalSignals || ltfBars.length < 20) return [];
+    try {
+      const backtestBars = ltfBars.length > 150 ? ltfBars.slice(-150) : ltfBars;
+      const res = runPriceActionBacktest({
+        symbol,
+        ltfBars: backtestBars,
+        htfBars,
+        timeframe,
+        htfTimeframe,
+        initialBalance: accountBalance,
+        riskPercent,
+        executionModel,
+        calendarEvents,
+        decimals,
+      });
+      return res.trades || [];
+    } catch {
+      return [];
+    }
+  }, [
+    isEnabled,
+    showHistoricalSignals,
+    symbol,
+    ltfBars,
+    htfBars,
+    timeframe,
+    htfTimeframe,
+    accountBalance,
+    riskPercent,
+    executionModel,
+    calendarEvents,
+  ]);
+
+  // 5. Transform Signal to Aurora Chart Levels
+  const levels = useMemo((): TradingLevel[] => {
+    if (!isEnabled || !signal) {
+      return [];
+    }
+
+    const isOutcomeFinished =
+      signal.executionStatus === "in_profit" || signal.executionStatus === "invalidated";
+    const hasValidCoordinates =
+      signal.entryPrice > 0 && signal.stopLoss > 0 && signal.takeProfit1 > 0;
+    const isDisplayable =
+      (signal.executable && signal.stance !== "wait") ||
+      (isOutcomeFinished && hasValidCoordinates);
+
+    if (!isDisplayable) {
+      return [];
+    }
+
+    if (selectedSetupFilter !== "all" && signal.setup !== selectedSetupFilter) {
+      return [];
+    }
+
+    const result: TradingLevel[] = [];
+    const isTp1Hit = signal.executionStatus === "in_profit";
+    const isSlHit = signal.executionStatus === "invalidated";
+
+    // Entry Ray (Blue dashed)
+    result.push({
+      price: signal.entryPrice,
+      title: `PA ENTRY: ${signal.entryPrice.toFixed(decimals)}`,
+      color: "#60a5fa",
+      dashed: true,
+      textColor: "#93c5fd",
+    });
+
+    // Stop Loss Ray (Red solid)
+    result.push({
+      price: signal.stopLoss,
+      title: isSlHit
+        ? `🛑 SL HIT: ${signal.stopLoss.toFixed(decimals)} (-1.0R)`
+        : `PA SL: ${signal.stopLoss.toFixed(decimals)} (-1R / $${signal.riskUsd})`,
+      color: "#f43f5e",
+      dashed: false,
+      textColor: isSlHit ? "#ff4d6a" : "#fda4af",
+    });
+
+    // Take Profit 1 (Emerald solid >= 2.0R)
+    result.push({
+      price: signal.takeProfit1,
+      title: isTp1Hit
+        ? `🎯 TP1 HIT: ${signal.takeProfit1.toFixed(decimals)} (+${signal.rrRatio.toFixed(1)}R)`
+        : `PA TP1: ${signal.takeProfit1.toFixed(decimals)} (+${signal.rrRatio.toFixed(1)}R)`,
+      color: "#00c896",
+      dashed: false,
+      textColor: isTp1Hit ? "#00ffb4" : "#6ee7b7",
+    });
+
+    // Take Profit 2 (Dark emerald dashed)
+    if (signal.takeProfit2 > 0 && Math.abs(signal.takeProfit2 - signal.takeProfit1) > 1e-6) {
+      result.push({
+        price: signal.takeProfit2,
+        title: `PA TP2: ${signal.takeProfit2.toFixed(decimals)}`,
+        color: "#059669",
+        dashed: true,
+        textColor: "#34d399",
+      });
+    }
+
+    return result;
+  }, [isEnabled, signal, selectedSetupFilter, decimals]);
+
+  // 6. Transform Signal & Historical Trades to Aurora Chart Markers
+  const markers = useMemo((): TradingMarker[] => {
+    if (!isEnabled) return [];
+    const list: TradingMarker[] = [];
+
+    // Historical markers (Backtest trades)
+    if (showHistoricalSignals && historicalTrades.length > 0) {
+      for (const t of historicalTrades) {
+        if (selectedSetupFilter !== "all" && t.setup !== selectedSetupFilter) {
+          continue;
+        }
+
+        const entryTimeSec = Math.floor(
+          (t.entryTimestamp > 1e11 ? t.entryTimestamp : t.entryTimestamp * 1000) / 1000
+        );
+
+        const isWin = t.pnlR > 0;
+        const color = isWin ? "#00c896" : "#f43f5e";
+        const shape = t.direction === "buy" ? "arrowUp" : "arrowDown";
+        const position = t.direction === "buy" ? "belowBar" : "aboveBar";
+
+        list.push({
+          time: entryTimeSec,
+          position,
+          shape,
+          color,
+          text: `PA ${t.setup.replace(/_/g, " ").slice(0, 8)} ${isWin ? `+${t.pnlR.toFixed(1)}R` : `${t.pnlR.toFixed(1)}R`}`,
+          price: t.entryPrice,
+        });
+
+        // Exit Marker for backtest trade
+        if (t.exitTimestamp && t.exitPrice) {
+          const exitTimeSec = Math.floor(
+            (t.exitTimestamp > 1e11 ? t.exitTimestamp : t.exitTimestamp * 1000) / 1000
+          );
+          if (t.exitReason === "take_profit") {
+            list.push({
+              time: exitTimeSec,
+              position: t.direction === "buy" ? "aboveBar" : "belowBar",
+              shape: "circle",
+              color: "#00c896",
+              text: `🎯 TP HIT (+${t.pnlR.toFixed(1)}R)`,
+              price: t.exitPrice,
+            });
+          } else if (t.exitReason === "stop_loss") {
+            list.push({
+              time: exitTimeSec,
+              position: t.direction === "buy" ? "belowBar" : "aboveBar",
+              shape: "square",
+              color: "#f43f5e",
+              text: "🛑 SL HIT (-1.0R)",
+              price: t.exitPrice,
+            });
+          }
+        }
+      }
+    }
+
+    // Live Signal Markers
+    if (
+      signal &&
+      (selectedSetupFilter === "all" || signal.setup === selectedSetupFilter)
+    ) {
+      const isOutcomeFinished =
+        signal.executionStatus === "in_profit" || signal.executionStatus === "invalidated";
+      const isActive = signal.executable && signal.stance !== "wait";
+      const hasValidCoordinates =
+        signal.entryPrice > 0 && signal.stopLoss > 0 && signal.takeProfit1 > 0;
+
+      const isBuy = signal.outcome?.direction
+        ? signal.outcome.direction === "buy"
+        : signal.stance === "buy" || signal.takeProfit1 > signal.entryPrice;
+
+      if (isActive) {
+        const triggerTimeMs = signal.confirmedBarTime || signal.timestamp;
+        const triggerTimeSec = Math.floor(
+          (triggerTimeMs > 1e11 ? triggerTimeMs : triggerTimeMs * 1000) / 1000
+        );
+
+        list.push({
+          time: triggerTimeSec,
+          position: isBuy ? "belowBar" : "aboveBar",
+          shape: isBuy ? "arrowUp" : "arrowDown",
+          color: isBuy ? "#00c896" : "#f43f5e",
+          text: `PA ${signal.scorecard.grade} (${signal.scorecard.totalScore}/9)`,
+          price: signal.entryPrice,
+        });
+      } else if (isOutcomeFinished && hasValidCoordinates) {
+        const triggerTimeMs = signal.confirmedBarTime || signal.timestamp;
+        const triggerTimeSec = Math.floor(
+          (triggerTimeMs > 1e11 ? triggerTimeMs : triggerTimeMs * 1000) / 1000
+        );
+
+        // Entry Marker
+        list.push({
+          time: triggerTimeSec,
+          position: isBuy ? "belowBar" : "aboveBar",
+          shape: isBuy ? "arrowUp" : "arrowDown",
+          color: isBuy ? "#00c896" : "#f43f5e",
+          text: `PA ${signal.scorecard.grade} (${signal.scorecard.totalScore}/9)`,
+          price: signal.entryPrice,
+        });
+
+        // Exit Marker at hit time/price
+        const exitTimeMs = signal.outcome?.hitTime || signal.timestamp;
+        const exitTimeSec = Math.floor(
+          (exitTimeMs > 1e11 ? exitTimeMs : exitTimeMs * 1000) / 1000
+        );
+
+        if (signal.executionStatus === "in_profit") {
+          list.push({
+            time: exitTimeSec,
+            position: isBuy ? "aboveBar" : "belowBar",
+            shape: "circle",
+            color: "#00c896",
+            text: `🎯 TP1 HIT (+${signal.rrRatio.toFixed(1)}R)`,
+            price: signal.takeProfit1,
+          });
+        } else if (signal.executionStatus === "invalidated") {
+          list.push({
+            time: exitTimeSec,
+            position: isBuy ? "belowBar" : "aboveBar",
+            shape: "circle",
+            color: "#f43f5e",
+            text: "🛑 SL HIT (-1.0R)",
+            price: signal.stopLoss,
+          });
+        }
+      }
+    }
+
+    return list;
+  }, [isEnabled, showHistoricalSignals, historicalTrades, selectedSetupFilter, signal]);
+
+  // 7. Transform Signal to Aurora Chart Boxes (R:R target boxes + POI zone)
+  const boxes = useMemo((): TradingBox[] => {
+    if (!isEnabled || !signal) {
+      return [];
+    }
+
+    const isOutcomeFinished =
+      signal.executionStatus === "in_profit" || signal.executionStatus === "invalidated";
+    const hasValidCoordinates =
+      signal.entryPrice > 0 && signal.stopLoss > 0 && signal.takeProfit1 > 0;
+    const isDisplayable =
+      (signal.executable && signal.stance !== "wait") ||
+      (isOutcomeFinished && hasValidCoordinates);
+
+    if (!isDisplayable) {
+      return [];
+    }
+
+    if (selectedSetupFilter !== "all" && signal.setup !== selectedSetupFilter) {
+      return [];
+    }
+
+    const result: TradingBox[] = [];
+    const triggerTimeMs = signal.confirmedBarTime || signal.timestamp;
+    const triggerTimeSec = Math.floor(
+      (triggerTimeMs > 1e11 ? triggerTimeMs : triggerTimeMs * 1000) / 1000
+    );
+
+    const isTp1Hit = signal.executionStatus === "in_profit";
+    const isSlHit = signal.executionStatus === "invalidated";
+
+    // Reward projection box (Emerald green)
+    result.push({
+      id: `pa-box-profit-${signal.timestamp}`,
+      top: Math.max(signal.entryPrice, signal.takeProfit1),
+      bottom: Math.min(signal.entryPrice, signal.takeProfit1),
+      startTime: triggerTimeSec,
+      extendRight: true,
+      color: isTp1Hit
+        ? "rgba(0, 200, 150, 0.18)"
+        : isSlHit
+          ? "rgba(0, 200, 150, 0.04)"
+          : "rgba(0, 200, 150, 0.08)",
+      borderColor: isTp1Hit
+        ? "rgba(0, 200, 150, 0.8)"
+        : isSlHit
+          ? "rgba(0, 200, 150, 0.2)"
+          : "rgba(0, 200, 150, 0.4)",
+      borderStyle: isTp1Hit ? "solid" : "dashed",
+      borderWidth: isTp1Hit ? 2 : 1,
+      label: isTp1Hit
+        ? `🎯 +${signal.rrRatio.toFixed(1)}R TP TARGET REACHED`
+        : `+${signal.rrRatio.toFixed(1)}R TP TARGET`,
+      labelAlign: "top-right",
+      labelColor: isTp1Hit ? "#00ffb4" : "#00c896",
+    });
+
+    // Risk zone box (Rose red)
+    result.push({
+      id: `pa-box-risk-${signal.timestamp}`,
+      top: Math.max(signal.entryPrice, signal.stopLoss),
+      bottom: Math.min(signal.entryPrice, signal.stopLoss),
+      startTime: triggerTimeSec,
+      extendRight: true,
+      color: isSlHit
+        ? "rgba(244, 63, 94, 0.18)"
+        : isTp1Hit
+          ? "rgba(244, 63, 94, 0.04)"
+          : "rgba(244, 63, 94, 0.08)",
+      borderColor: isSlHit
+        ? "rgba(244, 63, 94, 0.8)"
+        : isTp1Hit
+          ? "rgba(244, 63, 94, 0.2)"
+          : "rgba(244, 63, 94, 0.4)",
+      borderStyle: isSlHit ? "solid" : "dashed",
+      borderWidth: isSlHit ? 2 : 1,
+      label: isSlHit
+        ? "🛑 -1.0R STOPPED OUT"
+        : `-1.0R RISK ZONE ($${signal.riskUsd})`,
+      labelAlign: "bottom-right",
+      labelColor: isSlHit ? "#ff4d6a" : "#f43f5e",
+    });
+
+    // POI zone box (if entryMin and entryMax exist)
+    if (signal.entryMin > 0 && signal.entryMax > 0 && signal.entryMax > signal.entryMin) {
+      result.push({
+        id: `pa-box-poi-${signal.timestamp}`,
+        top: signal.entryMax,
+        bottom: signal.entryMin,
+        startTime: triggerTimeSec,
+        extendRight: true,
+        color: "rgba(96, 165, 250, 0.12)",
+        borderColor: "rgba(96, 165, 250, 0.4)",
+        borderStyle: "solid",
+        borderWidth: 1,
+        label: `POI: ${signal.setupNameVi}`,
+        labelAlign: "top-left",
+        labelColor: "#93c5fd",
+      });
+    }
+
+    return result;
+  }, [isEnabled, signal, selectedSetupFilter]);
+
+  return {
+    isEnabled,
+    setIsEnabled,
+    toggleIsEnabled,
+    executionModel,
+    setExecutionModel,
+    showHistoricalSignals,
+    setShowHistoricalSignals,
+    toggleHistoricalSignals,
+    selectedSetupFilter,
+    setSelectedSetupFilter,
+    signal,
+    levels,
+    markers,
+    boxes,
+    historicalTrades,
+    candles,
+    htfTimeframe,
+    isCalculating: htfLoading,
+  };
+}

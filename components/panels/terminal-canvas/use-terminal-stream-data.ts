@@ -83,6 +83,7 @@ export function useTerminalStreamData({
     };
   }, [triggerSeriesRefetch]);
 
+  const MAX_PREPENDED_BARS = 3000;
   const [prependedCandles, setPrependedCandles] = useState<TradingCandle[]>([]);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
 
@@ -153,7 +154,10 @@ export function useTerminalStreamData({
             setPrependedCandles((prev) => {
               const existingTimes = new Set(prev.map((c) => c.time));
               const fresh = incoming.filter((c) => !existingTimes.has(c.time));
-              return [...fresh, ...prev].sort((a, b) => a.time - b.time);
+              const merged = [...fresh, ...prev].sort((a, b) => a.time - b.time);
+              return merged.length > MAX_PREPENDED_BARS
+                ? merged.slice(merged.length - MAX_PREPENDED_BARS)
+                : merged;
             });
           }
         }
@@ -238,7 +242,7 @@ export function useTerminalStreamData({
 
   const candles = useMemo((): TradingCandle[] => {
     if (!baseCandles.length) {
-      if (liveCandle) {
+      if (!chartLoading && liveCandle) {
         return [
           {
             time: liveCandle.time,
