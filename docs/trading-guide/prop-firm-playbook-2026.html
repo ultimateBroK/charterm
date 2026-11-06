@@ -99,17 +99,22 @@
 </style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bản Đồ 4 Quỹ Prop Firm — Sản phẩm &amp; Luật giao dịch</title>
+<meta name="color-scheme" content="dark">
+<title>Bản đồ 4 quỹ Prop Firm — sản phẩm, luật, drawdown</title>
 <style>
+
 :root{
-  --bg:#07080b; --bg2:#0b0d12; --card:#10131a; --card2:#141822;
-  --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.16);
-  --fg:#eef1f6; --fg2:#a9b2c2; --fg3:#717c8f;
-  --accent:#f0b429; --ok:#25d0a8; --warn:#ffb347; --bad:#ff6b81;
+  --bg:#000; --bg2:#050506; --card:rgba(255,255,255,.028); --card2:rgba(255,255,255,.052);
+  --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.15);
+  --fg:#f3f7fd; --fg2:#aebacc; --fg3:#7b8698;
+  --accent:#ffc46b; --ok:#3ddc97; --warn:#ffc46b; --bad:#ff7a8f; --haz:#ff7a8f;
+  --violet:#8b7bff; --cyan:#3fd6ea; --teal:#3ddc97; --rose:#ff7aa2; --amber:#ffc46b;
+  --ink:var(--fg); --ink2:var(--fg2); --ink3:var(--fg3); --ink4:rgba(255,255,255,.42);
+  --glass:rgba(255,255,255,.026); --r:18px; --railw:186px;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --sans:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;
   --serif:'Newsreader',Georgia,'Times New Roman',serif;
-  --maxw:1140px;
+  --maxw:1120px;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -337,12 +342,288 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
   html.js .rv{opacity:1 !important;transform:none !important}
   h1 .w .sw{opacity:1 !important;transform:none !important;width:100%}
 }
+
+.orb,.grid-bg{display:none!important}
+.stat .n{color:#fff}
+.qcard{transition:transform .35s cubic-bezier(.2,.8,.25,1),border-color .35s}
+.qcard:hover{transform:translateY(-3px);border-color:var(--line2)}
+
 </style>
-</head><body>
-<div class="bg"><div class="grid-bg"></div>
-<div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+<style>
+/* ===== AMOLED AURORA — shared layer (added on top of the doc's own CSS) ===== */
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aurora i{position:absolute;display:block;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%, var(--c) 0%, transparent 62%);
+  mix-blend-mode:screen;opacity:.4;will-change:transform}
+.aurora .a1{width:980px;height:980px;--c:#3b23a8;left:-260px;top:-380px;
+  animation:drift1 34s ease-in-out infinite}
+.aurora .a2{width:760px;height:760px;--c:#0a647e;right:-300px;top:12%;
+  animation:drift2 42s ease-in-out infinite}
+.aurora .a3{width:700px;height:700px;--c:#6d1b48;left:26%;bottom:-400px;
+  animation:drift3 48s ease-in-out infinite}
+.aurora .a4{width:520px;height:520px;--c:#0b5f49;right:10%;bottom:-280px;
+  animation:drift1 38s ease-in-out infinite reverse}
+@keyframes drift1{0%,100%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(90px,70px,0) scale(1.14)}}
+@keyframes drift2{0%,100%{transform:translate3d(0,0,0) scale(1.06)}
+  50%{transform:translate3d(-110px,-60px,0) scale(.9)}}
+@keyframes drift3{0%,100%{transform:translate3d(0,0,0) scale(.94)}
+  50%{transform:translate3d(70px,-90px,0) scale(1.12)}}
+/* film grain: kills gradient banding on OLED */
+.grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.halo{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 55% at 50% -10%, rgba(139,123,255,.12), transparent 62%)}
+
+#bar{position:fixed;top:0;left:0;height:2px;width:0;z-index:80;
+  background:linear-gradient(90deg,var(--violet),var(--cyan) 55%,var(--teal));
+  box-shadow:0 0 16px rgba(139,123,255,.75)}
+.rail{position:fixed;left:calc(50% - var(--maxw)/2 - 204px);top:108px;
+  width:var(--railw);z-index:40;display:none}
+@media(min-width:1560px){.rail{display:block}}
+.rail h5{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink4);margin:0 0 12px 2px;font-weight:400}
+.rail ol{list-style:none;margin:0;padding:0 0 0 2px;position:relative}
+.rail ol::before{content:'';position:absolute;left:5.5px;top:6px;bottom:8px;width:1px;
+  background:var(--line)}
+.rail .fill{position:absolute;left:5.5px;top:6px;width:1px;background:linear-gradient(
+  180deg,var(--violet),var(--cyan),var(--teal));box-shadow:0 0 10px rgba(139,123,255,.8);
+  transition:height .25s ease;height:0}
+.rail li{margin:0}
+.rail a{position:relative;display:flex;gap:11px;align-items:baseline;text-decoration:none;
+  padding:5.5px 0 5.5px 18px;color:var(--ink4);font-size:12.2px;line-height:1.35;
+  transition:color .25s}
+.rail a::before{content:'';position:absolute;left:2px;top:11px;width:8px;height:8px;
+  border-radius:50%;background:#000;border:1px solid var(--line2);transition:.25s}
+.rail a i{font-family:var(--mono);font-size:9.5px;font-style:normal;color:inherit;opacity:.75;
+  min-width:15px}
+.rail a:hover{color:var(--ink2)}
+.rail a.on{color:var(--ink)}
+.rail a.on::before{background:var(--violet);border-color:var(--violet);
+  box-shadow:0 0 12px rgba(139,123,255,.95)}
+.rail a.done{color:var(--ink3)}
+.rail a.done::before{background:rgba(139,123,255,.4);border-color:transparent}
+
+nav{background:linear-gradient(180deg,rgba(0,0,0,.92),rgba(0,0,0,.74))!important;
+  backdrop-filter:blur(18px)!important;border-bottom:1px solid var(--line)}
+nav a{color:var(--fg3)!important}
+nav a:hover,nav a.on{color:var(--fg)!important}
+nav a.on{position:relative}
+nav a.on::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:1.5px;border-radius:2px;
+  background:linear-gradient(90deg,var(--violet),var(--cyan));box-shadow:0 0 12px rgba(139,123,255,.9)}
+nav .brand{color:var(--fg3)!important}
+.secnum{color:var(--ac);letter-spacing:.2em}
+.secline{display:none}
+h2 .hl{position:relative;display:inline-block;z-index:1}
+h2 .hl::after{content:'';position:absolute;left:-.06em;right:-.06em;bottom:.1em;height:.26em;
+  background:linear-gradient(90deg,var(--ac),transparent 80%);opacity:.14;z-index:-1}
+h3{position:relative;padding-left:14px}
+h3::before{content:'';position:absolute;left:0;top:.28em;bottom:.28em;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,var(--ac),transparent)}
+.tw{border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.032),rgba(255,255,255,.008))}
+thead th{background:rgba(255,255,255,.035);color:var(--fg3);letter-spacing:.11em}
+tbody tr:hover{background:rgba(139,123,255,.06)}
+tbody tr:hover td:first-child{box-shadow:inset 2px 0 0 var(--ac)}
+blockquote{border-radius:0 12px 12px 0;background:linear-gradient(90deg,rgba(255,255,255,.04),transparent)}
+code{color:#ffd79a}
+.stat .l{max-width:none}
+/* ============================================================
+   STEP-BY-STEP COMPONENTS
+   ============================================================ */
+/* reading passes */
+.passes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;
+  margin:26px 0 8px}
+.pass{position:relative;border:1px solid var(--line);border-radius:var(--r);padding:20px 18px;
+  background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.008));
+  overflow:hidden}
+.pass::after{content:attr(data-n);position:absolute;right:12px;top:-14px;font-family:var(--serif);
+  font-size:66px;color:rgba(255,255,255,.05);line-height:1}
+.pass .pn{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--violet);margin-bottom:9px}
+.pass h4{margin:0 0 7px;font-size:16.5px;color:#fff}
+.pass p{margin:0;font-size:13.4px;color:var(--ink2);line-height:1.62}
+.pass .pt{margin-top:11px;font-family:var(--mono);font-size:11px;color:var(--ink3)}
+
+/* stepper shell */
+.stepper{margin:28px 0 8px;border:1px solid var(--line);border-radius:22px;
+  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  padding:18px 18px 16px;position:relative;overflow:hidden;isolation:isolate}
+.stepper::before{content:'';position:absolute;inset:-1px;border-radius:23px;padding:1px;
+  background:linear-gradient(140deg,var(--ac),transparent 42%,transparent 60%,rgba(63,214,234,.55));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.55}
+.stepper::after{content:'';position:absolute;width:340px;height:340px;border-radius:50%;
+  background:radial-gradient(circle,var(--ac),transparent 62%);opacity:.1;
+  left:-140px;top:-180px;z-index:-1;pointer-events:none}
+.st-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.st-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ac)}
+.st-hint{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink4);
+  letter-spacing:.08em;white-space:nowrap}
+.st-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;
+  scroll-snap-type:x proximity}
+.st-tabs::-webkit-scrollbar{display:none}
+.st-tab{flex:0 0 auto;display:flex;align-items:center;gap:8px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--ink3);
+  border-radius:10px;padding:8px 12px;font-family:var(--sans);font-size:12.6px;
+  transition:.25s;scroll-snap-align:start}
+.st-tab b{font-family:var(--mono);font-size:10px;color:inherit;opacity:.8;
+  border:1px solid currentColor;border-radius:5px;padding:0 4px;line-height:1.5}
+.st-tab:hover{color:var(--ink2);border-color:var(--line2)}
+.st-tab[aria-selected="true"]{color:#fff;border-color:transparent;
+  background:linear-gradient(120deg,rgba(139,123,255,.26),rgba(63,214,234,.14));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 0 26px -12px var(--ac)}
+.st-tab[aria-selected="true"] b{opacity:1}
+.st-prog{position:relative;height:2px;margin:12px 0 16px;border-radius:2px;
+  background:rgba(255,255,255,.07)}
+.st-prog i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;
+  background:linear-gradient(90deg,var(--ac),var(--cyan));width:0;
+  transition:width .45s cubic-bezier(.2,.8,.25,1);box-shadow:0 0 12px var(--ac)}
+.st-body{display:block}
+.st-fig{border:1px solid var(--line);border-radius:14px;
+  background:
+    linear-gradient(rgba(255,255,255,.024) 1px,transparent 1px) 0 0/100% 34px,
+    linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px) 0 0/44px 100%,
+    radial-gradient(120% 120% at 0% 0%,rgba(139,123,255,.09),transparent 55%),rgba(0,0,0,.55);
+  padding:12px 14px 8px;overflow:hidden}
+.st-fig svg{display:block;width:100%;height:auto}
+.st-fig .figcap{font-family:var(--mono);font-size:11.2px;letter-spacing:.05em;color:var(--ink2);
+  padding:9px 4px 2px;text-transform:uppercase;line-height:1.5}
+.st-panel{display:none;animation:fadeUp .45s cubic-bezier(.2,.8,.25,1);
+  max-width:84ch;margin-top:16px}
+.st-panel.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.st-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ac);margin-bottom:6px}
+.st-panel h4{margin:0 0 8px;font-size:19px;font-weight:600;color:#fff;letter-spacing:-.01em}
+.st-panel p{font-size:13.9px;line-height:1.66;margin:8px 0;color:var(--ink2)}
+.st-panel ul{margin:10px 0;padding-left:17px;font-size:13.6px}
+.st-panel li{margin:5px 0}
+.st-note{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:12.6px;
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--ink2)}
+.st-note b{color:#fff}
+.st-note.neg{border-color:rgba(255,122,143,.28);background:rgba(255,122,143,.06)}
+.st-note.pos{border-color:rgba(61,220,151,.26);background:rgba(61,220,151,.05)}
+.st-nav{display:flex;align-items:center;gap:10px;margin-top:16px;
+  border-top:1px solid var(--line);padding-top:13px}
+.st-btn{cursor:pointer;background:rgba(255,255,255,.03);border:1px solid var(--line2);
+  color:var(--ink2);border-radius:9px;padding:7px 13px;font-family:var(--mono);font-size:11px;
+  letter-spacing:.04em;transition:.2s}
+.st-btn:hover{color:#fff;border-color:rgba(139,123,255,.6);background:rgba(139,123,255,.14)}
+.st-btn:disabled{opacity:.3;cursor:not-allowed}
+.st-btn:hover:disabled{background:rgba(255,255,255,.03);border-color:var(--line2);color:var(--ink2)}
+.st-count{margin:0 auto;font-family:var(--mono);font-size:11px;color:var(--ink3);
+  letter-spacing:.1em}
+.st-count b{color:#fff;font-weight:400}
+/* dim layers inside progressive svg */
+.st-fig svg [data-lv]{transition:opacity .45s ease,filter .45s ease}
+.st-fig svg .dim{opacity:0;filter:saturate(.2)}
+
+
+/* svg label system inside step figures */
+.st-fig svg text{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px;fill:var(--fg3)}
+.st-fig svg text.hi{fill:var(--fg)}
+.st-fig svg text.big{font-size:12.5px;fill:var(--fg2)}
+.st-fig svg polyline,.st-fig svg path{fill:none}
+.st-fig svg .bl{stroke:rgba(255,255,255,.14);stroke-width:1;stroke-dasharray:4 5;fill:none}
+.st-fig svg .bl-hi{stroke:rgba(139,123,255,.55);stroke-width:1;stroke-dasharray:5 5;fill:none}
+.st-fig svg .wick{stroke:#8d99ab;stroke-width:1.6;stroke-linecap:round}
+.st-fig svg .bull{fill:#3ddc97}
+.st-fig svg .bear{fill:#ff7a8f}
+
+/* position size calculator */
+.calcbox{margin:22px 0 6px;border:1px solid var(--line);border-radius:var(--r);padding:20px;
+  background:linear-gradient(165deg,rgba(61,220,151,.06),rgba(255,255,255,.01))}
+.calcbox .ch{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.calcbox .ch h4{margin:0;font-size:15px;color:#fff}
+.calcbox .ch .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--teal);border:1px solid rgba(61,220,151,.3);border-radius:5px;padding:2px 6px}
+.calcbox .cap{margin-bottom:16px}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:11px}
+.cf{display:flex;flex-direction:column;gap:6px}
+.cf label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink3)}
+.cf input,.cf select{background:rgba(0,0,0,.5);border:1px solid var(--line2);border-radius:9px;
+  color:#fff;padding:9px 11px;font-family:var(--mono);font-size:14px;width:100%;
+  transition:border-color .2s,box-shadow .2s}
+.cf input:focus,.cf select:focus{outline:none;border-color:var(--teal);
+  box-shadow:0 0 0 3px rgba(61,220,151,.14)}
+.calc-out{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.co{border:1px solid var(--line);border-radius:11px;padding:11px 13px;background:rgba(0,0,0,.32)}
+.co .ol{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink3)}
+.co .ov{font-family:var(--serif);font-size:25px;line-height:1.15;color:#fff;
+  font-variant-numeric:tabular-nums}
+.co .ov small{font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-left:4px}
+.co.hot{border-color:rgba(61,220,151,.34);background:rgba(61,220,151,.07)}
+.calc-warn{margin-top:11px;font-size:12.4px;color:var(--bad);display:none}
+.calc-warn.on{display:block}
+.calc-steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.calc-steps span{font-family:var(--mono);font-size:10.5px;color:var(--ink3);
+  border:1px solid var(--line);border-radius:7px;padding:4px 8px}
+
+/* two-scenario price ladder */
+.ladder{margin:24px 0 6px;border:1px solid var(--line);border-radius:var(--r);padding:16px;
+  background:radial-gradient(120% 100% at 80% 0%,rgba(255,122,162,.09),transparent 60%),
+  linear-gradient(180deg,rgba(255,255,255,.03),transparent)}
+.ladder svg{display:block;width:100%;height:auto}
+
+/* footer + to-top */
+footer{margin-top:74px;padding:34px 0 74px;border-top:1px solid var(--line);
+  color:var(--ink3);font-size:12.7px}
+footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
+footer code{font-size:11.5px}
+#up{position:fixed;right:22px;bottom:22px;z-index:70;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line2);background:rgba(10,10,12,.86);backdrop-filter:blur(12px);
+  color:var(--ink);cursor:pointer;display:grid;place-items:center;opacity:0;
+  pointer-events:none;transition:opacity .4s,transform .4s,border-color .4s;font-size:15px}
+#up.show{opacity:1;pointer-events:auto}
+#up:hover{transform:translateY(-3px);border-color:var(--violet);
+  box-shadow:0 0 24px -8px var(--violet)}
+
+/* reveal */
+html.js .rv{opacity:0;transform:translateY(20px)}
+html.js .rv.in{opacity:1;transform:none;
+  transition:opacity .8s cubic-bezier(.2,.8,.25,1),transform .8s cubic-bezier(.2,.8,.25,1)}
+html.js tr.rv{transform:translateY(8px)}
+
+@media (max-width:720px){
+  body{font-size:16px}
+  header.hero{padding:62px 0 18px}
+  .kpis{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{padding:15px 14px}
+  .kpi .kv{font-size:27px}
+  section.sec{padding:44px 0 4px}
+  .wrap{padding:0 17px}
+  .stepper{padding:14px 13px 13px;border-radius:18px}
+  .setup{padding:15px 14px}
+  .st-body{gap:14px}
+  .st-tab{font-size:12px;padding:7px 10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+  html.js .rv{opacity:1 !important;transform:none !important}
+  html.js .flow .step,html.js .score .sc{opacity:1 !important;transform:none !important}
+  html.js .tl.rv .tlband{transform:none !important}
+  html.js .panel.rv .fill{transform:none !important}
+}
+@media print{
+  .aurora,.grain,#up,nav#nav,.rail,.st-nav,#bar{display:none}
+  body{background:#fff;color:#111}
+  .stepper,.setup,.tw,.panel{break-inside:avoid}
+}
+
+
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i></div>
+<div class="grain" aria-hidden="true"></div>
 <div id="bar"></div>
 <nav id="nav"><div class="in"><span class="brand">Prop&nbsp;Firm&nbsp;Playbook</span><a href="#so-sanh-nhanh-4-quy">So sánh nhanh 4 quỹ</a><a href="#co-che-drawdown-cach-tung-quy-tinh">Cơ chế drawdown — cách từng quỹ tính</a><a href="#1-goat-funded-trader">1. Goat Funded Trader</a><a href="#2-ftmo">2. FTMO</a><a href="#3-the5ers">3. The5ers</a><a href="#4-e8-markets">4. E8 Markets</a><a href="#bang-so-sanh-tong-hop">Bảng so sánh tổng hợp</a><a href="#nguon-tham-chieu">Nguồn tham chiếu</a><a href="#can-hoi-support-truoc-khi-mua-mau-thuan-chua-giai-quyet">Cần hỏi support trước khi mua (mâu thuẫn chưa giải quyết)</a><a href="#ghi-chu-do-tin-cay">Ghi chú độ tin cậy</a></div></nav>
+<aside class="rail" aria-label="Mục lục chương"><h5>10 chương</h5><ol><div class="fill"></div><li><a href="#so-sanh-nhanh-4-quy"><i>01</i>So sánh 4 quỹ</a></li><li><a href="#co-che-drawdown-cach-tung-quy-tinh"><i>02</i>Cơ chế drawdown</a></li><li><a href="#1-goat-funded-trader"><i>03</i>Goat</a></li><li><a href="#2-ftmo"><i>04</i>FTMO</a></li><li><a href="#3-the5ers"><i>05</i>The5ers</a></li><li><a href="#4-e8-markets"><i>06</i>E8 Markets</a></li><li><a href="#bang-so-sanh-tong-hop"><i>07</i>Bảng tổng hợp</a></li><li><a href="#nguon-tham-chieu"><i>08</i>Nguồn</a></li><li><a href="#can-hoi-support-truoc-khi-mua-mau-thuan-chua-giai-quyet"><i>09</i>Hỏi support</a></li><li><a href="#ghi-chu-do-tin-cay"><i>10</i>Độ tin cậy</a></li></ol></aside>
+
 <div class="wrap">
 <header class="hero">
   <span class="kick"><span class="dot"></span>Cập nhật 29/10/2026 · Cơ chế drawdown kiểm lại + đo giờ server thật</span>
@@ -364,17 +645,118 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li><strong>Consistency có thể chặn payout chứ không phải chặn pass.</strong> FTMO 1-Step 50% (Best Day ≤50% tổng lãi), Instant 30%, E8 One 40% ở stage Performance, The5ers Summer Plan 50%, Goat 15–20% ở một số gói Instant. Vượt ngưỡng <strong>không</strong> phải vi phạm cứng — chỉ cần trade thêm cho tới khi tỷ lệ đạt.</li>
 <li><strong>Trần lãi và trần payout.</strong> Goat: cap lãi <strong>$3.000/ngày</strong> ở tài khoản funded, cap rút 2 lần đầu <strong>6% vốn hoặc $10.000 (lấy thấp hơn)</strong>, và cap lãi <strong>1%/lệnh</strong> quanh tin đỏ. E8 Pro xoá phần lãi vượt <strong>2%/ngày</strong>. FTMO Futures và E8 Signature có bảng cap theo số thứ tự payout.</li>
 <li><strong>Cấm chặt về công cụ.</strong> Cả 4 quỹ cấm hedge chéo giữa các tài khoản và cấm trade hộ. Riêng Goat: <strong>cấm mọi VPN/VPS/proxy khi giao dịch từ 06/10/2026</strong> (chỉ ngoại lệ lần đăng nhập đầu), cấm hedging &amp; martingale tuyệt đối, cấm EA mua sẵn/EA bên thứ ba, chỉ được copy qua GOAT Trade Copier. FTMO cấm gap trading và cấm giữ lệnh qua kỳ nghỉ thị trường dài hơn 2 giờ.</li>
-</ol></section><section class="sec rv" id="co-che-drawdown-cach-tung-quy-tinh" style="--ac:#8b97ab"><div class="secnum">02</div><h2><span class="hl">Cơ chế drawdown — cách từng quỹ tính</span></h2><div class="secline"></div><p>Đây là phần bị hiểu sai nhiều nhất, vì cả 4 quỹ đều dùng chữ "drawdown" cho ba thứ khác nhau: <strong>sàn ngày</strong> (daily), <strong>sàn tổng</strong> (max loss), và <strong>lỗ thả nổi</strong> (floating). Ba thứ này tính độc lập và <strong>cùng</strong> phải giữ.</p>
+</ol></section><section class="sec rv" id="co-che-drawdown-cach-tung-quy-tinh" style="--ac:#8b97ab"><div class="secnum">02</div><h2><span class="hl">Cơ chế drawdown — cách từng quỹ tính</span></h2><div class="secline"></div><div class="stepper" data-stepper style="--ac:#ffc46b" tabindex="0">
+  <div class="st-top"><div class="st-kicker">Ba loại sàn · đừng nhầm lẫn</div><div class="st-hint">← → để chuyển bước</div></div>
+  <div class="st-tabs" role="tablist"><button class="st-tab" role="tab" aria-selected="true"><b>1</b>Sàn ngày</button><button class="st-tab" role="tab" aria-selected="false"><b>2</b>Sàn tổng</button><button class="st-tab" role="tab" aria-selected="false"><b>3</b>Lỗ thả nổi</button></div>
+  <div class="st-prog"><i></i></div>
+  <div class="st-body">
+    <div class="st-fig" data-stepfig>
+<svg viewBox="0 40 720 272" role="img" aria-label="Ba loại sàn: sàn ngày, sàn tổng, lỗ thả nổi">
+  <defs>
+    <linearGradient id="eqf" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3fd6ea"/><stop offset="1" stop-color="#8b7bff"/>
+    </linearGradient>
+  </defs>
+  <line class="bl" x1="30" y1="272" x2="700" y2="272"/>
+  <g data-lv="0">
+    <polyline points="46,196 104,170 150,182 200,140 246,168 300,128 350,152 402,112 448,140 500,104 556,132 606,96 660,120"
+      fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.7"/>
+    <line x1="30" y1="252" x2="700" y2="252" stroke="#ff7a8f" stroke-width="1.2" stroke-dasharray="6 4"/>
+    <text x="700" y="266" text-anchor="end" fill="#ff7a8f">sàn tổng · max loss 10%</text>
+  </g>
+  <g data-lv="1">
+    <line x1="30" y1="200" x2="700" y2="200" stroke="#ffc46b" stroke-width="1.2" stroke-dasharray="6 4"/>
+    <text x="700" y="194" text-anchor="end" fill="#ffc46b">sàn ngày · daily 5%</text>
+    <line x1="300" y1="182" x2="300" y2="272" stroke="rgba(255,255,255,.16)" stroke-dasharray="2 5"/>
+    <text x="304" y="286" style="font-size:10px">mốc reset (giờ quỹ)</text>
+  </g>
+  <g data-lv="2">
+    <path d="M246 168 L262 214 L286 190" fill="none" stroke="#ff7a8f" stroke-width="2.4"/>
+    <circle cx="262" cy="214" r="5" fill="#ff7a8f"/>
+    <text x="268" y="232" fill="#ff7a8f" style="font-size:10.5px" fill="#ff7a8f">lỗ thả nổi chạm sàn ngày = breach</text>
+    <text x="46" y="300" style="font-size:10.5px">chưa đóng lệnh vẫn tính — SL “trong đầu” không cứu được</text>
+  </g>
+</svg><div class="figcap"><span data-cap="0">Bước 1 · sàn ngày reset mỗi 24 giờ — chạm là mất tài khoản trong ngày</span><span data-cap="1" style=display:none>Bước 2 · sàn tổng không reset, sống suốt giai đoạn 6–14%</span><span data-cap="2" style=display:none>Bước 3 · lỗ thả nổi tính vào equity, nên SL “trong đầu” vẫn là breach</span></div></div>
+    <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 3</div><h4>Sàn ngày — chặn trong 24 giờ</h4><p>Mỗi ngày có một mức sàn riêng, tính lại tại mốc reset của quỹ. Chạm là mất tài khoản ngay trong ngày, không cần chờ hết kỳ.</p><ul><li>Goat: % của <b>max(balance, equity)</b> tại 17:00 New York</li><li>FTMO: khoản $ cố định (5% vốn gốc) trừ vào balance lúc 00:00 CE(S)T</li><li>E8: khoản $ cố định trừ vào số dư đầu ngày</li></ul><div class="st-note "><b></b> Ba công thức khác nhau → cùng một mức “5%” cho ra ba con số khác nhau.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 3</div><h4>Sàn tổng — chặn cả kỳ</h4><p>Là mức lỗ tối đa của toàn bộ giai đoạn (6–14% tuỳ quỹ và gói). Khác sàn ngày ở chỗ nó không reset: hết ngày vẫn còn đó.</p><ul><li>Static: vốn ban đầu − X% (dễ thở nhất)</li><li>Trailing: dời lên theo đỉnh equity/balance đã tạo</li><li>EOD: chỉ dời mỗi sáng, theo balance cuối ngày</li></ul><div class="st-note neg"><b>Luật:</b> Sàn tổng và sàn ngày phải giữ <b>cùng lúc</b> — không phải chọn một.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 3</div><h4>Lỗ thả nổi — cái bẫy thứ ba</h4><p>Ba quỹ đo vi phạm trên equity, nghĩa là lệnh đang lỗ (chưa đóng) đã tính vào sàn. Đặt stop “trong đầu” mà giá chạy qua là breach, kể cả khi tài khoản chưa ghi nhận lỗ thực.</p><ul><li>Floating PnL tính vào equity → tính vào sàn</li><li>Rút lui một nhịp từ đỉnh cũng đủ chạm sàn trailing</li><li>Đóng lệnh ở giá xấu vào cuối ngày = chốt breach</li></ul><div class="st-note neg"><b>Cảnh báo:</b> Đây là lý do phải đặt SL thật trên sàn, không phải trong đầu.</div></div></div>
+  </div>
+  <div class="st-nav"><button class="st-btn" data-prev type="button">← Trước</button>
+    <div class="st-count">Bước <b>1</b> / 3</div>
+    <button class="st-btn" data-next type="button">Sau →</button></div>
+</div><p>Đây là phần bị hiểu sai nhiều nhất, vì cả 4 quỹ đều dùng chữ "drawdown" cho ba thứ khác nhau: <strong>sàn ngày</strong> (daily), <strong>sàn tổng</strong> (max loss), và <strong>lỗ thả nổi</strong> (floating). Ba thứ này tính độc lập và <strong>cùng</strong> phải giữ.</p>
 <h3>Bốn kiểu sàn tổng</h3>
 <div class="tw"><div class="scroll"><table><thead><tr><th>Kiểu</th><th>Công thức</th><th>Quỹ dùng</th><th>Đặc điểm chí tử</th></tr></thead><tbody><tr><td><strong>Static</strong></td><td>vốn ban đầu − X%</td><td>Goat 2-Step Standard/GOAT, Goat 1-Step, FTMO 2-Step, The5ers High Stakes &amp; Growth, E8 Pro (trước payout đầu)</td><td>Lãi không kéo sàn lên. Đây là kiểu dễ thở nhất</td></tr><tr><td><strong>Trailing theo đỉnh equity trong ngày</strong></td><td>đỉnh equity (hoặc balance) − X%, cập nhật ngay khi tạo đỉnh, chỉ tăng</td><td>Goat GOAT BLITZ (5%), Goat Instant HERO (5%, dừng khi chạm vốn gốc, reset sau payout)</td><td>Vừa ăn lệnh xong là sàn nhảy lên; rút lui một nhịp là chạm</td></tr><tr><td><strong>Trailing theo balance đã đóng lệnh</strong></td><td>đỉnh balance (lệnh đã đóng) − X%</td><td>FTMO Instant (10%, real-time, không reset), E8 One Dynamic (4–14%, khoá ở vốn gốc)</td><td>Lãi thả nổi <strong>không</strong> kéo sàn — chỉ lãi đã chốt mới kéo</td></tr><tr><td><strong>Trailing cuối ngày (EOD)</strong></td><td>đỉnh balance cuối ngày − X%</td><td>FTMO 1-Step (10%, reset khi rút Reward), E8 Signature (3–4%, khoá ở vốn gốc hoặc payout đầu), Goat 1$ (6% theo equity cuối ngày)</td><td>Trong ngày thoải mái, nhưng mỗi sáng sàn có thể đã cao hơn hôm qua</td></tr></tbody></table></div></div>
-<p>Hai cái bẫy đi kèm:</p>
+<div class="stepper" data-stepper style="--ac:#8b7bff" tabindex="0">
+  <div class="st-top"><div class="st-kicker">Bốn kiểu sàn tổng · cùng 10% nhưng khác hẳn nhau</div><div class="st-hint">← → để chuyển bước</div></div>
+  <div class="st-tabs" role="tablist"><button class="st-tab" role="tab" aria-selected="true"><b>1</b>Static</button><button class="st-tab" role="tab" aria-selected="false"><b>2</b>Trailing equity</button><button class="st-tab" role="tab" aria-selected="false"><b>3</b>Trailing balance</button><button class="st-tab" role="tab" aria-selected="false"><b>4</b>EOD</button></div>
+  <div class="st-prog"><i></i></div>
+  <div class="st-body">
+    <div class="st-fig" data-stepfig>
+<svg viewBox="0 70 720 212" role="img" aria-label="Bốn kiểu sàn tổng: static, trailing equity, trailing balance, EOD">
+  <line class="bl" x1="30" y1="268" x2="690" y2="268"/>
+  <polyline points="46,210 96,182 142,194 190,152 236,176 288,136 336,160 386,120 434,146 486,110 540,138 592,102 646,124"
+    fill="none" stroke="rgba(255,255,255,.42)" stroke-width="1.7"/>
+  <g data-lv="0" data-only="0">
+    <line x1="30" y1="244" x2="690" y2="244" stroke="#3ddc97" stroke-width="1.4"/>
+    <text x="690" y="238" text-anchor="end" fill="#3ddc97" style="font-size:10.5px">static · đứng yên ở 90k</text>
+  </g>
+  <g data-lv="1" data-only="1">
+    <polyline points="46,232 96,204 142,204 190,174 236,174 288,158 336,158 386,142 434,142 486,132 540,132 592,124 646,124"
+      fill="none" stroke="#ffc46b" stroke-width="1.4"/>
+    <text x="690" y="96" text-anchor="end" fill="#ffc46b" style="font-size:10.5px">trailing equity · bám đỉnh trong ngày</text>
+  </g>
+  <g data-lv="2" data-only="2">
+    <polyline points="46,232 142,232 190,186 236,186 336,186 386,160 434,160 540,160 592,132 646,132"
+      fill="none" stroke="#8b7bff" stroke-width="1.4"/>
+    <text x="690" y="128" text-anchor="end" fill="#8b7bff" style="font-size:10.5px">trailing balance · chỉ lãi đã chốt</text>
+  </g>
+  <g data-lv="3" data-only="3">
+    <polyline points="46,232 220,232 220,212 400,212 400,190 580,190 580,168 690,168"
+      fill="none" stroke="#3fd6ea" stroke-width="1.4"/>
+    <text x="690" y="164" text-anchor="end" fill="#3fd6ea" style="font-size:10.5px">EOD · mỗi sáng dời một bậc</text>
+  </g>
+</svg><div class="figcap"><span data-cap="0">Static · sàn đứng yên ở vốn ban đầu −10%</span><span data-cap="1" style=display:none>Trailing equity · sàn bám đỉnh equity trong ngày, chỉ tăng</span><span data-cap="2" style=display:none>Trailing balance · chỉ lãi đã chốt kéo sàn lên</span><span data-cap="3" style=display:none>EOD · mỗi sáng dời một bậc theo balance cuối ngày</span></div></div>
+    <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 4</div><h4>Static — sàn đứng yên</h4><p>Sàn = vốn ban đầu − X%. Lãi không kéo sàn lên, nên đây là kiểu dễ thở nhất và cũng dễ tính nhất khi lập kế hoạch rủi ro.</p><ul><li>Goat 2-Step, Goat 1-Step, FTMO 2-Step</li><li>The5ers High Stakes &amp; Growth, E8 Pro (trước payout đầu)</li><li>Lãi tích luỹ không làm hẹp biên độ</li></ul><div class="st-note pos"><b>Ưu điểm:</b> Nếu được chọn, static là kiểu cho phép bạn sai nhiều lần nhất.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 4</div><h4>Trailing theo đỉnh equity trong ngày</h4><p>Sàn = đỉnh equity − X%, cập nhật ngay khi tạo đỉnh, chỉ tăng không giảm. Vừa ăn xong một lệnh là sàn đã nhảy lên.</p><ul><li>Goat BLITZ (5%), Goat Instant HERO (5%)</li><li>HERO dừng dời khi chạm vốn gốc, reset sau payout</li><li>Lãi thả nổi cũng đẩy sàn lên</li></ul><div class="st-note neg"><b>Cảnh báo:</b> Kiểu chặt nhất: một lệnh +2% rồi quay đầu là đủ chạm.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 4</div><h4>Trailing theo balance đã đóng</h4><p>Chỉ lãi đã chốt mới kéo sàn; lãi đang thả nổi không tính. Vì vậy kiểu này “chịu swing” hơn hẳn trailing equity.</p><ul><li>FTMO Instant: 10%, real-time, không reset</li><li>E8 One Dynamic: 4–14%, khoá ở vốn gốc</li><li>Lãi thả nổi không kéo sàn</li></ul><div class="st-note pos"><b>Mẹo:</b> Muốn chịu swing tốt hơn: chọn trailing balance thay vì trailing equity.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 4 / 4</div><h4>Trailing cuối ngày (EOD)</h4><p>Sàn chỉ dời mỗi sáng theo balance cuối ngày. Trong ngày bạn có biên độ rộng, nhưng mỗi sáng mở mắt là sàn có thể đã cao hơn hôm qua.</p><ul><li>FTMO 1-Step: 10%, reset khi rút Reward</li><li>E8 Signature: 3–4%, khoá ở vốn gốc</li><li>Goat 1$: 6% theo equity cuối ngày</li></ul><div class="st-note "><b></b> Trong ngày thoải mái nhưng đừng để lãi cuối ngày kéo sàn sát giá.</div></div></div>
+  </div>
+  <div class="st-nav"><button class="st-btn" data-prev type="button">← Trước</button>
+    <div class="st-count">Bước <b>1</b> / 4</div>
+    <button class="st-btn" data-next type="button">Sau →</button></div>
+</div><p>Hai cái bẫy đi kèm:</p>
 <ul class="clean">
 <li><strong>Trailing theo equity trong ngày là kiểu chặt nhất</strong>: một lệnh lãi thả nổi +2% rồi quay đầu cũng đủ đẩy sàn lên, và đóng lệnh ở giá xấu là chạm sàn.</li>
 <li><strong>"Khoá ở vốn gốc"</strong> nghĩa là sàn chỉ dời lên tới mức vốn ban đầu rồi đứng yên — sau mốc đó bạn lại có một sàn cố định, dễ thở hơn nhiều. Goat HERO và E8 One/Signature có khoá; FTMO 1-Step và Instant <strong>không</strong> khoá.</li>
 </ul>
 <h3>Sàn ngày của từng quỹ (ví dụ trên $100.000)</h3>
 <div class="tw"><div class="scroll"><table><thead><tr><th>Quỹ</th><th>Mốc reset</th><th>Lấy gì tại mốc</th><th>Sàn ngày</th><th>Đo vi phạm trên</th><th>Ví dụ $100k</th></tr></thead><tbody><tr><td><strong>Goat</strong> (2-Step, 1-Step, Blitz, các gói Instant)</td><td>17:00 New York</td><td><strong>max(balance, equity)</strong></td><td>giá trị đó − X%</td><td>equity <strong>hoặc</strong> balance</td><td>balance 105k, equity 107k → sàn = 107k − 5% = <strong>101.650</strong></td></tr><tr><td><strong>Goat 1$</strong></td><td>17:00 New York</td><td>vốn ban đầu (khoản $ cố định)</td><td>vốn ban đầu − 3% = <strong>$30</strong> trên $1.000</td><td>equity hoặc balance</td><td>tài khoản $1.000 → sàn $970, không đổi dù có lãi</td></tr><tr><td><strong>FTMO</strong> (2-Step, 1-Step, Instant)</td><td>00:00 CE(S)T</td><td><strong>balance</strong></td><td>balance − (X% × <strong>vốn ban đầu</strong>)</td><td><strong>equity</strong> (gồm lãi/lỗ thả nổi)</td><td>balance 105k, khoản trừ 5k → sàn = <strong>100.000</strong>; equity 107k không làm sàn cao thêm</td></tr><tr><td><strong>The5ers</strong></td><td>00:00 server (EET)</td><td><strong>không công bố</strong></td><td>không công bố; chỉ công bố công thức "ngày có lãi" = Min(balance, equity) giữa đêm − số dư hôm trước ≥0,5%</td><td>balance/equity</td><td>—</td></tr><tr><td><strong>E8</strong> (One, Pro; Signature ở dạng Daily Pause)</td><td>00:00 server</td><td><strong>số dư đầu ngày</strong></td><td>số dư đầu ngày − (X% × <strong>vốn ban đầu</strong>)</td><td>equity <strong>hoặc</strong> balance</td><td>vốn 100k, DD 4% → khoản trừ $4.000; ngày 2 số dư 102.500 → sàn <strong>98.500</strong></td></tr></tbody></table></div></div>
-<p><strong>Đọc bảng này ra luật chơi:</strong></p>
+<div class="calcbox" data-firmcalc>
+  <div class="ch"><h4>Tính sàn ngày của bạn</h4><span class="tag">tương tác</span></div>
+  <div class="cap">Đúng công thức từng quỹ ở bảng trên · mọi con số tính bằng USD</div>
+  <div class="calc-grid">
+    <div class="cf"><label for="f-fund">Quỹ</label>
+      <select id="f-fund" data-in="fund">
+        <option value="goat">Goat Funded Trader</option>
+        <option value="ftmo">FTMO</option>
+        <option value="e8">E8 Markets</option>
+        <option value="the5ers">The5ers</option>
+      </select></div>
+    <div class="cf"><label for="f-init">Vốn ban đầu</label><input id="f-init" data-in="initial" type="number" value="100000" step="1000"></div>
+    <div class="cf"><label for="f-bal">Balance tại mốc reset</label><input id="f-bal" data-in="balance" type="number" value="105000" step="500"></div>
+    <div class="cf"><label for="f-eq">Equity tại mốc reset</label><input id="f-eq" data-in="equity" type="number" value="107000" step="500"></div>
+    <div class="cf"><label for="f-dd">Daily DD (%)</label><input id="f-dd" data-in="dd" type="number" value="5" step="0.5"></div>
+    <div class="cf"><label for="f-now">Equity hiện tại</label><input id="f-now" data-in="now" type="number" value="106000" step="500"></div>
+  </div>
+  <div class="calc-out">
+    <div class="co hot"><div class="ol">Sàn ngày</div><div class="ov" data-out="floor">0<small>USD</small></div></div>
+    <div class="co"><div class="ol">Còn cách sàn</div><div class="ov" data-out="buffer">0<small>USD</small></div></div>
+    <div class="co"><div class="ol">Buffer / vốn</div><div class="ov" data-out="pct">0<small>%</small></div></div>
+    <div class="co"><div class="ol">Chịu được (lệnh −0,5%)</div><div class="ov" data-out="losses">0<small>lệnh</small></div></div>
+  </div>
+  <div class="calc-warn"></div>
+  <div class="calc-steps">
+    <span id="f-base">Goat: max(balance, equity) tại mốc</span>
+    <span>sàn = mốc − (DD% × mốc)</span>
+    <span>hoặc mốc − (DD% × vốn ban đầu)</span>
+  </div>
+</div><p><strong>Đọc bảng này ra luật chơi:</strong></p>
 <ul class="clean">
 <li><strong>Goat tính % trên số dư đầu ngày, FTMO/E8 trừ một khoản $ cố định.</strong> Trên tài khoản đã lãi, Goat cho biên độ ngày rộng hơn (5% của 107k = 5.350) còn FTMO vẫn chỉ 5.000. Nhưng bù lại, Goat lấy cả equity nên đang lãi thả nổi là sàn đã bị đẩy lên.</li>
 <li><strong>Biên độ ngày của FTMO/E8 là con số tuyệt đối không đổi</strong> ($5.000 trên $100k mãi mãi) — nghĩa là khi tài khoản lên $120k, biên độ đó chỉ còn 4,2% tính theo balance hiện tại.</li>
@@ -617,4 +999,235 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
   window.addEventListener('resize', onScroll);
 })();
 </script>
-</body></html>
+<script>
+(function(){
+  /* ---------- reading rail (works with whatever nav the page has) ---------- */
+  var railLinks = [].slice.call(document.querySelectorAll('.rail a'));
+  var railFill = document.querySelector('.rail .fill');
+  var railList = document.querySelector('.rail ol');
+  var secs = railLinks.map(function(a){
+    return document.getElementById(a.getAttribute('href').slice(1));
+  }).filter(Boolean);
+
+  function syncRail(){
+    if (!railLinks.length) return;
+    var cur = null;
+    secs.forEach(function(s){ if (s.getBoundingClientRect().top <= 150) cur = s; });
+    railLinks.forEach(function(a){
+      var on = !!cur && a.getAttribute('href') === '#' + cur.id;
+      a.classList.toggle('on', on);
+      if (on && railFill && railList){
+        var r = a.getBoundingClientRect(), l = railList.getBoundingClientRect();
+        railFill.style.height = Math.max(0, r.top + r.height/2 - l.top) + 'px';
+      }
+    });
+  }
+  var q = false;
+  window.addEventListener('scroll', function(){
+    if (q) return; q = true;
+    requestAnimationFrame(function(){ syncRail(); q = false; });
+  }, {passive:true});
+  syncRail();
+
+  /* ---------- steppers ---------- */
+  [].slice.call(document.querySelectorAll('[data-stepper]')).forEach(function(sp){
+    var tabs = [].slice.call(sp.querySelectorAll('.st-tab'));
+    var panels = [].slice.call(sp.querySelectorAll('.st-panel'));
+    var fig = sp.querySelector('[data-stepfig]');
+    var prog = sp.querySelector('.st-prog i');
+    var count = sp.querySelector('.st-count b');
+    var prev = sp.querySelector('[data-prev]');
+    var next = sp.querySelector('[data-next]');
+    var caps = [].slice.call(sp.querySelectorAll('[data-cap]'));
+    var i = 0, n = tabs.length;
+
+    function paint(){
+      tabs.forEach(function(t,k){ t.setAttribute('aria-selected', k===i ? 'true':'false'); t.tabIndex = k===i?0:-1; });
+      panels.forEach(function(p,k){ p.classList.toggle('on', k===i); });
+      if (prog) prog.style.width = ((i+1)/n*100).toFixed(2) + '%';
+      if (count) count.textContent = i+1;
+      if (prev) prev.disabled = i===0;
+      if (next) next.disabled = i===n-1;
+      if (fig){
+        fig.setAttribute('data-step', i);
+        fig.querySelectorAll('[data-lv]').forEach(function(el){
+          el.classList.toggle('dim', parseInt(el.getAttribute('data-lv'),10) > i);
+        });
+        fig.querySelectorAll('[data-only]').forEach(function(el){
+          el.classList.toggle('dim', parseInt(el.getAttribute('data-only'),10) !== i);
+        });
+      }
+      caps.forEach(function(c){ c.style.display = c.getAttribute('data-cap') === String(i) ? '' : 'none'; });
+    }
+    function go(k){ i = Math.max(0, Math.min(n-1,k)); paint(); }
+
+    tabs.forEach(function(t,k){
+      t.addEventListener('click', function(){ go(k); });
+      t.addEventListener('keydown', function(e){
+        if (e.key === 'ArrowRight'){ e.preventDefault(); go(k+1); }
+        if (e.key === 'ArrowLeft'){ e.preventDefault(); go(k-1); }
+      });
+    });
+    if (prev) prev.addEventListener('click', function(){ go(i-1); });
+    if (next) next.addEventListener('click', function(){ go(i+1); });
+    sp._go = go; sp._idx = function(){ return i; };
+    paint();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (['INPUT','TEXTAREA','SELECT'].indexOf(document.activeElement.tagName) >= 0) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var mid = innerHeight/2, best = null, bd = 1e9;
+    [].slice.call(document.querySelectorAll('[data-stepper]')).forEach(function(sp){
+      var r = sp.getBoundingClientRect();
+      if (r.bottom < 60 || r.top > innerHeight - 60) return;
+      var d = Math.abs((r.top + r.height/2) - mid);
+      if (d < bd){ bd = d; best = sp; }
+    });
+    if (!best) return;
+    e.preventDefault();
+    best._go(best._idx() + (e.key === 'ArrowRight' ? 1 : -1));
+  }, true);
+
+  /* ---------- prop-firm: daily floor calculator ---------- */
+  var fbox = document.querySelector('[data-firmcalc]');
+  if (fbox){
+    var fund = fbox.querySelector('[data-in="fund"]');
+    var init = fbox.querySelector('[data-in="initial"]');
+    var bal  = fbox.querySelector('[data-in="balance"]');
+    var eq   = fbox.querySelector('[data-in="equity"]');
+    var dd   = fbox.querySelector('[data-in="dd"]');
+    var now  = fbox.querySelector('[data-in="now"]');
+    var outFloor = fbox.querySelector('[data-out="floor"]');
+    var outBuf   = fbox.querySelector('[data-out="buffer"]');
+    var outPct   = fbox.querySelector('[data-out="pct"]');
+    var outLoss  = fbox.querySelector('[data-out="losses"]');
+    var warn = fbox.querySelector('.calc-warn');
+    var hot = fbox.querySelector('.co.hot');
+    var baseNote = fbox.querySelector('#f-base');
+    var num = function(el, d){ var v = parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:d; };
+
+    function calc(){
+      var I = num(init,100000), B = num(bal,I), E = num(eq,B), D = num(dd,5), N = num(now,B);
+      var f = fund.value, base, floor, note, unpublished = false;
+      if (f === 'goat'){
+        base = Math.max(B, E); floor = base * (1 - D/100);
+        note = 'Goat: mốc = max(balance, equity) tại 17:00 New York';
+      } else if (f === 'ftmo'){
+        base = B; floor = B - (D/100) * I;
+        note = 'FTMO: mốc = balance lúc 00:00 CE(S)T, trừ (DD% × vốn gốc)';
+      } else if (f === 'e8'){
+        base = B; floor = B - (D/100) * I;
+        note = 'E8: mốc = số dư đầu ngày, trừ (DD% × vốn gốc)';
+      } else {
+        base = B; floor = NaN; note = 'The5ers: không công bố công thức sàn ngày'; unpublished = true;
+      }
+      var buffer = N - floor;
+      if (outFloor) outFloor.innerHTML = unpublished ? 'n/a' : Math.round(floor).toLocaleString('de-DE') + '<small>USD</small>';
+      if (outBuf) outBuf.innerHTML = unpublished ? '—' : Math.round(buffer).toLocaleString('de-DE') + '<small>USD</small>';
+      if (outPct) outPct.innerHTML = unpublished ? '—' : (Math.max(0,buffer)/I*100).toFixed(2).replace('.',',') + '<small>%</small>';
+      if (outLoss){
+        var per = I * 0.005;
+        outLoss.innerHTML = unpublished ? '—' : Math.max(0, Math.floor(buffer/per)) + '<small>lệnh</small>';
+      }
+      if (baseNote) baseNote.textContent = note;
+      if (hot) hot.classList.toggle('hot', !unpublished && buffer > 0);
+      if (warn){
+        if (unpublished){
+          warn.classList.add('on');
+          warn.textContent = 'The5ers không công bố cách tính sàn ngày — chỉ công bố công thức “ngày có lãi”. Đừng dùng con số này để lập kế hoạch size; hỏi support trước khi mua.';
+        } else if (buffer <= 0){
+          warn.classList.add('on');
+          warn.textContent = 'Equity hiện tại đã ở dưới sàn ngày → tài khoản vi phạm. Không còn lệnh nào được phép mở.';
+        } else if (buffer < I*0.01){
+          warn.classList.add('on');
+          warn.textContent = 'Còn dưới 1% vốn tới sàn ngày. Biên độ này nhỏ hơn một cây nến H1 của vàng — coi như hết ngày.';
+        } else {
+          warn.classList.remove('on');
+        }
+      }
+    }
+    [fund,init,bal,eq,dd,now].forEach(function(el){
+      if (!el) return;
+      el.addEventListener('input', calc); el.addEventListener('change', calc);
+    });
+    calc();
+  }
+
+  /* ---------- vest: margin + liquidation distance ---------- */
+  var mbox = document.querySelector('[data-margincalc]');
+  if (mbox){
+    var col = mbox.querySelector('[data-in="collateral"]');
+    var notional = mbox.querySelector('[data-in="notional"]');
+    var price = mbox.querySelector('[data-in="price"]');
+    var lev = mbox.querySelector('[data-in="leverage"]');
+    var outMargin = mbox.querySelector('[data-out="margin"]');
+    var outLev = mbox.querySelector('[data-out="lev"]');
+    var outLiq = mbox.querySelector('[data-out="liq"]');
+    var outMove = mbox.querySelector('[data-out="move"]');
+    var mwarn = mbox.querySelector('.calc-warn');
+    var mhot = mbox.querySelector('.co.hot');
+    var n2 = function(el,d){ var v = parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:d; };
+
+    function mcalc(){
+      var C = n2(col,10000), N = n2(notional,50000), P = n2(price,100000), L = n2(lev,5);
+      var margin = N / L;                    // initial margin
+      var maint = margin / 2;                // maintenance = ½ initial
+      var units = P > 0 ? N / P : 0;
+      var buffer = C - maint;                // equity can fall to maintenance
+      var liqPrice = units > 0 ? P - buffer / units : 0;
+      var movePct = (P > 0 && liqPrice > 0) ? (P - liqPrice) / P * 100 : 0;
+      if (outMargin) outMargin.innerHTML = Math.round(margin).toLocaleString('de-DE') + '<small>USDC</small>';
+      if (outLev) outLev.innerHTML = (N / Math.max(1,C)).toFixed(2).replace('.',',') + '<small>x</small>';
+      if (outLiq) outLiq.innerHTML = liqPrice > 0 ? Math.round(liqPrice).toLocaleString('de-DE') : '—';
+      if (outMove) outMove.innerHTML = (movePct > 0 ? movePct.toFixed(2).replace('.',',') : '0,00') + '<small>%</small>';
+      if (mhot) mhot.classList.toggle('hot', margin <= C);
+      if (mwarn){
+        if (margin > C){
+          mwarn.classList.add('on');
+          mwarn.textContent = 'Ký quỹ ban đầu lớn hơn collateral → không mở được vị thế này ở mức đòn bẩy đã chọn.';
+        } else if (movePct < 5){
+          mwarn.classList.add('on');
+          mwarn.textContent = 'Chỉ cần giá đi ngược ' + movePct.toFixed(2).replace('.',',') + '% là chạm maintenance. Với crypto, đó là vài nến M5.';
+        } else {
+          mwarn.classList.remove('on');
+        }
+      }
+    }
+    [col,notional,price,lev].forEach(function(el){
+      if (!el) return;
+      el.addEventListener('input', mcalc); el.addEventListener('change', mcalc);
+    });
+    mcalc();
+  }
+
+  /* ---------- vest: FAQ search ---------- */
+  var fs = document.querySelector('[data-faqsearch]');
+  if (fs){
+    var items = [].slice.call(document.querySelectorAll('details.qa'));
+    var groups = [].slice.call(document.querySelectorAll('.fgroup'));
+    var countOut = document.querySelector('[data-faqcount]');
+    function norm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+    function filter(){
+      var qv = norm(fs.value.trim());
+      var shown = 0;
+      items.forEach(function(d){
+        var hit = !qv || norm(d.textContent).indexOf(qv) >= 0;
+        d.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      });
+      groups.forEach(function(g){
+        var any = g.querySelectorAll('details.qa:not([style*="none"])').length;
+        g.style.display = any ? '' : 'none';
+      });
+      if (countOut) countOut.textContent = qv ? shown + ' câu khớp' : items.length + ' câu';
+    }
+    fs.addEventListener('input', filter);
+    filter();
+  }
+})();
+
+</script>
+</body>
+
+</html>

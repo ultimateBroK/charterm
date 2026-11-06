@@ -1,9 +1,5 @@
 <!doctype html>
 <html lang="vi"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vest Markets — Cẩm nang toàn tập 2026</title>
-<meta name="description" content="Toàn bộ tài liệu Vest Markets: perp futures, cross margin, funding, Vest Capital, hai sàn rủi ro, claim profit và những điều điều khoản nói nhỏ.">
 <style id="embedded-fonts">@font-face {
   font-family: 'Be Vietnam Pro';
   font-style: normal;
@@ -101,16 +97,25 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Vest Markets — cẩm nang toàn tập 2026</title>
 <style>
+
 :root{
-  --paper:#F5F3EE; --paper2:#EFECE5; --card:#FBF9F5;
-  --ink:#0F0F11; --ink2:#45454C; --ink3:#86868F;
-  --line:rgba(15,15,17,.13); --line2:rgba(15,15,17,.26);
-  --haz:#C4402A; --ok:#1E6F55;
+  --paper:#000; --paper2:#050506; --card:rgba(255,255,255,.03); --card2:rgba(255,255,255,.05);
+  --ink:#f3f7fd; --ink2:#aebacc; --ink3:#7b8698;
+  --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.18);
+  --haz:#ff7a8f; --ok:#3ddc97;
+  --bg:#000; --fg:#f3f7fd; --fg2:#aebacc; --fg3:#7b8698;
+  --accent:#3fd6ea; --ac:#3fd6ea; --bad:#ff7a8f;
+  --violet:#8b7bff; --cyan:#3fd6ea; --teal:#3ddc97; --rose:#ff7aa2; --amber:#ffc46b;
+  --ink4:rgba(255,255,255,.42); --glass:rgba(255,255,255,.026); --r:18px; --railw:186px;
   --sans:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;
   --serif:'Newsreader',Georgia,'Times New Roman',serif;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  --maxw:1140px;
+  --maxw:1120px;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -118,14 +123,14 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
   font-size:16.5px;line-height:1.72;font-weight:400;overflow-x:clip}
 img{max-width:100%}
 a{color:inherit}
-::selection{background:rgba(196,64,42,.2)}
-code{font-family:var(--mono);font-size:.86em;background:rgba(15,15,17,.055);
-  padding:.12em .4em;border-radius:4px;border:1px solid rgba(15,15,17,.07)}
+::selection{background:rgba(255,122,143,.2)}
+code{font-family:var(--mono);font-size:.86em;background:rgba(255,255,255,.055);
+  padding:.12em .4em;border-radius:4px;border:1px solid rgba(255,255,255,.07)}
 
 /* paper texture */
 .paper{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background-image:linear-gradient(rgba(15,15,17,.045) 1px,transparent 1px),
-                   linear-gradient(90deg,rgba(15,15,17,.045) 1px,transparent 1px);
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
   background-size:76px 76px;
   mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 10%,transparent 72%);
   animation:drift 40s linear infinite}
@@ -135,9 +140,9 @@ code{font-family:var(--mono);font-size:.86em;background:rgba(15,15,17,.055);
 #bar{position:fixed;top:0;left:0;height:2px;width:0;z-index:70;background:var(--haz)}
 
 nav{position:sticky;top:0;z-index:60;backdrop-filter:blur(16px) saturate(140%);
-  background:rgba(245,243,238,.86);border-bottom:1px solid var(--line)}
+  background:rgba(0,0,0,.86);border-bottom:1px solid var(--line)}
 nav{position:sticky;top:0;z-index:60;backdrop-filter:blur(16px) saturate(140%);
-  background:rgba(245,243,238,.9);border-bottom:1px solid var(--line)}
+  background:rgba(0,0,0,.9);border-bottom:1px solid var(--line)}
 nav .shell{position:relative;max-width:var(--maxw);margin:0 auto}
 nav .in{margin:0;padding:9px 26px;display:flex;align-items:center;
   gap:2px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth}
@@ -146,12 +151,12 @@ nav .in{-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent)}
 nav .brand{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
   color:var(--ink3);white-space:nowrap;padding-right:10px;margin-right:5px;border-right:1px solid var(--line)}
 .navmore{position:absolute;right:0;top:0;bottom:0;width:40px;border:0;border-left:1px solid var(--line);
-  background:linear-gradient(90deg,rgba(245,243,238,0),rgba(245,243,238,.96) 40%);
+  background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.96) 40%);
   color:var(--ink2);cursor:pointer;font-family:var(--mono);font-size:13px;display:none}
 .navmore.show{display:block}
 nav a{position:relative;text-decoration:none;color:var(--ink2);font-size:12px;padding:6px 6px;
   border-radius:7px;white-space:nowrap;transition:color .2s,background .2s}
-nav a:hover{color:var(--ink);background:rgba(15,15,17,.05)}
+nav a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
 nav a.on{color:var(--ink)}
 nav a.on::after{content:'';position:absolute;left:8px;right:8px;bottom:1px;height:1.5px;
   background:var(--haz);animation:gw .4s ease both}
@@ -163,7 +168,7 @@ header{padding:78px 0 10px}
   letter-spacing:.18em;text-transform:uppercase;color:var(--ink3);border:1px solid var(--line);
   border-radius:999px;padding:6px 14px;background:rgba(255,255,255,.5)}
 .dot{width:5px;height:5px;border-radius:50%;background:var(--ok);animation:pulse 2.6s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(30,111,85,.5)}70%{box-shadow:0 0 0 10px rgba(30,111,85,0)}100%{box-shadow:0 0 0 0 rgba(30,111,85,0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,220,151,.5)}70%{box-shadow:0 0 0 10px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
 h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,7vw,84px);line-height:1.02;
   letter-spacing:-.026em;margin:22px 0 0;max-width:17ch}
 h1 .w{display:inline-block;margin-right:.22em}
@@ -217,7 +222,7 @@ ul.check li{position:relative;padding:9px 12px 9px 40px;border:1px solid var(--l
 ul.check li::before{content:'';position:absolute;left:14px;top:15px;width:12px;height:7px;
   border-left:1.6px solid var(--ok);border-bottom:1.6px solid var(--ok);transform:rotate(-45deg)}
 blockquote.pull{margin:22px 0;padding:16px 20px;border-left:2px solid var(--haz);
-  background:rgba(196,64,42,.045);font-family:var(--serif);font-size:17.5px;line-height:1.6;color:var(--ink)}
+  background:rgba(255,122,143,.045);font-family:var(--serif);font-size:17.5px;line-height:1.6;color:var(--ink)}
 blockquote.pull p{color:inherit;margin:0}
 
 /* tables */
@@ -229,10 +234,10 @@ th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:u
 td{padding:10px 14px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:top}
 tbody tr:last-child td{border-bottom:0}
 tbody tr{transition:background .2s}
-tbody tr:hover{background:rgba(196,64,42,.035)}
+tbody tr:hover{background:rgba(255,122,143,.035)}
 tbody td:first-child{color:var(--ink);font-weight:500}
 
-pre.code{font-family:var(--mono);font-size:13px;line-height:1.75;background:#111214;color:#E8E6E0;
+pre.code{font-family:var(--mono);font-size:13px;line-height:1.75;background:#0a0a0c;color:#e9edf4;
   padding:16px 18px;border-radius:10px;overflow-x:auto;margin:14px 0 20px;letter-spacing:.01em}
 
 /* panels */
@@ -247,7 +252,7 @@ pre.code{font-family:var(--mono);font-size:13px;line-height:1.75;background:#111
 .fnode{flex:1 1 130px;border:1px solid var(--line);background:var(--paper);padding:13px 13px 12px;
   display:flex;flex-direction:column;gap:3px;position:relative;
   animation:nodein .7s calc(var(--d) * 90ms) both}
-.fnode.accent{border-color:rgba(196,64,42,.45);background:rgba(196,64,42,.04)}
+.fnode.accent{border-color:rgba(255,122,143,.45);background:rgba(255,122,143,.04)}
 .fnode b{font-size:14px;font-weight:600;letter-spacing:-.01em}
 .fnode i{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--ink3);letter-spacing:.02em;line-height:1.35}
 .fnode .fn{font-family:var(--mono);font-size:9.5px;color:var(--haz);letter-spacing:.14em}
@@ -266,11 +271,11 @@ pre.code{font-family:var(--mono);font-size:13px;line-height:1.75;background:#111
 .grow{display:grid;grid-template-columns:104px 1fr 190px;gap:9px;align-items:center}
 .gl{font-size:12px;color:var(--ink);white-space:nowrap}
 .gs{font-family:var(--mono);font-size:9.5px;color:var(--ink3);white-space:nowrap}
-.gtrack{position:relative;height:22px;background:rgba(15,15,17,.04);border:1px solid var(--line)}
+.gtrack{position:relative;height:22px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .gtrack i{position:absolute;top:0;bottom:0;display:block}
-.gopen{background:rgba(30,111,85,.22);border-left:1px solid rgba(30,111,85,.4);
-  border-right:1px solid rgba(30,111,85,.4);animation:gfade .8s calc(var(--d) * 80ms) both}
-.gblock{background:repeating-linear-gradient(45deg,rgba(196,64,42,.30) 0 4px,rgba(196,64,42,.10) 4px 9px);
+.gopen{background:rgba(61,220,151,.22);border-left:1px solid rgba(61,220,151,.4);
+  border-right:1px solid rgba(61,220,151,.4);animation:gfade .8s calc(var(--d) * 80ms) both}
+.gblock{background:repeating-linear-gradient(45deg,rgba(255,122,143,.30) 0 4px,rgba(255,122,143,.10) 4px 9px);
   animation:gfade .8s calc(var(--d) * 80ms) both}
 @keyframes gfade{from{opacity:0}to{opacity:1}}
 
@@ -309,7 +314,7 @@ pre.code{font-family:var(--mono);font-size:13px;line-height:1.75;background:#111
 .ruler{margin:6px 0 4px}
 .rtrack{position:relative;height:74px;border-bottom:1px solid var(--line2);margin:0 8px}
 .rfill{position:absolute;left:0;bottom:0;height:3px;width:100%;
-  background:linear-gradient(90deg,var(--haz),rgba(196,64,42,.15))}
+  background:linear-gradient(90deg,var(--haz),rgba(255,122,143,.15))}
 .rtick{position:absolute;bottom:0;transform:translateX(-50%);text-align:center;white-space:nowrap}
 .rtick::after{content:'';display:block;width:1px;height:34px;background:var(--line2);margin:0 auto}
 .rtick b{display:block;font-family:var(--mono);font-size:12px;font-weight:500;position:absolute;
@@ -321,7 +326,7 @@ pre.code{font-family:var(--mono);font-size:13px;line-height:1.75;background:#111
 .rtick.now b{color:var(--ok)}
 .rneedle{position:absolute;bottom:-4px;width:9px;height:9px;border-radius:50%;background:var(--ok);
   transform:translateX(-50%);animation:pulse2 2.4s infinite}
-@keyframes pulse2{0%{box-shadow:0 0 0 0 rgba(30,111,85,.45)}70%{box-shadow:0 0 0 11px rgba(30,111,85,0)}100%{box-shadow:0 0 0 0 rgba(30,111,85,0)}}
+@keyframes pulse2{0%{box-shadow:0 0 0 0 rgba(61,220,151,.45)}70%{box-shadow:0 0 0 11px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
 .rscale{position:relative;height:14px;font-family:var(--mono);font-size:9.5px;
   color:var(--ink3);margin:8px 8px 0}
 .rscale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
@@ -336,7 +341,7 @@ pre.code{font-family:var(--mono);font-size:13px;line-height:1.75;background:#111
   letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
 .calc input,.calc select{font-family:var(--mono);font-size:14px;padding:9px 10px;border:1px solid var(--line2);
   background:var(--paper);color:var(--ink);border-radius:0;appearance:none}
-.calc input:focus,.calc select:focus{outline:2px solid rgba(196,64,42,.35);outline-offset:1px}
+.calc input:focus,.calc select:focus{outline:2px solid rgba(255,122,143,.35);outline-offset:1px}
 .cout{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;
   background:var(--line);border:1px solid var(--line);margin-top:14px}
 .cout div{background:var(--paper);padding:13px 14px}
@@ -348,7 +353,7 @@ pre.code{font-family:var(--mono);font-size:13px;line-height:1.75;background:#111
 /* two paths */
 .paths{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .path{border:1px solid var(--line);padding:16px 17px;background:var(--paper)}
-.path.alt{border-color:rgba(196,64,42,.4);background:rgba(196,64,42,.035)}
+.path.alt{border-color:rgba(255,122,143,.4);background:rgba(255,122,143,.035)}
 .ph{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
 .pv{font-family:var(--serif);font-size:29px;margin:6px 0 10px;letter-spacing:-.02em}
 .path ul.dots{margin:0;padding-left:16px;font-size:13.5px}
@@ -358,7 +363,7 @@ pre.code{font-family:var(--mono);font-size:13px;line-height:1.75;background:#111
 .chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
   border:1px solid var(--line2);background:transparent;color:var(--ink2);padding:7px 12px;
   cursor:pointer;transition:.2s}
-.chip:hover{background:rgba(15,15,17,.05)}
+.chip:hover{background:rgba(255,255,255,.05)}
 .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .fgroup{margin-bottom:26px}
 .fgroup.hide{display:none}
@@ -400,12 +405,311 @@ html.js .rv.in{opacity:1;transform:none}
   *{animation:none !important;transition:none !important}
   html.js .rv{opacity:1;transform:none}
 }
+
+.paper{display:none!important}
+pre.code{background:rgba(255,255,255,.04)!important;border:1px solid var(--line);
+  color:#dfe6f2!important;border-radius:12px}
+pre.code .cmt{color:var(--ink3)}
+.kpis{background:var(--line)!important;border-radius:16px;overflow:hidden}
+.kpi{background:#000!important}
+.kpi .kv{color:var(--ink)}
+.kick{background:linear-gradient(120deg,rgba(139,123,255,.15),rgba(63,214,234,.07))!important;
+  border-color:var(--line2)!important;color:var(--ink2)!important}
+.mchip{background:rgba(255,255,255,.04)!important;color:var(--ink2)!important}
+.ticker{background:rgba(255,255,255,.025)!important}
+.ticker .tk span{border-color:var(--line)!important}
+ul.check li{background:rgba(255,255,255,.04)!important;border-color:var(--line)!important;color:var(--ink2)!important}
+ul.check li::before{background:var(--line2)!important}
+details.qa summary{color:var(--ink)}
+details.qa[open]{background:rgba(139,123,255,.04)}
+.chip.on{background:rgba(139,123,255,.16);border-color:rgba(139,123,255,.55);color:#fff}
+#s0{--ac:#ffc46b} #s1{--ac:#3fd6ea} #s2{--ac:#8b7bff} #s3{--ac:#3ddc97} #s4{--ac:#3fd6ea}
+#s5{--ac:#ffc46b} #s6{--ac:#8b7bff} #s7{--ac:#3ddc97} #s8{--ac:#ff7aa2} #s9{--ac:#8b7bff}
+#s10{--ac:#3ddc97} #s11{--ac:#ffc46b} #s12{--ac:#ff7aa2} #s13{--ac:#3ddc97} #s14{--ac:#8b7bff}
+#sA{--ac:#9aa6bb}
+.faqsearch{display:flex;align-items:center;gap:12px;margin:18px 0 6px}
+.faqsearch input{flex:1;background:rgba(0,0,0,.55);border:1px solid var(--line2);border-radius:11px;
+  color:#fff;padding:11px 14px;font-family:var(--sans);font-size:14px}
+.faqsearch input:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(139,123,255,.16)}
+.faqsearch .faqcount{font-family:var(--mono);font-size:11px;color:var(--ink3);white-space:nowrap}
+
+</style>
+<style>
+/* ===== AMOLED AURORA — shared layer (added on top of the doc's own CSS) ===== */
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aurora i{position:absolute;display:block;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%, var(--c) 0%, transparent 62%);
+  mix-blend-mode:screen;opacity:.4;will-change:transform}
+.aurora .a1{width:980px;height:980px;--c:#3b23a8;left:-260px;top:-380px;
+  animation:drift1 34s ease-in-out infinite}
+.aurora .a2{width:760px;height:760px;--c:#0a647e;right:-300px;top:12%;
+  animation:drift2 42s ease-in-out infinite}
+.aurora .a3{width:700px;height:700px;--c:#6d1b48;left:26%;bottom:-400px;
+  animation:drift3 48s ease-in-out infinite}
+.aurora .a4{width:520px;height:520px;--c:#0b5f49;right:10%;bottom:-280px;
+  animation:drift1 38s ease-in-out infinite reverse}
+@keyframes drift1{0%,100%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(90px,70px,0) scale(1.14)}}
+@keyframes drift2{0%,100%{transform:translate3d(0,0,0) scale(1.06)}
+  50%{transform:translate3d(-110px,-60px,0) scale(.9)}}
+@keyframes drift3{0%,100%{transform:translate3d(0,0,0) scale(.94)}
+  50%{transform:translate3d(70px,-90px,0) scale(1.12)}}
+/* film grain: kills gradient banding on OLED */
+.grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.halo{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 55% at 50% -10%, rgba(139,123,255,.12), transparent 62%)}
+
+#bar{position:fixed;top:0;left:0;height:2px;width:0;z-index:80;
+  background:linear-gradient(90deg,var(--violet),var(--cyan) 55%,var(--teal));
+  box-shadow:0 0 16px rgba(139,123,255,.75)}
+.rail{position:fixed;left:calc(50% - var(--maxw)/2 - 204px);top:108px;
+  width:var(--railw);z-index:40;display:none}
+@media(min-width:1560px){.rail{display:block}}
+.rail h5{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink4);margin:0 0 12px 2px;font-weight:400}
+.rail ol{list-style:none;margin:0;padding:0 0 0 2px;position:relative}
+.rail ol::before{content:'';position:absolute;left:5.5px;top:6px;bottom:8px;width:1px;
+  background:var(--line)}
+.rail .fill{position:absolute;left:5.5px;top:6px;width:1px;background:linear-gradient(
+  180deg,var(--violet),var(--cyan),var(--teal));box-shadow:0 0 10px rgba(139,123,255,.8);
+  transition:height .25s ease;height:0}
+.rail li{margin:0}
+.rail a{position:relative;display:flex;gap:11px;align-items:baseline;text-decoration:none;
+  padding:5.5px 0 5.5px 18px;color:var(--ink4);font-size:12.2px;line-height:1.35;
+  transition:color .25s}
+.rail a::before{content:'';position:absolute;left:2px;top:11px;width:8px;height:8px;
+  border-radius:50%;background:#000;border:1px solid var(--line2);transition:.25s}
+.rail a i{font-family:var(--mono);font-size:9.5px;font-style:normal;color:inherit;opacity:.75;
+  min-width:15px}
+.rail a:hover{color:var(--ink2)}
+.rail a.on{color:var(--ink)}
+.rail a.on::before{background:var(--violet);border-color:var(--violet);
+  box-shadow:0 0 12px rgba(139,123,255,.95)}
+.rail a.done{color:var(--ink3)}
+.rail a.done::before{background:rgba(139,123,255,.4);border-color:transparent}
+
+nav{background:linear-gradient(180deg,rgba(0,0,0,.92),rgba(0,0,0,.74))!important;
+  backdrop-filter:blur(18px)!important;border-bottom:1px solid var(--line)}
+nav a{color:var(--fg3)!important}
+nav a:hover,nav a.on{color:var(--fg)!important}
+nav a.on{position:relative}
+nav a.on::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:1.5px;border-radius:2px;
+  background:linear-gradient(90deg,var(--violet),var(--cyan));box-shadow:0 0 12px rgba(139,123,255,.9)}
+nav .brand{color:var(--fg3)!important}
+.secnum{color:var(--ac);letter-spacing:.2em}
+.secline{display:none}
+h2 .hl{position:relative;display:inline-block;z-index:1}
+h2 .hl::after{content:'';position:absolute;left:-.06em;right:-.06em;bottom:.1em;height:.26em;
+  background:linear-gradient(90deg,var(--ac),transparent 80%);opacity:.14;z-index:-1}
+h3{position:relative;padding-left:14px}
+h3::before{content:'';position:absolute;left:0;top:.28em;bottom:.28em;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,var(--ac),transparent)}
+.tw{border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.032),rgba(255,255,255,.008))}
+thead th{background:rgba(255,255,255,.035);color:var(--fg3);letter-spacing:.11em}
+tbody tr:hover{background:rgba(139,123,255,.06)}
+tbody tr:hover td:first-child{box-shadow:inset 2px 0 0 var(--ac)}
+blockquote{border-radius:0 12px 12px 0;background:linear-gradient(90deg,rgba(255,255,255,.04),transparent)}
+code{color:#ffd79a}
+.stat .l{max-width:none}
+/* ============================================================
+   STEP-BY-STEP COMPONENTS
+   ============================================================ */
+/* reading passes */
+.passes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;
+  margin:26px 0 8px}
+.pass{position:relative;border:1px solid var(--line);border-radius:var(--r);padding:20px 18px;
+  background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.008));
+  overflow:hidden}
+.pass::after{content:attr(data-n);position:absolute;right:12px;top:-14px;font-family:var(--serif);
+  font-size:66px;color:rgba(255,255,255,.05);line-height:1}
+.pass .pn{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--violet);margin-bottom:9px}
+.pass h4{margin:0 0 7px;font-size:16.5px;color:#fff}
+.pass p{margin:0;font-size:13.4px;color:var(--ink2);line-height:1.62}
+.pass .pt{margin-top:11px;font-family:var(--mono);font-size:11px;color:var(--ink3)}
+
+/* stepper shell */
+.stepper{margin:28px 0 8px;border:1px solid var(--line);border-radius:22px;
+  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  padding:18px 18px 16px;position:relative;overflow:hidden;isolation:isolate}
+.stepper::before{content:'';position:absolute;inset:-1px;border-radius:23px;padding:1px;
+  background:linear-gradient(140deg,var(--ac),transparent 42%,transparent 60%,rgba(63,214,234,.55));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.55}
+.stepper::after{content:'';position:absolute;width:340px;height:340px;border-radius:50%;
+  background:radial-gradient(circle,var(--ac),transparent 62%);opacity:.1;
+  left:-140px;top:-180px;z-index:-1;pointer-events:none}
+.st-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.st-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ac)}
+.st-hint{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink4);
+  letter-spacing:.08em;white-space:nowrap}
+.st-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;
+  scroll-snap-type:x proximity}
+.st-tabs::-webkit-scrollbar{display:none}
+.st-tab{flex:0 0 auto;display:flex;align-items:center;gap:8px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--ink3);
+  border-radius:10px;padding:8px 12px;font-family:var(--sans);font-size:12.6px;
+  transition:.25s;scroll-snap-align:start}
+.st-tab b{font-family:var(--mono);font-size:10px;color:inherit;opacity:.8;
+  border:1px solid currentColor;border-radius:5px;padding:0 4px;line-height:1.5}
+.st-tab:hover{color:var(--ink2);border-color:var(--line2)}
+.st-tab[aria-selected="true"]{color:#fff;border-color:transparent;
+  background:linear-gradient(120deg,rgba(139,123,255,.26),rgba(63,214,234,.14));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 0 26px -12px var(--ac)}
+.st-tab[aria-selected="true"] b{opacity:1}
+.st-prog{position:relative;height:2px;margin:12px 0 16px;border-radius:2px;
+  background:rgba(255,255,255,.07)}
+.st-prog i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;
+  background:linear-gradient(90deg,var(--ac),var(--cyan));width:0;
+  transition:width .45s cubic-bezier(.2,.8,.25,1);box-shadow:0 0 12px var(--ac)}
+.st-body{display:block}
+.st-fig{border:1px solid var(--line);border-radius:14px;
+  background:
+    linear-gradient(rgba(255,255,255,.024) 1px,transparent 1px) 0 0/100% 34px,
+    linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px) 0 0/44px 100%,
+    radial-gradient(120% 120% at 0% 0%,rgba(139,123,255,.09),transparent 55%),rgba(0,0,0,.55);
+  padding:12px 14px 8px;overflow:hidden}
+.st-fig svg{display:block;width:100%;height:auto}
+.st-fig .figcap{font-family:var(--mono);font-size:11.2px;letter-spacing:.05em;color:var(--ink2);
+  padding:9px 4px 2px;text-transform:uppercase;line-height:1.5}
+.st-panel{display:none;animation:fadeUp .45s cubic-bezier(.2,.8,.25,1);
+  max-width:84ch;margin-top:16px}
+.st-panel.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.st-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ac);margin-bottom:6px}
+.st-panel h4{margin:0 0 8px;font-size:19px;font-weight:600;color:#fff;letter-spacing:-.01em}
+.st-panel p{font-size:13.9px;line-height:1.66;margin:8px 0;color:var(--ink2)}
+.st-panel ul{margin:10px 0;padding-left:17px;font-size:13.6px}
+.st-panel li{margin:5px 0}
+.st-note{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:12.6px;
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--ink2)}
+.st-note b{color:#fff}
+.st-note.neg{border-color:rgba(255,122,143,.28);background:rgba(255,122,143,.06)}
+.st-note.pos{border-color:rgba(61,220,151,.26);background:rgba(61,220,151,.05)}
+.st-nav{display:flex;align-items:center;gap:10px;margin-top:16px;
+  border-top:1px solid var(--line);padding-top:13px}
+.st-btn{cursor:pointer;background:rgba(255,255,255,.03);border:1px solid var(--line2);
+  color:var(--ink2);border-radius:9px;padding:7px 13px;font-family:var(--mono);font-size:11px;
+  letter-spacing:.04em;transition:.2s}
+.st-btn:hover{color:#fff;border-color:rgba(139,123,255,.6);background:rgba(139,123,255,.14)}
+.st-btn:disabled{opacity:.3;cursor:not-allowed}
+.st-btn:hover:disabled{background:rgba(255,255,255,.03);border-color:var(--line2);color:var(--ink2)}
+.st-count{margin:0 auto;font-family:var(--mono);font-size:11px;color:var(--ink3);
+  letter-spacing:.1em}
+.st-count b{color:#fff;font-weight:400}
+/* dim layers inside progressive svg */
+.st-fig svg [data-lv]{transition:opacity .45s ease,filter .45s ease}
+.st-fig svg .dim{opacity:0;filter:saturate(.2)}
+
+
+/* svg label system inside step figures */
+.st-fig svg text{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px;fill:var(--fg3)}
+.st-fig svg text.hi{fill:var(--fg)}
+.st-fig svg text.big{font-size:12.5px;fill:var(--fg2)}
+.st-fig svg polyline,.st-fig svg path{fill:none}
+.st-fig svg .bl{stroke:rgba(255,255,255,.14);stroke-width:1;stroke-dasharray:4 5;fill:none}
+.st-fig svg .bl-hi{stroke:rgba(139,123,255,.55);stroke-width:1;stroke-dasharray:5 5;fill:none}
+.st-fig svg .wick{stroke:#8d99ab;stroke-width:1.6;stroke-linecap:round}
+.st-fig svg .bull{fill:#3ddc97}
+.st-fig svg .bear{fill:#ff7a8f}
+
+/* position size calculator */
+.calcbox{margin:22px 0 6px;border:1px solid var(--line);border-radius:var(--r);padding:20px;
+  background:linear-gradient(165deg,rgba(61,220,151,.06),rgba(255,255,255,.01))}
+.calcbox .ch{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.calcbox .ch h4{margin:0;font-size:15px;color:#fff}
+.calcbox .ch .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--teal);border:1px solid rgba(61,220,151,.3);border-radius:5px;padding:2px 6px}
+.calcbox .cap{margin-bottom:16px}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:11px}
+.cf{display:flex;flex-direction:column;gap:6px}
+.cf label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink3)}
+.cf input,.cf select{background:rgba(0,0,0,.5);border:1px solid var(--line2);border-radius:9px;
+  color:#fff;padding:9px 11px;font-family:var(--mono);font-size:14px;width:100%;
+  transition:border-color .2s,box-shadow .2s}
+.cf input:focus,.cf select:focus{outline:none;border-color:var(--teal);
+  box-shadow:0 0 0 3px rgba(61,220,151,.14)}
+.calc-out{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.co{border:1px solid var(--line);border-radius:11px;padding:11px 13px;background:rgba(0,0,0,.32)}
+.co .ol{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink3)}
+.co .ov{font-family:var(--serif);font-size:25px;line-height:1.15;color:#fff;
+  font-variant-numeric:tabular-nums}
+.co .ov small{font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-left:4px}
+.co.hot{border-color:rgba(61,220,151,.34);background:rgba(61,220,151,.07)}
+.calc-warn{margin-top:11px;font-size:12.4px;color:var(--bad);display:none}
+.calc-warn.on{display:block}
+.calc-steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.calc-steps span{font-family:var(--mono);font-size:10.5px;color:var(--ink3);
+  border:1px solid var(--line);border-radius:7px;padding:4px 8px}
+
+/* two-scenario price ladder */
+.ladder{margin:24px 0 6px;border:1px solid var(--line);border-radius:var(--r);padding:16px;
+  background:radial-gradient(120% 100% at 80% 0%,rgba(255,122,162,.09),transparent 60%),
+  linear-gradient(180deg,rgba(255,255,255,.03),transparent)}
+.ladder svg{display:block;width:100%;height:auto}
+
+/* footer + to-top */
+footer{margin-top:74px;padding:34px 0 74px;border-top:1px solid var(--line);
+  color:var(--ink3);font-size:12.7px}
+footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
+footer code{font-size:11.5px}
+#up{position:fixed;right:22px;bottom:22px;z-index:70;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line2);background:rgba(10,10,12,.86);backdrop-filter:blur(12px);
+  color:var(--ink);cursor:pointer;display:grid;place-items:center;opacity:0;
+  pointer-events:none;transition:opacity .4s,transform .4s,border-color .4s;font-size:15px}
+#up.show{opacity:1;pointer-events:auto}
+#up:hover{transform:translateY(-3px);border-color:var(--violet);
+  box-shadow:0 0 24px -8px var(--violet)}
+
+/* reveal */
+html.js .rv{opacity:0;transform:translateY(20px)}
+html.js .rv.in{opacity:1;transform:none;
+  transition:opacity .8s cubic-bezier(.2,.8,.25,1),transform .8s cubic-bezier(.2,.8,.25,1)}
+html.js tr.rv{transform:translateY(8px)}
+
+@media (max-width:720px){
+  body{font-size:16px}
+  header.hero{padding:62px 0 18px}
+  .kpis{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{padding:15px 14px}
+  .kpi .kv{font-size:27px}
+  section.sec{padding:44px 0 4px}
+  .wrap{padding:0 17px}
+  .stepper{padding:14px 13px 13px;border-radius:18px}
+  .setup{padding:15px 14px}
+  .st-body{gap:14px}
+  .st-tab{font-size:12px;padding:7px 10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+  html.js .rv{opacity:1 !important;transform:none !important}
+  html.js .flow .step,html.js .score .sc{opacity:1 !important;transform:none !important}
+  html.js .tl.rv .tlband{transform:none !important}
+  html.js .panel.rv .fill{transform:none !important}
+}
+@media print{
+  .aurora,.grain,#up,nav#nav,.rail,.st-nav,#bar{display:none}
+  body{background:#fff;color:#111}
+  .stepper,.setup,.tw,.panel{break-inside:avoid}
+}
+
+
 </style>
 </head>
 <body>
-<div class="paper"></div>
+<div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i></div>
+<div class="grain" aria-hidden="true"></div>
+
 <div id="bar"></div>
 <nav><div class="shell"><div class="in" id="navin"><span class="brand">Vest · Playbook 2026</span><a href="#s0" data-s="s0">Tóm tắt</a><a href="#s1" data-s="s1">Vest</a><a href="#s2" data-s="s2">Tài khoản</a><a href="#s3" data-s="s3">Nạp rút</a><a href="#s4" data-s="s4">Thị trường</a><a href="#s5" data-s="s5">Đòn bẩy</a><a href="#s6" data-s="s6">Lệnh</a><a href="#s7" data-s="s7">Phí/funding</a><a href="#s8" data-s="s8">Thanh lý</a><a href="#s9" data-s="s9">Capital</a><a href="#s10" data-s="s10">Claim</a><a href="#s11" data-s="s11">Luật</a><a href="#s12" data-s="s12">Rủi ro</a><a href="#s13" data-s="s13">Thực chiến</a><a href="#s14" data-s="s14">FAQ</a><a href="#sA" data-s="sA">Phụ lục</a></div><button class="navmore" id="navmore" aria-label="Xem thêm mục">›</button></div></nav>
+<aside class="rail" aria-label="Mục lục chương"><h5>16 mục</h5><ol><div class="fill"></div><li><a href="#s0"><i>00</i>Tóm tắt 60 giây</a></li><li><a href="#s1"><i>01</i>Vest là gì</a></li><li><a href="#s2"><i>02</i>Hai loại tài khoản</a></li><li><a href="#s3"><i>03</i>Nạp · rút</a></li><li><a href="#s4"><i>04</i>Thị trường</a></li><li><a href="#s5"><i>05</i>Đòn bẩy & ký quỹ</a></li><li><a href="#s6"><i>06</i>Loại lệnh</a></li><li><a href="#s7"><i>07</i>Phí & funding</a></li><li><a href="#s8"><i>08</i>Thanh lý</a></li><li><a href="#s9"><i>09</i>Vest Capital</a></li><li><a href="#s10"><i>10</i>Claim & chi trả</a></li><li><a href="#s11"><i>11</i>Luật chơi</a></li><li><a href="#s12"><i>12</i>Rủi ro thật</a></li><li><a href="#s13"><i>13</i>Thực chiến</a></li><li><a href="#s14"><i>14</i>FAQ 63 câu</a></li><li><a href="#sA"><i>A</i>Phụ lục</a></li></ol></aside>
+
 
 <div class="wrap">
 <header>
@@ -447,21 +751,68 @@ html.js .rv.in{opacity:1;transform:none}
 </section>
 <p class="rv">Đây là chỗ dễ nhầm nhất. <strong>Primary Account</strong> là tài khoản tiền thật của bạn (nạp/rút USDC). <strong>Funded Account</strong> là tài khoản thuộc chương trình Vest Capital — bạn trả phí một lần, Vest cấp vốn danh nghĩa, bạn ăn chia lợi nhuận.</p>
 <div class="tw rv"><table><thead><tr><th>Tiêu chí</th><th>Primary Account</th><th>Funded Account</th></tr></thead><tbody><tr><td>Nguồn vốn</td><td>USDC bạn nạp</td><td>Vest Capital cấp</td></tr><tr class="hl"><td>Nạp thêm</td><td>Có (min 1 USDC)</td><td><strong>Không</strong> — tài khoản funded không nhận nạp</td></tr><tr><td>Đòn bẩy tối đa</td><td>100x (tuỳ thị trường)</td><td>75x theo docs (FAQ ghi 50x); ES 75x, NQ 50x</td></tr><tr><td>Mua được bằng tiền trong tài khoản?</td><td>—</td><td>Không. Phải trả qua Stripe, hoặc dùng Payout Balance</td></tr><tr><td>Rút tiền</td><td>Rút USDC ra ví ngoài</td><td>Không rút trực tiếp — phải <strong>Claim Profit</strong> về Primary trước</td></tr><tr><td>Phí giao dịch</td><td>Maker 0 / taker 0,0025–0,01%</td><td>Giống hệt Primary</td></tr><tr><td>Giới hạn</td><td>Không</td><td>Tối đa <strong>10</strong> tài khoản Live, <strong>100</strong> tài khoản Evaluation</td></tr><tr class="hl"><td>API</td><td>Có</td><td><strong>Không</strong> (cả Evaluation lẫn Live)</td></tr><tr class="hl"><td>XRP, HYPE</td><td>Có</td><td><strong>Không</strong></td></tr></tbody></table></div></section><section class="sec" id="s3"><span class="secnum">Chương 3</span><h2 class="rv">Đăng ký, nạp, rút</h2>
-<section class="panel rv">
-  <div class="plabel">Luồng tiền · từ USDC tới payout</div>
-  <div class="flow">
-    <div class="fnode" style="--d:0"><span class="fn">01</span><b>Đăng ký</b><i>email · Google · ví</i></div>
-    <svg class="farrow" viewBox="0 0 44 12" aria-hidden="true"><path d="M0 6h32" /><path d="M28 2l6 4-6 4" /></svg>
-    <div class="fnode" style="--d:1"><span class="fn">02</span><b>Nạp USDC</b><i>min 1 · Base/Arb</i></div>
-    <svg class="farrow" viewBox="0 0 44 12" aria-hidden="true"><path d="M0 6h32" /><path d="M28 2l6 4-6 4" /></svg>
-    <div class="fnode" style="--d:2"><span class="fn">03</span><b>Trade perp</b><i>cross margin</i></div>
-    <svg class="farrow" viewBox="0 0 44 12" aria-hidden="true"><path d="M0 6h32" /><path d="M28 2l6 4-6 4" /></svg>
-    <div class="fnode accent" style="--d:3"><span class="fn">04</span><b>Claim Profit</b><i>funded → primary · 24h</i></div>
-    <svg class="farrow" viewBox="0 0 44 12" aria-hidden="true"><path d="M0 6h32" /><path d="M28 2l6 4-6 4" /></svg>
-    <div class="fnode" style="--d:4"><span class="fn">05</span><b>Withdraw</b><i>primary → ví · $50k/24h</i></div>
+<div class="stepper" data-stepper style="--ac:#3ddc97" tabindex="0">
+  <div class="st-top"><div class="st-kicker">Luồng tiền · từ USDC tới ví của bạn</div><div class="st-hint">← → để chuyển bước</div></div>
+  <div class="st-tabs" role="tablist"><button class="st-tab" role="tab" aria-selected="true"><b>1</b>Đăng nhập</button><button class="st-tab" role="tab" aria-selected="false"><b>2</b>Nạp</button><button class="st-tab" role="tab" aria-selected="false"><b>3</b>Giao dịch</button><button class="st-tab" role="tab" aria-selected="false"><b>4</b>Claim</button><button class="st-tab" role="tab" aria-selected="false"><b>5</b>Rút</button></div>
+  <div class="st-prog"><i></i></div>
+  <div class="st-body">
+    <div class="st-fig" data-stepfig>
+<svg viewBox="0 18 720 196" role="img" aria-label="Luồng tiền: ví ngoài → Primary → Funded → Primary → ví ngoài">
+  <defs>
+    <linearGradient id="vflow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3fd6ea"/><stop offset="1" stop-color="#8b7bff"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <rect x="24" y="62" width="112" height="56" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.18)"/>
+    <rect x="164" y="62" width="112" height="56" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.18)"/>
+    <rect x="304" y="62" width="112" height="56" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.18)"/>
+    <rect x="444" y="62" width="112" height="56" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.18)"/>
+    <rect x="584" y="62" width="112" height="56" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.18)"/>
+    <g class="hi">
+      <text x="80" y="88" text-anchor="middle" style="font-size:11px" class="hi">Ví ngoài</text>
+      <text x="80" y="104" text-anchor="middle" style="font-size:9.5px">USDC</text>
+      <text x="220" y="88" text-anchor="middle" style="font-size:11px" class="hi">Primary</text>
+      <text x="220" y="104" text-anchor="middle" style="font-size:9.5px">nạp / rút</text>
+      <text x="360" y="88" text-anchor="middle" style="font-size:11px" class="hi">Funded</text>
+      <text x="360" y="104" text-anchor="middle" style="font-size:9.5px">Vest Capital</text>
+      <text x="500" y="88" text-anchor="middle" style="font-size:11px" class="hi">Primary</text>
+      <text x="500" y="104" text-anchor="middle" style="font-size:9.5px">nhận lãi</text>
+      <text x="640" y="88" text-anchor="middle" style="font-size:11px" class="hi">Ví ngoài</text>
+      <text x="640" y="104" text-anchor="middle" style="font-size:9.5px">rút về</text>
+    </g>
+    <g stroke="rgba(255,255,255,.28)" stroke-width="1.2" fill="none">
+      <path d="M138 90 H158" marker-end="url(#ar)"/><path d="M278 90 H298" marker-end="url(#ar)"/>
+      <path d="M418 90 H438" marker-end="url(#ar)"/><path d="M558 90 H578" marker-end="url(#ar)"/>
+    </g>
+    <defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="rgba(255,255,255,.4)"/></marker></defs>
+    <text x="80" y="146" text-anchor="middle" style="font-size:9.5px">bạn giữ khoá</text>
+    <text x="220" y="146" text-anchor="middle" style="font-size:9.5px">nạp min 1 USDC</text>
+    <text x="360" y="146" text-anchor="middle" style="font-size:9.5px">mua bằng USDC</text>
+    <text x="500" y="146" text-anchor="middle" style="font-size:9.5px">claim 24h</text>
+    <text x="640" y="146" text-anchor="middle" style="font-size:9.5px">≤ 50k / 24h</text>
+    <line x1="24" y1="176" x2="696" y2="176" stroke="rgba(255,255,255,.08)"/>
+    <text x="24" y="196" style="font-size:9.5px">Không có bước nào tự động: cả claim và withdraw đều phải bấm tay</text>
+  </g>
+
+  <g data-only="0"><rect x="18" y="56" width="124" height="68" rx="12" fill="none" stroke="#3fd6ea" stroke-width="1.6"/>
+    <text x="80" y="40" text-anchor="middle" fill="#3fd6ea" style="font-size:9.5px">1 · đăng nhập bằng email / Google / ví</text></g>
+  <g data-only="1"><rect x="158" y="56" width="124" height="68" rx="12" fill="none" stroke="#3fd6ea" stroke-width="1.6"/>
+    <text x="220" y="40" text-anchor="middle" fill="#3fd6ea" style="font-size:9.5px">2 · nạp USDC vào Primary</text></g>
+  <g data-only="2"><rect x="298" y="56" width="124" height="68" rx="12" fill="none" stroke="#8b7bff" stroke-width="1.6"/>
+    <text x="360" y="40" text-anchor="middle" fill="#8b7bff" style="font-size:9.5px">3 · mua gói Funded / giao dịch Primary</text></g>
+  <g data-only="3"><rect x="438" y="56" width="124" height="68" rx="12" fill="none" stroke="#3ddc97" stroke-width="1.6"/>
+    <text x="500" y="40" text-anchor="middle" fill="#3ddc97" style="font-size:9.5px">4 · Claim Profit (24h)</text></g>
+  <g data-only="4"><rect x="578" y="56" width="124" height="68" rx="12" fill="none" stroke="#ffc46b" stroke-width="1.6"/>
+    <text x="640" y="40" text-anchor="middle" fill="#ffc46b" style="font-size:9.5px">5 · Withdraw ra ví</text></g>
+</svg><div class="figcap"><span data-cap="0">Bước 1 · đăng nhập bằng email, Google hoặc ví — không có mật khẩu</span><span data-cap="1" style=display:none>Bước 2 · nạp USDC vào Primary, tối thiểu 1 USDC mỗi giao dịch</span><span data-cap="2" style=display:none>Bước 3 · giao dịch perp trên Primary, hoặc mua gói Vest Capital</span><span data-cap="3" style=display:none>Bước 4 · Claim Profit: Funded → Primary, mất 24 giờ</span><span data-cap="4" style=display:none>Bước 5 · Withdraw: Primary → ví ngoài, ≤50.000 USD/24h</span></div></div>
+    <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 5</div><h4>Đăng nhập — không có mật khẩu</h4><p>Không có username/password truyền thống. Chỉ có email, Google, hoặc ví đã kết nối (hơn 500 ví: MetaMask, Rabby, Coinbase Wallet…). Đăng ký dưới một phút.</p><ul><li>Email/Google: nạp qua onramp Coinbase hoặc USDC trên Base · Arbitrum One</li><li>Ví: nạp USDC từ chuỗi được hỗ trợ, không cần email</li><li>Tài khoản ví vẫn mua được Vest Capital</li></ul><div class="st-note neg"><b>Cảnh báo:</b> Mất quyền truy cập email/ví = mất quyền vào tài khoản. Không có “quên mật khẩu”.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 5</div><h4>Nạp USDC — chỉ vào Primary</h4><p>Nạp chỉ bằng USDC và chỉ vào Primary Account. Tối thiểu 1 USDC mỗi giao dịch, không có mức tối đa, xử lý gần như tức thời.</p><ul><li>Sai mạng hoặc dưới 1 USDC: có thể mất tiền</li><li>Chưa thấy số dư: bấm Process Deposit → refresh → xoá cache → support kèm txID</li><li>Chỉ gửi đúng asset, đúng mạng, đúng địa chỉ hiển thị</li></ul><div class="st-note "><b></b> Nền tảng không tự route tiền về địa chỉ bạn đã nạp — địa chỉ rút là bạn tự nhập.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 5</div><h4>Giao dịch — Primary hoặc Funded</h4><p>Primary là tài khoản tự nạp, đòn bẩy cao (FX 100x). Funded là chương trình Vest Capital: bỏ phí mua gói, giao dịch trên vốn mô phỏng, ăn chia lợi nhuận.</p><ul><li>Đòn bẩy là con số của cả danh mục, không phải từng lệnh</li><li>Amount trên form là <b>notional</b>, không phải ký quỹ</li><li>Ký quỹ = notional ÷ đòn bẩy; maintenance = ½ ký quỹ</li></ul><div class="st-note "><b></b> Đổi đòn bẩy không đổi PnL — chỉ đổi số tiền bị giữ làm ký quỹ.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 4 / 5</div><h4>Claim Profit — Funded → Primary</h4><p>Lợi nhuận không tự chảy về ví. Bước 1 là Claim từ Funded sang Primary, mất 24 giờ, không áp hạn mức 50k, không huỷ được sau khi gửi. Có thể phải đóng vị thế trước khi claim.</p><ul><li>Claim: 24h · không giới hạn số lần</li><li>Không áp hạn mức rút 50k/24h</li><li>Không thể huỷ — gửi là xong</li></ul><div class="st-note neg"><b>Nhớ:</b> Claim Profit không phải là rút tiền. Thiếu bước này thì tiền vẫn nằm trong Funded.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 5 / 5</div><h4>Withdraw — Primary → ví ngoài</h4><p>Bước 2 mới là rút thật: tự nhập địa chỉ, chọn chuỗi, số lượng. Tối thiểu 1 USDC, tức thời trong hạn mức 50.000 USD/24h, vượt thì bị giữ thêm 24h. Không thể đảo ngược.</p><ul><li>Hạn mức 50.000 USD rolling 24 giờ</li><li>Tài liệu ghi “24 giờ cho mọi lệnh rút” — đọc kỹ trước khi cần tiền gấp</li><li>Lịch sử ở tab Withdrawals (txID on-chain)</li></ul><div class="st-note neg"><b>Cảnh báo:</b> Địa chỉ sai = mất tiền. Không có hỗ trợ hoàn tác on-chain.</div></div></div>
   </div>
-  <div class="pnote">Bước 04 chỉ tồn tại nếu bạn mua Vest Capital. Bước 05 không thể huỷ sau khi gửi.</div>
-</section>
+  <div class="st-nav"><button class="st-btn" data-prev type="button">← Trước</button>
+    <div class="st-count">Bước <b>1</b> / 5</div>
+    <button class="st-btn" data-next type="button">Sau →</button></div>
+</div>
 <h3 class="sub">3.1 Ba cách đăng nhập</h3>
 <p class="rv">Không có username/password truyền thống. Chỉ có:</p>
 <ul class="dots"><li><strong>Email</strong> hoặc <strong>Google</strong> — nhanh nhất, không cần ví; nạp qua onramp Coinbase hoặc chuyển USDC trực tiếp trên Base / Arbitrum One.</li><li><strong>Ví (wallet)</strong> — MetaMask, Rabby, Coinbase Wallet… hơn <strong>500 ví</strong> được hỗ trợ; nạp USDC từ ví trên chuỗi được hỗ trợ. Không cần email. Tài khoản ví vẫn mua được Vest Capital.</li><li>Thời gian đăng ký: <strong>dưới một phút</strong>.</li></ul>
@@ -511,7 +862,28 @@ Maintenance     = ½ × Initial Margin</pre>
 <p class="rv">Vốn 10.000 USDC, chưa có lãi/lỗ thực hiện, một vị thế đang lỗ 200:</p>
 <pre class="code rv">Portfolio Value = 10.000 + 0 − 200 = 9.800
 Notional 50.000 (0,5 BTC @ 100.000) → Leverage = 50.000 / 9.800 ≈ 5,10x</pre>
-<h3 class="sub">5.3 Đòn bẩy tối đa theo lớp (Primary / Funded)</h3>
+<div class="calcbox" data-margincalc>
+  <div class="ch"><h4>Ký quỹ &amp; khoảng cách tới thanh lý</h4><span class="tag">tương tác</span></div>
+  <div class="cap">Theo công thức 5.1: Portfolio = Collateral + PnL · Initial Margin = Notional ÷ Leverage · Maintenance = ½ Initial Margin</div>
+  <div class="calc-grid">
+    <div class="cf"><label for="m-col">Collateral (USDC)</label><input id="m-col" data-in="collateral" type="number" value="10000" step="500"></div>
+    <div class="cf"><label for="m-not">Notional (USDC)</label><input id="m-not" data-in="notional" type="number" value="50000" step="1000"></div>
+    <div class="cf"><label for="m-px">Giá vào</label><input id="m-px" data-in="price" type="number" value="100000" step="1000"></div>
+    <div class="cf"><label for="m-lev">Đòn bẩy</label><input id="m-lev" data-in="leverage" type="number" value="5" step="1" min="1"></div>
+  </div>
+  <div class="calc-out">
+    <div class="co hot"><div class="ol">Ký quỹ ban đầu</div><div class="ov" data-out="margin">0<small>USDC</small></div></div>
+    <div class="co"><div class="ol">Đòn bẩy danh mục</div><div class="ov" data-out="lev">0<small>x</small></div></div>
+    <div class="co"><div class="ol">Giá thanh lý (ước tính)</div><div class="ov" data-out="liq">0</div></div>
+    <div class="co"><div class="ol">Giá đi ngược tới liq</div><div class="ov" data-out="move">0<small>%</small></div></div>
+  </div>
+  <div class="calc-warn"></div>
+  <div class="calc-steps">
+    <span>1 · ký quỹ = notional ÷ đòn bẩy</span>
+    <span>2 · maintenance = ½ ký quỹ</span>
+    <span>3 · liq ≈ giá vào − (collateral − maintenance) ÷ số đơn vị</span>
+  </div>
+</div><h3 class="sub">5.3 Đòn bẩy tối đa theo lớp (Primary / Funded)</h3>
 <div class="tw rv"><table><thead><tr><th>Lớp</th><th>Ví dụ</th><th>Primary</th><th>Funded</th></tr></thead><tbody><tr><td>FX</td><td>EUR-USD-PERP</td><td>100x</td><td>5x</td></tr><tr><td>Index</td><td>ES-PERP</td><td>75x</td><td>75x</td></tr><tr><td>Index</td><td>NQ / RTY / YM</td><td>50x</td><td>50x</td></tr><tr><td>Crypto</td><td>BTC-PERP</td><td>50x</td><td>25x¹</td></tr><tr><td>Crypto</td><td>ETH-PERP</td><td>50x</td><td>15x</td></tr><tr><td>Crypto</td><td>SOL-PERP</td><td>20x</td><td>10x</td></tr><tr class="hl"><td>Crypto</td><td>XRP / HYPE</td><td>10x / 5x</td><td><strong>Không có</strong></td></tr><tr><td>Equity (blue-chip)</td><td>NVDA, MSFT, SPY, QQQ</td><td>25–50x</td><td>5x (NVDA 25x)</td></tr><tr><td>Equity (small/volatile)</td><td>ALAB, ONDS, CRSR</td><td>5x</td><td>5x</td></tr><tr><td>Metal</td><td>GC-PERP</td><td>25x</td><td>25x</td></tr><tr><td>Metal</td><td>SI / HG / PL</td><td>25x</td><td>5x</td></tr><tr><td>Energy</td><td>CL-PERP</td><td>10x</td><td>10x</td></tr><tr><td>Energy</td><td>BZ / NG</td><td>10x</td><td>5x</td></tr></tbody></table></div>
 <p class="rv">¹ Bảng chi tiết ghi BTC 25x nhưng đoạn ghi chú ngay dưới lại viết "BTC and ETH have a 15x maximum on Funded Accounts". Hai chỗ trong cùng một trang docs nói khác nhau — coi 15–25x là vùng cần kiểm tra lại trên UI trước khi vào lệnh. Bảng đầy đủ 90+ thị trường ở Phụ lục A.</p>
 <p class="rv">Các thị trường thanh khoản thấp hoặc biến động cao bị chặn trần đòn bẩy thấp hơn BTC và chỉ số lớn. Đòn bẩy đặt theo từng thị trường, hiện ở đầu trang trade.</p>
@@ -686,7 +1058,10 @@ Daily floor    = Reset balance × (1 − rate) + net chuyển khoản phi giao d
   </div>
   <div class="pnote">ES/NQ: 1 đơn vị = 1 USDC mỗi 1 điểm (MES ≈ 5 đơn vị ES, MNQ ≈ 2 đơn vị NQ). Công thức: size = rủi ro ÷ (stop × giá trị điểm).</div>
 </section>
-</section><section class="sec" id="s14"><span class="secnum">Chương 14</span><h2 class="rv">FAQ đầy đủ (63 câu, theo nhóm gốc)</h2><div class="chips" id="chips"><button class="chip on" data-cat="all">Tất cả</button><button class="chip" data-cat="general-6">General (6)</button><button class="chip" data-cat="vest-capital-11">Vest Capital (11)</button><button class="chip" data-cat="instant-accounts-5">Instant Accounts (5)</button><button class="chip" data-cat="risk-rules-8">Risk Rules (8)</button><button class="chip" data-cat="loss-limits-4">Loss Limits (4)</button><button class="chip" data-cat="trading-12">Trading (12)</button><button class="chip" data-cat="deposits-6">Deposits (6)</button><button class="chip" data-cat="withdrawals-11">Withdrawals (11)</button></div><div class="faqwrap" id="faqwrap"><div class="fgroup" data-cat="general-6"><h3 class="sub">General (6)</h3><details class="qa" data-cat="general-6"><summary>Làm sao đăng nhập?</summary><div class="ans">Bằng email, tài khoản Google, hoặc ví crypto đã kết nối (MetaMask, Rabby, Coinbase Wallet… hơn 500 ví). Không có username/password truyền thống.</div></details><details class="qa" data-cat="general-6"><summary>Đăng ký mất bao lâu?</summary><div class="ans">Dưới một phút. Chọn email, Google hoặc ví là nạp được ngay.</div></details><details class="qa" data-cat="general-6"><summary>Liên hệ hỗ trợ thế nào?</summary><div class="ans">Desktop: icon tai nghe trên header bar để mở live chat. Mobile: More &gt; Contact Support. Email: support@vestmarkets.com. Hỗ trợ được việc tài khoản, giao dịch, câu hỏi chung.</div></details><details class="qa" data-cat="general-6"><summary>Thị trường mới được thêm/bớt thế nào?</summary><div class="ans">Quyết định qua quy trình nghiên cứu thị trường nội bộ của Vest; đề xuất của người dùng cũng được xem xét.</div></details><details class="qa" data-cat="general-6"><summary>Referral hoạt động ra sao?</summary><div class="ans">Chương trình toàn sàn, tính theo điểm. Người đăng ký qua referral của bạn → bạn nhận <strong>10% điểm hoạt động giao dịch</strong> của họ.</div></details><details class="qa" data-cat="general-6"><summary>Muốn hợp tác/affiliate thì liên hệ ai?</summary><div class="ans">Live chat support, họ chuyển tới bộ phận phụ trách.</div></details></div><div class="fgroup" data-cat="vest-capital-11"><h3 class="sub">Vest Capital (11)</h3><details class="qa" data-cat="vest-capital-11"><summary>Vest Capital là gì?</summary><div class="ans">Chương trình funded của Vest. Trả phí một lần, Vest Capital cấp vốn trade, bạn giữ một phần lợi nhuận đã claim. Đường eval: split 80% hoặc 90% tuỳ lựa chọn khi mua. Instant: 95% cố định. Eval bắt đầu bằng vốn mô phỏng dưới điều kiện thị trường thật; đạt Profit Goal mà không vi phạm luật thì lên Live. Instant Live ngay khi thanh toán xong, không phase, không target. Cả hai đều là Funded Account khi Live, cùng luồng claim, cùng môi trường giao dịch.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Có phải nạp vốn của mình không?</summary><div class="ans">Không. Trả phí một lần, Vest Capital cấp vốn. Funded Account không nhận nạp.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Đăng nhập bằng ví có mua được Funded Account?</summary><div class="ans">Được. Mua bằng email, Google hay ví đều như nhau, không cần đăng nhập riêng.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Thanh toán thế nào?</summary><div class="ans">Một lần qua Stripe checkout, không subscription, không phí định kỳ. Muốn trả bằng crypto: chọn USD ở checkout rồi vào More options chọn phương thức crypto. Gửi USDC vào địa chỉ Primary <strong>không</strong> mua được Funded Account và không thể trả bằng số dư Primary.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Đã thanh toán nhưng chưa nhận tài khoản?</summary><div class="ans">Nhiều khả năng payment còn <strong>Pending</strong> ở Stripe (ngân hàng chưa chuyển tiền cho Vest). Tài khoản cấp ngay khi payment hoàn tất; nếu thất bại, tiền tự trả lại. Cần hỗ trợ thì liên hệ support.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Được giữ bao nhiêu Live Funded Account?</summary><div class="ans">Tối đa <strong>10</strong> cùng lúc. Instant tính ngay từ lúc mua nên cũng nằm trong 10. Tài khoản còn trong Evaluation Phase <strong>không</strong> bị giới hạn (tối đa 100).</div></details><details class="qa" data-cat="vest-capital-11"><summary>Có được hoàn tiền?</summary><div class="ans">Được, trong <strong>3 ngày</strong> kể từ khi mua, với điều kiện <strong>chưa đặt lệnh nào</strong>; áp dụng cho mọi hình thức mua. Trượt eval không được hoàn. Hoàn về phương thức thanh toán gốc qua Stripe, 5–10 ngày làm việc. Yêu cầu qua live chat hoặc support@vestmarkets.com.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Có những lựa chọn eval nào?</summary><div class="ans">Nhiều loại, mỗi loại có Profit Goal, giá và luật riêng. Giá hiện hành xem tại <code>next.vestmarkets.com/vest-capital/evaluation</code> — kiểm tra trước khi mua vì có thể thay đổi.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Có yêu cầu số ngày giao dịch tối thiểu?</summary><div class="ans">Không. Không có ở Evaluation Phase hay Live, cũng không giới hạn thời gian. Pass nhanh bao nhiêu cũng được.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Evaluation Phase có bị tính phí?</summary><div class="ans">Có. Lệnh trong eval chạy trên điều kiện thị trường thật và bị tính phí chuẩn của từng thị trường. Phí được <strong>mô phỏng</strong> cùng phần còn lại của tài khoản nên không bị thu thật, nhưng <strong>có trừ vào số dư</strong> và <strong>có tính vào Max. Drawdown và DLL</strong> y như một khoản lỗ thực hiện.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Lên Live thì thay đổi gì?</summary><div class="ans">Eval đóng, một Live Funded Account cùng size được tạo ngay, vốn phía sau là thật. Không còn profit goal, không giới hạn thời gian, claim lúc nào cũng được. Risk rules giữ nguyên: MDD vẫn sàn cố định đó, DLL vẫn reset 20:00 ET nếu loại tài khoản có. Phí <strong>thôi mô phỏng</strong> và bắt đầu bị trừ vào số dư thật từ lúc Live.</div></details></div><div class="fgroup" data-cat="instant-accounts-5"><h3 class="sub">Instant Accounts (5)</h3><details class="qa" data-cat="instant-accounts-5"><summary>Instant Account là gì?</summary><div class="ans">Funded Account bỏ qua Evaluation Phase, Live ngay khi thanh toán xong, giao dịch vốn thật ngay. Không có gì để pass, không có profit goal.</div></details><details class="qa" data-cat="instant-accounts-5"><summary>Max. Drawdown của từng size?</summary><div class="ans">Tiền bạn trả <strong>bằng đúng</strong> Max. Drawdown ở mọi size. Size, giá và MDD hiện hành: <code>next.vestmarkets.com/vest-capital/instant</code> (kiểm tra trước khi mua).</div></details><details class="qa" data-cat="instant-accounts-5"><summary>Bao lâu thì trade được?</summary><div class="ans">Ngay khi payment hoàn tất. Không có giai đoạn eval, không chờ.</div></details><details class="qa" data-cat="instant-accounts-5"><summary>Luật trên Instant Account?</summary><div class="ans">Một luật duy nhất: <strong>Max. Drawdown</strong> — hạn mức lỗ cố định đặt khi tạo tài khoản, bằng đúng tiền bạn trả. <strong>Không có DLL.</strong> Nó không tăng theo lãi, không tụt thêm theo lỗ. Equity xuyên qua nó bất kỳ lúc nào → đóng tài khoản ngay và vĩnh viễn. Không cảnh báo, không ân hạn.</div></details><details class="qa" data-cat="instant-accounts-5"><summary>Khác gì eval?</summary><div class="ans">Eval bắt đầu bằng vốn mô phỏng và phải đạt Profit Goal; Instant Live từ lúc mua. Risk rules cũng khác: eval có MDD và <strong>hầu hết</strong> có DLL (reset mỗi ngày, tiếp tục khi Live); Instant chỉ MDD, không DLL ở bất kỳ điểm nào. Luồng claim, quyền truy cập thị trường, đòn bẩy, phí <strong>giống hệt</strong>. Split khác theo loại tài khoản.</div></details></div><div class="fgroup" data-cat="risk-rules-8"><h3 class="sub">Risk Rules (8)</h3><details class="qa" data-cat="risk-rules-8"><summary>Có hạn chế giao dịch quanh tin tức?</summary><div class="ans">Không. Mở và giữ vị thế trước, trong, sau tin đều được.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có consistency rule?</summary><div class="ans">Không. Không số ngày tối thiểu, không giới hạn % lãi đến từ một ngày, không yêu cầu chia đều lợi nhuận. Trade theo cách hợp với chiến lược của bạn, trong khuôn khổ điều khoản.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có chiến lược bị cấm?</summary><div class="ans">Scalping, news trading, HFT đều <strong>được phép</strong>. Chỉ cấm lạm dụng/phối hợp giữa các Funded Account để thao túng hay khai thác hệ thống, ví dụ mở hai chiều đối nghịch trên hai tài khoản khác nhau. Điều khoản luôn áp dụng.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có giới hạn size hay trần đòn bẩy?</summary><div class="ans">Funded hỗ trợ tới <strong>50x</strong> (market-dependent). Không có giới hạn size từng lệnh ngoài việc tự quản exposure trong MDD và DLL nếu có.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Giữ qua đêm/cuối tuần được không?</summary><div class="ans">Được. Không luật nào bắt đóng trước giờ. MDD áp mọi lúc; DLL vẫn áp qua đêm và cuối tuần với loại tài khoản có DLL. Lưu ý vị thế non-crypto bị khoá từ <strong>Thứ 6 20:00 ET</strong>, không quản lý được tới khi mở lại; ES, NQ và hàng hoá mở lại <strong>Chủ nhật 18:00 ET</strong>, cổ phiếu lẻ <strong>Chủ nhật 20:00 ET</strong>. Giữ qua đóng cửa = rủi ro biến động lúc mở lại cao hơn.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có thị trường không trade được trên funded?</summary><div class="ans">Có. <strong>XRP và HYPE</strong> không có trong chương trình Funded. Các thị trường được hỗ trợ khác đều truy cập được.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có hỗ trợ API trên funded?</summary><div class="ans">Không. API không có trong Evaluation Phase, Live Funded Account, kể cả Instant.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Nạp tiền vào Funded Account được không?</summary><div class="ans">Không. Funded không nhận nạp. Nạp chỉ vào Primary.</div></details></div><div class="fgroup" data-cat="loss-limits-4"><h3 class="sub">Loss Limits (4)</h3><details class="qa" data-cat="loss-limits-4"><summary>Funded Account chịu luật rủi ro nào?</summary><div class="ans">Tuỳ <strong>loại tài khoản</strong>, không tuỳ phase. Mọi Funded Account có MDD. Hầu hết loại eval có thêm DLL, áp trong Evaluation Phase và tiếp tục khi Live. Instant và loại eval "No Daily Loss Limit" chỉ có MDD.</div></details><details class="qa" data-cat="loss-limits-4"><summary>Max. Drawdown trailing, end-of-day hay static?</summary><div class="ans"><strong>Static.</strong> Đặt khi tạo tài khoản, không bao giờ dịch. Không trail theo lãi, không tính lại cuối ngày. Tỷ lệ <strong>6% vốn ban đầu</strong> trên mọi tài khoản eval; Instant tuỳ size. Nếu tổng giá trị tài khoản (gồm PnL chưa thực hiện) chạm hoặc xuống dưới sàn cố định đó bất kỳ lúc nào → đóng ngay, vĩnh viễn. Ví dụ: eval Platinum 25.000 luôn có MDD 1.500 (6%), chết nếu tổng giá trị chạm 23.500 hoặc thấp hơn. Instant 25.000 có MDD 1.000 (4%), chết ở 24.000.</div></details><details class="qa" data-cat="loss-limits-4"><summary>DLL hoạt động thế nào?</summary><div class="ans">Tuỳ lựa chọn lúc mua: eval mua được với DLL 3%, 4%, hoặc không. Không bao giờ áp trên Instant. Khi có, nó áp cả trong eval và khi Live, đối chiếu với equity lúc <strong>20:00 ET</strong> mỗi ngày, giữ tới lần reset 20:00 ET kế tiếp. Equity = giá trị tài khoản hiện tại, gồm PnL chưa thực hiện. Equity xuyên floor trong ngày → đóng ngay, vĩnh viễn. Ví dụ rate 3%: equity 10.000 lúc 20:00 ET → floor hôm đó 9.700. Rate 4% → 9.600.</div></details><details class="qa" data-cat="loss-limits-4"><summary>Vi phạm thì sao?</summary><div class="ans">Đóng tài khoản ngay và vĩnh viễn, dù vi phạm MDD hay DLL. Không cảnh báo, không ân hạn, không khôi phục.</div></details></div><div class="fgroup" data-cat="trading-12"><h3 class="sub">Trading (12)</h3><details class="qa" data-cat="trading-12"><summary>Trade được thị trường nào?</summary><div class="ans">Perp trên hàng trăm thị trường: cổ phiếu NYSE/NASDAQ, ETF, crypto, hàng hoá, FX. Đòn bẩy tới 100x trên Primary, 50x trên Funded (market-dependent). Danh sách đầy đủ: <code>next.vestmarkets.com/markets</code>.</div></details><details class="qa" data-cat="trading-12"><summary>Thị trường mở khi nào?</summary><div class="ans">Crypto 24/7 kể cả cuối tuần. ES, NQ, hàng hoá vẫn trade xuyên bảo trì CME 17:00–18:00 ET; đóng Thứ 6 17:00 ET, mở lại Chủ nhật 18:00 ET. Cổ phiếu lẻ đóng Thứ 6 20:00 ET, mở lại Chủ nhật 20:00 ET.</div></details><details class="qa" data-cat="trading-12"><summary>Có loại lệnh nào?</summary><div class="ans">Market, Limit, Scale. Tuỳ chọn: Reduce Only, GTC, IOC, FOK, ALO, TP, SL.</div></details><details class="qa" data-cat="trading-12"><summary>Đặt/chỉnh SL–TP trên vị thế đang mở thế nào?</summary><div class="ans">Đặt hoặc sửa sau khi khớp: vào Portfolio hoặc trang Market của symbol, tìm vị thế đang mở, dùng <strong>Adjust SL/TP</strong>. Mỗi cái đặt được dạng limit hoặc market. Trên màn hình nhỏ có thể phải cuộn ngang hàng vị thế để thấy cột đó.</div></details><details class="qa" data-cat="trading-12"><summary>Cross margin hoạt động thế nào?</summary><div class="ans">Cross margin trên mọi thị trường. Toàn bộ collateral gánh mọi vị thế, lãi vị thế này bù lỗ vị thế kia. Portfolio value = collateral + tổng PnL thực hiện + tổng PnL chưa thực hiện. Cross margin là chế độ <strong>duy nhất</strong>, trên mọi thị trường.</div></details><details class="qa" data-cat="trading-12"><summary>Perpetual hoạt động thế nào, có hết hạn?</summary><div class="ans">Không ngày đáo hạn, giữ vô hạn. Cơ chế funding liên tục trao đổi thanh toán định kỳ giữa long và short để giá perp bám giá spot. Mọi hợp đồng Vest là <strong>linear, ký quỹ USDC</strong>.</div></details><details class="qa" data-cat="trading-12"><summary>Funding rate hoạt động thế nào?</summary><div class="ans">Là khoản thanh toán giữa long và short để giữ giá perp bám spot. Hiển thị trên giao diện dạng <strong>trung bình 1 giờ</strong> và <strong>settle mỗi giờ</strong>. Rate từng thị trường nằm ở header bar trang trade.</div></details><details class="qa" data-cat="trading-12"><summary>Phí giao dịch?</summary><div class="ans">Maker luôn 0 bps (0%) trên mọi thị trường và mọi phiên. Taker: index và hàng hoá <strong>0,0025% (0,25 bps)</strong> mọi phiên; mọi thị trường khác <strong>0,01% (1 bp)</strong> mọi phiên.</div></details><details class="qa" data-cat="trading-12"><summary>Mid Price khác Mark Price thế nào?</summary><div class="ans"><strong>Mid Price</strong> dùng cho PnL chưa thực hiện và số dư tài khoản. <strong>Mark Price</strong> chỉ dùng cho thanh lý.</div></details><details class="qa" data-cat="trading-12"><summary>Thanh lý thế nào?</summary><div class="ans">Vị thế bị thanh lý khi account equity xuống dưới maintenance margin. Thanh lý dùng <strong>Mark Price</strong>.</div></details><details class="qa" data-cat="trading-12"><summary>Vì sao lãi thực nhận thấp hơn lãi chưa thực hiện trước khi đóng?</summary><div class="ans">Do slippage và spread tại thời điểm khớp. Chỉnh cài đặt slippage giảm được độ lệch, nhưng luôn có chênh lệch giữa hiển thị và thực nhận.</div></details><details class="qa" data-cat="trading-12"><summary>Quản lý lệnh chờ thế nào?</summary><div class="ans">Xem ở tab Open Orders trên Portfolio và ở trang Market riêng lẻ. Huỷ từng lệnh từ một trong hai chỗ, bất kỳ lúc nào.</div></details></div><div class="fgroup" data-cat="deposits-6"><h3 class="sub">Deposits (6)</h3><details class="qa" data-cat="deposits-6"><summary>Nạp thế nào?</summary><div class="ans">Chỉ USDC, chỉ vào Primary. Email/Google: onramp Coinbase (Apple Pay, thẻ, số dư Coinbase) hoặc gửi USDC trực tiếp trên Base/Arbitrum One. Wallet: gửi USDC từ ví đã kết nối trên chuỗi được hỗ trợ, chọn ở bước nạp.</div></details><details class="qa" data-cat="deposits-6"><summary>Tối thiểu bao nhiêu?</summary><div class="ans"><strong>1 USDC mỗi giao dịch.</strong> Dưới mức đó không khởi tạo được từ nút Deposit, và gửi on-chain dưới mức đó có thể mất tiền.</div></details><details class="qa" data-cat="deposits-6"><summary>Có mức tối đa?</summary><div class="ans">Không.</div></details><details class="qa" data-cat="deposits-6"><summary>Nạp mạng nào?</summary><div class="ans">Email/Google: Base hoặc Arbitrum One. Wallet: bất kỳ chuỗi nào hiện trong luồng nạp.</div></details><details class="qa" data-cat="deposits-6"><summary>Nạp mất bao lâu?</summary><div class="ans">Gần như tức thời trong đa số trường hợp. Nếu không thấy, tìm <strong>Process Deposit</strong> để hoàn tất thủ công; vẫn không được thì liên hệ support.</div></details><details class="qa" data-cat="deposits-6"><summary>Nạp không hiện trong số dư?</summary><div class="ans">Vào mục Deposit tìm <strong>Process Deposit</strong>, refresh nếu cần. Không có thì xoá cache trình duyệt, refresh, đăng nhập lại. Vẫn không cập nhật thì liên hệ live chat.</div></details></div><div class="fgroup" data-cat="withdrawals-11"><h3 class="sub">Withdrawals (11)</h3><details class="qa" data-cat="withdrawals-11"><summary>Withdrawal khác Claim Profit thế nào?</summary><div class="ans">Claim Profit chuyển lãi từ Live Funded Account về Primary. Withdrawal chuyển USDC từ Primary ra ví ngoài. Hai luồng riêng, không thay thế nhau; hạn mức và thời gian xử lý khác nhau.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Lấy lãi khỏi Funded Account thế nào?</summary><div class="ans">Hai bước: (1) gửi Claim Profit từ trang portfolio của Funded Account — split được ghi có vào Primary trong <strong>24 giờ</strong>; có thể phải đóng vị thế/lệnh trước. (2) từ Primary, rút USDC ra địa chỉ ví ngoài trên chuỗi được hỗ trợ. Claim <strong>không thể huỷ</strong> sau khi gửi.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Profit split bao nhiêu?</summary><div class="ans">Tuỳ loại tài khoản; tỷ lệ hiện hành ở <code>next.vestmarkets.com/vest-capital/evaluation</code> và <code>/instant</code>. Tỷ lệ chốt lúc mua, không đổi khi lên Live, áp phẳng tại mỗi lần claim, không phí hay khấu trừ thêm.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Claim bao lâu một lần?</summary><div class="ans">Bao nhiêu lần cũng được. Không giới hạn số lần, không giới hạn số tiền. Mỗi lần xử lý <strong>24 giờ</strong> trên mọi Funded Account. Hạn mức rolling 50.000 USD của withdrawal <strong>không</strong> áp cho claim.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Rút tối thiểu bao nhiêu?</summary><div class="ans"><strong>1 USDC</strong> từ Primary ra ví ngoài.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Có hạn mức rút từ Primary?</summary><div class="ans">Hạn mức <strong>50.000 USD rolling 24 giờ</strong> cho rút ra ví ngoài. Chỉ áp cho tiền rời nền tảng, không áp cho claim. Rút được xử lý tức thời tới khi tổng rolling 24h chạm 50.000; lệnh nào đẩy vượt mức đó bị áp thời gian xử lý 24 giờ. Ví dụ: rút 50.000 rồi yêu cầu thêm 1.000 trong cùng 24 giờ → lệnh thứ hai chờ 24 giờ. Có vấn đề thì liên hệ support.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Rút được chuỗi nào?</summary><div class="ans">Chuỗi hiện ở bước rút. Email/Google: Base hoặc Arbitrum One. Wallet: bất kỳ chuỗi nào hiện trên màn hình rút.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Chỉ định nhận tiền ở đâu?</summary><div class="ans">Tự nhập địa chỉ đích, chuỗi, số lượng trong luồng withdraw. Nền tảng <strong>không</strong> tự route về địa chỉ bạn đã nạp. Gửi xong không thể đảo ngược hay thu hồi.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Xem lịch sử rút ở đâu?</summary><div class="ans">Tab Deposits và Withdrawals trên Portfolio, hiển thị loại, số USDC, trạng thái, ngày giờ và txID on-chain.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Rút báo Filled mà chưa nhận được tiền?</summary><div class="ans">Kiểm tra trạng thái ở tab Withdrawals. Nếu là Processing hoặc Filled mà tiền chưa tới, liên hệ live chat kèm <strong>txID, chuỗi đích, số lượng</strong>.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Lần rút đầu có gì khác?</summary><div class="ans">Không. Lần đầu và các lần sau xử lý giống nhau. Mọi lệnh rút đều trả bằng USDC tới địa chỉ và chuỗi bạn chỉ định.</div></details></div></div><p class="pnote">Bấm từng câu để mở. Nội dung giữ nguyên ý tài liệu gốc, chỉ Việt hoá.</p></section><section class="sec" id="sA"><span class="secnum">Phụ lục A</span><h2 class="rv">Phụ lục A — Bảng đòn bẩy đầy đủ (Primary / Funded)</h2><p class="rv">Nguồn: docs Cross Margin &amp; Leverage. <code>—</code> = không có trên Funded.</p>
+</section><section class="sec" id="s14"><span class="secnum">Chương 14</span><h2 class="rv">FAQ đầy đủ (63 câu, theo nhóm gốc)</h2><div class="faqsearch">
+  <input type="search" data-faqsearch placeholder="Tìm trong 63 câu — ví dụ: rút, funding, leverage, KYC" aria-label="Tìm câu hỏi">
+  <span class="faqcount" data-faqcount>63 câu</span>
+</div><div class="chips" id="chips"><button class="chip on" data-cat="all">Tất cả</button><button class="chip" data-cat="general-6">General (6)</button><button class="chip" data-cat="vest-capital-11">Vest Capital (11)</button><button class="chip" data-cat="instant-accounts-5">Instant Accounts (5)</button><button class="chip" data-cat="risk-rules-8">Risk Rules (8)</button><button class="chip" data-cat="loss-limits-4">Loss Limits (4)</button><button class="chip" data-cat="trading-12">Trading (12)</button><button class="chip" data-cat="deposits-6">Deposits (6)</button><button class="chip" data-cat="withdrawals-11">Withdrawals (11)</button></div><div class="faqwrap" id="faqwrap"><div class="fgroup" data-cat="general-6"><h3 class="sub">General (6)</h3><details class="qa" data-cat="general-6"><summary>Làm sao đăng nhập?</summary><div class="ans">Bằng email, tài khoản Google, hoặc ví crypto đã kết nối (MetaMask, Rabby, Coinbase Wallet… hơn 500 ví). Không có username/password truyền thống.</div></details><details class="qa" data-cat="general-6"><summary>Đăng ký mất bao lâu?</summary><div class="ans">Dưới một phút. Chọn email, Google hoặc ví là nạp được ngay.</div></details><details class="qa" data-cat="general-6"><summary>Liên hệ hỗ trợ thế nào?</summary><div class="ans">Desktop: icon tai nghe trên header bar để mở live chat. Mobile: More &gt; Contact Support. Email: support@vestmarkets.com. Hỗ trợ được việc tài khoản, giao dịch, câu hỏi chung.</div></details><details class="qa" data-cat="general-6"><summary>Thị trường mới được thêm/bớt thế nào?</summary><div class="ans">Quyết định qua quy trình nghiên cứu thị trường nội bộ của Vest; đề xuất của người dùng cũng được xem xét.</div></details><details class="qa" data-cat="general-6"><summary>Referral hoạt động ra sao?</summary><div class="ans">Chương trình toàn sàn, tính theo điểm. Người đăng ký qua referral của bạn → bạn nhận <strong>10% điểm hoạt động giao dịch</strong> của họ.</div></details><details class="qa" data-cat="general-6"><summary>Muốn hợp tác/affiliate thì liên hệ ai?</summary><div class="ans">Live chat support, họ chuyển tới bộ phận phụ trách.</div></details></div><div class="fgroup" data-cat="vest-capital-11"><h3 class="sub">Vest Capital (11)</h3><details class="qa" data-cat="vest-capital-11"><summary>Vest Capital là gì?</summary><div class="ans">Chương trình funded của Vest. Trả phí một lần, Vest Capital cấp vốn trade, bạn giữ một phần lợi nhuận đã claim. Đường eval: split 80% hoặc 90% tuỳ lựa chọn khi mua. Instant: 95% cố định. Eval bắt đầu bằng vốn mô phỏng dưới điều kiện thị trường thật; đạt Profit Goal mà không vi phạm luật thì lên Live. Instant Live ngay khi thanh toán xong, không phase, không target. Cả hai đều là Funded Account khi Live, cùng luồng claim, cùng môi trường giao dịch.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Có phải nạp vốn của mình không?</summary><div class="ans">Không. Trả phí một lần, Vest Capital cấp vốn. Funded Account không nhận nạp.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Đăng nhập bằng ví có mua được Funded Account?</summary><div class="ans">Được. Mua bằng email, Google hay ví đều như nhau, không cần đăng nhập riêng.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Thanh toán thế nào?</summary><div class="ans">Một lần qua Stripe checkout, không subscription, không phí định kỳ. Muốn trả bằng crypto: chọn USD ở checkout rồi vào More options chọn phương thức crypto. Gửi USDC vào địa chỉ Primary <strong>không</strong> mua được Funded Account và không thể trả bằng số dư Primary.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Đã thanh toán nhưng chưa nhận tài khoản?</summary><div class="ans">Nhiều khả năng payment còn <strong>Pending</strong> ở Stripe (ngân hàng chưa chuyển tiền cho Vest). Tài khoản cấp ngay khi payment hoàn tất; nếu thất bại, tiền tự trả lại. Cần hỗ trợ thì liên hệ support.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Được giữ bao nhiêu Live Funded Account?</summary><div class="ans">Tối đa <strong>10</strong> cùng lúc. Instant tính ngay từ lúc mua nên cũng nằm trong 10. Tài khoản còn trong Evaluation Phase <strong>không</strong> bị giới hạn (tối đa 100).</div></details><details class="qa" data-cat="vest-capital-11"><summary>Có được hoàn tiền?</summary><div class="ans">Được, trong <strong>3 ngày</strong> kể từ khi mua, với điều kiện <strong>chưa đặt lệnh nào</strong>; áp dụng cho mọi hình thức mua. Trượt eval không được hoàn. Hoàn về phương thức thanh toán gốc qua Stripe, 5–10 ngày làm việc. Yêu cầu qua live chat hoặc support@vestmarkets.com.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Có những lựa chọn eval nào?</summary><div class="ans">Nhiều loại, mỗi loại có Profit Goal, giá và luật riêng. Giá hiện hành xem tại <code>next.vestmarkets.com/vest-capital/evaluation</code> — kiểm tra trước khi mua vì có thể thay đổi.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Có yêu cầu số ngày giao dịch tối thiểu?</summary><div class="ans">Không. Không có ở Evaluation Phase hay Live, cũng không giới hạn thời gian. Pass nhanh bao nhiêu cũng được.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Evaluation Phase có bị tính phí?</summary><div class="ans">Có. Lệnh trong eval chạy trên điều kiện thị trường thật và bị tính phí chuẩn của từng thị trường. Phí được <strong>mô phỏng</strong> cùng phần còn lại của tài khoản nên không bị thu thật, nhưng <strong>có trừ vào số dư</strong> và <strong>có tính vào Max. Drawdown và DLL</strong> y như một khoản lỗ thực hiện.</div></details><details class="qa" data-cat="vest-capital-11"><summary>Lên Live thì thay đổi gì?</summary><div class="ans">Eval đóng, một Live Funded Account cùng size được tạo ngay, vốn phía sau là thật. Không còn profit goal, không giới hạn thời gian, claim lúc nào cũng được. Risk rules giữ nguyên: MDD vẫn sàn cố định đó, DLL vẫn reset 20:00 ET nếu loại tài khoản có. Phí <strong>thôi mô phỏng</strong> và bắt đầu bị trừ vào số dư thật từ lúc Live.</div></details></div><div class="fgroup" data-cat="instant-accounts-5"><h3 class="sub">Instant Accounts (5)</h3><details class="qa" data-cat="instant-accounts-5"><summary>Instant Account là gì?</summary><div class="ans">Funded Account bỏ qua Evaluation Phase, Live ngay khi thanh toán xong, giao dịch vốn thật ngay. Không có gì để pass, không có profit goal.</div></details><details class="qa" data-cat="instant-accounts-5"><summary>Max. Drawdown của từng size?</summary><div class="ans">Tiền bạn trả <strong>bằng đúng</strong> Max. Drawdown ở mọi size. Size, giá và MDD hiện hành: <code>next.vestmarkets.com/vest-capital/instant</code> (kiểm tra trước khi mua).</div></details><details class="qa" data-cat="instant-accounts-5"><summary>Bao lâu thì trade được?</summary><div class="ans">Ngay khi payment hoàn tất. Không có giai đoạn eval, không chờ.</div></details><details class="qa" data-cat="instant-accounts-5"><summary>Luật trên Instant Account?</summary><div class="ans">Một luật duy nhất: <strong>Max. Drawdown</strong> — hạn mức lỗ cố định đặt khi tạo tài khoản, bằng đúng tiền bạn trả. <strong>Không có DLL.</strong> Nó không tăng theo lãi, không tụt thêm theo lỗ. Equity xuyên qua nó bất kỳ lúc nào → đóng tài khoản ngay và vĩnh viễn. Không cảnh báo, không ân hạn.</div></details><details class="qa" data-cat="instant-accounts-5"><summary>Khác gì eval?</summary><div class="ans">Eval bắt đầu bằng vốn mô phỏng và phải đạt Profit Goal; Instant Live từ lúc mua. Risk rules cũng khác: eval có MDD và <strong>hầu hết</strong> có DLL (reset mỗi ngày, tiếp tục khi Live); Instant chỉ MDD, không DLL ở bất kỳ điểm nào. Luồng claim, quyền truy cập thị trường, đòn bẩy, phí <strong>giống hệt</strong>. Split khác theo loại tài khoản.</div></details></div><div class="fgroup" data-cat="risk-rules-8"><h3 class="sub">Risk Rules (8)</h3><details class="qa" data-cat="risk-rules-8"><summary>Có hạn chế giao dịch quanh tin tức?</summary><div class="ans">Không. Mở và giữ vị thế trước, trong, sau tin đều được.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có consistency rule?</summary><div class="ans">Không. Không số ngày tối thiểu, không giới hạn % lãi đến từ một ngày, không yêu cầu chia đều lợi nhuận. Trade theo cách hợp với chiến lược của bạn, trong khuôn khổ điều khoản.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có chiến lược bị cấm?</summary><div class="ans">Scalping, news trading, HFT đều <strong>được phép</strong>. Chỉ cấm lạm dụng/phối hợp giữa các Funded Account để thao túng hay khai thác hệ thống, ví dụ mở hai chiều đối nghịch trên hai tài khoản khác nhau. Điều khoản luôn áp dụng.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có giới hạn size hay trần đòn bẩy?</summary><div class="ans">Funded hỗ trợ tới <strong>50x</strong> (market-dependent). Không có giới hạn size từng lệnh ngoài việc tự quản exposure trong MDD và DLL nếu có.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Giữ qua đêm/cuối tuần được không?</summary><div class="ans">Được. Không luật nào bắt đóng trước giờ. MDD áp mọi lúc; DLL vẫn áp qua đêm và cuối tuần với loại tài khoản có DLL. Lưu ý vị thế non-crypto bị khoá từ <strong>Thứ 6 20:00 ET</strong>, không quản lý được tới khi mở lại; ES, NQ và hàng hoá mở lại <strong>Chủ nhật 18:00 ET</strong>, cổ phiếu lẻ <strong>Chủ nhật 20:00 ET</strong>. Giữ qua đóng cửa = rủi ro biến động lúc mở lại cao hơn.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có thị trường không trade được trên funded?</summary><div class="ans">Có. <strong>XRP và HYPE</strong> không có trong chương trình Funded. Các thị trường được hỗ trợ khác đều truy cập được.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Có hỗ trợ API trên funded?</summary><div class="ans">Không. API không có trong Evaluation Phase, Live Funded Account, kể cả Instant.</div></details><details class="qa" data-cat="risk-rules-8"><summary>Nạp tiền vào Funded Account được không?</summary><div class="ans">Không. Funded không nhận nạp. Nạp chỉ vào Primary.</div></details></div><div class="fgroup" data-cat="loss-limits-4"><h3 class="sub">Loss Limits (4)</h3><details class="qa" data-cat="loss-limits-4"><summary>Funded Account chịu luật rủi ro nào?</summary><div class="ans">Tuỳ <strong>loại tài khoản</strong>, không tuỳ phase. Mọi Funded Account có MDD. Hầu hết loại eval có thêm DLL, áp trong Evaluation Phase và tiếp tục khi Live. Instant và loại eval "No Daily Loss Limit" chỉ có MDD.</div></details><details class="qa" data-cat="loss-limits-4"><summary>Max. Drawdown trailing, end-of-day hay static?</summary><div class="ans"><strong>Static.</strong> Đặt khi tạo tài khoản, không bao giờ dịch. Không trail theo lãi, không tính lại cuối ngày. Tỷ lệ <strong>6% vốn ban đầu</strong> trên mọi tài khoản eval; Instant tuỳ size. Nếu tổng giá trị tài khoản (gồm PnL chưa thực hiện) chạm hoặc xuống dưới sàn cố định đó bất kỳ lúc nào → đóng ngay, vĩnh viễn. Ví dụ: eval Platinum 25.000 luôn có MDD 1.500 (6%), chết nếu tổng giá trị chạm 23.500 hoặc thấp hơn. Instant 25.000 có MDD 1.000 (4%), chết ở 24.000.</div></details><details class="qa" data-cat="loss-limits-4"><summary>DLL hoạt động thế nào?</summary><div class="ans">Tuỳ lựa chọn lúc mua: eval mua được với DLL 3%, 4%, hoặc không. Không bao giờ áp trên Instant. Khi có, nó áp cả trong eval và khi Live, đối chiếu với equity lúc <strong>20:00 ET</strong> mỗi ngày, giữ tới lần reset 20:00 ET kế tiếp. Equity = giá trị tài khoản hiện tại, gồm PnL chưa thực hiện. Equity xuyên floor trong ngày → đóng ngay, vĩnh viễn. Ví dụ rate 3%: equity 10.000 lúc 20:00 ET → floor hôm đó 9.700. Rate 4% → 9.600.</div></details><details class="qa" data-cat="loss-limits-4"><summary>Vi phạm thì sao?</summary><div class="ans">Đóng tài khoản ngay và vĩnh viễn, dù vi phạm MDD hay DLL. Không cảnh báo, không ân hạn, không khôi phục.</div></details></div><div class="fgroup" data-cat="trading-12"><h3 class="sub">Trading (12)</h3><details class="qa" data-cat="trading-12"><summary>Trade được thị trường nào?</summary><div class="ans">Perp trên hàng trăm thị trường: cổ phiếu NYSE/NASDAQ, ETF, crypto, hàng hoá, FX. Đòn bẩy tới 100x trên Primary, 50x trên Funded (market-dependent). Danh sách đầy đủ: <code>next.vestmarkets.com/markets</code>.</div></details><details class="qa" data-cat="trading-12"><summary>Thị trường mở khi nào?</summary><div class="ans">Crypto 24/7 kể cả cuối tuần. ES, NQ, hàng hoá vẫn trade xuyên bảo trì CME 17:00–18:00 ET; đóng Thứ 6 17:00 ET, mở lại Chủ nhật 18:00 ET. Cổ phiếu lẻ đóng Thứ 6 20:00 ET, mở lại Chủ nhật 20:00 ET.</div></details><details class="qa" data-cat="trading-12"><summary>Có loại lệnh nào?</summary><div class="ans">Market, Limit, Scale. Tuỳ chọn: Reduce Only, GTC, IOC, FOK, ALO, TP, SL.</div></details><details class="qa" data-cat="trading-12"><summary>Đặt/chỉnh SL–TP trên vị thế đang mở thế nào?</summary><div class="ans">Đặt hoặc sửa sau khi khớp: vào Portfolio hoặc trang Market của symbol, tìm vị thế đang mở, dùng <strong>Adjust SL/TP</strong>. Mỗi cái đặt được dạng limit hoặc market. Trên màn hình nhỏ có thể phải cuộn ngang hàng vị thế để thấy cột đó.</div></details><details class="qa" data-cat="trading-12"><summary>Cross margin hoạt động thế nào?</summary><div class="ans">Cross margin trên mọi thị trường. Toàn bộ collateral gánh mọi vị thế, lãi vị thế này bù lỗ vị thế kia. Portfolio value = collateral + tổng PnL thực hiện + tổng PnL chưa thực hiện. Cross margin là chế độ <strong>duy nhất</strong>, trên mọi thị trường.</div></details><details class="qa" data-cat="trading-12"><summary>Perpetual hoạt động thế nào, có hết hạn?</summary><div class="ans">Không ngày đáo hạn, giữ vô hạn. Cơ chế funding liên tục trao đổi thanh toán định kỳ giữa long và short để giá perp bám giá spot. Mọi hợp đồng Vest là <strong>linear, ký quỹ USDC</strong>.</div></details><details class="qa" data-cat="trading-12"><summary>Funding rate hoạt động thế nào?</summary><div class="ans">Là khoản thanh toán giữa long và short để giữ giá perp bám spot. Hiển thị trên giao diện dạng <strong>trung bình 1 giờ</strong> và <strong>settle mỗi giờ</strong>. Rate từng thị trường nằm ở header bar trang trade.</div></details><details class="qa" data-cat="trading-12"><summary>Phí giao dịch?</summary><div class="ans">Maker luôn 0 bps (0%) trên mọi thị trường và mọi phiên. Taker: index và hàng hoá <strong>0,0025% (0,25 bps)</strong> mọi phiên; mọi thị trường khác <strong>0,01% (1 bp)</strong> mọi phiên.</div></details><details class="qa" data-cat="trading-12"><summary>Mid Price khác Mark Price thế nào?</summary><div class="ans"><strong>Mid Price</strong> dùng cho PnL chưa thực hiện và số dư tài khoản. <strong>Mark Price</strong> chỉ dùng cho thanh lý.</div></details><details class="qa" data-cat="trading-12"><summary>Thanh lý thế nào?</summary><div class="ans">Vị thế bị thanh lý khi account equity xuống dưới maintenance margin. Thanh lý dùng <strong>Mark Price</strong>.</div></details><details class="qa" data-cat="trading-12"><summary>Vì sao lãi thực nhận thấp hơn lãi chưa thực hiện trước khi đóng?</summary><div class="ans">Do slippage và spread tại thời điểm khớp. Chỉnh cài đặt slippage giảm được độ lệch, nhưng luôn có chênh lệch giữa hiển thị và thực nhận.</div></details><details class="qa" data-cat="trading-12"><summary>Quản lý lệnh chờ thế nào?</summary><div class="ans">Xem ở tab Open Orders trên Portfolio và ở trang Market riêng lẻ. Huỷ từng lệnh từ một trong hai chỗ, bất kỳ lúc nào.</div></details></div><div class="fgroup" data-cat="deposits-6"><h3 class="sub">Deposits (6)</h3><details class="qa" data-cat="deposits-6"><summary>Nạp thế nào?</summary><div class="ans">Chỉ USDC, chỉ vào Primary. Email/Google: onramp Coinbase (Apple Pay, thẻ, số dư Coinbase) hoặc gửi USDC trực tiếp trên Base/Arbitrum One. Wallet: gửi USDC từ ví đã kết nối trên chuỗi được hỗ trợ, chọn ở bước nạp.</div></details><details class="qa" data-cat="deposits-6"><summary>Tối thiểu bao nhiêu?</summary><div class="ans"><strong>1 USDC mỗi giao dịch.</strong> Dưới mức đó không khởi tạo được từ nút Deposit, và gửi on-chain dưới mức đó có thể mất tiền.</div></details><details class="qa" data-cat="deposits-6"><summary>Có mức tối đa?</summary><div class="ans">Không.</div></details><details class="qa" data-cat="deposits-6"><summary>Nạp mạng nào?</summary><div class="ans">Email/Google: Base hoặc Arbitrum One. Wallet: bất kỳ chuỗi nào hiện trong luồng nạp.</div></details><details class="qa" data-cat="deposits-6"><summary>Nạp mất bao lâu?</summary><div class="ans">Gần như tức thời trong đa số trường hợp. Nếu không thấy, tìm <strong>Process Deposit</strong> để hoàn tất thủ công; vẫn không được thì liên hệ support.</div></details><details class="qa" data-cat="deposits-6"><summary>Nạp không hiện trong số dư?</summary><div class="ans">Vào mục Deposit tìm <strong>Process Deposit</strong>, refresh nếu cần. Không có thì xoá cache trình duyệt, refresh, đăng nhập lại. Vẫn không cập nhật thì liên hệ live chat.</div></details></div><div class="fgroup" data-cat="withdrawals-11"><h3 class="sub">Withdrawals (11)</h3><details class="qa" data-cat="withdrawals-11"><summary>Withdrawal khác Claim Profit thế nào?</summary><div class="ans">Claim Profit chuyển lãi từ Live Funded Account về Primary. Withdrawal chuyển USDC từ Primary ra ví ngoài. Hai luồng riêng, không thay thế nhau; hạn mức và thời gian xử lý khác nhau.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Lấy lãi khỏi Funded Account thế nào?</summary><div class="ans">Hai bước: (1) gửi Claim Profit từ trang portfolio của Funded Account — split được ghi có vào Primary trong <strong>24 giờ</strong>; có thể phải đóng vị thế/lệnh trước. (2) từ Primary, rút USDC ra địa chỉ ví ngoài trên chuỗi được hỗ trợ. Claim <strong>không thể huỷ</strong> sau khi gửi.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Profit split bao nhiêu?</summary><div class="ans">Tuỳ loại tài khoản; tỷ lệ hiện hành ở <code>next.vestmarkets.com/vest-capital/evaluation</code> và <code>/instant</code>. Tỷ lệ chốt lúc mua, không đổi khi lên Live, áp phẳng tại mỗi lần claim, không phí hay khấu trừ thêm.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Claim bao lâu một lần?</summary><div class="ans">Bao nhiêu lần cũng được. Không giới hạn số lần, không giới hạn số tiền. Mỗi lần xử lý <strong>24 giờ</strong> trên mọi Funded Account. Hạn mức rolling 50.000 USD của withdrawal <strong>không</strong> áp cho claim.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Rút tối thiểu bao nhiêu?</summary><div class="ans"><strong>1 USDC</strong> từ Primary ra ví ngoài.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Có hạn mức rút từ Primary?</summary><div class="ans">Hạn mức <strong>50.000 USD rolling 24 giờ</strong> cho rút ra ví ngoài. Chỉ áp cho tiền rời nền tảng, không áp cho claim. Rút được xử lý tức thời tới khi tổng rolling 24h chạm 50.000; lệnh nào đẩy vượt mức đó bị áp thời gian xử lý 24 giờ. Ví dụ: rút 50.000 rồi yêu cầu thêm 1.000 trong cùng 24 giờ → lệnh thứ hai chờ 24 giờ. Có vấn đề thì liên hệ support.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Rút được chuỗi nào?</summary><div class="ans">Chuỗi hiện ở bước rút. Email/Google: Base hoặc Arbitrum One. Wallet: bất kỳ chuỗi nào hiện trên màn hình rút.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Chỉ định nhận tiền ở đâu?</summary><div class="ans">Tự nhập địa chỉ đích, chuỗi, số lượng trong luồng withdraw. Nền tảng <strong>không</strong> tự route về địa chỉ bạn đã nạp. Gửi xong không thể đảo ngược hay thu hồi.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Xem lịch sử rút ở đâu?</summary><div class="ans">Tab Deposits và Withdrawals trên Portfolio, hiển thị loại, số USDC, trạng thái, ngày giờ và txID on-chain.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Rút báo Filled mà chưa nhận được tiền?</summary><div class="ans">Kiểm tra trạng thái ở tab Withdrawals. Nếu là Processing hoặc Filled mà tiền chưa tới, liên hệ live chat kèm <strong>txID, chuỗi đích, số lượng</strong>.</div></details><details class="qa" data-cat="withdrawals-11"><summary>Lần rút đầu có gì khác?</summary><div class="ans">Không. Lần đầu và các lần sau xử lý giống nhau. Mọi lệnh rút đều trả bằng USDC tới địa chỉ và chuỗi bạn chỉ định.</div></details></div></div><p class="pnote">Bấm từng câu để mở. Nội dung giữ nguyên ý tài liệu gốc, chỉ Việt hoá.</p></section><section class="sec" id="sA"><span class="secnum">Phụ lục A</span><h2 class="rv">Phụ lục A — Bảng đòn bẩy đầy đủ (Primary / Funded)</h2><p class="rv">Nguồn: docs Cross Margin &amp; Leverage. <code>—</code> = không có trên Funded.</p>
 <div class="tw rv"><table><thead><tr><th>Lớp</th><th>Market</th><th>Primary</th><th>Funded</th></tr></thead><tbody><tr><td>CRYPTO</td><td>BTC-PERP</td><td>50x</td><td>25x</td></tr><tr><td>CRYPTO</td><td>ETH-PERP</td><td>50x</td><td>15x</td></tr><tr><td>CRYPTO</td><td>SOL-PERP</td><td>20x</td><td>10x</td></tr><tr><td>CRYPTO</td><td>XRP-PERP</td><td>10x</td><td>—</td></tr><tr><td>CRYPTO</td><td>HYPE-PERP</td><td>5x</td><td>—</td></tr><tr><td>INDEX</td><td>ES-PERP</td><td>75x</td><td>75x</td></tr><tr><td>INDEX</td><td>NQ-PERP</td><td>50x</td><td>50x</td></tr><tr><td>INDEX</td><td>RTY-PERP</td><td>50x</td><td>50x</td></tr><tr><td>INDEX</td><td>YM-PERP</td><td>50x</td><td>50x</td></tr><tr><td>METAL</td><td>GC-PERP</td><td>25x</td><td>25x</td></tr><tr><td>METAL</td><td>SI-PERP</td><td>25x</td><td>5x</td></tr><tr><td>METAL</td><td>HG-PERP</td><td>25x</td><td>5x</td></tr><tr><td>METAL</td><td>PL-PERP</td><td>25x</td><td>5x</td></tr><tr><td>ENERGY</td><td>CL-PERP</td><td>10x</td><td>10x</td></tr><tr><td>ENERGY</td><td>BZ-PERP</td><td>10x</td><td>5x</td></tr><tr><td>ENERGY</td><td>NG-PERP</td><td>10x</td><td>5x</td></tr><tr><td>FX</td><td>EUR-USD-PERP</td><td>100x</td><td>5x</td></tr><tr><td>FX</td><td>GBP-USD-PERP</td><td>100x</td><td>5x</td></tr><tr><td>FX</td><td>JPY-USD-PERP</td><td>100x</td><td>5x</td></tr><tr><td>FX</td><td>AUD / CAD / CHF / NOK / NZD / SEK-USD-PERP</td><td>100x</td><td>5x</td></tr><tr><td>EQUITY</td><td>NVDA</td><td>25x</td><td>25x</td></tr><tr><td>EQUITY</td><td>QQQ / SPY</td><td>50x</td><td>5x</td></tr><tr><td>EQUITY</td><td>AAPL / AMD / AMZN / AVGO / COIN / COST / GOOGL / HOOD / IBM / IWM / LLY / META / MRVL / MSFT / MSTR / NFLX / NOW / ORCL / PLTR / RKLB / TSM / SIL / SLV / SMH / EWY / GDX / GLD / BMNR / CRCL</td><td>25x</td><td>5x</td></tr><tr><td>EQUITY</td><td>AMAT / ARM / ASTS / BABA / BB / BE / CBRS / CRWV / DRAM / GLW / HIMS / IREN / KLAC / LITE / LRCX / NOK / PENG / RGTI / RIVN / SKHY / SNDK / SPCX / USAR</td><td>10x</td><td>5x</td></tr><tr><td>EQUITY</td><td>INTC / MU / TSLA</td><td>25x</td><td>10x</td></tr><tr><td>EQUITY</td><td>SNDK / SPCX</td><td>10x</td><td>10x</td></tr><tr><td>EQUITY</td><td>ALAB / CRDO / CRSR / NBIS / ONDS / TSEM</td><td>5x</td><td>5x</td></tr></tbody></table></div></section><section class="sec" id="sB"><span class="secnum">Phụ lục B</span><h2 class="rv">Phụ lục B — Bảng giá và luật tóm tắt</h2><div class="tw rv"><table><thead><tr><th>Sản phẩm</th><th>Vốn</th><th>Phí</th><th>MDD</th><th>DLL</th><th>Split</th></tr></thead><tbody><tr><td>Eval Silver</td><td>5.000</td><td>25–90</td><td>300 (6%)</td><td>3% / 4% / không</td><td>80 hoặc 90%</td></tr><tr><td>Eval Gold</td><td>10.000</td><td>50–180</td><td>600 (6%)</td><td>3% / 4% / không</td><td>80 hoặc 90%</td></tr><tr><td>Eval Platinum</td><td>25.000</td><td>130–450</td><td>1.500 (6%)</td><td>3% / 4% / không</td><td>80 hoặc 90%</td></tr><tr><td>Instant 500</td><td>500</td><td>10</td><td>10 (2%)</td><td>Không</td><td>95%</td></tr><tr><td>Instant 5k</td><td>5.000</td><td>200</td><td>200 (4%)</td><td>Không</td><td>95%</td></tr><tr><td>Instant 10k</td><td>10.000</td><td>400</td><td>400 (4%)</td><td>Không</td><td>95%</td></tr><tr><td>Instant 25k</td><td>25.000</td><td>1.000</td><td>1.000 (4%)</td><td>Không</td><td>95%</td></tr></tbody></table></div></section><section class="sec" id="sC"><span class="secnum">Phụ lục C</span><h2 class="rv">Phụ lục C — Nguồn và ngày truy cập</h2><ul class="dots"><li><code>docs.vestmarkets.com/home</code> và 23 trang con qua <code>llms.txt</code> (about, getting-started, markets, order-types, cross-margin-and-leverage, funding-mechanism, deposits, withdrawals, perpetual-contract-specifications, exchange-notices, vest-capital/{overview, account-tiers, loss-limits, claiming-profit}, resources/{incident-reports, exchange-notices, audits}, terms-and-privacy-policies/{terms-of-service, prop-terms-of-service, privacy-policy, refund-policy}).</li><li><code>next.vestmarkets.com/faq</code> — 63 câu hỏi, 6 nhóm (General 6, Funded Accounts 28, Trading 12, Deposits 6, Withdrawals 11).</li><li>Truy cập ngày <strong>24/10/2026</strong>. Giá, bảng đòn bẩy và danh sách thị trường thay đổi theo thời gian; luôn đối chiếu trang sản phẩm trước khi mua.</li></ul></section>
 <footer>
   <span>Vest Markets · cẩm nang 2026 · dựng từ 24 trang docs + 63 câu FAQ</span>
@@ -815,4 +1190,235 @@ Daily floor    = Reset balance × (1 − rate) + net chuyển khoản phi giao d
   addEventListener('error', function(e){ window.__errors.push(String(e.message)); });
 })();
 </script>
-</body></html>
+<script>
+(function(){
+  /* ---------- reading rail (works with whatever nav the page has) ---------- */
+  var railLinks = [].slice.call(document.querySelectorAll('.rail a'));
+  var railFill = document.querySelector('.rail .fill');
+  var railList = document.querySelector('.rail ol');
+  var secs = railLinks.map(function(a){
+    return document.getElementById(a.getAttribute('href').slice(1));
+  }).filter(Boolean);
+
+  function syncRail(){
+    if (!railLinks.length) return;
+    var cur = null;
+    secs.forEach(function(s){ if (s.getBoundingClientRect().top <= 150) cur = s; });
+    railLinks.forEach(function(a){
+      var on = !!cur && a.getAttribute('href') === '#' + cur.id;
+      a.classList.toggle('on', on);
+      if (on && railFill && railList){
+        var r = a.getBoundingClientRect(), l = railList.getBoundingClientRect();
+        railFill.style.height = Math.max(0, r.top + r.height/2 - l.top) + 'px';
+      }
+    });
+  }
+  var q = false;
+  window.addEventListener('scroll', function(){
+    if (q) return; q = true;
+    requestAnimationFrame(function(){ syncRail(); q = false; });
+  }, {passive:true});
+  syncRail();
+
+  /* ---------- steppers ---------- */
+  [].slice.call(document.querySelectorAll('[data-stepper]')).forEach(function(sp){
+    var tabs = [].slice.call(sp.querySelectorAll('.st-tab'));
+    var panels = [].slice.call(sp.querySelectorAll('.st-panel'));
+    var fig = sp.querySelector('[data-stepfig]');
+    var prog = sp.querySelector('.st-prog i');
+    var count = sp.querySelector('.st-count b');
+    var prev = sp.querySelector('[data-prev]');
+    var next = sp.querySelector('[data-next]');
+    var caps = [].slice.call(sp.querySelectorAll('[data-cap]'));
+    var i = 0, n = tabs.length;
+
+    function paint(){
+      tabs.forEach(function(t,k){ t.setAttribute('aria-selected', k===i ? 'true':'false'); t.tabIndex = k===i?0:-1; });
+      panels.forEach(function(p,k){ p.classList.toggle('on', k===i); });
+      if (prog) prog.style.width = ((i+1)/n*100).toFixed(2) + '%';
+      if (count) count.textContent = i+1;
+      if (prev) prev.disabled = i===0;
+      if (next) next.disabled = i===n-1;
+      if (fig){
+        fig.setAttribute('data-step', i);
+        fig.querySelectorAll('[data-lv]').forEach(function(el){
+          el.classList.toggle('dim', parseInt(el.getAttribute('data-lv'),10) > i);
+        });
+        fig.querySelectorAll('[data-only]').forEach(function(el){
+          el.classList.toggle('dim', parseInt(el.getAttribute('data-only'),10) !== i);
+        });
+      }
+      caps.forEach(function(c){ c.style.display = c.getAttribute('data-cap') === String(i) ? '' : 'none'; });
+    }
+    function go(k){ i = Math.max(0, Math.min(n-1,k)); paint(); }
+
+    tabs.forEach(function(t,k){
+      t.addEventListener('click', function(){ go(k); });
+      t.addEventListener('keydown', function(e){
+        if (e.key === 'ArrowRight'){ e.preventDefault(); go(k+1); }
+        if (e.key === 'ArrowLeft'){ e.preventDefault(); go(k-1); }
+      });
+    });
+    if (prev) prev.addEventListener('click', function(){ go(i-1); });
+    if (next) next.addEventListener('click', function(){ go(i+1); });
+    sp._go = go; sp._idx = function(){ return i; };
+    paint();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (['INPUT','TEXTAREA','SELECT'].indexOf(document.activeElement.tagName) >= 0) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var mid = innerHeight/2, best = null, bd = 1e9;
+    [].slice.call(document.querySelectorAll('[data-stepper]')).forEach(function(sp){
+      var r = sp.getBoundingClientRect();
+      if (r.bottom < 60 || r.top > innerHeight - 60) return;
+      var d = Math.abs((r.top + r.height/2) - mid);
+      if (d < bd){ bd = d; best = sp; }
+    });
+    if (!best) return;
+    e.preventDefault();
+    best._go(best._idx() + (e.key === 'ArrowRight' ? 1 : -1));
+  }, true);
+
+  /* ---------- prop-firm: daily floor calculator ---------- */
+  var fbox = document.querySelector('[data-firmcalc]');
+  if (fbox){
+    var fund = fbox.querySelector('[data-in="fund"]');
+    var init = fbox.querySelector('[data-in="initial"]');
+    var bal  = fbox.querySelector('[data-in="balance"]');
+    var eq   = fbox.querySelector('[data-in="equity"]');
+    var dd   = fbox.querySelector('[data-in="dd"]');
+    var now  = fbox.querySelector('[data-in="now"]');
+    var outFloor = fbox.querySelector('[data-out="floor"]');
+    var outBuf   = fbox.querySelector('[data-out="buffer"]');
+    var outPct   = fbox.querySelector('[data-out="pct"]');
+    var outLoss  = fbox.querySelector('[data-out="losses"]');
+    var warn = fbox.querySelector('.calc-warn');
+    var hot = fbox.querySelector('.co.hot');
+    var baseNote = fbox.querySelector('#f-base');
+    var num = function(el, d){ var v = parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:d; };
+
+    function calc(){
+      var I = num(init,100000), B = num(bal,I), E = num(eq,B), D = num(dd,5), N = num(now,B);
+      var f = fund.value, base, floor, note, unpublished = false;
+      if (f === 'goat'){
+        base = Math.max(B, E); floor = base * (1 - D/100);
+        note = 'Goat: mốc = max(balance, equity) tại 17:00 New York';
+      } else if (f === 'ftmo'){
+        base = B; floor = B - (D/100) * I;
+        note = 'FTMO: mốc = balance lúc 00:00 CE(S)T, trừ (DD% × vốn gốc)';
+      } else if (f === 'e8'){
+        base = B; floor = B - (D/100) * I;
+        note = 'E8: mốc = số dư đầu ngày, trừ (DD% × vốn gốc)';
+      } else {
+        base = B; floor = NaN; note = 'The5ers: không công bố công thức sàn ngày'; unpublished = true;
+      }
+      var buffer = N - floor;
+      if (outFloor) outFloor.innerHTML = unpublished ? 'n/a' : Math.round(floor).toLocaleString('de-DE') + '<small>USD</small>';
+      if (outBuf) outBuf.innerHTML = unpublished ? '—' : Math.round(buffer).toLocaleString('de-DE') + '<small>USD</small>';
+      if (outPct) outPct.innerHTML = unpublished ? '—' : (Math.max(0,buffer)/I*100).toFixed(2).replace('.',',') + '<small>%</small>';
+      if (outLoss){
+        var per = I * 0.005;
+        outLoss.innerHTML = unpublished ? '—' : Math.max(0, Math.floor(buffer/per)) + '<small>lệnh</small>';
+      }
+      if (baseNote) baseNote.textContent = note;
+      if (hot) hot.classList.toggle('hot', !unpublished && buffer > 0);
+      if (warn){
+        if (unpublished){
+          warn.classList.add('on');
+          warn.textContent = 'The5ers không công bố cách tính sàn ngày — chỉ công bố công thức “ngày có lãi”. Đừng dùng con số này để lập kế hoạch size; hỏi support trước khi mua.';
+        } else if (buffer <= 0){
+          warn.classList.add('on');
+          warn.textContent = 'Equity hiện tại đã ở dưới sàn ngày → tài khoản vi phạm. Không còn lệnh nào được phép mở.';
+        } else if (buffer < I*0.01){
+          warn.classList.add('on');
+          warn.textContent = 'Còn dưới 1% vốn tới sàn ngày. Biên độ này nhỏ hơn một cây nến H1 của vàng — coi như hết ngày.';
+        } else {
+          warn.classList.remove('on');
+        }
+      }
+    }
+    [fund,init,bal,eq,dd,now].forEach(function(el){
+      if (!el) return;
+      el.addEventListener('input', calc); el.addEventListener('change', calc);
+    });
+    calc();
+  }
+
+  /* ---------- vest: margin + liquidation distance ---------- */
+  var mbox = document.querySelector('[data-margincalc]');
+  if (mbox){
+    var col = mbox.querySelector('[data-in="collateral"]');
+    var notional = mbox.querySelector('[data-in="notional"]');
+    var price = mbox.querySelector('[data-in="price"]');
+    var lev = mbox.querySelector('[data-in="leverage"]');
+    var outMargin = mbox.querySelector('[data-out="margin"]');
+    var outLev = mbox.querySelector('[data-out="lev"]');
+    var outLiq = mbox.querySelector('[data-out="liq"]');
+    var outMove = mbox.querySelector('[data-out="move"]');
+    var mwarn = mbox.querySelector('.calc-warn');
+    var mhot = mbox.querySelector('.co.hot');
+    var n2 = function(el,d){ var v = parseFloat(String(el.value).replace(',','.')); return isFinite(v)?v:d; };
+
+    function mcalc(){
+      var C = n2(col,10000), N = n2(notional,50000), P = n2(price,100000), L = n2(lev,5);
+      var margin = N / L;                    // initial margin
+      var maint = margin / 2;                // maintenance = ½ initial
+      var units = P > 0 ? N / P : 0;
+      var buffer = C - maint;                // equity can fall to maintenance
+      var liqPrice = units > 0 ? P - buffer / units : 0;
+      var movePct = (P > 0 && liqPrice > 0) ? (P - liqPrice) / P * 100 : 0;
+      if (outMargin) outMargin.innerHTML = Math.round(margin).toLocaleString('de-DE') + '<small>USDC</small>';
+      if (outLev) outLev.innerHTML = (N / Math.max(1,C)).toFixed(2).replace('.',',') + '<small>x</small>';
+      if (outLiq) outLiq.innerHTML = liqPrice > 0 ? Math.round(liqPrice).toLocaleString('de-DE') : '—';
+      if (outMove) outMove.innerHTML = (movePct > 0 ? movePct.toFixed(2).replace('.',',') : '0,00') + '<small>%</small>';
+      if (mhot) mhot.classList.toggle('hot', margin <= C);
+      if (mwarn){
+        if (margin > C){
+          mwarn.classList.add('on');
+          mwarn.textContent = 'Ký quỹ ban đầu lớn hơn collateral → không mở được vị thế này ở mức đòn bẩy đã chọn.';
+        } else if (movePct < 5){
+          mwarn.classList.add('on');
+          mwarn.textContent = 'Chỉ cần giá đi ngược ' + movePct.toFixed(2).replace('.',',') + '% là chạm maintenance. Với crypto, đó là vài nến M5.';
+        } else {
+          mwarn.classList.remove('on');
+        }
+      }
+    }
+    [col,notional,price,lev].forEach(function(el){
+      if (!el) return;
+      el.addEventListener('input', mcalc); el.addEventListener('change', mcalc);
+    });
+    mcalc();
+  }
+
+  /* ---------- vest: FAQ search ---------- */
+  var fs = document.querySelector('[data-faqsearch]');
+  if (fs){
+    var items = [].slice.call(document.querySelectorAll('details.qa'));
+    var groups = [].slice.call(document.querySelectorAll('.fgroup'));
+    var countOut = document.querySelector('[data-faqcount]');
+    function norm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+    function filter(){
+      var qv = norm(fs.value.trim());
+      var shown = 0;
+      items.forEach(function(d){
+        var hit = !qv || norm(d.textContent).indexOf(qv) >= 0;
+        d.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      });
+      groups.forEach(function(g){
+        var any = g.querySelectorAll('details.qa:not([style*="none"])').length;
+        g.style.display = any ? '' : 'none';
+      });
+      if (countOut) countOut.textContent = qv ? shown + ' câu khớp' : items.length + ' câu';
+    }
+    fs.addEventListener('input', filter);
+    filter();
+  }
+})();
+
+</script>
+</body>
+
+</html>

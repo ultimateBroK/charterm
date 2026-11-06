@@ -99,290 +99,578 @@
 </style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Cẩm nang Price Action — Đọc giá, chờ đúng lúc, vào lệnh có số</title>
 <style>
+/* ============================================================
+   AMOLED AURORA — Price Action Playbook 2026
+   True-black surface, aurora light, step-by-step reading
+   ============================================================ */
 :root{
-  --bg:#07080b; --card:#10131a; --card2:#141822;
-  --line:rgba(255,255,255,.085); --line2:rgba(255,255,255,.16);
-  --fg:#eef1f6; --fg2:#a9b2c2; --fg3:#717c8f;
-  --accent:#f0b429; --ok:#25d0a8; --bad:#ff6b81;
+  --bg:#000000;
+  --ink:#f3f7fd; --ink2:#aebacc; --ink3:#7b8698; --ink4:#565f70;
+  --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.14);
+  --glass:rgba(255,255,255,.026); --glass2:rgba(255,255,255,.045);
+  --violet:#8b7bff; --cyan:#3fd6ea; --teal:#3ddc97; --rose:#ff7aa2; --amber:#ffc46b;
+  --ok:#3ddc97; --bad:#ff7a8f;
+  --accent:#8b7bff;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --sans:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;
   --serif:'Newsreader',Georgia,'Times New Roman',serif;
-  --maxw:1140px;
+  --maxw:1120px; --railw:186px;
+  --r:18px;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16.5px;
-  line-height:1.72;letter-spacing:.005em;overflow-x:hidden;font-weight:400}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  font-size:16.5px;line-height:1.75;letter-spacing:.004em;overflow-x:hidden}
 img{max-width:100%}
 a{color:inherit}
-::selection{background:rgba(240,180,41,.28)}
+::selection{background:rgba(139,123,255,.35)}
+:focus-visible{outline:2px solid var(--violet);outline-offset:3px;border-radius:6px}
 
-/* ---------- ambient ---------- */
-.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.22;will-change:transform}
-.orb.a{width:620px;height:620px;background:var(--accent);top:-220px;left:-160px;
-  animation:float1 26s ease-in-out infinite}
-.orb.b{width:520px;height:520px;background:#2b6cff;top:38%;right:-220px;opacity:.15;
-  animation:float2 32s ease-in-out infinite}
-.orb.c{width:460px;height:460px;background:#25d0a8;bottom:-200px;left:32%;opacity:.11;
-  animation:float3 38s ease-in-out infinite}
-@keyframes float1{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(70px,60px,0) scale(1.12)}}
-@keyframes float2{0%,100%{transform:translate3d(0,0,0) scale(1.05)}50%{transform:translate3d(-80px,-50px,0) scale(.92)}}
-@keyframes float3{0%,100%{transform:translate3d(0,0,0) scale(.95)}50%{transform:translate3d(50px,-70px,0) scale(1.1)}}
-.grid-bg{position:absolute;inset:0;
-  background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
-                   linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
-  background-size:64px 64px;
-  mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 20%,transparent 78%)}
+/* ---------- aurora field ---------- */
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aurora i{position:absolute;display:block;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%, var(--c) 0%, transparent 62%);
+  mix-blend-mode:screen;opacity:.4;will-change:transform}
+.aurora .a1{width:980px;height:980px;--c:#3b23a8;left:-260px;top:-380px;
+  animation:drift1 34s ease-in-out infinite}
+.aurora .a2{width:760px;height:760px;--c:#0a647e;right:-300px;top:12%;
+  animation:drift2 42s ease-in-out infinite}
+.aurora .a3{width:700px;height:700px;--c:#6d1b48;left:26%;bottom:-400px;
+  animation:drift3 48s ease-in-out infinite}
+.aurora .a4{width:520px;height:520px;--c:#0b5f49;right:10%;bottom:-280px;
+  animation:drift1 38s ease-in-out infinite reverse}
+@keyframes drift1{0%,100%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(90px,70px,0) scale(1.14)}}
+@keyframes drift2{0%,100%{transform:translate3d(0,0,0) scale(1.06)}
+  50%{transform:translate3d(-110px,-60px,0) scale(.9)}}
+@keyframes drift3{0%,100%{transform:translate3d(0,0,0) scale(.94)}
+  50%{transform:translate3d(70px,-90px,0) scale(1.12)}}
+/* film grain: kills gradient banding on OLED */
+.grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.halo{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 55% at 50% -10%, rgba(139,123,255,.12), transparent 62%)}
 
-.wrap{position:relative;z-index:1;max-width:var(--maxw);margin:0 auto;padding:0 24px}
-#bar{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;
-  background:linear-gradient(90deg,var(--accent),#fff);box-shadow:0 0 14px var(--accent)}
+/* ---------- chrome ---------- */
+#bar{position:fixed;top:0;left:0;height:2px;width:0;z-index:80;
+  background:linear-gradient(90deg,var(--violet),var(--cyan) 55%,var(--teal));
+  box-shadow:0 0 16px rgba(139,123,255,.75)}
+#bar::after{content:'';position:absolute;right:0;top:-2px;width:60px;height:6px;
+  background:radial-gradient(closest-side,#fff,transparent);opacity:.7}
 
-nav#nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px) saturate(150%);
-  background:rgba(7,8,11,.74);border-bottom:1px solid var(--line)}
-nav#nav .in{max-width:var(--maxw);margin:0 auto;padding:11px 24px;display:flex;align-items:center;
-  gap:6px;overflow-x:auto;scrollbar-width:none}
+nav#nav{position:sticky;top:0;z-index:60;
+  background:linear-gradient(180deg,rgba(0,0,0,.92),rgba(0,0,0,.72));
+  backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line)}
+nav#nav .in{max-width:1320px;margin:0 auto;padding:10px 22px;display:flex;align-items:center;
+  gap:4px;overflow-x:auto;scrollbar-width:none}
 nav#nav .in::-webkit-scrollbar{display:none}
-nav#nav .brand{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--fg3);white-space:nowrap;padding-right:14px;margin-right:8px;border-right:1px solid var(--line)}
-nav#nav a{position:relative;text-decoration:none;color:var(--fg2);font-size:13.5px;padding:7px 11px;
-  border-radius:9px;white-space:nowrap;transition:color .25s,background .25s}
-nav#nav a:hover{color:var(--fg);background:rgba(255,255,255,.05)}
-nav#nav a.on{color:var(--fg)}
-nav#nav a.on::after{content:'';position:absolute;left:11px;right:11px;bottom:2px;height:1.5px;
-  background:var(--accent);box-shadow:0 0 10px var(--accent);animation:groww .4s ease both}
-@keyframes groww{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+nav#nav .brand{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10px;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--ink3);white-space:nowrap;
+  padding-right:14px;margin-right:8px;border-right:1px solid var(--line)}
+nav#nav .brand b{width:6px;height:6px;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--violet),var(--cyan),var(--teal),var(--violet));
+  box-shadow:0 0 10px rgba(139,123,255,.9)}
+nav#nav a{position:relative;text-decoration:none;color:var(--ink3);font-size:12.7px;
+  padding:6px 9px;border-radius:8px;white-space:nowrap;
+  transition:color .22s,background .22s}
+nav#nav a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+nav#nav a b{font-family:var(--mono);font-size:9px;color:var(--ink4);margin-right:5px;
+  font-weight:400;letter-spacing:.04em}
+nav#nav a.on b{color:var(--violet)}
+nav#nav a.on{color:var(--ink)}
+nav#nav a.on::after{content:'';position:absolute;left:9px;right:9px;bottom:0;height:1.5px;
+  border-radius:2px;background:linear-gradient(90deg,var(--violet),var(--cyan));
+  box-shadow:0 0 12px rgba(139,123,255,.9)}
+nav .cnt{margin-left:auto;padding-left:12px;font-family:var(--mono);font-size:10.5px;
+  color:var(--ink3);letter-spacing:.12em;white-space:nowrap}
+nav .cnt b{color:var(--ink)}
+
+/* ---------- reading rail ---------- */
+.rail{position:fixed;left:calc(50% - var(--maxw)/2 - 204px);top:108px;
+  width:var(--railw);z-index:40;display:none}
+@media(min-width:1560px){.rail{display:block}}
+.rail h5{font-family:var(--mono);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink4);margin:0 0 12px 2px;font-weight:400}
+.rail ol{list-style:none;margin:0;padding:0 0 0 2px;position:relative}
+.rail ol::before{content:'';position:absolute;left:5.5px;top:6px;bottom:8px;width:1px;
+  background:var(--line)}
+.rail .fill{position:absolute;left:5.5px;top:6px;width:1px;background:linear-gradient(
+  180deg,var(--violet),var(--cyan),var(--teal));box-shadow:0 0 10px rgba(139,123,255,.8);
+  transition:height .25s ease;height:0}
+.rail li{margin:0}
+.rail a{position:relative;display:flex;gap:11px;align-items:baseline;text-decoration:none;
+  padding:5.5px 0 5.5px 18px;color:var(--ink4);font-size:12.2px;line-height:1.35;
+  transition:color .25s}
+.rail a::before{content:'';position:absolute;left:2px;top:11px;width:8px;height:8px;
+  border-radius:50%;background:#000;border:1px solid var(--line2);transition:.25s}
+.rail a i{font-family:var(--mono);font-size:9.5px;font-style:normal;color:inherit;opacity:.75;
+  min-width:15px}
+.rail a:hover{color:var(--ink2)}
+.rail a.on{color:var(--ink)}
+.rail a.on::before{background:var(--violet);border-color:var(--violet);
+  box-shadow:0 0 12px rgba(139,123,255,.95)}
+.rail a.done{color:var(--ink3)}
+.rail a.done::before{background:rgba(139,123,255,.4);border-color:transparent}
+
+/* ---------- layout ---------- */
+.wrap{position:relative;z-index:3;max-width:var(--maxw);margin:0 auto;padding:0 24px}
 
 /* ---------- hero ---------- */
-header.hero{padding:84px 0 26px;position:relative}
-.kick{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;
-  letter-spacing:.2em;text-transform:uppercase;color:var(--fg3);border:1px solid var(--line);
-  border-radius:999px;padding:7px 15px;background:rgba(255,255,255,.022)}
-.dot{width:6px;height:6px;border-radius:50%;background:var(--ok);animation:pulse 2.4s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,208,168,.55)}
-  70%{box-shadow:0 0 0 12px rgba(37,208,168,0)}100%{box-shadow:0 0 0 0 rgba(37,208,168,0)}}
-h1{font-family:var(--serif);font-weight:400;font-size:clamp(36px,6vw,70px);line-height:1.05;
-  letter-spacing:-.022em;margin:24px 0 0;max-width:19ch}
-h1 .w{display:inline-block;margin-right:.24em}
-h1 .w em{font-style:normal;color:var(--accent)}
-.lede{margin-top:22px;max-width:70ch;color:var(--fg2);font-size:17.5px}
-.metarow{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
-.chip{font-family:var(--mono);font-size:11.5px;color:var(--fg2);border:1px solid var(--line);
-  border-radius:8px;padding:6px 11px;background:rgba(255,255,255,.02)}
+header.hero{padding:92px 0 20px;position:relative}
+.kick{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--ink2);
+  border:1px solid var(--line2);border-radius:999px;padding:7px 15px;
+  background:linear-gradient(120deg,rgba(139,123,255,.14),rgba(63,214,234,.07));
+  backdrop-filter:blur(10px)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--teal);
+  box-shadow:0 0 0 0 rgba(61,220,151,.6);animation:pulse 2.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,220,151,.5)}
+  70%{box-shadow:0 0 0 11px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+h1{font-family:var(--serif);font-weight:300;font-size:clamp(37px,6.1vw,74px);line-height:1.04;
+  letter-spacing:-.024em;margin:26px 0 0;max-width:20ch;color:#fff}
+h1 .w{display:inline-block;margin-right:.22em}
+header.hero h1{animation:heroIn .95s cubic-bezier(.2,.8,.25,1) both}
+@keyframes heroIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+h1 .w em{font-style:normal;
+  background:linear-gradient(100deg,var(--violet) 0%,var(--cyan) 48%,var(--teal) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin-top:24px;max-width:66ch;color:var(--ink2);font-size:17.4px;line-height:1.72}
+.metarow{display:flex;flex-wrap:wrap;gap:9px;margin-top:26px}
+.chip{font-family:var(--mono);font-size:11px;color:var(--ink2);border:1px solid var(--line);
+  border-radius:8px;padding:6px 11px;background:var(--glass);letter-spacing:.02em}
+.chip b{color:var(--ink);font-weight:400}
 
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:44px 0 4px}
-.kpi{position:relative;border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;
-  background:linear-gradient(180deg,var(--card2),var(--card));overflow:hidden}
-.kpi::before{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--ac);
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(208px,1fr));gap:13px;
+  margin:44px 0 6px}
+.kpi{position:relative;border:1px solid var(--line);border-radius:var(--r);padding:18px 18px 16px;
+  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  overflow:hidden;isolation:isolate}
+.kpi::before{content:'';position:absolute;inset:0 0 auto;height:1px;
+  background:linear-gradient(90deg,var(--ac),transparent 78%);opacity:.9;
   transform:scaleX(0);transform-origin:left;transition:transform .9s .1s ease}
 .kpi.in::before{transform:scaleX(1)}
-.kpi::after{content:'';position:absolute;width:200px;height:200px;border-radius:50%;background:var(--ac);
-  filter:blur(70px);opacity:.12;right:-80px;top:-80px;pointer-events:none}
-.kpi .kl{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--fg3);display:block;margin-bottom:10px}
-.kpi .kv{font-family:var(--serif);font-size:34px;line-height:1;color:var(--fg);letter-spacing:-.02em;
+.kpi::after{content:'';position:absolute;width:210px;height:210px;border-radius:50%;
+  background:radial-gradient(circle,var(--ac),transparent 62%);opacity:.14;
+  right:-90px;top:-100px;z-index:-1;pointer-events:none}
+.kpi .kl{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--ink3);display:block;margin-bottom:10px}
+.kpi .kv{font-family:var(--serif);font-size:35px;line-height:1;color:#fff;letter-spacing:-.02em;
   font-variant-numeric:tabular-nums}
-.kpi .kd{font-size:12.6px;color:var(--fg3);margin-top:8px;line-height:1.5}
+.kpi .kd{font-size:12.4px;color:#8b95a6;margin-top:9px;line-height:1.5}
 
 /* ---------- sections ---------- */
-section.sec{padding:56px 0 4px;scroll-margin-top:74px}
-.secnum{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--ac)}
-.secline{height:1px;background:linear-gradient(90deg,var(--ac),transparent 42%);margin:10px 0 0;
-  transform-origin:left}
-html.js .sec.rv .secline{transform:scaleX(0)}
-html.js .sec.rv.in .secline{transform:none;transition:transform 1s .1s cubic-bezier(.2,.8,.25,1)}
-h2{font-family:var(--serif);font-weight:400;font-size:clamp(26px,3.5vw,41px);line-height:1.1;
-  letter-spacing:-.018em;margin:8px 0 6px}
+section.sec{padding:62px 0 6px;scroll-margin-top:82px;position:relative}
+.secnum{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.2em;color:var(--ac);text-transform:uppercase}
+.secnum span{flex:1;height:1px;background:linear-gradient(90deg,var(--ac),transparent);
+  opacity:.55;max-width:220px}
+.secline{display:none}
+h2{font-family:var(--serif);font-weight:300;font-size:clamp(27px,3.6vw,43px);line-height:1.08;
+  letter-spacing:-.02em;margin:10px 0 4px;color:#fff}
 h2 .hl{position:relative;display:inline-block;z-index:1}
-h2 .hl::after{content:'';position:absolute;left:-.06em;right:-.06em;bottom:.02em;height:.34em;
-  background:var(--ac);opacity:.17;z-index:-1;transform:scaleX(0);transform-origin:left;
-  transition:transform .9s cubic-bezier(.2,.8,.25,1)}
+h2 .hl::after{content:'';position:absolute;left:-.06em;right:-.06em;bottom:.1em;height:.26em;
+  background:linear-gradient(90deg,var(--ac),transparent 80%);opacity:.14;z-index:-1;
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 1s cubic-bezier(.2,.8,.25,1)}
 section.sec.in h2 .hl::after{transform:scaleX(1)}
-h3{font-weight:600;font-size:17.5px;margin:34px 0 10px;padding-left:13px;border-left:2px solid var(--ac)}
-h4{font-weight:600;font-size:15.5px;margin:22px 0 8px;color:var(--fg2)}
-p{margin:12px 0;color:var(--fg2)}
-strong,b{color:var(--fg);font-weight:600}
+h3{font-weight:600;font-size:17.5px;margin:38px 0 10px;padding-left:14px;position:relative;
+  color:#fff}
+h3::before{content:'';position:absolute;left:0;top:.28em;bottom:.28em;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,var(--ac),transparent)}
+h4{font-weight:600;font-size:15.4px;margin:22px 0 8px;color:var(--ink)}
+p{margin:12px 0;color:var(--ink2)}
+strong,b{color:var(--ink);font-weight:600}
 hr{border:0;border-top:1px solid var(--line);margin:40px 0}
-ul,ol{margin:12px 0;padding-left:22px;color:var(--fg2)}
+ul,ol{margin:12px 0;padding-left:22px;color:var(--ink2)}
 li{margin:7px 0}
 li::marker{color:var(--ac);font-family:var(--mono);font-size:.85em}
 ul.clean{list-style:none;padding-left:0}
-ul.clean li{position:relative;padding-left:20px}
-ul.clean li::before{content:'';position:absolute;left:2px;top:.72em;width:5px;height:5px;
-  border-radius:50%;background:var(--ac);box-shadow:0 0 8px var(--ac)}
-code{font-family:var(--mono);font-size:.855em;background:rgba(255,255,255,.055);
-  border:1px solid var(--line);border-radius:5px;padding:1.5px 6px;color:#ffd479}
+ul.clean li{position:relative;padding-left:21px}
+ul.clean li::before{content:'';position:absolute;left:2px;top:.75em;width:5px;height:5px;
+  border-radius:50%;background:var(--ac);box-shadow:0 0 9px var(--ac)}
+code{font-family:var(--mono);font-size:.85em;background:rgba(255,255,255,.06);
+  border:1px solid var(--line);border-radius:5px;padding:1.5px 6px;color:#ffd79a}
 
+/* ---------- tables ---------- */
 table{border-collapse:collapse;width:100%;font-size:13.6px;min-width:520px}
-.tw{margin:18px 0;border:1px solid var(--line);border-radius:13px;overflow:hidden;
-  background:linear-gradient(180deg,rgba(255,255,255,.022),transparent)}
+.tw{margin:18px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.008))}
 .scroll{overflow-x:auto;scrollbar-width:thin}
-thead th{background:rgba(255,255,255,.035);font-family:var(--mono);font-size:10.5px;
-  letter-spacing:.11em;text-transform:uppercase;color:var(--fg3);text-align:left;padding:12px 14px;
-  font-weight:400;white-space:nowrap;border-bottom:1px solid var(--line2)}
-tbody td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.05);color:var(--fg2);vertical-align:top}
+thead th{background:rgba(255,255,255,.035);font-family:var(--mono);font-size:10px;
+  letter-spacing:.11em;text-transform:uppercase;color:var(--ink3);text-align:left;
+  padding:12px 14px;font-weight:400;white-space:nowrap;border-bottom:1px solid var(--line2)}
+tbody td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.045);
+  color:var(--ink2);vertical-align:top}
 tbody tr:last-child td{border-bottom:0}
-tbody tr{transition:background .25s}
-tbody tr:hover{background:rgba(255,255,255,.032)}
+tbody tr{transition:background .22s}
+tbody tr:hover{background:rgba(139,123,255,.055)}
 tbody tr:hover td:first-child{box-shadow:inset 2px 0 0 var(--ac)}
-tbody td:first-child{color:var(--fg);font-weight:500}
-td b,td strong{color:var(--fg)}
+tbody td:first-child{color:var(--ink);font-weight:500}
+td b,td strong{color:var(--ink)}
 
-blockquote{margin:18px 0;padding:14px 18px;border-left:2px solid var(--ac);
-  background:linear-gradient(90deg,rgba(255,255,255,.04),transparent);border-radius:0 11px 11px 0;
-  color:var(--fg2);font-size:15px}
+blockquote{margin:20px 0;padding:15px 20px;border-left:2px solid var(--ac);
+  background:linear-gradient(90deg,rgba(255,255,255,.04),transparent);border-radius:0 12px 12px 0;
+  color:var(--ink2);font-size:15px}
 blockquote p{margin:6px 0}
-a.src{color:var(--fg2);text-decoration:none;border-bottom:1px solid var(--line2);
-  font-family:var(--mono);font-size:12.4px;word-break:break-all;transition:color .25s,border-color .25s}
-a.src:hover{color:var(--ac);border-color:var(--ac)}
+a.src{color:var(--ink2);text-decoration:none;border-bottom:1px solid var(--line2);
+  font-family:var(--mono);font-size:12.2px;word-break:break-all;
+  transition:color .22s,border-color .22s}
+a.src:hover{color:var(--cyan);border-color:var(--cyan)}
 
-/* ---------- panels: bars ---------- */
-.panel{margin:26px 0 6px;border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;
-  background:linear-gradient(180deg,rgba(255,255,255,.026),rgba(255,255,255,0))}
-.panel h4{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--fg)}
-.panel .cap{font-size:12.2px;color:var(--fg3);margin-bottom:18px;font-family:var(--mono);
-  letter-spacing:.06em;text-transform:uppercase}
-.brow{display:grid;grid-template-columns:186px 1fr 74px;align-items:center;gap:14px;padding:7px 0}
-.brow .nm{font-size:13.2px;color:var(--fg2);display:flex;align-items:center;gap:8px}
-.brow .nm i{width:7px;height:7px;border-radius:2px;background:var(--bc);display:inline-block;flex:0 0 auto}
-.track{display:block;height:9px;border-radius:6px;background:rgba(255,255,255,.05);overflow:hidden}
+/* ---------- panels / bars ---------- */
+.panel{margin:26px 0 6px;border:1px solid var(--line);border-radius:var(--r);
+  padding:22px;background:linear-gradient(165deg,rgba(255,255,255,.04),rgba(255,255,255,.01))}
+.panel h4{margin:0 0 4px;font-size:14.6px;font-weight:600;color:#fff}
+.panel .cap{font-size:11.6px;color:var(--ink3);margin-bottom:18px;font-family:var(--mono);
+  letter-spacing:.07em;text-transform:uppercase}
+.brow{display:grid;grid-template-columns:190px 1fr 78px;align-items:center;gap:14px;padding:7px 0}
+.brow .nm{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.brow .nm i{width:7px;height:7px;border-radius:2px;background:var(--bc);flex:0 0 auto;
+  box-shadow:0 0 10px -2px var(--bc)}
+.track{display:block;height:9px;border-radius:6px;background:rgba(255,255,255,.055);
+  overflow:hidden}
 .fill{display:block;height:100%;width:100%;border-radius:6px;transform-origin:left;
-  background:linear-gradient(90deg,var(--bc),rgba(255,255,255,.5))}
+  background:var(--bc);opacity:.85;box-shadow:0 0 14px -5px var(--bc)}
 html.js .panel.rv .fill{transform:scaleX(0)}
-html.js .panel.rv.in .fill{transform:none;transition:transform 1.05s cubic-bezier(.2,.8,.25,1)}
-.brow .vl{font-family:var(--mono);font-size:12.6px;text-align:right;color:var(--fg);
+html.js .panel.rv.in .fill{transform:none;
+  transition:transform 1.1s cubic-bezier(.2,.8,.25,1)}
+.brow .vl{font-family:var(--mono);font-size:12.4px;text-align:right;color:var(--ink);
   font-variant-numeric:tabular-nums}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:900px){.pgrid{grid-template-columns:1fr}}
-@media (max-width:640px){.brow{grid-template-columns:116px 1fr 62px;gap:10px}}
+@media (max-width:640px){.brow{grid-template-columns:118px 1fr 64px;gap:10px}}
 
-/* ---------- cards grid ---------- */
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:24px 0 6px}
-.card{position:relative;border:1px solid var(--line);border-radius:16px;padding:19px 18px 16px;
-  background:linear-gradient(180deg,var(--card2),var(--card));overflow:hidden;
-  transition:transform .45s cubic-bezier(.2,.8,.25,1),border-color .45s}
-.card::before{content:'';position:absolute;inset:0 0 auto;height:2px;background:var(--ac);
-  transform:scaleX(0);transform-origin:left;transition:transform .9s .15s ease}
-.card.in::before,.card:hover::before{transform:scaleX(1)}
-.cards.in .card::before{transform:scaleX(1)}
-.cards.in .card{transition:transform .45s cubic-bezier(.2,.8,.25,1),border-color .45s}
-.card:hover{transform:translateY(-5px);border-color:var(--line2)}
-.card .ct{font-family:var(--serif);font-size:20px;margin:0 0 3px;color:var(--fg)}
-.card .cs{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--fg3);margin-bottom:14px}
-.card ul{margin:0;padding-left:18px;font-size:13.6px}
+/* ---------- cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(254px,1fr));gap:13px;
+  margin:24px 0 6px}
+.card{position:relative;border:1px solid var(--line);border-radius:var(--r);
+  padding:19px 18px 16px;
+  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  overflow:hidden;transition:transform .4s cubic-bezier(.2,.8,.25,1),border-color .4s,
+  box-shadow .4s}
+.card::before{content:'';position:absolute;inset:0 0 auto;height:1px;
+  background:linear-gradient(90deg,var(--ac),transparent 72%);
+  transform:scaleX(0);transform-origin:left;transition:transform .9s .1s}
+.cards.in .card::before,.card:hover::before{transform:scaleX(1)}
+.card:hover{transform:translateY(-4px);border-color:var(--line2);
+  box-shadow:0 18px 44px -26px rgba(139,123,255,.7)}
+.card .ct{font-family:var(--serif);font-size:20px;margin:0 0 3px;color:#fff;font-weight:400}
+.card .cs{font-family:var(--mono);font-size:9.8px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--ink3);margin-bottom:14px}
+.card ul{margin:0;padding-left:17px;font-size:13.5px}
 .card li{margin:6px 0}
 
-/* ---------- flow ladder ---------- */
-.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:24px 0 4px}
-.step{display:inline-flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:999px;
-  padding:8px 15px;background:rgba(255,255,255,.024);font-size:13px;color:var(--fg2);
-  transition:border-color .35s,color .35s,transform .35s}
-.step b{font-family:var(--mono);font-size:11px;color:var(--ac);letter-spacing:.05em}
+/* ---------- flow chips ---------- */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:24px 0 4px}
+.step{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);
+  border-radius:999px;padding:8px 14px;background:var(--glass);font-size:12.8px;color:var(--ink2)}
+.step b{font-family:var(--mono);font-size:10.5px;color:var(--ac);letter-spacing:.05em}
+.arrow{color:var(--ink4);font-size:13px}
 html.js .flow .step{opacity:0;transform:translateY(10px)}
 html.js .flow.in .step{opacity:1;transform:none;
-  transition:opacity .55s cubic-bezier(.2,.8,.25,1),transform .55s cubic-bezier(.2,.8,.25,1),
-  border-color .35s,color .35s}
-.arrow{color:var(--fg3);font-size:14px}
+  transition:opacity .55s cubic-bezier(.2,.8,.25,1),transform .55s cubic-bezier(.2,.8,.25,1)}
 html.js .flow .arrow{opacity:0}
 html.js .flow.in .arrow{opacity:1;transition:opacity .5s .3s}
 
-/* ---------- score dots ---------- */
-.score{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0 6px}
+/* ---------- score pills ---------- */
+.score{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 6px}
 .sc{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;
-  padding:9px 12px;font-size:13px;color:var(--fg2);background:rgba(255,255,255,.02)}
-.sc .pv{font-family:var(--mono);font-size:11.5px;color:var(--fg);border:1px solid var(--line2);
+  padding:9px 12px;font-size:12.8px;color:var(--ink2);background:var(--glass)}
+.sc .pv{font-family:var(--mono);font-size:11px;color:var(--ink);border:1px solid var(--line2);
   border-radius:6px;padding:1px 6px}
 html.js .score .sc{opacity:0;transform:translateY(8px) scale(.97)}
-html.js .score.in .sc{opacity:1;transform:none;transition:opacity .5s cubic-bezier(.2,.8,.25,1),
-  transform .5s cubic-bezier(.2,.8,.25,1)}
+html.js .score.in .sc{opacity:1;transform:none;
+  transition:opacity .5s cubic-bezier(.2,.8,.25,1),transform .5s cubic-bezier(.2,.8,.25,1)}
 .thr{display:inline-flex;align-items:center;gap:10px;margin-top:10px;font-family:var(--mono);
-  font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3)}
+  font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
 .thr b{color:var(--ok)}
 
-/* ---------- timeline ---------- */
-.tl{margin:24px 0 6px;border:1px solid var(--line);border-radius:16px;padding:20px 20px 14px;
-  background:linear-gradient(180deg,rgba(255,255,255,.026),transparent)}
+/* ---------- session timeline ---------- */
+.tl{margin:24px 0 6px;border:1px solid var(--line);border-radius:var(--r);padding:20px;
+  background:linear-gradient(165deg,rgba(255,255,255,.035),rgba(255,255,255,.008))}
 .ruler{position:relative;height:20px;margin:0 0 14px;border-bottom:1px solid var(--line)}
-.ruler span{position:absolute;top:0;font-family:var(--mono);font-size:10px;color:var(--fg3);
-  transform:translateX(-50%)}
+.ruler span{position:absolute;top:0;font-family:var(--mono);font-size:9.5px;color:var(--ink3)}
 .ruler span:first-child{transform:none}
 .ruler span:last-child{transform:translateX(-100%)}
 .tlrow{display:grid;grid-template-columns:132px 1fr 118px;align-items:center;gap:12px;padding:6px 0}
-.tlname{font-size:13px;color:var(--fg2)}
-.tltrack{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.045);
-  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.055) 0 1px,transparent 1px 4.1667%)}
+.tlname{font-size:12.8px;color:var(--ink2)}
+.tltrack{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.04);
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4.1667%)}
 .tlband{position:absolute;top:0;height:14px;border-radius:7px;background:var(--bc);
-  box-shadow:0 0 14px -2px var(--bc);transform-origin:left}
+  box-shadow:0 0 16px -3px var(--bc);transform-origin:left}
 html.js .tl.rv .tlband{transform:scaleX(0)}
-html.js .tl.rv.in .tlband{transform:none;transition:transform .9s cubic-bezier(.2,.8,.25,1)}
-.tltime{font-family:var(--mono);font-size:11.8px;color:var(--fg);font-variant-numeric:tabular-nums;
-  text-align:right}
-.now{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ok);left:0;
-  box-shadow:0 0 12px var(--ok);animation:slide 9s linear infinite}
+html.js .tl.rv.in .tlband{transform:none;transition:transform .95s cubic-bezier(.2,.8,.25,1)}
+.tltime{font-family:var(--mono);font-size:11.6px;color:var(--ink);text-align:right;
+  font-variant-numeric:tabular-nums}
+.now{position:absolute;top:-2px;bottom:-2px;width:2px;left:0;background:var(--teal);
+  box-shadow:0 0 12px var(--teal);animation:slide 10s linear infinite}
 @keyframes slide{from{left:0}to{left:100%}}
-@media (max-width:640px){.tlrow{grid-template-columns:92px 1fr 96px;gap:8px}}
+@media (max-width:640px){.tlrow{grid-template-columns:90px 1fr 96px;gap:8px}}
 
 /* ---------- svg diagrams ---------- */
-.dia{margin:26px 0 6px;border:1px solid var(--line);border-radius:16px;padding:16px 16px 10px;
-  background:linear-gradient(180deg,rgba(255,255,255,.03),transparent);overflow:hidden}
+.dia{margin:26px 0 6px;border:1px solid var(--line);border-radius:var(--r);
+  padding:16px 16px 10px;
+  background:radial-gradient(120% 90% at 15% 0%,rgba(139,123,255,.1),transparent 60%),
+  linear-gradient(180deg,rgba(255,255,255,.03),transparent);overflow:hidden}
 .dia svg{display:block;width:100%;height:auto}
-.dia .cap{font-family:var(--mono);font-size:10.8px;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--fg3);margin:10px 2px 4px}
-.cgrp{opacity:1;transform:none}
-html.js .dia.rv .cgrp{opacity:0;transform:translateY(16px)}
-html.js .dia.rv.in .cgrp{opacity:1;transform:none;transition:opacity .7s cubic-bezier(.2,.8,.25,1),
-  transform .7s cubic-bezier(.2,.8,.25,1)}
+.dia .cap{font-family:var(--mono);font-size:10.4px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--ink3);margin:10px 2px 4px}
+html.js .dia.rv .cgrp{opacity:0;transform:translateY(14px)}
+html.js .dia.rv.in .cgrp{opacity:1;transform:none;
+  transition:opacity .7s cubic-bezier(.2,.8,.25,1),transform .7s cubic-bezier(.2,.8,.25,1)}
 svg polyline{fill:none}
-svg text{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px;fill:#717c8f}
-svg text.big{font-size:12.5px;fill:#a9b2c2}
-svg text.hi{fill:#eef1f6}
-.bl{stroke:rgba(255,255,255,.14);stroke-width:1;stroke-dasharray:4 5}
-.bl-hi{stroke:rgba(240,180,41,.5);stroke-width:1;stroke-dasharray:5 5}
-.lead{stroke:rgba(255,255,255,.22);stroke-width:.9}
-.bull{fill:#25d0a8}.bear{fill:#ff6b81}
-.wick{stroke:#7d8899;stroke-width:1.6;stroke-linecap:round}
+svg text{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px;fill:var(--ink3)}
+svg text.big{font-size:12.5px;fill:var(--ink2)}
+svg text.hi{fill:var(--ink)}
+.bl{stroke:rgba(255,255,255,.15);stroke-width:1;stroke-dasharray:4 5}
+.bl-hi{stroke:rgba(139,123,255,.55);stroke-width:1;stroke-dasharray:5 5}
+.lead{stroke:rgba(255,255,255,.2);stroke-width:.9}
+.bull{fill:#3ddc97}.bear{fill:#ff7a8f}
+.wick{stroke:#8d99ab;stroke-width:1.6;stroke-linecap:round}
 
 /* ---------- callouts ---------- */
-.warn{margin:22px 0;border:1px solid rgba(255,107,129,.28);border-left:2px solid var(--bad);
-  border-radius:0 13px 13px 0;padding:15px 18px;background:linear-gradient(90deg,rgba(255,107,129,.07),transparent)}
-.warn .wh{font-family:var(--mono);font-size:10.8px;letter-spacing:.14em;text-transform:uppercase;
+.warn{margin:22px 0;border:1px solid rgba(255,122,143,.26);border-left:2px solid var(--bad);
+  border-radius:0 14px 14px 0;padding:15px 18px;
+  background:linear-gradient(90deg,rgba(255,122,143,.075),transparent)}
+.warn .wh{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
   color:var(--bad);margin-bottom:6px}
 .warn p{margin:6px 0}
-.good{margin:22px 0;border:1px solid rgba(37,208,168,.26);border-left:2px solid var(--ok);
-  border-radius:0 13px 13px 0;padding:15px 18px;background:linear-gradient(90deg,rgba(37,208,168,.06),transparent)}
-.good .wh{font-family:var(--mono);font-size:10.8px;letter-spacing:.14em;text-transform:uppercase;
+.good{margin:22px 0;border:1px solid rgba(61,220,151,.24);border-left:2px solid var(--ok);
+  border-radius:0 14px 14px 0;padding:15px 18px;
+  background:linear-gradient(90deg,rgba(61,220,151,.065),transparent)}
+.good .wh{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
   color:var(--ok);margin-bottom:6px}
 .good p{margin:6px 0}
 
-/* ---------- reveal ---------- */
-html.js .rv{opacity:0;transform:translateY(22px)}
-html.js .rv.in{opacity:1;transform:none;transition:opacity .8s cubic-bezier(.2,.8,.25,1),
-  transform .8s cubic-bezier(.2,.8,.25,1)}
-html.js h1 .w.rv{opacity:0;transform:translateY(.4em) rotate(1.6deg)}
-html.js h1 .w.rv.in{opacity:1;transform:none;transition:opacity .75s cubic-bezier(.2,.8,.25,1),
-  transform .75s cubic-bezier(.2,.8,.25,1)}
-html.js tr.rv{transform:translateY(8px)}
+/* ============================================================
+   STEP-BY-STEP COMPONENTS
+   ============================================================ */
+/* reading passes */
+.passes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;
+  margin:26px 0 8px}
+.pass{position:relative;border:1px solid var(--line);border-radius:var(--r);padding:20px 18px;
+  background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.008));
+  overflow:hidden}
+.pass::after{content:attr(data-n);position:absolute;right:12px;top:-14px;font-family:var(--serif);
+  font-size:66px;color:rgba(255,255,255,.05);line-height:1}
+.pass .pn{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--violet);margin-bottom:9px}
+.pass h4{margin:0 0 7px;font-size:16.5px;color:#fff}
+.pass p{margin:0;font-size:13.4px;color:var(--ink2);line-height:1.62}
+.pass .pt{margin-top:11px;font-family:var(--mono);font-size:11px;color:var(--ink3)}
 
-footer{margin-top:70px;padding:34px 0 70px;border-top:1px solid var(--line);color:var(--fg3);font-size:13px}
+/* stepper shell */
+.stepper{margin:28px 0 8px;border:1px solid var(--line);border-radius:22px;
+  background:linear-gradient(165deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  padding:18px 18px 16px;position:relative;overflow:hidden;isolation:isolate}
+.stepper::before{content:'';position:absolute;inset:-1px;border-radius:23px;padding:1px;
+  background:linear-gradient(140deg,var(--ac),transparent 42%,transparent 60%,rgba(63,214,234,.55));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.55}
+.stepper::after{content:'';position:absolute;width:340px;height:340px;border-radius:50%;
+  background:radial-gradient(circle,var(--ac),transparent 62%);opacity:.1;
+  left:-140px;top:-180px;z-index:-1;pointer-events:none}
+.st-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.st-kicker{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--ac)}
+.st-hint{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink4);
+  letter-spacing:.08em;white-space:nowrap}
+.st-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;
+  scroll-snap-type:x proximity}
+.st-tabs::-webkit-scrollbar{display:none}
+.st-tab{flex:0 0 auto;display:flex;align-items:center;gap:8px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--ink3);
+  border-radius:10px;padding:8px 12px;font-family:var(--sans);font-size:12.6px;
+  transition:.25s;scroll-snap-align:start}
+.st-tab b{font-family:var(--mono);font-size:10px;color:inherit;opacity:.8;
+  border:1px solid currentColor;border-radius:5px;padding:0 4px;line-height:1.5}
+.st-tab:hover{color:var(--ink2);border-color:var(--line2)}
+.st-tab[aria-selected="true"]{color:#fff;border-color:transparent;
+  background:linear-gradient(120deg,rgba(139,123,255,.26),rgba(63,214,234,.14));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 0 26px -12px var(--ac)}
+.st-tab[aria-selected="true"] b{opacity:1}
+.st-prog{position:relative;height:2px;margin:12px 0 16px;border-radius:2px;
+  background:rgba(255,255,255,.07)}
+.st-prog i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;
+  background:linear-gradient(90deg,var(--ac),var(--cyan));width:0;
+  transition:width .45s cubic-bezier(.2,.8,.25,1);box-shadow:0 0 12px var(--ac)}
+.st-body{display:block}
+.st-fig{border:1px solid var(--line);border-radius:14px;
+  background:
+    linear-gradient(rgba(255,255,255,.024) 1px,transparent 1px) 0 0/100% 34px,
+    linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px) 0 0/44px 100%,
+    radial-gradient(120% 120% at 0% 0%,rgba(139,123,255,.09),transparent 55%),rgba(0,0,0,.55);
+  padding:12px 14px 8px;overflow:hidden}
+.st-fig svg{display:block;width:100%;height:auto}
+.st-fig .figcap{font-family:var(--mono);font-size:11.2px;letter-spacing:.05em;color:var(--ink2);
+  padding:9px 4px 2px;text-transform:uppercase;line-height:1.5}
+.st-panel{display:none;animation:fadeUp .45s cubic-bezier(.2,.8,.25,1);
+  max-width:84ch;margin-top:16px}
+.st-panel.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.st-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ac);margin-bottom:6px}
+.st-panel h4{margin:0 0 8px;font-size:19px;font-weight:600;color:#fff;letter-spacing:-.01em}
+.st-panel p{font-size:13.9px;line-height:1.66;margin:8px 0;color:var(--ink2)}
+.st-panel ul{margin:10px 0;padding-left:17px;font-size:13.6px}
+.st-panel li{margin:5px 0}
+.st-note{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:12.6px;
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--ink2)}
+.st-note b{color:#fff}
+.st-note.neg{border-color:rgba(255,122,143,.28);background:rgba(255,122,143,.06)}
+.st-note.pos{border-color:rgba(61,220,151,.26);background:rgba(61,220,151,.05)}
+.st-nav{display:flex;align-items:center;gap:10px;margin-top:16px;
+  border-top:1px solid var(--line);padding-top:13px}
+.st-btn{cursor:pointer;background:rgba(255,255,255,.03);border:1px solid var(--line2);
+  color:var(--ink2);border-radius:9px;padding:7px 13px;font-family:var(--mono);font-size:11px;
+  letter-spacing:.04em;transition:.2s}
+.st-btn:hover{color:#fff;border-color:rgba(139,123,255,.6);background:rgba(139,123,255,.14)}
+.st-btn:disabled{opacity:.3;cursor:not-allowed}
+.st-btn:hover:disabled{background:rgba(255,255,255,.03);border-color:var(--line2);color:var(--ink2)}
+.st-count{margin:0 auto;font-family:var(--mono);font-size:11px;color:var(--ink3);
+  letter-spacing:.1em}
+.st-count b{color:#fff;font-weight:400}
+/* dim layers inside progressive svg */
+.st-fig svg [data-lv]{transition:opacity .45s ease,filter .45s ease}
+.st-fig svg .dim{opacity:0;filter:saturate(.2)}
+
+/* setup card flow (6.1 – 6.5) */
+.setup{margin:14px 0 26px;border:1px solid var(--line);border-radius:var(--r);
+  padding:18px;background:linear-gradient(165deg,rgba(255,255,255,.035),rgba(255,255,255,.008))}
+.setup-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-size:9.8px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ac);border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:3px 7px;
+  background:rgba(255,255,255,.03)}
+.setup-head h4{margin:0;font-size:16px;color:#fff;font-weight:600}
+.sflow{list-style:none;margin:0;padding:0;position:relative}
+.sflow::before{content:'';position:absolute;left:12px;top:12px;bottom:12px;width:1px;
+  background:linear-gradient(180deg,var(--ac),rgba(255,255,255,.08))}
+.sflow li{position:relative;display:grid;grid-template-columns:26px 1fr;gap:12px;
+  padding:7px 0}
+.sn{position:relative;z-index:1;width:25px;height:25px;border-radius:50%;display:grid;
+  place-items:center;font-family:var(--mono);font-size:10.5px;color:var(--ac);
+  background:#000;border:1px solid rgba(255,255,255,.18)}
+.sflow b{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--ink3);font-weight:400;margin-bottom:2px}
+.sflow p{margin:0;font-size:13.7px;line-height:1.62;color:var(--ink2)}
+.sdrop{margin-top:12px;padding:10px 13px;border-radius:10px;
+  border:1px solid rgba(255,122,143,.24);background:rgba(255,122,143,.055)}
+.sdrop b{font-family:var(--mono);font-size:9.8px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--bad);font-weight:400;display:block;margin-bottom:3px}
+.sdrop p{margin:0;font-size:13.3px;color:var(--ink2)}
+
+/* position size calculator */
+.calc{margin:22px 0 6px;border:1px solid var(--line);border-radius:var(--r);padding:20px;
+  background:linear-gradient(165deg,rgba(61,220,151,.06),rgba(255,255,255,.01))}
+.calc .ch{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.calc .ch h4{margin:0;font-size:15px;color:#fff}
+.calc .ch .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--teal);border:1px solid rgba(61,220,151,.3);border-radius:5px;padding:2px 6px}
+.calc .cap{margin-bottom:16px}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:11px}
+.cf{display:flex;flex-direction:column;gap:6px}
+.cf label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--ink3)}
+.cf input,.cf select{background:rgba(0,0,0,.5);border:1px solid var(--line2);border-radius:9px;
+  color:#fff;padding:9px 11px;font-family:var(--mono);font-size:14px;width:100%;
+  transition:border-color .2s,box-shadow .2s}
+.cf input:focus,.cf select:focus{outline:none;border-color:var(--teal);
+  box-shadow:0 0 0 3px rgba(61,220,151,.14)}
+.calc-out{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.co{border:1px solid var(--line);border-radius:11px;padding:11px 13px;background:rgba(0,0,0,.32)}
+.co .ol{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--ink3)}
+.co .ov{font-family:var(--serif);font-size:25px;line-height:1.15;color:#fff;
+  font-variant-numeric:tabular-nums}
+.co .ov small{font-family:var(--mono);font-size:10.5px;color:var(--ink3);margin-left:4px}
+.co.hot{border-color:rgba(61,220,151,.34);background:rgba(61,220,151,.07)}
+.calc-warn{margin-top:11px;font-size:12.4px;color:var(--bad);display:none}
+.calc-warn.on{display:block}
+.calc-steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.calc-steps span{font-family:var(--mono);font-size:10.5px;color:var(--ink3);
+  border:1px solid var(--line);border-radius:7px;padding:4px 8px}
+
+/* interactive checklist */
+.check{margin:22px 0 6px;border:1px solid var(--line);border-radius:var(--r);padding:20px;
+  background:linear-gradient(165deg,rgba(139,123,255,.07),rgba(255,255,255,.01))}
+.check-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.check-h h4{margin:0;font-size:15.5px;color:#fff}
+.check-h span{font-family:var(--mono);font-size:10px;color:var(--ink3);letter-spacing:.1em;
+  text-transform:uppercase}
+.ck{display:grid;grid-template-columns:26px 1fr auto;gap:11px;align-items:start;
+  padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer;user-select:none}
+.ck:last-of-type{border-bottom:0}
+.ck input{position:absolute;opacity:0;width:0;height:0}
+.ck .bx{width:20px;height:20px;border-radius:6px;border:1px solid var(--line2);
+  background:rgba(0,0,0,.5);display:grid;place-items:center;margin-top:2px;
+  transition:.2s;font-size:11px;color:transparent}
+.ck input:checked+.bx{background:linear-gradient(140deg,var(--violet),var(--cyan));
+  border-color:transparent;color:#000}
+.ck .ct2{font-size:13.6px;color:var(--ink2);line-height:1.55}
+.ck .cw{font-family:var(--mono);font-size:10.5px;color:var(--ink3);white-space:nowrap;
+  margin-top:3px}
+.ck input:checked~.ct2{color:var(--ink)}
+.check-foot{display:flex;align-items:center;gap:12px;margin-top:14px;
+  border-top:1px solid var(--line);padding-top:13px;flex-wrap:wrap}
+.meter{flex:1;min-width:130px;height:7px;border-radius:5px;background:rgba(255,255,255,.07);
+  overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:5px;
+  background:linear-gradient(90deg,var(--rose),var(--amber),var(--teal));
+  transition:width .35s cubic-bezier(.2,.8,.25,1)}
+.verdict{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--ink2);
+  border:1px solid var(--line2);border-radius:8px;padding:5px 10px;white-space:nowrap}
+.verdict b{color:#fff}
+.verdict.ok{border-color:rgba(61,220,151,.5);color:var(--ok);
+  background:rgba(61,220,151,.08)}
+.verdict.no{border-color:rgba(255,122,143,.45);color:var(--bad);
+  background:rgba(255,122,143,.07)}
+.check .reset{margin-left:auto;background:none;border:0;color:var(--ink4);cursor:pointer;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.08em}
+.check .reset:hover{color:var(--ink2)}
+
+/* two-scenario price ladder */
+.ladder{margin:24px 0 6px;border:1px solid var(--line);border-radius:var(--r);padding:16px;
+  background:radial-gradient(120% 100% at 80% 0%,rgba(255,122,162,.09),transparent 60%),
+  linear-gradient(180deg,rgba(255,255,255,.03),transparent)}
+.ladder svg{display:block;width:100%;height:auto}
+
+/* footer + to-top */
+footer{margin-top:74px;padding:34px 0 74px;border-top:1px solid var(--line);
+  color:var(--ink3);font-size:12.7px}
 footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
-#up{position:fixed;right:22px;bottom:22px;z-index:55;width:44px;height:44px;border-radius:50%;
-  border:1px solid var(--line2);background:rgba(16,19,26,.86);backdrop-filter:blur(12px);color:var(--fg);
-  cursor:pointer;display:grid;place-items:center;opacity:0;pointer-events:none;
-  transition:opacity .4s,transform .4s;font-size:15px}
+footer code{font-size:11.5px}
+#up{position:fixed;right:22px;bottom:22px;z-index:70;width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line2);background:rgba(10,10,12,.86);backdrop-filter:blur(12px);
+  color:var(--ink);cursor:pointer;display:grid;place-items:center;opacity:0;
+  pointer-events:none;transition:opacity .4s,transform .4s,border-color .4s;font-size:15px}
 #up.show{opacity:1;pointer-events:auto}
-#up:hover{transform:translateY(-3px);border-color:var(--accent)}
+#up:hover{transform:translateY(-3px);border-color:var(--violet);
+  box-shadow:0 0 24px -8px var(--violet)}
+
+/* reveal */
+html.js .rv{opacity:0;transform:translateY(20px)}
+html.js .rv.in{opacity:1;transform:none;
+  transition:opacity .8s cubic-bezier(.2,.8,.25,1),transform .8s cubic-bezier(.2,.8,.25,1)}
+html.js tr.rv{transform:translateY(8px)}
 
 @media (max-width:720px){
   body{font-size:16px}
-  header.hero{padding:58px 0 20px}
-  .kpis{grid-template-columns:1fr 1fr}
+  header.hero{padding:62px 0 18px}
+  .kpis{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{padding:15px 14px}
   .kpi .kv{font-size:27px}
-  section.sec{padding:40px 0 4px}
-  .wrap{padding:0 18px}
+  section.sec{padding:44px 0 4px}
+  .wrap{padding:0 17px}
+  .stepper{padding:14px 13px 13px;border-radius:18px}
+  .setup{padding:15px 14px}
+  .st-body{gap:14px}
+  .st-tab{font-size:12px;padding:7px 10px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
@@ -391,34 +679,63 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
   html.js .tl.rv .tlband{transform:none !important}
   html.js .panel.rv .fill{transform:none !important}
 }
+@media print{
+  .aurora,.grain,#up,nav#nav,.rail,.st-nav,#bar{display:none}
+  body{background:#fff;color:#111}
+  .stepper,.setup,.tw,.panel{break-inside:avoid}
+}
+
 </style>
 </head><body>
-<div class="bg"><div class="grid-bg"></div>
-<div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
+<div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i></div>
+<div class="grain" aria-hidden="true"></div>
 <div id="bar"></div>
-<nav id="nav"><div class="in"><span class="brand">PRICE ACTION</span><a href="#sec-1-price-action-la-gi">1. Price Action là gì</a><a href="#sec-2-giai-phau-cay-nen">2. Giải phẫu cây nến</a><a href="#sec-3-cau-truc-thi-truong">3. Cấu trúc thị trường</a><a href="#sec-4-vung-gia-thanh-khoan">4. Vùng giá &amp; thanh khoản</a><a href="#sec-5-thoi-diem-phien">5. Thời điểm &amp; phiên</a><a href="#sec-6-bo-setup-cot-loi">6. Bộ setup cốt lõi</a><a href="#sec-7-ba-cach-vao-lenh">7. Ba cách vào lệnh</a><a href="#sec-8-stop-loss-quan-tri-von">8. Stop loss &amp; quản trị vốn</a><a href="#sec-9-kien-nhan-canh-lenh">9. Kiên nhẫn canh lệnh</a><a href="#sec-10-quy-trinh-chuan-sop">10. Quy trình chuẩn (SOP)</a><a href="#sec-11-vi-du-thuc-chien-xauusd">11. Ví dụ thực chiến XAUUSD</a><a href="#sec-12-nhat-ky-kiem-chung">12. Nhật ký &amp; kiểm chứng</a><a href="#sec-13-loi-thuong-gap-va-cach-sua">13. Lỗi thường gặp và cách sửa</a><a href="#sec-14-thuat-ngu-nguon">14. Thuật ngữ &amp; nguồn</a></div></nav>
+<nav id="nav"><div class="in">
+<span class="brand"><b></b>PRICE ACTION</span><a href="#sec-1-price-action-la-gi"><b>01</b>Là gì</a><a href="#sec-2-giai-phau-cay-nen"><b>02</b>Cây nến</a><a href="#sec-3-cau-truc-thi-truong"><b>03</b>Cấu trúc</a><a href="#sec-4-vung-gia-thanh-khoan"><b>04</b>Vùng giá</a><a href="#sec-5-thoi-diem-phien"><b>05</b>Phiên</a><a href="#sec-6-bo-setup-cot-loi"><b>06</b>Setup</a><a href="#sec-7-ba-cach-vao-lenh"><b>07</b>Vào lệnh</a><a href="#sec-8-stop-loss-quan-tri-von"><b>08</b>Stop &amp; vốn</a><a href="#sec-9-kien-nhan-canh-lenh"><b>09</b>Kiên nhẫn</a><a href="#sec-10-quy-trinh-chuan-sop"><b>10</b>SOP</a><a href="#sec-11-vi-du-thuc-chien-xauusd"><b>11</b>XAUUSD</a><a href="#sec-12-nhat-ky-kiem-chung"><b>12</b>Nhật ký</a><a href="#sec-13-loi-thuong-gap-va-cach-sua"><b>13</b>Lỗi</a><a href="#sec-14-thuat-ngu-nguon"><b>14</b>Thuật ngữ</a></div></nav>
+<aside class="rail" aria-label="Mục lục chương"><h5>14 chương</h5><ol><div class="fill"></div><li><a href="#sec-1-price-action-la-gi"><i>01</i>Price Action là gì</a></li><li><a href="#sec-2-giai-phau-cay-nen"><i>02</i>Giải phẫu cây nến</a></li><li><a href="#sec-3-cau-truc-thi-truong"><i>03</i>Cấu trúc thị trường</a></li><li><a href="#sec-4-vung-gia-thanh-khoan"><i>04</i>Vùng giá &amp; thanh khoản</a></li><li><a href="#sec-5-thoi-diem-phien"><i>05</i>Thời điểm &amp; phiên</a></li><li><a href="#sec-6-bo-setup-cot-loi"><i>06</i>Bộ setup cốt lõi</a></li><li><a href="#sec-7-ba-cach-vao-lenh"><i>07</i>Ba cách vào lệnh</a></li><li><a href="#sec-8-stop-loss-quan-tri-von"><i>08</i>Stop loss &amp; quản trị vốn</a></li><li><a href="#sec-9-kien-nhan-canh-lenh"><i>09</i>Kiên nhẫn canh lệnh</a></li><li><a href="#sec-10-quy-trinh-chuan-sop"><i>10</i>Quy trình chuẩn (SOP)</a></li><li><a href="#sec-11-vi-du-thuc-chien-xauusd"><i>11</i>Ví dụ XAUUSD</a></li><li><a href="#sec-12-nhat-ky-kiem-chung"><i>12</i>Nhật ký &amp; kiểm chứng</a></li><li><a href="#sec-13-loi-thuong-gap-va-cach-sua"><i>13</i>Lỗi thường gặp</a></li><li><a href="#sec-14-thuat-ngu-nguon"><i>14</i>Thuật ngữ &amp; nguồn</a></li></ol></aside>
 <div class="wrap">
 <header class="hero">
   <span class="kick"><span class="dot"></span>Cẩm nang thực chiến · cập nhật 17/10/2026</span>
-  <h1><span class="w rv">Cẩm</span><span class="w rv">nang</span><span class="w rv"><em>Price Action</em></span><span class="w rv">—</span><span class="w rv">Đọc</span><span class="w rv">giá,</span><span class="w rv">chờ</span><span class="w rv">đúng</span><span class="w rv">lúc,</span><span class="w rv">vào</span><span class="w rv">lệnh</span><span class="w rv">có</span><span class="w rv">số</span></h1>
+  <h1><span class="w">Cẩm</span><span class="w">nang</span><span class="w"><em>Price Action</em></span><span class="w">—</span><span class="w">Đọc</span><span class="w">giá,</span><span class="w">chờ</span><span class="w">đúng</span><span class="w">lúc,</span><span class="w">vào</span><span class="w">lệnh</span><span class="w">có</span><span class="w">số</span></h1>
   <p class="lede">Price Action không phải đoán hướng: nó là đọc bối cảnh, chờ đúng vùng giá, và vào lệnh với
   mức sai đã định trước. Tài liệu này gói toàn bộ quy trình — từ giải phẫu cây nến, cấu trúc, vùng thanh khoản,
   thời điểm trong phiên, ba cách vào lệnh, đặt stop và size theo con số, cho tới chương dài nhất: kỹ năng kiên nhẫn
   canh lệnh và cách đo lường nó.</p>
   <div class="metarow">
-    <span class="chip">14 chương</span>
-    <span class="chip">Số liệu R:R · chuỗi thua · sizing XAUUSD</span>
-    <span class="chip">Checklist A+ 9 điểm</span>
+    <span class="chip"><b>14</b> chương</span>
+    <span class="chip">Số liệu R:R · chuỗi thua · sizing</span>
+    <span class="chip">Checklist A+ <b>9</b> điểm</span>
     <span class="chip">SOP trước – trong – sau phiên</span>
+    <span class="chip"><b>4</b> sơ đồ từng bước</span>
     <span class="chip">Nguồn học thuật &amp; thực hành</span>
   </div>
-  <div class="kpis"><div class="kpi rv" style="--ac:#f0b429"><span class="kl">R:R tối thiểu</span><span class="kv" data-count="2" data-dec="0" data-suf="">2</span><div class="kd">Dưới 1:1,5 bạn phải thắng trên 40% mới hoà vốn — bất khả thi sau chi phí</div></div><div class="kpi rv" style="--ac:#4c9ef0"><span class="kl">Rủi ro mỗi lệnh</span><span class="kv" data-count="0.5" data-dec="1" data-suf="%">0,5%</span><div class="kd">Mức trần khuyến nghị khi tài khoản thi có drawdown tĩnh</div></div><div class="kpi rv" style="--ac:#a07bff"><span class="kl">Lệnh tối đa mỗi ngày</span><span class="kv" data-count="3" data-dec="0" data-suf="">3</span><div class="kd">2 lệnh thua là dừng ngày, hết quota là đóng máy</div></div><div class="kpi rv" style="--ac:#25d0a8"><span class="kl">Điểm A+ tối thiểu</span><span class="kv" data-count="7" data-dec="0" data-suf="/9">7/9</span><div class="kd">Dưới ngưỡng thì ghi nhật ký và bỏ — bỏ lệnh là hành động đúng</div></div></div>
+  <div class="kpis">
+    <div class="kpi rv" style="--ac:#ffc46b"><span class="kl">R:R tối thiểu</span><span class="kv" data-count="2" data-dec="0">2</span>
+      <div class="kd">Dưới 1:1,5 bạn phải thắng trên 40% mới hoà vốn — bất khả thi sau chi phí</div></div>
+    <div class="kpi rv" style="--ac:#8b7bff"><span class="kl">Rủi ro mỗi lệnh</span><span class="kv" data-count="0.5" data-dec="1" data-suf="%">0,5%</span>
+      <div class="kd">Mức trần khuyến nghị khi tài khoản thi có drawdown tĩnh</div></div>
+    <div class="kpi rv" style="--ac:#ff7aa2"><span class="kl">Lệnh tối đa mỗi ngày</span><span class="kv" data-count="3" data-dec="0">3</span>
+      <div class="kd">2 lệnh thua là dừng ngày, hết quota là đóng máy</div></div>
+    <div class="kpi rv" style="--ac:#3ddc97"><span class="kl">Điểm A+ tối thiểu</span><span class="kv" data-count="7" data-dec="0" data-suf="/9">7/9</span>
+      <div class="kd">Dưới ngưỡng thì ghi nhật ký và bỏ — bỏ lệnh là hành động đúng</div></div>
+  </div>
 </header>
 <main>
+
 <p>Tài liệu này tổng hợp toàn bộ những gì cần biết để giao dịch theo Price Action một cách có hệ thống: đọc cây nến và cấu trúc, xác định vùng giá và thanh khoản, chọn thời điểm, dựng bộ setup có luật, đặt stop và size theo con số, và — phần bị đánh giá thấp nhất — <strong>kỹ năng kiên nhẫn chờ lệnh</strong>. Đây là bản dành cho người giao dịch thật, có thể chấm điểm được, không phải bản "bí kíp".</p>
 <p>Cách dùng: đọc một lượt để nắm bản đồ, sau đó dùng các bảng ở mục 6 (bộ setup), mục 7 (cách vào lệnh), mục 9 (checklist kiên nhẫn) và mục 10 (SOP) như tài liệu tra cứu hằng ngày. Tài liệu này là bản mở rộng của <a class="src" href="./1-user-guide/concepts.md">Thuật ngữ &amp; Khái niệm Forex/ICT</a> trong cùng repo — mục 14 có bảng thuật ngữ rút gọn và nguồn.</p>
 <blockquote><p><strong>Miễn trừ</strong>: tài liệu giáo dục, không phải khuyến nghị đầu tư. Số liệu ví dụ tính theo giá vàng giữa tháng 10/2026 (~4.160 USD) và sẽ lệch khi thị trường đổi giá. Price Action không loại bỏ xác suất — nó chỉ giúp bạn định vị được chỗ đặt cược, mức sai và mức ăn.</p></blockquote>
-<section class="sec rv" id="sec-1-price-action-la-gi" style="--ac:#f0b429"><div class="secnum">01 / 14</div><h2><span class="hl">1. Price Action là gì</span></h2><div class="secline"></div><p>Price Action là cách ra quyết định chỉ từ chuyển động giá trên chart: các swing, các vùng giá và hình dạng cây nến — không phụ thuộc vào chỉ báo tính toán lại từ chính giá đó. Một người giao dịch Price Action hỏi ba câu trước mọi lệnh: <strong>Thị trường đang đi hướng nào? Vùng giá nào quan trọng? Ngay tại vùng đó, giá đang làm gì?</strong></p>
+<div class="passes">
+  <div class="pass" data-n="1"><div class="pn">Vòng 1 · 25 phút</div><h4>Nắm ngôn ngữ</h4>
+    <p>Đọc chương 1–5 một lượt, không ghi chép. Mục tiêu duy nhất: nhìn chart và gọi được tên thứ mình đang thấy — nến, cấu trúc, vùng, thanh khoản, phiên.</p>
+    <div class="pt">→ 1 · 2 · 3 · 4 · 5</div></div>
+  <div class="pass" data-n="2"><div class="pn">Vòng 2 · 40 phút</div><h4>Dựng luật có số</h4>
+    <p>Chương 6–8 là phần phải chép ra giấy: 5 setup, 3 model vào lệnh, cách đặt stop và bảng size. Đọc tới đâu, viết luật của bạn tới đó — sai một con số ở đây là sai cả tháng.</p>
+    <div class="pt">→ 6 · 7 · 8</div></div>
+  <div class="pass" data-n="3"><div class="pn">Vòng 3 · dùng hằng ngày</div><h4>Thực thi &amp; kiểm chứng</h4>
+    <p>Chương 9–12 là tài liệu tra cứu: checklist trước lệnh, SOP ba pha, cách ghi nhật ký và đo hiệu suất. Mở đúng mục khi cần, đừng đọc lại từ đầu.</p>
+    <div class="pt">→ 9 · 10 · 11 · 12</div></div>
+</div><section class="sec rv" id="sec-1-price-action-la-gi" style="--ac:#ffc46b"><div class="secnum">01 / 14<span></span></div><h2><span class="hl">1. Price Action là gì</span></h2><p>Price Action là cách ra quyết định chỉ từ chuyển động giá trên chart: các swing, các vùng giá và hình dạng cây nến — không phụ thuộc vào chỉ báo tính toán lại từ chính giá đó. Một người giao dịch Price Action hỏi ba câu trước mọi lệnh: <strong>Thị trường đang đi hướng nào? Vùng giá nào quan trọng? Ngay tại vùng đó, giá đang làm gì?</strong></p>
 <h3>1.1 "Ít trễ nhất" — không phải "không trễ"</h3>
 <p>Mọi dữ liệu kỹ thuật đều dựa trên quá khứ. Price Action được ưa dùng vì nó <strong>không bị làm mượt</strong>: không có trung bình động nào trung hòa chuyển động, nên phản ứng của giá hiện ra ngay khi nó xảy ra, thay vì sau khi công thức tính xong chu kỳ. Nói "Price Action dự báo tương lai" là sai; nói đúng là "Price Action là dạng dữ liệu phản hồi nhanh nhất mà vẫn trung thực".</p>
 <h3>1.2 Price Action (khung đọc) khác Price Action Signal (một cây nến)</h3>
@@ -440,45 +757,64 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li>Không biến xác suất thành chắc chắn. Setup đẹp vẫn thua thường xuyên; đó là chi phí của nghề.</li>
 <li>Không hợp người cần tín hiệu máy móc, hoặc người muốn giao dịch liên tục. Một phần cốt lõi của phương pháp là <strong>bỏ qua lệnh xấu và chờ bối cảnh khớp</strong> — cảm giác rất "chậm".</li>
 <li>Không miễn nhiễm với thống kê xấu của ngành: phần lớn tài khoản CFD bán lẻ thua lỗ (IG công bố 70% tài khoản của họ thua khi giao dịch CFD/spread bet). Price Action chỉ có giá trị khi đi kèm kỷ luật rủi ro.</li>
-</ul></section><section class="sec rv" id="sec-2-giai-phau-cay-nen" style="--ac:#4c9ef0"><div class="secnum">02 / 14</div><h2><span class="hl">2. Giải phẫu cây nến</span></h2><div class="secline"></div>
-<div class="dia rv" style="--ac:#f0b429">
-<svg viewBox="0 0 720 250" role="img" aria-label="Giải phẫu cây nến: thân, bóng, pin bar, engulfing">
-  <line class="bl" x1="20" y1="196" x2="700" y2="196"/>
-  <g class="cgrp">
-    <line class="lead" x1="52" y1="62" x2="112" y2="62"/>
-    <text x="18" y="66" text-anchor="start">High</text>
-    <line class="lead" x1="52" y1="98" x2="112" y2="98"/>
-    <text x="18" y="102" text-anchor="start">Close</text>
-    <line class="lead" x1="52" y1="160" x2="112" y2="160"/>
-    <text x="18" y="164" text-anchor="start">Open</text>
-    <line class="lead" x1="52" y1="196" x2="112" y2="196"/>
-    <text x="18" y="200" text-anchor="start">Low</text>
+</ul></section><section class="sec rv" id="sec-2-giai-phau-cay-nen" style="--ac:#8b7bff"><div class="secnum">02 / 14<span></span></div><h2><span class="hl">2. Giải phẫu cây nến</span></h2>
+<div class="stepper" data-stepper style="--ac:#8b7bff" tabindex="0">
+  <div class="st-top"><div class="st-kicker">Giải phẫu cây nến · 4 bước đọc</div><div class="st-hint">← → để chuyển bước</div></div>
+  <div class="st-tabs" role="tablist"><button class="st-tab" role="tab" aria-selected="true"><b>1</b>Range</button><button class="st-tab" role="tab" aria-selected="false"><b>2</b>Thân</button><button class="st-tab" role="tab" aria-selected="false"><b>3</b>Bóng</button><button class="st-tab" role="tab" aria-selected="false"><b>4</b>Close</button></div>
+  <div class="st-prog"><i></i></div>
+  <div class="st-body">
+    <div class="st-fig" data-stepfig>
+<svg viewBox="0 0 720 300" role="img" aria-label="Bốn bước đọc một cây nến">
+  <defs>
+    <linearGradient id="cg1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3ddc97" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#3ddc97" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="cg2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8b7bff"/><stop offset="1" stop-color="#3fd6ea"/>
+    </linearGradient>
+  </defs>
+  <line class="bl" x1="24" y1="250" x2="700" y2="250"/>
+  <g data-lv="0">
+    <rect x="266" y="62" width="128" height="188" rx="8" fill="url(#cg1)" stroke="rgba(61,220,151,.35)" stroke-dasharray="4 5"/>
+    <line class="lead" x1="150" y1="62" x2="394" y2="62"/>
+    <text x="146" y="66" text-anchor="end" class="hi">High — đỉnh</text>
+    <line class="lead" x1="150" y1="250" x2="394" y2="250"/>
+    <text x="146" y="254" text-anchor="end" class="hi">Low — đáy</text>
+    <line class="lead" x1="150" y1="156" x2="446" y2="156" stroke-dasharray="2 4"/>
+    <text x="146" y="160" text-anchor="end">range = High − Low</text>
   </g>
-  <g class="cgrp">
-    <line class="wick" x1="120" y1="62" x2="120" y2="196"/>
-    <rect class="bull" x="113.5" y="98" width="13" height="62" rx="1.6"/>
-    <text class="big hi" x="146" y="126" text-anchor="start">thân = kết quả</text>
-    <text class="big" x="146" y="146" text-anchor="start">bóng = nỗ lực bị từ chối</text>
+  <g data-lv="1">
+    <line class="wick" x1="330" y1="62" x2="330" y2="250"/>
+    <rect x="318" y="120" width="24" height="86" rx="2.5" fill="url(#cg2)"/>
+    <line class="lead" x1="342" y1="120" x2="470" y2="120"/>
+    <text x="474" y="124" class="hi">Close — kết quả cuối kỳ</text>
+    <line class="lead" x1="342" y1="206" x2="470" y2="206"/>
+    <text x="474" y="210" class="hi">Open — mở kỳ</text>
+    <text class="big" x="474" y="236">thân = ai thắng</text>
+    <text x="474" y="254">tô xanh: close &gt; open</text>
   </g>
-  <g class="cgrp">
-    <line class="wick" x1="330" y1="86" x2="330" y2="205"/>
-    <rect class="bull" x="323.5" y="96" width="13" height="22" rx="1.6"/>
-    <text class="big hi" x="356" y="120" text-anchor="start">pin bar</text>
-    <text x="356" y="140" text-anchor="start">bóng ≥ 2/3 range</text>
-    <text x="356" y="158" text-anchor="start">chọc vào vùng giá</text>
+  <g data-lv="2">
+    <line x1="352" y1="74" x2="352" y2="112" stroke="#ff7aa2" stroke-width="2"/>
+    <path d="M352 112 l-5 -7 h10 z" fill="#ff7aa2"/>
+    <text class="big hi" x="366" y="88">bóng trên: đẩy lên bị từ chối</text>
+    <line x1="304" y1="222" x2="304" y2="246" stroke="#3ddc97" stroke-width="2"/>
+    <path d="M304 222 l-5 7 h10 z" fill="#3ddc97"/>
+    <text class="big hi" x="232" y="228" text-anchor="end">bóng dưới: bán bị hấp thụ</text>
   </g>
-  <g class="cgrp">
-    <line class="wick" x1="545" y1="104" x2="545" y2="182"/>
-    <rect class="bear" x="538.5" y="118" width="13" height="46" rx="1.6"/>
-    <line class="wick" x1="577" y1="86" x2="577" y2="176"/>
-    <rect class="bull" x="570.5" y="100" width="13" height="68" rx="1.6"/>
-    <text class="big hi" x="604" y="122" text-anchor="start">engulfing</text>
-    <text x="604" y="142" text-anchor="start">bao trọn thân nến trước</text>
+  <g data-lv="3">
+    <rect x="266" y="62" width="128" height="62.7" fill="rgba(139,123,255,.16)" stroke="rgba(139,123,255,.5)" stroke-dasharray="3 4" rx="4"/>
+    <text class="big hi" x="330" y="46" text-anchor="middle">close trong 1/3 trên ⇒ buyer giữ thế</text>
   </g>
-</svg>
-<div class="cap">Nến kể lại trận đánh: thân = ai thắng, bóng = nỗ lực thất bại, close = người kiểm soát</div>
-</div>
-<h3>2.1 Nến kể lại trận đánh trong một đơn vị thời gian</h3>
+</svg><div class="figcap"><span data-cap="0">Bước 1 · đo range so với ATR trước khi đọc bất cứ thứ gì</span><span data-cap="1" style="display:none">Bước 2 · thân nến: ai kiểm soát cả khoảng thời gian</span><span data-cap="2" style="display:none">Bước 3 · bóng nến: mỗi bóng là một nỗ lực bị từ chối</span><span data-cap="3" style="display:none">Bước 4 · close nằm ở đâu trong range, và vùng giá phía sau là gì</span></div></div>
+    <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 4</div><h4>Biên độ là câu hỏi đầu tiên</h4><p>Một cây nến chỉ đáng chú ý khi biết nó to hay nhỏ so với bình thường. Range = High − Low, so với ATR(14) cùng khung.</p><ul><li>Dưới 0,5 ATR → nén, chưa phải tín hiệu</li><li>0,5–1,2 ATR → bình thường, cần thêm bối cảnh</li><li>Trên 1,2 ATR → displacement, có dòng lệnh thực</li></ul><div class="st-note "><b></b> Đừng đọc nến trước khi đo nến.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 4</div><h4>Thân nến: ai thắng trong kỳ</h4><p>Thân là chênh lệch mở–đóng, tức kết quả chung cuộc. Thân tăng dài, ít bóng nghĩa là buyer giữ thế suốt kỳ. Thân nhỏ nghĩa là không ai kiểm soát được.</p><ul><li>Thân &gt; 60% range: một bên áp đảo</li><li>Thân quanh 50%: cân bằng, chờ</li><li>Thân gần 0: doji, lưỡng lự — không phải tín hiệu</li></ul><div class="st-note "><b></b> Thân nói kết quả; bóng nói nỗ lực.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 4</div><h4>Bóng: nỗ lực bị từ chối</h4><p>Bóng dài là dấu vết một lần đẩy giá thất bại. Pin bar là trường hợp cực đoan: bóng ≥ 2/3 tổng range. Bóng chỉ có nghĩa khi nó chọc vào một vùng giá đã đánh dấu trước.</p><ul><li>Bóng trên dài: bán hấp thụ lực mua</li><li>Bóng dưới dài: mua hấp thụ lực bán</li><li>Bóng xuyên vùng rồi đóng cửa vào trong = quét thanh khoản</li></ul><div class="st-note "><b></b> Bóng giữa chart trống là nhiễu.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 4 / 4</div><h4>Close + bối cảnh quyết định nghĩa</h4><p>Vị trí close trong range cho biết ai thắng phút cuối; vùng giá phía sau cho biết nghĩa của cây nến.</p><ul><li>Close trong 1/3 trên cùng: buyer kiểm soát</li><li>Nến để lại FVG: nhịp đi gấp, có xung lực tổ chức</li><li>Nến đẹp sau tin: thường đã quá muộn để vào</li></ul><div class="st-note pos"><b>Nhớ:</b> Nghĩa của nến đến từ vị trí, không từ hình dạng.</div></div></div>
+  </div>
+  <div class="st-nav">
+    <button class="st-btn" data-prev type="button">← Trước</button>
+    <div class="st-count">Bước <b>1</b> / 4</div>
+    <button class="st-btn" data-next type="button">Sau →</button>
+  </div>
+</div><h3>2.1 Nến kể lại trận đánh trong một đơn vị thời gian</h3>
 <div class="tw"><div class="scroll"><table><thead><tr><th>Thành phần</th><th>Ý nghĩa hành vi</th></tr></thead><tbody><tr><td>Thân (open → close)</td><td>Ai thắng trong kỳ: nến tăng thân dài = buyer giữ thế</td></tr><tr><td>Bóng trên</td><td>Nỗ lực đẩy giá lên bị từ chối, bán vào</td></tr><tr><td>Bóng dưới</td><td>Nỗ lực đẩy giá xuống bị từ chối, mua vào</td></tr><tr><td>Vị trí close trong range</td><td>Close sát đỉnh = quyết tâm; close giữa range = lưỡng lự</td></tr><tr><td>Range nến đo bằng ATR</td><td>Nến nhỏ (nén) hay nến lớn (xung lực/displacement)</td></tr></tbody></table></div></div>
 <p>Nguyên tắc đọc nhanh: <strong>bóng = nỗ lực thất bại, thân = kết quả chung cuộc, close = người thắng</strong>. Nến chỉ có nghĩa khi nó tương tác với một vùng giá đã được định trước.</p>
 <h3>2.2 Các dạng nến cần nhớ</h3>
@@ -496,7 +832,7 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li>Nhận dạng pattern mang tính chủ quan cao — hai người nhìn cùng chart có thể thấy hai câu chuyện khác nhau. Bù lại bằng luật viết ra + nhật ký có ảnh chụp.</li>
 <li>Trên M1/M5, spread và nhiễu làm méo bóng nến. Đừng kết luận từ nến dưới 5 phút nếu broker của bạn spread vàng giãn.</li>
 <li>Nến "quá đẹp" sau một cú tin thường là dấu hiệu quá muộn để vào — phần dễ ăn đã đi rồi.</li>
-</ul></section><section class="sec rv" id="sec-3-cau-truc-thi-truong" style="--ac:#a07bff"><div class="secnum">03 / 14</div><h2><span class="hl">3. Cấu trúc thị trường</span></h2><div class="secline"></div>
+</ul></section><section class="sec rv" id="sec-3-cau-truc-thi-truong" style="--ac:#3fd6ea"><div class="secnum">03 / 14<span></span></div><h2><span class="hl">3. Cấu trúc thị trường</span></h2>
 <div class="dia rv" style="--ac:#4c9ef0">
 <svg viewBox="0 0 720 250" role="img" aria-label="Cấu trúc thị trường: HH, HL, BOS, CHoCH">
   <polyline class="bl-hi" points="40,214 130,120 190,166 280,92 340,142 430,66 490,120"/>
@@ -540,36 +876,30 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li><strong>Premium</strong> (trên 50%): ưu tiên <strong>bán</strong>.</li>
 <li><strong>OTE (0,618 – 0,705 – 0,79)</strong>: vùng thoái lùi sâu trong một nhịp đẩy, được dùng làm vùng vào lệnh chính trong phương pháp ICT.</li>
 </ul>
-<p>Quy tắc thực chiến: đừng mua ở premium chỉ vì có nến lực. Vị trí trong range quyết định R:R, và R:R quyết định bạn có sống được qua chuỗi thua (mục 8).</p></section><section class="sec rv" id="sec-4-vung-gia-thanh-khoan" style="--ac:#25d0a8"><div class="secnum">04 / 14</div><h2><span class="hl">4. Vùng giá &amp; thanh khoản</span></h2><div class="secline"></div>
-<div class="dia rv" style="--ac:#a07bff">
-<svg viewBox="0 0 720 250" role="img" aria-label="Quét thanh khoản: đỉnh bằng nhau, sweep, MSS, FVG vào lệnh">
-  <line class="bl-hi" x1="40" y1="78" x2="600" y2="78"/>
-  <text class="big hi" x="44" y="70" text-anchor="start">BSL — đỉnh bằng nhau (EQH)</text>
+<p>Quy tắc thực chiến: đừng mua ở premium chỉ vì có nến lực. Vị trí trong range quyết định R:R, và R:R quyết định bạn có sống được qua chuỗi thua (mục 8).</p></section><section class="sec rv" id="sec-4-vung-gia-thanh-khoan" style="--ac:#3ddc97"><div class="secnum">04 / 14<span></span></div><h2><span class="hl">4. Vùng giá &amp; thanh khoản</span></h2>
+<div class="dia rv" style="--ac:#3ddc97">
+<svg viewBox="0 0 720 270" role="img" aria-label="Vùng giá là một dải, không phải một đường kẻ">
+  <defs>
+    <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3ddc97" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#3ddc97" stop-opacity=".05"/>
+    </linearGradient>
+  </defs>
   <g class="cgrp">
-    <line class="wick" x1="120" y1="78" x2="120" y2="150"/>
-    <rect class="bull" x="113.5" y="92" width="13" height="46" rx="1.6"/>
-    <line class="wick" x1="170" y1="78" x2="170" y2="146"/>
-    <rect class="bull" x="163.5" y="90" width="13" height="44" rx="1.6"/>
+    <rect x="40" y="132" width="640" height="34" rx="6" fill="url(#band)" stroke="rgba(61,220,151,.45)" stroke-dasharray="4 5"/>
+    <polyline points="56,66 116,130 168,76 226,134 280,70 338,132 390,74 448,198 520,234 600,216"
+      fill="none" stroke="rgba(255,255,255,.42)" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="116" cy="130" r="4" fill="#3ddc97"/>
+    <circle cx="226" cy="134" r="4" fill="#3ddc97"/>
+    <circle cx="338" cy="132" r="4" fill="#3ddc97"/>
   </g>
   <g class="cgrp">
-    <line class="wick" x1="300" y1="52" x2="300" y2="150"/>
-    <rect class="bear" x="293.5" y="92" width="13" height="46" rx="1.6"/>
-    <text class="big hi" x="318" y="62" text-anchor="start">sweep: chọc qua rồi đóng cửa trở lại</text>
-  </g>
-  <g class="cgrp">
-    <line class="wick" x1="360" y1="106" x2="360" y2="176"/>
-    <rect class="bear" x="353.5" y="120" width="13" height="46" rx="1.6"/>
-    <text class="big hi" x="360" y="200" text-anchor="middle">MSS + displacement</text>
-    <text x="360" y="220" text-anchor="middle">nhịp đảo để lại FVG M15</text>
-  </g>
-  <g class="cgrp">
-    <rect x="470" y="122" width="56" height="30" rx="4" fill="rgba(37,208,168,.16)" stroke="#25d0a8" stroke-dasharray="4 4"/>
-    <text x="540" y="124" text-anchor="start">vùng vào lệnh (CE 50%)</text>
-    <text x="540" y="146" text-anchor="start">stop ngoài đáy vừa quét</text>
-    <text x="540" y="168" text-anchor="start">target: BSL đối diện</text>
+    <text class="big hi" x="48" y="206">dải giá ≈ 0,15–0,3 × ATR — không phải đường 1 pixel</text>
+    <line x1="452" y1="200" x2="474" y2="238" stroke="rgba(255,122,143,.6)" stroke-dasharray="3 3"/>
+    <text class="big hi" x="482" y="248" fill="#ff7a8f">lần 4: đóng cửa xuyên dải</text>
   </g>
 </svg>
-<div class="cap">Chuỗi đầy đủ: quét thanh khoản → đổi cấu trúc có xung lực → hồi về FVG/OB → target là thanh khoản đối diện</div>
+<div class="cap">Ba lần phản ứng làm vùng trông "mạnh" — nhưng cũng là ba lần lệnh nằm trong dải đã được khớp dần</div>
 </div>
 <h3>4.1 Vùng giá — không phải đường kẻ</h3>
 <p>Hỗ trợ/kháng cự nên vẽ như <strong>dải rộng</strong>, không phải đường 1 pixel: độ rộng tham chiếu 0,15–0,3 × ATR khung đang dùng. Vẽ đường quá mảnh rồi đòi giá "tôn trọng" nó chính là nguồn thất vọng lớn nhất của người mới.</p>
@@ -592,7 +922,102 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li>Xoá vùng đã bị vô hiệu ngay khi nó bị phá bằng close — vùng chết gây vào lệnh chết.</li>
 <li>Màu theo hướng (xanh = cầu, đỏ = cung), không theo cảm xúc.</li>
 <li>Ghi lý do mỗi vùng bằng 3–5 chữ ("FVG H1 sau MSS", "PDL chưa quét") để hôm sau không phải đoán ý mình.</li>
-</ul></section><section class="sec rv" id="sec-5-thoi-diem-phien" style="--ac:#f0b429"><div class="secnum">05 / 14</div><h2><span class="hl">5. Thời điểm &amp; phiên</span></h2><div class="secline"></div><div class="tl rv" style="--ac:#f0b429"><div class="cap" style="margin-bottom:10px">Killzone theo giờ Việt Nam (UTC+7, giai đoạn New York dùng EDT)</div><div class="ruler"><span style="left:0.000%">00h</span><span style="left:16.667%">04h</span><span style="left:33.333%">08h</span><span style="left:50.000%">12h</span><span style="left:66.667%">16h</span><span style="left:83.333%">20h</span><span style="left:100.000%">24h</span><span class="now" aria-hidden="true"></span></div><div class="tlrow"><span class="tlname">Asia</span><span class="tltrack"><span class="tlband" style="left:29.167%;width:16.667%;--bc:#4c9ef0"></span></span><span class="tltime">07:00 – 11:00</span></div><div class="tlrow"><span class="tlname">London Open</span><span class="tltrack"><span class="tlband" style="left:54.167%;width:12.500%;--bc:#25d0a8"></span></span><span class="tltime">13:00 – 16:00</span></div><div class="tlrow"><span class="tlname">NY AM</span><span class="tltrack"><span class="tlband" style="left:79.167%;width:12.500%;--bc:#f0b429"></span></span><span class="tltime">19:00 – 22:00</span></div><div class="tlrow"><span class="tlname">London Close</span><span class="tltrack"><span class="tlband" style="left:87.500%;width:8.333%;--bc:#a07bff"></span></span><span class="tltime">21:00 – 23:00</span></div><div class="tlrow"><span class="tlname">NY PM</span><span class="tltrack"><span class="tlband" style="left:2.083%;width:10.417%;--bc:#ff6b81"></span></span><span class="tltime">00:30 – 03:00</span></div><div class="cap" style="margin-top:12px">Silver Bullet: 14:00–15:00 · 21:00–22:00 · 01:00–02:00 (VN) — cửa sổ tập trung cao, không phải lệnh bắt buộc</div></div><h3>5.1 Killzone theo giờ Việt Nam (đã quy đổi)</h3>
+</ul></section><section class="sec rv" id="sec-5-thoi-diem-phien" style="--ac:#ff7aa2"><div class="secnum">05 / 14<span></span></div><h2><span class="hl">5. Thời điểm &amp; phiên</span></h2><div class="tl rv" style="--ac:#f0b429"><div class="cap" style="margin-bottom:10px">Killzone theo giờ Việt Nam (UTC+7, giai đoạn New York dùng EDT)</div><div class="ruler"><span style="left:0.000%">00h</span><span style="left:16.667%">04h</span><span style="left:33.333%">08h</span><span style="left:50.000%">12h</span><span style="left:66.667%">16h</span><span style="left:83.333%">20h</span><span style="left:100.000%">24h</span><span class="now" aria-hidden="true"></span></div><div class="tlrow"><span class="tlname">Asia</span><span class="tltrack"><span class="tlband" style="left:29.167%;width:16.667%;--bc:#4c9ef0"></span></span><span class="tltime">07:00 – 11:00</span></div><div class="tlrow"><span class="tlname">London Open</span><span class="tltrack"><span class="tlband" style="left:54.167%;width:12.500%;--bc:#25d0a8"></span></span><span class="tltime">13:00 – 16:00</span></div><div class="tlrow"><span class="tlname">NY AM</span><span class="tltrack"><span class="tlband" style="left:79.167%;width:12.500%;--bc:#f0b429"></span></span><span class="tltime">19:00 – 22:00</span></div><div class="tlrow"><span class="tlname">London Close</span><span class="tltrack"><span class="tlband" style="left:87.500%;width:8.333%;--bc:#a07bff"></span></span><span class="tltime">21:00 – 23:00</span></div><div class="tlrow"><span class="tlname">NY PM</span><span class="tltrack"><span class="tlband" style="left:2.083%;width:10.417%;--bc:#ff6b81"></span></span><span class="tltime">00:30 – 03:00</span></div><div class="cap" style="margin-top:12px">Silver Bullet: 14:00–15:00 · 21:00–22:00 · 01:00–02:00 (VN) — cửa sổ tập trung cao, không phải lệnh bắt buộc</div></div><div class="stepper" data-stepper style="--ac:#ff7aa2" tabindex="0">
+  <div class="st-top"><div class="st-kicker">Một phiên London · 5 bước</div><div class="st-hint">← → để chuyển bước</div></div>
+  <div class="st-tabs" role="tablist"><button class="st-tab" role="tab" aria-selected="true"><b>1</b>Nền Á</button><button class="st-tab" role="tab" aria-selected="false"><b>2</b>Sweep</button><button class="st-tab" role="tab" aria-selected="false"><b>3</b>MSS</button><button class="st-tab" role="tab" aria-selected="false"><b>4</b>Hồi FVG</button><button class="st-tab" role="tab" aria-selected="false"><b>5</b>Target</button></div>
+  <div class="st-prog"><i></i></div>
+  <div class="st-body">
+    <div class="st-fig" data-stepfig>
+<svg viewBox="0 0 720 300" role="img" aria-label="Một phiên London điển hình qua năm bước">
+  <defs>
+    <linearGradient id="sg1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fd6ea" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#3fd6ea" stop-opacity=".02"/>
+    </linearGradient>
+  </defs>
+  <line class="bl" x1="24" y1="262" x2="700" y2="262"/>
+  <g data-lv="0">
+    <rect x="44" y="132" width="196" height="42" rx="8" fill="url(#sg1)" stroke="rgba(63,214,234,.4)" stroke-dasharray="4 5"/>
+    <text x="48" y="124" class="hi">Asia</text>
+    <line class="bl-hi" x1="44" y1="134" x2="620" y2="134"/>
+    <text x="616" y="128" text-anchor="end" class="hi">BSL · Asian high</text>
+    <line class="bl-hi" x1="44" y1="172" x2="620" y2="172"/>
+    <text x="616" y="188" text-anchor="end">SSL · Asian low</text>
+    <line class="wick" x1="56" y1="134" x2="56" y2="160"/>
+<rect class="bull" x="50.8" y="142" width="10.4" height="10.0" rx="1.4"/>
+<line class="wick" x1="78" y1="138" x2="78" y2="162"/>
+<rect class="bear" x="72.8" y="142" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="100" y1="140" x2="100" y2="160"/>
+<rect class="bull" x="94.8" y="146" width="10.4" height="8.0" rx="1.4"/>
+<line class="wick" x1="122" y1="142" x2="122" y2="170"/>
+<rect class="bear" x="116.8" y="146" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="144" y1="142" x2="144" y2="166"/>
+<rect class="bull" x="138.8" y="148" width="10.4" height="10.0" rx="1.4"/>
+<line class="wick" x1="166" y1="144" x2="166" y2="172"/>
+<rect class="bear" x="160.8" y="148" width="10.4" height="14.0" rx="1.4"/>
+<line class="wick" x1="188" y1="144" x2="188" y2="168"/>
+<rect class="bull" x="182.8" y="150" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="210" y1="146" x2="210" y2="170"/>
+<rect class="bear" x="204.8" y="150" width="10.4" height="10.0" rx="1.4"/>
+<line class="wick" x1="229" y1="142" x2="229" y2="166"/>
+<rect class="bull" x="223.8" y="152" width="10.4" height="8.0" rx="1.4"/>
+  </g>
+  <g data-lv="1">
+    <line class="wick" x1="254" y1="148" x2="254" y2="192"/>
+<rect class="bear" x="248.8" y="152" width="10.4" height="18.0" rx="1.4"/>
+    <line x1="254" y1="172" x2="254" y2="192" stroke="#ff7aa2" stroke-width="2"/>
+    <text x="270" y="208" class="big hi">quét SSL</text>
+  </g>
+  <g data-lv="2">
+    <line class="wick" x1="276" y1="124" x2="276" y2="172"/>
+<rect class="bull" x="270.8" y="130" width="10.4" height="38.0" rx="1.4"/>
+<line class="wick" x1="298" y1="92" x2="298" y2="132"/>
+<rect class="bull" x="292.8" y="100" width="10.4" height="28.0" rx="1.4"/>
+<line class="wick" x1="320" y1="94" x2="320" y2="116"/>
+<rect class="bear" x="314.8" y="100" width="10.4" height="8.0" rx="1.4"/>
+    </g>
+  <g data-lv="3">
+    <rect x="306" y="94" width="42" height="30" rx="4" fill="rgba(139,123,255,.2)" stroke="#8b7bff" stroke-dasharray="3 4"/>
+    <line x1="306" y1="109" x2="348" y2="109" stroke="#8b7bff" stroke-dasharray="2 3"/>
+    <text x="306" y="88" class="hi">FVG</text>
+    <text x="352" y="110" style="font-size:10px">CE</text>
+    <line class="wick" x1="342" y1="102" x2="342" y2="130"/>
+<rect class="bear" x="336.8" y="108" width="10.4" height="14.0" rx="1.4"/>
+<line class="wick" x1="364" y1="106" x2="364" y2="126"/>
+<rect class="bull" x="358.8" y="112" width="10.4" height="10.0" rx="1.4"/>
+    </g>
+  <g data-lv="4">
+    <line class="wick" x1="386" y1="82" x2="386" y2="116"/>
+<rect class="bull" x="380.8" y="88" width="10.4" height="24.0" rx="1.4"/>
+<line class="wick" x1="408" y1="58" x2="408" y2="92"/>
+<rect class="bull" x="402.8" y="66" width="10.4" height="22.0" rx="1.4"/>
+<line class="wick" x1="430" y1="60" x2="430" y2="82"/>
+<rect class="bear" x="424.8" y="66" width="10.4" height="8.0" rx="1.4"/>
+<line class="wick" x1="452" y1="38" x2="452" y2="72"/>
+<rect class="bull" x="446.8" y="46" width="10.4" height="22.0" rx="1.4"/>
+<line class="wick" x1="474" y1="40" x2="474" y2="60"/>
+<rect class="bear" x="468.8" y="46" width="10.4" height="6.0" rx="1.4"/>
+<line class="wick" x1="496" y1="36" x2="496" y2="58"/>
+<rect class="bull" x="490.8" y="44" width="10.4" height="8.0" rx="1.4"/>
+    <line class="bl-hi" x1="380" y1="40" x2="620" y2="40"/>
+    <text x="616" y="34" text-anchor="end" class="hi">target · BSL đối diện</text>
+    <circle cx="348" cy="109" r="4.5" fill="#3ddc97"/>
+    <line x1="348" y1="109" x2="348" y2="192" stroke="rgba(255,122,143,.6)" stroke-dasharray="3 4"/>
+    <text x="354" y="196" fill="#ff7a8f" style="font-size:10.5px">stop</text>
+    </g>
+  <line x1="246" y1="24" x2="246" y2="262" stroke="rgba(255,255,255,.12)" stroke-dasharray="2 6"/>
+  <text x="250" y="258" style="font-size:9.5px">London 13:00</text>
+  <line x1="470" y1="24" x2="470" y2="262" stroke="rgba(255,255,255,.12)" stroke-dasharray="2 6"/>
+  <text x="474" y="258" style="font-size:9.5px">NY 19:00</text>
+</svg><div class="figcap"><span data-cap="0">Bước 1 · phiên Á tạo nền: đánh dấu đỉnh/đáy làm hai mức thanh khoản</span><span data-cap="1" style="display:none">Bước 2 · London quét một đầu: chọc qua mức rồi đóng cửa trở vào</span><span data-cap="2" style="display:none">Bước 3 · displacement phá đỉnh phiên Á, để lại khoảng trống giá</span><span data-cap="3" style="display:none">Bước 4 · giá hồi vào FVG/CE — chỗ duy nhất được vào lệnh</span><span data-cap="4" style="display:none">Bước 5 · chạy tới thanh khoản đối diện, chốt theo luật đã viết</span></div></div>
+    <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 5</div><h4>Nền phiên Á: hai mức để chờ</h4><p>Trước khi London mở, phiên Á thường chỉ tạo một biên hẹp. Việc của bạn không phải dự đoán hướng, mà đánh dấu hai mức thanh khoản: đỉnh và đáy phiên Á. Mọi kịch bản trong ngày sẽ xoay quanh hai mức này.</p><ul><li>Đánh dấu Asian high (BSL) và Asian low (SSL)</li><li>Ghi chú biên độ: hẹp bất thường = dễ có displacement</li><li>Chưa vào lệnh trong phiên Á</li></ul><div class="st-note "><b></b> Phiên Á tạo nền, không tạo lệnh.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 5</div><h4>Quét một đầu: lấy thanh khoản</h4><p>London mở thường quét một đầu trước khi đi hướng thật. Đặc điểm nhận dạng: giá xuyên qua mức, nhưng đóng cửa trở lại bên trong. Đây là dấu hiệu đổi phe, chưa phải lệnh.</p><ul><li>Wick xuyên mức, close quay vào trong</li><li>Không đuổi theo cú quét — đó là bẫy phổ biến</li><li>Chờ cấu trúc khung nhỏ xác nhận</li></ul><div class="st-note "><b></b> Sweep chỉ là điều kiện cần, chưa đủ.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 5</div><h4>Displacement + MSS: bằng chứng có dòng lệnh</h4><p>Nhịp đảo phải có xung lực: nến thân lớn, đóng cửa dứt khoát qua swing gần nhất, để lại khoảng trống giá. Không có displacement thì cú quét chỉ là nhiễu.</p><ul><li>Nến đóng cửa qua swing, range &gt; 1,2 ATR</li><li>Có FVG để lại trên khung vào lệnh</li><li>Đây là lúc bắt đầu tìm điểm vào, chưa phải vào</li></ul><div class="st-note "><b></b> Không có displacement = không có setup.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 4 / 5</div><h4>Hồi về vùng: vào lệnh tại giá tốt</h4><p>Sau displacement, giá thường hồi về FVG/OB. Đặt limit tại CE (50% FVG) hoặc chờ nến xác nhận tại vùng. Vào ở đây cho stop gần và R:R cao hơn nhiều so với đuổi theo nhịp đã chạy.</p><ul><li>Limit tại CE hoặc 0,705 của nhịp đẩy</li><li>Stop ngoài đáy/đỉnh vừa quét</li><li>Nếu giá không hồi, bỏ — không đuổi</li></ul><div class="st-note pos"><b>Nguyên tắc:</b> Giá tốt nhất luôn nằm ở chỗ bạn phải chờ.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 5 / 5</div><h4>Chạy tới thanh khoản đối diện</h4><p>Target mặc định là vùng thanh khoản bên kia: đỉnh phiên Á, PDH, EQH. Chốt partial theo luật đã viết, phần còn lại trailing theo cấu trúc — không dời stop ra xa, không đổi target giữa lệnh.</p><ul><li>Target 1: EQ hoặc vùng đối diện gần nhất</li><li>Chốt 50% ở 1R nếu đã ghi trong playbook</li><li>Trailing chỉ theo swing mới, không theo cảm giác</li></ul><div class="st-note "><b></b> Lệnh lãi vi phạm kế hoạch vẫn là lệnh tồi.</div></div></div>
+  </div>
+  <div class="st-nav">
+    <button class="st-btn" data-prev type="button">← Trước</button>
+    <div class="st-count">Bước <b>1</b> / 5</div>
+    <button class="st-btn" data-next type="button">Sau →</button>
+  </div>
+</div><h3>5.1 Killzone theo giờ Việt Nam (đã quy đổi)</h3>
 <p>Giờ ICT tính theo America/New_York (có DST). Trong giai đoạn EDT (khi New York là UTC-4, ví dụ 19/10/2026), quy đổi sang UTC+7 như sau:</p>
 <div class="tw"><div class="scroll"><table><thead><tr><th>Killzone</th><th>Giờ New York</th><th>Giờ Việt Nam</th><th>Ghi chú</th></tr></thead><tbody><tr><td>Asia</td><td>20:00 – 00:00</td><td>07:00 – 11:00</td><td>Biên độ hẹp, hay tạo đỉnh/đáy phiên Á</td></tr><tr><td>London Open</td><td>02:00 – 05:00</td><td>13:00 – 16:00</td><td>Cửa sổ mạnh nhất buổi chiều VN</td></tr><tr><td>NY AM</td><td>08:00 – 11:00</td><td>19:00 – 22:00</td><td>Thanh khoản cao nhất, tin Mỹ ra ở đây</td></tr><tr><td>London Close</td><td>10:00 – 12:00</td><td>21:00 – 23:00</td><td>Hay có đảo chiều cuối phiên Âu</td></tr><tr><td>NY PM</td><td>13:30 – 16:00</td><td>00:30 – 03:00</td><td>Mỏng dần, chỉ nên quản lý lệnh cũ</td></tr></tbody></table></div></div>
 <p>Silver Bullet (cửa sổ 60 phút theo ICT): 03:00–04:00 NY = <strong>14:00–15:00 VN</strong>; 10:00–11:00 NY = <strong>21:00–22:00 VN</strong>; 14:00–15:00 NY = <strong>01:00–02:00 VN hôm sau</strong>. Đây là các cửa sổ tập trung cao, không phải lệnh bắt buộc — không có setup thì không vào.</p>
@@ -610,31 +1035,202 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li>Hệ quả: <strong>stop theo pips cố định là sai</strong> với vàng. Stop phải tính theo cấu trúc và theo ATR, size phải suy ra từ stop đó (mục 8).</li>
 <li>Volatility tập trung London/NY; phiên Á thường chỉ tạo nền. Vàng phản ứng mạnh với lợi suất thực, USD, ETF flows và tin địa chính trị — những yếu tố này làm vùng kỹ thuật bị phá nhanh hơn các cặp tiền chính.</li>
 <li>Cuối tuần: không giữ lệnh qua gap nếu mức lỗ tối đa của bạn đang sát. Gap có thể nhảy qua stop và biến lỗ 0,5% thành 2–3%.</li>
-</ul></section><section class="sec rv" id="sec-6-bo-setup-cot-loi" style="--ac:#4c9ef0"><div class="secnum">06 / 14</div><h2><span class="hl">6. Bộ setup cốt lõi</span></h2><div class="secline"></div><div class="flow rv" style="--ac:#f0b429"><span class="step"><b>01</b>Sweep thanh khoản</span><span class="arrow">›</span><span class="step"><b>02</b>Displacement + MSS</span><span class="arrow">›</span><span class="step"><b>03</b>Hồi về FVG/OB</span><span class="arrow">›</span><span class="step"><b>04</b>Xác nhận tại CE 50%</span><span class="arrow">›</span><span class="step"><b>05</b>Stop ngoài vùng gốc</span><span class="arrow">›</span><span class="step"><b>06</b>Target thanh khoản đối diện</span></div><div class="cap" style="font-family:var(--mono);font-size:10.8px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3);margin:6px 2px 0">Chuỗi setup SMC "A" (mục 6.6)</div><p>Mỗi setup dưới đây phải được dùng cùng một cách trong ít nhất 50–100 lệnh trước khi đánh giá. Đổi setup giữa dòng làm dữ liệu nhiễu và không xác định được bạn giỏi cái gì.</p>
-<h3>6.1 Trend pullback (setup chủ lực)</h3>
-<div class="tw"><div class="scroll"><table><thead><tr><th>Mục</th><th>Nội dung</th></tr></thead><tbody><tr><td>Bối cảnh</td><td>D1/H4 có chuỗi HH–HL (hoặc LH–LL), giá hồi về vùng discount (mua) / premium (bán)</td></tr><tr><td>Vùng vào</td><td>OB/FVG H1–M15, fib 0,5–0,705, đỉnh/đáy cấu trúc cũ, số tròn</td></tr><tr><td>Trigger</td><td>Nến tín hiệu đóng cửa phản ứng tại vùng (pin bar/engulfing), hoặc break đỉnh nến tín hiệu</td></tr><tr><td>Stop</td><td>Sau đỉnh/đáy wick + đệm spread (0,1–0,2 × ATR nhỏ)</td></tr><tr><td>Target</td><td>Đỉnh cũ gần nhất / vùng thanh khoản đối diện (BSL)</td></tr><tr><td>Bỏ lệnh khi</td><td>Target gần hơn 2R; giá phá CHoCH ngược chiều trên khung vào lệnh; pullback đi quá sâu phá vùng gốc</td></tr></tbody></table></div></div>
-<h3>6.2 Breakout + retest</h3>
-<div class="tw"><div class="scroll"><table><thead><tr><th>Mục</th><th>Nội dung</th></tr></thead><tbody><tr><td>Bối cảnh</td><td>Range/flag biên rõ, ít nhất 2 lần phản ứng mỗi biên</td></tr><tr><td>Trigger</td><td>Nến <strong>đóng cửa</strong> ngoài biên với range &gt; 1,2 × ATR; sau đó giá retest biên (hoặc FVG để lại của nến phá)</td></tr><tr><td>Stop</td><td>Trong biên vừa phá, sau vùng retest</td></tr><tr><td>Target</td><td>Chiều cao range chiếu ra (measured move) hoặc vùng thanh khoản ngoài biên</td></tr><tr><td>Bỏ lệnh khi</td><td>Retest không giữ (đóng cửa trở lại trong range) → chuyển sang setup 6.5</td></tr></tbody></table></div></div>
+</ul></section><section class="sec rv" id="sec-6-bo-setup-cot-loi" style="--ac:#8b7bff"><div class="secnum">06 / 14<span></span></div><h2><span class="hl">6. Bộ setup cốt lõi</span></h2><div class="flow rv" style="--ac:#f0b429"><span class="step"><b>01</b>Sweep thanh khoản</span><span class="arrow">›</span><span class="step"><b>02</b>Displacement + MSS</span><span class="arrow">›</span><span class="step"><b>03</b>Hồi về FVG/OB</span><span class="arrow">›</span><span class="step"><b>04</b>Xác nhận tại CE 50%</span><span class="arrow">›</span><span class="step"><b>05</b>Stop ngoài vùng gốc</span><span class="arrow">›</span><span class="step"><b>06</b>Target thanh khoản đối diện</span></div><div class="cap" style="font-family:var(--mono);font-size:10.8px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg3);margin:6px 2px 0">Chuỗi setup SMC "A" (mục 6.6)</div><p>Mỗi setup dưới đây phải được dùng cùng một cách trong ít nhất 50–100 lệnh trước khi đánh giá. Đổi setup giữa dòng làm dữ liệu nhiễu và không xác định được bạn giỏi cái gì.</p>
+<div class="setup"><div class="setup-head"><span class="badge">Setup 6.1</span><h4>Trend pullback (setup chủ lực)</h4></div><ol class="sflow"><li><span class="sn">1</span><div><b>Bối cảnh</b><p>D1/H4 có chuỗi HH–HL (hoặc LH–LL), giá hồi về vùng discount (mua) / premium (bán)</p></div></li><li><span class="sn">2</span><div><b>Vùng vào</b><p>OB/FVG H1–M15, fib 0,5–0,705, đỉnh/đáy cấu trúc cũ, số tròn</p></div></li><li><span class="sn">3</span><div><b>Trigger</b><p>Nến tín hiệu đóng cửa phản ứng tại vùng (pin bar/engulfing), hoặc break đỉnh nến tín hiệu</p></div></li><li><span class="sn">4</span><div><b>Stop</b><p>Sau đỉnh/đáy wick + đệm spread (0,1–0,2 × ATR nhỏ)</p></div></li><li><span class="sn">5</span><div><b>Target</b><p>Đỉnh cũ gần nhất / vùng thanh khoản đối diện (BSL)</p></div></li></ol><div class="sdrop"><b>Bỏ lệnh khi</b><p>Target gần hơn 2R; giá phá CHoCH ngược chiều trên khung vào lệnh; pullback đi quá sâu phá vùng gốc</p></div></div>
+<div class="setup"><div class="setup-head"><span class="badge">Setup 6.2</span><h4>Breakout + retest</h4></div><ol class="sflow"><li><span class="sn">1</span><div><b>Bối cảnh</b><p>Range/flag biên rõ, ít nhất 2 lần phản ứng mỗi biên</p></div></li><li><span class="sn">2</span><div><b>Trigger</b><p>Nến <strong>đóng cửa</strong> ngoài biên với range &gt; 1,2 × ATR; sau đó giá retest biên (hoặc FVG để lại của nến phá)</p></div></li><li><span class="sn">3</span><div><b>Stop</b><p>Trong biên vừa phá, sau vùng retest</p></div></li><li><span class="sn">4</span><div><b>Target</b><p>Chiều cao range chiếu ra (measured move) hoặc vùng thanh khoản ngoài biên</p></div></li></ol><div class="sdrop"><b>Bỏ lệnh khi</b><p>Retest không giữ (đóng cửa trở lại trong range) → chuyển sang setup 6.5</p></div></div>
 <p>Yêu cầu nến <strong>đóng cửa</strong> ngoài mức phá thay vì chỉ chạm, và ưu tiên chờ retest — đây là hai bộ lọc giảm false break hiệu quả nhất.</p>
-<h3>6.3 Liquidity sweep reversal</h3>
-<div class="tw"><div class="scroll"><table><thead><tr><th>Mục</th><th>Nội dung</th></tr></thead><tbody><tr><td>Bối cảnh</td><td>Có vùng thanh khoản rõ: PDH/PDL, EQH/EQL, đỉnh phiên cũ</td></tr><tr><td>Trigger</td><td>Giá quét qua vùng, <strong>đóng cửa trở lại trong vùng</strong>, kèm MSS trên M15/M5 và displacement</td></tr><tr><td>Vùng vào</td><td>FVG/OB của nhịp đảo (thường là FVG M5–M15)</td></tr><tr><td>Stop</td><td>Ngoài đỉnh/đáy vừa quét + đệm</td></tr><tr><td>Target</td><td>Thanh khoản đối diện, hoặc EQ của range gần nhất</td></tr><tr><td>Bỏ lệnh khi</td><td>Sweep xảy ra thuận xu hướng mạnh và cấu trúc chưa hề đổi; không có displacement</td></tr></tbody></table></div></div>
-<h3>6.4 Range fade (đánh biên)</h3>
-<div class="tw"><div class="scroll"><table><thead><tr><th>Mục</th><th>Nội dung</th></tr></thead><tbody><tr><td>Bối cảnh</td><td>Range rõ, không có xu hướng trên D1/H4</td></tr><tr><td>Trigger</td><td>Giá tới sát biên, nến từ chối (bóng dài) chứ không phá; hoặc sweep biên rồi quay vào</td></tr><tr><td>Stop</td><td>Ngoài biên + đệm</td></tr><tr><td>Target</td><td>EQ của range hoặc biên đối diện (chốt sớm hơn nếu range hẹp)</td></tr><tr><td>Bỏ lệnh khi</td><td>Biên bị phá bằng close; range hẹp hơn 2 lần stop</td></tr></tbody></table></div></div>
-<h3>6.5 False breakout (bẫy)</h3>
-<div class="tw"><div class="scroll"><table><thead><tr><th>Mục</th><th>Nội dung</th></tr></thead><tbody><tr><td>Bối cảnh</td><td>Biên range/level đã bị test nhiều lần, phá vỡ bằng bóng hoặc nhịp đi quá nhanh</td></tr><tr><td>Trigger</td><td>Giá vượt biên nhưng đóng cửa trở vào trong (failed breakout), sau đó có nến ngược hướng</td></tr><tr><td>Stop</td><td>Ngoài đỉnh/đáy vừa quét</td></tr><tr><td>Target</td><td>Giữa range / biên đối diện</td></tr><tr><td>Bỏ lệnh khi</td><td>Sau lần quét giá tiếp tục đóng cửa ngoài biên — lúc đó là breakout thật</td></tr></tbody></table></div></div>
+<div class="setup"><div class="setup-head"><span class="badge">Setup 6.3</span><h4>Liquidity sweep reversal</h4></div><ol class="sflow"><li><span class="sn">1</span><div><b>Bối cảnh</b><p>Có vùng thanh khoản rõ: PDH/PDL, EQH/EQL, đỉnh phiên cũ</p></div></li><li><span class="sn">2</span><div><b>Trigger</b><p>Giá quét qua vùng, <strong>đóng cửa trở lại trong vùng</strong>, kèm MSS trên M15/M5 và displacement</p></div></li><li><span class="sn">3</span><div><b>Vùng vào</b><p>FVG/OB của nhịp đảo (thường là FVG M5–M15)</p></div></li><li><span class="sn">4</span><div><b>Stop</b><p>Ngoài đỉnh/đáy vừa quét + đệm</p></div></li><li><span class="sn">5</span><div><b>Target</b><p>Thanh khoản đối diện, hoặc EQ của range gần nhất</p></div></li></ol><div class="sdrop"><b>Bỏ lệnh khi</b><p>Sweep xảy ra thuận xu hướng mạnh và cấu trúc chưa hề đổi; không có displacement</p></div></div>
+<div class="setup"><div class="setup-head"><span class="badge">Setup 6.4</span><h4>Range fade (đánh biên)</h4></div><ol class="sflow"><li><span class="sn">1</span><div><b>Bối cảnh</b><p>Range rõ, không có xu hướng trên D1/H4</p></div></li><li><span class="sn">2</span><div><b>Trigger</b><p>Giá tới sát biên, nến từ chối (bóng dài) chứ không phá; hoặc sweep biên rồi quay vào</p></div></li><li><span class="sn">3</span><div><b>Stop</b><p>Ngoài biên + đệm</p></div></li><li><span class="sn">4</span><div><b>Target</b><p>EQ của range hoặc biên đối diện (chốt sớm hơn nếu range hẹp)</p></div></li></ol><div class="sdrop"><b>Bỏ lệnh khi</b><p>Biên bị phá bằng close; range hẹp hơn 2 lần stop</p></div></div>
+<div class="setup"><div class="setup-head"><span class="badge">Setup 6.5</span><h4>False breakout (bẫy)</h4></div><ol class="sflow"><li><span class="sn">1</span><div><b>Bối cảnh</b><p>Biên range/level đã bị test nhiều lần, phá vỡ bằng bóng hoặc nhịp đi quá nhanh</p></div></li><li><span class="sn">2</span><div><b>Trigger</b><p>Giá vượt biên nhưng đóng cửa trở vào trong (failed breakout), sau đó có nến ngược hướng</p></div></li><li><span class="sn">3</span><div><b>Stop</b><p>Ngoài đỉnh/đáy vừa quét</p></div></li><li><span class="sn">4</span><div><b>Target</b><p>Giữa range / biên đối diện</p></div></li></ol><div class="sdrop"><b>Bỏ lệnh khi</b><p>Sau lần quét giá tiếp tục đóng cửa ngoài biên — lúc đó là breakout thật</p></div></div>
 <h3>6.6 Chuỗi SMC "A": sweep → MSS → FVG/OB</h3>
 <p>Trình tự đầy đủ, là dạng setup chất lượng cao nhất trong trường phái SMC/ICT:</p>
-<ol>
-<li><strong>Sweep</strong>: giá quét một vùng thanh khoản rõ (BSL/SSL/PDH/PDL).</li>
-<li><strong>Displacement + MSS</strong>: nhịp đảo có xung lực, phá cấu trúc khung nhỏ và <strong>để lại FVG</strong>.</li>
-<li><strong>Hồi về POI</strong>: giá hồi vào FVG/OB — lý tưởng là FVG nằm trong OB hoặc OB nằm trong FVG (confluence tăng xác suất).</li>
-<li><strong>Xác nhận &amp; vào lệnh</strong>: limit tại CE (50% FVG) hoặc chờ nến xác nhận ở khung vào.</li>
-<li><strong>Invalidation</strong>: đóng cửa vượt qua vùng POI; stop đặt ngay ngoài vùng gốc.</li>
-<li><strong>Target</strong>: thanh khoản đối diện hoặc biên bên kia của dealing range.</li>
-</ol>
+<div class="stepper" data-stepper style="--ac:#8b7bff" tabindex="0">
+  <div class="st-top"><div class="st-kicker">Chuỗi SMC "A" · 6 bước</div><div class="st-hint">← → để chuyển bước</div></div>
+  <div class="st-tabs" role="tablist"><button class="st-tab" role="tab" aria-selected="true"><b>1</b>Bối cảnh</button><button class="st-tab" role="tab" aria-selected="false"><b>2</b>Sweep</button><button class="st-tab" role="tab" aria-selected="false"><b>3</b>MSS</button><button class="st-tab" role="tab" aria-selected="false"><b>4</b>Hồi FVG</button><button class="st-tab" role="tab" aria-selected="false"><b>5</b>Entry/Stop</button><button class="st-tab" role="tab" aria-selected="false"><b>6</b>Target</button></div>
+  <div class="st-prog"><i></i></div>
+  <div class="st-body">
+    <div class="st-fig" data-stepfig>
+<svg viewBox="0 0 720 330" role="img" aria-label="Chuỗi setup SMC: quét thanh khoản, MSS, FVG, vào lệnh, target">
+  <defs>
+    <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b7bff" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#8b7bff" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="pth" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3fd6ea"/><stop offset="1" stop-color="#8b7bff"/>
+    </linearGradient>
+  </defs>
+  <line class="bl" x1="24" y1="296" x2="700" y2="296"/>
+  <g data-lv="0">
+    <line class="wick" x1="56" y1="150" x2="56" y2="176"/>
+<rect class="bull" x="50.8" y="158" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="80" y1="136" x2="80" y2="162"/>
+<rect class="bull" x="74.8" y="144" width="10.4" height="14.0" rx="1.4"/>
+<line class="wick" x1="104" y1="124" x2="104" y2="150"/>
+<rect class="bull" x="98.8" y="132" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="128" y1="112" x2="128" y2="138"/>
+<rect class="bull" x="122.8" y="120" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="152" y1="114" x2="152" y2="142"/>
+<rect class="bear" x="146.8" y="120" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="176" y1="110" x2="176" y2="138"/>
+<rect class="bull" x="170.8" y="118" width="10.4" height="14.0" rx="1.4"/>
+<line class="wick" x1="200" y1="88" x2="200" y2="124"/>
+<rect class="bull" x="194.8" y="96" width="10.4" height="22.0" rx="1.4"/>
+<line class="wick" x1="224" y1="92" x2="224" y2="120"/>
+<rect class="bear" x="218.8" y="96" width="10.4" height="14.0" rx="1.4"/>
+<line class="wick" x1="248" y1="84" x2="248" y2="116"/>
+<rect class="bull" x="242.8" y="92" width="10.4" height="18.0" rx="1.4"/>
+<line class="wick" x1="272" y1="86" x2="272" y2="112"/>
+<rect class="bear" x="266.8" y="92" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="296" y1="84" x2="296" y2="110"/>
+<rect class="bull" x="290.8" y="90" width="10.4" height="14.0" rx="1.4"/>
+    <line class="bl-hi" x1="188" y1="90" x2="660" y2="90"/>
+    <text x="640" y="84" text-anchor="end" class="hi">BSL · EQH</text>
+    <line class="bl" x1="212" y1="120" x2="640" y2="120"/>
+    <text x="636" y="134" text-anchor="end">swing low</text>
+  </g>
+  <g data-lv="1">
+    <line class="wick" x1="320" y1="62" x2="320" y2="112"/>
+<rect class="bear" x="314.8" y="98" width="10.4" height="6.0" rx="1.4"/>
+    <line x1="320" y1="90" x2="320" y2="64" stroke="#ff7aa2" stroke-width="2"/>
+    <text x="332" y="70" class="big hi" fill="#ff7aa2">quét BSL</text>
+  </g>
+  <g data-lv="2">
+    <line class="wick" x1="344" y1="102" x2="344" y2="148"/>
+<rect class="bear" x="338.8" y="106" width="10.4" height="34.0" rx="1.4"/>
+<line class="wick" x1="368" y1="138" x2="368" y2="184"/>
+<rect class="bear" x="362.8" y="142" width="10.4" height="36.0" rx="1.4"/>
+<line class="wick" x1="392" y1="158" x2="392" y2="182"/>
+<rect class="bull" x="386.8" y="168" width="10.4" height="10.0" rx="1.4"/>
+    <text x="646" y="114" text-anchor="end" fill="#ff7a8f">MSS</text>
+  </g>
+  <g data-lv="3">
+    <rect x="352" y="106" width="72" height="36" rx="4" fill="url(#fg)" stroke="#8b7bff" stroke-dasharray="3 4"/>
+    <line x1="352" y1="124" x2="424" y2="124" stroke="#8b7bff" stroke-dasharray="2 3"/>
+    <text x="430" y="114" class="hi">FVG</text>
+    <text x="430" y="130">CE 50%</text>
+    <line class="wick" x1="416" y1="120" x2="416" y2="172"/>
+<rect class="bull" x="410.8" y="128" width="10.4" height="40.0" rx="1.4"/>
+<line class="wick" x1="440" y1="122" x2="440" y2="148"/>
+<rect class="bear" x="434.8" y="128" width="10.4" height="12.0" rx="1.4"/>
+  </g>
+  <g data-lv="4">
+    <line x1="352" y1="56" x2="600" y2="56" stroke="#ff7a8f" stroke-width="1.3" stroke-dasharray="5 4"/>
+    <text x="596" y="50" text-anchor="end" fill="#ff7a8f">stop</text>
+    <circle cx="424" cy="124" r="4.5" fill="#3ddc97"/>
+    <line x1="424" y1="124" x2="424" y2="56" stroke="rgba(255,122,143,.5)" stroke-dasharray="3 4"/>
+    <line x1="424" y1="124" x2="470" y2="124" stroke="rgba(61,220,151,.5)" stroke-width=".9"/>
+    <text x="474" y="128" class="hi">entry</text>
+  </g>
+  <g data-lv="5">
+    <line class="wick" x1="464" y1="134" x2="464" y2="184"/>
+<rect class="bear" x="458.8" y="140" width="10.4" height="36.0" rx="1.4"/>
+<line class="wick" x1="488" y1="170" x2="488" y2="212"/>
+<rect class="bear" x="482.8" y="176" width="10.4" height="28.0" rx="1.4"/>
+<line class="wick" x1="512" y1="198" x2="512" y2="234"/>
+<rect class="bear" x="506.8" y="204" width="10.4" height="22.0" rx="1.4"/>
+<line class="wick" x1="536" y1="220" x2="536" y2="252"/>
+<rect class="bear" x="530.8" y="226" width="10.4" height="18.0" rx="1.4"/>
+<line class="wick" x1="560" y1="238" x2="560" y2="272"/>
+<rect class="bear" x="554.8" y="244" width="10.4" height="18.0" rx="1.4"/>
+<line class="wick" x1="584" y1="248" x2="584" y2="270"/>
+<rect class="bull" x="578.8" y="254" width="10.4" height="8.0" rx="1.4"/>
+    <line class="bl-hi" x1="430" y1="266" x2="660" y2="266" stroke="#3ddc97"/>
+    <text x="656" y="282" text-anchor="end" class="hi">target · SSL</text>
+    <path d="M448 150 L556 258" stroke="url(#pth)" stroke-width="1.6" stroke-dasharray="5 4" fill="none"/>
+    <text x="470" y="176" class="big hi">≈ 2R</text>
+  </g>
+</svg><div class="figcap"><span data-cap="0">Bước 1 · đỉnh bằng nhau = thanh khoản; swing low = mốc cấu trúc</span><span data-cap="1" style="display:none">Bước 2 · quét BSL trên đỉnh: lấy stop của phe mua</span><span data-cap="2" style="display:none">Bước 3 · MSS: đóng cửa dưới swing low, để lại FVG</span><span data-cap="3" style="display:none">Bước 4 · hồi vào FVG/OB — vùng vào lệnh, không phải chỗ đuổi</span><span data-cap="4" style="display:none">Bước 5 · entry tại CE, stop ngoài đỉnh vừa quét</span><span data-cap="5" style="display:none">Bước 6 · target là thanh khoản đối diện, đo R trước khi vào</span></div></div>
+    <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 6</div><h4>Bối cảnh trước, pattern sau</h4><p>Chỉ tìm setup khi đã có hai thứ: một vùng thanh khoản rõ (đỉnh/đáy bằng nhau, PDH/PDL) và một swing cấu trúc để làm mốc vô hiệu. Không có hai thứ này thì mọi cây nến đẹp đều vô nghĩa.</p><ul><li>Đánh dấu BSL phía trên, SSL phía dưới</li><li>Ghi swing low gần nhất — mốc để đo MSS</li><li>Chưa có lệnh ở bước này</li></ul><div class="st-note "><b></b> Bước 1 là bước duy nhất bạn được phép lười: nếu bối cảnh mờ, dừng lại.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 6</div><h4>Quét thanh khoản: lấy stop của đối phương</h4><p>Giá chọc qua vùng thanh khoản rồi đóng cửa trở lại. Đây là dấu hiệu có người cần lấy thanh khoản trước khi đi hướng thật — nhưng bản thân nó chưa phải tín hiệu vào lệnh.</p><ul><li>Wick xuyên BSL/SSL, close quay vào trong</li><li>Khối lượng/range của nến quét thường lớn hơn trung bình</li><li>Không vào lệnh chỉ vì thấy quét</li></ul><div class="st-note neg"><b>Cảnh báo:</b> Sai lầm chết người: coi sweep là đảm bảo đảo chiều.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 6</div><h4>Displacement + MSS: bằng chứng khách quan</h4><p>Nhịp đảo phải phá cấu trúc bằng đóng cửa, với thân nến lớn và để lại FVG. Đây là lúc bạn có bằng chứng chứ không phải cảm giác.</p><ul><li>Nến đóng cửa qua swing low (MSS)</li><li>Range &gt; 1,2 ATR — dấu hiệu dòng lệnh thật</li><li>Để lại ít nhất một FVG trên khung vào</li></ul><div class="st-note "><b></b> 3/5 câu hỏi kiểm tra cấu trúc phải "có" mới tính là phá cấu trúc có nghĩa.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 4 / 6</div><h4>Hồi về POI: chỗ duy nhất được vào</h4><p>FVG để lại chính là vùng mất cân bằng cần được lấp. Đặt limit tại CE (50%) hoặc chờ nến xác nhận. Nếu giá không hồi, không có lệnh — và đó là kết quả đúng.</p><ul><li>Limit tại CE, hoặc chia 2 phần CE + 0,705</li><li>Ưu tiên khi OB và FVG trùng nhau (confluence)</li><li>Vào muộn = stop xa = R:R xấu</li></ul><div class="st-note "><b></b> Một OB/FVG đứng riêng không tạo ra lệnh.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 5 / 6</div><h4>Entry + stop: rủi ro xác định trước</h4><p>Stop không phải "khoảng tôi chịu được" mà là "chỗ chứng minh tôi sai": ngoài đỉnh/đáy vừa quét. Size suy ra từ stop, không phải ngược lại.</p><ul><li>Stop ngoài đỉnh vừa quét + đệm spread</li><li>Size = (số dư × %rủi ro) / (khoảng stop × giá trị điểm)</li><li>Đặt SL và TP cùng lúc với entry</li></ul><div class="st-note neg"><b>Luật cứng:</b> Không bao giờ dời stop ra xa. Không bao giờ.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 6 / 6</div><h4>Target: thanh khoản đối diện</h4><p>Target mặc định là vùng thanh khoản bên kia (SSL dưới đáy, EQH, PDH). Đo R trước khi vào; dưới 2R thì bỏ lệnh thay vì hy vọng.</p><ul><li>Target 1: SSL/EQ gần nhất đối diện</li><li>Chốt partial theo luật, trailing theo swing</li><li>Đo R ngay trên chart trước khi bấm nút</li></ul><div class="st-note pos"><b>Nhớ:</b> R:R ≥ 2 là ranh giới sống còn, không phải khẩu vị.</div></div></div>
+  </div>
+  <div class="st-nav">
+    <button class="st-btn" data-prev type="button">← Trước</button>
+    <div class="st-count">Bước <b>1</b> / 6</div>
+    <button class="st-btn" data-next type="button">Sau →</button>
+  </div>
+</div>
 <h3>6.7 Setup "trông đẹp" vẫn thua — phân tích ví dụ</h3>
-<p>Một cây pin bar ở vùng cầu trông hoàn hảo vẫn có thể thua vì: (a) khung D1 đang giảm và vùng 4.100 chỉ là điểm dừng tạm; (b) cách vùng giá chỉ 30 điểm là BSL chưa quét, target không đủ 2R; (c) tin CPI ra sau đó 40 phút; (d) spread giãn làm stop bị hớt đúng đáy wick. <strong>Bốn nguyên nhân này đều nằm trong tầm kiểm soát của bạn</strong> — không phải "thị trường xấu tính". Nhật ký là nơi phân loại lỗi này một cách vô cảm (mục 12).</p></section><section class="sec rv" id="sec-7-ba-cach-vao-lenh" style="--ac:#a07bff"><div class="secnum">07 / 14</div><h2><span class="hl">7. Ba cách vào lệnh</span></h2><div class="secline"></div><p>Chọn <strong>một</strong> model cho mỗi setup và giữ cố định. Trộn model giữa phiên làm số liệu của bạn vô nghĩa.</p>
-<div class="tw"><div class="scroll"><table><thead><tr><th>Model</th><th>Cách làm</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Hợp với</th></tr></thead><tbody><tr><td>Xác nhận (confirmation)</td><td>Chờ nến đóng cửa qua đỉnh/đáy nến tín hiệu rồi vào bằng stop order</td><td>Tỉ lệ thắng cao hơn, ít dính bẫy</td><td>Giá vào xấu, stop xa hơn → R:R giảm</td><td>Người mới, account thi cần an toàn</td></tr><tr><td>Retest (break &amp; retest)</td><td>Chờ phá vùng, sau đó vào khi giá quay lại test vùng đó</td><td>Giá tốt hơn, stop gần hơn</td><td>Nhiều lệnh "hụt" vì giá không quay lại</td><td>Xu hướng mạnh, breakout range</td></tr><tr><td>Dự phóng (anticipation/limit)</td><td>Đặt limit tại 50% thân nến tín hiệu, CE của FVG, fib 0,705, Mean Threshold của OB</td><td>Giá tốt nhất, R:R cao nhất</td><td>Tỉ lệ thắng thấp hơn, dễ bị quét rồi giá mới đi</td><td>Người có dữ liệu xác nhận vùng phản ứng tốt</td></tr></tbody></table></div></div>
+<p>Một cây pin bar ở vùng cầu trông hoàn hảo vẫn có thể thua vì: (a) khung D1 đang giảm và vùng 4.100 chỉ là điểm dừng tạm; (b) cách vùng giá chỉ 30 điểm là BSL chưa quét, target không đủ 2R; (c) tin CPI ra sau đó 40 phút; (d) spread giãn làm stop bị hớt đúng đáy wick. <strong>Bốn nguyên nhân này đều nằm trong tầm kiểm soát của bạn</strong> — không phải "thị trường xấu tính". Nhật ký là nơi phân loại lỗi này một cách vô cảm (mục 12).</p></section><section class="sec rv" id="sec-7-ba-cach-vao-lenh" style="--ac:#3fd6ea"><div class="secnum">07 / 14<span></span></div><h2><span class="hl">7. Ba cách vào lệnh</span></h2><p>Chọn <strong>một</strong> model cho mỗi setup và giữ cố định. Trộn model giữa phiên làm số liệu của bạn vô nghĩa.</p>
+<div class="stepper" data-stepper style="--ac:#3fd6ea" tabindex="0">
+  <div class="st-top"><div class="st-kicker">Ba cách vào lệnh · chọn một và giữ cố định</div><div class="st-hint">← → để chuyển bước</div></div>
+  <div class="st-tabs" role="tablist"><button class="st-tab" role="tab" aria-selected="true"><b>1</b>Xác nhận</button><button class="st-tab" role="tab" aria-selected="false"><b>2</b>Retest</button><button class="st-tab" role="tab" aria-selected="false"><b>3</b>Dự phóng</button></div>
+  <div class="st-prog"><i></i></div>
+  <div class="st-body">
+    <div class="st-fig" data-stepfig>
+<svg viewBox="0 0 720 300" role="img" aria-label="Ba cách vào lệnh trên cùng một cú phá vỡ">
+  <line class="bl" x1="24" y1="268" x2="700" y2="268"/>
+  <line class="wick" x1="56" y1="130" x2="56" y2="158"/>
+<rect class="bull" x="50.8" y="138" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="78" y1="132" x2="78" y2="160"/>
+<rect class="bear" x="72.8" y="138" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="100" y1="134" x2="100" y2="158"/>
+<rect class="bull" x="94.8" y="140" width="10.4" height="10.0" rx="1.4"/>
+<line class="wick" x1="122" y1="136" x2="122" y2="162"/>
+<rect class="bear" x="116.8" y="140" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="144" y1="136" x2="144" y2="160"/>
+<rect class="bull" x="138.8" y="142" width="10.4" height="10.0" rx="1.4"/>
+<line class="wick" x1="166" y1="138" x2="166" y2="164"/>
+<rect class="bear" x="160.8" y="142" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="188" y1="138" x2="188" y2="160"/>
+<rect class="bull" x="182.8" y="144" width="10.4" height="10.0" rx="1.4"/>
+<line class="wick" x1="210" y1="140" x2="210" y2="166"/>
+<rect class="bear" x="204.8" y="144" width="10.4" height="12.0" rx="1.4"/>
+<line class="wick" x1="232" y1="140" x2="232" y2="162"/>
+<rect class="bull" x="226.8" y="146" width="10.4" height="10.0" rx="1.4"/>
+  <line class="bl-hi" x1="40" y1="136" x2="660" y2="136"/>
+  <text x="44" y="126" class="hi">kháng cự của range</text>
+  <line class="wick" x1="254" y1="100" x2="254" y2="152"/>
+<rect class="bull" x="248.8" y="108" width="10.4" height="38.0" rx="1.4"/>
+<line class="wick" x1="278" y1="102" x2="278" y2="128"/>
+<rect class="bear" x="272.8" y="108" width="10.4" height="12.0" rx="1.4"/>
+  <g data-lv="0">
+    <line class="wick" x1="302" y1="76" x2="302" y2="126"/>
+<rect class="bull" x="296.8" y="84" width="10.4" height="36.0" rx="1.4"/>
+<line class="wick" x1="324" y1="54" x2="324" y2="90"/>
+<rect class="bull" x="318.8" y="62" width="10.4" height="22.0" rx="1.4"/>
+<line class="wick" x1="346" y1="56" x2="346" y2="80"/>
+<rect class="bear" x="340.8" y="62" width="10.4" height="10.0" rx="1.4"/>
+<line class="wick" x1="368" y1="36" x2="368" y2="78"/>
+<rect class="bull" x="362.8" y="44" width="10.4" height="28.0" rx="1.4"/>
+<line class="wick" x1="390" y1="38" x2="390" y2="60"/>
+<rect class="bear" x="384.8" y="44" width="10.4" height="8.0" rx="1.4"/>
+<line class="wick" x1="412" y1="26" x2="412" y2="58"/>
+<rect class="bull" x="406.8" y="34" width="10.4" height="18.0" rx="1.4"/>
+    <circle cx="262" cy="96" r="5" fill="#3ddc97"/>
+    <g data-only="0">
+      <line x1="262" y1="96" x2="470" y2="96" stroke="rgba(61,220,151,.55)" stroke-width="1" stroke-dasharray="4 4"/>
+      <line x1="262" y1="156" x2="470" y2="156" stroke="rgba(255,122,143,.45)" stroke-width="1" stroke-dasharray="3 4"/>
+      <text x="478" y="93" class="big hi" fill="#3ddc97">entry</text>
+      <text x="478" y="160" fill="#ff7a8f" style="font-size:10.5px">stop</text>
+    </g>
+  </g>
+  <g data-lv="1">
+    <circle cx="278" cy="136" r="5" fill="#3fd6ea"/>
+    <g data-only="1">
+      <line x1="278" y1="136" x2="470" y2="136" stroke="rgba(63,214,234,.4)" stroke-dasharray="2 4"/>
+      <line x1="278" y1="172" x2="470" y2="172" stroke="rgba(255,122,143,.45)" stroke-width="1" stroke-dasharray="3 4"/>
+      <text x="478" y="133" class="big hi" fill="#3fd6ea">entry</text>
+      <text x="478" y="176" fill="#ff7a8f" style="font-size:10.5px">stop</text>
+    </g>
+  </g>
+  <g data-lv="2">
+    <circle cx="254" cy="122" r="5" fill="#8b7bff"/>
+    <g data-only="2">
+      <line x1="254" y1="122" x2="470" y2="122" stroke="rgba(139,123,255,.4)" stroke-dasharray="2 4"/>
+      <line x1="254" y1="186" x2="470" y2="186" stroke="rgba(255,122,143,.45)" stroke-width="1" stroke-dasharray="3 4"/>
+      <text x="478" y="119" class="big hi" fill="#8b7bff">entry</text>
+      <text x="478" y="190" fill="#ff7a8f" style="font-size:10.5px">stop</text>
+    </g>
+  </g>
+</svg><div class="figcap"><span data-cap="0">Model 1 · chờ nến đóng cửa qua đỉnh tín hiệu: an toàn, R:R thấp hơn</span><span data-cap="1" style="display:none">Model 2 · chờ giá retest lại biên vừa phá: giá tốt hơn, nhiều lệnh hụt</span><span data-cap="2" style="display:none">Model 3 · limit trước tại 50% thân nến: R:R cao nhất, dễ bị quét rồi mới đi</span></div></div>
+    <div class="st-panels"><div class="st-panel on" role="tabpanel"><div class="st-eyebrow">Bước 1 / 3</div><h4>Xác nhận — chờ nến đóng cửa</h4><p>Chờ nến đóng cửa vượt đỉnh/đáy nến tín hiệu rồi vào bằng stop order. Tỉ lệ thắng cao hơn nhưng giá vào xấu hơn, stop xa hơn, nên R:R giảm.</p><ul><li>Trigger: close qua đỉnh nến tín hiệu</li><li>Stop: dưới biên vừa phá + đệm spread</li><li>Hợp với: người mới, tài khoản thi cần an toàn</li></ul><div class="st-note "><b></b> Đánh đổi: an toàn hơn, ăn ít hơn trên mỗi lần đúng.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 2 / 3</div><h4>Retest — chờ giá quay lại biên</h4><p>Chờ phá vỡ rồi vào khi giá quay lại test chính vùng vừa phá. Giá tốt hơn, stop gần hơn, R:R cao hơn — nhưng nhiều lệnh "hụt" vì giá không bao giờ quay lại.</p><ul><li>Trigger: giá test lại biên/FVG của nến phá</li><li>Stop: trong biên vừa phá</li><li>Hợp với: xu hướng mạnh, breakout range rõ</li></ul><div class="st-note "><b></b> Nếu giá chạy luôn không hồi: ghi "missed", không đuổi.</div></div><div class="st-panel" role="tabpanel"><div class="st-eyebrow">Bước 3 / 3</div><h4>Dự phóng — limit trước khi giá tới</h4><p>Đặt limit tại 50% thân nến tín hiệu, CE của FVG, fib 0,705 hoặc Mean Threshold của OB. Giá tốt nhất, R:R cao nhất, nhưng tỉ lệ thắng thấp hơn và dễ bị quét rồi giá mới đi.</p><ul><li>Trigger: limit tại CE / 0,705 / MT của OB</li><li>Stop: ngoài vùng gốc</li><li>Hợp với: người đã có dữ liệu xác nhận vùng phản ứng tốt</li></ul><div class="st-note neg"><b>Điều kiện:</b> Chỉ dùng khi bạn có số liệu — không dùng vì "thấy rẻ".</div></div></div>
+  </div>
+  <div class="st-nav">
+    <button class="st-btn" data-prev type="button">← Trước</button>
+    <div class="st-count">Bước <b>1</b> / 3</div>
+    <button class="st-btn" data-next type="button">Sau →</button>
+  </div>
+</div>
 <h3>7.1 Nguyên tắc vào lệnh</h3>
 <ul class="clean">
 <li><strong>Định nghĩa invalidation trước khi vào.</strong> Stop không phải "khoảng cách tôi chịu được", nó là "chỗ chứng minh tôi sai". Đặt trước khi có lệnh để quyết định không bị cảm xúc chi phối.</li>
@@ -643,7 +1239,7 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li><strong>Đệm chống spread</strong>: cộng 0,1–0,3 × spread hiện tại, hoặc 0,05–0,1 × ATR cho vàng phiên London/NY.</li>
 <li><strong>Chia phần</strong>: nếu vùng vào lệnh rộng, chia 2 limit (CE và 0,705) với cùng tổng rủi ro, không tăng tổng rủi ro.</li>
 <li><strong>Một cặp một lệnh</strong>: không mở lệnh thứ hai cùng hướng cùng cặp nếu lệnh đầu chưa có lãi — đó là DCA trá hình (xem mục 8.7).</li>
-</ul></section><section class="sec rv" id="sec-8-stop-loss-quan-tri-von" style="--ac:#25d0a8"><div class="secnum">08 / 14</div><h2><span class="hl">8. Stop loss &amp; quản trị vốn</span></h2><div class="secline"></div><div class="panel rv" style="--ac:#f0b429"><h4>Tỉ lệ thắng cần để hoà vốn theo R:R</h4><div class="cap">Dưới 40% là vùng nguy hiểm với chi phí giao dịch</div><div class="brow"><span class="nm"><i style="--bc:#ff6b81"></i>1:1</span><span class="track"><span class="fill" style="width:83.3%;--bc:#ff6b81"></span></span><span class="vl">50,0%</span></div><div class="brow"><span class="nm"><i style="--bc:#ffb347"></i>1:1,5</span><span class="track"><span class="fill" style="width:66.7%;--bc:#ffb347"></span></span><span class="vl">40,0%</span></div><div class="brow"><span class="nm"><i style="--bc:#f0b429"></i>1:2</span><span class="track"><span class="fill" style="width:55.5%;--bc:#f0b429"></span></span><span class="vl">33,3%</span></div><div class="brow"><span class="nm"><i style="--bc:#25d0a8"></i>1:2,5</span><span class="track"><span class="fill" style="width:47.7%;--bc:#25d0a8"></span></span><span class="vl">28,6%</span></div><div class="brow"><span class="nm"><i style="--bc:#25d0a8"></i>1:3</span><span class="track"><span class="fill" style="width:41.7%;--bc:#25d0a8"></span></span><span class="vl">25,0%</span></div><div class="brow"><span class="nm"><i style="--bc:#4c9ef0"></i>1:4</span><span class="track"><span class="fill" style="width:33.3%;--bc:#4c9ef0"></span></span><span class="vl">20,0%</span></div></div><div class="panel rv" style="--ac:#f0b429"><h4>Kỳ vọng mỗi lệnh ở tỉ lệ thắng 45%</h4><div class="cap">Đơn vị R — âm nghĩa là hệ thống lỗ dài hạn</div><div class="brow"><span class="nm"><i style="--bc:#ff6b81"></i>1:1</span><span class="track"><span class="fill" style="width:8.0%;--bc:#ff6b81"></span></span><span class="vl">-0,10R</span></div><div class="brow"><span class="nm"><i style="--bc:#ffb347"></i>1:1,5</span><span class="track"><span class="fill" style="width:9.6%;--bc:#ffb347"></span></span><span class="vl">+0,12R</span></div><div class="brow"><span class="nm"><i style="--bc:#f0b429"></i>1:2</span><span class="track"><span class="fill" style="width:28.0%;--bc:#f0b429"></span></span><span class="vl">+0,35R</span></div><div class="brow"><span class="nm"><i style="--bc:#25d0a8"></i>1:3</span><span class="track"><span class="fill" style="width:64.0%;--bc:#25d0a8"></span></span><span class="vl">+0,80R</span></div><div class="brow"><span class="nm"><i style="--bc:#4c9ef0"></i>1:4</span><span class="track"><span class="fill" style="width:100.0%;--bc:#4c9ef0"></span></span><span class="vl">+1,25R</span></div></div><div class="panel rv" style="--ac:#f0b429"><h4>Thiệt hại khi nhồi lệnh đều lot (mục 8.7)</h4><div class="cap">Account 50.000 USD — kế hoạch ban đầu chỉ 0,40%</div><div class="brow"><span class="nm"><i style="--bc:#25d0a8"></i>Kế hoạch (1 lệnh)</span><span class="track"><span class="fill" style="width:8.9%;--bc:#25d0a8"></span></span><span class="vl">0,40%</span></div><div class="brow"><span class="nm"><i style="--bc:#f0b429"></i>Nhồi 2 lần</span><span class="track"><span class="fill" style="width:23.3%;--bc:#f0b429"></span></span><span class="vl">1,05%</span></div><div class="brow"><span class="nm"><i style="--bc:#ffb347"></i>Nhồi 3 lần</span><span class="track"><span class="fill" style="width:43.3%;--bc:#ffb347"></span></span><span class="vl">1,95%</span></div><div class="brow"><span class="nm"><i style="--bc:#ff9a6b"></i>Nhồi 4 lần</span><span class="track"><span class="fill" style="width:68.9%;--bc:#ff9a6b"></span></span><span class="vl">3,10%</span></div><div class="brow"><span class="nm"><i style="--bc:#ff6b81"></i>Nhồi 5 lần</span><span class="track"><span class="fill" style="width:100.0%;--bc:#ff6b81"></span></span><span class="vl">4,50%</span></div></div><div class="panel rv" style="--ac:#f0b429"><h4>Xác suất gặp chuỗi thua trong 100 lệnh (WR 45%)</h4><div class="cap">Chuỗi thua là toán học, không phải hệ thống hỏng</div><div class="brow"><span class="nm"><i style="--bc:#f0b429"></i>≥5 lệnh thua</span><span class="track"><span class="fill" style="width:92.0%;--bc:#f0b429"></span></span><span class="vl">92,0%</span></div><div class="brow"><span class="nm"><i style="--bc:#ffb347"></i>≥8 lệnh thua</span><span class="track"><span class="fill" style="width:30.7%;--bc:#ffb347"></span></span><span class="vl">30,7%</span></div><div class="brow"><span class="nm"><i style="--bc:#ff9a6b"></i>≥10 lệnh thua</span><span class="track"><span class="fill" style="width:10.1%;--bc:#ff9a6b"></span></span><span class="vl">10,1%</span></div><div class="brow"><span class="nm"><i style="--bc:#ff6b81"></i>≥12 lệnh thua</span><span class="track"><span class="fill" style="width:3.1%;--bc:#ff6b81"></span></span><span class="vl">3,1%</span></div></div><p>Đây là phần quyết định bạn còn sống hay không; phần đọc chart chỉ quyết định bạn sống nhanh hay chậm.</p>
+</ul></section><section class="sec rv" id="sec-8-stop-loss-quan-tri-von" style="--ac:#3ddc97"><div class="secnum">08 / 14<span></span></div><h2><span class="hl">8. Stop loss &amp; quản trị vốn</span></h2><div class="panel rv" style="--ac:#f0b429"><h4>Tỉ lệ thắng cần để hoà vốn theo R:R</h4><div class="cap">Dưới 40% là vùng nguy hiểm với chi phí giao dịch</div><div class="brow"><span class="nm"><i style="--bc:#ff6b81"></i>1:1</span><span class="track"><span class="fill" style="width:83.3%;--bc:#ff6b81"></span></span><span class="vl">50,0%</span></div><div class="brow"><span class="nm"><i style="--bc:#ffb347"></i>1:1,5</span><span class="track"><span class="fill" style="width:66.7%;--bc:#ffb347"></span></span><span class="vl">40,0%</span></div><div class="brow"><span class="nm"><i style="--bc:#f0b429"></i>1:2</span><span class="track"><span class="fill" style="width:55.5%;--bc:#f0b429"></span></span><span class="vl">33,3%</span></div><div class="brow"><span class="nm"><i style="--bc:#25d0a8"></i>1:2,5</span><span class="track"><span class="fill" style="width:47.7%;--bc:#25d0a8"></span></span><span class="vl">28,6%</span></div><div class="brow"><span class="nm"><i style="--bc:#25d0a8"></i>1:3</span><span class="track"><span class="fill" style="width:41.7%;--bc:#25d0a8"></span></span><span class="vl">25,0%</span></div><div class="brow"><span class="nm"><i style="--bc:#4c9ef0"></i>1:4</span><span class="track"><span class="fill" style="width:33.3%;--bc:#4c9ef0"></span></span><span class="vl">20,0%</span></div></div><div class="panel rv" style="--ac:#f0b429"><h4>Kỳ vọng mỗi lệnh ở tỉ lệ thắng 45%</h4><div class="cap">Đơn vị R — âm nghĩa là hệ thống lỗ dài hạn</div><div class="brow"><span class="nm"><i style="--bc:#ff6b81"></i>1:1</span><span class="track"><span class="fill" style="width:8.0%;--bc:#ff6b81"></span></span><span class="vl">-0,10R</span></div><div class="brow"><span class="nm"><i style="--bc:#ffb347"></i>1:1,5</span><span class="track"><span class="fill" style="width:9.6%;--bc:#ffb347"></span></span><span class="vl">+0,12R</span></div><div class="brow"><span class="nm"><i style="--bc:#f0b429"></i>1:2</span><span class="track"><span class="fill" style="width:28.0%;--bc:#f0b429"></span></span><span class="vl">+0,35R</span></div><div class="brow"><span class="nm"><i style="--bc:#25d0a8"></i>1:3</span><span class="track"><span class="fill" style="width:64.0%;--bc:#25d0a8"></span></span><span class="vl">+0,80R</span></div><div class="brow"><span class="nm"><i style="--bc:#4c9ef0"></i>1:4</span><span class="track"><span class="fill" style="width:100.0%;--bc:#4c9ef0"></span></span><span class="vl">+1,25R</span></div></div><div class="panel rv" style="--ac:#f0b429"><h4>Thiệt hại khi nhồi lệnh đều lot (mục 8.7)</h4><div class="cap">Account 50.000 USD — kế hoạch ban đầu chỉ 0,40%</div><div class="brow"><span class="nm"><i style="--bc:#25d0a8"></i>Kế hoạch (1 lệnh)</span><span class="track"><span class="fill" style="width:8.9%;--bc:#25d0a8"></span></span><span class="vl">0,40%</span></div><div class="brow"><span class="nm"><i style="--bc:#f0b429"></i>Nhồi 2 lần</span><span class="track"><span class="fill" style="width:23.3%;--bc:#f0b429"></span></span><span class="vl">1,05%</span></div><div class="brow"><span class="nm"><i style="--bc:#ffb347"></i>Nhồi 3 lần</span><span class="track"><span class="fill" style="width:43.3%;--bc:#ffb347"></span></span><span class="vl">1,95%</span></div><div class="brow"><span class="nm"><i style="--bc:#ff9a6b"></i>Nhồi 4 lần</span><span class="track"><span class="fill" style="width:68.9%;--bc:#ff9a6b"></span></span><span class="vl">3,10%</span></div><div class="brow"><span class="nm"><i style="--bc:#ff6b81"></i>Nhồi 5 lần</span><span class="track"><span class="fill" style="width:100.0%;--bc:#ff6b81"></span></span><span class="vl">4,50%</span></div></div><div class="panel rv" style="--ac:#f0b429"><h4>Xác suất gặp chuỗi thua trong 100 lệnh (WR 45%)</h4><div class="cap">Chuỗi thua là toán học, không phải hệ thống hỏng</div><div class="brow"><span class="nm"><i style="--bc:#f0b429"></i>≥5 lệnh thua</span><span class="track"><span class="fill" style="width:92.0%;--bc:#f0b429"></span></span><span class="vl">92,0%</span></div><div class="brow"><span class="nm"><i style="--bc:#ffb347"></i>≥8 lệnh thua</span><span class="track"><span class="fill" style="width:30.7%;--bc:#ffb347"></span></span><span class="vl">30,7%</span></div><div class="brow"><span class="nm"><i style="--bc:#ff9a6b"></i>≥10 lệnh thua</span><span class="track"><span class="fill" style="width:10.1%;--bc:#ff9a6b"></span></span><span class="vl">10,1%</span></div><div class="brow"><span class="nm"><i style="--bc:#ff6b81"></i>≥12 lệnh thua</span><span class="track"><span class="fill" style="width:3.1%;--bc:#ff6b81"></span></span><span class="vl">3,1%</span></div></div><p>Đây là phần quyết định bạn còn sống hay không; phần đọc chart chỉ quyết định bạn sống nhanh hay chậm.</p>
 <h3>8.1 Stop đặt ở đâu</h3>
 <div class="tw"><div class="scroll"><table><thead><tr><th>Cách</th><th>Công thức</th><th>Dùng khi</th></tr></thead><tbody><tr><td>Theo cấu trúc</td><td>Ngoài swing gần nhất + đệm</td><td>Luôn luôn là mặc định</td></tr><tr><td>Theo ATR</td><td>1,0–1,5 × ATR(14) khung vào lệnh</td><td>Khi cấu trúc gần quá, không đủ chỗ</td></tr><tr><td>Ngoài wick tín hiệu</td><td>Đáy/đỉnh wick + 0,1–0,2 × ATR</td><td>Pin bar, sweep</td></tr><tr><td>Ngoài vùng POI</td><td>Ngoài OB/FVG gốc</td><td>Setup SMC 6.6</td></tr></tbody></table></div></div>
 <p><strong>Không được</strong>: dời stop ra xa khi giá đi ngược, bỏ stop "cho nó tự hồi", hoặc đặt stop theo số tiền muốn mất (đó là đảo ngược logic — tiền phải suy ra từ stop, không phải ngược lại).</p>
@@ -661,7 +1257,33 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <p>Công thức: <strong>Lot = (Số dư × %rủi ro) / (Khoảng stop × Giá trị 1 điểm trên 1 lot)</strong>. Với vàng, hợp đồng chuẩn 100 oz, mỗi 1 USD giá = 100 USD/lot.</p>
 <div class="tw"><div class="scroll"><table><thead><tr><th>Số dư</th><th>Rủi ro</th><th>Stop 3$</th><th>Stop 5$</th><th>Stop 8$</th><th>Stop 12$</th></tr></thead><tbody><tr><td>10.000</td><td>0,5%</td><td>0,167</td><td>0,100</td><td>0,062</td><td>0,042</td></tr><tr><td>10.000</td><td>1,0%</td><td>0,333</td><td>0,200</td><td>0,125</td><td>0,083</td></tr><tr><td>25.000</td><td>0,5%</td><td>0,417</td><td>0,250</td><td>0,156</td><td>0,104</td></tr><tr><td>25.000</td><td>1,0%</td><td>0,833</td><td>0,500</td><td>0,312</td><td>0,208</td></tr><tr><td>50.000</td><td>0,5%</td><td>0,833</td><td>0,500</td><td>0,312</td><td>0,208</td></tr><tr><td>50.000</td><td>1,0%</td><td>1,667</td><td>1,000</td><td>0,625</td><td>0,417</td></tr><tr><td>100.000</td><td>0,5%</td><td>1,667</td><td>1,000</td><td>0,625</td><td>0,417</td></tr><tr><td>100.000</td><td>1,0%</td><td>3,333</td><td>2,000</td><td>1,250</td><td>0,833</td></tr></tbody></table></div></div>
 <p>Lưu ý khi dùng bảng: (a) lot tối thiểu 0,01 nên tài khoản nhỏ bị làm tròn — hãy chọn stop rộng hơn để lot khớp chính xác thay vì vượt rủi ro; (b) cộng thêm commission và swap vào ngưỡng rủi ro; (c) kiểm tra giá trị tick của broker bạn (một số broker đặt 1 lot vàng = 10 oz, không phải 100 oz — sai hệ số này là sai 10 lần rủi ro).</p>
-<h3>8.6 Quản lý lệnh sau khi vào</h3>
+<div class="calc" data-calc>
+  <div class="ch"><h4>Tính size ngay trên trang</h4><span class="tag">tương tác</span></div>
+  <div class="cap">Sửa ô là kết quả cập nhật — đúng công thức ở trên, không tính nhẩm với vàng</div>
+  <div class="calc-grid">
+    <div class="cf"><label for="c-bal">Số dư (USD)</label><input id="c-bal" data-in="balance" type="number" value="50000" step="100" inputmode="decimal"></div>
+    <div class="cf"><label for="c-risk">Rủi ro (%)</label><input id="c-risk" data-in="risk" type="number" value="0.5" step="0.1" inputmode="decimal"></div>
+    <div class="cf"><label for="c-stop">Khoảng stop (USD giá)</label><input id="c-stop" data-in="stop" type="number" value="16" step="0.5" inputmode="decimal"></div>
+    <div class="cf"><label for="c-con">Hợp đồng / 1 lot</label>
+      <select id="c-con" data-in="contract">
+        <option value="100" selected>100 oz (chuẩn)</option>
+        <option value="10">10 oz (broker mini)</option>
+        <option value="1">1 oz</option>
+      </select></div>
+  </div>
+  <div class="calc-out">
+    <div class="co hot"><div class="ol">Lot cần vào</div><div class="ov" data-out="lot">0.00<small>lot</small></div></div>
+    <div class="co"><div class="ol">Rủi ro tiền</div><div class="ov" data-out="risk">0<small>USD</small></div></div>
+    <div class="co"><div class="ol">Lãi tại 2R</div><div class="ov" data-out="2r">0<small>USD</small></div></div>
+    <div class="co"><div class="ol">Rủi ro thực sau làm tròn</div><div class="ov" data-out="actual">0<small>USD</small></div></div>
+  </div>
+  <div class="calc-warn"></div>
+  <div class="calc-steps">
+    <span>1 · vốn × %rủi ro = tiền rủi ro</span>
+    <span>2 · tiền rủi ro ÷ (stop × giá trị 1 điểm) = lot</span>
+    <span>3 · làm tròn XUỐNG 0,01</span>
+  </div>
+</div><h3>8.6 Quản lý lệnh sau khi vào</h3>
 <ul class="clean">
 <li><strong>Không kéo stop ra xa.</strong> Đây là hành vi phá huỷ tài khoản số một.</li>
 <li>Dời stop về hoà vốn chỉ khi có <strong>lý do cấu trúc</strong> (ví dụ đã tạo swing mới), không dời vì sợ.</li>
@@ -679,7 +1301,7 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li><strong>DCA đều lot biến rủi ro 0,5% thành 4,5–10% chỉ với 3–5 lần nhồi.</strong> Với quỹ có mức lỗ tối đa tĩnh, đây là con đường cháy tài khoản nhanh nhất, kể cả khi "giá rồi sẽ hồi".</li>
 <li><strong>Giá TB chỉ được cải thiện một nửa số bước</strong> ((n−1)/2 × khoảng cách): nhồi 5 lần đưa giá TB từ 4.160 xuống 4.140 — nhưng tổng vị thế tăng 5 lần. Lợi ích giá nhỏ hơn nhiều so với rủi ro tăng thêm.</li>
 <li>Nếu vẫn muốn dùng chiến lược trung bình giá, nó phải là <strong>một kế hoạch viết trước</strong> với: tổng số lần tối đa, tổng rủi ro tối đa, khoảng cách cố định, và mức giá vô hiệu tuyệt đối (không phải "tuỳ tình hình"). Nói cách khác: DCA có luật là một hệ thống; DCA theo cảm xúc là một cá cược.</li>
-</ol></section><section class="sec rv" id="sec-9-kien-nhan-canh-lenh" style="--ac:#f0b429"><div class="secnum">09 / 14</div><h2><span class="hl">9. Kiên nhẫn canh lệnh</span></h2><div class="secline"></div><div class="score rv" style="--ac:#f0b429"><span class="sc"><b style="color:var(--ac)">1</b>Cấu trúc HTF thuận chiều<span class="pv">2đ</span></span><span class="sc"><b style="color:var(--ac)">2</b>Vùng giá đúng loại, còn tươi<span class="pv">2đ</span></span><span class="sc"><b style="color:var(--ac)">3</b>Nến tín hiệu đạt chuẩn<span class="pv">1đ</span></span><span class="sc"><b style="color:var(--ac)">4</b>Logic thanh khoản rõ<span class="pv">1đ</span></span><span class="sc"><b style="color:var(--ac)">5</b>Trong killzone đã định<span class="pv">1đ</span></span><span class="sc"><b style="color:var(--ac)">6</b>Không có tin tác động cao<span class="pv">1đ</span></span><span class="sc"><b style="color:var(--ac)">7</b>R:R ≥ 2 đến vùng đối ứng<span class="pv">1đ</span></span></div><div class="thr">Ngưỡng vào lệnh: <b>≥ 7 / 9 điểm</b> — 5–6 điểm ghi nhật ký rồi bỏ</div><div class="cards"><div class="card rv" style="--ac:#f0b429"><div class="ct">Chờ để vào</div><div class="cs">Patience to wait</div><ul><li>Không vào lệnh B/C vì chán</li><li>Alert tại vùng giá thay vì nhìn nến</li><li>1–3 lệnh/ngày, hết quota là dừng</li></ul></div><div class="card rv" style="--ac:#25d0a8"><div class="ct">Chờ để giữ</div><div class="cs">Patience to hold</div><ul><li>Chốt partial theo luật đã viết</li><li>Chỉ can thiệp khi cấu trúc đổi</li><li>Lệnh lãi vi phạm luật vẫn là lệnh tồi</li></ul></div><div class="card rv" style="--ac:#ff6b81"><div class="ct">Chờ khi thua</div><div class="cs">Patience after loss</div><ul><li>2 lệnh thua → dừng ngày</li><li>3 lỗ trong tuần → nghỉ 1 ngày review</li><li>Cam kết không tăng size để gỡ</li></ul></div></div><p>Chương này là phần khó nhất và cũng là phần tạo ra phần lớn lợi nhuận dài hạn. Không phải vì nó phức tạp, mà vì nó đòi hỏi hành vi ngược bản năng.</p>
+</ol></section><section class="sec rv" id="sec-9-kien-nhan-canh-lenh" style="--ac:#ffc46b"><div class="secnum">09 / 14<span></span></div><h2><span class="hl">9. Kiên nhẫn canh lệnh</span></h2><div class="score rv" style="--ac:#f0b429"><span class="sc"><b style="color:var(--ac)">1</b>Cấu trúc HTF thuận chiều<span class="pv">2đ</span></span><span class="sc"><b style="color:var(--ac)">2</b>Vùng giá đúng loại, còn tươi<span class="pv">2đ</span></span><span class="sc"><b style="color:var(--ac)">3</b>Nến tín hiệu đạt chuẩn<span class="pv">1đ</span></span><span class="sc"><b style="color:var(--ac)">4</b>Logic thanh khoản rõ<span class="pv">1đ</span></span><span class="sc"><b style="color:var(--ac)">5</b>Trong killzone đã định<span class="pv">1đ</span></span><span class="sc"><b style="color:var(--ac)">6</b>Không có tin tác động cao<span class="pv">1đ</span></span><span class="sc"><b style="color:var(--ac)">7</b>R:R ≥ 2 đến vùng đối ứng<span class="pv">1đ</span></span></div><div class="thr">Ngưỡng vào lệnh: <b>≥ 7 / 9 điểm</b> — 5–6 điểm ghi nhật ký rồi bỏ</div><div class="cards"><div class="card rv" style="--ac:#f0b429"><div class="ct">Chờ để vào</div><div class="cs">Patience to wait</div><ul><li>Không vào lệnh B/C vì chán</li><li>Alert tại vùng giá thay vì nhìn nến</li><li>1–3 lệnh/ngày, hết quota là dừng</li></ul></div><div class="card rv" style="--ac:#25d0a8"><div class="ct">Chờ để giữ</div><div class="cs">Patience to hold</div><ul><li>Chốt partial theo luật đã viết</li><li>Chỉ can thiệp khi cấu trúc đổi</li><li>Lệnh lãi vi phạm luật vẫn là lệnh tồi</li></ul></div><div class="card rv" style="--ac:#ff6b81"><div class="ct">Chờ khi thua</div><div class="cs">Patience after loss</div><ul><li>2 lệnh thua → dừng ngày</li><li>3 lỗ trong tuần → nghỉ 1 ngày review</li><li>Cam kết không tăng size để gỡ</li></ul></div></div><p>Chương này là phần khó nhất và cũng là phần tạo ra phần lớn lợi nhuận dài hạn. Không phải vì nó phức tạp, mà vì nó đòi hỏi hành vi ngược bản năng.</p>
 <h3>9.1 Cái giá thật của sự sốt ruột</h3>
 <p>Hầu hết tài khoản không nổ vì một lệnh thảm hoạ, mà <strong>chảy máu từ từ</strong> bằng hàng chục lệnh tầm thường. Một lệnh xấu có stop đúng thì chỉ mất một khoản xác định. Nhưng nó còn lấy đi hai thứ khác: <strong>vốn chờ</strong> và <strong>sự tập trung</strong> — đúng vào lúc setup A+ xuất hiện. Bạn hoặc bỏ lỡ nó, hoặc vào muộn, size nhỏ, đầu óc đang bận lệnh dở.</p>
 <p>Đó là chi phí cơ hội của sự sốt ruột, và nó lớn hơn nhiều so với khoản lỗ trên lệnh dở.</p>
@@ -729,16 +1351,10 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li>Đánh giá hệ thống trên 20–50 lệnh, không trên 3 lệnh. Không sửa hệ thống sau 3 lệnh thua.</li>
 <li>Hãy nghĩ bằng R, không bằng tiền: "tôi vừa thực hiện một lệnh −1R đúng luật" thay vì "tôi vừa mất 250 đô".</li>
 <li>Chuỗi thua nằm trong phân bố (mục 8.4) — chuẩn bị vốn và tâm lý cho chúng từ trước, khi bạn còn bình tĩnh.</li>
-</ul></section><section class="sec rv" id="sec-10-quy-trinh-chuan-sop" style="--ac:#4c9ef0"><div class="secnum">10 / 14</div><h2><span class="hl">10. Quy trình chuẩn (SOP)</span></h2><div class="secline"></div><div class="cards rv" style="--ac:#4c9ef0"><div class="card" style="--ac:#f0b429"><div class="ct">Trước phiên</div><div class="cs">10–20 phút</div><ul><li>Chốt bias D1/H4 bằng 1 câu</li><li>Đánh dấu 3–7 vùng quan trọng</li><li>Chặn cửa sổ tin tác động cao</li><li>Viết kịch bản if-then</li></ul></div><div class="card" style="--ac:#25d0a8"><div class="ct">Trong phiên</div><div class="cs">Chỉ trong killzone</div><ul><li>Checklist 9 câu trước mỗi lệnh</li><li>Không vào nếu thiếu invalidation</li><li>Không đuổi giá, không nhồi</li><li>Hết quota lệnh là đóng máy</li></ul></div><div class="card" style="--ac:#a07bff"><div class="ct">Sau phiên</div><div class="cs">2 phút/lệnh</div><ul><li>Ghi nhật ký ngay, kèm ảnh chart</li><li>Chấm điểm execution A–F</li><li>So điểm chấm với kết quả R</li><li>Sửa luật vào cuối tuần</li></ul></div></div><h3>10.1 Trước phiên (10–20 phút)</h3>
-<ol>
-<li>Chấm bias khung D1/H4 → 1 câu kết luận duy nhất (tăng/giảm/đi ngang).</li>
-<li>Đánh dấu 3–7 vùng quan trọng (PSH/PDH/PDL, swing, số tròn, FVG/OB chưa dùng).</li>
-<li>Kiểm tra lịch tin trong 4 giờ tới; xác định cửa sổ không giao dịch.</li>
-<li>Chọn tối đa 2 cặp, viết kịch bản if-then cho từng vùng (bao gồm cả kịch bản "không làm gì").</li>
-<li>Xác định giới hạn lỗ ngày và số lệnh tối đa của mình.</li>
-</ol>
+</ul></section><section class="sec rv" id="sec-10-quy-trinh-chuan-sop" style="--ac:#8b7bff"><div class="secnum">10 / 14<span></span></div><h2><span class="hl">10. Quy trình chuẩn (SOP)</span></h2><div class="cards rv" style="--ac:#4c9ef0"><div class="card" style="--ac:#f0b429"><div class="ct">Trước phiên</div><div class="cs">10–20 phút</div><ul><li>Chốt bias D1/H4 bằng 1 câu</li><li>Đánh dấu 3–7 vùng quan trọng</li><li>Chặn cửa sổ tin tác động cao</li><li>Viết kịch bản if-then</li></ul></div><div class="card" style="--ac:#25d0a8"><div class="ct">Trong phiên</div><div class="cs">Chỉ trong killzone</div><ul><li>Checklist 9 câu trước mỗi lệnh</li><li>Không vào nếu thiếu invalidation</li><li>Không đuổi giá, không nhồi</li><li>Hết quota lệnh là đóng máy</li></ul></div><div class="card" style="--ac:#a07bff"><div class="ct">Sau phiên</div><div class="cs">2 phút/lệnh</div><ul><li>Ghi nhật ký ngay, kèm ảnh chart</li><li>Chấm điểm execution A–F</li><li>So điểm chấm với kết quả R</li><li>Sửa luật vào cuối tuần</li></ul></div></div><h3>10.1 Trước phiên (10–20 phút)</h3>
+<div class="setup"><div class="setup-head"><span class="badge">SOP · trước phiên</span><h4>Năm việc, theo đúng thứ tự</h4></div><ol class="sflow"><li><span class="sn">1</span><div><p>Chấm bias khung D1/H4 → 1 câu kết luận duy nhất (tăng/giảm/đi ngang).</p></div></li><li><span class="sn">2</span><div><p>Đánh dấu 3–7 vùng quan trọng (PSH/PDH/PDL, swing, số tròn, FVG/OB chưa dùng).</p></div></li><li><span class="sn">3</span><div><p>Kiểm tra lịch tin trong 4 giờ tới; xác định cửa sổ không giao dịch.</p></div></li><li><span class="sn">4</span><div><p>Chọn tối đa 2 cặp, viết kịch bản if-then cho từng vùng (bao gồm cả kịch bản "không làm gì").</p></div></li><li><span class="sn">5</span><div><p>Xác định giới hạn lỗ ngày và số lệnh tối đa của mình.</p></div></li></ol></div>
 <h3>10.2 Khi setup đang hình thành — checklist 9 câu</h3>
-<div class="tw"><div class="scroll"><table><thead><tr><th>#</th><th>Câu hỏi</th><th>Nếu "không"</th></tr></thead><tbody><tr><td>1</td><td>Cấu trúc HTF có thuận chiều lệnh?</td><td>Bỏ</td></tr><tr><td>2</td><td>Giá có ở đúng vùng đã đánh dấu trước phiên?</td><td>Bỏ</td></tr><tr><td>3</td><td>Vùng này tươi hay đã bị chạm nhiều lần?</td><td>Cân nhắc giảm điểm</td></tr><tr><td>4</td><td>Có nến tín hiệu đạt chuẩn (range, close, bóng)?</td><td>Chờ nến tiếp theo</td></tr><tr><td>5</td><td>Có logic thanh khoản/thanh khoản đối diện rõ?</td><td>Bỏ</td></tr><tr><td>6</td><td>Invalidation đã xác định và stop đặt ở đó chưa?</td><td>Không vào khi chưa có</td></tr><tr><td>7</td><td>Target gần nhất có ≥ 2R?</td><td>Bỏ</td></tr><tr><td>8</td><td>Size đã tính từ stop, có nằm trong % rủi ro cho phép?</td><td>Tính lại</td></tr><tr><td>9</td><td>Đang trong killzone và không có tin tác động cao?</td><td>Chờ</td></tr></tbody></table></div></div>
+<div class="check" data-check data-total="9" data-pass="7"><div class="check-h"><h4>Chấm điểm setup trước khi bấm nút</h4><span>9 câu · ngưỡng 7/9</span></div><label class="ck" data-w="1"><input type="checkbox"><span class="bx">✓</span><span class="ct2">Cấu trúc HTF (D1/H4) có thuận chiều lệnh? <span style="color:var(--ink4);font-size:12px">(Không → bỏ)</span></span><span class="cw">1đ</span></label><label class="ck" data-w="1"><input type="checkbox"><span class="bx">✓</span><span class="ct2">Giá đang ở đúng vùng đã đánh dấu trước phiên? <span style="color:var(--ink4);font-size:12px">(Không → bỏ)</span></span><span class="cw">1đ</span></label><label class="ck" data-w="1"><input type="checkbox"><span class="bx">✓</span><span class="ct2">Vùng giá còn tươi, chưa bị chạm nhiều lần? <span style="color:var(--ink4);font-size:12px">(Đã test 3+ → giảm điểm)</span></span><span class="cw">1đ</span></label><label class="ck" data-w="1"><input type="checkbox"><span class="bx">✓</span><span class="ct2">Nến tín hiệu đạt chuẩn (range, close, bóng)? <span style="color:var(--ink4);font-size:12px">(Không → chờ nến sau)</span></span><span class="cw">1đ</span></label><label class="ck" data-w="1"><input type="checkbox"><span class="bx">✓</span><span class="ct2">Có logic thanh khoản và thanh khoản đối diện rõ? <span style="color:var(--ink4);font-size:12px">(Không rõ → bỏ)</span></span><span class="cw">1đ</span></label><label class="ck" data-w="1"><input type="checkbox"><span class="bx">✓</span><span class="ct2">Invalidation đã xác định, stop đã đặt đúng chỗ? <span style="color:var(--ink4);font-size:12px">(Chưa → không vào)</span></span><span class="cw">1đ</span></label><label class="ck" data-w="1"><input type="checkbox"><span class="bx">✓</span><span class="ct2">Target gần nhất đạt ≥ 2R? <span style="color:var(--ink4);font-size:12px">(&lt; 2R → bỏ)</span></span><span class="cw">1đ</span></label><label class="ck" data-w="1"><input type="checkbox"><span class="bx">✓</span><span class="ct2">Size đã tính từ stop và nằm trong % cho phép? <span style="color:var(--ink4);font-size:12px">(Chưa → tính lại)</span></span><span class="cw">1đ</span></label><label class="ck" data-w="1"><input type="checkbox"><span class="bx">✓</span><span class="ct2">Đang trong killzone và không có tin tác động cao? <span style="color:var(--ink4);font-size:12px">(Ngoài giờ / có tin → chờ)</span></span><span class="cw">1đ</span></label><div class="check-foot"><div class="meter"><i></i></div><div class="verdict"><b>0/9 điểm</b> · BỎ — đóng chart</div><button class="reset" type="button">đặt lại</button></div><div class="st-note" style="margin-top:12px">≥ 7 điểm: vào lệnh. 5–6 điểm: ghi nhật ký là "B trade, đã bỏ" — hành động đúng. Dưới 5: đóng chart.</div></div>
 <h3>10.3 Sau lệnh (2 phút)</h3>
 <p>Ghi ngay, không để hôm sau: setup, khung, điểm chấm checklist, entry/stop/target, size, R kết quả, cảm xúc khi vào và khi thoát, <strong>điểm execution (A–F) độc lập với lãi/lỗ</strong>, và ảnh chụp chart.</p>
 <p>Nguyên tắc chấm điểm: <strong>lệnh lãi nhưng vi phạm luật = F. Lệnh lỗ nhưng thực hiện đúng kế hoạch = A.</strong> Nếu bạn chấm điểm theo P&amp;L, bạn đang dạy bản thân vi phạm luật.</p>
@@ -754,7 +1370,7 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li>Không đuổi giá, không DCA theo cảm xúc.</li>
 <li>Ghi nhật ký trước khi tắt máy.</li>
 <li>Bảo toàn vốn là công việc, lợi nhuận là hệ quả.</li>
-</ol></section><section class="sec rv" id="sec-11-vi-du-thuc-chien-xauusd" style="--ac:#a07bff"><div class="secnum">11 / 14</div><h2><span class="hl">11. Ví dụ thực chiến XAUUSD</span></h2><div class="secline"></div><p>Số liệu minh hoạ theo giá vàng giữa tháng 10/2026 (~4.160 USD, đỉnh lịch sử 5.602 USD ngày 28/01/2026, đáy 5 phiên gần 4.073–4.100). Không phải khuyến nghị — mục đích là cho thấy quy trình ra số.</p>
+</ol></section><section class="sec rv" id="sec-11-vi-du-thuc-chien-xauusd" style="--ac:#ff7aa2"><div class="secnum">11 / 14<span></span></div><h2><span class="hl">11. Ví dụ thực chiến XAUUSD</span></h2><p>Số liệu minh hoạ theo giá vàng giữa tháng 10/2026 (~4.160 USD, đỉnh lịch sử 5.602 USD ngày 28/01/2026, đáy 5 phiên gần 4.073–4.100). Không phải khuyến nghị — mục đích là cho thấy quy trình ra số.</p>
 <h3>11.1 Bối cảnh và kịch bản</h3>
 <ul class="clean">
 <li>D1: sau đỉnh lịch sử, giá tạo cấu trúc giảm trung hạn, đang dao động trong vùng lớn 4.070–4.220; chưa có chuỗi HH–HL mới.</li>
@@ -762,7 +1378,45 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li>Kịch bản A (bán, thuận bias): chờ giá vào 4.205–4.215, gặp nến từ chối + MSS trên M15 → entry retest, target 4.150 rồi 4.115.</li>
 <li>Kịch bản B (mua, counter-trend có xác nhận): chờ sweeps 4.100 + displacement M15 + vào tại FVG → target 4.160/4.205.</li>
 </ul>
-<h3>11.2 Kịch bản A — con số</h3>
+<div class="ladder"><div class="pgrid">
+<div><svg viewBox="0 0 420 330" role="img" aria-label="Kịch bản A · bán">
+  <text x="14" y="22" class="hi" style="font-family:'Be Vietnam Pro';font-size:12.5px;letter-spacing:.13em;text-transform:uppercase">Kịch bản A · bán</text>
+  <text x="14" y="40" style="font-size:10.5px">tại supply H4 4.205–4.215</text>
+  <rect x="100" y="98.9" width="192" height="39.5" fill="rgba(255,122,143,.13)"/>
+  <rect x="100" y="138.4" width="192" height="98.7" fill="rgba(61,220,151,.11)"/>
+  <line x1="100" y1="98.9" x2="292" y2="98.9" stroke="#ff7a8f" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <line x1="100" y1="138.4" x2="292" y2="138.4" stroke="#ff7aa2" stroke-width="1.6"/>
+  <line x1="100" y1="237.1" x2="292" y2="237.1" stroke="#3ddc97" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <circle cx="100" cy="138.4" r="4.5" fill="#ff7aa2"/>
+  <text x="90" y="102.9" text-anchor="end" fill="#ff7a8f">stop 4212</text>
+  <text x="90" y="142.4" text-anchor="end" class="hi">entry 4180</text>
+  <text x="90" y="241.1" text-anchor="end" fill="#3ddc97">target 4100</text>
+  <text x="301" y="102.9" fill="#ff7a8f" style="font-size:10px">32$ rủi ro</text>
+  <text x="301" y="241.1" fill="#3ddc97" style="font-size:10px">80$ lãi</text>
+  <line x1="14" y1="296" x2="406" y2="296" stroke="rgba(255,255,255,.1)"/>
+  <text x="14" y="316" class="hi" style="font-size:11px">R:R 2,5 : 1 · size 0,078 lot</text>
+  <text x="406" y="316" text-anchor="end" style="font-size:10px">stop 32$ · target 80$</text>
+</svg></div>
+<div><svg viewBox="0 0 420 330" role="img" aria-label="Kịch bản B · mua">
+  <text x="14" y="22" class="hi" style="font-family:'Be Vietnam Pro';font-size:12.5px;letter-spacing:.13em;text-transform:uppercase">Kịch bản B · mua</text>
+  <text x="14" y="40" style="font-size:10.5px">tại FVG sau sweep 4.100</text>
+  <rect x="100" y="203.6" width="192" height="33.5" fill="rgba(255,122,143,.13)"/>
+  <rect x="100" y="98.9" width="192" height="104.7" fill="rgba(61,220,151,.11)"/>
+  <line x1="100" y1="237.1" x2="292" y2="237.1" stroke="#ff7a8f" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <line x1="100" y1="203.6" x2="292" y2="203.6" stroke="#3ddc97" stroke-width="1.6"/>
+  <line x1="100" y1="98.9" x2="292" y2="98.9" stroke="#3ddc97" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <circle cx="100" cy="203.6" r="4.5" fill="#3ddc97"/>
+  <text x="90" y="241.1" text-anchor="end" fill="#ff7a8f">stop 4094</text>
+  <text x="90" y="207.6" text-anchor="end" class="hi">entry 4110</text>
+  <text x="90" y="102.9" text-anchor="end" fill="#3ddc97">target 4160</text>
+  <text x="301" y="241.1" fill="#ff7a8f" style="font-size:10px">16$ rủi ro</text>
+  <text x="301" y="102.9" fill="#3ddc97" style="font-size:10px">50$ lãi</text>
+  <line x1="14" y1="296" x2="406" y2="296" stroke="rgba(255,255,255,.1)"/>
+  <text x="14" y="316" class="hi" style="font-size:11px">R:R 3,1 : 1 · size 0,156 lot</text>
+  <text x="406" y="316" text-anchor="end" style="font-size:10px">stop 16$ · target 50$</text>
+</svg></div>
+</div><div class="cap" style="font-family:var(--mono);font-size:10.4px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);padding:6px 4px 0">
+Cùng account 50.000 USD, cùng 250 USD rủi ro → hai khoảng stop khác nhau cho ra hai size khác nhau</div></div><h3>11.2 Kịch bản A — con số</h3>
 <p>Giả sử account 50.000 USD, rủi ro 0,5% = 250 USD.</p>
 <div class="tw"><div class="scroll"><table><thead><tr><th>Bước</th><th>Giá</th><th>Ghi chú</th></tr></thead><tbody><tr><td>Vùng vào</td><td>4.205 – 4.215</td><td>Supply H4 + đỉnh gần, kèm BSL phía trên</td></tr><tr><td>Tín hiệu</td><td>Pin bar H1 đóng cửa dưới 4.215</td><td>Bóng trên ≥ 2/3 range</td></tr><tr><td>Entry</td><td>4.180</td><td>Break đáy nến tín hiệu sau MSS M15</td></tr><tr><td>Stop</td><td>4.212</td><td>Ngoài đỉnh wick + đệm spread</td></tr><tr><td>Khoảng stop</td><td>32 USD</td><td>≈ 1,2 × ATR H1 (đo tại thời điểm vào)</td></tr><tr><td>Size</td><td>0,078 lot</td><td>250 / (32 × 100) = 0,078</td></tr><tr><td>Target</td><td>4.100</td><td>Vùng SSL/đáy 5 phiên</td></tr><tr><td>R:R</td><td>2,5:1</td><td>(4.180 − 4.100) / 32 = 2,5</td></tr></tbody></table></div></div>
 <p>Nếu giá đi đúng: +625 USD (1,25% tài khoản). Nếu sai: −250 USD (0,5%). Nếu vào đúng nhưng giá chỉ về 4.150 rồi đảo: chốt partial 50% ở 1R (4.148) và dời stop phần còn lại về entry — kết quả thực tế +125 USD và một lệnh hoà, không phải "lệnh thua vì tôi tham".</p>
@@ -775,7 +1429,7 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li>Không nhồi thêm khi giá đi ngược "vì vùng còn mạnh" — bảng 8.7 cho thấy hậu quả.</li>
 <li>Không giữ lệnh qua công bố dữ liệu lớn. Nếu đã vào và tin sắp ra: đóng 50% hoặc dời stop về entry trước tin.</li>
 <li>Không đổi target giữa lệnh vì "thấy nến đẹp".</li>
-</ul></section><section class="sec rv" id="sec-12-nhat-ky-kiem-chung" style="--ac:#25d0a8"><div class="secnum">12 / 14</div><h2><span class="hl">12. Nhật ký &amp; kiểm chứng</span></h2><div class="secline"></div><p>Price Action là discretionary, nên nhật ký không phải việc phụ — nó là <strong>cách duy nhất</strong> để biết cái gì thực sự hiệu quả với bạn.</p>
+</ul></section><section class="sec rv" id="sec-12-nhat-ky-kiem-chung" style="--ac:#3ddc97"><div class="secnum">12 / 14<span></span></div><h2><span class="hl">12. Nhật ký &amp; kiểm chứng</span></h2><p>Price Action là discretionary, nên nhật ký không phải việc phụ — nó là <strong>cách duy nhất</strong> để biết cái gì thực sự hiệu quả với bạn.</p>
 <h3>12.1 Biến luật định tính thành luật test được</h3>
 <p>Ví dụ, "chờ nến xác nhận tại vùng giá mạnh" không test được. Viết lại:</p>
 <ul class="clean">
@@ -806,7 +1460,7 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <li><strong>Tool <code>evaluate_plan</code></strong> như người phản biện trước khi vào lệnh lớn: mô tả setup, để hệ thống soi lỗ hổng logic.</li>
 <li><strong>Tool <code>forex_smc</code>, <code>analyze_forex</code></strong> để đối chiếu vùng FVG/OB/liquidity tự động với vùng bạn tự vẽ — dùng như lớp kiểm tra, không phải nguồn quyết định.</li>
 <li><strong>MT5 bridge</strong>: nhớ rằng dữ liệu tick/bar có thể theo <strong>giờ server</strong>, không phải UTC. Kiểm tra giờ server trước khi tin một mức giá, và symbol vàng của broker có thể là <code>XAUUSD.x</code>.</li>
-</ul></section><section class="sec rv" id="sec-13-loi-thuong-gap-va-cach-sua" style="--ac:#f0b429"><div class="secnum">13 / 14</div><h2><span class="hl">13. Lỗi thường gặp và cách sửa</span></h2><div class="secline"></div><div class="tw"><div class="scroll"><table><thead><tr><th>Lỗi</th><th>Biểu hiện</th><th>Cách sửa</th></tr></thead><tbody><tr><td>Giao dịch pattern không có bối cảnh</td><td>Vào lệnh vì thấy pin bar giữa chart</td><td>Luật: cấm vào nếu không ở vùng đã đánh dấu trước phiên</td></tr><tr><td>Bỏ qua cấu trúc khung lớn</td><td>Vào ngược D1 vì M5 đẹp</td><td>Bước 1 của checklist luôn là HTF</td></tr><tr><td>Vẽ quá nhiều vùng</td><td>Chart 15 đường, luôn có đường gần giá</td><td>Tối đa 5–7 vùng, xoá vùng đã vô hiệu</td></tr><tr><td>Dời stop ra xa</td><td>"Chờ nó hồi"</td><td>Luật cứng: không bao giờ dời stop xa</td></tr><tr><td>Vào lệnh khi đã chạy 70% range</td><td>Đuổi giá, entry xấu, stop xa</td><td>Bỏ và ghi "missed"</td></tr><tr><td>Đặt target theo kỳ vọng % thay vì theo vùng</td><td>R:R ngẫu nhiên</td><td>Target phải là vùng đối ứng gần nhất</td></tr><tr><td>Size tính theo cảm giác</td><td>Lot đổi mỗi lệnh</td><td>Luôn dùng công thức + bảng 8.5</td></tr><tr><td>Nhồi lệnh khi giá đi ngược</td><td>DCA đều lot (mục 8.7)</td><td>Nếu dùng, phải có luật ghi trước và tổng rủi ro tối đa</td></tr><tr><td>Giao dịch ngoài killzone</td><td>Lệnh lúc 22h–01h vì rảnh</td><td>Chỉ giao dịch trong cửa sổ đã chọn</td></tr><tr><td>Giao dịch quanh tin lớn</td><td>Vào lệnh 5 phút trước CPI</td><td>Chặn cửa sổ theo lịch tin</td></tr><tr><td>Overtrading</td><td>6–10 lệnh/ngày</td><td>Tối đa 1–3 lệnh; 2 lỗ dừng ngày</td></tr><tr><td>Trả thù thị trường</td><td>Sau lệnh thua tăng size gỡ</td><td>Luật ba lần thua, nghỉ bắt buộc</td></tr><tr><td>Không nhật ký</td><td>Không biết setup nào hiệu quả</td><td>Ghi trong 2 phút sau mỗi lệnh</td></tr><tr><td>Đổi hệ thống quá nhanh</td><td>Sửa luật sau 3 lệnh thua</td><td>Chỉ đánh giá trên 20–50 lệnh</td></tr><tr><td>Chốt non lệnh tốt, ôm lệnh xấu</td><td>Cắt lãi 0,3R, để lỗ chạy 2R</td><td>Chấm điểm execution tách P&amp;L; partial theo luật</td></tr></tbody></table></div></div></section><section class="sec rv" id="sec-14-thuat-ngu-nguon" style="--ac:#8b97ab"><div class="secnum">14 / 14</div><h2><span class="hl">14. Thuật ngữ &amp; nguồn</span></h2><div class="secline"></div><h3>14.1 Thuật ngữ rút gọn</h3>
+</ul></section><section class="sec rv" id="sec-13-loi-thuong-gap-va-cach-sua" style="--ac:#ffc46b"><div class="secnum">13 / 14<span></span></div><h2><span class="hl">13. Lỗi thường gặp và cách sửa</span></h2><div class="tw"><div class="scroll"><table><thead><tr><th>Lỗi</th><th>Biểu hiện</th><th>Cách sửa</th></tr></thead><tbody><tr><td>Giao dịch pattern không có bối cảnh</td><td>Vào lệnh vì thấy pin bar giữa chart</td><td>Luật: cấm vào nếu không ở vùng đã đánh dấu trước phiên</td></tr><tr><td>Bỏ qua cấu trúc khung lớn</td><td>Vào ngược D1 vì M5 đẹp</td><td>Bước 1 của checklist luôn là HTF</td></tr><tr><td>Vẽ quá nhiều vùng</td><td>Chart 15 đường, luôn có đường gần giá</td><td>Tối đa 5–7 vùng, xoá vùng đã vô hiệu</td></tr><tr><td>Dời stop ra xa</td><td>"Chờ nó hồi"</td><td>Luật cứng: không bao giờ dời stop xa</td></tr><tr><td>Vào lệnh khi đã chạy 70% range</td><td>Đuổi giá, entry xấu, stop xa</td><td>Bỏ và ghi "missed"</td></tr><tr><td>Đặt target theo kỳ vọng % thay vì theo vùng</td><td>R:R ngẫu nhiên</td><td>Target phải là vùng đối ứng gần nhất</td></tr><tr><td>Size tính theo cảm giác</td><td>Lot đổi mỗi lệnh</td><td>Luôn dùng công thức + bảng 8.5</td></tr><tr><td>Nhồi lệnh khi giá đi ngược</td><td>DCA đều lot (mục 8.7)</td><td>Nếu dùng, phải có luật ghi trước và tổng rủi ro tối đa</td></tr><tr><td>Giao dịch ngoài killzone</td><td>Lệnh lúc 22h–01h vì rảnh</td><td>Chỉ giao dịch trong cửa sổ đã chọn</td></tr><tr><td>Giao dịch quanh tin lớn</td><td>Vào lệnh 5 phút trước CPI</td><td>Chặn cửa sổ theo lịch tin</td></tr><tr><td>Overtrading</td><td>6–10 lệnh/ngày</td><td>Tối đa 1–3 lệnh; 2 lỗ dừng ngày</td></tr><tr><td>Trả thù thị trường</td><td>Sau lệnh thua tăng size gỡ</td><td>Luật ba lần thua, nghỉ bắt buộc</td></tr><tr><td>Không nhật ký</td><td>Không biết setup nào hiệu quả</td><td>Ghi trong 2 phút sau mỗi lệnh</td></tr><tr><td>Đổi hệ thống quá nhanh</td><td>Sửa luật sau 3 lệnh thua</td><td>Chỉ đánh giá trên 20–50 lệnh</td></tr><tr><td>Chốt non lệnh tốt, ôm lệnh xấu</td><td>Cắt lãi 0,3R, để lỗ chạy 2R</td><td>Chấm điểm execution tách P&amp;L; partial theo luật</td></tr></tbody></table></div></div></section><section class="sec rv" id="sec-14-thuat-ngu-nguon" style="--ac:#9aa6bb"><div class="secnum">14 / 14<span></span></div><h2><span class="hl">14. Thuật ngữ &amp; nguồn</span></h2><h3>14.1 Thuật ngữ rút gọn</h3>
 <div class="tw"><div class="scroll"><table><thead><tr><th>Thuật ngữ</th><th>Nghĩa ngắn</th></tr></thead><tbody><tr><td>BOS / CHoCH / MSS</td><td>Phá cấu trúc tiếp diễn / đổi tính cách / đổi cấu trúc có xung lực</td></tr><tr><td>BSL / SSL</td><td>Thanh khoản phe mua (trên đỉnh) / phe bán (dưới đáy)</td></tr><tr><td>FVG / CE</td><td>Khoảng trống giá 3 nến / mốc 50% của nó</td></tr><tr><td>OB / MT</td><td>Order Block / Mean Threshold (50% thân nến OB)</td></tr><tr><td>PDH / PDL / PWH / PWL</td><td>Đỉnh, đáy ngày / tuần trước</td></tr><tr><td>Premium / Discount</td><td>Trên / dưới 50% dealing range</td></tr><tr><td>OTE</td><td>Vùng 0,618–0,705–0,79 của nhịp đẩy</td></tr><tr><td>R / R:R</td><td>Bội số của rủi ro / tương quan lãi–rủi ro</td></tr><tr><td>MAE / MFE</td><td>Mức âm tối đa / mức lãi tối đa đạt được trong một lệnh</td></tr><tr><td>Expectancy</td><td>Kỳ vọng lãi trên mỗi lệnh theo đơn vị R</td></tr><tr><td>Sweep / Liquidity grab</td><td>Quét qua vùng thanh khoản rồi không tiếp diễn</td></tr></tbody></table></div></div>
 <p>Bảng thuật ngữ ICT/SMC đầy đủ, kèm khái niệm chỉ báo cổ điển: <a class="src" href="./1-user-guide/concepts.md">Thuật ngữ &amp; Khái niệm Forex/ICT</a>.</p>
 <h3>14.2 Nguồn tham khảo</h3>
@@ -829,27 +1483,32 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 <p><em>Cập nhật: 17/10/2026. Số liệu thị trường và ví dụ chỉ mang tính minh hoạ quy trình, không phải khuyến nghị giao dịch.</em></p></section>
 </main>
 <footer><div class="fl">
-<span><b>Price Action Playbook 2026</b> — sinh tự động từ <code>docs/price-action-playbook-2026.md</code></span>
+<span><b>Price Action Playbook 2026</b> — bản AMOLED aurora, đọc theo từng bước · nguồn <code>docs/trading-guide/price-action-playbook-2026.md</code></span>
 <span>Giáo dục, không phải khuyến nghị đầu tư · dữ liệu giá minh hoạ 16–17/10/2026</span>
 </div></footer>
 </div>
 <button id="up" aria-label="Lên đầu trang">↑</button>
 <script>
 (function(){
-  document.documentElement.className = 'js';
+  var doc = document.documentElement;
+  doc.className = 'js';
+
+  /* ---------- reveal ---------- */
   var rv = [].slice.call(document.querySelectorAll('.rv'));
-  document.querySelectorAll('h1 .w').forEach(function(w,i){
-    w.style.transitionDelay = (0.09 + i*0.06).toFixed(3)+'s';
-  });
   function reveal(el){ el.classList.add('in'); }
-  if ('IntersectionObserver' in window){
+  var hasIO = 'IntersectionObserver' in window;
+  if (hasIO){
     var io = new IntersectionObserver(function(es){
       es.forEach(function(e){ if (e.isIntersecting){ reveal(e.target); io.unobserve(e.target); } });
-    }, {rootMargin:'0px 0px -6% 0px', threshold:0.05});
+    }, {rootMargin:'0px 0px -6% 0px', threshold:0.04});
     rv.forEach(function(e){ io.observe(e); });
   } else { rv.forEach(reveal); }
-  setTimeout(function(){ rv.forEach(reveal); }, 4800);
+  setTimeout(function(){ rv.forEach(reveal); }, 1600);
+  window.addEventListener('load', function(){
+    setTimeout(function(){ rv.forEach(reveal); }, 250);
+  });
 
+  /* ---------- number counters ---------- */
   function fmt(v, dec){
     var s = Math.abs(v).toFixed(dec), p = s.split('.');
     p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -871,50 +1530,80 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
     setTimeout(function(){ write(target); }, dur+150);
   }
   var cs = [].slice.call(document.querySelectorAll('[data-count]'));
-  if ('IntersectionObserver' in window){
+  if (hasIO){
     var cio = new IntersectionObserver(function(es){
       es.forEach(function(e){ if (e.isIntersecting){ runCount(e.target); cio.unobserve(e.target); } });
     }, {threshold:.3});
     cs.forEach(function(c){ cio.observe(c); });
   } else { cs.forEach(runCount); }
 
+  /* ---------- table row reveals ---------- */
   var trs = [].slice.call(document.querySelectorAll('.tw tbody tr'));
-  trs.forEach(function(tr,i){ tr.classList.add('rv'); tr.style.transitionDelay = Math.min(i*28,340)+'ms'; });
-  if ('IntersectionObserver' in window){
+  trs.forEach(function(tr,i){ tr.classList.add('rv'); tr.style.transitionDelay = Math.min(i*25,300)+'ms'; });
+  if (hasIO){
     var tio = new IntersectionObserver(function(es){
       es.forEach(function(e){ if (e.isIntersecting){ reveal(e.target); tio.unobserve(e.target); } });
     }, {threshold:.02, rootMargin:'0px 0px -2% 0px'});
     trs.forEach(function(t){ tio.observe(t); });
   } else { trs.forEach(reveal); }
-  setTimeout(function(){ trs.forEach(reveal); }, 4800);
+  setTimeout(function(){ trs.forEach(reveal); }, 1600);
 
-  var flow = document.querySelectorAll('.flow .step');
-  flow.forEach(function(s,i){ s.style.transitionDelay = (0.06 + i*0.11).toFixed(3)+'s'; });
-  var score = document.querySelectorAll('.score .sc');
-  score.forEach(function(s,i){ s.style.transitionDelay = (0.05 + i*0.055).toFixed(3)+'s'; });
-  var groups = document.querySelectorAll('.dia .cgrp');
-  groups.forEach(function(g,i){ g.style.transitionDelay = (0.08 + i*0.12).toFixed(3)+'s'; });
-  var bands = document.querySelectorAll('.tl .tlband');
-  bands.forEach(function(b,i){ b.style.transitionDelay = (0.1 + i*0.12).toFixed(3)+'s'; });
-  var brow = document.querySelectorAll('.panel .brow');
-  brow.forEach(function(b,i){ var f=b.querySelector('.fill'); if(f) f.style.transitionDelay=(0.12+i*0.09).toFixed(3)+'s'; });
-  [flow,score,groups,bands].forEach(function(list){
-    list.forEach(function(el){
-      var el2 = el.closest ? (el.closest('.flow,.score,.dia,.tl') || el) : el;
-      if (el2) el2.classList.add('anim-ready');
+  /* ---------- staggered children ---------- */
+  document.querySelectorAll('.flow .step').forEach(function(s,i){
+    s.style.transitionDelay = (0.05 + i*0.1).toFixed(3)+'s';
+  });
+  document.querySelectorAll('.score .sc').forEach(function(s,i){
+    s.style.transitionDelay = (0.05 + i*0.05).toFixed(3)+'s';
+  });
+  document.querySelectorAll('.dia .cgrp').forEach(function(g,i){
+    g.style.transitionDelay = (0.08 + i*0.12).toFixed(3)+'s';
+  });
+  document.querySelectorAll('.tl .tlband').forEach(function(b,i){
+    b.style.transitionDelay = (0.1 + i*0.11).toFixed(3)+'s';
+  });
+  document.querySelectorAll('.panel').forEach(function(p){
+    p.querySelectorAll('.brow').forEach(function(b,i){
+      var f = b.querySelector('.fill'); if (f) f.style.transitionDelay = (0.12+i*0.08).toFixed(3)+'s';
     });
   });
 
-  var bar = document.getElementById('bar'), up = document.getElementById('up');
+  /* ---------- progress / nav / rail ---------- */
+  var bar = document.getElementById('bar');
+  var up = document.getElementById('up');
   var secs = [].slice.call(document.querySelectorAll('section[id]'));
   var navlinks = [].slice.call(document.querySelectorAll('nav#nav a'));
-  function onScroll(){
-    var h = document.documentElement.scrollHeight - window.innerHeight;
-    bar.style.width = (h>0 ? Math.min(100,(window.scrollY/h)*100) : 0).toFixed(2)+'%';
-    up.classList.toggle('show', window.scrollY > 700);
+  var raillinks = [].slice.call(document.querySelectorAll('.rail a'));
+  var railfill = document.querySelector('.rail .fill');
+  var railList = document.querySelector('.rail ol');
+  var counter = document.querySelector('nav .cnt b');
+
+  function currentSection(){
     var cur = null;
-    secs.forEach(function(s){ if (s.getBoundingClientRect().top <= 132) cur = s; });
-    navlinks.forEach(function(a){ a.classList.toggle('on', !!cur && a.getAttribute('href') === '#'+cur.id); });
+    secs.forEach(function(s){ if (s.getBoundingClientRect().top <= 140) cur = s; });
+    return cur;
+  }
+  function onScroll(){
+    var h = doc.scrollHeight - window.innerHeight;
+    var y = window.scrollY;
+    if (bar) bar.style.width = (h>0 ? Math.min(100,(y/h)*100) : 0).toFixed(2)+'%';
+    if (up) up.classList.toggle('show', y > 720);
+
+    var cur = currentSection();
+    navlinks.forEach(function(a){
+      a.classList.toggle('on', !!cur && a.getAttribute('href') === '#'+cur.id);
+    });
+    raillinks.forEach(function(a){
+      var on = !!cur && a.getAttribute('href') === '#'+cur.id;
+      a.classList.toggle('on', on);
+      if (on && railfill && railList){
+        var ar = a.getBoundingClientRect(), lr = railList.getBoundingClientRect();
+        railfill.style.height = Math.max(0, ar.top + ar.height/2 - lr.top) + 'px';
+      }
+    });
+    if (cur && counter){
+      var n = cur.id.match(/^sec-(\d+)/);
+      if (n) counter.textContent = ('0'+n[1]).slice(-2);
+    }
   }
   var queued = false;
   window.addEventListener('scroll', function(){
@@ -922,8 +1611,169 @@ footer .fl{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
     requestAnimationFrame(function(){ onScroll(); queued = false; });
   }, {passive:true});
   onScroll();
-  up.addEventListener('click', function(){ window.scrollTo({top:0,behavior:'smooth'}); });
+  if (up) up.addEventListener('click', function(){ window.scrollTo({top:0,behavior:'smooth'}); });
   window.addEventListener('resize', onScroll);
+
+  /* ---------- steppers ---------- */
+  var steppers = [].slice.call(document.querySelectorAll('[data-stepper]'));
+
+  steppers.forEach(function(sp){
+    var tabs = [].slice.call(sp.querySelectorAll('.st-tab'));
+    var panels = [].slice.call(sp.querySelectorAll('.st-panel'));
+    var fig = sp.querySelector('[data-stepfig]');
+    var prog = sp.querySelector('.st-prog i');
+    var count = sp.querySelector('.st-count b');
+    var prev = sp.querySelector('[data-prev]');
+    var next = sp.querySelector('[data-next]');
+    var caps = [].slice.call(sp.querySelectorAll('[data-cap]'));
+    var i = 0, n = tabs.length;
+
+    function paint(){
+      tabs.forEach(function(t,k){
+        t.setAttribute('aria-selected', k===i ? 'true' : 'false');
+        t.tabIndex = k===i ? 0 : -1;
+      });
+      panels.forEach(function(p,k){ p.classList.toggle('on', k===i); });
+      if (prog) prog.style.width = (((i+1)/n)*100).toFixed(2)+'%';
+      if (count) count.textContent = (i+1);
+      if (prev) prev.disabled = i===0;
+      if (next) next.disabled = i===n-1;
+      if (fig){
+        fig.setAttribute('data-step', i);
+        fig.querySelectorAll('[data-lv]').forEach(function(el){
+          var lv = parseInt(el.getAttribute('data-lv'),10);
+          el.classList.toggle('dim', lv > i);
+        });
+        fig.querySelectorAll('[data-only]').forEach(function(el){
+          el.classList.toggle('dim', parseInt(el.getAttribute('data-only'),10) !== i);
+        });
+      }
+      caps.forEach(function(c){ c.style.display = c.getAttribute('data-cap') === String(i) ? '' : 'none'; });
+      // keep active tab visible in scroller
+      var t = tabs[i];
+      if (t && t.scrollIntoView){
+        var box = t.parentNode;
+        if (box.scrollWidth > box.clientWidth){
+          box.scrollTo({left: t.offsetLeft - 12, behavior:'smooth'});
+        }
+      }
+    }
+    function go(k){ i = Math.max(0, Math.min(n-1, k)); paint(); }
+
+    tabs.forEach(function(t,k){
+      t.addEventListener('click', function(){ go(k); });
+      t.addEventListener('keydown', function(e){
+        if (e.key==='ArrowRight'){ e.preventDefault(); go(k+1); tabs[Math.min(n-1,k+1)].focus(); }
+        if (e.key==='ArrowLeft'){ e.preventDefault(); go(k-1); tabs[Math.max(0,k-1)].focus(); }
+      });
+    });
+    if (prev) prev.addEventListener('click', function(){ go(i-1); });
+    if (next) next.addEventListener('click', function(){ go(i+1); });
+    sp.addEventListener('keydown', function(e){
+      if (['INPUT','TEXTAREA','SELECT'].indexOf(document.activeElement.tagName) >= 0) return;
+      if (e.key === 'ArrowRight'){ e.preventDefault(); go(i+1); }
+      if (e.key === 'ArrowLeft'){ e.preventDefault(); go(i-1); }
+    });
+    sp._go = go;
+    sp._idx = function(){ return i; };
+    paint();
+  });
+
+  // global arrows drive the stepper nearest the viewport centre
+  document.addEventListener('keydown', function(e){
+    if (['INPUT','TEXTAREA','SELECT'].indexOf(document.activeElement.tagName) >= 0) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var mid = window.innerHeight/2, best = null, bestD = 1e9;
+    steppers.forEach(function(sp){
+      var r = sp.getBoundingClientRect();
+      if (r.bottom < 60 || r.top > window.innerHeight - 60) return;
+      var d = Math.abs((r.top + r.height/2) - mid);
+      if (d < bestD){ bestD = d; best = sp; }
+    });
+    if (!best) return;
+    e.preventDefault();
+    best._go(best._idx() + (e.key === 'ArrowRight' ? 1 : -1));
+  }, true);
+
+  /* ---------- position size calculator ---------- */
+  document.querySelectorAll('[data-calc]').forEach(function(box){
+    var bal = box.querySelector('[data-in="balance"]');
+    var risk = box.querySelector('[data-in="risk"]');
+    var stop = box.querySelector('[data-in="stop"]');
+    var contract = box.querySelector('[data-in="contract"]');
+    var outLot = box.querySelector('[data-out="lot"]');
+    var outRisk = box.querySelector('[data-out="risk"]');
+    var out2R = box.querySelector('[data-out="2r"]');
+    var outActual = box.querySelector('[data-out="actual"]');
+    var warn = box.querySelector('.calc-warn');
+    var hot = box.querySelector('.co.hot');
+
+    function num(el, d){ var v = parseFloat(String(el.value).replace(',','.')); return isFinite(v) ? v : d; }
+
+    function calc(){
+      var B = num(bal, 50000), R = num(risk, 0.5), S = num(stop, 16), C = parseFloat(contract.value);
+      var riskUsd = B * R / 100;
+      var raw = (S > 0 && C > 0) ? riskUsd / (S * C) : 0;
+      var lot = Math.floor(raw * 100) / 100;
+      var actual = lot * S * C;
+      if (outLot) outLot.textContent = lot.toFixed(2);
+      if (outRisk) outRisk.textContent = riskUsd.toFixed(0);
+      if (out2R) out2R.textContent = (riskUsd*2).toFixed(0);
+      if (outActual) outActual.textContent = actual.toFixed(0);
+      if (hot) hot.classList.toggle('hot', lot >= 0.01);
+      if (warn){
+        if (lot < 0.01){
+          warn.classList.add('on');
+          warn.textContent = 'Lot tính ra dưới 0,01 (mức tối thiểu). Hãy nới stop theo cấu trúc hoặc giảm rủi ro — đừng làm tròn lên, vì làm tròn lên là vượt rủi ro đã định.';
+        } else if (riskUsd > B*0.01){
+          warn.classList.add('on');
+          warn.textContent = 'Rủi ro trên 1%/lệnh. Chỉ dùng mức này khi đã có dữ liệu 200+ lệnh xác nhận tỉ lệ thắng thật.';
+        } else {
+          warn.classList.remove('on');
+        }
+      }
+    }
+    [bal,risk,stop,contract].forEach(function(el){
+      if (!el) return;
+      el.addEventListener('input', calc);
+      el.addEventListener('change', calc);
+    });
+    calc();
+  });
+
+  /* ---------- interactive 9-point checklist ---------- */
+  document.querySelectorAll('[data-check]').forEach(function(box){
+    var boxes = [].slice.call(box.querySelectorAll('input[type="checkbox"]'));
+    var meter = box.querySelector('.meter i');
+    var verdict = box.querySelector('.verdict');
+    var total = parseInt(box.getAttribute('data-total')||'9',10);
+    var pass = parseInt(box.getAttribute('data-pass')||'7',10);
+
+    function calc(){
+      var sum = 0;
+      boxes.forEach(function(c){
+        if (c.checked) sum += parseFloat(c.closest('.ck').getAttribute('data-w')||'1');
+      });
+      var pct = Math.min(100, sum/total*100);
+      if (meter) meter.style.width = pct.toFixed(1)+'%';
+      if (verdict){
+        verdict.classList.remove('ok','no');
+        var label;
+        if (sum >= pass){ verdict.classList.add('ok'); label = 'VÀO LỆNH'; }
+        else if (sum >= 5){ verdict.classList.add('no'); label = 'BỎ — ghi nhật ký "B trade"'; }
+        else { verdict.classList.add('no'); label = 'BỎ — đóng chart'; }
+        verdict.innerHTML = '<b>'+sum+'/'+total+' điểm</b> · '+label;
+      }
+    }
+    boxes.forEach(function(c){ c.addEventListener('change', calc); });
+    var reset = box.querySelector('.reset');
+    if (reset) reset.addEventListener('click', function(){
+      boxes.forEach(function(c){ c.checked = false; }); calc();
+    });
+    calc();
+  });
+
 })();
+
 </script>
 </body></html>
