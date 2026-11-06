@@ -141,4 +141,12 @@ export class CandleDataBuffer {
       times: this.times.subarray(0, this.count),
     };
   }
+
+  public destroy(): void {
+    this.count = 0;
+    this.capacity = 0;
+    this.data = new Float32Array(0);
+    this.times = new Float64Array(0);
+    this.lastUpdatedIndex = -1;
+  }
 }

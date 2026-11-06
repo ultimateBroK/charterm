@@ -25,4 +25,14 @@ describe("getAuroraTheme", () => {
     expect(theme.bull).toBe("#16a34a");
     expect(theme.bear).toBe("#dc2626");
   });
+
+  it("supports string parameters 'dark' and 'light'", () => {
+    const darkTheme = getAuroraTheme("dark");
+    expect(darkTheme.isDark).toBe(true);
+    expect(darkTheme.background).toBe("#000000");
+
+    const lightTheme = getAuroraTheme("light");
+    expect(lightTheme.isDark).toBe(false);
+    expect(lightTheme.background).toBe("#ffffff");
+  });
 });

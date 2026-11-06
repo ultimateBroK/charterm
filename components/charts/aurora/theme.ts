@@ -1,7 +1,8 @@
 import type { AuroraTheme } from "./types";
 
-export function getAuroraTheme(isDark: boolean): AuroraTheme {
-  if (isDark) {
+export function getAuroraTheme(isDark: boolean | "dark" | "light"): AuroraTheme {
+  const dark = isDark === true || isDark === "dark";
+  if (dark) {
     return {
       isDark: true,
       background: "#000000",

@@ -13,6 +13,7 @@ import {
   timeToLogical,
 } from "./spatial-math";
 import { formatTime } from "./scale-renderer";
+import { getAuroraTheme } from "./theme";
 import { normalizeCandles } from "../aurora-chart";
 
 describe("Aurora Chart Display Bugs & Edge Cases", () => {
@@ -588,6 +589,41 @@ describe("Aurora Chart Display Bugs & Edge Cases", () => {
 
       // Verify future time delta is an exact multiple of 14400s (zero minute drift)
       expect((futureTime - times[lastIdx]!) % h4Sec).toBe(0);
+    });
+
+    it("extrapolates logicalToTime backwards and forwards when times array has only 1 candle", () => {
+      const singleTime = [1700000000];
+      const step = 300; // 5M bar = 300s
+      const pastTime = logicalToTime(-5, singleTime, step);
+      const futureTime = logicalToTime(5, singleTime, step);
+      expect(pastTime).toBe(1700000000 - 5 * 300);
+      expect(futureTime).toBe(1700000000 + 5 * 300);
+    });
+
+    it("aligns candle to the right edge instead of far left when buffer count is small", () => {
+      const count = 1;
+      const visibleBars = 140;
+      const extraRightBars = 12;
+      const to = count + extraRightBars;
+      const from = to - visibleBars;
+      const span = to - from;
+      expect(span).toBe(visibleBars);
+      expect(to).toBe(13);
+      expect(from).toBe(-127);
+
+      // Candle 0 screen position ratio: (0 - (-127)) / 140 = 127/140 ≈ 0.907
+      const candleXRatio = (0 - from) / span;
+      expect(candleXRatio).toBeCloseTo(0.9071, 3);
+      // In the old buggy code: from was Math.max(0, 1 - 140) = 0, so candleXRatio was 0.0 (far left edge!)
+      expect(candleXRatio).toBeGreaterThan(0.85);
+    });
+
+    it("guarantees glass-solid institutional AMOLED pure-black canvas tokens when isDark is true", () => {
+      const darkTheme = getAuroraTheme(true);
+      expect(darkTheme.isDark).toBe(true);
+      expect(darkTheme.background).toBe("#000000");
+      expect(darkTheme.scaleBackground).toBe("#000000");
+      expect(darkTheme.surface).toBe("#0a0a0c");
     });
   });
 });

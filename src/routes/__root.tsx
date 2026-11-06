@@ -76,6 +76,11 @@ function RootComponent() {
               "window.process=window.process||{env:{}};window.global=window.global||window;",
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=localStorage.getItem("chat-lab-theme");var t=s==="light"||s==="dark"?s:"dark";var el=document.documentElement;if(t==="dark"){el.classList.add("dark");el.classList.remove("light");}else{el.classList.add("light");el.classList.remove("dark");}}catch(e){}})();`,
+          }}
+        />
         <HeadContent />
       </head>
       <body

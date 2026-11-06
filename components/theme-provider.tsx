@@ -38,9 +38,9 @@ function getSystemTheme(): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function resolveTheme(theme: Theme): "light" | "dark" {
+function resolveTheme(theme: Theme, enableSystem = true): "light" | "dark" {
   if (theme === "system") {
-    return getSystemTheme();
+    return enableSystem ? getSystemTheme() : "dark";
   }
   return theme;
 }
@@ -61,6 +61,7 @@ export function ThemeProvider({
   defaultTheme = "dark",
   storageKey = "chat-lab-theme",
   attribute = "class",
+  enableSystem = false,
 }: ThemeProviderProps) {
   currentStorageKey = storageKey;
   currentAttribute = attribute;
@@ -74,7 +75,7 @@ export function ThemeProvider({
       }
     } catch {}
 
-    const resolved = resolveTheme(initialTheme);
+    const resolved = resolveTheme(initialTheme, enableSystem);
     themeStore.setState(() => ({
       theme: initialTheme,
       resolvedTheme: resolved,
@@ -83,16 +84,16 @@ export function ThemeProvider({
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handleMediaChange = () => {
-      if (themeStore.state.theme === "system") {
+      if (enableSystem && themeStore.state.theme === "system") {
         const nextResolved = getSystemTheme();
         themeStore.setState((s) => ({ ...s, resolvedTheme: nextResolved }));
         applyTheme(nextResolved, attribute);
       }
     };
-    mediaQuery.addEventListener("change", handleMediaChange);
 
+    mediaQuery.addEventListener("change", handleMediaChange);
     return () => mediaQuery.removeEventListener("change", handleMediaChange);
-  }, [defaultTheme, storageKey, attribute]);
+  }, [defaultTheme, storageKey, attribute, enableSystem]);
 
   return <>{children}</>;
 }

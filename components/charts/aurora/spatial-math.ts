@@ -104,8 +104,10 @@ export function logicalToTime(
 ): number {
   const n = times.length;
   if (n === 0) return 0;
-  if (n === 1) return times[0]!;
-
+  if (n === 1) {
+    const step = barStep ?? getEstimatedBarStep(times);
+    return times[0]! + logical * step;
+  }
   const firstTime = times[0]!;
   const lastTime = times[n - 1]!;
   if (logical <= 0) {

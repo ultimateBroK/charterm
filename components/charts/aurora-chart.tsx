@@ -151,10 +151,12 @@ export function AuroraChart({
   countdown,
   onLoadOlderCandles,
   isLoadingOlder = false,
+  isDark: propIsDark,
+  theme: propTheme,
 }: TradingChartProps) {
   const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme !== "light";
-  const theme = useMemo(() => getAuroraTheme(isDark), [isDark]);
+  const isDark = propIsDark !== undefined ? propIsDark : (resolvedTheme !== "light");
+  const theme = useMemo(() => propTheme ?? getAuroraTheme(isDark), [propTheme, isDark]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const backgroundCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -350,6 +352,10 @@ export function AuroraChart({
     const paneLayouts = getPaneLayouts(currentH);
     const buffer = bufferRef.current;
     const layout = buffer.getLayout();
+
+    if (containerRef.current) {
+      containerRef.current.style.backgroundColor = theme.background;
+    }
 
     const candleSpacing = Math.max(1, plotWidth / (vp.logicalRange.to - vp.logicalRange.from));
     const candleWidth = Math.max(2, candleSpacing * 0.72);
@@ -754,7 +760,7 @@ export function AuroraChart({
     // candles got longer, firstBarTime moved to the past, but latest candle timestamp is essentially identical
     const isPrependedBarsUpdate =
       hasInitializedRangeRef.current &&
-      prevCount > 0 &&
+      prevCount > 20 &&
       deduped.length > prevCount &&
       firstBarTime !== null &&
       prevFirstBarTimeRef.current !== null &&
@@ -799,8 +805,8 @@ export function AuroraChart({
           true,
         );
       } else if (!hasInitializedRangeRef.current && layout.count > 0) {
-        const from = Math.max(0, layout.count - visibleBarsRef.current);
         const to = layout.count + (extraRightBarsRef.current ?? 12);
+        const from = to - visibleBarsRef.current;
         kinematicsRef.current.setRange({ from, to }, true);
         hasInitializedRangeRef.current = true;
       } else if (hasInitializedRangeRef.current && layout.count > prevCount && prevCount > 0) {
@@ -829,8 +835,8 @@ export function AuroraChart({
     if (!kinematicsRef.current) return;
     const layout = bufferRef.current.getLayout();
     if (layout.count > 0 && hasInitializedRangeRef.current) {
-      const from = Math.max(0, layout.count - visibleBars);
       const to = layout.count + (extraRightBars ?? 12);
+      const from = to - visibleBars;
       kinematicsRef.current.setRange({ from, to }, false);
       drawFrameRef.current();
     }
@@ -856,6 +862,18 @@ export function AuroraChart({
     // WebGL2 Initialization
     if (glCanvas) {
       const pipeline = new AuroraGLPipeline();
+      pipeline.onContextLost = () => {
+        setIsWebGLSupported(false);
+        drawFrameRef.current();
+      };
+      pipeline.onContextRestored = () => {
+        setIsWebGLSupported(true);
+        const layout = bufferRef.current.getLayout();
+        if (layout.count > 0) {
+          pipeline.uploadCandles(layout.buffer, layout.count);
+        }
+        drawFrameRef.current();
+      };
       const ok = pipeline.init(glCanvas);
       if (ok) {
         glPipelineRef.current = pipeline;
@@ -961,8 +979,8 @@ export function AuroraChart({
     if (initialLayout.count > 0) {
       controller.setCandleData(initialLayout.buffer, initialLayout.count, 8);
       if (!hasInitializedRangeRef.current) {
-        const from = Math.max(0, initialLayout.count - visibleBarsRef.current);
         const to = initialLayout.count + (extraRightBarsRef.current ?? 12);
+        const from = to - visibleBarsRef.current;
         controller.setRange({ from, to }, true);
         hasInitializedRangeRef.current = true;
       }
@@ -978,6 +996,7 @@ export function AuroraChart({
         glPipelineRef.current.destroy();
         glPipelineRef.current = null;
       }
+      bufferRef.current.destroy();
     };
   }, []);
 
@@ -1060,8 +1079,8 @@ export function AuroraChart({
     const layout = bufferRef.current.getLayout();
     if (!kinematicsRef.current || layout.count === 0) return;
 
-    const from = Math.max(0, layout.count - visibleBars);
     const to = layout.count + (extraRightBars ?? 12);
+    const from = to - visibleBars;
     kinematicsRef.current.setRange({ from, to }, false); // Smooth animation
   }, [visibleBars, extraRightBars]);
   // Handle click on chart elements (Timeline Marks, etc.)
@@ -1128,7 +1147,10 @@ export function AuroraChart({
       <canvas
         ref={glCanvasRef}
         id="aurora-gl-canvas"
-        className="pointer-events-none absolute left-0 top-0 z-[1]"
+        className={cn(
+          "pointer-events-none absolute left-0 top-0 z-[1]",
+          !isWebGLSupported && "hidden"
+        )}
       />
 
       {/* Layer 2: Grid & Primitives Canvas 2D (z-2) */}

@@ -44,6 +44,7 @@ export function ThemeToggle({ className, iconClassName }: ThemeToggleProps = {})
       size="icon"
       className={cn("relative size-8 overflow-hidden text-muted-foreground hover:text-foreground transition-colors", className)}
       aria-label={isDark ? t.theme.toLight : t.theme.toDark}
+      title={isDark ? t.theme.toLight : t.theme.toDark}
       onClick={() => setTheme(isDark ? "light" : "dark")}
     >
       <SunIcon

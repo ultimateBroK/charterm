@@ -71,6 +71,9 @@ export class AuroraGLPipeline {
   private totalCandles: number = 0;
   private isContextLost: boolean = false;
 
+  public onContextLost?: () => void;
+  public onContextRestored?: () => void;
+
   public init(canvas: HTMLCanvasElement): boolean {
     this.canvas = canvas;
     const gl = canvas.getContext("webgl2", {
@@ -92,20 +95,26 @@ export class AuroraGLPipeline {
     return this.buildResources();
   }
 
+  private handleContextLost = (e: Event): void => {
+    e.preventDefault();
+    this.isContextLost = true;
+    console.warn("[AuroraGLPipeline] Context lost.");
+    this.onContextLost?.();
+  };
+
+  private handleContextRestored = (): void => {
+    this.isContextLost = false;
+    console.info("[AuroraGLPipeline] Context restored, rebuilding resources.");
+    const ok = this.buildResources();
+    if (ok) {
+      this.onContextRestored?.();
+    }
+  };
+
   private setupContextListeners(): void {
     if (!this.canvas) return;
-
-    this.canvas.addEventListener("webglcontextlost", (e) => {
-      e.preventDefault();
-      this.isContextLost = true;
-      console.warn("[AuroraGLPipeline] Context lost.");
-    });
-
-    this.canvas.addEventListener("webglcontextrestored", () => {
-      this.isContextLost = false;
-      console.info("[AuroraGLPipeline] Context restored, rebuilding resources.");
-      this.buildResources();
-    });
+    this.canvas.addEventListener("webglcontextlost", this.handleContextLost);
+    this.canvas.addEventListener("webglcontextrestored", this.handleContextRestored);
   }
 
   private buildResources(): boolean {
@@ -375,13 +384,24 @@ export class AuroraGLPipeline {
   }
 
   public destroy(): void {
-    const gl = this.gl;
-    if (!gl) return;
+    if (this.canvas) {
+      this.canvas.removeEventListener("webglcontextlost", this.handleContextLost);
+      this.canvas.removeEventListener("webglcontextrestored", this.handleContextRestored);
+    }
 
-    if (this.quadBuffer) gl.deleteBuffer(this.quadBuffer);
-    if (this.instanceBuffer) gl.deleteBuffer(this.instanceBuffer);
-    if (this.vao) gl.deleteVertexArray(this.vao);
-    if (this.program) gl.deleteProgram(this.program);
+    const gl = this.gl;
+    if (gl) {
+      if (this.quadBuffer) gl.deleteBuffer(this.quadBuffer);
+      if (this.instanceBuffer) gl.deleteBuffer(this.instanceBuffer);
+      if (this.vao) gl.deleteVertexArray(this.vao);
+      if (this.program) gl.deleteProgram(this.program);
+    }
+
+    this.quadBuffer = null;
+    this.instanceBuffer = null;
+    this.vao = null;
+    this.program = null;
+    this.uniforms = {};
 
     this.gl = null;
     this.canvas = null;

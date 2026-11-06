@@ -1,6 +1,7 @@
 "use client";
 
 import { AuroraChart } from "./aurora-chart";
+import type { AuroraTheme } from "./aurora/types";
 
 export { AuroraChart };
 export const TradingChart = AuroraChart;
@@ -287,4 +288,8 @@ export type TradingChartProps = {
   onLoadOlderCandles?: (earliestTimeSec: number) => Promise<void> | void;
   /** Whether chart is currently loading older historical candles */
   isLoadingOlder?: boolean;
+  /** Explicitly enforce dark/light mode for the institutional chart engine */
+  isDark?: boolean;
+  /** Optional custom AuroraTheme override */
+  theme?: AuroraTheme;
 };
