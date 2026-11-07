@@ -6,6 +6,7 @@ import {
   type StreamdownTextComponents,
   type SyntaxHighlighterProps,
   StreamdownTextPrimitive,
+  escapeCurrencyDollars,
   useIsStreamdownCodeBlock,
 } from "@assistant-ui/react-streamdown";
 import ReactMarkdown from "react-markdown";
@@ -204,9 +205,9 @@ const useCopyToClipboard = ({
 
 // ── Alert & Callout Helper ────────────────────────────────────────────────────
 
-type AlertType = "note" | "tip" | "important" | "warning" | "caution";
+export type AlertType = "note" | "tip" | "important" | "warning" | "caution";
 
-const ALERT_CONFIG: Record<
+export const ALERT_CONFIG: Record<
   AlertType,
   {
     icon: FC<{ className?: string }>;
@@ -259,7 +260,7 @@ const ALERT_CONFIG: Record<
   },
 };
 
-function extractAlert(children: React.ReactNode): {
+export function extractAlert(children: React.ReactNode): {
   type: AlertType | null;
   content: React.ReactNode;
 } {
@@ -327,7 +328,7 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
       >
         <div className="flex items-center gap-2 font-semibold text-xs mb-1.5 select-none">
           <Icon className={cn("size-4 shrink-0", config.textCls)} />
-          <span className={cn("px-1.5 py-0.2 rounded text-[10px] font-bold uppercase tracking-wide", config.badgeCls)}>
+          <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide", config.badgeCls)}>
             {config.title}
           </span>
         </div>
@@ -342,7 +343,7 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
   return (
     <blockquote
       className={cn(
-        "aui-md-blockquote my-3 rounded-r-xl border-s-3 border-primary/70 bg-muted/30 dark:bg-muted/15 px-4 py-2.5 text-foreground/90 backdrop-blur-xs shadow-2xs text-xs sm:text-sm leading-relaxed",
+        "aui-md-blockquote my-3 rounded-r-xl border-s-4 border-primary/70 bg-muted/30 dark:bg-muted/15 px-4 py-3 text-foreground/90 italic shadow-2xs text-xs sm:text-sm leading-relaxed",
         className,
       )}
     >
@@ -359,6 +360,7 @@ const MarkdownTextImpl = () => {
     <AuiProvider value={aui}>
       <StreamdownTextPrimitive
         containerClassName="aui-md"
+        preprocess={escapeCurrencyDollars}
         components={{
           ...defaultComponents,
           SyntaxHighlighter: CustomSyntaxHighlighter,
@@ -385,34 +387,34 @@ export const MarkdownText = memo(MarkdownTextImpl);
 
 // ── Components map ────────────────────────────────────────────────────────────
 
-const defaultComponents: Components = {
+export const defaultComponents: Components = {
   h1: ({ className, children, ...props }) => (
-    <h1 className={cn("aui-md-h1 mt-5 mb-2.5 scroll-m-20 text-xl font-bold tracking-tight text-foreground first:mt-0 last:mb-0", className)} {...props}>
+    <h1 className={cn("aui-md-h1 text-xl sm:text-2xl font-bold tracking-tight text-foreground mt-6 mb-3 pb-2 border-b border-border/40 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
       {enhanceChildrenWithAnimatedEmojis(children)}
     </h1>
   ),
   h2: ({ className, children, ...props }) => (
-    <h2 className={cn("aui-md-h2 mt-5 mb-2 scroll-m-20 text-lg font-semibold tracking-tight text-foreground first:mt-0 last:mb-0", className)} {...props}>
+    <h2 className={cn("aui-md-h2 text-lg sm:text-xl font-semibold tracking-tight text-foreground mt-5 mb-2.5 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
       {enhanceChildrenWithAnimatedEmojis(children)}
     </h2>
   ),
   h3: ({ className, children, ...props }) => (
-    <h3 className={cn("aui-md-h3 mt-4.5 mb-1.5 scroll-m-20 text-base font-semibold text-foreground flex items-center gap-1.5 first:mt-0 last:mb-0", className)} {...props}>
+    <h3 className={cn("aui-md-h3 text-base font-semibold tracking-tight text-foreground mt-4.5 mb-2 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
       {enhanceChildrenWithAnimatedEmojis(children)}
     </h3>
   ),
   h4: ({ className, children, ...props }) => (
-    <h4 className={cn("aui-md-h4 mt-3.5 mb-1 scroll-m-20 text-sm font-semibold text-foreground/90 first:mt-0 last:mb-0", className)} {...props}>
+    <h4 className={cn("aui-md-h4 text-sm font-semibold text-foreground/90 mt-3.5 mb-1.5 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
       {enhanceChildrenWithAnimatedEmojis(children)}
     </h4>
   ),
   h5: ({ className, children, ...props }) => (
-    <h5 className={cn("aui-md-h5 mt-3 mb-1 text-sm font-medium text-foreground/80 first:mt-0 last:mb-0", className)} {...props}>
+    <h5 className={cn("aui-md-h5 text-xs font-semibold text-muted-foreground uppercase tracking-wider mt-3 mb-1 first:mt-0 last:mb-0", className)} {...props}>
       {enhanceChildrenWithAnimatedEmojis(children)}
     </h5>
   ),
   h6: ({ className, children, ...props }) => (
-    <h6 className={cn("aui-md-h6 mt-3 mb-1 text-xs font-medium text-muted-foreground first:mt-0 last:mb-0", className)} {...props}>
+    <h6 className={cn("aui-md-h6 text-xs font-medium text-muted-foreground/80 mt-2.5 mb-1 first:mt-0 last:mb-0", className)} {...props}>
       {enhanceChildrenWithAnimatedEmojis(children)}
     </h6>
   ),
@@ -421,23 +423,35 @@ const defaultComponents: Components = {
       {enhanceChildrenWithAnimatedEmojis(children)}
     </p>
   ),
-  a: ({ className, children, ...props }) => (
-    <a className={cn("aui-md-a text-primary hover:text-primary/80 font-medium underline underline-offset-3 decoration-primary/40 hover:decoration-primary transition-colors", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
-    </a>
-  ),
+  a: ({ className, children, href, ...props }) => {
+    const isExternal = href && (href.startsWith("http://") || href.startsWith("https://") || href.startsWith("//"));
+    return (
+      <a
+        href={href}
+        target={isExternal ? "_blank" : undefined}
+        rel={isExternal ? "noopener noreferrer" : undefined}
+        className={cn(
+          "aui-md-a text-primary hover:text-primary/80 font-medium underline underline-offset-3 decoration-primary/40 hover:decoration-primary transition-colors cursor-pointer",
+          className,
+        )}
+        {...props}
+      >
+        {enhanceChildrenWithAnimatedEmojis(children)}
+      </a>
+    );
+  },
   blockquote: ({ className, children, ...props }) => (
     <SmartBlockquote className={className} {...props}>
       {children}
     </SmartBlockquote>
   ),
   ul: ({ className, children, ...props }) => (
-    <ul className={cn("aui-md-ul marker:text-primary/70 my-2.5 ms-5 list-disc space-y-1 [&>li]:leading-relaxed", className)} {...props}>
+    <ul className={cn("aui-md-ul marker:text-primary/70 my-2.5 ms-5 list-disc space-y-1 [&>li]:leading-relaxed [&_ul]:my-1 [&_ol]:my-1 [&_ul]:ms-4 [&_ol]:ms-4", className)} {...props}>
       {children}
     </ul>
   ),
   ol: ({ className, children, ...props }) => (
-    <ol className={cn("aui-md-ol marker:text-primary/80 my-2.5 ms-5 list-decimal space-y-1 [&>li]:leading-relaxed", className)} {...props}>
+    <ol className={cn("aui-md-ol marker:text-primary/80 my-2.5 ms-5 list-decimal space-y-1 [&>li]:leading-relaxed [&_ul]:my-1 [&_ol]:my-1 [&_ul]:ms-4 [&_ol]:ms-4", className)} {...props}>
       {children}
     </ol>
   ),
@@ -445,28 +459,81 @@ const defaultComponents: Components = {
     <hr className={cn("aui-md-hr my-4 border-0 h-px bg-gradient-to-r from-transparent via-border/70 to-transparent", className)} {...props} />
   ),
   table: ({ className, ...props }) => (
-    <div className="aui-md-table-container my-3.5 w-full overflow-x-auto rounded-xl border border-border/60 bg-card/40 backdrop-blur-xs shadow-2xs">
+    <div className="aui-md-table-container my-4 w-full overflow-x-auto rounded-xl border border-border/60 bg-card/40 backdrop-blur-xs shadow-2xs">
       <table className={cn("aui-md-table w-full border-collapse text-xs sm:text-sm", className)} {...props} />
     </div>
   ),
-  th: ({ className, children, ...props }) => (
-    <th className={cn("aui-md-th border-b border-border/70 bg-muted/70 px-3.5 py-2 text-start text-[11px] font-semibold tracking-wider text-muted-foreground uppercase whitespace-nowrap [[align=center]]:text-center [[align=right]]:text-right", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(sanitizeTableCellChildren(children))}
-    </th>
-  ),
-  td: ({ className, children, ...props }) => (
-    <td className={cn("aui-md-td border-b border-border/30 px-3.5 py-2 text-foreground/90 last:border-b-0 [[align=center]]:text-center [[align=right]]:text-right tabular-nums", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(sanitizeTableCellChildren(children))}
-    </td>
-  ),
+  th: ({ className, children, ...props }) => {
+    const align = (props as { align?: string }).align;
+    const alignClass =
+      align === "center" ? "text-center" :
+      align === "right" ? "text-right" :
+      align === "left" ? "text-left" : "text-start";
+    return (
+      <th
+        className={cn(
+          "aui-md-th bg-muted/70 dark:bg-muted/30 px-4 py-2.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase whitespace-nowrap border-b border-border/70 [&[align=center]]:text-center [&[align=right]]:text-right [&[align=left]]:text-left",
+          alignClass,
+          className,
+        )}
+        {...props}
+      >
+        {enhanceChildrenWithAnimatedEmojis(sanitizeTableCellChildren(children))}
+      </th>
+    );
+  },
+  td: ({ className, children, ...props }) => {
+    const align = (props as { align?: string }).align;
+    const alignClass =
+      align === "center" ? "text-center" :
+      align === "right" ? "text-right" :
+      align === "left" ? "text-left" : "";
+    return (
+      <td
+        className={cn(
+          "aui-md-td px-4 py-2 text-foreground/90 tabular-nums border-b border-border/30 [&[align=center]]:text-center [&[align=right]]:text-right [&[align=left]]:text-left",
+          alignClass,
+          className,
+        )}
+        {...props}
+      >
+        {enhanceChildrenWithAnimatedEmojis(sanitizeTableCellChildren(children))}
+      </td>
+    );
+  },
   tr: ({ className, ...props }) => (
-    <tr className={cn("aui-md-tr m-0 transition-colors even:bg-muted/15 hover:bg-muted/30", className)} {...props} />
+    <tr
+      className={cn(
+        "aui-md-tr m-0 transition-colors even:bg-muted/15 hover:bg-muted/35 dark:hover:bg-muted/20",
+        className,
+      )}
+      {...props}
+    />
   ),
   li: ({ className, children, ...props }) => (
-    <li className={cn("aui-md-li leading-relaxed", className)} {...props}>
+    <li
+      className={cn(
+        "aui-md-li leading-relaxed [&:has(input[type=checkbox])]:list-none [&:has(input[type=checkbox])]:-ms-5",
+        className,
+      )}
+      {...props}
+    >
       {enhanceChildrenWithAnimatedEmojis(children)}
     </li>
   ),
+  input: ({ className, type, ...props }) => {
+    if (type === "checkbox") {
+      return (
+        <input
+          type="checkbox"
+          className={cn("me-2 align-middle accent-primary size-3.5 rounded cursor-pointer", className)}
+          disabled
+          {...props}
+        />
+      );
+    }
+    return <input type={type} className={className} {...props} />;
+  },
   strong: ({ className, children, ...props }) => (
     <strong className={cn("aui-md-strong font-semibold text-foreground", className)} {...props}>
       {enhanceChildrenWithAnimatedEmojis(children)}
@@ -510,7 +577,7 @@ const defaultComponents: Components = {
   summary: ({ className, ...props }) => (
     <summary
       className={cn(
-        "aui-md-summary -m-3 mb-2 cursor-pointer bg-muted/40 px-3 py-2 font-medium text-foreground hover:bg-muted/70 select-none",
+        "aui-md-summary -m-3 cursor-pointer bg-muted/40 px-3 py-2 font-medium text-foreground hover:bg-muted/70 select-none [details[open]_&]:mb-2.5 [details[open]_&]:border-b [details[open]_&]:border-border/40",
         className,
       )}
       {...props}
@@ -522,7 +589,7 @@ const defaultComponents: Components = {
   pre: ({ className, ...props }) => (
     <pre
       className={cn(
-        "aui-md-pre border-border/50 bg-muted/30 overflow-x-auto rounded-t-none rounded-b-xl border border-t-0 p-3.5 text-[13px] leading-relaxed",
+        "aui-md-pre rounded-xl border border-border/50 bg-muted/30 dark:bg-black/60 overflow-x-auto p-3.5 text-[13px] font-mono font-medium shadow-2xs my-3 leading-relaxed",
         className,
       )}
       {...props}
@@ -533,7 +600,7 @@ const defaultComponents: Components = {
     return (
       <code
         className={cn(
-          !isCodeBlock && "aui-md-inline-code bg-muted/80 text-foreground border border-border/40 rounded-md px-1.5 py-0.5 font-mono text-[0.85em]",
+          !isCodeBlock && "aui-md-inline-code bg-muted/80 text-foreground dark:text-emerald-400/90 border border-border/40 rounded-md px-1.5 py-0.5 font-mono text-[0.85em] font-medium",
           className,
         )}
         {...props}
@@ -541,3 +608,4 @@ const defaultComponents: Components = {
     );
   },
 };
+export { SmartBlockquote, escapeCurrencyDollars };

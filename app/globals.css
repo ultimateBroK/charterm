@@ -688,6 +688,17 @@
   font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
 }
 
+.aui-md > * + * {
+  margin-top: 0.75rem;
+}
+
+.aui-md > h1 + *,
+.aui-md > h2 + *,
+.aui-md > h3 + *,
+.aui-md > h4 + * {
+  margin-top: 0.35rem;
+}
+
 .aui-md-table {
   font-variant-numeric: tabular-nums;
   border-collapse: separate;
@@ -696,6 +707,40 @@
 
 .aui-md-table tr:hover td {
   background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+}
+
+.aui-md-table tr:last-child td {
+  border-bottom: none;
+}
+
+.aui-md-table-container {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--border) 80%, transparent) transparent;
+}
+
+.aui-md-table-container::-webkit-scrollbar {
+  height: 5px;
+}
+
+.aui-md-table-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.aui-md-table-container::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--border) 80%, transparent);
+  border-radius: 9999px;
+}
+
+.aui-md-table-container::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
+
+.aui-code-header-root + pre,
+.aui-code-header-root + .aui-md-pre {
+  border-top: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+  margin-top: 0 !important;
 }
 
 .aui-md-kbd {
