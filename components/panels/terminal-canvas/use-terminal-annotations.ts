@@ -9,7 +9,7 @@ import type {
   TradingMarker,
   TradingPolyline,
   TradingSegment,
-} from "@/components/charts/trading-chart";
+} from "@/lib/charts/types";
 import {
   buildCleanBands,
   buildCleanLines,

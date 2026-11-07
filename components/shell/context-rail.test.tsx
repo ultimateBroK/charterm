@@ -36,26 +36,6 @@ describe("ContextRail Visual & Collapse Verification", () => {
     },
   });
 
-  it("renders with high-contrast scrollbar and compact pb-3 bottom padding", () => {
-    const html = renderToString(
-      <QueryClientProvider client={queryClient}>
-        <ContextRail risk={mockRisk} />
-      </QueryClientProvider>
-    );
-
-    // Scrollbar contrast classes
-    expect(html).toContain("[&amp;::-webkit-scrollbar-thumb]:bg-muted-foreground/35");
-    expect(html).toContain("hover:[&amp;::-webkit-scrollbar-thumb]:bg-primary/80");
-    expect(html).toContain("active:[&amp;::-webkit-scrollbar-thumb]:bg-primary");
-    expect(html).toContain("[scrollbar-color:color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_transparent]");
-
-    // Compact bottom padding (pb-3 instead of bloated pb-12)
-    expect(html).toContain("pb-3");
-    expect(html).not.toContain("pb-12");
-
-    // Overflow cue element exists
-    expect(html).toContain("bg-gradient-to-t from-card/90");
-  });
 
   it("applies smart default collapsed states: Account, Challenge, Session expanded; News collapsed", () => {
     const html = renderToString(

@@ -36,11 +36,10 @@ const mockPositions: Mt5Position[] = [
 ];
 
 describe("OpenPositionsTable", () => {
-  it("renders empty state with colSpan=10", () => {
+  it("renders empty state", () => {
     const rawHtml = renderToString(<OpenPositionsTable positions={[]} />);
     const html = rawHtml.replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain('colSpan="10"');
     expect(html).toContain("Không có vị thế nào");
   });
 

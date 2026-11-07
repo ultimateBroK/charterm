@@ -1,4 +1,5 @@
-import type { TradingCandle, TradingBox, TradingSegment, TradingLevel } from "@/components/charts/trading-chart";
+import type { TradingCandle, TradingBox, TradingSegment, TradingLevel } from "@/lib/charts/types";
+import { toUnixSeconds } from "@/lib/forex/candle";
 
 export type DrawingToolType =
   | "cursor"
@@ -58,7 +59,7 @@ export function snapToCandleOHLC(
   let high = candles.length - 1;
   while (low <= high) {
     const mid = (low + high) >> 1;
-    const cTime = candles[mid]!.time > 1e11 ? Math.floor(candles[mid]!.time / 1000) : candles[mid]!.time;
+    const cTime = toUnixSeconds(candles[mid]!.time);
     if (cTime === timeSec) {
       low = mid;
       high = mid;
@@ -73,7 +74,7 @@ export function snapToCandleOHLC(
   let bestDiff = Infinity;
   for (const candidate of [low - 1, low, high, high + 1]) {
     if (candidate >= 0 && candidate < candles.length) {
-      const cTime = candles[candidate]!.time > 1e11 ? Math.floor(candles[candidate]!.time / 1000) : candles[candidate]!.time;
+      const cTime = toUnixSeconds(candles[candidate]!.time);
       const diff = Math.abs(timeSec - cTime);
       if (diff < bestDiff) {
         bestDiff = diff;
@@ -83,7 +84,7 @@ export function snapToCandleOHLC(
   }
 
   const candle = candles[idx]!;
-  const cTime = candle.time > 1e11 ? Math.floor(candle.time / 1000) : candle.time;
+  const cTime = toUnixSeconds(candle.time);
 
   // 2. Snap to closest of Open, High, Low, Close
   const levels = [candle.open, candle.high, candle.low, candle.close];

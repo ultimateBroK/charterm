@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UseBarReplayReturn } from "./use-bar-replay";
+import { toUnixMillis } from "@/lib/forex/candle";
 
 export interface ReplayToolbarProps {
   replay: UseBarReplayReturn;
@@ -47,11 +48,7 @@ export const ReplayToolbar = memo(function ReplayToolbar({
   ];
 
   const formattedTime = currentReplayCandle
-    ? new Date(
-        currentReplayCandle.time > 1e11
-          ? currentReplayCandle.time
-          : currentReplayCandle.time * 1000,
-      ).toLocaleString("vi-VN", {
+    ? new Date(toUnixMillis(currentReplayCandle.time)).toLocaleString("vi-VN", {
         month: "numeric",
         day: "numeric",
         hour: "2-digit",

@@ -5,7 +5,7 @@ import {
   convertDrawingsToPrimitives,
   type UserDrawing,
 } from "@/components/panels/terminal-canvas/drawing-tools";
-import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { TradingCandle } from "@/lib/charts/types";
 import { renderTimelineMarks } from "@/components/charts/aurora/primitives-renderer";
 import type { ViewportState, AuroraTheme, TimelineMark } from "@/components/charts/aurora/types";
 

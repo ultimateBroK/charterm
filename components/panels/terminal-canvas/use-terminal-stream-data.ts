@@ -1,7 +1,8 @@
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSeriesResponse } from "@/lib/desk";
-import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { TradingCandle } from "@/lib/charts/types";
+import { toUnixSeconds, toUnixMillis } from "@/lib/forex/candle";
 import { useCandleStream } from "@/lib/forex/use-candle-stream";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 import {
@@ -96,8 +97,7 @@ export function useTerminalStreamData({
       if (isLoadingOlder) return;
       setIsLoadingOlder(true);
       try {
-        const beforeTs =
-          earliestTimeSec > 1e11 ? earliestTimeSec : earliestTimeSec * 1000;
+        const beforeTs = toUnixMillis(earliestTimeSec);
         const res = await fetch(
           `/api/desk/series?symbol=${symbol}&tf=${timeframe}&beforeTs=${beforeTs}&limit=500&source=${dataSource}`,
         );
@@ -138,8 +138,7 @@ export function useTerminalStreamData({
               typeof d.close === "number" &&
               Number.isFinite(d.close)
             ) {
-              const timeSec =
-                d.time > 1e11 ? Math.floor(d.time / 1000) : Math.floor(d.time);
+              const timeSec = toUnixSeconds(d.time);
               incoming.push({
                 time: timeSec,
                 open: d.open,
@@ -188,8 +187,7 @@ export function useTerminalStreamData({
         typeof d.close === "number" &&
         Number.isFinite(d.close)
       ) {
-        const timeSec =
-          d.time > 1e11 ? Math.floor(d.time / 1000) : Math.floor(d.time);
+        const timeSec = toUnixSeconds(d.time);
         if (timeSec > nowSec) {
           continue;
         }
@@ -257,10 +255,7 @@ export function useTerminalStreamData({
     }
 
     const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
-    const lastHistoricalTime =
-      lastHistoricalBar.time > 1e11
-        ? Math.floor(lastHistoricalBar.time / 1000)
-        : Math.floor(lastHistoricalBar.time);
+    const lastHistoricalTime = toUnixSeconds(lastHistoricalBar.time);
 
     const buffer = liveStreamBufferRef.current;
 
@@ -283,10 +278,7 @@ export function useTerminalStreamData({
           : [];
     const nowSec = Math.floor(Date.now() / 1000) + 60;
     for (const candle of incoming) {
-      const liveTime =
-        candle.time > 1e11
-          ? Math.floor(candle.time / 1000)
-          : Math.floor(candle.time);
+      const liveTime = toUnixSeconds(candle.time);
       if (liveTime > nowSec) continue;
       if (liveTime > lastHistoricalTime) {
         for (const [t, b] of buffer.entries()) {
@@ -329,10 +321,7 @@ export function useTerminalStreamData({
     if (buffer.size === 0) {
       if (incoming.length > 0) {
         const lastIncoming = incoming[incoming.length - 1]!;
-        const liveTime =
-          lastIncoming.time > 1e11
-            ? Math.floor(lastIncoming.time / 1000)
-            : Math.floor(lastIncoming.time);
+        const liveTime = toUnixSeconds(lastIncoming.time);
         if (liveTime === lastHistoricalTime) {
           const lastIdx = baseCandles.length - 1;
           const cur = baseCandles[lastIdx]!;
@@ -354,10 +343,7 @@ export function useTerminalStreamData({
     let combined = [...baseCandles];
     if (incoming.length > 0 && combined.length > 0) {
       const lastIncoming = incoming[incoming.length - 1]!;
-      const liveTime =
-        lastIncoming.time > 1e11
-          ? Math.floor(lastIncoming.time / 1000)
-          : Math.floor(lastIncoming.time);
+      const liveTime = toUnixSeconds(lastIncoming.time);
       if (liveTime === lastHistoricalTime) {
         const lastIdx = combined.length - 1;
         const cur = combined[lastIdx]!;
@@ -387,14 +373,8 @@ export function useTerminalStreamData({
   useEffect(() => {
     if (isMarketClosed || !liveCandle || !baseCandles.length) return;
     const lastHistoricalBar = baseCandles[baseCandles.length - 1]!;
-    const lastHistoricalTime =
-      lastHistoricalBar.time > 1e11
-        ? Math.floor(lastHistoricalBar.time / 1000)
-        : Math.floor(lastHistoricalBar.time);
-    const liveTime =
-      liveCandle.time > 1e11
-        ? Math.floor(liveCandle.time / 1000)
-        : Math.floor(liveCandle.time);
+    const lastHistoricalTime = toUnixSeconds(lastHistoricalBar.time);
+    const liveTime = toUnixSeconds(liveCandle.time);
 
     const tfMs =
       TIMEFRAME_MS[normalizeTimeframe(timeframe)] || 15 * 60 * 1000;

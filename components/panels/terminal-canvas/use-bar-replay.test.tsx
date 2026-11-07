@@ -2,7 +2,7 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "bun:test";
 import { useBarReplay } from "./use-bar-replay";
-import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { TradingCandle } from "@/lib/charts/types";
 import type { CommitteeVerdictEvent } from "@/lib/chat/event-log";
 
 function ReplayTestConsumer({

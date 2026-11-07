@@ -47,27 +47,15 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
 };
 
 type CommandBarProps = {
-  showContextRail?: boolean;
-  onToggleContextRail?: () => void;
   onOpenCommandPalette?: () => void;
   settings?: LabSettings;
   onSettingsChange?: (next: LabSettings) => void;
   settingsOpen?: boolean;
   onSettingsOpenChange?: (open: boolean) => void;
   className?: string;
-  // Legacy props kept as optional for backward compatibility
-  symbol?: string;
-  timeframe?: string;
-  killzoneName?: string;
-  killzoneRemaining?: string;
-  isKillzoneActive?: boolean;
-  onSelectSymbol?: (symbol: string) => void;
-  onSelectTimeframe?: (tf: string) => void;
 };
 
 export function CommandBar({
-  showContextRail = true,
-  onToggleContextRail,
   onOpenCommandPalette,
   settings = DEFAULT_LAB_SETTINGS,
   onSettingsChange = () => {},

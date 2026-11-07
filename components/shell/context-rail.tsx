@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRightIcon, ShieldCheckIcon } from "lucide-react";
-import { useDeskFetch } from "@/hooks/use-desk-fetch";
-import type { DeskCalendarResponse, DeskSessionResponse } from "@/lib/desk";
+import { useDeskFetch, useDeskSessionQuery, useMt5AccountQuery } from "@/hooks/use-desk-fetch";
+import type { DeskCalendarResponse } from "@/lib/desk";
 import type { Mt5AccountSummary } from "@/lib/mt5/types";
 import type { RiskGuardCalculation } from "@/lib/mt5/risk-calc";
 import { useI18n } from "@/lib/i18n";
@@ -39,7 +39,6 @@ export function ContextRail({
 }: ContextRailProps) {
   const { locale } = useI18n();
   const isVi = locale === "vi";
-  // Live clock state updated every 10 seconds for real-time countdown
   const [now, setNow] = useState<Date>(() => new Date());
   const [filterState, setFilterState] = useState<CalendarFilterState>(
     DEFAULT_CALENDAR_FILTER_STATE,
@@ -84,7 +83,6 @@ export function ContextRail({
     return "high";
   }, [filterState.impacts]);
 
-  // Fetch today's economic events based on persistent calendar filter
   const { data: calendarData } = useDeskFetch<DeskCalendarResponse>(
     `/api/desk/calendar?scope=today&currencies=${currenciesParam}&minImpact=${minImpactParam}&limit=10`,
   );
@@ -114,37 +112,9 @@ export function ContextRail({
     return events.filter((e) => e.impact === "high").length;
   }, [events]);
 
-  // Fetch real-time Forex market session & killzones
-  const { data: sessionData } = useDeskFetch<DeskSessionResponse>(
-    "/api/desk/session",
-    { refreshIntervalMs: 30_000 },
-  );
-
-  // Fetch MT5 live account stats
-  const [account, setAccount] = useState<Mt5AccountSummary | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadAccount() {
-      try {
-        const res = await fetch("/api/mt5/account");
-        if (res.ok) {
-          const json = await res.json();
-          if (!cancelled && json.account) {
-            setAccount(json.account);
-          }
-        }
-      } catch {
-        // Quiet fallback
-      }
-    }
-    loadAccount();
-    const interval = setInterval(loadAccount, 5000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, []);
+  const { data: sessionData } = useDeskSessionQuery();
+  const { data: mt5Data } = useMt5AccountQuery();
+  const account = mt5Data?.account ?? null;
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);

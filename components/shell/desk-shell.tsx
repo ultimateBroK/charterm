@@ -10,8 +10,7 @@ import { ContextRail } from "./context-rail";
 import { StatusBar } from "./status-bar";
 import { CommandPalette } from "@/components/terminal/command-palette";
 import { useDeskRisk } from "@/hooks/use-desk-risk";
-import { useDeskFetch } from "@/hooks/use-desk-fetch";
-import type { DeskSessionResponse } from "@/lib/desk";
+import { useDeskSessionQuery } from "@/hooks/use-desk-fetch";
 import { DEFAULT_LAB_SETTINGS, type LabSettings } from "@/lib/lab-settings";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -20,7 +19,6 @@ const TERMINAL_SIDEBAR_COLLAPSED_KEY = "chat-lab:terminal-sidebar-collapsed";
 
 type DeskShellProps = {
   children: ReactNode;
-  showContextRail?: boolean;
   settings?: LabSettings;
   onSettingsChange?: (next: LabSettings) => void;
   className?: string;
@@ -28,7 +26,6 @@ type DeskShellProps = {
 
 export function DeskShell({
   children,
-  showContextRail,
   settings = DEFAULT_LAB_SETTINGS,
   onSettingsChange = () => {},
   className,
@@ -69,7 +66,6 @@ export function DeskShell({
     });
   }, []);
 
-  // Keyboard shortcut Ctrl+B / Cmd+B to toggle Terminal Sidebar
   useEffect(() => {
     if (!isTerminal) return;
     const onKey = (e: KeyboardEvent) => {
@@ -95,17 +91,13 @@ export function DeskShell({
   }, []);
   // Risk Guard calculation — quản trị rủi ro quỹ (không gamification).
   const { risk } = useDeskRisk();
-  // Real-time Forex market session & killzones
-  const { data: sessionData } = useDeskFetch<DeskSessionResponse>(
-    "/api/desk/session",
-    { refreshIntervalMs: 30_000 }
-  );
+  const { data: sessionData } = useDeskSessionQuery();
   const isClosed = sessionData?.isClosed ?? false;
   const activeSessionName = isClosed
     ? (isVi ? "Đã Đóng Cửa" : "Market Closed")
     : (sessionData?.sessions?.[0]?.label ?? "London");
   const currentSymbol = (searchParams?.get("symbol") || "XAUUSD").toUpperCase();
-  const currentTimeframe = (searchParams?.get("tf") || searchParams?.get("timeframe") || "h1").toLowerCase();
+  const currentTimeframe = (searchParams?.get("tf") || "h1").toLowerCase();
 
 
   // P6: phím tắt chuyển hub Ctrl/Cmd+1..4 (Terminal · Macro · Portfolio · AI).

@@ -18,8 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { UsePriceActionStrategyReturn } from "@/components/panels/terminal-canvas/use-price-action-strategy";
-import type { TradingCandle } from "@/components/charts/trading-chart";
-import { evaluateTradeAgainstCandles } from "@/lib/trading/execution/candle-trade-evaluator";
+import type { TradingCandle } from "@/lib/charts/types";
 import {
   type PriceActionSignal,
   type ExecutionModel,
@@ -117,13 +116,9 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
   };
 
   const handleEvaluateTrade = () => {
-    const bars = candles ?? strategy.candles ?? [];
-    if (!bars || bars.length === 0) {
-      toast.error("Không có dữ liệu nến để kiểm tra.");
-      return;
-    }
-    if (!signal || signal.entryPrice <= 0) {
-      toast.info("Chưa có setup đạt chuẩn để kiểm tra.");
+    const res = strategy.evaluateTrade();
+    if (!res || !signal) {
+      toast.info("Chưa có setup đạt chuẩn hoặc không có dữ liệu nến để kiểm tra.");
       return;
     }
 
@@ -132,31 +127,6 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
       : signal.stance === "sell" || signal.takeProfit1 < signal.entryPrice
         ? "sell"
         : "buy";
-
-    const tradeBars = bars.map((b) => ({
-      timestamp: b.time * 1000,
-      open: b.open,
-      high: b.high,
-      low: b.low,
-      close: b.close,
-    }));
-
-    const res = evaluateTradeAgainstCandles({
-      type: direction,
-      entryPrice: signal.entryPrice,
-      sl: signal.stopLoss,
-      tp: signal.takeProfit1,
-      bars: tradeBars,
-      symbol,
-      entryTime: signal.confirmedBarTime || signal.timestamp,
-      decimals,
-      exactHitPrice: true,
-    });
-
-    if (!res) {
-      toast.error("Không thể phân tích chuỗi nến.");
-      return;
-    }
 
     if (res.status === "TP_HIT") {
       toast.success(`🎯 Setup đã HIT TP1 tại giá ${res.hitPrice?.toFixed(decimals)}!`, {

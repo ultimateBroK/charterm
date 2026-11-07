@@ -6,7 +6,7 @@ import {
   usePriceActionStrategy,
   type UsePriceActionStrategyReturn,
 } from "./use-price-action-strategy";
-import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { TradingCandle } from "@/lib/charts/types";
 import {
   generatePriceActionSignal,
   type PriceActionSignal,

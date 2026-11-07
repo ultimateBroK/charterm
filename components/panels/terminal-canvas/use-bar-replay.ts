@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { TradingCandle } from "@/lib/charts/types";
 import { sessionEventLog, type CommitteeVerdictEvent } from "@/lib/chat/event-log";
 export interface UseBarReplayOptions {
   candles: TradingCandle[];

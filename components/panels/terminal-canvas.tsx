@@ -23,17 +23,17 @@ import type {
   DeskCalendarResponse,
 } from "@/lib/desk";
 import type { Mt5Position, Mt5AccountSummary, Mt5HistoryTrade } from "@/lib/mt5/types";
-import {
-  TradingChart,
-  type TradingBand,
-  type TradingBox,
-  type TradingCandle,
-  type TradingLevel,
-  type TradingMarker,
-  type TradingPolyline,
-  type TradingSegment,
-  type TimelineMark,
-} from "@/components/charts/trading-chart";
+import { AuroraChart } from "@/components/charts/aurora-chart";
+import type {
+  TradingBand,
+  TradingBox,
+  TradingCandle,
+  TradingLevel,
+  TradingMarker,
+  TradingPolyline,
+  TradingSegment,
+  TimelineMark,
+} from "@/lib/charts/types";
 import {
   buildCleanBands,
   buildCleanLines,
@@ -1178,8 +1178,7 @@ export function TerminalCanvas({
 
             {candles.length > 0 ? (
               <>
-                <TradingChart
-                  key={`${symbol}-${timeframe}`}
+                <AuroraChart
                   candles={candles}
                   lines={chartLines}
                   boxes={allChartBoxes}

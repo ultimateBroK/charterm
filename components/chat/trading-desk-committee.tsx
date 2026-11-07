@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { TradingDeskDossier, SpecialistRole } from "@/lib/ai/prompts/swarm-committee";
 import type { TeamTaskSnapshot } from "@/lib/ai/swarm/task-dag";
-import { generatePineScriptV6, generateMql5Ea } from "@/lib/tools/export-strategy-code";
+import { generatePineScriptV6, generateMql5Ea } from "@/lib/desk/export-strategy-code";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import {

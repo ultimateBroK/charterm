@@ -6,7 +6,7 @@ import type {
   TradingLevel,
   TradingMarker,
   TradingBox,
-} from "@/components/charts/trading-chart";
+} from "@/lib/charts/types";
 import {
   generatePriceActionSignal,
   type PriceActionSignal,
@@ -19,6 +19,8 @@ import type { OhlcBar } from "@/lib/forex/analyze";
 import type { NewsEventLite } from "@/lib/signals/news-window";
 import { useDeskFetch } from "@/hooks/use-desk-fetch";
 import type { DeskSeriesResponse, DeskCalendarResponse } from "@/lib/desk";
+import { evaluateTradeAgainstCandles, type TradeEvaluationResult } from "@/lib/trading/execution/candle-trade-evaluator";
+import { toUnixMillis, toUnixSeconds } from "@/lib/forex/candle";
 
 const STORAGE_KEYS = {
   ENABLED: "desk_chart_pa_strategy_enabled_v1",
@@ -59,6 +61,8 @@ export type UsePriceActionStrategyReturn = {
   candles: TradingCandle[];
   htfTimeframe: string;
   isCalculating: boolean;
+  evaluateTrade: () => TradeEvaluationResult | null;
+  evaluatedTrade: TradeEvaluationResult | null;
 };
 
 function getHtfTimeframe(ltfTimeframe: string): string {
@@ -195,7 +199,7 @@ export function usePriceActionStrategy({
   const ltfBars = useMemo((): OhlcBar[] => {
     if (!candles || candles.length === 0) return [];
     return candles.map((c) => ({
-      timestamp: c.time > 1e11 ? c.time : c.time * 1000,
+      timestamp: toUnixMillis(c.time),
       open: c.open,
       high: c.high,
       low: c.low,
@@ -209,7 +213,7 @@ export function usePriceActionStrategy({
       return undefined;
     }
     return htfSeriesData.candle.data.map((c) => ({
-      timestamp: c.timestamp ?? (c.time ? (c.time > 1e11 ? c.time : c.time * 1000) : Date.now()),
+      timestamp: c.timestamp ?? (c.time ? toUnixMillis(c.time) : Date.now()),
       open: c.open,
       high: c.high,
       low: c.low,
@@ -389,9 +393,7 @@ export function usePriceActionStrategy({
           continue;
         }
 
-        const entryTimeSec = Math.floor(
-          (t.entryTimestamp > 1e11 ? t.entryTimestamp : t.entryTimestamp * 1000) / 1000
-        );
+        const entryTimeSec = toUnixSeconds(t.entryTimestamp);
 
         const isWin = t.pnlR > 0;
         const color = isWin ? "#00c896" : "#f43f5e";
@@ -409,9 +411,7 @@ export function usePriceActionStrategy({
 
         // Exit Marker for backtest trade
         if (t.exitTimestamp && t.exitPrice) {
-          const exitTimeSec = Math.floor(
-            (t.exitTimestamp > 1e11 ? t.exitTimestamp : t.exitTimestamp * 1000) / 1000
-          );
+          const exitTimeSec = toUnixSeconds(t.exitTimestamp);
           if (t.exitReason === "take_profit") {
             list.push({
               time: exitTimeSec,
@@ -452,9 +452,7 @@ export function usePriceActionStrategy({
 
       if (isActive) {
         const triggerTimeMs = signal.confirmedBarTime || signal.timestamp;
-        const triggerTimeSec = Math.floor(
-          (triggerTimeMs > 1e11 ? triggerTimeMs : triggerTimeMs * 1000) / 1000
-        );
+        const triggerTimeSec = toUnixSeconds(triggerTimeMs);
 
         list.push({
           time: triggerTimeSec,
@@ -466,9 +464,7 @@ export function usePriceActionStrategy({
         });
       } else if (isOutcomeFinished && hasValidCoordinates) {
         const triggerTimeMs = signal.confirmedBarTime || signal.timestamp;
-        const triggerTimeSec = Math.floor(
-          (triggerTimeMs > 1e11 ? triggerTimeMs : triggerTimeMs * 1000) / 1000
-        );
+        const triggerTimeSec = toUnixSeconds(triggerTimeMs);
 
         // Entry Marker
         list.push({
@@ -482,9 +478,7 @@ export function usePriceActionStrategy({
 
         // Exit Marker at hit time/price
         const exitTimeMs = signal.outcome?.hitTime || signal.timestamp;
-        const exitTimeSec = Math.floor(
-          (exitTimeMs > 1e11 ? exitTimeMs : exitTimeMs * 1000) / 1000
-        );
+        const exitTimeSec = toUnixSeconds(exitTimeMs);
 
         if (signal.executionStatus === "in_profit") {
           list.push({
@@ -535,9 +529,7 @@ export function usePriceActionStrategy({
 
     const result: TradingBox[] = [];
     const triggerTimeMs = signal.confirmedBarTime || signal.timestamp;
-    const triggerTimeSec = Math.floor(
-      (triggerTimeMs > 1e11 ? triggerTimeMs : triggerTimeMs * 1000) / 1000
-    );
+    const triggerTimeSec = toUnixSeconds(triggerTimeMs);
 
     const isTp1Hit = signal.executionStatus === "in_profit";
     const isSlHit = signal.executionStatus === "invalidated";
@@ -615,6 +607,39 @@ export function usePriceActionStrategy({
     return result;
   }, [isEnabled, signal, selectedSetupFilter]);
 
+  const evaluateTrade = useCallback((): TradeEvaluationResult | null => {
+    if (!candles || candles.length === 0 || !signal || signal.entryPrice <= 0) {
+      return null;
+    }
+    const direction = signal.outcome?.direction
+      ? signal.outcome.direction
+      : signal.stance === "sell" || signal.takeProfit1 < signal.entryPrice
+        ? "sell"
+        : "buy";
+
+    const tradeBars = candles.map((b) => ({
+      timestamp: toUnixMillis(b.time),
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+    }));
+
+    return evaluateTradeAgainstCandles({
+      type: direction,
+      entryPrice: signal.entryPrice,
+      sl: signal.stopLoss,
+      tp: signal.takeProfit1,
+      bars: tradeBars,
+      symbol,
+      entryTime: signal.confirmedBarTime || signal.timestamp,
+      decimals,
+      exactHitPrice: true,
+    });
+  }, [candles, signal, symbol, decimals]);
+
+  const evaluatedTrade = useMemo(() => evaluateTrade(), [evaluateTrade]);
+
   return {
     isEnabled,
     setIsEnabled,
@@ -634,5 +659,7 @@ export function usePriceActionStrategy({
     candles,
     htfTimeframe,
     isCalculating: htfLoading,
+    evaluateTrade,
+    evaluatedTrade,
   };
 }

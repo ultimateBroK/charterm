@@ -136,6 +136,8 @@ const mockStrategyEnabled: UsePriceActionStrategyReturn = {
   candles: [],
   htfTimeframe: "h4",
   isCalculating: false,
+  evaluateTrade: () => null,
+  evaluatedTrade: null,
 };
 
 const mockStrategyDisabled: UsePriceActionStrategyReturn = {

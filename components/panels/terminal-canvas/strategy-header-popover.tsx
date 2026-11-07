@@ -22,7 +22,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import type { UsePriceActionStrategyReturn } from "./use-price-action-strategy";
-import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { TradingCandle } from "@/lib/charts/types";
 import { evaluateTradeAgainstCandles } from "@/lib/trading/execution/candle-trade-evaluator";
 import {
   type ExecutionModel,
