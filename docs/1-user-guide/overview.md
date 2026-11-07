@@ -2,7 +2,8 @@
 
 Tài liệu hướng dẫn thao tác trên toàn bộ hệ thống giao diện **Research Desk** dành cho người dùng / trader.
 
-> **Lưu ý an toàn:** Mọi phân tích chỉ mang tính **tham khảo và học tập**. Không phải lời khuyên đầu tư tài chính.
+> [!CAUTION]
+> **Lưu ý an toàn & Miễn trừ trách nhiệm:** Mọi phân tích và công cụ trong Research Desk chỉ mang tính **tham khảo, nghiên cứu và học tập**. Đây hoàn toàn không phải lời khuyên đầu tư tài chính.
 
 ---
 
@@ -11,30 +12,30 @@ Tài liệu hướng dẫn thao tác trên toàn bộ hệ thống giao diện *
 Hệ thống được tổ chức thành 4 phân hệ (Hub) chuyên biệt, đáp ứng toàn diện chu trình làm việc của trader:
 
 | Hub chính | Đường dẫn | Phân nhánh / Subtabs | Mô tả & Thành phần tích hợp |
-|:----------|:----------|:---------------------|:----------------------------|
+|:---|:---|:---|:---|
 | **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | **Bàn giao dịch hợp nhất:** Biểu đồ phân tích kép (AuroraChart WebGL2 GPU & Lightweight Charts 5), Tùy biến chỉ báo (Clean / Trend / SMC), Fib Auto Pivots, Pattern S/R, Bảng giá Watchlist trượt (`Ctrl+K`), Thẻ tín hiệu AI Educational Signal Card và thanh chỉ số ADHD Performance HUD. |
 | **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | **Trung tâm tình báo vĩ mô:** Phiên giao dịch FX & ICT Killzones (New York DST-aware, Silver Bullet, Precision Macros, Đồng hồ kép UTC/UTC+7), Lịch kinh tế tài chính Forex Factory / FXEmpire, và Ma trận tương quan log-returns Pearson đa cặp tiền (2–6 symbol). |
 | **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | **Tài khoản & Phân tích định lượng:** 3 phân hệ chuyên sâu: Giám sát MT5 Live (Balance, Equity, Margin, Open Positions, History Trades, Prop Firm Reset Guard cho Goat/FTMO/The5ers/E8, Telegram Alerts), Nhật ký giao dịch & Backtest Lab (bộ lọc SMC tags, xuất Markdown/CSV, Trade Chart Review Dialog), và **Shadow Audit Dashboard (`/portfolio?tab=shadow`)** (Phát hiện 6 thiên kiến tâm lý định lượng: EarlyExit, Revenge, FOMO, Disposition, Anchoring, ProtectiveExit + dựng đường cong vốn giả định counterfactual). |
 | **AI Copilot Workspace** | `/chat` | `/chat`<br>`/chat/$threadId` | **Trợ lý AI phân tích:** Không gian đối thoại toàn màn hình hoặc drawer trượt (`@assistant-ui/react`), hỗ trợ mô hình DeepSeek (kèm Thinking ON / `reasoningEffort: max`) hoặc LM Studio cục bộ, tích hợp 17 server tools, workflow PtcRunner và bộ nhớ `trade_memory`. |
 
-### Bảng chuyển hướng vĩnh viễn (308 Redirects)
-Toàn bộ các đường dẫn URL cũ trước đây được tự động điều hướng vĩnh viễn theo chuẩn HTTP 308 trong `src/routes/$.tsx` (giữ nguyên các query parameters):
-- `/terminal`, `/analyze`, `/forecast` ➔ `/`
-- `/overview` ➔ `/?tab=overview`
-- `/watchlist` ➔ `/?tab=watchlist`
-- `/sessions` ➔ `/macro`
-- `/calendar` ➔ `/macro?tab=calendar`
-- `/correlation` ➔ `/macro?tab=correlation`
-- `/mt5` ➔ `/portfolio`
-- `/backtest`, `/journal` ➔ `/portfolio?tab=backtest`
-- `/knowledge`, `/blog`, `/academy`, `/zen` ➔ `/`
-
+> [!NOTE]
+> **Bảng chuyển hướng vĩnh viễn (308 Permanent Redirects):**  
+> Toàn bộ các đường dẫn URL cũ trước đây được tự động điều hướng vĩnh viễn theo chuẩn HTTP 308 trong `src/routes/$.tsx` (giữ nguyên các query parameters):
+> - `/terminal`, `/analyze`, `/forecast` ➔ `/`
+> - `/overview` ➔ `/?tab=overview`
+> - `/watchlist` ➔ `/?tab=watchlist`
+> - `/sessions` ➔ `/macro`
+> - `/calendar` ➔ `/macro?tab=calendar`
+> - `/correlation` ➔ `/macro?tab=correlation`
+> - `/mt5` ➔ `/portfolio`
+> - `/backtest`, `/journal` ➔ `/portfolio?tab=backtest`
+> - `/knowledge`, `/blog`, `/academy`, `/zen` ➔ `/`
 ---
 
 ## 2. Thiết lập Giao diện & Môi trường
 
 | Cài đặt | Tùy chọn | Mô tả chi tiết |
-|:--------|:---------|:---------------|
+|:---|:---|:---|
 | **Theme** | AMOLED Obsidian / Cool Paper | Giao diện tối AMOLED Obsidian (đen sâu với điểm nhấn mint/emerald) hoặc giao diện sáng Cool Paper dịu mắt. |
 | **Thinking Mode** | Bật / Tắt | Mặc định **Bật** cho DeepSeek (`reasoningEffort: max`). Giúp mô hình suy luận đa bước trước khi ra quyết định kỹ thuật. |
 | **AI Provider** | DeepSeek / LM Studio | Lựa chọn giữa DeepSeek Cloud API (`deepseek-chat`, `deepseek-reasoner`) hoặc LM Studio chạy local offline qua cổng OpenAI-compatible `http://127.0.0.1:1234/v1`. |

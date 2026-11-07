@@ -9,13 +9,14 @@ Tài liệu tổng hợp công thức đặt câu hỏi, các mẫu prompt chu�
 Để trợ lý AI hiểu chính xác ngữ cảnh và kích hoạt đúng công cụ phân tích (Tool Calling), câu hỏi của trader nên chứa tối thiểu **4 mảnh thông tin cốt lõi**:
 
 | Mảnh | Ý nghĩa | Ví dụ thực tế |
-|:-----|:--------|:--------------|
+|:---|:---|:---|
 | **1. Cặp tài sản (Symbol)** | Cặp tiền tệ, kim loại, dầu hoặc chỉ số | `XAUUSD` (Vàng), `EURUSD`, `GBPUSD`, `US30`, `BTCUSD`... |
 | **2. Khung thời gian (Timeframe)** | Zoom camera phân tích kỹ thuật | `m5`, `m15`, `h1`, `h4`, `d1` |
 | **3. Mục đích (Intent)** | Kiểu phân tích hoặc tác vụ mong muốn | SMC, Fib Auto Pivots, Top-Down TA, Risk Sizing, Evaluate Plan, Journal, Trade Memory |
 | **4. Khoảng thời gian (Window)** | Phạm vi nến / ngày lấy dữ liệu | 24h tới, 7 ngày gần đây, tuần này, phiên London/NY hôm nay |
 
-**Ví dụ mẫu câu chuẩn:**
+> [!TIP]
+> **Ví dụ mẫu câu chuẩn:**  
 > *"Phân tích **XAUUSD khung M15**, dữ liệu 7 ngày gần đây, kiểu **chiến lược SMC** (FVG, Order Block, OTE và Silver Bullet NY), gắn nhãn top-down `[H1]` `[M15]` `[M5]`."*
 
 ---
@@ -71,8 +72,8 @@ Tài liệu tổng hợp công thức đặt câu hỏi, các mẫu prompt chu�
 
 ## 3. Checklist Đọc Phản Hồi Từ AI
 
-Trước khi ra quyết định giao dịch theo khuyến nghị của AI, trader cần kiểm tra 6 tiêu chí:
-
+> [!IMPORTANT]
+> **6 Tiêu chí kiểm tra trước khi ra quyết định giao dịch theo khuyến nghị của AI:**
 1. **Gắn nhãn Đa khung thời gian:** Nhận định có đủ các mốc `[H1]` (Bias & HTF POI), `[M15]` (Internal Structure), `[M5]` (Confirmation Entry) không?
 2. **Tỷ lệ Risk:Reward tối thiểu:** Kế hoạch có đạt tỷ lệ R:R $\ge$ 1:2 không? (Tuyệt đối không vào lệnh khi R:R < 1:1.5).
 3. **Quản trị Rủi ro Quỹ:** Khối lượng lot đã được tính đúng theo % vốn (thường 0.5% – 1.0%) và không đe dọa hạn mức Max Daily Loss chưa?

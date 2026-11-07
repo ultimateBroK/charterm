@@ -2,26 +2,28 @@
 
 Tài liệu hướng dẫn thực hành kỷ luật giao dịch, kiểm soát tâm lý (Trading Psychology) và sử dụng các công cụ hỗ trợ sức khỏe tinh thần được tích hợp trực tiếp trên Bàn làm việc (Terminal).
 
-> ℹ️ *Lưu ý: Đường dẫn cũ `/zen` đã được chuyển hướng vĩnh viễn (308 Redirect) về Bàn làm việc `/`. Toàn bộ công cụ kỷ luật và thư giãn hiện được tích hợp trực tiếp trên Terminal và thanh Topbar.*
+> [!NOTE]
+> Đường dẫn cũ `/zen` đã được tự động chuyển hướng vĩnh viễn (308 Redirect) về Bàn làm việc `/`. Toàn bộ công cụ kỷ luật và thư giãn hiện được tích hợp trực tiếp trên Terminal và thanh Topbar.
 
 ---
 
 ## 1. Tầm Quan Trọng của Kỷ Luật Giao Dịch
 
-> *"Thị trường tài chính là một cỗ máy chuyển tiền từ những kẻ thiếu kiên nhẫn sang những người kiên nhẫn."* — Warren Buffett
+> [!TIP]
+> *"Thị trường tài chính là một cỗ máy chuyển tiền từ những kẻ thiếu kiên nhẫn sang những người kiên nhẫn."* — **Warren Buffett**
 
-Ba cái bẫy tâm lý nguy hiểm nhất của trader cá nhân:
-1. **FOMO (Fear Of Missing Out):** Nhảy vào lệnh khi cây nến đã bứt phá xa khỏi vùng hỗ trợ/kháng cự.
-2. **Revenge Trading (Giao dịch trả thù):** Tăng khối lượng và vào lệnh vội vã ngay sau khi dính Stop Loss để cố gắng gỡ gạc.
-3. **Overtrading (Giao dịch quá độ):** Mở lệnh liên tục do kích thích thần kinh hoặc cảm giác bồn chồn khi ngồi nhìn biểu đồ mà không có lệnh.
-
+> [!WARNING]
+> **3 cái bẫy tâm lý nguy hiểm nhất của trader cá nhân:**
+> 1. **FOMO (Fear Of Missing Out):** Nhảy vào lệnh khi cây nến đã bứt phá xa khỏi vùng hỗ trợ/kháng cự.
+> 2. **Revenge Trading (Giao dịch trả thù):** Tăng khối lượng và vào lệnh vội vã ngay sau khi dính Stop Loss để cố gắng gỡ gạc.
+> 3. **Overtrading (Giao dịch quá độ):** Mở lệnh liên tục do kích thích thần kinh hoặc cảm giác bồn chồn khi ngồi nhìn biểu đồ mà không có lệnh.
 ---
 
 ## 2. Bảng Chỉ Số Kỷ Luật ADHD Performance HUD (`components/desk/adhd-hud.tsx`)
 
 Nằm ngay trên thanh công cụ của Bàn làm việc Terminal (`/`), **ADHD Performance HUD** là công cụ trực quan theo dõi hành vi giao dịch cá nhân:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │ ADHD PERFORMANCE HUD                                                                    │
 │ [⏱️ Nhịp vào lệnh: 45 phút] [🔥 Trạng thái: Kỷ luật] [🛡️ Risk Guard: An toàn (0.8% DD)] │
@@ -55,7 +57,7 @@ Trước đây, việc quản trị tâm lý thường mang tính cảm tính ("
 Hệ thống đối chiếu từng lệnh đã đóng trong lịch sử MT5 với kế hoạch giao dịch ban đầu (Trading Plan & Checklist A+) để tự động gắn nhãn 6 thiên kiến hành vi:
 
 | Thiên kiến tâm lý | Dấu hiệu nhận biết kỹ thuật | Tác hại định lượng |
-|:------------------|:----------------------------|:-------------------|
+|:---|:---|:---|
 | **EarlyExit** (Chốt non) | Đóng lệnh thủ công khi giá chưa chạm TP và chưa xuất hiện tín hiệu đảo chiều ngược lại. | Thất thoát $40\% - 70\%$ lợi nhuận tiềm năng của setup A+. |
 | **Revenge Trading** (Giao dịch trả thù) | Mở lệnh mới trong vòng $< 15$ phút ngay sau một lệnh thua với khối lượng lot tăng $\ge 1.5$ lần. | Tăng nguy cơ chạm ngưỡng Soft Pause / Daily Drawdown của quỹ. |
 | **FOMO** (Sợ lỡ sóng) | Vào lệnh khi giá đã chạy quá $1.5 \times \text{ATR}$ khỏi POI hoặc FVG hợp lệ. | Dẫn đến Stop Loss quá rộng hoặc tỷ lệ R:R $< 1:1.5$. |
@@ -66,7 +68,9 @@ Hệ thống đối chiếu từng lệnh đã đóng trong lịch sử MT5 vớ
 ### 3.2. Đo Lường Thiệt Hại Bằng Chỉ Số Counterfactual Delta
 Shadow Audit xây dựng đường cong vốn giả định **Counterfactual Equity Curve** mô phỏng trạng thái tài khoản nếu trader tuân thủ $100\%$ kỷ luật:
 
-$$\Delta_{\text{counterfactual}} = \text{Equity}_{\text{ideal}} - \text{Equity}_{\text{actual}}$$
+$$
+\Delta_{\text{counterfactual}} = \text{Equity}_{\text{ideal}} - \text{Equity}_{\text{actual}}
+$$
 
 - **$\Delta > 0$:** Khoản tiền trader đã đánh mất chỉ vì các quyết định cảm xúc (chốt non, trả thù, đuổi lệnh).
 - Nhìn thấy con số thiệt hại tài chính cụ thể (ví dụ: thất thoát $+\$1,420$ do 3 lần chốt non và 2 lần revenge trade) là liệu pháp tác động nhận thức mạnh nhất giúp trader kiềm chế tâm lý trong các phiên giao dịch tiếp theo.

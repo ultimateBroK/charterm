@@ -6,7 +6,7 @@ Tài liệu hướng dẫn chi tiết cách kết nối tài khoản **MetaTrade
 
 ## 1. Tổng quan Kiến trúc MT5 & Telegram
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │ MetaTrader 5 Terminal (Desktop Local)                                                   │
 │ ├─ Built-in Native MCP Server (JSON-RPC HTTP · Candidate Ports: 22345 – 22350)          │
@@ -42,6 +42,8 @@ Khác với phương pháp webhook thụ động cũ, hệ thống tích hợp *
 - **Cache phiên làm việc (`mcpSessionCache`):** Duy trì `sessionId` để tránh việc khởi tạo lại phiên trên mỗi tick giá, giảm tải CPU xuống dưới 1%.
 - **Official MarketData Key:** Hỗ trợ cấu hình `mtMarketDataKey` (dạng `mq-...`) để truy vấn trực tiếp nến lịch sử từ máy chủ chính thức của MetaQuotes khi sàn không hỗ trợ đủ symbol.
 
+> [!TIP]
+> **Tự động bắt tay cổng MT5:** Bộ dò cổng (`mcp-detector.ts`) sẽ tự động thăm dò các cổng ứng viên từ `22345` đến `22350`. Bạn chỉ cần mở MT5 Terminal với cờ Native MCP bật sẵn, hệ thống sẽ tự động kết nối trong vòng chưa đầy 1 giây (<5ms latency) mà không cần cấu hình thủ công.
 ### 2.2. Thiết lập Cấu hình Môi trường
 Thêm vào file `.env.local`:
 ```bash
@@ -65,7 +67,7 @@ Vào hub **Portfolio & Quant** (`/portfolio`), chọn phần **Cấu hình MT5 /
 
 ### 3.1. Quy tắc Reset của 4 Quỹ Phổ Biến
 | Quỹ Prop Firm | Múi giờ Reset | Giờ Reset | Phương thức tính Chuẩn ngày (Base Capital) |
-|:--------------|:--------------|:----------|:-------------------------------------------|
+|:---|:---|:---:|:---|
 | **Goat Funded Trader** | `America/New_York` | 17:00 EST/EDT | Giá trị cao hơn giữa Balance và Equity lúc 17:00 EST. Ngưỡng DD trừ cố định từ điểm xuất phát ngày. |
 | **FTMO** | `Europe/Prague` | 00:00 CE(S)T | Balance lúc nửa đêm Prague trừ đi % vốn gốc ban đầu (Fixed dollar cap). |
 | **The 5%ers** | `Europe/Athens` | 00:00 EET | Midnight Balance lúc 00:00 giờ server trừ đi % vốn ban đầu. |
@@ -91,7 +93,7 @@ TELEGRAM_CHAT_ID="-1001234567890"  # ID của group, channel hoặc cá nhân
 ### 4.2. Danh mục Toàn Bộ REST APIs Telegram (`app/api/telegram/*`)
 
 | Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
-|:---------|:-------|:----------------|:-------------------|
+|:---|:---:|:---|:---|
 | `/api/telegram/test` | `GET`/`POST` | — | Kiểm tra kết nối bot Telegram và token xác thực. |
 | `/api/telegram/dispatch-signal` | `POST` | `{ symbol, type, entry, sl, tp, riskReward, reasoning }` | Bắn thẻ tín hiệu phân tích định dạng HTML chuẩn lên kênh Telegram. |
 | `/api/telegram/send-positions` | `POST` | — | Gửi danh sách các vị thế đang mở kèm lãi/lỗ thời gian thực. |

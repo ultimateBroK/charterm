@@ -7,7 +7,7 @@ Tài liệu giải thích ngắn gọn các khái niệm kỹ thuật được s
 ## 1. Khái niệm Vùng giá & Pivot
 
 | Khái niệm | Ẩn dụ | Giải thích trong Research Desk |
-|:----------|:------|:-------------------------------|
+|:---|:---|:---|
 | **Fibonacci Pivot (Auto TF)** | Cột mốc km thay đổi theo quy mô camera | Mức cản/hỗ trợ Fibonacci tính theo khung thời gian tự động: Khung ≤M15 ➔ Daily Pivot, Khung Intraday M30/H1/H4 ➔ Weekly Pivot, Khung D1 ➔ Monthly Pivot. |
 | **AIO Pattern S/R** | Vùng phanh / tăng tốc | Các vùng hỗ trợ & kháng cự được phát hiện tự động theo mẫu hình nến và cấu trúc nén/bứt phá của Pine Script. |
 
@@ -16,7 +16,7 @@ Tài liệu giải thích ngắn gọn các khái niệm kỹ thuật được s
 ## 2. Khái niệm ICT / Smart Money Concepts (SMC)
 
 | Khái niệm | Ẩn dụ | Giải thích Chuẩn Canonical (2016–2026) |
-|:----------|:------|:--------------------------------------|
+|:---|:---|:---|
 | **BSL (Buy-Side Liquidity)** | Cụm stop-loss của phe Short | Vùng thanh khoản lệnh Buy Stop nằm **TRÊN các đỉnh** (Swing Highs, Equal Highs EQH, Session Highs). Là đích hút giá tăng (Draw on Liquidity). |
 | **SSL (Sell-Side Liquidity)** | Cụm stop-loss của phe Long | Vùng thanh khoản lệnh Sell Stop nằm **DƯỚI các đáy** (Swing Lows, Equal Lows EQL, Session Lows). Là đích hút giá giảm (Draw on Liquidity). |
 | **Premium / Discount (PD)** | Mua hàng giá đắt vs giá rẻ | Định vị Dealing Range: Premium (>50% EQ) ưu tiên Bán; Discount (<50% EQ) ưu tiên Mua; 50% là Equilibrium (EQ). |
@@ -33,7 +33,7 @@ Tài liệu giải thích ngắn gọn các khái niệm kỹ thuật được s
 ## 3. Khái niệm Khung thời gian & Phiên giao dịch (Timing)
 
 | Khái niệm | Giờ chuẩn | Mô tả chi tiết |
-|:----------|:----------|:---------------|
+|:---|:---:|:---|
 | **FX Sessions** | UTC cố định | 4 phiên chính: Sydney (21:00–06:00), Tokyo (00:00–09:00), London (07:00–16:00), New York (13:00–22:00 UTC). |
 | **5 ICT Killzones** | **America/New_York** (DST-aware) | 5 khung giờ vàng: Asia (20:00–00:00), London Open (02:00–05:00), NY AM (08:30–11:00), **NY Lunch (12:00–13:00)**, NY PM (13:30–16:00). |
 | **ICT Silver Bullet** | **America/New_York** | Cửa sổ 60 phút săn thanh khoản ICT: 03:00–04:00 (London), 10:00–11:00 (NY AM), 14:00–15:00 (NY PM). |
@@ -80,8 +80,8 @@ Hệ thống tích hợp công cụ kiểm soát vi phạm tài khoản quỹ (`
 
 ## 6. Khái Niệm Pure Price Action, Strategy Dock & Vela Replay
 
-Thực hiện theo quy chuẩn **Gate 6 Pure Price Action** (loại bỏ hoàn toàn chỉ báo trễ RSI, MACD, Bollinger Bands):
-
+> [!IMPORTANT]
+> **Bất biến Gate 6 — Pure Price Action:** Tuyệt đối **không sử dụng các chỉ báo trễ** (RSI, MACD, Stochastics, Bollinger Bands) trên biểu đồ phân tích. Toàn bộ quyết định giao dịch chỉ dựa trên cấu trúc sóng, vùng thanh khoản và hành động giá nến thuần túy.
 ### 6.1. Vela Bar Replay (Tua Nến Lịch Sử Không Lookahead Bias)
 - **Khái niệm:** Kỹ thuật ẩn toàn bộ dữ liệu giá và chỉ báo sau thời điểm nến $T$ trong quá khứ, chỉ mở từng nến một theo tương tác của trader.
 - **Ý nghĩa thực chiến:** Giúp trader rèn luyện khả năng đọc tape (tape reading) trong điều kiện thị trường chưa hình thành tương lai, loại bỏ hoàn toàn bẫy thiên kiến biết trước kết quả (hindsight / lookahead bias).
@@ -100,9 +100,10 @@ Thực hiện theo quy chuẩn **Gate 6 Pure Price Action** (loại bỏ hoàn t
 - **`limit_ce` (Limit tại 50% CE):** Đặt lệnh Limit chính xác tại trung điểm 50% Consequent Encroachment của FVG hoặc Mean Threshold của Order Block để tối ưu hóa tỷ lệ R:R.
 
 ### 6.4. Neo Nến Đóng Cửa Không Repaint (`confirmed_bar_time`)
-- **Khái niệm:** Quy tắc kỹ thuật bắt buộc mọi tín hiệu giao dịch phải được neo vào mốc timestamp của **cây nến đã đóng cửa**.
-- **Bảo vệ tính toàn vẹn:** Khóa duy nhất `(symbol, timeframe, confirmed_bar_time)` trong bảng `trading_signals` ngăn chặn hoàn toàn hiện tượng vẽ lại tín hiệu (repainting) khi nến đang nhảy tick.
 
+> [!NOTE]
+> **Quy tắc No-Repaint Anchor (`confirmed_bar_time`):**
+> Tất cả các tín hiệu chiến lược (Strategy Signals) và phân tích AI đều bắt buộc phải neo vào mốc thời gian của cây nến đã đóng cửa (`confirmed_bar_time`). Cơ sở dữ liệu sử dụng ràng buộc khóa duy nhất `UNIQUE(symbol, timeframe, confirmed_bar_time)` trong bảng `trading_signals` để triệt tiêu hoàn toàn hiện tượng vẽ lại tín hiệu (repainting) khi nến đang nhảy tick.
 ---
 
 ## 7. Khái Niệm Phân Tích Định Lượng Hành Vi & Shadow Audit
@@ -118,5 +119,9 @@ Thực hiện theo quy chuẩn **Gate 6 Pure Price Action** (loại bỏ hoàn t
 ### 7.2. Counterfactual Equity & Counterfactual Delta
 - **Counterfactual Equity (Đường cong vốn giả định):** Mô hình mô phỏng diễn biến tài khoản trong kịch bản giả định nếu trader tuân thủ nghiêm ngặt 100% kế hoạch giao dịch (giữ nguyên SL/TP ban đầu, không chốt non, không trả thù).
 - **Counterfactual Delta ($\Delta_{\text{counterfactual}}$):**
-  $$\Delta_{\text{counterfactual}} = \text{Equity}_{\text{ideal}} - \text{Equity}_{\text{actual}}$$
-  Đo lường bằng số tiền cụ thể tổn thất do các vi phạm kỷ luật gây ra. Giúp biến sự ân hận cảm tính thành chỉ số định lượng khách quan để cải thiện kết quả giao dịch.
+
+$$
+\Delta_{\text{counterfactual}} = \text{Equity}_{\text{ideal}} - \text{Equity}_{\text{actual}}
+$$
+
+Ý nghĩa kinh tế: Đo lường chính xác bằng số tiền cụ thể ($ hoặc pips) bị thất thoát do các vi phạm kỷ luật tâm lý gây ra. Chỉ số này biến sự hối tiếc cảm tính thành số liệu định lượng khách quan để khắc phục trong các phiên tiếp theo.
