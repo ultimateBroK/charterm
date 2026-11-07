@@ -1,4 +1,5 @@
 import type { Mt5HistoryTrade } from "@/lib/mt5/types";
+import { safeJsonParse } from "@/lib/common/storage";
 
 export type TradeJournalGrade = "A+" | "A" | "B" | "C" | "D";
 export type TradeJournalEmotion =
@@ -46,13 +47,8 @@ const STORAGE_KEY = "chat-lab:trade-journal-notes";
 
 export function getJournalEntries(): Record<number, TradeJournalEntry> {
   if (typeof window === "undefined") return {};
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw);
-  } catch {
-    return {};
-  }
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  return safeJsonParse<Record<number, TradeJournalEntry>>(raw, {});
 }
 
 export function saveJournalEntry(

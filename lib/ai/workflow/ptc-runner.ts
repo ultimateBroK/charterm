@@ -80,15 +80,12 @@ export class PtcRunner {
     let successCount = 0;
     let errorCount = 0;
 
-    // Queue of pending steps
     const pending = [...descriptor.steps];
     const executing = new Set<Promise<void>>();
 
     while (pending.length > 0 || executing.size > 0) {
       while (pending.length > 0 && executing.size < concurrency) {
         const step = pending.shift()!;
-
-        // Condition check
         if (step.condition && !step.condition(outputs)) {
           stepResults.push({
             stepId: step.id,

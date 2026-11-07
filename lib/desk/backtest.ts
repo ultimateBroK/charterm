@@ -1,4 +1,5 @@
 import { getPipMultiplier } from "@/lib/forex/instruments";
+import { safeJsonParse } from "@/lib/common/storage";
 
 /**
  * Data structure, CFD lot sizing, $10K Demo portfolio simulation,
@@ -386,10 +387,8 @@ export function getBacktestRecords(): BacktestRecord[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-
+    const parsed = safeJsonParse<BacktestRecord[]>(raw, []);
+    if (!Array.isArray(parsed) || parsed.length === 0) return [];
     let hasChanges = false;
     const sanitized = parsed.map((r: BacktestRecord) => {
       const contract = getContractSize(r.symbol);

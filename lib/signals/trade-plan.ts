@@ -1,3 +1,74 @@
+import { getPipSize } from "@/lib/forex/instruments";
+
+export type StructuralOrderLevels = {
+  entryPrice: number;
+  stopLoss: number;
+  takeProfit: number;
+  takeProfit2: number;
+  keyZone: string;
+};
+
+export function deriveStructuralOrderLevels(params: {
+  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+  lastPrice: number;
+  decimals: number;
+  symbol: string;
+  orderBlocks: Array<{ top: number; bottom: number; direction: "bull" | "bear" }>;
+  fvgs: Array<{ top: number; bottom: number; direction: "bull" | "bear"; mitigated?: boolean }>;
+}): StructuralOrderLevels {
+  const { bias, lastPrice, decimals, symbol, orderBlocks, fvgs } = params;
+  const pip = getPipSize(symbol);
+  const obBuffer = pip * 5;
+  const fvgBuffer = pip * 4;
+  const defaultDist = pip * 30;
+
+  let keyZone = "Equilibrium / Mid-Range";
+  let entryPrice = lastPrice;
+  let stopLoss = bias === "BULLISH" ? lastPrice - defaultDist : lastPrice + defaultDist;
+  let takeProfit = bias === "BULLISH" ? lastPrice + defaultDist * 2 : lastPrice - defaultDist * 2;
+  let takeProfit2 = bias === "BULLISH" ? lastPrice + defaultDist * 3.5 : lastPrice - defaultDist * 3.5;
+
+  if (bias === "BULLISH") {
+    const bullOb = orderBlocks.find((b) => b.direction === "bull");
+    const bullFvg = fvgs.find((f) => f.direction === "bull" && !f.mitigated);
+    if (bullOb) {
+      entryPrice = bullOb.top;
+      stopLoss = bullOb.bottom - obBuffer;
+      keyZone = `Bullish Order Block [${bullOb.bottom.toFixed(decimals)} - ${bullOb.top.toFixed(decimals)}]`;
+    } else if (bullFvg) {
+      entryPrice = bullFvg.top;
+      stopLoss = bullFvg.bottom - fvgBuffer;
+      keyZone = `Bullish FVG [${bullFvg.bottom.toFixed(decimals)} - ${bullFvg.top.toFixed(decimals)}]`;
+    }
+    const dist = Math.abs(entryPrice - stopLoss);
+    takeProfit = Number((entryPrice + dist * 2).toFixed(decimals));
+    takeProfit2 = Number((entryPrice + dist * 3.5).toFixed(decimals));
+  } else if (bias === "BEARISH") {
+    const bearOb = orderBlocks.find((b) => b.direction === "bear");
+    const bearFvg = fvgs.find((f) => f.direction === "bear" && !f.mitigated);
+    if (bearOb) {
+      entryPrice = bearOb.bottom;
+      stopLoss = bearOb.top + obBuffer;
+      keyZone = `Bearish Order Block [${bearOb.bottom.toFixed(decimals)} - ${bearOb.top.toFixed(decimals)}]`;
+    } else if (bearFvg) {
+      entryPrice = bearFvg.bottom;
+      stopLoss = bearFvg.top + fvgBuffer;
+      keyZone = `Bearish FVG [${bearFvg.bottom.toFixed(decimals)} - ${bearFvg.top.toFixed(decimals)}]`;
+    }
+    const dist = Math.abs(stopLoss - entryPrice);
+    takeProfit = Number((entryPrice - dist * 2).toFixed(decimals));
+    takeProfit2 = Number((entryPrice - dist * 3.5).toFixed(decimals));
+  }
+
+  return {
+    entryPrice: Number(entryPrice.toFixed(decimals)),
+    stopLoss: Number(stopLoss.toFixed(decimals)),
+    takeProfit,
+    takeProfit2,
+    keyZone,
+  };
+}
+
 export type SmcOrderBlockLite = {
   top: number;
   bottom: number;

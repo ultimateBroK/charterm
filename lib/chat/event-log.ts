@@ -6,7 +6,7 @@
  * trade replay verification and chart synchronization.
  */
 
-import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { TradingCandle } from "@/lib/charts/types";
 
 export type SessionEventType =
   | "turn/start"

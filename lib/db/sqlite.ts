@@ -4,16 +4,13 @@ import "./suppress-sqlite-warning";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
-import { drizzle } from "drizzle-orm/sqlite-proxy";
-import * as schema from "./schema";
 import { runMigrations } from "./migrate";
 
 let rawDb: DatabaseSync | null = null;
-let drizzleDb: ReturnType<typeof drizzle<typeof schema>> | null = null;
 const statementCache = new Map<string, StatementSync>();
 const MAX_STATEMENTS = 200;
 
-function getCachedStatement(db: DatabaseSync, sql: string): StatementSync {
+export function getCachedStatement(db: DatabaseSync, sql: string): StatementSync {
   let stmt = statementCache.get(sql);
   if (!stmt) {
     if (statementCache.size >= MAX_STATEMENTS) {
@@ -46,7 +43,6 @@ export function getDb(): DatabaseSync {
   runMigrations(rawDb);
   rawDb.exec(`
     CREATE INDEX IF NOT EXISTS idx_kv_key_nocase ON kv(key COLLATE NOCASE);
-    CREATE INDEX IF NOT EXISTS idx_chat_messages_session_id ON chat_messages(session_id);
   `);
   return rawDb;
 }
@@ -58,35 +54,6 @@ export function checkpointMainDb(): void {
 }
 
 
-export function getDrizzleDb() {
-  if (drizzleDb) return drizzleDb;
-  const raw = getDb();
-  drizzleDb = drizzle(
-    async (sql, params, method) => {
-      try {
-        const stmt = getCachedStatement(raw, sql);
-        if (method === "all") {
-          const rows = stmt.all(...params) as unknown[];
-          return { rows: rows.map((r) => Object.values(r as Record<string, unknown>)) };
-        }
-        if (method === "get") {
-          const row = stmt.get(...params) as unknown;
-          return { rows: row ? Object.values(row as Record<string, unknown>) : [] };
-        }
-        stmt.run(...params);
-        return { rows: [] };
-      } catch (e: unknown) {
-        // Rethrow so callers see real failures instead of empty result sets
-        const msg = e instanceof Error ? e.message : String(e);
-        console.error("Drizzle sqlite-proxy error:", msg, "sql:", sql);
-        throw e;
-      }
-    },
-    { schema },
-  );
-  return drizzleDb;
-}
-
 export function kvGet(key: string): string | null {
   const row = getCachedStatement(
     getDb(),
@@ -96,7 +63,6 @@ export function kvGet(key: string): string | null {
 }
 
 export function kvSet(key: string, value: string) {
-  // First delete any existing case-insensitive match to prevent key case duplication
   const db = getDb();
   getCachedStatement(db, "DELETE FROM kv WHERE key = ? COLLATE NOCASE").run(key);
   getCachedStatement(

@@ -16,11 +16,12 @@ import type {
   CommitteeVerdict,
   TradingDeskDossier,
 } from "@/lib/ai/prompts/swarm-committee";
-import { forexSmcTool } from "@/lib/tools/forex-smc";
-import { forexSessionTool } from "@/lib/tools/forex-session";
-import { economicCalendarTool } from "@/lib/tools/economic-calendar";
+import { runForexSmc } from "@/lib/tools/forex-smc";
+import { runForexSession } from "@/lib/tools/forex-session";
+import { runEconomicCalendar } from "@/lib/tools/economic-calendar";
+import { deriveStructuralOrderLevels } from "@/lib/signals/trade-plan";
 import { forexCorrelationTool } from "@/lib/tools/forex-correlation";
-import { calculatePositionSizeTool } from "@/lib/tools/calculate-position-size";
+import { runCalculatePositionSize } from "@/lib/tools/calculate-position-size";
 import { getRiskExposureTool } from "@/lib/tools/get-risk-exposure";
 
 export type TeamTaskStatus = "pending" | "running" | "completed" | "failed" | "blocked";
@@ -123,7 +124,6 @@ interface CalendarEventItem {
   event?: string;
 }
 
-const EXEC_OPTS = { toolCallId: "swarm-dag-call", messages: [] } as never;
 
 /**
  * Executes the SMC Specialist analysis node
@@ -134,8 +134,8 @@ export async function runSmcSpecialist(
 ): Promise<SmcSpecialistOutput> {
   const tf = timeframe.toLowerCase() as "m5" | "m15" | "m30" | "h1" | "h2" | "h4" | "d1";
   const [smcRaw, _sessionRaw] = await Promise.all([
-    forexSmcTool.execute ? forexSmcTool.execute({ symbol, timeframe: tf }, EXEC_OPTS) : Promise.resolve(null),
-    forexSessionTool.execute ? forexSessionTool.execute({ symbol, timeframe: tf }, EXEC_OPTS) : Promise.resolve(null),
+    runForexSmc({ symbol, timeframe: tf }),
+    runForexSession({ symbol, timeframe: tf }),
   ]);
 
   const smcRes = (smcRaw || {}) as Record<string, unknown>;
@@ -152,44 +152,14 @@ export async function runSmcSpecialist(
     const ob = orderBlocks[0];
     bias = ob.direction === "bull" ? "BULLISH" : "BEARISH";
   }
-  // Derive structural Entry / SL / TP
-  let entryPrice = lastPrice;
-  let stopLoss = bias === "BULLISH" ? lastPrice - 0.003 : lastPrice + 0.003;
-  let takeProfit = bias === "BULLISH" ? lastPrice + 0.006 : lastPrice - 0.006;
-  let takeProfit2 = bias === "BULLISH" ? lastPrice + 0.01 : lastPrice - 0.01;
-  let keyZone = "Equilibrium / Mid-Range";
-
-  if (bias === "BULLISH") {
-    const bullOb = orderBlocks.find((b) => b.direction === "bull");
-    const bullFvg = fvgs.find((f) => f.direction === "bull" && !f.mitigated);
-    if (bullOb) {
-      entryPrice = bullOb.top;
-      stopLoss = bullOb.bottom - 0.0005;
-      keyZone = `Bullish Order Block [${bullOb.bottom.toFixed(decimals)} - ${bullOb.top.toFixed(decimals)}]`;
-    } else if (bullFvg) {
-      entryPrice = bullFvg.top;
-      stopLoss = bullFvg.bottom - 0.0004;
-      keyZone = `Bullish FVG [${bullFvg.bottom.toFixed(decimals)} - ${bullFvg.top.toFixed(decimals)}]`;
-    }
-    const dist = Math.abs(entryPrice - stopLoss);
-    takeProfit = Number((entryPrice + dist * 2).toFixed(decimals));
-    takeProfit2 = Number((entryPrice + dist * 3.5).toFixed(decimals));
-  } else if (bias === "BEARISH") {
-    const bearOb = orderBlocks.find((b) => b.direction === "bear");
-    const bearFvg = fvgs.find((f) => f.direction === "bear" && !f.mitigated);
-    if (bearOb) {
-      entryPrice = bearOb.bottom;
-      stopLoss = bearOb.top + 0.0005;
-      keyZone = `Bearish Order Block [${bearOb.bottom.toFixed(decimals)} - ${bearOb.top.toFixed(decimals)}]`;
-    } else if (bearFvg) {
-      entryPrice = bearFvg.bottom;
-      stopLoss = bearFvg.top + 0.0004;
-      keyZone = `Bearish FVG [${bearFvg.bottom.toFixed(decimals)} - ${bearFvg.top.toFixed(decimals)}]`;
-    }
-    const dist = Math.abs(stopLoss - entryPrice);
-    takeProfit = Number((entryPrice - dist * 2).toFixed(decimals));
-    takeProfit2 = Number((entryPrice - dist * 3.5).toFixed(decimals));
-  }
+  const { entryPrice, stopLoss, takeProfit, takeProfit2, keyZone } = deriveStructuralOrderLevels({
+    bias,
+    lastPrice,
+    decimals,
+    symbol,
+    orderBlocks,
+    fvgs,
+  });
   const analysis: SpecialistAnalysis = {
     role: "smc",
     titleVi: "Chuyên viên Cấu trúc Thị trường & SMC",
@@ -234,11 +204,7 @@ export async function runSmcSpecialist(
 export async function runMacroSpecialist(
   symbol: string,
 ): Promise<MacroSpecialistOutput> {
-  const [calendarRaw] = await Promise.all([
-    economicCalendarTool.execute
-      ? economicCalendarTool.execute({ scope: "today" }, EXEC_OPTS)
-      : Promise.resolve(null),
-  ]);
+  const calendarRaw = await runEconomicCalendar({ scope: "today" });
 
   const calendarRes = (calendarRaw || {}) as Record<string, unknown>;
   const events = (Array.isArray(calendarRes.events) ? calendarRes.events : []) as CalendarEventItem[];
@@ -294,17 +260,12 @@ export async function runRiskSpecialist(
   const tp = smcOutput?.takeProfit ?? 1.091;
   const tp2 = smcOutput?.takeProfit2 ?? 1.095;
 
-  const lotRaw = calculatePositionSizeTool.execute
-    ? await calculatePositionSizeTool.execute(
-        {
-          symbol,
-          entryPrice: entry,
-          slPrice: sl,
-          riskPercent: 0.5,
-        },
-        EXEC_OPTS,
-      )
-    : null;
+  const lotRaw = await runCalculatePositionSize({
+    symbol,
+    entryPrice: entry,
+    slPrice: sl,
+    riskPercent: 0.5,
+  });
 
   const lotCalc = (lotRaw || {}) as Record<string, unknown>;
   const recommendedLot = typeof lotCalc.recommendedLot === "number" ? lotCalc.recommendedLot : 0.1;

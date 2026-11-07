@@ -1,11 +1,11 @@
 import { tool, zodSchema } from "ai";
 import { z } from "zod";
 import { PtcRunner, type PtcStepDescriptor } from "@/lib/ai/workflow/ptc-runner";
-import { forexSmcTool } from "@/lib/tools/forex-smc";
-import { forexSessionTool } from "@/lib/tools/forex-session";
+import { runForexSmc } from "@/lib/tools/forex-smc";
+import { runForexSession } from "@/lib/tools/forex-session";
+import { type Timeframe } from "@/lib/tools/schemas";
+import { deriveStructuralOrderLevels } from "@/lib/signals/trade-plan";
 import { resolveForexSymbol } from "@/lib/forex/instruments";
-
-const EXEC_OPTS = { toolCallId: "ptc-batch-scan", messages: [] } as never;
 
 export const BatchScanInputSchema = z.object({
   targets: z
@@ -82,14 +82,12 @@ export const batchScanWorkflowTool = tool({
 
     const ptc = new PtcRunner({
       forex_smc: async (input) => {
-        const { symbol, timeframe } = input as { symbol: string; timeframe: string };
-        if (!forexSmcTool.execute) return null;
-        return forexSmcTool.execute({ symbol, timeframe: timeframe as never }, EXEC_OPTS);
+        const { symbol, timeframe } = input as { symbol: string; timeframe?: Timeframe };
+        return runForexSmc({ symbol, timeframe });
       },
       forex_session: async (input) => {
-        const { symbol, timeframe } = input as { symbol: string; timeframe: string };
-        if (!forexSessionTool.execute) return null;
-        return forexSessionTool.execute({ symbol, timeframe: timeframe as never }, EXEC_OPTS);
+        const { symbol, timeframe } = input as { symbol: string; timeframe?: Timeframe };
+        return runForexSession({ symbol, timeframe });
       },
     });
 
@@ -187,41 +185,14 @@ export const batchScanWorkflowTool = tool({
 
       const finalConfluence = Math.min(100, score);
 
-      let keyZone = "Equilibrium";
-      let entryPrice = lastPrice;
-      let stopLoss = bias === "BULLISH" ? lastPrice - 0.003 : lastPrice + 0.003;
-      let takeProfit = bias === "BULLISH" ? lastPrice + 0.006 : lastPrice - 0.006;
-
-      if (bias === "BULLISH") {
-        const bullOb = orderBlocks.find((b) => b.direction === "bull");
-        const bullFvg = fvgs.find((f) => f.direction === "bull" && !f.mitigated);
-        if (bullOb) {
-          entryPrice = bullOb.top;
-          stopLoss = bullOb.bottom - 0.0005;
-          keyZone = `Bullish OB [${bullOb.bottom.toFixed(decimals)} - ${bullOb.top.toFixed(decimals)}]`;
-        } else if (bullFvg) {
-          entryPrice = bullFvg.top;
-          stopLoss = bullFvg.bottom - 0.0004;
-          keyZone = `Bullish FVG [${bullFvg.bottom.toFixed(decimals)} - ${bullFvg.top.toFixed(decimals)}]`;
-        }
-        const dist = Math.abs(entryPrice - stopLoss);
-        takeProfit = Number((entryPrice + dist * 2).toFixed(decimals));
-      } else if (bias === "BEARISH") {
-        const bearOb = orderBlocks.find((b) => b.direction === "bear");
-        const bearFvg = fvgs.find((f) => f.direction === "bear" && !f.mitigated);
-        if (bearOb) {
-          entryPrice = bearOb.bottom;
-          stopLoss = bearOb.top + 0.0005;
-          keyZone = `Bearish OB [${bearOb.bottom.toFixed(decimals)} - ${bearOb.top.toFixed(decimals)}]`;
-        } else if (bearFvg) {
-          entryPrice = bearFvg.bottom;
-          stopLoss = bearFvg.top + 0.0004;
-          keyZone = `Bearish FVG [${bearFvg.bottom.toFixed(decimals)} - ${bearFvg.top.toFixed(decimals)}]`;
-        }
-        const dist = Math.abs(stopLoss - entryPrice);
-        takeProfit = Number((entryPrice - dist * 2).toFixed(decimals));
-      }
-
+      const { entryPrice, stopLoss, takeProfit, keyZone } = deriveStructuralOrderLevels({
+        bias,
+        lastPrice,
+        decimals,
+        symbol: sym,
+        orderBlocks,
+        fvgs,
+      });
       const distSl = Math.abs(entryPrice - stopLoss);
       const distTp = Math.abs(takeProfit - entryPrice);
       const riskReward = distSl > 0 ? `1:${(distTp / distSl).toFixed(2)}` : "1:2.00";

@@ -12,7 +12,7 @@ import {
   isMatchingSymbol,
   detectBrokerOffsetHours,
 } from "./trade-overlays";
-import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { TradingCandle } from "@/lib/charts/types";
 import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 
 // ── Minimal browser env polyfill (Map-backed localStorage) ────────────────

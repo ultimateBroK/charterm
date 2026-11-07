@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { DeskSessionResponse } from "@/lib/desk/types";
+import type { Mt5AccountSummary, Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 
 export type State<T> = {
   data: T | null;
@@ -75,6 +77,26 @@ export function useDeskSmcQuery<T = unknown>(
   );
 }
 
-export function useMt5AccountQuery<T = unknown>(options?: UseDeskFetchOptions) {
-  return useDeskFetch<T>("/api/mt5/account", options);
+export type Mt5AccountResponse = {
+  success: boolean;
+  account?: Mt5AccountSummary;
+  positions?: Mt5Position[];
+  history?: Mt5HistoryTrade[];
+  connected?: boolean;
+  source?: string;
+  error?: string;
+};
+
+export function useDeskSessionQuery(options?: UseDeskFetchOptions) {
+  return useDeskFetch<DeskSessionResponse>("/api/desk/session", {
+    refreshIntervalMs: 30_000,
+    ...options,
+  });
+}
+
+export function useMt5AccountQuery(options?: UseDeskFetchOptions) {
+  return useDeskFetch<Mt5AccountResponse>("/api/mt5/account", {
+    refreshIntervalMs: 5_000,
+    ...options,
+  });
 }

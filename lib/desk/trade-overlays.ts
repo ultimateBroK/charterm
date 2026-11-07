@@ -3,7 +3,7 @@ import type {
   TradingLevel,
   TradingMarker,
   TradingSegment,
-} from "@/components/charts/trading-chart";
+} from "@/lib/charts/types";
 import type { Mt5Position, Mt5HistoryTrade } from "@/lib/mt5/types";
 import { isSymbolMarketClosed } from "@/lib/forex/market-schedule";
 

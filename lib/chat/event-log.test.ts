@@ -5,7 +5,7 @@ import {
   type CommitteeVerdictEvent,
   type SpecialistAnalysisEvent,
 } from "./event-log";
-import type { TradingCandle } from "@/components/charts/trading-chart";
+import type { TradingCandle } from "@/lib/charts/types";
 
 describe("DeepSeek Harness Session Event Log", () => {
   let store: SessionEventStore;

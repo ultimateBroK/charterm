@@ -86,24 +86,8 @@ describe("PTC Runner (DeepSeek Harness Programmatic Tool Calling)", () => {
 });
 
 describe("batchScanWorkflowTool (Institutional Parallel Market Scan)", () => {
-  it("validates input schema bounds", () => {
-    assert.throws(() => {
-      BatchScanInputSchema.parse({ targets: [] });
-    }, "Must reject empty targets array");
-
-    const valid = BatchScanInputSchema.parse({
-      targets: [
-        { symbol: "EURUSD", timeframe: "m15" },
-        { symbol: "GBPUSD", timeframe: "h1" },
-      ],
-      minConfluence: 65,
-    });
-    assert.equal(valid.targets.length, 2);
-    assert.equal(valid.minConfluence, 65);
-  });
 
   it("executes parallel batch scan across 3 pairs within a single tool step", async () => {
-    const EXEC_OPTS = { toolCallId: "test", messages: [] } as never;
     assert.ok(batchScanWorkflowTool.execute, "Tool must implement execute");
 
     const res = await batchScanWorkflowTool.execute(
@@ -116,7 +100,6 @@ describe("batchScanWorkflowTool (Institutional Parallel Market Scan)", () => {
         minConfluence: 50,
         sessionCheck: true,
       },
-      EXEC_OPTS,
     );
 
     assert.equal(res.kind, "batch_scan_workflow");

@@ -7,7 +7,7 @@ import type {
   TradingMarker,
   TradingPolyline,
   TradingSegment,
-} from "@/components/charts/trading-chart";
+} from "@/lib/charts/types";
 import type { IndicatorVisibility } from "@/lib/desk/indicator-profiles";
 import type { DeskAdhdIndicators } from "@/lib/desk/types";
 import {
