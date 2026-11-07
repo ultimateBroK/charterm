@@ -18,7 +18,7 @@
 import type { OhlcBar } from "./analyze";
 import { aggregateOhlcBars } from "./build-series-result";
 import type { ForexTimeframe } from "./series-types";
-import { resolveForexSymbol } from "./instruments";
+import { resolveForexSymbol, canonicalizeGateSymbol, toGateTradFiSymbol } from "./instruments";
 
 const GATE_BASE = "https://api.gateio.ws/api/v4";
 
@@ -91,57 +91,10 @@ export const GATE_TRADFI_AGGREGATED_TIMEFRAMES: Record<string, string> = {
   h12: "h4",
 };
 
-/** Map our symbol to Gate TradFi symbol.
- *  Gate uses standard forex notation: EURUSD, XAUUSD, NAS100, etc.
- *  Returns null if symbol is not available on Gate TradFi. */
-function toGateTradFiSymbol(forexSymbol: string): string | null {
-  const supported = new Set([
-    // Metals
-    "XAUUSD", "XAGUSD",
-    // Majors
-    "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "AUDUSD", "NZDUSD", "USDCAD",
-    // Crosses
-    "EURGBP", "EURJPY", "GBPJPY", "EURCHF", "GBPCHF",
-    "AUDJPY", "CADJPY", "CADCHF", "GBPAUD", "GBPNZD",
-    // Commodities
-    "XTIUSD", "XBRUSD", "XCU",
-    // Indices
-    "NAS100", "US30", "US500", "GER40", "UK100", "JPN225", "HK50",
-    "EUSTX50", "US2000", "CHCUSD", "USIDX",
-  ]);
-  return supported.has(forexSymbol) ? forexSymbol : null;
-}
-
-/** Map our crypto symbol to Gate Spot pair (e.g. BTCUSD → BTC_USDT) */
-const SPOT_CRYPTO_MAP: Record<string, string> = {
-  BTCUSD: "BTC_USDT",
-  ETHUSD: "ETH_USDT",
-};
-
-function toGateSpotSymbol(forexSymbol: string): string | null {
-  return SPOT_CRYPTO_MAP[forexSymbol] ?? null;
-}
-
-/** Resolve symbol to either TradFi or Spot, returning { type, gateSymbol } */
-type GateRoute =
-  | { type: "tradfi"; gateSymbol: string }
-  | { type: "spot"; gateSymbol: string }
-  | null;
-
-function routeGateSymbol(forexSymbol: string): GateRoute {
-  const clean = resolveForexSymbol(forexSymbol) || forexSymbol.toUpperCase().split(".")[0] || forexSymbol;
-  const tradfi = toGateTradFiSymbol(clean);
-  if (tradfi) return { type: "tradfi", gateSymbol: tradfi };
-  const spot = toGateSpotSymbol(clean);
-  if (spot) return { type: "spot", gateSymbol: spot };
-  return null;
-}
-
-/** Legacy export — returns TradFi-only symbols */
 function toGateSymbol(forexSymbol: string): string | null {
-  return toGateTradFiSymbol(forexSymbol);
+  const route = canonicalizeGateSymbol(forexSymbol);
+  return route?.type === "tradfi" ? route.gateSymbol : null;
 }
-
 type GateKlineItem = {
   o: string;
   c: string;
@@ -181,7 +134,7 @@ export async function fetchGateKlines(
       ? { limit: options }
       : (options ?? { limit: 200 });
 
-  const route = routeGateSymbol(symbol);
+  const route = canonicalizeGateSymbol(symbol);
   if (!route) return [];
 
   const flightKey = `${route.gateSymbol}:${timeframe}:${route.type}:${opts.limit ?? ""}:${opts.beginTimeSec ?? ""}:${opts.endTimeSec ?? ""}`;
@@ -435,7 +388,7 @@ type GateTickerResponse = {
 export async function fetchGateTicker(
   symbol: string,
 ): Promise<{ price: number; timestamp: number } | { error: string }> {
-  const route = routeGateSymbol(symbol);
+  const route = canonicalizeGateSymbol(symbol);
   if (!route) {
     return { error: `${symbol} not available on Gate.` };
   }

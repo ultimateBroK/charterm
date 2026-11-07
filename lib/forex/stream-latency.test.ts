@@ -244,6 +244,21 @@ describe("Stream Latency & Micro-Tick Optimization Suite", () => {
         return new Response(JSON.stringify({ result: {} }));
       }) as any;
 
+      const RealDate = globalThis.Date;
+      class MockDate extends RealDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) {
+            super(openWeekday.getTime());
+          } else {
+            super(...(args as [any]));
+          }
+        }
+        static override now() {
+          return openWeekday.getTime();
+        }
+      }
+      globalThis.Date = MockDate as any;
+
       const hub = new MarketFeedHub();
       try {
         const timestamps: number[] = [];
@@ -275,6 +290,7 @@ describe("Stream Latency & Micro-Tick Optimization Suite", () => {
         // Interval is around 50ms (well under <= 65ms, compared to old 600ms baseline)
         expect(avgInterval).toBeLessThanOrEqual(65);
       } finally {
+        globalThis.Date = RealDate;
         hub.destroy();
         globalThis.fetch = originalFetch;
       }

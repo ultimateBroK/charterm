@@ -5,33 +5,45 @@
  */
 
 import { isSymbolMarketClosed } from "./market-schedule";
-export const TIMEFRAME_MS: Record<string, number> = {
-  m1: 60_000,
-  m2: 120_000,
-  m3: 180_000,
-  m5: 300_000,
-  m10: 600_000,
-  m15: 900_000,
-  m30: 1_800_000,
-  m45: 2_700_000,
-  h1: 3_600_000,
-  h2: 7_200_000,
-  h3: 10_800_000,
-  h4: 14_400_000,
-  h8: 28_800_000,
-  h12: 43_200_000,
-  d1: 86_400_000,
-  w1: 604_800_000,
+import { toUnixSeconds } from "./candle";
+import type { TradingCandle } from "@/lib/charts/types";
+
+export type { TradingCandle };
+
+export type TimeframeConfig = {
+  ms: number;
+  seconds: number;
+  barsPerDay: number;
+  defaultTtlMs: number;
 };
 
-export type TradingCandle = {
-  time: number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume?: number;
+export const TIMEFRAME_CONFIG: Record<string, TimeframeConfig> = {
+  m1: { ms: 60_000, seconds: 60, barsPerDay: 1440, defaultTtlMs: 15_000 },
+  m2: { ms: 120_000, seconds: 120, barsPerDay: 720, defaultTtlMs: 15_000 },
+  m3: { ms: 180_000, seconds: 180, barsPerDay: 480, defaultTtlMs: 30_000 },
+  m5: { ms: 300_000, seconds: 300, barsPerDay: 288, defaultTtlMs: 120_000 },
+  m10: { ms: 600_000, seconds: 600, barsPerDay: 144, defaultTtlMs: 120_000 },
+  m15: { ms: 900_000, seconds: 900, barsPerDay: 96, defaultTtlMs: 120_000 },
+  m30: { ms: 1_800_000, seconds: 1800, barsPerDay: 48, defaultTtlMs: 120_000 },
+  m45: { ms: 2_700_000, seconds: 2700, barsPerDay: 32, defaultTtlMs: 120_000 },
+  h1: { ms: 3_600_000, seconds: 3600, barsPerDay: 24, defaultTtlMs: 180_000 },
+  h2: { ms: 7_200_000, seconds: 7200, barsPerDay: 12, defaultTtlMs: 180_000 },
+  h3: { ms: 10_800_000, seconds: 10800, barsPerDay: 8, defaultTtlMs: 180_000 },
+  h4: { ms: 14_400_000, seconds: 14400, barsPerDay: 6, defaultTtlMs: 180_000 },
+  h8: { ms: 28_800_000, seconds: 28800, barsPerDay: 3, defaultTtlMs: 180_000 },
+  h12: { ms: 43_200_000, seconds: 43200, barsPerDay: 2, defaultTtlMs: 180_000 },
+  d1: { ms: 86_400_000, seconds: 86400, barsPerDay: 1, defaultTtlMs: 300_000 },
+  w1: { ms: 604_800_000, seconds: 604800, barsPerDay: 1 / 7, defaultTtlMs: 300_000 },
+  mn: { ms: 2_592_000_000, seconds: 2592000, barsPerDay: 1 / 30, defaultTtlMs: 300_000 },
 };
+
+export const TIMEFRAME_MS: Record<string, number> = Object.fromEntries(
+  Object.entries(TIMEFRAME_CONFIG).map(([k, v]) => [k, v.ms]),
+);
+
+export const TIMEFRAME_SECONDS: Record<string, number> = Object.fromEntries(
+  Object.entries(TIMEFRAME_CONFIG).map(([k, v]) => [k, v.seconds]),
+);
 
 export type CandleSource = "mt5" | "gate" | "gate-ws" | "gate-tradfi-ws";
 
@@ -374,8 +386,7 @@ export function fillCandleGaps(
 ): TradingCandle[] {
   if (!baseCandles || baseCandles.length === 0) {
     if (!liveCandle) return [];
-    const liveTimeSec =
-      liveCandle.time > 1e11 ? Math.floor(liveCandle.time / 1000) : Math.floor(liveCandle.time);
+    const liveTimeSec = toUnixSeconds(liveCandle.time);
     if (liveCandle.symbol && isSymbolMarketClosed(liveCandle.symbol, liveTimeSec * 1000).isClosed) {
       return [];
     }
@@ -398,9 +409,8 @@ export function fillCandleGaps(
   const lastIdx = baseCandles.length - 1;
   const lastBar = baseCandles[lastIdx]!;
 
-  const toSec = (t: number) => (t > 1e11 ? Math.floor(t / 1000) : Math.floor(t));
-  const lastTimeSec = toSec(lastBar.time);
-  const liveTimeSec = toSec(liveCandle.time);
+  const lastTimeSec = toUnixSeconds(lastBar.time);
+  const liveTimeSec = toUnixSeconds(liveCandle.time);
   const canonTf = normalizeTimeframe(timeframe);
   const stepMs = TIMEFRAME_MS[canonTf] ?? 60_000;
   const stepSec = Math.max(1, Math.floor(stepMs / 1000));

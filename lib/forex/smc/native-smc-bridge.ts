@@ -12,10 +12,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { OhlcBar } from "../analyze";
-import type {
-  PythonSmcBacktestOptions,
-  PythonSmcBacktestResult,
-  PythonSmcScanResult,
+import {
+  type PythonSmcBacktestOptions,
+  type PythonSmcBacktestResult,
+  type PythonSmcScanResult,
+  runRawPythonSmcBacktest,
 } from "./python-smc-bridge";
 import { analyzeSmc } from "./run";
 
@@ -273,8 +274,7 @@ export async function runNativeSmcBacktest(
   }
 
   // Subprocess fallback if FFI fails for backtest
-  const { runPythonSmcBacktest } = await import("./python-smc-bridge");
-  const pyRes = await runPythonSmcBacktest(bars, options);
+  const pyRes = await runRawPythonSmcBacktest(bars, options);
   const elapsed = performance.now() - t0;
   return {
     ...pyRes,

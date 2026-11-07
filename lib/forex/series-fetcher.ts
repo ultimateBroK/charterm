@@ -15,6 +15,8 @@ import {
   FOREX_PAIRS,
   resolveForexSymbol,
   supportedPairsHelp,
+  canonicalizeGateSymbol,
+  isCryptoSymbol,
   type ForexSymbol,
 } from "./instruments";
 import type { ForexSeriesResult, ForexTimeframe } from "./series-types";
@@ -22,7 +24,7 @@ import { fetchGateKlines, fetchGateTicker } from "./gate";
 import { fetchMt5Klines, fetchMt5LiveCandle } from "@/lib/mt5/market-stream";
 import { isMt5Connected } from "@/lib/mt5/background-worker";
 import { loadRuntimeMcpConfig } from "@/lib/mt5/runtime-config";
-import { isCryptoSymbol } from "./gate-ws";
+import { TIMEFRAME_CONFIG } from "./candle-aggregator";
 import {
   saveCandlesBatch,
   queryHistoricalCandles,
@@ -33,72 +35,8 @@ export { fetchGateKlines } from "./gate";
 
 // ── Pairs available on Gate TradFi ────────────────────────
 
-const GATE_PAIRS = new Set([
-  // Metals
-  "XAUUSD",
-  "XAGUSD",
-  // Crypto (routed via Gate Spot API, not TradFi)
-  "BTCUSD",
-  "ETHUSD",
-  // Forex majors
-  "EURUSD",
-  "GBPUSD",
-  "USDJPY",
-  "USDCHF",
-  "AUDUSD",
-  "NZDUSD",
-  "USDCAD",
-  // Forex crosses
-  "EURGBP",
-  "EURJPY",
-  "GBPJPY",
-  "EURCHF",
-  "GBPCHF",
-  "AUDJPY",
-  "CADJPY",
-  "CADCHF",
-  "GBPAUD",
-  "GBPNZD",
-  // Commodities
-  "XTIUSD",
-  "XBRUSD",
-  // Indices
-  "NAS100",
-  "US30",
-  "US500",
-  "GER40",
-  "UK100",
-  "JPN225",
-  "USIDX",
-]);
-
-// ── Cache ─────────────────────────────────────────────────
-
 function gateTtl(tf: ForexTimeframe): number {
-  switch (tf) {
-    case "m1":
-    case "m2":
-      return 15_000;
-    case "m3":
-      return 20_000;
-    case "m5":
-    case "m10":
-      return 30_000;
-    case "m15":
-      return 30_000;
-    case "m30":
-      return 30_000;
-    case "h1":
-      return 60_000;
-    case "h2":
-      return 60_000;
-    case "h4":
-      return 60_000;
-    case "d1":
-      return 120_000;
-    default:
-      return 60_000;
-  }
+  return TIMEFRAME_CONFIG[tf]?.defaultTtlMs ?? 180_000;
 }
 
 function gateCacheKey(
@@ -137,48 +75,8 @@ export async function fetchForexSeries(
   }
 
   const tf = opts.timeframe ?? "h1";
-  const barsPerDay: Record<ForexTimeframe, number> = {
-    m1: 1440,
-    m2: 720,
-    m3: 480,
-    m5: 288,
-    m10: 144,
-    m15: 96,
-    m30: 48,
-    m45: 32,
-    h1: 24,
-    h2: 12,
-    h3: 8,
-    h4: 6,
-    h8: 3,
-    h12: 2,
-    d1: 1,
-    w1: 1 / 7,
-    mn: 1 / 30,
-  };
-
-  const SECONDS_PER_BAR: Record<ForexTimeframe, number> = {
-    m1: 60,
-    m2: 120,
-    m3: 180,
-    m5: 300,
-    m10: 600,
-    m15: 900,
-    m30: 1800,
-    m45: 2700,
-    h1: 3600,
-    h2: 7200,
-    h3: 10800,
-    h4: 14400,
-    h8: 28800,
-    h12: 43200,
-    d1: 86400,
-    w1: 604800,
-    mn: 2592000,
-  };
-
   const calculatedBars = opts.lookbackDays
-    ? Math.ceil(opts.lookbackDays * (barsPerDay[tf] ?? 24))
+    ? Math.ceil(opts.lookbackDays * (TIMEFRAME_CONFIG[tf]?.barsPerDay ?? 24))
     : 500;
   const mcb = opts.maxChartBars ?? Math.min(3000, Math.max(120, calculatedBars));
 
@@ -235,9 +133,9 @@ export async function fetchForexSeries(
     } catch {}
   }
 
-  if (!GATE_PAIRS.has(symbol)) {
+  if (!canonicalizeGateSymbol(symbol)) {
     return {
-      error: `${symbol} is not available on Gate TradFi. Supported Gate pairs: ${[...GATE_PAIRS].join(", ")}.`,
+      error: `${symbol} is not available on Gate TradFi. Supported Gate pairs: ${supportedPairsHelp()}.`,
     };
   }
 
@@ -265,7 +163,7 @@ export async function fetchForexSeries(
         const endTimeSec = Math.floor(opts.beforeTs / 1000);
         const spanMultiplier =
           tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
-        const spanSec = (SECONDS_PER_BAR[tf] ?? 3600) * mcb * spanMultiplier;
+        const spanSec = (TIMEFRAME_CONFIG[tf]?.seconds ?? 3600) * mcb * spanMultiplier;
         const beginTimeSec = Math.max(0, endTimeSec - Math.ceil(spanSec));
 
         const fetched = await fetchGateKlines(symbol, tf, {
@@ -309,7 +207,7 @@ export async function fetchForexSeries(
         const nowSec = Math.floor(Date.now() / 1000);
         const spanMultiplier =
           tf === "m1" || tf === "m3" || tf === "m5" || tf === "m15" ? 3.5 : 2.0;
-        const spanSec = (SECONDS_PER_BAR[tf] ?? 3600) * mcb * spanMultiplier;
+        const spanSec = (TIMEFRAME_CONFIG[tf]?.seconds ?? 3600) * mcb * spanMultiplier;
         const beginTimeSec = Math.max(0, nowSec - Math.ceil(spanSec));
 
         const deepBars = await fetchGateKlines(symbol, tf, {
@@ -377,7 +275,7 @@ export function formatBarLabel(
 export async function fetchRealTimeSpotPrice(
   symbol: string,
 ): Promise<{ price: number; timestamp: number } | { error: string }> {
-  if (GATE_PAIRS.has(symbol)) {
+  if (canonicalizeGateSymbol(symbol)) {
     return fetchGateTicker(symbol);
   }
   return { error: `${symbol} not available on Gate.` };

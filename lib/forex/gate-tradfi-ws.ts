@@ -24,60 +24,17 @@ export type GateTradFiCandleResult = {
 
 export type GateTradFiCandleCallback = (bar: M1Bar, isClosed?: boolean) => void;
 
-/**
- * Normalizes input symbol to Gate TradFi format:
- * e.g. "XAUUSD", "XAU/USD", "EURUSD.pro", "EURUSDm", "USD_JPY" -> "XAUUSD", "EURUSD", "USDJPY"
- */
-export function toGateTradFiSymbol(symbol: string): string {
-  const clean = symbol
-    .trim()
-    .toUpperCase()
-    .replace(/[._\-\/]/g, "")
-    .replace(/(RAW|PRO|M|ECN)$/, "");
-  return clean;
-}
+import {
+  toGateTradFiSymbol,
+  fromGateTradFiSymbol,
+  isTradFiSymbol,
+} from "./instruments";
 
-const fromGateTradFiSymbolCache = new Map<string, string>();
-
-/**
- * Extracts symbol from Gate TradFi name or pair string:
- * e.g. "1m_XAUUSD" -> "XAUUSD", "5m_EURUSD" -> "EURUSD", "XAUUSD" -> "XAUUSD"
- */
-export function fromGateTradFiSymbol(nameOrPair: string): string {
-  const cached = fromGateTradFiSymbolCache.get(nameOrPair);
-  if (cached !== undefined) return cached;
-
-  const parts = nameOrPair.trim().toUpperCase().split("_");
-  let result = nameOrPair.trim().toUpperCase();
-  if (parts.length >= 2 && /^\d+[mhd]$/i.test(parts[0]!)) {
-    result = parts[1]!;
-  }
-  if (fromGateTradFiSymbolCache.size < 500) {
-    fromGateTradFiSymbolCache.set(nameOrPair, result);
-  }
-  return result;
-}
-
-/**
- * Determines whether a symbol belongs to TradFi (Forex, Metals, Indices)
- * rather than native crypto spot.
- */
-export function isTradFiSymbol(symbol: string): boolean {
-  const upper = symbol.trim().toUpperCase();
-  if (
-    upper.startsWith("BTC") ||
-    upper.startsWith("ETH") ||
-    upper.startsWith("SOL") ||
-    upper.startsWith("BNB") ||
-    upper.startsWith("XRP") ||
-    upper.startsWith("DOGE") ||
-    upper.includes("_USDT") ||
-    upper.includes("USDT")
-  ) {
-    return false;
-  }
-  return true;
-}
+export {
+  toGateTradFiSymbol,
+  fromGateTradFiSymbol,
+  isTradFiSymbol,
+};
 
 export class GateTradFiWsClient extends BaseReconnectingWebSocket<GateTradFiCandleCallback> {
   private symbolIntervals = new Map<string, string>();

@@ -5,6 +5,7 @@ import {
   barsToCandleData,
   candleYDomain,
   toUnixSeconds,
+  toUnixMillis,
   type CandleDatum,
 } from "./candle";
 
@@ -15,6 +16,19 @@ describe("toUnixSeconds", () => {
   it("keeps second-scale timestamps as-is (floored)", () => {
     assert.equal(toUnixSeconds(1_700_000_000), 1_700_000_000);
     assert.equal(toUnixSeconds(123.9), 123);
+  });
+});
+
+describe("toUnixMillis", () => {
+  it("converts second timestamps to milliseconds", () => {
+    assert.equal(toUnixMillis(1_700_000_000), 1_700_000_000_000);
+  });
+  it("keeps millisecond-scale timestamps as-is (floored)", () => {
+    assert.equal(toUnixMillis(1_700_000_000_000), 1_700_000_000_000);
+    assert.equal(toUnixMillis(1_700_000_000_123.4), 1_700_000_000_123);
+  });
+  it("converts microsecond timestamps to milliseconds", () => {
+    assert.equal(toUnixMillis(1_700_000_000_000_000), 1_700_000_000_000);
   });
 });
 

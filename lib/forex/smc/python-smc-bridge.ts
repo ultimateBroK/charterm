@@ -190,36 +190,14 @@ export async function runRawPythonSmcBacktest(
 export async function runPythonSmcScan(
   bars: OhlcBar[],
   swingLength = 5,
-  options?: { forcePython?: boolean }
+  _options?: { forcePython?: boolean }
 ): Promise<PythonSmcScanResult> {
-  if (options?.forcePython) {
-    return runRawPythonSmcScan(bars, swingLength);
-  }
-  try {
-    const { runNativeSmcScan } = await import("./native-smc-bridge");
-    return await runNativeSmcScan(bars, swingLength);
-  } catch (err) {
-    console.warn("[SmcScan] Native scan failed, falling back to Python subprocess:", err);
-    return runRawPythonSmcScan(bars, swingLength);
-  }
+  return runRawPythonSmcScan(bars, swingLength);
 }
 
-/**
- * High-performance SMC backtester endpoint. Defaults to native Rust FFI engine,
- * falling back to Pixi Python process if native execution fails or forcePython is requested.
- */
 export async function runPythonSmcBacktest(
   bars: OhlcBar[],
   options: PythonSmcBacktestOptions & { forcePython?: boolean } = {}
 ): Promise<PythonSmcBacktestResult> {
-  if (options.forcePython) {
-    return runRawPythonSmcBacktest(bars, options);
-  }
-  try {
-    const { runNativeSmcBacktest } = await import("./native-smc-bridge");
-    return await runNativeSmcBacktest(bars, options);
-  } catch (err) {
-    console.warn("[SmcBacktest] Native backtest failed, falling back to Python subprocess:", err);
-    return runRawPythonSmcBacktest(bars, options);
-  }
+  return runRawPythonSmcBacktest(bars, options);
 }

@@ -3,12 +3,10 @@ import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import type { OhlcBar } from "./analyze";
-import { normalizeTimeframe, TIMEFRAME_MS } from "./candle-aggregator";
+import { normalizeTimeframe, TIMEFRAME_MS, TIMEFRAME_SECONDS } from "./candle-aggregator";
 import { isSymbolMarketClosed } from "./market-schedule";
 
-export const TIMEFRAME_SECONDS: Record<string, number> = Object.fromEntries(
-  Object.entries(TIMEFRAME_MS).map(([k, v]) => [k, Math.floor(v / 1000)]),
-);
+export { TIMEFRAME_SECONDS };
 
 let candleDb: DatabaseSync | null = null;
 let insertStmt: StatementSync | null = null;

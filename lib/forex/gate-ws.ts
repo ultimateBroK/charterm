@@ -22,52 +22,17 @@ export type GateWsCandleResult = {
 
 export type GateWsCandleCallback = (bar: M1Bar) => void;
 
-/**
- * Maps standard symbols to Gate spot currency pair:
- * e.g. BTCUSD -> BTC_USDT, ETHUSD -> ETH_USDT, BTC_USDT -> BTC_USDT
- */
-export function toGateSpotPair(symbol: string): string {
-  const clean = symbol.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
-  if (clean.includes("_")) return clean;
-  if (clean.endsWith("USDT")) {
-    const base = clean.slice(0, -4);
-    return `${base}_USDT`;
-  }
-  if (clean.endsWith("USD")) {
-    const base = clean.slice(0, -3);
-    return `${base}_USDT`;
-  }
-  return `${clean}_USDT`;
-}
+import {
+  toGateSpotPair,
+  fromGateSpotPair,
+  isCryptoSymbol,
+} from "./instruments";
 
-/**
- * Maps Gate spot currency pair back to standard symbol:
- * e.g. BTC_USDT -> BTCUSD
- */
-export function fromGateSpotPair(pair: string): string {
-  const [base, quote] = pair.toUpperCase().split("_");
-  if (quote === "USDT" || quote === "USD") {
-    return `${base}USD`;
-  }
-  return `${base}${quote || ""}`;
-}
-
-/**
- * Determines whether a symbol is a crypto instrument suited for Gate Spot WS.
- */
-export function isCryptoSymbol(symbol: string): boolean {
-  const upper = symbol.trim().toUpperCase();
-  return (
-    upper.startsWith("BTC") ||
-    upper.startsWith("ETH") ||
-    upper.startsWith("SOL") ||
-    upper.startsWith("BNB") ||
-    upper.startsWith("XRP") ||
-    upper.startsWith("DOGE") ||
-    upper.includes("_USDT") ||
-    upper.includes("USDT")
-  );
-}
+export {
+  toGateSpotPair,
+  fromGateSpotPair,
+  isCryptoSymbol,
+};
 
 export class GateSpotWsClient extends BaseReconnectingWebSocket<GateWsCandleCallback> {
   constructor(url: string = GATE_WS_URL, options?: BaseWsOptions) {

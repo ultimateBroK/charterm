@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, existsSync, readdirSync, unlinkSync, promises as fsPromises } from "node:fs";
 import path from "node:path";
+import { TIMEFRAME_CONFIG, normalizeTimeframe } from "./candle-aggregator";
 
 type CacheEntry<T> = {
   savedAt: number;
@@ -234,24 +235,8 @@ export function cacheSet<T>(key: string, value: T, ttlMs: number) {
 
 /** Period length in milliseconds for timeframes */
 export function periodMsForTimeframe(timeframe: string): number {
-  switch (timeframe) {
-    case "m5":
-      return 5 * 60 * 1000;
-    case "m15":
-      return 15 * 60 * 1000;
-    case "m30":
-      return 30 * 60 * 1000;
-    case "h1":
-      return 60 * 60 * 1000;
-    case "h2":
-      return 2 * 60 * 60 * 1000;
-    case "h4":
-      return 4 * 60 * 60 * 1000;
-    case "d1":
-      return 24 * 60 * 60 * 1000;
-    default:
-      return 60 * 60 * 1000;
-  }
+  const canon = normalizeTimeframe(timeframe);
+  return TIMEFRAME_CONFIG[canon]?.ms ?? 60 * 60 * 1000;
 }
 
 /** Normalize ISO date string to nearest timeframe bucket start */
@@ -317,32 +302,8 @@ cleanupDiskCache().catch(() => {});
 
 /** TTL: shorter for intraday, longer for daily */
 export function ttlForTimeframe(timeframe: string): number {
-  switch (timeframe) {
-    case "m1":
-    case "m2":
-      return 15_000;          // 15 sec
-    case "m3":
-      return 30_000;          // 30 sec for M3
-    case "m5":
-    case "m10":
-    case "m15":
-    case "m30":
-    case "m45":
-      return 2 * 60 * 1000;
-    case "h1":
-    case "h2":
-    case "h3":
-    case "h4":
-    case "h8":
-    case "h12":
-      return 3 * 60 * 1000;
-    case "d1":
-    case "w1":
-    case "mn":
-      return 5 * 60 * 1000;
-    default:
-      return 3 * 60 * 1000;
-  }
+  const canon = normalizeTimeframe(timeframe);
+  return TIMEFRAME_CONFIG[canon]?.defaultTtlMs ?? 3 * 60 * 1000;
 }
 
 /** Purge both memory and disk cache completely */

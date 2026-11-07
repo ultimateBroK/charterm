@@ -27,6 +27,17 @@ export function toUnixSeconds(timestamp: number): number {
   return Math.floor(timestamp);
 }
 
+/** Normalize timestamps (seconds, microseconds, or milliseconds) → unix milliseconds */
+export function toUnixMillis(timestamp: number): number {
+  if (timestamp > 1e14) {
+    return Math.floor(timestamp / 1_000);
+  }
+  if (timestamp > 1e11) {
+    return Math.floor(timestamp);
+  }
+  return Math.floor(timestamp * 1000);
+}
+
 export function barsToCandleData(
   bars: Array<{
     timestamp: number;

@@ -375,3 +375,122 @@ export function calculateLossPerLot(
 
   return { lossPerLot, distancePips, unitLabel };
 }
+
+export type AssetClass = "forex" | "metal" | "commodity" | "index" | "crypto";
+
+export function classifySymbol(symbol: string): {
+  assetClass: AssetClass;
+  isCrypto: boolean;
+  isTradFi: boolean;
+} {
+  const upper = symbol.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
+  const isCrypto =
+    upper.startsWith("BTC") ||
+    upper.startsWith("ETH") ||
+    upper.startsWith("SOL") ||
+    upper.startsWith("BNB") ||
+    upper.startsWith("XRP") ||
+    upper.startsWith("DOGE") ||
+    upper.includes("_USDT") ||
+    upper.includes("USDT");
+
+  if (isCrypto) {
+    return { assetClass: "crypto", isCrypto: true, isTradFi: false };
+  }
+
+  let assetClass: AssetClass = "forex";
+  if (upper.startsWith("XAU") || upper.startsWith("XAG") || upper.includes("GOLD") || upper.includes("SILVER")) {
+    assetClass = "metal";
+  } else if (upper.startsWith("XTI") || upper.startsWith("XBR") || upper.startsWith("XCU") || upper.includes("OIL")) {
+    assetClass = "commodity";
+  } else if (
+    upper.includes("NAS") ||
+    upper.includes("US30") ||
+    upper.includes("US500") ||
+    upper.includes("SPX") ||
+    upper.includes("GER") ||
+    upper.includes("UK100") ||
+    upper.includes("JPN") ||
+    upper.includes("HK50") ||
+    upper.includes("USIDX") ||
+    upper.includes("DXY")
+  ) {
+    assetClass = "index";
+  }
+
+  return { assetClass, isCrypto: false, isTradFi: true };
+}
+
+export function isCryptoSymbol(symbol: string): boolean {
+  return classifySymbol(symbol).isCrypto;
+}
+
+export function isTradFiSymbol(symbol: string): boolean {
+  return classifySymbol(symbol).isTradFi;
+}
+
+export function toGateSpotPair(symbol: string): string {
+  const clean = symbol.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
+  if (clean.includes("_")) return clean;
+  if (clean.endsWith("USDT")) {
+    const base = clean.slice(0, -4);
+    return `${base}_USDT`;
+  }
+  if (clean.endsWith("USD")) {
+    const base = clean.slice(0, -3);
+    return `${base}_USDT`;
+  }
+  return `${clean}_USDT`;
+}
+
+export function fromGateSpotPair(pair: string): string {
+  const [base, quote] = pair.toUpperCase().split("_");
+  if (quote === "USDT" || quote === "USD") {
+    return `${base}USD`;
+  }
+  return `${base}${quote || ""}`;
+}
+
+export function toGateTradFiSymbol(symbol: string): string {
+  const clean = symbol
+    .trim()
+    .toUpperCase()
+    .replace(/[._\-\/]/g, "")
+    .replace(/(RAW|PRO|M|ECN)$/, "");
+  return clean;
+}
+
+const fromGateTradFiSymbolCache = new Map<string, string>();
+
+export function fromGateTradFiSymbol(nameOrPair: string): string {
+  const cached = fromGateTradFiSymbolCache.get(nameOrPair);
+  if (cached !== undefined) return cached;
+
+  const parts = nameOrPair.trim().toUpperCase().split("_");
+  let result = nameOrPair.trim().toUpperCase();
+  if (parts.length >= 2 && /^\d+[mhd]$/i.test(parts[0]!)) {
+    result = parts[1]!;
+  }
+  if (fromGateTradFiSymbolCache.size < 500) {
+    fromGateTradFiSymbolCache.set(nameOrPair, result);
+  }
+  return result;
+}
+
+export function canonicalizeGateSymbol(symbol: string): {
+  type: "tradfi" | "spot";
+  gateSymbol: string;
+} | null {
+  const resolved = resolveForexSymbol(symbol);
+  if (resolved) {
+    if (isCryptoSymbol(resolved)) {
+      return { type: "spot", gateSymbol: toGateSpotPair(resolved) };
+    }
+    return { type: "tradfi", gateSymbol: toGateTradFiSymbol(resolved) };
+  }
+  const clean = symbol.trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
+  if (isCryptoSymbol(clean)) {
+    return { type: "spot", gateSymbol: toGateSpotPair(clean) };
+  }
+  return null;
+}
