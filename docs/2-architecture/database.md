@@ -8,7 +8,7 @@ Tài liệu chi tiết về kiến trúc 2 cơ sở dữ liệu SQLite độc l�
 
 Để giải quyết triệt để vấn đề xung đột khóa ghi (database lock contention) khi lưu trữ dữ liệu nến tần số cao song song với các thao tác của người dùng, hệ thống tách rời thành **2 cơ sở dữ liệu SQLite độc lập**:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                 RESEARCH DESK BACKEND                                   │
 ├───────────────────────────────────────────┬─────────────────────────────────────────────┤
@@ -25,7 +25,9 @@ Tài liệu chi tiết về kiến trúc 2 cơ sở dữ liệu SQLite độc l�
 └───────────────────────────────────────────┴─────────────────────────────────────────────┘
 ```
 
-Module `lib/db/suppress-sqlite-warning.ts` tự động lọc các thông báo thử nghiệm của Node.js (`ExperimentalWarning: SQLite is an experimental feature`) để giữ output terminal luôn sạch sẽ.
+> [!NOTE]
+> **Cơ chế WAL & LRU Cache chống nghẽn:**  
+> Cả hai database đều chạy ở chế độ **Write-Ahead Logging (`PRAGMA journal_mode = WAL`)** với `synchronous = NORMAL`. Lớp kết nối `lib/db/sqlite.ts` tích hợp bộ đệm `getCachedStatement` (LRU capacity: 200 statements) giúp tái sử dụng hoàn toàn prepared statements và triệt tiêu độ trễ phân tích cú pháp SQL.
 
 ---
 

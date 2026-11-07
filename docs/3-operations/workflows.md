@@ -7,13 +7,13 @@ Tài liệu hướng dẫn phối hợp các công cụ phân tích (Pipelines A
 ## 1. Các Chuỗi Pipeline Phối hợp Tool (Pipelines A–O)
 
 ### Pipeline A — Nhìn nhanh tổng quan (Quick Overview)
-```
+```text
 analyze_forex(intent="overview", chartStyle="candle")
   ∥ economic_calendar(scope="next_24h")   # Tùy chọn kiểm tra tin sắp tới
 ```
 
 ### Pipeline B — Vùng cản & Pivot Tự Động (S/R + Fib)
-```
+```text
 analyze_forex(intent="strategy", modules=["atr", "pivot_fib", "sr"], chartStyle="candle")
 ```
 - `pivot_fib` = Fibonacci Auto TF (≤M15 Daily, Intraday M30/H1/H4 Weekly, D1 Monthly).
@@ -21,7 +21,7 @@ analyze_forex(intent="strategy", modules=["atr", "pivot_fib", "sr"], chartStyle=
 - `atr` = ATR14 đo nén (<0.5 ATR) / displacement (>1.2 ATR) và làm đệm đặt Stop Loss theo biến động thực tế.
 
 ### Pipeline C — Phân tích One-Shot ICT / Silver Bullet (SMC & Timing)
-```
+```text
 forex_full(symbol, timeframe="m15", htfTimeframe="h1", calendarScope="next_24h")
 # Hoặc chạy song song đa module:
 forex_smc ∥ forex_session ∥ economic_calendar
@@ -29,24 +29,24 @@ forex_smc ∥ forex_session ∥ economic_calendar
 Kết hợp đồng thời: Cấu trúc Swing HTF/LTF + Fair Value Gap + Order Block + Khung giờ Killzone New York + Cửa sổ Silver Bullet + Lịch tin tức 24h.
 
 ### Pipeline D — Kiểm tra Tin tức Kinh tế (News & Impact)
-```
+```text
 economic_calendar(scope="upcoming_high", currencies=["USD", "EUR"])
 ```
 
 ### Pipeline E / F — So sánh Sức mạnh & Tương quan Basket
-```
+```text
 forex_correlation(symbols=["XAUUSD", "EURUSD", "GBPUSD", "USDJPY"])
   ∧ compare_forex(symbols=["EURUSD", "GBPUSD"])
   ➔ Sau đó gọi deep-dive analyze_forex / forex_smc cho cặp dẫn dắt (Leader)
 ```
 
 ### Pipeline G — Tin tức Web & Đối chiếu Kỹ thuật
-```
+```text
 forex_web_analysis(partition="all", keyword="Gold") ∥ analyze_forex(symbol="XAUUSD")
 ```
 
 ### Pipeline H — Quản trị Rủi ro & Vào Lệnh (Risk Management & Sizing)
-```
+```text
 forex_smc(symbol="XAUUSD", timeframe="m15")
   ➔ calculate_position_size(accountBalance=10000, riskPercentage=1.0, entry=2650, sl=2642, symbol="XAUUSD")
   ➔ evaluate_plan(symbol="XAUUSD", direction="BUY", entry=2650, sl=2642, tp=2670, timeframe="m15")
@@ -54,7 +54,7 @@ forex_smc(symbol="XAUUSD", timeframe="m15")
 Quy trình tính toán khối lượng lot chuẩn xác theo % vốn tài khoản MT5, kiểm duyệt tỷ lệ R:R $\ge$ 1:2 trước khi xác nhận kế hoạch.
 
 ### Pipeline I — Tự động Phát Tín hiệu Telegram (Telegram Signal Dispatch)
-```
+```text
 forex_full(symbol="XAUUSD", timeframe="m15")
   ➔ evaluate_plan(verdict="APPROVED")
   ➔ POST /api/telegram/dispatch-signal
@@ -62,7 +62,7 @@ forex_full(symbol="XAUUSD", timeframe="m15")
 Tự động hóa luồng phân tích, kiểm duyệt điều kiện an toàn và đẩy thông báo HTML định dạng chuẩn về kênh Telegram của trader.
 
 ### Pipeline J — Tổng kết Hiệu suất & Nhật ký AI (Journal & Memory)
-```
+```text
 get_risk_exposure() ∥ get_trade_analytics(timeRange="month")
   ➔ export_trade_journal(period="week", format="markdown")
   ➔ trade_memory(action="record", lesson="...")
@@ -70,14 +70,14 @@ get_risk_exposure() ∥ get_trade_analytics(timeRange="month")
 Đo lường rủi ro danh mục mở, đánh giá thống kê hiệu suất lệnh đã đóng và lưu trữ bài học kinh nghiệm vào cơ sở dữ liệu SQLite cho bộ nhớ AI.
 
 ### Pipeline K — Xuất Bản & Tạo Cẩm Nang Trading Playbooks Offline
-```
+```bash
 python scripts/build_price_action_page.py  # Tạo docs/trading-guide/price-action-playbook-2026.html
 python scripts/build_vest_guide_page.py    # Tạo docs/trading-guide/vest-markets-guide-2026.html
 ```
 Tự động đọc các file Markdown chuyên sâu trong `docs/trading-guide/`, nhúng toàn bộ CSS, font chữ và các interactive visualizers thành một file HTML độc lập mở xem offline mọi lúc mọi nơi.
 
 ### Pipeline L — Batch Scan & PTC Workflow (`batch_scan_workflow` + PtcRunner)
-```
+```text
 batch_scan_workflow(
   targets=[{symbol: "XAUUSD", timeframe: "m15"}, {symbol: "EURUSD", timeframe: "m15"}, {symbol: "GBPUSD", timeframe: "m15"}],
   minConfluence=65,
@@ -87,7 +87,7 @@ batch_scan_workflow(
 Thực thi quy trình quét đồng loạt đa cặp tiền và khung thời gian thông qua mô hình Plan-Then-Commit (`PtcRunner`). Tự động sàng lọc hợp lưu, kiểm tra điều kiện Killzone và trả về danh sách setup A+ chất lượng cao.
 
 ### Pipeline M — Real-time Price Action Signal Reconciler & Dispatch (`/api/desk/signals/*`)
-```
+```text
 GET /api/desk/signals/live (Quét radar 6 setups trên nến đóng)
   ➔ POST /api/desk/signals/dispatch (Lưu trading_signals với confirmed_bar_time, đẩy Telegram & MT5)
   ➔ POST /api/desk/signals/reconcile (Theo dõi tick nến mới, cập nhật TP1/TP2/SL, tính PnL và realized R:R)
@@ -95,7 +95,7 @@ GET /api/desk/signals/live (Quét radar 6 setups trên nến đóng)
 Chu trình tự động khép kín bắt tín hiệu nến đóng, chống repaint tuyệt đối trên database SQLite và đối soát kết quả lệnh theo thời gian thực.
 
 ### Pipeline N — Behavioral Bias Audit & Counterfactual Review (`/portfolio?tab=shadow`)
-```
+```text
 Đọc dữ liệu MT5 closed trades + trade journal
   ➔ Behavioral Bias Engine (lib/desk/behavioral-bias-engine.ts phát hiện 6 thiên kiến)
   ➔ Dựng đường cong vốn Counterfactual Equity & tính thất thoát Delta
@@ -104,7 +104,7 @@ Chu trình tự động khép kín bắt tín hiệu nến đóng, chống repai
 Định lượng hóa các sai lệch tâm lý (EarlyExit, Revenge, FOMO, Disposition, Anchoring, ProtectiveExit), biến tổn thất cảm xúc thành số liệu có thể đo đạc và khắc phục.
 
 ### Pipeline O — Vela Bar Replay Tape Reading Practice
-```
+```text
 Chọn symbol & timeframe (XAUUSD M15) ➔ Kích hoạt chế độ Vela Replay
   ➔ Chọn nến xuất phát (No-lookahead buffer)
   ➔ Step Forward / Điều chỉnh tốc độ 0.5x..10x để đọc tape & ghi nhật ký
@@ -118,7 +118,7 @@ Luyện tập kỹ năng đọc hành động giá trong quá khứ mà không b
 ### 2.1. Kiểm Tra Kết Nối MT5 Native MCP (Ports 22345–22350)
 1. Mở phần mềm MetaTrader 5 trên máy tính. Đảm bảo tính năng Native MCP Server đã bật (hoặc chạy EA cầu nối).
 2. Kiểm tra log khởi động của Research Desk (`bun dev`):
-   ```
+```text
    [MT5 MCP] Attempting handshake on port 22345... Connected!
    [MT5 MCP] Session established. Tick streaming active.
    ```
@@ -177,7 +177,7 @@ Mọi nhận định phân tích từ AI Chat cần tuân thủ cấu trúc 4 t�
 ## 4. Anti-Patterns Cần Tránh
 
 | Hành vi sai | Cách xử lý chuẩn xác |
-|:------------|:---------------------|
+|:---|:---|
 | Dùng `analyze_forex` để tìm FVG hoặc Order Block | Sử dụng `forex_smc` hoặc `forex_full`. |
 | Tìm Silver Bullet bằng module `session` thông thường | Sử dụng `forex_session` (mặc định khung **M15**). |
 | Giả định khung giờ Killzone theo giờ UTC cố định | Killzone **phải** tính theo **America/New_York** có tính đến giờ mùa hè/mùa đông (DST-aware). |

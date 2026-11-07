@@ -9,7 +9,7 @@ Tài liệu hướng dẫn lựa chọn Brand presets, sử dụng các công c�
 Dự án hỗ trợ 6 bộ nhận diện thương hiệu cá nhân trong `lib/brand/presets.ts`:
 
 | Id | Tên hiển thị | Logo Mark | Màu chủ đạo | Phù hợp khi… |
-|:---|:-------------|:----------|:------------|:-------------|
+|:---|:---|:---|:---|:---|
 | **`chat-lab`** (Default) | Chat Lab | `emerald-tile` | Emerald `#10b981` | Giữ giao diện nguyên bản, đồng bộ hiệu ứng neon aurora |
 | **`fx-desk`** | FX Desk | `candle-bar` (3 nến) | Teal / Cyan | Phong cách giao diện trader tổ chức chuyên nghiệp |
 | **`gridline`** | Gridline | Monogram **GL** | Slate | Phong cách tối giản, giao diện đơn sắc (monochrome) |
@@ -18,9 +18,12 @@ Dự án hỗ trợ 6 bộ nhận diện thương hiệu cá nhân trong `lib/br
 | **`vertex-lab`** | Vertex Lab | `vertex` (kim cương) | Sky ➔ Indigo | Tập trung vào tính năng đa khung thời gian (Multi-TF Confluence) |
 
 ### Cách chọn Brand
-Thêm tham số vào `.env.local`:
+
+> [!TIP]
+> **Thiết lập Brand linh hoạt:** Bạn có thể thay đổi nhận diện thương hiệu tức thì mà không cần build lại mã nguồn bằng cách thêm biến môi trường vào `.env.local`:
+
 ```bash
-NEXT_PUBLIC_BRAND_ID=fx-desk    # Ưu tiên số một
+NEXT_PUBLIC_BRAND_ID=fx-desk    # Ưu tiên số một (Client & Server)
 # DEFAULT_BRAND_ID=fx-desk     # Tùy chọn fallback phía server
 ```
 

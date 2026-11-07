@@ -8,7 +8,7 @@ Tài liệu kỹ thuật tổng quan về kiến trúc phần mềm, động cơ
 
 Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rspack) + React 19 + TypeScript 5.9 + Bun runtime**, áp dụng mô hình phân tách độc lập giữa **Desk REST APIs** (phục vụ dữ liệu tài chính không qua LLM), **Dual Charting Engine** (WebGL2 & Canvas), **Vela Bar Replay & Interactive Drawings**, **Rust FFI SMC Acceleration**, **Hạ tầng Streaming Đa Tầng** (`MarketFeedHub` + SSE), **MT5 Native MCP Bridge**, **Behavioral Bias Engine** và **AI Copilot Workspace** (Assistant-UI + Generative Tool-UI + 17 Tools + PtcRunner):
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │ Browser Client (Responsive Workstation · AMOLED Obsidian Tokens · Dual Clock UTC/UTC+7) │
 │ ├─ Core Hubs (4): Terminal (/) · Macro (/macro) · Portfolio (/portfolio) · Chat (/chat) │
@@ -47,7 +47,7 @@ Dự án được xây dựng trên nền tảng **TanStack Start (Rsbuild / Rsp
 ## 2. Phân lớp Thành phần (Architectural Layers)
 
 | Lớp (Layer) | Thư mục / File chính | Trách nhiệm kỹ thuật |
-|:------------|:---------------------|:---------------------|
+|:---|:---|:---|
 | **Core Routes** | `src/routes/*` | Cấu hình định tuyến TanStack Router: 4 Hubs (`_desk.index.tsx`, `_desk.macro.tsx`, `_desk.portfolio.tsx` kèm subtab `?tab=shadow`, `_desk.chat*.tsx`), API Splat (`api.$.ts`) và Bảng chuyển hướng vĩnh viễn (`$.tsx`). |
 | **Terminal Workstation** | `components/terminal/*`, `components/desk/*`, `components/panels/terminal-canvas/*` | Bàn làm việc hợp nhất gồm Biểu đồ, Vela Bar Replay, Interactive Drawing Tools, Zero-Obstruction Strategy Dock, Khay MT5 dưới đáy, `CommandPalette` (Ctrl+K), `AdhdPerformanceHud` và `DeskCard`. |
 | **Aurora Institutional Chart Engine** | `components/charts/aurora/*` | Động cơ WebGL2 GPU instanced shader (`AuroraChart`) với chế độ Canvas 2D fallback chuẩn cho các lớp chỉ báo và nến. |
@@ -201,7 +201,7 @@ Hệ thống phân tích hành vi định lượng và dựng đường cong v�
 Hệ thống sử dụng bảng màu tối ưu độ tương phản cho trading chuyên nghiệp:
 
 | Token | Dark Mode (AMOLED Obsidian) | Light Mode (Cool Paper) | Mục đích sử dụng |
-|:------|:----------------------------|:------------------------|:-----------------|
+|:---|:---|:---|:---|
 | `--background` | `oklch(0.08 0.005 240)` (#000000) | `oklch(0.98 0.005 240)` (#f8fafc) | Nền chính của ứng dụng |
 | `--surface` | `oklch(0.12 0.008 240)` | `oklch(0.95 0.005 240)` | Thẻ chứa nội dung và panels |
 | `--primary` | `oklch(0.78 0.14 168)` (Mint) | `oklch(0.40 0.12 170)` (Teal) | Điểm nhấn chính và nút tương tác |

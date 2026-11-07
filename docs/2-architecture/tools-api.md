@@ -6,8 +6,27 @@ Tài liệu đặc tả chi tiết 17 công cụ AI Chat (Tools Zod Schema), to�
 
 ## 1. Catalog 17 AI Tools (`lib/tools/*.ts`)
 
-Danh mục 17 công cụ AI được đăng ký trực tiếp trong `TOOLS` (`lib/ai/prompts/constants.ts`) và nạp vào hàm `streamText` của AI SDK v7:
+Hệ thống cung cấp 17 công cụ AI được đăng ký trực tiếp trong `TOOLS` (`lib/ai/prompts/constants.ts`) và nạp vào hàm `streamText` của AI SDK v7:
 
+| # | Tool | Phạm vi & Chức năng | Output UI Component | Thời gian phản hồi |
+|---:|:---|:---|:---|:---:|
+| 1 | `analyze_forex` | Truy vấn OHLC, EMA, ATR, Fib Pivots, Pattern S/R | Candle + Snapshot + Levels | <50ms |
+| 2 | `compare_forex` | So sánh giá chuẩn hóa base 100 giữa 2–4 cặp tiền | Normalized Chart | ~100ms |
+| 3 | `economic_calendar` | Lịch tin tức kinh tế Forex Factory / FXEmpire | Calendar Panel | <100ms (cache) |
+| 4 | `forex_session` | Phiên giao dịch UTC, ICT Killzones & Silver Bullet | Session Panel | <10ms |
+| 5 | `forex_smc` | FVG, Order Block, BOS/CHoCH, Liquidity, OTE | SMC Panel | <0.2ms (Rust FFI) |
+| 6 | `forex_full` | One-shot ICT song song (SMC ∥ Session ∥ Calendar) | Full ICT Panel | ~150ms |
+| 7 | `forex_correlation` | Ma trận tương quan log-returns Pearson | Correlation Matrix | ~80ms |
+| 8 | `forex_interpret` | Diễn giải tín hiệu AI đa lớp (Desk Score 0–100) | Interpretation Card | ~500ms |
+| 9 | `forex_web_analysis` | Cào & phân tích 13 cổng chuyên gia + 7 kênh hot news | News Card | ~1.2s |
+| 10 | `show_plan` | Hiển thị kế hoạch thực thi trước khi chạy task phức hợp | Plan Card | <5ms |
+| 11 | `evaluate_plan` | Đánh giá tính khả thi, tỷ lệ R:R ($\ge$ 1:2) và rủi ro | Plan Evaluator Card | ~300ms |
+| 12 | `calculate_position_size` | Tính lot size và pip stop theo % rủi ro MT5 | Position Size Card | <5ms |
+| 13 | `get_risk_exposure` | Đo lường rủi ro tổng hợp của các lệnh mở MT5 | Risk Exposure Card | <20ms |
+| 14 | `get_trade_analytics` | Báo cáo chuyên sâu hiệu suất giao dịch cá nhân | Analytics Card | <50ms |
+| 15 | `export_trade_journal` | Trích xuất nhật ký và lịch sử lệnh ra Markdown/JSON | Journal Card | <30ms |
+| 16 | `trade_memory` | Ghi/đọc kinh nghiệm giao dịch vào SQLite | Trade Memory Card | <10ms |
+| 17 | `batch_scan_workflow` | Quét đồng loạt đa cặp & đa khung kèm lọc Killzone | Scanner Panel | ~250ms |
 ### 1.1 `analyze_forex`
 - **Mục đích:** Truy vấn giá OHLC, biểu đồ nến, chỉ số đo lường biến động và các mô hình kỹ thuật cổ điển.
 - **Input Schema:** `symbol` (string), `timeframe?` (`m1`…`d1`), `fromDate?`, `toDate?`, `lookbackDays?`, `chartStyle?`, `intent?`, `modules?` (`atr`, `pivot_fib`, `sr`, `session`).
@@ -115,7 +134,7 @@ Toàn bộ các yêu cầu HTTP được multiplex qua route `src/routes/api.$.t
 Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện người dùng và mang header `cache: "no-store"`:
 
 | Endpoint | Method | Query / Body Params | Nội dung trả về |
-|:---------|:-------|:---------------------|:----------------|
+|:---|:---:|:---|:---|
 | `/api/desk/candle-stream` | `GET` | `symbol`, `tf` | **SSE Live Candle Stream:** Luồng sự kiện nến `text/event-stream`, lọc giờ đóng cửa thị trường, ping keepalive 15s. |
 | `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | Chuỗi nến OHLC + EMA 21/34/89 + ATR + Fib Auto Pivots + Pattern S/R. |
 | `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Dữ liệu cấu trúc SMC chi tiết (Swings, FVG, OB, BOS/CHoCH, OTE, PD). |
@@ -140,7 +159,7 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện n
 ### 2.2 MT5 Native MCP & Risk Guard APIs (`app/api/mt5/*`)
 
 | Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
-|:---------|:-------|:----------------|:-------------------|
+|:---|:---:|:---|:---|
 | `/api/mt5/config` | `GET`/`POST` | `{ endpoint, apiKey, enabled, candidatePorts, mtMarketDataKey }` | Cấu hình MT5 Native MCP Server, quản lý dải cổng quét (22345–22350) và khóa MarketData. |
 | `/api/mt5/risk-guard` | `GET`/`POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Cấu hình bộ quy tắc Prop Firm Reset Guard (Goat, FTMO, The5ers, E8) và truy vấn trạng thái Soft Pause / Hard Breach. |
 | `/api/mt5/account` | `GET` | — | Trả về số dư (Balance), vốn (Equity), ký quỹ (Margin), đòn bẩy và danh sách lệnh mở từ MT5. |
@@ -151,7 +170,7 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện n
 ### 2.3 Telegram Notification Suite (`app/api/telegram/*`)
 
 | Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
-|:---------|:-------|:----------------|:-------------------|
+|:---|:---:|:---|:---|
 | `/api/telegram/test` | `GET`/`POST` | — | Kiểm tra kết nối bot Telegram và chat ID cấu hình. |
 | `/api/telegram/dispatch-signal` | `POST` | `{ symbol, type, entry, sl, tp, riskReward, reasoning }` | Bắn tín hiệu phân tích giao dịch định dạng HTML chuẩn lên kênh Telegram. |
 | `/api/telegram/send-positions` | `POST` | — | Gửi danh sách các lệnh đang mở về Telegram. |
@@ -164,7 +183,7 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện n
 ### 2.4 Hệ Thống & Lưu Trữ Client APIs
 
 | Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
-|:---------|:-------|:----------------|:-------------------|
+|:---|:---:|:---|:---|
 | `/api/chat` | `POST` | `UIMessage[]` | Endpoint chính của AI Copilot, tích hợp 17 tools qua StreamText AI SDK v7. |
 | `/api/models` | `GET` | — | Trả về danh sách model khả dụng từ các provider (DeepSeek `deepseek-chat`, `deepseek-reasoner` và LM Studio local). |
 | `/api/storage` | `GET`/`PUT`/`DELETE` | Key-Value qua header `X-Client-ID` | Lưu trữ và đồng bộ hóa trạng thái phiên chat `assistant-ui` và settings phía server. |
