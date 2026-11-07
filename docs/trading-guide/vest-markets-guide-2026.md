@@ -1,14 +1,16 @@
-# Vest Markets — Cẩm nang toàn tập
+# 📘 Vest Markets — Cẩm nang toàn tập
 
-**Nguồn:** `docs.vestmarkets.com` (24 trang tài liệu chính thức) + `next.vestmarkets.com/faq` (63 câu hỏi) + Terms of Service & Prop Terms of Service.
+> **Chủ đề:** Perpetual Futures • **Ký quỹ:** USDC Collateral (Base / Arbitrum)  
+> **Cơ chế:** Cross Margin toàn sàn • **Chương trình:** Vest Capital (Evaluation & Instant) • **Cập nhật:** 24/10/2026
+
+**Nguồn:** `docs.vestmarkets.com` (24 trang tài liệu chính thức) + `next.vestmarkets.com/faq` (63 câu hỏi) + Terms of Service & Prop Terms of Service.  
 **Ngày thu thập:** 24/10/2026. Mọi con số dưới đây lấy nguyên từ tài liệu của Vest; chỗ nào tài liệu tự mâu thuẫn thì ghi rõ cả hai.
-
 ---
 
 ## 0. Nếu bạn chỉ có 60 giây
 
 | Điều cần biết | Con số / Sự thật |
-| --- | --- |
+|:---|:---|
 | Vest bán cái gì | Perpetual futures (hợp đồng vĩnh viễn) trên cổ phiếu Mỹ, ETF, crypto, hàng hoá, FX, chỉ số — thanh toán bằng USDC |
 | Ký quỹ | Cross margin duy nhất, không có isolated margin. Toàn bộ số dư gánh mọi vị thế |
 | Đòn bẩy | Primary tới **100x** (FX), ES 75x; Funded tới **75x** theo docs (FAQ lại ghi 50x) |
@@ -18,8 +20,10 @@
 | Max. Drawdown | **6%** cố định (đường eval), **2–4%** (Instant, luôn bằng đúng tiền bạn trả) |
 | Daily Loss Limit | 3%, 4%, hoặc không — chọn lúc mua, reset **20:00 ET**, chỉ có trên đường eval |
 | Vi phạm | Đóng tài khoản **ngay và vĩnh viễn**. Không cảnh báo, không ân hạn |
-| Điều docs nói nhỏ | Prop ToS: *mọi* tài khoản Vest Capital đều **mô phỏng**, payout không cam kết đến từ lãi giao dịch thật |
 
+> [!CAUTION]
+> **Miễn trừ rủi ro mô phỏng & xung đột lợi ích (Prop Terms of Service):**
+> Toàn bộ tài khoản Vest Capital (bao gồm cả Instant Funded) đều là **mô phỏng (simulated)**. Vest Exchange Inc. tuyên bố rõ ràng không có vốn thật nào được ủy thác, và các khoản thanh toán (payouts) không cam kết đến từ lợi nhuận giao dịch trực tiếp trên thị trường thực. Phí bạn trả là phí mua quyền tham gia chương trình.
 ---
 
 ## 1. Vest Markets là gì
@@ -31,6 +35,9 @@ Vest Markets là nền tảng giao dịch perpetual futures cho **hàng trăm th
 ### Mô hình giao dịch — bốn trụ
 
 - **Cross margin toàn sàn.** Không có isolated margin ở bất kỳ thị trường nào, bất kỳ mức đòn bẩy nào. Lãi vị thế này bù lỗ vị thế kia.
+
+> [!WARNING]
+> **Rủi ro Cross Margin toàn sàn:** Vest Markets không hỗ trợ Isolated Margin ở bất kỳ thị trường hay mức đòn bẩy nào. Toàn bộ số dư tài khoản gánh chung cho mọi vị thế đang mở. Một vị thế bị âm nặng có thể kéo sụt toàn bộ tài khoản và kích hoạt thanh lý chéo!
 - **USDC là tài sản ký quỹ duy nhất.** Nạp một lần, trade mọi thứ, không cần đổi asset để mở lệnh.
 - **Thanh toán tức thời.** Khớp lệnh, PnL, số dư cập nhật ngay.
 - **Quản trị rủi ro công khai.** Thanh lý dùng Mark Price, công thức công bố trên docs.
@@ -38,7 +45,7 @@ Vest Markets là nền tảng giao dịch perpetual futures cho **hàng trăm th
 ### Năm lớp tài sản
 
 | Lớp | Nội dung | Ví dụ |
-| --- | --- | --- |
+|:---|:---|:---|
 | Indices | Chỉ số lớn dưới dạng perp | ES (S&P 500), NQ (Nasdaq 100), YM, RTY |
 | Stocks | Hàng trăm cổ phiếu NYSE/NASDAQ + ETF | NVDA, TSLA, AAPL, SPY, QQQ, GLD |
 | Crypto | Token lớn và altcoin | BTC, ETH, SOL, XRP, HYPE |
@@ -48,7 +55,7 @@ Vest Markets là nền tảng giao dịch perpetual futures cho **hàng trăm th
 ### Thông số hợp đồng
 
 | Thông số | Giá trị |
-| --- | --- |
+|:---|:---|
 | Settlement | Hợp đồng linear 1:1, ký quỹ bằng USDC |
 | Position limits | Không giới hạn khối lượng vị thế hay khối lượng lệnh |
 | Margin requirement | Theo từng thị trường |
@@ -62,7 +69,7 @@ Vest Markets là nền tảng giao dịch perpetual futures cho **hàng trăm th
 Đây là chỗ dễ nhầm nhất. **Primary Account** là tài khoản tiền thật của bạn (nạp/rút USDC). **Funded Account** là tài khoản thuộc chương trình Vest Capital — bạn trả phí một lần, Vest cấp vốn danh nghĩa, bạn ăn chia lợi nhuận.
 
 | Tiêu chí | Primary Account | Funded Account |
-| --- | --- | --- |
+|:---|:---|:---|
 | Nguồn vốn | USDC bạn nạp | Vest Capital cấp |
 | Nạp thêm | Có (min 1 USDC) | **Không** — tài khoản funded không nhận nạp |
 | Đòn bẩy tối đa | 100x (tuỳ thị trường) | 75x theo docs (FAQ ghi 50x); ES 75x, NQ 50x |
@@ -90,15 +97,17 @@ Không có username/password truyền thống. Chỉ có:
 Nạp **chỉ bằng USDC**, và **chỉ vào Primary Account**.
 
 | Kiểu tài khoản | Cách nạp | Mạng |
-| --- | --- | --- |
+|:---|:---|:---|
 | Email / Google | Chuyển USDC trực tiếp; hoặc *Fund with Crypto* (Relay qua Privy); hoặc *Fund with Card* (mua crypto bằng thẻ, tự quy đổi vào số dư) | Base, Arbitrum One |
 | Wallet | Gửi USDC từ ví đang kết nối, chọn chuỗi ở bước nạp | Bất kỳ chuỗi nào hiện trong luồng nạp |
 
 - **Tối thiểu: 1 USDC mỗi giao dịch.** Gửi on-chain dưới 1 USDC có thể **mất tiền**.
 - **Không có mức tối đa.**
 - Xử lý gần như tức thời. Nếu chưa thấy số dư: bấm **Process Deposit** trong mục Deposit → refresh → xoá cache, đăng nhập lại → liên hệ support kèm txID.
-- Cảnh báo của sàn: chỉ gửi **đúng asset, đúng mạng, đúng địa chỉ** hiển thị. Gửi sai = mất.
-
+> [!IMPORTANT]
+> **Lưu ý mạng lưới nạp rút USDC:**
+> - Chỉ nạp **USDC nguyên bản (Native USDC)** qua 2 mạng được hỗ trợ: **Base** hoặc **Arbitrum One**. Nạp sai mạng hoặc token không được hỗ trợ (USDT, USDC.e) có thể dẫn đến thất thoát tài sản vĩnh viễn!
+> - Tối thiểu **1 USDC mỗi giao dịch**; gửi dưới 1 USDC có thể mất tiền vĩnh viễn.
 ### 3.3 Rút tiền
 
 - Rút USDC từ Primary ra ví ngoài. **Tối thiểu 1 USDC.**
@@ -115,7 +124,7 @@ Nạp **chỉ bằng USDC**, và **chỉ vào Primary Account**.
 Đây là hai bước khác nhau, không thay thế nhau:
 
 | | Claim Profit | Withdrawal |
-| --- | --- | --- |
+|:---|:---|:---|
 | Tiền đi từ | Funded Account | Primary Account |
 | Đi tới | Primary Account | Ví ngoài |
 | Thời gian | **24 giờ** | Tức thời trong hạn mức $50k/24h; vượt → +24h |
@@ -132,7 +141,7 @@ Luồng đầy đủ để lấy tiền ra khỏi Vest: **Claim Profit** (Funded
 ### 4.1 Lịch theo lớp tài sản
 
 | Lớp | Lịch |
-| --- | --- |
+|:---|:---|
 | **Crypto** | 24/7, kể cả cuối tuần |
 | **Cổ phiếu lẻ** | Phiên Regular, Pre-Market, Extended, Overnight từ Thứ 2 đến Thứ 6. Khoá từ **Thứ 6 20:00 ET** đến **Chủ nhật 20:00 ET** |
 | **Index & Commodity futures** | Trade xuyên bảo trì CME 17:00–18:00 ET. Khoá từ **Thứ 6 17:00 ET** đến **Chủ nhật 18:00 ET** |
@@ -153,7 +162,7 @@ Luồng đầy đủ để lấy tiền ra khỏi Vest: **Claim Profit** (Funded
 
 ### 5.1 Công thức gốc
 
-```
+```text
 Portfolio Value = Collateral + Total Realized PnL + Total Unrealized PnL
 Leverage        = Total Notional Value / Portfolio Value
 Initial Margin  = Σ (Position Size × Index Price × Initial Margin Ratio)
@@ -170,7 +179,7 @@ Ba hệ quả cần nhớ:
 
 Vốn 10.000 USDC, chưa có lãi/lỗ thực hiện, một vị thế đang lỗ 200:
 
-```
+```text
 Portfolio Value = 10.000 + 0 − 200 = 9.800
 Notional 50.000 (0,5 BTC @ 100.000) → Leverage = 50.000 / 9.800 ≈ 5,10x
 ```
@@ -178,7 +187,7 @@ Notional 50.000 (0,5 BTC @ 100.000) → Leverage = 50.000 / 9.800 ≈ 5,10x
 ### 5.3 Đòn bẩy tối đa theo lớp (Primary / Funded)
 
 | Lớp | Ví dụ | Primary | Funded |
-| --- | --- | --- | --- |
+|:---|:---|:---:|:---:|
 | FX | EUR-USD-PERP | 100x | 5x |
 | Index | ES-PERP | 75x | 75x |
 | Index | NQ / RTY / YM | 50x | 50x |
@@ -202,7 +211,7 @@ Các thị trường thanh khoản thấp hoặc biến động cao bị chặn 
 Vest tính bằng **đơn vị thị trường**, không phải số hợp đồng CME. Trên ES và NQ, **1 đơn vị Vest = 1 USDC mỗi 1 điểm giá**.
 
 | Vị thế CME | Thị trường Vest | Số đơn vị Vest | PnL mỗi 1 điểm |
-| --- | --- | --- | --- |
+|:---|:---:|:---:|---:|
 | 1 MES (Micro E-mini S&P) | ES | 5 | 5 USDC |
 | 1 ES (E-mini S&P) | ES | 50 | 50 USDC |
 | 1 MNQ (Micro Nasdaq) | NQ | 2 | 2 USDC |
@@ -210,7 +219,8 @@ Vest tính bằng **đơn vị thị trường**, không phải số hợp đồ
 
 Ví dụ: 3 MES = 15 đơn vị ES; 3 MNQ = 6 đơn vị NQ. Với ES giá 6.000 và 5 đơn vị: notional = 30.000 USDC; ở 10x, ký quỹ ban đầu ≈ 3.000 USDC trước phí. ES chạy 10 điểm → lãi/lỗ gộp 50 USDC. Rủi ro theo stop: 5 đơn vị × 20 điểm = 100 USDC trước phí, funding, slippage.
 
-> Lưu ý quan trọng trên form lệnh: khi ô Amount để **USDC**, đó là **notional**, không phải ký quỹ. Ký quỹ ước tính = notional ÷ đòn bẩy.
+> [!TIP]
+> **Lưu ý đơn vị Notional trên Form lệnh:** Khi ô Amount để đơn vị **USDC**, đó là giá trị danh nghĩa (**Notional value**), không phải số tiền ký quỹ! Ký quỹ thực tế ước tính $= \text{Notional} \div \text{Đòn bẩy}$. Hãy kiểm tra kỹ trước khi bấm mở vị thế.
 
 ---
 
@@ -225,7 +235,7 @@ Ví dụ: 3 MES = 15 đơn vị ES; 3 MNQ = 6 đơn vị NQ. Với ES giá 6.000
 ### 6.2 Time in Force
 
 | TIF | Hành vi | Dùng khi |
-| --- | --- | --- |
+|:---|:---|:---|
 | **GTC** (Good Til Cancel) | Nghỉ trên sổ tới khi khớp hoặc bạn huỷ | Lệnh chờ thụ động |
 | **IOC** (Immediate or Cancel) | Khớp phần có sẵn, huỷ phần còn lại | Muốn khớp ngay phần khớp được |
 | **FOK** (Fill or Kill) | Khớp toàn bộ ngay, hoặc huỷ sạch — không khớp một phần | Khối lượng bắt buộc đủ mới có nghĩa |
@@ -250,12 +260,12 @@ Market mặc định **IOC**; Limit và Scale mặc định **GTC**.
 ### 7.1 Phí giao dịch
 
 | Loại | Mức phí | Ghi chú |
-| --- | --- | --- |
+|:---|:---:|:---|
 | **Maker** | **0 bps (0%)** | Mọi thị trường, mọi phiên — kể cả lệnh API |
 | **Taker** — index & hàng hoá | **0,0025%** (0,25 bps) | Mọi phiên |
 | **Taker** — mọi thị trường còn lại | **0,01%** (1 bp) | Mọi phiên |
-
-Ví dụ round-trip 50.000 USDC notional: ES/GC mất **2,5 USDC** tiền taker; cổ phiếu/crypto/FX mất **10 USDC**. So với phí funding bên dưới, phí sàn gần như không đáng kể.
+> [!TIP]
+> **Mẹo tối ưu phí giao dịch:** Maker fee trên Vest Markets luôn là **0 bps (0%)** trên mọi thị trường. Hãy ưu tiên sử dụng lệnh Limit với cờ **ALO (Add Liquidity Only / Post-only)** để đảm bảo vị thế luôn được khớp dưới dạng maker và hoàn toàn miễn phí giao dịch.
 
 ### 7.2 Funding — bản chất và công thức
 
@@ -263,7 +273,7 @@ Funding **không phải phí sàn**: nó là khoản chuyển giữa người gi
 
 Tính liên tục trong giờ nhưng **thanh toán mỗi giờ**. Công thức giờ:
 
-```
+```text
 I = lãi suất năm × H / (365 × 24)
 Funding rate mỗi giờ = [P + clamp(I − P, −K·I, +K·I)] / H
 ```
@@ -271,7 +281,7 @@ Funding rate mỗi giờ = [P + clamp(I − P, −K·I, +K·I)] / H
 `P` = premium index trung bình giờ trước, `H` = khoảng chuẩn hoá (giờ), `K` = 1 cho mọi thị trường, `clamp` giới hạn **phần điều chỉnh** chứ không giới hạn funding rate cuối.
 
 | Loại thị trường | Lãi suất năm | H |
-| --- | --- | --- |
+|:---|:---:|:---:|
 | Crypto | 10,95% | 24 giờ |
 | CME index futures | 0% | 48 giờ |
 | CME futures khác (FX, hàng hoá) | 0% | 120 giờ |
@@ -283,7 +293,7 @@ Với CME futures, `I = 0` nên công thức rút gọn còn `Funding rate = P /
 
 **NQ, vị thế 1,25 triệu USD, premium 0,12%/giờ:**
 
-```
+```text
 I = 0% → clamp = 0 → funding rate = 0,12% / 48 = 0,0025%/giờ
 Payment = 1.250.000 × 0,000025 = 31,25 USDC/giờ
 ```
@@ -292,7 +302,7 @@ Long trả 31,25 USDC mỗi giờ; short cùng size nhận đúng số đó.
 
 **BTC, vị thế 1 triệu USD, premium 0,12%/giờ:**
 
-```
+```text
 I = 10,95% × 24 / 8.760 = 0,03%
 Điều chỉnh chưa kẹp = 0,03% − 0,12% = −0,09%
 Kẹp về [−0,03%, +0,03%] → −0,03%
@@ -304,7 +314,7 @@ Con số 1,25 triệu / 1 triệu là **notional theo giá index**, không phả
 
 ### 7.4 Premium index
 
-```
+```text
 Premium = [max(Buy impact − Index, 0) − max(Index − Sell impact, 0)] / Index
 ```
 
@@ -327,7 +337,7 @@ Giá impact là giá khớp trung bình của một lệnh mô phỏng cỡ `100
 ### 9.1 Hai con đường
 
 | | **With Evaluation** | **Instant Account** |
-| --- | --- | --- |
+|:---|:---|:---|
 | Đường tới Live | Vượt Evaluation Phase (vốn mô phỏng) | Live ngay khi thanh toán xong |
 | Profit goal | 1-Step: 10% hoặc 20%; 2-Step: 10% rồi 5% | Không có |
 | Risk rules | Max. Drawdown 6% cố định + DLL (3%, 4%, hoặc không) | **Chỉ** Max. Drawdown (2–4%) |
@@ -343,7 +353,7 @@ Cả hai đều thành **Funded Account** khi Live, cùng môi trường giao d�
 Max. Drawdown **luôn 6%** bất kể bạn chọn target/DLL/split nào:
 
 | Tier | Vốn | Max. Drawdown | Sàn |
-| --- | --- | --- | --- |
+|:---|---:|---:|---:|
 | Silver | 5.000 | 300 | 4.700 |
 | Gold | 10.000 | 600 | 9.400 |
 | Platinum | 25.000 | 1.500 | 23.500 |
@@ -351,7 +361,7 @@ Max. Drawdown **luôn 6%** bất kể bạn chọn target/DLL/split nào:
 Giá 12 tổ hợp (Profit Target × DLL × Split):
 
 | Target | DLL | Split | Silver 5k | Gold 10k | Platinum 25k |
-| --- | --- | --- | --- | --- | --- |
+|:---:|:---:|:---:|---:|---:|---:|
 | 10% | 3% | 80/20 | 40 | 80 | 210 |
 | 10% | 3% | 90/10 | 48 | 96 | 252 |
 | 10% | 4% | 80/20 | 60 | 110 | 280 |
@@ -370,7 +380,7 @@ Giá 12 tổ hợp (Profit Target × DLL × Split):
 ### 9.3 Instant: bốn size, giá = Max. Drawdown
 
 | Vốn | Phí một lần | Max. Drawdown | Tỷ lệ | Sàn |
-| --- | --- | --- | --- | --- |
+|---:|---:|---:|:---:|---:|
 | 500 | **10** | 10 | 2% | 490 |
 | 5.000 | **200** | 200 | 4% | 4.800 |
 | 10.000 | **400** | 400 | 4% | 9.600 |
@@ -384,7 +394,7 @@ Size 500 là ngoại lệ: 2% chứ không 4%. Instant **không có DLL** ở b�
 
 **Daily Loss Limit (DLL)** — chỉ có trên đường eval, nếu bạn chọn. Reset **20:00 ET** mỗi ngày:
 
-```
+```text
 Reset balance  = số dư + ký quỹ đã giữ (reserved collateral), KHÔNG gồm PnL chưa thực hiện
 Daily floor    = Reset balance × (1 − rate) + net chuyển khoản phi giao dịch kể từ reset
 ```
@@ -397,7 +407,7 @@ Daily floor    = Reset balance × (1 − rate) + net chuyển khoản phi giao d
 Ví dụ Platinum 25k, DLL 4%:
 
 | Tình huống | Reset balance | Floor |
-| --- | --- | --- |
+|:---|---:|---:|
 | Ngày đầu | 25.000 | 24.000 |
 | Đang lãi chưa thực hiện 2.000 (equity 27.000) | 25.000 (không đổi) | 24.000 (không đổi) |
 | Reset hôm sau khi đã thực hiện lãi lên 27.000 | 27.000 | 25.920 |
@@ -412,7 +422,7 @@ Sàn MDD trong ví dụ này vẫn đứng nguyên **23.500**. Hai sàn cùng t�
 ### 9.6 Fail Price hiển thị gì
 
 | Loại tài khoản | Fail Price = giá chạm |
-| --- | --- |
+|:---|:---|
 | Instant, hoặc eval chọn "No DLL" | Sàn **Max. Drawdown** |
 | Eval khác | **MDD hoặc DLL — cái nào tới trước** |
 
@@ -433,7 +443,7 @@ Sàn MDD trong ví dụ này vẫn đứng nguyên **23.500**. Hai sàn cùng t�
 ## 11. Luật chơi và giới hạn cần nhớ
 
 | Hạng mục | Quy định |
-| --- | --- |
+|:---|:---|
 | Số tài khoản Live | Tối đa **10** (gộp cả hai đường; Instant tính ngay từ lúc mua) |
 | Số tài khoản Evaluation | Tối đa **100** |
 | Thị trường bị chặn trên funded | **XRP, HYPE** |
@@ -456,13 +466,11 @@ Giới hạn đòn bẩy trên funded: docs ghi **50x** trong FAQ và **75x** tr
 
 ### 12.1 Vest Capital là chương trình mô phỏng
 
-Prop Terms of Service (cập nhật 14/10/2026) viết rất rõ:
-
-> "All Accounts, including Instant Funded Accounts, are simulated. No real trading capital, assets, margin, or collateral are credited or entrusted to you."
->
-> "we do not represent that payouts are funded by profitable live trading."
->
-> "Instant Funded Account … is a virtual Program designation, not an account containing assets funded for your benefit or authorizing you to execute live trades."
+> [!CAUTION]
+> **Trích dẫn trực tiếp từ Vest Prop Terms of Service (14/10/2026):**
+> - *"All Accounts, including Instant Funded Accounts, are simulated. No real trading capital, assets, margin, or collateral are credited or entrusted to you."*
+> - *"We do not represent that payouts are funded by profitable live trading."*
+> - *"Instant Funded Account … is a virtual Program designation, not an account containing assets funded for your benefit or authorizing you to execute live trades."*
 
 Nghĩa là: phần "vốn thật của Vest" trong tài liệu marketing và phần "mô phỏng" trong điều khoản là hai cách nói về cùng một thứ ở hai cấp pháp lý khác nhau. Phí bạn trả mua **quyền tham gia chương trình và quyền được trả thưởng theo luật chơi**, không mua tài sản. Điều khoản cũng tự khai báo xung đột lợi ích: Vest thu phí truy cập, tự kiểm soát tham số mô phỏng và tự xét kết quả, và không có nghĩa vụ đặt lợi ích của bạn lên trên lợi ích của họ. Payout **được trả**, nhưng không được bảo đảm bằng một quỹ tài sản tách biệt.
 
@@ -471,7 +479,7 @@ Nghĩa là: phần "vốn thật của Vest" trong tài liệu marketing và ph�
 ### 12.2 Danh sách "Prohibited Jurisdiction" không thống nhất
 
 | Văn bản | Cấm |
-| --- | --- |
+|:---|:---|
 | Terms of Service (site) | Cuba, Bắc Triều Tiên, Iran, Nga, Syria, **Vương quốc Anh**, **Hoa Kỳ** (kể cả Puerto Rico, Guam, Samoa thuộc Mỹ, quần đảo Virgin…) |
 | Prop Terms of Service | Cuba, Bắc Triều Tiên, Iran, Nga, Syria, **Philippines** |
 
@@ -487,7 +495,7 @@ Hai văn bản trên cùng một trang docs, cùng một công ty, hai danh sác
 ### 12.4 Lịch sử sự cố (Incident Reports)
 
 | Ngày | Sự việc | Xử lý |
-| --- | --- | --- |
+|:---:|:---|:---|
 | 30/06/2026 | Lỗi giá EWY lúc mở cửa cổ phiếu → giá khớp lệch, PnL sai cho ~20 tài khoản | Vá lỗi, điều chỉnh lại PnL |
 | 08/06/2026 | Lỗi giá phiên qua đêm Chủ nhật, nặng nhất ở ES: lệnh lớn gây biến động giá bất thường, có tài khoản bị thanh lý oan | Vá lỗi; **bồi thường chi phí thanh lý** do bug |
 | 15/04/2026 | Lỗi cấu hình tham số market maker + lệch đồng bộ deploy → giá sai, ~90 lệnh bị thanh lý oan, ~10% tài khoản ảnh hưởng | Dừng toàn bộ matching engine, rollback về snapshot 14:30 UTC, phục hồi 22:00, hoàn nguyên tài khoản |
@@ -510,7 +518,7 @@ Ba sự cố giá trong sáu tháng trên một sàn perpetual là dữ kiện c
 ### 13.1 Chọn gói theo mục tiêu, không theo giá
 
 | Bạn là ai | Nên chọn | Lý do |
-| --- | --- | --- |
+|:---|:---|:---|
 | Mới, muốn thử hệ thống với chi phí nhỏ nhất | Instant 500 (10 USD) | Mất tối đa 10 USD, học được toàn bộ UI, không có DLL |
 | Có hệ thống ổn, muốn vốn lớn, ghét bị đóng vì lỗ trong ngày | Eval 25k, target 20%, **DLL: không**, split 80/20 — 250 USD | Không DLL = chỉ còn một sàn 1.500 USD; target 20% rẻ hơn 10% |
 | Thích ăn chia cao, chấp nhận DLL | Instant 25k (1.000 USD, split 95%) | Trả 1.000 để có 25k, MDD 1.000, không DLL, split cao nhất |
@@ -523,7 +531,7 @@ Ba sự cố giá trong sáu tháng trên một sàn perpetual là dữ kiện c
 Quy tắc: một lệnh không được phép ăn quá **1/3 hạn mức ngày**, và không quá **1/5 sàn MDD**.
 
 | Tài khoản | MDD | DLL (nếu có) | Rủi ro tối đa/lệnh (1/3 DLL) | Số lệnh thua liên tiếp tới sàn MDD |
-| --- | --- | --- | --- | --- |
+|:---|---:|---:|---:|:---:|
 | Eval Silver 5k | 300 | 150 (3%) | **50** | 6 lần × 50 |
 | Eval Gold 10k | 600 | 300 (3%) | **100** | 6 |
 | Eval Platinum 25k | 1.500 | 750 (3%) | **250** | 6 |
@@ -534,7 +542,7 @@ Quy tắc: một lệnh không được phép ăn quá **1/3 hạn mức ngày**
 
 Cách dùng: chốt số USDC rủi ro mỗi lệnh trước, rồi mới tính size:
 
-```
+```text
 Size (đơn vị) = Rủi ro USDC / (khoảng cách stop tính bằng điểm × giá trị điểm)
 ```
 
@@ -707,7 +715,7 @@ Ghi mỗi lệnh: thời điểm ET, thị trường, size, giá vào, **Fail Pr
 Nguồn: docs Cross Margin & Leverage. `—` = không có trên Funded.
 
 | Lớp | Market | Primary | Funded |
-| --- | --- | --- | --- |
+|:---|:---|:---:|:---:|
 | CRYPTO | BTC-PERP | 50x | 25x |
 | CRYPTO | ETH-PERP | 50x | 15x |
 | CRYPTO | SOL-PERP | 20x | 10x |
@@ -739,7 +747,7 @@ Nguồn: docs Cross Margin & Leverage. `—` = không có trên Funded.
 ## Phụ lục B — Bảng giá và luật tóm tắt
 
 | Sản phẩm | Vốn | Phí | MDD | DLL | Split |
-| --- | --- | --- | --- | --- | --- |
+|:---|---:|---:|---:|:---:|:---:|
 | Eval Silver | 5.000 | 25–90 | 300 (6%) | 3% / 4% / không | 80 hoặc 90% |
 | Eval Gold | 10.000 | 50–180 | 600 (6%) | 3% / 4% / không | 80 hoặc 90% |
 | Eval Platinum | 25.000 | 130–450 | 1.500 (6%) | 3% / 4% / không | 80 hoặc 90% |

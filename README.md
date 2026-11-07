@@ -65,20 +65,22 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 ## 🧭 Danh mục 4 Không Gian Cốt Lõi (Hubs)
 
 | Đường dẫn | Tên phân hệ (Hub) | Mô tả & Thành phần tích hợp |
-|:----------|:-------------------|:----------------------------|
+|:---|:---|:---|
 | `/` | **Trading Terminal** | **Bàn Giao Dịch Hợp Nhất:** Biểu đồ kép AuroraChart WebGL2 & Lightweight Charts 5 (Clean/Trend/SMC, Fib Auto Pivots, Pattern S/R), Vela Bar Replay (tua lại nến lịch sử không có lookahead bias), Interactive Drawing Tools (nam châm snap nến OHLC, trendline, FVG/OB box, Fib retracement), Zero-Obstruction Strategy Dock (6 setups, 3 execution models), Khay kéo nạp vị thế MT5 / History Trades dưới đáy biểu đồ, Bảng giá Watchlist trượt (`/?tab=watchlist`), Tổng quan thị trường (`/?tab=overview`), Thẻ tín hiệu giáo dục AI (`ai-signal-card`) và ADHD Performance HUD. |
 | `/macro` | **Macro & Intelligence** | **Tình Báo Vĩ Mô & Phiên:** Phiên giao dịch ICT (`/macro`, NY Killzones DST-aware, Silver Bullet, Precision Macros, Đồng hồ kép UTC/UTC+7), Lịch kinh tế tài chính (`/macro?tab=calendar`) & Ma trận tương quan Pearson log-returns (`/macro?tab=correlation`). |
 | `/portfolio` | **Portfolio & Quant** | **Tài Khoản & Lab Chiến Lược:** 3 phân hệ chuyên sâu: MT5 Live (`/portfolio`: Summary cards, Open positions, History trades, Risk Guard với prop firm rules, Telegram config, MCP config) + Nhật ký giao dịch & kiểm thử (`/portfolio?tab=backtest`: SMC tags, bộ lọc kết quả, xuất CSV/Markdown, Trade Chart Review Dialog) + **Shadow Audit Dashboard (`/portfolio?tab=shadow`)** (Phát hiện 6 thiên kiến tâm lý: EarlyExit, Revenge, FOMO, Disposition, Anchoring, ProtectiveExit + vẽ đường cong vốn giả định counterfactual). |
 | `/chat` & `/chat/$threadId` | **AI Copilot Workspace** | Trợ lý phân tích thông minh toàn màn hình hoặc drawer trượt (`@assistant-ui/react`), DeepSeek / LM Studio, tích hợp 17 server tools và bộ nhớ giao dịch `trade_memory`. |
 | *Bàn làm việc* | **ADHD HUD & Risk Guard** | Thanh chỉ số kỷ luật hiển thị trực tiếp trên Canvas, kiểm soát nhịp độ vào lệnh, đếm ngược nến và cảnh báo vi phạm drawdown quỹ. |
 
-> ℹ️ *Toàn bộ các URL cũ (`/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`, `/zen`) được tự động chuyển hướng vĩnh viễn (308 Redirect) về hub chuẩn tương ứng theo `src/routes/$.tsx`.*
+> [!NOTE]
+> Toàn bộ các URL cũ (`/terminal`, `/analyze`, `/forecast`, `/overview`, `/watchlist`, `/sessions`, `/calendar`, `/correlation`, `/mt5`, `/backtest`, `/journal`, `/knowledge`, `/blog`, `/academy`, `/zen`) được tự động chuyển hướng vĩnh viễn (308 Redirect) về hub chuẩn tương ứng theo `src/routes/$.tsx`.
+
 ---
 
 ## 🛠️ Danh mục 17 AI Tools (`lib/tools/`)
 
 | # | Tool | UI Component | Chức năng & Nguồn dữ liệu |
-|---|:-----|:-------------|:--------------------------|
+|---:|:---|:---|:---|
 | 1 | `analyze_forex` | Candle + Snapshot + Levels | Truy vấn OHLC, EMA 21/34/89, Fib Auto Pivots, Cản Pattern S/R |
 | 2 | `compare_forex` | Normalized Chart | So sánh tương quan giá chuẩn hóa base 100 giữa 2–4 cặp tiền theo timestamp chung |
 | 3 | `economic_calendar` | Calendar Panel | Lịch tin Forex Factory / FXEmpire (scopes: week, today, tomorrow, next_24h, upcoming_high) |
@@ -96,6 +98,7 @@ Chat trực tiếp: [http://localhost:3000/chat](http://localhost:3000/chat).
 | 15 | `export_trade_journal` | Journal Card | Trích xuất nhật ký giao dịch và lịch sử lệnh ra định dạng Markdown/JSON |
 | 16 | `trade_memory` | Trade Memory Card | Đọc/ghi kinh nghiệm và bài học giao dịch vào SQLite cho bộ nhớ AI (`trade_memories`) |
 | 17 | `batch_scan_workflow` | Scanner Panel | Quét đồng thời đa cặp tiền & khung thời gian, lọc điểm hội tụ tối thiểu (Confluence Score) và kiểm tra phiên/killzone qua PtcRunner |
+
 ---
 
 ## 🤖 MT5 Native MCP & Telegram Suite
@@ -163,7 +166,7 @@ docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 ## 📚 Hệ thống Tài liệu
 
 | Phân loại | Tài liệu | Nội dung tóm tắt |
-|:----------|:---------|:-----------------|
+|:---|:---|:---|
 | **Tổng quan** | [docs/README.md](./docs/README.md) | Sơ đồ và cây thư mục toàn bộ tài liệu dự án |
 | **Người dùng** | [docs/1-user-guide/overview.md](./docs/1-user-guide/overview.md) | Hướng dẫn thao tác chi tiết 4 Hubs (`/`, `/macro`, `/portfolio`, `/chat`) & Trading Playbooks |
 | **Người dùng** | [docs/1-user-guide/mt5-telegram.md](./docs/1-user-guide/mt5-telegram.md) | Cấu hình MT5 Native MCP (ports 22345–22350), Risk Guard & Telegram Suite |
@@ -176,4 +179,5 @@ docker run --rm -p 3000:3000 --env-file .env.local chat-lab:local
 | **Vận hành** | [docs/3-operations/workflows.md](./docs/3-operations/workflows.md) | Các chuỗi tác vụ AI tools, kiểm thử MT5 MCP, Telegram alerting & Anti-patterns |
 | **Vận hành** | [docs/3-operations/branding-packaging.md](./docs/3-operations/branding-packaging.md) | Brand presets, Pixi tasks, Playbook HTML offline builds & Docker |
 
-> ⚠️ **Tuyên bố miễn trừ trách nhiệm:** Toàn bộ công cụ và thông tin phân tích được sinh ra chỉ nhằm mục đích nghiên cứu, học tập và hỗ trợ góc nhìn kỹ thuật cá nhân. Đây hoàn toàn **không phải lời khuyên đầu tư tài chính**.
+> [!CAUTION]
+> **Tuyên bố miễn trừ trách nhiệm:** Toàn bộ công cụ và thông tin phân tích được sinh ra chỉ nhằm mục đích nghiên cứu, học tập và hỗ trợ góc nhìn kỹ thuật cá nhân. Đây hoàn toàn **không phải lời khuyên đầu tư tài chính**.

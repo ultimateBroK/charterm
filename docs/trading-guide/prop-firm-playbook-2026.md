@@ -1,13 +1,16 @@
-# Bản Đồ 4 Quỹ Prop Firm — Sản phẩm & Luật giao dịch
+# 📕 Bản Đồ 4 Quỹ Prop Firm — Sản phẩm & Luật giao dịch
 
-Số liệu sản phẩm chụp từ **trang gốc** của từng quỹ (help centre + trang bán hàng) ngày **16/10/2026**; phần **cơ chế drawdown và quy đổi giờ VN được kiểm lại ngày 29/10/2026**, sau khi châu Âu hết giờ mùa hè. Mọi tài khoản của cả 4 quỹ đều là **mô phỏng (simulated)** — "vốn" không phải tiền thật. Luật prop firm đổi rất nhanh và nhiều quỹ áp luật khác nhau **theo ngày mua**, nên mỗi dòng có mốc ngày đều được ghi rõ.
+> **Bản đồ 4 Quỹ:** Goat Funded Trader • FTMO • The5ers • E8 Markets  
+> **Quy mô:** 29 Gói sản phẩm • **Phương pháp:** Đo thực tế MT5 & Help Centre • **Cập nhật:** 29/10/2026
+
+> [!CAUTION]
+> **Miễn trừ rủi ro mô phỏng (Simulated Accounts):** Mọi tài khoản của cả 4 quỹ đều là **mô phỏng (simulated)** — "vốn" không phải tiền thật. Luật prop firm đổi rất nhanh và nhiều quỹ áp luật khác nhau **theo ngày mua**, nên mỗi dòng có mốc ngày đều được ghi rõ. Số liệu sản phẩm chụp từ **trang gốc** của từng quỹ (help centre + trang bán hàng) ngày **16/10/2026**; phần **cơ chế drawdown và quy đổi giờ VN được kiểm lại ngày 29/10/2026**, sau khi châu Âu hết giờ mùa hè.
 
 Cách đọc: mục 1 là bảng so sánh nhanh; **mục 2 giải thích cách tính drawdown của cả 4 quỹ** (đây là phần quyết định tiền, và cũng là phần các trang review hay ghi sai); sau đó mỗi quỹ một khối chi tiết; cuối cùng là bảng tổng hợp, nguồn và danh sách mâu thuẫn cần hỏi support.
-
 ## So sánh nhanh 4 quỹ
 
 | Chỉ tiêu | Goat Funded Trader | FTMO | The5ers | E8 Markets |
-|---|---|---|---|---|
+|:---|:---|:---|:---|:---|
 | Số model đang bán | 2-Step Standard, 2-Step GOAT, 1-Step, GOAT BLITZ, Pay Later + 6 gói Instant | 2-Step, 1-Step, Instant (+ Futures Growth/Pro) | High Stakes (New & Classic), Growth (Pro & Hyper), Bootcamp, Summer Plan (+ Futures) | E8 One, E8 Pro, E8 Signature, E8 Zero |
 | Mục tiêu lợi nhuận | 2-Step: 10%/5% · 2-Step GOAT: 8%/6% · 1-Step: 10% · Blitz: 3% · Instant: không | 2-Step: 10%/5% · 1-Step: 10% · Instant: không · Futures: 3K/6K/9K | High Stakes: 10%/5% (New) hoặc 8%/5% (Classic) · Growth: 10% · Bootcamp: 6%×3 · Summer: 10/5 | One: 6–21% (gắn với DD) · Pro: 8% · Signature: 6% · Zero: 6–6,75% |
 | Daily drawdown | 5% (2-Step), 4%→3% (1-Step mua từ 01/08/2026), 3% (Blitz/Instant), **3% khoản $ cố định** (Goat 1$) | 5% (2-Step), 3% (1-Step, Instant), Futures Growth eval: không có | 5% hoặc 4% theo size (High Stakes), 3% (Growth/Summer), funded 3% (Bootcamp) | One: 3–9,2% (hard) · Pro: 2,5% (hard) · Signature: 2% (soft) · Zero: không |
@@ -23,15 +26,14 @@ Cách đọc: mục 1 là bảng so sánh nhanh; **mục 2 giải thích cách t
 | Leverage | Eval FX 1:100 → funded 1:50; indices/commodities 1:20 → 1:10; crypto 1:2 | Standard 1:100 · Swing 1:30 | 1:100 (High Stakes, Summer) · 1:30 (Growth, Bootcamp) | FX 1:30 · indices/metals/energies 1:15 · crypto 1:1 |
 | Nền tảng | MT5, cTrader, TradeLocker, MatchTrader, Volumetrica | MT4, MT5, cTrader, TradingView | MT5 Hedge (+ Futures dùng contract) | MT5, cTrader, TradeLocker, MatchTrader, E8 Terminal, Tradovate |
 
-### 6 cái bẫy tốn tiền nhất trong 4 bảng luật này
-
-1. **Static và trailing không giống nhau.** Goat 2-Step, FTMO 2-Step, The5ers High Stakes đều là sàn **cố định** từ vốn gốc: lãi không kéo sàn lên. Nhưng FTMO 1-Step trailing theo **balance cuối ngày**, FTMO Instant trailing theo **balance lúc đóng lệnh và không reset khi rút tiền**, Goat Blitz/HERO trailing theo **đỉnh equity trong ngày**, còn E8 One chỉ trailing theo **balance đã chốt lãi**. Cùng gọi "trailing" nhưng bốn cái sàn khác nhau.
-2. **Sàn ngày được tính theo hai họ công thức khác nhau.** Goat lấy **% của giá trị cao hơn giữa balance và equity** lúc reset → đang lãi thả nổi thì biên độ ngày rộng ra nhưng sàn cũng cao lên. FTMO và E8 trừ **một khoản $ cố định** (= % vốn ban đầu) vào số dư đầu ngày → biên độ tính bằng tiền không đổi suốt đời tài khoản. FTMO dùng **balance** lúc 00:00 nên lãi thả nổi không đẩy sàn lên; Goat dùng cả equity nên có.
-3. **Ngày có lãi tối thiểu chặn kiểu "một ngày bùng nổ".** Goat cần 3 ngày ≥0,5% (model mua từ 25–27/07/2026: 4 ngày ở giai đoạn funded); FTMO 2-Step cần 4 ngày giao dịch; The5ers High Stakes cần 3 ngày ≥0,5%. Một lệnh ăn to không đủ để pass.
-4. **Consistency có thể chặn payout chứ không phải chặn pass.** FTMO 1-Step 50% (Best Day ≤50% tổng lãi), Instant 30%, E8 One 40% ở stage Performance, The5ers Summer Plan 50%, Goat 15–20% ở một số gói Instant. Vượt ngưỡng **không** phải vi phạm cứng — chỉ cần trade thêm cho tới khi tỷ lệ đạt.
-5. **Trần lãi và trần payout.** Goat: cap lãi **$3.000/ngày** ở tài khoản funded, cap rút 2 lần đầu **6% vốn hoặc $10.000 (lấy thấp hơn)**, và cap lãi **1%/lệnh** quanh tin đỏ. E8 Pro xoá phần lãi vượt **2%/ngày**. FTMO Futures và E8 Signature có bảng cap theo số thứ tự payout.
-6. **Cấm chặt về công cụ.** Cả 4 quỹ cấm hedge chéo giữa các tài khoản và cấm trade hộ. Riêng Goat: **cấm mọi VPN/VPS/proxy khi giao dịch từ 06/10/2026** (chỉ ngoại lệ lần đăng nhập đầu), cấm hedging & martingale tuyệt đối, cấm EA mua sẵn/EA bên thứ ba, chỉ được copy qua GOAT Trade Copier. FTMO cấm gap trading và cấm giữ lệnh qua kỳ nghỉ thị trường dài hơn 2 giờ.
-
+> [!WARNING]
+> **6 cái bẫy tốn tiền nhất trong 4 bảng luật này:**
+> 1. **Static và trailing không giống nhau:** Goat 2-Step, FTMO 2-Step, The5ers High Stakes đều là sàn cố định từ vốn gốc: lãi không kéo sàn lên. Nhưng FTMO 1-Step trailing theo **balance cuối ngày**, FTMO Instant trailing theo **balance lúc đóng lệnh và không reset khi rút tiền**, Goat Blitz/HERO trailing theo **đỉnh equity trong ngày**, còn E8 One chỉ trailing theo **balance đã chốt lãi**.
+> 2. **Sàn ngày được tính theo hai họ công thức khác nhau:** Goat lấy **% của max(balance, equity)** tại 17:00 New York → đang lãi thả nổi thì biên độ ngày rộng ra nhưng sàn cũng cao lên. FTMO và E8 trừ **một khoản $ cố định** (= % vốn ban đầu) vào số dư đầu ngày → biên độ tính bằng tiền không đổi suốt đời tài khoản.
+> 3. **Ngày có lãi tối thiểu chặn kiểu "một ngày bùng nổ":** Goat cần 3 ngày ≥0,5% (model mua từ 25–27/07/2026: 4 ngày ở giai đoạn funded); FTMO 2-Step cần 4 ngày giao dịch; The5ers High Stakes cần 3 ngày ≥0,5%. Một lệnh ăn to không đủ để pass.
+> 4. **Consistency có thể chặn payout chứ không phải chặn pass:** FTMO 1-Step 50% (Best Day ≤50% tổng lãi), Instant 30%, E8 One 40% ở stage Performance, The5ers Summer Plan 50%, Goat 15–20% ở một số gói Instant. Vượt ngưỡng **không** phải vi phạm cứng — chỉ cần trade thêm cho tới khi tỷ lệ đạt.
+> 5. **Trần lãi và trần payout:** Goat: cap lãi **$3.000/ngày** ở tài khoản funded, cap rút 2 lần đầu **6% vốn hoặc $10.000 (lấy thấp hơn)**, và cap lãi **1%/lệnh** quanh tin đỏ. E8 Pro xoá phần lãi vượt **2%/ngày**. FTMO Futures và E8 Signature có bảng cap theo số thứ tự payout.
+> 6. **Cấm chặt về công cụ:** Cả 4 quỹ cấm hedge chéo giữa các tài khoản và cấm trade hộ. Riêng Goat: **cấm mọi VPN/VPS/proxy khi giao dịch từ 06/10/2026** (chỉ ngoại lệ lần đăng nhập đầu), cấm hedging & martingale tuyệt đối, cấm EA mua sẵn/EA bên thứ ba. FTMO cấm gap trading và cấm giữ lệnh qua kỳ nghỉ thị trường dài hơn 2 giờ.
 ## Cơ chế drawdown — cách từng quỹ tính
 
 Đây là phần bị hiểu sai nhiều nhất, vì cả 4 quỹ đều dùng chữ "drawdown" cho ba thứ khác nhau: **sàn ngày** (daily), **sàn tổng** (max loss), và **lỗ thả nổi** (floating). Ba thứ này tính độc lập và **cùng** phải giữ.
@@ -39,7 +41,7 @@ Cách đọc: mục 1 là bảng so sánh nhanh; **mục 2 giải thích cách t
 ### Bốn kiểu sàn tổng
 
 | Kiểu | Công thức | Quỹ dùng | Đặc điểm chí tử |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **Static** | vốn ban đầu − X% | Goat 2-Step Standard/GOAT, Goat 1-Step, FTMO 2-Step, The5ers High Stakes & Growth, E8 Pro (trước payout đầu) | Lãi không kéo sàn lên. Đây là kiểu dễ thở nhất |
 | **Trailing theo đỉnh equity trong ngày** | đỉnh equity (hoặc balance) − X%, cập nhật ngay khi tạo đỉnh, chỉ tăng | Goat GOAT BLITZ (5%), Goat Instant HERO (5%, dừng khi chạm vốn gốc, reset sau payout) | Vừa ăn lệnh xong là sàn nhảy lên; rút lui một nhịp là chạm |
 | **Trailing theo balance đã đóng lệnh** | đỉnh balance (lệnh đã đóng) − X% | FTMO Instant (10%, real-time, không reset), E8 One Dynamic (4–14%, khoá ở vốn gốc) | Lãi thả nổi **không** kéo sàn — chỉ lãi đã chốt mới kéo |
@@ -52,7 +54,7 @@ Hai cái bẫy đi kèm:
 ### Sàn ngày của từng quỹ (ví dụ trên $100.000)
 
 | Quỹ | Mốc reset | Lấy gì tại mốc | Sàn ngày | Đo vi phạm trên | Ví dụ $100k |
-|---|---|---|---|---|---|
+|:---|:---:|:---|:---|:---|---:|
 | **Goat** (2-Step, 1-Step, Blitz, các gói Instant) | 17:00 New York | **max(balance, equity)** | giá trị đó − X% | equity **hoặc** balance | balance 105k, equity 107k → sàn = 107k − 5% = **101.650** |
 | **Goat 1$** | 17:00 New York | vốn ban đầu (khoản $ cố định) | vốn ban đầu − 3% = **$30** trên $1.000 | equity hoặc balance | tài khoản $1.000 → sàn $970, không đổi dù có lãi |
 | **FTMO** (2-Step, 1-Step, Instant) | 00:00 CE(S)T | **balance** | balance − (X% × **vốn ban đầu**) | **equity** (gồm lãi/lỗ thả nổi) | balance 105k, khoản trừ 5k → sàn = **100.000**; equity 107k không làm sàn cao thêm |
@@ -71,22 +73,23 @@ Hai cái bẫy đi kèm:
 Mốc reset luôn tính theo giờ địa phương của quỹ, nên **mỗi lần đổi giờ mùa (DST) là mốc giờ VN dịch 1 tiếng**. Bảng dưới đây tính cho trạng thái **29/10/2026**:
 
 | Quỹ | Mốc gốc | Server hiện tại | Giờ VN hiện tại | Khi DST đổi | Cách kiểm |
-|---|---|---|---|---|---|
+|:---|:---|:---|:---:|:---:|:---|
 | **Goat** | 17:00 New York (ngày mới bắt đầu 17:00:01) | **UTC+3** (đo được) | **04:00 sáng hôm sau** | 01/11/2026 (Mỹ hết DST) → server UTC+2 → **05:00** | `get_time_information` trên MT5: server 13:41 khi UTC 10:41 |
 | **FTMO** | 00:00 CE(S)T | CET = **UTC+1** (từ 25/10/2026) | **06:00** | 28/03/2027 (EU vào DST) → **05:00** | giờ server MT4/MT5 = GMT+2 +DST |
 | **The5ers** | 00:00 server (EET) | EET = **UTC+2** (từ 25/10/2026) | **05:00** | 28/03/2027 → **04:00** | bảng "Trading Hours (EET)" trên trang asset-specifications |
 | **E8** | 00:00 server | Bài viết ghi UTC+3 "đến đầu tháng 11" | **04:00** nếu còn UTC+3 · **05:00** nếu đã về UTC+2 | 28/03/2027 → 04:00 | xem "Loss Level" trên dashboard E8X |
 
-- **Đo thực tế của Goat:** lúc 10:41 UTC ngày 29/10/2026, terminal MT5 báo giờ server 13:41 → server = **UTC+3**, trong khi New York vẫn đang giờ mùa hè (EDT). Suy ra 00:00 server = 21:00 UTC = **17:00 New York** đúng như tài liệu, và **04:00 giờ VN**, không phải 05:00 như tài liệu ghi ("5 PM EST" là cách gọi quen miệng; thực tế bám theo giờ New York có DST). Từ 01/11/2026 Mỹ hết DST, server lùi về UTC+2 → mốc thành **05:00 VN**.
-- **Cẩn thận với chữ "EST"** trong tài liệu các quỹ: nó thường không phải múi giờ cố định UTC−5 mà là "giờ New York". Trong nửa năm có DST, mốc VN sớm hơn 1 tiếng so với con số họ ghi.
-- **Chênh lệch giờ VN hiện tại:** Goat 04:00 · E8 04:00 (hoặc 05:00) · The5ers 05:00 · FTMO 06:00. Bốn quỹ, bốn mốc khác nhau — chạy nhiều tài khoản cùng lúc thì đây là chỗ dễ đặt sai lệnh nhất.
-
+> [!IMPORTANT]
+> **Cẩn thận với chữ "EST" và thay đổi múi giờ (DST):**
+> - "EST" trong tài liệu các quỹ thường không phải múi giờ cố định UTC−5 mà là "giờ New York". Trong nửa năm có DST, mốc VN sớm hơn 1 tiếng so với con số họ ghi.
+> - **Đo thực tế trên MT5 của Goat (29/10/2026):** Lúc 10:41 UTC ngày 29/10/2026, terminal MT5 báo giờ server 13:41 → server = **UTC+3**, New York còn EDT. Suy ra 00:00 server = 21:00 UTC = **17:00 New York** và **04:00 giờ VN** (từ 01/11/2026 Mỹ hết DST lùi về UTC+2 → mốc thành **05:00 VN**).
+> - **Chênh lệch giờ VN giữa 4 quỹ:** Goat 04:00 (hoặc 05:00) · E8 04:00 (hoặc 05:00) · The5ers 05:00 · FTMO 06:00. Bốn quỹ, bốn mốc khác nhau — chạy nhiều tài khoản cùng lúc phải đặc biệt lưu tâm.
 ## 1. Goat Funded Trader
 
 ### 1.1 Sản phẩm đang bán
 
 | Model | Số bước | Mục tiêu | Daily DD | Max loss | Ngày có lãi | Giá (sau mã GFT45 –45%) |
-|---|---|---|---|---|---|---|
+|:---|:---:|:---:|:---:|:---|:---:|:---|
 | 2-Step Standard | 2 | 10% / 5% | 5% (tính lại mỗi ngày) | 10% **static** | 3 (4 từ 25/07/2026, chỉ funded) | 5K $17 · 10K $50 · 25K $129 · 50K $197 · 100K $345 · 200K $659 |
 | 2-Step GOAT | 2 | 8% / 6% | 4% (tính lại mỗi ngày) | 10% **static** | 3 (4 từ 25/07/2026) | 5K $17 · 10K $36 · 25K $87 · 50K $169 · 100K $263 · 150K $417 |
 | 1-Step | 1 | 10% | 4%, **3% nếu mua từ 01/08/2026** | 6% **static** | 3 (4 từ 27/07/2026, chỉ funded) | 5K $41 · 10K $63 · 25K $118 · 50K $173 · 100K $292 · 200K $503 |
@@ -130,7 +133,7 @@ Ba kiểu sàn, đừng gộp:
 ### 1.4 Luật giao dịch (Goat)
 
 | Hành vi | Luật |
-|---|---|
+|:---|:---|
 | News | Được trade tin. Lệnh **mở hoặc đóng trong ±5 phút** quanh tin thư mục đỏ (ForexFactory/Myfxbook) bị cap lãi **1% vốn gốc/lệnh**; phần vượt bị gỡ, **không** phạt. Áp cả SL/TP/pending, cả eval lẫn funded |
 | Qua đêm / cuối tuần | Được giữ. Nhưng trade mở trong 3 giờ cuối thứ Sáu và đóng trong 3 giờ đầu thứ Hai ("weekend gap", chỉ trên funded) bị gỡ lãi |
 | Thời gian giữ lệnh | Funded: **tối thiểu 1 phút** (2 phút với tài khoản mua trước 06/10/2026). Lãi từ lệnh ngắn hơn bị gỡ; lỗ vẫn tính |
@@ -157,7 +160,7 @@ Ba kiểu sàn, đừng gộp:
 ### 2.1 Sản phẩm & giá
 
 | Gói | Loại | Size | Mục tiêu | Giá (EUR, một lần) |
-|---|---|---|---|---|
+|:---|:---|:---:|:---:|:---|
 | FTMO Challenge 2-Step | 2 pha + FTMO Account | 10K–200K | 10% → 5% | 10K €89 · 25K €250 · 50K €345 · 100K €439 (gốc €540) · 200K €1.080 |
 | FTMO Challenge 1-Step | 1 pha + FTMO Account | 10K–200K | 10% | 10K €79 · 25K €199 · 50K €319 · 100K €399 (gốc €499) · 200K €999 |
 | FTMO Instant Account | Vào thẳng | 5K–100K | không có | 5K €169 · 10K €339 · 25K €749 · 50K €1.499 · 100K €2.999 |
@@ -169,7 +172,7 @@ Phí 2-Step được **hoàn lại** khi rút Reward đầu tiên; 1-Step và In
 ### 2.2 Trading Objectives theo từng gói
 
 | Chỉ tiêu | 2-Step | 1-Step | Instant | Futures (Growth / Pro) |
-|---|---|---|---|---|
+|:---|:---:|:---:|:---:|:---|
 | Profit target | 10% rồi 5% | 10% | không có | $3.000–$9.000 (eval), Sim-Funded không có |
 | Max Daily Loss | **5%** | **3%** | **3%** | Growth eval: **không có** · Pro: hard $1.000–$2.000 |
 | Max Loss | **10% static** | **10% trailing cuối ngày** (reset hoàn toàn khi rút Reward) | **10% trailing theo balance đóng lệnh** (real-time, không reset) | EOD trailing $2.000–$5.000 (Growth) / $3.000–$6.000 (Pro) |
@@ -198,7 +201,7 @@ Cách tính, nói đúng thứ tự phép tính:
 ### 2.4 Luật giao dịch (FTMO)
 
 | Hành vi | Luật |
-|---|---|
+|:---|:---|
 | News | **Eval: tự do.** FTMO Account loại **Standard**: cấm mở/đóng lệnh và khớp SL/TP trên instrument bị ảnh hưởng trong **±2 phút** quanh tin trong danh sách (USD: Fed/NFP/CPI/Unemployment/GDP/FOMC Minutes; EU lãi suất; UK Bank Rate & CPI; CAD/AUD/NZD/CHF lãi suất + CPI/việc làm; oil inventories). **Swing: miễn hoàn toàn.** Futures: cho phép |
 | Qua đêm / cuối tuần | **Cấm giữ lệnh qua kỳ nghỉ thị trường dài hơn 2 giờ** (phải đóng trước khi nghỉ); miễn trừ Swing và tài khoản đang ở Challenge/Verification. Trade cuối tuần không hạn chế nếu thị trường mở. Futures: cấm giữ qua mốc kết thúc ngày |
 | Gap trading | **Cấm** mở lệnh quanh tin lớn đã lên lịch, hoặc trong vòng ≤2 giờ trước khi thị trường đóng ≥2 giờ |
@@ -215,7 +218,7 @@ Cách tính, nói đúng thứ tự phép tính:
 ### 3.1 Sản phẩm & giá
 
 | Gói | Loại | Size | Mục tiêu | Giá một lần |
-|---|---|---|---|---|
+|:---|:---|:---:|:---:|:---|
 | High Stakes – New | 2 bước | 2,5K–100K | 10% → 5% → 10% (scale) | $19 · $35 · $69 · $176 · $249 · $405 |
 | High Stakes – Classic | 2 bước | 2,5K–100K | 8% → 5% → 10% (scale) | $22 · $39 · $78 · $195 · $279 · $455 |
 | Growth – Pro Growth | 1 bước | 5K–50K | 10% → 10% (scale) | $52 · $98 · $189 · $329 |
@@ -229,7 +232,7 @@ Lưu ý: gói **Instant Funding** mà blog chính thức (16/06/2026) mô tả l
 ### 3.2 Luật theo từng gói
 
 | Gói | Daily loss | Max loss | Ngày có lãi | Leverage | Hậu quả khi chạm daily |
-|---|---|---|---|---|---|
+|:---|:---:|:---:|:---:|:---:|:---|
 | High Stakes (size 2,5K–25K) | 5% | 10% static | 3 ngày ≥0,5% | 1:100 | **Chấm dứt tài khoản ngay** |
 | High Stakes (size 50K–100K) | **4%** | **8%** static | 3 ngày ≥0,5% | 1:100 | Chấm dứt tài khoản |
 | Growth – Pro Growth | 3% | 6% static | 3 ngày có lãi | 1:30 | **Chấm dứt tài khoản** |
@@ -256,7 +259,7 @@ Lưu ý: gói **Instant Funding** mà blog chính thức (16/06/2026) mô tả l
 ### 3.4 Luật giao dịch (The5ers)
 
 | Hành vi | Luật |
-|---|---|
+|:---|:---|
 | News | Được trade tin và được giữ lệnh qua tin. **Cấm đặt/khớp lệnh trong ±2 phút** quanh tin high-impact theo lịch Forex Factory (theo giờ server); lãi trong khoảng cấm bị trừ, lỗ trader tự chịu. Cấm chiến lược bracketing (buy stop + sell stop sát giá trước tin) |
 | Qua đêm / cuối tuần | Được phép ở mọi gói. Giữ indices qua cuối tuần tốn swap cao (swap x3 cuối tuần, commodities x10). Futures: qua đêm chỉ ở tài khoản Swing; phải đóng vị thế **≥10 phút trước khi thị trường đóng** |
 | EA / bot | Được phép, nhưng cấm EA scalping qua rollover, EA bên thứ ba mà nhiều trader dùng cùng chiến lược, và EA mà bạn không sở hữu source code. Cấm khai thác latency/tick scalping |
@@ -280,7 +283,7 @@ Lưu ý: gói **Instant Funding** mà blog chính thức (16/06/2026) mô tả l
 E8 đã đổi định vị sang **SimFi™** và hiện chỉ bán **4 gói một bước (1-Phase)**: **E8 One, E8 Pro, E8 Signature, E8 Zero**. Các gói **E8 Classic (2 bước)** và **E8 Track / Track 1:1 (3 bước)** là **legacy** — vẫn xuất hiện trên các trang review cũ nhưng không còn trong danh mục hiện hành. Mọi số liệu "8%/5% hai bước" của E8 trên mạng hiện nay là mô tả lỗi thời.
 
 | Gói | Size | Mục tiêu | Sụt giảm tối đa | Daily | Giá (list) |
-|---|---|---|---|---|---|
+|:---|:---:|:---:|:---|:---|:---|
 | E8 One | 5K–500K | 6% / 9% / 12% / 15% / 21% | 4% / 6% / 8% / 10% / 14% **dynamic** | 3% / 4% / 5,3% / 6,6% / 9,2% (hard) | $48 · $188 · $488 · $1.598 (tuỳ size) |
 | E8 Pro | 5K–500K | 8% (tuỳ biến 6/8/10%) | 6–10% **static** | 2,5% (hard) + cap lãi 2%/ngày | $32 · $148 · $488 · $2.598 (tuỳ size) |
 | E8 Signature | 25K–150K | 6% | 3–4% **EOD dynamic** | 2% **Daily Pause (soft)** | $120 / $170 · $280 · $450 |
@@ -298,7 +301,7 @@ E8 đã đổi định vị sang **SimFi™** và hiện chỉ bán **4 gói m�
 ### 4.2 Consistency & payout (E8)
 
 | Gói | Consistency | Cơ chế rút |
-|---|---|---|
+|:---|:---|:---|
 | E8 One | Challenge: không · Performance: **40% best day** | **On-demand**: cần (1) best day ≤40% tổng lãi và (2) lợi nhuận ròng **>50% giá trị daily drawdown**. Ví dụ $100K/DD 4% → tối thiểu $2.000,01. Không cap. Payout đầu sớm nhất **3 ngày**. **Không reset loss level sau payout** → phải giữ buffer |
 | E8 Pro | **Không có** best day | **Hằng ngày**, min **1% vốn gốc**. **50% lợi nhuận trả ra, 50% giữ lại làm buffer** (vẫn là của trader, tính sang kỳ sau). Không cap, không min ngày |
 | E8 Signature | Performance: **35% best day** | **On-demand**; min payout $100; **5 ngày có lãi** giữa các payout (ngày có lãi = P&L ≥0,3% vốn gốc); phải để lại buffer bằng EOD drawdown. **Cap theo thứ tự payout**: 1–2 → $1.000–$3.250, 3–4 → $1.250–$4.250, 5+ → $1.500–$5.250 (theo size 25K–150K) |
@@ -312,7 +315,7 @@ E8 đã đổi định vị sang **SimFi™** và hiện chỉ bán **4 gói m�
 ### 4.3 Luật giao dịch (E8)
 
 | Hành vi | Luật |
-|---|---|
+|:---|:---|
 | News | **E8 One ở stage Performance: cấm giao dịch ±5 phút** quanh tin high-impact (kể cả SL/TP, Buy/Sell Stop); lãi vi phạm có thể bị xoá sau payout. **Signature, Pro, Zero: tự do**. Không được trade *dựa trên* tin (straddle/strangle/bắt surge) |
 | Qua đêm / cuối tuần | E8 One & Pro: được phép. **Signature & Zero: không** |
 | EA / bot | Được phép, **kể cả EA bên thứ ba**, với điều kiện **one strategy per user** (nhiều người chạy cùng một EA có thể bị terminate). E8 Zero và Signature Futures: **không cho EA** |
@@ -338,7 +341,7 @@ E8 đã đổi định vị sang **SimFi™** và hiện chỉ bán **4 gói m�
 ## Bảng so sánh tổng hợp
 
 | Tiêu chí | Goat Funded Trader | FTMO | The5ers | E8 Markets |
-|---|---|---|---|---|
+|:---|:---|:---|:---|:---|
 | Gói dễ pass nhất (theo luật) | 2-Step Standard (10%/5%, 10% static) | 2-Step (10%/5%, 10% static, 4 ngày) | High Stakes Classic (8%/5%, 10% static) | E8 Pro (8%, static, không consistency) |
 | Gói dễ mất tài khoản nhất | GOAT BLITZ / mọi gói Instant (trailing theo đỉnh equity + lỗ thả nổi 1–2%) | Instant (trailing theo balance, không reset khi rút) | Pro Growth (3% daily = chấm dứt tài khoản) | E8 One (dynamic dời theo từng lệnh chốt lãi) |
 | Daily DD thấp nhất | 3% (Blitz, Instant, 1-Step mua từ 01/08/2026) | 3% (1-Step, Instant) | 3% (Growth/Summer) · funded 3% (Bootcamp) | 2% soft (Signature) · 2,5% (Pro) |
@@ -374,10 +377,10 @@ Sản phẩm và luật: truy cập **16/10/2026**; cơ chế drawdown và mốc
 7. **E8 — chương trình ELEV8** (lên $2,4M) còn hiệu lực không? Trang review cũ nói có, help centre hiện hành không nhắc.
 8. **Goat — cap lãi $3.000/ngày** có áp cho các gói Instant không? Các bài model Instant không nhắc lại con số này.
 
-## Ghi chú độ tin cậy
-
-- Mọi con số trong tài liệu này lấy từ trang gốc của quỹ; các con số chưa xác minh được đều ghi rõ "(không tìm thấy nguồn xác nhận)" hoặc nằm trong mục mâu thuẫn ở trên.
-- **Mốc giờ VN của Goat không suy đoán**: đo trên terminal MT5 của chính tài khoản Goat ngày 29/10/2026 — server trả về UTC+3 trong khi New York còn EDT, khớp với quy tắc "00:00 server = 17:00 New York". Ba quỹ còn lại lấy theo tài liệu công bố (CE(S)T, EET, giờ server E8) rồi quy đổi.
-- **DST là nguồn sai số lớn nhất**: mỗi lần đổi giờ mùa, mốc VN dịch 1 tiếng. Kiểm lại mốc ngay trên dashboard trước khi đặt lệnh qua đêm.
-- Riêng **The5ers** thay đổi tham số theo từng đợt bán và **E8** có luật phụ thuộc ngày mua — luôn đối chiếu lại ở trang checkout/help centre ngay trước khi thanh toán.
-- **FTMO Futures**, **The5ers Futures** và **E8 Zero** là các dòng riêng: luật payout, giờ giao dịch và cách tính drawdown khác hẳn dòng CFD.
+> [!NOTE]
+> **Ghi chú độ tin cậy và nguồn dữ liệu:**
+> - Mọi con số trong tài liệu này lấy từ trang gốc của quỹ; các con số chưa xác minh được đều ghi rõ "(không tìm thấy nguồn xác nhận)" hoặc nằm trong mục mâu thuẫn ở trên.
+> - **Mốc giờ VN của Goat không suy đoán**: đo trên terminal MT5 của chính tài khoản Goat ngày 29/10/2026 — server trả về UTC+3 trong khi New York còn EDT, khớp với quy tắc "00:00 server = 17:00 New York". Ba quỹ còn lại lấy theo tài liệu công bố (CE(S)T, EET, giờ server E8) rồi quy đổi.
+> - **DST là nguồn sai số lớn nhất**: mỗi lần đổi giờ mùa, mốc VN dịch 1 tiếng. Kiểm lại mốc ngay trên dashboard trước khi đặt lệnh qua đêm.
+> - Riêng **The5ers** thay đổi tham số theo từng đợt bán và **E8** có luật phụ thuộc ngày mua — luôn đối chiếu lại ở trang checkout/help centre ngay trước khi thanh toán.
+> - **FTMO Futures**, **The5ers Futures** và **E8 Zero** là các dòng riêng: luật payout, giờ giao dịch và cách tính drawdown khác hẳn dòng CFD.

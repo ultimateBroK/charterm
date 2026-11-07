@@ -1,11 +1,13 @@
-# Cẩm nang *Price Action* — Đọc giá, chờ đúng lúc, vào lệnh có số
+# 📗 Cẩm nang *Price Action* — Đọc giá, chờ đúng lúc, vào lệnh có số
+
+> **Phiên bản:** 2026 Institutional Edition • **Đối tượng:** Trader / Quant • **Cập nhật:** Tháng 10/2026
 
 Tài liệu này tổng hợp toàn bộ những gì cần biết để giao dịch theo Price Action một cách có hệ thống: đọc cây nến và cấu trúc, xác định vùng giá và thanh khoản, chọn thời điểm, dựng bộ setup có luật, đặt stop và size theo con số, và — phần bị đánh giá thấp nhất — **kỹ năng kiên nhẫn chờ lệnh**. Đây là bản dành cho người giao dịch thật, có thể chấm điểm được, không phải bản "bí kíp".
 
 Cách dùng: đọc một lượt để nắm bản đồ, sau đó dùng các bảng ở mục 6 (bộ setup), mục 7 (cách vào lệnh), mục 9 (checklist kiên nhẫn) và mục 10 (SOP) như tài liệu tra cứu hằng ngày. Tài liệu này là bản mở rộng của [Thuật ngữ & Khái niệm Forex/ICT](../1-user-guide/concepts.md) trong cùng repo — mục 14 có bảng thuật ngữ rút gọn và nguồn.
 
-> **Miễn trừ**: tài liệu giáo dục, không phải khuyến nghị đầu tư. Số liệu ví dụ tính theo giá vàng giữa tháng 10/2026 (~4.160 USD) và sẽ lệch khi thị trường đổi giá. Price Action không loại bỏ xác suất — nó chỉ giúp bạn định vị được chỗ đặt cược, mức sai và mức ăn.
-
+> [!CAUTION]
+> **Miễn trừ rủi ro pháp lý & thị trường:** Tài liệu giáo dục, không phải khuyến nghị đầu tư. Số liệu ví dụ tính theo giá vàng giữa tháng 10/2026 (~4.160 USD) và sẽ lệch khi thị trường đổi giá. Price Action không loại bỏ xác suất — nó chỉ giúp bạn định vị được chỗ đặt cược, mức sai và mức ăn.
 ## 1. Price Action là gì
 
 Price Action là cách ra quyết định chỉ từ chuyển động giá trên chart: các swing, các vùng giá và hình dạng cây nến — không phụ thuộc vào chỉ báo tính toán lại từ chính giá đó. Một người giao dịch Price Action hỏi ba câu trước mọi lệnh: **Thị trường đang đi hướng nào? Vùng giá nào quan trọng? Ngay tại vùng đó, giá đang làm gì?**
@@ -17,7 +19,7 @@ Mọi dữ liệu kỹ thuật đều dựa trên quá khứ. Price Action đư�
 ### 1.2 Price Action (khung đọc) khác Price Action Signal (một cây nến)
 
 | Khái niệm | Nội dung | Ví dụ |
-|---|---|---|
+|:---|:---|:---|
 | Price Action | Cách đọc toàn bộ bối cảnh: cấu trúc, vùng giá, vị trí | "D1 đang trong xu hướng tăng, giá vừa về discount" |
 | PA Signal | Một sự kiện ngắn trên chart: 1 nến, 1 cụm 2–3 nến | "Nến H4 đóng cửa trên vùng 4.100 với bóng dưới dài" |
 
@@ -26,7 +28,7 @@ Lỗi phổ biến nhất của người mới: coi mọi signal là đều đá
 ### 1.3 Price Action so với chỉ báo
 
 | Tiêu chí | Price Action | Chỉ báo (RSI, MA, MACD...) |
-|---|---|---|
+|:---|:---|:---|
 | Đầu vào | Giá thô, swing, nến | Giá đã qua công thức |
 | Tốc độ | Tức thời | Trễ theo chu kỳ tính |
 | Tính khách quan | Thấp, cần luật viết ra | Cao, tín hiệu máy móc |
@@ -55,7 +57,7 @@ Kết luận thực dụng: **pattern không sinh lời, vị trí mới sinh l�
 ### 2.1 Nến kể lại trận đánh trong một đơn vị thời gian
 
 | Thành phần | Ý nghĩa hành vi |
-|---|---|
+|:---|:---|
 | Thân (open → close) | Ai thắng trong kỳ: nến tăng thân dài = buyer giữ thế |
 | Bóng trên | Nỗ lực đẩy giá lên bị từ chối, bán vào |
 | Bóng dưới | Nỗ lực đẩy giá xuống bị từ chối, mua vào |
@@ -67,7 +69,7 @@ Nguyên tắc đọc nhanh: **bóng = nỗ lực thất bại, thân = kết qu�
 ### 2.2 Các dạng nến cần nhớ
 
 | Nến | Hình dạng | Điều kiện dùng | Ghi chú thực chiến |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | Pin bar / rejection | Thân nhỏ, bóng ≥ 2/3 tổng range, bóng hướng vào vùng giá | Tại hỗ trợ/kháng cự đã phản ứng, sau pullback | Stop đặt sau đỉnh/đáy bóng; phải "chọc" vào vùng chứ không nằm lơ lửng |
 | Engulfing | Thân nến sau bao trọn thân nến trước | Tại vùng giá, sau pullback | Nến lớn nên stop xa hơn pin bar → R:R xấu hơn, phải xét lại target |
 | Inside bar | High/low nằm trong nến mẹ | Nén trước biến động, thường trong xu hướng | Break lần đầu thường thất bại — chờ retest rồi mới vào |
@@ -76,8 +78,8 @@ Nguyên tắc đọc nhanh: **bóng = nỗ lực thất bại, thân = kết qu�
 | Marubozu / wide range | Thân lớn gần hết range, ít bóng | Displacement, phá cấu trúc | Range > 1,2 × ATR là dấu hiệu dòng lệnh thật |
 | Morning/Evening star | 3 nến: xung lực, nén, xung lực ngược | Đảo chiều ở vùng giá mạnh | Chất lượng phụ thuộc nến thứ 3 đóng sâu vào nến 1 |
 
-Quy tắc nền tảng: **một pattern chỉ đáng xét khi có ít nhất hai yếu tố đồng thuận** (ví dụ: pin bar + vùng hỗ trợ + xu hướng khung lớn cùng chiều). Pattern đứng một mình là nhiễu.
-
+> [!IMPORTANT]
+> **Quy tắc nền tảng:** Một pattern chỉ đáng xét khi có ít nhất hai yếu tố đồng thuận (ví dụ: pin bar + vùng hỗ trợ + xu hướng khung lớn cùng chiều). Pattern đứng một mình là nhiễu.
 ### 2.3 Đọc "chất lượng" nến bằng số
 
 - So range nến với **ATR(14)** cùng khung: dưới 0,5 ATR = nén (chờ), 0,5–1,2 ATR = bình thường, trên 1,2–1,5 ATR = displacement (có dòng lệnh thực sự).
@@ -100,7 +102,7 @@ Một swing high là đỉnh cao hơn các nến liền kề (thường dùng fr
 ### 3.2 Ba trạng thái, ba cách chơi khác nhau
 
 | Cấu trúc | Dấu hiệu | Setup ưu tiên |
-|---|---|---|
+|:---|:---|:---|
 | Xu hướng tăng | Chuỗi Higher High + Higher Low | Mua tại pullback về vùng cầu |
 | Xu hướng giảm | Chuỗi Lower High + Lower Low | Bán tại pullback lên vùng cung |
 | Range | Đỉnh/đáy quanh cùng mức, không có độ dốc | Đánh biên, hoặc chờ phá biên có xác nhận |
@@ -110,7 +112,7 @@ Cùng một cây nến phản ứng ở xu hướng và ở range dẫn tới ha
 ### 3.3 BOS, CHoCH, MSS — ba mức phá cấu trúc
 
 | Khái niệm | Nội dung | Cách dùng |
-|---|---|---|
+|:---|:---|:---|
 | BOS (Break of Structure) | Phá đỉnh/đáy quan trọng **thuận** xu hướng | Xác nhận tiếp diễn; nhưng đừng gọi mọi breakout nhỏ là BOS |
 | CHoCH (Change of Character) | Phá đỉnh/đáy quan trọng **ngược** xu hướng | Cảnh báo sớm, **không phải** tín hiệu đảo chiều tự động |
 | MSS (Market Structure Shift) | CHoCH có xung lực lớn, để lại FVG | Tín hiệu đổi cấu trúc mạnh nhất trong nhóm này |
@@ -120,7 +122,7 @@ Checklist 5 câu tự vấn trước khi gọi một cú phá vỡ là "cấu tr
 ### 3.4 Phân cấp khung thời gian (top-down)
 
 | Khung | Nhiệm vụ | Quy tắc |
-|---|---|---|
+|:---|:---|:---|
 | W1 / D1 | Bias, dealing range, vùng thanh khoản lớn | Không vào lệnh ở đây, chỉ định hướng |
 | H4 / H1 | Vùng giao dịch (level, FVG, OB), cấu trúc trung gian | Ghi ra 3–7 vùng quan trọng mỗi phiên |
 | M15 / M5 | Trigger, xác nhận nến, quản lý lệnh | Chỉ vào khi tín hiệu khung này thuận khung trên |
@@ -149,7 +151,7 @@ Hỗ trợ/kháng cự nên vẽ như **dải rộng**, không phải đường 
 ### 4.2 Danh sách vùng cần đánh dấu trước phiên
 
 | Vùng | Nguồn | Vì sao quan trọng |
-|---|---|---|
+|:---|:---|:---|
 | PDH / PDL | Đỉnh/đáy ngày hôm trước | Nhịp "săn" kinh điển trong ngày |
 | PWH / PWL | Đỉnh/đáy tuần trước | Mốc swing trader theo dõi |
 | Session H/L | Đỉnh/đáy phiên Á, London, NY | Killzone nào phá đỉnh phiên nào là thông tin |
@@ -163,7 +165,7 @@ Giới hạn: **tối đa 5–7 vùng** trên khung vào lệnh. Chart 15 đư�
 ### 4.3 Vùng phái sinh theo trường phái SMC/ICT (PD Array)
 
 | Khái niệm | Định nghĩa ngắn | Cách dùng thực chiến | Điều kiện vô hiệu |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | Order Block (OB) | Nến ngược chiều cuối cùng trước nhịp bứt phá | Vùng chờ giá quay lại vào lệnh thuận chiều | Nến đóng xuyên qua quá 50% thân (Mean Threshold) |
 | FVG | Khoảng trống giá 3 nến (BISI/SIBI); CE là 50% | Vùng vào lệnh/limit, đặc biệt khi là CE | Giá lấp đầy hoàn toàn rồi đóng cửa qua vùng |
 | Inversion FVG | FVG bị xuyên thủng hoàn toàn | Đổi vai trò: FVG tăng bị thủng thành kháng cự | Chỉ dùng sau khi có close xác nhận qua vùng |
@@ -176,9 +178,11 @@ Chú ý quan trọng, và các nguồn SMC tử tế đều nói rõ: **một OB
 
 - **BSL** = cụm stop/lệnh chờ phía trên các đỉnh (EQH, đỉnh phiên, PDH). **SSL** = phía dưới các đáy.
 - **Sweep (quét)**: giá chạy xuyên qua vùng thanh khoản rồi **không tiếp diễn** — đóng cửa trở lại. Đây là dấu hiệu đổi phe, nhưng không phải lệnh.
-- Sai lầm chết người: coi sweep là đảm bảo đảo chiều. Giá có thể xuyên đỉnh đơn giản vì động lượng tăng còn mạnh rồi đi tiếp. Cần xác nhận: cấu trúc khung nhỏ đổi chiều (MSS), displacement ngược hướng, và một vùng vào lệnh hợp lý.
-- Thứ tự chuẩn của một phiên "sạch": quét thanh khoản → break cấu trúc → hồi về FVG/OB → vào lệnh → target là vùng thanh khoản đối diện.
 
+> [!WARNING]
+> **Cạm bẫy quét thanh khoản:** Coi sweep là đảm bảo đảo chiều là sai lầm chết người. Giá có thể xuyên đỉnh đơn giản vì động lượng tăng còn mạnh rồi đi tiếp. Cần xác nhận: cấu trúc khung nhỏ đổi chiều (MSS), displacement ngược hướng, và một vùng vào lệnh hợp lý.
+
+- Thứ tự chuẩn của một phiên "sạch": quét thanh khoản → break cấu trúc → hồi về FVG/OB → vào lệnh → target là vùng thanh khoản đối diện.
 ### 4.5 Vệ sinh chart
 
 - Xoá vùng đã bị vô hiệu ngay khi nó bị phá bằng close — vùng chết gây vào lệnh chết.
@@ -192,7 +196,7 @@ Chú ý quan trọng, và các nguồn SMC tử tế đều nói rõ: **một OB
 Giờ ICT tính theo America/New_York (có DST). Trong giai đoạn EDT (khi New York là UTC-4, ví dụ 19/10/2026), quy đổi sang UTC+7 như sau:
 
 | Killzone | Giờ New York | Giờ Việt Nam | Ghi chú |
-|---|---|---|---|
+|:---|:---:|:---:|:---|
 | Asia | 20:00 – 00:00 | 07:00 – 11:00 | Biên độ hẹp, hay tạo đỉnh/đáy phiên Á |
 | London Open | 02:00 – 05:00 | 13:00 – 16:00 | Cửa sổ mạnh nhất buổi chiều VN |
 | NY AM | 08:00 – 11:00 | 19:00 – 22:00 | Thanh khoản cao nhất, tin Mỹ ra ở đây |
@@ -225,7 +229,7 @@ Mỗi setup dưới đây phải được dùng cùng một cách trong ít nh�
 ### 6.1 Trend pullback (setup chủ lực)
 
 | Mục | Nội dung |
-|---|---|
+|:---|:---|
 | Bối cảnh | D1/H4 có chuỗi HH–HL (hoặc LH–LL), giá hồi về vùng discount (mua) / premium (bán) |
 | Vùng vào | OB/FVG H1–M15, fib 0,5–0,705, đỉnh/đáy cấu trúc cũ, số tròn |
 | Trigger | Nến tín hiệu đóng cửa phản ứng tại vùng (pin bar/engulfing), hoặc break đỉnh nến tín hiệu |
@@ -236,7 +240,7 @@ Mỗi setup dưới đây phải được dùng cùng một cách trong ít nh�
 ### 6.2 Breakout + retest
 
 | Mục | Nội dung |
-|---|---|
+|:---|:---|
 | Bối cảnh | Range/flag biên rõ, ít nhất 2 lần phản ứng mỗi biên |
 | Trigger | Nến **đóng cửa** ngoài biên với range > 1,2 × ATR; sau đó giá retest biên (hoặc FVG để lại của nến phá) |
 | Stop | Trong biên vừa phá, sau vùng retest |
@@ -248,7 +252,7 @@ Yêu cầu nến **đóng cửa** ngoài mức phá thay vì chỉ chạm, và �
 ### 6.3 Liquidity sweep reversal
 
 | Mục | Nội dung |
-|---|---|
+|:---|:---|
 | Bối cảnh | Có vùng thanh khoản rõ: PDH/PDL, EQH/EQL, đỉnh phiên cũ |
 | Trigger | Giá quét qua vùng, **đóng cửa trở lại trong vùng**, kèm MSS trên M15/M5 và displacement |
 | Vùng vào | FVG/OB của nhịp đảo (thường là FVG M5–M15) |
@@ -259,7 +263,7 @@ Yêu cầu nến **đóng cửa** ngoài mức phá thay vì chỉ chạm, và �
 ### 6.4 Range fade (đánh biên)
 
 | Mục | Nội dung |
-|---|---|
+|:---|:---|
 | Bối cảnh | Range rõ, không có xu hướng trên D1/H4 |
 | Trigger | Giá tới sát biên, nến từ chối (bóng dài) chứ không phá; hoặc sweep biên rồi quay vào |
 | Stop | Ngoài biên + đệm |
@@ -269,8 +273,7 @@ Yêu cầu nến **đóng cửa** ngoài mức phá thay vì chỉ chạm, và �
 ### 6.5 False breakout (bẫy)
 
 | Mục | Nội dung |
-|---|---|
-| Bối cảnh | Biên range/level đã bị test nhiều lần, phá vỡ bằng bóng hoặc nhịp đi quá nhanh |
+|:---|:---|
 | Trigger | Giá vượt biên nhưng đóng cửa trở vào trong (failed breakout), sau đó có nến ngược hướng |
 | Stop | Ngoài đỉnh/đáy vừa quét |
 | Target | Giữa range / biên đối diện |
@@ -287,6 +290,8 @@ Trình tự đầy đủ, là dạng setup chất lượng cao nhất trong trư
 5. **Invalidation**: đóng cửa vượt qua vùng POI; stop đặt ngay ngoài vùng gốc.
 6. **Target**: thanh khoản đối diện hoặc biên bên kia của dealing range.
 
+> [!TIP]
+> **Mẹo thực chiến OTE & CE:** Khi một OB nằm ngay cạnh hoặc bao trọn một FVG đang hoạt động, xác suất thành công tăng vọt. Hãy ưu tiên đặt limit tại CE (50% FVG) để đạt tỷ lệ R:R tối ưu thay vì vội vàng vào lệnh thị trường.
 ### 6.7 Setup "trông đẹp" vẫn thua — phân tích ví dụ
 
 Một cây pin bar ở vùng cầu trông hoàn hảo vẫn có thể thua vì: (a) khung D1 đang giảm và vùng 4.100 chỉ là điểm dừng tạm; (b) cách vùng giá chỉ 30 điểm là BSL chưa quét, target không đủ 2R; (c) tin CPI ra sau đó 40 phút; (d) spread giãn làm stop bị hớt đúng đáy wick. **Bốn nguyên nhân này đều nằm trong tầm kiểm soát của bạn** — không phải "thị trường xấu tính". Nhật ký là nơi phân loại lỗi này một cách vô cảm (mục 12).
@@ -296,7 +301,7 @@ Một cây pin bar ở vùng cầu trông hoàn hảo vẫn có thể thua vì: 
 Chọn **một** model cho mỗi setup và giữ cố định. Trộn model giữa phiên làm số liệu của bạn vô nghĩa.
 
 | Model | Cách làm | Ưu điểm | Nhược điểm | Hợp với |
-|---|---|---|---|---|
+|:---|:---|:---|:---|:---|
 | Xác nhận (confirmation) | Chờ nến đóng cửa qua đỉnh/đáy nến tín hiệu rồi vào bằng stop order | Tỉ lệ thắng cao hơn, ít dính bẫy | Giá vào xấu, stop xa hơn → R:R giảm | Người mới, account thi cần an toàn |
 | Retest (break & retest) | Chờ phá vùng, sau đó vào khi giá quay lại test vùng đó | Giá tốt hơn, stop gần hơn | Nhiều lệnh "hụt" vì giá không quay lại | Xu hướng mạnh, breakout range |
 | Dự phóng (anticipation/limit) | Đặt limit tại 50% thân nến tín hiệu, CE của FVG, fib 0,705, Mean Threshold của OB | Giá tốt nhất, R:R cao nhất | Tỉ lệ thắng thấp hơn, dễ bị quét rồi giá mới đi | Người có dữ liệu xác nhận vùng phản ứng tốt |
@@ -317,7 +322,7 @@ Chọn **một** model cho mỗi setup và giữ cố định. Trộn model gi�
 ### 8.1 Stop đặt ở đâu
 
 | Cách | Công thức | Dùng khi |
-|---|---|---|
+|:---|:---|:---|
 | Theo cấu trúc | Ngoài swing gần nhất + đệm | Luôn luôn là mặc định |
 | Theo ATR | 1,0–1,5 × ATR(14) khung vào lệnh | Khi cấu trúc gần quá, không đủ chỗ |
 | Ngoài wick tín hiệu | Đáy/đỉnh wick + 0,1–0,2 × ATR | Pin bar, sweep |
@@ -328,7 +333,7 @@ Chọn **một** model cho mỗi setup và giữ cố định. Trộn model gi�
 ### 8.2 R:R và điểm hoà vốn — bảng số
 
 | R:R | Tỉ lệ thắng cần để hoà vốn | Kỳ vọng/lệnh ở WR 45% | Ở WR 55% |
-|---|---|---|---|
+|:---:|---:|---:|---:|
 | 1:1 | 50,0% | −0,10R | +0,10R |
 | 1:1,5 | 40,0% | +0,12R | +0,38R |
 | 1:2 | 33,3% | +0,35R | +0,65R |
@@ -341,7 +346,7 @@ Kết luận thực dụng: **R:R ≥ 2 là ranh giới sống còn**. Dưới 1
 ### 8.3 Một lệnh rủi ro bao nhiêu
 
 | Mức rủi ro | 6 lệnh thua liên tiếp | 10 lệnh | 20 lệnh |
-|---|---|---|---|
+|:---:|---:|---:|---:|
 | 0,25%/lệnh | 1,5% | 2,5% | 5,0% |
 | 0,5%/lệnh | 3,0% | 5,0% | 10,0% |
 | 1,0%/lệnh | 6,0% | 10,0% | 20,0% |
@@ -353,7 +358,7 @@ Khuyến nghị: 0,25–0,5%/lệnh khi giao dịch tài khoản thi có **drawd
 Xác suất gặp ít nhất một chuỗi thua dài trong 100 lệnh:
 
 | Tỉ lệ thắng | Chuỗi ≥5 | Chuỗi ≥8 | Chuỗi ≥10 | Chuỗi ≥12 |
-|---|---|---|---|---|
+|:---:|---:|---:|---:|---:|
 | 50% | 81,0% | 17,0% | 4,4% | 1,1% |
 | 45% | 92,0% | 30,7% | 10,1% | 3,1% |
 | 40% | 97,6% | 49,0% | 20,5% | 7,7% |
@@ -365,7 +370,7 @@ Diễn giải: một hệ thống thắng 45% gần như chắc chắn có lúc 
 Công thức: **Lot = (Số dư × %rủi ro) / (Khoảng stop × Giá trị 1 điểm trên 1 lot)**. Với vàng, hợp đồng chuẩn 100 oz, mỗi 1 USD giá = 100 USD/lot.
 
 | Số dư | Rủi ro | Stop 3$ | Stop 5$ | Stop 8$ | Stop 12$ |
-|---|---|---|---|---|---|
+|---:|:---:|---:|---:|---:|---:|
 | 10.000 | 0,5% | 0,167 | 0,100 | 0,062 | 0,042 |
 | 10.000 | 1,0% | 0,333 | 0,200 | 0,125 | 0,083 |
 | 25.000 | 0,5% | 0,417 | 0,250 | 0,156 | 0,104 |
@@ -390,7 +395,7 @@ Lưu ý khi dùng bảng: (a) lot tối thiểu 0,01 nên tài khoản nhỏ b�
 Với account 50.000 USD, kế hoạch ban đầu: risk 0,5% = 250 USD, entry 4.160, stop 4.144 (16 USD) → **0,125 lot**. Nếu khi giá đi ngược bạn nhồi thêm **0,125 lot mỗi 10 USD**, giữ nguyên stop cách entry cuối 16 USD:
 
 | Số lần nhồi | Tổng vị thế | Giá TB | Stop | Lỗ khi stop | % tài khoản |
-|---|---|---|---|---|---|
+|:---:|---:|---:|---:|---:|---:|
 | 1 (kế hoạch) | 0,125 lot | 4.160,0 | 4.144 | 200 USD | 0,40% |
 | 2 | 0,250 lot | 4.155,0 | 4.134 | 525 USD | 1,05% |
 | 3 | 0,375 lot | 4.150,0 | 4.124 | 975 USD | 1,95% |
@@ -400,7 +405,7 @@ Với account 50.000 USD, kế hoạch ban đầu: risk 0,5% = 250 USD, entry 4.
 Và nếu giá không dừng ở stop mà đi sâu hơn (gap, tin, xu hướng mạnh):
 
 | Kịch bản | Giá về | Lỗ | % tài khoản |
-|---|---|---|---|
+|:---|---:|---:|---:|
 | Nhồi 3 lần | 4.104 | 1.725 USD | 3,45% |
 | Nhồi 3 lần | 4.074 | 2.850 USD | 5,70% |
 | Nhồi 4 lần | 4.094 | 2.550 USD | 5,10% |
@@ -408,11 +413,11 @@ Và nếu giá không dừng ở stop mà đi sâu hơn (gap, tin, xu hướng m
 | Nhồi 5 lần | 4.084 | 3.500 USD | 7,00% |
 | Nhồi 5 lần | 4.054 | 5.375 USD | 10,75% |
 
-Ba kết luận không thể tránh:
-
-1. **DCA đều lot biến rủi ro 0,5% thành 4,5–10% chỉ với 3–5 lần nhồi.** Với quỹ có mức lỗ tối đa tĩnh, đây là con đường cháy tài khoản nhanh nhất, kể cả khi "giá rồi sẽ hồi".
-2. **Giá TB chỉ được cải thiện một nửa số bước** ((n−1)/2 × khoảng cách): nhồi 5 lần đưa giá TB từ 4.160 xuống 4.140 — nhưng tổng vị thế tăng 5 lần. Lợi ích giá nhỏ hơn nhiều so với rủi ro tăng thêm.
-3. Nếu vẫn muốn dùng chiến lược trung bình giá, nó phải là **một kế hoạch viết trước** với: tổng số lần tối đa, tổng rủi ro tối đa, khoảng cách cố định, và mức giá vô hiệu tuyệt đối (không phải "tuỳ tình hình"). Nói cách khác: DCA có luật là một hệ thống; DCA theo cảm xúc là một cá cược.
+> [!WARNING]
+> **Hiểm họa DCA khi giá đi ngược:**
+> 1. **DCA đều lot biến rủi ro 0,5% thành 4,5–10% chỉ với 3–5 lần nhồi.** Với quỹ có mức lỗ tối đa tĩnh, đây là con đường cháy tài khoản nhanh nhất, kể cả khi "giá rồi sẽ hồi".
+> 2. **Giá TB chỉ được cải thiện một nửa số bước** $((n-1)/2 \times \text{khoảng cách})$: nhồi 5 lần đưa giá TB từ 4.160 xuống 4.140 — nhưng tổng vị thế tăng 5 lần. Lợi ích giá nhỏ hơn nhiều so với rủi ro tăng thêm.
+> 3. Nếu vẫn muốn dùng chiến lược trung bình giá, nó phải là **một kế hoạch viết trước** với: tổng số lần tối đa, tổng rủi ro tối đa, khoảng cách cố định, và mức giá vô hiệu tuyệt đối. DCA có luật là một hệ thống; DCA theo cảm xúc là một ván cờ bạc liều mạng!
 
 ## 9. Kiên nhẫn canh lệnh
 
@@ -429,7 +434,7 @@ Hầu hết tài khoản không nổ vì một lệnh thảm hoạ, mà **chảy
 Định nghĩa A+ phải cụ thể đến mức người khác đọc cũng chấm được. Ví dụ thang 9 điểm dùng được cho Price Action:
 
 | Tiêu chí | Điểm | Cách chấm |
-|---|---|---|
+|:---|:---:|:---|
 | Cấu trúc HTF (D1/H4) thuận chiều lệnh | 2 | Ngược chiều = 0, đi ngang = 1 |
 | Vùng giá đúng loại, tươi, có phản ứng lịch sử | 2 | Vùng chưa test = 2, đã test 1 lần = 1, đã test 3+ = 0 |
 | Nến tín hiệu đạt chuẩn (range ≥ 0,8 ATR, close đúng hướng) | 1 | Không đạt = 0 |
@@ -438,7 +443,11 @@ Hầu hết tài khoản không nổ vì một lệnh thảm hoạ, mà **chảy
 | Không có tin tác động cao trong 30 phút tới | 1 | Có tin = 0 |
 | R:R ≥ 2 tính đến vùng đối ứng gần nhất | 1 | < 2R = 0 |
 
-**Luật**: chỉ vào lệnh khi ≥ 7/9. Từ 5–6 điểm ghi vào nhật ký là "B trade, đã bỏ" — đây là hành động đúng. Dưới 5 điểm: không nhìn lại, đóng chart.
+> [!IMPORTANT]
+> **Bộ lọc A+ Scorecard (≥ 7/9):**
+> - **≥ 7/9 điểm:** Đạt chuẩn A+, đủ điều kiện thực thi lệnh với rủi ro 0,25%–0,50% vốn.
+> - **5–6 điểm:** Ghi vào nhật ký là *"B trade, đã bỏ"* — đây là hành động kỷ luật mẫu mực.
+> - **< 5 điểm:** Tuyệt đối không nhìn lại, đóng chart ngay lập tức.
 
 Điểm mấu chốt về mặt tâm lý: một khi tiêu chuẩn đã viết ra, việc "bỏ qua" trở thành hành động có bằng chứng, không phải sự nhút nhát. Bạn không bỏ lỡ cơ hội — bạn đang thi hành luật của chính mình.
 
@@ -455,7 +464,7 @@ Chờ lệnh không phải ngồi nhìn nến. Nó là một quy trình:
 ### 9.4 Nguồn gốc sự sốt ruột: chán và áp lực
 
 | Trạng thái | Biểu hiện | Đối sách |
-|---|---|---|
+|:---|:---|:---|
 | Chán (boredom) | Thị trường chậm, tay muốn bấm nút, hạ tiêu chuẩn cho vui | Đóng platform, đi làm việc khác; coi không giao dịch là kết quả hợp lệ |
 | FOMO | Thấy nhịp chạy mạnh rồi vào muộn ở đỉnh | Nhắc lại: cơ hội luôn có lại; ghi "missed" rồi thôi |
 | Trả thù (revenge) | Vừa thua, muốn lấy lại ngay | Luật 2 lỗ/dừng ngày; rời máy |
@@ -477,7 +486,7 @@ Cách thực hành mặt thứ hai: chốt partial theo luật đã viết, ph�
 ### 9.6 Nhịp giao dịch — các luật cứng
 
 | Luật | Con số đề xuất | Vì sao |
-|---|---|---|
+|:---|:---:|:---|
 | Số lệnh tối đa/ngày | 1–3 | Nhiều hơn gần như luôn là hạ tiêu chuẩn |
 | Dừng ngày | 2 lệnh thua hoặc −1R | Chặn chuỗi thua tích luỹ trong ngày |
 | Dừng tuần | 3 lỗ liên tiếp trong tuần | Nghỉ 1 ngày, review dữ liệu |
@@ -490,7 +499,7 @@ Cách thực hành mặt thứ hai: chốt partial theo luật đã viết, ph�
 Hầu hết trader chỉ ghi P&L. Những chỉ số dưới đây nói thật hơn nhiều:
 
 | Chỉ số | Cách đo | Mục tiêu |
-|---|---|---|
+|:---|:---|:---|
 | Số lệnh/ngày | Đếm | 1–3 |
 | Tỉ lệ lệnh đạt ≥ 7/9 điểm | Điểm chấm trước khi vào | > 80% |
 | Tỉ lệ thắng theo grade (A/B/C) | P&L nhóm theo điểm | A phải cao hơn C rõ rệt |
@@ -532,7 +541,7 @@ Và ghi nhận: **kết thúc một phiên bằng 0 lệnh khi không có setup 
 ### 10.2 Khi setup đang hình thành — checklist 9 câu
 
 | # | Câu hỏi | Nếu "không" |
-|---|---|---|
+|:---:|:---|:---|
 | 1 | Cấu trúc HTF có thuận chiều lệnh? | Bỏ |
 | 2 | Giá có ở đúng vùng đã đánh dấu trước phiên? | Bỏ |
 | 3 | Vùng này tươi hay đã bị chạm nhiều lần? | Cân nhắc giảm điểm |
@@ -578,7 +587,7 @@ Số liệu minh hoạ theo giá vàng giữa tháng 10/2026 (~4.160 USD, đỉn
 Giả sử account 50.000 USD, rủi ro 0,5% = 250 USD.
 
 | Bước | Giá | Ghi chú |
-|---|---|---|
+|:---|:---:|:---|
 | Vùng vào | 4.205 – 4.215 | Supply H4 + đỉnh gần, kèm BSL phía trên |
 | Tín hiệu | Pin bar H1 đóng cửa dưới 4.215 | Bóng trên ≥ 2/3 range |
 | Entry | 4.180 | Break đáy nến tín hiệu sau MSS M15 |
@@ -593,7 +602,7 @@ Nếu giá đi đúng: +625 USD (1,25% tài khoản). Nếu sai: −250 USD (0,5
 ### 11.3 Kịch bản B — và một lần thua đúng luật
 
 | Bước | Giá | Ghi chú |
-|---|---|---|
+|:---|:---:|:---|
 | Sweep | 4.098 | Quét SSL dưới đáy 4.100, wick sâu, đóng cửa 4.104 |
 | MSS | 4.118 | Nến M15 thân lớn phá đỉnh nhỏ, để lại FVG 4.106–4.114 |
 | Entry (limit CE) | 4.110 | 50% của FVG |
@@ -631,7 +640,7 @@ Ví dụ, "chờ nến xác nhận tại vùng giá mạnh" không test được
 4. Phân tích: tỉ lệ thắng, R trung bình, expectancy, phân bố theo giờ → sửa đúng **một** biến rồi lặp lại.
 
 | Chỉ số | Công thức | Ý nghĩa |
-|---|---|---|
+|:---|:---|:---|
 | Tỉ lệ thắng | Số lệnh lãi / tổng | Cần đọc kèm R:R, đừng đọc riêng |
 | Expectancy | (WR × R_lãi) − (LR × R_lỗ) | Lợi nhuận kỳ vọng mỗi lệnh |
 | Profit factor | Tổng lãi / tổng lỗ | > 1,3 là dùng được, > 1,8 là tốt |
@@ -659,7 +668,7 @@ Ví dụ, "chờ nến xác nhận tại vùng giá mạnh" không test được
 ## 13. Lỗi thường gặp và cách sửa
 
 | Lỗi | Biểu hiện | Cách sửa |
-|---|---|---|
+|:---|:---|:---|
 | Giao dịch pattern không có bối cảnh | Vào lệnh vì thấy pin bar giữa chart | Luật: cấm vào nếu không ở vùng đã đánh dấu trước phiên |
 | Bỏ qua cấu trúc khung lớn | Vào ngược D1 vì M5 đẹp | Bước 1 của checklist luôn là HTF |
 | Vẽ quá nhiều vùng | Chart 15 đường, luôn có đường gần giá | Tối đa 5–7 vùng, xoá vùng đã vô hiệu |
@@ -681,7 +690,7 @@ Ví dụ, "chờ nến xác nhận tại vùng giá mạnh" không test được
 ### 14.1 Thuật ngữ rút gọn
 
 | Thuật ngữ | Nghĩa ngắn |
-|---|---|
+|:---|:---|
 | BOS / CHoCH / MSS | Phá cấu trúc tiếp diễn / đổi tính cách / đổi cấu trúc có xung lực |
 | BSL / SSL | Thanh khoản phe mua (trên đỉnh) / phe bán (dưới đáy) |
 | FVG / CE | Khoảng trống giá 3 nến / mốc 50% của nó |
