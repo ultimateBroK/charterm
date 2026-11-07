@@ -9,24 +9,21 @@ import {
   closeCandleDb,
   saveCandlesBatch,
   queryHistoricalCandles,
-} from "./candle-storage";
-import { computeIctKillzones } from "./indicators/adhd/sessions/ict-killzones";
-import { computeAnchoredVwap, computeEmaPack } from "./indicators/adhd-engine";
-import { computePivotPoints } from "./indicators";
-import { computeAtrPack } from "./indicators/atr";
+} from "@/lib/forex/candle-storage";
+import { computeIctKillzones } from "@/lib/forex/indicators/adhd/sessions/ict-killzones";
+import { computeAnchoredVwap, computeEmaPack } from "@/lib/forex/indicators/adhd-engine";
+import { computePivotPoints } from "@/lib/forex/indicators";
+import { computeAtrPack } from "@/lib/forex/indicators/atr";
 import { buildDeskSeries } from "@/lib/desk/series";
-import { cacheClearAll } from "./cache";
+import { cacheClearAll } from "@/lib/forex/cache";
 import { normalizeCandles } from "@/components/charts/aurora-chart";
 import { CandleDataBuffer } from "@/components/charts/aurora/data-buffer";
 import { timeToLogical } from "@/components/charts/aurora/spatial-math";
 import { renderLines } from "@/components/charts/aurora/primitives-renderer";
-import type {
-  TradingCandle,
-  TradingLine,
-  ViewportState,
-} from "@/components/charts/aurora/types";
-import type { OhlcBar } from "./analyze";
-import type { AdhdBar } from "./indicators/adhd/types";
+import type { TradingCandle, TradingLine } from "@/lib/charts/types";
+import type { ViewportState } from "@/components/charts/aurora/types";
+import type { OhlcBar } from "@/lib/forex/analyze";
+import type { AdhdBar } from "@/lib/forex/indicators/adhd/types";
 
 // Helper to generate synthetic OhlcBar array
 function generateOhlcBars(count: number, startTs = 1700000000000, stepMs = 900_000): OhlcBar[] {

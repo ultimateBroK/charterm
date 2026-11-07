@@ -1,3 +1,4 @@
+import { toUnixSeconds } from "@/lib/forex/candle";
 import { crosshairBus, type CrosshairSyncEvent } from "@/lib/terminal/crosshair-bus";
 import {
   logicalToScreenX,
@@ -158,7 +159,7 @@ export class HUDController {
           : logicalToTime(displayIdx, times);
 
       const rawTime = candleTime ?? 0;
-      const sec = rawTime > 1e11 ? Math.floor(rawTime / 1000) : rawTime;
+      const sec = toUnixSeconds(rawTime);
       const d = new Date(sec * 1000);
       const timeStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
       this.hoverData = {

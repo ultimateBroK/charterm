@@ -6,6 +6,7 @@ import {
   safeRoundRect,
   snap,
 } from "./spatial-math";
+import { toUnixSeconds } from "@/lib/forex/candle";
 
 export { snap };
 import type {
@@ -24,7 +25,7 @@ export function formatPrice(price: number, decimals: number): string {
 
 export function formatTime(timestampSec: number, spanSeconds: number): string {
   if (!Number.isFinite(timestampSec) || timestampSec <= 0) return "";
-  const sec = timestampSec > 1e11 ? Math.floor(timestampSec / 1000) : timestampSec;
+  const sec = toUnixSeconds(timestampSec);
   const d = new Date(sec * 1000);
 
   const yyyy = d.getFullYear();

@@ -6,6 +6,7 @@ import {
   snap,
   timeToLogical,
 } from "./spatial-math";
+import { toUnixSeconds } from "@/lib/forex/candle";
 import type { CandleDataBuffer } from "./data-buffer";
 import type {
   AuroraTheme,
@@ -1609,7 +1610,7 @@ export function renderTimelineMarks(
   type PositionedMark = { mark: TimelineMark; x: number };
   const visible: PositionedMark[] = [];
   for (const m of marks) {
-    const timeSec = m.time > 1e11 ? Math.floor(m.time / 1000) : Math.floor(m.time);
+    const timeSec = toUnixSeconds(m.time);
     const logical = timeToLogical(timeSec, times);
     const x = logicalToScreenX(logical, viewport.logicalRange, plotWidth);
     if (x >= -24 && x <= plotWidth + 24) {

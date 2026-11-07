@@ -11,7 +11,7 @@ import type {
   TradingPriceScaleMode,
   TradingSegment,
   TimelineMark,
-} from "../trading-chart";
+} from "@/lib/charts/types";
 
 export type {
   TradingBand,
@@ -136,3 +136,60 @@ export type {
   CandlePulseState,
   CandleAnimatorOptions,
 } from "./candle-animator";
+
+export type AuroraChartProps = {
+  candles: TradingCandle[];
+  lines?: TradingLine[];
+  levels?: TradingLevel[];
+  markers?: TradingMarker[];
+  boxes?: TradingBox[];
+  segments?: TradingSegment[];
+  polylines?: TradingPolyline[];
+  bands?: TradingBand[];
+  /** Vela-style timeline marks lane above time axis (economic news, MT5 trade executions, session resets) */
+  marks?: TimelineMark[];
+  /** Fired when user clicks inside the chart plot area (used for interactive drawing tools) */
+  onPointerClick?: (coords: {
+    time: number;
+    price: number;
+    logical: number;
+    screenX: number;
+    screenY: number;
+    shiftKey: boolean;
+    ctrlKey: boolean;
+  }) => void;
+  /** Click handler for timeline marks */
+  onMarkClick?: (mark: TimelineMark) => void;
+  /** Sub-panes under the main price chart (volatility, e.g. ATR) */
+  panes?: TradingPane[];
+  height?: number;
+  decimals?: number;
+  className?: string;
+  /** Initial visible bars from the right (rest via scroll/zoom) */
+  visibleBars?: number;
+  /** Additional margin bars to extend on the right (right-edge padding) */
+  extraRightBars?: number;
+  /** Force total chart height (including sub-panes) to fit within specified height without expanding */
+  fitContainerHeight?: boolean;
+  /** Unique pane ID for crosshair sync in multi-pane layouts */
+  paneId?: string;
+  /** Whether to sync crosshair across panes */
+  syncCrosshair?: boolean;
+  /** Custom or default price scale configuration */
+  priceScale?: TradingPriceScaleConfig;
+  /** Whether to show on-chart reset/default scale button. Default: true */
+  showScaleReset?: boolean;
+  engine?: "aurora" | "lightweight";
+  /** Live candle close countdown string e.g. "00:42" or "03:15" */
+  countdown?: string;
+  /** Callback fired when user scrolls near the earliest candle history (prepend trigger) */
+  onLoadOlderCandles?: (earliestTimeSec: number) => Promise<void> | void;
+  /** Whether chart is currently loading older historical candles */
+  isLoadingOlder?: boolean;
+  /** Explicitly enforce dark/light mode for the institutional chart engine */
+  isDark?: boolean;
+  /** Optional custom AuroraTheme override */
+  theme?: AuroraTheme;
+};
+
+export type TradingChartProps = AuroraChartProps;

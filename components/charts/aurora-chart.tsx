@@ -4,16 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2Icon, RotateCcwIcon, XIcon, CalendarIcon, ArrowUpRightIcon, ArrowDownRightIcon } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
+import { toUnixSeconds } from "@/lib/forex/candle";
 import type {
   TradingBox,
   TradingCandle,
-  TradingChartProps,
   TradingLevel,
   TradingLine,
   TradingMarker,
   TradingPane,
   TimelineMark,
-} from "./trading-chart";
+} from "@/lib/charts/types";
+import type { AuroraChartProps } from "./aurora/types";
 import { CandleDataBuffer } from "./aurora/data-buffer";
 import { AuroraGLPipeline } from "./aurora/gl-pipeline";
 import { HUDController, type HoverData } from "./aurora/hud-controller";
@@ -54,7 +55,7 @@ export function normalizeCandles(candles: TradingCandle[]): TradingCandle[] {
   for (let i = 0; i < n; i++) {
     const c = candles[i];
     if (!c || !(c.time > 0) || !Number.isFinite(c.close)) continue;
-    const time = c.time > 1e11 ? Math.floor(c.time / 1000) : Math.floor(c.time);
+    const time = toUnixSeconds(c.time);
     const item = time === c.time ? c : { ...c, time };
     if (time <= prevTime) {
       if (time === prevTime) hasDuplicate = true;
@@ -153,7 +154,7 @@ export function AuroraChart({
   isLoadingOlder = false,
   isDark: propIsDark,
   theme: propTheme,
-}: TradingChartProps) {
+}: AuroraChartProps) {
   const { resolvedTheme } = useTheme();
   const isDark = propIsDark !== undefined ? propIsDark : (resolvedTheme !== "light");
   const theme = useMemo(() => propTheme ?? getAuroraTheme(isDark), [propTheme, isDark]);
