@@ -10,8 +10,8 @@ import {
 import { defaultSwingLength } from "@/lib/forex/indicators";
 import { analyzeMtfStructure, analyzeSmc, smcModelBrief } from "@/lib/forex/smc";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
+import { TimeframeSchema } from "./schemas";
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
 const StructureSchema = z.object({
   type: z.enum(["bos", "choch", "mss"]),
@@ -107,6 +107,106 @@ const InputSchema = z.object({
   toDate: z.string().optional(),
   swingLength: z.number().int().min(2).max(30).optional(),
 });
+export type ForexSmcInput = z.infer<typeof InputSchema>;
+
+export async function runForexSmc({
+  symbol,
+  timeframe,
+  htfTimeframe,
+  lookbackDays,
+  fromDate,
+  toDate,
+  swingLength,
+}: ForexSmcInput) {
+  const tf = (timeframe ?? "h1") as ForexTimeframe;
+  const defaultLb = tf === "m5" ? 3 : 14;
+  const series = await fetchForexSeries({
+    symbol,
+    timeframe: tf,
+    fromDate,
+    toDate,
+    lookbackDays: fromDate ? undefined : (lookbackDays ?? defaultLb),
+  });
+  if ("error" in series) return { error: series.error, symbol };
+
+  const resolved = resolveForexSymbol(symbol);
+  const decimals = resolved ? FOREX_PAIRS[resolved].decimals : 5;
+  const bars = analysisBarsOf(series);
+  const L = swingLength ?? defaultSwingLength(tf);
+  const smc = analyzeSmc(bars, { swingLength: L, decimals });
+
+  let mtf:
+    | {
+        htfTimeframe: string;
+        htfBias: "bullish" | "bearish" | "neutral";
+        ltfBias: "bullish" | "bearish" | "neutral";
+        confluence: "aligned_bull" | "aligned_bear" | "mixed" | "neutral";
+        narrative: string;
+        htfPremiumDiscount?: typeof smc.premiumDiscount;
+      }
+    | undefined;
+
+  if (htfTimeframe && htfTimeframe !== tf) {
+    const htf = htfTimeframe as ForexTimeframe;
+    const htfLb = htf === "d1" ? 60 : htf === "h4" ? 30 : 21;
+    const htfSeries = await fetchForexSeries({
+      symbol,
+      timeframe: htf,
+      fromDate,
+      toDate,
+      lookbackDays: fromDate ? undefined : (lookbackDays ?? htfLb),
+    });
+    if (!("error" in htfSeries)) {
+      const m = analyzeMtfStructure({
+        htfBars: analysisBarsOf(htfSeries),
+        ltfBars: bars,
+        htfTimeframe: htf,
+        ltfTimeframe: tf,
+        htfSwingLength: defaultSwingLength(htf),
+        ltfSwingLength: L,
+        decimals,
+      });
+      mtf = {
+        htfTimeframe: htf,
+        htfBias: m.htf.bias,
+        ltfBias: m.ltf.bias,
+        confluence: m.confluence,
+        narrative: m.narrative,
+        htfPremiumDiscount: m.htf.premiumDiscount ?? null,
+      };
+    }
+  }
+
+  let modelBrief = smcModelBrief(smc, series.symbol, series.timeframe, {
+    last: series.analysis.last,
+  });
+  if (mtf) modelBrief = `${modelBrief} || MTF: ${mtf.narrative}`;
+
+  return {
+    kind: "forex_smc" as const,
+    symbol: series.symbol,
+    label: series.label,
+    timeframe: series.timeframe,
+    from: series.from,
+    to: series.to,
+    last: series.analysis.last,
+    decimals,
+    swingLength: smc.swingLength,
+    bars: smc.bars,
+    swings: smc.swings,
+    structure: smc.structure,
+    fvg: smc.fvg,
+    orderBlocks: smc.orderBlocks,
+    liquidity: smc.liquidity,
+    drawOnLiquidity: smc.drawOnLiquidity,
+    premiumDiscount: smc.premiumDiscount,
+    nearestLevels: smc.nearestLevels,
+    mtf,
+    modelBrief,
+    disclaimer:
+      "Heuristic educational SMC — not trade signals. Confirm on your platform.",
+  };
+}
 
 export const forexSmcTool = tool({
   description:
@@ -172,104 +272,7 @@ export const forexSmcTool = tool({
       z.object({ error: z.string(), symbol: z.string().optional() }),
     ]),
   ),
-  execute: async ({
-    symbol,
-    timeframe,
-    htfTimeframe,
-    lookbackDays,
-    fromDate,
-    toDate,
-    swingLength,
-  }) => {
-    const tf = (timeframe ?? "h1") as ForexTimeframe;
-    const defaultLb = tf === "m5" ? 3 : 14;
-    const series = await fetchForexSeries({
-      symbol,
-      timeframe: tf,
-      fromDate,
-      toDate,
-      lookbackDays: fromDate ? undefined : (lookbackDays ?? defaultLb),
-    });
-    if ("error" in series) return { error: series.error, symbol };
-
-    const resolved = resolveForexSymbol(symbol);
-    const decimals = resolved ? FOREX_PAIRS[resolved].decimals : 5;
-    const bars = analysisBarsOf(series);
-    const L = swingLength ?? defaultSwingLength(tf);
-    const smc = analyzeSmc(bars, { swingLength: L, decimals });
-
-    let mtf:
-      | {
-          htfTimeframe: string;
-          htfBias: "bullish" | "bearish" | "neutral";
-          ltfBias: "bullish" | "bearish" | "neutral";
-          confluence: "aligned_bull" | "aligned_bear" | "mixed" | "neutral";
-          narrative: string;
-          htfPremiumDiscount?: typeof smc.premiumDiscount;
-        }
-      | undefined;
-
-    if (htfTimeframe && htfTimeframe !== tf) {
-      const htf = htfTimeframe as ForexTimeframe;
-      const htfLb = htf === "d1" ? 60 : htf === "h4" ? 30 : 21;
-      const htfSeries = await fetchForexSeries({
-        symbol,
-        timeframe: htf,
-        fromDate,
-        toDate,
-        lookbackDays: fromDate ? undefined : (lookbackDays ?? htfLb),
-      });
-      if (!("error" in htfSeries)) {
-        const m = analyzeMtfStructure({
-          htfBars: analysisBarsOf(htfSeries),
-          ltfBars: bars,
-          htfTimeframe: htf,
-          ltfTimeframe: tf,
-          htfSwingLength: defaultSwingLength(htf),
-          ltfSwingLength: L,
-          decimals,
-        });
-        mtf = {
-          htfTimeframe: htf,
-          htfBias: m.htf.bias,
-          ltfBias: m.ltf.bias,
-          confluence: m.confluence,
-          narrative: m.narrative,
-          htfPremiumDiscount: m.htf.premiumDiscount ?? null,
-        };
-      }
-    }
-
-    let modelBrief = smcModelBrief(smc, series.symbol, series.timeframe, {
-      last: series.analysis.last,
-    });
-    if (mtf) modelBrief = `${modelBrief} || MTF: ${mtf.narrative}`;
-
-    return {
-      kind: "forex_smc" as const,
-      symbol: series.symbol,
-      label: series.label,
-      timeframe: series.timeframe,
-      from: series.from,
-      to: series.to,
-      last: series.analysis.last,
-      decimals,
-      swingLength: smc.swingLength,
-      bars: smc.bars,
-      swings: smc.swings,
-      structure: smc.structure,
-      fvg: smc.fvg,
-      orderBlocks: smc.orderBlocks,
-      liquidity: smc.liquidity,
-      drawOnLiquidity: smc.drawOnLiquidity,
-      premiumDiscount: smc.premiumDiscount,
-      nearestLevels: smc.nearestLevels,
-      mtf,
-      modelBrief,
-      disclaimer:
-        "Heuristic educational SMC — not trade signals. Confirm on your platform.",
-    };
-  },
+  execute: async (args) => runForexSmc(args),
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
       return { type: "text", value: String(output ?? "No SMC data") };

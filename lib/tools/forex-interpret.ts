@@ -24,8 +24,8 @@ import {
 import { resolveSignalTier } from "@/lib/desk/interpret-tiers";
 import type { InterpretInput } from "@/lib/desk/interpret-schema";
 import type { DeskSmcResponse } from "@/lib/desk/smc";
+import { TimeframeSchema } from "./schemas";
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
 const InputSchema = z.object({
   symbol: z

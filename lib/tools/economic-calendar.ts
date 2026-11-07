@@ -45,6 +45,68 @@ const InputSchema = z.object({
     .optional()
     .describe("Max events to return (default 40)"),
 });
+export type EconomicCalendarInput = z.infer<typeof InputSchema>;
+
+export async function runEconomicCalendar(args: EconomicCalendarInput) {
+  const {
+    currencies,
+    minImpact,
+    symbol,
+    scope,
+    fromDate,
+    toDate,
+    limit,
+  } = args;
+  const result = await fetchEconomicCalendar();
+  if ("error" in result) return { error: result.error };
+
+  let cur = currencies?.map((c) => c.toUpperCase());
+  if ((!cur || cur.length === 0) && symbol) {
+    cur = currenciesForSymbol(symbol);
+  }
+
+  const effectiveMin =
+    scope === "upcoming_high" ? ("high" as const) : (minImpact ?? "medium");
+
+  let events = filterCalendarEvents(result.events, {
+    currencies: cur,
+    minImpact: effectiveMin,
+    from: fromDate,
+    to: toDate,
+    limit: undefined,
+  });
+
+  const scoped = applyScope(events, scope);
+  events = scoped.events;
+  if (limit) events = events.slice(0, limit);
+  else if (events.length > 40) events = events.slice(0, 40);
+
+  const highImpactCount = events.filter((e) => e.impact === "high").length;
+  const modelBrief = calendarModelBrief(
+    events,
+    cur?.length
+      ? `Calendar ${cur.join("/")} ${scoped.scopeLabel}`
+      : `Calendar ${scoped.scopeLabel}`,
+  );
+
+  return {
+    kind: "economic_calendar" as const,
+    source: "forexfactory-weekly" as const,
+    from: events[0]?.at ?? result.from,
+    to: events[events.length - 1]?.at ?? result.to,
+    cached: result.cached,
+    scope: scoped.scopeLabel,
+    filters: {
+      currencies: cur,
+      minImpact: effectiveMin,
+      symbol,
+      scope: scoped.scopeLabel,
+    },
+    events,
+    highImpactCount,
+    modelBrief,
+  };
+}
 
 const EventSchema = z.object({
   title: z.string(),
@@ -147,67 +209,7 @@ export const economicCalendarTool = tool({
       z.object({ error: z.string() }),
     ]),
   ),
-  execute: async (args: z.infer<typeof InputSchema>) => {
-    const {
-      currencies,
-      minImpact,
-      symbol,
-      scope,
-      fromDate,
-      toDate,
-      limit,
-    } = args;
-    const result = await fetchEconomicCalendar();
-    if ("error" in result) return { error: result.error };
-
-    let cur = currencies?.map((c) => c.toUpperCase());
-    if ((!cur || cur.length === 0) && symbol) {
-      cur = currenciesForSymbol(symbol);
-    }
-
-    // scope upcoming_high implies minImpact high; default to medium if omitted
-    const effectiveMin =
-      scope === "upcoming_high" ? ("high" as const) : (minImpact ?? "medium");
-
-    let events = filterCalendarEvents(result.events, {
-      currencies: cur,
-      minImpact: effectiveMin,
-      from: fromDate,
-      to: toDate,
-      limit: undefined,
-    });
-
-    const scoped = applyScope(events, scope);
-    events = scoped.events;
-    if (limit) events = events.slice(0, limit);
-    else if (events.length > 40) events = events.slice(0, 40);
-
-    const highImpactCount = events.filter((e) => e.impact === "high").length;
-    const modelBrief = calendarModelBrief(
-      events,
-      cur?.length
-        ? `Calendar ${cur.join("/")} ${scoped.scopeLabel}`
-        : `Calendar ${scoped.scopeLabel}`,
-    );
-
-    return {
-      kind: "economic_calendar" as const,
-      source: "forexfactory-weekly" as const,
-      from: events[0]?.at ?? result.from,
-      to: events[events.length - 1]?.at ?? result.to,
-      cached: result.cached,
-      scope: scoped.scopeLabel,
-      filters: {
-        currencies: cur,
-        minImpact: effectiveMin,
-        symbol,
-        scope: scoped.scopeLabel,
-      },
-      events,
-      highImpactCount,
-      modelBrief,
-    };
-  },
+  execute: async (args) => runEconomicCalendar(args),
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
       return { type: "text", value: String(output ?? "No calendar data") };

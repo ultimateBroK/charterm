@@ -6,8 +6,8 @@ import { resolveForexSymbol, supportedPairsHelp } from "@/lib/forex/instruments"
 import { evaluatePosition } from "@/lib/forex/position-evaluator";
 import { analyzePriceAction } from "@/lib/forex/price-action";
 import { analysisBarsOf } from "@/lib/forex/series-bars";
+import { TimeframeSchema } from "./schemas";
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
 const EvaluatePlanParamsSchema = z.object({
   symbol: z

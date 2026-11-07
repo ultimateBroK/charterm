@@ -3,10 +3,11 @@ import { z } from "zod";
 
 import { getMarketStatusInfo } from "@/lib/forex/holiday-utils";
 import { supportedPairsHelp } from "@/lib/forex/instruments";
-import { analyzeForexTool } from "@/lib/tools/analyze-forex";
-import { economicCalendarTool } from "@/lib/tools/economic-calendar";
-import { forexSessionTool } from "@/lib/tools/forex-session";
-import { forexSmcTool } from "@/lib/tools/forex-smc";
+import { runAnalyzeForex } from "@/lib/tools/analyze-forex";
+import { runEconomicCalendar } from "@/lib/tools/economic-calendar";
+import { runForexSession } from "@/lib/tools/forex-session";
+import { runForexSmc } from "@/lib/tools/forex-smc";
+import { TimeframeSchema } from "./schemas";
 
 const SUB_TOOL_TIMEOUT_MS = 25_000;
 
@@ -19,7 +20,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   ]);
 }
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 
 const InputSchema = z.object({
   symbol: z.string().describe(`Forex symbol. Supported: ${supportedPairsHelp()}`),
@@ -129,17 +129,6 @@ export const forexFullTool = tool({
       (ltf === "m5" ? 3 : ltf === "m15" || ltf === "m30" ? 7 : 14);
     const sessLb = args.lookbackDays ?? (ltf === "m5" ? 2 : 3);
 
-    const execOpts = options ?? { toolCallId: "forex_full", messages: [] };
-
-    const runSubTool = async (
-      targetTool: { execute?: Function },
-      input: Record<string, unknown>,
-    ): Promise<unknown> => {
-      if (typeof targetTool.execute !== "function") {
-        return { error: "Sub-tool execute function missing" };
-      }
-      return await targetTool.execute(input, execOpts);
-    };
 
     const [
       smcH4Raw,
@@ -157,7 +146,7 @@ export const forexFullTool = tool({
     ] = await Promise.allSettled([
       isMultiTF
         ? withTimeout(
-            runSubTool(forexSmcTool, {
+            runForexSmc({
               symbol: args.symbol,
               timeframe: "h4",
               lookbackDays: args.fromDate ? undefined : 30,
@@ -170,7 +159,7 @@ export const forexFullTool = tool({
         : Promise.resolve({ skipped: true }),
       isMultiTF
         ? withTimeout(
-            runSubTool(analyzeForexTool, {
+            runAnalyzeForex({
               symbol: args.symbol,
               timeframe: "h4",
               intent: "strategy",
@@ -185,7 +174,7 @@ export const forexFullTool = tool({
         : Promise.resolve({ skipped: true }),
       isMultiTF
         ? withTimeout(
-            runSubTool(forexSmcTool, {
+            runForexSmc({
               symbol: args.symbol,
               timeframe: "h1",
               lookbackDays: args.fromDate ? undefined : 14,
@@ -198,7 +187,7 @@ export const forexFullTool = tool({
         : Promise.resolve({ skipped: true }),
       isMultiTF
         ? withTimeout(
-            runSubTool(analyzeForexTool, {
+            runAnalyzeForex({
               symbol: args.symbol,
               timeframe: "h1",
               intent: "strategy",
@@ -213,7 +202,7 @@ export const forexFullTool = tool({
         : Promise.resolve({ skipped: true }),
       isMultiTF
         ? withTimeout(
-            runSubTool(forexSmcTool, {
+            runForexSmc({
               symbol: args.symbol,
               timeframe: "m30",
               lookbackDays: args.fromDate ? undefined : 7,
@@ -226,7 +215,7 @@ export const forexFullTool = tool({
         : Promise.resolve({ skipped: true }),
       isMultiTF
         ? withTimeout(
-            runSubTool(analyzeForexTool, {
+            runAnalyzeForex({
               symbol: args.symbol,
               timeframe: "m30",
               intent: "strategy",
@@ -240,7 +229,7 @@ export const forexFullTool = tool({
           )
         : Promise.resolve({ skipped: true }),
       withTimeout(
-        runSubTool(forexSmcTool, {
+        runForexSmc({
           symbol: args.symbol,
           timeframe: ltf,
           htfTimeframe: htf === ltf ? undefined : htf,
@@ -253,7 +242,7 @@ export const forexFullTool = tool({
       ),
       isMultiTF
         ? withTimeout(
-            runSubTool(analyzeForexTool, {
+            runAnalyzeForex({
               symbol: args.symbol,
               timeframe: "m15",
               intent: "strategy",
@@ -268,7 +257,7 @@ export const forexFullTool = tool({
         : Promise.resolve({ skipped: true }),
       shouldFetchM5
         ? withTimeout(
-            runSubTool(forexSmcTool, {
+            runForexSmc({
               symbol: args.symbol,
               timeframe: "m5",
               lookbackDays: args.fromDate ? undefined : 2,
@@ -281,7 +270,7 @@ export const forexFullTool = tool({
         : Promise.resolve({ skipped: true }),
       shouldFetchM5
         ? withTimeout(
-            runSubTool(analyzeForexTool, {
+            runAnalyzeForex({
               symbol: args.symbol,
               timeframe: "m5",
               intent: "strategy",
@@ -296,7 +285,7 @@ export const forexFullTool = tool({
           )
         : Promise.resolve({ skipped: true }),
       withTimeout(
-        runSubTool(forexSessionTool, {
+        runForexSession({
           symbol: args.symbol,
           timeframe: ltf,
           lookbackDays: args.fromDate ? undefined : sessLb,
@@ -308,7 +297,7 @@ export const forexFullTool = tool({
         "SESSION",
       ),
       withTimeout(
-        runSubTool(economicCalendarTool, {
+        runEconomicCalendar({
           symbol: args.symbol,
           scope,
           minImpact: "medium",

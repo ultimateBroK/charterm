@@ -36,14 +36,42 @@ export const calculatePositionSizeTool = tool({
   description:
     "Tính toán khối lượng lệnh (Lot size) chuẩn xác dựa trên % Rủi ro tài khoản (hoặc số tiền USD cố định) và khoảng cách Stop Loss. Tự động lấy số dư tài khoản từ MT5 MCP nếu không được truyền vào.",
   inputSchema: zodSchema(CalculatePositionSizeInputSchema),
-  execute: async ({
-    symbol: rawSymbol,
-    entryPrice,
-    slPrice,
-    riskPercent = 0.5,
-    riskAmountUsd,
-    accountBalance: customBalance,
-  }: CalculatePositionSizeInput) => {
+  execute: async (args: CalculatePositionSizeInput) => runCalculatePositionSize(args),
+  toModelOutput: ({ output }: { output: unknown }) => {
+    if (!output || typeof output !== "object") {
+      return { type: "text", value: String(output ?? "No data") };
+    }
+    const rec = output as Record<string, unknown>;
+    if (typeof rec.error === "string") {
+      return {
+        type: "text",
+        value: `Lỗi tính khối lượng: ${rec.error}`,
+      };
+    }
+    if (typeof rec.summaryVi === "string") {
+      return {
+        type: "text",
+        value: rec.summaryVi,
+      };
+    }
+    const direction = typeof rec.direction === "string" ? rec.direction : "";
+    const symbol = typeof rec.symbol === "string" ? rec.symbol : "";
+    const lot = typeof rec.recommendedLot === "number" ? rec.recommendedLot : 0.01;
+    return {
+      type: "text",
+      value: `Đề xuất: ${direction} ${symbol} khối lượng ${lot} Lot.`,
+    };
+  },
+});
+
+export async function runCalculatePositionSize({
+  symbol: rawSymbol,
+  entryPrice,
+  slPrice,
+  riskPercent = 0.5,
+  riskAmountUsd,
+  accountBalance: customBalance,
+}: CalculatePositionSizeInput) {
     const symbol = resolveForexSymbol(rawSymbol) || rawSymbol.toUpperCase();
 
     if (entryPrice <= 0 || slPrice <= 0) {
@@ -125,30 +153,4 @@ export const calculatePositionSizeTool = tool({
       unitLabel,
       summaryVi,
     };
-  },
-  toModelOutput: ({ output }: { output: unknown }) => {
-    if (!output || typeof output !== "object") {
-      return { type: "text", value: String(output ?? "No data") };
-    }
-    const rec = output as Record<string, unknown>;
-    if (typeof rec.error === "string") {
-      return {
-        type: "text",
-        value: `Lỗi tính khối lượng: ${rec.error}`,
-      };
-    }
-    if (typeof rec.summaryVi === "string") {
-      return {
-        type: "text",
-        value: rec.summaryVi,
-      };
-    }
-    const direction = typeof rec.direction === "string" ? rec.direction : "";
-    const symbol = typeof rec.symbol === "string" ? rec.symbol : "";
-    const lot = typeof rec.recommendedLot === "number" ? rec.recommendedLot : 0.01;
-    return {
-      type: "text",
-      value: `Đề xuất: ${direction} ${symbol} khối lượng ${lot} Lot.`,
-    };
-  },
-});
+}

@@ -24,8 +24,8 @@ import {
   seriesToCloseChart,
   seriesToOhlcRangeChart,
 } from "@/lib/forex/to-chart";
+import { TimeframeSchema } from "./schemas";
 
-const TimeframeSchema = z.enum(["m5", "m15", "m30", "h1", "h2", "h4", "d1"]);
 const ModuleSchema = z.enum(["atr", "pivot_fib", "sr", "session"]);
 const CandleChartSchema = z.object({
   kind: z.literal("candle"),
@@ -217,6 +217,180 @@ export type AnalyzeToolResult = {
   modelBrief?: string;
   error?: string;
 };
+export type AnalyzeForexInput = z.infer<typeof AnalyzeInputSchema>;
+
+export async function runAnalyzeForex({
+  symbol,
+  timeframe,
+  fromDate,
+  toDate,
+  lookbackDays,
+  chartStyle,
+  intent,
+  modules: modulesIn,
+  position: positionIn,
+}: AnalyzeForexInput): Promise<AnalyzeToolResult> {
+  const tf = (timeframe ?? "h1") as ForexTimeframe;
+  const mods = resolveModules(modulesIn, intent);
+  const effectiveLookback = lookbackDays ?? defaultLookbackForAnalyze(tf);
+
+  const result = await fetchForexSeries({
+    symbol,
+    timeframe: tf,
+    fromDate,
+    toDate,
+    lookbackDays: fromDate ? undefined : effectiveLookback,
+  });
+
+  if ("error" in result) {
+    return { error: result.error, symbol };
+  }
+
+  const style = chartStyle ?? "candle";
+  const chart =
+    style === "close"
+      ? seriesToCloseChart(result)
+      : style === "range"
+        ? seriesToOhlcRangeChart(result)
+        : seriesToCandleChart(result);
+
+  const a = result.analysis;
+  const resolved = resolveForexSymbol(symbol);
+  const decimals = resolved ? FOREX_PAIRS[resolved].decimals : 5;
+  const full = analysisBarsOf(result);
+
+  let atrPack: ReturnType<typeof computeAtrPack> | undefined;
+  let pivot: ReturnType<typeof computePivotPoints> | undefined;
+  let sr: ReturnType<typeof computeSupportResistance> | undefined;
+  let sessionSummary:
+    | { activeSessions: string[]; activeKillzones: string[]; dayKey: string }
+    | undefined;
+
+  if (mods.includes("atr")) {
+    atrPack = computeAtrPack(full, { decimals });
+  }
+  if (mods.includes("pivot_fib")) {
+    // Fibonacci + Auto TF (Pine AIO)
+    let htfBars: typeof full | undefined;
+    if (tf !== "d1") {
+      const d1Res = await fetchForexSeries({
+        symbol,
+        timeframe: "d1",
+        lookbackDays: 60,
+      });
+      if (!("error" in d1Res)) {
+        htfBars = analysisBarsOf(d1Res);
+      }
+    }
+    pivot =
+      computePivotPoints(full, {
+        method: "fibonacci",
+        anchor: "auto",
+        chartTimeframe: tf,
+        decimals,
+        htfBars,
+      }) ?? undefined;
+  }
+  if (mods.includes("sr")) {
+    sr = computeSupportResistance(full, {
+      decimals,
+      swingLength: defaultSwingLength(tf),
+      method: "aio_pattern",
+    });
+  }
+  if (mods.includes("session")) {
+    const sess = analyzeSessions(full, { decimals, lastDayOnly: true });
+    sessionSummary = {
+      activeSessions: sess.activeSessions,
+      activeKillzones: sess.activeKillzones,
+      dayKey: sess.dayKey,
+    };
+  }
+
+  const snapshot = {
+    kind: "forex_snapshot" as const,
+    symbol: result.symbol,
+    label: result.label,
+    timeframe: result.timeframe,
+    from: result.from,
+    to: result.to,
+    bars: result.analysisBars,
+    last: a.last,
+    changePct: a.changePct,
+    rangePct: a.rangePct,
+    volatilityPct: a.volatilityPct,
+    trend: a.trend,
+    decimals,
+    cached: result.cached ?? false,
+  };
+
+  const levels =
+    pivot || sr
+      ? {
+          kind: "forex_levels" as const,
+          pivot: pivot ?? null,
+          supports: sr?.supports,
+          resistances: sr?.resistances,
+          srMethod: sr?.method,
+        }
+      : undefined;
+
+  const posEval = positionIn
+    ? evaluatePosition(full, positionIn, decimals)
+    : null;
+
+  const modelBrief = [
+    `${result.symbol} ${result.timeframe.toUpperCase()}`,
+    `range ${result.from.slice(0, 10)} → ${result.to.slice(0, 10)}`,
+    `bars=${result.analysisBars}`,
+    `last=${a.last}`,
+    `open=${a.open} high=${a.high} low=${a.low}`,
+    `EXTREMES[Low=${a.low},High=${a.high}]`,
+    posEval ? `POS_EVAL=${posEval.summaryVi} (status=${posEval.status})` : null,
+    `change=${a.changePct}%`,
+    `range%=${a.rangePct}`,
+    `volσ=${a.volatilityPct}%`,
+    `trend=${a.trend}`,
+    intent ? `intent=${intent}` : null,
+    mods.length ? `modules=${mods.join("+")}` : null,
+    atrPack ? `ATR14=${atrPack.value}(${atrPack.pct}% of price)` : null,
+    pivot
+      ? `Pivot(${pivot.method})=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
+      : null,
+    sr
+      ? `S=[${sr.supports.join(",")}] R=[${sr.resistances.join(",")}]`
+      : null,
+    sessionSummary
+      ? `KZ=[${sessionSummary.activeKillzones.join(",") || "—"}] sess=[${sessionSummary.activeSessions.join(",") || "—"}]`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
+  return {
+    symbol: result.symbol,
+    label: result.label,
+    timeframe: result.timeframe,
+    from: result.from,
+    to: result.to,
+    analysis: { ...a, bars: result.analysisBars },
+    chart,
+    snapshot,
+    levels,
+    atr: atrPack
+      ? {
+          value: atrPack.value,
+          pct: atrPack.pct,
+        }
+      : undefined,
+    sessionSummary,
+    intent: intent ?? "overview",
+    modules: mods,
+    source: result.source ?? "gate",
+    cached: result.cached ?? false,
+    modelBrief,
+  };
+}
 
 export const analyzeForexTool = tool({
   description:
@@ -228,178 +402,7 @@ export const analyzeForexTool = tool({
     "Do not invent prices. For S/R/pivot/ATR set modules or intent=strategy|levels. " +
     "For ICT FVG/OB/BOS use forex_smc; for killzones detail use forex_session; for news use economic_calendar.",
   inputSchema: zodSchema(AnalyzeInputSchema),
-  execute: async ({
-    symbol,
-    timeframe,
-    fromDate,
-    toDate,
-    lookbackDays,
-    chartStyle,
-    intent,
-    modules: modulesIn,
-    position: positionIn,
-  }): Promise<AnalyzeToolResult> => {
-    const tf = (timeframe ?? "h1") as ForexTimeframe;
-    const mods = resolveModules(modulesIn, intent);
-    const effectiveLookback = lookbackDays ?? defaultLookbackForAnalyze(tf);
-
-    const result = await fetchForexSeries({
-      symbol,
-      timeframe: tf,
-      fromDate,
-      toDate,
-      lookbackDays: fromDate ? undefined : effectiveLookback,
-    });
-
-    if ("error" in result) {
-      return { error: result.error, symbol };
-    }
-
-    const style = chartStyle ?? "candle";
-    const chart =
-      style === "close"
-        ? seriesToCloseChart(result)
-        : style === "range"
-          ? seriesToOhlcRangeChart(result)
-          : seriesToCandleChart(result);
-
-    const a = result.analysis;
-    const resolved = resolveForexSymbol(symbol);
-    const decimals = resolved ? FOREX_PAIRS[resolved].decimals : 5;
-    const full = analysisBarsOf(result);
-
-    let atrPack: ReturnType<typeof computeAtrPack> | undefined;
-    let pivot: ReturnType<typeof computePivotPoints> | undefined;
-    let sr: ReturnType<typeof computeSupportResistance> | undefined;
-    let sessionSummary:
-      | { activeSessions: string[]; activeKillzones: string[]; dayKey: string }
-      | undefined;
-
-    if (mods.includes("atr")) {
-      atrPack = computeAtrPack(full, { decimals });
-    }
-    if (mods.includes("pivot_fib")) {
-      // Fibonacci + Auto TF (Pine AIO)
-      let htfBars: typeof full | undefined;
-      if (tf !== "d1") {
-        const d1Res = await fetchForexSeries({
-          symbol,
-          timeframe: "d1",
-          lookbackDays: 60,
-        });
-        if (!("error" in d1Res)) {
-          htfBars = analysisBarsOf(d1Res);
-        }
-      }
-      pivot =
-        computePivotPoints(full, {
-          method: "fibonacci",
-          anchor: "auto",
-          chartTimeframe: tf,
-          decimals,
-          htfBars,
-        }) ?? undefined;
-    }
-    if (mods.includes("sr")) {
-      sr = computeSupportResistance(full, {
-        decimals,
-        swingLength: defaultSwingLength(tf),
-        method: "aio_pattern",
-      });
-    }
-    if (mods.includes("session")) {
-      const sess = analyzeSessions(full, { decimals, lastDayOnly: true });
-      sessionSummary = {
-        activeSessions: sess.activeSessions,
-        activeKillzones: sess.activeKillzones,
-        dayKey: sess.dayKey,
-      };
-    }
-
-    const snapshot = {
-      kind: "forex_snapshot" as const,
-      symbol: result.symbol,
-      label: result.label,
-      timeframe: result.timeframe,
-      from: result.from,
-      to: result.to,
-      bars: result.analysisBars,
-      last: a.last,
-      changePct: a.changePct,
-      rangePct: a.rangePct,
-      volatilityPct: a.volatilityPct,
-      trend: a.trend,
-      decimals,
-      cached: result.cached ?? false,
-    };
-
-    const levels =
-      pivot || sr
-        ? {
-            kind: "forex_levels" as const,
-            pivot: pivot ?? null,
-            supports: sr?.supports,
-            resistances: sr?.resistances,
-            srMethod: sr?.method,
-          }
-        : undefined;
-
-    const posEval = positionIn
-      ? evaluatePosition(full, positionIn, decimals)
-      : null;
-
-    const modelBrief = [
-      `${result.symbol} ${result.timeframe.toUpperCase()}`,
-      `range ${result.from.slice(0, 10)} → ${result.to.slice(0, 10)}`,
-      `bars=${result.analysisBars}`,
-      `last=${a.last}`,
-      `open=${a.open} high=${a.high} low=${a.low}`,
-      `EXTREMES[Low=${a.low},High=${a.high}]`,
-      posEval ? `POS_EVAL=${posEval.summaryVi} (status=${posEval.status})` : null,
-      `change=${a.changePct}%`,
-      `range%=${a.rangePct}`,
-      `volσ=${a.volatilityPct}%`,
-      `trend=${a.trend}`,
-      intent ? `intent=${intent}` : null,
-      mods.length ? `modules=${mods.join("+")}` : null,
-      atrPack ? `ATR14=${atrPack.value}(${atrPack.pct}% of price)` : null,
-      pivot
-        ? `Pivot(${pivot.method})=${pivot.pivot} R1=${pivot.r1} R2=${pivot.r2} R3=${pivot.r3} S1=${pivot.s1} S2=${pivot.s2} S3=${pivot.s3} pivotPeriod=${pivot.basis?.period ?? "n/a"}`
-        : null,
-      sr
-        ? `S=[${sr.supports.join(",")}] R=[${sr.resistances.join(",")}]`
-        : null,
-      sessionSummary
-        ? `KZ=[${sessionSummary.activeKillzones.join(",") || "—"}] sess=[${sessionSummary.activeSessions.join(",") || "—"}]`
-        : null,
-    ]
-      .filter(Boolean)
-      .join(" | ");
-
-    return {
-      symbol: result.symbol,
-      label: result.label,
-      timeframe: result.timeframe,
-      from: result.from,
-      to: result.to,
-      analysis: { ...a, bars: result.analysisBars },
-      chart,
-      snapshot,
-      levels,
-      atr: atrPack
-        ? {
-            value: atrPack.value,
-            pct: atrPack.pct,
-          }
-        : undefined,
-      sessionSummary,
-      intent: intent ?? "overview",
-      modules: mods,
-      source: result.source ?? "gate",
-      cached: result.cached ?? false,
-      modelBrief,
-    };
-  },
+  execute: async (args): Promise<AnalyzeToolResult> => runAnalyzeForex(args),
   toModelOutput: ({ output }) => {
     if (!output || typeof output !== "object") {
       return { type: "text", value: String(output ?? "No analysis data") };
