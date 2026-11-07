@@ -1,19 +1,15 @@
-# Terminal
+# Terminal Tool UI
 
 Implementation for the "terminal" Tool UI surface.
 
 ## Files
-
-- public exports: components/tool-ui/terminal/index.tsx
-- serializable schema + parse helpers: components/tool-ui/terminal/schema.ts
-
-## Companion assets
-
-- Docs page: app/docs/terminal/content.mdx
-- Preset payload: lib/presets/terminal.ts
+- Public exports: `components/tool-ui/terminal/index.tsx`
+- Component: `components/tool-ui/terminal/terminal.tsx`
+- Serializable schema + parse helpers: `components/tool-ui/terminal/schema.ts`
+- Assistant-UI Adapter: `components/tool-ui/terminal/_adapter.tsx`
 
 ## Quick check
-
-Run this after edits:
-
+Run after edits:
+```bash
 bun test
+```
