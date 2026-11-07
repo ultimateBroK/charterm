@@ -75,3 +75,48 @@ Hệ thống tích hợp công cụ kiểm soát vi phạm tài khoản quỹ (`
 - **Phân loại Cảnh báo:**
   - **Soft Pause (Dừng mềm):** Cảnh báo khi mức thua lỗ trong ngày chạm 70–80% hạn mức cho phép. Khuyến nghị đóng lệnh hoặc ngừng giao dịch trong phiên.
   - **Hard Breach (Vi phạm nghiêm trọng):** Cảnh báo tài khoản đã chạm ngưỡng drawdown tối đa, có nguy cơ bị sàn hủy tư cách thi quỹ.
+
+---
+
+## 6. Khái Niệm Pure Price Action, Strategy Dock & Vela Replay
+
+Thực hiện theo quy chuẩn **Gate 6 Pure Price Action** (loại bỏ hoàn toàn chỉ báo trễ RSI, MACD, Bollinger Bands):
+
+### 6.1. Vela Bar Replay (Tua Nến Lịch Sử Không Lookahead Bias)
+- **Khái niệm:** Kỹ thuật ẩn toàn bộ dữ liệu giá và chỉ báo sau thời điểm nến $T$ trong quá khứ, chỉ mở từng nến một theo tương tác của trader.
+- **Ý nghĩa thực chiến:** Giúp trader rèn luyện khả năng đọc tape (tape reading) trong điều kiện thị trường chưa hình thành tương lai, loại bỏ hoàn toàn bẫy thiên kiến biết trước kết quả (hindsight / lookahead bias).
+
+### 6.2. Bộ 6 Setups Price Action Cốt Lõi
+1. **`trend_pullback` (Hồi quy xu hướng):** Giá đang trong cấu trúc sóng tăng/giảm rõ nét, hồi về kiểm tra vùng POI / FVG hợp lệ trước khi tiếp diễn sóng đẩy.
+2. **`breakout_retest` (Bứt phá & Kiểm tra lại):** Giá bứt phá dứt khoát qua ngưỡng cản ngang quan trọng (Key Level) với nến displacement mạnh, sau đó retest thành công mốc cản vừa phá.
+3. **`liquidity_sweep_reversal` (Quét thanh khoản đảo chiều / Turtle Soup):** Giá tạo bấc nến quét qua đỉnh/đáy cũ để kích hoạt cụm Stop Loss của đám đông rồi rút chân đảo chiều và tạo MSS.
+4. **`range_fade` (Đánh biên đi ngang):** Tận dụng thị trường dao động trong hộp tích lũy (Consolidation Box), canh bán tại biên trên (Range High) và canh mua tại biên dưới (Range Low).
+5. **`false_breakout` (Bẫy phá vỡ giả):** Giá vượt qua đỉnh/đáy hộp giá nhưng không đóng nến được phía ngoài, lập tức quay ngược vào trong biên độ và bẫy phe đuổi lệnh.
+6. **`smc_a_sequence` (Chuỗi ICT Kinh Điển):** Chuỗi 4 bước chặt chẽ: HTF Directional Bias ➔ Liquidity Sweep ➔ Market Structure Shift (MSS) trên LTF ➔ Đón lệnh tại OTE hoặc FVG/OB.
+
+### 6.3. Ba Mô Hình Khớp Lệnh (Execution Models)
+- **`confirmation` (Nến đóng xác nhận):** Đợi cây nến tín hiệu đóng cửa hoàn toàn để xác nhận mô hình trước khi vào lệnh theo giá thị trường (Market Entry).
+- **`retest` (Chạm biên POI):** Đặt lệnh chờ Limit hoặc khớp lệnh ngay khi giá chạm vào mép ngoài của vùng Order Block hoặc FVG.
+- **`limit_ce` (Limit tại 50% CE):** Đặt lệnh Limit chính xác tại trung điểm 50% Consequent Encroachment của FVG hoặc Mean Threshold của Order Block để tối ưu hóa tỷ lệ R:R.
+
+### 6.4. Neo Nến Đóng Cửa Không Repaint (`confirmed_bar_time`)
+- **Khái niệm:** Quy tắc kỹ thuật bắt buộc mọi tín hiệu giao dịch phải được neo vào mốc timestamp của **cây nến đã đóng cửa**.
+- **Bảo vệ tính toàn vẹn:** Khóa duy nhất `(symbol, timeframe, confirmed_bar_time)` trong bảng `trading_signals` ngăn chặn hoàn toàn hiện tượng vẽ lại tín hiệu (repainting) khi nến đang nhảy tick.
+
+---
+
+## 7. Khái Niệm Phân Tích Định Lượng Hành Vi & Shadow Audit
+
+### 7.1. 6 Thiên Kiến Tâm Lý Giao Dịch (Behavioral Biases)
+1. **EarlyExit (Chốt non):** Đóng lệnh thủ công trước khi chạm Take Profit lý thuyết mà không có cấu trúc đảo chiều, phản ánh nỗi sợ mất phần lãi đang có.
+2. **Revenge Trading (Giao dịch trả thù):** Mở lệnh mới quá nhanh ($< 15$ phút) sau một lệnh thua với khối lượng tăng bất thường, xuất phát từ cảm xúc tức tối muốn gỡ lại tiền ngay lập tức.
+3. **FOMO (Sợ bỏ lỡ cơ hội):** Mua/bán đuổi khi giá đã chạy xa khỏi POI, chấp nhận điểm vào lệnh xấu và Stop Loss quá rộng.
+4. **Disposition Effect (Gồng lỗ chốt non):** Thiên hướng giữ lệnh âm trong thời gian dài với hy vọng giá quay đầu (thậm chí dời hoặc hủy SL), nhưng lại chốt lời các lệnh xanh rất sớm.
+5. **Anchoring (Neo giá tâm lý):** Bám chặt kỳ vọng vào một mốc giá cũ trong quá khứ dù dòng tiền và cấu trúc nến đã hoàn toàn thay đổi.
+6. **ProtectiveExit (Dời hòa vốn vội vã):** Dời Stop Loss về Breakeven quá sớm khi giá chưa bứt phá đủ xa, khiến lệnh bị quét dính trước khi chạm đích lợi nhuận.
+
+### 7.2. Counterfactual Equity & Counterfactual Delta
+- **Counterfactual Equity (Đường cong vốn giả định):** Mô hình mô phỏng diễn biến tài khoản trong kịch bản giả định nếu trader tuân thủ nghiêm ngặt 100% kế hoạch giao dịch (giữ nguyên SL/TP ban đầu, không chốt non, không trả thù).
+- **Counterfactual Delta ($\Delta_{\text{counterfactual}}$):**
+  $$\Delta_{\text{counterfactual}} = \text{Equity}_{\text{ideal}} - \text{Equity}_{\text{actual}}$$
+  Đo lường bằng số tiền cụ thể tổn thất do các vi phạm kỷ luật gây ra. Giúp biến sự ân hận cảm tính thành chỉ số định lượng khách quan để cải thiện kết quả giao dịch.

@@ -1,6 +1,6 @@
 # Thư viện Prompt & Hướng dẫn Hỏi Chat AI
 
-Tài liệu tổng hợp công thức đặt câu hỏi, các mẫu prompt chuẩn cho từng tình huống phân tích Forex, quản trị vốn, kiểm soát tài khoản quỹ và đánh giá kế hoạch giao dịch với **16 AI Tools**.
+Tài liệu tổng hợp công thức đặt câu hỏi, các mẫu prompt chuẩn cho từng tình huống phân tích Forex, quản trị vốn, kiểm soát tài khoản quỹ và đánh giá kế hoạch giao dịch với **17 AI Tools**.
 
 ---
 
@@ -20,7 +20,7 @@ Tài liệu tổng hợp công thức đặt câu hỏi, các mẫu prompt chu�
 
 ---
 
-## 2. Thư viện Prompt Copy-Paste Theo Tình Huống (16 Tools)
+## 2. Thư viện Prompt Copy-Paste Theo Tình Huống (17 Tools)
 
 ### 2.1. Nhìn nhanh thị trường & Xu hướng (`analyze_forex`)
 - `Overview XAUUSD H1 7 ngày gần đây, tóm tắt bias chính và các mốc EMA 21/34/89.`
@@ -61,6 +61,12 @@ Tài liệu tổng hợp công thức đặt câu hỏi, các mẫu prompt chu�
 - `Tính ma trận tương quan Pearson giữa XAUUSD, EURUSD, GBPUSD, USDJPY khung H1 30 ngày gần đây.`
 - `So sánh tương quan giá chuẩn hóa base 100 giữa EURUSD và GBPUSD trong 14 ngày qua để tìm kiếm phân kỳ SMT.`
 
+
+### 2.9. Quét Đa Cặp Tiền & Workflow Tự Động (`batch_scan_workflow`)
+- `Quét đồng thời XAUUSD, EURUSD, GBPUSD khung M15, lọc setup có Confluence Score >= 65 và kiểm tra điều kiện Killzone.`
+- `Batch scan radar các cặp chính EURUSD, GBPUSD, USDJPY, AUDUSD khung H1, tìm các cơ hội giao dịch bứt phá hoặc pullback có R:R >= 2.0.`
+- `Chạy batch scan XAUUSD trên 3 khung M5, M15, H1 để tìm điểm hội tụ đa khung thời gian trong phiên London.`
+- `Quét toàn bộ danh sách 6 cặp tiền chính trong Watchlist khung M15, loại bỏ các cặp không có Killzone hợp lệ và trả về top 2 cơ hội A+ rõ nét nhất.`
 ---
 
 ## 3. Checklist Đọc Phản Hồi Từ AI

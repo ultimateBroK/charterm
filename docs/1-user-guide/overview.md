@@ -14,8 +14,8 @@ Hệ thống được tổ chức thành 4 phân hệ (Hub) chuyên biệt, đá
 |:----------|:----------|:---------------------|:----------------------------|
 | **Trading Terminal** | `/` | `/?symbol=...&tf=...`<br>`/?tab=overview`<br>`/?tab=watchlist` | **Bàn giao dịch hợp nhất:** Biểu đồ phân tích kép (AuroraChart WebGL2 GPU & Lightweight Charts 5), Tùy biến chỉ báo (Clean / Trend / SMC), Fib Auto Pivots, Pattern S/R, Bảng giá Watchlist trượt (`Ctrl+K`), Thẻ tín hiệu AI Educational Signal Card và thanh chỉ số ADHD Performance HUD. |
 | **Macro & Intelligence** | `/macro` | `/macro`<br>`/macro?tab=calendar`<br>`/macro?tab=correlation` | **Trung tâm tình báo vĩ mô:** Phiên giao dịch FX & ICT Killzones (New York DST-aware, Silver Bullet, Precision Macros, Đồng hồ kép UTC/UTC+7), Lịch kinh tế tài chính Forex Factory / FXEmpire, và Ma trận tương quan log-returns Pearson đa cặp tiền (2–6 symbol). |
-| **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=backtest` | **Tài khoản & Kiểm thử chiến lược:** Giám sát MT5 Live (Balance, Equity, Margin, Open Positions, History Trades, Prop Firm Reset Guard cho Goat/FTMO/The5ers/E8, Telegram Alerts) và Nhật ký giao dịch Backtest Lab (bộ lọc SMC tags, xuất Markdown/CSV, Trade Chart Review Dialog). |
-| **AI Copilot Workspace** | `/chat` | `/chat`<br>`/chat/$threadId` | **Trợ lý AI phân tích:** Không gian đối thoại toàn màn hình hoặc drawer trượt (`@assistant-ui/react`), hỗ trợ mô hình DeepSeek (kèm Thinking ON) hoặc LM Studio cục bộ, tích hợp 16 server tools và bộ nhớ `trade_memory`. |
+| **Portfolio & Quant** | `/portfolio` | `/portfolio`<br>`/portfolio?tab=backtest`<br>`/portfolio?tab=shadow` | **Tài khoản & Phân tích định lượng:** 3 phân hệ chuyên sâu: Giám sát MT5 Live (Balance, Equity, Margin, Open Positions, History Trades, Prop Firm Reset Guard cho Goat/FTMO/The5ers/E8, Telegram Alerts), Nhật ký giao dịch & Backtest Lab (bộ lọc SMC tags, xuất Markdown/CSV, Trade Chart Review Dialog), và **Shadow Audit Dashboard (`/portfolio?tab=shadow`)** (Phát hiện 6 thiên kiến tâm lý định lượng: EarlyExit, Revenge, FOMO, Disposition, Anchoring, ProtectiveExit + dựng đường cong vốn giả định counterfactual). |
+| **AI Copilot Workspace** | `/chat` | `/chat`<br>`/chat/$threadId` | **Trợ lý AI phân tích:** Không gian đối thoại toàn màn hình hoặc drawer trượt (`@assistant-ui/react`), hỗ trợ mô hình DeepSeek (kèm Thinking ON / `reasoningEffort: max`) hoặc LM Studio cục bộ, tích hợp 17 server tools, workflow PtcRunner và bộ nhớ `trade_memory`. |
 
 ### Bảng chuyển hướng vĩnh viễn (308 Redirects)
 Toàn bộ các đường dẫn URL cũ trước đây được tự động điều hướng vĩnh viễn theo chuẩn HTTP 308 trong `src/routes/$.tsx` (giữ nguyên các query parameters):
@@ -75,6 +75,37 @@ Nằm ngay trên thanh công cụ biểu đồ, **ADHD Performance HUD** theo d�
 - Cảnh báo trạng thái vào lệnh dồn dập (Overtrading Alert).
 - Nhắc nhở kiểm tra Checklist A+ 9 điểm trước khi nhấn nút vào lệnh.
 
+### 3.6. Vela Bar Replay (Tua Lại Nến Lịch Sử Không Lookahead Bias)
+Tính năng luyện đọc tape và rèn luyện kỹ năng đọc hành động giá trong quá khứ:
+- **Kích hoạt:** Nhấn biểu tượng Replay trên thanh công cụ Terminal hoặc chọn mốc nến bắt đầu tua lại.
+- **Nguyên tắc No-Lookahead:** Khi tua lại đến nến $T$, toàn bộ dữ liệu giá và các chỉ báo kỹ thuật sau $T$ bị ẩn hoàn toàn, loại bỏ 100% thiên kiến biết trước tương lai.
+- **Thanh điều khiển ReplayToolbar:**
+  - **Play / Pause:** Bắt đầu hoặc tạm dừng phát nến tự động.
+  - **Step Forward:** Tiến từng nến một để phân tích kỹ lưỡng phản ứng giá tại vùng cản.
+  - **Tốc độ:** Tùy chỉnh các mức tốc độ 0.5x, 1x, 2x, 5x, 10x.
+  - **Scrubber Slider:** Kéo thanh trượt để nhảy nhanh đến vị trí mong muốn trong lịch sử.
+
+### 3.7. Interactive Drawing Toolbar (Công Cụ Vẽ Tương Tác & Chế Độ Nam Châm)
+Thanh công cụ vẽ trực quan nổi bên trái biểu đồ:
+- **Chế độ Nam Châm (Magnet Mode):** Khi bật chế độ nam châm, con trỏ vẽ sẽ tự động bắt dính chính xác vào các mốc giá đỉnh (High), đáy (Low), giá mở (Open), hoặc giá đóng (Close) của cây nến gần nhất.
+- **Các công cụ vẽ cốt lõi:**
+  - **Trendline & Ray:** Kẻ đường xu hướng và tia bứt phá cấu trúc.
+  - **Horizontal Line & Ray:** Đánh dấu mốc cản ngang quan trọng hoặc đỉnh/đáy phiên.
+  - **FVG & Order Block Box:** Vẽ khối hộp đánh dấu vùng mất cân bằng thanh khoản hoặc vùng khối lệnh của phe mua/bán.
+  - **Fib Retracement:** Kéo thước đo tỷ lệ hồi quy Fibonacci, tự động làm nổi bật vùng OTE (61.8% – 70.5% – 78.6%).
+  - **Long / Short Position:** Đặt khung đo tỷ lệ R:R trực tiếp trên biểu đồ với các mốc Entry, SL và TP.
+
+### 3.8. Zero-Obstruction Strategy Dock & Popover
+Bảng điều khiển chiến lược thông minh được thiết kế không chiếm dụng không gian quan sát biểu đồ:
+- **6 Setups Cốt Lõi:** Lựa chọn nhanh giữa `trend_pullback`, `breakout_retest`, `liquidity_sweep_reversal`, `range_fade`, `false_breakout`, và `smc_a_sequence`.
+- **3 Execution Models:** Chọn phương thức vào lệnh: `confirmation` (chờ nến đóng), `retest` (chạm biên POI), hoặc `limit_ce` (limit tại 50% Consequent Encroachment).
+- **Khảo sát Điểm A+ Scorecard:** Xem chi tiết 9 tiêu chí đánh giá setup và điểm tổng hợp (yêu cầu tối thiểu Grade A $\ge$ 7/9 và R:R $\ge$ 2.0 để kích hoạt).
+
+### 3.9. Khay MT5 Positions & History Trades Dưới Đáy Biểu Đồ
+Thanh khay kéo nạp linh hoạt đặt ở cạnh đáy Terminal:
+- Cho phép kéo lên để theo dõi các lệnh đang chạy (Open Positions) kèm trạng thái PnL thời gian thực, hoặc lịch sử giao dịch (History Trades).
+- Click đúp vào một lệnh bất kỳ để biểu đồ tự động cuộn đến vị trí vào lệnh, hiển thị trực quan các mốc Entry, SL, TP của lệnh đó.
+
 ---
 
 ## 4. Quản lý Danh sách Theo dõi (Watchlist)
@@ -119,3 +150,34 @@ Mỗi playbook đều có file HTML một-file tự chứa toàn bộ CSS và fo
 - `docs/trading-guide/vest-markets-guide-2026.html`
 
 Bạn có thể mở trực tiếp các file này bằng bất kỳ trình duyệt nào mà không cần kết nối internet hay khởi động server.
+
+---
+
+## 6. Bảng Phân Tích Thiên Kiến Shadow Audit Dashboard (`/portfolio?tab=shadow`)
+
+**Shadow Audit** là công cụ phân tích định lượng tâm lý giao dịch, giúp trader soi chiếu hành vi thực tế so với kế hoạch ban đầu:
+
+### 6.1. Chế Độ Dữ Liệu
+- **Live MT5 + Trade Journal:** Sử dụng toàn bộ dữ liệu lịch sử lệnh thật từ tài khoản MetaTrader 5 kết hợp với các ghi chú nhật ký giao dịch.
+- **Demo Mode:** Bật chế độ dữ liệu mẫu khi muốn tham quan và làm quen với cách tính toán các chỉ số tâm lý.
+
+### 6.2. Phát Hiện 6 Thiên Kiến Tâm Lý Tự Động
+Hệ thống tự động phát hiện và định lượng 6 lỗi tâm lý điển hình:
+1. **EarlyExit (Chốt non):** Đóng lệnh trước khi giá chạm mục tiêu Take Profit do tâm lý lo sợ thị trường quay đầu, làm giảm sút tỷ lệ R:R kỳ vọng.
+2. **Revenge Trading (Giao dịch trả thù):** Vào lệnh tiếp theo trong vòng dưới 15 phút sau một lệnh thua với khối lượng tăng vọt.
+3. **FOMO (Sợ bỏ lỡ cơ hội):** Đuổi lệnh khi giá đã bứt phá xa khỏi vùng cân bằng POI / FVG hợp lệ.
+4. **Disposition Effect (Gồng lỗ buông xuôi):** Giữ lệnh âm quá lâu hoặc nới rộng Stop Loss, trong khi chốt lời vội vàng các lệnh xanh.
+5. **Anchoring (Neo giá):** Bị cố định tâm lý vào một mức giá trong quá khứ dù cấu trúc thị trường đã đảo chiều rõ rệt.
+6. **ProtectiveExit (Dời hòa vốn quá sớm):** Kéo Stop Loss về Breakeven quá sớm khiến lệnh bị quét dính trước khi chạm TP.
+
+### 6.3. Đường Cong Vốn Đối Chứng (Counterfactual Equity Curve)
+- Biểu đồ hiển thị song song hai đường cong vốn:
+  - **Actual Equity:** Đường cong vốn thực tế dựa trên các lệnh đã đóng.
+  - **Counterfactual Equity:** Đường cong vốn giả định nếu trader tuân thủ 100% kế hoạch giao dịch (giữ nguyên SL/TP gốc, không chốt non, không revenge trade).
+- **Counterfactual Delta ($\Delta_{\text{counterfactual}}$):** Đo lường trực tiếp số tiền hoặc số pip bị thất thoát do vi phạm kỷ luật.
+
+### 6.4. Hộp Thoại Soi Chiếu Lệnh Vi Phạm (`ShadowTradeInspectionDialog`)
+- Nhấn vào bất kỳ lệnh nào trong danh sách vi phạm để mở hộp thoại phân tích chi tiết:
+  - Hiển thị biểu đồ nến tại thời điểm vào/đóng lệnh.
+  - So sánh điểm thoát lệnh thực tế vs. điểm thoát lệnh lý tưởng theo kế hoạch.
+  - Ghi nhận bài học kinh nghiệm và đồng bộ vào bộ nhớ AI (`trade_memories`).

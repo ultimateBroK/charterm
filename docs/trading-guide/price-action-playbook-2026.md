@@ -2,7 +2,7 @@
 
 Tài liệu này tổng hợp toàn bộ những gì cần biết để giao dịch theo Price Action một cách có hệ thống: đọc cây nến và cấu trúc, xác định vùng giá và thanh khoản, chọn thời điểm, dựng bộ setup có luật, đặt stop và size theo con số, và — phần bị đánh giá thấp nhất — **kỹ năng kiên nhẫn chờ lệnh**. Đây là bản dành cho người giao dịch thật, có thể chấm điểm được, không phải bản "bí kíp".
 
-Cách dùng: đọc một lượt để nắm bản đồ, sau đó dùng các bảng ở mục 6 (bộ setup), mục 7 (cách vào lệnh), mục 9 (checklist kiên nhẫn) và mục 10 (SOP) như tài liệu tra cứu hằng ngày. Tài liệu này là bản mở rộng của [Thuật ngữ & Khái niệm Forex/ICT](./1-user-guide/concepts.md) trong cùng repo — mục 14 có bảng thuật ngữ rút gọn và nguồn.
+Cách dùng: đọc một lượt để nắm bản đồ, sau đó dùng các bảng ở mục 6 (bộ setup), mục 7 (cách vào lệnh), mục 9 (checklist kiên nhẫn) và mục 10 (SOP) như tài liệu tra cứu hằng ngày. Tài liệu này là bản mở rộng của [Thuật ngữ & Khái niệm Forex/ICT](../1-user-guide/concepts.md) trong cùng repo — mục 14 có bảng thuật ngữ rút gọn và nguồn.
 
 > **Miễn trừ**: tài liệu giáo dục, không phải khuyến nghị đầu tư. Số liệu ví dụ tính theo giá vàng giữa tháng 10/2026 (~4.160 USD) và sẽ lệch khi thị trường đổi giá. Price Action không loại bỏ xác suất — nó chỉ giúp bạn định vị được chỗ đặt cược, mức sai và mức ăn.
 
@@ -694,7 +694,7 @@ Ví dụ, "chờ nến xác nhận tại vùng giá mạnh" không test được
 | Expectancy | Kỳ vọng lãi trên mỗi lệnh theo đơn vị R |
 | Sweep / Liquidity grab | Quét qua vùng thanh khoản rồi không tiếp diễn |
 
-Bảng thuật ngữ ICT/SMC đầy đủ, kèm khái niệm chỉ báo cổ điển: [Thuật ngữ & Khái niệm Forex/ICT](./1-user-guide/concepts.md).
+Bảng thuật ngữ ICT/SMC đầy đủ, kèm khái niệm chỉ báo cổ điển: [Thuật ngữ & Khái niệm Forex/ICT](../1-user-guide/concepts.md).
 
 ### 14.2 Nguồn tham khảo
 
@@ -712,6 +712,6 @@ Bảng thuật ngữ ICT/SMC đầy đủ, kèm khái niệm chỉ báo cổ đi
 - ThinkMarkets, *Gold Trading Strategy 2026* — <https://www.thinkmarkets.com/en/trading-academy/commodities/gold-trading-strategy-2026/>
 - TradingView, dữ liệu XAUUSD (đỉnh lịch sử 5.602,225 USD ngày 28/01/2026) — <https://www.tradingview.com/symbols/XAUUSD/>
 
-Tài liệu liên quan trong repo: [Bản đồ Prop Firm 2026 (luật quỹ, drawdown, consistency)](./prop-firm-playbook-2026.md) · [Thuật ngữ Forex/ICT](./1-user-guide/concepts.md) · [Hợp đồng Tools & API](./2-architecture/tools-api.md)
+Tài liệu liên quan trong repo: [Bản đồ Prop Firm 2026 (luật quỹ, drawdown, consistency)](./prop-firm-playbook-2026.md) · [Thuật ngữ Forex/ICT](../1-user-guide/concepts.md) · [Hợp đồng Tools & API](../2-architecture/tools-api.md)
 
 *Cập nhật: 17/10/2026. Số liệu thị trường và ví dụ chỉ mang tính minh hoạ quy trình, không phải khuyến nghị giao dịch.*
