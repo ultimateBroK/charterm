@@ -15,6 +15,7 @@
 </div>
 
 **Research Desk** chuyên sâu cá nhân: 4 Hubs cốt lõi (Terminal `/`, Macro & Intelligence `/macro`, Portfolio & Quant `/portfolio`, AI Copilot `/chat`) + **AI Chat** (assistant-ui + Generative tool-ui + **DeepSeek / LM Studio** — thinking **ON**, `reasoningEffort: max`).
+
 ---
 
 ## ⚡ Tech Stack
@@ -122,6 +123,7 @@ Không gian kiểm soát tâm lý và quản trị cảm xúc trader được t�
 - **Trading Playbooks 2026:** Thư viện cẩm nang giao dịch chuyên sâu tại `docs/trading-guide/` (Checklist A+ 9 điểm, luật nhịp giao dịch, bản đồ 4 quỹ prop firm và cẩm nang Vest Markets).
 
 👉 *Chi tiết xem tại:* [Hướng dẫn Tâm lý Giao dịch & ADHD HUD](./docs/1-user-guide/zen-wellness.md).
+
 ---
 
 ## 📜 Các Lệnh Scripts Thường Dùng

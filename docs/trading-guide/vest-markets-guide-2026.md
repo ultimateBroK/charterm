@@ -5,6 +5,7 @@
 
 **Nguồn:** `docs.vestmarkets.com` (24 trang tài liệu chính thức) + `next.vestmarkets.com/faq` (63 câu hỏi) + Terms of Service & Prop Terms of Service.  
 **Ngày thu thập:** 24/10/2026. Mọi con số dưới đây lấy nguyên từ tài liệu của Vest; chỗ nào tài liệu tự mâu thuẫn thì ghi rõ cả hai.
+
 ---
 
 ## 0. Nếu bạn chỉ có 60 giây
@@ -24,6 +25,7 @@
 > [!CAUTION]
 > **Miễn trừ rủi ro mô phỏng & xung đột lợi ích (Prop Terms of Service):**
 > Toàn bộ tài khoản Vest Capital (bao gồm cả Instant Funded) đều là **mô phỏng (simulated)**. Vest Exchange Inc. tuyên bố rõ ràng không có vốn thật nào được ủy thác, và các khoản thanh toán (payouts) không cam kết đến từ lợi nhuận giao dịch trực tiếp trên thị trường thực. Phí bạn trả là phí mua quyền tham gia chương trình.
+
 ---
 
 ## 1. Vest Markets là gì

@@ -30,6 +30,7 @@ Hệ thống được tổ chức thành 4 phân hệ (Hub) chuyên biệt, đá
 > - `/mt5` ➔ `/portfolio`
 > - `/backtest`, `/journal` ➔ `/portfolio?tab=backtest`
 > - `/knowledge`, `/blog`, `/academy`, `/zen` ➔ `/`
+
 ---
 
 ## 2. Thiết lập Giao diện & Môi trường

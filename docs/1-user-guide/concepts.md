@@ -104,6 +104,7 @@ Hệ thống tích hợp công cụ kiểm soát vi phạm tài khoản quỹ (`
 > [!NOTE]
 > **Quy tắc No-Repaint Anchor (`confirmed_bar_time`):**
 > Tất cả các tín hiệu chiến lược (Strategy Signals) và phân tích AI đều bắt buộc phải neo vào mốc thời gian của cây nến đã đóng cửa (`confirmed_bar_time`). Cơ sở dữ liệu sử dụng ràng buộc khóa duy nhất `UNIQUE(symbol, timeframe, confirmed_bar_time)` trong bảng `trading_signals` để triệt tiêu hoàn toàn hiện tượng vẽ lại tín hiệu (repainting) khi nến đang nhảy tick.
+
 ---
 
 ## 7. Khái Niệm Phân Tích Định Lượng Hành Vi & Shadow Audit

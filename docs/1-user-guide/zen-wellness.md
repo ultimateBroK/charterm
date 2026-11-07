@@ -17,6 +17,7 @@ Tài liệu hướng dẫn thực hành kỷ luật giao dịch, kiểm soát t�
 > 1. **FOMO (Fear Of Missing Out):** Nhảy vào lệnh khi cây nến đã bứt phá xa khỏi vùng hỗ trợ/kháng cự.
 > 2. **Revenge Trading (Giao dịch trả thù):** Tăng khối lượng và vào lệnh vội vã ngay sau khi dính Stop Loss để cố gắng gỡ gạc.
 > 3. **Overtrading (Giao dịch quá độ):** Mở lệnh liên tục do kích thích thần kinh hoặc cảm giác bồn chồn khi ngồi nhìn biểu đồ mà không có lệnh.
+
 ---
 
 ## 2. Bảng Chỉ Số Kỷ Luật ADHD Performance HUD (`components/desk/adhd-hud.tsx`)

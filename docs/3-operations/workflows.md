@@ -118,7 +118,7 @@ Luyện tập kỹ năng đọc hành động giá trong quá khứ mà không b
 ### 2.1. Kiểm Tra Kết Nối MT5 Native MCP (Ports 22345–22350)
 1. Mở phần mềm MetaTrader 5 trên máy tính. Đảm bảo tính năng Native MCP Server đã bật (hoặc chạy EA cầu nối).
 2. Kiểm tra log khởi động của Research Desk (`bun dev`):
-```text
+   ```text
    [MT5 MCP] Attempting handshake on port 22345... Connected!
    [MT5 MCP] Session established. Tick streaming active.
    ```
