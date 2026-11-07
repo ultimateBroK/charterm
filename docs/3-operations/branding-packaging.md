@@ -83,6 +83,12 @@ Dự án sử dụng **Pixi** (`pixi.toml`) để quản lý các tác vụ nề
 ```bash
 # Cào và cập nhật tin tức thị trường tự động từ 13 portals chuyên gia
 pixi run fetch-news
+
+# Quét cấu trúc SMC qua Python script (scripts/smc_scanner.py)
+pixi run smc-scan
+
+# Chạy backtest SMC qua Python script (scripts/smc_backtester.py)
+pixi run smc-backtest
 ```
 
 ---

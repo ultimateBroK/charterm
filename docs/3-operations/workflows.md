@@ -4,7 +4,7 @@ Tài liệu hướng dẫn phối hợp các công cụ phân tích (Pipelines A
 
 ---
 
-## 1. Các Chuỗi Pipeline Phối hợp Tool (Pipelines A–K)
+## 1. Các Chuỗi Pipeline Phối hợp Tool (Pipelines A–O)
 
 ### Pipeline A — Nhìn nhanh tổng quan (Quick Overview)
 ```
@@ -76,6 +76,41 @@ python scripts/build_vest_guide_page.py    # Tạo docs/trading-guide/vest-marke
 ```
 Tự động đọc các file Markdown chuyên sâu trong `docs/trading-guide/`, nhúng toàn bộ CSS, font chữ và các interactive visualizers thành một file HTML độc lập mở xem offline mọi lúc mọi nơi.
 
+### Pipeline L — Batch Scan & PTC Workflow (`batch_scan_workflow` + PtcRunner)
+```
+batch_scan_workflow(
+  targets=[{symbol: "XAUUSD", timeframe: "m15"}, {symbol: "EURUSD", timeframe: "m15"}, {symbol: "GBPUSD", timeframe: "m15"}],
+  minConfluence=65,
+  sessionCheck=true
+)
+```
+Thực thi quy trình quét đồng loạt đa cặp tiền và khung thời gian thông qua mô hình Plan-Then-Commit (`PtcRunner`). Tự động sàng lọc hợp lưu, kiểm tra điều kiện Killzone và trả về danh sách setup A+ chất lượng cao.
+
+### Pipeline M — Real-time Price Action Signal Reconciler & Dispatch (`/api/desk/signals/*`)
+```
+GET /api/desk/signals/live (Quét radar 6 setups trên nến đóng)
+  ➔ POST /api/desk/signals/dispatch (Lưu trading_signals với confirmed_bar_time, đẩy Telegram & MT5)
+  ➔ POST /api/desk/signals/reconcile (Theo dõi tick nến mới, cập nhật TP1/TP2/SL, tính PnL và realized R:R)
+```
+Chu trình tự động khép kín bắt tín hiệu nến đóng, chống repaint tuyệt đối trên database SQLite và đối soát kết quả lệnh theo thời gian thực.
+
+### Pipeline N — Behavioral Bias Audit & Counterfactual Review (`/portfolio?tab=shadow`)
+```
+Đọc dữ liệu MT5 closed trades + trade journal
+  ➔ Behavioral Bias Engine (lib/desk/behavioral-bias-engine.ts phát hiện 6 thiên kiến)
+  ➔ Dựng đường cong vốn Counterfactual Equity & tính thất thoát Delta
+  ➔ Mở ShadowTradeInspectionDialog soi chiếu từng nến vi phạm
+```
+Định lượng hóa các sai lệch tâm lý (EarlyExit, Revenge, FOMO, Disposition, Anchoring, ProtectiveExit), biến tổn thất cảm xúc thành số liệu có thể đo đạc và khắc phục.
+
+### Pipeline O — Vela Bar Replay Tape Reading Practice
+```
+Chọn symbol & timeframe (XAUUSD M15) ➔ Kích hoạt chế độ Vela Replay
+  ➔ Chọn nến xuất phát (No-lookahead buffer)
+  ➔ Step Forward / Điều chỉnh tốc độ 0.5x..10x để đọc tape & ghi nhật ký
+```
+Luyện tập kỹ năng đọc hành động giá trong quá khứ mà không bị rò rỉ dữ liệu nến tương lai.
+
 ---
 
 ## 2. Quy Trình Vận Hành & Kiểm Thử Hệ Thống (Operations & Testing)
@@ -113,13 +148,16 @@ Trước khi triển khai hoặc sau khi chỉnh sửa mã nguồn, bắt buộc
 # 1. Kiểm tra cú pháp & tính tương thích TypeScript toàn bộ dự án
 bun run typecheck
 
-# 2. Chạy test suite chuyên biệt cho domain Forex (SMC, Indicators, Schedule, Risk)
+# 2. Chạy toàn bộ test suite (1429 tests pass trên 153 test suites)
+bun test
+
+# 3. Chạy test suite chuyên biệt cho domain Forex (SMC, Indicators, Schedule, Risk)
 bun run test:forex
 
-# 3. Chạy unit tests hệ thống dưới Bun test runner
+# 4. Chạy unit tests hệ thống dưới Bun test runner (risk calc, calendar, SMC bridge)
 bun run test:bun
 
-# 4. Kiểm tra kết nối data feed Gate TradFi
+# 5. Kiểm tra kết nối data feed Gate TradFi
 bun run test:gate
 ```
 
@@ -143,7 +181,7 @@ Mọi nhận định phân tích từ AI Chat cần tuân thủ cấu trúc 4 t�
 | Dùng `analyze_forex` để tìm FVG hoặc Order Block | Sử dụng `forex_smc` hoặc `forex_full`. |
 | Tìm Silver Bullet bằng module `session` thông thường | Sử dụng `forex_session` (mặc định khung **M15**). |
 | Giả định khung giờ Killzone theo giờ UTC cố định | Killzone **phải** tính theo **America/New_York** có tính đến giờ mùa hè/mùa đông (DST-aware). |
-| Tự suy diễn mốc giá ngoài dữ liệu trả về từ tools | Chỉ trích dẫn số liệu thực tế thu được từ 16 Tools. |
+| Tự suy diễn mốc giá ngoài dữ liệu trả về từ tools | Chỉ trích dẫn số liệu thực tế thu được từ 17 Tools (xác thực qua GroundingGate). |
 | Báo điểm vào lệnh không có mức Stop Loss cụ thể | Bắt buộc có SL rõ ràng và tỷ lệ R:R tối thiểu đạt 1:2. |
 | Gọi `show_plan` nhiều lần trong một phiên hội thoại | `show_plan` chỉ được gọi **duy nhất 1 lần** ở đầu chuỗi câu hỏi phức hợp. |
 | Giao dịch ngay trước thềm tin tức High Impact | Cảnh báo trader đứng ngoài thị trường 15 phút trước và sau tin đỏ. |
