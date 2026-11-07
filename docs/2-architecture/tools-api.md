@@ -1,12 +1,12 @@
 # Hợp đồng Tools & REST APIs
 
-Tài liệu đặc tả chi tiết 16 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống REST Endpoints của Research Desk, MT5 Native MCP Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
+Tài liệu đặc tả chi tiết 17 công cụ AI Chat (Tools Zod Schema), toàn bộ hệ thống 35 REST Endpoints của Research Desk, khung điều phối AI Workflow (PtcRunner, Task DAG, Grounding Gate), MT5 Native MCP Bridge, Telegram Automation và hợp đồng hành vi của AI Model (System Prompt Rules).
 
 ---
 
-## 1. Catalog 16 AI Tools (`lib/tools/*.ts`)
+## 1. Catalog 17 AI Tools (`lib/tools/*.ts`)
 
-Danh mục 16 công cụ AI được đăng ký trực tiếp trong `TOOLS` (`lib/ai/prompts/constants.ts`) và nạp vào hàm `streamText` của AI SDK v7:
+Danh mục 17 công cụ AI được đăng ký trực tiếp trong `TOOLS` (`lib/ai/prompts/constants.ts`) và nạp vào hàm `streamText` của AI SDK v7:
 
 ### 1.1 `analyze_forex`
 - **Mục đích:** Truy vấn giá OHLC, biểu đồ nến, chỉ số đo lường biến động và các mô hình kỹ thuật cổ điển.
@@ -85,9 +85,29 @@ Danh mục 16 công cụ AI được đăng ký trực tiếp trong `TOOLS` (`li
 - **Input Schema:** `action` (`recall` | `record`), `symbol?`, `timeframe?`, `direction?`, `lesson?`, `pattern?`.
 - **Cơ chế:** AI tự động truy vấn bộ nhớ khi bắt đầu phiên làm việc để không lặp lại sai lầm trong quá khứ.
 
+### 1.17 `batch_scan_workflow`
+- **Mục đích:** Quét đồng loạt danh sách cặp tiền và khung thời gian, tính toán điểm hội tụ (Confluence Score) và kiểm tra điều kiện Killzone để tìm các setup A+ tốt nhất.
+- **Input Schema (`BatchScanInputSchema`):**
+  - `targets`: Mảng 1–10 đối tượng `{ symbol: string, timeframe: string }`.
+  - `minConfluence?`: Ngưỡng điểm hội tụ tối thiểu (0–100, mặc định: 60).
+  - `sessionCheck?`: Kiểm tra phiên giao dịch và Killzone hợp lệ (mặc định: true).
+- **Output (`BatchScanResult`):**
+  - `kind`: `"batch_scan_workflow"`.
+  - `scannedCount`, `qualifiedCount`, `durationMs`.
+  - `topSetups`: Danh sách `ScannedSetup` (symbol, timeframe, bias, confluenceScore, keyZone, entryPrice, stopLoss, takeProfit, riskReward, activeKillzone, notes).
+  - `discarded`: Danh sách mục bị loại kèm lý do `reason`.
+- **Cơ chế:** Thực thi qua khung điều phối `PtcRunner` (`lib/ai/workflow/ptc-runner.ts`) đảm bảo tính phân tích có cấu trúc.
+
+### 1.18 Khung Kiến Trúc AI Workflow
+Bên cạnh các single-step tools, hệ thống trang bị bộ khung điều phối cấp cao cho các chuỗi tác vụ phức hợp:
+- **PtcRunner (`lib/ai/workflow/ptc-runner.ts`):** Mô hình Plan-Then-Commit thực thi workflow nhiều bước có kiểm soát. Giai đoạn Plan định nghĩa các bước và giả định; giai đoạn Commit thực thi từng bước và tổng hợp kết quả cuối cùng.
+- **TaskDag (`lib/ai/workflow/task-dag.ts`):** Điều phối đồ thị có hướng không chu trình (Directed Acyclic Graph) cho phép các tác vụ độc lập chạy song song và kết nối dữ liệu phụ thuộc một cách an toàn.
+- **GroundingGate (`lib/ai/workflow/grounding-gate.ts`):** Bộ lọc chống hallucination, đối chiếu số liệu giá, mốc thời gian và tin tức lịch kinh tế với dữ liệu thực tế từ Desk trước khi trả lời người dùng.
+- **SwarmCommittee (`lib/ai/workflow/swarm-committee.ts`):** Hội đồng đa góc nhìn (Risk Guardian, SMC Quant, Macro Analyst, Trading Psychologist) đưa ra phản biện đa chiều cho các quyết định giao dịch lớn.
+
 ---
 
-## 2. Danh Mục Toàn Bộ REST APIs
+## 2. Danh Mục Toàn Bộ 35 REST APIs
 
 Toàn bộ các yêu cầu HTTP được multiplex qua route `src/routes/api.$.ts` trỏ tới các route module tương ứng tại `app/api/`:
 
@@ -97,12 +117,15 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện n
 | Endpoint | Method | Query / Body Params | Nội dung trả về |
 |:---------|:-------|:---------------------|:----------------|
 | `/api/desk/candle-stream` | `GET` | `symbol`, `tf` | **SSE Live Candle Stream:** Luồng sự kiện nến `text/event-stream`, lọc giờ đóng cửa thị trường, ping keepalive 15s. |
-| `/api/desk/market-schedule` | `GET` | `symbol` | Thông tin lịch thị trường, phiên giao dịch, trạng thái ngắt cuối tuần và đồng hồ đếm ngược mở cửa. |
 | `/api/desk/series` | `GET` | `symbol`, `timeframe`, `source?` | Chuỗi nến OHLC + EMA 21/34/89 + ATR + Fib Auto Pivots + Pattern S/R. |
 | `/api/desk/smc` | `GET` | `symbol`, `timeframe`, `htfTimeframe?` | Dữ liệu cấu trúc SMC chi tiết (Swings, FVG, OB, BOS/CHoCH, OTE, PD). |
 | `/api/desk/smc-quant` | `GET` | `symbol`, `tf` | Dữ liệu định lượng SMC đa khung thời gian phục vụ thuật toán tự động. |
 | `/api/desk/price-action-signal` | `GET` | `symbol`, `tf` | Quét tín hiệu nến Price Action (Pinbar, Engulfing, Fakey, Confluence Score). |
 | `/api/desk/price-action-backtest`| `GET` | `symbol`, `tf`, `days` | Kiểm thử định lượng chiến lược Price Action (Winrate, Profit Factor, Drawdown). |
+| `/api/desk/signals/live` | `GET` | `symbol?`, `timeframe?` | Quét radar trực tiếp 6 setups Price Action thời gian thực trên các cặp tiền. |
+| `/api/desk/signals/history` | `GET` | `limit?`, `status?` | Lịch sử tín hiệu và các chỉ số thống kê hiệu suất định lượng (Win rate, avg R:R). |
+| `/api/desk/signals/dispatch` | `POST` | `SignalDispatchPayload` | Lưu tín hiệu vào DB (bảng `trading_signals`), bắn Telegram và đẩy MT5 với nến neo `confirmed_bar_time`. |
+| `/api/desk/signals/reconcile` | `POST` | `SignalReconcilePayload` | Đối chiếu giá nến mới, cập nhật trạng thái lệnh (TP1/TP2/SL) và tính PnL/realized R:R. |
 | `/api/desk/calendar` | `GET` | `scope?`, `currencies?`, `limit?` | Lịch kinh tế tài chính Forex Factory / FXEmpire. |
 | `/api/desk/session` | `GET` | — | Snapshot trạng thái phiên FX hiện tại, ICT Killzone & Silver Bullet. |
 | `/api/desk/correlation` | `GET` | `symbols` (comma-separated) | Ma trận tương quan log-returns Pearson giữa các cặp tiền. |
@@ -121,6 +144,7 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện n
 | `/api/mt5/config` | `GET`/`POST` | `{ endpoint, apiKey, enabled, candidatePorts, mtMarketDataKey }` | Cấu hình MT5 Native MCP Server, quản lý dải cổng quét (22345–22350) và khóa MarketData. |
 | `/api/mt5/risk-guard` | `GET`/`POST` | `{ firmId, initialBalance, maxDailyDdPercent, maxTotalDdPercent }` | Cấu hình bộ quy tắc Prop Firm Reset Guard (Goat, FTMO, The5ers, E8) và truy vấn trạng thái Soft Pause / Hard Breach. |
 | `/api/mt5/account` | `GET` | — | Trả về số dư (Balance), vốn (Equity), ký quỹ (Margin), đòn bẩy và danh sách lệnh mở từ MT5. |
+| `/api/mt5/price` | `GET` | `symbol` | Lấy tỷ giá bid/ask trực tiếp từ MT5 terminal. |
 | `/api/mt5/webhook` | `POST` | `{ account, positions, history }` | Endpoint tiếp nhận dữ liệu webhook dự phòng từ MT5 Expert Advisor (EA). |
 | `/api/mt5/trade-chart` | `GET` | `ticket`, `symbol`, `tf` | Sinh ảnh PNG biểu đồ nến kèm điểm vào lệnh (Entry), SL, TP của một vị thế MT5 qua thư viện Sharp. |
 
@@ -137,12 +161,18 @@ Tất cả các API này phục vụ dữ liệu trực tiếp cho giao diện n
 | `/api/telegram/send-account-snapshot`| `POST` | — | Đồng bộ dữ liệu tài khoản và gửi snapshot nhanh về Telegram. |
 | `/api/telegram/test-chart` | `GET`/`POST` | — | Test chức năng vẽ biểu đồ nến máy chủ bằng Sharp và gửi qua bot. |
 
----
+### 2.4 Hệ Thống & Lưu Trữ Client APIs
+
+| Endpoint | Method | Payload / Query | Chức năng kỹ thuật |
+|:---------|:-------|:----------------|:-------------------|
+| `/api/chat` | `POST` | `UIMessage[]` | Endpoint chính của AI Copilot, tích hợp 17 tools qua StreamText AI SDK v7. |
+| `/api/models` | `GET` | — | Trả về danh sách model khả dụng từ các provider (DeepSeek `deepseek-chat`, `deepseek-reasoner` và LM Studio local). |
+| `/api/storage` | `GET`/`PUT`/`DELETE` | Key-Value qua header `X-Client-ID` | Lưu trữ và đồng bộ hóa trạng thái phiên chat `assistant-ui` và settings phía server. |
 
 ## 3. Định Tuyến AI Provider & Bộ Lọc Dữ Liệu (`app/api/chat/route.ts`)
 
 ### 3.1 Provider Routing
-- **`deepseek` (mặc định):** Sử dụng model `deepseek-chat` (hoặc `deepseek-reasoner` khi bật Thinking Mode). Hỗ trợ đầy đủ 16 server tools và `maxToolSteps: 10`.
+- **`deepseek` (mặc định):** Sử dụng model `deepseek-chat` (hoặc `deepseek-reasoner` khi bật Thinking Mode / `reasoningEffort: max`). Hỗ trợ đầy đủ 17 server tools và `maxToolSteps: 10`.
 - **`lmstudio`:** Kết nối tới Local LLM qua endpoint tương thích OpenAI `http://127.0.0.1:1234/v1`. Khi chạy local LLM không hỗ trợ function calling, route tự động tắt đăng ký tools để tránh lỗi phân tích cú pháp.
 
 ### 3.2 Message Sanitizer
@@ -164,5 +194,5 @@ Hệ thống tự động inject thông tin ngữ cảnh thời gian thực vào
    - **`[M15]` Khung trung (MTF):** Cấu trúc nội bộ (Internal Structure), các vùng POI canh mua/bán, khung giờ Killzone và Silver Bullet.
    - **`[M5]` Khung nhỏ (LTF):** Tín hiệu xác nhận (CHOCH/MSS kèm nến displacement mạnh để lại FVG), vùng vào lệnh Limit Entry, điểm Stop Loss an toàn, mục tiêu Take Profit (theo HTF POI), và tỷ lệ Risk:Reward $\ge$ 1:2.
 2. **Explicit Timeframe Tagging:** Bắt buộc gắn tiền tố `[H1]`, `[M15]`, `[M5]` trước mỗi mốc giá kỹ thuật và nhận định xu hướng.
-3. **Anti-Hallucination:** Tuyệt đối không tự suy diễn số liệu giá hoặc lịch tin tức ngoài kết quả trả về từ 16 tools. Khi tool lỗi hoặc không có dữ liệu, phải thông báo minh bạch cho người dùng.
+3. **Anti-Hallucination:** Tuyệt đối không tự suy diễn số liệu giá hoặc lịch tin tức ngoài kết quả trả về từ 17 tools. Khi tool lỗi hoặc không có dữ liệu, phải thông báo minh bạch cho người dùng. GroundingGate tự động xác thực các phát biểu số liệu.
 4. **Output Format Rules:** Sử dụng bảng biểu Markdown gọn gàng; định dạng tiền tệ và pip chính xác; không bọc thẻ HTML lạ vào Mermaid diagrams.

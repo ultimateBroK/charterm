@@ -15,13 +15,13 @@ Tài liệu chi tiết về kiến trúc 2 cơ sở dữ liệu SQLite độc l�
 │ 1. MAIN APPLICATION DB                    │ 2. DEDICATED CANDLE DB                      │
 │ File: data/chat-lab.sqlite                │ File: data/market-history.sqlite            │
 │ Engine: Drizzle ORM + node:sqlite         │ Engine: node:sqlite (WAL Mode)              │
-│ Schema: 6 bảng nghiệp vụ                  │ Schema: historical_candles (High Throughput)│
-│ - user_preferences                       │ - PRAGMA journal_mode = WAL                 │
-│ - watchlist_items                         │ - PRAGMA synchronous = NORMAL               │
-│ - chat_sessions                           │ - PK: (symbol, timeframe, timestamp)        │
-│ - chat_messages                           │ - Isolated from UI lock contention          │
-│ - kv (Key-Value store)                    │ - Auto-switches to :memory: in tests        │
-│ - trade_memories (AI Trade Journal)       │                                             │
+│ Schema: 3 bảng Drizzle ORM cốt lõi        │ Schema: historical_candles (High Throughput)│
+│ - kv (Key-Value persistence)              │ - PRAGMA journal_mode = WAL                 │
+│ - trade_memories (AI Trade Journal)       │ - PRAGMA synchronous = NORMAL               │
+│ - trading_signals (Signal Engine State)   │ - PK: (symbol, timeframe, timestamp)        │
+│                                           │ - Isolated from UI lock contention          │
+│ - node:sqlite LRU Cache (200 statements)  │ - Auto-switches to :memory: in tests        │
+│ - PRAGMA journal_mode = WAL               │                                             │
 └───────────────────────────────────────────┴─────────────────────────────────────────────┘
 ```
 
@@ -31,57 +31,19 @@ Module `lib/db/suppress-sqlite-warning.ts` tự động lọc các thông báo t
 
 ## 2. Main Application DB Schema (`lib/db/schema.ts`)
 
-Cơ sở dữ liệu chính `data/chat-lab.sqlite` được quản lý chặt chẽ qua Drizzle ORM với **6 bảng dữ liệu**:
+Cơ sở dữ liệu chính `data/chat-lab.sqlite` được quản lý chặt chẽ qua Drizzle ORM với **3 bảng dữ liệu cốt lõi** (`lib/db/schema.ts`):
 
 ```typescript
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, uniqueIndex, index } from "drizzle-orm/sqlite-core";
 
-// 1. Tùy chọn người dùng (Theme, Brand ID)
-export const userPreferences = sqliteTable("user_preferences", {
-  id: text("id").primaryKey(),
-  theme: text("theme").default("dark"),
-  brandId: text("brand_id").default("fx-desk"),
-  updatedAt: text("updated_at").notNull(),
-});
-
-// 2. Danh sách Watchlist tùy chỉnh
-export const watchlistItems = sqliteTable("watchlist_items", {
-  id: text("id").primaryKey(),
-  symbol: text("symbol").notNull().unique(),
-  sortOrder: integer("sort_order").notNull().default(0),
-  addedAt: text("added_at").notNull(),
-});
-
-// 3. Các phiên trò chuyện AI Chat
-export const chatSessions = sqliteTable("chat_sessions", {
-  id: text("id").primaryKey(),
-  title: text("title").notNull(),
-  provider: text("provider").notNull(),
-  modelId: text("model_id").notNull(),
-  createdAt: text("created_at").notNull(),
-  updatedAt: text("updated_at").notNull(),
-});
-
-// 4. Các tin nhắn trong phiên chat (hỗ trợ lưu toolCalls)
-export const chatMessages = sqliteTable("chat_messages", {
-  id: text("id").primaryKey(),
-  sessionId: text("session_id")
-    .notNull()
-    .references(() => chatSessions.id, { onDelete: "cascade" }),
-  role: text("role").notNull(), // 'user' | 'assistant' | 'tool'
-  content: text("content").notNull(),
-  toolCalls: text("tool_calls"), // JSON array string
-  createdAt: text("created_at").notNull(),
-});
-
-// 5. Bảng Key-Value Store linh hoạt
+// 1. Bảng Key-Value Store linh hoạt (Lưu trữ cấu hình client, state assistant-ui theo clientId)
 export const kv = sqliteTable("kv", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
 
-// 6. Bộ nhớ giao dịch AI (AI Trade Memories & Lessons)
+// 2. Bộ nhớ giao dịch AI (AI Trade Memories & Lessons)
 export const tradeMemories = sqliteTable("trade_memories", {
   id: text("id").primaryKey(),
   symbol: text("symbol").notNull(),
@@ -94,13 +56,66 @@ export const tradeMemories = sqliteTable("trade_memories", {
   pnlPips: real("pnl_pips"),
   pnlRr: real("pnl_rr"),
   session: text("session"), // 'ASIAN' | 'LONDON' | 'NY_AM' | 'NY_PM' | 'OTHER'
-  pattern: text("pattern"), // 'NY_AM_JUDAS_SWEEP' | 'NY_SILVER_BULLET' | 'LONDON_CLOSE_REVERSAL' ...
+  pattern: text("pattern"), // 'NY_AM_JUDAS_SWEEP' | 'NY_SILVER_BULLET' | 'LONDON_CLOSE_REVERSAL' | 'ASIAN_SWEEP' | 'HTF_POI_CHOCH' | 'OTE_RETRACEMENT'
   setupReason: text("setup_reason"),
   outcomeReason: text("outcome_reason"),
   lesson: text("lesson"),
   createdAt: text("created_at").notNull(),
   evaluatedAt: text("evaluated_at"),
 });
+
+// 3. Bảng Tín hiệu Chiến lược (Strategy Signal Engine — No-Repaint Anchor)
+export const tradingSignals = sqliteTable(
+  "trading_signals",
+  {
+    id: text("id").primaryKey(), // UUID định dạng: "sig_<timestamp>_<rand>"
+    symbol: text("symbol").notNull(), // "XAUUSD", "EURUSD", etc.
+    timeframe: text("timeframe").notNull(), // "m15", "m5", "h1"
+    htfTimeframe: text("htf_timeframe").notNull().default("h4"),
+    stance: text("stance").notNull(), // "buy" | "sell"
+    setup: text("setup").notNull(), // "smc_a_sequence" | "trend_pullback" | "breakout_retest" | "liquidity_sweep_reversal" | "range_fade" | "false_breakout"
+    setupNameVi: text("setup_name_vi").notNull(),
+    executionModel: text("execution_model").notNull(), // "confirmation" | "retest" | "limit_ce"
+    confirmedBarTime: integer("confirmed_bar_time").notNull(), // Epoch ms của nến đóng xác nhận (No-Repaint anchor)
+    entryPrice: real("entry_price").notNull(),
+    entryMin: real("entry_min").notNull(),
+    entryMax: real("entry_max").notNull(),
+    stopLoss: real("stop_loss").notNull(),
+    takeProfit1: real("take_profit_1").notNull(),
+    takeProfit2: real("take_profit_2").notNull(),
+    rrRatio: real("rr_ratio").notNull(),
+    lotSize: real("lot_size").notNull(),
+    riskUsd: real("risk_usd").notNull(),
+    riskPercent: real("risk_percent").notNull(),
+    scoreTotal: integer("score_total").notNull(),
+    scoreGrade: text("score_grade").notNull(), // "A" | "B" | "C"
+    scorecardJson: text("scorecard_json").notNull(), // JSON chi tiết 9 tiêu chuẩn A+ Scorecard
+    status: text("status").notNull().default("PENDING"), // "PENDING" | "ACTIVE" | "TP1_HIT" | "TP2_HIT" | "SL_HIT" | "EXPIRED" | "CANCELLED"
+    currentPrice: real("current_price"),
+    hitPrice: real("hit_price"),
+    hitTime: text("hit_time"),
+    pnlPips: real("pnl_pips"),
+    realizedRr: real("realized_rr"),
+    maxFavorablePips: real("max_favorable_pips"),
+    maxAdversePips: real("max_adverse_pips"),
+    dispatchedToTelegram: integer("dispatched_to_telegram", { mode: "boolean" }).notNull().default(false),
+    dispatchedToMt5: integer("dispatched_to_mt5", { mode: "boolean" }).notNull().default(false),
+    mt5Ticket: integer("mt5_ticket"),
+    notesVi: text("notes_vi"), // Mảng JSON ghi chú phân tích tiếng Việt
+    createdAt: text("created_at").notNull(),
+    evaluatedAt: text("evaluated_at"),
+  },
+  (table) => [
+    // Chống repaint tuyệt đối: Mỗi (cặp tiền, khung thời gian, nến đóng) chỉ có duy nhất 1 tín hiệu
+    uniqueIndex("trading_signals_symbol_tf_bar_idx").on(
+      table.symbol,
+      table.timeframe,
+      table.confirmedBarTime,
+    ),
+    // Index tăng tốc truy vấn lọc theo trạng thái (PENDING / ACTIVE / TP / SL)
+    index("trading_signals_status_idx").on(table.status),
+  ],
+);
 ```
 
 ---
@@ -145,19 +160,20 @@ CREATE INDEX IF NOT EXISTS idx_candles_range
 
 ## 4. Thao tác Key-Value Store (`lib/db/sqlite.ts`)
 
-Cung cấp các hàm API thao tác dữ liệu cấu hình phi cấu trúc:
+Cung cấp các hàm API thao tác dữ liệu cấu hình phi cấu trúc kết hợp bộ đệm `getCachedStatement` (LRU Cache tối đa 200 statements) để tối ưu hiệu năng:
 - `kvGet(key: string)`: Đọc giá trị chuỗi theo key.
 - `kvSet(key: string, value: string)`: Thêm hoặc cập nhật giá trị kèm mốc thời gian `updated_at`.
 - `kvRemove(key: string)`: Xóa một key khỏi hệ thống.
 - `kvList(prefix: string)`: Liệt kê các cặp key-value có tiền tố chung.
+- `checkpointMainDb()`: Chủ động ép SQLite ghi checkpoint WAL về database chính khi cần bảo toàn dữ liệu.
 
 **Các Key KV cốt lõi trong hệ thống:**
 - `desk:watchlist:symbols` — Mảng JSON danh sách symbol trong watchlist.
 - `desk:dataSource` — Nguồn dữ liệu hiện tại (`"mt5"` | `"gate"` | `"auto"`).
 - `mt5:account:snapshot` — Dữ liệu tài khoản MT5 (Balance, Equity, Margin, Positions) mới nhất.
 - `mt5:risk-guard:config` — Cấu hình hạn mức rủi ro quỹ Prop Firm (Goat, FTMO, The5ers, E8).
-- `chat-lab:threads:*` — Danh sách các luồng hội thoại AI và tin nhắn tương ứng.
-
+- `chat-lab:threads:*` — Danh sách các luồng hội thoại AI và tin nhắn tương ứng (phân tách theo `X-Client-ID`).
+- `desk:trade-journal:trades` — Dữ liệu nhật ký giao dịch và backtesting cá nhân.
 ---
 
 ## 5. Các Lệnh Quản Trị Database Thường Dùng
