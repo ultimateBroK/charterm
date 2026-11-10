@@ -36,18 +36,41 @@ def run_smc_backtest(
     max_drawdown_dollars = 0.0
     max_drawdown_pct = 0.0
 
+    # Pre-index FVGs by activation index (r + 2) to eliminate lookahead bias.
+    # An FVG spanning rows [r-1, r, r+1] is only confirmed when bar r+1 closes,
+    # and can only be retested starting from bar r+2.
+    fvgs_by_activation = {}
+    if "FVG" in fvg_df.columns:
+        for r in range(len(fvg_df)):
+            val = fvg_df.iloc[r].get("FVG")
+            if pd.notna(val) and val != 0:
+                top = float(fvg_df.iloc[r].get("Top", 0))
+                bottom = float(fvg_df.iloc[r].get("Bottom", 0))
+                if top > bottom:
+                    act_idx = r + 2
+                    if act_idx not in fvgs_by_activation:
+                        fvgs_by_activation[act_idx] = []
+                    fvgs_by_activation[act_idx].append(
+                        {"index": r, "val": int(val), "top": top, "bottom": bottom}
+                    )
+
     trades = []
     equity_curve = [{"time": bars[0].get("time", 0), "equity": balance}]
 
     active_trades = []
+    active_fvgs = []
 
     for i in range(len(bars)):
         bar = bars[i]
+        curr_open = float(bar.get("open", bar.get("close", 0)))
         curr_high = float(bar["high"])
         curr_low = float(bar["low"])
         curr_close = float(bar["close"])
         bar_time = bar.get("time", i)
 
+        # Activate newly confirmed FVGs at bar i (i >= fvg.index + 2)
+        if i in fvgs_by_activation:
+            active_fvgs.extend(fvgs_by_activation[i])
         # 1. Manage existing open trades
         remaining_trades = []
         for trade in active_trades:
@@ -102,57 +125,75 @@ def run_smc_backtest(
         if dd_pct > max_drawdown_pct:
             max_drawdown_pct = dd_pct
 
-        # 2. Look for new signals on this bar if no active trade
+        # 2. Look for retest on active confirmed FVGs if no active trade
         if len(active_trades) == 0:
-            # Check FVG signal on current bar
-            if "FVG" in fvg_df.columns:
-                fvg_val = fvg_df.iloc[i].get("FVG")
-                if pd.notna(fvg_val) and fvg_val != 0:
-                    top = float(fvg_df.iloc[i].get("Top", 0))
-                    bottom = float(fvg_df.iloc[i].get("Bottom", 0))
-                    fvg_range = top - bottom
+            triggered_idx = None
+            for idx, fvg in enumerate(active_fvgs):
+                fvg_range = fvg["top"] - fvg["bottom"]
+                if fvg_range <= 0:
+                    continue
+                if fvg["val"] == 1:  # Bullish FVG
+                    sl = fvg["bottom"] - (fvg_range * 0.2)
+                    # Invalidate if blown past SL without retest
+                    if curr_low <= sl and curr_open <= sl:
+                        triggered_idx = idx
+                        break
+                    # Retest: price pulls back into FVG zone [bottom, top]
+                    if curr_low <= fvg["top"] and curr_high >= fvg["bottom"]:
+                        entry = min(curr_open, fvg["top"])
+                        risk = entry - sl
+                        if risk > 0:
+                            risk_amt = balance * (risk_percent / 100.0)
+                            tp = entry + (risk * rr_ratio)
+                            active_trades.append(
+                                {
+                                    "id": f"trade-{len(trades) + 1}",
+                                    "direction": "BUY",
+                                    "entry_time": bar_time,
+                                    "entry_price": entry,
+                                    "sl": sl,
+                                    "tp": tp,
+                                    "rr": rr_ratio,
+                                    "risk_amount": risk_amt,
+                                    "setup": "Bullish FVG Retest",
+                                }
+                            )
+                            triggered_idx = idx
+                            break
+                elif fvg["val"] == -1:  # Bearish FVG
+                    sl = fvg["top"] + (fvg_range * 0.2)
+                    # Invalidate if blown past SL without retest
+                    if curr_high >= sl and curr_open >= sl:
+                        triggered_idx = idx
+                        break
+                    # Retest: price rallies into FVG zone [bottom, top]
+                    if curr_high >= fvg["bottom"] and curr_low <= fvg["top"]:
+                        entry = max(curr_open, fvg["bottom"])
+                        risk = sl - entry
+                        if risk > 0:
+                            risk_amt = balance * (risk_percent / 100.0)
+                            tp = entry - (risk * rr_ratio)
+                            active_trades.append(
+                                {
+                                    "id": f"trade-{len(trades) + 1}",
+                                    "direction": "SELL",
+                                    "entry_time": bar_time,
+                                    "entry_price": entry,
+                                    "sl": sl,
+                                    "tp": tp,
+                                    "rr": rr_ratio,
+                                    "risk_amount": risk_amt,
+                                    "setup": "Bearish FVG Retest",
+                                }
+                            )
+                            triggered_idx = idx
+                            break
 
-                    if fvg_range > 0:
-                        risk_amt = balance * (risk_percent / 100.0)
-                        if fvg_val == 1:  # Bullish FVG
-                            entry = curr_close
-                            sl = bottom - (fvg_range * 0.2)
-                            risk = entry - sl
-                            if risk > 0:
-                                tp = entry + (risk * rr_ratio)
-                                active_trades.append(
-                                    {
-                                        "id": f"trade-{len(trades) + 1}",
-                                        "direction": "BUY",
-                                        "entry_time": bar_time,
-                                        "entry_price": entry,
-                                        "sl": sl,
-                                        "tp": tp,
-                                        "rr": rr_ratio,
-                                        "risk_amount": risk_amt,
-                                        "setup": "Bullish FVG Pullback",
-                                    }
-                                )
-                        elif fvg_val == -1:  # Bearish FVG
-                            entry = curr_close
-                            sl = top + (fvg_range * 0.2)
-                            risk = sl - entry
-                            if risk > 0:
-                                tp = entry - (risk * rr_ratio)
-                                active_trades.append(
-                                    {
-                                        "id": f"trade-{len(trades) + 1}",
-                                        "direction": "SELL",
-                                        "entry_time": bar_time,
-                                        "entry_price": entry,
-                                        "sl": sl,
-                                        "tp": tp,
-                                        "rr": rr_ratio,
-                                        "risk_amount": risk_amt,
-                                        "setup": "Bearish FVG Rejection",
-                                    }
-                                )
+            if triggered_idx is not None:
+                active_fvgs.pop(triggered_idx)
 
+            # Prune stale FVGs older than 50 bars
+            active_fvgs = [f for f in active_fvgs if (i - f["index"]) <= 50]
         if i % 5 == 0 or i == len(bars) - 1:
             equity_curve.append({"time": bar_time, "equity": round(balance, 2)})
 

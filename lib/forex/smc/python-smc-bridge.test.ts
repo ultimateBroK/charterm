@@ -76,4 +76,26 @@ describe("Python SMC Bridge via Pixi", () => {
     expect(duration < 5.0).toBe(true);
     expect(Array.isArray(result.equityCurve)).toBe(true);
   });
+
+  it("should ensure no-lookahead bias in SMC backtests (trades enter at or after retest index i+2)", async () => {
+    const scanRes = await runNativeSmcScan(sampleBars, 5);
+    const fvgs = scanRes.fvg ?? [];
+
+    const rustRes = await runNativeSmcBacktest(sampleBars, {
+      initialBalance: 10000,
+      riskPercent: 1.0,
+      rrRatio: 2.0,
+      swingLength: 5,
+    });
+
+    // For each trade produced, verify it never enters on the unconfirmed bar
+    for (const trade of rustRes.trades) {
+      // Find if this trade corresponds to any FVG formation bar
+      const prematureFvg = fvgs.find((f: any) => {
+        const barTime = sampleBars[f.index]?.time;
+        return barTime !== undefined && trade.entry_time === barTime;
+      });
+      expect(prematureFvg).toBeUndefined();
+    }
+  });
 });

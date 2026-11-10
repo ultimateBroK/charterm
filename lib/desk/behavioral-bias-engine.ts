@@ -46,8 +46,9 @@ export type ShadowTradeComparison = {
   ruleViolated: "Revenge" | "EarlyExit" | "Disposition" | "FOMO" | "Anchoring" | "ProtectiveExit" | null;
   reasonVi: string;
   reasonEn: string;
+  isHypothetical?: boolean;
+  isReplayVerified?: boolean;
 };
-
 export type CoachRecommendation = {
   id: string;
   titleVi: string;
@@ -67,6 +68,8 @@ export type BehavioralAuditReport = {
     totalTrades: number;
     violationCount: number;
     disciplineRate: number; // 0 - 100%
+    replayVerifiedCount: number;
+    heuristicCount: number;
   };
   recommendations: CoachRecommendation[];
 };
@@ -290,31 +293,35 @@ export function analyzeBehavioralBiases(
     let ruleViolated: ShadowTradeComparison["ruleViolated"] = null;
     let reasonVi = "Giao dịch tuân thủ đúng kế hoạch và kỷ luật đề ra.";
     let reasonEn = "Trade adhered strictly to discipline and execution rules.";
+    let isHypothetical = false;
+    let isReplayVerified = false;
+
     // 1. Entry Violations Take Precedence:
     // If a trade violates entry rules (Revenge / FOMO), it should never have been opened.
     // Market counterfactual post-exit replay cannot absolve an undisciplined entry.
     if (isRevenge) {
       ruleViolated = "Revenge";
       totalViolations++;
-      // Disciplined rule: Cooldown 15m; trade should not have been opened.
-      // If actual lost money, shadow avoided the trade (saved loss).
-      // If actual won, shadow didn't rely on bad habits (0).
       shadowPnl = 0;
       shadowDurationMin = 0;
+      isHypothetical = !cf;
+      isReplayVerified = !!cf;
       reasonVi = actualPnl < 0
-        ? `Tránh được lệnh Revenge lỗ ${formatMoney(Math.abs(actualPnl))} nhờ quy tắc cooldown 15 phút sau lệnh dính SL.`
+        ? `Tránh được khoản lỗ ${formatMoney(Math.abs(actualPnl))} theo nguyên tắc kỷ luật (ngưng giao dịch 15 phút sau lệnh dính SL).`
         : "Quy tắc kỷ luật yêu cầu ngưng giao dịch 15 phút sau lệnh thua để tránh thói quen đánh bạc.";
       reasonEn = actualPnl < 0
-        ? `Avoided revenge loss of ${formatMoney(Math.abs(actualPnl))} via strict 15-minute cooldown.`
+        ? `Disciplined avoidance: Saved loss of ${formatMoney(Math.abs(actualPnl))} via strict 15-minute cooldown.`
         : "Disciplined trading skips emotional re-entries following a loss.";
     } else if (isFomo) {
       ruleViolated = "FOMO";
       totalViolations++;
+      isHypothetical = !cf;
+      isReplayVerified = !!cf;
       if (actualPnl < 0) {
         shadowPnl = 0;
         shadowDurationMin = 0;
-        reasonVi = `Lệnh FOMO đuổi giá. Tránh vào lệnh vội vã giúp tiết kiệm khoản lỗ ${formatMoney(Math.abs(actualPnl))}.`;
-        reasonEn = `Chased momentum entry. Avoiding FOMO would save ${formatMoney(Math.abs(actualPnl))}.`;
+        reasonVi = `Lệnh FOMO đuổi giá. Tiết kiệm khoản lỗ ${formatMoney(Math.abs(actualPnl))} theo nguyên tắc kỷ luật tránh vào lệnh vội vã.`;
+        reasonEn = `Chased momentum entry. Disciplined avoidance would save loss of ${formatMoney(Math.abs(actualPnl))}.`;
       } else {
         reasonVi = "Lệnh có yếu tố FOMO đuổi giá nhưng may mắn chốt lời.";
         reasonEn = "Trade had FOMO characteristics but closed positively.";
@@ -322,6 +329,8 @@ export function analyzeBehavioralBiases(
     } else if (cf) {
       // 2. Post-exit market counterfactual ground truth for validly entered trades
       shadowPnl = cf.shadowPnl;
+      isReplayVerified = true;
+      isHypothetical = false;
       if (cf.verdict === "ProtectiveExit") {
         ruleViolated = "ProtectiveExit";
         // Protective exit preserved capital, not an indiscipline violation
@@ -340,17 +349,20 @@ export function analyzeBehavioralBiases(
     } else if (isEarlyExit && actualPnl > 0) {
       ruleViolated = "EarlyExit";
       totalViolations++;
-      // Disciplined rule: Let winner run to predetermined target (TP / Liquidity Pool)
-      // Estimate realistic target PnL capped to avoid naive multipliers
+      isHypothetical = true;
+      isReplayVerified = false;
+      // Conservative 1.05x buffer instead of naive fantasy 1.5x - 2.0x
       const estimatedFullPnl = calculateTargetPnl(t, actualPnl);
       shadowPnl = Number(Math.max(actualPnl, estimatedFullPnl).toFixed(2));
-      shadowDurationMin = Math.round(dur * 1.5);
+      shadowDurationMin = Math.round(dur * 1.05);
       const diff = shadowPnl - actualPnl;
-      reasonVi = `Chốt non sớm. Nếu giữ lệnh đến vùng thanh khoản mục tiêu (TP), lợi nhuận tiềm năng tăng thêm +${formatMoney(diff)}.`;
-      reasonEn = `Early exit. Holding to target liquidity pool (TP) would yield an additional +${formatMoney(diff)}.`;
+      reasonVi = `Chốt non sớm (Ước tính kỷ luật lý thuyết: +1.05x). Cần nạp nến M5/M15 để kiểm chứng xem giá có chạm TP thật hay không (+${formatMoney(diff)}).`;
+      reasonEn = `Early exit (Theoretical heuristic estimate: +1.05x). Load M5/M15 replay candles to verify if price genuinely hit TP (+${formatMoney(diff)}).`;
     } else if (isAnchored && actualPnl < 0) {
       ruleViolated = "Anchoring";
       totalViolations++;
+      isHypothetical = true;
+      isReplayVerified = false;
       // Disciplined rule: Cut loss immediately at predefined 1R stop loss level
       const cappedLoss = calculatePredefinedSlLoss(t, actualPnl);
       shadowPnl = Number(cappedLoss.toFixed(2));
@@ -361,13 +373,14 @@ export function analyzeBehavioralBiases(
     } else if (dispositionRatio > 2.0 && actualPnl < 0 && dur > avgWinDurationMin * 1.8) {
       ruleViolated = "Disposition";
       totalViolations++;
+      isHypothetical = true;
+      isReplayVerified = false;
       const cappedLoss = calculatePredefinedSlLoss(t, actualPnl);
       shadowPnl = Number(cappedLoss.toFixed(2));
       const saved = shadowPnl - actualPnl;
       reasonVi = `Gồng lỗ dài hạn (${dur} phút vs trung bình thắng ${avgWinDurationMin} phút). Cắt sớm tiết kiệm ${formatMoney(saved)}.`;
       reasonEn = `Holding loser for ${dur}m vs avg win of ${avgWinDurationMin}m. Timely cut saves ${formatMoney(saved)}.`;
     }
-
     actualTotalPnl += actualPnl;
     shadowTotalPnl += shadowPnl;
 
@@ -386,6 +399,8 @@ export function analyzeBehavioralBiases(
       ruleViolated,
       reasonVi,
       reasonEn,
+      isHypothetical,
+      isReplayVerified,
     });
   }
 
@@ -458,6 +473,8 @@ export function analyzeBehavioralBiases(
       totalTrades: sortedTrades.length,
       violationCount: totalViolations,
       disciplineRate,
+      replayVerifiedCount: comparisons.filter((c) => c.isReplayVerified).length,
+      heuristicCount: comparisons.filter((c) => c.isHypothetical).length,
     },
     recommendations,
   };
@@ -482,18 +499,10 @@ function isSignificantlyBeforeTp(trade: Mt5HistoryTrade): boolean {
 /**
  * Calculates theoretical profit if trade hit predetermined TP or 2:1 RR target
  */
-function calculateTargetPnl(trade: Mt5HistoryTrade, actualPnl: number): number {
-  if (trade.tp && trade.openPrice && trade.closePrice) {
-    const distTarget = Math.abs(trade.tp - trade.openPrice);
-    const distActual = Math.abs(trade.closePrice - trade.openPrice);
-    if (distActual > 0 && distTarget > distActual) {
-      // Cap multiplier at max 2.0x to avoid astronomical ungrounded projections
-      const mult = Math.min(2.0, distTarget / distActual);
-      return actualPnl * mult;
-    }
-  }
-  // Default conservative 1.5x multiplier for early exits
-  return actualPnl * 1.5;
+function calculateTargetPnl(_trade: Mt5HistoryTrade, actualPnl: number): number {
+  // Conservative 1.05x buffer to prevent ungrounded fantasy inflation (1.5x - 2.0x)
+  // when counterfactual replay candles are absent.
+  return Number((actualPnl * 1.05).toFixed(2));
 }
 /**
  * Calculates stop-loss capped loss for trades that had runaway losses
@@ -645,6 +654,8 @@ function createEmptyReport(): BehavioralAuditReport {
       totalTrades: 0,
       violationCount: 0,
       disciplineRate: 100,
+      replayVerifiedCount: 0,
+      heuristicCount: 0,
     },
     recommendations: [
       {

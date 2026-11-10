@@ -26,12 +26,15 @@ pub fn run_backtest(bars: &[Bar], options: &BacktestOptions) -> BacktestResult {
     }
 
     let fvgs = detect_fvg(bars, false);
-    // Index FVGs by bar index for O(1) lookup
-    let mut fvg_map = std::collections::HashMap::new();
+    // Index FVGs by activation index (f.index + 2) to eliminate lookahead bias.
+    // An FVG formed across bars [i-1, i, i+1] is only confirmed when bar i+1 closes,
+    // so it can only be activated and retested starting at bar i+2.
+    let mut fvgs_by_activation: std::collections::HashMap<usize, Vec<crate::types::FvgItem>> =
+        std::collections::HashMap::new();
     for f in fvgs {
-        fvg_map.insert(f.index, f);
+        fvgs_by_activation.entry(f.index + 2).or_default().push(f);
     }
-
+    let mut active_fvgs: Vec<crate::types::FvgItem> = Vec::new();
     let mut balance = initial_balance;
     let mut peak_balance = initial_balance;
     let mut max_drawdown_dollars = 0.0;
@@ -47,11 +50,15 @@ pub fn run_backtest(bars: &[Bar], options: &BacktestOptions) -> BacktestResult {
 
     for i in 0..bars.len() {
         let bar = &bars[i];
+        let curr_open = bar.open;
         let curr_high = bar.high;
         let curr_low = bar.low;
-        let curr_close = bar.close;
         let bar_time = bar.get_time(i);
 
+        // Activate newly confirmed FVGs at bar i (i >= fvg.index + 2)
+        if let Some(new_fvgs) = fvgs_by_activation.remove(&i) {
+            active_fvgs.extend(new_fvgs);
+        }
         // 1. Manage active trades
         let mut remaining_trades = Vec::new();
         for mut trade in active_trades {
@@ -117,17 +124,27 @@ pub fn run_backtest(bars: &[Bar], options: &BacktestOptions) -> BacktestResult {
             max_drawdown_pct = dd_pct;
         }
 
-        // 2. Open new trade if no active trades
+        // 2. Open new trade on FVG retest if no active trades
         if active_trades.is_empty() {
-            if let Some(fvg_val) = fvg_map.get(&i) {
+            let mut triggered_index = None;
+            for (idx, fvg_val) in active_fvgs.iter().enumerate() {
                 let fvg_range = fvg_val.top - fvg_val.bottom;
-                if fvg_range > 0.0 {
-                    let risk_amt = balance * (risk_percent / 100.0);
-                    if fvg_val.direction == crate::types::Direction::Bull {
-                        let entry = curr_close;
-                        let sl = fvg_val.bottom - (fvg_range * 0.2);
+                if fvg_range <= 0.0 {
+                    continue;
+                }
+                if fvg_val.direction == crate::types::Direction::Bull {
+                    let sl = fvg_val.bottom - (fvg_range * 0.2);
+                    // Invalidate if price completely blew past SL without clean retest
+                    if curr_low <= sl && curr_open <= sl {
+                        triggered_index = Some((idx, false));
+                        break;
+                    }
+                    // Retest: price pulled back to or inside FVG zone [bottom, top]
+                    if curr_low <= fvg_val.top && curr_high >= fvg_val.bottom {
+                        let entry = curr_open.min(fvg_val.top);
                         let risk = entry - sl;
                         if risk > 0.0 {
+                            let risk_amt = balance * (risk_percent / 100.0);
                             let tp = entry + (risk * rr_ratio);
                             active_trades.push(TradeRecord {
                                 id: format!("trade-{}", trades.len() + 1),
@@ -138,19 +155,30 @@ pub fn run_backtest(bars: &[Bar], options: &BacktestOptions) -> BacktestResult {
                                 tp,
                                 rr: rr_ratio,
                                 risk_amount: risk_amt,
-                                setup: "Bullish FVG Pullback".to_string(),
+                                setup: "Bullish FVG Retest".to_string(),
                                 exit_time: None,
                                 exit_price: None,
                                 exit_reason: None,
                                 pnl: None,
                                 return_pct: None,
                             });
+                            triggered_index = Some((idx, true));
+                            break;
                         }
-                    } else {
-                        let entry = curr_close;
-                        let sl = fvg_val.top + (fvg_range * 0.2);
+                    }
+                } else {
+                    let sl = fvg_val.top + (fvg_range * 0.2);
+                    // Invalidate if price blew past SL
+                    if curr_high >= sl && curr_open >= sl {
+                        triggered_index = Some((idx, false));
+                        break;
+                    }
+                    // Retest: price rose into FVG zone [bottom, top]
+                    if curr_high >= fvg_val.bottom && curr_low <= fvg_val.top {
+                        let entry = curr_open.max(fvg_val.bottom);
                         let risk = sl - entry;
                         if risk > 0.0 {
+                            let risk_amt = balance * (risk_percent / 100.0);
                             let tp = entry - (risk * rr_ratio);
                             active_trades.push(TradeRecord {
                                 id: format!("trade-{}", trades.len() + 1),
@@ -161,17 +189,24 @@ pub fn run_backtest(bars: &[Bar], options: &BacktestOptions) -> BacktestResult {
                                 tp,
                                 rr: rr_ratio,
                                 risk_amount: risk_amt,
-                                setup: "Bearish FVG Rejection".to_string(),
+                                setup: "Bearish FVG Retest".to_string(),
                                 exit_time: None,
                                 exit_price: None,
                                 exit_reason: None,
                                 pnl: None,
                                 return_pct: None,
                             });
+                            triggered_index = Some((idx, true));
+                            break;
                         }
                     }
                 }
             }
+            if let Some((idx, _)) = triggered_index {
+                active_fvgs.remove(idx);
+            }
+            // Prune stale FVGs older than 50 bars
+            active_fvgs.retain(|f| i.saturating_sub(f.index) <= 50);
         }
 
         if i % 5 == 0 || i == bars.len() - 1 {

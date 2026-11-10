@@ -134,3 +134,73 @@ test("Price Action Backtester: Verified Trade Mechanics and MAE/MFE Tracking", (
     assert.ok(trade.barsHeld >= 0);
   }
 });
+
+test("Price Action Backtester: Phantom Limit Fill Prevention (No-touch entry does not fill or award TP)", () => {
+  // Setup synthetic sequence where BUY signal is generated with limit_ce,
+  // but price immediately shoots up without ever pulling back to entry level.
+  const baseBars: OhlcBar[] = [
+    ...Array.from({ length: 25 }, (_, i) => ({
+      timestamp: 1700000000000 + i * 60000,
+      open: 2000,
+      high: 2005,
+      low: 1998,
+      close: 2002,
+    })),
+    { timestamp: 1700000000000 + 25 * 60000, open: 2002, high: 2003, low: 1980, close: 1985 },
+    // Bar 26: triggers BUY limit at 1982.5, TP at 2025, SL at 1978.78
+    { timestamp: 1700000000000 + 26 * 60000, open: 1985, high: 2025, low: 1985, close: 2020 },
+  ];
+
+  // Subsequent bars never drop to 1982.5 (low stays at 2015+), but high surges to 2040 (past TP 2025)
+  const phantomBars: OhlcBar[] = [
+    ...baseBars,
+    { timestamp: 1700000000000 + 27 * 60000, open: 2020, high: 2030, low: 2015, close: 2025 },
+    { timestamp: 1700000000000 + 28 * 60000, open: 2025, high: 2040, low: 2020, close: 2035 },
+  ];
+
+  const result = runPriceActionBacktest({
+    symbol: "XAUUSD",
+    ltfBars: phantomBars,
+    initialBalance: 10_000,
+    riskPercent: 0.5,
+    executionModel: "limit_ce",
+    minWindowSize: 20,
+  });
+
+  assert.ok((result.pendingOrdersCount ?? 0) > 0, "Pending orders should be created for limit_ce");
+  assert.equal(result.filledOrdersCount, 0, "No order should be filled when price never touches limit price");
+  assert.equal(result.trades.length, 0, "No trades should be executed when limit price is not touched");
+  assert.equal(result.winTrades, 0, "Phantom fills must not produce winning trades");
+  assert.ok((result.invalidatedOrdersCount ?? 0) > 0, "Pending orders must be invalidated when target reached before fill");
+});
+
+test("Price Action Backtester: Friction (Spread & Slippage) Accounting", () => {
+  const bars = generateOscillatingBars(60);
+  const zeroFrictionResult = runPriceActionBacktest({
+    symbol: "EURUSD",
+    ltfBars: bars,
+    initialBalance: 10_000,
+    riskPercent: 0.5,
+    spreadPoints: 0,
+    slippagePoints: 0,
+    minWindowSize: 20,
+  });
+
+  const realFrictionResult = runPriceActionBacktest({
+    symbol: "EURUSD",
+    ltfBars: bars,
+    initialBalance: 10_000,
+    riskPercent: 0.5,
+    spreadPoints: 0.0002,
+    slippagePoints: 0.0001,
+    minWindowSize: 20,
+  });
+
+  // If trades were taken, real friction balance should be lower than zero-friction balance
+  if (zeroFrictionResult.trades.length > 0 && realFrictionResult.trades.length > 0) {
+    assert.ok(
+      realFrictionResult.finalBalance <= zeroFrictionResult.finalBalance,
+      "Friction (spread + slippage) must realistically reduce final balance compared to zero friction"
+    );
+  }
+});

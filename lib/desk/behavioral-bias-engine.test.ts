@@ -385,7 +385,7 @@ describe("behavioral-bias-engine", () => {
       expect(comp3.ruleViolated).toBe("Revenge");
     });
 
-    it("handles EarlyExit for SELL order with TP (cap 2x) and without TP (1.5x fallback)", () => {
+    it("handles EarlyExit with conservative 1.05x heuristic buffer and isHypothetical flag when replay absent", () => {
       // Case A: SELL order with TP (closed at 20 pips gain before 100 pips TP target)
       const sellWithTp: Mt5HistoryTrade = {
         ticket: 801,
@@ -403,9 +403,11 @@ describe("behavioral-bias-engine", () => {
       const reportA = analyzeBehavioralBiases([sellWithTp], {});
       const compA = reportA.comparisons[0];
       expect(compA.ruleViolated).toBe("EarlyExit");
-      // Target distance / actual distance = 100 / 20 = 5.0 -> capped at 2.0x -> 200 * 2.0 = 400.00
-      expect(compA.shadowPnl).toBe(400.0);
-      expect(compA.deltaPnl).toBe(200.0);
+      // Conservative 1.05x heuristic buffer: 200 * 1.05 = 210.00
+      expect(compA.shadowPnl).toBe(210.0);
+      expect(compA.deltaPnl).toBe(10.0);
+      expect(compA.isHypothetical).toBe(true);
+      expect(compA.isReplayVerified).toBe(false);
 
       // Case B: SELL order without TP, but journal tag EarlyExit
       const sellNoTp: Mt5HistoryTrade = {
@@ -431,9 +433,11 @@ describe("behavioral-bias-engine", () => {
       });
       const compB = reportB.comparisons[0];
       expect(compB.ruleViolated).toBe("EarlyExit");
-      // Conservative 1.5x fallback: 200 * 1.5 = 300.00
-      expect(compB.shadowPnl).toBe(300.0);
-      expect(compB.deltaPnl).toBe(100.0);
+      // Conservative 1.05x fallback: 200 * 1.05 = 210.00
+      expect(compB.shadowPnl).toBe(210.0);
+      expect(compB.deltaPnl).toBe(10.0);
+      expect(compB.isHypothetical).toBe(true);
+      expect(compB.isReplayVerified).toBe(false);
     });
 
     it("replaces heuristic EarlyExit with exact counterfactual ground truth when available (ticket 881001)", () => {
@@ -442,10 +446,12 @@ describe("behavioral-bias-engine", () => {
       const reportHeuristic = analyzeBehavioralBiases([sampleTrade], SAMPLE_BEHAVIORAL_JOURNAL);
       const compHeuristic = reportHeuristic.comparisons[0];
       expect(compHeuristic.actualPnl).toBe(195.5);
-      // Capped at 2x: 195.5 * 2 = 391.0
-      expect(compHeuristic.shadowPnl).toBe(391.0);
-      expect(compHeuristic.deltaPnl).toBe(195.5);
-
+      // Conservative 1.05x buffer: 195.5 * 1.05 = 205.28
+      expect(compHeuristic.shadowPnl).toBe(205.28);
+      expect(compHeuristic.deltaPnl).toBe(9.78);
+      expect(compHeuristic.isHypothetical).toBe(true);
+      expect(compHeuristic.isReplayVerified).toBe(false);
+      expect(reportHeuristic.summary.heuristicCount).toBeGreaterThan(0);
       // 2. With counterfactual where price hit full TP at 2658 (shadowPnl = 875.00)
       const reportWithCf = analyzeBehavioralBiases(
         [sampleTrade],

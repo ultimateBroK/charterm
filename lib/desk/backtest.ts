@@ -1,4 +1,4 @@
-import { getPipMultiplier } from "@/lib/forex/instruments";
+import { getPipMultiplier, calculateLossPerLot } from "@/lib/forex/instruments";
 import { safeJsonParse } from "@/lib/common/storage";
 
 /**
@@ -334,7 +334,17 @@ export function calculateCfdPnlUsd(
   if (!entryPrice || !exitPrice || !lotSize) return 0;
   const contract = getContractSize(symbol);
   const diff = signal === "buy" ? exitPrice - entryPrice : entryPrice - exitPrice;
-  const pnl = diff * contract * lotSize;
+  const cleanSym = symbol.toUpperCase().replace(/[\s/_-]+/g, "");
+
+  let pnl: number;
+  if (cleanSym.endsWith("JPY") || cleanSym.includes("JPY")) {
+    // For JPY quote currency (e.g. USDJPY, EURJPY, GBPJPY):
+    // diff is in JPY. Convert JPY to USD by dividing by exchange rate (exitPrice)
+    const rate = Math.max(exitPrice, 0.001);
+    pnl = (diff * contract * lotSize) / rate;
+  } else {
+    pnl = diff * contract * lotSize;
+  }
   return Math.round(pnl * 100) / 100;
 }
 
@@ -371,10 +381,9 @@ export function calculateCfdLotSize(
   if (!entryPrice || !stopLossPrice || entryPrice === stopLossPrice || isNaN(entryPrice) || isNaN(stopLossPrice)) {
     return 0.1;
   }
-  const contract = getContractSize(symbol);
-  const riskPerUnit = Math.abs(entryPrice - stopLossPrice);
-  if (riskPerUnit <= 0 || !isFinite(riskPerUnit)) return 0.1;
-  const lot = riskUsd / (riskPerUnit * contract);
+  const { lossPerLot } = calculateLossPerLot(symbol, entryPrice, stopLossPrice);
+  if (lossPerLot <= 0 || !isFinite(lossPerLot)) return 0.1;
+  const lot = riskUsd / lossPerLot;
   if (!isFinite(lot) || isNaN(lot) || lot <= 0) return 0.1;
   // Clamp between 0.01 lot and 50 lots
   return Math.max(0.01, Math.min(50, Math.round(lot * 100) / 100));

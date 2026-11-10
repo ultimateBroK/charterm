@@ -22,7 +22,8 @@ import {
 } from "./price-action-engine";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import type { NewsEventLite } from "@/lib/signals/news-window";
-
+import { getAssetContractSpec } from "@/lib/quant/timeframe-scale";
+import { getPipSize } from "@/lib/forex/instruments";
 export type BacktestTrade = {
   id: number;
   setup: PriceActionSetupType;
@@ -99,6 +100,10 @@ export type PriceActionBacktestResult = {
     pnlR: number;
   }>;
   trades: BacktestTrade[];
+  pendingOrdersCount?: number;
+  filledOrdersCount?: number;
+  invalidatedOrdersCount?: number;
+  expiredOrdersCount?: number;
 };
 
 export type PriceActionBacktestOptions = {
@@ -115,6 +120,9 @@ export type PriceActionBacktestOptions = {
   requireKillzone?: boolean;
   maxTrades?: number;
   decimals?: number;
+  spreadPoints?: number;
+  slippagePoints?: number;
+  maxPendingBars?: number;
 };
 
 function getPointInTimeHtfBars(
@@ -148,6 +156,15 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
   const minWindowSize = Math.max(15, options.minWindowSize ?? 20);
   const maxTrades = typeof options.maxTrades === "number" && options.maxTrades > 0 ? options.maxTrades : Infinity;
   const ltfBars = options.ltfBars;
+  const maxPendingBars = typeof options.maxPendingBars === "number" ? options.maxPendingBars : 10;
+
+  // Friction & Spread setup
+  const assetSpec = getAssetContractSpec(symbol);
+  const spreadPoints = typeof options.spreadPoints === "number" ? options.spreadPoints : assetSpec.defaultSpread;
+  const halfSpread = spreadPoints / 2;
+  const slippagePoints =
+    typeof options.slippagePoints === "number" ? options.slippagePoints : 0.5 * getPipSize(symbol);
+  const slippage = slippagePoints;
 
   let currentBalance = initialBalance;
   let peakBalance = initialBalance;
@@ -169,12 +186,33 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
   let gradeCCount = 0;
   let skippedTradesCount = 0;
 
+  let pendingOrdersCount = 0;
+  let filledOrdersCount = 0;
+  let invalidatedOrdersCount = 0;
+  let expiredOrdersCount = 0;
+
+  type PendingLimitOrder = {
+    limitPrice: number;
+    stopLoss: number;
+    takeProfit1: number;
+    takeProfit2: number;
+    plannedRr: number;
+    lotSize: number;
+    riskUsd: number;
+    setup: PriceActionSetupType;
+    direction: "buy" | "sell";
+    createdIndex: number;
+    createdTimestamp: number;
+    maxPendingBars: number;
+  };
+
   type ActivePosition = {
     tradeId: number;
     setup: PriceActionSetupType;
     direction: "buy" | "sell";
     entryIndex: number;
     entryTimestamp: number;
+    nominalEntryPrice: number;
     entryPrice: number;
     stopLoss: number;
     takeProfit1: number;
@@ -184,17 +222,103 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     riskUsd: number;
     maxAdverse: number;
     maxFavorable: number;
+    initialRiskDist: number;
   };
 
   let activePosition: ActivePosition | null = null;
+  let pendingOrder: PendingLimitOrder | null = null;
 
   for (let i = minWindowSize; i < ltfBars.length; i++) {
     const currBar = ltfBars[i]!;
 
-    // 1. Manage Active Position if one exists
+    // 1. Manage Pending Limit Order if waiting to be filled
+    if (pendingOrder) {
+      const p = pendingOrder;
+      if (i - p.createdIndex > p.maxPendingBars) {
+        pendingOrder = null;
+        expiredOrdersCount++;
+      } else if (p.direction === "buy") {
+        // BUY limit:
+        // If gap down or flash past SL without fill: invalidate
+        if (currBar.open <= p.stopLoss || (currBar.high < p.limitPrice && currBar.low <= p.stopLoss)) {
+          pendingOrder = null;
+          invalidatedOrdersCount++;
+        }
+        // If target reached before pullback: invalidate
+        else if (currBar.low > p.limitPrice && currBar.high >= p.takeProfit1) {
+          pendingOrder = null;
+          invalidatedOrdersCount++;
+        }
+        // If touched or crossed limit price: FILLED!
+        else if (currBar.low <= p.limitPrice) {
+          filledOrdersCount++;
+          const nominalEntryPrice = p.limitPrice;
+          const entryPrice = nominalEntryPrice + halfSpread;
+          const initialRiskDist = Math.max(0.00001, nominalEntryPrice - p.stopLoss);
+          activePosition = {
+            tradeId: trades.length + 1,
+            setup: p.setup,
+            direction: p.direction,
+            entryIndex: i,
+            entryTimestamp: currBar.timestamp,
+            nominalEntryPrice,
+            entryPrice,
+            stopLoss: p.stopLoss,
+            takeProfit1: p.takeProfit1,
+            takeProfit2: p.takeProfit2,
+            plannedRr: p.plannedRr,
+            lotSize: p.lotSize,
+            riskUsd: p.riskUsd,
+            maxAdverse: Math.max(0, entryPrice - currBar.low),
+            maxFavorable: Math.max(0, currBar.high - entryPrice),
+            initialRiskDist,
+          };
+          pendingOrder = null;
+        }
+      } else {
+        // SELL limit:
+        // If gap up or flash past SL without fill: invalidate
+        if (currBar.open >= p.stopLoss || (currBar.low > p.limitPrice && currBar.high >= p.stopLoss)) {
+          pendingOrder = null;
+          invalidatedOrdersCount++;
+        }
+        // If target reached before retracement: invalidate
+        else if (currBar.high < p.limitPrice && currBar.low <= p.takeProfit1) {
+          pendingOrder = null;
+          invalidatedOrdersCount++;
+        }
+        // If touched or crossed limit price: FILLED!
+        else if (currBar.high >= p.limitPrice) {
+          filledOrdersCount++;
+          const nominalEntryPrice = p.limitPrice;
+          const entryPrice = nominalEntryPrice - halfSpread;
+          const initialRiskDist = Math.max(0.00001, p.stopLoss - nominalEntryPrice);
+          activePosition = {
+            tradeId: trades.length + 1,
+            setup: p.setup,
+            direction: p.direction,
+            entryIndex: i,
+            entryTimestamp: currBar.timestamp,
+            nominalEntryPrice,
+            entryPrice,
+            stopLoss: p.stopLoss,
+            takeProfit1: p.takeProfit1,
+            takeProfit2: p.takeProfit2,
+            plannedRr: p.plannedRr,
+            lotSize: p.lotSize,
+            riskUsd: p.riskUsd,
+            maxAdverse: Math.max(0, currBar.high - entryPrice),
+            maxFavorable: Math.max(0, entryPrice - currBar.low),
+            initialRiskDist,
+          };
+          pendingOrder = null;
+        }
+      }
+    }
+
+    // 2. Manage Active Position if one exists
     if (activePosition) {
       const pos = activePosition;
-      // Track MAE & MFE
       if (pos.direction === "buy") {
         const adverse = Math.max(0, pos.entryPrice - currBar.low);
         const favorable = Math.max(0, currBar.high - pos.entryPrice);
@@ -203,8 +327,10 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
 
         // Check SL hit first (worst-case intrabar assumption)
         if (currBar.low <= pos.stopLoss) {
-          const pnlR = -1.0;
-          const pnlUsd = -pos.riskUsd;
+          const exitPrice = pos.stopLoss - slippage;
+          const lossDist = pos.entryPrice - exitPrice;
+          const pnlR = -Number((lossDist / pos.initialRiskDist).toFixed(3));
+          const pnlUsd = pnlR * pos.riskUsd;
           currentBalance += pnlUsd;
           const ddUsd = peakBalance - currentBalance;
           const ddPct = peakBalance > 0 ? (ddUsd / peakBalance) * 100 : 0;
@@ -228,7 +354,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
             riskUsd: pos.riskUsd,
             exitIndex: i,
             exitTimestamp: currBar.timestamp,
-            exitPrice: pos.stopLoss,
+            exitPrice,
             exitReason: "stop_loss",
             pnlR,
             pnlUsd,
@@ -248,8 +374,10 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
           activePosition = null;
         } else if (currBar.high >= pos.takeProfit1) {
           // Take Profit 1 Hit
-          const pnlR = pos.plannedRr;
-          const pnlUsd = pos.riskUsd * pnlR;
+          const exitPrice = pos.takeProfit1 - halfSpread;
+          const gainDist = exitPrice - pos.entryPrice;
+          const pnlR = Number((gainDist / pos.initialRiskDist).toFixed(3));
+          const pnlUsd = pnlR * pos.riskUsd;
           currentBalance += pnlUsd;
           if (currentBalance > peakBalance) peakBalance = currentBalance;
           const ddUsd = peakBalance - currentBalance;
@@ -272,7 +400,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
             riskUsd: pos.riskUsd,
             exitIndex: i,
             exitTimestamp: currBar.timestamp,
-            exitPrice: pos.takeProfit1,
+            exitPrice,
             exitReason: "take_profit",
             pnlR,
             pnlUsd,
@@ -300,8 +428,10 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
 
         // Check SL hit
         if (currBar.high >= pos.stopLoss) {
-          const pnlR = -1.0;
-          const pnlUsd = -pos.riskUsd;
+          const exitPrice = pos.stopLoss + halfSpread + slippage;
+          const lossDist = exitPrice - pos.entryPrice;
+          const pnlR = -Number((lossDist / pos.initialRiskDist).toFixed(3));
+          const pnlUsd = pnlR * pos.riskUsd;
           currentBalance += pnlUsd;
           const ddUsd = peakBalance - currentBalance;
           const ddPct = peakBalance > 0 ? (ddUsd / peakBalance) * 100 : 0;
@@ -325,7 +455,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
             riskUsd: pos.riskUsd,
             exitIndex: i,
             exitTimestamp: currBar.timestamp,
-            exitPrice: pos.stopLoss,
+            exitPrice,
             exitReason: "stop_loss",
             pnlR,
             pnlUsd,
@@ -345,8 +475,10 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
           activePosition = null;
         } else if (currBar.low <= pos.takeProfit1) {
           // Take Profit 1 Hit
-          const pnlR = pos.plannedRr;
-          const pnlUsd = pos.riskUsd * pnlR;
+          const exitPrice = pos.takeProfit1 + halfSpread;
+          const gainDist = pos.entryPrice - exitPrice;
+          const pnlR = Number((gainDist / pos.initialRiskDist).toFixed(3));
+          const pnlUsd = pnlR * pos.riskUsd;
           currentBalance += pnlUsd;
           if (currentBalance > peakBalance) peakBalance = currentBalance;
           const ddUsd = peakBalance - currentBalance;
@@ -369,7 +501,7 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
             riskUsd: pos.riskUsd,
             exitIndex: i,
             exitTimestamp: currBar.timestamp,
-            exitPrice: pos.takeProfit1,
+            exitPrice,
             exitReason: "take_profit",
             pnlR,
             pnlUsd,
@@ -394,8 +526,8 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     // Stop if trade quota reached
     if (trades.length >= maxTrades) break;
 
-    // 2. If NO active position, evaluate bar for new signals (Rolling window slice 0..i+1)
-    if (!activePosition) {
+    // 3. If NO active position AND NO pending order, evaluate bar for new signals (Rolling window slice 0..i+1)
+    if (!activePosition && !pendingOrder) {
       const windowStart = Math.max(0, i - 150);
       const windowBars = ltfBars.slice(windowStart, i + 1);
       const currentHtfBars = getPointInTimeHtfBars(options.htfBars, currBar.timestamp, 60);
@@ -427,22 +559,46 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
 
       // If signal is executable (Grade A >= 7/9, RR >= 2.0, no news)
       if (signal.executable && (signal.stance === "buy" || signal.stance === "sell")) {
-        activePosition = {
-          tradeId: trades.length + 1,
-          setup: signal.setup,
-          direction: signal.stance,
-          entryIndex: i,
-          entryTimestamp: currBar.timestamp,
-          entryPrice: signal.entryPrice,
-          stopLoss: signal.stopLoss,
-          takeProfit1: signal.takeProfit1,
-          takeProfit2: signal.takeProfit2,
-          plannedRr: signal.rrRatio,
-          lotSize: signal.lotSize,
-          riskUsd: signal.riskUsd,
-          maxAdverse: 0,
-          maxFavorable: 0,
-        };
+        if (executionModel === "confirmation") {
+          const nominalEntry = signal.entryPrice;
+          const isBuy = signal.stance === "buy";
+          const entryPrice = isBuy ? nominalEntry + halfSpread : nominalEntry - halfSpread;
+          const initialRiskDist = Math.max(0.00001, Math.abs(nominalEntry - signal.stopLoss));
+          activePosition = {
+            tradeId: trades.length + 1,
+            setup: signal.setup,
+            direction: signal.stance,
+            entryIndex: i,
+            entryTimestamp: currBar.timestamp,
+            nominalEntryPrice: nominalEntry,
+            entryPrice,
+            stopLoss: signal.stopLoss,
+            takeProfit1: signal.takeProfit1,
+            takeProfit2: signal.takeProfit2,
+            plannedRr: signal.rrRatio,
+            lotSize: signal.lotSize,
+            riskUsd: signal.riskUsd,
+            maxAdverse: 0,
+            maxFavorable: 0,
+            initialRiskDist,
+          };
+        } else {
+          pendingOrdersCount++;
+          pendingOrder = {
+            limitPrice: signal.entryPrice,
+            stopLoss: signal.stopLoss,
+            takeProfit1: signal.takeProfit1,
+            takeProfit2: signal.takeProfit2,
+            plannedRr: signal.rrRatio,
+            lotSize: signal.lotSize,
+            riskUsd: signal.riskUsd,
+            setup: signal.setup,
+            direction: signal.stance,
+            createdIndex: i,
+            createdTimestamp: currBar.timestamp,
+            maxPendingBars,
+          };
+        }
       }
     }
   }
@@ -451,13 +607,13 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
   if (activePosition && ltfBars.length > 0) {
     const pos = activePosition;
     const lastBar = ltfBars[ltfBars.length - 1]!;
-    const exitPrice = lastBar.close;
-    const priceDiff = pos.direction === "buy" ? exitPrice - pos.entryPrice : pos.entryPrice - exitPrice;
-    const riskDiff = Math.abs(pos.entryPrice - pos.stopLoss);
-    const pnlR = riskDiff > 0 ? Number((priceDiff / riskDiff).toFixed(2)) : 0;
+    const exitPrice = pos.direction === "buy" ? lastBar.close - halfSpread : lastBar.close + halfSpread;
+    const pnlR =
+      pos.direction === "buy"
+        ? (exitPrice - pos.entryPrice) / pos.initialRiskDist
+        : (pos.entryPrice - exitPrice) / pos.initialRiskDist;
     const pnlUsd = Number((pos.riskUsd * pnlR).toFixed(2));
     currentBalance += pnlUsd;
-
     trades.push({
       id: pos.tradeId,
       setup: pos.setup,
@@ -609,5 +765,9 @@ export function runPriceActionBacktest(options: PriceActionBacktestOptions): Pri
     setupBreakdown,
     equityCurve,
     trades,
+    pendingOrdersCount,
+    filledOrdersCount,
+    invalidatedOrdersCount,
+    expiredOrdersCount,
   };
 }
