@@ -85,7 +85,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
 
   const handleCopyPlan = () => {
     const text = [
-      `🏛️ INSTITUTIONAL TRADING DESK VERDICT: ${verdict.verdict} ${dossier.symbol}`,
+      `INSTITUTIONAL TRADING DESK VERDICT: ${verdict.verdict} ${dossier.symbol}`,
       `Confluence: ${verdict.confluenceScore}% (${verdict.bullPercent}% Bullish / ${verdict.bearPercent}% Bearish)`,
       `Entry: ${verdict.entryPrice ?? "Market"} | SL: ${verdict.stopLoss ?? "Predefined"} | TP: ${verdict.takeProfit ?? "Target POI"}`,
       `R:R: ${verdict.riskReward ?? "1:2.0"} | Lot: ${verdict.recommendedLot ?? "0.50"} Lot`,
@@ -267,7 +267,7 @@ export function TradingDeskCommittee({ dossier, taskSnapshots, className }: Trad
                 >
                   <span className="truncate mr-1 font-semibold">{t.subject.split(" ")[0]}</span>
                   <span className="shrink-0 text-[9px] uppercase font-bold">
-                    {isRunning ? "⚡ RUN" : isCompleted ? (duration || "DONE") : isBlocked ? "LOCK" : isFailed ? "ERR" : "WAIT"}
+                    {isRunning ? "RUNNING" : isCompleted ? (duration || "DONE") : isBlocked ? "LOCK" : isFailed ? "ERR" : "WAIT"}
                   </span>
                 </div>
               );

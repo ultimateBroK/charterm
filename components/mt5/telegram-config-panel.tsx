@@ -433,7 +433,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
             placeholder="1234567890:ABCdefGHIjklMNOpqrsTUVwxyZ..."
             value={config.botToken}
             onChange={(e) => updateConfig("botToken", e.target.value)}
-            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-info focus:outline-none font-mono"
+            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-info font-mono"
           />
           <p className="text-[10px] text-muted-foreground mt-1">
             {m.tgBotTokenHint}
@@ -464,7 +464,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                       "size-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
                       isSelected
                         ? "bg-info/15 border-info/40 text-info"
-                        : "bg-muted/30 border-border/40 text-muted-foreground/40 hover:bg-muted/50"
+                        : "bg-muted/30 border-border/40 text-muted-foreground/80 hover:bg-muted/50"
                     )}
                   >
                     <CheckSquareIcon className="size-4" />
@@ -475,7 +475,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
                     placeholder="-100xxxxxxxxx or @channel_name"
                     value={chatId}
                     onChange={(e) => handleUpdateChatId(idx, e.target.value)}
-                    className="flex-1 h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-info focus:outline-none font-mono"
+                    className="flex-1 h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-info font-mono"
                   />
 
                   {currentChatIds.length > 1 && (
@@ -636,7 +636,7 @@ export function TelegramConfigPanel({ onConfigChange }: TelegramConfigPanelProps
               type="button"
               onClick={() => updateConfig("autoSignalEnabled", !config.autoSignalEnabled)}
               className={cn(
-                "relative inline-flex h-5.5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                "relative inline-flex h-5.5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                 config.autoSignalEnabled ? "bg-bull" : "bg-muted"
               )}
             >
@@ -943,7 +943,7 @@ function ToggleRow({
         type="button"
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
           checked ? "bg-info" : "bg-muted"
         )}
       >

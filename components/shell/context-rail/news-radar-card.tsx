@@ -294,8 +294,8 @@ export function NewsRadarCard({
           >
             <span>
               {isVi
-                ? "Xem lịch kinh tế đầy đủ →"
-                : "View full economic calendar →"}
+                ? "Xem lịch kinh tế đầy đủ"
+                : "View full economic calendar"}
             </span>
             <ExternalLinkIcon className="w-2.5 h-2.5 shrink-0" />
           </Link>

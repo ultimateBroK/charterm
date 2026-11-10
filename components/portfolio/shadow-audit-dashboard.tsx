@@ -31,7 +31,8 @@ import {
   AlertTriangle,
   Flame,
   Target,
-  Sparkles,
+  FlaskConical,
+  Lightbulb,
   Info,
   ChevronRight,
   Filter,
@@ -228,7 +229,7 @@ export function ShadowAuditDashboard() {
                   : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40"
               )}
             >
-              <Sparkles className="h-3 w-3" />
+              <FlaskConical className="h-3 w-3" />
               {isVi ? "Mẫu Nghiên Cứu" : "Quant Fixture"}
             </button>
           </div>
@@ -252,6 +253,27 @@ export function ShadowAuditDashboard() {
             {copiedReport ? <Check className="h-3.5 w-3.5 mr-1.5" /> : <Copy className="h-3.5 w-3.5 mr-1.5" />}
             {copiedReport ? (isVi ? "Đã sao chép!" : "Copied!") : (isVi ? "Xuất Báo Cáo" : "Export Audit")}
           </Button>
+        </div>
+      </div>
+
+      {/* Quant Realism & Transparency Notice */}
+      <div className="flex items-start gap-2.5 p-3 rounded-xl border border-sky-500/25 bg-sky-500/5 text-xs text-muted-foreground leading-relaxed shadow-[var(--glass-hairline-specular)]">
+        <Info className="h-4 w-4 shrink-0 text-sky-400 mt-0.5" />
+        <div className="flex flex-col gap-0.5">
+          <span className="font-semibold text-foreground flex items-center gap-2 flex-wrap">
+            <span>{isVi ? "Minh Bạch Số Liệu & Cơ Chế Định Lượng Quant" : "Quant Realism & Methodology Transparency"}</span>
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold">
+              {report.summary.replayVerifiedCount} {isVi ? "Đã kiểm chứng nến" : "Replay Verified"}
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded border border-sky-500/40 bg-sky-500/10 text-sky-400 font-bold">
+              {report.summary.heuristicCount} {isVi ? "Ước tính kỷ luật" : "Heuristic"}
+            </span>
+          </span>
+          <p className="text-[11px] text-muted-foreground/90">
+            {isVi
+              ? "Delta-PnL phân tách minh bạch giữa: (1) Đã kiểm chứng nến thị trường (Replay Verified): Sử dụng dữ liệu nến M5/M15 hậu thoát lệnh để xác minh giá có chạm TP thật hay cắn SL; (2) Ước tính kỷ luật lý thuyết (Heuristic Model): Sử dụng biên độ bảo thủ (+1.05x cho chốt non, 0 cho Revenge/FOMO) thể hiện giá trị vốn được bảo toàn nhờ tuân thủ nguyên tắc kỷ luật, không phải lợi nhuận cam kết."
+              : "Delta-PnL transparently distinguishes between: (1) Replay Verified: Real M5/M15 post-exit candles verify whether market reached TP or stopped out; (2) Heuristic Model: Conservative discipline buffer (+1.05x for early exit, 0 for Revenge/FOMO) representing capital preserved through discipline, not guaranteed speculative returns."}
+          </p>
         </div>
       </div>
 
@@ -507,7 +529,7 @@ export function ShadowAuditDashboard() {
       <div className="glass-surface relative overflow-hidden rounded-2xl border border-border/40 p-4 sm:p-5 space-y-3.5 shadow-[var(--glass-hairline-specular)] transition-all duration-300 hover:border-border/80">
         <div className="flex items-center gap-2 pb-2.5 border-b border-border/30">
           <div className="size-6 rounded-md bg-primary/15 text-primary flex items-center justify-center shrink-0">
-            <Sparkles className="h-3.5 w-3.5" />
+            <Lightbulb className="h-3.5 w-3.5" />
           </div>
           <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
             {isVi ? "Khuyến Nghị Cải Thiện Kỷ Luật Từ AI Quant Coach" : "AI Behavioral Coach Prescriptions"}
@@ -678,6 +700,15 @@ export function ShadowAuditDashboard() {
                     ) : (
                       <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold bg-bull/20 text-bull border border-bull/30">
                         {isVi ? "KỶ LUẬT" : "DISCIPLINED"}
+                      </span>
+                    )}
+                    {c.isReplayVerified ? (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        {isVi ? "ĐÃ KIỂM CHỨNG" : "REPLAY VERIFIED"}
+                      </span>
+                    ) : (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] uppercase font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+                        {isVi ? "ƯỚC TÍNH KỶ LUẬT" : "HEURISTIC"}
                       </span>
                     )}
                   </div>

@@ -31,6 +31,12 @@ export const HUB_SUBTABS: Record<string, SubtabItem[]> = {
   "/": [
     { id: "terminal", href: "/", labelVi: "Terminal", labelEn: "Terminal" },
   ],
+  "/model-lab": [
+    { id: "pipeline", href: "/model-lab", labelVi: "8 Tầng Math", labelEn: "8-Stage Pipeline" },
+    { id: "workbench", href: "/model-lab?tab=workbench", labelVi: "48 Công Thức", labelEn: "48 Formulas" },
+    { id: "gate", href: "/model-lab?tab=gate", labelVi: "AI Gate", labelEn: "AI Gate" },
+    { id: "validation", href: "/model-lab?tab=validation", labelVi: "Kiểm Định Quant", labelEn: "Quant Validation" },
+  ],
   "/macro": [
     { id: "sessions", href: "/macro", labelVi: "Phiên ICT", labelEn: "ICT Sessions" },
     { id: "calendar", href: "/macro?tab=calendar", labelVi: "Lịch Tin Đỏ", labelEn: "Economic Calendar" },
@@ -107,6 +113,10 @@ export function CommandBar({
     }
     if (pathname === "/portfolio") {
       if (tabItem.id === "mt5") return !currentTab || currentTab === "mt5";
+      return currentTab === tabItem.id;
+    }
+    if (pathname === "/model-lab") {
+      if (tabItem.id === "pipeline") return !currentTab || currentTab === "pipeline";
       return currentTab === tabItem.id;
     }
     return pathname.startsWith(tabItem.href);

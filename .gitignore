@@ -26,6 +26,8 @@ codedb.snapshot
 
 # local data & caches
 /data
+*.sqlite
+*.sqlite-*
 # local MT5 bridge config — contains MCP api key + Telegram bot token
 /.data
 /.cache

@@ -6,7 +6,7 @@ import {
   FilterIcon,
   MessageSquareIcon,
   ShieldAlertIcon,
-  ZapIcon,
+  FlameIcon,
 } from "lucide-react";
 import type { DeskCalendarScope } from "@/lib/desk/calendar";
 export type CalendarEventRow = {
@@ -427,7 +427,7 @@ export function CalendarHero({
         <div>
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-bear uppercase">
-              <ZapIcon className="size-3.5" />
+              <FlameIcon className="size-3.5" />
               <span>{isVi ? "Tiêu Điểm Tier-1 Tiếp Theo" : "Next Tier-1 Focus"}</span>
             </span>
             {focus ? (

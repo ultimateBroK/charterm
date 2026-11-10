@@ -10,7 +10,6 @@ import {
   InfoIcon,
   MessageSquareIcon,
   ShieldCheckIcon,
-  SparklesIcon,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -43,7 +42,7 @@ function cellStyle(r: number | null, diagonal: boolean): string {
     return "bg-muted/40 text-muted-foreground/85 border border-border/50 font-bold select-none";
   }
   if (r == null) {
-    return "bg-muted/20 text-muted-foreground/50 border border-border/30";
+    return "bg-muted/20 text-muted-foreground border border-border/30";
   }
   if (r >= 0.7) {
     return "bg-bull/25 text-bull border border-bull/45 font-bold shadow-xs hover:bg-bull/35 cursor-pointer";
@@ -165,8 +164,8 @@ export function CorrelationPanel({
           </div>
           <div className="mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
             {isVi
-              ? "Biến động cùng chiều — mua cả 2 tăng gấp đôi rủi ro"
-              : "Strong co-movement — doubles directional risk"}
+              ? "Biến động cùng chiều: mua cả 2 tăng gấp đôi rủi ro"
+              : "Strong co-movement: doubles directional risk"}
           </div>
         </div>
 
@@ -191,8 +190,8 @@ export function CorrelationPanel({
           </div>
           <div className="mt-0.5 text-[10px] font-mono text-muted-foreground truncate">
             {isVi
-              ? "Phòng hộ tự nhiên — Mua A & Bán B là vị thế đồng pha"
-              : "Natural hedge — Long A & Short B aligns risk"}
+              ? "Phòng hộ tự nhiên: Mua A và Bán B là vị thế đồng pha"
+              : "Natural hedge: Long A and Short B aligns risk"}
           </div>
         </div>
 

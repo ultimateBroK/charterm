@@ -325,6 +325,15 @@ export function ShadowTradeInspectionDialog({
               <DirectionBadge type={trade.type} size="xs" />
               <VolumeDisplay volume={trade.volume} unit="Lot" size="xs" className="text-muted-foreground font-semibold" />
               <RuleViolatedBadge rule={effectiveRule} isVi={isVi} />
+              {counterfactual ? (
+                <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                  {isVi ? "ĐÃ KIỂM CHỨNG NẾN" : "REPLAY VERIFIED"}
+                </span>
+              ) : (
+                <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+                  {isVi ? "ƯỚC TÍNH KỶ LUẬT" : "HEURISTIC"}
+                </span>
+              )}
             </div>
           </div>
 

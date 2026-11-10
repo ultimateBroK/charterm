@@ -100,15 +100,16 @@ export function DeskShell({
   const currentTimeframe = (searchParams?.get("tf") || "h1").toLowerCase();
 
 
-  // P6: phím tắt chuyển hub Ctrl/Cmd+1..4 (Terminal · Macro · Portfolio · AI).
+  // P6: phím tắt chuyển hub Ctrl/Cmd+1..5 (Terminal · Macro · Portfolio · Model Lab · AI).
   useEffect(() => {
-    const HUBS_BY_INDEX = ["/", "/macro", "/portfolio", "/chat"];
+    const HUBS_BY_INDEX = ["/", "/macro", "/portfolio", "/model-lab", "/chat"] as const;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const idx = Number(e.key) - 1;
       if (idx >= 0 && idx < HUBS_BY_INDEX.length) {
         e.preventDefault();
-        navigate({ to: HUBS_BY_INDEX[idx] as any });
+        const targetRoute = HUBS_BY_INDEX[idx];
+        navigate({ to: targetRoute });
       }
     };
     window.addEventListener("keydown", onKey);

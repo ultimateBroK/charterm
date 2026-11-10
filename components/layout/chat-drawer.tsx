@@ -6,7 +6,6 @@ import {
   BotIcon,
   Maximize2Icon,
   PlusIcon,
-  SparklesIcon,
   XIcon,
 } from "lucide-react";
 import {
@@ -75,7 +74,7 @@ function CopilotDrawerHeader({
       {/* Left: Bot Icon + Title + Model Badge */}
       <div className="flex items-center gap-2 min-w-0">
         <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 shrink-0 shadow-xs">
-          <SparklesIcon className="size-3.5 text-primary animate-pulse" />
+          <BotIcon className="size-3.5 text-primary" />
         </div>
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="font-semibold text-xs sm:text-sm tracking-tight text-foreground truncate">
@@ -226,7 +225,7 @@ export function ChatDrawer({ className, iconClassName }: ChatDrawerProps = {}) {
               )}
             >
               <BotIcon className={cn("size-4 shrink-0 text-primary", iconClassName)} />
-              <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary ring-2 ring-background animate-pulse" />
+              <span className="absolute top-1 right-1 size-1.5 rounded-full bg-primary ring-2 ring-background" />
             </Button>
           </SheetTrigger>
         </TooltipTrigger>

@@ -13,8 +13,9 @@ import {
   SearchIcon,
   ClockIcon,
   ActivityIcon,
+  FlaskConicalIcon,
 } from "lucide-react";
-
+import { useNavigate } from "@tanstack/react-router";
 import { FOREX_PAIRS } from "@/lib/forex/instruments";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,7 @@ export function CommandPalette({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const navigate = useNavigate();
   // Auto-focus input on open
   useEffect(() => {
     if (isOpen) {
@@ -78,6 +80,19 @@ export function CommandPalette({
 
   // Build command catalogue
   const allCommands: CommandItem[] = [
+    // Navigation Commands
+    {
+      id: "nav-model-lab",
+      category: "symbol" as const,
+      title: isVi ? "Chuyển đến Model Lab (8 Tầng Math)" : "Go to Model Lab (Quant Engine)",
+      subtitle: isVi ? "Phòng nghiên cứu 48 công thức định lượng bot" : "48-Formula Trading Bot Math Lab",
+      icon: FlaskConicalIcon,
+      action: () => {
+        navigate({ to: "/model-lab" });
+        onClose();
+      },
+      keywords: ["model", "lab", "quant", "formula", "pipeline", "math"],
+    },
     // Timeframe Commands
     {
       id: "tf-m1",

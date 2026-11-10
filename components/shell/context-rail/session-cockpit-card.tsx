@@ -278,11 +278,8 @@ export function SessionCockpitCard({
                   </span>
 
                   {activeKillzones.length > 0 ? (
-                    <span className="font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded text-[10px] animate-pulse whitespace-nowrap shrink-0 inline-flex items-center gap-1">
-                      <ZapIcon className="size-2.5 text-amber-300 shrink-0" />
-                      <span>
-                        {activeKillzones.map((k) => k.label).join(", ")}
-                      </span>
+                    <span className="font-mono font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded text-[10px] animate-pulse whitespace-nowrap shrink-0">
+                      {activeKillzones.map((k) => k.label).join(", ")}
                     </span>
                   ) : nextKz ? (
                     <span

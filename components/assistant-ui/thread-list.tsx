@@ -247,7 +247,7 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
         data-slot="aui_thread-list-empty"
         className="flex flex-col items-center justify-center gap-2 px-3 py-8 text-center text-muted-foreground/70"
       >
-        <MessageSquareDashedIcon className="size-8 stroke-1 text-muted-foreground/40" />
+        <MessageSquareDashedIcon className="size-8 stroke-1 text-muted-foreground/75" />
         <span className="text-xs">{t.chat.noChatsFound}</span>
       </div>
     );
@@ -259,7 +259,7 @@ const ThreadListItemGroups: FC<{ searchQuery?: string }> = ({
         data-slot="aui_thread-list-empty-yet"
         className="flex flex-col items-center justify-center gap-2 px-3 py-8 text-center text-muted-foreground/70"
       >
-        <MessageSquareIcon className="size-8 stroke-1 text-muted-foreground/40" />
+        <MessageSquareIcon className="size-8 stroke-1 text-muted-foreground/75" />
         <span className="text-xs">{t.chat.noChatsYet}</span>
       </div>
     );

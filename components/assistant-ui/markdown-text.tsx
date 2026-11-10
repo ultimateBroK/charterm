@@ -63,13 +63,12 @@ const MermaidDiagramWrapper: FC<SyntaxHighlighterProps> = (props) => (
   </Suspense>
 );
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
-import { enhanceChildrenWithAnimatedEmojis } from "@/components/assistant-ui/animated-emoji";
 import { sanitizeTableCellChildren } from "@/lib/markdown-sanitizer";
 import { cn } from "@/lib/utils";
 
 import { highlight } from "sugar-high";
 
-// ── SyntaxHighlighter — sugar-high syntax highlighting ───────────────────────
+// SyntaxHighlighter using sugar-high
 
 const CustomSyntaxHighlighter: FC<SyntaxHighlighterProps> = ({ language, code, components: { Pre, Code } }) => {
   if (language === "text" || language === "txt" || language === "log") {
@@ -96,7 +95,7 @@ const CustomSyntaxHighlighter: FC<SyntaxHighlighterProps> = ({ language, code, c
   }
 };
 
-// ── Language display map ──────────────────────────────────────────────────────
+// Language display map
 
 const LANG_DISPLAY: Record<string, string> = {
   js: "JavaScript", javascript: "JavaScript",
@@ -124,7 +123,7 @@ function resolveLanguageLabel(raw: string | null | undefined): string | null {
   return LANG_DISPLAY[lower] ?? raw;
 }
 
-// ── MarkdownBlockRenderer — render embedded markdown blocks richly ───────────
+// MarkdownBlockRenderer for embedded blocks
 
 const MarkdownBlockRenderer: FC<SyntaxHighlighterProps> = ({ code }) => {
   return (
@@ -140,7 +139,7 @@ const MarkdownBlockRenderer: FC<SyntaxHighlighterProps> = ({ code }) => {
   );
 };
 
-// ── CodeHeader ────────────────────────────────────────────────────────────────
+// CodeHeader component
 
 const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
   const { isCopied, copyToClipboard } = useCopyToClipboard();
@@ -178,7 +177,7 @@ const CodeHeader: FC<CodeHeaderProps> = ({ language, code }) => {
   );
 };
 
-// ── Clipboard hook ────────────────────────────────────────────────────────────
+// Clipboard copy hook
 
 const useCopyToClipboard = ({
   copiedDuration = 3000,
@@ -203,7 +202,7 @@ const useCopyToClipboard = ({
   return { isCopied, copyToClipboard };
 };
 
-// ── Alert & Callout Helper ────────────────────────────────────────────────────
+// Alert and callout helpers
 
 export type AlertType = "note" | "tip" | "important" | "warning" | "caution";
 
@@ -306,7 +305,7 @@ export function extractAlert(children: React.ReactNode): {
   return { type: null, content: children };
 }
 
-// ── SmartBlockquote Component ─────────────────────────────────────────────────
+// SmartBlockquote component
 
 const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = ({
   className,
@@ -333,7 +332,7 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
           </span>
         </div>
         <div className={cn("text-xs sm:text-sm leading-relaxed", config.textCls)}>
-          {enhanceChildrenWithAnimatedEmojis(content)}
+          {content}
         </div>
       </div>
     );
@@ -347,12 +346,12 @@ const SmartBlockquote: FC<{ className?: string; children?: React.ReactNode }> = 
         className,
       )}
     >
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </blockquote>
   );
 };
 
-// ── MarkdownText ──────────────────────────────────────────────────────────────
+// MarkdownText implementation
 
 const MarkdownTextImpl = () => {
   const aui = useAui();
@@ -385,42 +384,42 @@ const MarkdownTextImpl = () => {
 
 export const MarkdownText = memo(MarkdownTextImpl);
 
-// ── Components map ────────────────────────────────────────────────────────────
+// Markdown component mappings
 
 export const defaultComponents: Components = {
   h1: ({ className, children, ...props }) => (
     <h1 className={cn("aui-md-h1 text-xl sm:text-2xl font-bold tracking-tight text-foreground mt-6 mb-3 pb-2 border-b border-border/40 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </h1>
   ),
   h2: ({ className, children, ...props }) => (
     <h2 className={cn("aui-md-h2 text-lg sm:text-xl font-semibold tracking-tight text-foreground mt-5 mb-2.5 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </h2>
   ),
   h3: ({ className, children, ...props }) => (
     <h3 className={cn("aui-md-h3 text-base font-semibold tracking-tight text-foreground mt-4.5 mb-2 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </h3>
   ),
   h4: ({ className, children, ...props }) => (
     <h4 className={cn("aui-md-h4 text-sm font-semibold text-foreground/90 mt-3.5 mb-1.5 scroll-m-20 first:mt-0 last:mb-0", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </h4>
   ),
   h5: ({ className, children, ...props }) => (
     <h5 className={cn("aui-md-h5 text-xs font-semibold text-muted-foreground uppercase tracking-wider mt-3 mb-1 first:mt-0 last:mb-0", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </h5>
   ),
   h6: ({ className, children, ...props }) => (
     <h6 className={cn("aui-md-h6 text-xs font-medium text-muted-foreground/80 mt-2.5 mb-1 first:mt-0 last:mb-0", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </h6>
   ),
   p: ({ className, children, ...props }) => (
     <p className={cn("aui-md-p my-2.5 leading-relaxed first:mt-0 last:mb-0", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </p>
   ),
   a: ({ className, children, href, ...props }) => {
@@ -436,7 +435,7 @@ export const defaultComponents: Components = {
         )}
         {...props}
       >
-        {enhanceChildrenWithAnimatedEmojis(children)}
+        {children}
       </a>
     );
   },
@@ -478,7 +477,7 @@ export const defaultComponents: Components = {
         )}
         {...props}
       >
-        {enhanceChildrenWithAnimatedEmojis(sanitizeTableCellChildren(children))}
+        {sanitizeTableCellChildren(children)}
       </th>
     );
   },
@@ -497,7 +496,7 @@ export const defaultComponents: Components = {
         )}
         {...props}
       >
-        {enhanceChildrenWithAnimatedEmojis(sanitizeTableCellChildren(children))}
+        {sanitizeTableCellChildren(children)}
       </td>
     );
   },
@@ -518,7 +517,7 @@ export const defaultComponents: Components = {
       )}
       {...props}
     >
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </li>
   ),
   input: ({ className, type, ...props }) => {
@@ -536,7 +535,7 @@ export const defaultComponents: Components = {
   },
   strong: ({ className, children, ...props }) => (
     <strong className={cn("aui-md-strong font-semibold text-foreground", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </strong>
   ),
   sub: ({ className, ...props }) => (
@@ -544,7 +543,7 @@ export const defaultComponents: Components = {
   ),
   small: ({ className, children, ...props }) => (
     <small className={cn("aui-md-small text-xs text-muted-foreground font-normal", className)} {...props}>
-      {enhanceChildrenWithAnimatedEmojis(children)}
+      {children}
     </small>
   ),
   kbd: ({ className, ...props }) => (

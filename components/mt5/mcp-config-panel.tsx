@@ -169,7 +169,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
                       ? isSelected
                         ? "bg-primary/25 border-primary/60 text-primary font-bold shadow-xs"
                         : "bg-bull/10 border-bull/30 text-bull hover:bg-bull/20 cursor-pointer"
-                      : "bg-muted/40 border-border/40 text-muted-foreground/50 opacity-60 cursor-not-allowed"
+                      : "bg-muted/40 border-border/40 text-muted-foreground opacity-60 cursor-not-allowed"
                   )}
                 >
                   <span
@@ -210,7 +210,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
             placeholder="http://127.0.0.1:22346/mcp"
             value={config.endpoint}
             onChange={(e) => updateConfig("endpoint", e.target.value)}
-            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-primary focus:outline-none font-mono"
+            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-primary font-mono"
           />
           <p className="text-[10px] text-muted-foreground mt-1">
             {m.mcpEndpointHint}
@@ -230,7 +230,7 @@ export function McpConfigPanel({ onConnected }: McpConfigPanelProps) {
             placeholder={m.mcpApiKeyPlaceholder}
             value={config.apiKey}
             onChange={(e) => updateConfig("apiKey", e.target.value)}
-            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus:border-primary focus:outline-none font-mono"
+            className="w-full h-9 rounded-xl border border-border/60 bg-muted/40 px-3 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus:border-primary font-mono"
           />
           <p className="text-[10px] text-muted-foreground mt-1">
             {m.mcpApiKeyHint}
