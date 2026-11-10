@@ -1,8 +1,7 @@
 import type { LucideIcon } from "lucide-react";
-import { CandlestickChartIcon, ClockIcon, WalletIcon, BotIcon } from "lucide-react";
+import { CandlestickChartIcon, ClockIcon, WalletIcon, BotIcon, FlaskConicalIcon } from "lucide-react";
 
-export type ShellHubKey = "terminal" | "macro" | "portfolio" | "ai";
-
+export type ShellHubKey = "terminal" | "macro" | "portfolio" | "model-lab" | "ai";
 export type ShellHubItem = {
   key: ShellHubKey;
   href: string;
@@ -34,6 +33,14 @@ export const SHELL_HUBS: ShellHubItem[] = [
     labelVi: "Portfolio",
     labelEn: "Portfolio",
     icon: WalletIcon,
+  },
+  {
+    key: "model-lab",
+    href: "/model-lab",
+    labelVi: "Model Lab",
+    labelEn: "Model Lab",
+    icon: FlaskConicalIcon,
+    badge: "Quant",
   },
   {
     key: "ai",

@@ -22,6 +22,8 @@ const routeModules: Record<string, () => Promise<any>> = {
     import("@/app/api/desk/price-action-signal/route"),
   "/api/desk/price-action-backtest": () =>
     import("@/app/api/desk/price-action-backtest/route"),
+  "/api/desk/model-lab": () =>
+    import("@/app/api/desk/model-lab/route"),
   "/api/desk/signals/live": () =>
     import("@/app/api/desk/signals/live/route"),
   "/api/desk/signals/history": () =>
