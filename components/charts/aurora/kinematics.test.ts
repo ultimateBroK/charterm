@@ -90,4 +90,103 @@ describe("GestureKinematicsController", () => {
     expect(controller.getPriceRange().min).toBe(initialMin);
     expect(controller.getPriceRange().max).toBe(initialMax);
   });
+
+  describe("Sleeping / On-Demand RAF loop", () => {
+    function setupMockRaf() {
+      let nextId = 1;
+      const callbacks = new Map<number, (time: number) => void>();
+      const origRaf = globalThis.requestAnimationFrame;
+      const origCaf = globalThis.cancelAnimationFrame;
+
+      globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => {
+        const id = nextId++;
+        callbacks.set(id, cb);
+        return id;
+      };
+
+      globalThis.cancelAnimationFrame = (id: number) => {
+        callbacks.delete(id);
+      };
+
+      const flushFrame = (time: number) => {
+        const pending = Array.from(callbacks.entries());
+        callbacks.clear();
+        for (const [, cb] of pending) {
+          cb(time);
+        }
+      };
+
+      const cleanup = () => {
+        callbacks.clear();
+        globalThis.requestAnimationFrame = origRaf;
+        globalThis.cancelAnimationFrame = origCaf;
+      };
+
+      return { flushFrame, cleanup, getPendingCount: () => callbacks.size };
+    }
+
+    function createMockElement(): HTMLElement {
+      const listeners = new Map<string, EventListenerOrEventListenerObject>();
+      return {
+        addEventListener: (name: string, fn: EventListenerOrEventListenerObject) => {
+          listeners.set(name, fn);
+        },
+        removeEventListener: (name: string) => {
+          listeners.delete(name);
+        },
+        getBoundingClientRect: () => ({
+          left: 0,
+          top: 0,
+          right: 800,
+          bottom: 500,
+          width: 800,
+          height: 500,
+          x: 0,
+          y: 0,
+          toJSON: () => {},
+        }),
+      } as unknown as HTMLElement;
+    }
+
+    it("sleeps RAF loop when chart is idle and wakes up on demand", () => {
+      const raf = setupMockRaf();
+      try {
+        const mockEl = createMockElement();
+        const controller = new GestureKinematicsController(
+          { onViewportChange: () => {} },
+          { zoomEasing: true, zoomEaseRate: 20 },
+        );
+
+        controller.attach(mockEl);
+        // attach renders initial frame via step and immediately sleeps if static
+        expect(controller.isLoopActive()).toBe(false);
+
+        // Target zoom in triggers wakeUp
+        controller.setRange({ from: 20, to: 80 }, false);
+        expect(controller.isLoopActive()).toBe(true);
+
+        // Run frames until zoom converges
+        let time = 1000;
+        for (let i = 0; i < 25; i++) {
+          time += 50;
+          controller.step(time);
+        }
+
+        // After convergence, loop enters sleep mode (0% GPU/CPU)
+        expect(controller.isLoopActive()).toBe(false);
+
+        // Calling requestFrame wakes it up again
+        controller.requestFrame();
+        expect(controller.isLoopActive()).toBe(true);
+
+        // Calling stopLoop stops it immediately
+        controller.stopLoop();
+        expect(controller.isLoopActive()).toBe(false);
+
+        controller.detach();
+      } finally {
+        raf.cleanup();
+      }
+    });
+  });
 });

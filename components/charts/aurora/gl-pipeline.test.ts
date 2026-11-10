@@ -1,5 +1,5 @@
-import { describe, expect, it } from "bun:test";
-import { parseColorToVec4 } from "./gl-pipeline";
+import { describe, expect, it, mock } from "bun:test";
+import { AuroraGLPipeline, parseColorToVec4 } from "./gl-pipeline";
 
 describe("parseColorToVec4", () => {
   it("parses 6-digit hex color", () => {
@@ -24,5 +24,161 @@ describe("parseColorToVec4", () => {
     expect(g).toBeCloseTo(0.2666, 3);
     expect(b).toBeCloseTo(0.2666, 3);
     expect(a).toBeCloseTo(0.75, 2);
+  });
+});
+
+describe("AuroraGLPipeline lifecycle and leak prevention", () => {
+  function createMockCanvas() {
+    const detachedShaders: Array<{ p: unknown; s: unknown }> = [];
+    const deletedShaders: unknown[] = [];
+    const deletedBuffers: unknown[] = [];
+    const deletedVertexArrays: unknown[] = [];
+    const deletedPrograms: unknown[] = [];
+    let loseContextCalled = false;
+    let contextOptionsPassed: WebGLContextAttributes | null = null;
+    const listeners = new Map<string, (event: Event) => void>();
+
+    const mockLoseExt = {
+      loseContext: mock(() => {
+        loseContextCalled = true;
+      }),
+    };
+
+    const mockGl = {
+      VERTEX_SHADER: 35633,
+      FRAGMENT_SHADER: 35632,
+      ARRAY_BUFFER: 34962,
+      STATIC_DRAW: 35044,
+      DYNAMIC_DRAW: 35048,
+      FLOAT: 5126,
+      TRIANGLES: 4,
+      CULL_FACE: 2884,
+      DEPTH_TEST: 2929,
+      BLEND: 3042,
+      SRC_ALPHA: 770,
+      ONE_MINUS_SRC_ALPHA: 771,
+      LINK_STATUS: 35714,
+      COMPILE_STATUS: 35713,
+      createShader: mock((type: number) => ({ id: `shader_${type}` })),
+      shaderSource: mock(() => {}),
+      compileShader: mock(() => {}),
+      getShaderParameter: mock(() => true),
+      getShaderInfoLog: mock(() => ""),
+      deleteShader: mock((s: unknown) => {
+        deletedShaders.push(s);
+      }),
+      createProgram: mock(() => ({ id: "program_1" })),
+      attachShader: mock(() => {}),
+      linkProgram: mock(() => {}),
+      getProgramParameter: mock(() => true),
+      getProgramInfoLog: mock(() => ""),
+      detachShader: mock((p: unknown, s: unknown) => {
+        detachedShaders.push({ p, s });
+      }),
+      deleteProgram: mock((p: unknown) => {
+        deletedPrograms.push(p);
+      }),
+      getUniformLocation: mock((_p: unknown, name: string) => ({ name })),
+      createVertexArray: mock(() => ({ id: "vao_1" })),
+      bindVertexArray: mock(() => {}),
+      createBuffer: mock(() => ({ id: `buf_${Math.random()}` })),
+      bindBuffer: mock(() => {}),
+      bufferData: mock(() => {}),
+      bufferSubData: mock(() => {}),
+      enableVertexAttribArray: mock(() => {}),
+      vertexAttribPointer: mock(() => {}),
+      vertexAttribDivisor: mock(() => {}),
+      disable: mock(() => {}),
+      enable: mock(() => {}),
+      blendFunc: mock(() => {}),
+      deleteBuffer: mock((b: unknown) => {
+        deletedBuffers.push(b);
+      }),
+      deleteVertexArray: mock((v: unknown) => {
+        deletedVertexArrays.push(v);
+      }),
+      getExtension: mock((name: string) => {
+        if (name === "WEBGL_lose_context") return mockLoseExt;
+        return null;
+      }),
+    };
+
+    const canvas = {
+      width: 800,
+      height: 600,
+      getContext: mock((type: string, options?: WebGLContextAttributes) => {
+        if (type === "webgl2") {
+          contextOptionsPassed = options ?? null;
+          return mockGl as unknown as WebGL2RenderingContext;
+        }
+        return null;
+      }),
+      addEventListener: mock((evt: string, fn: (event: Event) => void) => {
+        listeners.set(evt, fn);
+      }),
+      removeEventListener: mock((evt: string) => {
+        listeners.delete(evt);
+      }),
+    } as unknown as HTMLCanvasElement;
+
+    return {
+      canvas,
+      mockGl,
+      mockLoseExt,
+      detachedShaders,
+      deletedShaders,
+      deletedBuffers,
+      deletedVertexArrays,
+      deletedPrograms,
+      getContextOptions: () => contextOptionsPassed,
+      isLoseContextCalled: () => loseContextCalled,
+      getListenersCount: () => listeners.size,
+    };
+  }
+
+  it("initializes WebGL2 with powerPreference: default", () => {
+    const fixture = createMockCanvas();
+    const pipeline = new AuroraGLPipeline();
+    const ok = pipeline.init(fixture.canvas);
+
+    expect(ok).toBe(true);
+    const opts = fixture.getContextOptions();
+    expect(opts.powerPreference).toBe("default");
+    expect(opts.alpha).toBe(true);
+    expect(opts.antialias).toBe(false);
+  });
+
+  it("detaches and deletes vertex and fragment shaders after linking program", () => {
+    const fixture = createMockCanvas();
+    const pipeline = new AuroraGLPipeline();
+    pipeline.init(fixture.canvas);
+
+    // Shaders must be detached and deleted to free driver memory
+    expect(fixture.detachedShaders.length).toBe(2);
+    expect(fixture.deletedShaders.length).toBe(2);
+  });
+
+  it("thoroughly cleans up GPU resources, triggers loseContext, and resets canvas dimensions on destroy", () => {
+    const fixture = createMockCanvas();
+    const pipeline = new AuroraGLPipeline();
+    pipeline.init(fixture.canvas);
+
+    expect(fixture.getListenersCount()).toBe(2);
+    pipeline.destroy();
+
+    // Buffers, VAO, and Program must be deleted
+    expect(fixture.deletedBuffers.length).toBe(2); // quadBuffer and instanceBuffer
+    expect(fixture.deletedVertexArrays.length).toBe(1); // vao
+    expect(fixture.deletedPrograms.length).toBe(1); // program
+
+    // WEBGL_lose_context must be triggered
+    expect(fixture.isLoseContextCalled()).toBe(true);
+
+    // Canvas backing framebuffer must be reclaimed
+    expect(fixture.canvas.width).toBe(0);
+    expect(fixture.canvas.height).toBe(0);
+
+    // Context lost/restored listeners must be removed
+    expect(fixture.getListenersCount()).toBe(0);
   });
 });

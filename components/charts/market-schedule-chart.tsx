@@ -8,7 +8,7 @@ import {
   CheckCircle2Icon,
   ShieldAlertIcon,
   GlobeIcon,
-  SparklesIcon,
+  ActivityIcon,
   LayersIcon,
   CoinsIcon,
   FlameIcon,
@@ -38,7 +38,7 @@ export interface MarketScheduleChartProps {
 
 const CATEGORY_LIST = [
   { id: "all", labelVi: "Tất cả", labelEn: "All", icon: LayersIcon },
-  { id: "metals", labelVi: "Kim loại / Vàng", labelEn: "Metals", icon: SparklesIcon },
+  { id: "metals", labelVi: "Kim loại / Vàng", labelEn: "Metals", icon: CoinsIcon },
   { id: "forex", labelVi: "Forex", labelEn: "Forex", icon: GlobeIcon },
   { id: "crypto", labelVi: "Crypto 24/7", labelEn: "Crypto", icon: CoinsIcon },
   { id: "indices", labelVi: "Chỉ số", labelEn: "Indices", icon: TrendingUpIcon },
@@ -508,7 +508,7 @@ export function MarketScheduleChart({
 
         {profile.assetClass === "crypto" ? (
           <div className="flex items-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
-            <SparklesIcon className="size-5 text-emerald-400 shrink-0" />
+            <ActivityIcon className="size-5 text-emerald-400 shrink-0" />
             <p className="text-xs text-muted-foreground">
               {t.marketSchedule.cryptoContinuousDesc}
             </p>

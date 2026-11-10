@@ -7,7 +7,7 @@ import {
   CalendarIcon,
   ExternalLinkIcon,
   InfoIcon,
-  SparklesIcon,
+  ActivityIcon,
   MoonIcon,
   LayersIcon,
 } from "lucide-react";
@@ -80,11 +80,11 @@ export function ChartMarketStatusBadge({
             status.status === "open"
               ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20"
               : status.status === "weekend_closed"
-                ? "border-rose-500/40 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 shadow-[0_0_10px_rgba(244,63,94,0.25)] animate-pulse"
+                ? "border-rose-500/40 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 shadow-[0_0_10px_rgba(244,63,94,0.25)]"
                 : status.status === "daily_break"
-                  ? "border-amber-500/40 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 shadow-[0_0_10px_rgba(245,158,11,0.25)] animate-pulse"
+                  ? "border-amber-500/40 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 shadow-[0_0_10px_rgba(245,158,11,0.25)]"
                   : status.status === "holiday_closed"
-                    ? "border-purple-500/40 bg-purple-500/15 text-purple-400 hover:bg-purple-500/25 shadow-[0_0_10px_rgba(168,85,247,0.25)] animate-pulse"
+                    ? "border-purple-500/40 bg-purple-500/15 text-purple-400 hover:bg-purple-500/25 shadow-[0_0_10px_rgba(168,85,247,0.25)]"
                     : "border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted/60",
             className,
           )}
@@ -176,7 +176,7 @@ export function ChartMarketStatusBadge({
             </div>
           ) : (
             <div className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
-              <SparklesIcon className="size-3 shrink-0" />
+              <ActivityIcon className="size-3 shrink-0" />
               <span>{isVi ? "Giao dịch 24/7/365 liên tục" : "Continuous 24/7/365 trading"}</span>
             </div>
           )}

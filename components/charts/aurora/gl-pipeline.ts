@@ -82,7 +82,7 @@ export class AuroraGLPipeline {
       depth: false,
       stencil: false,
       preserveDrawingBuffer: false,
-      powerPreference: "high-performance",
+      powerPreference: "default",
     });
 
     if (!gl) {
@@ -117,27 +117,62 @@ export class AuroraGLPipeline {
     this.canvas.addEventListener("webglcontextrestored", this.handleContextRestored);
   }
 
+  private disposeGPUResources(): void {
+    const gl = this.gl;
+    if (gl) {
+      if (this.quadBuffer) gl.deleteBuffer(this.quadBuffer);
+      if (this.instanceBuffer) gl.deleteBuffer(this.instanceBuffer);
+      if (this.vao) gl.deleteVertexArray(this.vao);
+      if (this.program) gl.deleteProgram(this.program);
+    }
+    this.quadBuffer = null;
+    this.instanceBuffer = null;
+    this.vao = null;
+    this.program = null;
+    this.uniforms = {};
+  }
+
   private buildResources(): boolean {
     const gl = this.gl;
     if (!gl) return false;
 
+    this.disposeGPUResources();
+
     // 1. Shaders
     const vertShader = this.compileShader(gl.VERTEX_SHADER, CANDLE_VERTEX_SHADER);
     const fragShader = this.compileShader(gl.FRAGMENT_SHADER, CANDLE_FRAGMENT_SHADER);
-    if (!vertShader || !fragShader) return false;
+    if (!vertShader || !fragShader) {
+      if (vertShader) gl.deleteShader(vertShader);
+      if (fragShader) gl.deleteShader(fragShader);
+      return false;
+    }
 
     // 2. Program
     const program = gl.createProgram();
-    if (!program) return false;
+    if (!program) {
+      gl.deleteShader(vertShader);
+      gl.deleteShader(fragShader);
+      return false;
+    }
     gl.attachShader(program, vertShader);
     gl.attachShader(program, fragShader);
     gl.linkProgram(program);
 
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       console.error("[AuroraGLPipeline] Program link error:", gl.getProgramInfoLog(program));
+      gl.deleteProgram(program);
+      gl.deleteShader(vertShader);
+      gl.deleteShader(fragShader);
       return false;
     }
 
+    // Driver retains linked binary in program object; detach and delete intermediate shaders to free driver memory
+    if (typeof gl.detachShader === "function") {
+      gl.detachShader(program, vertShader);
+      gl.detachShader(program, fragShader);
+    }
+    gl.deleteShader(vertShader);
+    gl.deleteShader(fragShader);
     this.program = program;
 
     // 3. Cache uniform locations
@@ -390,18 +425,19 @@ export class AuroraGLPipeline {
     }
 
     const gl = this.gl;
+    this.disposeGPUResources();
+
     if (gl) {
-      if (this.quadBuffer) gl.deleteBuffer(this.quadBuffer);
-      if (this.instanceBuffer) gl.deleteBuffer(this.instanceBuffer);
-      if (this.vao) gl.deleteVertexArray(this.vao);
-      if (this.program) gl.deleteProgram(this.program);
+      const loseExt = gl.getExtension("WEBGL_lose_context");
+      if (loseExt) {
+        loseExt.loseContext();
+      }
     }
 
-    this.quadBuffer = null;
-    this.instanceBuffer = null;
-    this.vao = null;
-    this.program = null;
-    this.uniforms = {};
+    if (this.canvas) {
+      this.canvas.width = 0;
+      this.canvas.height = 0;
+    }
 
     this.gl = null;
     this.canvas = null;

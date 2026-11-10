@@ -185,25 +185,25 @@ export function AuroraChart({
 
   const getBgCtx = () => {
     if (!bgCtxRef.current && backgroundCanvasRef.current) {
-      bgCtxRef.current = backgroundCanvasRef.current.getContext("2d");
+      bgCtxRef.current = backgroundCanvasRef.current.getContext("2d", { desynchronized: true });
     }
     return bgCtxRef.current;
   };
   const getPrimitivesCtx = () => {
     if (!primitivesCtxRef.current && primitivesCanvasRef.current) {
-      primitivesCtxRef.current = primitivesCanvasRef.current.getContext("2d");
+      primitivesCtxRef.current = primitivesCanvasRef.current.getContext("2d", { desynchronized: true });
     }
     return primitivesCtxRef.current;
   };
   const getScalesCtx = () => {
     if (!scalesCtxRef.current && scalesCanvasRef.current) {
-      scalesCtxRef.current = scalesCanvasRef.current.getContext("2d");
+      scalesCtxRef.current = scalesCanvasRef.current.getContext("2d", { desynchronized: true });
     }
     return scalesCtxRef.current;
   };
   const getHudCtx = () => {
     if (!hudCtxRef.current && hudCanvasRef.current) {
-      hudCtxRef.current = hudCanvasRef.current.getContext("2d");
+      hudCtxRef.current = hudCanvasRef.current.getContext("2d", { desynchronized: true });
     }
     return hudCtxRef.current;
   };
@@ -707,6 +707,7 @@ export function AuroraChart({
         return;
       }
       candleAnimatorRef.current.updateTarget(lastBar);
+      kinematicsRef.current.wakeUp();
       return;
     }
 
@@ -998,6 +999,24 @@ export function AuroraChart({
         glPipelineRef.current = null;
       }
       bufferRef.current.destroy();
+
+      const release2DCanvas = (
+        c: HTMLCanvasElement | null,
+        ctxRef: { current: CanvasRenderingContext2D | null },
+      ) => {
+        if (c) {
+          if (ctxRef.current) {
+            ctxRef.current.clearRect(0, 0, c.width, c.height);
+          }
+          c.width = 0;
+          c.height = 0;
+        }
+        ctxRef.current = null;
+      };
+      release2DCanvas(backgroundCanvasRef.current, bgCtxRef);
+      release2DCanvas(primitivesCanvasRef.current, primitivesCtxRef);
+      release2DCanvas(scalesCanvasRef.current, scalesCtxRef);
+      release2DCanvas(hudCanvasRef.current, hudCtxRef);
     };
   }, []);
 
@@ -1023,7 +1042,7 @@ export function AuroraChart({
         const fallbackH = height + panes.length * 96;
         const measuredH = rect.height > 0 ? Math.floor(rect.height) : fallbackH;
         const h = Math.max(100, fitContainerHeight ? measuredH : fallbackH);
-        const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+        const dpr = typeof window !== "undefined" ? Math.min(Math.max(1, window.devicePixelRatio || 1), 2.0) : 1;
 
         dimensionsRef.current = { width: w, height: h };
 
@@ -1074,6 +1093,51 @@ export function AuroraChart({
       resizeObserver.disconnect();
     };
   }, [drawFrame, fitContainerHeight, getMainPlotHeight, height, panes.length, priceScaleWidth, timeScaleHeight]);
+  // Inactivity & visibility throttling: sleep RAF loop when tab is backgrounded or chart is off-screen
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        kinematicsRef.current?.stopLoop();
+        candleAnimatorRef.current.snap();
+      } else {
+        kinematicsRef.current?.requestFrame();
+        drawFrameRef.current();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+
+        if (entry.isIntersecting) {
+          kinematicsRef.current?.requestFrame();
+          drawFrameRef.current();
+        } else {
+          kinematicsRef.current?.stopLoop();
+        }
+      },
+      { threshold: 0 },
+    );
+
+    observer.observe(container);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
 
   // Reset Scale Handler
   const handleResetScale = useCallback(() => {

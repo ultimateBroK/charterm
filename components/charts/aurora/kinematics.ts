@@ -64,9 +64,11 @@ export class GestureKinematicsController {
 
     // Passive false to allow preventDefault on wheel/touch
     element.addEventListener("pointerdown", this.onPointerDown);
-    window.addEventListener("pointermove", this.onPointerMove);
-    window.addEventListener("pointerup", this.onPointerUp);
-    window.addEventListener("pointercancel", this.onPointerUp);
+    if (typeof window !== "undefined") {
+      window.addEventListener("pointermove", this.onPointerMove);
+      window.addEventListener("pointerup", this.onPointerUp);
+      window.addEventListener("pointercancel", this.onPointerUp);
+    }
     element.addEventListener("wheel", this.onWheel, { passive: false });
 
     this.startLoop();
@@ -79,9 +81,11 @@ export class GestureKinematicsController {
       this.element.removeEventListener("wheel", this.onWheel);
       this.element = null;
     }
-    window.removeEventListener("pointermove", this.onPointerMove);
-    window.removeEventListener("pointerup", this.onPointerUp);
-    window.removeEventListener("pointercancel", this.onPointerUp);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("pointermove", this.onPointerMove);
+      window.removeEventListener("pointerup", this.onPointerUp);
+      window.removeEventListener("pointercancel", this.onPointerUp);
+    }
 
     this.stopLoop();
   }
@@ -92,8 +96,8 @@ export class GestureKinematicsController {
     this.candleStride = stride;
     this.updateTargetPriceRange();
     this.needsRender = true;
+    this.wakeUp();
   }
-
   public setDimensions(
     width: number,
     height: number,
@@ -107,6 +111,7 @@ export class GestureKinematicsController {
     this.priceScaleWidth = priceScaleWidth;
     this.timeScaleHeight = timeScaleHeight;
     this.needsRender = true;
+    this.wakeUp();
   }
 
   public setRange(range: LogicalRange, immediate = false): void {
@@ -116,8 +121,8 @@ export class GestureKinematicsController {
     }
     this.updateTargetPriceRange();
     this.needsRender = true;
+    this.wakeUp();
   }
-
   public getPlotWidth(): number {
     return Math.max(10, this.width - this.priceScaleWidth);
   }
@@ -146,6 +151,7 @@ export class GestureKinematicsController {
       this.lastPointerY = e.clientY;
       this.lastPointerTime = performance.now();
       this.velocityX = 0;
+      this.wakeUp();
     } else if (this.activePointers.size === 2) {
       // Begin pinch
       const pts = Array.from(this.activePointers.values());
@@ -153,6 +159,7 @@ export class GestureKinematicsController {
       const p2 = pts[1]!;
       this.initialPinchDistance = Math.hypot(p2.x - p1.x, p2.y - p1.y);
       this.initialPinchSpan = this.targetLogicalRange.to - this.targetLogicalRange.from;
+      this.wakeUp();
     }
   };
 
@@ -170,6 +177,7 @@ export class GestureKinematicsController {
     }
 
     if (!this.isDragging) return;
+    this.wakeUp();
 
     if (this.activePointers.size === 2) {
       // Multi-touch pinch zoom
@@ -230,8 +238,7 @@ export class GestureKinematicsController {
         const sign = Math.sign(this.velocityX);
         this.velocityX = sign * Math.min(absV, this.config.panMaxFlingVelocity);
         this.isFlinging = true;
-
-        // Predictive prefetch calculation: deltaTs = (v / friction) * (bars / px)
+        this.wakeUp();
         if (this.callbacks.onPrefetchNeeded) {
           const plotWidth = this.getPlotWidth();
           const span = this.logicalRange.to - this.logicalRange.from;
@@ -266,6 +273,8 @@ export class GestureKinematicsController {
       this.targetLogicalRange.from = this.logicalRange.from;
       this.targetLogicalRange.to = this.logicalRange.to;
       this.updateTargetPriceRange();
+      this.needsRender = true;
+      this.wakeUp();
       return;
     }
 
@@ -290,8 +299,9 @@ export class GestureKinematicsController {
     }
 
     this.updateTargetPriceRange();
+    this.needsRender = true;
+    this.wakeUp();
   };
-
   private updateTargetPriceRange(): void {
     if (!this.config.autoScaleEasing) {
       this.priceRange = calculateVisiblePriceRange(
@@ -317,22 +327,42 @@ export class GestureKinematicsController {
     }
   }
 
-  private startLoop(): void {
+  public startLoop(): void {
+    if (this.rafId != null) return;
+    if (typeof requestAnimationFrame === "undefined") return;
     this.lastRafTime = performance.now();
     const loop = (now: number) => {
       this.step(now);
-      this.rafId = requestAnimationFrame(loop);
+      if (this.rafId != null) {
+        this.rafId = requestAnimationFrame(loop);
+      }
     };
     this.rafId = requestAnimationFrame(loop);
   }
 
-  private stopLoop(): void {
+  public stopLoop(): void {
     if (this.rafId != null) {
-      cancelAnimationFrame(this.rafId);
+      if (typeof cancelAnimationFrame !== "undefined") {
+        cancelAnimationFrame(this.rafId);
+      }
       this.rafId = null;
     }
   }
 
+  public wakeUp(): void {
+    if (this.rafId == null && this.element) {
+      this.startLoop();
+    }
+  }
+
+  public requestFrame(): void {
+    this.needsRender = true;
+    this.wakeUp();
+  }
+
+  public isLoopActive(): boolean {
+    return this.rafId != null;
+  }
   public step(now: number): void {
     const rawDt = (now - this.lastRafTime) / 1000;
     this.lastRafTime = now;
@@ -340,15 +370,15 @@ export class GestureKinematicsController {
     let needsRender = this.needsRender;
     this.needsRender = false;
 
+    let frameAnimActive = false;
     // Frame step callback (e.g. smooth candle animation interpolation)
     if (this.callbacks.onFrameStep) {
-      const frameNeedsRender = this.callbacks.onFrameStep(now);
-      if (frameNeedsRender) {
+      frameAnimActive = this.callbacks.onFrameStep(now);
+      if (frameAnimActive) {
         this.updateTargetPriceRange();
         needsRender = true;
       }
     }
-    // 0. Apply accumulated drag delta from pointer events
     if (this.dragDeltaBars !== 0) {
       this.logicalRange.from += this.dragDeltaBars;
       this.logicalRange.to += this.dragDeltaBars;
@@ -390,14 +420,19 @@ export class GestureKinematicsController {
       const diffFrom = this.targetLogicalRange.from - this.logicalRange.from;
       const diffTo = this.targetLogicalRange.to - this.logicalRange.to;
 
-      if (Math.abs(diffFrom) > 0.01 || Math.abs(diffTo) > 0.01) {
+      if (Math.abs(diffFrom) > 0.005 || Math.abs(diffTo) > 0.005) {
         this.logicalRange.from += diffFrom * alpha;
         this.logicalRange.to += diffTo * alpha;
         needsRender = true;
-      } else {
+      } else if (
+        this.logicalRange.from !== this.targetLogicalRange.from ||
+        this.logicalRange.to !== this.targetLogicalRange.to
+      ) {
         this.logicalRange.from = this.targetLogicalRange.from;
         this.logicalRange.to = this.targetLogicalRange.to;
+        needsRender = true;
       }
+
     }
 
     // 3. Smooth Y-axis auto-scaling continuous convergence
@@ -461,6 +496,36 @@ export class GestureKinematicsController {
     };
     if (needsRender || this.isFlinging || this.isDragging) {
       this.callbacks.onViewportChange(viewport, effectiveDpr);
+    }
+
+    // Evaluate idle conditions to sleep loop when static (0% GPU/CPU idle)
+    const isInteracting = this.isDragging || this.dragDeltaBars !== 0;
+    const isFlingActive =
+      this.isFlinging && Math.abs(this.velocityX) >= this.config.panMinFlingVelocity;
+    const isZoomEasing =
+      this.config.zoomEasing &&
+      (Math.abs(this.targetLogicalRange.from - this.logicalRange.from) > 0.005 ||
+        Math.abs(this.targetLogicalRange.to - this.logicalRange.to) > 0.005);
+    const spanY = Math.max(1e-6, this.priceRange.max - this.priceRange.min);
+    const deadband = this.config.autoScaleEaseDeadband || 0.0005;
+    const isPriceEasing =
+      this.config.autoScaleEasing &&
+      !this.isDragging &&
+      (Math.abs(this.targetPriceRange.min - this.priceRange.min) / spanY > deadband ||
+        Math.abs(this.targetPriceRange.max - this.priceRange.max) / spanY > deadband);
+    const isFrameActive = frameAnimActive === true;
+    const hasPendingRender = this.needsRender;
+
+    const isBusy =
+      isInteracting ||
+      isFlingActive ||
+      isZoomEasing ||
+      isPriceEasing ||
+      isFrameActive ||
+      hasPendingRender;
+
+    if (!isBusy) {
+      this.stopLoop();
     }
   }
 }
