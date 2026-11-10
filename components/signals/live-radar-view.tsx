@@ -334,7 +334,7 @@ export function LiveRadarView({
                   </div>
                   <div className="text-[10px] text-muted-foreground mt-1 flex justify-between">
                     <span>{sig.scorecard.actionVi}</span>
-                    <span className="text-primary hover:underline">Chi tiết →</span>
+                    <span className="text-primary hover:underline">Xem chi tiết</span>
                   </div>
                 </div>
 

@@ -349,7 +349,7 @@ export function usePriceActionStrategy({
     result.push({
       price: signal.stopLoss,
       title: isSlHit
-        ? `🛑 SL HIT: ${signal.stopLoss.toFixed(decimals)} (-1.0R)`
+        ? `SL HIT: ${signal.stopLoss.toFixed(decimals)} (-1.0R)`
         : `PA SL: ${signal.stopLoss.toFixed(decimals)} (-1R / $${signal.riskUsd})`,
       color: "#f43f5e",
       dashed: false,
@@ -360,7 +360,7 @@ export function usePriceActionStrategy({
     result.push({
       price: signal.takeProfit1,
       title: isTp1Hit
-        ? `🎯 TP1 HIT: ${signal.takeProfit1.toFixed(decimals)} (+${signal.rrRatio.toFixed(1)}R)`
+        ? `TP1 HIT: ${signal.takeProfit1.toFixed(decimals)} (+${signal.rrRatio.toFixed(1)}R)`
         : `PA TP1: ${signal.takeProfit1.toFixed(decimals)} (+${signal.rrRatio.toFixed(1)}R)`,
       color: "#00c896",
       dashed: false,
@@ -418,7 +418,7 @@ export function usePriceActionStrategy({
               position: t.direction === "buy" ? "aboveBar" : "belowBar",
               shape: "circle",
               color: "#00c896",
-              text: `🎯 TP HIT (+${t.pnlR.toFixed(1)}R)`,
+              text: `TP HIT (+${t.pnlR.toFixed(1)}R)`,
               price: t.exitPrice,
             });
           } else if (t.exitReason === "stop_loss") {
@@ -427,7 +427,7 @@ export function usePriceActionStrategy({
               position: t.direction === "buy" ? "belowBar" : "aboveBar",
               shape: "square",
               color: "#f43f5e",
-              text: "🛑 SL HIT (-1.0R)",
+              text: "SL HIT (-1.0R)",
               price: t.exitPrice,
             });
           }
@@ -486,7 +486,7 @@ export function usePriceActionStrategy({
             position: isBuy ? "aboveBar" : "belowBar",
             shape: "circle",
             color: "#00c896",
-            text: `🎯 TP1 HIT (+${signal.rrRatio.toFixed(1)}R)`,
+            text: `TP1 HIT (+${signal.rrRatio.toFixed(1)}R)`,
             price: signal.takeProfit1,
           });
         } else if (signal.executionStatus === "invalidated") {
@@ -495,7 +495,7 @@ export function usePriceActionStrategy({
             position: isBuy ? "belowBar" : "aboveBar",
             shape: "circle",
             color: "#f43f5e",
-            text: "🛑 SL HIT (-1.0R)",
+            text: "SL HIT (-1.0R)",
             price: signal.stopLoss,
           });
         }
@@ -554,7 +554,7 @@ export function usePriceActionStrategy({
       borderStyle: isTp1Hit ? "solid" : "dashed",
       borderWidth: isTp1Hit ? 2 : 1,
       label: isTp1Hit
-        ? `🎯 +${signal.rrRatio.toFixed(1)}R TP TARGET REACHED`
+        ? `+${signal.rrRatio.toFixed(1)}R TP TARGET REACHED`
         : `+${signal.rrRatio.toFixed(1)}R TP TARGET`,
       labelAlign: "top-right",
       labelColor: isTp1Hit ? "#00ffb4" : "#00c896",
@@ -580,7 +580,7 @@ export function usePriceActionStrategy({
       borderStyle: isSlHit ? "solid" : "dashed",
       borderWidth: isSlHit ? 2 : 1,
       label: isSlHit
-        ? "🛑 -1.0R STOPPED OUT"
+        ? "-1.0R STOPPED OUT"
         : `-1.0R RISK ZONE ($${signal.riskUsd})`,
       labelAlign: "bottom-right",
       labelColor: isSlHit ? "#ff4d6a" : "#f43f5e",

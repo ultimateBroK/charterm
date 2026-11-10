@@ -177,19 +177,19 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
     }
 
     if (res.status === "TP_HIT") {
-      toast.success(`🎯 Setup đã HIT TP1 tại giá ${res.hitPrice?.toFixed(decimals)}!`, {
+      toast.success(`Setup đã chốt lời TP1 tại giá ${res.hitPrice?.toFixed(decimals)}!`, {
         description: `Đạt mục tiêu lúc ${res.hitTime ? new Date(res.hitTime).toLocaleTimeString("vi-VN") : "vừa xong"} (+${res.pipsGained ?? 0} pips, +${signal.rrRatio.toFixed(1)}R)`,
         duration: 5000,
       });
     } else if (res.status === "SL_HIT") {
-      toast.error(`🛑 Setup đã HIT SL tại giá ${res.hitPrice?.toFixed(decimals)}!`, {
+      toast.error(`Setup đã chạm cắt lỗ SL tại giá ${res.hitPrice?.toFixed(decimals)}!`, {
         description: `Chạm cắt lỗ lúc ${res.hitTime ? new Date(res.hitTime).toLocaleTimeString("vi-VN") : "vừa xong"} (${res.pipsGained ?? 0} pips, -1.0R)`,
         duration: 5000,
       });
     } else {
       const toTp = res.distanceToTpPips != null ? `${res.distanceToTpPips.toFixed(1)} pips` : "---";
       const toSl = res.distanceToSlPips != null ? `${res.distanceToSlPips.toFixed(1)} pips` : "---";
-      toast.info(`⏳ Setup đang chạy (${direction.toUpperCase()})`, {
+      toast.info(`Setup đang chạy (${direction.toUpperCase()})`, {
         description: `Giá hiện tại: ${res.currentPrice.toFixed(decimals)} | Cách TP: ${toTp} | Cách SL: ${toSl}`,
         duration: 5000,
       });
@@ -262,11 +262,11 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             <>
               <span className="tracking-tight font-bold">
                 {signal?.executionStatus === "in_profit"
-                  ? "🎯 TP1 HIT"
+                  ? "TP1 HIT"
                   : signal?.executionStatus === "invalidated"
-                    ? "🛑 SL HIT"
+                    ? "SL HIT"
                     : signal?.executionStatus === "chased"
-                      ? "⚠️ CHASED"
+                      ? "CHASED"
                       : signal?.stance === "buy"
                         ? "BUY"
                         : signal?.stance === "sell"
@@ -478,7 +478,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               <div className="flex items-center justify-between p-2 rounded-lg border border-emerald-500/50 bg-emerald-500/15">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide bg-emerald-500 text-slate-950 shadow-xs">
-                    🎯 TP1 HIT (+{signal.rrRatio.toFixed(1)}R)
+                    TP1 HIT (+{signal.rrRatio.toFixed(1)}R)
                   </span>
                   <span className="text-[10.5px] font-semibold text-emerald-300 truncate">
                     +{((signal.outcome?.pips ?? 0) > 0 ? (signal.outcome?.pips ?? 0) : 0).toFixed(1)} pips
@@ -492,7 +492,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
               <div className="flex items-center justify-between p-2 rounded-lg border border-rose-500/50 bg-rose-500/15">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide bg-rose-500 text-white shadow-xs">
-                    🛑 SL HIT (-1.0R)
+                    SL HIT (-1.0R)
                   </span>
                   <span className="text-[10.5px] font-semibold text-rose-300 truncate">
                     {signal.outcome?.pips != null ? `${signal.outcome.pips.toFixed(1)} pips` : "-1R"}
@@ -505,7 +505,7 @@ export const StrategyHeaderPopover = memo(function StrategyHeaderPopover({
             ) : signal.executionStatus === "chased" ? (
               <div className="flex items-center justify-between p-2 rounded-lg border border-amber-500/50 bg-amber-500/15">
                 <span className="px-2 py-0.5 rounded font-mono text-[11px] font-black uppercase tracking-wide bg-amber-500 text-slate-950 shadow-xs">
-                  ⚠️ CHASED (&gt; 65%)
+                  CHASED (&gt; 65%)
                 </span>
                 <span className="text-[10.5px] font-semibold text-amber-300 truncate">
                   Bỏ lỡ entry • Chờ setup mới

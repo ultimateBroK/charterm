@@ -11,6 +11,7 @@ import { isNewsSuppressed, currenciesForPair, type NewsEventLite } from "@/lib/s
 import { TIMEFRAME_MS } from "@/lib/forex/candle-aggregator";
 import type { OhlcBar } from "@/lib/forex/analyze";
 import { getDb } from "@/lib/db/sqlite";
+import { evaluateModelGate } from "@/lib/signals/gate";
 
 export async function GET(req: Request) {
   try {
@@ -156,9 +157,19 @@ export async function GET(req: Request) {
             }
           }
 
+          // Model gate (shadow by default): scores the signal, never blocks unless
+          // SIGNAL_GATE_SHADOW=0 is set in the environment.
+          let modelGate: ReturnType<typeof evaluateModelGate> = null;
+          try {
+            modelGate = evaluateModelGate({ signal, bars: ltfBars });
+          } catch (gateErr) {
+            console.warn(`[Signals Desk Live] model gate failed for ${sym}:`, gateErr);
+          }
+
           return {
             symbol: sym,
             signal,
+            modelGate,
             sessionInfo: {
               activeSessions,
               inKillzone,

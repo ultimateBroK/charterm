@@ -278,13 +278,13 @@ export const StrategyToolbar = memo(function StrategyToolbar({
         >
           <span>
             {signal.executionStatus === "in_profit"
-              ? `🎯 TP1 HIT (+${signal.rrRatio.toFixed(1)}R)`
+              ? `TP1 HIT (+${signal.rrRatio.toFixed(1)}R)`
               : signal.executionStatus === "invalidated"
-                ? `🛑 SL HIT (-1.0R)`
+                ? `SL HIT (-1.0R)`
                 : signal.executionStatus === "chased"
-                  ? "⚠️ CHASED"
+                  ? "CHASED"
                   : signal.executionStatus === "pending"
-                    ? `⏳ PENDING (${signal.scorecard.direction.toUpperCase()})`
+                    ? `PENDING (${signal.scorecard.direction.toUpperCase()})`
                     : signal.stance === "buy"
                       ? `BUY (${signal.scorecard.totalScore}/9)`
                       : signal.stance === "sell"

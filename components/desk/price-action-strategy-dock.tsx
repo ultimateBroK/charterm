@@ -2,7 +2,7 @@
 
 import React, { memo } from "react";
 import {
-  ZapIcon,
+  Loader2Icon,
   CheckIcon,
   AlertTriangleIcon,
   ShieldAlertIcon,
@@ -129,19 +129,19 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         : "buy";
 
     if (res.status === "TP_HIT") {
-      toast.success(`🎯 Setup đã HIT TP1 tại giá ${res.hitPrice?.toFixed(decimals)}!`, {
+      toast.success(`Setup đã chốt lời TP1 tại giá ${res.hitPrice?.toFixed(decimals)}!`, {
         description: `Đạt mục tiêu lúc ${res.hitTime ? new Date(res.hitTime).toLocaleTimeString("vi-VN") : "vừa xong"} (+${res.pipsGained ?? 0} pips, +${signal.rrRatio.toFixed(1)}R)`,
         duration: 5000,
       });
     } else if (res.status === "SL_HIT") {
-      toast.error(`🛑 Setup đã HIT SL tại giá ${res.hitPrice?.toFixed(decimals)}!`, {
+      toast.error(`Setup đã chạm cắt lỗ SL tại giá ${res.hitPrice?.toFixed(decimals)}!`, {
         description: `Chạm cắt lỗ lúc ${res.hitTime ? new Date(res.hitTime).toLocaleTimeString("vi-VN") : "vừa xong"} (${res.pipsGained ?? 0} pips, -1.0R)`,
         duration: 5000,
       });
     } else {
       const toTp = res.distanceToTpPips != null ? `${res.distanceToTpPips.toFixed(1)} pips` : "---";
       const toSl = res.distanceToSlPips != null ? `${res.distanceToSlPips.toFixed(1)} pips` : "---";
-      toast.info(`⏳ Setup đang chạy (${direction.toUpperCase()})`, {
+      toast.info(`Setup đang chạy (${direction.toUpperCase()})`, {
         description: `Giá hiện tại: ${res.currentPrice.toFixed(decimals)} | Cách TP: ${toTp} | Cách SL: ${toSl}`,
         duration: 5000,
       });
@@ -159,7 +159,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
       >
         <div className="flex flex-col items-center max-w-md p-6 rounded-2xl border border-border/70 bg-card/60 backdrop-blur-md shadow-xl">
           <div className="size-12 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center mb-3">
-            <ZapIcon className="size-6 text-emerald-400" />
+            <TargetIcon className="size-6 text-emerald-400" />
           </div>
           <h3 className="text-base font-bold text-foreground mb-1">
             Chiến Lược Price Action 2026 Chưa Kích Hoạt
@@ -172,7 +172,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
             onClick={toggleIsEnabled}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold font-mono text-xs transition-colors cursor-pointer shadow-lg shadow-emerald-950/40"
           >
-            <ZapIcon className="size-4 fill-slate-950" />
+            <TargetIcon className="size-4 fill-slate-950" />
             Kích hoạt Chiến Lược PA 2026
           </button>
         </div>
@@ -190,7 +190,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         )}
       >
         <div className="animate-pulse flex items-center gap-2 font-mono">
-          <ZapIcon className="size-4 text-emerald-400 animate-spin" />
+          <Loader2Icon className="size-4 text-emerald-400 animate-spin" />
           Đang phân tích cấu trúc thị trường và tính toán điểm số Price Action...
         </div>
       </div>
@@ -216,13 +216,11 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         className
       )}
     >
-      {/* ────────────────────────────────────────────────────────── */}
       {/* CỘT 1: TÍN HIỆU & MÔ HÌNH THỰC THI (STANCE & EXECUTION) */}
-      {/* ────────────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-card/40 p-3 backdrop-blur-sm">
         <div className="flex items-center justify-between border-b border-border/50 pb-2">
           <div className="flex items-center gap-2">
-            <ZapIcon
+            <TargetIcon
               className={cn(
                 "size-4 shrink-0",
                 signal.stance === "buy"
@@ -256,7 +254,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           <div className="flex flex-col gap-2 rounded-xl border border-emerald-500/50 bg-emerald-500/15 p-3 shadow-lg shadow-emerald-950/20">
             <div className="flex items-center justify-between">
               <span className="px-2.5 py-1 rounded-md font-mono text-xs font-black uppercase tracking-wide bg-emerald-500 text-slate-950 shadow-md">
-                🎯 ĐÃ CHỐT LỜI TP1 (+{signal.rrRatio.toFixed(1)}R)
+                ĐÃ CHỐT LỜI TP1 (+{signal.rrRatio.toFixed(1)}R)
               </span>
               <span className="px-2 py-0.5 rounded font-mono text-[11px] font-bold border border-emerald-500/50 bg-emerald-500/20 text-emerald-300">
                 +{((signal.outcome?.pips ?? 0) > 0 ? (signal.outcome?.pips ?? 0) : tpPips).toFixed(1)} pips
@@ -278,7 +276,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           <div className="flex flex-col gap-2 rounded-xl border border-rose-500/50 bg-rose-500/15 p-3 shadow-lg shadow-rose-950/20">
             <div className="flex items-center justify-between">
               <span className="px-2.5 py-1 rounded-md font-mono text-xs font-black uppercase tracking-wide bg-rose-500 text-white shadow-md">
-                🛑 ĐÃ CẮT LỖ SL (-1.0R)
+                ĐÃ CẮT LỖ SL (-1.0R)
               </span>
               <span className="px-2 py-0.5 rounded font-mono text-[11px] font-bold border border-rose-500/50 bg-rose-500/20 text-rose-300">
                 {signal.outcome?.pips != null ? `${signal.outcome.pips.toFixed(1)} pips` : `-${slPips.toFixed(1)} pips`}
@@ -300,7 +298,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
           <div className="flex flex-col gap-2 rounded-xl border border-amber-500/50 bg-amber-500/15 p-3 shadow-md shadow-amber-950/20">
             <div className="flex items-center justify-between">
               <span className="px-2.5 py-1 rounded-md font-mono text-xs font-black uppercase tracking-wide bg-amber-500 text-slate-950 shadow-md">
-                ⚠️ BỎ LỠ (CHASED)
+                BỎ LỠ (CHASED)
               </span>
               <span className="px-2 py-0.5 rounded font-mono text-[11px] font-bold border border-amber-500/50 bg-amber-500/20 text-amber-300">
                 &gt; 65% tới TP1
@@ -366,12 +364,12 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
 
             {signal.executionStatus === "in_zone" && (
               <div className="text-[11px] font-mono font-bold text-emerald-400 flex items-center gap-1 mt-0.5">
-                📍 Đang trong vùng kích hoạt lệnh
+                Đang trong vùng kích hoạt lệnh
               </div>
             )}
             {signal.executionStatus === "pending" && (
               <div className="text-[11px] font-mono font-bold text-amber-400 flex items-center gap-1 mt-0.5">
-                ⏳ Đang chờ hồi về Limit/Retest
+                Đang chờ hồi về Limit/Retest
               </div>
             )}
 
@@ -483,9 +481,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         </div>
       </div>
 
-      {/* ────────────────────────────────────────────────────────── */}
       {/* CỘT 2: MA TRẬN MỨC GIÁ & QUẢN LÝ VỐN (LEVELS & SIZING) */}
-      {/* ────────────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-card/40 p-3 backdrop-blur-sm">
         <div className="flex items-center justify-between border-b border-border/50 pb-2">
           <div className="flex items-center gap-2">
@@ -603,9 +599,7 @@ export const PriceActionStrategyDock = memo(function PriceActionStrategyDock({
         </div>
       </div>
 
-      {/* ────────────────────────────────────────────────────────── */}
       {/* CỘT 3: BẢNG ĐIỂM 9 TIÊU CHÍ A+ GATEKEEPER (SCORECARD) */}
-      {/* ────────────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-2.5 rounded-xl border border-border/70 bg-card/40 p-3 backdrop-blur-sm">
         <div className="flex items-center justify-between border-b border-border/50 pb-2">
           <div className="flex items-center gap-2">

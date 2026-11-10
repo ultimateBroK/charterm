@@ -18,7 +18,7 @@ import {
 import { renderPresetIcon } from "@/components/desk/preset-icon";
 import {
   ChevronDownIcon,
-  SparklesIcon,
+  LayoutTemplateIcon,
   CheckIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
@@ -105,7 +105,7 @@ export function ChartTemplateButton({
         {/* Header with Title and Quick Clean Button */}
         <div className="flex items-center justify-between pb-2 border-b border-border/50">
           <div className="flex items-center gap-1.5">
-            <SparklesIcon className="size-3.5 text-primary" />
+            <LayoutTemplateIcon className="size-3.5 text-primary" />
             <span className="text-xs font-bold text-foreground">
               {isVi ? "Mẫu biểu đồ" : "Chart Templates"}
             </span>

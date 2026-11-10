@@ -286,14 +286,13 @@ describe("usePriceActionStrategy Hook", () => {
     expect(captured?.levels.length).toBeGreaterThanOrEqual(3);
     const tpLevel = captured?.levels.find((l) => l.title.includes("TP1 HIT"));
     expect(tpLevel).toBeDefined();
-    expect(tpLevel?.title).toContain("🎯 TP1 HIT");
+    expect(tpLevel?.title).toContain("TP1 HIT");
 
     // Boxes are NOT empty and contain TP TARGET REACHED
     expect(captured?.boxes.length).toBeGreaterThanOrEqual(2);
     const profitBox = captured?.boxes.find((b) => b.label?.includes("TP TARGET REACHED"));
     expect(profitBox).toBeDefined();
-    expect(profitBox?.label).toContain("🎯");
-
+    expect(profitBox?.label).toContain("TP TARGET REACHED");
     // Markers contain exit marker for TP1 HIT
     const tpMarker = captured?.markers.find((m) => m.text?.includes("TP1 HIT"));
     expect(tpMarker).toBeDefined();
@@ -358,14 +357,13 @@ describe("usePriceActionStrategy Hook", () => {
     expect(captured?.levels.length).toBeGreaterThanOrEqual(3);
     const slLevel = captured?.levels.find((l) => l.title.includes("SL HIT"));
     expect(slLevel).toBeDefined();
-    expect(slLevel?.title).toContain("🛑 SL HIT");
+    expect(slLevel?.title).toContain("SL HIT");
 
     // Boxes are NOT empty and contain STOPPED OUT
     expect(captured?.boxes.length).toBeGreaterThanOrEqual(2);
     const riskBox = captured?.boxes.find((b) => b.label?.includes("STOPPED OUT"));
     expect(riskBox).toBeDefined();
-    expect(riskBox?.label).toContain("🛑");
-
+    expect(riskBox?.label).toContain("STOPPED OUT");
     // Markers contain exit marker for SL HIT
     const slMarker = captured?.markers.find((m) => m.text?.includes("SL HIT"));
     expect(slMarker).toBeDefined();

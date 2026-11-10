@@ -3,9 +3,7 @@ import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatCurrency, formatPercentage } from "@/lib/common/formatting";
 
-/* ==========================================================================
-   1. DIRECTION BADGE
-   ========================================================================== */
+// 1. Direction Badge
 
 export type DirectionType = "BUY" | "SELL" | "LONG" | "SHORT" | string;
 
@@ -77,9 +75,7 @@ export function DirectionBadge({
   );
 }
 
-/* ==========================================================================
-   2. PNL DISPLAY
-   ========================================================================== */
+// 2. PnL Display
 
 export interface PnlDisplayProps extends React.HTMLAttributes<HTMLSpanElement> {
   value: number | null | undefined;
@@ -172,9 +168,7 @@ export function PnlDisplay({
   );
 }
 
-/* ==========================================================================
-   3. VOLUME DISPLAY
-   ========================================================================== */
+// 3. Volume Display
 
 export interface VolumeDisplayProps extends React.HTMLAttributes<HTMLSpanElement> {
   volume: number | null | undefined;
@@ -219,9 +213,7 @@ export function VolumeDisplay({
   );
 }
 
-/* ==========================================================================
-   4. PIP DISPLAY
-   ========================================================================== */
+// 4. Pip Display
 
 export interface PipDisplayProps extends React.HTMLAttributes<HTMLSpanElement> {
   pips: number | null | undefined;
@@ -291,9 +283,7 @@ export function PipDisplay({
   );
 }
 
-/* ==========================================================================
-   5. METRIC CELL
-   ========================================================================== */
+// 5. Metric Cell
 
 export interface MetricCellProps extends React.HTMLAttributes<HTMLDivElement> {
   label: React.ReactNode;

@@ -795,7 +795,7 @@ export function TerminalCanvas({
                       value={symbolSearch}
                       onChange={(e) => setSymbolSearch(e.target.value)}
                       placeholder={isVi ? "Tìm cặp (XAU, EUR, BTC...)" : "Search pair (XAU, EUR, BTC...)"}
-                      className="w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none"
+                      className="w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                       autoFocus
                     />
                     {symbolSearch && (

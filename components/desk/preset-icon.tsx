@@ -4,7 +4,7 @@ import {
   TrendingUpIcon,
   TargetIcon,
   WavesIcon,
-  SparklesIcon,
+  CircleSlashIcon,
   LayersIcon,
   SlidersHorizontalIcon,
   ClockIcon,
@@ -28,7 +28,7 @@ export function renderPresetIcon(preset: IndicatorPreset | string, className = "
     case "vwap":
       return <WavesIcon className={cn(className, "text-sky-400")} />;
     case "clean":
-      return <SparklesIcon className={cn(className, "text-muted-foreground")} />;
+      return <CircleSlashIcon className={cn(className, "text-muted-foreground")} />;
     case "pivots":
       return <CrosshairIcon className={cn(className, "text-orange-400")} />;
     case "full":
