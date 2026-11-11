@@ -1,12 +1,21 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 
+import { cacheSet } from "../cache";
 import type { CalendarEvent } from "./schema";
 import {
   calendarModelBrief,
+  FF_WEEKLY_CACHE_KEY,
   fetchEconomicCalendar,
   filterCalendarEvents,
+  readStaleCalendar,
+  type EconomicCalendarResult,
 } from "./ff-client";
+import { FF_SCRAPLING_CACHE_KEY } from "./ff-scrapling";
+import { FXEMPIRE_CACHE_KEY } from "./fxempire-client";
+
+// Keep fixture writes out of the real .cache/forex (cache.ts picks its dir lazily).
+process.env.NODE_ENV ??= "test";
 
 const realFetch = globalThis.fetch;
 
@@ -140,5 +149,38 @@ describe("fetchEconomicCalendar", () => {
     if ("error" in r) return;
     assert.equal(r.source, "fxempire");
     assert.ok(r.events.some((e) => e.title === "GDP"));
+  });
+});
+
+describe("readStaleCalendar", () => {
+  const mk = (
+    source: EconomicCalendarResult["source"],
+    ageMs: number,
+  ): EconomicCalendarResult => ({
+    source,
+    fetchedAt: new Date(Date.now() - ageMs).toISOString(),
+    cached: false,
+    from: events[0]!.at,
+    to: events[0]!.at,
+    events,
+    totalRaw: events.length,
+  });
+
+  it("returns the newest entry flagged stale + cached", () => {
+    cacheSet(FF_SCRAPLING_CACHE_KEY, mk("forexfactory", 13 * 3600_000), 60_000);
+    cacheSet(FXEMPIRE_CACHE_KEY, mk("fxempire", 3 * 3600_000), 60_000);
+    cacheSet(FF_WEEKLY_CACHE_KEY, mk("forexfactory-weekly", 1 * 3600_000), 60_000);
+    const r = readStaleCalendar();
+    assert.ok(r);
+    assert.equal(r.source, "forexfactory-weekly");
+    assert.equal(r.stale, true);
+    assert.equal(r.cached, true);
+  });
+
+  it("returns null when every entry is older than 12h", () => {
+    cacheSet(FF_SCRAPLING_CACHE_KEY, mk("forexfactory", 13 * 3600_000), 60_000);
+    cacheSet(FXEMPIRE_CACHE_KEY, mk("fxempire", 14 * 3600_000), 60_000);
+    cacheSet(FF_WEEKLY_CACHE_KEY, mk("forexfactory-weekly", 20 * 3600_000), 60_000);
+    assert.equal(readStaleCalendar(), null);
   });
 });

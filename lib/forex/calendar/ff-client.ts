@@ -1,6 +1,6 @@
-import { cacheGet, cacheSet } from "../cache";
-import { fetchForexFactoryScrapling } from "./ff-scrapling";
-import { fetchFxEmpireCalendar } from "./fxempire-client";
+import { cacheGet, cacheGetStale, cacheSet } from "../cache";
+import { FF_SCRAPLING_CACHE_KEY, fetchForexFactoryScrapling } from "./ff-scrapling";
+import { FXEMPIRE_CACHE_KEY, fetchFxEmpireCalendar } from "./fxempire-client";
 import {
   FfRawEventSchema,
   normalizeImpact,
@@ -10,8 +10,11 @@ import {
 import { mapCountryToCurrency } from "./map-currency";
 
 const FF_WEEKLY_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json";
-const CACHE_KEY = "ff_calendar_thisweek_v1";
+export const FF_WEEKLY_CACHE_KEY = "ff_calendar_thisweek_v1";
 const TTL_MS = 30 * 60 * 1000; // 30 minutes — respect FF rate limits
+const STALE_MAX_AGE_MS = 12 * 3600_000;
+const FAILURE_BACKOFF_MS = 60_000;
+let lastTotalFailureAt = 0;
 
 export type EconomicCalendarResult = {
   /** fxempire | forexfactory (Scrapling) | forexfactory-weekly */
@@ -22,6 +25,8 @@ export type EconomicCalendarResult = {
   to: string;
   events: CalendarEvent[];
   totalRaw: number;
+  /** True when served from last-good cache because every upstream failed. */
+  stale?: boolean;
 };
 
 let inflight: Promise<EconomicCalendarResult> | null = null;
@@ -61,6 +66,7 @@ async function fetchRaw(): Promise<unknown> {
     },
     // Next.js fetch cache off — we use own cache
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) {
     throw new Error(`Forex Factory calendar HTTP ${res.status}`);
@@ -92,7 +98,7 @@ async function fetchForexFactoryWeek(options?: {
   bypassCache?: boolean;
 }): Promise<EconomicCalendarResult | { error: string }> {
   if (!options?.bypassCache) {
-    const hit = cacheGet<EconomicCalendarResult>(CACHE_KEY);
+    const hit = cacheGet<EconomicCalendarResult>(FF_WEEKLY_CACHE_KEY);
     if (hit && !hasPendingRelease(hit.events)) return { ...hit, cached: true };
   }
 
@@ -119,7 +125,7 @@ async function fetchForexFactoryWeek(options?: {
       events,
       totalRaw: Array.isArray(raw) ? raw.length : 0,
     };
-    cacheSet(CACHE_KEY, result, TTL_MS);
+    cacheSet(FF_WEEKLY_CACHE_KEY, result, TTL_MS);
     return result;
   })();
 
@@ -137,51 +143,57 @@ async function fetchForexFactoryWeek(options?: {
   }
 }
 
+/** Newest cached calendar (any source, any age ≤ 12h), flagged stale. */
+export function readStaleCalendar(now = Date.now()): EconomicCalendarResult | null {
+  let best: EconomicCalendarResult | null = null;
+  let bestAt = -Infinity;
+  for (const key of [FF_SCRAPLING_CACHE_KEY, FXEMPIRE_CACHE_KEY, FF_WEEKLY_CACHE_KEY]) {
+    const v = cacheGetStale<EconomicCalendarResult>(key);
+    if (!v || !Array.isArray(v.events)) continue;
+    const at = Date.parse(v.fetchedAt);
+    if (Number.isNaN(at) || now - at > STALE_MAX_AGE_MS) continue;
+    if (at > bestAt) {
+      best = v;
+      bestAt = at;
+    }
+  }
+  return best ? { ...best, cached: true, stale: true } : null;
+}
+
 /**
- * Preferred: Forex Factory (via Scrapling) or FXEmpire.
- * Fallbacks available across sources.
+ * Preferred: Forex Factory (via Scrapling) or FXEmpire; the third source is
+ * the FF weekly JSON. When every source fails, serves the last good data
+ * (flagged stale) and suppresses upstream retries for FAILURE_BACKOFF_MS.
  */
 export async function fetchEconomicCalendar(options?: {
   bypassCache?: boolean;
   preferredSource?: "forexfactory" | "fxempire";
 }): Promise<EconomicCalendarResult | { error: string }> {
-  const preferred = options?.preferredSource ?? "forexfactory";
-
-  if (preferred === "forexfactory") {
-    const ffScrapling = await fetchForexFactoryScrapling({
-      bypassCache: options?.bypassCache,
-    });
-    if (!("error" in ffScrapling)) return ffScrapling;
-
-    const fxEmpire = await fetchFxEmpireCalendar({
-      bypassCache: options?.bypassCache,
-    });
-    if (!("error" in fxEmpire)) return fxEmpire;
-
-    const fallbackWeek = await fetchForexFactoryWeek(options);
-    if (!("error" in fallbackWeek)) return fallbackWeek;
-
-    return {
-      error: `${ffScrapling.error} · FXEmpire: ${fxEmpire.error}`,
-    };
+  if (!options?.bypassCache && Date.now() - lastTotalFailureAt < FAILURE_BACKOFF_MS) {
+    const s = readStaleCalendar();
+    if (s) return s;
   }
 
-  const fxEmpire = await fetchFxEmpireCalendar({
-    bypassCache: options?.bypassCache,
-  });
-  if (!("error" in fxEmpire)) return fxEmpire;
+  const sourceOpts = { bypassCache: options?.bypassCache };
+  const attempts =
+    (options?.preferredSource ?? "forexfactory") === "fxempire"
+      ? [fetchFxEmpireCalendar, fetchForexFactoryScrapling, fetchForexFactoryWeek]
+      : [fetchForexFactoryScrapling, fetchFxEmpireCalendar, fetchForexFactoryWeek];
 
-  const ffScrapling = await fetchForexFactoryScrapling({
-    bypassCache: options?.bypassCache,
-  });
-  if (!("error" in ffScrapling)) return ffScrapling;
+  const errors: string[] = [];
+  for (const attempt of attempts) {
+    const r = await attempt(sourceOpts);
+    if (!("error" in r)) {
+      lastTotalFailureAt = 0;
+      return r;
+    }
+    errors.push(r.error);
+  }
 
-  const fallbackWeek = await fetchForexFactoryWeek(options);
-  if (!("error" in fallbackWeek)) return fallbackWeek;
-
-  return {
-    error: `${fxEmpire.error} · FF: ${ffScrapling.error}`,
-  };
+  lastTotalFailureAt = Date.now();
+  const s = readStaleCalendar();
+  if (s) return s;
+  return { error: errors.join(" · ") };
 }
 
 export function filterCalendarEvents(

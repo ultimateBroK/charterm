@@ -11,7 +11,7 @@ import { mapCountryToCurrency } from "./map-currency";
  */
 const BASE =
   "https://www.fxempire.com/api/v1/en/economic-calendar";
-const CACHE_KEY = "fxempire_calendar_week_v2";
+export const FXEMPIRE_CACHE_KEY = "fxempire_calendar_week_v2";
 /** Shorter TTL so Actuals refresh after releases */
 const TTL_MS = 10 * 60 * 1000;
 const MAX_PAGES = 16;
@@ -119,6 +119,7 @@ async function fetchPage(
       Referer: "https://www.fxempire.com/en/economic-calendar",
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) {
     throw new Error(`FXEmpire calendar HTTP ${res.status}`);
@@ -157,7 +158,7 @@ export async function fetchFxEmpireCalendar(options?: {
   dateTo?: string;
 }): Promise<FxEmpireCalendarResult | { error: string }> {
   if (!options?.bypassCache) {
-    const hit = cacheGet<FxEmpireCalendarResult>(CACHE_KEY);
+    const hit = cacheGet<FxEmpireCalendarResult>(FXEMPIRE_CACHE_KEY);
     if (hit && !hasPendingRelease(hit.events)) return { ...hit, cached: true };
   }
 
@@ -212,7 +213,7 @@ export async function fetchFxEmpireCalendar(options?: {
       events,
       totalRaw,
     };
-    cacheSet(CACHE_KEY, result, TTL_MS);
+    cacheSet(FXEMPIRE_CACHE_KEY, result, TTL_MS);
     return result;
   })();
 
