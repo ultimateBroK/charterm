@@ -8,8 +8,38 @@ import { normalizeImpact, type CalendarEvent } from "./schema";
 
 const execFileAsync = promisify(execFile);
 const SCRIPT_PATH = path.join(process.cwd(), "scripts", "fetch-ff-calendar.py");
-const CACHE_KEY = "ff_scrapling_calendar_week_v1";
+export const FF_SCRAPLING_CACHE_KEY = "ff_scrapling_calendar_week_v1";
 const TTL_MS = 10 * 60 * 1000; // 10 minutes
+const SCRAPER_TIMEOUT_MS = 25_000;
+
+/** Short, human-readable reason for an execFile failure (stderr is mostly scrapling log noise). */
+export function describeScraperFailure(err: unknown): string {
+  const e = (err ?? {}) as {
+    killed?: boolean;
+    stdout?: unknown;
+    stderr?: unknown;
+    message?: unknown;
+  };
+  if (e.killed) return `scraper timed out after ${SCRAPER_TIMEOUT_MS / 1000}s`;
+  if (typeof e.stdout === "string" && e.stdout.trim()) {
+    try {
+      const parsed = JSON.parse(e.stdout) as { error?: unknown };
+      if (typeof parsed.error === "string") return parsed.error;
+    } catch {
+      // not JSON; fall through
+    }
+  }
+  if (typeof e.stderr === "string") {
+    const line = e.stderr
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && l.includes("ERROR"))
+      .pop();
+    if (line) return line;
+  }
+  const msg = typeof e.message === "string" ? e.message : String(err);
+  return msg.split("\n")[0];
+}
 
 let inflight: Promise<EconomicCalendarResult> | null = null;
 
@@ -28,7 +58,7 @@ export async function fetchForexFactoryScrapling(options?: {
   bypassCache?: boolean;
 }): Promise<EconomicCalendarResult | { error: string }> {
   if (!options?.bypassCache) {
-    const hit = cacheGet<EconomicCalendarResult>(CACHE_KEY);
+    const hit = cacheGet<EconomicCalendarResult>(FF_SCRAPLING_CACHE_KEY);
     if (hit && !hasPendingRelease(hit.events)) return { ...hit, cached: true };
   }
 
@@ -43,13 +73,14 @@ export async function fetchForexFactoryScrapling(options?: {
   }
 
   inflight = (async () => {
-    const { stdout, stderr } = await execFileAsync("python3", [SCRIPT_PATH], {
-      timeout: 25_000,
-      maxBuffer: 10 * 1024 * 1024,
-    });
-
-    if (stderr && stderr.includes("Error:")) {
-      console.warn("[Scrapling stderr]", stderr);
+    let stdout: string;
+    try {
+      ({ stdout } = await execFileAsync("python3", [SCRIPT_PATH], {
+        timeout: SCRAPER_TIMEOUT_MS,
+        maxBuffer: 10 * 1024 * 1024,
+      }));
+    } catch (e) {
+      throw new Error(describeScraperFailure(e));
     }
 
     const parsed = JSON.parse(stdout);
@@ -78,7 +109,7 @@ export async function fetchForexFactoryScrapling(options?: {
       totalRaw: parsed.totalRaw || events.length,
     };
 
-    cacheSet(CACHE_KEY, result, TTL_MS);
+    cacheSet(FF_SCRAPLING_CACHE_KEY, result, TTL_MS);
     return result;
   })();
 

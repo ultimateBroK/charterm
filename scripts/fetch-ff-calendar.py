@@ -2,7 +2,7 @@
 import json
 import sys
 import re
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 
 try:
     from scrapling import Fetcher
@@ -15,11 +15,11 @@ MONTHS = {
     "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12
 }
 
-def parse_ff_datetime(date_str, time_str, now_year):
+def parse_ff_datetime(date_str, time_str, now):
     """
     date_str: 'Mon Jul 27'
     time_str: '3:00pm' or '6:50am' or 'All Day' or 'Tentative' or ''
-    Forex Factory autodetects server IP timezone (GMT+7 Asia/Bangkok).
+    FF is forced to UTC via the fftimezone cookie.
     """
     if not date_str:
         return datetime.now(timezone.utc).isoformat()
@@ -37,7 +37,11 @@ def parse_ff_datetime(date_str, time_str, now_year):
     except ValueError:
         day = 1
         
-    year = now_year
+    year = now.year
+    if month - now.month >= 6:
+        year -= 1
+    elif now.month - month >= 6:
+        year += 1
     
     # Parse time
     hour = 0
@@ -57,18 +61,22 @@ def parse_ff_datetime(date_str, time_str, now_year):
             hour = h
             minute = m
             
-    # Forex Factory time is in GMT+7 (Asia/Bangkok) for this server IP
+    # FF is forced to UTC via the fftimezone cookie, so no offset conversion is needed.
     try:
-        dt_gmt7 = datetime(year, month, day, hour, minute, tzinfo=timezone(timedelta(hours=7)))
-        dt_utc = dt_gmt7.astimezone(timezone.utc)
+        dt_utc = datetime(year, month, day, hour, minute, tzinfo=timezone.utc)
         return dt_utc.strftime("%Y-%m-%dT%H:%M:%S.000Z")
     except Exception:
         return datetime.now(timezone.utc).isoformat()
 
 def fetch_calendar():
-    f = Fetcher()
     try:
-        res = f.get("https://www.forexfactory.com/calendar")
+        res = Fetcher.get(
+            "https://www.forexfactory.com/calendar",
+            timeout=8,
+            retries=2,
+            retry_delay=1,
+            cookies={"fftimezone": "UTC", "ffdstonoff": "0"},
+        )
     except Exception as e:
         return {"error": f"Failed to fetch Forex Factory: {str(e)}"}
         
@@ -79,7 +87,7 @@ def fetch_calendar():
     events = []
     cur_date = ""
     cur_time = ""
-    now_year = datetime.now(timezone.utc).year
+    now = datetime.now(timezone.utc)
     
     for r in rows:
         # Check date cell
@@ -87,6 +95,8 @@ def fetch_calendar():
         if date_spans:
             d_str = " ".join([s.strip() for s in date_spans if s.strip()]).strip()
             if d_str:
+                if d_str != cur_date:
+                    cur_time = ""
                 cur_date = d_str
                 
         time_text = r.css(".calendar__time::text").get()
@@ -119,7 +129,7 @@ def fetch_calendar():
         prev_texts = r.css(".calendar__previous span::text, .calendar__previous::text").getall()
         previous = " ".join([t.strip() for t in prev_texts if t.strip()]).strip() or None
         
-        iso_at = parse_ff_datetime(cur_date, cur_time, now_year)
+        iso_at = parse_ff_datetime(cur_date, cur_time, now)
         
         events.append({
             "title": title,

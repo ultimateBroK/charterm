@@ -3,9 +3,11 @@ import { describe, it } from "node:test";
 
 import { cacheSet } from "../cache";
 import type { CalendarEvent } from "./schema";
-import { fetchForexFactoryScrapling } from "./ff-scrapling";
-
-const CACHE_KEY = "ff_scrapling_calendar_week_v1";
+import {
+  describeScraperFailure,
+  FF_SCRAPLING_CACHE_KEY as CACHE_KEY,
+  fetchForexFactoryScrapling,
+} from "./ff-scrapling";
 
 // Past-dated with `actual` set → never counts as a "pending release".
 const events: CalendarEvent[] = [
@@ -43,5 +45,25 @@ describe("fetchForexFactoryScrapling (cache-hit path)", () => {
     assert.equal(r.cached, true);
     assert.equal(r.events.length, 1);
     assert.equal(r.events[0]!.title, "ISM Manufacturing PMI");
+  });
+});
+
+describe("describeScraperFailure", () => {
+  it("reports a timeout when the process was killed", () => {
+    assert.match(describeScraperFailure({ killed: true }), /timed out/);
+  });
+
+  it("prefers the script's JSON error from stdout", () => {
+    assert.equal(
+      describeScraperFailure({ stdout: '{"error":"Forex Factory HTTP 403"}' }),
+      "Forex Factory HTTP 403",
+    );
+  });
+
+  it("falls back to the first line of the message, ignoring log noise", () => {
+    assert.equal(
+      describeScraperFailure({ message: "Command failed: x\nWARNING: y" }),
+      "Command failed: x",
+    );
   });
 });
