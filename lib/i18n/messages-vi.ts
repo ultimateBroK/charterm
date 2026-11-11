@@ -521,6 +521,7 @@ export const vi: Messages = {
     sourceFfNoActual: "Forex Factory Feed · Chỉ Forecast",
     sourceFfScrapling: "Forex Factory Trực tiếp · Actual realtime",
     sourceLabel: "Nguồn",
+    stale: "Nguồn ngoại tuyến · đang hiển thị dữ liệu lần tải gần nhất",
     pending: "chờ",
     surprise: "vs F",
   },

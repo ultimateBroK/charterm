@@ -165,5 +165,6 @@ export async function buildDeskCalendar(options?: {
     cached: week.cached,
     fetchedAt: new Date().toISOString(),
     source: week.source,
+    stale: week.stale,
   };
 }

@@ -516,6 +516,7 @@ export type Messages = {
     sourceFfNoActual: string;
     sourceFfScrapling: string;
     sourceLabel: string;
+    stale: string;
     pending: string;
     surprise: string;
   };

@@ -88,6 +88,8 @@ export type DeskCalendarResponse = {
   fetchedAt: string;
   /** fxempire | forexfactory (scrapling) | forexfactory-weekly */
   source?: "fxempire" | "forexfactory" | "forexfactory-weekly";
+  /** True when upstreams failed and the last successful fetch is served. */
+  stale?: boolean;
 };
 
 export type DeskActiveWindow = {

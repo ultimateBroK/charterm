@@ -304,6 +304,9 @@ export function CalendarPage({
                 · {data.source === "forexfactory" ? "Forex Factory" : data.source === "fxempire" ? "FXEmpire" : "FF weekly"}
               </span>
             ) : null}
+            {data.stale ? (
+              <span className="ml-1 text-amber-400">· {t.calendar.stale}</span>
+            ) : null}
           </p>
         </>
       ) : data ? (

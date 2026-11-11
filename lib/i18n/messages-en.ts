@@ -521,6 +521,7 @@ export const en: Messages = {
     sourceFfNoActual: "Forex Factory Feed · Forecast only",
     sourceFfScrapling: "Forex Factory Direct · Realtime Actual",
     sourceLabel: "Source",
+    stale: "Source offline · showing last successful fetch",
     pending: "pending",
     surprise: "vs F",
   },
