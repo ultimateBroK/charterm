@@ -183,8 +183,8 @@ describe("TradingView Indicator Drawings Renderer", () => {
     expect(pnlText).toBeDefined();
     expect(pnlText?.color).toBe("#10b981");
 
-    // Badge border stroked with labelBorderColor
-    expect(strokes.some((s) => s.color === "rgba(16, 185, 129, 0.8)")).toBe(true);
+    // Flat badges: no border stroke
+    expect(strokes.some((s) => s.color === "rgba(16, 185, 129, 0.8)")).toBe(false);
   });
 
   it("renderSegments suppresses labels for closed history segments outside the viewport (x2 < 0)", () => {

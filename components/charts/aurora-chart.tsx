@@ -21,6 +21,7 @@ import { HUDController, type HoverData } from "./aurora/hud-controller";
 import { GestureKinematicsController } from "./aurora/kinematics";
 import { logicalToTime, screenXToLogical, screenYToPrice } from "./aurora/spatial-math";
 import { CandleAnimator } from "./aurora/candle-animator";
+import { beginLabelFrame, flushLabels } from "./aurora/label-layer";
 import {
   renderBands,
   renderBoxes,
@@ -428,6 +429,9 @@ export function AuroraChart({
           );
         }
 
+        // Labels from every renderer are queued, then collision-resolved in one flush
+        beginLabelFrame();
+
         // SMC Boxes (Overlay pass: borders, midlines, labels)
         renderBoxes(ctx, boxes, vp, layout.times, totalPlotH, "overlay");
 
@@ -457,6 +461,8 @@ export function AuroraChart({
 
         // Markers
         renderMarkers(ctx, markers, vp, layout.times, totalPlotH, buffer, theme);
+
+        flushLabels(ctx, plotWidth, totalPlotH);
 
         // Timeline Marks Lane (Vela-style Economic News, MT5 executions, Prop resets)
         timelineMarkHitsRef.current = renderTimelineMarks(

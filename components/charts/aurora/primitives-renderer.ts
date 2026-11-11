@@ -25,6 +25,18 @@ import type {
   ViewportState,
   CandlePulseState,
 } from "./types";
+import {
+  DASH_DASHED,
+  DASH_DOTTED,
+  LABEL_FONT,
+  LABEL_FONT_FAMILY,
+  LABEL_HEIGHT,
+  LABEL_PRIORITY,
+  LABEL_RADIUS,
+  measureFlatLabel,
+  submitFlatLabel,
+  submitLabel,
+} from "./label-layer";
 export interface PrimitiveRenderOptions {
   ctx: CanvasRenderingContext2D;
   viewport: ViewportState;
@@ -218,35 +230,23 @@ export function renderBoxes(
           ctx.save();
           if (pass !== "fill") {
             // Đường phân cách thẳng đứng thanh nhã
-            ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.4)";
-            ctx.lineWidth = b.borderWidth || 1;
-            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.28)";
+            ctx.lineWidth = 1;
+            ctx.setLineDash(DASH_DOTTED);
             ctx.beginPath();
             ctx.moveTo(xSep, 0);
             ctx.lineTo(xSep, mainPlotHeight);
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Top chip badge căn giữa xSep
             const sessionLabel = b.label || b.sessionTag;
             if (sessionLabel) {
-              ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
-              const tw = ctx.measureText(sessionLabel).width;
-              const chipW = tw + 14;
-              const chipH = 18;
+              const { w: chipW } = measureFlatLabel(ctx, sessionLabel, {});
               const chipX = Math.max(6, Math.min(plotWidth - chipW - 6, xSep - chipW / 2));
-              const chipY = 6;
-
-              ctx.fillStyle = b.labelBgColor || "rgba(15, 23, 42, 0.9)";
-              safeRoundRect(ctx, chipX, chipY, chipW, chipH, 4);
-              ctx.fill();
-
-              ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.5)";
-              ctx.lineWidth = 1;
-              ctx.stroke();
-
-              ctx.fillStyle = b.labelColor || "#F43F5E";
-              ctx.fillText(sessionLabel, chipX + 7, chipY + 12.5);
+              submitFlatLabel(ctx, sessionLabel, chipX, 6, LABEL_PRIORITY.session, {
+                color: b.labelColor || "#F43F5E",
+                background: b.labelBgColor ?? null,
+              });
             }
           }
           ctx.restore();
@@ -262,17 +262,17 @@ export function renderBoxes(
           if (pass !== "overlay") {
             // Gradient tương lai mờ dần sang phải
             const grad = ctx.createLinearGradient(xLiveStart, 0, plotWidth, 0);
-            grad.addColorStop(0, "rgba(244, 63, 94, 0.08)");
-            grad.addColorStop(1, "rgba(244, 63, 94, 0.015)");
+            grad.addColorStop(0, "rgba(244, 63, 94, 0.04)");
+            grad.addColorStop(1, "rgba(244, 63, 94, 0)");
             ctx.fillStyle = grad;
             ctx.fillRect(xLiveStart, 0, plotWidth - xLiveStart, mainPlotHeight);
           }
 
           if (pass !== "fill") {
             // Đường ranh giới đóng cửa tại xLiveStart
-            ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.6)";
-            ctx.lineWidth = b.borderWidth || 1.5;
-            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.4)";
+            ctx.lineWidth = 1;
+            ctx.setLineDash(DASH_DASHED);
             ctx.beginPath();
             ctx.moveTo(snap(xLiveStart), 0);
             ctx.lineTo(snap(xLiveStart), mainPlotHeight);
@@ -330,22 +330,19 @@ export function renderBoxes(
             );
             const hudY = 16;
 
-            ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
-            safeRoundRect(ctx, hudX, hudY, hudW, hudH, 6);
+            ctx.fillStyle = "rgba(10, 10, 12, 0.62)";
+            ctx.beginPath();
+            safeRoundRect(ctx, hudX, hudY, hudW, hudH, LABEL_RADIUS);
             ctx.fill();
 
-            ctx.strokeStyle = b.borderColor || "rgba(244, 63, 94, 0.45)";
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
             // Line 1: Tiêu đề trạng thái
-            ctx.font = "bold 10px ui-monospace, SFMono-Regular, monospace";
+            ctx.font = LABEL_FONT;
             ctx.fillStyle = b.labelColor || "#F43F5E";
             ctx.fillText(title, hudX + 12, hudY + 19);
 
             // Line 2: Đếm ngược / thời gian mở lại
-            ctx.font = "9px ui-monospace, SFMono-Regular, monospace";
-            ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+            ctx.font = `400 9px ${LABEL_FONT_FAMILY}`;
+            ctx.fillStyle = "rgba(226, 232, 240, 0.6)";
             ctx.fillText(subTitle, hudX + 12, hudY + 36);
           }
           ctx.restore();
@@ -365,9 +362,9 @@ export function renderBoxes(
 
       if (pass !== "fill") {
         // Boundaries
-        ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.25)";
-        ctx.lineWidth = b.borderWidth || 1;
-        const dash = b.borderStyle === "dashed" ? [4, 3] : b.borderStyle === "dotted" ? [2, 2] : [];
+        ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.14)";
+        ctx.lineWidth = 1;
+        const dash = b.borderStyle === "dashed" ? DASH_DASHED : DASH_DOTTED;
         ctx.setLineDash(dash);
         ctx.beginPath();
         ctx.moveTo(snap(xLeft), 0);
@@ -377,29 +374,17 @@ export function renderBoxes(
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Top session chip
+        // Top session label: flat text with a dot in the session color
         const sessionLabel = b.sessionTag || b.label;
         if (sessionLabel) {
           const visibleLeft = Math.max(0, xLeft);
           const visibleRight = Math.min(plotWidth, xRight);
           if (visibleRight - visibleLeft > 36) {
-            ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
-            const tw = ctx.measureText(sessionLabel).width;
-            const chipW = tw + 12;
-            const chipX = visibleLeft + 6;
-            const chipY = 6;
-            const chipH = 16;
-
-            ctx.fillStyle = b.labelBgColor || "rgba(15, 23, 42, 0.85)";
-            safeRoundRect(ctx, chipX, chipY, chipW, chipH, 3);
-            ctx.fill();
-
-            ctx.strokeStyle = b.borderColor || "rgba(148, 163, 184, 0.45)";
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            ctx.fillStyle = b.labelColor || "#ffffff";
-            ctx.fillText(sessionLabel, chipX + 6, chipY + 11.5);
+            submitFlatLabel(ctx, sessionLabel, visibleLeft + 6, 6, LABEL_PRIORITY.session, {
+              color: "rgba(226, 232, 240, 0.72)",
+              dot: b.borderColor || b.labelColor || "rgba(148, 163, 184, 0.8)",
+              background: b.labelBgColor ?? null,
+            });
           }
         }
       }
@@ -436,44 +421,38 @@ export function renderBoxes(
 
         if (pass !== "overlay") {
           // Target box fill (Green)
-          ctx.fillStyle = "rgba(16, 185, 129, 0.15)";
+          ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
           ctx.fillRect(xLeft, targetMinY, boxWidth, targetH);
 
           // Stop box fill (Red)
-          ctx.fillStyle = "rgba(239, 68, 68, 0.15)";
+          ctx.fillStyle = "rgba(239, 68, 68, 0.08)";
           ctx.fillRect(xLeft, stopMinY, boxWidth, stopH);
         }
 
         if (pass !== "fill") {
-          // Target outline
-          ctx.strokeStyle = "rgba(16, 185, 129, 0.6)";
-          ctx.strokeRect(xLeft, targetMinY, boxWidth, targetH);
-
-          // Stop outline
-          ctx.strokeStyle = "rgba(239, 68, 68, 0.6)";
-          ctx.strokeRect(xLeft, stopMinY, boxWidth, stopH);
+          // Target / stop outlines
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+          ctx.strokeRect(snap(xLeft), snap(targetMinY), Math.floor(boxWidth), Math.floor(targetH));
+          ctx.strokeStyle = "rgba(239, 68, 68, 0.35)";
+          ctx.strokeRect(snap(xLeft), snap(stopMinY), Math.floor(boxWidth), Math.floor(stopH));
 
           // Entry line
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "rgba(248, 250, 252, 0.85)";
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.moveTo(xLeft, yEntry);
-          ctx.lineTo(xLeft + boxWidth, yEntry);
+          ctx.moveTo(xLeft, snap(yEntry));
+          ctx.lineTo(xLeft + boxWidth, snap(yEntry));
           ctx.stroke();
 
-          // R:R Pill badge
+          // R:R label
           const rrText = `R:R 1:${rr.ratio.toFixed(2)}${rr.pipsGain != null ? ` (+${rr.pipsGain.toFixed(0)}p)` : ""}`;
-          ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
-          const tw = ctx.measureText(rrText).width;
-          const badgeX = Math.min(plotWidth - tw - 12, xLeft + boxWidth - tw - 8);
-          const badgeY = yEntry - 8;
-          ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
-          safeRoundRect(ctx, badgeX, badgeY, tw + 8, 16, 3);
-          ctx.fill();
-          ctx.strokeStyle = "#10b981";
-          ctx.stroke();
-          ctx.fillStyle = "#ffffff";
-          ctx.fillText(rrText, badgeX + 4, badgeY + 11.5);
+          const { w: rrW } = measureFlatLabel(ctx, rrText, { dot: "#10b981" });
+          const badgeX = Math.min(plotWidth - rrW - 6, xLeft + boxWidth - rrW - 6);
+          submitFlatLabel(ctx, rrText, badgeX, yEntry - 8, LABEL_PRIORITY.riskReward, {
+            color: "#f8fafc",
+            dot: "#10b981",
+          });
         }
         ctx.restore();
         continue;
@@ -531,39 +510,31 @@ export function renderBoxes(
     ctx.save();
 
     if (pass !== "overlay") {
-      // 1. Fill Box (Solid or Glass style)
+      // 1. Fill box: attenuated so stacked OB/FVG zones stay legible
+      ctx.globalAlpha = 0.6;
       if (b.glassStyle) {
-        // Optical glass rendering: subtle linear gradient with top specular highlight
         const grad = ctx.createLinearGradient(xLeft, minY, xLeft, maxY);
         grad.addColorStop(0, b.color);
         grad.addColorStop(1, colorToRgba(b.color, 0.04));
         ctx.fillStyle = grad;
-        ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
-
-        // Top specular highlight line
-        ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
-        ctx.fillRect(xLeft, minY, boxWidth, 1);
       } else {
         ctx.fillStyle = b.color;
-        ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
       }
+      ctx.fillRect(xLeft, minY, boxWidth, boxHeight);
+      ctx.globalAlpha = 1;
     }
 
     if (pass !== "fill") {
-      // 2. Border
+      // 2. Border: hairline, softened
       const borderColor = b.borderColor || b.color;
       ctx.strokeStyle = borderColor;
-      ctx.lineWidth = b.borderWidth || 1;
-      const dash = b.borderStyle === "dashed"
-        ? [4, 3]
-        : b.borderStyle === "dotted"
-          ? [2, 2]
-          : b.dashed
-            ? [4, 3]
-            : [];
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.55;
+      const dash = b.borderStyle === "dotted" || b.dashed ? DASH_DOTTED : b.borderStyle === "dashed" ? DASH_DASHED : [];
       ctx.setLineDash(dash);
       ctx.strokeRect(snap(xLeft), snap(minY), Math.floor(boxWidth), Math.floor(boxHeight));
       ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
 
       // Internal Fibonacci / OTE levels
       if (b.internalLevels && b.internalLevels.length > 0 && boxHeight >= 8) {
@@ -574,16 +545,20 @@ export function renderBoxes(
 
           ctx.strokeStyle = lvl.color || borderColor;
           ctx.lineWidth = 1;
-          ctx.setLineDash(lvl.dashed !== false ? [3, 2] : []);
+          ctx.globalAlpha = 0.4;
+          ctx.setLineDash(lvl.dashed !== false ? DASH_DOTTED : []);
           ctx.beginPath();
           ctx.moveTo(xLeft + 1, lvlY);
           ctx.lineTo(xRight - 1, lvlY);
           ctx.stroke();
+          ctx.globalAlpha = 1;
 
           if (lvl.label && boxWidth >= 50) {
-            ctx.font = "9px sans-serif";
-            ctx.fillStyle = lvl.color || borderColor;
-            ctx.fillText(lvl.label, Math.max(xLeft + 4, 4), lvlY - 2);
+            submitFlatLabel(ctx, lvl.label, Math.max(xLeft + 4, 4), lvlY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
+              color: lvl.color || borderColor,
+              background: null,
+              font: `400 9px ${LABEL_FONT_FAMILY}`,
+            });
           }
         }
         ctx.restore();
@@ -595,50 +570,35 @@ export function renderBoxes(
         ctx.save();
         ctx.strokeStyle = b.midlineColor || borderColor;
         ctx.lineWidth = 1;
-        ctx.setLineDash([3, 3]);
+        ctx.globalAlpha = 0.4;
+        ctx.setLineDash(DASH_DOTTED);
         ctx.beginPath();
         ctx.moveTo(xLeft, midY);
         ctx.lineTo(xRight, midY);
         ctx.stroke();
+        ctx.globalAlpha = 1;
 
         if (b.midlineLabel && boxWidth >= 65 && boxHeight >= 16) {
-          ctx.font = "9px sans-serif";
-          ctx.fillStyle = b.midlineColor || borderColor;
-          ctx.fillText(b.midlineLabel, Math.max(xLeft + 4, 4), midY - 2);
+          submitFlatLabel(ctx, b.midlineLabel, Math.max(xLeft + 4, 4), midY - LABEL_HEIGHT - 1, LABEL_PRIORITY.fib, {
+            color: b.midlineColor || borderColor,
+            background: null,
+            font: `400 9px ${LABEL_FONT_FAMILY}`,
+          });
         }
         ctx.restore();
       }
 
-      // 4. Box Label Badge (with narrow-box overflow suppression & mitigated styling)
+      // 4. Box label (suppressed on narrow boxes; mitigated zones are dimmed)
       if (b.label && boxHeight >= 14 && boxWidth >= 40 && xRight >= 35) {
-        ctx.font = "bold 10px sans-serif";
-        const metrics = ctx.measureText(b.label);
-        const textW = metrics.width;
-        const badgeH = 14;
+        const isMitigated = b.dashed || b.label.includes("Mitigated") || b.label.includes("FILL");
+        const { w: labelW } = measureFlatLabel(ctx, b.label, {});
         const badgeX = Math.max(xLeft + 4, 4);
-        const badgeY = minY + 2;
-
-        // Chống tràn ra ngoài mép phải của hộp
-        if (badgeX + textW + 8 <= xRight) {
-          const isMitigated = b.dashed || b.label.includes("Mitigated") || b.label.includes("FILL");
-          if (isMitigated) {
-            ctx.save();
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
-            ctx.lineWidth = 1;
-            ctx.setLineDash([2, 2]);
-            ctx.strokeRect(badgeX, badgeY, textW + 8, badgeH);
-            ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
-            ctx.fillText(b.label, badgeX + 4, badgeY + 10);
-            ctx.restore();
-          } else {
-            ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
-            ctx.beginPath();
-            safeRoundRect(ctx, badgeX, badgeY, textW + 8, badgeH, 3);
-            ctx.fill();
-
-            ctx.fillStyle = "#f8fafc";
-            ctx.fillText(b.label, badgeX + 4, badgeY + 10);
-          }
+        if (badgeX + labelW <= xRight) {
+          submitFlatLabel(ctx, b.label, badgeX, minY + 2, LABEL_PRIORITY.box, {
+            color: isMitigated ? "rgba(248, 250, 252, 0.4)" : "rgba(248, 250, 252, 0.9)",
+            dot: isMitigated ? undefined : borderColor,
+            background: isMitigated ? null : undefined,
+          });
         }
       }
     }
@@ -833,23 +793,14 @@ export function renderPolylines(
       if (sp.x < -20 || sp.x > plotWidth + 20) continue;
       if (sp.y < 0 || sp.y > mainPlotHeight) continue;
 
-      ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
-      const tw = ctx.measureText(sp.label).width;
-      const bw = tw + 8;
-      const bh = 14;
+      const { w: bw } = measureFlatLabel(ctx, sp.label, {});
+      const bh = LABEL_HEIGHT;
       const bx = sp.x - bw / 2;
-      const by = sp.labelPosition === "below" ? sp.y + 6 : sp.y - bh - 6;
-
-      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-      safeRoundRect(ctx, bx, by, bw, bh, 3);
-      ctx.fill();
-
-      ctx.strokeStyle = poly.color;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = poly.color;
-      ctx.fillText(sp.label, bx + 4, by + 10.5);
+      const by = sp.labelPosition === "below" ? sp.y + 4 : sp.y - bh - 4;
+      submitFlatLabel(ctx, sp.label, bx, by, LABEL_PRIORITY.swing, {
+        color: poly.color,
+        background: null,
+      });
     }
     ctx.restore();
   }
@@ -964,7 +915,7 @@ export function renderSegments(
         suffix = parenMatch[2];
       }
 
-      ctx.font = "bold 9px ui-monospace, SFMono-Regular, monospace";
+      ctx.font = LABEL_FONT;
       let tw = 0;
       let wPrefix = 0;
       let wSep = 0;
@@ -1014,32 +965,35 @@ export function renderSegments(
       if (shouldDrawLabel) {
         const bx = Math.min(plotWidth - bw - 4, Math.max(4, lx - bw / 2));
         const by = Math.min(mainPlotHeight - bh - 4, Math.max(4, ly - bh / 2));
-
-        ctx.fillStyle = seg.labelBgColor || "rgba(15, 23, 42, 0.9)";
-        safeRoundRect(ctx, bx, by, bw, bh, 4);
-        ctx.fill();
-
-        ctx.strokeStyle = seg.labelBorderColor || seg.labelColor || seg.color;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        ctx.textBaseline = "middle";
-        const textY = by + bh / 2 + 0.5;
-
-        if (prefix && suffix) {
-          const isDark = theme ? theme.isDark : true;
-          ctx.fillStyle = isDark ? "#e2e8f0" : "#1e293b";
-          ctx.fillText(prefix, bx + 5, textY);
-
-          ctx.fillStyle = theme?.textMuted ?? "#64748b";
-          ctx.fillText(sep, bx + 5 + wPrefix, textY);
-
-          ctx.fillStyle = seg.labelColor || seg.color;
-          ctx.fillText(suffix, bx + 5 + wPrefix + wSep, textY);
-        } else {
-          ctx.fillStyle = seg.labelColor || seg.color;
-          ctx.fillText(seg.label, bx + 5, textY);
-        }
+        const isDark = theme ? theme.isDark : true;
+        const accent = seg.labelColor || seg.color;
+        const labelRect = { x: bx, y: by, w: bw, h: bh };
+        const segPrefix = prefix;
+        const segSep = sep;
+        const segSuffix = suffix;
+        const segText = seg.label;
+        const mutedColor = theme?.textMuted ?? "#64748b";
+        const bg = seg.labelBgColor || "rgba(10, 10, 12, 0.62)";
+        submitLabel(ctx, labelRect, LABEL_PRIORITY.segment, (c) => {
+          c.fillStyle = bg;
+          c.beginPath();
+          safeRoundRect(c, bx, by, bw, bh, LABEL_RADIUS);
+          c.fill();
+          c.font = LABEL_FONT;
+          c.textBaseline = "middle";
+          const textY = by + bh / 2 + 0.5;
+          if (segPrefix && segSuffix) {
+            c.fillStyle = isDark ? "#e2e8f0" : "#1e293b";
+            c.fillText(segPrefix, bx + 5, textY);
+            c.fillStyle = mutedColor;
+            c.fillText(segSep, bx + 5 + wPrefix, textY);
+            c.fillStyle = accent;
+            c.fillText(segSuffix, bx + 5 + wPrefix + wSep, textY);
+          } else {
+            c.fillStyle = accent;
+            c.fillText(segText, bx + 5, textY);
+          }
+        });
       }
     }
     ctx.restore();

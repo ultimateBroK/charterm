@@ -1,0 +1,74 @@
+import { describe, expect, it } from "bun:test";
+import { beginLabelFrame, flushLabels, submitFlatLabel, submitLabel } from "./label-layer";
+
+function mockCtx() {
+  const noop = () => {};
+  return new Proxy({}, { get: () => noop, set: () => true }) as unknown as CanvasRenderingContext2D;
+}
+
+function recordingCtx() {
+  let path: string[] = [];
+  const fills: string[][] = [];
+  const noop = () => {};
+  const ctx = {
+    fillStyle: "",
+    font: "",
+    textBaseline: "",
+    beginPath: () => {
+      path = [];
+    },
+    rect: (...a: number[]) => void path.push(`rect(${a.join(",")})`),
+    roundRect: (...a: number[]) => void path.push(`roundRect(${a.slice(0, 4).join(",")})`),
+    arc: (...a: number[]) => void path.push(`arc(${a.slice(0, 3).join(",")})`),
+    fill: () => void fills.push([...path]),
+    measureText: () => ({ width: 30 }),
+    clip: noop,
+    save: noop,
+    restore: noop,
+    setLineDash: noop,
+    fillText: noop,
+  };
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, fills };
+}
+
+describe("label-layer collision pass", () => {
+  it("draws immediately when no frame is open", () => {
+    let drawn = 0;
+    submitLabel(mockCtx(), { x: 0, y: 0, w: 10, h: 10 }, 1, () => drawn++);
+    expect(drawn).toBe(1);
+  });
+
+  it("keeps the higher priority label and drops the overlapping one", () => {
+    const drawn: string[] = [];
+    const ctx = mockCtx();
+    beginLabelFrame();
+    submitLabel(ctx, { x: 0, y: 0, w: 40, h: 16 }, 10, () => drawn.push("low"));
+    submitLabel(ctx, { x: 20, y: 4, w: 40, h: 16 }, 90, () => drawn.push("high"));
+    submitLabel(ctx, { x: 200, y: 0, w: 40, h: 16 }, 10, () => drawn.push("apart"));
+    const dropped = flushLabels(ctx, 400, 300);
+    expect(drawn).toEqual(["high", "apart"]);
+    expect(dropped).toBe(1);
+  });
+});
+
+describe("label-layer path isolation", () => {
+  it("does not leak the plot clip rect into a flat label fill", () => {
+    const { ctx, fills } = recordingCtx();
+    beginLabelFrame();
+    submitFlatLabel(ctx, "OB", 10, 10, 40, { color: "#fff", background: "rgba(0,0,0,0.5)" });
+    flushLabels(ctx, 400, 300);
+    expect(fills.length).toBe(1);
+    for (const f of fills) expect(f.length).toBe(1);
+  });
+
+  it("starts every queued draw callback with an empty path", () => {
+    const { ctx, fills } = recordingCtx();
+    beginLabelFrame();
+    submitLabel(ctx, { x: 0, y: 0, w: 10, h: 10 }, 1, (c) => {
+      c.rect(0, 0, 10, 10);
+      c.fill();
+    });
+    flushLabels(ctx, 400, 300);
+    expect(fills).toEqual([["rect(0,0,10,10)"]]);
+  });
+});

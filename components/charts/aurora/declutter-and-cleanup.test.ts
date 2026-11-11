@@ -156,8 +156,9 @@ describe("PrimitivesRenderer de-cluttering & overflow suppression", () => {
 
     // Should NOT have filled with the solid black badge pill "rgba(15, 23, 42, 0.75)"
     expect(fills.some((f) => f.color === "rgba(15, 23, 42, 0.75)")).toBe(false);
-    // Should have strokeRect for the badge border
-    expect(strokes.some((s) => s.color === "rgba(255, 255, 255, 0.25)")).toBe(true);
+    // Mitigated labels are bare, dimmed text (no plate, no badge border)
+    expect(fills.some((f) => f.color === "rgba(10, 10, 12, 0.62)")).toBe(false);
+    expect(strokes.some((s) => s.color === "rgba(255, 255, 255, 0.25)")).toBe(false);
   });
 
   it("suppresses midlineLabel when box dimensions are too small", () => {
