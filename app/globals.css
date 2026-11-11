@@ -888,8 +888,3 @@
   }
 }
 
-/* Horizontal tab strips: fade the right edge so users see there is more to scroll. */
-.scrollbar-none.overflow-x-auto {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-}
