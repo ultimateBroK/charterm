@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PwaRegister } from "@/components/pwa-register";
+import { InstallPrompt } from "@/components/install-prompt";
 import { getBrand } from "@/lib/brand";
 import "@/app/globals.css";
 
@@ -23,7 +24,7 @@ export const Route = createRootRouteWithContext<{
       {
         name: "viewport",
         content:
-          "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
+          "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
       },
       { title: brand.title },
       {
@@ -32,6 +33,7 @@ export const Route = createRootRouteWithContext<{
           brand.description ||
           "Research desk: overview, watchlist, analyze, calendar, sessions + AI chat",
       },
+      { name: "theme-color", content: "#000000" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       {
@@ -88,6 +90,7 @@ function RootComponent() {
         suppressHydrationWarning
       >
         <PwaRegister />
+        <InstallPrompt />
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
